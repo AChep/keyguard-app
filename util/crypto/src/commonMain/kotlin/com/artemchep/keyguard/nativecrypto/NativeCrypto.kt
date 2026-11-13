@@ -79,6 +79,9 @@ public enum class NativeCryptoCapability(
 
     /** XChaCha20-Poly1305 with a 24-byte nonce. */
     XCHACHA20_POLY1305(bit = 1L shl 46),
+
+    /** Bitwarden account encryption v2: COSE EncStrings, DataEnvelopes and the signed account state. */
+    BITWARDEN_V2(bit = 1L shl 47),
 }
 
 internal val nativeCryptoCapabilitiesMask: Long = NativeCryptoCapability.entries
@@ -116,6 +119,9 @@ public object NativeCrypto {
 
     public val pem: NativeCryptoPem
         get() = NativeCryptoPem
+
+    public val bitwarden: NativeCryptoBitwarden
+        get() = NativeCryptoBitwarden
 
     public val abiVersion: Int
         get() = client.abiVersion

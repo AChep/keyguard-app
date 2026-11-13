@@ -1,9 +1,13 @@
 package com.artemchep.keyguard.common.service.crypto
 
-import com.artemchep.keyguard.provider.bitwarden.crypto.AsymmetricCryptoKey
-import com.artemchep.keyguard.provider.bitwarden.crypto.DecodeResult
-import com.artemchep.keyguard.provider.bitwarden.crypto.SymmetricCryptoKey2
-
+/**
+ * The codec of the `<type>.<base64 parts>` cipher strings of types 0 to 6.
+ * Besides the Bitwarden provider it wraps Keyguard's own secrets, such as the
+ * vault key behind a security key and the payloads of device-to-device sync.
+ *
+ * The type 7 of Bitwarden account encryption v2 is not one of them: a COSE
+ * message needs a typed Bitwarden key, see `EncStringCodec`.
+ */
 interface CipherEncryptor {
     @Suppress("EnumEntryName")
     enum class Type(

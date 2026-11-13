@@ -32,6 +32,18 @@ val bitwardenE2eTestSourceSet = extensions.getByType<SourceSetContainer>().named
 val nativeCryptoLibrary = configurations.named("nativeCryptoDesktopLibrary")
 
 // The seeding CLI of server/bw/bw. It talks to a running server, so it needs no Docker.
+tasks.register<JavaExec>("captureBitwardenV2Fixture") {
+    group = "application"
+    description = "Captures the Bitwarden account encryption v2 test fixture from a Bitwarden Lite " +
+        "server. Pass the options with --args."
+    classpath = bitwardenE2eTestSourceSet.get().runtimeClasspath
+    mainClass.set("com.artemchep.keyguard.integration.bitwarden.cli.CaptureV2FixtureKt")
+    systemProperty("slf4j.internal.verbosity", "ERROR")
+    jvmArgumentProviders.add(
+        NativeLibraryPathArgumentProvider("keyguard.nativeCrypto.libraryPath", nativeCryptoLibrary.get()),
+    )
+}
+
 tasks.register<JavaExec>("bw") {
     group = "application"
     description = "Creates and seeds Bitwarden accounts on a running server. Pass the command with --args."

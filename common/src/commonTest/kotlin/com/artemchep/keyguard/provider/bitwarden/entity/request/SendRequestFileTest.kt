@@ -3,8 +3,6 @@ package com.artemchep.keyguard.provider.bitwarden.entity.request
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenSend
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
-import com.artemchep.keyguard.test.IdentityBase64Service
-import com.artemchep.keyguard.test.TestCryptoGenerator
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -17,14 +15,10 @@ class SendRequestFileTest {
             service = BitwardenService(),
         )
 
-        val request = with(TestCryptoGenerator()) {
-            with(IdentityBase64Service) {
-                SendRequest.of(
-                    model = model,
-                    key = byteArrayOf(1, 2, 3),
-                )
-            }
-        }
+        val request = SendRequest.of(
+            model = model,
+            passwordHash = null,
+        )
 
         assertEquals("invoice.pdf", request.file?.fileName)
         assertEquals(321L, request.fileLength)
@@ -42,14 +36,10 @@ class SendRequestFileTest {
             ),
         )
 
-        val request = with(TestCryptoGenerator()) {
-            with(IdentityBase64Service) {
-                SendRequest.of(
-                    model = model,
-                    key = byteArrayOf(1, 2, 3),
-                )
-            }
-        }
+        val request = SendRequest.of(
+            model = model,
+            passwordHash = null,
+        )
 
         assertNull(request.file)
         assertNull(request.fileLength)

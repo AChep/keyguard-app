@@ -30,8 +30,8 @@ import com.artemchep.keyguard.common.service.imports.mapping.importedKeyguardTyp
 import com.artemchep.keyguard.common.service.imports.mapping.importedLogin
 import com.artemchep.keyguard.common.service.imports.mapping.orNullIfBlank
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenTransportFields
-import com.artemchep.keyguard.provider.bitwarden.crypto.SymmetricCryptoKey2
+import com.artemchep.keyguard.provider.bitwarden.codec.transport.BitwardenTransportFields
+import com.artemchep.keyguard.common.service.crypto.SymmetricCryptoKey2
 import com.artemchep.keyguard.provider.bitwarden.entity.FieldTypeEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.LinkedIdTypeEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.UriMatchTypeEntity

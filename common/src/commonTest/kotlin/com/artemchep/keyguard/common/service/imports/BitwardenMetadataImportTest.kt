@@ -11,8 +11,8 @@ import com.artemchep.keyguard.common.service.sshagent.TEST_ED25519_PUBLIC_KEY
 import com.artemchep.keyguard.common.service.sshagent.TEST_ED25519_USER_CERTIFICATE
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.KeePassIcon
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenPasskeyFieldCodec
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenSshCertificateFieldCodec
+import com.artemchep.keyguard.provider.bitwarden.codec.transport.BitwardenPasskeyFieldCodec
+import com.artemchep.keyguard.provider.bitwarden.codec.transport.BitwardenSshCertificateFieldCodec
 import com.artemchep.keyguard.provider.bitwarden.mapper.toDomain
 import com.artemchep.keyguard.test.createSecret
 import kotlinx.coroutines.test.runTest

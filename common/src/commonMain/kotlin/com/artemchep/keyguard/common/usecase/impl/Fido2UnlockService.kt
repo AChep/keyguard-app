@@ -13,7 +13,7 @@ import com.artemchep.keyguard.common.service.text.Base64Service
 import com.artemchep.keyguard.common.service.vault.FingerprintReadWriteRepository
 import com.artemchep.keyguard.common.service.vault.updateIfMaster
 import com.artemchep.keyguard.common.usecase.GetVaultSession
-import com.artemchep.keyguard.provider.bitwarden.crypto.SymmetricCryptoKey2
+import com.artemchep.keyguard.common.service.crypto.SymmetricCryptoKey2
 import com.artemchep.keyguard.util.fido2.FIDO2_INPUT_LENGTH
 import com.artemchep.keyguard.util.fido2.FIDO2_SECRET_LENGTH
 import com.artemchep.keyguard.util.fido2.Fido2Operation

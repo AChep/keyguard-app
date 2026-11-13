@@ -39,16 +39,14 @@ import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.provider.bitwarden.api.builder.api
 import com.artemchep.keyguard.provider.bitwarden.api.builder.revisionDate
 import com.artemchep.keyguard.provider.bitwarden.api.builder.sync
+import com.artemchep.keyguard.provider.bitwarden.codec.decode
+import com.artemchep.keyguard.provider.bitwarden.codec.encrypted
+import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenAccountCrypto
+import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenKeyring
+import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenSymmetricKey
+import com.artemchep.keyguard.provider.bitwarden.crypto.EncStringCodec
+import com.artemchep.keyguard.provider.bitwarden.crypto.unwrap
 import com.artemchep.keyguard.provider.bitwarden.api.merge
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCr
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrCta
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrImpl
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrKey
-import com.artemchep.keyguard.provider.bitwarden.crypto.appendOrganizationToken
-import com.artemchep.keyguard.provider.bitwarden.crypto.appendProfileToken
-import com.artemchep.keyguard.provider.bitwarden.crypto.appendUserToken
-import com.artemchep.keyguard.provider.bitwarden.crypto.encrypted
-import com.artemchep.keyguard.provider.bitwarden.crypto.transform
 import com.artemchep.keyguard.provider.bitwarden.entity.CipherTypeEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.ProfileEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.SendTypeEntity
@@ -328,7 +326,6 @@ class SyncByBitwardenTokenV2Impl(
             database = database,
             user = user,
             response = response,
-            crypto = crypto,
         )
         coroutineContext.ensureActive()
 
@@ -458,7 +455,6 @@ class SyncByBitwardenTokenV2Impl(
                     db = database,
                     crypto = crypto,
                     cryptoGenerator = cryptoGenerator,
-                    base64Service = base64Service,
                     getPasswordStrength = getPasswordStrength,
                     gpgCertificateMaterialReconciler = gpgCertificateMaterialReconciler,
                     gpgKeyMetadataResolver = gpgKeyMetadataResolver,
@@ -530,12 +526,12 @@ class SyncByBitwardenTokenV2Impl(
                     .executeAsList()
                     .map { it.data_ }
                     .filterByAccountId(user.id) { it.accountId }
-            val orgCodec = getCodec(crypto, BitwardenCrCta.Mode.DECRYPT)
             val organizationOps =
                 OrganizationSyncOps(
                     accountId = user.id,
                     db = database,
-                    codec = orgCodec,
+                    keyring = crypto.keyring,
+                    base64Service = base64Service,
                 )
             val orgResult =
                 coordinator.safeSyncEntityType(
@@ -752,23 +748,26 @@ class SyncByBitwardenTokenV2Impl(
 
     /**
      * Syncs the user profile inline (not via the entity pipeline).
-     * Verifies the security stamp has not changed (MITM detection)
-     * and merges the remote profile with any local overrides.
+     * Verifies the security stamp has not changed (MITM detection),
+     * that the account keys are no weaker than before, and merges the
+     * remote profile with any local overrides. The keys themselves are
+     * verified when they are unwrapped, see [buildCrypto].
      */
     private suspend fun syncProfile(
         database: Database,
         user: BitwardenToken,
         response: SyncEntity,
-        crypto: BitwardenCr,
+        crypto: BitwardenAccountCrypto,
     ): BitwardenProfile {
-        val codec = getCodec(crypto, BitwardenCrCta.Mode.DECRYPT)
         val remoteProfile =
             BitwardenProfile
-                .encrypted(
+                .decode(
                     accountId = user.id,
                     entity = response.profile,
                     unofficialServer = response.unofficialServer == true,
-                ).transform(crypto = codec)
+                    keyring = crypto.keyring,
+                    base64Service = base64Service,
+                )
 
         return dbSyncer.withLock(DatabaseSyncer.Key.Profile(response.profile.id)) {
             val profileDao = database.profileQueries
@@ -783,6 +782,10 @@ class SyncByBitwardenTokenV2Impl(
             requireTrustedProfileSecurityStamp(
                 existingSecurityStamp = existingProfile?.data_?.securityStamp,
                 remoteSecurityStamp = response.profile.securityStamp,
+            )
+            requireTrustedProfileSecurityVersion(
+                existingSecurityVersion = existingProfile?.data_?.securityVersion,
+                remoteSecurityVersion = remoteProfile.securityVersion,
             )
 
             val newProfile =
@@ -833,9 +836,7 @@ class SyncByBitwardenTokenV2Impl(
         database: Database,
         user: BitwardenToken,
         response: SyncEntity,
-        crypto: BitwardenCr,
     ) {
-        val codec = getCodec(crypto, BitwardenCrCta.Mode.DECRYPT)
         val equivalentDomains =
             kotlin.run {
                 val data = response.domains ?: return@run emptyList()
@@ -850,7 +851,7 @@ class SyncByBitwardenTokenV2Impl(
                                     accountId = user.id,
                                     entryId = entryId,
                                     domains = domains,
-                                ).transform(codec)
+                                )
                         }
                 val globalEqDomains =
                     data.globalEquivalentDomains
@@ -862,7 +863,7 @@ class SyncByBitwardenTokenV2Impl(
                                     accountId = user.id,
                                     entryId = entryId,
                                     entity = entity,
-                                ).transform(codec)
+                                )
                         }
                 customEqDomains + globalEqDomains
             }
@@ -884,58 +885,34 @@ class SyncByBitwardenTokenV2Impl(
     // ---------------------------------------------------------------
 
     /**
-     * Builds the crypto context for this sync session: user token,
-     * profile token (symmetric + asymmetric keys), and all
-     * organization tokens from the profile response.
+     * Builds the crypto context for this sync session: unwraps the
+     * user key, the private key and the keys of the organizations of
+     * the [profile], and verifies the keys of an account of encryption
+     * v2 against what the account signed.
      */
     private fun buildCrypto(
         user: BitwardenToken,
         profile: ProfileEntity,
-    ): BitwardenCr {
-        val builder =
-            BitwardenCrImpl(
+    ): BitwardenAccountCrypto {
+        val codec =
+            EncStringCodec(
                 cipherEncryptor = cipherEncryptor,
-                cryptoGenerator = cryptoGenerator,
                 base64Service = base64Service,
-            ).apply {
-                appendUserToken(
-                    encKey = base64Service.decode(user.key.encryptionKeyBase64),
-                    macKey = base64Service.decode(user.key.macKeyBase64),
-                )
-                appendProfileToken(
-                    keyCipherText = profile.key,
-                    privateKeyCipherText = profile.privateKey,
-                )
-                profile.organizations.orEmpty().forEach { organization ->
-                    appendOrganizationToken(
-                        id = organization.id,
-                        keyCipherText = organization.key,
-                    )
-                }
-            }
-        return builder.build()
-    }
-
-    private fun getCodec(
-        crypto: BitwardenCr,
-        mode: BitwardenCrCta.Mode,
-        organizationId: String? = null,
-    ): BitwardenCrCta {
-        val envEncryptionType = CipherEncryptor.Type.AesCbc256_HmacSha256_B64
-        val key =
-            if (organizationId != null) {
-                BitwardenCrKey.OrganizationToken(organizationId)
-            } else {
-                BitwardenCrKey.UserToken
-            }
-        val env =
-            BitwardenCrCta.BitwardenCrCtaEnv(
-                key = key,
-                encryptionType = envEncryptionType,
             )
-        return crypto.cta(
-            env = env,
-            mode = mode,
+        val masterKey =
+            BitwardenSymmetricKey.of(
+                base64Service.decode(user.key.encryptionKeyBase64) +
+                    base64Service.decode(user.key.macKeyBase64),
+            )
+        val keyring =
+            BitwardenKeyring.unwrap(
+                codec = codec,
+                masterKey = masterKey,
+                profile = profile,
+            )
+        return BitwardenAccountCrypto(
+            codec = codec,
+            keyring = keyring,
         )
     }
 
@@ -1000,7 +977,8 @@ internal fun requiresAuthenticationForSyncFailure(e: Throwable): Boolean =
 
 internal class UntrustedProfileException(
     message: String,
-) : IllegalStateException(message)
+    cause: Throwable? = null,
+) : IllegalStateException(message, cause)
 
 internal fun requireTrustedProfileId(
     existingProfileId: String?,
@@ -1023,6 +1001,24 @@ internal fun requireTrustedProfileSecurityStamp(
     if (existingSecurityStamp != remoteSecurityStamp) {
         throw UntrustedProfileException(
             "Local security stamp differs from a remote one. " +
+                "You might be in a man-in-the-middle attack!",
+        )
+    }
+}
+
+/**
+ * The version of the signed security state never decreases, and an
+ * account that had one keeps having one: account encryption v2 has no way
+ * back to v1.
+ */
+internal fun requireTrustedProfileSecurityVersion(
+    existingSecurityVersion: Long?,
+    remoteSecurityVersion: Long?,
+) {
+    if (existingSecurityVersion == null) return
+    if (remoteSecurityVersion == null || remoteSecurityVersion < existingSecurityVersion) {
+        throw UntrustedProfileException(
+            "The account encryption is weaker than the one that was trusted before. " +
                 "You might be in a man-in-the-middle attack!",
         )
     }

@@ -297,6 +297,9 @@ jobs:
       - name: "Fuzz Noise sessions"
         working-directory: util/crypto/rust/fuzz
         run: cargo fuzz run noise_session -- -max_total_time=30
+      - name: "Fuzz Bitwarden account encryption v2"
+        working-directory: util/crypto/rust/fuzz
+        run: cargo fuzz run bitwarden_v2 -- -max_total_time=30
 
   fixed-host-performance:
     name: "Fixed-host Criterion measurements"

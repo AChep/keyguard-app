@@ -50,6 +50,7 @@ deny = [
     { crate = "aws-lc-rs", wrappers = ["keyguard-crypto-core"], reason = "The safe core is the only high-level AWS-LC consumer" },
     { crate = "aws-lc-sys", wrappers = ["aws-lc-rs", "keyguard-crypto-sensitive"], reason = "Low-level AWS-LC access is limited to the reviewed high-level and sensitive boundaries" },
     { crate = "snow", wrappers = ["keyguard-crypto-core"], reason = "The Noise state machine runs only inside the production core, over its reviewed primitives" },
+    { crate = "coset", wrappers = ["keyguard-crypto-core"], reason = "COSE framing of Bitwarden account encryption runs only inside the production core, over its reviewed primitives" },
 ]
 
 # Exact resolved feature sets lock the security-relevant consumer graph. The
@@ -66,6 +67,12 @@ crate = "snow"
 allow = ["hfs"]
 exact = true
 reason = "snow's own primitives and its std feature (which enables ring) must stay disabled; the core supplies the primitives, ML-KEM for hfs included"
+
+[[bans.features]]
+crate = "coset"
+allow = []
+exact = true
+reason = "COSE framing needs no optional feature of coset"
 
 [[bans.features]]
 crate = "rsa"

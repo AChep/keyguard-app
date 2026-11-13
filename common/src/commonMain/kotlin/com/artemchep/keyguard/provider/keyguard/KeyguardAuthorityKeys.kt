@@ -19,7 +19,7 @@ import com.artemchep.keyguard.core.store.bitwarden.P2pMembership
 import com.artemchep.keyguard.feature.p2psync.crypto.P2pEncoding
 import com.artemchep.keyguard.nativecrypto.NativeCryptoPrimitives
 import com.artemchep.keyguard.nativecrypto.NativeEd25519KeyPair
-import com.artemchep.keyguard.provider.bitwarden.crypto.SymmetricCryptoKey2
+import com.artemchep.keyguard.common.service.crypto.SymmetricCryptoKey2
 import kotlinx.coroutines.Dispatchers
 
 /**

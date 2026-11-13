@@ -61,7 +61,16 @@ pub(crate) fn verify(
     Ok(Ed25519VerifyResult { valid }.encode_to_vec())
 }
 
-fn verify_strict(public_key: &[u8; PUBLIC_KEY_LENGTH], data: &[u8], signature: &[u8]) -> bool {
+/// Returns the public key of the private key `seed`.
+pub(crate) fn public_key(seed: &[u8; SECRET_KEY_LENGTH]) -> [u8; PUBLIC_KEY_LENGTH] {
+    SigningKey::from_bytes(seed).verifying_key().to_bytes()
+}
+
+pub(crate) fn verify_strict(
+    public_key: &[u8; PUBLIC_KEY_LENGTH],
+    data: &[u8],
+    signature: &[u8],
+) -> bool {
     let Ok(signature) = Signature::from_slice(signature) else {
         return false;
     };

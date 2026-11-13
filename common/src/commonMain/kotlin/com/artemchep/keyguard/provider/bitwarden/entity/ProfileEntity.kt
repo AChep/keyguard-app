@@ -36,7 +36,7 @@ data class ProfileEntity(
     val key: String,
     @JsonNames("privateKey")
     @SerialName("PrivateKey")
-    val privateKey: String,
+    val privateKey: String? = null,
     @JsonNames("accountKeys")
     @SerialName("AccountKeys")
     val accountKeys: AccountKeysEntity? = null,
@@ -71,3 +71,13 @@ data class ProfileEntity(
     @SerialName("KeyConnectorUrl")
     val keyConnectorUrl: String? = null,
 )
+
+/**
+ * The private key of the account, wrapped by its user key. A server that
+ * knows account encryption v2 sends it with the other [ProfileEntity.accountKeys];
+ * [ProfileEntity.privateKey] is the deprecated copy of it.
+ */
+fun ProfileEntity.requireWrappedPrivateKey(): String =
+    accountKeys?.publicKeyEncryptionKeyPair?.wrappedPrivateKey
+        ?: privateKey
+        ?: error("The profile has no private key.")

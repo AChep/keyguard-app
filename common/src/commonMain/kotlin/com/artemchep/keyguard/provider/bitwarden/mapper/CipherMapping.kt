@@ -14,9 +14,9 @@ import com.artemchep.keyguard.core.store.bitwarden.hasPendingAttachmentMutations
 import com.artemchep.keyguard.feature.environments.EnvironmentDefinition
 import com.artemchep.keyguard.feature.environments.EnvironmentFormat
 import com.artemchep.keyguard.feature.environments.EnvironmentPayload
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenEnvironmentFieldCodec
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenPasskeyFieldCodec
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenTransportFields
+import com.artemchep.keyguard.provider.bitwarden.codec.transport.BitwardenEnvironmentFieldCodec
+import com.artemchep.keyguard.provider.bitwarden.codec.transport.BitwardenPasskeyFieldCodec
+import com.artemchep.keyguard.provider.bitwarden.codec.transport.BitwardenTransportFields
 
 suspend fun BitwardenCipher.toDomain(
     getPasswordStrength: GetPasswordStrength,

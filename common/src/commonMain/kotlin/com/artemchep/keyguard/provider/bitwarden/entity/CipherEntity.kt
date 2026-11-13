@@ -42,8 +42,8 @@ data class CipherEntity(
     val type: CipherTypeEntity = CipherTypeEntity.Login,
     @JsonNames("data")
     @SerialName("Data")
-    @Serializable(with = CipherDataEntitySerializer::class)
-    val data: CipherDataEntity? = null,
+    @Serializable(with = CipherDataSerializer::class)
+    val data: CipherData? = null,
     @JsonNames("name")
     @SerialName("Name")
     val name: String? = null,

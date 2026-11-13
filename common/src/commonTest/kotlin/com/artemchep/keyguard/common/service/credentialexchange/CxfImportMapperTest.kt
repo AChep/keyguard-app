@@ -28,8 +28,8 @@ import com.artemchep.keyguard.feature.environments.EnvironmentFieldReference
 import com.artemchep.keyguard.feature.environments.EnvironmentFormat
 import com.artemchep.keyguard.feature.environments.EnvironmentValueSource
 import com.artemchep.keyguard.feature.environments.EnvironmentVariable
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenEnvironmentFieldCodec
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenGpgKeyFieldCodec
+import com.artemchep.keyguard.provider.bitwarden.codec.transport.BitwardenEnvironmentFieldCodec
+import com.artemchep.keyguard.provider.bitwarden.codec.transport.BitwardenGpgKeyFieldCodec
 import com.artemchep.keyguard.test.FakeSshKeyImportService
 import com.artemchep.keyguard.test.fakeSshKeyPair
 import com.artemchep.keyguard.test.sshKeyImportFailure

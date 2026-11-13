@@ -20,7 +20,7 @@ import com.artemchep.keyguard.common.service.export.entity.ItemSshKeyExportEntit
 import com.artemchep.keyguard.common.service.export.entity.OrganizationExportEntity
 import com.artemchep.keyguard.common.service.export.entity.RootExportEntity
 import com.artemchep.keyguard.common.util.int
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenTransportFields
+import com.artemchep.keyguard.provider.bitwarden.codec.transport.BitwardenTransportFields
 import com.artemchep.keyguard.provider.bitwarden.entity.CipherTypeEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.FieldTypeEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.LinkedIdTypeEntity

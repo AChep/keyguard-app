@@ -8,7 +8,7 @@ import com.artemchep.keyguard.feature.p2psync.compareUnsigned
 import com.artemchep.keyguard.feature.p2psync.crypto.P2pEncoding
 import com.artemchep.keyguard.feature.p2psync.mailbox.MailboxKind
 import com.artemchep.keyguard.feature.p2psync.model.SyncScope
-import com.artemchep.keyguard.provider.bitwarden.crypto.SymmetricCryptoKey2
+import com.artemchep.keyguard.common.service.crypto.SymmetricCryptoKey2
 
 /**
  * Where a relay is: its base URL as a pairing code or the network settings carry it, an

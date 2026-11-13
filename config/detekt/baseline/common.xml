@@ -1681,7 +1681,6 @@
     <ID>ReturnCount:CipherCrypto.kt:private fun BitwardenCipher.Field.decodeKeePassIconOrNull: KeePassIcon?</ID>
     <ID>ReturnCount:CipherCrypto.kt:private fun BitwardenCipher.encodeGpgKeyCustomFields: BitwardenCipher</ID>
     <ID>ReturnCount:CipherCrypto.kt:private fun BitwardenCipher.encodeKeePassIconCustomField: BitwardenCipher</ID>
-    <ID>ReturnCount:CipherDataEntity.kt:CipherDataEntitySerializer$private fun decodePrimitiveOrNull: CipherDataEntity?</ID>
     <ID>ReturnCount:CipherDuplicatesCheck.kt:CipherDuplicatesCheckImpl$private fun &lt;T&gt; compareListsFuzzy: Float</ID>
     <ID>ReturnCount:CipherDuplicatesCheck.kt:CipherDuplicatesCheckImpl$private fun compare2</ID>
     <ID>ReturnCount:CipherExpiringCheck.kt:CipherExpiringCheckImpl$private fun expiringCard: Instant?</ID>
@@ -1980,14 +1979,13 @@
     <ID>TooManyFunctions:BaseActivity.kt:BaseActivity : AppCompatActivityKeyguardKoinOwner</ID>
     <ID>TooManyFunctions:BcGpgOpenPgpServiceTestOracle.kt:BcGpgOpenPgpServiceTestOracle : GpgOpenPgpService</ID>
     <ID>TooManyFunctions:BiometricPromptHostLinuxTest.kt:BiometricPromptHostLinuxTest</ID>
-    <ID>TooManyFunctions:BitwardenCrypto.kt:com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrypto.kt</ID>
     <ID>TooManyFunctions:BitwardenCryptoBenchmarkTest.kt:com.artemchep.keyguard.crypto.benchmark.BitwardenCryptoBenchmarkTest.kt</ID>
     <ID>TooManyFunctions:BitwardenLoginScreen.kt:com.artemchep.keyguard.feature.auth.bitwarden.BitwardenLoginScreen.kt</ID>
     <ID>TooManyFunctions:BitwardenLoginTwofaScreen.kt:com.artemchep.keyguard.feature.auth.bitwarden.twofactor.BitwardenLoginTwofaScreen.kt</ID>
     <ID>TooManyFunctions:BitwardenLoginTwofaStateProducer.kt:com.artemchep.keyguard.feature.auth.bitwarden.twofactor.BitwardenLoginTwofaStateProducer.kt</ID>
     <ID>TooManyFunctions:BitwardenSyncDiagnostics.kt:BitwardenSyncDiagnostics : SyncDiagnostics</ID>
     <ID>TooManyFunctions:ChangePasswordScreen.kt:com.artemchep.keyguard.feature.changepassword.ChangePasswordScreen.kt</ID>
-    <ID>TooManyFunctions:CipherCrypto.kt:com.artemchep.keyguard.provider.bitwarden.crypto.CipherCrypto.kt</ID>
+    <ID>TooManyFunctions:CipherSecrets.kt:com.artemchep.keyguard.provider.bitwarden.codec.CipherSecrets.kt</ID>
     <ID>TooManyFunctions:CipherDuplicatesCheck.kt:CipherDuplicatesCheckImpl : CipherDuplicatesCheck</ID>
     <ID>TooManyFunctions:CipherMapping.kt:com.artemchep.keyguard.provider.bitwarden.mapper.CipherMapping.kt</ID>
     <ID>TooManyFunctions:CipherSnapshotBenchmarkTest.kt:CipherSnapshotBenchmarkTest</ID>
@@ -2143,7 +2141,6 @@
     <ID>UnusedParameter:BitwardenLoginTwofaStateProducer.kt:provider: TwoFactorProviderArgument.Authenticator</ID>
     <ID>UnusedParameter:BitwardenLoginTwofaStateProducer.kt:provider: TwoFactorProviderArgument.EmailNewDevice</ID>
     <ID>UnusedParameter:BitwardenLoginTwofaStateProducer.kt:provider: TwoFactorProviderArgument.YubiKey</ID>
-    <ID>UnusedParameter:CipherCrypto.kt:crypto: BitwardenCrCta</ID>
     <ID>UnusedParameter:CipherFilterViewStateProducer.kt:getAccounts: GetAccounts</ID>
     <ID>UnusedParameter:CipherFiltersRoute.kt:CipherFiltersRoute$translator: TranslatorScope</ID>
     <ID>UnusedParameter:CipherUrlCheck.kt:CipherUrlCheckImpl$a: String</ID>
@@ -2152,7 +2149,6 @@
     <ID>UnusedParameter:DuplicatesListStateProducer.kt:clipboardService: ClipboardService</ID>
     <ID>UnusedParameter:EmailLeakRoute.kt:EmailLeakRoute.Companion$translator: TranslatorScope</ID>
     <ID>UnusedParameter:EmailRelayListRoute.kt:EmailRelayListRoute$translator: TranslatorScope</ID>
-    <ID>UnusedParameter:EquivalentDomainsCrypto.kt:crypto: BitwardenCrCta</ID>
     <ID>UnusedParameter:EquivalentDomainsStateProducer.kt:koinScope: Scope</ID>
     <ID>UnusedParameter:GeneratorHistoryStateProducer.kt:clipboardService: ClipboardService</ID>
     <ID>UnusedParameter:GeneratorScreen.kt:modifier: Modifier = Modifier</ID>

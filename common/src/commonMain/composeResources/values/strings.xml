@@ -156,6 +156,7 @@
     <string name="expiring_soon">Expiring soon</string>
     <string name="item_incomplete_title">Incomplete data</string>
     <string name="item_incomplete_text">This item is missing some of the important information.</string>
+    <string name="item_content_missing_text">The server sent this item without its content. Keyguard keeps the copy it has.</string>
     <string name="item_totp_unsupported_title">Unsupported one-time password</string>
     <string name="item_totp_unsupported_text">Keyguard can't generate codes from this one-time password. The value is kept as is.</string>
     <string name="item_totp_unsupported_badge">Unsupported</string>

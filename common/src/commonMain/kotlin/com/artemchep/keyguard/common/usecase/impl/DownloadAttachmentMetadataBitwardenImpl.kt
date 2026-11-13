@@ -9,7 +9,6 @@ import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.DownloadAttachmentRequest
 import com.artemchep.keyguard.common.model.DownloadAttachmentRequestData
 import com.artemchep.keyguard.common.service.crypto.CipherEncryptor
-import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.service.text.Base64Service
 import com.artemchep.keyguard.common.usecase.DownloadAttachmentMetadata
@@ -17,16 +16,14 @@ import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenToken
 import com.artemchep.keyguard.provider.bitwarden.api.builder.api
 import com.artemchep.keyguard.provider.bitwarden.api.builder.get
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrCta
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrImpl
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrKey
-import com.artemchep.keyguard.provider.bitwarden.crypto.CryptoKey
-import com.artemchep.keyguard.provider.bitwarden.crypto.appendOrganizationToken2
-import com.artemchep.keyguard.provider.bitwarden.crypto.appendProfileToken2
-import com.artemchep.keyguard.provider.bitwarden.crypto.appendUserToken
-import com.artemchep.keyguard.provider.bitwarden.crypto.decodeSymmetricOrThrow
-import com.artemchep.keyguard.provider.bitwarden.crypto.encrypted
-import com.artemchep.keyguard.provider.bitwarden.crypto.transform
+import com.artemchep.keyguard.provider.bitwarden.codec.encrypted
+import com.artemchep.keyguard.provider.bitwarden.codec.transform
+import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenAccountCrypto
+import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenKeyring
+import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenSymmetricKey
+import com.artemchep.keyguard.provider.bitwarden.crypto.EncStringCodec
+import com.artemchep.keyguard.provider.bitwarden.crypto.FieldCrypto
+import com.artemchep.keyguard.provider.bitwarden.crypto.of
 import com.artemchep.keyguard.provider.bitwarden.repository.BitwardenCipherRepository
 import com.artemchep.keyguard.provider.bitwarden.repository.BitwardenOrganizationRepository
 import com.artemchep.keyguard.provider.bitwarden.repository.BitwardenProfileRepository
@@ -58,7 +55,6 @@ class DownloadAttachmentMetadataBitwardenImpl(
     private val organizationRepository: BitwardenOrganizationRepository,
     private val databaseManager: VaultDatabaseManager,
     private val cipherEncryptor: CipherEncryptor,
-    private val cryptoGenerator: CryptoGenerator,
     private val base64Service: Base64Service,
     private val json: Json,
     private val httpClientProvider: BitwardenHttpClientProvider,
@@ -134,65 +130,23 @@ class DownloadAttachmentMetadataBitwardenImpl(
         val organizations = organizationRepository.getByAccountId(id = accountId).bind()
 
         // Build cryptography model.
-        val builder = BitwardenCrImpl(
-            cipherEncryptor = cipherEncryptor,
-            cryptoGenerator = cryptoGenerator,
-            base64Service = base64Service,
-        ).apply {
-            // We need user keys to decrypt the
-            // profile key.
-            appendUserToken(
-                encKey = base64Service.decode(token.key.encryptionKeyBase64),
-                macKey = base64Service.decode(token.key.macKeyBase64),
-            )
-            appendProfileToken2(
-                keyData = base64Service.decode(profile.keyBase64),
-                privateKey = base64Service.decode(profile.privateKeyBase64),
-            )
-
-            organizations.forEach { organization ->
-                appendOrganizationToken2(
-                    id = organization.organizationId,
-                    keyData = base64Service.decode(organization.keyBase64),
-                )
-            }
-        }
-        val cr = builder.build()
-        val envEncryptionType = CipherEncryptor.Type.AesCbc256_HmacSha256_B64
-        val organizationId: String? = cipher.organizationId
-        val env = if (organizationId != null) {
-            val key = BitwardenCrKey.OrganizationToken(organizationId)
-            BitwardenCrCta.BitwardenCrCtaEnv(
-                key = key,
-                encryptionType = envEncryptionType,
-            )
-        } else {
-            val key = BitwardenCrKey.UserToken
-            BitwardenCrCta.BitwardenCrCtaEnv(
-                key = key,
-                encryptionType = envEncryptionType,
-            )
-        }
-        val globalCta = cr.cta(env, BitwardenCrCta.Mode.DECRYPT)
-        val itemCta = cipher.keyBase64
+        val crypto = BitwardenAccountCrypto(
+            codec = EncStringCodec(
+                cipherEncryptor = cipherEncryptor,
+                base64Service = base64Service,
+            ),
+            keyring = BitwardenKeyring.of(
+                profile = profile,
+                organizations = organizations,
+                base64Service = base64Service,
+            ),
+        )
+        val globalCrypto = crypto.decryptor(organizationId = cipher.organizationId)
+        val itemCrypto = cipher.keyBase64
             ?.let(base64Service::decode)
-            ?.let(CryptoKey.Companion::decodeSymmetricOrThrow)
-            ?.let { symmetricCryptoKey ->
-                val cryptoKey = BitwardenCrKey.CryptoKey(
-                    symmetricCryptoKey = symmetricCryptoKey,
-                )
-                val cryptoKeyEnv = BitwardenCrCta.BitwardenCrCtaEnv(
-                    key = cryptoKey,
-                    encryptionType = envEncryptionType,
-                )
-                cr.cta(
-                    env = cryptoKeyEnv,
-                    mode = BitwardenCrCta.Mode.DECRYPT,
-                )
-            }
-        val attachmentCtas = itemCta
-            ?.let { listOf(it, globalCta) }
-            ?: listOf(globalCta)
+            ?.let(BitwardenSymmetricKey::of)
+            ?.let(crypto::decryptor)
+        val attachmentCryptos = listOfNotNull(itemCrypto, globalCrypto)
 
         //
         kotlin.runCatching {
@@ -218,7 +172,7 @@ class DownloadAttachmentMetadataBitwardenImpl(
             val model = BitwardenCipher.Attachment
                 .decryptMetadata(
                     attachment = encryptedAttachment,
-                    cryptoCandidates = attachmentCtas,
+                    cryptoCandidates = attachmentCryptos,
                 )
             val source = DownloadAttachmentRequestData.UrlSource(
                 url = requireNotNull(model.url),
@@ -250,7 +204,7 @@ class DownloadAttachmentMetadataBitwardenImpl(
 
 internal fun BitwardenCipher.Attachment.Companion.decryptMetadata(
     attachment: BitwardenCipher.Attachment.Remote,
-    cryptoCandidates: List<BitwardenCrCta>,
+    cryptoCandidates: List<FieldCrypto>,
 ): BitwardenCipher.Attachment.Remote {
     var lastError: Throwable? = null
     cryptoCandidates.forEach { crypto ->

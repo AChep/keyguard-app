@@ -5,9 +5,9 @@ import com.artemchep.keyguard.common.exception.PasswordMismatchException
 import com.artemchep.keyguard.common.model.MasterKdf
 import com.artemchep.keyguard.common.service.crypto.CipherEncryptor
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
+import com.artemchep.keyguard.common.service.crypto.SymmetricCryptoKey2
 import com.artemchep.keyguard.common.service.crypto.withHkdfCipherKey
 import com.artemchep.keyguard.common.util.useAndClear
-import com.artemchep.keyguard.provider.bitwarden.crypto.SymmetricCryptoKey2
 
 /**
  * Wraps the random master key of a vault with a key derived from the

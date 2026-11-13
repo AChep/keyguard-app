@@ -16,7 +16,7 @@ undocumented_unsafe_blocks = "deny"
 [dependencies]
 base64ct = { version = "=1.8.3", features = ["alloc"] }
 keyguard-crypto-sensitive = { path = "../crates/keyguard-crypto-sensitive" }
-keyguard-crypto-core = { path = "../crates/keyguard-crypto-core" }
+keyguard-crypto-core = { path = "../crates/keyguard-crypto-core", features = ["fuzzing"] }
 libfuzzer-sys = "=0.4.13"
 prost = { version = "=0.14.4", default-features = false, features = ["derive", "std"] }
 
@@ -59,6 +59,13 @@ bench = false
 name = "noise_session"
 path = "fuzz_targets/noise_session.rs"
 test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "bitwarden_v2"
+path = "fuzz_targets/bitwarden_v2.rs"
+test = true
 doc = false
 bench = false
 

@@ -25,7 +25,12 @@ aws-lc-rs = { version = "=1.18.2", default-features = false, features = ["non-fi
 aws-lc-sys = { version = "=0.46.0", default-features = false, features = ["all-bindings"] }
 cbc = { version = "=0.1.2", default-features = false, features = ["alloc", "block-padding", "zeroize"] }
 chacha20 = { version = "=0.9.1", default-features = false, features = ["zeroize"] }
+# The low-level CBOR reader parses a COSE_Key straight into zeroizing buffers.
+ciborium-io = { version = "=0.2.2", default-features = false }
+ciborium-ll = { version = "=0.2.2", default-features = false }
 cipher = { version = "=0.4.4", default-features = false, features = ["alloc", "block-padding", "zeroize"] }
+# COSE_Encrypt0 and COSE_Sign1 framing of Bitwarden account encryption v2.
+coset = { version = "=0.4.2", default-features = false }
 digest = "=0.10.7"
 des = { version = "=0.8.1", features = ["zeroize"] }
 ed25519-dalek = { version = "=2.2.0", default-features = false, features = ["fast", "std", "zeroize"] }

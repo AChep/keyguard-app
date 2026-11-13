@@ -207,6 +207,7 @@ import com.artemchep.keyguard.common.usecase.impl.WatchtowerInactivePasskey
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerInactiveTfa
 import com.artemchep.keyguard.common.util.StringComparatorIgnoreCase
 import com.artemchep.keyguard.common.util.flow.persistingStateIn
+import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import com.artemchep.keyguard.core.store.bitwarden.canRetry
 import com.artemchep.keyguard.core.store.bitwarden.expired
 import com.artemchep.keyguard.core.store.bitwarden.message
@@ -1955,7 +1956,11 @@ private fun RememberStateFlowScope.oh(
         val model = VaultViewItem.Error(
             id = "error",
             name = "Couldn't sync the item",
-            message = cipherError.message(),
+            message = if (cipherError.code == BitwardenService.Error.CODE_CONTENT_MISSING) {
+                translate(Res.string.item_content_missing_text)
+            } else {
+                cipherError.message()
+            },
             blob = cipherError.blob,
             timestamp = time,
             onRetry = if (cipherError.canRetry(cipher.revisionDate)) {

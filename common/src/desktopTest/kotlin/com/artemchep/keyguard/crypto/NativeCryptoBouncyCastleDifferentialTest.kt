@@ -5,8 +5,8 @@ import com.artemchep.keyguard.common.service.crypto.CipherEncryptor
 import com.artemchep.keyguard.copy.Base64ServiceJvm
 import com.artemchep.keyguard.nativecrypto.NativeCryptoPrimitives
 import com.artemchep.keyguard.nativecrypto.NativeRsaOaepHash
-import com.artemchep.keyguard.provider.bitwarden.crypto.AsymmetricCryptoKey
-import com.artemchep.keyguard.provider.bitwarden.crypto.SymmetricCryptoKey2
+import com.artemchep.keyguard.common.service.crypto.AsymmetricCryptoKey
+import com.artemchep.keyguard.common.service.crypto.SymmetricCryptoKey2
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.pbk
 import org.bouncycastle.crypto.AsymmetricCipherKeyPair
 import org.bouncycastle.crypto.Digest

@@ -50,6 +50,7 @@ fun Int.canRetry(): Boolean =
             this == BitwardenService.Error.CODE_PROTOCOL_EXCEPTION ||
             this == BitwardenService.Error.CODE_UNKNOWN_HOST ||
             this == BitwardenService.Error.CODE_DECODING_FAILED ||
+            this == BitwardenService.Error.CODE_CONTENT_MISSING ||
             // 400x
             this == HttpStatusCode.PaymentRequired.value ||
             this == HttpStatusCode.ProxyAuthenticationRequired.value ||

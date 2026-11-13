@@ -1,6 +1,5 @@
 package com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.ops
 
-import arrow.optics.dsl.notNull
 import com.artemchep.keyguard.common.exception.HttpException
 import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.common.io.throwIfCancellation
@@ -10,25 +9,16 @@ import com.artemchep.keyguard.common.service.crypto.GpgCertificateMaterialReconc
 import com.artemchep.keyguard.common.service.crypto.GpgKeyMetadataResolver
 import com.artemchep.keyguard.common.service.logging.LogLevel
 import com.artemchep.keyguard.common.service.logging.LogRepository
-import com.artemchep.keyguard.common.service.text.Base64Service
-import com.artemchep.keyguard.common.service.text.url
 import com.artemchep.keyguard.common.usecase.GetPasswordStrength
 import com.artemchep.keyguard.common.util.causeChain
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
-import com.artemchep.keyguard.core.store.bitwarden.fields
-import com.artemchep.keyguard.core.store.bitwarden.fido2Credentials
-import com.artemchep.keyguard.core.store.bitwarden.getUrlChecksumBase64
 import com.artemchep.keyguard.core.store.bitwarden.hasPendingAttachmentMutations
-import com.artemchep.keyguard.core.store.bitwarden.login
 import com.artemchep.keyguard.core.store.bitwarden.mergePendingAttachmentRemoteIdsFrom
-import com.artemchep.keyguard.core.store.bitwarden.name
 import com.artemchep.keyguard.core.store.bitwarden.pendingAttachmentUploads
 import com.artemchep.keyguard.core.store.bitwarden.pendingLocalAttachments
 import com.artemchep.keyguard.core.store.bitwarden.pendingRemoteAttachmentDeletionIds
 import com.artemchep.keyguard.core.store.bitwarden.reconcilePendingLocalAttachments
-import com.artemchep.keyguard.core.store.bitwarden.tags
-import com.artemchep.keyguard.core.store.bitwarden.uris
 import com.artemchep.keyguard.core.store.bitwarden.withPendingAttachmentRemoteId
 import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.platform.recordException
@@ -45,20 +35,14 @@ import com.artemchep.keyguard.provider.bitwarden.api.builder.renew
 import com.artemchep.keyguard.provider.bitwarden.api.builder.restore
 import com.artemchep.keyguard.provider.bitwarden.api.builder.trash
 import com.artemchep.keyguard.provider.bitwarden.api.merge
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCr
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrCta
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrKey
-import com.artemchep.keyguard.provider.bitwarden.crypto.CryptoKey
-import com.artemchep.keyguard.provider.bitwarden.crypto.decodeSymmetricOrThrow
-import com.artemchep.keyguard.provider.bitwarden.crypto.encrypted
-import com.artemchep.keyguard.provider.bitwarden.crypto.transform
+import com.artemchep.keyguard.provider.bitwarden.codec.CipherContentMissingException
+import com.artemchep.keyguard.provider.bitwarden.codec.CipherCodec
+import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenAccountCrypto
 import com.artemchep.keyguard.provider.bitwarden.entity.CipherEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.FolderEntity
-import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherAttachmentCreateRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherDeleteRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherRestoreRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherUpdate
-import com.artemchep.keyguard.provider.bitwarden.entity.request.of
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.CipherConflictResolution
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.BitwardenSyncDiagnostics
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.hasHttpStatusCode
@@ -120,9 +104,8 @@ import kotlin.time.Instant
 class CipherSyncOps(
     private val accountId: String,
     private val db: Database,
-    private val crypto: BitwardenCr,
+    crypto: BitwardenAccountCrypto,
     private val cryptoGenerator: CryptoGenerator,
-    private val base64Service: Base64Service,
     private val getPasswordStrength: GetPasswordStrength,
     private val logRepository: LogRepository,
     private val httpClient: HttpClient,
@@ -143,6 +126,11 @@ class CipherSyncOps(
     companion object {
         private const val TAG = "CipherSyncOps"
     }
+
+    private val codec = CipherCodec(
+        crypto = crypto,
+        cryptoGenerator = cryptoGenerator,
+    )
 
     override suspend fun readLocal(localId: String): BitwardenCipher? =
         db.cipherQueries
@@ -193,7 +181,7 @@ class CipherSyncOps(
                     error = e,
                     isMerge = false,
                 )
-                val service = server.toDecodingFailedService(now)
+                val service = server.toDecodingFailedService(now, e)
                 val model =
                     local?.copy(service = service)
                         ?: unsupportedCipher(
@@ -209,13 +197,20 @@ class CipherSyncOps(
             },
         )
 
-    private fun CipherEntity.toDecodingFailedService(now: Instant) =
-        createDecodingFailedService(
-            now = now,
-            remoteId = id,
-            revisionDate = revisionDate,
-            deletedDate = deletedDate,
-        )
+    private fun CipherEntity.toDecodingFailedService(
+        now: Instant,
+        error: Throwable,
+    ) = createDecodingFailedService(
+        now = now,
+        remoteId = id,
+        revisionDate = revisionDate,
+        deletedDate = deletedDate,
+        code = if (error is CipherContentMissingException) {
+            BitwardenService.Error.CODE_CONTENT_MISSING
+        } else {
+            BitwardenService.Error.CODE_DECODING_FAILED
+        },
+    )
 
     private fun unsupportedCipher(
         server: CipherEntity,
@@ -334,9 +329,15 @@ class CipherSyncOps(
         server: CipherEntity?,
         force: Boolean,
     ): RemoteWriteOutcome<BitwardenCipher> {
-        val update = local.toCipherUpdate()
         val now = Clock.System.now()
         var partialRemoteLocal: BitwardenCipher? = null
+        val update =
+            try {
+                local.toCipherUpdate(server)
+            } catch (e: Throwable) {
+                e.throwIfFatalOrCancellation()
+                return RemoteWriteOutcome.Failure(partialRemoteLocal, e)
+            }
         val cipherResponse =
             try {
                 pushCipherUpdate(
@@ -364,6 +365,7 @@ class CipherSyncOps(
                             now = now,
                             server = cipherResponse,
                             local = local,
+                            error = e,
                         )
                 return RemoteWriteOutcome.Failure(partial, e)
             }
@@ -384,63 +386,13 @@ class CipherSyncOps(
         return RemoteWriteOutcome.Upsert(decodedResponse)
     }
 
-    private fun BitwardenCipher.toCipherUpdate(): CipherUpdate {
-        val model = normalizedForPush()
-        val itemKey = model.keyBase64?.let(base64Service::decode)
-        val (itemCrypto, globalCrypto) =
-            getCipherCodecPair(
-                mode = BitwardenCrCta.Mode.ENCRYPT,
-                key = itemKey,
-                organizationId = model.organizationId,
-            )
-        val encryptedCipher =
-            model.transform(
-                itemCrypto = itemCrypto,
-                globalCrypto = globalCrypto,
-            )
-        return CipherUpdate.of(
-            model = encryptedCipher,
+    private fun BitwardenCipher.toCipherUpdate(server: CipherEntity?): CipherUpdate =
+        codec.encode(
+            cipher = this,
+            server = server,
             folders = localToRemoteFolders,
             encryptedFor = this@CipherSyncOps.encryptedFor,
         )
-    }
-
-    private fun BitwardenCipher.normalizedForPush(): BitwardenCipher {
-        val withSafeName = BitwardenCipher.name.modify(this) { it.orEmpty() }
-        val withUriChecksums =
-            BitwardenCipher.login.notNull.uris.modify(withSafeName) { uris ->
-                uris.map { uri ->
-                    if (uri.uriChecksumBase64 != null) return@map uri
-                    val uriChecksumBase64 =
-                        BitwardenCipher.Login.Uri.getUrlChecksumBase64(
-                            cryptoGenerator = cryptoGenerator,
-                            base64Service = base64Service,
-                            uri = uri.uri,
-                        )
-                    uri.copy(uriChecksumBase64 = uriChecksumBase64)
-                }
-            }
-        val withNormalizedPasskeyKeys =
-            BitwardenCipher.login.notNull.fido2Credentials.modify(withUriChecksums) { credentials ->
-                // Old code have incorrectly used non URL-safe base64 encoding for the
-                // key value. We fix it by re-encoding it on the fly.
-                credentials.map { credential ->
-                    val keyValue = base64Service.url(credential.keyValue)
-                    credential.copy(keyValue = keyValue)
-                }
-            }
-        val withTagsAsFields =
-            BitwardenCipher.fields.modify(withNormalizedPasskeyKeys) { fields ->
-                fields + withNormalizedPasskeyKeys.tags.map { tag ->
-                    BitwardenCipher.Field(
-                        name = "Tag",
-                        value = tag.name,
-                        type = BitwardenCipher.Field.Type.Text,
-                    )
-                }
-            }
-        return BitwardenCipher.tags.set(withTagsAsFields, emptyList())
-    }
 
     private suspend fun pushCipherUpdate(
         update: CipherUpdate,
@@ -688,18 +640,10 @@ class CipherSyncOps(
                 requireNotNull(localAttachment.pendingUpload) {
                     "A pending local cipher attachment must contain staged upload metadata."
                 }
-            val itemKey = currentLocal.keyBase64?.let(base64Service::decode)
-            val (itemCrypto, _) =
-                getCipherCodecPair(
-                    mode = BitwardenCrCta.Mode.ENCRYPT,
-                    key = itemKey,
-                    organizationId = currentLocal.organizationId,
-                )
             val attachmentCreateRequest =
-                CipherAttachmentCreateRequest.of(
+                codec.encodeAttachment(
                     cipher = currentLocal,
                     attachment = localAttachment,
-                    itemCrypto = itemCrypto,
                 )
             val remoteAttachmentId = pendingUpload.remoteId
             val createResponse =
@@ -925,7 +869,7 @@ class CipherSyncOps(
                 // resolution, preserve the local cipher content and only
                 // replace sync metadata with a decode-failure marker for the
                 // remote revision.
-                val service = server.toDecodingFailedService(now)
+                val service = server.toDecodingFailedService(now, e)
                 val fallback = local.copy(service = service)
                 val fallbackMerged = merge(
                     remote = fallback,
@@ -1061,12 +1005,6 @@ class CipherSyncOps(
         server: CipherEntity,
         cipherId: String,
     ): BitwardenCipher {
-        val (itemCrypto, globalCrypto) =
-            getCipherCodecPairFromEncrypted(
-                mode = BitwardenCrCta.Mode.DECRYPT,
-                keyCipherText = server.key,
-                organizationId = server.organizationId,
-            )
         val folderId =
             server.folderId?.let { remoteFolderId ->
                 val localFolderId = remoteToLocalFolders[remoteFolderId]
@@ -1078,14 +1016,13 @@ class CipherSyncOps(
                 }
                 null
             }
-        return BitwardenCipher
-            .encrypted(
+        return codec
+            .decode(
+                entity = server,
                 accountId = accountId,
                 cipherId = cipherId,
                 folderId = folderId,
-                entity = server,
-            )
-            .transform(itemCrypto, globalCrypto)
+            ).cipher
     }
 
     /**
@@ -1135,8 +1072,9 @@ class CipherSyncOps(
         now: Instant,
         server: CipherEntity,
         local: BitwardenCipher,
+        error: Throwable,
     ): BitwardenCipher {
-        val service = server.toDecodingFailedService(now)
+        val service = server.toDecodingFailedService(now, error)
         return local.copy(service = service)
     }
 
@@ -1227,24 +1165,6 @@ class CipherSyncOps(
                         attachment.pendingUpload != null
                 },
         )
-
-    // ---------------------------------------------------------------
-    // Crypto helpers
-    // ---------------------------------------------------------------
-
-    private fun getCipherCodecPair(
-        mode: BitwardenCrCta.Mode,
-        key: ByteArray?,
-        organizationId: String?,
-    ): Pair<BitwardenCrCta, BitwardenCrCta> =
-        buildCipherCodecPair(crypto, mode, key, organizationId)
-
-    private fun getCipherCodecPairFromEncrypted(
-        mode: BitwardenCrCta.Mode,
-        keyCipherText: String?,
-        organizationId: String?,
-    ): Pair<BitwardenCrCta, BitwardenCrCta> =
-        buildCipherCodecPairFromEncrypted(crypto, mode, keyCipherText, organizationId)
 }
 
 private fun Throwable.safeCipherPushFailureSummary(): String {
@@ -1261,67 +1181,4 @@ private fun Throwable.safeCipherPushFailureSummary(): String {
             append(httpException.statusCode.value)
         }
     }
-}
-
-/**
- * Builds the (item, global) codec pair for a cipher from a raw key.
- *
- * The global codec uses the organization's key when [organizationId]
- * is non-null, otherwise the user's key. The item codec uses the
- * per-cipher symmetric key when [key] is non-null, otherwise falls
- * back to the global codec.
- */
-internal fun buildCipherCodecPair(
-    crypto: BitwardenCr,
-    mode: BitwardenCrCta.Mode,
-    key: ByteArray?,
-    organizationId: String?,
-): Pair<BitwardenCrCta, BitwardenCrCta> {
-    val globalCrypto =
-        buildSyncCodec(
-            crypto = crypto,
-            mode = mode,
-            key = syncKeyForOrganization(organizationId),
-        )
-    val itemCrypto =
-        if (key != null) {
-            val symmetricCryptoKey = CryptoKey.decodeSymmetricOrThrow(key)
-            buildSyncCodec(
-                crypto = crypto,
-                mode = mode,
-                key = BitwardenCrKey.CryptoKey(
-                    symmetricCryptoKey = symmetricCryptoKey,
-                ),
-            )
-        } else {
-            globalCrypto
-        }
-    return itemCrypto to globalCrypto
-}
-
-/**
- * Builds the (item, global) codec pair for a cipher from an
- * encrypted key cipher-text. Decrypts the key using the appropriate
- * key (org or user), then delegates to [buildCipherCodecPair].
- */
-internal fun buildCipherCodecPairFromEncrypted(
-    crypto: BitwardenCr,
-    mode: BitwardenCrCta.Mode,
-    keyCipherText: String?,
-    organizationId: String?,
-): Pair<BitwardenCrCta, BitwardenCrCta> {
-    val key =
-        if (keyCipherText != null) {
-            crypto
-                .decoder(syncKeyForOrganization(organizationId))(keyCipherText)
-                .data
-        } else {
-            null
-        }
-    return buildCipherCodecPair(
-        crypto = crypto,
-        mode = mode,
-        key = key,
-        organizationId = organizationId,
-    )
 }

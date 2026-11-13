@@ -10,7 +10,7 @@ import com.artemchep.keyguard.provider.bitwarden.api.builder.post
 import com.artemchep.keyguard.provider.bitwarden.api.builder.put
 import com.artemchep.keyguard.provider.bitwarden.api.builder.revisionDate
 import com.artemchep.keyguard.provider.bitwarden.api.builder.sync
-import com.artemchep.keyguard.provider.bitwarden.crypto.encrypted
+import com.artemchep.keyguard.provider.bitwarden.codec.encrypted
 import com.artemchep.keyguard.provider.bitwarden.entity.FolderEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.request.FolderRequest
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.BitwardenSyncV2TestServer.Companion.INSTANT_0

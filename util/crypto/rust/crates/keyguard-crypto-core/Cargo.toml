@@ -21,7 +21,10 @@ full = [
     "dep:blowfish",
     "dep:cbc",
     "dep:chacha20",
+    "dep:ciborium-io",
+    "dep:ciborium-ll",
     "dep:cipher",
+    "dep:coset",
     "dep:des",
     "dep:digest",
     "dep:ed25519-dalek",
@@ -42,6 +45,8 @@ full = [
     "dep:tempfile",
     "dep:twofish",
 ]
+# Authenticated input builders for the fuzz targets; unused by application builds.
+fuzzing = ["full"]
 
 [dependencies]
 aes = { workspace = true, optional = true }
@@ -51,7 +56,10 @@ base64ct = { version = "=1.8.3", features = ["alloc"], optional = true }
 blowfish = { workspace = true, optional = true }
 cbc = { workspace = true, optional = true }
 chacha20 = { workspace = true, optional = true }
+ciborium-io = { workspace = true, optional = true }
+ciborium-ll = { workspace = true, optional = true }
 cipher = { workspace = true, optional = true }
+coset = { workspace = true, optional = true }
 des = { workspace = true, optional = true }
 digest = { workspace = true, optional = true }
 ed25519-dalek = { workspace = true, optional = true }

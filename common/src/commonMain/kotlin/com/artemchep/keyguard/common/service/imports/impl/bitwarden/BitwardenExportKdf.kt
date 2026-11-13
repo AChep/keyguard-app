@@ -2,7 +2,7 @@ package com.artemchep.keyguard.common.service.imports.impl.bitwarden
 
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.provider.bitwarden.api.generateSecrets
-import com.artemchep.keyguard.provider.bitwarden.crypto.SymmetricCryptoKey2
+import com.artemchep.keyguard.common.service.crypto.SymmetricCryptoKey2
 import com.artemchep.keyguard.provider.bitwarden.model.PreLogin
 
 private const val KDF_TYPE_PBKDF2 = 0

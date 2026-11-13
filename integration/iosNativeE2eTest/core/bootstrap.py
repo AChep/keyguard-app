@@ -137,7 +137,7 @@ def start_server(server):
         step(f"Server {server.key} on {server.url} is running; reusing it")
         return
     step(f"Starting server {server.key} on {server.url}")
-    command = [BW, "start", "--port", server.port, "--domain", server.domain]
+    command = [BW, "vaultwarden", "start", "--port", server.port, "--domain", server.domain]
     if server.web_vault:
         command.append("--web-vault")
     for key, value in server.env.items():

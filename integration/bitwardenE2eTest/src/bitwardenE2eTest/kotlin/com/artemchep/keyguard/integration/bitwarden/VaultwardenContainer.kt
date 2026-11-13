@@ -12,7 +12,7 @@ import java.net.ServerSocket
 import java.time.Duration
 
 /**
- * Vaultwarden, API only, configured by `server/bw/vaultwarden.env`. Every
+ * Vaultwarden, API only, configured by `server/bw/vaultwarden/vaultwarden.env`. Every
  * container starts with an empty in-memory database.
  */
 internal class VaultwardenContainer private constructor(
@@ -90,7 +90,7 @@ internal class VaultwardenContainer private constructor(
             val repoRoot = requireNotNull(System.getProperty("keyguard.repoRoot")) {
                 "Run through Gradle, which sets keyguard.repoRoot."
             }
-            val file = File(repoRoot, "server/bw/vaultwarden.env")
+            val file = File(repoRoot, "server/bw/vaultwarden/vaultwarden.env")
             return parseEnvFile(file.readText())
         }
 

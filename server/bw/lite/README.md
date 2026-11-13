@@ -1,0 +1,105 @@
+# Bitwarden Lite
+
+The official Bitwarden server and web vault in Docker, with SQLite and a [Mailpit](https://mailpit.axllent.org/)
+mail catcher. Use it to check Keyguard against the official server and clients. For fast API-only
+tests, use [Vaultwarden](../vaultwarden/README.md).
+
+```bash
+server/bw/bw lite start
+```
+
+- Web vault: <https://localhost:8001>
+- Keyguard server: `https://127.0.0.1:8001`. Keyguard rejects the single-label `localhost`; both
+  reach the same server.
+- Mailpit: <http://127.0.0.1:8026>
+
+All ports listen on loopback only.
+
+## Commands
+
+| Command                   | Effect                                                                             |
+|---------------------------|------------------------------------------------------------------------------------|
+| `start [--env KEY=VALUE]` | Starts the server, or restarts it with new settings. Waits up to 180 s for the API. |
+| `stop`                    | Deletes the server and every account on it.                                         |
+| `status`                  | Shows the containers and checks that the API and Identity answer.                  |
+| `logs [-f]`               | Prints the server and mail logs.                                                   |
+| `desktop`                 | Runs this worktree's Keyguard Desktop, trusting the server's certificate.          |
+
+## Settings
+
+[`lite.env`](lite.env) holds the server settings, including feature flags. `--env KEY=VALUE`
+overrides one for a start; the next start without it goes back to `lite.env`. Accounts and keys
+are kept in a Docker volume until `stop`.
+
+`start` creates `.session/` with the installation ID and key and a self-signed certificate for
+`localhost` and `127.0.0.1`. It prints the certificate's fingerprint. Accept it in the browser:
+the web vault needs HTTPS. `stop` deletes `.session/`, so a new server needs a new exception.
+
+The installation is not registered with Bitwarden's cloud: no push notifications and no paid
+features.
+
+## Keyguard Desktop
+
+`desktop` runs `:desktopApp:run` with a copy of the JVM trust store that also trusts the
+server's certificate. Only that app run uses it. Quit a running development build first:
+Keyguard would hand over to it, with its old trust settings.
+
+Add the account with **Custom (self-hosted)** and `https://127.0.0.1:8001`.
+
+## Accounts
+
+Register in the web vault at <https://localhost:8001/#/signup>. Verification links and codes are
+in Mailpit. A signup token expires after 15 minutes; start over from the signup page to get a new
+one.
+
+## Testing account encryption v2
+
+`lite.env` turns on v2 for new accounts. To upgrade an existing account instead, start with
+`--env Features__FlagValues__force-upgrade-v2-encryption=true`, then sign out of the web vault and
+sign in again. Use a fresh password-based account: accounts with old attachments, account recovery
+or emergency access may not be upgraded.
+
+To check that an account is v2, look at `/api/sync` in the browser's Network panel:
+`profile.accountKeys.securityState.securityVersion` is `2`.
+
+### Test fixtures
+
+The v2 test fixtures of Keyguard are captured from such an account. To capture them again, create
+this account in the web vault, with these values exactly; the tests check them:
+
+- Account `fixture@keyguard.test`, master password `Keyguard fixture password 1`.
+- Folder `Fixture folder`.
+- Login `Fixture login` in that folder: username `fixture-user`, password `fixture-password-1`,
+  authenticator key `KEYGUARDFIXTURE2`, website `https://keyguard.test/login`, notes
+  `Fixture notes`, a text field `fixture-text` = `text value`, a hidden field `fixture-hidden` =
+  `hidden value` and a checkbox `fixture-flag`, checked. Save it, then change the password to
+  `fixture-password-2`.
+- Note `Fixture note` with the text `Fixture note body`.
+- Card `Fixture card`: cardholder `Fixture Holder`, number `4111111111111111`, Visa, 12 / 2030,
+  security code `123`.
+- Identity `Fixture identity`: first name `Fixture`, last name `Person`, email
+  `person@keyguard.test`.
+- SSH key `Fixture SSH key`, with the key the web vault generates.
+
+Then capture the account with Keyguard's own client:
+
+```bash
+./gradlew :integration:bitwardenE2eTest:captureBitwardenV2Fixture --args="\
+  --url https://127.0.0.1:8001 --email fixture@keyguard.test \
+  --password 'Keyguard fixture password 1' \
+  --ca $PWD/server/bw/lite/.session/tls/server.pem --out /tmp/v2-capture.json"
+```
+
+It fails unless the account is v2. Update `BitwardenV2TestVectors.kt` and
+`util/crypto/rust/crates/keyguard-crypto-core/tests/fixtures/bitwarden_v2.txt` from the JSON.
+
+## Image pins
+
+[`compose.yaml`](compose.yaml) pins Bitwarden Lite, which includes the server and web vault, and
+Mailpit, by multi-architecture index digest. To update a pin:
+
+```bash
+docker buildx imagetools inspect ghcr.io/bitwarden/lite:<tag>
+```
+
+Then start a fresh server and register an account to check it.

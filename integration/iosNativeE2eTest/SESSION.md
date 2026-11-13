@@ -109,7 +109,7 @@ suite; check server persistence and sync with the oracles.
 ## End
 
 Restore the app settings you changed, delete leased items and stop the
-fixture processes. Stop the servers with `server/bw/bw stop --port <port>` only
+fixture processes. Stop the servers with `server/bw/bw vaultwarden stop --port <port>` only
 when no journey needs their data.
 
 ## Extending the harness

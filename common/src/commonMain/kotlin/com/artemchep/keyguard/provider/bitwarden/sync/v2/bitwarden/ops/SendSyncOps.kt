@@ -15,12 +15,12 @@ import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.platform.recordException
 import com.artemchep.keyguard.provider.bitwarden.ServerEnv
 import com.artemchep.keyguard.provider.bitwarden.api.builder.ServerEnvApi
-import com.artemchep.keyguard.provider.bitwarden.codec.newPasswordHash
+import com.artemchep.keyguard.provider.bitwarden.codec.decodeSend
 import com.artemchep.keyguard.provider.bitwarden.codec.encrypted
+import com.artemchep.keyguard.provider.bitwarden.codec.newPasswordHash
 import com.artemchep.keyguard.provider.bitwarden.codec.sendDecryptors
 import com.artemchep.keyguard.provider.bitwarden.codec.sendEncryptors
 import com.artemchep.keyguard.provider.bitwarden.codec.transform
-import com.artemchep.keyguard.provider.bitwarden.codec.unwrapSendKeyMaterial
 import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenAccountCrypto
 import com.artemchep.keyguard.provider.bitwarden.api.builder.delete
 import com.artemchep.keyguard.provider.bitwarden.api.builder.get
@@ -849,26 +849,13 @@ class SendSyncOps(
     private fun decodeServerSend(
         server: SendEntity,
         sendId: String,
-    ): BitwardenSend {
-        val keyMaterial =
-            crypto.unwrapSendKeyMaterial(
-                keyCipherText =
-                    requireNotNull(server.key) {
-                        "Bitwarden send key must be present before decryption."
-                    },
-            )
-        val (itemCrypto, globalCrypto) =
-            crypto.sendDecryptors(
-                cryptoGenerator = cryptoGenerator,
-                keyMaterial = keyMaterial,
-            )
-        return BitwardenSend
-            .encrypted(
-                accountId = accountId,
-                sendId = sendId,
-                entity = server,
-            ).transform(itemCrypto, globalCrypto)
-    }
+    ): BitwardenSend =
+        crypto.decodeSend(
+            cryptoGenerator = cryptoGenerator,
+            accountId = accountId,
+            sendId = sendId,
+            entity = server,
+        )
 
     private suspend fun isUploadCompletedLocally(
         local: BitwardenSend,

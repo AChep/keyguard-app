@@ -24,6 +24,7 @@ suspend fun DSend.toVaultListItem(
     val d = when {
         text != null -> text.createText()
         file != null -> file.createFile()
+        item != null -> item.createItem()
         else -> {
             TypeSpecific(
                 text = notes,
@@ -85,6 +86,13 @@ private fun DSend.Text.createText(
 ): TypeSpecific {
     return TypeSpecific(
         text = text.orEmpty(),
+    )
+}
+
+private fun DSend.Item.createItem(
+): TypeSpecific {
+    return TypeSpecific(
+        text = content?.name.orEmpty(),
     )
 }
 

@@ -12,6 +12,7 @@ import com.artemchep.keyguard.provider.bitwarden.crypto.FieldCrypto
 import com.artemchep.keyguard.provider.bitwarden.crypto.makeSendCryptoKey
 import com.artemchep.keyguard.provider.bitwarden.crypto.transformString
 import com.artemchep.keyguard.provider.bitwarden.entity.SendEntity
+import com.artemchep.keyguard.provider.bitwarden.entity.SendTypeEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.domain
 
 fun BitwardenSend.Companion.encrypted(
@@ -72,6 +73,9 @@ fun BitwardenSend.Companion.encrypted(
                     hidden = text.hidden,
                 )
             },
+        item = entity.data
+            ?.takeIf { entity.type == SendTypeEntity.Item }
+            ?.let { BitwardenSend.Item.encrypted(it) },
     )
 }
 
@@ -87,6 +91,7 @@ fun BitwardenSend.transform(
     // types
     text = text?.transform(itemCrypto),
     file = file?.transform(itemCrypto),
+    item = item?.transform(itemCrypto),
 )
 
 fun BitwardenSend.File.transform(
@@ -118,6 +123,42 @@ internal fun BitwardenAccountCrypto.sendDecryptors(
     keyMaterial: ByteArray,
 ): Pair<FieldCrypto, FieldCrypto> =
     decryptor(sendKey(cryptoGenerator, keyMaterial)) to decryptor(keyring.userKey)
+
+/**
+ * Decrypts the send [entity] of the server into the local send [sendId] of
+ * [accountId]. The copy of the item of an item send that can not be read is
+ * left out, and the rest of the send is kept.
+ */
+internal fun BitwardenAccountCrypto.decodeSend(
+    cryptoGenerator: CryptoGenerator,
+    accountId: String,
+    sendId: String,
+    entity: SendEntity,
+): BitwardenSend {
+    val keyMaterial = unwrapSendKeyMaterial(
+        keyCipherText = requireNotNull(entity.key) {
+            "Bitwarden send key must be present before decryption."
+        },
+    )
+    val sendKey = sendKey(cryptoGenerator, keyMaterial)
+    val send = BitwardenSend
+        .encrypted(
+            accountId = accountId,
+            sendId = sendId,
+            entity = entity,
+        )
+        .transform(decryptor(sendKey), decryptor(keyring.userKey))
+    val item = send.item
+        ?: return send
+    val opened = openSendItem(
+        item = item,
+        sealedData = entity.data?.data,
+        accountId = accountId,
+        sendKey = sendKey,
+        fallbackDate = send.revisionDate,
+    )
+    return send.copy(item = opened)
+}
 
 /** Unwraps the key material of a send, which the user key wraps. */
 internal fun BitwardenAccountCrypto.unwrapSendKeyMaterial(

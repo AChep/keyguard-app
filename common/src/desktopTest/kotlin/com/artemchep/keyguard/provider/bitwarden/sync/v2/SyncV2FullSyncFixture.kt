@@ -7,6 +7,7 @@ import com.artemchep.keyguard.common.service.logging.LogLevel
 import com.artemchep.keyguard.common.service.logging.LogRepository
 import com.artemchep.keyguard.copy.Base64ServiceJvm
 import com.artemchep.keyguard.core.store.DatabaseSyncer
+import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenToken
 import com.artemchep.keyguard.crypto.CipherEncryptorImpl
 import com.artemchep.keyguard.crypto.CryptoGeneratorJvm
@@ -22,9 +23,12 @@ import com.artemchep.keyguard.provider.bitwarden.entity.OrganizationEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.OrganizationUserStatusTypeEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.OrganizationUserTypeEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.ProfileEntity
+import com.artemchep.keyguard.provider.bitwarden.entity.SendEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.requireWrappedPrivateKey
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.SyncByBitwardenTokenV2Impl
 import com.artemchep.keyguard.provider.bitwarden.transport.BitwardenHttpClientProvider
+import com.artemchep.keyguard.test.sealedItemSendEntity
+import kotlin.time.Instant
 
 /**
  * A user of the fake [UploadTestServer] and what it takes to sync the account
@@ -108,6 +112,25 @@ internal class FullSyncFixture(
                 crypto = crypto,
                 base64Service = base64Service,
             )
+
+    /**
+     * An item send of the user that copies [item], sealed with the key of
+     * the send as the official clients seal it.
+     */
+    fun itemSendEntity(
+        id: String,
+        name: String,
+        item: BitwardenCipher,
+        revisionDate: Instant = T0,
+    ): SendEntity = sealedItemSendEntity(
+        codec = codec,
+        cryptoGenerator = cryptoGenerator,
+        userKey = crypto.keyring.userKey,
+        id = id,
+        name = name,
+        item = item,
+        revisionDate = revisionDate,
+    )
 
     fun encryptOrganizationString(
         organizationId: String,

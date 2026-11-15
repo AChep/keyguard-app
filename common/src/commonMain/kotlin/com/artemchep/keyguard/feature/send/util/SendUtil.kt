@@ -16,6 +16,7 @@ import com.artemchep.keyguard.common.model.DAccount
 import com.artemchep.keyguard.common.model.DProfile
 import com.artemchep.keyguard.common.model.DSend
 import com.artemchep.keyguard.common.model.PatchSendRequest
+import com.artemchep.keyguard.common.model.readOnly
 import com.artemchep.keyguard.common.usecase.PatchSendById
 import com.artemchep.keyguard.common.usecase.RemoveSendById
 import com.artemchep.keyguard.common.usecase.SendToolbox
@@ -664,19 +665,21 @@ object SendUtil {
         sends: List<DSend>,
         canEdit: Boolean,
     ) = with(stateScope) {
+        // A send that Keyguard can not change can still be deleted.
+        val canChange = canEdit && sends.none { it.readOnly }
         buildContextItems {
             section {
                 this += renameActionOrNull(
                     confirmationRouteFactory = confirmationRouteFactory,
                     patchSendById = toolbox.patchSendById,
                     sends = sends,
-                    canEdit = canEdit,
+                    canEdit = canChange,
                 )
                 this += renameFileActionOrNull(
                     confirmationRouteFactory = confirmationRouteFactory,
                     patchSendById = toolbox.patchSendById,
                     sends = sends,
-                    canEdit = canEdit,
+                    canEdit = canChange,
                 )
             }
             section {
@@ -684,25 +687,25 @@ object SendUtil {
                     confirmationRouteFactory = confirmationRouteFactory,
                     patchSendById = toolbox.patchSendById,
                     sends = sends,
-                    canEdit = canEdit,
+                    canEdit = canChange,
                 )
                 this += removePasswordActionOrNull(
                     confirmationRouteFactory = confirmationRouteFactory,
                     patchSendById = toolbox.patchSendById,
                     sends = sends,
-                    canEdit = canEdit,
+                    canEdit = canChange,
                 )
             }
             section {
                 this += showEmailActionOrNull(
                     patchSendById = toolbox.patchSendById,
                     sends = sends,
-                    canEdit = canEdit,
+                    canEdit = canChange,
                 )
                 this += hideEmailActionOrNull(
                     patchSendById = toolbox.patchSendById,
                     sends = sends,
-                    canEdit = canEdit,
+                    canEdit = canChange,
                 )
             }
             section {
@@ -710,13 +713,13 @@ object SendUtil {
                     confirmationRouteFactory = confirmationRouteFactory,
                     patchSendById = toolbox.patchSendById,
                     sends = sends,
-                    canEdit = canEdit,
+                    canEdit = canChange,
                 )
                 this += disableActionOrNull(
                     confirmationRouteFactory = confirmationRouteFactory,
                     patchSendById = toolbox.patchSendById,
                     sends = sends,
-                    canEdit = canEdit,
+                    canEdit = canChange,
                 )
                 this += deleteActionOrNull(
                     confirmationRouteFactory = confirmationRouteFactory,

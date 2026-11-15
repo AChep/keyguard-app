@@ -73,7 +73,7 @@ class BitwardenResponseEntityCompatibilityTest {
     }
 
     @Test
-    fun `send decodes unknown type as unknown`() {
+    fun `send decodes an item send with its item`() {
         val entity = json.decodeFromString<SendEntity>(
             """
             {
@@ -103,6 +103,31 @@ class BitwardenResponseEntityCompatibilityTest {
               "expirationDate": null,
               "deletionDate": "2024-01-08T00:00:00Z",
               "hideEmail": false
+            }
+            """.trimIndent(),
+        )
+
+        assertEquals(SendTypeEntity.Item, entity.type)
+        assertEquals(1, entity.data?.encryptionVersion)
+        assertEquals("""{"format_version":1}""", entity.data?.data?.jsonPrimitive?.content)
+        assertEquals("cipher-1", entity.data?.metadata?.itemId)
+    }
+
+    @Test
+    fun `send decodes unknown type as unknown`() {
+        val entity = json.decodeFromString<SendEntity>(
+            """
+            {
+              "object": "send",
+              "id": "send-future",
+              "accessId": "access-send-future",
+              "type": 999,
+              "name": "2.name",
+              "key": "2.key",
+              "accessCount": 0,
+              "disabled": false,
+              "revisionDate": "2024-01-01T00:00:00Z",
+              "deletionDate": "2024-01-08T00:00:00Z"
             }
             """.trimIndent(),
         )

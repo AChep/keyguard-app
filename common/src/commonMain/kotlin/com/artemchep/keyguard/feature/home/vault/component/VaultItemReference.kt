@@ -39,7 +39,7 @@ fun VaultItemReference(
     field: String,
     chevron: Boolean,
 ) {
-    val label = referenceLabel(
+    val label = vaultItemReferenceDisplayLabel(
         item = item,
         field = field,
     )
@@ -126,7 +126,7 @@ fun VaultItemReferenceChip(
     modifier: Modifier = Modifier,
     reference: VaultViewItem.Value.Reference,
 ) {
-    val label = referenceLabel(
+    val label = vaultItemReferenceDisplayLabel(
         item = reference.item,
         field = reference.field,
     )
@@ -146,7 +146,7 @@ fun VaultItemReferenceChip(
 
 /** [vaultItemReferenceLabel] with the error text of an unavailable item. */
 @Composable
-private fun referenceLabel(
+fun vaultItemReferenceDisplayLabel(
     item: VaultItemPresentation?,
     field: String,
 ): VaultItemReferenceLabel {

@@ -1405,6 +1405,11 @@
 
     <string name="send_type_text">Text</string>
     <string name="send_type_file">File</string>
+    <string name="send_type_item">Item</string>
+    <string name="send_item_content_unsupported">Keyguard can't show the content of this item</string>
+    <string name="send_item_source_missing">The original item is not in your vault.</string>
+    <string name="send_item_changed_note">The item changed after it was sent. Recipients see the earlier version.</string>
+    <string name="send_item_open_action">Open item</string>
     <string name="send_type_unknown" translatable="false">Unknown</string>
     <string name="send_auth_title">Who can view</string>
     <string name="send_auth_type_none">Anyone with the link</string>

@@ -1,13 +1,17 @@
 package com.artemchep.keyguard.provider.bitwarden.sync.v2
 
+import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenMeta
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenSend
+import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import com.artemchep.keyguard.provider.bitwarden.entity.CollectionEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.FolderEntity
 import io.ktor.http.HttpMethod
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
@@ -318,6 +322,105 @@ class SyncByBitwardenTokenV2IntegrationTest {
     }
 
     @Test
+    fun `sync stores item sends with their item and never pushes them`() = runTest {
+        val server = UploadTestServer()
+        server.revisionDate = "rev-item-sends"
+        val fixture = createFullSyncFixture(server)
+        server.profile = fixture.profile
+        val item = sharedLogin()
+        val readable = fixture.itemSendEntity(
+            id = "send-item",
+            name = "Readable item send",
+            item = item,
+        )
+        val unreadable = fixture.itemSendEntity(
+            id = "send-item-unreadable",
+            name = "Unreadable item send",
+            item = item,
+        ).let { entity ->
+            entity.copy(
+                data = entity.data?.copy(
+                    data = JsonPrimitive("""{"format_version":99}"""),
+                ),
+            )
+        }
+        server.seedSend(readable)
+        server.seedSend(unreadable)
+
+        fixture.sync.invoke(fixture.user).invoke()
+        // A second sync finds nothing to change.
+        server.revisionDate = "rev-item-sends-2"
+        fixture.sync.invoke(fixture.user).invoke()
+
+        assertTrue(server.requests.all { it.method == HttpMethod.Get })
+        val savedSends =
+            fixture.database.sendQueries
+                .getByAccountId(ACCOUNT_ID)
+                .executeAsList()
+                .map { it.data_ }
+                .associateBy { it.service.remote?.id }
+        val savedReadable = savedSends.getValue("send-item")
+        assertEquals(BitwardenSend.Type.Item, savedReadable.type)
+        assertEquals("Readable item send", savedReadable.name)
+        assertEquals("cipher-shared", savedReadable.item?.itemId)
+        assertEquals("Shared login", savedReadable.item?.cipher?.name)
+        assertEquals("shared-password", savedReadable.item?.cipher?.login?.password)
+        val savedUnreadable = savedSends.getValue("send-item-unreadable")
+        assertEquals(BitwardenSend.Type.Item, savedUnreadable.type)
+        assertEquals("Unreadable item send", savedUnreadable.name)
+        assertEquals("cipher-shared", savedUnreadable.item?.itemId)
+        assertNull(savedUnreadable.item?.cipher)
+    }
+
+    @Test
+    fun `a locally changed item send is never pushed`() = runTest {
+        val server = UploadTestServer()
+        server.revisionDate = "rev-item-send-changed"
+        val fixture = createFullSyncFixture(server)
+        server.profile = fixture.profile
+        server.seedSend(
+            fixture.itemSendEntity(
+                id = "send-item",
+                name = "Item send",
+                item = sharedLogin(),
+            ),
+        )
+        fixture.sync.invoke(fixture.user).invoke()
+        val synced = fixture.database.sendQueries
+            .getByAccountId(ACCOUNT_ID)
+            .executeAsList()
+            .single()
+            .data_
+        // A local change makes the sync push the send.
+        val changed = synced.copy(
+            revisionDate = T1,
+            name = "Changed locally",
+        )
+        fixture.database.sendQueries.insert(
+            accountId = changed.accountId,
+            sendId = changed.sendId,
+            data = changed,
+        )
+        server.requests.clear()
+
+        server.revisionDate = "rev-item-send-changed-2"
+        // The refused push fails the sync, nothing reaches the server.
+        assertFailsWith<IllegalStateException> {
+            fixture.sync.invoke(fixture.user).invoke()
+        }
+
+        assertTrue(server.requests.all { it.method == HttpMethod.Get })
+        val saved = fixture.database.sendQueries
+            .getByAccountId(ACCOUNT_ID)
+            .executeAsList()
+            .single()
+            .data_
+        assertEquals(synced.item, saved.item)
+        // The sync tried to push the send, and the guard refused it.
+        assertTrue(saved.service.error != null)
+    }
+
+    @Test
     fun `expired access token is refreshed before sync requests`() = runTest {
         val server = UploadTestServer()
         server.refreshedAccessToken = "access-token-refreshed-before-sync"
@@ -398,9 +501,26 @@ class SyncByBitwardenTokenV2IntegrationTest {
     }
 }
 
+/** A login that an item send copies. */
+private fun sharedLogin() = BitwardenCipher(
+    accountId = ACCOUNT_ID,
+    cipherId = "cipher-shared",
+    revisionDate = T0,
+    service = BitwardenService(),
+    name = "Shared login",
+    notes = "Shared notes",
+    favorite = false,
+    reprompt = BitwardenCipher.RepromptType.None,
+    type = BitwardenCipher.Type.Login,
+    login = BitwardenCipher.Login(
+        username = "shared-user",
+        password = "shared-password",
+        uris = emptyList(),
+    ),
+)
+
 /**
- * A sync response with a Bitwarden Item Send (type 2) and
- * a Send of a type from the future.
+ * A sync response with two Sends of types from the future.
  */
 private fun unknownSendsSyncResponse(
     profileJson: String,
@@ -414,7 +534,7 @@ private fun unknownSendsSyncResponse(
         {
           "id": "send-unknown-new",
           "accessId": "access-send-unknown-new",
-          "type": 2,
+          "type": 998,
           "authType": 0,
           "name": "Ignored new send",
           "data": {

@@ -2023,7 +2023,6 @@ internal class DialogController(
         canCopy = content.onCopy != null,
         items = buildVaultItemSnapshots(
             items = content.items,
-            notesText = null,
             leContext = leContext,
             // The items have no actions.
             actionHandlers = mutableMapOf(),

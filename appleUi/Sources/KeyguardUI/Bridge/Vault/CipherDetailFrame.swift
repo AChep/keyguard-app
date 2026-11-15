@@ -1,5 +1,4 @@
 import Foundation
-import Observation
 import KeyguardShared
 
 typealias CipherDetailModel = DetailSessionModel<ItemDetailTarget, CipherDetailFrame, any CipherDetailSessionSource>
@@ -7,20 +6,7 @@ typealias CipherDetailModel = DetailSessionModel<ItemDetailTarget, CipherDetailF
 /// One cipher detail frame. TOTP ticks update [totp] in place, so they re-render the code rows only.
 struct CipherDetailFrame {
     let detail: VaultDetailSnapshot
-    let totp: CipherDetailTotp
-}
-
-/// The TOTP channel of one detail session.
-@MainActor
-@Observable
-final class CipherDetailTotp {
-    fileprivate(set) var value: VaultDetailTotpSnapshot?
-
-    /// TOTP that belongs to another cipher (a frame the detail moved past) is never shown.
-    func state(cipherId: String, rowId: String) -> TotpFieldSnapshot? {
-        guard let value, value.cipherId == cipherId else { return nil }
-        return value.states[rowId]
-    }
+    let totp: DetailTotpState<VaultDetailTotpSnapshot>
 }
 
 extension DetailSessionModel
@@ -33,7 +19,7 @@ where Target == ItemDetailTarget, Snapshot == CipherDetailFrame, Session == any 
         makeSession: @escaping (ItemDetailTarget) -> any CipherDetailSessionSource
     ) -> CipherDetailModel {
         CipherDetailModel(makeSession: makeSession) { session, onChange in
-            let totp = CipherDetailTotp()
+            let totp = DetailTotpState<VaultDetailTotpSnapshot>(itemId: \.cipherId, states: \.states)
             return session.subscribe(
                 onChange: { onChange(CipherDetailFrame(detail: $0, totp: totp)) },
                 onTotpChange: { value in Task { @MainActor in totp.value = value } }

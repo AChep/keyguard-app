@@ -266,7 +266,6 @@ internal class AccountsController(
                 val data = content.data
                 val items = buildVaultItemSnapshots(
                     items = content.items,
-                    notesText = null,
                     leContext = leContext,
                     actionHandlers = actionHandlers,
                 )

@@ -45,7 +45,6 @@ class UriOverridesTest {
         )
         val snapshot = buildVaultItemSnapshots(
             items = listOf(item),
-            notesText = null,
             leContext = LeContext(),
             actionHandlers = handlers,
         ).single()
@@ -76,7 +75,6 @@ class UriOverridesTest {
             items = listOf(
                 VaultViewItem.Uri(id = "uri", title = AnnotatedString("https://example.com"), icon = {}),
             ),
-            notesText = null,
             leContext = LeContext(),
             actionHandlers = mutableMapOf(),
         ).single()

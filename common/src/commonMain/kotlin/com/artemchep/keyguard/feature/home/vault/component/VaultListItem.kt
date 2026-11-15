@@ -343,6 +343,7 @@ fun ColumnScope.VaultItemTextContent(
 fun CompactVaultItem(
     modifier: Modifier = Modifier,
     item: VaultItemPresentation,
+    elevation: Dp = 0.dp,
     shapeState: Int = ShapeState.ALL,
     padding: PaddingValues? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
@@ -351,6 +352,7 @@ fun CompactVaultItem(
 ) {
     FlatItemLayoutExpressive(
         modifier = modifier,
+        elevation = elevation,
         shapeState = shapeState,
         padding = padding,
         content = {

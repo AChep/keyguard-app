@@ -146,14 +146,13 @@ internal fun TagsFieldModel.toTagsSnapshot(
 
 /**
  * Side effect: registers every item action closure into [actionHandlers] under an opaque id that SwiftUI
- * invokes back. [notesText] is the Markdown note body, which the `Note` item only carries as a rendering flag.
+ * invokes back.
  */
 internal suspend fun buildVaultItemSnapshots(
     items: List<VaultViewItem>,
-    notesText: String?,
     leContext: LeContext,
     actionHandlers: MutableMap<String, () -> Unit>,
-    // Keyed by item id; only the cipher detail has TOTP rows.
+    // Keyed by item id for views with live TOTP rows.
     totpStates: Map<String, TotpFieldSnapshot> = emptyMap(),
     // The Gravatar URL for the "login.username" row; null unless the Gravatar
     // preference is on.
@@ -305,15 +304,11 @@ internal suspend fun buildVaultItemSnapshots(
             )
 
             is VaultViewItem.Note -> {
-                val text = when (val c = item.content) {
-                    is VaultViewItem.Note.Content.Markdown -> notesText
-                    is VaultViewItem.Note.Content.Text -> c.text
-                }
                 out += VaultItemSnapshot(
                     id = item.id,
                     kind = VaultItemKind.NOTE,
                     title = null,
-                    text = text,
+                    text = item.content.text,
                     concealed = false,
                     monospace = false,
                     launchUrl = null,
@@ -786,6 +781,19 @@ internal suspend fun buildVaultItemSnapshots(
                 kind = VaultItemKind.QR,
                 title = null,
                 text = item.data,
+                concealed = false,
+                monospace = false,
+                launchUrl = null,
+                switchValue = false,
+                actions = emptyList(),
+            )
+
+            // A grouped form sets rows apart with a new section, not a line.
+            is VaultViewItem.Divider -> out += VaultItemSnapshot(
+                id = item.id,
+                kind = VaultItemKind.SECTION,
+                title = null,
+                text = null,
                 concealed = false,
                 monospace = false,
                 launchUrl = null,

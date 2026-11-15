@@ -193,6 +193,8 @@ private suspend fun BitwardenSend.Companion.of(
     val type = when (request.type) {
         DSend.Type.Text -> BitwardenSend.Type.Text
         DSend.Type.File -> BitwardenSend.Type.File
+        // Keyguard shows item sends, but does not create or change them.
+        DSend.Type.Item -> error("Item sends are read-only!")
         null,
         DSend.Type.None,
         -> error("Send must have a type!")
@@ -216,7 +218,9 @@ private suspend fun BitwardenSend.Companion.of(
             )
         }
 
-        BitwardenSend.Type.None -> {
+        BitwardenSend.Type.Item,
+        BitwardenSend.Type.None,
+        -> {
             error("Send must have a type!")
         }
     }

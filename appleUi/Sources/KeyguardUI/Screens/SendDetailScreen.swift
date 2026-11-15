@@ -2,7 +2,7 @@ import SwiftUI
 import KeyguardShared
 
 struct SendDetailScreen: View {
-    @State private var model: DetailSessionModel<ItemDetailTarget, SendDetailSnapshot, SendDetailSession>
+    @State private var model: SendDetailModel
     let target: ItemDetailTarget
     var showsNavigationTitle: Bool
 
@@ -13,35 +13,37 @@ struct SendDetailScreen: View {
     ) {
         self.target = target
         self.showsNavigationTitle = showsNavigationTitle
-        _model = State(
-            wrappedValue: DetailSessionModel(
-                makeSession: makeSession,
-                subscribe: { BridgeObservation($0.observe(onChange: $1)) }
-            ))
+        _model = State(wrappedValue: .sendDetail { makeSession($0) })
     }
 
     var body: some View {
-        DetailSessionContent(model: model, target: target) { detail, perform in
+        DetailSessionContent(model: model, target: target) { frame, perform in
             #if os(macOS)
             if showsNavigationTitle {
-                detailContent(detail, perform: perform)
-                    .navigationTitle(detail.title.isEmpty ? L10n.untitled : detail.title)
+                detailContent(frame, perform: perform)
+                    .navigationTitle(frame.detail.title.isEmpty ? L10n.untitled : frame.detail.title)
             } else {
-                detailContent(detail, perform: perform)
+                detailContent(frame, perform: perform)
             }
             #else
-            detailContent(detail, perform: perform)
+            detailContent(frame, perform: perform)
             #endif
         }
     }
 
-    private func detailContent(_ detail: SendDetailSnapshot, perform: SessionActions<SendDetailSession>) -> some View {
+    private func detailContent(
+        _ frame: SendDetailFrame,
+        perform: SessionActions<any SendDetailSessionSource>
+    ) -> some View {
         SendDetailView(
-            detail: detail,
+            detail: frame.detail,
             invoke: { id in perform { $0.invokeAction(id: id) } },
             copy: { perform { $0.sendCopy() } },
             share: { perform { $0.sendShare() } },
-            edit: { perform { $0.sendEdit() } }
+            edit: { perform { $0.sendEdit() } },
+            totpProvider: { [totp = frame.totp, sendId = frame.detail.sendId] rowId in
+                totp.state(itemId: sendId, rowId: rowId)
+            }
         )
     }
 }

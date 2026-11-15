@@ -221,6 +221,7 @@ internal class SendListController(
             accountId = accountId,
             title = title.text,
             text = text,
+            typeIcon = source.type.name,
         )
 
         is SendItem.Section -> SendListItemSnapshot(
@@ -230,6 +231,7 @@ internal class SendListController(
             accountId = null,
             title = text.orEmpty(),
             text = null,
+            typeIcon = null,
         )
 
         is SendItem.NoItems -> SendListItemSnapshot(
@@ -239,6 +241,7 @@ internal class SendListController(
             accountId = null,
             title = "",
             text = null,
+            typeIcon = null,
         )
     }
 }

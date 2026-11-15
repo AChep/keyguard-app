@@ -93,6 +93,40 @@ Then capture the account with Keyguard's own client:
 It fails unless the account is v2. Update `BitwardenV2TestVectors.kt` and
 `util/crypto/rust/crates/keyguard-crypto-core/tests/fixtures/bitwarden_v2.txt` from the JSON.
 
+## Testing item sends
+
+Item sends share one vault item. They need the server flag and Premium:
+
+1. Start with `--env Features__FlagValues__pm-34203-temporary-item-sharing=true`. Add
+   `--env Features__FlagValues__pm-27278-v2-password-registration=false` to register an account
+   that is not v2.
+2. Register the account and log in to the web vault once. That first login checks the account's
+   Premium license, finds none, and turns Premium off; the server repeats the check only once a
+   day.
+3. Turn Premium on in the database:
+
+   ```bash
+   docker exec keyguard-bw-lite-bitwarden-1 sqlite3 /etc/bitwarden/vault.db \
+     "UPDATE User SET Premium=1, PremiumExpirationDate=NULL WHERE Email='<email>';"
+   ```
+
+4. Reload the web vault. An item's menu now has **Share via link**.
+
+### Test fixtures
+
+`BitwardenItemSendTestVectors.kt` holds item sends of two accounts, `send-v1@keyguard.test` (not
+v2) and `send-v2@keyguard.test`, both with the master password `Keyguard fixture password 1`. Each
+holds the folder, login, note, card and identity of the v2 fixture above (the login without the
+password change), each shared to `recipient@keyguard.test, second@keyguard.test`, the note as a
+one-time share. Capture each account with:
+
+```bash
+./gradlew :integration:bitwardenE2eTest:captureBitwardenItemSendFixture --args="\
+  --url https://127.0.0.1:8001 --email send-v1@keyguard.test \
+  --password 'Keyguard fixture password 1' \
+  --ca $PWD/server/bw/lite/.session/tls/server.pem --out /tmp/item-send-v1.json"
+```
+
 ## Image pins
 
 [`compose.yaml`](compose.yaml) pins Bitwarden Lite, which includes the server and web vault, and

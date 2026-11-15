@@ -7,6 +7,8 @@
     <ID>ComplexCondition:AttachmentPreviewMinimapModel.kt:lineCount &lt;= 0 || fullHeightPx &lt;= 0f || maxRowPitchPx &lt;= 0f || fullHeightPx.isNaN() || maxRowPitchPx.isNaN()</ID>
     <ID>ComplexCondition:AttachmentPreviewStateProducer.kt:bytes.size &gt;= 3 &amp;&amp; bytes[0] == 0xEF.toByte() &amp;&amp; bytes[1] == 0xBB.toByte() &amp;&amp; bytes[2] == 0xBF.toByte()</ID>
     <ID>ComplexCondition:BitwardenLoginStateProducer.kt:args.env.baseUrl.isNotBlank() || args.env.webVaultUrl.isNotBlank() || args.env.apiUrl.isNotBlank() || args.env.identityUrl.isNotBlank() || args.env.iconsUrl.isNotBlank() || args.env.notificationsUrl.isNotBlank() || args.env.headers.isNotEmpty()</ID>
+    <ID>ComplexCondition:CipherIdentityItems.kt:cipherIdentity.address1 != null || cipherIdentity.address2 != null || cipherIdentity.address3 != null || cipherIdentity.city != null || cipherIdentity.state != null || cipherIdentity.postalCode != null || cipherIdentity.country != null</ID>
+    <ID>ComplexCondition:CipherIdentityItems.kt:cipherIdentity.company != null || cipherIdentity.ssn != null || cipherIdentity.passportNumber != null || cipherIdentity.licenseNumber != null</ID>
     <ID>ComplexCondition:CipherLink.kt:CipherLink.Companion$remoteCipherId.isEmpty() || remoteCipherId.any { it == '/' || it == '?' || it == '#' }</ID>
     <ID>ComplexCondition:CompanionAuthReceiverAndroid.kt:CompanionAuthReceiverAndroid$session.role == CompanionAuthPendingSession.Role.Receiver &amp;&amp; session.provider == provider &amp;&amp; session.protocolVersion == CompanionAuthProtocol.VERSION &amp;&amp; !session.remotePublicKeyBase64.isNullOrEmpty()</ID>
     <ID>ComplexCondition:CompanionAuthSecurityAndroid.kt:x.signum() &lt; 0 || x &gt;= p || y.signum() &lt; 0 || y &gt;= p</ID>
@@ -33,13 +35,13 @@
     <ID>ComplexCondition:Suggestions.kt:ignoreCommonWords &amp;&amp; (queryComp.length &lt;= ignoreLength || queryComp in ignoreWords) || queryComp.length &lt;= 1</ID>
     <ID>ComplexCondition:VaultListScreen.kt:llll.isNotEmpty() &amp;&amp; fab &amp;&amp; arg2 is AppMode.Main &amp;&amp; state.query.text == ""</ID>
     <ID>ComplexCondition:VaultListStateProducer.kt:keepOtp &amp;&amp; keepPasskey &amp;&amp; keepPassword &amp;&amp; keepAttachment</ID>
-    <ID>ComplexCondition:VaultViewStateProducer.kt:cipherIdentity.address1 != null || cipherIdentity.address2 != null || cipherIdentity.address3 != null || cipherIdentity.city != null || cipherIdentity.state != null || cipherIdentity.postalCode != null || cipherIdentity.country != null</ID>
-    <ID>ComplexCondition:VaultViewStateProducer.kt:cipherIdentity.company != null || cipherIdentity.ssn != null || cipherIdentity.passportNumber != null || cipherIdentity.licenseNumber != null</ID>
     <ID>CyclomaticComplexMethod:AccountListViewModel.kt:suspend fun RememberStateFlowScope.accountListScreenStateProducer: Flow&lt;AccountListStateWrapper&gt;</ID>
     <ID>CyclomaticComplexMethod:AccountViewStateProducer.kt:@OptIn(ExperimentalMaterial3Api::class) private fun buildItemsFlow: Flow&lt;VaultViewItem&gt;</ID>
     <ID>CyclomaticComplexMethod:AccountViewStateProducer.kt:suspend fun RememberStateFlowScope.accountStateProducer: Flow&lt;AccountViewState&gt;</ID>
     <ID>CyclomaticComplexMethod:AddCipher.kt:AddCipherImpl$private fun save: IO&lt;List&lt;String&gt;&gt;</ID>
     <ID>CyclomaticComplexMethod:AddCipher.kt:internal suspend fun BitwardenCipher.Login.Companion.of: BitwardenCipher.Login</ID>
+    <ID>CyclomaticComplexMethod:CipherGpgKeyItems.kt:private suspend fun RememberStateFlowScope.createGpgKeyItems: List&lt;VaultViewItem&gt;</ID>
+    <ID>CyclomaticComplexMethod:CipherIdentityItems.kt:internal fun RememberStateFlowScope.cipherIdentityItems</ID>
     <ID>CyclomaticComplexMethod:CipherMapping.kt:internal fun BitwardenCipher.Field.LinkedId.Companion.of</ID>
     <ID>CyclomaticComplexMethod:AddCipher.kt:private suspend fun BitwardenCipher.Companion.of: BitwardenCipher</ID>
     <ID>CyclomaticComplexMethod:AddScreen.kt:context(addScope: AddScreenScope) @Composable fun AnyField</ID>
@@ -82,7 +84,10 @@
     <ID>CyclomaticComplexMethod:CipherMapping.kt:fun BitwardenCipher.IgnoreAlertType.toDomain</ID>
     <ID>CyclomaticComplexMethod:CipherSourceData.kt:CipherSourceDataReconciler$fun onEdit: CipherSourceData?</ID>
     <ID>CyclomaticComplexMethod:CipherSourceData.kt:private fun BitwardenCipher.Identity?.identityValueFor: String?</ID>
+    <ID>CyclomaticComplexMethod:CipherSshKeyItems.kt:internal fun RememberStateFlowScope.cipherSshKeyItems</ID>
     <ID>CyclomaticComplexMethod:CipherSyncOps.kt:CipherSyncOps$private suspend fun syncPendingAttachmentMutations: BitwardenCipher</ID>
+    <ID>CyclomaticComplexMethod:CipherUriItems.kt:private suspend fun RememberStateFlowScope.createUriItem: VaultViewItem.Uri</ID>
+    <ID>CyclomaticComplexMethod:CipherUriItems.kt:private suspend fun RememberStateFlowScope.createUriItemContextItems: List&lt;ContextItem&gt;</ID>
     <ID>CyclomaticComplexMethod:CipherUrlBroadCheck.kt:CipherUrlBroadCheckImpl$override fun invoke: IO&lt;List&lt;DSecretBroadUrlGroup&gt;&gt;</ID>
     <ID>CyclomaticComplexMethod:CipherUrlCheck.kt:CipherUrlCheckImpl$private fun String.equalsTrimmedWithoutTrailingSlash: Boolean</ID>
     <ID>CyclomaticComplexMethod:CollectionsStateProducer.kt:suspend fun RememberStateFlowScope.collectionsScreenStateProducer: Flow&lt;CollectionsState&gt;</ID>
@@ -159,7 +164,7 @@
     <ID>CyclomaticComplexMethod:SendListFilter.kt:suspend fun &lt; Output : Any, Secret, &gt; RememberStateFlowScope.createFilterItemsFlow: Flow&lt;OurFilterResult&gt;</ID>
     <ID>CyclomaticComplexMethod:SendListScreen.kt:@Composable fun VaultSendItemText</ID>
     <ID>CyclomaticComplexMethod:SendListStateProducer.kt:suspend fun RememberStateFlowScope.sendListScreenStateProducer: Flow&lt;SendListState&gt;</ID>
-    <ID>CyclomaticComplexMethod:SendViewStateProducer.kt:private fun RememberStateFlowScope.oh</ID>
+    <ID>CyclomaticComplexMethod:SendViewStateProducer.kt:internal fun RememberStateFlowScope.sendViewItems</ID>
     <ID>CyclomaticComplexMethod:SendViewStateProducer.kt:suspend fun RememberStateFlowScope.sendViewScreenStateProducer: Flow&lt;SendViewState&gt;</ID>
     <ID>CyclomaticComplexMethod:SettingListItem.kt:@Composable fun SettingListAccountsItem</ID>
     <ID>CyclomaticComplexMethod:SettingPaneContent.kt:@Composable fun rememberSettingPaneState: State&lt;SettingPaneState&gt;</ID>
@@ -192,9 +197,6 @@
     <ID>CyclomaticComplexMethod:VaultStructureDiff.kt:internal fun diffStructure: StructureDiffResult</ID>
     <ID>CyclomaticComplexMethod:VaultViewItemContent.kt:@Composable fun VaultViewItemContent</ID>
     <ID>CyclomaticComplexMethod:VaultViewStateProducer.kt:private fun RememberStateFlowScope.oh</ID>
-    <ID>CyclomaticComplexMethod:VaultViewStateProducer.kt:private suspend fun RememberStateFlowScope.createGpgKeyItems: List&lt;VaultViewItem&gt;</ID>
-    <ID>CyclomaticComplexMethod:VaultViewStateProducer.kt:private suspend fun RememberStateFlowScope.createUriItem: VaultViewItem.Uri</ID>
-    <ID>CyclomaticComplexMethod:VaultViewStateProducer.kt:private suspend fun RememberStateFlowScope.createUriItemContextItems: List&lt;ContextItem&gt;</ID>
     <ID>CyclomaticComplexMethod:VaultViewStateProducer.kt:suspend fun RememberStateFlowScope.vaultViewScreenStateProducer: Flow&lt;VaultViewState&gt;</ID>
     <ID>CyclomaticComplexMethod:WatchtowerBenchmarkFixtures.kt:private fun createSecret: DSecret</ID>
     <ID>CyclomaticComplexMethod:WatchtowerScreen.kt:@Composable private fun ColumnScope.DashboardContentData</ID>
@@ -453,6 +455,8 @@
     <ID>LongMethod:BitwardenSyncV2TestServer.kt:BitwardenSyncV2TestServer$private fun MockRequestHandleScope.handle</ID>
     <ID>LongMethod:ChangePasswordScreen.kt:private fun LazyListScope.ChangePasswordContentSkeleton</ID>
     <ID>LongMethod:ChangePasswordStateProducer.kt:suspend fun RememberStateFlowScope.changePasswordStateProducer: Flow&lt;Loadable&lt;ChangePasswordState&gt;&gt;</ID>
+    <ID>LongMethod:CipherCardItems.kt:internal fun RememberStateFlowScope.cipherCardItems</ID>
+    <ID>LongMethod:CipherCardItems.kt:private suspend fun RememberStateFlowScope.createCardItem: VaultViewItem</ID>
     <ID>LongMethod:CipherDecoder.kt:fun BitwardenCipher.Companion.encrypted</ID>
     <ID>LongMethod:CipherDecoderTest.kt:CipherDecoderTest$@Test fun `nested object data response maps pascal-case canonical payload`</ID>
     <ID>LongMethod:CipherDecoderTest.kt:CipherDecoderTest$@Test fun `string data response maps camel-case canonical payload`</ID>
@@ -463,15 +467,25 @@
     <ID>LongMethod:CipherFiltersListScreen.kt:@Composable private fun FilterItem</ID>
     <ID>LongMethod:CipherFiltersListScreen.kt:@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class) @Composable fun CipherFiltersListScreen</ID>
     <ID>LongMethod:CipherFiltersListStateProducer.kt:suspend fun RememberStateFlowScope.cipherFiltersListStateProducer: Flow&lt;Loadable&lt;CipherFiltersListState&gt;&gt;</ID>
+    <ID>LongMethod:CipherGpgKeyItems.kt:private suspend fun RememberStateFlowScope.createGpgKeyItems: List&lt;VaultViewItem&gt;</ID>
+    <ID>LongMethod:CipherIdentityItems.kt:internal fun RememberStateFlowScope.cipherIdentityItems</ID>
     <ID>LongMethod:CipherLinkPickerScreen.kt:@Composable fun CipherLinkPickerScreen</ID>
+    <ID>LongMethod:CipherLoginItems.kt:private fun RememberStateFlowScope.loginPasswordItems</ID>
+    <ID>LongMethod:CipherLoginItems.kt:private fun RememberStateFlowScope.loginTotpItems</ID>
+    <ID>LongMethod:CipherLoginItems.kt:private fun RememberStateFlowScope.loginWatchtowerItems</ID>
     <ID>LongMethod:CipherMapping.kt:suspend fun BitwardenCipher.toDomain: DSecret</ID>
     <ID>LongMethod:CipherRequest.kt:fun CipherRequest.Companion.of</ID>
     <ID>LongMethod:CipherSnapshotBenchmarkTest.kt:CipherSnapshotBenchmarkTest$@Test fun `initial load comparison with pre snapshot query for ten thousand ciphers`</ID>
     <ID>LongMethod:CipherSnapshotBenchmarkTest.kt:CipherSnapshotBenchmarkTest$@Test fun `single change comparison with old full payload loader`</ID>
     <ID>LongMethod:CipherSnapshotLoader.kt:CipherSnapshotLoader$suspend fun load: CipherSnapshotLoadResult</ID>
+    <ID>LongMethod:CipherSshKeyItems.kt:internal fun RememberStateFlowScope.cipherSshKeyItems</ID>
     <ID>LongMethod:CipherSyncOps.kt:CipherSyncOps$override suspend fun mergeConflict: RemoteWriteOutcome&lt;BitwardenCipher&gt;</ID>
     <ID>LongMethod:CipherSyncOps.kt:CipherSyncOps$private suspend fun syncPendingAttachmentMutations: BitwardenCipher</ID>
+    <ID>LongMethod:CipherUriHolders.kt:suspend fun processUri</ID>
+    <ID>LongMethod:CipherUriItems.kt:private suspend fun RememberStateFlowScope.createUriItem: VaultViewItem.Uri</ID>
+    <ID>LongMethod:CipherUriItems.kt:private suspend fun RememberStateFlowScope.createUriItemContextItems: List&lt;ContextItem&gt;</ID>
     <ID>LongMethod:CipherUrlBroadCheck.kt:CipherUrlBroadCheckImpl$override fun invoke: IO&lt;List&lt;DSecretBroadUrlGroup&gt;&gt;</ID>
+    <ID>LongMethod:CipherValueItems.kt:internal suspend fun RememberStateFlowScope.create: VaultViewItem</ID>
     <ID>LongMethod:CloudflareEmailRelay.kt:CloudflareEmailRelay$override fun generate: IO&lt;String&gt;</ID>
     <ID>LongMethod:CollectionsScreen.kt:@Composable fun CollectionsScreenContent</ID>
     <ID>LongMethod:CollectionsStateProducer.kt:suspend fun RememberStateFlowScope.collectionsScreenStateProducer: Flow&lt;CollectionsState&gt;</ID>
@@ -663,7 +677,7 @@
     <ID>LongMethod:SendUtil.kt:SendUtil$context(stateScope: RememberStateFlowScope) suspend fun changePasswordActionOrNull</ID>
     <ID>LongMethod:SendViewScreen.kt:@Composable fun SendViewScreen</ID>
     <ID>LongMethod:SendViewScreen.kt:@Composable private fun VaultViewTitle</ID>
-    <ID>LongMethod:SendViewStateProducer.kt:private fun RememberStateFlowScope.oh</ID>
+    <ID>LongMethod:SendViewStateProducer.kt:internal fun RememberStateFlowScope.sendViewItems</ID>
     <ID>LongMethod:SendViewStateProducer.kt:private suspend fun RememberStateFlowScope.aaaa: VaultViewItem.Uri?</ID>
     <ID>LongMethod:SendViewStateProducer.kt:suspend fun RememberStateFlowScope.create: VaultViewItem</ID>
     <ID>LongMethod:SendViewStateProducer.kt:suspend fun RememberStateFlowScope.sendViewScreenStateProducer: Flow&lt;SendViewState&gt;</ID>
@@ -818,15 +832,8 @@
     <ID>LongMethod:VaultViewScreen.kt:@Composable private fun VaultViewTitle</ID>
     <ID>LongMethod:VaultViewScreen.kt:@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class) @Composable fun VaultViewScreenContent</ID>
     <ID>LongMethod:VaultViewStateProducer.kt:@Composable fun vaultViewScreenState</ID>
-    <ID>LongMethod:VaultViewStateProducer.kt:fun getCipherUrisIo</ID>
     <ID>LongMethod:VaultViewStateProducer.kt:private fun RememberStateFlowScope.oh</ID>
-    <ID>LongMethod:VaultViewStateProducer.kt:private suspend fun RememberStateFlowScope.create: VaultViewItem</ID>
-    <ID>LongMethod:VaultViewStateProducer.kt:private suspend fun RememberStateFlowScope.createGpgKeyItems: List&lt;VaultViewItem&gt;</ID>
-    <ID>LongMethod:VaultViewStateProducer.kt:private suspend fun RememberStateFlowScope.createUriItem: VaultViewItem.Uri</ID>
-    <ID>LongMethod:VaultViewStateProducer.kt:private suspend fun RememberStateFlowScope.createUriItemContextItems: List&lt;ContextItem&gt;</ID>
-    <ID>LongMethod:VaultViewStateProducer.kt:suspend fun RememberStateFlowScope.create: VaultViewItem</ID>
     <ID>LongMethod:VaultViewStateProducer.kt:suspend fun RememberStateFlowScope.vaultViewScreenStateProducer: Flow&lt;VaultViewState&gt;</ID>
-    <ID>LongMethod:VaultViewStateProducer.kt:suspend fun processUri</ID>
     <ID>LongMethod:VaultViewTotpItem.kt:@Composable fun VaultViewTotpBadge2</ID>
     <ID>LongMethod:VaultViewTotpItem.kt:@Composable private fun RowScope.VaultViewTotpCodeContent</ID>
     <ID>LongMethod:VaultViewTotpItem.kt:@OptIn(ExperimentalLayoutApi::class) @Composable fun VaultViewTotpItem</ID>
@@ -1523,8 +1530,6 @@
     <ID>MaxLineLength:Theme.kt:surfaceContainerLowest = if (themeBlack &amp;&amp; isDarkColorScheme) Color.Black else scheme.surfaceContainerLowest</ID>
     <ID>MaxLineLength:ValidatorUri.kt:"(?:\\.(?:[a-z\\u00a1-\\uffff0-9]-*)*[a-z\\u00a1-\\uffff0-9]+)*"</ID>
     <ID>MaxLineLength:VaultViewStateProducer.kt:)</ID>
-    <ID>MaxLineLength:VaultViewStateProducer.kt:DSecret.Field.LinkedId.Identity_LicenseNumber -&gt; Res.string.field_linked_to_identity_licensenumber</ID>
-    <ID>MaxLineLength:VaultViewStateProducer.kt:DSecret.Field.LinkedId.Identity_PassportNumber -&gt; Res.string.field_linked_to_identity_passportnumber</ID>
     <ID>MaxLineLength:stateIn.kt:/* * Conditional start: in the case when sharing and subscribing happens in the same dispatcher, we want to * have the following invariants preserved: * * Delayed sharing strategies have a chance to immediately observe consecutive subscriptions. * E.g. in the cases like `flow.shareIn(...); flow.take(1)` we want sharing strategy to see the initial subscription * * Eager sharing does not start immediately, so the subscribers have actual chance to subscribe _prior_ to sharing. */</ID>
     <ID>MayBeConstant:DataDirectory.kt:DataDirectory.Companion$private val APP_AUTHOR = "ArtemChepurnyi"</ID>
     <ID>MayBeConstant:PasswordFilterItem.kt:val DefaultEmphasisAlpha = 1f</ID>
@@ -1695,6 +1700,8 @@
     <ID>ReturnCount:CipherSshKeyWeakCheck.kt:CipherSshKeyWeakCheckImpl$override fun invoke: Boolean</ID>
     <ID>ReturnCount:CipherSyncOps.kt:CipherSyncOps$override suspend fun mergeConflict: RemoteWriteOutcome&lt;BitwardenCipher&gt;</ID>
     <ID>ReturnCount:CipherSyncOps.kt:CipherSyncOps$override suspend fun pushToServer: RemoteWriteOutcome&lt;BitwardenCipher&gt;</ID>
+    <ID>ReturnCount:CipherUriItems.kt:private suspend fun RememberStateFlowScope.createUriItem: VaultViewItem.Uri</ID>
+    <ID>ReturnCount:CipherUriItems.kt:private suspend fun RememberStateFlowScope.createUriItemContextItems: List&lt;ContextItem&gt;</ID>
     <ID>ReturnCount:CipherUrlCheck.kt:CipherUrlCheckImpl$private fun String.equalsTrimmedWithoutTrailingSlash: Boolean</ID>
     <ID>ReturnCount:CipherUrlCheck.kt:CipherUrlCheckImpl$private fun String.hasDomainSuffix: Boolean</ID>
     <ID>ReturnCount:CipherUrlCheck.kt:CipherUrlCheckImpl$private fun simpleHostOf: String?</ID>
@@ -1846,8 +1853,6 @@
     <ID>ReturnCount:VaultSearchQualifierAutocomplete.kt:internal fun bestVaultSearchQualifierSuggestion: VaultSearchQualifierSuggestion?</ID>
     <ID>ReturnCount:VaultSearchQualifierAutocomplete.kt:private fun activeVaultSearchQualifierFragment: ActiveQualifierFragment?</ID>
     <ID>ReturnCount:VaultStructureDiff.kt:internal fun diffStructure: StructureDiffResult</ID>
-    <ID>ReturnCount:VaultViewStateProducer.kt:private suspend fun RememberStateFlowScope.createUriItem: VaultViewItem.Uri</ID>
-    <ID>ReturnCount:VaultViewStateProducer.kt:private suspend fun RememberStateFlowScope.createUriItemContextItems: List&lt;ContextItem&gt;</ID>
     <ID>ReturnCount:WatchtowerBenchmarkHarness.kt:ThreadAllocationTracker$fun allocatedSince: Long?</ID>
     <ID>ReturnCount:WatchtowerGpgKey.kt:GpgWatchtowerPolicy$suspend fun assess: GpgWatchtowerAssessment?</ID>
     <ID>ReturnCount:WatchtowerGpgKey.kt:private fun gpgKeyPublishingIssue: String?</ID>
@@ -2087,7 +2092,6 @@
     <ID>TooManyFunctions:VaultListShared.kt:com.artemchep.keyguard.feature.home.vault.screen.VaultListShared.kt</ID>
     <ID>TooManyFunctions:VaultSearchBenchmarkTest.kt:VaultSearchBenchmarkTest</ID>
     <ID>TooManyFunctions:VaultSearchTrace.kt:com.artemchep.keyguard.feature.home.vault.search.engine.VaultSearchTrace.kt</ID>
-    <ID>TooManyFunctions:VaultViewStateProducer.kt:com.artemchep.keyguard.feature.home.vault.screen.VaultViewStateProducer.kt</ID>
     <ID>TooManyFunctions:WatchtowerScreen.kt:com.artemchep.keyguard.feature.watchtower.WatchtowerScreen.kt</ID>
     <ID>TooManyFunctions:changePasswordAction.kt:com.artemchep.keyguard.feature.home.vault.util.changePasswordAction.kt</ID>
     <ID>TopLevelPropertyNaming:AttachmentPreviewMinimapModel.kt:private const val AttachmentPreviewMinimapExactRowBucketLimit = 128</ID>

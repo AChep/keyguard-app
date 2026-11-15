@@ -107,6 +107,7 @@ fun KeePassIcon.iconImageVector(): ImageVector? = when (this) {
 fun DSend.Type.iconImageVector() = when (this) {
     DSend.Type.Text -> Icons.Outlined.KeyguardNote
     DSend.Type.File -> Icons.Outlined.KeyguardAttachment
+    DSend.Type.Item -> Icons.Outlined.KeyguardCipher
     DSend.Type.None -> Icons.Stub
 }
 

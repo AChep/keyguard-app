@@ -80,6 +80,7 @@ data class BitwardenCipher(
     val card: Card? = null,
     val identity: Identity? = null,
     val sshKey: SshKey? = null,
+    val bankAccount: BankAccount? = null,
     val gpgKey: GpgKey? = null,
     val environment: Environment? = null,
     // other
@@ -98,6 +99,7 @@ data class BitwardenCipher(
         Card("Card"),
         Identity("Identity"),
         SshKey("SSH Key"),
+        BankAccount("Bank Account"),
         GpgKey("GPG Key"),
         Environment("Environment"),
     }
@@ -412,6 +414,27 @@ data class BitwardenCipher(
         )
     }
 
+    /**
+     * A bank account. Each member is free text, numbers included: an
+     * account number may start with zeros.
+     */
+    @optics
+    @Serializable
+    data class BankAccount(
+        val bankName: String? = null,
+        val nameOnAccount: String? = null,
+        val accountType: String? = null,
+        val accountNumber: String? = null,
+        val routingNumber: String? = null,
+        val branchNumber: String? = null,
+        val pin: String? = null,
+        val swiftCode: String? = null,
+        val iban: String? = null,
+        val bankContactPhone: String? = null,
+    ) {
+        companion object
+    }
+
     @Serializable
     data class GpgKey(
         val privateKeyArmored: String? = null,
@@ -537,6 +560,24 @@ fun BitwardenCipher.Companion.getMergeRules() = kotlin.run {
                 ),
             ),
             DiffFinderNode.Leaf(BitwardenCipher.sshKey),
+            DiffFinderNode.Group(
+                lens = BitwardenCipher.bankAccount,
+                identity = {
+                    BitwardenCipher.BankAccount()
+                },
+                children = listOf(
+                    DiffFinderNode.Leaf(BitwardenCipher.BankAccount.bankName),
+                    DiffFinderNode.Leaf(BitwardenCipher.BankAccount.nameOnAccount),
+                    DiffFinderNode.Leaf(BitwardenCipher.BankAccount.accountType),
+                    DiffFinderNode.Leaf(BitwardenCipher.BankAccount.accountNumber),
+                    DiffFinderNode.Leaf(BitwardenCipher.BankAccount.routingNumber),
+                    DiffFinderNode.Leaf(BitwardenCipher.BankAccount.branchNumber),
+                    DiffFinderNode.Leaf(BitwardenCipher.BankAccount.pin),
+                    DiffFinderNode.Leaf(BitwardenCipher.BankAccount.swiftCode),
+                    DiffFinderNode.Leaf(BitwardenCipher.BankAccount.iban),
+                    DiffFinderNode.Leaf(BitwardenCipher.BankAccount.bankContactPhone),
+                ),
+            ),
             DiffFinderNode.Leaf(BitwardenCipher.gpgKey),
             DiffFinderNode.Leaf(
                 lens = BitwardenCipher.environment,

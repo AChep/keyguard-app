@@ -245,6 +245,26 @@ internal fun DSecret.buildVaultItemCopyActions(
         ),
     )
 
+    DSecret.Type.BankAccount -> listOfNotNull(
+        copy.FlatItemAction(
+            id = "vaultList.item.copyAccountNumber",
+            title = Res.string.copy_account_number.wrap(),
+            value = bankAccount?.accountNumber.takeUnless { reprompt },
+            hidden = concealFields,
+        ),
+        copy.FlatItemAction(
+            id = "vaultList.item.copyRoutingNumber",
+            title = Res.string.copy_routing_number.wrap(),
+            value = bankAccount?.routingNumber,
+        ),
+        copy.FlatItemAction(
+            id = "vaultList.item.copyIban",
+            title = Res.string.copy_iban.wrap(),
+            value = bankAccount?.iban.takeUnless { reprompt },
+            hidden = concealFields,
+        ),
+    )
+
     else -> emptyList()
 }
 
@@ -272,6 +292,7 @@ private fun DSecret.vaultItemText(): String = when (type) {
     DSecret.Type.Identity -> identity?.firstName.orEmpty()
     DSecret.Type.SecureNote -> if (reprompt) concealedText() else notes
     DSecret.Type.SshKey -> sshKey?.fingerprint.orEmpty()
+    DSecret.Type.BankAccount -> bankAccount?.bankName.orEmpty()
     DSecret.Type.GpgKey -> gpgKey?.fingerprint.orEmpty()
     DSecret.Type.Environment -> ""
     DSecret.Type.None -> ""

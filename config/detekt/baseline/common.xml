@@ -947,6 +947,7 @@
     <ID>MagicNumber:CipherTypeEntity.kt:CipherTypeEntity.Card$3</ID>
     <ID>MagicNumber:CipherTypeEntity.kt:CipherTypeEntity.Identity$4</ID>
     <ID>MagicNumber:CipherTypeEntity.kt:CipherTypeEntity.SshKey$5</ID>
+    <ID>MagicNumber:CipherTypeEntity.kt:CipherTypeEntity.BankAccount$6</ID>
     <ID>MagicNumber:CleanUpAttachmentImpl.kt:CleanUpAttachmentImpl.Companion$1000L</ID>
     <ID>MagicNumber:CollectionsScreen.kt:3</ID>
     <ID>MagicNumber:ColumnScrollbar.kt:0xFF2A59B6</ID>

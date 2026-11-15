@@ -37,6 +37,7 @@ class FingerprintCompletenessTest {
         "card.number",
         "identity.firstName",
         "sshKey.fingerprint",
+        "bankAccount.bankName",
         "gpgKey.fingerprint",
         "environment",
     )
@@ -72,6 +73,7 @@ class FingerprintCompletenessTest {
         "card" to listOf("card.brand", "card.number"),
         "identity" to listOf("identity.firstName"),
         "sshKey" to listOf("sshKey.fingerprint"),
+        "bankAccount" to listOf("bankAccount.bankName"),
         "gpgKey" to listOf("gpgKey.fingerprint"),
         "environment" to listOf("environment"),
     )

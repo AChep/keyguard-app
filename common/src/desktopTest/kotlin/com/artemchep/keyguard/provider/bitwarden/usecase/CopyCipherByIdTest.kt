@@ -32,6 +32,7 @@ import com.artemchep.keyguard.provider.bitwarden.mapper.toDomain
 import com.artemchep.keyguard.feature.environments.EnvironmentValueSource
 import com.artemchep.keyguard.feature.environments.EnvironmentVariable
 import com.artemchep.keyguard.feature.environments.editableDefinition
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.TEST_BANK_ACCOUNT
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestCryptoGenerator
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestMarkBackupAsDirty
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestVaultDatabaseManager
@@ -173,6 +174,26 @@ class CopyCipherByIdTest {
                 val copy = fixture.copies().single()
                 assertEquals(payload, copy.environment)
                 assertEquals(environment.links, copy.links)
+            }
+        }
+    }
+
+    @Test
+    fun `a copy of a bank account keeps every bank account member`() = runTest {
+        listOf("source", "destination").forEach { accountId ->
+            Fixture().use { fixture ->
+                val bankAccount = cipher("bank").copy(
+                    type = BitwardenCipher.Type.BankAccount,
+                    bankAccount = TEST_BANK_ACCOUNT,
+                )
+                fixture.insert(bankAccount)
+
+                fixture.copy(setOf(bankAccount.cipherId), accountId)
+                val copy = fixture.copies().single()
+                assertEquals(accountId, copy.accountId)
+                assertEquals(BitwardenCipher.Type.BankAccount, copy.type)
+                assertEquals(TEST_BANK_ACCOUNT, copy.bankAccount)
+                assertEquals(bankAccount, fixture.get(bankAccount.cipherId))
             }
         }
     }

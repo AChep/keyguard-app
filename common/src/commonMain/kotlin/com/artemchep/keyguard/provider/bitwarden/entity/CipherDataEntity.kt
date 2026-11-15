@@ -151,6 +151,38 @@ data class CipherDataEntity(
     @JsonNames("keyFingerprint")
     @SerialName("KeyFingerprint")
     val keyFingerprint: String? = null,
+
+    // Bank account
+    @JsonNames("bankName")
+    @SerialName("BankName")
+    val bankName: String? = null,
+    @JsonNames("nameOnAccount")
+    @SerialName("NameOnAccount")
+    val nameOnAccount: String? = null,
+    @JsonNames("accountType")
+    @SerialName("AccountType")
+    val accountType: String? = null,
+    @JsonNames("accountNumber")
+    @SerialName("AccountNumber")
+    val accountNumber: String? = null,
+    @JsonNames("routingNumber")
+    @SerialName("RoutingNumber")
+    val routingNumber: String? = null,
+    @JsonNames("branchNumber")
+    @SerialName("BranchNumber")
+    val branchNumber: String? = null,
+    @JsonNames("pin")
+    @SerialName("Pin")
+    val pin: String? = null,
+    @JsonNames("swiftCode")
+    @SerialName("SwiftCode")
+    val swiftCode: String? = null,
+    @JsonNames("iban")
+    @SerialName("Iban")
+    val iban: String? = null,
+    @JsonNames("bankContactPhone")
+    @SerialName("BankContactPhone")
+    val bankContactPhone: String? = null,
 ) : CipherData
 
 /**

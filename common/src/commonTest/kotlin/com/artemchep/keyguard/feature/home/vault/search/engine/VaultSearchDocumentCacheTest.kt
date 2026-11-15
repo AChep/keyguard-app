@@ -5,6 +5,7 @@ import com.artemchep.keyguard.test.createSecret
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class VaultSearchDocumentCacheTest {
@@ -94,6 +95,44 @@ class VaultSearchDocumentCacheTest {
                 .getValue(beta.id)
                 .buildResult.document.docId,
         )
+    }
+
+    @Test
+    fun `search fingerprint changes when an indexed bank account field changes`() {
+        val bankAccount =
+            DSecret.BankAccount(
+                bankName = "Example Bank",
+                nameOnAccount = "Jane Doe",
+                accountNumber = "000123456789",
+                routingNumber = "110000000",
+                branchNumber = "0042",
+                swiftCode = "EXAMPLEXXX",
+                iban = "DE89370400440532013000",
+                bankContactPhone = "+1 555 0100",
+            )
+        val secret =
+            createSecret(
+                id = "bank",
+                type = DSecret.Type.BankAccount,
+            ).copy(bankAccount = bankAccount)
+        val fingerprint = searchFingerprint(secret)
+
+        listOf(
+            bankAccount.copy(bankName = "Other Bank"),
+            bankAccount.copy(nameOnAccount = "Fixture Holder"),
+            bankAccount.copy(accountNumber = "000987654321"),
+            bankAccount.copy(routingNumber = "011000015"),
+            bankAccount.copy(branchNumber = "0043"),
+            bankAccount.copy(swiftCode = "OTHERXXX"),
+            bankAccount.copy(iban = "GB82WEST12345698765432"),
+            bankAccount.copy(bankContactPhone = "+1 555 0199"),
+        ).forEach { changed ->
+            assertNotEquals(
+                fingerprint,
+                searchFingerprint(secret.copy(bankAccount = changed)),
+                changed.toString(),
+            )
+        }
     }
 
     private fun reconcile(

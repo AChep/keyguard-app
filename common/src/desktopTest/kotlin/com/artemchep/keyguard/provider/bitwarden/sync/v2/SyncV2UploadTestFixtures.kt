@@ -83,6 +83,7 @@ import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenKeyring
 import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenSymmetricKey
 import com.artemchep.keyguard.provider.bitwarden.crypto.EncStringCodec
 import com.artemchep.keyguard.provider.bitwarden.entity.AttachmentEntity
+import com.artemchep.keyguard.provider.bitwarden.entity.BankAccountEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.CipherAttachmentUploadEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.CipherDataSerializer
 import com.artemchep.keyguard.provider.bitwarden.entity.CipherEntity
@@ -106,11 +107,13 @@ import com.artemchep.keyguard.provider.bitwarden.entity.SendTypeEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.SyncEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.UriMatchTypeEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.of
+import com.artemchep.keyguard.provider.bitwarden.entity.request.BankAccountRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherAttachmentCreateRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherCreateRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherDeleteRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.SendRequest
+import com.artemchep.keyguard.provider.bitwarden.entity.request.of
 import com.artemchep.keyguard.provider.bitwarden.upload.FailingPendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
@@ -807,6 +810,7 @@ internal class UploadTestServer(
                 totp = login.totp,
             )
         },
+        bankAccount = request.bankAccount?.toEntity(),
         fields = request.fields?.map { field ->
             FieldEntity(
                 type = field.type,
@@ -1000,6 +1004,20 @@ internal fun testCipher(
     secureNote = BitwardenCipher.SecureNote(),
 )
 
+/** A bank account with every member, numbers with leading zeros included. */
+internal val TEST_BANK_ACCOUNT = BitwardenCipher.BankAccount(
+    bankName = "Fixture Savings Bank",
+    nameOnAccount = "Fixture Holder",
+    accountType = "checking",
+    accountNumber = "0001234567",
+    routingNumber = "110000000",
+    branchNumber = "0007",
+    pin = "0042",
+    swiftCode = "FIXTGB2LXXX",
+    iban = "GB82WEST12345698765432",
+    bankContactPhone = "+1 555 0199",
+)
+
 internal fun testCipherEntity(
     id: String,
     attachments: List<AttachmentEntity> = emptyList(),
@@ -1049,6 +1067,7 @@ internal fun BitwardenCipher.toEncryptedCipherEntity(
                 totp = login.totp,
             )
         },
+        bankAccount = encrypted.bankAccount?.let { BankAccountRequest.of(it).toEntity() },
         fields = encrypted.fields.map { field ->
             FieldEntity(
                 type = FieldTypeEntity.of(field.type),
@@ -1479,6 +1498,20 @@ internal object UploadTestCryptoGenerator : TestCryptoGenerator() {
 
     override fun random(range: IntRange): Int = range.first
 }
+
+/** What the server answers for the bank account of a cipher it was sent. */
+private fun BankAccountRequest.toEntity() = BankAccountEntity(
+    bankName = bankName,
+    nameOnAccount = nameOnAccount,
+    accountType = accountType,
+    accountNumber = accountNumber,
+    routingNumber = routingNumber,
+    branchNumber = branchNumber,
+    pin = pin,
+    swiftCode = swiftCode,
+    iban = iban,
+    bankContactPhone = bankContactPhone,
+)
 
 /** The official server requires the name of an item that is not sealed. */
 private fun CipherRequest.lacksRequiredName(): Boolean =

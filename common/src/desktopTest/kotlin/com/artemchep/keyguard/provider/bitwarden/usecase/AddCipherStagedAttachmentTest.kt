@@ -41,9 +41,11 @@ import com.artemchep.keyguard.common.usecase.TrashCipherById
 import com.artemchep.keyguard.common.usecase.createCiphers
 import com.artemchep.keyguard.copy.Base64ServiceJvm
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
+import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.feature.confirmation.organization.FolderInfo
 import com.artemchep.keyguard.platform.leParseUri
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.TEST_BANK_ACCOUNT
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestCryptoGenerator
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestMarkBackupAsDirty
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestPasswordStrength
@@ -203,6 +205,55 @@ class AddCipherStagedAttachmentTest {
             val edited = fixture.rows().associate { it.data_.name to it.data_ }
             assertEquals(archivedDate, edited.getValue("Archived").archivedDate)
             assertEquals(deletedDate, edited.getValue("Trashed").deletedDate)
+        }
+    }
+
+    @Test
+    fun `a bank account is saved from the request on edit and on create`() = runTest {
+        Fixture().use { fixture ->
+            val bankAccount = BitwardenCipher(
+                accountId = "account",
+                cipherId = "bank",
+                revisionDate = Instant.fromEpochSeconds(500L),
+                service = BitwardenService(),
+                name = "Bank",
+                notes = null,
+                favorite = false,
+                reprompt = BitwardenCipher.RepromptType.None,
+                type = BitwardenCipher.Type.BankAccount,
+                bankAccount = BitwardenCipher.BankAccount(accountNumber = "0001234567"),
+            )
+            fixture.insert(bankAccount)
+            val bankAccountRequest = request().copy(
+                type = DSecret.Type.BankAccount,
+                bankAccount = with(TEST_BANK_ACCOUNT) {
+                    CreateRequest.BankAccount(
+                        bankName = bankName,
+                        nameOnAccount = nameOnAccount,
+                        accountType = accountType,
+                        accountNumber = accountNumber,
+                        routingNumber = routingNumber,
+                        branchNumber = branchNumber,
+                        pin = pin,
+                        swiftCode = swiftCode,
+                        iban = iban,
+                        bankContactPhone = bankContactPhone,
+                    )
+                },
+            )
+
+            fixture.save(mapOf(bankAccount.cipherId to bankAccountRequest.copy(title = "Edited")))
+            val edited = fixture.rows().single().data_
+            assertEquals(bankAccount.cipherId, edited.cipherId)
+            assertEquals("Edited", edited.name)
+            assertEquals(BitwardenCipher.Type.BankAccount, edited.type)
+            assertEquals(TEST_BANK_ACCOUNT, edited.bankAccount)
+
+            fixture.create(bankAccountRequest.copy(title = "New"))
+            val created = fixture.rows().single { it.cipherId != bankAccount.cipherId }.data_
+            assertEquals("New", created.name)
+            assertEquals(BitwardenCipher.Type.BankAccount, created.type)
+            assertEquals(TEST_BANK_ACCOUNT, created.bankAccount)
         }
     }
 
@@ -561,6 +612,16 @@ class AddCipherStagedAttachmentTest {
         suspend fun save(requests: Map<String?, CreateRequest>) = useCase(requests).bind()
 
         fun rows() = database.cipherQueries.get().executeAsList()
+
+        fun insert(cipher: BitwardenCipher) {
+            database.cipherQueries.insert(
+                cipherId = cipher.cipherId,
+                accountId = cipher.accountId,
+                folderId = cipher.folderId,
+                data = cipher,
+                updatedAt = cipher.revisionDate,
+            )
+        }
 
         fun assertDiscarded(expectedPaths: Set<String>) {
             assertEquals(expectedPaths, uploads.deletedPaths)

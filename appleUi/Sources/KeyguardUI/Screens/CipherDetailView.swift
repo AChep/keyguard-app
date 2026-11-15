@@ -108,6 +108,7 @@ struct CipherDetailView: View {
         case "Identity": return "person.text.rectangle"
         case "SecureNote": return "note.text"
         case "SshKey": return "terminal"
+        case "BankAccount": return "building.columns"
         case "GpgKey": return "key.horizontal"
         case "Environment": return "terminal"
         default: return "key"

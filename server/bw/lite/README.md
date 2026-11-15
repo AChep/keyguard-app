@@ -127,6 +127,39 @@ one-time share. Capture each account with:
   --ca $PWD/server/bw/lite/.session/tls/server.pem --out /tmp/item-send-v1.json"
 ```
 
+## Testing bank accounts
+
+Bank accounts (cipher type 6) need the server flag. Start with
+`--env Features__FlagValues__pm-32009-new-item-types=true`. If the web vault's **New** menu has no
+**Bank account**, the pinned image predates it: update the pin, see [Image pins](#image-pins).
+Keyguard edits bank accounts but doesn't create them; debug builds also offer **Bank account** under
+**New item**. In a v2 account and in one that is not v2,
+check that editing, copying to another account, favorite, folder, archive, trash, restore and a
+backup restore keep every field.
+
+### Test fixtures
+
+The sealed-document tests in `CipherBlobTest.kt` use a bank account captured from the pinned
+server. To capture it again, start with the flag above and create it in the
+`send-v2@keyguard.test` account of the item send fixtures, with these values exactly:
+
+- Bank account `Fixture bank account`, notes `Fixture bank notes`.
+- Bank name `Fixture Savings Bank`, name on account `Fixture Holder`, account type **Savings**.
+- Account number `0012345678`, routing number `110000000`, branch number `0007`, PIN `4321`.
+- SWIFT code `FIXTGB2LXXX`, IBAN `GB82WEST12345698765432`, phone `+1 555 0199`.
+
+Then capture the account:
+
+```bash
+./gradlew :integration:bitwardenE2eTest:captureBitwardenV2Fixture --args="\
+  --url https://127.0.0.1:8001 --email send-v2@keyguard.test \
+  --password 'Keyguard fixture password 1' \
+  --ca $PWD/server/bw/lite/.session/tls/server.pem --out /tmp/bank-capture.json"
+```
+
+Update the `bankAccount` entry of `BitwardenV2TestVectors.kt` from the JSON: the cipher's
+`contentEncryptionKey` and the `envelope` of its `data`.
+
 ## Image pins
 
 [`compose.yaml`](compose.yaml) pins Bitwarden Lite, which includes the server and web vault, and

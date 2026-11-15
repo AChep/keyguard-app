@@ -49,7 +49,7 @@ class CipherBlobTest {
 
     @Test
     fun `every captured document is written back byte for byte`() {
-        assertEquals(5, BitwardenV2TestVectors.SEALED_DOCUMENTS.size)
+        assertEquals(6, BitwardenV2TestVectors.SEALED_DOCUMENTS.size)
         BitwardenV2TestVectors.SEALED_DOCUMENTS.forEach { sealed ->
             val cbor = capturedCbor(sealed.type)
             assertContentEquals(cbor, CborCodec.encode(CborCodec.decode(cbor)), sealed.type)
@@ -193,11 +193,39 @@ class CipherBlobTest {
     }
 
     @Test
+    fun `reads a captured bank account`() {
+        val cipher = read("bankAccount")
+        assertEquals(BitwardenCipher.Type.BankAccount, cipher.type)
+        assertEquals("Fixture bank account", cipher.name)
+        assertEquals("Fixture bank notes", cipher.notes)
+        assertEquals(
+            BitwardenCipher.BankAccount(
+                bankName = "Fixture Savings Bank",
+                nameOnAccount = "Fixture Holder",
+                accountType = "savings",
+                accountNumber = "0012345678",
+                routingNumber = "110000000",
+                branchNumber = "0007",
+                pin = "4321",
+                swiftCode = "FIXTGB2LXXX",
+                iban = "GB82WEST12345698765432",
+                bankContactPhone = "+1 555 0199",
+            ),
+            cipher.bankAccount,
+        )
+        assertEquals(emptyList(), cipher.fields)
+        assertEquals(emptyList(), cipher.passwordHistory)
+        // The stale type members are gone, what is outside of the document stays.
+        assertNull(cipher.card)
+        assertEquals("key", cipher.keyBase64)
+    }
+
+    @Test
     fun `builds the documents it reads`() {
         // Every member of these types has a model, so what is built from an
         // item that was read is the document itself: the same members with
         // the same values in the same order.
-        listOf("secureNote", "card", "identity", "sshKey").forEach { type ->
+        listOf("secureNote", "card", "identity", "sshKey", "bankAccount").forEach { type ->
             val document = captured(type)
             assertEquals(document, CipherBlob.build(CipherBlob.read(document, metadata)), type)
         }
@@ -265,6 +293,23 @@ class CipherBlobTest {
         )
         assertNull(written.content()["fields"])
         assertEquals(document.content()["passwordHistory"], written.content()["passwordHistory"])
+    }
+
+    @Test
+    fun `a change keeps the bank account members that have no model`() {
+        val document = captured("bankAccount").plusTypeData("future" to CborValue.Text("kept"))
+        val cipher = CipherBlob.read(document, metadata)
+        val projected = CipherBlob.build(cipher)
+        val fresh = CipherBlob.build(cipher.copy(name = "Renamed"))
+        val written = CipherBlob.carryOver(document, projected, fresh)
+
+        // The type data did not change: it is the very value of the document.
+        assertEquals(document.typeData(), written.typeData())
+        assertEquals(CborValue.Text("kept"), written.typeData()["future"])
+        assertEquals(CborValue.Text("Renamed"), written.content()["name"])
+        val changed = CipherBlob.read(written, metadata)
+        assertEquals("Renamed", changed.name)
+        assertEquals(cipher.bankAccount, changed.bankAccount)
     }
 
     @Test
@@ -411,6 +456,36 @@ class CipherBlobTest {
     }
 
     @Test
+    fun `builds a bank account as text`() {
+        fun built(cipher: BitwardenCipher) = CipherBlob.read(CipherBlob.build(cipher), metadata)
+
+        // Every value is text: the leading zeros stay, a missing value is null.
+        val bankAccount = metadata.copy(
+            name = "Bank",
+            type = BitwardenCipher.Type.BankAccount,
+            card = null,
+            bankAccount = BitwardenCipher.BankAccount(
+                bankName = "Bank",
+                nameOnAccount = "Fixture Holder",
+                accountType = "savings",
+                accountNumber = "000123",
+                routingNumber = "110000000",
+                branchNumber = "0007",
+                pin = "0042",
+                swiftCode = "BANKUS33",
+                iban = "DE89370400440532013000",
+                bankContactPhone = "+1 555 0100",
+            ),
+        )
+        assertEquals(BitwardenCipher.Type.BankAccount, built(bankAccount).type)
+        assertEquals(bankAccount.bankAccount, built(bankAccount).bankAccount)
+        assertEquals(bankAccount.bankAccount, built(built(bankAccount)).bankAccount)
+        val partial = bankAccount.copy(bankAccount = BitwardenCipher.BankAccount(iban = "DE89370400440532013000"))
+        assertEquals(partial.bankAccount, built(partial).bankAccount)
+        assertEquals(BitwardenCipher.BankAccount(), built(bankAccount.copy(bankAccount = null)).bankAccount)
+    }
+
+    @Test
     fun `an empty list is left out and a missing value is null`() {
         val built = CipherBlob.build(
             metadata.copy(name = "Login", type = BitwardenCipher.Type.Login, card = null),
@@ -430,7 +505,7 @@ class CipherBlobTest {
         assertFailsWith<IllegalArgumentException> { CipherBlob.read(document("2", "secureNote"), metadata) }
         assertFailsWith<IllegalArgumentException> { CipherBlob.read(document("1", "starship"), metadata) }
         // The item types the official clients have and this app does not.
-        listOf("bankAccount", "passport", "driversLicense").forEach { type ->
+        listOf("passport", "driversLicense").forEach { type ->
             assertFailsWith<IllegalArgumentException>(type) { CipherBlob.read(document("1", type), metadata) }
         }
     }
@@ -438,12 +513,6 @@ class CipherBlobTest {
     @Test
     fun `does not read a malformed document`() {
         val valid = captured("login") as CborValue.Map
-        fun CborValue.Map.with(name: String, value: CborValue?) = CborValue.Map(
-            entries.mapNotNull { (key, item) ->
-                if (key != CborValue.Text(name)) return@mapNotNull key to item
-                value?.let { key to it }
-            },
-        )
         fun malformed(change: (CborValue.Map) -> CborValue.Map) {
             val content = change(valid.content())
             assertFailsWith<IllegalArgumentException> {
@@ -535,7 +604,22 @@ class CipherBlobTest {
 
     private fun CborValue.Map.names(): List<String> = entries.map { (it.first as CborValue.Text).value }
 
+    /** Replaces the member [name] of a map, or removes it if [value] is `null`. */
+    private fun CborValue.Map.with(name: String, value: CborValue?) = CborValue.Map(
+        entries.mapNotNull { (key, item) ->
+            if (key != CborValue.Text(name)) return@mapNotNull key to item
+            value?.let { key to it }
+        },
+    )
+
+    /** Adds [member] to the end of the type data of a document. */
+    private fun CborValue.plusTypeData(member: Pair<String, CborValue>): CborValue.Map {
+        val content = content()
+        val typeData = CborValue.Map(content.typeData2().entries + (CborValue.Text(member.first) to member.second))
+        return (this as CborValue.Map).with("content", content.with("typeData", typeData))
+    }
+
     private companion object {
-        val SUPPORTED_TYPES = setOf("secureNote", "login", "card", "identity", "sshKey")
+        val SUPPORTED_TYPES = setOf("secureNote", "login", "card", "identity", "sshKey", "bankAccount")
     }
 }

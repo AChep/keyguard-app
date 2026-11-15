@@ -42,6 +42,7 @@ internal object CipherBlob {
     private const val TYPE_IDENTITY = "identity"
     private const val TYPE_SECURE_NOTE = "secureNote"
     private const val TYPE_SSH_KEY = "sshKey"
+    private const val TYPE_BANK_ACCOUNT = "bankAccount"
 
     private val TYPE = CborValue.Text("type")
 
@@ -68,6 +69,7 @@ internal object CipherBlob {
             card = null,
             identity = null,
             sshKey = null,
+            bankAccount = null,
         )
         // The type inside the document is authenticated, the one of the item is not.
         return when (val type = typeData.text("type")) {
@@ -100,6 +102,11 @@ internal object CipherBlob {
                     publicKey = typeData.text("publicKey"),
                     fingerprint = typeData.text("fingerprint"),
                 ),
+            )
+
+            TYPE_BANK_ACCOUNT -> common.copy(
+                type = BitwardenCipher.Type.BankAccount,
+                bankAccount = readBankAccount(typeData),
             )
 
             else -> throw IllegalArgumentException("The item is of the unsupported type '$type'.")
@@ -286,6 +293,19 @@ internal object CipherBlob {
         licenseNumber = identity.textOrNull("licenseNumber"),
     )
 
+    private fun readBankAccount(bankAccount: CborValue.Map) = BitwardenCipher.BankAccount(
+        bankName = bankAccount.textOrNull("bankName"),
+        nameOnAccount = bankAccount.textOrNull("nameOnAccount"),
+        accountType = bankAccount.textOrNull("accountType"),
+        accountNumber = bankAccount.textOrNull("accountNumber"),
+        routingNumber = bankAccount.textOrNull("routingNumber"),
+        branchNumber = bankAccount.textOrNull("branchNumber"),
+        pin = bankAccount.textOrNull("pin"),
+        swiftCode = bankAccount.textOrNull("swiftCode"),
+        iban = bankAccount.textOrNull("iban"),
+        bankContactPhone = bankAccount.textOrNull("bankContactPhone"),
+    )
+
     //
     // Build
     //
@@ -315,6 +335,10 @@ internal object CipherBlob {
                 "privateKey" to CborValue.Text(cipher.sshKey?.privateKey.orEmpty()),
                 "publicKey" to CborValue.Text(cipher.sshKey?.publicKey.orEmpty()),
                 "fingerprint" to CborValue.Text(cipher.sshKey?.fingerprint.orEmpty()),
+            )
+
+            CipherTypeEntity.BankAccount -> buildBankAccount(
+                cipher.bankAccount ?: BitwardenCipher.BankAccount(),
             )
 
             CipherTypeEntity.Unknown -> throw IllegalArgumentException(
@@ -389,6 +413,20 @@ internal object CipherBlob {
         "username" to text(identity.username),
         "passportNumber" to text(identity.passportNumber),
         "licenseNumber" to text(identity.licenseNumber),
+    )
+
+    private fun buildBankAccount(bankAccount: BitwardenCipher.BankAccount) = CborValue.map(
+        "type" to CborValue.Text(TYPE_BANK_ACCOUNT),
+        "bankName" to text(bankAccount.bankName),
+        "nameOnAccount" to text(bankAccount.nameOnAccount),
+        "accountType" to text(bankAccount.accountType),
+        "accountNumber" to text(bankAccount.accountNumber),
+        "routingNumber" to text(bankAccount.routingNumber),
+        "branchNumber" to text(bankAccount.branchNumber),
+        "pin" to text(bankAccount.pin),
+        "swiftCode" to text(bankAccount.swiftCode),
+        "iban" to text(bankAccount.iban),
+        "bankContactPhone" to text(bankAccount.bankContactPhone),
     )
 
     private fun buildField(field: BitwardenCipher.Field) = CborValue.map(

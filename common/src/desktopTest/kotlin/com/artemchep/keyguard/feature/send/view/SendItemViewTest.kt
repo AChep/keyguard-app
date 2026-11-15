@@ -2,48 +2,25 @@ package com.artemchep.keyguard.feature.send.view
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import arrow.core.Either
-import com.artemchep.keyguard.common.io.io
-import com.artemchep.keyguard.common.io.ioRaise
-import com.artemchep.keyguard.common.service.justdeleteme.JustDeleteMeServiceInfo
-import com.artemchep.keyguard.common.service.justgetmydata.JustGetMyDataServiceInfo
-import com.artemchep.keyguard.common.model.PasswordStrength
-import com.artemchep.keyguard.common.model.TotpCode
 import com.artemchep.keyguard.common.model.TotpToken
-import com.artemchep.keyguard.common.service.app.parser.AndroidAppFDroidParser
-import com.artemchep.keyguard.common.service.app.parser.AndroidAppGooglePlayParser
-import com.artemchep.keyguard.common.service.app.parser.IosAppAppStoreParser
 import com.artemchep.keyguard.common.service.extract.LinkInfoExtractorRegistry
 import com.artemchep.keyguard.common.service.extract.impl.LinkInfoPlatformExtractor
-import com.artemchep.keyguard.common.usecase.CipherUnsecureUrlCheck
-import io.ktor.client.HttpClient
-import io.ktor.client.engine.mock.MockEngine
-import kotlinx.serialization.json.Json
 import com.artemchep.keyguard.common.usecase.GetEnvSendUrl
-import com.artemchep.keyguard.common.usecase.GetJustDeleteMeByUrl
-import com.artemchep.keyguard.common.usecase.GetJustGetMyDataByUrl
-import com.artemchep.keyguard.common.usecase.GetPasswordStrength
-import com.artemchep.keyguard.common.usecase.GetTotpCode
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
-import java.lang.reflect.Proxy
 import kotlin.test.assertNull
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
 import com.artemchep.keyguard.common.io.IO
+import com.artemchep.keyguard.common.io.io
 import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.service.backup.FixedDateFormatter
-import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParserUnsupported
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
-import com.artemchep.keyguard.crypto.NativeCryptoGenerator
 import com.artemchep.keyguard.feature.environments.EnvironmentDefinition
 import com.artemchep.keyguard.feature.environments.EnvironmentFieldReference
 import com.artemchep.keyguard.feature.environments.EnvironmentValueSource
 import com.artemchep.keyguard.feature.environments.EnvironmentVariable
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
-import com.artemchep.keyguard.feature.home.vault.VaultRouteFactoryDefault
-import com.artemchep.keyguard.feature.home.vault.screen.VaultViewRouteFactoryDefault
-import com.artemchep.keyguard.feature.home.vault.screen.content.CipherContentServices
+import com.artemchep.keyguard.feature.home.vault.screen.content.testCipherContentServices
+import com.artemchep.keyguard.feature.home.vault.screen.content.unusedService
 import com.artemchep.keyguard.common.model.DSend
 import com.artemchep.keyguard.common.model.PatchSendRequest
 import com.artemchep.keyguard.common.usecase.PatchSendById
@@ -121,6 +98,17 @@ class SendItemViewTest {
         ),
     )
 
+    private val bankAccount = createSecret(
+        id = "cipher-bank-account",
+        type = DSecret.Type.BankAccount,
+    ).copy(
+        bankAccount = DSecret.BankAccount(
+            bankName = "Example Bank",
+            pin = "1234",
+            iban = "DE89370400440532013000",
+        ),
+    )
+
     /** An item of the vault that the copies link and refer to. */
     private val target = createSecret(
         id = "cipher-target",
@@ -146,40 +134,7 @@ class SendItemViewTest {
         content = login,
     )
 
-    private val services = CipherContentServices(
-        cryptoGenerator = NativeCryptoGenerator(),
-        dateFormatter = FixedDateFormatter,
-        getTotpCode = object : GetTotpCode {
-            override fun invoke(token: TotpToken): Flow<Either<Throwable, TotpCode>> =
-                flowOf(Either.Left(UnsupportedOperationException()))
-        },
-        getPasswordStrength = object : GetPasswordStrength {
-            override fun invoke(password: String): IO<PasswordStrength> =
-                ioRaise(UnsupportedOperationException())
-        },
-        getGravatarUrl = unused(),
-        keyPairGenerator = unused(),
-        sshCertificateParser = unused(),
-        gpgPublicKeyParser = GpgPublicKeyParserUnsupported,
-        cipherUnsecureUrlCheck = object : CipherUnsecureUrlCheck {
-            override fun invoke(url: String): Boolean = false
-        },
-        cipherUnsecureUrlAutoFix = unused(),
-        cipherFieldSwitchToggle = unused(),
-        getJustDeleteMeByUrl = object : GetJustDeleteMeByUrl {
-            override fun invoke(url: String): IO<JustDeleteMeServiceInfo?> = io(null)
-        },
-        getJustGetMyDataByUrl = object : GetJustGetMyDataByUrl {
-            override fun invoke(url: String): IO<JustGetMyDataServiceInfo?> = io(null)
-        },
-        iosAppAppStoreParser = IosAppAppStoreParser(unusedHttpClient, Json),
-        androidAppGooglePlayParser = AndroidAppGooglePlayParser(unusedHttpClient, Json),
-        androidAppFDroidParser = AndroidAppFDroidParser(unusedHttpClient),
-        executeCommand = unused(),
-        vaultViewRouteFactory = VaultViewRouteFactoryDefault,
-        vaultRouteFactory = VaultRouteFactoryDefault,
-        placeholderFactories = emptyList(),
-    )
+    private val services = testCipherContentServices()
 
     /** Tells the websites of an item from its apps. */
     private val linkInfoExtractors = LinkInfoExtractorRegistry(
@@ -281,13 +236,13 @@ class SendItemViewTest {
             canEdit = true,
             contentColor = Color.Unspecified,
             disabledContentColor = Color.Unspecified,
-            tfaService = unused(),
-            retryCipher = unused(),
+            tfaService = unusedService(),
+            retryCipher = unusedService(),
             markdown = false,
             concealFields = true,
             websiteIcons = false,
-            downloadManager = unused(),
-            getGravatarUrl = unused(),
+            downloadManager = unusedService(),
+            getGravatarUrl = unusedService(),
             getEnvSendUrl = object : GetEnvSendUrl {
                 override fun invoke(send: DSend): IO<String> = io("https://send.example.com/link")
             },
@@ -334,6 +289,26 @@ class SendItemViewTest {
         val model = items.filterIsInstance<VaultViewItem.Card>().single()
         assertEquals("item.content.card", model.id)
         assertEquals("4111111111111111", model.data.number)
+    }
+
+    @Test
+    fun `a bank account of a copy shows its fields`() = runTest {
+        val scope = newVaultListTestScope(
+            screenName = "send-item-bank-account",
+            screenScope = backgroundScope,
+            appScope = backgroundScope,
+            screenStateStore = InMemoryScreenStateStore(),
+            navigationController = RecordingNavigationController(backgroundScope),
+            showMessage = RecordingShowMessage(),
+            clipboardService = RecordingClipboardService(),
+        )
+
+        val items = scope.contentItems(bankAccount)
+
+        val values = items.filterIsInstance<VaultViewItem.Value>().associateBy { it.id }
+        assertEquals("Example Bank", values.getValue("item.content.bankAccount.bankName").value)
+        assertEquals("DE89370400440532013000", values.getValue("item.content.bankAccount.iban").value)
+        assertTrue(values.getValue("item.content.bankAccount.pin").visibility.concealed)
     }
 
     @Test
@@ -433,19 +408,3 @@ class SendItemViewTest {
 }
 
 private const val TARGET_REMOTE_ID = "8b4a3e8c-2b6f-4f5e-9b1a-0c2d3e4f5a6b"
-
-/** The app stores are asked only about the apps of an item, which the copies have none of. */
-private val unusedHttpClient = HttpClient(MockEngine { error("The test makes no requests") })
-
-/** A service that the rows under test never call. */
-private inline fun <reified T : Any> unused(): T = Proxy.newProxyInstance(
-    T::class.java.classLoader,
-    arrayOf(T::class.java),
-) { proxy, method, args ->
-    when (method.name) {
-        "toString" -> "unused ${T::class.simpleName}"
-        "hashCode" -> System.identityHashCode(proxy)
-        "equals" -> proxy === args?.firstOrNull()
-        else -> error("${T::class.simpleName}.${method.name} is not used by this test")
-    }
-} as T

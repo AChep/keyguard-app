@@ -60,6 +60,65 @@ class BitwardenResponseEntityCompatibilityTest {
     }
 
     @Test
+    fun `cipher decodes a bank account with camel and pascal keys`() {
+        val camel = json.decodeFromString<CipherEntity>(
+            """
+            {
+              "id": "cipher-bank",
+              "type": 6,
+              "revisionDate": "2024-01-01T00:00:00Z",
+              "bankAccount": {
+                "bankName": "Fixture Savings Bank",
+                "accountNumber": "0001234567",
+                "routingNumber": "110000000"
+              }
+            }
+            """.trimIndent(),
+        )
+        val pascal = json.decodeFromString<CipherEntity>(
+            """
+            {
+              "Id": "cipher-bank",
+              "Type": 6,
+              "RevisionDate": "2024-01-01T00:00:00Z",
+              "BankAccount": {
+                "BankName": "Fixture Savings Bank",
+                "AccountNumber": "0001234567",
+                "RoutingNumber": "110000000"
+              }
+            }
+            """.trimIndent(),
+        )
+
+        val expected = BankAccountEntity(
+            bankName = "Fixture Savings Bank",
+            accountNumber = "0001234567",
+            routingNumber = "110000000",
+        )
+        assertEquals(CipherTypeEntity.BankAccount, camel.type)
+        assertEquals(expected, camel.bankAccount)
+        assertEquals(CipherTypeEntity.BankAccount, pascal.type)
+        assertEquals(expected, pascal.bankAccount)
+    }
+
+    @Test
+    fun `cipher decodes the types after a bank account as unknown`() {
+        listOf(7, 8, 999).forEach { type ->
+            val entity = json.decodeFromString<CipherEntity>(
+                """
+                {
+                  "id": "cipher-unknown",
+                  "type": $type,
+                  "revisionDate": "2024-01-01T00:00:00Z"
+                }
+                """.trimIndent(),
+            )
+
+            assertEquals(CipherTypeEntity.Unknown, entity.type, "type = $type")
+        }
+    }
+
+    @Test
     fun `cipher does not serialize unknown type`() {
         val entity = CipherEntity(
             id = "cipher-unknown",

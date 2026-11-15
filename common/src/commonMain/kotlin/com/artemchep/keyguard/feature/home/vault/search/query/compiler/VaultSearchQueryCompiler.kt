@@ -41,6 +41,7 @@ enum class VaultTextField(
     Gpg("gpg"),
     Password("password"),
     CardNumber("card-number"),
+    BankAccount("bank"),
 }
 
 /**

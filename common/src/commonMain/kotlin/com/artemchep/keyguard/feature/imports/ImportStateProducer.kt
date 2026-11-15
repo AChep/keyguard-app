@@ -699,6 +699,7 @@ internal fun ImportPlan.toUiCounts(): ImportState.Counts {
         otpCount = requests.count { it.login.totp != null },
         cardCount = requests.count { it.type == DSecret.Type.Card },
         identityCount = requests.count { it.type == DSecret.Type.Identity },
+        bankAccountCount = requests.count { it.type == DSecret.Type.BankAccount },
         noteCount = requests.count { it.type == DSecret.Type.SecureNote },
         sshKeyCount = requests.count { it.type == DSecret.Type.SshKey },
         gpgKeyCount = requests.count { it.type == DSecret.Type.GpgKey },

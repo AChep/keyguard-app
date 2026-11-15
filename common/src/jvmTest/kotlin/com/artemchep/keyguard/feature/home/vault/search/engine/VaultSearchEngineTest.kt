@@ -622,6 +622,100 @@ class VaultSearchEngineTest {
         }
 
     @Test
+    fun `bank qualifier matches bank name and IBAN and masks the IBAN`() =
+        runTest {
+            val secret = bankAccountSecret(id = "bank-id")
+            val item = createItem(secret, text = "old text")
+            val index = builder.build(listOf(secret))
+
+            val bankNameOut =
+                evaluate(
+                    index = index,
+                    query = "bank:example",
+                    candidates = listOf(item),
+                )
+            assertEquals(listOf("bank-id"), bankNameOut.map { it.id })
+            assertSearchContextBadge(
+                item = bankNameOut.single(),
+                field = VaultTextField.BankAccount,
+                text = "Example Bank",
+            )
+
+            val ibanOut =
+                evaluate(
+                    index = index,
+                    query = "bank:DE8937",
+                    candidates = listOf(item),
+                )
+            assertEquals(listOf("bank-id"), ibanOut.map { it.id })
+            assertSearchContextBadge(
+                item = ibanOut.single(),
+                field = VaultTextField.BankAccount,
+                text = HIDDEN_FIELD_MASK,
+            )
+        }
+
+    @Test
+    fun `bank qualifier never matches the PIN`() =
+        runTest {
+            val secret = bankAccountSecret(id = "bank-id")
+            val item = createItem(secret, text = "old text")
+            val index = builder.build(listOf(secret))
+
+            assertEquals(emptyList(), evaluateIds(index, "bank:97531", listOf(item)))
+            assertEquals(emptyList(), evaluateIds(index, "97531", listOf(item)))
+        }
+
+    @Test
+    fun `bank qualifier skips concealed values of a re-prompt item`() =
+        runTest {
+            val secret = bankAccountSecret(id = "bank-id").copy(reprompt = true)
+            val item = createItem(secret, text = "old text")
+            val index = builder.build(listOf(secret))
+
+            assertEquals(emptyList(), evaluateIds(index, "bank:DE8937", listOf(item)))
+            assertEquals(listOf("bank-id"), evaluateIds(index, "bank:example", listOf(item)))
+        }
+
+    @Test
+    fun `bare query matches bank contact phone`() =
+        runTest {
+            val secret = bankAccountSecret(id = "bank-id")
+            val item = createItem(secret, text = "old text")
+            val index = builder.build(listOf(secret))
+
+            val out =
+                evaluate(
+                    index = index,
+                    query = "0100",
+                    candidates = listOf(item),
+                )
+
+            assertEquals(listOf("bank-id"), out.map { it.id })
+            assertSearchContextBadge(
+                item = out.single(),
+                field = VaultTextField.Phone,
+                text = "+1 555 0100",
+            )
+        }
+
+    private fun bankAccountSecret(id: String) =
+        createSecret(
+            id = id,
+            name = "Savings",
+            type = DSecret.Type.BankAccount,
+        ).copy(
+            bankAccount =
+                DSecret.BankAccount(
+                    bankName = "Example Bank",
+                    accountNumber = "000123456789",
+                    pin = "97531",
+                    iban = "DE89370400440532013000",
+                    bankContactPhone = "+1 555 0100",
+                ),
+        )
+
+    @Test
     fun `structured fields do not transliterate localized queries`() =
         runTest {
             val secret =

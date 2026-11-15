@@ -63,6 +63,7 @@ data class DSecret(
     val card: Card? = null,
     val identity: Identity? = null,
     val sshKey: SshKey? = null,
+    val bankAccount: BankAccount? = null,
     val gpgKey: GpgKey? = null,
     val environment: EnvironmentPayload? = null,
 ) : HasAccountId, HasCipherId {
@@ -199,6 +200,7 @@ data class DSecret(
         Card,
         Identity,
         SshKey,
+        BankAccount,
         GpgKey,
         Environment,
     }
@@ -451,6 +453,26 @@ data class DSecret(
         )
     }
 
+    /**
+     * A bank account. Each member is free text, numbers included: an
+     * account number may start with zeros.
+     */
+    @optics
+    data class BankAccount(
+        val bankName: String? = null,
+        val nameOnAccount: String? = null,
+        val accountType: String? = null,
+        val accountNumber: String? = null,
+        val routingNumber: String? = null,
+        val branchNumber: String? = null,
+        val pin: String? = null,
+        val swiftCode: String? = null,
+        val iban: String? = null,
+        val bankContactPhone: String? = null,
+    ) {
+        companion object
+    }
+
     @optics
     data class GpgKey(
         val privateKeyArmored: String? = null,
@@ -484,6 +506,7 @@ fun DSecret.Type.titleH() = when (this) {
     DSecret.Type.Identity -> Res.string.cipher_type_identity
     DSecret.Type.SecureNote -> Res.string.cipher_type_note
     DSecret.Type.SshKey -> Res.string.cipher_type_ssh_key
+    DSecret.Type.BankAccount -> Res.string.cipher_type_bank_account
     DSecret.Type.GpgKey -> Res.string.cipher_type_gpg_key
     DSecret.Type.Environment -> Res.string.cipher_type_environment
     DSecret.Type.None -> Res.string.cipher_type_unknown

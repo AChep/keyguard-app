@@ -241,6 +241,7 @@ internal class AddItemController(
             "SecureNote" -> DSecret.Type.SecureNote
             "Card" -> DSecret.Type.Card
             "Identity" -> DSecret.Type.Identity
+            "BankAccount" -> DSecret.Type.BankAccount
             "SshKey" -> DSecret.Type.SshKey
             "GpgKey" -> DSecret.Type.GpgKey
             else -> DSecret.Type.Login

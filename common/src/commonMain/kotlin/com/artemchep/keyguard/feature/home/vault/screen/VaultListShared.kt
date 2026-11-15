@@ -64,6 +64,7 @@ import com.artemchep.keyguard.feature.passkeys.PasskeyHybridRouteFactory
 import com.artemchep.keyguard.feature.passkeys.PasskeysCredentialViewRouteFactory
 import com.artemchep.keyguard.feature.passkeys.passkeyPickAction
 import com.artemchep.keyguard.leof
+import com.artemchep.keyguard.platform.util.isRelease
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.ContextItem
@@ -620,7 +621,7 @@ internal fun RememberStateFlowScope.buildVaultCreateActions(
             )
         }
     }
-    return listOf(
+    return listOfNotNull(
         createTypeAction(
             type = DSecret.Type.Login,
         ),
@@ -630,6 +631,11 @@ internal fun RememberStateFlowScope.buildVaultCreateActions(
         createTypeAction(
             type = DSecret.Type.Identity,
         ),
+        // Release builds edit the bank accounts an account syncs but do not
+        // create them; debug builds can, to test them.
+        createTypeAction(
+            type = DSecret.Type.BankAccount,
+        ).takeUnless { isRelease },
         createTypeAction(
             type = DSecret.Type.SecureNote,
         ),

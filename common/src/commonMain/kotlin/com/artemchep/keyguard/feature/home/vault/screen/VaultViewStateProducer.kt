@@ -1088,6 +1088,7 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
                 val secretFieldPair =
                     pairUnlessEmpty(cipher?.login?.password, CopyText.Type.PASSWORD)
                         ?: pairUnlessEmpty(cipher?.card?.code, CopyText.Type.CARD_CVV)
+                        ?: pairUnlessEmpty(cipher?.bankAccount?.pin, CopyText.Type.VALUE)
                         ?: pairUnlessEmpty(cipher?.sshKey?.privateKey, CopyText.Type.PRIVATE_KEY)
                         ?: pairUnlessEmpty(cipher?.getGpgAgentPrivateKeyArmored(), CopyText.Type.PRIVATE_KEY)
                 if (secretFieldPair == null) {
@@ -2248,6 +2249,7 @@ internal fun vaultViewPrimaryCopy(
 
     return of(cipher.login?.username, CopyText.Type.USERNAME)
         ?: of(cipher.card?.number, CopyText.Type.CARD_NUMBER, secret = true)
+        ?: of(cipher.bankAccount?.accountNumber, CopyText.Type.VALUE, secret = true)
         ?: of(cipher.identity?.email, CopyText.Type.EMAIL)
         ?: of(cipher.identity?.phone, CopyText.Type.PHONE_NUMBER)
         ?: of(cipher.sshKey?.publicKey, CopyText.Type.PUBLIC_KEY)

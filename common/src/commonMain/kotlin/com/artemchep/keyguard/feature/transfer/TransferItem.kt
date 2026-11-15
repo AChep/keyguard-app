@@ -28,6 +28,7 @@ data class TransferItem(
         Totp,
         Card,
         Identity,
+        BankAccount,
         Note,
         Fields,
         SshKey,

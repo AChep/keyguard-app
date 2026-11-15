@@ -91,6 +91,23 @@ internal class FullSyncFixture(
         )
     }
 
+    /** Saves a local cipher, in the place of the one with its id. */
+    fun insertLocal(cipher: BitwardenCipher) {
+        database.cipherQueries.insert(
+            cipherId = cipher.cipherId,
+            accountId = cipher.accountId,
+            folderId = cipher.folderId,
+            data = cipher,
+            updatedAt = cipher.revisionDate,
+        )
+    }
+
+    fun savedCiphers(): List<BitwardenCipher> =
+        database.cipherQueries.getByAccountId(ACCOUNT_ID).executeAsList().map { it.data_ }
+
+    fun savedCipher(remoteId: String): BitwardenCipher =
+        savedCiphers().single { it.service.remote?.id == remoteId }
+
     fun encryptUserString(value: String): String =
         codec.seal(
             plainText = value.encodeToByteArray(),

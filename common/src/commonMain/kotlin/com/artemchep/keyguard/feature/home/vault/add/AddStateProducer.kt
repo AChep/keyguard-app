@@ -44,11 +44,17 @@ import com.artemchep.keyguard.common.model.TotpToken
 import com.artemchep.keyguard.common.model.UsernameVariation2
 import com.artemchep.keyguard.common.model.buildDocs
 import com.artemchep.keyguard.common.model.create.CreateRequest
+import com.artemchep.keyguard.common.model.create.accountNumber
+import com.artemchep.keyguard.common.model.create.accountType
 import com.artemchep.keyguard.common.model.create.address1
 import com.artemchep.keyguard.common.model.create.address2
 import com.artemchep.keyguard.common.model.create.address3
+import com.artemchep.keyguard.common.model.create.bankAccount
+import com.artemchep.keyguard.common.model.create.bankContactPhone
+import com.artemchep.keyguard.common.model.create.bankName
 import com.artemchep.keyguard.common.model.create.bookmarks
 import com.artemchep.keyguard.common.model.create.brand
+import com.artemchep.keyguard.common.model.create.branchNumber
 import com.artemchep.keyguard.common.model.create.card
 import com.artemchep.keyguard.common.model.create.cardholderName
 import com.artemchep.keyguard.common.model.create.certificate
@@ -63,18 +69,23 @@ import com.artemchep.keyguard.common.model.create.firstName
 import com.artemchep.keyguard.common.model.create.fromMonth
 import com.artemchep.keyguard.common.model.create.fromYear
 import com.artemchep.keyguard.common.model.create.gpgKey
+import com.artemchep.keyguard.common.model.create.iban
 import com.artemchep.keyguard.common.model.create.identity
 import com.artemchep.keyguard.common.model.create.lastName
 import com.artemchep.keyguard.common.model.create.licenseNumber
 import com.artemchep.keyguard.common.model.create.middleName
+import com.artemchep.keyguard.common.model.create.nameOnAccount
 import com.artemchep.keyguard.common.model.create.note
 import com.artemchep.keyguard.common.model.create.number
 import com.artemchep.keyguard.common.model.create.passportNumber
 import com.artemchep.keyguard.common.model.create.phone
+import com.artemchep.keyguard.common.model.create.pin
 import com.artemchep.keyguard.common.model.create.postalCode
+import com.artemchep.keyguard.common.model.create.routingNumber
 import com.artemchep.keyguard.common.model.create.sshKey
 import com.artemchep.keyguard.common.model.create.ssn
 import com.artemchep.keyguard.common.model.create.state
+import com.artemchep.keyguard.common.model.create.swiftCode
 import com.artemchep.keyguard.common.model.create.title
 import com.artemchep.keyguard.common.model.create.username
 import com.artemchep.keyguard.common.model.creditCards
@@ -191,6 +202,8 @@ import com.artemchep.keyguard.feature.home.vault.link.CipherLinkTarget
 import com.artemchep.keyguard.feature.home.vault.link.cipherLinkTargetsByRemoteId
 import com.artemchep.keyguard.feature.home.vault.model.VaultItemPresentation
 import com.artemchep.keyguard.feature.home.vault.screen.VaultViewRoute
+import com.artemchep.keyguard.feature.home.vault.screen.content.bankAccountTypeTitle
+import com.artemchep.keyguard.feature.home.vault.screen.content.bankAccountTypes
 import com.artemchep.keyguard.feature.home.vault.screen.toVaultItemPresentation
 import com.artemchep.keyguard.feature.home.vault.util.formatSshCertificateProblem
 import com.artemchep.keyguard.feature.localization.TextHolder
@@ -201,6 +214,7 @@ import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.TranslatorScope
 import com.artemchep.keyguard.feature.navigation.state.onClick
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
+import com.artemchep.keyguard.feature.navigation.state.translate
 import com.artemchep.keyguard.feature.tags.TagsFieldModel
 import com.artemchep.keyguard.feature.tags.tagUsage
 import com.artemchep.keyguard.feature.tags.tagsFieldFlow
@@ -494,6 +508,9 @@ suspend fun RememberStateFlowScope.addCipherStateProducer(
         args = args,
     )
     val identityHolder = produceIdentityState(
+        args = args,
+    )
+    val bankAccountHolder = produceBankAccountState(
         args = args,
     )
     val noteHolder = produceNoteState(
@@ -791,6 +808,7 @@ suspend fun RememberStateFlowScope.addCipherStateProducer(
 
                 DSecret.Type.Card -> flowOf(cardHolder.items)
                 DSecret.Type.Identity -> flowOf(identityHolder.items)
+                DSecret.Type.BankAccount -> flowOf(bankAccountHolder.items)
                 DSecret.Type.SecureNote -> flowOf(noteHolder.items)
 
                 DSecret.Type.GpgKey -> flowOf(noteHolder.items + gpgKeyHolder.items)
@@ -1033,6 +1051,7 @@ suspend fun RememberStateFlowScope.addCipherStateProducer(
                             DSecret.Type.SshKey,
                             DSecret.Type.SecureNote,
                             DSecret.Type.GpgKey,
+                            DSecret.Type.BankAccount,
                             -> listOf(
                                 plainTextType,
                                 concealedTextType,
@@ -2731,6 +2750,11 @@ data class TmpIdentity(
     val items: List<AddStateItem>,
 )
 
+data class TmpBankAccount(
+    val accountType: AddStateItem.Enum<CreateRequest>,
+    val items: List<AddStateItem>,
+)
+
 data class TmpNote(
     val note: AddStateItem.Note<CreateRequest>,
     val items: List<AddStateItem>,
@@ -3800,6 +3824,196 @@ private suspend fun RememberStateFlowScope.produceIdentityState(
             licenseNumber,
             licenseNumberSuggestions,
         ),
+    )
+}
+
+private const val BANK_ACCOUNT_PREFIX = "bankAccount"
+
+internal suspend fun RememberStateFlowScope.produceBankAccountState(
+    args: AddRoute.Args,
+): TmpBankAccount {
+    val bankName = createBankAccountTextItems(
+        args = args,
+        key = "bankName",
+        label = Res.string.bank_account_bank_name,
+        lens = CreateRequest.bankAccount.bankName,
+    ) { it.bankName }
+    val nameOnAccount = createBankAccountTextItems(
+        args = args,
+        key = "nameOnAccount",
+        label = Res.string.bank_account_name_on_account,
+        lens = CreateRequest.bankAccount.nameOnAccount,
+    ) { it.nameOnAccount }
+    val accountType = createBankAccountTypeItem(
+        args = args,
+    )
+    val numbers = createBankAccountNumberItems(
+        args = args,
+    )
+    return TmpBankAccount(
+        accountType = accountType,
+        items = bankName + nameOnAccount + accountType + numbers,
+    )
+}
+
+/**
+ * The numbers and codes of a bank account. They stay text, so
+ * leading zeros survive.
+ */
+private suspend fun RememberStateFlowScope.createBankAccountNumberItems(
+    args: AddRoute.Args,
+): List<AddStateItem> {
+    val numberKeyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Number)
+    val codeKeyboardOptions = KeyboardOptions(autoCorrectEnabled = false)
+    val accountNumber = createBankAccountTextItems(
+        args = args,
+        key = "accountNumber",
+        label = Res.string.bank_account_number,
+        lens = CreateRequest.bankAccount.accountNumber,
+        keyboardOptions = numberKeyboardOptions,
+    ) { it.accountNumber }
+    val routingNumber = createBankAccountTextItems(
+        args = args,
+        key = "routingNumber",
+        label = Res.string.bank_account_routing_number,
+        lens = CreateRequest.bankAccount.routingNumber,
+        keyboardOptions = numberKeyboardOptions,
+    ) { it.routingNumber }
+    val branchNumber = createBankAccountTextItems(
+        args = args,
+        key = "branchNumber",
+        label = Res.string.bank_account_branch_number,
+        lens = CreateRequest.bankAccount.branchNumber,
+        keyboardOptions = numberKeyboardOptions,
+    ) { it.branchNumber }
+    val pin = createBankAccountTextItems(
+        args = args,
+        key = "pin",
+        label = Res.string.bank_account_pin,
+        lens = CreateRequest.bankAccount.pin,
+        keyboardOptions = numberKeyboardOptions,
+    ) { it.pin }
+    val swiftCode = createBankAccountTextItems(
+        args = args,
+        key = "swiftCode",
+        label = Res.string.bank_account_swift_code,
+        lens = CreateRequest.bankAccount.swiftCode,
+        keyboardOptions = codeKeyboardOptions,
+    ) { it.swiftCode }
+    val iban = createBankAccountTextItems(
+        args = args,
+        key = "iban",
+        label = Res.string.bank_account_iban,
+        lens = CreateRequest.bankAccount.iban,
+        keyboardOptions = codeKeyboardOptions,
+    ) { it.iban }
+    val bankContactPhone = createBankAccountTextItems(
+        args = args,
+        key = "bankContactPhone",
+        label = Res.string.bank_account_phone,
+        lens = CreateRequest.bankAccount.bankContactPhone,
+        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Phone),
+    ) { it.bankContactPhone }
+    return accountNumber + routingNumber + branchNumber + pin + swiftCode + iban + bankContactPhone
+}
+
+/**
+ * A text field of a bank account, followed by the values of the
+ * other items when merging.
+ */
+private suspend fun RememberStateFlowScope.createBankAccountTextItems(
+    args: AddRoute.Args,
+    key: String,
+    label: StringResource,
+    lens: Lens<CreateRequest, String?>,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    getValue: (DSecret.BankAccount) -> String?,
+): List<AddStateItem> {
+    val field = createItem<CreateRequest>(
+        prefix = BANK_ACCOUNT_PREFIX,
+        key = key,
+        label = translate(label),
+        initialValue = args.initialValue?.bankAccount?.let(getValue),
+        singleLine = true,
+        keyboardOptions = keyboardOptions,
+        populator = {
+            lens.set(this, it.value.text)
+        },
+    )
+    val suggestions = createItem2Txt(
+        prefix = BANK_ACCOUNT_PREFIX,
+        key = key,
+        args = args,
+        getSuggestion = { it.bankAccount?.let(getValue) },
+        field = field,
+    )
+    return listOfNotNull(field, suggestions)
+}
+
+/**
+ * The account type of a bank account: none, one of the types
+ * Bitwarden offers, or the text already on the item, which stays
+ * an option.
+ */
+private suspend fun RememberStateFlowScope.createBankAccountTypeItem(
+    args: AddRoute.Args,
+): AddStateItem.Enum<CreateRequest> {
+    val id = "$BANK_ACCOUNT_PREFIX.accountType"
+    // Blank text stands for no account type.
+    val initialValue = args.initialValue?.bankAccount?.accountType.orEmpty()
+    val sink = mutablePersistedFlow(id) {
+        initialValue
+    }
+    val options = buildList {
+        add("")
+        addAll(bankAccountTypes)
+        if (initialValue.isNotBlank() && initialValue !in bankAccountTypes) {
+            add(initialValue)
+        }
+    }
+    val state = LocalStateItem<AddStateItem.Enum.State, CreateRequest>(
+        flow = sink
+            .map { value ->
+                val dropdown = buildContextItems {
+                    section {
+                        this += options.map { option ->
+                            FlatItemAction(
+                                id = "$id.$option",
+                                title = option
+                                    .takeIf { it.isNotBlank() }
+                                    ?.let(::bankAccountTypeTitle)
+                                    ?: Res.string.none.wrap(),
+                                selected = option == value,
+                                onClick = sink::value::set
+                                    .partially1(option),
+                            )
+                        }
+                    }
+                }
+                AddStateItem.Enum.State(
+                    data = value,
+                    value = value
+                        .takeIf { it.isNotBlank() }
+                        ?.let { translate(bankAccountTypeTitle(it)) }
+                        .orEmpty(),
+                    dropdown = dropdown,
+                )
+            }
+            .persistingStateIn(
+                scope = screenScope,
+                started = SharingStarted.WhileSubscribed(),
+                initialValue = AddStateItem.Enum.State(),
+            ),
+        populator = { state ->
+            val accountType = (state.data as? String)
+                ?.takeIf { it.isNotBlank() }
+            CreateRequest.bankAccount.accountType.set(this, accountType)
+        },
+    )
+    return AddStateItem.Enum(
+        id = id,
+        label = translate(Res.string.bank_account_type),
+        state = state,
     )
 }
 

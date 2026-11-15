@@ -240,6 +240,7 @@ class DefaultVaultSearchQueryCompiler(
                 VaultTextField.Gpg,
                 VaultTextField.Password,
                 VaultTextField.CardNumber,
+                VaultTextField.BankAccount,
                 -> SearchTokenizerProfile.SENSITIVE
 
                 else -> SearchTokenizerProfile.TEXT

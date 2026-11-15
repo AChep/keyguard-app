@@ -535,6 +535,7 @@ private fun ImportCountLine.Kind.snapshotKind(): String = when (this) {
     ImportCountLine.Kind.Otp -> "otp"
     ImportCountLine.Kind.Card -> "card"
     ImportCountLine.Kind.Identity -> "identity"
+    ImportCountLine.Kind.BankAccount -> "bankAccount"
     ImportCountLine.Kind.Note -> "note"
     ImportCountLine.Kind.SshKey -> "sshKey"
     ImportCountLine.Kind.GpgKey -> "gpgKey"

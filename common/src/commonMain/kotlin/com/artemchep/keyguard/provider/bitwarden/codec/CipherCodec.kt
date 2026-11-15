@@ -246,6 +246,7 @@ internal class CipherCodec(
         card = null,
         identity = null,
         sshKey = null,
+        bankAccount = null,
         remoteEntity = null,
     )
 

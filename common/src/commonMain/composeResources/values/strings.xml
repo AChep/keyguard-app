@@ -114,6 +114,35 @@
     <string name="card_expiry_month">Card expiry month</string>
     <string name="card_expiry_year">Card expiry year</string>
     <string name="cardholder_name">Cardholder name</string>
+    <string name="bank_account_bank_name">Bank name</string>
+    <string name="bank_account_name_on_account">Name on account</string>
+    <string name="bank_account_type">Account type</string>
+    <string name="bank_account_number">Account number</string>
+    <!-- The number that identifies a bank, such as the ABA routing number in the US -->
+    <string name="bank_account_routing_number">Routing number</string>
+    <string name="bank_account_branch_number">Branch number</string>
+    <!-- Personal identification number of a bank account -->
+    <string name="bank_account_pin">PIN</string>
+    <!-- The SWIFT (BIC) code of a bank -->
+    <string name="bank_account_swift_code">SWIFT code</string>
+    <!-- International Bank Account Number -->
+    <string name="bank_account_iban">IBAN</string>
+    <!-- The phone number to contact the bank -->
+    <string name="bank_account_phone">Bank phone</string>
+    <!-- A type of a bank account -->
+    <string name="bank_account_type_checking">Checking</string>
+    <!-- A type of a bank account -->
+    <string name="bank_account_type_savings">Savings</string>
+    <!-- A type of a bank account -->
+    <string name="bank_account_type_certificate_of_deposit">Certificate of deposit</string>
+    <!-- A type of a bank account -->
+    <string name="bank_account_type_line_of_credit">Line of credit</string>
+    <!-- A type of a bank account -->
+    <string name="bank_account_type_investment_brokerage">Investment or brokerage</string>
+    <!-- A type of a bank account -->
+    <string name="bank_account_type_money_market">Money market</string>
+    <!-- A type of a bank account -->
+    <string name="bank_account_type_other">Other</string>
     <string name="valid_from">Valid from</string>
     <string name="expiry_date">Expiry date</string>
     <string name="company">Company</string>
@@ -793,6 +822,9 @@
     <string name="copy_license_number">Copy license number</string>
     <string name="copy_card_number">Copy card number</string>
     <string name="copy_cardholder_name">Copy cardholder name</string>
+    <string name="copy_account_number">Copy account number</string>
+    <string name="copy_routing_number">Copy routing number</string>
+    <string name="copy_iban">Copy IBAN</string>
     <string name="copy_expiration_year">Copy expiration year</string>
     <string name="copy_expiration_month">Copy expiration month</string>
     <string name="copy_cvv_code">Copy security code</string>
@@ -1422,6 +1454,7 @@
     <string name="cipher_type_note">Note</string>
     <string name="cipher_type_ssh_key">SSH Key</string>
     <string name="cipher_type_gpg_key">GPG Key</string>
+    <string name="cipher_type_bank_account">Bank account</string>
     <string name="cipher_type_passkey">Passkey</string>
     <string name="cipher_type_environment">Environment</string>
     <string name="cipher_type_unknown" translatable="false">Unknown</string>

@@ -361,6 +361,12 @@ private val vaultSearchQualifierDefinitionSpecs =
             textFields = setOf(VaultTextField.CardBrand),
         ),
         VaultSearchQualifierDefinitionSpec(
+            canonicalName = "bank",
+            aliases = emptySet(),
+            semanticKind = VaultQueryClauseSemanticKind.Text,
+            coldTextField = VaultTextField.BankAccount,
+        ),
+        VaultSearchQualifierDefinitionSpec(
             canonicalName = "account",
             aliases = emptySet(),
             semanticKind = VaultQueryClauseSemanticKind.Facet,

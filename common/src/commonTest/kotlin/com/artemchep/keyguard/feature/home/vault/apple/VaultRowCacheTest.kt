@@ -241,6 +241,7 @@ class VaultRowCacheTest {
             "card.number" to base.copy(card = DSecret.Card(number = "4111111111111111")),
             "identity.firstName" to base.copy(identity = DSecret.Identity(firstName = "John")),
             "sshKey.fingerprint" to base.copy(sshKey = DSecret.SshKey(fingerprint = "SHA256:abc")),
+            "bankAccount.bankName" to base.copy(bankAccount = DSecret.BankAccount(bankName = "Fixture Savings Bank")),
             "gpgKey.fingerprint" to base.copy(gpgKey = DSecret.GpgKey(fingerprint = "ABCD1234")),
             "environment" to base.copy(
                 environment = environment(EnvironmentValueSource.Literal("value")),

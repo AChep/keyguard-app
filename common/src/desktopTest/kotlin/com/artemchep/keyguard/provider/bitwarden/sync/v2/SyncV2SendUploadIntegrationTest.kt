@@ -938,6 +938,7 @@ class SyncV2SendUploadIntegrationTest {
                         lastSyncResult = BitwardenMeta.LastSyncResult.Success,
                         lastServerRevisionDate = "rev-stable",
                         lastSyncServiceVersion = BitwardenService.VERSION,
+                        lastSyncKnownTypesVersion = BitwardenMeta.KNOWN_TYPES_VERSION,
                     ),
             )
             val sync = SyncByBitwardenTokenV2Impl(

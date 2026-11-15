@@ -310,7 +310,84 @@ class CipherDecoderTest {
         assertEquals("ada-user", identity.username)
         assertEquals("P123", identity.passportNumber)
     }
+
+    @Test
+    fun `legacy bank account members decode as text`() {
+        val entity = cipherEntityFromJson(
+            type = CipherTypeEntity.BankAccount,
+            extraJson = """,
+                "name": "Bank Cipher",
+                "bankAccount": {
+                  "bankName": "Fixture Savings Bank",
+                  "nameOnAccount": "Fixture Holder",
+                  "accountType": "certificateOfDeposit",
+                  "accountNumber": "0001234567",
+                  "routingNumber": "110000000",
+                  "branchNumber": "0007",
+                  "pin": "0042",
+                  "swiftCode": "FIXTGB2LXXX",
+                  "iban": "GB82WEST12345698765432",
+                  "bankContactPhone": "+1 555 0199"
+                }
+            """,
+        )
+
+        val cipher = decode(entity)
+
+        assertEquals(BitwardenCipher.Type.BankAccount, cipher.type)
+        assertEquals("Bank Cipher", cipher.name)
+        assertEquals(BANK_ACCOUNT, cipher.bankAccount)
+    }
+
+    @Test
+    fun `bank account data response maps pascal-case payload`() {
+        val entity = cipherEntityFromJson(
+            type = CipherTypeEntity.BankAccount,
+            extraJson = """,
+                "Name": "Legacy Cipher",
+                "BankAccount": {
+                  "BankName": "Legacy Bank"
+                },
+                "Data": {
+                  "Name": "Bank Cipher",
+                  "BankName": "Fixture Savings Bank",
+                  "NameOnAccount": "Fixture Holder",
+                  "AccountType": "certificateOfDeposit",
+                  "AccountNumber": "0001234567",
+                  "RoutingNumber": "110000000",
+                  "BranchNumber": "0007",
+                  "Pin": "0042",
+                  "SwiftCode": "FIXTGB2LXXX",
+                  "Iban": "GB82WEST12345698765432",
+                  "BankContactPhone": "+1 555 0199"
+                }
+            """,
+        )
+
+        val cipher = decode(entity)
+
+        assertEquals(BitwardenCipher.Type.BankAccount, cipher.type)
+        assertEquals("Bank Cipher", cipher.name)
+        assertEquals(BANK_ACCOUNT, cipher.bankAccount)
+        // The members of a bank account belong to it only.
+        assertNull(cipher.login)
+        assertNull(cipher.identity)
+    }
 }
+
+/** A bank account with every member, numbers with leading zeros included. */
+private val BANK_ACCOUNT = BitwardenCipher.BankAccount(
+    bankName = "Fixture Savings Bank",
+    nameOnAccount = "Fixture Holder",
+    accountType = "certificateOfDeposit",
+    accountNumber = "0001234567",
+    routingNumber = "110000000",
+    branchNumber = "0007",
+    pin = "0042",
+    swiftCode = "FIXTGB2LXXX",
+    iban = "GB82WEST12345698765432",
+    bankContactPhone = "+1 555 0199",
+)
 
 private val TEST_INSTANT = Instant.parse("2024-01-01T00:00:00Z")
 

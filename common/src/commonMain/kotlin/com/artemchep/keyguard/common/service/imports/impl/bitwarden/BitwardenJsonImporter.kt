@@ -8,6 +8,7 @@ import com.artemchep.keyguard.common.model.create.CreateRequest
 import com.artemchep.keyguard.common.service.crypto.CipherEncryptor
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.crypto.SshKeyImportService
+import com.artemchep.keyguard.common.service.export.entity.ItemBankAccountExportEntity
 import com.artemchep.keyguard.common.service.export.entity.ItemCardExportEntity
 import com.artemchep.keyguard.common.service.export.entity.ItemIdentityExportEntity
 import com.artemchep.keyguard.common.service.export.entity.ItemSshKeyExportEntity
@@ -54,6 +55,7 @@ private const val TYPE_SECURE_NOTE = 2
 private const val TYPE_CARD = 3
 private const val TYPE_IDENTITY = 4
 private const val TYPE_SSH_KEY = 5
+private const val TYPE_BANK_ACCOUNT = 6
 
 private const val REPROMPT_PASSWORD = 1
 
@@ -312,6 +314,7 @@ internal class BitwardenJsonImporter(
                 ),
                 card = item.card?.toCreateRequest() ?: CreateRequest.Card(),
                 identity = item.identity?.toCreateRequest() ?: CreateRequest.Identity(),
+                bankAccount = item.bankAccount?.toCreateRequest() ?: CreateRequest.BankAccount(),
                 sshKey = sshKey.sshKey,
                 gpgKey = keyguard.gpgKey,
                 environment = keyguard.environment,
@@ -393,6 +396,9 @@ private fun BitwardenJsonItem.importedMeta(
     trashed = deletedDate.let { it != null && it !is JsonNull },
 )
 
+/**
+ * The type of an item Keyguard can create, or `null`.
+ */
 private fun itemTypeOrNull(
     type: Int?,
 ): BitwardenCipher.Type? = when (type) {
@@ -401,6 +407,7 @@ private fun itemTypeOrNull(
     TYPE_CARD -> BitwardenCipher.Type.Card
     TYPE_IDENTITY -> BitwardenCipher.Type.Identity
     TYPE_SSH_KEY -> BitwardenCipher.Type.SshKey
+    TYPE_BANK_ACCOUNT -> BitwardenCipher.Type.BankAccount
     else -> null
 }
 
@@ -411,6 +418,19 @@ private fun ItemCardExportEntity.toCreateRequest() = CreateRequest.Card(
     expMonth = expMonth,
     expYear = expYear,
     code = code,
+)
+
+private fun ItemBankAccountExportEntity.toCreateRequest() = CreateRequest.BankAccount(
+    bankName = bankName,
+    nameOnAccount = nameOnAccount,
+    accountType = accountType,
+    accountNumber = accountNumber,
+    routingNumber = routingNumber,
+    branchNumber = branchNumber,
+    pin = pin,
+    swiftCode = swiftCode,
+    iban = iban,
+    bankContactPhone = bankContactPhone,
 )
 
 /**
@@ -438,6 +458,7 @@ private data class BitwardenJsonItem(
     val login: BitwardenJsonLogin? = null,
     val card: ItemCardExportEntity? = null,
     val identity: ItemIdentityExportEntity? = null,
+    val bankAccount: ItemBankAccountExportEntity? = null,
     val sshKey: ItemSshKeyExportEntity? = null,
     val passwordHistory: List<JsonElement>? = null,
     val attachments: List<BitwardenJsonAttachment>? = null,

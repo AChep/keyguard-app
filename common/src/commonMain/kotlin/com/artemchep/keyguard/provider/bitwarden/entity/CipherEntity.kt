@@ -65,6 +65,9 @@ data class CipherEntity(
     @JsonNames("sshKey")
     @SerialName("SshKey")
     val sshKey: SshKeyEntity? = null,
+    @JsonNames("bankAccount")
+    @SerialName("BankAccount")
+    val bankAccount: BankAccountEntity? = null,
     @JsonNames("fields")
     @SerialName("Fields")
     val fields: List<FieldEntity>? = null,

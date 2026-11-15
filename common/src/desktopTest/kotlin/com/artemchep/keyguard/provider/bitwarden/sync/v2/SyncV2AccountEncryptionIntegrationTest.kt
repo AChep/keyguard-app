@@ -295,6 +295,102 @@ class SyncV2AccountEncryptionIntegrationTest {
     }
 
     @Test
+    fun `a sealed bank account syncs and an organizing push keeps its document`() = runTest {
+        val server = UploadTestServer()
+        server.cipherPutAppliesRequestBody = true
+        val fixture = V2Fixture(server)
+        // A sealed document with a member this app has no model for.
+        val document = CipherBlob.build(BANK_ACCOUNT).with("content") { content ->
+            content.with("typeData") { typeData ->
+                typeData.plus("future" to CborValue.Text("kept"))
+            }
+        }
+        server.seedCipher(
+            fixture.sealedCipherEntity(id = "cipher-bank", document = document)
+                .copy(type = CipherTypeEntity.BankAccount),
+        )
+        fixture.sync()
+
+        fixture.assertSyncSucceeded()
+        val synced = fixture.savedCipher("cipher-bank")
+        assertNull(synced.service.error)
+        assertEquals(BitwardenCipher.Type.BankAccount, synced.type)
+        assertEquals("Sealed bank account", synced.name)
+        assertEquals(BANK_ACCOUNT.bankAccount, synced.bankAccount)
+
+        // The user marks the item as a favorite.
+        fixture.insertLocal(synced.copy(favorite = true, revisionDate = T3))
+        server.requests.clear()
+        fixture.sync()
+
+        fixture.assertSyncSucceeded()
+        val request = server.requests.single { it.method == HttpMethod.Put }
+        assertEquals("/api/ciphers/cipher-bank", request.path)
+        val body = UploadTestServer.json.decodeFromString<CipherRequest>(request.body)
+        assertEquals(CipherTypeEntity.BankAccount, body.type)
+        assertTrue(body.favorite)
+        // The content is in the document only, and the document did not change.
+        assertNull(body.name)
+        assertNull(body.bankAccount)
+        assertEquals(document, fixture.openSealedData(requireNotNull(body.data)))
+
+        val saved = fixture.savedCipher("cipher-bank")
+        assertNull(saved.service.error)
+        assertTrue(saved.favorite)
+        assertEquals(BANK_ACCOUNT.bankAccount, saved.bankAccount)
+    }
+
+    @Test
+    fun `a new bank account of a v2 account is created as a sealed document`() = runTest {
+        val server = UploadTestServer()
+        val fixture = V2Fixture(server)
+        // A copy of a bank account: an item that the server does not have yet.
+        fixture.insertLocal(
+            BANK_ACCOUNT.copy(
+                cipherId = "cipher-local",
+                keyBase64 = fixture.base64Service.encodeToString(CIPHER_KEY),
+                revisionDate = T2,
+            ),
+        )
+
+        fixture.sync()
+
+        fixture.assertSyncSucceeded()
+        val request = server.requests.single { it.method == HttpMethod.Post && it.path == "/api/ciphers/" }
+        val body = UploadTestServer.json.decodeFromString<CipherRequest>(request.body)
+        assertEquals(CipherTypeEntity.BankAccount, body.type)
+        // The content is in the document only.
+        assertNull(body.name)
+        assertNull(body.bankAccount)
+        val typeData = fixture.openSealedData(requireNotNull(body.data))
+            .member("content")
+            .member("typeData")
+        assertEquals(CborValue.Text("bankAccount"), typeData["type"])
+        with(TEST_BANK_ACCOUNT) {
+            listOf(
+                "bankName" to bankName,
+                "nameOnAccount" to nameOnAccount,
+                "accountType" to accountType,
+                "accountNumber" to accountNumber,
+                "routingNumber" to routingNumber,
+                "branchNumber" to branchNumber,
+                "pin" to pin,
+                "swiftCode" to swiftCode,
+                "iban" to iban,
+                "bankContactPhone" to bankContactPhone,
+            )
+        }.forEach { (name, value) ->
+            assertEquals(CborValue.Text(requireNotNull(value)), typeData[name], name)
+        }
+
+        val saved = fixture.savedCipher("cipher-created-1")
+        assertEquals("cipher-local", saved.cipherId)
+        assertNull(saved.service.error)
+        assertEquals(BitwardenCipher.Type.BankAccount, saved.type)
+        assertEquals(TEST_BANK_ACCOUNT, saved.bankAccount)
+    }
+
+    @Test
     fun `a sealed item that comes back without its document keeps the local content`() = runTest {
         // A server that lost the document sends the outer name it stores:
         // none, or an empty string as Vaultwarden keeps it.
@@ -498,6 +594,20 @@ class SyncV2AccountEncryptionIntegrationTest {
                 ),
             ),
         )
+
+        /** A decrypted bank account as the app keeps it, numbers with leading zeros included. */
+        val BANK_ACCOUNT = BitwardenCipher(
+            accountId = ACCOUNT_ID,
+            cipherId = "cipher-local-ignored",
+            revisionDate = T1,
+            service = BitwardenService(version = BitwardenService.VERSION),
+            name = "Sealed bank account",
+            notes = "notes",
+            favorite = false,
+            reprompt = BitwardenCipher.RepromptType.None,
+            type = BitwardenCipher.Type.BankAccount,
+            bankAccount = TEST_BANK_ACCOUNT,
+        )
     }
 }
 
@@ -642,22 +752,11 @@ private class V2Fixture(
         itemKey = itemKey(cipherKey),
     )
 
-    /** Saves a local cipher, in the place of the one with its id. */
-    fun insertLocal(cipher: BitwardenCipher) {
-        database.cipherQueries.insert(
-            cipherId = cipher.cipherId,
-            accountId = cipher.accountId,
-            folderId = cipher.folderId,
-            data = cipher,
-            updatedAt = cipher.revisionDate,
-        )
-    }
+    fun insertLocal(cipher: BitwardenCipher) = legacy.insertLocal(cipher)
 
-    fun savedCiphers(): List<BitwardenCipher> =
-        database.cipherQueries.getByAccountId(ACCOUNT_ID).executeAsList().map { it.data_ }
+    fun savedCiphers(): List<BitwardenCipher> = legacy.savedCiphers()
 
-    fun savedCipher(remoteId: String): BitwardenCipher =
-        savedCiphers().single { it.service.remote?.id == remoteId }
+    fun savedCipher(remoteId: String): BitwardenCipher = legacy.savedCipher(remoteId)
 
     fun savedProfileOrNull(): BitwardenProfile? =
         database.profileQueries.getByAccountId(ACCOUNT_ID).executeAsOneOrNull()?.data_

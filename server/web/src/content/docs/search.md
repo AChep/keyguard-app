@@ -98,6 +98,7 @@ in the vault's menu.
 | `password:` | Password |
 | `card-number:` | Card number |
 | `card-brand:` | Card brand |
+| `bank:` | Bank account fields, except the PIN |
 | `account:` | Account |
 | `folder:` | Folder |
 | `tag:` | Tag |
@@ -105,7 +106,8 @@ in the vault's menu.
 | `collection:` | Collection |
 
 `note:`, `password:` and `card-number:` skip items with **Auth re-prompt**
-turned on. An unknown qualifier is plain text: `type:login` searches for the
+turned on. On those items, `bank:` skips the account number, SWIFT code and
+IBAN. An unknown qualifier is plain text: `type:login` searches for the
 words "type" and "login".
 
 ## Sort options

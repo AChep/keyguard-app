@@ -51,6 +51,8 @@ data class CipherRequest(
     val identity: IdentityRequest?,
     @SerialName("sshKey")
     val sshKey: SshKeyRequest?,
+    @SerialName("bankAccount")
+    val bankAccount: BankAccountRequest? = null,
     @SerialName("fields")
     val fields: List<FieldApi>?,
     @SerialName("passwordHistory")
@@ -104,6 +106,8 @@ fun CipherRequest.Companion.of(
         ?.let(IdentityRequest::of)
     val sshKey = model.sshKey
         ?.let(SshKeyRequest::of)
+    val bankAccount = model.bankAccount
+        ?.let(BankAccountRequest::of)
     val fields = model.fields
         .map { field ->
             FieldApi.of(field)
@@ -148,6 +152,7 @@ fun CipherRequest.Companion.of(
         card = card,
         identity = identity,
         sshKey = sshKey,
+        bankAccount = bankAccount,
         fields = fields,
         passwordHistory = passwordHistory,
         attachments = attachments,

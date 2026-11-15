@@ -45,6 +45,18 @@ object KeePassFieldKey {
     const val SSH_FINGERPRINT = "ssh_fingerprint"
     const val SSH_CERTIFICATE = "ssh_certificate"
 
+    // Bank Account
+    const val BANK_ACCOUNT_BANK_NAME = "bankAccount_bankName"
+    const val BANK_ACCOUNT_NAME_ON_ACCOUNT = "bankAccount_nameOnAccount"
+    const val BANK_ACCOUNT_ACCOUNT_TYPE = "bankAccount_accountType"
+    const val BANK_ACCOUNT_ACCOUNT_NUMBER = "bankAccount_accountNumber"
+    const val BANK_ACCOUNT_ROUTING_NUMBER = "bankAccount_routingNumber"
+    const val BANK_ACCOUNT_BRANCH_NUMBER = "bankAccount_branchNumber"
+    const val BANK_ACCOUNT_PIN = "bankAccount_pin"
+    const val BANK_ACCOUNT_SWIFT_CODE = "bankAccount_swiftCode"
+    const val BANK_ACCOUNT_IBAN = "bankAccount_iban"
+    const val BANK_ACCOUNT_BANK_CONTACT_PHONE = "bankAccount_bankContactPhone"
+
     // GPG Key
     const val GPG_PRIVATE_KEY_ARMORED = "gpg_privateKeyArmored"
     const val GPG_PUBLIC_KEY_ARMORED = "gpg_publicKeyArmored"

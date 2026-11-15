@@ -245,6 +245,21 @@ class QuickSearchStateTest {
     }
 
     @Test
+    fun `bank account copies the account number then the PIN`() {
+        val secret = createSecret(
+            type = DSecret.Type.BankAccount,
+        ).copy(
+            bankAccount = DSecret.BankAccount(
+                accountNumber = "000123456789",
+                pin = "1234",
+            ),
+        )
+
+        assertEquals("000123456789", quickSearchPrimaryCopy(secret)?.value)
+        assertEquals("1234", quickSearchSecretCopy(secret)?.value)
+    }
+
+    @Test
     fun `action types for secure note include value copy only`() {
         val secret = createSecret(
             type = DSecret.Type.SecureNote,

@@ -56,6 +56,9 @@ internal fun hotFieldValues(
         source.identity?.phone
             ?.takeIf { it.isNotBlank() }
             ?.let(::add)
+        source.bankAccount?.bankContactPhone
+            ?.takeIf { it.isNotBlank() }
+            ?.let(::add)
     }
         .takeIf(List<String>::isNotEmpty)
         ?.let { values ->
@@ -256,6 +259,31 @@ internal fun coldFieldValues(
     source.card?.number
         ?.takeIf { !source.reprompt && it.isNotBlank() }
         ?.let { put(VaultTextField.CardNumber, listOf(it)) }
+
+    bankAccountColdValues(source)
+        .takeIf(List<String>::isNotEmpty)
+        ?.let { put(VaultTextField.BankAccount, it) }
+}
+
+/**
+ * The searchable values of the bank account of [source]. The PIN is never
+ * searchable, the concealed values are not while the item asks to confirm
+ * the access.
+ */
+private fun bankAccountColdValues(
+    source: DSecret,
+): List<String> {
+    val bankAccount = source.bankAccount
+        ?: return emptyList()
+    return listOfNotNull(
+        bankAccount.bankName,
+        bankAccount.nameOnAccount,
+        bankAccount.routingNumber,
+        bankAccount.branchNumber,
+        bankAccount.swiftCode.takeUnless { source.reprompt },
+        bankAccount.accountNumber.takeUnless { source.reprompt },
+        bankAccount.iban.takeUnless { source.reprompt },
+    ).filter(String::isNotBlank)
 }
 
 internal fun searchFingerprint(
@@ -335,6 +363,16 @@ internal fun searchFingerprint(
         add(sshKey.privateKey.orEmpty())
         add(sshKey.publicKey.orEmpty())
         add(sshKey.fingerprint.orEmpty())
+    }
+    source.bankAccount?.let { bankAccount ->
+        add(bankAccount.bankName.orEmpty())
+        add(bankAccount.nameOnAccount.orEmpty())
+        add(bankAccount.routingNumber.orEmpty())
+        add(bankAccount.branchNumber.orEmpty())
+        add(bankAccount.swiftCode.orEmpty())
+        add(bankAccount.accountNumber.orEmpty())
+        add(bankAccount.iban.orEmpty())
+        add(bankAccount.bankContactPhone.orEmpty())
     }
     source.gpgKey?.let { gpgKey ->
         add(gpgKey.privateKeyArmored.orEmpty())

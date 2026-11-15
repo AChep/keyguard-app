@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.feature.home.vault.search.engine
 
 import androidx.compose.ui.graphics.Color
+import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.feature.home.vault.search.query.compiler.VaultTextField
 import com.artemchep.keyguard.test.createSecret
 import kotlin.test.Test
@@ -63,5 +64,34 @@ class VaultSearchPresentationTest {
             )
 
         assertEquals(HIDDEN_FIELD_MASK, snippet)
+    }
+
+    @Test
+    fun `bank snippet masks the account number SWIFT code and IBAN`() {
+        val source =
+            createSecret(
+                id = "bank-id",
+                type = DSecret.Type.BankAccount,
+            ).copy(
+                bankAccount =
+                    DSecret.BankAccount(
+                        bankName = "Example Bank",
+                        accountNumber = "000123456789",
+                        swiftCode = "EXAMPLEXXX",
+                        iban = "DE89370400440532013000",
+                    ),
+            )
+
+        fun snippet(value: String) =
+            snippetForField(
+                field = VaultTextField.BankAccount,
+                source = source,
+                value = value,
+            )
+
+        assertEquals(HIDDEN_FIELD_MASK, snippet("000123456789"))
+        assertEquals(HIDDEN_FIELD_MASK, snippet("EXAMPLEXXX"))
+        assertEquals(HIDDEN_FIELD_MASK, snippet("DE89370400440532013000"))
+        assertEquals("Example Bank", snippet("Example Bank"))
     }
 }

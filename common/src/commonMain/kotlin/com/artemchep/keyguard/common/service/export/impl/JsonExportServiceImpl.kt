@@ -8,6 +8,7 @@ import com.artemchep.keyguard.common.model.DOrganization
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.service.export.JsonExportService
 import com.artemchep.keyguard.common.service.export.entity.CollectionExportEntity
+import com.artemchep.keyguard.common.service.export.entity.ItemBankAccountExportEntity
 import com.artemchep.keyguard.common.service.export.entity.FolderExportEntity
 import com.artemchep.keyguard.common.service.export.entity.ItemCardExportEntity
 import com.artemchep.keyguard.common.service.export.entity.ItemFieldExportEntity
@@ -332,31 +333,6 @@ class JsonExportServiceImpl(
             put("identity", value)
         }
 
-        if (identity != null) {
-            val entity = ItemIdentityExportEntity(
-                title = identity.title,
-                firstName = identity.firstName,
-                middleName = identity.middleName,
-                lastName = identity.lastName,
-                address1 = identity.address1,
-                address2 = identity.address2,
-                address3 = identity.address3,
-                city = identity.city,
-                state = identity.state,
-                postalCode = identity.postalCode,
-                country = identity.country,
-                company = identity.company,
-                email = identity.email,
-                phone = identity.phone,
-                ssn = identity.ssn,
-                username = identity.username,
-                passportNumber = identity.passportNumber,
-                licenseNumber = identity.licenseNumber,
-            )
-            val value = json.encodeToJsonElement(entity)
-            put("identity", value)
-        }
-
         if (sshKey != null) {
             val entity = ItemSshKeyExportEntity(
                 privateKey = sshKey.privateKey,
@@ -365,6 +341,23 @@ class JsonExportServiceImpl(
             )
             val value = json.encodeToJsonElement(entity)
             put("sshKey", value)
+        }
+
+        if (bankAccount != null) {
+            val entity = ItemBankAccountExportEntity(
+                bankName = bankAccount.bankName,
+                nameOnAccount = bankAccount.nameOnAccount,
+                accountType = bankAccount.accountType,
+                accountNumber = bankAccount.accountNumber,
+                routingNumber = bankAccount.routingNumber,
+                branchNumber = bankAccount.branchNumber,
+                pin = bankAccount.pin,
+                swiftCode = bankAccount.swiftCode,
+                iban = bankAccount.iban,
+                bankContactPhone = bankAccount.bankContactPhone,
+            )
+            val value = json.encodeToJsonElement(entity)
+            put("bankAccount", value)
         }
 
         // secure note

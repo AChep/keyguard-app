@@ -51,6 +51,7 @@ fun DSecret.Type.iconImageVector() = when (this) {
     DSecret.Type.Identity -> Icons.Outlined.PermIdentity
     DSecret.Type.SecureNote -> Icons.Outlined.KeyguardNote
     DSecret.Type.SshKey -> Icons.Outlined.KeyguardSshKey
+    DSecret.Type.BankAccount -> Icons.Outlined.AccountBalance
     DSecret.Type.GpgKey -> Icons.Outlined.KeyguardGpgKey
     DSecret.Type.Environment -> Icons.Outlined.Code
     DSecret.Type.None -> Icons.Stub

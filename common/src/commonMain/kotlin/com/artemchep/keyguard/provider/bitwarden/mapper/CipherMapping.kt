@@ -76,6 +76,7 @@ suspend fun BitwardenCipher.toDomain(
         card = card?.toDomain(),
         identity = identity?.toDomain(),
         sshKey = sshKey?.toDomain(),
+        bankAccount = bankAccount?.toDomain(),
         gpgKey = gpgKey?.toDomain(),
         environment = environment?.toDomain(),
         // other
@@ -96,6 +97,7 @@ fun BitwardenCipher.Type.toDomain(): DSecret.Type = when (this) {
     BitwardenCipher.Type.Card -> DSecret.Type.Card
     BitwardenCipher.Type.Identity -> DSecret.Type.Identity
     BitwardenCipher.Type.SshKey -> DSecret.Type.SshKey
+    BitwardenCipher.Type.BankAccount -> DSecret.Type.BankAccount
     BitwardenCipher.Type.GpgKey -> DSecret.Type.GpgKey
     BitwardenCipher.Type.Environment -> DSecret.Type.Environment
 }
@@ -155,6 +157,7 @@ internal fun DSecret.Type.toBitwardenTypeOrNull(): BitwardenCipher.Type? = when 
     DSecret.Type.Card -> BitwardenCipher.Type.Card
     DSecret.Type.Identity -> BitwardenCipher.Type.Identity
     DSecret.Type.SshKey -> BitwardenCipher.Type.SshKey
+    DSecret.Type.BankAccount -> BitwardenCipher.Type.BankAccount
     DSecret.Type.GpgKey -> BitwardenCipher.Type.GpgKey
     DSecret.Type.Environment -> BitwardenCipher.Type.Environment
     DSecret.Type.None -> null
@@ -427,6 +430,19 @@ fun BitwardenCipher.SshKey.toDomain() = DSecret.SshKey(
                 url = bookmark.url,
             )
         },
+)
+
+fun BitwardenCipher.BankAccount.toDomain() = DSecret.BankAccount(
+    bankName = bankName.oh(),
+    nameOnAccount = nameOnAccount.oh(),
+    accountType = accountType.oh(),
+    accountNumber = accountNumber.oh(),
+    routingNumber = routingNumber.oh(),
+    branchNumber = branchNumber.oh(),
+    pin = pin.oh(),
+    swiftCode = swiftCode.oh(),
+    iban = iban.oh(),
+    bankContactPhone = bankContactPhone.oh(),
 )
 
 fun BitwardenCipher.GpgKey.toDomain() = DSecret.GpgKey(

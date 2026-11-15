@@ -195,6 +195,11 @@ internal fun quickSearchPrimaryCopy(
         type = CopyText.Type.CARD_NUMBER,
     )
 
+    !secret.bankAccount?.accountNumber.isNullOrEmpty() && !secret.reprompt -> QuickSearchCopyValue(
+        value = secret.bankAccount!!.accountNumber!!,
+        type = CopyText.Type.VALUE,
+    )
+
     !secret.identity?.email.isNullOrEmpty() -> QuickSearchCopyValue(
         value = secret.identity!!.email!!,
         type = CopyText.Type.EMAIL,
@@ -234,6 +239,11 @@ internal fun quickSearchSecretCopy(
         !secret.card?.code.isNullOrEmpty() -> QuickSearchCopyValue(
             value = secret.card!!.code!!,
             type = CopyText.Type.CARD_CVV,
+        )
+
+        !secret.bankAccount?.pin.isNullOrEmpty() -> QuickSearchCopyValue(
+            value = secret.bankAccount!!.pin!!,
+            type = CopyText.Type.VALUE,
         )
 
         !secret.sshKey?.privateKey.isNullOrEmpty() -> QuickSearchCopyValue(

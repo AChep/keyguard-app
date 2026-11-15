@@ -4,11 +4,18 @@ import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenMeta
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenSend
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
+import com.artemchep.keyguard.provider.bitwarden.codec.transform
+import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenSymmetricKey
+import com.artemchep.keyguard.provider.bitwarden.crypto.transformKey
+import com.artemchep.keyguard.provider.bitwarden.entity.CipherEntity
+import com.artemchep.keyguard.provider.bitwarden.entity.CipherTypeEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.CollectionEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.FolderEntity
+import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherRequest
 import io.ktor.http.HttpMethod
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -18,6 +25,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
+@Suppress("TooManyFunctions")
 class SyncByBitwardenTokenV2IntegrationTest {
     @Test
     fun `full sync orchestrates folders ciphers collections organizations and sends in one run`() = runTest {
@@ -256,6 +264,146 @@ class SyncByBitwardenTokenV2IntegrationTest {
                     message.contains("total_actions=0")
             },
         )
+    }
+
+    @Test
+    fun `sync stores bank accounts and still skips the types after them`() = runTest {
+        val server = UploadTestServer()
+        server.revisionDate = "rev-bank-accounts"
+        val fixture = createFullSyncFixture(server)
+        server.profile = fixture.profile
+        val preservedCipher =
+            testCipher(
+                localId = "cipher-local-preserved",
+                remoteId = "cipher-passport",
+                localRevisionDate = T0,
+                remoteRevisionDate = T0,
+                attachments = emptyList(),
+            ).copy(
+                name = "Preserved Cipher",
+                notes = "Local content",
+            )
+        fixture.insertLocal(preservedCipher)
+        server.syncResponseOverride = bankAccountSyncResponse(
+            profileJson = UploadTestServer.json.encodeToString(server.profile),
+            bankAccountJson = UploadTestServer.json.encodeToString(
+                fixture.bankAccountEntity(remoteId = "cipher-bank"),
+            ),
+        )
+
+        fixture.sync.invoke(fixture.user).invoke()
+
+        val savedCiphers = fixture.savedCiphers().associateBy { it.service.remote?.id }
+        assertEquals(setOf("cipher-bank", "cipher-passport"), savedCiphers.keys)
+        val savedBankAccount = savedCiphers.getValue("cipher-bank")
+        assertEquals(BitwardenCipher.Type.BankAccount, savedBankAccount.type)
+        assertEquals("Bank account", savedBankAccount.name)
+        assertEquals(TEST_BANK_ACCOUNT, savedBankAccount.bankAccount)
+        assertNull(savedBankAccount.service.error)
+        // A type after the bank account is still skipped.
+        assertEquals(preservedCipher, savedCiphers.getValue("cipher-passport"))
+        assertTrue(
+            fixture.logRepository.messages().any { message ->
+                message.contains("unknown_cipher_types_skipped") &&
+                    message.contains("count=1") &&
+                    message.contains("cipher-passport")
+            },
+        )
+    }
+
+    @Test
+    fun `an organized bank account is pushed with all of its members`() = runTest {
+        val server = UploadTestServer()
+        server.revisionDate = "rev-bank-account-1"
+        server.cipherPutAppliesRequestBody = true
+        val fixture = createFullSyncFixture(server)
+        server.profile = fixture.profile
+        server.seedCipher(fixture.bankAccountEntity(remoteId = "cipher-bank"))
+        fixture.sync.invoke(fixture.user).invoke()
+        val synced = fixture.savedCipher("cipher-bank")
+        // The user marks the item as a favorite.
+        fixture.insertLocal(synced.copy(revisionDate = T3, favorite = true))
+        server.requests.clear()
+
+        server.revisionDate = "rev-bank-account-2"
+        fixture.sync.invoke(fixture.user).invoke()
+
+        val request = server.requests.single { it.method == HttpMethod.Put }
+        assertEquals("/api/ciphers/cipher-bank", request.path)
+        val body = UploadTestServer.json.decodeFromString<CipherRequest>(request.body)
+        assertEquals(CipherTypeEntity.BankAccount, body.type)
+        assertTrue(body.favorite)
+        assertEquals(TEST_BANK_ACCOUNT, fixture.decryptBankAccount(body))
+        // The server keeps what it got, and so does the app.
+        val saved = fixture.savedCipher("cipher-bank")
+        assertNull(saved.service.error)
+        assertTrue(saved.favorite)
+        assertEquals(TEST_BANK_ACCOUNT, saved.bankAccount)
+    }
+
+    @Test
+    fun `an edited bank account is pushed with all of its members`() = runTest {
+        val server = UploadTestServer()
+        server.revisionDate = "rev-bank-account-1"
+        server.cipherPutAppliesRequestBody = true
+        val fixture = createFullSyncFixture(server)
+        server.profile = fixture.profile
+        server.seedCipher(fixture.bankAccountEntity(remoteId = "cipher-bank"))
+        fixture.sync.invoke(fixture.user).invoke()
+        val synced = fixture.savedCipher("cipher-bank")
+        // The user changes two of the members.
+        val edited = TEST_BANK_ACCOUNT.copy(pin = "9876", iban = "DE89370400440532013000")
+        fixture.insertLocal(synced.copy(revisionDate = T3, bankAccount = edited))
+        server.requests.clear()
+
+        server.revisionDate = "rev-bank-account-2"
+        fixture.sync.invoke(fixture.user).invoke()
+
+        val request = server.requests.single { it.method == HttpMethod.Put }
+        assertEquals("/api/ciphers/cipher-bank", request.path)
+        val body = UploadTestServer.json.decodeFromString<CipherRequest>(request.body)
+        assertEquals(CipherTypeEntity.BankAccount, body.type)
+        assertEquals(edited, fixture.decryptBankAccount(body))
+        val saved = fixture.savedCipher("cipher-bank")
+        assertNull(saved.service.error)
+        assertEquals(edited, saved.bankAccount)
+    }
+
+    @Test
+    fun `a new bank account is created with all of its members`() = runTest {
+        val server = UploadTestServer()
+        server.revisionDate = "rev-bank-account-new"
+        val fixture = createFullSyncFixture(server)
+        server.profile = fixture.profile
+        // A copy of a bank account: an item that the server does not have yet.
+        fixture.insertLocal(
+            BitwardenCipher(
+                accountId = ACCOUNT_ID,
+                cipherId = "cipher-local-bank",
+                revisionDate = T2,
+                service = BitwardenService(version = BitwardenService.VERSION),
+                name = "Bank account",
+                notes = null,
+                favorite = false,
+                reprompt = BitwardenCipher.RepromptType.None,
+                type = BitwardenCipher.Type.BankAccount,
+                bankAccount = TEST_BANK_ACCOUNT,
+            ),
+        )
+
+        fixture.sync.invoke(fixture.user).invoke()
+
+        val request = server.requests.single { it.method == HttpMethod.Post && it.path == "/api/ciphers/" }
+        val json = UploadTestServer.json.parseToJsonElement(request.body).jsonObject
+        assertEquals(JsonPrimitive(6), json["type"])
+        assertTrue("bankAccount" in json)
+        val body = UploadTestServer.json.decodeFromString<CipherRequest>(request.body)
+        assertEquals(TEST_BANK_ACCOUNT, fixture.decryptBankAccount(body))
+        val saved = fixture.savedCipher("cipher-created-1")
+        assertEquals("cipher-local-bank", saved.cipherId)
+        assertNull(saved.service.error)
+        assertEquals(BitwardenCipher.Type.BankAccount, saved.type)
+        assertEquals(TEST_BANK_ACCOUNT, saved.bankAccount)
     }
 
     @Test
@@ -501,6 +649,50 @@ class SyncByBitwardenTokenV2IntegrationTest {
     }
 }
 
+/** The bank account [TEST_BANK_ACCOUNT] of the user, as the server sends it. */
+private fun FullSyncFixture.bankAccountEntity(remoteId: String): CipherEntity =
+    testCipher(
+        localId = "cipher-local-ignored",
+        remoteId = remoteId,
+        localRevisionDate = T1,
+        remoteRevisionDate = T1,
+        attachments = emptyList(),
+    )
+        .copy(
+            name = "Bank account",
+            type = BitwardenCipher.Type.BankAccount,
+            secureNote = null,
+            bankAccount = TEST_BANK_ACCOUNT,
+            // Encrypt with the user key instead of an item key.
+            keyBase64 = null,
+        )
+        .toEncryptedCipherEntity(
+            crypto = crypto,
+            base64Service = base64Service,
+        )
+
+/** The bank account of a cipher that the app sent, decrypted. */
+private fun FullSyncFixture.decryptBankAccount(body: CipherRequest): BitwardenCipher.BankAccount {
+    val userCrypto = crypto.decryptor(crypto.keyring.userKey)
+    val itemCrypto = body.key
+        ?.let { key -> BitwardenSymmetricKey.of(base64Service.decode(userCrypto.transformKey(key))) }
+        ?.let { key -> crypto.decryptor(key) }
+        ?: userCrypto
+    val bankAccount = requireNotNull(body.bankAccount)
+    return BitwardenCipher.BankAccount(
+        bankName = bankAccount.bankName,
+        nameOnAccount = bankAccount.nameOnAccount,
+        accountType = bankAccount.accountType,
+        accountNumber = bankAccount.accountNumber,
+        routingNumber = bankAccount.routingNumber,
+        branchNumber = bankAccount.branchNumber,
+        pin = bankAccount.pin,
+        swiftCode = bankAccount.swiftCode,
+        iban = bankAccount.iban,
+        bankContactPhone = bankAccount.bankContactPhone,
+    ).transform(itemCrypto)
+}
+
 /** A login that an item send copies. */
 private fun sharedLogin() = BitwardenCipher(
     accountId = ACCOUNT_ID,
@@ -518,6 +710,31 @@ private fun sharedLogin() = BitwardenCipher(
         uris = emptyList(),
     ),
 )
+
+/**
+ * A sync response with a bank account and an item of the type after it,
+ * which a passport is.
+ */
+private fun bankAccountSyncResponse(
+    profileJson: String,
+    bankAccountJson: String,
+) = """
+    {
+      "profile": $profileJson,
+      "folders": [],
+      "ciphers": [
+        $bankAccountJson,
+        {
+          "id": "cipher-passport",
+          "type": 7,
+          "revisionDate": "2024-01-01T00:00:02Z",
+          "name": "Ignored passport"
+        }
+      ],
+      "collections": [],
+      "sends": []
+    }
+""".trimIndent()
 
 /**
  * A sync response with two Sends of types from the future.

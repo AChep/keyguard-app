@@ -221,6 +221,7 @@ class SyncCoordinatorAndRevisionV2Test {
             lastSyncResult = BitwardenMeta.LastSyncResult.Success,
             lastServerRevisionDate = "rev-1",
             lastSyncServiceVersion = BitwardenService.VERSION,
+            lastSyncKnownTypesVersion = BitwardenMeta.KNOWN_TYPES_VERSION,
         )
 
         assertTrue(
@@ -274,6 +275,37 @@ class SyncCoordinatorAndRevisionV2Test {
                             reason = "previous sync failed",
                         ),
                 ),
+                serverRevisionDate = "rev-1",
+                hasPendingLocalWork = false,
+            ),
+        )
+    }
+
+    @Test
+    fun `revision-date skip is refused until a sync knows the current item types`() {
+        val clean = BitwardenMeta(
+            accountId = "account-1",
+            lastSyncResult = BitwardenMeta.LastSyncResult.Success,
+            lastServerRevisionDate = "rev-1",
+            lastSyncServiceVersion = BitwardenService.VERSION,
+            lastSyncKnownTypesVersion = BitwardenMeta.KNOWN_TYPES_VERSION,
+        )
+
+        // The last sync skipped the item types that this version
+        // knows, so the items the server did not change are missing.
+        listOf(null, BitwardenMeta.KNOWN_TYPES_VERSION - 1).forEach { version ->
+            assertFalse(
+                shouldSkipFullSyncForRevision(
+                    existingMeta = clean.copy(lastSyncKnownTypesVersion = version),
+                    serverRevisionDate = "rev-1",
+                    hasPendingLocalWork = false,
+                ),
+                "version = $version",
+            )
+        }
+        assertTrue(
+            shouldSkipFullSyncForRevision(
+                existingMeta = clean,
                 serverRevisionDate = "rev-1",
                 hasPendingLocalWork = false,
             ),

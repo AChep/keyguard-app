@@ -3,6 +3,7 @@ package com.artemchep.keyguard.provider.bitwarden.codec
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import com.artemchep.keyguard.provider.bitwarden.entity.AttachmentEntity
+import com.artemchep.keyguard.provider.bitwarden.entity.BankAccountEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.CardEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.CipherDataEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.CipherEntity
@@ -49,6 +50,9 @@ fun BitwardenCipher.Companion.encrypted(
     val sshKey = if (data != null && entity.type == CipherTypeEntity.SshKey) {
         data.toSshKeyEntity()
     } else legacy?.sshKey
+    val bankAccount = if (data != null && entity.type == CipherTypeEntity.BankAccount) {
+        data.toBankAccountEntity()
+    } else legacy?.bankAccount
 
     val service = BitwardenService(
         remote = BitwardenService.Remote(
@@ -183,6 +187,21 @@ fun BitwardenCipher.Companion.encrypted(
                     fingerprint = keyFingerprint,
                 )
             },
+        bankAccount = bankAccount
+            ?.run {
+                BitwardenCipher.BankAccount(
+                    bankName = bankName,
+                    nameOnAccount = nameOnAccount,
+                    accountType = accountType,
+                    accountNumber = accountNumber,
+                    routingNumber = routingNumber,
+                    branchNumber = branchNumber,
+                    pin = pin,
+                    swiftCode = swiftCode,
+                    iban = iban,
+                    bankContactPhone = bankContactPhone,
+                )
+            },
         // other
         passwordHistory = passwordHistory
             .map {
@@ -258,4 +277,17 @@ private fun CipherDataEntity.toSshKeyEntity() = SshKeyEntity(
     privateKey = privateKey,
     publicKey = publicKey,
     keyFingerprint = keyFingerprint,
+)
+
+private fun CipherDataEntity.toBankAccountEntity() = BankAccountEntity(
+    bankName = bankName,
+    nameOnAccount = nameOnAccount,
+    accountType = accountType,
+    accountNumber = accountNumber,
+    routingNumber = routingNumber,
+    branchNumber = branchNumber,
+    pin = pin,
+    swiftCode = swiftCode,
+    iban = iban,
+    bankContactPhone = bankContactPhone,
 )

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.CreditCard
@@ -53,6 +54,7 @@ private fun ImportCountLine.Kind.icon(): ImageVector = when (this) {
     ImportCountLine.Kind.Otp -> Icons.Outlined.KeyguardTwoFa
     ImportCountLine.Kind.Card -> Icons.Outlined.CreditCard
     ImportCountLine.Kind.Identity -> Icons.Outlined.Person
+    ImportCountLine.Kind.BankAccount -> Icons.Outlined.AccountBalance
     ImportCountLine.Kind.Note -> Icons.Outlined.KeyguardNote
     ImportCountLine.Kind.SshKey -> Icons.Outlined.KeyguardSshKey
     ImportCountLine.Kind.GpgKey -> Icons.Outlined.KeyguardGpgKey

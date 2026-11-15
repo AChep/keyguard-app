@@ -33,6 +33,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Instant
@@ -272,6 +273,100 @@ class KeePassCipherCodecTest {
         assertEquals(cipherId, encoded.entry.uuid.toString())
     }
 
+    @Test
+    fun `decode reads a Bank Account entry and keeps the other fields`() = runTest {
+        val remote = buildEntry(
+            title = "Savings",
+            extraFields = linkedMapOf(
+                "Keyguard: Entry Type" to EntryValue.Plain("Bank Account"),
+                KeePassFieldKey.BANK_ACCOUNT_BANK_NAME to EntryValue.Plain("Bank"),
+                KeePassFieldKey.BANK_ACCOUNT_ACCOUNT_NUMBER to
+                    EntryValue.Encrypted(EncryptedValue.fromString("000123")),
+                KeePassFieldKey.BANK_ACCOUNT_ROUTING_NUMBER to EntryValue.Plain("021000021"),
+                "Branch hours" to EntryValue.Plain("9-5"),
+            ),
+        )
+
+        val decoded = codec.decode(
+            accountId = "account",
+            folderId = null,
+            cipherId = "cipher",
+            remote = remote,
+            local = null,
+            revisionDate = REVISION_DATE,
+            binaries = emptyMap(),
+        )
+
+        assertEquals(BitwardenCipher.Type.BankAccount, decoded.type)
+        assertEquals(
+            BitwardenCipher.BankAccount(
+                bankName = "Bank",
+                accountNumber = "000123",
+                routingNumber = "021000021",
+            ),
+            decoded.bankAccount,
+        )
+        assertNull(decoded.secureNote)
+        assertNull(decoded.login)
+        assertEquals(
+            listOf(
+                BitwardenCipher.Field(
+                    name = "Branch hours",
+                    value = "9-5",
+                    type = BitwardenCipher.Field.Type.Text,
+                ),
+            ),
+            decoded.fields,
+        )
+    }
+
+    @Test
+    fun `a bank account round-trips with its secrets protected`() = runTest {
+        val local = bankAccountCipher()
+
+        val encoded = codec.encode(
+            local = local,
+            remote = null,
+            existingBinaries = emptyMap(),
+        )
+        val fields = encoded.entry.fields
+        assertEquals("Bank Account", fields["Keyguard: Entry Type"]?.content)
+        listOf(
+            KeePassFieldKey.BANK_ACCOUNT_ACCOUNT_NUMBER,
+            KeePassFieldKey.BANK_ACCOUNT_PIN,
+            KeePassFieldKey.BANK_ACCOUNT_SWIFT_CODE,
+            KeePassFieldKey.BANK_ACCOUNT_IBAN,
+        ).forEach { key ->
+            assertIs<EntryValue.Encrypted>(fields[key], key)
+        }
+        assertIs<EntryValue.Plain>(fields[KeePassFieldKey.BANK_ACCOUNT_BANK_NAME])
+        assertIs<EntryValue.Plain>(fields[KeePassFieldKey.BANK_ACCOUNT_BRANCH_NUMBER])
+        assertNull(fields[KeePassFieldKey.BANK_ACCOUNT_ROUTING_NUMBER])
+
+        val decoded = codec.decode(
+            accountId = local.accountId,
+            folderId = null,
+            cipherId = local.cipherId,
+            remote = encoded.entry,
+            local = null,
+            revisionDate = REVISION_DATE,
+            binaries = encoded.binaryAdditions,
+        )
+        assertEquals(BitwardenCipher.Type.BankAccount, decoded.type)
+        assertEquals(local.bankAccount, decoded.bankAccount)
+        assertEquals(local.fields, decoded.fields)
+
+        // Organizing the item writes it again through the same codec.
+        val reencoded = codec.encode(
+            local = decoded,
+            remote = encoded.entry,
+            existingBinaries = emptyMap(),
+        )
+        assertEquals(
+            fields.entries.associate { (key, value) -> key to value.content },
+            reencoded.entry.fields.entries.associate { (key, value) -> key to value.content },
+        )
+    }
 }
 
 class KeePassCipherCodecAttachmentTest {
@@ -595,6 +690,29 @@ private fun createCodec(
 
 private const val TARGET_REMOTE_ID = "b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a12"
 private val REVISION_DATE = Instant.parse("2024-01-01T00:00:00Z")
+
+/** A bank account with an empty member, leading zeros and a field of the user. */
+private fun bankAccountCipher() = testBitwardenCipher(cipherId = TARGET_REMOTE_ID).copy(
+    revisionDate = REVISION_DATE,
+    type = BitwardenCipher.Type.BankAccount,
+    secureNote = null,
+    bankAccount = BitwardenCipher.BankAccount(
+        bankName = "Bank",
+        nameOnAccount = "",
+        accountNumber = "000123",
+        branchNumber = "007",
+        pin = "0042",
+        swiftCode = "BANKUS33",
+        iban = "DE89370400440532013000",
+    ),
+    fields = listOf(
+        BitwardenCipher.Field(
+            name = "Branch hours",
+            value = "9-5",
+            type = BitwardenCipher.Field.Type.Text,
+        ),
+    ),
+)
 
 private fun stagedAttachmentCipher(
     pendingUpload: PendingUploadFile,

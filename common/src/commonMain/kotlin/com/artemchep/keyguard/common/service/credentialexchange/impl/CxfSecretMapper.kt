@@ -250,6 +250,9 @@ internal class CxfSecretMapper(
         secret.identity?.let { identity ->
             credentials += mapIdentityCredentials(identity, allowedTypes)
         }
+        if (secret.bankAccount != null && isAllowed(allowedTypes, CxfCredentialType.CustomFields)) {
+            mapBankAccount(secret.bankAccount)?.let(credentials::add)
+        }
         if (isAllowed(allowedTypes, CxfCredentialType.Note)) {
             mapNote(secret.notes)?.let(credentials::add)
         }

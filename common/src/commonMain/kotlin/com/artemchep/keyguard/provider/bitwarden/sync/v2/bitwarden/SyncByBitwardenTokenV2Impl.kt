@@ -183,17 +183,13 @@ class SyncByBitwardenTokenV2Impl(
 
                         val now = Clock.System.now()
                         val meta =
-                            BitwardenMeta(
-                                accountId = user.id,
-                                lastSyncTimestamp = existingMeta?.lastSyncTimestamp,
+                            (existingMeta ?: BitwardenMeta(accountId = user.id)).copy(
                                 lastSyncResult =
                                     BitwardenMeta.LastSyncResult.Failure(
                                         timestamp = now,
                                         reason = reason,
                                         requiresAuthentication = requiresAuthentication,
                                     ),
-                                lastServerRevisionDate = existingMeta?.lastServerRevisionDate,
-                                lastSyncServiceVersion = existingMeta?.lastSyncServiceVersion,
                             )
 
                         dao.insert(
@@ -214,12 +210,9 @@ class SyncByBitwardenTokenV2Impl(
 
                         val now = Clock.System.now()
                         val meta =
-                            BitwardenMeta(
-                                accountId = user.id,
+                            (existingMeta ?: BitwardenMeta(accountId = user.id)).copy(
                                 lastSyncTimestamp = now,
                                 lastSyncResult = BitwardenMeta.LastSyncResult.Success,
-                                lastServerRevisionDate = existingMeta?.lastServerRevisionDate,
-                                lastSyncServiceVersion = existingMeta?.lastSyncServiceVersion,
                             )
 
                         dao.insert(
@@ -649,6 +642,7 @@ class SyncByBitwardenTokenV2Impl(
                     (existingMeta ?: BitwardenMeta(accountId = user.id)).copy(
                         lastServerRevisionDate = serverRevisionDate,
                         lastSyncServiceVersion = BitwardenService.VERSION,
+                        lastSyncKnownTypesVersion = BitwardenMeta.KNOWN_TYPES_VERSION,
                     ),
             )
         }
@@ -946,6 +940,7 @@ class SyncByBitwardenTokenV2Impl(
  * - Server revision date is available.
  * - Local metadata exists with a stored revision date.
  * - Service version matches [BitwardenService.VERSION].
+ * - Known types version matches [BitwardenMeta.KNOWN_TYPES_VERSION].
  * - Last sync was successful.
  * - No pending local work exists (retryable errors or unsyncedchanges).
  * - Server revision date equals the stored one.
@@ -960,6 +955,7 @@ internal fun shouldSkipFullSyncForRevision(
     existingMeta ?: return false
     val storedRevisionDate = existingMeta.lastServerRevisionDate ?: return false
     if (existingMeta.lastSyncServiceVersion != BitwardenService.VERSION) return false
+    if (existingMeta.lastSyncKnownTypesVersion != BitwardenMeta.KNOWN_TYPES_VERSION) return false
     if (existingMeta.lastSyncResult is BitwardenMeta.LastSyncResult.Failure) return false
     if (hasPendingLocalWork) return false
 

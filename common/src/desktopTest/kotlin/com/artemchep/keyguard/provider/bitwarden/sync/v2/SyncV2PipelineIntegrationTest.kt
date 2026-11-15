@@ -557,6 +557,7 @@ class SyncV2PipelineIntegrationTest {
         lastSyncResult = BitwardenMeta.LastSyncResult.Success,
         lastServerRevisionDate = revisionDate,
         lastSyncServiceVersion = BitwardenService.VERSION,
+        lastSyncKnownTypesVersion = BitwardenMeta.KNOWN_TYPES_VERSION,
     )
 }
 
@@ -619,6 +620,7 @@ private class FolderSyncV2IntegrationRunner(
                     (meta ?: BitwardenMeta(accountId = ACCOUNT_ID)).copy(
                         lastServerRevisionDate = serverRevisionDate,
                         lastSyncServiceVersion = BitwardenService.VERSION,
+                        lastSyncKnownTypesVersion = BitwardenMeta.KNOWN_TYPES_VERSION,
                     )
             }
             meta =

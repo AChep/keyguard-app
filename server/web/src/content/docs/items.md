@@ -20,12 +20,13 @@ type, built-in fields, and optional custom fields, tags and attachments.
 | **Identity** | Names, addresses and contact details |
 | **Note** | Free-form secure text |
 | **SSH Key** | A key pair for the [SSH agent](/docs/ssh-agent/) |
+| **Bank account** | Bank details. Created in Bitwarden. |
 | **GPG Key** | An OpenPGP key. See [GPG keys](/docs/gpg-keys/). |
 | **Environment** | Variables for local tools. See [Environments](/docs/environments/). |
 
 ## Custom fields
 
-Any item can hold extra fields beyond the built-in ones.
+Any item can hold extra fields.
 
 | Field type | Value |
 | --- | --- |

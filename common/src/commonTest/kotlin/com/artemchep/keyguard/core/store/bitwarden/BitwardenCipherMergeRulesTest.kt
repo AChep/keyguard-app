@@ -637,6 +637,65 @@ class BitwardenCipherMergeRulesTest {
         )
     }
 
+    @Test
+    fun `merge keeps local favorite and remote bank account edit`() {
+        val oldRemote = bankAccountCipher()
+        val currentLocal = oldRemote.copy(
+            revisionDate = LOCAL_REVISION,
+            favorite = true,
+        )
+        val currentRemote = oldRemote.copy(
+            revisionDate = REMOTE_REVISION,
+            bankAccount = oldRemote.bankAccount?.copy(
+                accountNumber = "0009876543",
+                bankContactPhone = "555-0199",
+            ),
+        )
+
+        val merged = merge(
+            oldRemote = oldRemote,
+            currentLocal = currentLocal,
+            currentRemote = currentRemote,
+        )
+
+        assertEquals(true, merged.favorite)
+        assertEquals(BitwardenCipher.Type.BankAccount, merged.type)
+        assertEquals(
+            oldRemote.bankAccount?.copy(
+                accountNumber = "0009876543",
+                bankContactPhone = "555-0199",
+            ),
+            merged.bankAccount,
+        )
+    }
+
+    @Test
+    fun `merge combines bank account edits of different members`() {
+        val oldRemote = bankAccountCipher()
+        val currentLocal = oldRemote.copy(
+            revisionDate = LOCAL_REVISION,
+            bankAccount = oldRemote.bankAccount?.copy(pin = "9999"),
+        )
+        val currentRemote = oldRemote.copy(
+            revisionDate = REMOTE_REVISION,
+            bankAccount = oldRemote.bankAccount?.copy(iban = null),
+        )
+
+        val merged = merge(
+            oldRemote = oldRemote,
+            currentLocal = currentLocal,
+            currentRemote = currentRemote,
+        )
+
+        assertEquals(
+            oldRemote.bankAccount?.copy(
+                pin = "9999",
+                iban = null,
+            ),
+            merged.bankAccount,
+        )
+    }
+
     private fun merge(
         oldRemote: BitwardenCipher,
         currentLocal: BitwardenCipher,
@@ -692,6 +751,24 @@ class BitwardenCipherMergeRulesTest {
             uris = uris,
             fido2Credentials = fido2Credentials,
             totp = totp,
+        ),
+    )
+
+    private fun bankAccountCipher() = loginCipher().copy(
+        name = "Checking",
+        type = BitwardenCipher.Type.BankAccount,
+        login = null,
+        bankAccount = BitwardenCipher.BankAccount(
+            bankName = "Fixture Savings Bank",
+            nameOnAccount = "Alice",
+            accountType = "checking",
+            accountNumber = "0001234567",
+            routingNumber = "110000000",
+            branchNumber = "0007",
+            pin = "0042",
+            swiftCode = "FIXTGB2LXXX",
+            iban = "GB82WEST12345698765432",
+            bankContactPhone = "+1 555 0199",
         ),
     )
 

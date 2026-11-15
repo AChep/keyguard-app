@@ -24,6 +24,7 @@ class CipherExpiringCheckImpl : CipherExpiringCheck {
             DSecret.Type.Identity -> null
             DSecret.Type.SecureNote -> null
             DSecret.Type.SshKey -> null
+            DSecret.Type.BankAccount -> null
             DSecret.Type.GpgKey -> null
             DSecret.Type.Environment -> null
             DSecret.Type.None -> null

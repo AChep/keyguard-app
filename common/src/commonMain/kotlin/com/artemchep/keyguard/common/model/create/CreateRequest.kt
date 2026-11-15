@@ -35,6 +35,7 @@ data class CreateRequest(
     val card: Card = Card(),
     val identity: Identity = Identity(),
     val sshKey: SshKey = SshKey(),
+    val bankAccount: BankAccount = BankAccount(),
     val gpgKey: GpgKey = GpgKey(),
     /** Written as its document, so an import keeps the keys this version does not read. */
     val environment: EnvironmentPayload.Decoded? = null,
@@ -177,6 +178,22 @@ data class CreateRequest(
         val fingerprint: String? = null,
         val certificate: String? = null,
         val bookmarks: PersistentList<DSecret.SshKey.Bookmark> = persistentListOf(),
+    ) {
+        companion object;
+    }
+
+    @optics
+    data class BankAccount(
+        val bankName: String? = null,
+        val nameOnAccount: String? = null,
+        val accountType: String? = null,
+        val accountNumber: String? = null,
+        val routingNumber: String? = null,
+        val branchNumber: String? = null,
+        val pin: String? = null,
+        val swiftCode: String? = null,
+        val iban: String? = null,
+        val bankContactPhone: String? = null,
     ) {
         companion object;
     }

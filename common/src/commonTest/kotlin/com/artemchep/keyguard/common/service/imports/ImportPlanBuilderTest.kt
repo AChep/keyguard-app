@@ -1,5 +1,7 @@
 package com.artemchep.keyguard.common.service.imports
 
+import com.artemchep.keyguard.common.model.DSecret
+import com.artemchep.keyguard.common.model.create.CreateRequest
 import com.artemchep.keyguard.common.service.imports.impl.ImportPlanBuilder
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -71,6 +73,31 @@ class ImportPlanBuilderTest {
         assertEquals(importSkips(ImportSkipReason.Otp to 1, ImportSkipReason.Attachment to 1), tally)
         assertEquals(mapOf("Mail" to 1), tally.titlesOf(ImportSkipReason.Otp))
         assertEquals(mapOf("Bank" to 1), tally.titlesOf(ImportSkipReason.Attachment))
+    }
+
+    @Test
+    fun `a bank account is planned like any other item`() {
+        val builder = ImportPlanBuilder(ImportPlan.Source())
+        builder.item(
+            request = CreateRequest(
+                title = "Savings",
+                type = DSecret.Type.BankAccount,
+                bankAccount = CreateRequest.BankAccount(accountNumber = "000123"),
+                now = IMPORT_TEST_NOW,
+            ),
+        )
+        builder.item(
+            request = CreateRequest(
+                title = "Mail",
+                type = DSecret.Type.Login,
+                now = IMPORT_TEST_NOW,
+            ),
+        )
+
+        val plan = builder.build()
+        assertEquals(listOf("Savings", "Mail"), plan.items.map { it.request.title })
+        assertEquals("000123", plan.items.first().request.bankAccount.accountNumber)
+        assertEquals(importSkips(), plan.skips)
     }
 
     @Test

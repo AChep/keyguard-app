@@ -241,7 +241,10 @@ internal object BitwardenV2TestVectors {
         "GyE897iIIGC+4WpsY4xfFsFcAIGhqZ2NYCTuHAM/pX4sxZuGnBWPoiF7kGIN+B41B8WkPLfDnkr11jTgw3qqx35kBNaJvCE6" +
         "OwbIYlamFnOEkeE77RzP3SHD5ebfsk1g=\"}"
 
-    /** The sealed document of every item of the account, with its content-encryption key. */
+    /**
+     * The sealed document of every item of the account, with its content-encryption key. The
+     * bank account is captured from send-v2@keyguard.test; see server/bw/lite/README.md.
+     */
     class SealedDocument(
         val type: String,
         val name: String,
@@ -317,6 +320,20 @@ internal object BitwardenV2TestVectors {
                 "ahuMJ1kS6eHR7U1wNvcNZ7HZ++2A5+PaOVNPvtQw+ze7K1Jhdet1sl5n5DSW3kG0zSaU+g1e4mfyXwb1VNyQMsxblNv+fVMq" +
                 "jodQPA+pIkthMlwrlkqySFIz5dsKDlw2F0F2g6IKy4G4WatTKDIjeFmx9qjFGc19c25+IH5+92VSeR9+xoNw2o2PPsvN8w2Y" +
                 "/ulR/RC5UIY5REkS1g5u8A==",
+        ),
+        SealedDocument(
+            type = "bankAccount",
+            name = "Fixture bank account",
+            contentEncryptionKey =
+                "pQEEAlB4lrKTOB4B3m7NWNYF6WtqAwMEgQQgWCDqagLdWIZGi6o5iJVXVsoy6gAQSZpQrDeAFl6tb4USTAQEBAQ=",
+            envelope =
+                "g1hHpQEDA3gjYXBwbGljYXRpb24veC5iaXR3YXJkZW4uY2Jvci1wYWRkZWQEUHiWspM4HgHebs1Y1gXpa2o6AAE4gQI6AAE4" +
+                "gAGhBUxWc/HJXwjZxBKMNudZAV2gzlpXQQ9Fk6Fr08HuYmcZ5wSK3Tcb7PHG3Ebbk6b8TkFfBP/Wt19z48FYZ7M+df8DcYNl" +
+                "3yfPMTiJkhWmrZehpWPATQ22ymcqXqzf/thL4Tz5E4G0hKtbF/p5OszD6jM8/WuqGjfCkESDx22DNUMId8EAT6XE1D3QecVt" +
+                "7WOBUxnDMS2W/z/mrrIrsDgWt9yYfcKz5Pm0+IundpDfFX2/e5VQkk0Pdf5ZMyFd/SKElwliboX15+u7kwDQ1ARLvOfOPYyX" +
+                "04e246s7QM68gJxl0c78grCtdsQBkHR1VoPL1FGi98ckg0BH1WGBInQK+e9GK/qMCCTDZ6qYV+DmFaJLFSs/oc/wEe4JHsrZ" +
+                "x3iECGa31cW0nrM6NYkTC70IA+b78b1GMB6ViZL7yp/n0UcHoVvuFAM1pELRlK5pSeDCDmfgVpdSi2OKsvfJqMnuH0S7omSB" +
+                "QKlCPfoZv56Q",
         ),
     )
 }

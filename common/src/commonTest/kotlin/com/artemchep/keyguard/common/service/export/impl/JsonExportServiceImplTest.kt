@@ -295,6 +295,47 @@ class JsonExportServiceImplTest {
     }
 
     @Test
+    fun `exports a bank account as type 6 with every member`() {
+        val cipher = createSecret(
+            id = "cipher",
+            type = DSecret.Type.BankAccount,
+        ).copy(
+            bankAccount = DSecret.BankAccount(
+                bankName = "Bank",
+                nameOnAccount = "Alice",
+                accountType = "Checking",
+                accountNumber = "000123",
+                routingNumber = "021000021",
+                branchNumber = "007",
+                pin = "0042",
+                swiftCode = "BANKUS33",
+                iban = "DE89370400440532013000",
+                bankContactPhone = "+1 555 0100",
+            ),
+        )
+
+        val item = exportedItem(cipher)
+        assertEquals(6, item.getValue("type").jsonPrimitive.content.toInt())
+        val bankAccount = item.getValue("bankAccount").jsonObject
+        assertEquals(
+            mapOf(
+                "bankName" to "Bank",
+                "nameOnAccount" to "Alice",
+                "accountType" to "Checking",
+                "accountNumber" to "000123",
+                "routingNumber" to "021000021",
+                "branchNumber" to "007",
+                "pin" to "0042",
+                "swiftCode" to "BANKUS33",
+                "iban" to "DE89370400440532013000",
+                "bankContactPhone" to "+1 555 0100",
+            ),
+            bankAccount.mapValues { (_, value) -> value.jsonPrimitive.content },
+        )
+        assertEquals(false, "secureNote" in item)
+    }
+
+    @Test
     fun `exports null fields when there are no user fields or links`() {
         assertEquals(
             JsonNull,

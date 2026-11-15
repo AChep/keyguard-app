@@ -131,6 +131,43 @@ class KdbxExportServiceImplTest {
     }
 
     @Test
+    fun `export keeps every member of a bank account`() = runTest {
+        val bankAccount = BitwardenCipher.BankAccount(
+            bankName = "Bank",
+            nameOnAccount = "Alice",
+            accountType = "Checking",
+            accountNumber = "000123",
+            routingNumber = "021000021",
+            branchNumber = "007",
+            pin = "0042",
+            swiftCode = "BANKUS33",
+            iban = "DE89370400440532013000",
+            bankContactPhone = "+1 555 0100",
+        )
+        val cipher = testBitwardenCipher(cipherId = NOTE_CIPHER_ID, name = "Savings").copy(
+            type = BitwardenCipher.Type.BankAccount,
+            secureNote = null,
+            bankAccount = bankAccount,
+        )
+
+        val database = export(ciphers = listOf(cipher))
+
+        val entry = database.content.group.entries.single()
+        val decoded = createTestCipherCodec().decode(
+            accountId = "account",
+            folderId = null,
+            cipherId = NOTE_CIPHER_ID,
+            remote = entry,
+            local = null,
+            revisionDate = REVISION_DATE,
+            binaries = database.binaries,
+        )
+        assertEquals(BitwardenCipher.Type.BankAccount, decoded.type)
+        assertEquals(bankAccount, decoded.bankAccount)
+        assertTrue(decoded.fields.isEmpty())
+    }
+
+    @Test
     fun `export keeps the UUIDs of KeePass entries and groups`() = runTest {
         val folder = testBitwardenFolder(folderId = WORK_FOLDER_ID, name = "Work").copy(
             service = keePassService(uuid = KEEPASS_GROUP_UUID),

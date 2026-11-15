@@ -66,6 +66,19 @@ internal fun snippetForField(
             }
         }
 
+        VaultTextField.BankAccount -> {
+            val bankAccount = source.bankAccount
+            if (
+                value == bankAccount?.accountNumber ||
+                value == bankAccount?.swiftCode ||
+                value == bankAccount?.iban
+            ) {
+                HIDDEN_FIELD_MASK
+            } else {
+                value.normalizeSnippet()
+            }
+        }
+
         else -> {
             value
                 .normalizeSnippet()

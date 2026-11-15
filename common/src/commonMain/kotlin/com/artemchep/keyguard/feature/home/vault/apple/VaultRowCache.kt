@@ -129,6 +129,7 @@ internal val vaultRowFingerprintInputs: List<Pair<String, (DSecret) -> Any?>> = 
     "card.number" to { it.card?.number },
     "identity.firstName" to { it.identity?.firstName },
     "sshKey.fingerprint" to { it.sshKey?.fingerprint },
+    "bankAccount.bankName" to { it.bankAccount?.bankName },
     "gpgKey.fingerprint" to { it.gpgKey?.fingerprint },
     // The payload redacts its toString(), which would hide
     // every change of it, so its stored form is used.

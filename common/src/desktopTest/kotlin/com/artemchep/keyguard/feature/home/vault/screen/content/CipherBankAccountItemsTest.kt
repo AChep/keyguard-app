@@ -1,34 +1,22 @@
 package com.artemchep.keyguard.feature.home.vault.screen.content
 
-import androidx.compose.ui.graphics.Color
-import com.artemchep.keyguard.common.io.io
 import com.artemchep.keyguard.common.model.DSecret
-import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
-import com.artemchep.keyguard.feature.home.vault.apple.InMemoryScreenStateStore
 import com.artemchep.keyguard.feature.home.vault.apple.JvmTestTranslator
 import com.artemchep.keyguard.feature.home.vault.apple.RecordingClipboardService
-import com.artemchep.keyguard.feature.home.vault.apple.RecordingNavigationController
-import com.artemchep.keyguard.feature.home.vault.apple.RecordingShowMessage
-import com.artemchep.keyguard.feature.home.vault.apple.newVaultListTestScope
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
 import com.artemchep.keyguard.feature.localization.wrap
+import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.bank_account_type_checking
 import com.artemchep.keyguard.res.copy_account_number
-import com.artemchep.keyguard.test.createAccount
 import com.artemchep.keyguard.test.createSecret
-import com.artemchep.keyguard.test.testCopyText
 import com.artemchep.keyguard.ui.FlatItemAction
-import com.artemchep.keyguard.ui.markdown.MarkdownParser
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlin.time.Instant
 
 class CipherBankAccountItemsTest {
     private val bankAccount = DSecret.BankAccount(
@@ -157,56 +145,16 @@ class CipherBankAccountItemsTest {
         concealFields: Boolean,
         clipboard: RecordingClipboardService = RecordingClipboardService(),
         verify: ((() -> Unit) -> Unit)? = null,
-    ): List<VaultViewItem> {
-        val scope = newVaultListTestScope(
-            screenName = "bank-account",
-            screenScope = backgroundScope,
-            appScope = backgroundScope,
-            screenStateStore = InMemoryScreenStateStore(),
-            navigationController = RecordingNavigationController(backgroundScope),
-            showMessage = RecordingShowMessage(),
-            clipboardService = clipboard,
-        )
-        val cipher = createSecret(
+    ): List<VaultViewItem> = testCipherContentItems(
+        cipher = createSecret(
             id = "cipher-bank-account",
             type = DSecret.Type.BankAccount,
-        ).copy(bankAccount = bankAccount)
-        val context = createContext(
-            sharingScope = backgroundScope,
-            clipboard = clipboard,
-            secrecy = CipherContentSecrecy(
-                concealFields = concealFields,
-                verify = verify,
-            ),
-        )
-        return scope.cipherBankAccountItems(context, cipher).toList()
-    }
-
-    private fun createContext(
-        sharingScope: CoroutineScope,
-        clipboard: RecordingClipboardService,
-        secrecy: CipherContentSecrecy,
-    ) = CipherContentContext(
-        services = testCipherContentServices(),
-        copy = testCopyText(clipboard),
-        sharingScope = sharingScope,
-        now = Instant.parse("2024-01-01T00:00:00Z"),
-        account = createAccount("account-id", AccountType.BITWARDEN),
-        ciphers = emptyList(),
-        allCollections = emptyList(),
-        cipherUris = emptyList(),
-        sshBookmarkConnectableUrlsIo = io(emptySet<String>()),
-        display = CipherContentDisplay(
-            markdownParser = MarkdownParser(),
-            markdown = false,
-            contentColor = Color.Unspecified,
-            disabledContentColor = Color.Unspecified,
-            appIcons = false,
-            websiteIcons = false,
-            keyShortcuts = true,
-            idPrefix = "",
+        ).copy(bankAccount = bankAccount),
+        secrecy = CipherContentSecrecy(
+            concealFields = concealFields,
+            verify = verify,
         ),
-        secrecy = secrecy,
-        vault = null,
+        clipboard = clipboard,
+        items = RememberStateFlowScope::cipherBankAccountItems,
     )
 }

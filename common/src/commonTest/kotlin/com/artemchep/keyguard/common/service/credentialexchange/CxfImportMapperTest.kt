@@ -344,13 +344,10 @@ class CxfImportMapperTest {
                 tel = plain("555-0100"),
             ),
             passport = CxfCredential.Passport(
+                issuingCountry = plain("CA"),
                 passportNumber = concealed("P123456"),
                 nationalIdentificationNumber = concealed("078-05-1120"),
                 sex = plain("F"),
-            ),
-            driversLicense = CxfCredential.DriversLicense(
-                licenseNumber = concealed("DL123456"),
-                territory = plain("CA"),
             ),
         ),
         customFields = listOf(
@@ -390,13 +387,12 @@ class CxfImportMapperTest {
         assertEquals("555-0100", identity.phone)
         assertEquals("P123456", identity.passportNumber)
         assertEquals("078-05-1120", identity.ssn)
-        assertEquals("DL123456", identity.licenseNumber)
         // The labelled custom fields are absorbed into their free identity slots.
         assertEquals("alice@example.com", identity.email)
         assertEquals("Acme", identity.company)
-        // The license territory lost the state slot to the address and is
-        // preserved as a field, together with the passport sex member.
-        assertTrue(imported.fields.any { it.name == "License territory" && it.value == "CA" })
+        // The passport issuing country lost the country slot to the address and
+        // is preserved as a field, together with the passport sex member.
+        assertTrue(imported.fields.any { it.name == "Passport issuing country" && it.value == "CA" })
         assertTrue(imported.fields.any { it.name == "Sex" && it.value == "F" })
         // Not a recognized identity label -> passes through.
         assertEquals("Other", imported.remainingCustomFields.single().label)
@@ -597,9 +593,10 @@ class CxfImportMapperTest {
     fun `a content-free identity credential produces no identity request`() {
         // The identity needs the post-mapping gate `buildCard` and
         // `buildMappedLogin` have: `CxfIdentityCredentials.isEmpty` only asks
-        // whether one of the five identity-shaped credential OBJECTS was present,
+        // whether one of the four identity-shaped credential OBJECTS was present,
         // so without it a member-less one materialises a wholly blank Identity in
-        // the vault and keeps the item alive, suppressing the Item counter.
+        // the vault and keeps the item alive, suppressing the Item counter. A
+        // member-less drivers-license is gated the same way.
         val mapper = CxfImportSecretMapper(FakeSshKeyImportService())
         listOf(
             CxfCredential.PersonName(),
@@ -790,11 +787,6 @@ private fun keyguardTransportFields(
             label = field.name,
         )
     },
-)
-
-private fun plain(value: String) = CxfEditableField(
-    fieldType = CxfEditableField.FIELD_TYPE_STRING,
-    value = value,
 )
 
 private fun concealed(value: String) = CxfEditableField(

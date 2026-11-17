@@ -11,6 +11,7 @@ import com.artemchep.keyguard.common.service.export.entity.CollectionExportEntit
 import com.artemchep.keyguard.common.service.export.entity.ItemBankAccountExportEntity
 import com.artemchep.keyguard.common.service.export.entity.FolderExportEntity
 import com.artemchep.keyguard.common.service.export.entity.ItemCardExportEntity
+import com.artemchep.keyguard.common.service.export.entity.ItemDriversLicenseExportEntity
 import com.artemchep.keyguard.common.service.export.entity.ItemFieldExportEntity
 import com.artemchep.keyguard.common.service.export.entity.ItemIdentityExportEntity
 import com.artemchep.keyguard.common.service.export.entity.ItemLoginExportEntity
@@ -358,6 +359,24 @@ class JsonExportServiceImpl(
             )
             val value = json.encodeToJsonElement(entity)
             put("bankAccount", value)
+        }
+
+        if (driversLicense != null) {
+            val entity = ItemDriversLicenseExportEntity(
+                firstName = driversLicense.firstName,
+                middleName = driversLicense.middleName,
+                lastName = driversLicense.lastName,
+                dateOfBirth = driversLicense.dateOfBirth,
+                licenseNumber = driversLicense.licenseNumber,
+                issuingCountry = driversLicense.issuingCountry,
+                issuingState = driversLicense.issuingState,
+                issueDate = driversLicense.issueDate,
+                expirationDate = driversLicense.expirationDate,
+                issuingAuthority = driversLicense.issuingAuthority,
+                licenseClass = driversLicense.licenseClass,
+            )
+            val value = json.encodeToJsonElement(entity)
+            put("driversLicense", value)
         }
 
         // secure note

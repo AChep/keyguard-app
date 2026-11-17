@@ -46,6 +46,7 @@ import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.feature.confirmation.organization.FolderInfo
 import com.artemchep.keyguard.platform.leParseUri
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.TEST_BANK_ACCOUNT
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.TEST_DRIVERS_LICENSE
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestCryptoGenerator
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestMarkBackupAsDirty
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestPasswordStrength
@@ -254,6 +255,56 @@ class AddCipherStagedAttachmentTest {
             assertEquals("New", created.name)
             assertEquals(BitwardenCipher.Type.BankAccount, created.type)
             assertEquals(TEST_BANK_ACCOUNT, created.bankAccount)
+        }
+    }
+
+    @Test
+    fun `a driver's license is saved from the request on edit and on create`() = runTest {
+        Fixture().use { fixture ->
+            val driversLicense = BitwardenCipher(
+                accountId = "account",
+                cipherId = "license",
+                revisionDate = Instant.fromEpochSeconds(500L),
+                service = BitwardenService(),
+                name = "License",
+                notes = null,
+                favorite = false,
+                reprompt = BitwardenCipher.RepromptType.None,
+                type = BitwardenCipher.Type.DriversLicense,
+                driversLicense = BitwardenCipher.DriversLicense(licenseNumber = "0012345"),
+            )
+            fixture.insert(driversLicense)
+            val driversLicenseRequest = request().copy(
+                type = DSecret.Type.DriversLicense,
+                driversLicense = with(TEST_DRIVERS_LICENSE) {
+                    CreateRequest.DriversLicense(
+                        firstName = firstName,
+                        middleName = middleName,
+                        lastName = lastName,
+                        dateOfBirth = dateOfBirth,
+                        licenseNumber = licenseNumber,
+                        issuingCountry = issuingCountry,
+                        issuingState = issuingState,
+                        issueDate = issueDate,
+                        expirationDate = expirationDate,
+                        issuingAuthority = issuingAuthority,
+                        licenseClass = licenseClass,
+                    )
+                },
+            )
+
+            fixture.save(mapOf(driversLicense.cipherId to driversLicenseRequest.copy(title = "Edited")))
+            val edited = fixture.rows().single().data_
+            assertEquals(driversLicense.cipherId, edited.cipherId)
+            assertEquals("Edited", edited.name)
+            assertEquals(BitwardenCipher.Type.DriversLicense, edited.type)
+            assertEquals(TEST_DRIVERS_LICENSE, edited.driversLicense)
+
+            fixture.create(driversLicenseRequest.copy(title = "New"))
+            val created = fixture.rows().single { it.cipherId != driversLicense.cipherId }.data_
+            assertEquals("New", created.name)
+            assertEquals(BitwardenCipher.Type.DriversLicense, created.type)
+            assertEquals(TEST_DRIVERS_LICENSE, created.driversLicense)
         }
     }
 

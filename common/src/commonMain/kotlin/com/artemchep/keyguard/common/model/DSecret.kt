@@ -64,6 +64,7 @@ data class DSecret(
     val identity: Identity? = null,
     val sshKey: SshKey? = null,
     val bankAccount: BankAccount? = null,
+    val driversLicense: DriversLicense? = null,
     val gpgKey: GpgKey? = null,
     val environment: EnvironmentPayload? = null,
 ) : HasAccountId, HasCipherId {
@@ -201,6 +202,7 @@ data class DSecret(
         Identity,
         SshKey,
         BankAccount,
+        DriversLicense,
         GpgKey,
         Environment,
     }
@@ -473,6 +475,27 @@ data class DSecret(
         companion object
     }
 
+    /**
+     * A driver's license. Each member is free text: a date is
+     * `YYYY-MM-DD`, but is kept as it is written.
+     */
+    @optics
+    data class DriversLicense(
+        val firstName: String? = null,
+        val middleName: String? = null,
+        val lastName: String? = null,
+        val dateOfBirth: String? = null,
+        val licenseNumber: String? = null,
+        val issuingCountry: String? = null,
+        val issuingState: String? = null,
+        val issueDate: String? = null,
+        val expirationDate: String? = null,
+        val issuingAuthority: String? = null,
+        val licenseClass: String? = null,
+    ) {
+        companion object
+    }
+
     @optics
     data class GpgKey(
         val privateKeyArmored: String? = null,
@@ -507,6 +530,7 @@ fun DSecret.Type.titleH() = when (this) {
     DSecret.Type.SecureNote -> Res.string.cipher_type_note
     DSecret.Type.SshKey -> Res.string.cipher_type_ssh_key
     DSecret.Type.BankAccount -> Res.string.cipher_type_bank_account
+    DSecret.Type.DriversLicense -> Res.string.cipher_type_drivers_license
     DSecret.Type.GpgKey -> Res.string.cipher_type_gpg_key
     DSecret.Type.Environment -> Res.string.cipher_type_environment
     DSecret.Type.None -> Res.string.cipher_type_unknown

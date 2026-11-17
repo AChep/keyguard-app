@@ -40,9 +40,9 @@ class CxfConformanceCredentialTypesTest {
         // passkey + basic-auth + totp items.
         assertEquals(3, byType[DSecret.Type.Login]?.size)
         assertEquals(1, byType[DSecret.Type.Card]?.size)
-        // person-name + address + passport + drivers-license +
-        // identity-document, one item each.
-        assertEquals(5, byType[DSecret.Type.Identity]?.size)
+        // person-name + address + passport + identity-document, one item each.
+        assertEquals(4, byType[DSecret.Type.Identity]?.size)
+        assertEquals(1, byType[DSecret.Type.DriversLicense]?.size)
         // The note item and the standalone custom-fields item.
         assertEquals(2, byType[DSecret.Type.SecureNote]?.size)
         assertEquals(1, byType[DSecret.Type.SshKey]?.size)
@@ -174,22 +174,26 @@ class CxfConformanceCredentialTypesTest {
     }
 
     @Test
-    fun `drivers-license imports its full member set with overflow fields`() {
+    fun `drivers-license imports its full member set as a driver's license`() {
         val request = parseAllTypes().requestTitled("Drivers License")
-        val identity = request.identity
-        assertEquals("Dana", identity.firstName)
-        assertEquals("Example", identity.lastName)
-        assertEquals("DL123456", identity.licenseNumber)
-        assertEquals("OR", identity.state)
-        assertEquals("US", identity.country)
-        assertFieldNames(
-            request,
-            "Birth date",
-            "License issue date",
-            "License expiry date",
-            "License issuing authority",
-            "License class",
+        assertEquals(DSecret.Type.DriversLicense, request.type)
+        assertEquals(
+            CreateRequest.DriversLicense(
+                firstName = "Dana",
+                lastName = "Example",
+                dateOfBirth = "1990-01-02",
+                licenseNumber = "DL123456",
+                issuingCountry = "US",
+                issuingState = "OR",
+                issueDate = "2020-01-02",
+                expirationDate = "2030-01-02",
+                issuingAuthority = "DMV",
+                licenseClass = "C",
+            ),
+            request.driversLicense,
         )
+        assertEquals(CreateRequest.Identity(), request.identity)
+        assertFieldNames(request)
     }
 
     @Test

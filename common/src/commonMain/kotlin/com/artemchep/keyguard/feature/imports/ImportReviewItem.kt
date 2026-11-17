@@ -94,6 +94,8 @@ private fun DSecret.Type?.toUiKindOrNull(): TransferItem.Kind? = when (this) {
 
     DSecret.Type.BankAccount -> TransferItem.Kind.BankAccount
 
+    DSecret.Type.DriversLicense -> TransferItem.Kind.DriversLicense
+
     // A note *item* is a note; a note riding along on another type is a field of
     // it rather than a credential of its own, which is why this reads `type` and
     // not `note`.

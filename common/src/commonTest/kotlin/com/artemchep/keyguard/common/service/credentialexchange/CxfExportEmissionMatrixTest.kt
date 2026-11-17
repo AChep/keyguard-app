@@ -131,6 +131,8 @@ class CxfExportEmissionMatrixTest {
         sshKey = DSecret.SshKey(privateKey = "pem", publicKey = "ssh-ed25519 AAAA"),
         notes = "a note",
         fields = listOf(DSecret.Field(name = "f", value = "v", type = DSecret.Field.Type.Text)),
+    ).copy(
+        driversLicense = DSecret.DriversLicense(licenseNumber = "DL123456"),
     )
 
     @Test
@@ -138,8 +140,9 @@ class CxfExportEmissionMatrixTest {
         // The order is `collectCredentials`' own sequence and is observable on
         // the wire, so it is pinned rather than sorted away. Note the *two*
         // custom-fields credentials: the identity's overflow bag comes first
-        // (right after the address it overflowed from), the user's own fields
-        // after the note, and the ssh key last of all.
+        // (right after the address it overflowed from), then the driver's
+        // license, the user's own fields after the note, and the ssh key last
+        // of all.
         assertEquals(
             listOf(
                 "basic-auth",
@@ -147,6 +150,7 @@ class CxfExportEmissionMatrixTest {
                 "person-name",
                 "address",
                 "custom-fields",
+                "drivers-license",
                 "note",
                 "custom-fields",
                 "ssh-key",
@@ -239,6 +243,7 @@ class CxfExportEmissionMatrixTest {
         GateCase("address alone", setOf(CxfCredentialType.Address), listOf("address")),
         GateCase("note alone", setOf(CxfCredentialType.Note), listOf("note")),
         GateCase("ssh-key alone", setOf(CxfCredentialType.SshKey), listOf("ssh-key")),
+        GateCase("drivers-license alone", setOf(CxfCredentialType.DriversLicense), listOf("drivers-license")),
         GateCase(
             // One gate, two sources: the identity's overflow and the user's fields.
             name = "custom-fields alone yields both bags",
@@ -246,10 +251,9 @@ class CxfExportEmissionMatrixTest {
             expected = listOf("custom-fields", "custom-fields"),
         ),
         GateCase(
-            name = "the three import-only kinds export nothing",
+            name = "the two import-only kinds export nothing",
             allowedTypes = setOf(
                 CxfCredentialType.Passport,
-                CxfCredentialType.DriversLicense,
                 CxfCredentialType.IdentityDocument,
             ),
             expected = emptyList(),
@@ -278,7 +282,7 @@ class CxfExportEmissionMatrixTest {
 
     @Test
     fun `the unexportable half of the enum is inert`() {
-        // ALL is 17 kinds, EXPORTABLE is 9, IMPORTABLE is 12 — and on the export
+        // ALL is 17 kinds, EXPORTABLE is 10, IMPORTABLE is 12 — and on the export
         // path all three produce the same document, because the extra kinds gate
         // nothing. This is what lets the Android registry advertise EXPORTABLE
         // without narrowing what a full export contains.

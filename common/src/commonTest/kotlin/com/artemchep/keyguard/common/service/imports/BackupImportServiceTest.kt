@@ -166,6 +166,42 @@ class BackupImportServiceTest {
     }
 
     @Test
+    fun `a backed up driver's license restores with all its values`() = runTest {
+        backup(
+            password = null,
+            includeAttachments = false,
+            exporter = object : ExportVaultDataService by StaticVaultExport {
+                override fun exportJson(data: ExportVaultData): String = JsonExportServiceImpl(Json).export(
+                    organizations = emptyList(),
+                    collections = emptyList(),
+                    folders = emptyList(),
+                    ciphers = listOf(
+                        createSecret(
+                            id = "license",
+                            name = "License",
+                            type = DSecret.Type.DriversLicense,
+                        ).copy(
+                            driversLicense = DRIVERS_LICENSE_ALL_SECRET_VALUES,
+                        ),
+                    ),
+                )
+            },
+        )
+        val opened = service.open(LOCATION, password = null)
+        val backup = assertIs<ImportOpenResult.Success>(opened).source
+        try {
+            val plan = assertIs<ImportResult.Success>(backup.parse(backup.snapshots.single().id, IMPORT_TEST_NOW)).plan
+            val request = plan.items.single().request
+            assertEquals(DSecret.Type.DriversLicense, request.type)
+            assertEquals("License", request.title)
+            assertEquals(DRIVERS_LICENSE_ALL_VALUES, request.driversLicense)
+            assertEquals(importSkips(), plan.skips)
+        } finally {
+            backup.close()
+        }
+    }
+
+    @Test
     fun `an encrypted backup imports with its attachment`() = runTest {
         backup(password = Password(PASSWORD))
 

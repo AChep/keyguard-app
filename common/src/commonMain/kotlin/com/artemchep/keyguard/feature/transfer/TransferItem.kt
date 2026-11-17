@@ -29,6 +29,7 @@ data class TransferItem(
         Card,
         Identity,
         BankAccount,
+        DriversLicense,
         Note,
         Fields,
         SshKey,

@@ -699,6 +699,87 @@ class VaultSearchEngineTest {
             )
         }
 
+    @Test
+    fun `license qualifier matches the holder and state and masks the license number`() =
+        runTest {
+            val secret = driversLicenseSecret(id = "license-id")
+            val item = createItem(secret, text = "old text")
+            val index = builder.build(listOf(secret))
+
+            val nameOut =
+                evaluate(
+                    index = index,
+                    query = "license:jane",
+                    candidates = listOf(item),
+                )
+            assertEquals(listOf("license-id"), nameOut.map { it.id })
+            assertSearchContextBadge(
+                item = nameOut.single(),
+                field = VaultTextField.DriversLicense,
+                text = "Jane",
+            )
+
+            assertEquals(listOf("license-id"), evaluateIds(index, "license:utrecht", listOf(item)))
+            assertEquals(listOf("license-id"), evaluateIds(index, "license:dmv", listOf(item)))
+
+            val numberOut =
+                evaluate(
+                    index = index,
+                    query = "license:L02468",
+                    candidates = listOf(item),
+                )
+            assertEquals(listOf("license-id"), numberOut.map { it.id })
+            assertSearchContextBadge(
+                item = numberOut.single(),
+                field = VaultTextField.DriversLicense,
+                text = HIDDEN_FIELD_MASK,
+            )
+        }
+
+    @Test
+    fun `license qualifier never matches the dates`() =
+        runTest {
+            val secret = driversLicenseSecret(id = "license-id")
+            val item = createItem(secret, text = "old text")
+            val index = builder.build(listOf(secret))
+
+            assertEquals(emptyList(), evaluateIds(index, "license:1987", listOf(item)))
+            assertEquals(emptyList(), evaluateIds(index, "1987", listOf(item)))
+            assertEquals(emptyList(), evaluateIds(index, "license:2031", listOf(item)))
+        }
+
+    @Test
+    fun `license qualifier skips the license number of a re-prompt item`() =
+        runTest {
+            val secret = driversLicenseSecret(id = "license-id").copy(reprompt = true)
+            val item = createItem(secret, text = "old text")
+            val index = builder.build(listOf(secret))
+
+            assertEquals(emptyList(), evaluateIds(index, "license:L02468", listOf(item)))
+            assertEquals(listOf("license-id"), evaluateIds(index, "license:jane", listOf(item)))
+        }
+
+    private fun driversLicenseSecret(id: String) =
+        createSecret(
+            id = id,
+            name = "Driving",
+            type = DSecret.Type.DriversLicense,
+        ).copy(
+            driversLicense =
+                DSecret.DriversLicense(
+                    firstName = "Jane",
+                    lastName = "Doe",
+                    dateOfBirth = "1987-04-12",
+                    licenseNumber = "L0246813",
+                    issuingCountry = "NL",
+                    issuingState = "Utrecht",
+                    issueDate = "2021-06-30",
+                    expirationDate = "2031-06-30",
+                    issuingAuthority = "DMV",
+                    licenseClass = "C",
+                ),
+        )
+
     private fun bankAccountSecret(id: String) =
         createSecret(
             id = id,

@@ -57,6 +57,19 @@ object KeePassFieldKey {
     const val BANK_ACCOUNT_IBAN = "bankAccount_iban"
     const val BANK_ACCOUNT_BANK_CONTACT_PHONE = "bankAccount_bankContactPhone"
 
+    // Driver's License
+    const val DRIVERS_LICENSE_FIRST_NAME = "driversLicense_firstName"
+    const val DRIVERS_LICENSE_MIDDLE_NAME = "driversLicense_middleName"
+    const val DRIVERS_LICENSE_LAST_NAME = "driversLicense_lastName"
+    const val DRIVERS_LICENSE_DATE_OF_BIRTH = "driversLicense_dateOfBirth"
+    const val DRIVERS_LICENSE_LICENSE_NUMBER = "driversLicense_licenseNumber"
+    const val DRIVERS_LICENSE_ISSUING_COUNTRY = "driversLicense_issuingCountry"
+    const val DRIVERS_LICENSE_ISSUING_STATE = "driversLicense_issuingState"
+    const val DRIVERS_LICENSE_ISSUE_DATE = "driversLicense_issueDate"
+    const val DRIVERS_LICENSE_EXPIRATION_DATE = "driversLicense_expirationDate"
+    const val DRIVERS_LICENSE_ISSUING_AUTHORITY = "driversLicense_issuingAuthority"
+    const val DRIVERS_LICENSE_LICENSE_CLASS = "driversLicense_licenseClass"
+
     // GPG Key
     const val GPG_PRIVATE_KEY_ARMORED = "gpg_privateKeyArmored"
     const val GPG_PUBLIC_KEY_ARMORED = "gpg_publicKeyArmored"

@@ -54,8 +54,8 @@ import kotlin.time.Instant
  * - Owns entry-level fields, tags, binaries, history, times, icon metadata, and
  *   type detection for one KeePass [Entry].
      * - Delegates login subfields to [KeePassUrlCodec], [KeePassTotpCodec], and
-     *   [KeePassPasskeyCodec]; delegates card, identity, SSH, bank account, GPG,
-     *   and environment payloads to their dedicated codecs.
+     *   [KeePassPasskeyCodec]; delegates card, identity, SSH, bank account,
+     *   driver's license, GPG, and environment payloads to their dedicated codecs.
  *
  * Entry fields consumed or written directly:
  *
@@ -113,6 +113,7 @@ class KeePassCipherCodec(
     private val identityCodec = KeePassIdentityCodec()
     private val sshKeyCodec = KeePassSshKeyCodec()
     private val bankAccountCodec = KeePassBankAccountCodec()
+    private val driversLicenseCodec = KeePassDriversLicenseCodec()
     private val gpgKeyCodec = KeePassGpgKeyCodec()
     private val environmentCodec = KeePassEnvironmentCodec()
     private val cipherLinkCodec = KeePassCipherLinkCodec()
@@ -218,6 +219,9 @@ class KeePassCipherCodec(
         }
         if (local.bankAccount != null) {
             bankAccountCodec.encode(local.bankAccount).forEach { scope.setValue(it.key, it.value) }
+        }
+        if (local.driversLicense != null) {
+            driversLicenseCodec.encode(local.driversLicense).forEach { scope.setValue(it.key, it.value) }
         }
         if (local.gpgKey != null) {
             gpgKeyCodec.encode(local.gpgKey).forEach { scope.setValue(it.key, it.value) }
@@ -385,6 +389,7 @@ class KeePassCipherCodec(
         var identity: BitwardenCipher.Identity? = null
         var sshKey: BitwardenCipher.SshKey? = null
         var bankAccount: BitwardenCipher.BankAccount? = null
+        var driversLicense: BitwardenCipher.DriversLicense? = null
         var gpgKey: BitwardenCipher.GpgKey? = null
         var environment: BitwardenCipher.Environment? = null
 
@@ -422,6 +427,10 @@ class KeePassCipherCodec(
 
             BitwardenCipher.Type.BankAccount -> {
                 bankAccount = bankAccountCodec.decode(scope)
+            }
+
+            BitwardenCipher.Type.DriversLicense -> {
+                driversLicense = driversLicenseCodec.decode(scope)
             }
 
             BitwardenCipher.Type.SecureNote -> {}
@@ -576,6 +585,7 @@ class KeePassCipherCodec(
             identity = identity,
             sshKey = sshKey,
             bankAccount = bankAccount,
+            driversLicense = driversLicense,
             secureNote = if (
                 type == BitwardenCipher.Type.SecureNote || type == BitwardenCipher.Type.GpgKey || environment != null
             ) {

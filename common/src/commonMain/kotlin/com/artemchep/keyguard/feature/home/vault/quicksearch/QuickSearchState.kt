@@ -200,6 +200,11 @@ internal fun quickSearchPrimaryCopy(
         type = CopyText.Type.VALUE,
     )
 
+    !secret.driversLicense?.licenseNumber.isNullOrEmpty() && !secret.reprompt -> QuickSearchCopyValue(
+        value = secret.driversLicense!!.licenseNumber!!,
+        type = CopyText.Type.LICENSE_NUMBER,
+    )
+
     !secret.identity?.email.isNullOrEmpty() -> QuickSearchCopyValue(
         value = secret.identity!!.email!!,
         type = CopyText.Type.EMAIL,

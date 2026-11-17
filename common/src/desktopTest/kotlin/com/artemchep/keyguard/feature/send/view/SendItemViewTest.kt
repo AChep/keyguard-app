@@ -109,6 +109,17 @@ class SendItemViewTest {
         ),
     )
 
+    private val driversLicense = createSecret(
+        id = "cipher-drivers-license",
+        type = DSecret.Type.DriversLicense,
+    ).copy(
+        driversLicense = DSecret.DriversLicense(
+            firstName = "Jane",
+            licenseNumber = "L0246813",
+            expirationDate = "2031-06-30",
+        ),
+    )
+
     /** An item of the vault that the copies link and refer to. */
     private val target = createSecret(
         id = "cipher-target",
@@ -309,6 +320,26 @@ class SendItemViewTest {
         assertEquals("Example Bank", values.getValue("item.content.bankAccount.bankName").value)
         assertEquals("DE89370400440532013000", values.getValue("item.content.bankAccount.iban").value)
         assertTrue(values.getValue("item.content.bankAccount.pin").visibility.concealed)
+    }
+
+    @Test
+    fun `a driver's license of a copy shows its fields`() = runTest {
+        val scope = newVaultListTestScope(
+            screenName = "send-item-drivers-license",
+            screenScope = backgroundScope,
+            appScope = backgroundScope,
+            screenStateStore = InMemoryScreenStateStore(),
+            navigationController = RecordingNavigationController(backgroundScope),
+            showMessage = RecordingShowMessage(),
+            clipboardService = RecordingClipboardService(),
+        )
+
+        val items = scope.contentItems(driversLicense)
+
+        val values = items.filterIsInstance<VaultViewItem.Value>().associateBy { it.id }
+        assertEquals("Jane", values.getValue("item.content.driversLicense.firstName").value)
+        assertEquals("2031-06-30", values.getValue("item.content.driversLicense.expirationDate").value)
+        assertTrue(values.getValue("item.content.driversLicense.licenseNumber").visibility.concealed)
     }
 
     @Test

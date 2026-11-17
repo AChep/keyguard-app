@@ -20,6 +20,7 @@ data class ImportCountLine(
         Card,
         Identity,
         BankAccount,
+        DriversLicense,
         Note,
         SshKey,
         GpgKey,
@@ -61,6 +62,11 @@ fun ImportState.Stage.Review.countLines(): List<ImportCountLine> = listOf(
         kind = ImportCountLine.Kind.BankAccount,
         count = counts.bankAccountCount,
         res = Res.plurals.import_review_bank_accounts_note,
+    ),
+    ImportCountLine(
+        kind = ImportCountLine.Kind.DriversLicense,
+        count = counts.driversLicenseCount,
+        res = Res.plurals.import_review_drivers_licenses_note,
     ),
     ImportCountLine(
         kind = ImportCountLine.Kind.Note,

@@ -13,6 +13,7 @@ import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.CreditCard
+import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Password
@@ -55,6 +56,7 @@ private fun ImportCountLine.Kind.icon(): ImageVector = when (this) {
     ImportCountLine.Kind.Card -> Icons.Outlined.CreditCard
     ImportCountLine.Kind.Identity -> Icons.Outlined.Person
     ImportCountLine.Kind.BankAccount -> Icons.Outlined.AccountBalance
+    ImportCountLine.Kind.DriversLicense -> Icons.Outlined.DirectionsCar
     ImportCountLine.Kind.Note -> Icons.Outlined.KeyguardNote
     ImportCountLine.Kind.SshKey -> Icons.Outlined.KeyguardSshKey
     ImportCountLine.Kind.GpgKey -> Icons.Outlined.KeyguardGpgKey

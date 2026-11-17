@@ -10,6 +10,7 @@ import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.crypto.SshKeyImportService
 import com.artemchep.keyguard.common.service.export.entity.ItemBankAccountExportEntity
 import com.artemchep.keyguard.common.service.export.entity.ItemCardExportEntity
+import com.artemchep.keyguard.common.service.export.entity.ItemDriversLicenseExportEntity
 import com.artemchep.keyguard.common.service.export.entity.ItemIdentityExportEntity
 import com.artemchep.keyguard.common.service.export.entity.ItemSshKeyExportEntity
 import com.artemchep.keyguard.common.service.imports.ImportError
@@ -56,6 +57,7 @@ private const val TYPE_CARD = 3
 private const val TYPE_IDENTITY = 4
 private const val TYPE_SSH_KEY = 5
 private const val TYPE_BANK_ACCOUNT = 6
+private const val TYPE_DRIVERS_LICENSE = 7
 
 private const val REPROMPT_PASSWORD = 1
 
@@ -315,6 +317,7 @@ internal class BitwardenJsonImporter(
                 card = item.card?.toCreateRequest() ?: CreateRequest.Card(),
                 identity = item.identity?.toCreateRequest() ?: CreateRequest.Identity(),
                 bankAccount = item.bankAccount?.toCreateRequest() ?: CreateRequest.BankAccount(),
+                driversLicense = item.driversLicense?.toCreateRequest() ?: CreateRequest.DriversLicense(),
                 sshKey = sshKey.sshKey,
                 gpgKey = keyguard.gpgKey,
                 environment = keyguard.environment,
@@ -408,6 +411,7 @@ private fun itemTypeOrNull(
     TYPE_IDENTITY -> BitwardenCipher.Type.Identity
     TYPE_SSH_KEY -> BitwardenCipher.Type.SshKey
     TYPE_BANK_ACCOUNT -> BitwardenCipher.Type.BankAccount
+    TYPE_DRIVERS_LICENSE -> BitwardenCipher.Type.DriversLicense
     else -> null
 }
 
@@ -459,6 +463,7 @@ private data class BitwardenJsonItem(
     val card: ItemCardExportEntity? = null,
     val identity: ItemIdentityExportEntity? = null,
     val bankAccount: ItemBankAccountExportEntity? = null,
+    val driversLicense: ItemDriversLicenseExportEntity? = null,
     val sshKey: ItemSshKeyExportEntity? = null,
     val passwordHistory: List<JsonElement>? = null,
     val attachments: List<BitwardenJsonAttachment>? = null,

@@ -239,7 +239,7 @@ private val bankAccount = DSecret.BankAccount(
     iban = "DE89370400440532013000",
 )
 
-private suspend fun listActionTitles(
+internal suspend fun listActionTitles(
     secret: DSecret,
 ): List<TextHolder> {
     var actions: List<FlatItemAction> = emptyList()

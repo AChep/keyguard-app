@@ -242,6 +242,7 @@ internal class AddItemController(
             "Card" -> DSecret.Type.Card
             "Identity" -> DSecret.Type.Identity
             "BankAccount" -> DSecret.Type.BankAccount
+            "DriversLicense" -> DSecret.Type.DriversLicense
             "SshKey" -> DSecret.Type.SshKey
             "GpgKey" -> DSecret.Type.GpgKey
             else -> DSecret.Type.Login
@@ -876,6 +877,22 @@ internal class AddItemController(
                         fields = listOf(
                             textField("${item.id}:month", st.month, null, false, false),
                             textField("${item.id}:year", st.year, null, false, false),
+                        ),
+                        actions = listOf(AddActionSnapshot("${item.id}:pick", "", false)),
+                    )
+                }
+
+                // A full date: one text field with the stored value, and the
+                // calendar button, which opens the full-date picker.
+                is AddStateItem.Date<*> -> {
+                    val st = item.state.flow.value
+                    actionHandlers["${item.id}:pick"] = st.onClick
+                    snapshot(
+                        item.id,
+                        AddItemKind.DATE_MONTH_YEAR,
+                        title = item.label,
+                        fields = listOf(
+                            textField(item.id, st.value, null, false, false),
                         ),
                         actions = listOf(AddActionSnapshot("${item.id}:pick", "", false)),
                     )

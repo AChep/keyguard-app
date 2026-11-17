@@ -265,6 +265,15 @@ internal fun DSecret.buildVaultItemCopyActions(
         ),
     )
 
+    DSecret.Type.DriversLicense -> listOfNotNull(
+        copy.FlatItemAction(
+            id = "vaultList.item.copyLicenseNumber",
+            title = Res.string.copy_license_number.wrap(),
+            value = driversLicense?.licenseNumber.takeUnless { reprompt },
+            hidden = concealFields,
+        ),
+    )
+
     else -> emptyList()
 }
 
@@ -293,9 +302,32 @@ private fun DSecret.vaultItemText(): String = when (type) {
     DSecret.Type.SecureNote -> if (reprompt) concealedText() else notes
     DSecret.Type.SshKey -> sshKey?.fingerprint.orEmpty()
     DSecret.Type.BankAccount -> bankAccount?.bankName.orEmpty()
+    DSecret.Type.DriversLicense -> driversLicense?.let(::driversLicenseText).orEmpty()
     DSecret.Type.GpgKey -> gpgKey?.fingerprint.orEmpty()
     DSecret.Type.Environment -> ""
     DSecret.Type.None -> ""
+}
+
+/**
+ * The subtitle of a driver's license, as Bitwarden shows it: the first and
+ * last name, then the issuing state, such as "Jane Doe, CA".
+ */
+private fun driversLicenseText(
+    driversLicense: DSecret.DriversLicense,
+): String {
+    val name = listOfNotNull(
+        driversLicense.firstName,
+        driversLicense.lastName,
+    )
+        .map(String::trim)
+        .filter(String::isNotEmpty)
+        .joinToString(separator = " ")
+    val state = driversLicense.issuingState
+        ?.trim()
+        .orEmpty()
+    return listOf(name, state)
+        .filter(String::isNotEmpty)
+        .joinToString(separator = ", ")
 }
 
 fun DSecret.toVaultItemIcon(

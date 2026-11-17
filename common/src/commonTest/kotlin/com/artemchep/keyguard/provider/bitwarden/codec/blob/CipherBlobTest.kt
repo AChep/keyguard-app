@@ -14,6 +14,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
+@Suppress("LargeClass")
 class CipherBlobTest {
     private val base64Service = Base64ServiceImpl()
 
@@ -49,7 +50,7 @@ class CipherBlobTest {
 
     @Test
     fun `every captured document is written back byte for byte`() {
-        assertEquals(6, BitwardenV2TestVectors.SEALED_DOCUMENTS.size)
+        assertEquals(7, BitwardenV2TestVectors.SEALED_DOCUMENTS.size)
         BitwardenV2TestVectors.SEALED_DOCUMENTS.forEach { sealed ->
             val cbor = capturedCbor(sealed.type)
             assertContentEquals(cbor, CborCodec.encode(CborCodec.decode(cbor)), sealed.type)
@@ -221,11 +222,40 @@ class CipherBlobTest {
     }
 
     @Test
+    fun `reads a captured driver's license`() {
+        val cipher = read("driversLicense")
+        assertEquals(BitwardenCipher.Type.DriversLicense, cipher.type)
+        assertEquals("Fixture driver's license", cipher.name)
+        assertEquals("Fixture license notes", cipher.notes)
+        assertEquals(
+            BitwardenCipher.DriversLicense(
+                firstName = "Fixture",
+                middleName = "Middle",
+                lastName = "Holder",
+                dateOfBirth = "1990-02-03",
+                licenseNumber = "D0012345",
+                issuingCountry = "NL",
+                issuingState = "Noord-Holland",
+                issueDate = "2021-04-05",
+                expirationDate = "2031-04-05",
+                issuingAuthority = "Fixture Licensing Office",
+                licenseClass = "B",
+            ),
+            cipher.driversLicense,
+        )
+        assertEquals(emptyList(), cipher.fields)
+        assertEquals(emptyList(), cipher.passwordHistory)
+        // The stale type members are gone, what is outside of the document stays.
+        assertNull(cipher.card)
+        assertEquals("key", cipher.keyBase64)
+    }
+
+    @Test
     fun `builds the documents it reads`() {
         // Every member of these types has a model, so what is built from an
         // item that was read is the document itself: the same members with
         // the same values in the same order.
-        listOf("secureNote", "card", "identity", "sshKey", "bankAccount").forEach { type ->
+        listOf("secureNote", "card", "identity", "sshKey", "bankAccount", "driversLicense").forEach { type ->
             val document = captured(type)
             assertEquals(document, CipherBlob.build(CipherBlob.read(document, metadata)), type)
         }
@@ -310,6 +340,23 @@ class CipherBlobTest {
         val changed = CipherBlob.read(written, metadata)
         assertEquals("Renamed", changed.name)
         assertEquals(cipher.bankAccount, changed.bankAccount)
+    }
+
+    @Test
+    fun `a change keeps the driver's license members that have no model`() {
+        val document = captured("driversLicense").plusTypeData("future" to CborValue.Text("kept"))
+        val cipher = CipherBlob.read(document, metadata)
+        val projected = CipherBlob.build(cipher)
+        val fresh = CipherBlob.build(cipher.copy(name = "Renamed"))
+        val written = CipherBlob.carryOver(document, projected, fresh)
+
+        // The type data did not change: it is the very value of the document.
+        assertEquals(document.typeData(), written.typeData())
+        assertEquals(CborValue.Text("kept"), written.typeData()["future"])
+        assertEquals(CborValue.Text("Renamed"), written.content()["name"])
+        val changed = CipherBlob.read(written, metadata)
+        assertEquals("Renamed", changed.name)
+        assertEquals(cipher.driversLicense, changed.driversLicense)
     }
 
     @Test
@@ -486,6 +533,40 @@ class CipherBlobTest {
     }
 
     @Test
+    fun `builds a driver's license as text`() {
+        fun built(cipher: BitwardenCipher) = CipherBlob.read(CipherBlob.build(cipher), metadata)
+
+        // Every value is text: a date is kept as it is written, a missing value is null.
+        val driversLicense = metadata.copy(
+            name = "License",
+            type = BitwardenCipher.Type.DriversLicense,
+            card = null,
+            driversLicense = BitwardenCipher.DriversLicense(
+                firstName = "Fixture",
+                middleName = "Middle",
+                lastName = "Holder",
+                dateOfBirth = "1990-02-03",
+                licenseNumber = "007-123",
+                issuingCountry = "NL",
+                issuingState = "Noord-Holland",
+                issueDate = "05/04/2021",
+                expirationDate = "2031-04-05",
+                issuingAuthority = "Fixture Licensing Office",
+                licenseClass = "B",
+            ),
+        )
+        assertEquals(BitwardenCipher.Type.DriversLicense, built(driversLicense).type)
+        assertEquals(driversLicense.driversLicense, built(driversLicense).driversLicense)
+        assertEquals(driversLicense.driversLicense, built(built(driversLicense)).driversLicense)
+        val partial = driversLicense.copy(driversLicense = BitwardenCipher.DriversLicense(licenseNumber = "007-123"))
+        assertEquals(partial.driversLicense, built(partial).driversLicense)
+        assertEquals(
+            BitwardenCipher.DriversLicense(),
+            built(driversLicense.copy(driversLicense = null)).driversLicense,
+        )
+    }
+
+    @Test
     fun `an empty list is left out and a missing value is null`() {
         val built = CipherBlob.build(
             metadata.copy(name = "Login", type = BitwardenCipher.Type.Login, card = null),
@@ -504,10 +585,8 @@ class CipherBlobTest {
         assertEquals("Name", CipherBlob.read(document("1", "secureNote"), metadata).name)
         assertFailsWith<IllegalArgumentException> { CipherBlob.read(document("2", "secureNote"), metadata) }
         assertFailsWith<IllegalArgumentException> { CipherBlob.read(document("1", "starship"), metadata) }
-        // The item types the official clients have and this app does not.
-        listOf("passport", "driversLicense").forEach { type ->
-            assertFailsWith<IllegalArgumentException>(type) { CipherBlob.read(document("1", type), metadata) }
-        }
+        // An item type the official clients have and this app does not.
+        assertFailsWith<IllegalArgumentException> { CipherBlob.read(document("1", "passport"), metadata) }
     }
 
     @Test
@@ -620,6 +699,14 @@ class CipherBlobTest {
     }
 
     private companion object {
-        val SUPPORTED_TYPES = setOf("secureNote", "login", "card", "identity", "sshKey", "bankAccount")
+        val SUPPORTED_TYPES = setOf(
+            "secureNote",
+            "login",
+            "card",
+            "identity",
+            "sshKey",
+            "bankAccount",
+            "driversLicense",
+        )
     }
 }

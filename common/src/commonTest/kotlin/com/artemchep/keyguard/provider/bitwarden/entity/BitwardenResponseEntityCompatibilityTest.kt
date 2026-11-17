@@ -102,8 +102,53 @@ class BitwardenResponseEntityCompatibilityTest {
     }
 
     @Test
-    fun `cipher decodes the types after a bank account as unknown`() {
-        listOf(7, 8, 999).forEach { type ->
+    fun `cipher decodes a driver's license with camel and pascal keys`() {
+        val camel = json.decodeFromString<CipherEntity>(
+            """
+            {
+              "id": "cipher-license",
+              "type": 7,
+              "revisionDate": "2024-01-01T00:00:00Z",
+              "driversLicense": {
+                "firstName": "Fixture",
+                "licenseNumber": "D0012345",
+                "issuingState": "Noord-Holland",
+                "expirationDate": "2031-04-05"
+              }
+            }
+            """.trimIndent(),
+        )
+        val pascal = json.decodeFromString<CipherEntity>(
+            """
+            {
+              "Id": "cipher-license",
+              "Type": 7,
+              "RevisionDate": "2024-01-01T00:00:00Z",
+              "DriversLicense": {
+                "FirstName": "Fixture",
+                "LicenseNumber": "D0012345",
+                "IssuingState": "Noord-Holland",
+                "ExpirationDate": "2031-04-05"
+              }
+            }
+            """.trimIndent(),
+        )
+
+        val expected = DriversLicenseEntity(
+            firstName = "Fixture",
+            licenseNumber = "D0012345",
+            issuingState = "Noord-Holland",
+            expirationDate = "2031-04-05",
+        )
+        assertEquals(CipherTypeEntity.DriversLicense, camel.type)
+        assertEquals(expected, camel.driversLicense)
+        assertEquals(CipherTypeEntity.DriversLicense, pascal.type)
+        assertEquals(expected, pascal.driversLicense)
+    }
+
+    @Test
+    fun `cipher decodes the types after a driver's license as unknown`() {
+        listOf(8, 999).forEach { type ->
             val entity = json.decodeFromString<CipherEntity>(
                 """
                 {

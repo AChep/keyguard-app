@@ -391,6 +391,143 @@ class SyncV2AccountEncryptionIntegrationTest {
     }
 
     @Test
+    fun `a sealed driver's license syncs and an organizing push keeps its document`() = runTest {
+        val server = UploadTestServer()
+        server.cipherPutAppliesRequestBody = true
+        val fixture = V2Fixture(server)
+        // A sealed document with a member this app has no model for.
+        val document = CipherBlob.build(DRIVERS_LICENSE).with("content") { content ->
+            content.with("typeData") { typeData ->
+                typeData.plus("future" to CborValue.Text("kept"))
+            }
+        }
+        server.seedCipher(
+            fixture.sealedCipherEntity(id = "cipher-license", document = document)
+                .copy(type = CipherTypeEntity.DriversLicense),
+        )
+        fixture.sync()
+
+        fixture.assertSyncSucceeded()
+        val synced = fixture.savedCipher("cipher-license")
+        assertNull(synced.service.error)
+        assertEquals(BitwardenCipher.Type.DriversLicense, synced.type)
+        assertEquals("Sealed driver's license", synced.name)
+        assertEquals(DRIVERS_LICENSE.driversLicense, synced.driversLicense)
+
+        // The user marks the item as a favorite.
+        fixture.insertLocal(synced.copy(favorite = true, revisionDate = T3))
+        server.requests.clear()
+        fixture.sync()
+
+        fixture.assertSyncSucceeded()
+        val request = server.requests.single { it.method == HttpMethod.Put }
+        assertEquals("/api/ciphers/cipher-license", request.path)
+        val body = UploadTestServer.json.decodeFromString<CipherRequest>(request.body)
+        assertEquals(CipherTypeEntity.DriversLicense, body.type)
+        assertTrue(body.favorite)
+        // The content is in the document only, and the document did not change.
+        assertNull(body.name)
+        assertNull(body.driversLicense)
+        assertEquals(document, fixture.openSealedData(requireNotNull(body.data)))
+
+        val saved = fixture.savedCipher("cipher-license")
+        assertNull(saved.service.error)
+        assertTrue(saved.favorite)
+        assertEquals(DRIVERS_LICENSE.driversLicense, saved.driversLicense)
+    }
+
+    @Test
+    fun `a new driver's license of a v2 account is created as a sealed document`() = runTest {
+        val server = UploadTestServer()
+        val fixture = V2Fixture(server)
+        // A copy of a driver's license: an item that the server does not have yet.
+        fixture.insertLocal(
+            DRIVERS_LICENSE.copy(
+                cipherId = "cipher-local",
+                keyBase64 = fixture.base64Service.encodeToString(CIPHER_KEY),
+                revisionDate = T2,
+            ),
+        )
+
+        fixture.sync()
+
+        fixture.assertSyncSucceeded()
+        val request = server.requests.single { it.method == HttpMethod.Post && it.path == "/api/ciphers/" }
+        val body = UploadTestServer.json.decodeFromString<CipherRequest>(request.body)
+        assertEquals(CipherTypeEntity.DriversLicense, body.type)
+        // The content is in the document only.
+        assertNull(body.name)
+        assertNull(body.driversLicense)
+        val typeData = fixture.openSealedData(requireNotNull(body.data))
+            .member("content")
+            .member("typeData")
+        assertEquals(CborValue.Text("driversLicense"), typeData["type"])
+        with(TEST_DRIVERS_LICENSE) {
+            listOf(
+                "firstName" to firstName,
+                "middleName" to middleName,
+                "lastName" to lastName,
+                "dateOfBirth" to dateOfBirth,
+                "licenseNumber" to licenseNumber,
+                "issuingCountry" to issuingCountry,
+                "issuingState" to issuingState,
+                "issueDate" to issueDate,
+                "expirationDate" to expirationDate,
+                "issuingAuthority" to issuingAuthority,
+                "licenseClass" to licenseClass,
+            )
+        }.forEach { (name, value) ->
+            assertEquals(CborValue.Text(requireNotNull(value)), typeData[name], name)
+        }
+
+        val saved = fixture.savedCipher("cipher-created-1")
+        assertEquals("cipher-local", saved.cipherId)
+        assertNull(saved.service.error)
+        assertEquals(BitwardenCipher.Type.DriversLicense, saved.type)
+        assertEquals(TEST_DRIVERS_LICENSE, saved.driversLicense)
+    }
+
+    @Test
+    fun `a new partial driver's license of a v2 account writes its missing members as null`() = runTest {
+        val server = UploadTestServer()
+        val fixture = V2Fixture(server)
+        val partial = BitwardenCipher.DriversLicense(licenseNumber = "0012345")
+        fixture.insertLocal(
+            DRIVERS_LICENSE.copy(
+                cipherId = "cipher-local",
+                keyBase64 = fixture.base64Service.encodeToString(CIPHER_KEY),
+                revisionDate = T2,
+                driversLicense = partial,
+            ),
+        )
+
+        fixture.sync()
+
+        fixture.assertSyncSucceeded()
+        val request = server.requests.single { it.method == HttpMethod.Post && it.path == "/api/ciphers/" }
+        val body = UploadTestServer.json.decodeFromString<CipherRequest>(request.body)
+        val typeData = fixture.openSealedData(requireNotNull(body.data))
+            .member("content")
+            .member("typeData")
+        assertEquals(CborValue.Text("0012345"), typeData["licenseNumber"])
+        listOf(
+            "firstName",
+            "middleName",
+            "lastName",
+            "dateOfBirth",
+            "issuingCountry",
+            "issuingState",
+            "issueDate",
+            "expirationDate",
+            "issuingAuthority",
+            "licenseClass",
+        ).forEach { name ->
+            assertEquals(CborValue.Null, typeData[name], name)
+        }
+        assertEquals(partial, fixture.savedCipher("cipher-created-1").driversLicense)
+    }
+
+    @Test
     fun `a sealed item that comes back without its document keeps the local content`() = runTest {
         // A server that lost the document sends the outer name it stores:
         // none, or an empty string as Vaultwarden keeps it.
@@ -607,6 +744,20 @@ class SyncV2AccountEncryptionIntegrationTest {
             reprompt = BitwardenCipher.RepromptType.None,
             type = BitwardenCipher.Type.BankAccount,
             bankAccount = TEST_BANK_ACCOUNT,
+        )
+
+        /** A decrypted driver's license as the app keeps it. */
+        val DRIVERS_LICENSE = BitwardenCipher(
+            accountId = ACCOUNT_ID,
+            cipherId = "cipher-local-ignored",
+            revisionDate = T1,
+            service = BitwardenService(version = BitwardenService.VERSION),
+            name = "Sealed driver's license",
+            notes = "notes",
+            favorite = false,
+            reprompt = BitwardenCipher.RepromptType.None,
+            type = BitwardenCipher.Type.DriversLicense,
+            driversLicense = TEST_DRIVERS_LICENSE,
         )
     }
 }

@@ -68,6 +68,7 @@ internal object VaultActionSymbols {
         "vaultList.create.Card" to "creditcard",
         "vaultList.create.Identity" to "person.text.rectangle",
         "vaultList.create.BankAccount" to "building.columns",
+        "vaultList.create.DriversLicense" to "car",
         "vaultList.create.SecureNote" to "note.text",
         "vaultList.create.SshKey" to "terminal",
         "vaultList.create.GpgKey" to "lock.shield",

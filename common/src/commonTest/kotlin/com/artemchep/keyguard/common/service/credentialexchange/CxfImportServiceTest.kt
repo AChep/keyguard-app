@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.common.service.credentialexchange
 
 import com.artemchep.keyguard.common.model.DSecret
+import com.artemchep.keyguard.common.model.create.CreateRequest
 import com.artemchep.keyguard.common.service.credentialexchange.impl.CxfImportServiceImpl
 import com.artemchep.keyguard.common.service.imports.ImportPlan
 import com.artemchep.keyguard.common.service.imports.ImportResult
@@ -123,7 +124,8 @@ class CxfImportServiceTest {
         assertEquals("US", identity.country)
         assertEquals("P123456", identity.passportNumber)
         assertEquals("078-05-1120", identity.ssn)
-        assertEquals("DL123456", identity.licenseNumber)
+        // The drivers-license is an item of its own.
+        assertNull(identity.licenseNumber)
         // Consumed from the custom-fields credential.
         assertEquals("alice@example.com", identity.email)
         assertEquals("acme", identity.username)
@@ -134,6 +136,21 @@ class CxfImportServiceTest {
                 it.name == "Identification number" && it.value == "ID-9"
             },
         )
+    }
+
+    @Test
+    fun `golden vector turns the drivers-license into a driver's license beside the identity`() {
+        val plan = parseGolden()
+        val item = plan.items.single { it.request.type == DSecret.Type.DriversLicense }
+        assertEquals("Example Identity", item.request.title)
+        assertEquals(
+            CreateRequest.DriversLicense(licenseNumber = "DL123456"),
+            item.request.driversLicense,
+        )
+        // The custom fields went into the identity, the first request.
+        assertTrue(item.request.fields.isEmpty())
+        // The same item, so the same folder as the identity.
+        assertNull(item.folderKey)
     }
 
     @Test
@@ -153,8 +170,8 @@ class CxfImportServiceTest {
         assertEquals(2, plan.skips[ImportSkipReason.UnknownCredential])
         assertEquals(0, plan.skips[ImportSkipReason.Item])
         assertEquals(0, plan.skips[ImportSkipReason.Passkey])
-        // login + card + identity + ssh + note.
-        assertEquals(5, plan.items.size)
+        // login + card + identity + driver's license + ssh + note.
+        assertEquals(6, plan.items.size)
     }
 
     @Test

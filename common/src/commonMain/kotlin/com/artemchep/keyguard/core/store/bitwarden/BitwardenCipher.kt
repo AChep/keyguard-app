@@ -81,6 +81,7 @@ data class BitwardenCipher(
     val identity: Identity? = null,
     val sshKey: SshKey? = null,
     val bankAccount: BankAccount? = null,
+    val driversLicense: DriversLicense? = null,
     val gpgKey: GpgKey? = null,
     val environment: Environment? = null,
     // other
@@ -100,6 +101,7 @@ data class BitwardenCipher(
         Identity("Identity"),
         SshKey("SSH Key"),
         BankAccount("Bank Account"),
+        DriversLicense("Drivers License"),
         GpgKey("GPG Key"),
         Environment("Environment"),
     }
@@ -435,6 +437,28 @@ data class BitwardenCipher(
         companion object
     }
 
+    /**
+     * A driver's license. Each member is free text: a date is
+     * `YYYY-MM-DD`, but is kept as it is written.
+     */
+    @optics
+    @Serializable
+    data class DriversLicense(
+        val firstName: String? = null,
+        val middleName: String? = null,
+        val lastName: String? = null,
+        val dateOfBirth: String? = null,
+        val licenseNumber: String? = null,
+        val issuingCountry: String? = null,
+        val issuingState: String? = null,
+        val issueDate: String? = null,
+        val expirationDate: String? = null,
+        val issuingAuthority: String? = null,
+        val licenseClass: String? = null,
+    ) {
+        companion object
+    }
+
     @Serializable
     data class GpgKey(
         val privateKeyArmored: String? = null,
@@ -576,6 +600,25 @@ fun BitwardenCipher.Companion.getMergeRules() = kotlin.run {
                     DiffFinderNode.Leaf(BitwardenCipher.BankAccount.swiftCode),
                     DiffFinderNode.Leaf(BitwardenCipher.BankAccount.iban),
                     DiffFinderNode.Leaf(BitwardenCipher.BankAccount.bankContactPhone),
+                ),
+            ),
+            DiffFinderNode.Group(
+                lens = BitwardenCipher.driversLicense,
+                identity = {
+                    BitwardenCipher.DriversLicense()
+                },
+                children = listOf(
+                    DiffFinderNode.Leaf(BitwardenCipher.DriversLicense.firstName),
+                    DiffFinderNode.Leaf(BitwardenCipher.DriversLicense.middleName),
+                    DiffFinderNode.Leaf(BitwardenCipher.DriversLicense.lastName),
+                    DiffFinderNode.Leaf(BitwardenCipher.DriversLicense.dateOfBirth),
+                    DiffFinderNode.Leaf(BitwardenCipher.DriversLicense.licenseNumber),
+                    DiffFinderNode.Leaf(BitwardenCipher.DriversLicense.issuingCountry),
+                    DiffFinderNode.Leaf(BitwardenCipher.DriversLicense.issuingState),
+                    DiffFinderNode.Leaf(BitwardenCipher.DriversLicense.issueDate),
+                    DiffFinderNode.Leaf(BitwardenCipher.DriversLicense.expirationDate),
+                    DiffFinderNode.Leaf(BitwardenCipher.DriversLicense.issuingAuthority),
+                    DiffFinderNode.Leaf(BitwardenCipher.DriversLicense.licenseClass),
                 ),
             ),
             DiffFinderNode.Leaf(BitwardenCipher.gpgKey),

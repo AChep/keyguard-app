@@ -507,6 +507,7 @@ struct ImportView: View {
         case "card": return "creditcard"
         case "identity": return "person.text.rectangle"
         case "bankAccount": return "building.columns"
+        case "driversLicense": return "car"
         case "note": return "note.text"
         case "sshKey": return "terminal"
         case "gpgKey": return "key.horizontal"
@@ -535,6 +536,7 @@ struct ImportView: View {
         case "Card": return ("creditcard", L10n.credentialExchangeExportCredentialCard)
         case "Identity": return ("person.text.rectangle", L10n.credentialExchangeExportCredentialIdentity)
         case "BankAccount": return ("building.columns", L10n.cipherTypeBankAccount)
+        case "DriversLicense": return ("car", L10n.cipherTypeDriversLicense)
         case "Note": return ("note.text", L10n.credentialExchangeExportCredentialNote)
         case "Fields": return ("slider.horizontal.3", L10n.credentialExchangeExportCredentialFields)
         case "SshKey": return ("terminal", L10n.credentialExchangeExportCredentialSshKey)

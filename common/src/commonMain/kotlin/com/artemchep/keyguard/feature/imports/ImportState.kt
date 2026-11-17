@@ -215,6 +215,7 @@ data class ImportState(
         val cardCount: Int = 0,
         val identityCount: Int = 0,
         val bankAccountCount: Int = 0,
+        val driversLicenseCount: Int = 0,
         val noteCount: Int = 0,
         val sshKeyCount: Int = 0,
         val gpgKeyCount: Int = 0,

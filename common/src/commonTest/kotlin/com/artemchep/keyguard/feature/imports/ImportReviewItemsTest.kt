@@ -11,6 +11,7 @@ import com.artemchep.keyguard.feature.transfer.TransferItem
 import com.artemchep.keyguard.provider.bitwarden.usecase.toCreateRequests
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.import_review_bank_accounts_note
+import com.artemchep.keyguard.res.import_review_drivers_licenses_note
 import com.artemchep.keyguard.res.untitled
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
@@ -162,6 +163,50 @@ class ImportReviewItemsTest {
                     kind = ImportCountLine.Kind.BankAccount,
                     count = 1,
                     res = Res.plurals.import_review_bank_accounts_note,
+                ),
+            ),
+            review.countLines(),
+        )
+    }
+
+    @Test
+    fun `a driver's license is badged before its custom fields and counted`() {
+        val requests = arrayOf(
+            request(
+                title = "License",
+                type = DSecret.Type.DriversLicense,
+                fields = persistentListOf(
+                    DSecret.Field(
+                        name = "Comment",
+                        value = "renewed",
+                        type = DSecret.Field.Type.Text,
+                    ),
+                ),
+            ),
+        )
+        assertEquals(
+            listOf(
+                TransferItem.Kind.DriversLicense,
+                TransferItem.Kind.Fields,
+            ),
+            reviewItems(*requests).single().credentials,
+        )
+        val counts = plan(*requests).toUiCounts()
+        assertEquals(ImportState.Counts(driversLicenseCount = 1), counts)
+        val review = ImportState.Stage.Review(
+            exporterName = "Exporter",
+            sourceAccountCount = 1,
+            folderCount = 0,
+            counts = counts,
+            items = emptyList(),
+            skipped = emptyList(),
+        )
+        assertEquals(
+            listOf(
+                ImportCountLine(
+                    kind = ImportCountLine.Kind.DriversLicense,
+                    count = 1,
+                    res = Res.plurals.import_review_drivers_licenses_note,
                 ),
             ),
             review.countLines(),

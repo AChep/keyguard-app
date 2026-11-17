@@ -19,9 +19,17 @@ import com.artemchep.keyguard.res.bank_account_phone
 import com.artemchep.keyguard.res.bank_account_pin
 import com.artemchep.keyguard.res.bank_account_type
 import com.artemchep.keyguard.res.bank_account_type_checking
+import com.artemchep.keyguard.res.drivers_license_class
+import com.artemchep.keyguard.res.drivers_license_date_of_birth
+import com.artemchep.keyguard.res.drivers_license_issuing_state
+import com.artemchep.keyguard.res.expiration_date
+import com.artemchep.keyguard.res.identity_first_name
+import com.artemchep.keyguard.res.identity_last_name
+import com.artemchep.keyguard.res.license_number
 import com.artemchep.keyguard.test.createSecret
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -33,16 +41,6 @@ import kotlin.test.assertIs
 class CipherSendActionTest {
     @Test
     fun `sending a bank account as text offers its fields`() = runTest {
-        val navigationController = RecordingNavigationController(backgroundScope)
-        val scope = newVaultListTestScope(
-            screenName = "cipher-send-bank-account",
-            screenScope = backgroundScope,
-            appScope = backgroundScope,
-            screenStateStore = InMemoryScreenStateStore(),
-            navigationController = navigationController,
-            showMessage = RecordingShowMessage(),
-            clipboardService = RecordingClipboardService(),
-        )
         val cipher = createSecret(
             id = "cipher-bank-account",
             type = DSecret.Type.BankAccount,
@@ -55,6 +53,69 @@ class CipherSendActionTest {
                 iban = "DE89370400440532013000",
                 bankContactPhone = "+1 555 0100",
             ),
+        )
+
+        val rows = sendRows(cipher)
+
+        assertEquals(
+            listOf(
+                t(Res.string.bank_account_bank_name) to "Example Bank",
+                t(Res.string.bank_account_type) to t(Res.string.bank_account_type_checking),
+                t(Res.string.bank_account_number) to "000123456789",
+                t(Res.string.bank_account_pin) to "1234",
+                t(Res.string.bank_account_iban) to "DE89370400440532013000",
+                t(Res.string.bank_account_phone) to "+1 555 0100",
+            ),
+            rows,
+        )
+    }
+
+    @Test
+    fun `sending a driver's license as text offers its fields`() = runTest {
+        val cipher = createSecret(
+            id = "cipher-drivers-license",
+            type = DSecret.Type.DriversLicense,
+        ).copy(
+            driversLicense = DSecret.DriversLicense(
+                firstName = "Jane",
+                lastName = "Doe",
+                dateOfBirth = "1987-04-12",
+                licenseNumber = "L0246813",
+                issuingState = "CA",
+                expirationDate = "2031-06-30",
+                licenseClass = "C",
+            ),
+        )
+
+        val rows = sendRows(cipher)
+
+        assertEquals(
+            listOf(
+                t(Res.string.identity_first_name) to "Jane",
+                t(Res.string.identity_last_name) to "Doe",
+                t(Res.string.license_number) to "L0246813",
+                t(Res.string.drivers_license_date_of_birth) to "1987-04-12",
+                t(Res.string.drivers_license_issuing_state) to "CA",
+                t(Res.string.expiration_date) to "2031-06-30",
+                t(Res.string.drivers_license_class) to "C",
+            ),
+            rows,
+        )
+    }
+
+    /** The rows that sending [cipher] as text offers, as their titles and texts. */
+    private suspend fun TestScope.sendRows(
+        cipher: DSecret,
+    ): List<Pair<String, String?>> {
+        val navigationController = RecordingNavigationController(backgroundScope)
+        val scope = newVaultListTestScope(
+            screenName = "cipher-send-${cipher.id}",
+            screenScope = backgroundScope,
+            appScope = backgroundScope,
+            screenStateStore = InMemoryScreenStateStore(),
+            navigationController = navigationController,
+            showMessage = RecordingShowMessage(),
+            clipboardService = RecordingClipboardService(),
         )
 
         val action = scope.cipherSendAction(
@@ -72,20 +133,9 @@ class CipherSendActionTest {
         val intent = assertIs<NavigationIntent.NavigateToRoute>(navigationController.intents.single())
         val route = assertIs<RouteResultReceiver<*>>(intent.route)
         val confirmation = assertIs<ConfirmationRoute>(route.innerRoute)
-        val rows = confirmation.args.items
+        return confirmation.args.items
             .filterIsInstance<ConfirmationRoute.Args.Item.BooleanItem>()
             .map { it.title to it.text }
-        assertEquals(
-            listOf(
-                t(Res.string.bank_account_bank_name) to "Example Bank",
-                t(Res.string.bank_account_type) to t(Res.string.bank_account_type_checking),
-                t(Res.string.bank_account_number) to "000123456789",
-                t(Res.string.bank_account_pin) to "1234",
-                t(Res.string.bank_account_iban) to "DE89370400440532013000",
-                t(Res.string.bank_account_phone) to "+1 555 0100",
-            ),
-            rows,
-        )
     }
 
     private suspend fun t(res: StringResource) = JvmTestTranslator.translate(res)

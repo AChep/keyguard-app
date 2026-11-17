@@ -991,6 +991,9 @@ suspend fun <
         DSecret.Type.BankAccount to createTypeFilterAction(
             type = DSecret.Type.BankAccount,
         ),
+        DSecret.Type.DriversLicense to createTypeFilterAction(
+            type = DSecret.Type.DriversLicense,
+        ),
         DSecret.Type.GpgKey to createTypeFilterAction(
             type = DSecret.Type.GpgKey,
         ),

@@ -445,6 +445,7 @@ private suspend fun BitwardenCipher.Companion.of(
     var identity: BitwardenCipher.Identity? = null
     var sshKey: BitwardenCipher.SshKey? = null
     var bankAccount: BitwardenCipher.BankAccount? = null
+    var driversLicense: BitwardenCipher.DriversLicense? = null
     var gpgKey: BitwardenCipher.GpgKey? = null
     when (type) {
         BitwardenCipher.Type.Login -> {
@@ -497,6 +498,12 @@ private suspend fun BitwardenCipher.Companion.of(
 
         BitwardenCipher.Type.BankAccount -> {
             bankAccount = BitwardenCipher.BankAccount.of(
+                request = request,
+            )
+        }
+
+        BitwardenCipher.Type.DriversLicense -> {
+            driversLicense = BitwardenCipher.DriversLicense.of(
                 request = request,
             )
         }
@@ -778,6 +785,7 @@ private suspend fun BitwardenCipher.Companion.of(
         identity = identity,
         sshKey = sshKey,
         bankAccount = bankAccount,
+        driversLicense = driversLicense,
         gpgKey = gpgKey,
         environment = environment,
         // other
@@ -1000,6 +1008,22 @@ private suspend fun BitwardenCipher.BankAccount.Companion.of(
     swiftCode = request.bankAccount.swiftCode,
     iban = request.bankAccount.iban,
     bankContactPhone = request.bankAccount.bankContactPhone,
+)
+
+private suspend fun BitwardenCipher.DriversLicense.Companion.of(
+    request: CreateRequest,
+): BitwardenCipher.DriversLicense = BitwardenCipher.DriversLicense(
+    firstName = request.driversLicense.firstName,
+    middleName = request.driversLicense.middleName,
+    lastName = request.driversLicense.lastName,
+    dateOfBirth = request.driversLicense.dateOfBirth,
+    licenseNumber = request.driversLicense.licenseNumber,
+    issuingCountry = request.driversLicense.issuingCountry,
+    issuingState = request.driversLicense.issuingState,
+    issueDate = request.driversLicense.issueDate,
+    expirationDate = request.driversLicense.expirationDate,
+    issuingAuthority = request.driversLicense.issuingAuthority,
+    licenseClass = request.driversLicense.licenseClass,
 )
 
 private suspend fun BitwardenCipher.Identity.Companion.of(

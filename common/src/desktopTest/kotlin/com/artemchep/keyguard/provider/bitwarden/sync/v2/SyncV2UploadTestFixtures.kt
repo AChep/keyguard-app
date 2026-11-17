@@ -90,6 +90,7 @@ import com.artemchep.keyguard.provider.bitwarden.entity.CipherEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.CipherTypeEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.CollectionEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.ConnectTokenResponse
+import com.artemchep.keyguard.provider.bitwarden.entity.DriversLicenseEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.FieldEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.FieldTypeEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.FolderEntity
@@ -112,6 +113,7 @@ import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherAttachment
 import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherCreateRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherDeleteRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherRequest
+import com.artemchep.keyguard.provider.bitwarden.entity.request.DriversLicenseRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.SendRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.of
 import com.artemchep.keyguard.provider.bitwarden.upload.FailingPendingUploadCoordinator
@@ -811,6 +813,7 @@ internal class UploadTestServer(
             )
         },
         bankAccount = request.bankAccount?.toEntity(),
+        driversLicense = request.driversLicense?.toEntity(),
         fields = request.fields?.map { field ->
             FieldEntity(
                 type = field.type,
@@ -1018,6 +1021,21 @@ internal val TEST_BANK_ACCOUNT = BitwardenCipher.BankAccount(
     bankContactPhone = "+1 555 0199",
 )
 
+/** A driver's license with every member, a number with leading zeros included. */
+internal val TEST_DRIVERS_LICENSE = BitwardenCipher.DriversLicense(
+    firstName = "Fixture",
+    middleName = "Middle",
+    lastName = "Holder",
+    dateOfBirth = "1990-02-03",
+    licenseNumber = "0012345",
+    issuingCountry = "NL",
+    issuingState = "Noord-Holland",
+    issueDate = "2021-04-05",
+    expirationDate = "2031-04-05",
+    issuingAuthority = "Fixture Licensing Office",
+    licenseClass = "B",
+)
+
 internal fun testCipherEntity(
     id: String,
     attachments: List<AttachmentEntity> = emptyList(),
@@ -1068,6 +1086,7 @@ internal fun BitwardenCipher.toEncryptedCipherEntity(
             )
         },
         bankAccount = encrypted.bankAccount?.let { BankAccountRequest.of(it).toEntity() },
+        driversLicense = encrypted.driversLicense?.let { DriversLicenseRequest.of(it).toEntity() },
         fields = encrypted.fields.map { field ->
             FieldEntity(
                 type = FieldTypeEntity.of(field.type),
@@ -1511,6 +1530,21 @@ private fun BankAccountRequest.toEntity() = BankAccountEntity(
     swiftCode = swiftCode,
     iban = iban,
     bankContactPhone = bankContactPhone,
+)
+
+/** What the server answers for the driver's license of a cipher it was sent. */
+private fun DriversLicenseRequest.toEntity() = DriversLicenseEntity(
+    firstName = firstName,
+    middleName = middleName,
+    lastName = lastName,
+    dateOfBirth = dateOfBirth,
+    licenseNumber = licenseNumber,
+    issuingCountry = issuingCountry,
+    issuingState = issuingState,
+    issueDate = issueDate,
+    expirationDate = expirationDate,
+    issuingAuthority = issuingAuthority,
+    licenseClass = licenseClass,
 )
 
 /** The official server requires the name of an item that is not sealed. */

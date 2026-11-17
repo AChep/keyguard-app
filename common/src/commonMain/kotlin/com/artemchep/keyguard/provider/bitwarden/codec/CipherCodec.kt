@@ -247,6 +247,7 @@ internal class CipherCodec(
         identity = null,
         sshKey = null,
         bankAccount = null,
+        driversLicense = null,
         remoteEntity = null,
     )
 

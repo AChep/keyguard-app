@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.CreditCard
+import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.Password
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Tune
@@ -148,6 +149,11 @@ private fun TransferItem.Kind.visuals(): CredentialKindVisuals = when (this) {
     TransferItem.Kind.BankAccount -> CredentialKindVisuals(
         icon = Icons.Outlined.AccountBalance,
         label = Res.string.cipher_type_bank_account,
+    )
+
+    TransferItem.Kind.DriversLicense -> CredentialKindVisuals(
+        icon = Icons.Outlined.DirectionsCar,
+        label = Res.string.cipher_type_drivers_license,
     )
 
     TransferItem.Kind.Note -> CredentialKindVisuals(

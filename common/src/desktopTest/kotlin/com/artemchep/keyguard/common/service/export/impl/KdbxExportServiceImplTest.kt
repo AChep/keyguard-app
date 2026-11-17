@@ -168,6 +168,45 @@ class KdbxExportServiceImplTest {
     }
 
     @Test
+    fun `export keeps every member of a driver's license`() = runTest {
+        val driversLicense = BitwardenCipher.DriversLicense(
+            firstName = "Dana",
+            middleName = "Q",
+            lastName = "Example",
+            dateOfBirth = "1990-01-02",
+            licenseNumber = "DL123456",
+            issuingCountry = "US",
+            issuingState = "OR",
+            issueDate = "02.01.2020",
+            expirationDate = "2030-01-02",
+            issuingAuthority = "DMV",
+            licenseClass = "C",
+        )
+        val cipher = testBitwardenCipher(cipherId = NOTE_CIPHER_ID, name = "License").copy(
+            type = BitwardenCipher.Type.DriversLicense,
+            secureNote = null,
+            driversLicense = driversLicense,
+        )
+
+        val database = export(ciphers = listOf(cipher))
+
+        val entry = database.content.group.entries.single()
+        assertIs<EntryValue.Encrypted>(entry.fields["driversLicense_licenseNumber"])
+        val decoded = createTestCipherCodec().decode(
+            accountId = "account",
+            folderId = null,
+            cipherId = NOTE_CIPHER_ID,
+            remote = entry,
+            local = null,
+            revisionDate = REVISION_DATE,
+            binaries = database.binaries,
+        )
+        assertEquals(BitwardenCipher.Type.DriversLicense, decoded.type)
+        assertEquals(driversLicense, decoded.driversLicense)
+        assertTrue(decoded.fields.isEmpty())
+    }
+
+    @Test
     fun `export keeps the UUIDs of KeePass entries and groups`() = runTest {
         val folder = testBitwardenFolder(folderId = WORK_FOLDER_ID, name = "Work").copy(
             service = keePassService(uuid = KEEPASS_GROUP_UUID),

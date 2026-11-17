@@ -94,4 +94,31 @@ class VaultSearchPresentationTest {
         assertEquals(HIDDEN_FIELD_MASK, snippet("DE89370400440532013000"))
         assertEquals("Example Bank", snippet("Example Bank"))
     }
+
+    @Test
+    fun `license snippet masks the license number`() {
+        val source =
+            createSecret(
+                id = "license-id",
+                type = DSecret.Type.DriversLicense,
+            ).copy(
+                driversLicense =
+                    DSecret.DriversLicense(
+                        firstName = "Jane",
+                        licenseNumber = "L0246813",
+                        issuingState = "CA",
+                    ),
+            )
+
+        fun snippet(value: String) =
+            snippetForField(
+                field = VaultTextField.DriversLicense,
+                source = source,
+                value = value,
+            )
+
+        assertEquals(HIDDEN_FIELD_MASK, snippet("L0246813"))
+        assertEquals("Jane", snippet("Jane"))
+        assertEquals("CA", snippet("CA"))
+    }
 }

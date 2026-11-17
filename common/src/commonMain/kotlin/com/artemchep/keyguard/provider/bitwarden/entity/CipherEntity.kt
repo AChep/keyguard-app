@@ -68,6 +68,9 @@ data class CipherEntity(
     @JsonNames("bankAccount")
     @SerialName("BankAccount")
     val bankAccount: BankAccountEntity? = null,
+    @JsonNames("driversLicense")
+    @SerialName("DriversLicense")
+    val driversLicense: DriversLicenseEntity? = null,
     @JsonNames("fields")
     @SerialName("Fields")
     val fields: List<FieldEntity>? = null,

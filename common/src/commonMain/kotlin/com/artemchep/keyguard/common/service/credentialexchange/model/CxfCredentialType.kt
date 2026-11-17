@@ -54,6 +54,7 @@ enum class CxfCredentialType(
             Note,
             SshKey,
             CustomFields,
+            DriversLicense,
         )
 
         /**
@@ -65,7 +66,6 @@ enum class CxfCredentialType(
          */
         val IMPORTABLE: Set<CxfCredentialType> = EXPORTABLE + setOf(
             Passport,
-            DriversLicense,
             IdentityDocument,
         )
 

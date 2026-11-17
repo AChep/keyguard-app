@@ -183,6 +183,30 @@ data class CipherDataEntity(
     @JsonNames("bankContactPhone")
     @SerialName("BankContactPhone")
     val bankContactPhone: String? = null,
+
+    // Driver's license: the names and the license number are the identity's
+    // members above.
+    @JsonNames("dateOfBirth")
+    @SerialName("DateOfBirth")
+    val dateOfBirth: String? = null,
+    @JsonNames("issuingCountry")
+    @SerialName("IssuingCountry")
+    val issuingCountry: String? = null,
+    @JsonNames("issuingState")
+    @SerialName("IssuingState")
+    val issuingState: String? = null,
+    @JsonNames("issueDate")
+    @SerialName("IssueDate")
+    val issueDate: String? = null,
+    @JsonNames("expirationDate")
+    @SerialName("ExpirationDate")
+    val expirationDate: String? = null,
+    @JsonNames("issuingAuthority")
+    @SerialName("IssuingAuthority")
+    val issuingAuthority: String? = null,
+    @JsonNames("licenseClass")
+    @SerialName("LicenseClass")
+    val licenseClass: String? = null,
 ) : CipherData
 
 /**

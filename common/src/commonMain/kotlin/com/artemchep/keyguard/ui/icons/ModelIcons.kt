@@ -12,6 +12,7 @@ import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Email
@@ -52,6 +53,7 @@ fun DSecret.Type.iconImageVector() = when (this) {
     DSecret.Type.SecureNote -> Icons.Outlined.KeyguardNote
     DSecret.Type.SshKey -> Icons.Outlined.KeyguardSshKey
     DSecret.Type.BankAccount -> Icons.Outlined.AccountBalance
+    DSecret.Type.DriversLicense -> Icons.Outlined.DirectionsCar
     DSecret.Type.GpgKey -> Icons.Outlined.KeyguardGpgKey
     DSecret.Type.Environment -> Icons.Outlined.Code
     DSecret.Type.None -> Icons.Stub

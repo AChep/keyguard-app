@@ -696,6 +696,65 @@ class BitwardenCipherMergeRulesTest {
         )
     }
 
+    @Test
+    fun `merge keeps local favorite and remote driver's license edit`() {
+        val oldRemote = driversLicenseCipher()
+        val currentLocal = oldRemote.copy(
+            revisionDate = LOCAL_REVISION,
+            favorite = true,
+        )
+        val currentRemote = oldRemote.copy(
+            revisionDate = REMOTE_REVISION,
+            driversLicense = oldRemote.driversLicense?.copy(
+                expirationDate = "2032-01-01",
+                licenseClass = "C",
+            ),
+        )
+
+        val merged = merge(
+            oldRemote = oldRemote,
+            currentLocal = currentLocal,
+            currentRemote = currentRemote,
+        )
+
+        assertEquals(true, merged.favorite)
+        assertEquals(BitwardenCipher.Type.DriversLicense, merged.type)
+        assertEquals(
+            oldRemote.driversLicense?.copy(
+                expirationDate = "2032-01-01",
+                licenseClass = "C",
+            ),
+            merged.driversLicense,
+        )
+    }
+
+    @Test
+    fun `merge combines driver's license edits of different members`() {
+        val oldRemote = driversLicenseCipher()
+        val currentLocal = oldRemote.copy(
+            revisionDate = LOCAL_REVISION,
+            driversLicense = oldRemote.driversLicense?.copy(licenseNumber = "D0054321"),
+        )
+        val currentRemote = oldRemote.copy(
+            revisionDate = REMOTE_REVISION,
+            driversLicense = oldRemote.driversLicense?.copy(middleName = null),
+        )
+
+        val merged = merge(
+            oldRemote = oldRemote,
+            currentLocal = currentLocal,
+            currentRemote = currentRemote,
+        )
+
+        assertEquals(
+            oldRemote.driversLicense?.copy(
+                licenseNumber = "D0054321",
+                middleName = null,
+            ),
+            merged.driversLicense,
+        )
+    }
+
     private fun merge(
         oldRemote: BitwardenCipher,
         currentLocal: BitwardenCipher,
@@ -769,6 +828,25 @@ class BitwardenCipherMergeRulesTest {
             swiftCode = "FIXTGB2LXXX",
             iban = "GB82WEST12345698765432",
             bankContactPhone = "+1 555 0199",
+        ),
+    )
+
+    private fun driversLicenseCipher() = loginCipher().copy(
+        name = "License",
+        type = BitwardenCipher.Type.DriversLicense,
+        login = null,
+        driversLicense = BitwardenCipher.DriversLicense(
+            firstName = "Fixture",
+            middleName = "Middle",
+            lastName = "Holder",
+            dateOfBirth = "1990-02-03",
+            licenseNumber = "D0012345",
+            issuingCountry = "NL",
+            issuingState = "Noord-Holland",
+            issueDate = "2021-04-05",
+            expirationDate = "2031-04-05",
+            issuingAuthority = "Fixture Licensing Office",
+            licenseClass = "B",
         ),
     )
 

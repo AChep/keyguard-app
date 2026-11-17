@@ -43,6 +43,7 @@ internal object CipherBlob {
     private const val TYPE_SECURE_NOTE = "secureNote"
     private const val TYPE_SSH_KEY = "sshKey"
     private const val TYPE_BANK_ACCOUNT = "bankAccount"
+    private const val TYPE_DRIVERS_LICENSE = "driversLicense"
 
     private val TYPE = CborValue.Text("type")
 
@@ -70,6 +71,7 @@ internal object CipherBlob {
             identity = null,
             sshKey = null,
             bankAccount = null,
+            driversLicense = null,
         )
         // The type inside the document is authenticated, the one of the item is not.
         return when (val type = typeData.text("type")) {
@@ -107,6 +109,11 @@ internal object CipherBlob {
             TYPE_BANK_ACCOUNT -> common.copy(
                 type = BitwardenCipher.Type.BankAccount,
                 bankAccount = readBankAccount(typeData),
+            )
+
+            TYPE_DRIVERS_LICENSE -> common.copy(
+                type = BitwardenCipher.Type.DriversLicense,
+                driversLicense = readDriversLicense(typeData),
             )
 
             else -> throw IllegalArgumentException("The item is of the unsupported type '$type'.")
@@ -306,6 +313,20 @@ internal object CipherBlob {
         bankContactPhone = bankAccount.textOrNull("bankContactPhone"),
     )
 
+    private fun readDriversLicense(driversLicense: CborValue.Map) = BitwardenCipher.DriversLicense(
+        firstName = driversLicense.textOrNull("firstName"),
+        middleName = driversLicense.textOrNull("middleName"),
+        lastName = driversLicense.textOrNull("lastName"),
+        dateOfBirth = driversLicense.textOrNull("dateOfBirth"),
+        licenseNumber = driversLicense.textOrNull("licenseNumber"),
+        issuingCountry = driversLicense.textOrNull("issuingCountry"),
+        issuingState = driversLicense.textOrNull("issuingState"),
+        issueDate = driversLicense.textOrNull("issueDate"),
+        expirationDate = driversLicense.textOrNull("expirationDate"),
+        issuingAuthority = driversLicense.textOrNull("issuingAuthority"),
+        licenseClass = driversLicense.textOrNull("licenseClass"),
+    )
+
     //
     // Build
     //
@@ -339,6 +360,10 @@ internal object CipherBlob {
 
             CipherTypeEntity.BankAccount -> buildBankAccount(
                 cipher.bankAccount ?: BitwardenCipher.BankAccount(),
+            )
+
+            CipherTypeEntity.DriversLicense -> buildDriversLicense(
+                cipher.driversLicense ?: BitwardenCipher.DriversLicense(),
             )
 
             CipherTypeEntity.Unknown -> throw IllegalArgumentException(
@@ -427,6 +452,21 @@ internal object CipherBlob {
         "swiftCode" to text(bankAccount.swiftCode),
         "iban" to text(bankAccount.iban),
         "bankContactPhone" to text(bankAccount.bankContactPhone),
+    )
+
+    private fun buildDriversLicense(driversLicense: BitwardenCipher.DriversLicense) = CborValue.map(
+        "type" to CborValue.Text(TYPE_DRIVERS_LICENSE),
+        "firstName" to text(driversLicense.firstName),
+        "middleName" to text(driversLicense.middleName),
+        "lastName" to text(driversLicense.lastName),
+        "dateOfBirth" to text(driversLicense.dateOfBirth),
+        "licenseNumber" to text(driversLicense.licenseNumber),
+        "issuingCountry" to text(driversLicense.issuingCountry),
+        "issuingState" to text(driversLicense.issuingState),
+        "issueDate" to text(driversLicense.issueDate),
+        "expirationDate" to text(driversLicense.expirationDate),
+        "issuingAuthority" to text(driversLicense.issuingAuthority),
+        "licenseClass" to text(driversLicense.licenseClass),
     )
 
     private fun buildField(field: BitwardenCipher.Field) = CborValue.map(

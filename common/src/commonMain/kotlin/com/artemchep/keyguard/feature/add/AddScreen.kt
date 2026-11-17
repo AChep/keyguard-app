@@ -210,7 +210,9 @@ fun getAnyFieldShapeState(
         is AddStateItem.Password<*>,
             -> ::getAnyFieldShapeStateUsernamePasswordPredicate
         is AddStateItem.Totp<*> -> ::getAnyFieldShapeStateTotpPredicate
-        is AddStateItem.Text<*> -> ::getAnyFieldShapeStateTextPredicate
+        is AddStateItem.Text<*>,
+        is AddStateItem.Date<*>,
+            -> ::getAnyFieldShapeStateTextPredicate
         is AddStateItem.Passkey<*> -> ::getAnyFieldShapeStatePasskeyPredicate
         is AddStateItem.Attachment<*> -> ::getAnyFieldShapeStateAttachmentPredicate
         is AddStateItem.Url<*> -> ::getAnyFieldShapeStateUrlPredicate
@@ -244,7 +246,7 @@ private fun getAnyFieldShapeStateTotpPredicate(
 private fun getAnyFieldShapeStateTextPredicate(
     item: AddStateItem,
     index: Int,
-) = item is AddStateItem.Text<*>
+) = item is AddStateItem.Text<*> || item is AddStateItem.Date<*>
 
 private fun getAnyFieldShapeStatePasskeyPredicate(
     item: AddStateItem,
@@ -386,6 +388,14 @@ fun AnyField(
 
     is AddStateItem.DateMonthYear<*> -> {
         DateMonthYearField(
+            modifier = modifier,
+            item = item,
+            shapeState = shapeState,
+        )
+    }
+
+    is AddStateItem.Date<*> -> {
+        DateField(
             modifier = modifier,
             item = item,
             shapeState = shapeState,
@@ -1671,6 +1681,29 @@ private fun DateMonthYearField(
         },
         onClick = state.onClick,
         onClear = onClear.takeIf { !isEmpty },
+    )
+}
+
+context(addScope: AddScreenScope)
+@Composable
+private fun DateField(
+    modifier: Modifier = Modifier,
+    item: AddStateItem.Date<*>,
+    shapeState: Int,
+) {
+    val state by item.state.flow.collectAsState()
+    FakeFlatTextField(
+        modifier = modifier
+            .padding(horizontal = Dimens.fieldHorizontalPadding),
+        label = item.label,
+        value = {
+            Text(
+                text = state.text,
+            )
+        },
+        onClick = state.onClick,
+        onClear = state.onClear,
+        shapeState = shapeState,
     )
 }
 

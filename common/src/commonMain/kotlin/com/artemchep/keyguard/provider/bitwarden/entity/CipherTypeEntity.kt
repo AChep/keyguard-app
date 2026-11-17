@@ -21,6 +21,7 @@ enum class CipherTypeEntity(
     Identity(4),
     SshKey(5),
     BankAccount(6),
+    DriversLicense(7),
     Unknown(-1),
     ;
 
@@ -60,6 +61,7 @@ fun CipherTypeEntity.Companion.of(
     BitwardenCipher.Type.Identity -> CipherTypeEntity.Identity
     BitwardenCipher.Type.SshKey -> CipherTypeEntity.SshKey
     BitwardenCipher.Type.BankAccount -> CipherTypeEntity.BankAccount
+    BitwardenCipher.Type.DriversLicense -> CipherTypeEntity.DriversLicense
     BitwardenCipher.Type.GpgKey -> CipherTypeEntity.SecureNote
     BitwardenCipher.Type.Environment -> CipherTypeEntity.SecureNote
 }
@@ -73,6 +75,7 @@ fun CipherTypeEntity.Companion.of(
     DSecret.Type.Identity -> CipherTypeEntity.Identity
     DSecret.Type.SshKey -> CipherTypeEntity.SshKey
     DSecret.Type.BankAccount -> CipherTypeEntity.BankAccount
+    DSecret.Type.DriversLicense -> CipherTypeEntity.DriversLicense
     DSecret.Type.GpgKey -> CipherTypeEntity.SecureNote
     DSecret.Type.Environment -> CipherTypeEntity.SecureNote
     DSecret.Type.None -> null
@@ -85,5 +88,6 @@ fun CipherTypeEntity.domain() = when (this) {
     CipherTypeEntity.Identity -> BitwardenCipher.Type.Identity
     CipherTypeEntity.SshKey -> BitwardenCipher.Type.SshKey
     CipherTypeEntity.BankAccount -> BitwardenCipher.Type.BankAccount
+    CipherTypeEntity.DriversLicense -> BitwardenCipher.Type.DriversLicense
     CipherTypeEntity.Unknown -> error("Unknown cipher type cannot be converted to a domain model.")
 }

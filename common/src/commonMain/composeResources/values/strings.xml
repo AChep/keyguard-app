@@ -143,6 +143,17 @@
     <string name="bank_account_type_money_market">Money market</string>
     <!-- A type of a bank account -->
     <string name="bank_account_type_other">Other</string>
+    <string name="drivers_license_date_of_birth">Date of birth</string>
+    <!-- The country that issued a driver's license -->
+    <string name="drivers_license_issuing_country">Issuing country</string>
+    <!-- The state or province that issued a driver's license -->
+    <string name="drivers_license_issuing_state">Issuing state / province</string>
+    <!-- The date a driver's license was issued -->
+    <string name="drivers_license_issue_date">Issue date</string>
+    <!-- The office or agency that issued a driver's license -->
+    <string name="drivers_license_issuing_authority">Issuing authority</string>
+    <!-- The class of a driver's license: the kinds of vehicles it allows to drive -->
+    <string name="drivers_license_class">License class</string>
     <string name="valid_from">Valid from</string>
     <string name="expiry_date">Expiry date</string>
     <string name="company">Company</string>
@@ -1455,6 +1466,7 @@
     <string name="cipher_type_ssh_key">SSH Key</string>
     <string name="cipher_type_gpg_key">GPG Key</string>
     <string name="cipher_type_bank_account">Bank account</string>
+    <string name="cipher_type_drivers_license">Driver's license</string>
     <string name="cipher_type_passkey">Passkey</string>
     <string name="cipher_type_environment">Environment</string>
     <string name="cipher_type_unknown" translatable="false">Unknown</string>

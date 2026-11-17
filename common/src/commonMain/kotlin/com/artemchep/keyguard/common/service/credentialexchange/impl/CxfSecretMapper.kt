@@ -253,6 +253,9 @@ internal class CxfSecretMapper(
         if (secret.bankAccount != null && isAllowed(allowedTypes, CxfCredentialType.CustomFields)) {
             mapBankAccount(secret.bankAccount)?.let(credentials::add)
         }
+        if (secret.driversLicense != null && isAllowed(allowedTypes, CxfCredentialType.DriversLicense)) {
+            mapDriversLicense(secret.driversLicense)?.let(credentials::add)
+        }
         if (isAllowed(allowedTypes, CxfCredentialType.Note)) {
             mapNote(secret.notes)?.let(credentials::add)
         }

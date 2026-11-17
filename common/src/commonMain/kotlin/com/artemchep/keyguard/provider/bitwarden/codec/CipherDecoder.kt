@@ -8,6 +8,7 @@ import com.artemchep.keyguard.provider.bitwarden.entity.CardEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.CipherDataEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.CipherEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.CipherTypeEntity
+import com.artemchep.keyguard.provider.bitwarden.entity.DriversLicenseEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.IdentityEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.LoginEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.SecureNoteEntity
@@ -53,6 +54,9 @@ fun BitwardenCipher.Companion.encrypted(
     val bankAccount = if (data != null && entity.type == CipherTypeEntity.BankAccount) {
         data.toBankAccountEntity()
     } else legacy?.bankAccount
+    val driversLicense = if (data != null && entity.type == CipherTypeEntity.DriversLicense) {
+        data.toDriversLicenseEntity()
+    } else legacy?.driversLicense
 
     val service = BitwardenService(
         remote = BitwardenService.Remote(
@@ -202,6 +206,22 @@ fun BitwardenCipher.Companion.encrypted(
                     bankContactPhone = bankContactPhone,
                 )
             },
+        driversLicense = driversLicense
+            ?.run {
+                BitwardenCipher.DriversLicense(
+                    firstName = firstName,
+                    middleName = middleName,
+                    lastName = lastName,
+                    dateOfBirth = dateOfBirth,
+                    licenseNumber = licenseNumber,
+                    issuingCountry = issuingCountry,
+                    issuingState = issuingState,
+                    issueDate = issueDate,
+                    expirationDate = expirationDate,
+                    issuingAuthority = issuingAuthority,
+                    licenseClass = licenseClass,
+                )
+            },
         // other
         passwordHistory = passwordHistory
             .map {
@@ -290,4 +310,18 @@ private fun CipherDataEntity.toBankAccountEntity() = BankAccountEntity(
     swiftCode = swiftCode,
     iban = iban,
     bankContactPhone = bankContactPhone,
+)
+
+private fun CipherDataEntity.toDriversLicenseEntity() = DriversLicenseEntity(
+    firstName = firstName,
+    middleName = middleName,
+    lastName = lastName,
+    dateOfBirth = dateOfBirth,
+    licenseNumber = licenseNumber,
+    issuingCountry = issuingCountry,
+    issuingState = issuingState,
+    issueDate = issueDate,
+    expirationDate = expirationDate,
+    issuingAuthority = issuingAuthority,
+    licenseClass = licenseClass,
 )

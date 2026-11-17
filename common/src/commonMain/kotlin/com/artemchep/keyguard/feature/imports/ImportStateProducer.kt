@@ -700,6 +700,7 @@ internal fun ImportPlan.toUiCounts(): ImportState.Counts {
         cardCount = requests.count { it.type == DSecret.Type.Card },
         identityCount = requests.count { it.type == DSecret.Type.Identity },
         bankAccountCount = requests.count { it.type == DSecret.Type.BankAccount },
+        driversLicenseCount = requests.count { it.type == DSecret.Type.DriversLicense },
         noteCount = requests.count { it.type == DSecret.Type.SecureNote },
         sshKeyCount = requests.count { it.type == DSecret.Type.SshKey },
         gpgKeyCount = requests.count { it.type == DSecret.Type.GpgKey },

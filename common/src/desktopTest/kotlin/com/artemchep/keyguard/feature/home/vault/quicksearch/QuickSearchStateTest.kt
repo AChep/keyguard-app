@@ -9,6 +9,7 @@ import arrow.core.right
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.TotpCode
 import com.artemchep.keyguard.common.model.TotpToken
+import com.artemchep.keyguard.common.usecase.CopyText
 import com.artemchep.keyguard.common.usecase.GetTotpCode
 import com.artemchep.keyguard.feature.attachments.SelectableItemState
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
@@ -257,6 +258,42 @@ class QuickSearchStateTest {
 
         assertEquals("000123456789", quickSearchPrimaryCopy(secret)?.value)
         assertEquals("1234", quickSearchSecretCopy(secret)?.value)
+    }
+
+    @Test
+    fun `driver's license copies the license number`() {
+        val secret = createSecret(
+            type = DSecret.Type.DriversLicense,
+        ).copy(
+            driversLicense = DSecret.DriversLicense(
+                firstName = "Jane",
+                licenseNumber = "L0246813",
+            ),
+        )
+
+        assertEquals(
+            QuickSearchCopyValue(
+                value = "L0246813",
+                type = CopyText.Type.LICENSE_NUMBER,
+            ),
+            quickSearchPrimaryCopy(secret),
+        )
+        assertEquals(listOf(QuickSearchActionType.CopyPrimary), quickSearchActionTypes(secret))
+    }
+
+    @Test
+    fun `re-prompt driver's license offers no copy of the license number`() {
+        val secret = createSecret(
+            type = DSecret.Type.DriversLicense,
+        ).copy(
+            driversLicense = DSecret.DriversLicense(
+                licenseNumber = "L0246813",
+            ),
+            reprompt = true,
+        )
+
+        assertNull(quickSearchPrimaryCopy(secret))
+        assertEquals(emptyList(), quickSearchActionTypes(secret))
     }
 
     @Test

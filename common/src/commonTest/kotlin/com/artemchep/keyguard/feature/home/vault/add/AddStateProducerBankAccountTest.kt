@@ -1,41 +1,21 @@
 package com.artemchep.keyguard.feature.home.vault.add
 
-import androidx.compose.material3.ColorScheme
-import androidx.compose.ui.input.key.KeyEvent
 import com.artemchep.keyguard.common.model.DSecret
-import com.artemchep.keyguard.common.model.ToastMessage
 import com.artemchep.keyguard.common.model.create.CreateRequest
-import com.artemchep.keyguard.common.usecase.CopyText
 import com.artemchep.keyguard.feature.add.AddStateItem
-import com.artemchep.keyguard.feature.auth.common.TextFieldModel
-import com.artemchep.keyguard.feature.loading.LoadingTask
 import com.artemchep.keyguard.feature.localization.TextHolder
-import com.artemchep.keyguard.feature.navigation.NavigationIntent
-import com.artemchep.keyguard.feature.navigation.state.DiskHandle
-import com.artemchep.keyguard.feature.navigation.state.PersistedStorage
-import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
-import com.artemchep.keyguard.platform.LeBundle
-import com.artemchep.keyguard.platform.LeContext
 import com.artemchep.keyguard.provider.bitwarden.usecase.CipherMergeImpl
 import com.artemchep.keyguard.test.createSecret
 import com.artemchep.keyguard.ui.FlatItemAction
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.Json
-import org.jetbrains.compose.resources.PluralStringResource
-import org.jetbrains.compose.resources.StringResource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.fail
-import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AddStateProducerBankAccountTest {
@@ -243,28 +223,9 @@ private fun DSecret.BankAccount.toRequest() = CreateRequest.BankAccount(
  */
 private suspend fun TestScope.produce(
     args: AddRoute.Args,
-): TmpBankAccount {
-    val holder = BankAccountTestScope(backgroundScope)
-        .produceBankAccountState(args)
-    holder.items
-        .filterIsInstance<AddStateItem.HasState<*, *>>()
-        .forEach { item ->
-            backgroundScope.launch {
-                item.state.flow.collect {}
-            }
-        }
-    runCurrent()
-    return holder
+) = produceSection("bankAccount") {
+    produceBankAccountState(args).items
 }
-
-/** Applies the items to a request, as saving the screen does. */
-@Suppress("UNCHECKED_CAST")
-private fun TmpBankAccount.save(): CreateRequest = items
-    .filterIsInstance<AddStateItem.HasState<*, *>>()
-    .fold(CreateRequest(now = Instant.fromEpochMilliseconds(0))) { request, item ->
-        val state = (item as AddStateItem.HasState<Any?, CreateRequest>).state
-        state.populator(request, state.flow.value)
-    }
 
 private fun AddStateItem.labelAndValue(): Pair<String?, String> = when (this) {
     is AddStateItem.Text<*> -> state.flow.value.let { it.label to it.value.text }
@@ -272,20 +233,15 @@ private fun AddStateItem.labelAndValue(): Pair<String?, String> = when (this) {
     else -> fail("Unexpected item $id")
 }
 
-private fun TmpBankAccount.textField(key: String): TextFieldModel = items
-    .filterIsInstance<AddStateItem.Text<*>>()
-    .first { it.id == "bankAccount.$key" }
-    .state.flow.value.value
+private val AddStateTestSection.accountType
+    get() = items
+        .filterIsInstance<AddStateItem.Enum<*>>()
+        .first { it.id == "$prefix.accountType" }
 
-private fun TmpBankAccount.suggestions(key: String) = items
-    .filterIsInstance<AddStateItem.Suggestion<*>>()
-    .first { it.id == "bankAccount.$key.suggestions" }
-    .state.flow.value.items
-
-private fun TmpBankAccount.accountTypeOptions() = accountType.state.flow.value.dropdown
+private fun AddStateTestSection.accountTypeOptions() = accountType.state.flow.value.dropdown
     .filterIsInstance<FlatItemAction>()
 
-private fun TmpBankAccount.selectAccountType(title: String) {
+private fun AddStateTestSection.selectAccountType(title: String) {
     val option = accountTypeOptions().first { it.title.text() == title }
     assertNotNull(option.onClick).invoke()
 }
@@ -293,81 +249,4 @@ private fun TmpBankAccount.selectAccountType(title: String) {
 private fun TextHolder.text() = when (this) {
     is TextHolder.Res -> data.key
     is TextHolder.Value -> data
-}
-
-/** The screen of the producer: translations are the resource keys. */
-private class BankAccountTestScope(
-    override val appScope: CoroutineScope,
-) : RememberStateFlowScope,
-    CoroutineScope by appScope {
-    private val persisted = mutableMapOf<String, MutableStateFlow<*>>()
-
-    override val screenScope: CoroutineScope = appScope
-    override val screenId: String = "bank_account_test"
-    override val screenName: String = "bank_account_test"
-    override val context: LeContext get() = error("Unused")
-    override val colorScheme: ColorScheme get() = error("Unused")
-    override val isStartedFlow: Flow<Boolean> = MutableStateFlow(true)
-
-    override fun screenExecutor(): LoadingTask = error("Unused")
-
-    override suspend fun translate(res: StringResource): String = res.key
-
-    override suspend fun translate(
-        res: StringResource,
-        vararg args: Any,
-    ): String = res.key
-
-    override suspend fun translate(
-        res: PluralStringResource,
-        quantity: Int,
-        vararg args: Any,
-    ): String = res.key
-
-    override fun navigate(intent: NavigationIntent): Unit = error("Unused")
-
-    override fun copier(): CopyText = error("Unused")
-
-    override fun message(message: ToastMessage): Unit = error("Unused")
-
-    override fun message(exception: Throwable): Unit = error("Unused")
-
-    override fun interceptExit(
-        isEnabledFlow: Flow<Boolean>,
-        callback: ((Boolean) -> Unit) -> Unit,
-    ): Unit = error("Unused")
-
-    override fun interceptBackPress(interceptorFlow: Flow<(() -> Unit)?>): () -> Unit = error("Unused")
-
-    override fun interceptKeyEvent(interceptorFlow: Flow<((KeyEvent) -> Boolean)?>): () -> Unit = error("Unused")
-
-    override fun launchUi(block: suspend CoroutineScope.() -> Unit): () -> Unit = error("Unused")
-
-    override fun action(block: suspend () -> Unit): Unit = error("Unused")
-
-    override suspend fun loadDiskHandle(
-        key: String,
-        global: Boolean,
-    ): DiskHandle = error("Unused")
-
-    @Suppress("UNCHECKED_CAST")
-    override fun <T> mutablePersistedFlow(
-        key: String,
-        storage: PersistedStorage,
-        initialValue: () -> T,
-    ): MutableStateFlow<T> = persisted.getOrPut(key) {
-        MutableStateFlow(initialValue())
-    } as MutableStateFlow<T>
-
-    override fun <T, S> mutablePersistedFlow(
-        key: String,
-        storage: PersistedStorage,
-        serialize: (Json, T) -> S,
-        deserialize: (Json, S) -> T,
-        initialValue: () -> T,
-    ): MutableStateFlow<T> = mutablePersistedFlow(key, storage, initialValue)
-
-    override fun clearPersistedFlow(key: String): Unit = error("Unused")
-
-    override fun persistedState(): LeBundle = error("Unused")
 }

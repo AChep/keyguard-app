@@ -263,6 +263,10 @@ internal fun coldFieldValues(
     bankAccountColdValues(source)
         .takeIf(List<String>::isNotEmpty)
         ?.let { put(VaultTextField.BankAccount, it) }
+
+    driversLicenseColdValues(source)
+        .takeIf(List<String>::isNotEmpty)
+        ?.let { put(VaultTextField.DriversLicense, it) }
 }
 
 /**
@@ -283,6 +287,28 @@ private fun bankAccountColdValues(
         bankAccount.swiftCode.takeUnless { source.reprompt },
         bankAccount.accountNumber.takeUnless { source.reprompt },
         bankAccount.iban.takeUnless { source.reprompt },
+    ).filter(String::isNotBlank)
+}
+
+/**
+ * The searchable values of the driver's license of [source]. The dates are
+ * never searchable, the license number is not while the item asks to confirm
+ * the access.
+ */
+private fun driversLicenseColdValues(
+    source: DSecret,
+): List<String> {
+    val driversLicense = source.driversLicense
+        ?: return emptyList()
+    return listOfNotNull(
+        driversLicense.firstName,
+        driversLicense.middleName,
+        driversLicense.lastName,
+        driversLicense.issuingCountry,
+        driversLicense.issuingState,
+        driversLicense.issuingAuthority,
+        driversLicense.licenseClass,
+        driversLicense.licenseNumber.takeUnless { source.reprompt },
     ).filter(String::isNotBlank)
 }
 
@@ -373,6 +399,16 @@ internal fun searchFingerprint(
         add(bankAccount.accountNumber.orEmpty())
         add(bankAccount.iban.orEmpty())
         add(bankAccount.bankContactPhone.orEmpty())
+    }
+    source.driversLicense?.let { driversLicense ->
+        add(driversLicense.firstName.orEmpty())
+        add(driversLicense.middleName.orEmpty())
+        add(driversLicense.lastName.orEmpty())
+        add(driversLicense.issuingCountry.orEmpty())
+        add(driversLicense.issuingState.orEmpty())
+        add(driversLicense.issuingAuthority.orEmpty())
+        add(driversLicense.licenseClass.orEmpty())
+        add(driversLicense.licenseNumber.orEmpty())
     }
     source.gpgKey?.let { gpgKey ->
         add(gpgKey.privateKeyArmored.orEmpty())

@@ -1,6 +1,12 @@
 package com.artemchep.keyguard.provider.bitwarden.codec
 
+import com.artemchep.keyguard.common.service.text.impl.Base64ServiceImpl
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
+import com.artemchep.keyguard.crypto.NativeCipherEncryptor
+import com.artemchep.keyguard.crypto.NativeCryptoGenerator
+import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenSymmetricKey
+import com.artemchep.keyguard.provider.bitwarden.crypto.EncStringCodec
+import com.artemchep.keyguard.provider.bitwarden.crypto.FieldDecryptor
 import com.artemchep.keyguard.provider.bitwarden.entity.CipherEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.CipherTypeEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.FieldEntity
@@ -373,7 +379,187 @@ class CipherDecoderTest {
         assertNull(cipher.login)
         assertNull(cipher.identity)
     }
+
+    @Test
+    fun `decrypts a captured driver's license`() {
+        val entity = json.decodeFromString<CipherEntity>(DRIVERS_LICENSE_CIPHER_JSON)
+
+        val cipher = decode(entity)
+        val base64Service = Base64ServiceImpl()
+        val codec = EncStringCodec(
+            cipherEncryptor = NativeCipherEncryptor(
+                cryptoGenerator = NativeCryptoGenerator(),
+                base64Service = base64Service,
+            ),
+            base64Service = base64Service,
+        )
+        val key = BitwardenSymmetricKey.of(base64Service.decode(DRIVERS_LICENSE_CIPHER_KEY))
+        val decrypted = cipher.decrypt(
+            item = FieldDecryptor(codec, key),
+            global = FieldDecryptor(codec, key),
+        )
+
+        assertEquals(BitwardenCipher.Type.DriversLicense, decrypted.type)
+        assertEquals("Fixture driver's license", decrypted.name)
+        assertEquals("Fixture license notes", decrypted.notes)
+        assertEquals(
+            BitwardenCipher.DriversLicense(
+                firstName = "Fixture",
+                middleName = "Middle",
+                lastName = "Holder",
+                dateOfBirth = "1990-02-03",
+                licenseNumber = "D0012345",
+                issuingCountry = "NL",
+                issuingState = "Noord-Holland",
+                issueDate = "2021-04-05",
+                expirationDate = "2031-04-05",
+                issuingAuthority = "Fixture Licensing Office",
+                licenseClass = "B",
+            ),
+            decrypted.driversLicense,
+        )
+    }
+
+    @Test
+    fun `legacy driver's license members decode as text`() {
+        val entity = cipherEntityFromJson(
+            type = CipherTypeEntity.DriversLicense,
+            extraJson = """,
+                "name": "License Cipher",
+                "driversLicense": {
+                  "firstName": "Fixture",
+                  "middleName": "Middle",
+                  "lastName": "Holder",
+                  "dateOfBirth": "1990-02-03",
+                  "licenseNumber": "0012345",
+                  "issuingCountry": "NL",
+                  "issuingState": "Noord-Holland",
+                  "issueDate": "05/04/2021",
+                  "expirationDate": "2031-04-05",
+                  "issuingAuthority": "Fixture Licensing Office",
+                  "licenseClass": "B"
+                }
+            """,
+        )
+
+        val cipher = decode(entity)
+
+        assertEquals(BitwardenCipher.Type.DriversLicense, cipher.type)
+        assertEquals("License Cipher", cipher.name)
+        assertEquals(DRIVERS_LICENSE, cipher.driversLicense)
+    }
+
+    @Test
+    fun `driver's license data response maps pascal-case payload`() {
+        val entity = cipherEntityFromJson(
+            type = CipherTypeEntity.DriversLicense,
+            extraJson = """,
+                "Name": "Legacy Cipher",
+                "DriversLicense": {
+                  "FirstName": "Legacy"
+                },
+                "Data": {
+                  "Name": "License Cipher",
+                  "FirstName": "Fixture",
+                  "MiddleName": "Middle",
+                  "LastName": "Holder",
+                  "DateOfBirth": "1990-02-03",
+                  "LicenseNumber": "0012345",
+                  "IssuingCountry": "NL",
+                  "IssuingState": "Noord-Holland",
+                  "IssueDate": "05/04/2021",
+                  "IssuingAuthority": "Fixture Licensing Office",
+                  "ExpirationDate": "2031-04-05",
+                  "LicenseClass": "B"
+                }
+            """,
+        )
+
+        val cipher = decode(entity)
+
+        assertEquals(BitwardenCipher.Type.DriversLicense, cipher.type)
+        assertEquals("License Cipher", cipher.name)
+        assertEquals(DRIVERS_LICENSE, cipher.driversLicense)
+        // The names and the license number of a driver's license belong to it only.
+        assertNull(cipher.login)
+        assertNull(cipher.identity)
+    }
+
+    @Test
+    fun `driver's license data response leaves out missing members`() {
+        val entity = cipherEntityFromJson(
+            type = CipherTypeEntity.DriversLicense,
+            extraJson = """,
+                "Data": {
+                  "Name": "License Cipher",
+                  "LicenseNumber": "0012345"
+                }
+            """,
+        )
+
+        val cipher = decode(entity)
+
+        assertEquals(BitwardenCipher.DriversLicense(licenseNumber = "0012345"), cipher.driversLicense)
+    }
 }
+
+/** A driver's license with every member, a non-ISO date and a number with leading zeros included. */
+private val DRIVERS_LICENSE = BitwardenCipher.DriversLicense(
+    firstName = "Fixture",
+    middleName = "Middle",
+    lastName = "Holder",
+    dateOfBirth = "1990-02-03",
+    licenseNumber = "0012345",
+    issuingCountry = "NL",
+    issuingState = "Noord-Holland",
+    issueDate = "05/04/2021",
+    expirationDate = "2031-04-05",
+    issuingAuthority = "Fixture Licensing Office",
+    licenseClass = "B",
+)
+
+/*
+ * A driver's license of send-v1@keyguard.test, an account that is not v2, captured from the
+ * pinned Lite server, see server/bw/lite/README.md. Its members are type 2 EncStrings under the
+ * cipher key of the item.
+ */
+
+/** The cipher key of [DRIVERS_LICENSE_CIPHER_JSON], unwrapped from its `key` by the user key. */
+private const val DRIVERS_LICENSE_CIPHER_KEY =
+    "PY5bhgAmysUzv677czPiv8oydRDwtcFYfCv6vu7a+fKXVwWoVt0V0zMnfxzXptbGs1plStXAwPkHMWNxZohJNQ=="
+
+/**
+ * The driver's license as the server syncs it, without its wrapped `key` and its `data`, which
+ * repeats the members.
+ */
+private val DRIVERS_LICENSE_CIPHER_JSON = """
+    {
+      "id": "1792e6a9-102c-4477-909c-b50400dc6e66",
+      "organizationId": null,
+      "folderId": null,
+      "type": 7,
+      "name": "2.WiAjxbGtHSiWF8cu1IFmAA==|bOxJrVK92GPG+kBAaViodel3sPN8p3ONa2KzUEajuGU=|BzD3EIklyqe+LQYR2mgolLuzPEQXdV755wum/wV6kZ0=",
+      "notes": "2.ZvOzohCszsLk+QMJ6y0tEg==|19HeFF8Qm+Ut5FHsr0YSNsR61rggXJAwQFkBGjNiTMA=|ska8woroNlOdjRjYnVVMmpcmhk/Xp/3S6tkJOqgBb8w=",
+      "driversLicense": {
+        "firstName": "2.rEBoSWbPCAMy/V0h/e+/fg==|1rmCTOGvZek/HIgYt6OjDg==|Xo6NNHewvh3JROFz8aoBcXh+8h/n+Vr1pS2AJdS8chg=",
+        "middleName": "2.lrHmwC6ZasrKAb2ZNj80iA==|+dEDeL1caZH4J3ZkbpsUPw==|6TLQfNrf2r14XEd5HQ3DyYFVtyO1GiOBp2HDlr9Z7jY=",
+        "lastName": "2.Yt94+N0gOMkgwudqoAd1yw==|lGlJoVmw+GgFgH92/trdFA==|Opvfm+3w95zZw3QphHIsGqM3r7VIK89Meb5UVFJRZ1c=",
+        "dateOfBirth": "2.nLl0Hk0ZNJ9jj3V+x9nZCw==|DxLu6xkB0J9rp14qzrCSdQ==|Qc09aTRr7yfIIkpkfm1/QlmyF3cL07+coMu+qSGzpog=",
+        "licenseNumber": "2.ExkrgJi3Mgw+eAFwJuA+kw==|eqjyknRT96jwZW85n4YpGg==|oQC4GB2S4+xaMdZZuMpAraXq2SdvbHFzlXd1Me8ezzg=",
+        "issuingCountry": "2.GT24SxsN4zCrC3lrGWGpuA==|8E96uqG5MSVFPmb1EjM0pQ==|LVmgCsSekHcBcNFB1OUpaYEWnT+oZmrhY+bP/qos0bw=",
+        "issuingState": "2.odQf4/O/ZST3C5YGOVUj/A==|zyq1li3xetUDlsdPaySZxw==|x4KhZDmWj8EDcjjbHaCMO8GH7a3d3IL/2XKfqZZxaEY=",
+        "issueDate": "2.POGZ1TywV4yBnhx7wFqPtQ==|5xpGy+cBurRCRr+h2+RDUw==|MDgOR8qDxU763J4TLfmF/dJjTmIa9J7La9PCLQKyGHE=",
+        "issuingAuthority": "2.0D10r0aTVpYmgGa4gbNtgg==|9YClXGmufb7kLekONrQ8pVBi65ylYhoR6ZlLCtQoT14=|jvpQ7xEn5ey2BmCCcvvEvvUQO5DEZhP6XzeiU+DEhnI=",
+        "expirationDate": "2.XgB9LLtTh1vPGfObYLaoGg==|I6AZC+iLUKPjLqP8rM0KgA==|g6GPkZRW/S2MDXTnM4lcm0huqBp5mKN+bMOpr6Nw1pI=",
+        "licenseClass": "2.X4RH7QW9QrOB4YEb1V/DaQ==|LV7m4guw/E/tHqGNAxFKRQ==|xFQ0f2CbfBtlbTGHQ5MX0TaNtJGbaybC+Wzubm704iI="
+      },
+      "fields": [],
+      "favorite": false,
+      "reprompt": 0,
+      "revisionDate": "2026-11-16T13:22:33.9285163Z",
+      "creationDate": "2026-11-16T13:22:33.9285163Z"
+    }
+""".trimIndent()
 
 /** A bank account with every member, numbers with leading zeros included. */
 private val BANK_ACCOUNT = BitwardenCipher.BankAccount(

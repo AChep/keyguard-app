@@ -127,15 +127,15 @@ one-time share. Capture each account with:
   --ca $PWD/server/bw/lite/.session/tls/server.pem --out /tmp/item-send-v1.json"
 ```
 
-## Testing bank accounts
+## Testing bank accounts and driver's licenses
 
-Bank accounts (cipher type 6) need the server flag. Start with
+Bank accounts (cipher type 6) and driver's licenses (7) need the server flag. Start with
 `--env Features__FlagValues__pm-32009-new-item-types=true`. If the web vault's **New** menu has no
 **Bank account**, the pinned image predates it: update the pin, see [Image pins](#image-pins).
-Keyguard edits bank accounts but doesn't create them; debug builds also offer **Bank account** under
+Keyguard edits both types but doesn't create them; debug builds also offer them under
 **New item**. In a v2 account and in one that is not v2,
 check that editing, copying to another account, favorite, folder, archive, trash, restore and a
-backup restore keep every field.
+backup restore keep every field. For a license, also check that its dates stay `YYYY-MM-DD`.
 
 ### Test fixtures
 
@@ -159,6 +159,28 @@ Then capture the account:
 
 Update the `bankAccount` entry of `BitwardenV2TestVectors.kt` from the JSON: the cipher's
 `contentEncryptionKey` and the `envelope` of its `data`.
+
+The driver's license tests in `CipherBlobTest.kt` and `CipherDecoderTest.kt` use a license
+captured from the pinned server the same way. Create it in `send-v2@keyguard.test` (sealed) and in
+`send-v1@keyguard.test` (sealed field by field), with these values exactly:
+
+- Driver's license `Fixture driver's license`, notes `Fixture license notes`.
+- First name `Fixture`, middle name `Middle`, last name `Holder`.
+- Date of birth `1990-02-03`, license number `D0012345`.
+- Issuing country `NL`, issuing state `Noord-Holland`, issuing authority `Fixture Licensing Office`.
+- Issue date `2021-04-05`, expiration date `2031-04-05`, license class `B`.
+
+Capture `send-v2@keyguard.test` with the command above, and update the `driversLicense` entry of
+`BitwardenV2TestVectors.kt`. Capture `send-v1@keyguard.test`, which is not v2, with:
+
+```bash
+./gradlew :integration:bitwardenE2eTest:captureBitwardenCipherFixture --args="\
+  --url https://127.0.0.1:8001 --email send-v1@keyguard.test \
+  --password 'Keyguard fixture password 1' \
+  --ca $PWD/server/bw/lite/.session/tls/server.pem --out /tmp/license-capture.json"
+```
+
+Update `CipherDecoderTest.kt` from the JSON: the type 7 cipher and its `key`.
 
 ## Image pins
 

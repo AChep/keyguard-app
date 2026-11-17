@@ -77,6 +77,7 @@ suspend fun BitwardenCipher.toDomain(
         identity = identity?.toDomain(),
         sshKey = sshKey?.toDomain(),
         bankAccount = bankAccount?.toDomain(),
+        driversLicense = driversLicense?.toDomain(),
         gpgKey = gpgKey?.toDomain(),
         environment = environment?.toDomain(),
         // other
@@ -98,6 +99,7 @@ fun BitwardenCipher.Type.toDomain(): DSecret.Type = when (this) {
     BitwardenCipher.Type.Identity -> DSecret.Type.Identity
     BitwardenCipher.Type.SshKey -> DSecret.Type.SshKey
     BitwardenCipher.Type.BankAccount -> DSecret.Type.BankAccount
+    BitwardenCipher.Type.DriversLicense -> DSecret.Type.DriversLicense
     BitwardenCipher.Type.GpgKey -> DSecret.Type.GpgKey
     BitwardenCipher.Type.Environment -> DSecret.Type.Environment
 }
@@ -158,6 +160,7 @@ internal fun DSecret.Type.toBitwardenTypeOrNull(): BitwardenCipher.Type? = when 
     DSecret.Type.Identity -> BitwardenCipher.Type.Identity
     DSecret.Type.SshKey -> BitwardenCipher.Type.SshKey
     DSecret.Type.BankAccount -> BitwardenCipher.Type.BankAccount
+    DSecret.Type.DriversLicense -> BitwardenCipher.Type.DriversLicense
     DSecret.Type.GpgKey -> BitwardenCipher.Type.GpgKey
     DSecret.Type.Environment -> BitwardenCipher.Type.Environment
     DSecret.Type.None -> null
@@ -443,6 +446,20 @@ fun BitwardenCipher.BankAccount.toDomain() = DSecret.BankAccount(
     swiftCode = swiftCode.oh(),
     iban = iban.oh(),
     bankContactPhone = bankContactPhone.oh(),
+)
+
+fun BitwardenCipher.DriversLicense.toDomain() = DSecret.DriversLicense(
+    firstName = firstName.oh(),
+    middleName = middleName.oh(),
+    lastName = lastName.oh(),
+    dateOfBirth = dateOfBirth.oh(),
+    licenseNumber = licenseNumber.oh(),
+    issuingCountry = issuingCountry.oh(),
+    issuingState = issuingState.oh(),
+    issueDate = issueDate.oh(),
+    expirationDate = expirationDate.oh(),
+    issuingAuthority = issuingAuthority.oh(),
+    licenseClass = licenseClass.oh(),
 )
 
 fun BitwardenCipher.GpgKey.toDomain() = DSecret.GpgKey(

@@ -243,7 +243,8 @@ internal object BitwardenV2TestVectors {
 
     /**
      * The sealed document of every item of the account, with its content-encryption key. The
-     * bank account is captured from send-v2@keyguard.test; see server/bw/lite/README.md.
+     * bank account and the driver's license are captured from send-v2@keyguard.test; see
+     * server/bw/lite/README.md.
      */
     class SealedDocument(
         val type: String,
@@ -334,6 +335,20 @@ internal object BitwardenV2TestVectors {
                 "04e246s7QM68gJxl0c78grCtdsQBkHR1VoPL1FGi98ckg0BH1WGBInQK+e9GK/qMCCTDZ6qYV+DmFaJLFSs/oc/wEe4JHsrZ" +
                 "x3iECGa31cW0nrM6NYkTC70IA+b78b1GMB6ViZL7yp/n0UcHoVvuFAM1pELRlK5pSeDCDmfgVpdSi2OKsvfJqMnuH0S7omSB" +
                 "QKlCPfoZv56Q",
+        ),
+        SealedDocument(
+            type = "driversLicense",
+            name = "Fixture driver's license",
+            contentEncryptionKey =
+                "pQEEAlApcfORt8FtpY/8dGcrDi09AwMEgQQgWCCs8TSCRM2IeDApKQn2yFla8VLJViDDyRD/mnED0nee1QQEBAQ=",
+            envelope =
+                "g1hHpQEDA3gjYXBwbGljYXRpb24veC5iaXR3YXJkZW4uY2Jvci1wYWRkZWQEUClx85G3wW2lj/x0ZysOLT06AAE4gQI6AAE4" +
+                "gAGhBUzw/O0p5jBvClpb1lFZAXZhilR7680QgJe9TvpTRTCUy1pi98qBohfFLq2u2LA2tY+ydD/JdCRvZIhA9anyoY/dLczV" +
+                "2nWAiGeBDY3n418jmke6aeDhU9cEtfACD+64NbrLxWu4cwh21VUtFl1pOqpc8IpiWUtaqQz3O/wung6M5irH0uegeYAU8Eg9" +
+                "0BxfPFb9+1KwUZbJ9ttLYC7UmH3tG+q38vWTlaN3suHilCf/TTogVQopO2BJr3a02+RxBoubQ0QspA06FBXCZRvK1FnnOur4" +
+                "rjsAAI1nSETgzHucvDCF5ZjcbhV65GFuyHrrJr0rYGLvCwUOfO++04Dc5AJWgPO9bG9BMWZpOFjqbTD3qjwuhhlQRimukLk1" +
+                "kMJqlMnd+uOHDFR5h9pBR9meMt+Dev1jU5gkWUDCuZSAtwhl8mS5d2BvhGBIPTLFbPVMJde1s+Eae4JCRDotdqv9SXCjVFRQ" +
+                "svky/uSlGcJVH/iTFwbTq9AOAazYlQwCNBVJ/T2mc36K+g==",
         ),
     )
 }

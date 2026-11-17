@@ -367,6 +367,12 @@ private val vaultSearchQualifierDefinitionSpecs =
             coldTextField = VaultTextField.BankAccount,
         ),
         VaultSearchQualifierDefinitionSpec(
+            canonicalName = "license",
+            aliases = emptySet(),
+            semanticKind = VaultQueryClauseSemanticKind.Text,
+            coldTextField = VaultTextField.DriversLicense,
+        ),
+        VaultSearchQualifierDefinitionSpec(
             canonicalName = "account",
             aliases = emptySet(),
             semanticKind = VaultQueryClauseSemanticKind.Facet,

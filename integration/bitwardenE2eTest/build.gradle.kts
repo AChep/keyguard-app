@@ -44,6 +44,18 @@ tasks.register<JavaExec>("captureBitwardenV2Fixture") {
     )
 }
 
+tasks.register<JavaExec>("captureBitwardenCipherFixture") {
+    group = "application"
+    description = "Captures the ciphers of an account of any encryption, with the key of their fields, " +
+        "from a Bitwarden Lite server. Pass the options with --args."
+    classpath = bitwardenE2eTestSourceSet.get().runtimeClasspath
+    mainClass.set("com.artemchep.keyguard.integration.bitwarden.cli.CaptureCipherFixtureKt")
+    systemProperty("slf4j.internal.verbosity", "ERROR")
+    jvmArgumentProviders.add(
+        NativeLibraryPathArgumentProvider("keyguard.nativeCrypto.libraryPath", nativeCryptoLibrary.get()),
+    )
+}
+
 tasks.register<JavaExec>("captureBitwardenItemSendFixture") {
     group = "application"
     description = "Captures the Bitwarden item send test fixture from a Bitwarden Lite server. " +

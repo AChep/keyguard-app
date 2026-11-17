@@ -40,6 +40,7 @@
     <ID>CyclomaticComplexMethod:AccountViewStateProducer.kt:suspend fun RememberStateFlowScope.accountStateProducer: Flow&lt;AccountViewState&gt;</ID>
     <ID>CyclomaticComplexMethod:AddCipher.kt:AddCipherImpl$private fun save: IO&lt;List&lt;String&gt;&gt;</ID>
     <ID>CyclomaticComplexMethod:AddCipher.kt:internal suspend fun BitwardenCipher.Login.Companion.of: BitwardenCipher.Login</ID>
+    <ID>CyclomaticComplexMethod:CipherBlob.kt:CipherBlob$private fun buildTypeData: CborValue.Map</ID>
     <ID>CyclomaticComplexMethod:CipherGpgKeyItems.kt:private suspend fun RememberStateFlowScope.createGpgKeyItems: List&lt;VaultViewItem&gt;</ID>
     <ID>CyclomaticComplexMethod:CipherIdentityItems.kt:internal fun RememberStateFlowScope.cipherIdentityItems</ID>
     <ID>CyclomaticComplexMethod:CipherMapping.kt:internal fun BitwardenCipher.Field.LinkedId.Companion.of</ID>
@@ -948,6 +949,7 @@
     <ID>MagicNumber:CipherTypeEntity.kt:CipherTypeEntity.Identity$4</ID>
     <ID>MagicNumber:CipherTypeEntity.kt:CipherTypeEntity.SshKey$5</ID>
     <ID>MagicNumber:CipherTypeEntity.kt:CipherTypeEntity.BankAccount$6</ID>
+    <ID>MagicNumber:CipherTypeEntity.kt:CipherTypeEntity.DriversLicense$7</ID>
     <ID>MagicNumber:CleanUpAttachmentImpl.kt:CleanUpAttachmentImpl.Companion$1000L</ID>
     <ID>MagicNumber:CollectionsScreen.kt:3</ID>
     <ID>MagicNumber:ColumnScrollbar.kt:0xFF2A59B6</ID>
@@ -1964,6 +1966,7 @@
     <ID>TooGenericExceptionCaught:PlatformVaultModule.kt:DatabaseSqlManagerInFileApple$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:http.kt:e: Exception</ID>
     <ID>TooGenericExceptionCaught:http.kt:f: Exception</ID>
+    <ID>TooManyFunctions:AddCipher.kt:com.artemchep.keyguard.provider.bitwarden.usecase.AddCipher.kt</ID>
     <ID>TooManyFunctions:AddKeePassAccountImplTest.kt:AddKeePassAccountImplTest</ID>
     <ID>TooManyFunctions:AddScreen.kt:com.artemchep.keyguard.feature.add.AddScreen.kt</ID>
     <ID>TooManyFunctions:AddStateProducer.kt:com.artemchep.keyguard.feature.home.vault.add.AddStateProducer.kt</ID>

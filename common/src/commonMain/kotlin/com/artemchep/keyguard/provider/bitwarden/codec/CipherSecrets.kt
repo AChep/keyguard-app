@@ -62,6 +62,7 @@ private fun BitwardenCipher.transformSecrets(
     identity = identity?.transform(item),
     sshKey = sshKey?.transform(item),
     bankAccount = bankAccount?.transform(item),
+    driversLicense = driversLicense?.transform(item),
 )
 
 /** The sealed document of a decrypted cipher, shaped as it goes on the wire. */
@@ -298,6 +299,22 @@ fun BitwardenCipher.BankAccount.transform(
     swiftCode = crypto.transformString(swiftCode),
     iban = crypto.transformString(iban),
     bankContactPhone = crypto.transformString(bankContactPhone),
+)
+
+fun BitwardenCipher.DriversLicense.transform(
+    crypto: FieldCrypto,
+) = copy(
+    firstName = crypto.transformString(firstName),
+    middleName = crypto.transformString(middleName),
+    lastName = crypto.transformString(lastName),
+    dateOfBirth = crypto.transformString(dateOfBirth),
+    licenseNumber = crypto.transformString(licenseNumber),
+    issuingCountry = crypto.transformString(issuingCountry),
+    issuingState = crypto.transformString(issuingState),
+    issueDate = crypto.transformString(issueDate),
+    expirationDate = crypto.transformString(expirationDate),
+    issuingAuthority = crypto.transformString(issuingAuthority),
+    licenseClass = crypto.transformString(licenseClass),
 )
 
 fun BitwardenCipher.Card.transform(

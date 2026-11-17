@@ -6,6 +6,7 @@ import com.artemchep.keyguard.core.store.bitwarden.BitwardenSend
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import com.artemchep.keyguard.provider.bitwarden.codec.transform
 import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenSymmetricKey
+import com.artemchep.keyguard.provider.bitwarden.crypto.FieldCrypto
 import com.artemchep.keyguard.provider.bitwarden.crypto.transformKey
 import com.artemchep.keyguard.provider.bitwarden.entity.CipherEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.CipherTypeEntity
@@ -25,7 +26,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
-@Suppress("TooManyFunctions")
+@Suppress("TooManyFunctions", "LargeClass")
 class SyncByBitwardenTokenV2IntegrationTest {
     @Test
     fun `full sync orchestrates folders ciphers collections organizations and sends in one run`() = runTest {
@@ -284,9 +285,9 @@ class SyncByBitwardenTokenV2IntegrationTest {
                 notes = "Local content",
             )
         fixture.insertLocal(preservedCipher)
-        server.syncResponseOverride = bankAccountSyncResponse(
+        server.syncResponseOverride = syncResponseWithPassport(
             profileJson = UploadTestServer.json.encodeToString(server.profile),
-            bankAccountJson = UploadTestServer.json.encodeToString(
+            cipherJson = UploadTestServer.json.encodeToString(
                 fixture.bankAccountEntity(remoteId = "cipher-bank"),
             ),
         )
@@ -404,6 +405,158 @@ class SyncByBitwardenTokenV2IntegrationTest {
         assertNull(saved.service.error)
         assertEquals(BitwardenCipher.Type.BankAccount, saved.type)
         assertEquals(TEST_BANK_ACCOUNT, saved.bankAccount)
+    }
+
+    @Test
+    fun `sync stores driver's licenses and still skips the types after them`() = runTest {
+        val server = UploadTestServer()
+        server.revisionDate = "rev-drivers-licenses"
+        val fixture = createFullSyncFixture(server)
+        server.profile = fixture.profile
+        val preservedCipher =
+            testCipher(
+                localId = "cipher-local-preserved",
+                remoteId = "cipher-passport",
+                localRevisionDate = T0,
+                remoteRevisionDate = T0,
+                attachments = emptyList(),
+            ).copy(
+                name = "Preserved Cipher",
+                notes = "Local content",
+            )
+        fixture.insertLocal(preservedCipher)
+        server.syncResponseOverride = syncResponseWithPassport(
+            profileJson = UploadTestServer.json.encodeToString(server.profile),
+            cipherJson = UploadTestServer.json.encodeToString(
+                fixture.driversLicenseEntity(remoteId = "cipher-license"),
+            ),
+        )
+
+        fixture.sync.invoke(fixture.user).invoke()
+
+        val savedCiphers = fixture.savedCiphers().associateBy { it.service.remote?.id }
+        assertEquals(setOf("cipher-license", "cipher-passport"), savedCiphers.keys)
+        val savedDriversLicense = savedCiphers.getValue("cipher-license")
+        assertEquals(BitwardenCipher.Type.DriversLicense, savedDriversLicense.type)
+        assertEquals("Driver's license", savedDriversLicense.name)
+        assertEquals(TEST_DRIVERS_LICENSE, savedDriversLicense.driversLicense)
+        assertNull(savedDriversLicense.service.error)
+        // A type after the driver's license is still skipped.
+        assertEquals(preservedCipher, savedCiphers.getValue("cipher-passport"))
+        assertTrue(
+            fixture.logRepository.messages().any { message ->
+                message.contains("unknown_cipher_types_skipped") &&
+                    message.contains("count=1") &&
+                    message.contains("cipher-passport")
+            },
+        )
+    }
+
+    @Test
+    fun `an organized driver's license is pushed with all of its members`() = runTest {
+        val server = UploadTestServer()
+        server.revisionDate = "rev-drivers-license-1"
+        server.cipherPutAppliesRequestBody = true
+        val fixture = createFullSyncFixture(server)
+        server.profile = fixture.profile
+        server.seedCipher(fixture.driversLicenseEntity(remoteId = "cipher-license"))
+        fixture.sync.invoke(fixture.user).invoke()
+        val synced = fixture.savedCipher("cipher-license")
+        // The user marks the item as a favorite.
+        fixture.insertLocal(synced.copy(revisionDate = T3, favorite = true))
+        server.requests.clear()
+
+        server.revisionDate = "rev-drivers-license-2"
+        fixture.sync.invoke(fixture.user).invoke()
+
+        val request = server.requests.single { it.method == HttpMethod.Put }
+        assertEquals("/api/ciphers/cipher-license", request.path)
+        val body = UploadTestServer.json.decodeFromString<CipherRequest>(request.body)
+        assertEquals(CipherTypeEntity.DriversLicense, body.type)
+        assertTrue(body.favorite)
+        assertEquals(TEST_DRIVERS_LICENSE, fixture.decryptDriversLicense(body))
+        // The server keeps what it got, and so does the app.
+        val saved = fixture.savedCipher("cipher-license")
+        assertNull(saved.service.error)
+        assertTrue(saved.favorite)
+        assertEquals(TEST_DRIVERS_LICENSE, saved.driversLicense)
+    }
+
+    @Test
+    fun `an edited driver's license is pushed with all of its members`() = runTest {
+        val server = UploadTestServer()
+        server.revisionDate = "rev-drivers-license-1"
+        server.cipherPutAppliesRequestBody = true
+        val fixture = createFullSyncFixture(server)
+        server.profile = fixture.profile
+        server.seedCipher(fixture.driversLicenseEntity(remoteId = "cipher-license"))
+        fixture.sync.invoke(fixture.user).invoke()
+        val synced = fixture.savedCipher("cipher-license")
+        // The user changes every member, one date to a non-ISO text.
+        val edited = BitwardenCipher.DriversLicense(
+            firstName = "Jane",
+            middleName = "Ann",
+            lastName = "Roe",
+            dateOfBirth = "1990-02-03",
+            licenseNumber = "0099999",
+            issuingCountry = "CA",
+            issuingState = "ON",
+            issueDate = "03/04/2021",
+            expirationDate = "2031-04-03",
+            issuingAuthority = "ServiceOntario",
+            licenseClass = "G",
+        )
+        fixture.insertLocal(synced.copy(revisionDate = T3, driversLicense = edited))
+        server.requests.clear()
+
+        server.revisionDate = "rev-drivers-license-2"
+        fixture.sync.invoke(fixture.user).invoke()
+
+        val request = server.requests.single { it.method == HttpMethod.Put }
+        assertEquals("/api/ciphers/cipher-license", request.path)
+        val body = UploadTestServer.json.decodeFromString<CipherRequest>(request.body)
+        assertEquals(CipherTypeEntity.DriversLicense, body.type)
+        assertEquals(edited, fixture.decryptDriversLicense(body))
+        val saved = fixture.savedCipher("cipher-license")
+        assertNull(saved.service.error)
+        assertEquals(edited, saved.driversLicense)
+    }
+
+    @Test
+    fun `a new driver's license is created with all of its members`() = runTest {
+        val server = UploadTestServer()
+        server.revisionDate = "rev-drivers-license-new"
+        val fixture = createFullSyncFixture(server)
+        server.profile = fixture.profile
+        // A copy of a driver's license: an item that the server does not have yet.
+        fixture.insertLocal(
+            BitwardenCipher(
+                accountId = ACCOUNT_ID,
+                cipherId = "cipher-local-license",
+                revisionDate = T2,
+                service = BitwardenService(version = BitwardenService.VERSION),
+                name = "Driver's license",
+                notes = null,
+                favorite = false,
+                reprompt = BitwardenCipher.RepromptType.None,
+                type = BitwardenCipher.Type.DriversLicense,
+                driversLicense = TEST_DRIVERS_LICENSE,
+            ),
+        )
+
+        fixture.sync.invoke(fixture.user).invoke()
+
+        val request = server.requests.single { it.method == HttpMethod.Post && it.path == "/api/ciphers/" }
+        val json = UploadTestServer.json.parseToJsonElement(request.body).jsonObject
+        assertEquals(JsonPrimitive(7), json["type"])
+        assertTrue("driversLicense" in json)
+        val body = UploadTestServer.json.decodeFromString<CipherRequest>(request.body)
+        assertEquals(TEST_DRIVERS_LICENSE, fixture.decryptDriversLicense(body))
+        val saved = fixture.savedCipher("cipher-created-1")
+        assertEquals("cipher-local-license", saved.cipherId)
+        assertNull(saved.service.error)
+        assertEquals(BitwardenCipher.Type.DriversLicense, saved.type)
+        assertEquals(TEST_DRIVERS_LICENSE, saved.driversLicense)
     }
 
     @Test
@@ -671,13 +824,20 @@ private fun FullSyncFixture.bankAccountEntity(remoteId: String): CipherEntity =
             base64Service = base64Service,
         )
 
-/** The bank account of a cipher that the app sent, decrypted. */
-private fun FullSyncFixture.decryptBankAccount(body: CipherRequest): BitwardenCipher.BankAccount {
+/**
+ * The decryptor of a cipher that the app sent: its item key, or the user
+ * key if it has none.
+ */
+private fun FullSyncFixture.itemDecryptor(body: CipherRequest): FieldCrypto {
     val userCrypto = crypto.decryptor(crypto.keyring.userKey)
-    val itemCrypto = body.key
+    return body.key
         ?.let { key -> BitwardenSymmetricKey.of(base64Service.decode(userCrypto.transformKey(key))) }
         ?.let { key -> crypto.decryptor(key) }
         ?: userCrypto
+}
+
+/** The bank account of a cipher that the app sent, decrypted. */
+private fun FullSyncFixture.decryptBankAccount(body: CipherRequest): BitwardenCipher.BankAccount {
     val bankAccount = requireNotNull(body.bankAccount)
     return BitwardenCipher.BankAccount(
         bankName = bankAccount.bankName,
@@ -690,7 +850,47 @@ private fun FullSyncFixture.decryptBankAccount(body: CipherRequest): BitwardenCi
         swiftCode = bankAccount.swiftCode,
         iban = bankAccount.iban,
         bankContactPhone = bankAccount.bankContactPhone,
-    ).transform(itemCrypto)
+    ).transform(itemDecryptor(body))
+}
+
+/** The driver's license [TEST_DRIVERS_LICENSE] of the user, as the server sends it. */
+private fun FullSyncFixture.driversLicenseEntity(remoteId: String): CipherEntity =
+    testCipher(
+        localId = "cipher-local-ignored",
+        remoteId = remoteId,
+        localRevisionDate = T1,
+        remoteRevisionDate = T1,
+        attachments = emptyList(),
+    )
+        .copy(
+            name = "Driver's license",
+            type = BitwardenCipher.Type.DriversLicense,
+            secureNote = null,
+            driversLicense = TEST_DRIVERS_LICENSE,
+            // Encrypt with the user key instead of an item key.
+            keyBase64 = null,
+        )
+        .toEncryptedCipherEntity(
+            crypto = crypto,
+            base64Service = base64Service,
+        )
+
+/** The driver's license of a cipher that the app sent, decrypted. */
+private fun FullSyncFixture.decryptDriversLicense(body: CipherRequest): BitwardenCipher.DriversLicense {
+    val driversLicense = requireNotNull(body.driversLicense)
+    return BitwardenCipher.DriversLicense(
+        firstName = driversLicense.firstName,
+        middleName = driversLicense.middleName,
+        lastName = driversLicense.lastName,
+        dateOfBirth = driversLicense.dateOfBirth,
+        licenseNumber = driversLicense.licenseNumber,
+        issuingCountry = driversLicense.issuingCountry,
+        issuingState = driversLicense.issuingState,
+        issueDate = driversLicense.issueDate,
+        expirationDate = driversLicense.expirationDate,
+        issuingAuthority = driversLicense.issuingAuthority,
+        licenseClass = driversLicense.licenseClass,
+    ).transform(itemDecryptor(body))
 }
 
 /** A login that an item send copies. */
@@ -712,21 +912,21 @@ private fun sharedLogin() = BitwardenCipher(
 )
 
 /**
- * A sync response with a bank account and an item of the type after it,
- * which a passport is.
+ * A sync response with the item [cipherJson] and an item of the type after
+ * the ones the app knows, which a passport is.
  */
-private fun bankAccountSyncResponse(
+private fun syncResponseWithPassport(
     profileJson: String,
-    bankAccountJson: String,
+    cipherJson: String,
 ) = """
     {
       "profile": $profileJson,
       "folders": [],
       "ciphers": [
-        $bankAccountJson,
+        $cipherJson,
         {
           "id": "cipher-passport",
-          "type": 7,
+          "type": 8,
           "revisionDate": "2024-01-01T00:00:02Z",
           "name": "Ignored passport"
         }

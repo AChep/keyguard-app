@@ -135,6 +135,44 @@ class VaultSearchDocumentCacheTest {
         }
     }
 
+    @Test
+    fun `search fingerprint changes when an indexed driver's license field changes`() {
+        val driversLicense =
+            DSecret.DriversLicense(
+                firstName = "Jane",
+                middleName = "Q",
+                lastName = "Doe",
+                licenseNumber = "L0246813",
+                issuingCountry = "US",
+                issuingState = "CA",
+                issuingAuthority = "DMV",
+                licenseClass = "C",
+            )
+        val secret =
+            createSecret(
+                id = "license",
+                type = DSecret.Type.DriversLicense,
+            ).copy(driversLicense = driversLicense)
+        val fingerprint = searchFingerprint(secret)
+
+        listOf(
+            driversLicense.copy(firstName = "John"),
+            driversLicense.copy(middleName = "R"),
+            driversLicense.copy(lastName = "Roe"),
+            driversLicense.copy(licenseNumber = "D7654321"),
+            driversLicense.copy(issuingCountry = "CA"),
+            driversLicense.copy(issuingState = "NY"),
+            driversLicense.copy(issuingAuthority = "DOT"),
+            driversLicense.copy(licenseClass = "A"),
+        ).forEach { changed ->
+            assertNotEquals(
+                fingerprint,
+                searchFingerprint(secret.copy(driversLicense = changed)),
+                changed.toString(),
+            )
+        }
+    }
+
     private fun reconcile(
         previous: CachedCorpusState = CachedCorpusState(),
         items: List<DSecret>,

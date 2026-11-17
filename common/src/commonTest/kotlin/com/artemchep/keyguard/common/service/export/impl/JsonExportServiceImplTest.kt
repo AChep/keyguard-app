@@ -336,6 +336,50 @@ class JsonExportServiceImplTest {
     }
 
     @Test
+    fun `exports a driver's license as type 7 with every member`() {
+        val cipher = createSecret(
+            id = "cipher",
+            type = DSecret.Type.DriversLicense,
+        ).copy(
+            driversLicense = DSecret.DriversLicense(
+                firstName = "Dana",
+                middleName = "Q",
+                lastName = "Example",
+                dateOfBirth = "1990-01-02",
+                licenseNumber = "DL123456",
+                issuingCountry = "US",
+                issuingState = "OR",
+                issueDate = "02.01.2020",
+                expirationDate = "2030-01-02",
+                issuingAuthority = "DMV",
+                licenseClass = "C",
+            ),
+        )
+
+        val item = exportedItem(cipher)
+        assertEquals(7, item.getValue("type").jsonPrimitive.content.toInt())
+        val driversLicense = item.getValue("driversLicense").jsonObject
+        assertEquals(
+            mapOf(
+                "firstName" to "Dana",
+                "middleName" to "Q",
+                "lastName" to "Example",
+                "dateOfBirth" to "1990-01-02",
+                "licenseNumber" to "DL123456",
+                "issuingCountry" to "US",
+                "issuingState" to "OR",
+                "issueDate" to "02.01.2020",
+                "expirationDate" to "2030-01-02",
+                "issuingAuthority" to "DMV",
+                "licenseClass" to "C",
+            ),
+            driversLicense.mapValues { (_, value) -> value.jsonPrimitive.content },
+        )
+        assertEquals(false, "secureNote" in item)
+        assertEquals(false, "identity" in item)
+    }
+
+    @Test
     fun `exports null fields when there are no user fields or links`() {
         assertEquals(
             JsonNull,

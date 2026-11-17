@@ -8,6 +8,7 @@ import com.artemchep.keyguard.common.model.FolderHierarchyMode
 import com.artemchep.keyguard.common.model.TotpToken
 import com.artemchep.keyguard.common.model.create.CreateRequest
 import com.artemchep.keyguard.common.service.credentialexchange.impl.CxfImportSecretMapper
+import com.artemchep.keyguard.common.service.credentialexchange.model.CxfEditableField
 import com.artemchep.keyguard.common.service.credentialexchange.model.CxfItem
 import com.artemchep.keyguard.common.service.imports.ImportPlan
 import com.artemchep.keyguard.common.service.imports.ImportSkips
@@ -352,3 +353,9 @@ internal fun CxfImportSecretMapper.mapItem(
         skips = plan.build().skips,
     )
 }
+
+/** A plain `string` field of the value. */
+internal fun plain(value: String) = CxfEditableField(
+    fieldType = CxfEditableField.FIELD_TYPE_STRING,
+    value = value,
+)

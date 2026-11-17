@@ -2,6 +2,8 @@ package com.artemchep.keyguard.provider.bitwarden.usecase
 
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.usecase.CipherExpiringCheck
+import com.artemchep.keyguard.common.util.toIsoLocalDateOrNull
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -25,6 +27,7 @@ class CipherExpiringCheckImpl : CipherExpiringCheck {
             DSecret.Type.SecureNote -> null
             DSecret.Type.SshKey -> null
             DSecret.Type.BankAccount -> null
+            DSecret.Type.DriversLicense -> expiringDriversLicense(secret, soon)
             DSecret.Type.GpgKey -> null
             DSecret.Type.Environment -> null
             DSecret.Type.None -> null
@@ -56,5 +59,21 @@ class CipherExpiringCheckImpl : CipherExpiringCheck {
             .plus(1, DateTimeUnit.MONTH)
             .atStartOfDayIn(timeZone)
         return cardInstant.takeIf { it <= now }
+    }
+
+    private fun expiringDriversLicense(secret: DSecret, now: Instant): Instant? {
+        // Bitwarden writes the date as YYYY-MM-DD; a license with a date in
+        // any other format is reported as not expiring.
+        val expirationDate = secret.driversLicense
+            ?.expirationDate
+            ?.toIsoLocalDateOrNull()
+            ?: return null
+        val licenseInstant = expirationDate
+            // The expiration date is inclusive, so the license expires
+            // at the end of that day; the banner then shows that date.
+            .plus(1, DateTimeUnit.DAY)
+            .atStartOfDayIn(timeZone)
+            .minus(1.milliseconds)
+        return licenseInstant.takeIf { it <= now }
     }
 }

@@ -60,8 +60,10 @@ class CipherIncompleteCheckImpl : CipherIncompleteCheck {
             DSecret.Type.Identity -> incompleteIdentity(secret)
             DSecret.Type.SecureNote -> incompleteNote(secret)
             DSecret.Type.SshKey -> incompleteSshKey(secret)
-            // A bank account has no required field.
-            DSecret.Type.BankAccount -> false
+            // A bank account and a driver's license have no required field.
+            DSecret.Type.BankAccount,
+            DSecret.Type.DriversLicense,
+            -> false
             DSecret.Type.GpgKey -> incompleteGpgKey(secret)
             DSecret.Type.Environment -> incompleteEnvironment(secret)
             DSecret.Type.None -> false

@@ -242,6 +242,9 @@ class VaultRowCacheTest {
             "identity.firstName" to base.copy(identity = DSecret.Identity(firstName = "John")),
             "sshKey.fingerprint" to base.copy(sshKey = DSecret.SshKey(fingerprint = "SHA256:abc")),
             "bankAccount.bankName" to base.copy(bankAccount = DSecret.BankAccount(bankName = "Fixture Savings Bank")),
+            "driversLicense.firstName" to base.copy(driversLicense = DSecret.DriversLicense(firstName = "Jane")),
+            "driversLicense.lastName" to base.copy(driversLicense = DSecret.DriversLicense(lastName = "Doe")),
+            "driversLicense.issuingState" to base.copy(driversLicense = DSecret.DriversLicense(issuingState = "CA")),
             "gpgKey.fingerprint" to base.copy(gpgKey = DSecret.GpgKey(fingerprint = "ABCD1234")),
             "environment" to base.copy(
                 environment = environment(EnvironmentValueSource.Literal("value")),

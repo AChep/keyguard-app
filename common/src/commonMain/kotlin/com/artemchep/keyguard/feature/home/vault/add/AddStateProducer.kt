@@ -62,16 +62,24 @@ import com.artemchep.keyguard.common.model.create.city
 import com.artemchep.keyguard.common.model.create.code
 import com.artemchep.keyguard.common.model.create.company
 import com.artemchep.keyguard.common.model.create.country
+import com.artemchep.keyguard.common.model.create.dateOfBirth
+import com.artemchep.keyguard.common.model.create.driversLicense
 import com.artemchep.keyguard.common.model.create.email
 import com.artemchep.keyguard.common.model.create.expMonth
 import com.artemchep.keyguard.common.model.create.expYear
+import com.artemchep.keyguard.common.model.create.expirationDate
 import com.artemchep.keyguard.common.model.create.firstName
 import com.artemchep.keyguard.common.model.create.fromMonth
 import com.artemchep.keyguard.common.model.create.fromYear
 import com.artemchep.keyguard.common.model.create.gpgKey
 import com.artemchep.keyguard.common.model.create.iban
 import com.artemchep.keyguard.common.model.create.identity
+import com.artemchep.keyguard.common.model.create.issueDate
+import com.artemchep.keyguard.common.model.create.issuingAuthority
+import com.artemchep.keyguard.common.model.create.issuingCountry
+import com.artemchep.keyguard.common.model.create.issuingState
 import com.artemchep.keyguard.common.model.create.lastName
+import com.artemchep.keyguard.common.model.create.licenseClass
 import com.artemchep.keyguard.common.model.create.licenseNumber
 import com.artemchep.keyguard.common.model.create.middleName
 import com.artemchep.keyguard.common.model.create.nameOnAccount
@@ -166,6 +174,7 @@ import com.artemchep.keyguard.feature.add.LocalStateItem
 import com.artemchep.keyguard.feature.add.OwnershipState
 import com.artemchep.keyguard.feature.add.ownershipHandle
 import com.artemchep.keyguard.feature.add.ownershipPickerFlow
+import com.artemchep.keyguard.feature.add.produceItem
 import com.artemchep.keyguard.feature.apppicker.AppPickerResult
 import com.artemchep.keyguard.feature.apppicker.AppPickerRoute
 import com.artemchep.keyguard.feature.auth.common.SwitchFieldModel
@@ -513,6 +522,10 @@ suspend fun RememberStateFlowScope.addCipherStateProducer(
     val bankAccountHolder = produceBankAccountState(
         args = args,
     )
+    val driversLicenseItems = produceDriversLicenseState(
+        args = args,
+        dateFormatter = dateFormatter,
+    )
     val noteHolder = produceNoteState(
         args = args,
         markdown = markdown,
@@ -809,6 +822,7 @@ suspend fun RememberStateFlowScope.addCipherStateProducer(
                 DSecret.Type.Card -> flowOf(cardHolder.items)
                 DSecret.Type.Identity -> flowOf(identityHolder.items)
                 DSecret.Type.BankAccount -> flowOf(bankAccountHolder.items)
+                DSecret.Type.DriversLicense -> flowOf(driversLicenseItems)
                 DSecret.Type.SecureNote -> flowOf(noteHolder.items)
 
                 DSecret.Type.GpgKey -> flowOf(noteHolder.items + gpgKeyHolder.items)
@@ -1052,6 +1066,7 @@ suspend fun RememberStateFlowScope.addCipherStateProducer(
                             DSecret.Type.SecureNote,
                             DSecret.Type.GpgKey,
                             DSecret.Type.BankAccount,
+                            DSecret.Type.DriversLicense,
                             -> listOf(
                                 plainTextType,
                                 concealedTextType,
@@ -4016,6 +4031,168 @@ private suspend fun RememberStateFlowScope.createBankAccountTypeItem(
         state = state,
     )
 }
+
+private const val DRIVERS_LICENSE_PREFIX = "driversLicense"
+
+/**
+ * The fields of a driver's license, in the order Bitwarden shows
+ * them.
+ */
+internal suspend fun RememberStateFlowScope.produceDriversLicenseState(
+    args: AddRoute.Args,
+    dateFormatter: DateFormatter,
+): List<AddStateItem> {
+    val codeKeyboardOptions = KeyboardOptions(autoCorrectEnabled = false)
+    val names = createDriversLicenseNameItems(
+        args = args,
+    )
+    val licenseNumber = createDriversLicenseTextItems(
+        args = args,
+        key = "licenseNumber",
+        label = Res.string.license_number,
+        lens = CreateRequest.driversLicense.licenseNumber,
+        keyboardOptions = codeKeyboardOptions,
+    ) { it.licenseNumber }
+    val dateOfBirth = createDriversLicenseDateItem(
+        args = args,
+        dateFormatter = dateFormatter,
+        key = "dateOfBirth",
+        label = Res.string.drivers_license_date_of_birth,
+        lens = CreateRequest.driversLicense.dateOfBirth,
+    ) { it.dateOfBirth }
+    val issuing = createDriversLicenseIssuingItems(
+        args = args,
+        dateFormatter = dateFormatter,
+    )
+    val licenseClass = createDriversLicenseTextItems(
+        args = args,
+        key = "licenseClass",
+        label = Res.string.drivers_license_class,
+        lens = CreateRequest.driversLicense.licenseClass,
+        keyboardOptions = codeKeyboardOptions,
+    ) { it.licenseClass }
+    return names + licenseNumber + dateOfBirth + issuing + licenseClass
+}
+
+private suspend fun RememberStateFlowScope.createDriversLicenseNameItems(
+    args: AddRoute.Args,
+): List<AddStateItem> {
+    val firstName = createDriversLicenseTextItems(
+        args = args,
+        key = "firstName",
+        label = Res.string.identity_first_name,
+        lens = CreateRequest.driversLicense.firstName,
+    ) { it.firstName }
+    val middleName = createDriversLicenseTextItems(
+        args = args,
+        key = "middleName",
+        label = Res.string.identity_middle_name,
+        lens = CreateRequest.driversLicense.middleName,
+    ) { it.middleName }
+    val lastName = createDriversLicenseTextItems(
+        args = args,
+        key = "lastName",
+        label = Res.string.identity_last_name,
+        lens = CreateRequest.driversLicense.lastName,
+    ) { it.lastName }
+    return firstName + middleName + lastName
+}
+
+/**
+ * Where and when the license was issued, and when it expires.
+ */
+private suspend fun RememberStateFlowScope.createDriversLicenseIssuingItems(
+    args: AddRoute.Args,
+    dateFormatter: DateFormatter,
+): List<AddStateItem> {
+    val issuingCountry = createDriversLicenseTextItems(
+        args = args,
+        key = "issuingCountry",
+        label = Res.string.drivers_license_issuing_country,
+        lens = CreateRequest.driversLicense.issuingCountry,
+    ) { it.issuingCountry }
+    val issuingState = createDriversLicenseTextItems(
+        args = args,
+        key = "issuingState",
+        label = Res.string.drivers_license_issuing_state,
+        lens = CreateRequest.driversLicense.issuingState,
+    ) { it.issuingState }
+    val issuingAuthority = createDriversLicenseTextItems(
+        args = args,
+        key = "issuingAuthority",
+        label = Res.string.drivers_license_issuing_authority,
+        lens = CreateRequest.driversLicense.issuingAuthority,
+    ) { it.issuingAuthority }
+    val issueDate = createDriversLicenseDateItem(
+        args = args,
+        dateFormatter = dateFormatter,
+        key = "issueDate",
+        label = Res.string.drivers_license_issue_date,
+        lens = CreateRequest.driversLicense.issueDate,
+    ) { it.issueDate }
+    val expirationDate = createDriversLicenseDateItem(
+        args = args,
+        dateFormatter = dateFormatter,
+        key = "expirationDate",
+        label = Res.string.expiration_date,
+        lens = CreateRequest.driversLicense.expirationDate,
+    ) { it.expirationDate }
+    return issuingCountry + issuingState + issuingAuthority + issueDate + expirationDate
+}
+
+/**
+ * A text field of a driver's license, followed by the values of the
+ * other items when merging.
+ */
+private suspend fun RememberStateFlowScope.createDriversLicenseTextItems(
+    args: AddRoute.Args,
+    key: String,
+    label: StringResource,
+    lens: Lens<CreateRequest, String?>,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    getValue: (DSecret.DriversLicense) -> String?,
+): List<AddStateItem> {
+    val field = createItem<CreateRequest>(
+        prefix = DRIVERS_LICENSE_PREFIX,
+        key = key,
+        label = translate(label),
+        initialValue = args.initialValue?.driversLicense?.let(getValue),
+        singleLine = true,
+        keyboardOptions = keyboardOptions,
+        populator = {
+            lens.set(this, it.value.text)
+        },
+    )
+    val suggestions = createItem2Txt(
+        prefix = DRIVERS_LICENSE_PREFIX,
+        key = key,
+        args = args,
+        getSuggestion = { it.driversLicense?.let(getValue) },
+        field = field,
+    )
+    return listOfNotNull(field, suggestions)
+}
+
+/**
+ * A date of a driver's license. Bitwarden keeps only a full
+ * `YYYY-MM-DD` date, so the picker writes that.
+ */
+private suspend fun RememberStateFlowScope.createDriversLicenseDateItem(
+    args: AddRoute.Args,
+    dateFormatter: DateFormatter,
+    key: String,
+    label: StringResource,
+    lens: Lens<CreateRequest, String?>,
+    getValue: (DSecret.DriversLicense) -> String?,
+): AddStateItem.Date<CreateRequest> = AddStateItem.Date.produceItem(
+    key = "$DRIVERS_LICENSE_PREFIX.$key",
+    label = translate(label),
+    initialValue = args.initialValue?.driversLicense?.let(getValue),
+    dateFormatter = dateFormatter,
+    populator = { value ->
+        lens.set(this, value)
+    },
+)
 
 private suspend fun RememberStateFlowScope.produceNoteState(
     args: AddRoute.Args,

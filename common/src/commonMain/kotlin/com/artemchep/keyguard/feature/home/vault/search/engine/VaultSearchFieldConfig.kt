@@ -34,6 +34,7 @@ internal fun VaultTextField.profile(): SearchTokenizerProfile =
         VaultTextField.Password,
         VaultTextField.CardNumber,
         VaultTextField.BankAccount,
+        VaultTextField.DriversLicense,
         -> SearchTokenizerProfile.SENSITIVE
     }
 
@@ -69,6 +70,7 @@ internal fun VaultTextField.boost(): Double =
         VaultTextField.Password,
         VaultTextField.CardNumber,
         VaultTextField.BankAccount,
+        VaultTextField.DriversLicense,
         -> 0.8
     }
 

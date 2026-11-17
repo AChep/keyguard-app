@@ -21,6 +21,7 @@ type, built-in fields, and optional custom fields, tags and attachments.
 | **Note** | Free-form secure text |
 | **SSH Key** | A key pair for the [SSH agent](/docs/ssh-agent/) |
 | **Bank account** | Bank details. Created in Bitwarden. |
+| **Driver's license** | License details. Created in Bitwarden. |
 | **GPG Key** | An OpenPGP key. See [GPG keys](/docs/gpg-keys/). |
 | **Environment** | Variables for local tools. See [Environments](/docs/environments/). |
 
@@ -73,7 +74,7 @@ Links work in Bitwarden and KeePass accounts. Their storage format is in
 
 ## Attachments
 
-Any item can hold arbitrary files, such as a recovery code image or a key file. See [Attachments](/docs/attachments/).
+Any item can hold files, such as a recovery code image. See [Attachments](/docs/attachments/).
 
 ## Per-item protection
 

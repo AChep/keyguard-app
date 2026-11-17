@@ -759,6 +759,28 @@ fun RememberStateFlowScope.cipherSendAction(
         ).let { yield(it) }
     }
 
+    suspend fun SequenceScope<SendItem?>.yieldCipherDriversLicenseItems(driversLicense: DSecret.DriversLicense?) {
+        if (driversLicense == null) return
+        listOf(
+            Res.string.identity_first_name to driversLicense.firstName,
+            Res.string.identity_middle_name to driversLicense.middleName,
+            Res.string.identity_last_name to driversLicense.lastName,
+            Res.string.license_number to driversLicense.licenseNumber,
+            Res.string.drivers_license_date_of_birth to driversLicense.dateOfBirth,
+            Res.string.drivers_license_issuing_country to driversLicense.issuingCountry,
+            Res.string.drivers_license_issuing_state to driversLicense.issuingState,
+            Res.string.drivers_license_issuing_authority to driversLicense.issuingAuthority,
+            Res.string.drivers_license_issue_date to driversLicense.issueDate,
+            Res.string.expiration_date to driversLicense.expirationDate,
+            Res.string.drivers_license_class to driversLicense.licenseClass,
+        ).forEach { (name, value) ->
+            createSendItemOrNull(
+                name = TextHolder.Res(name),
+                value = value,
+            ).let { yield(it) }
+        }
+    }
+
     suspend fun SequenceScope<SendItem?>.yieldCipherGpgKeyItems(gpgKey: DSecret.GpgKey?) {
         if (gpgKey == null) return
         createSendItemOrNull(
@@ -777,6 +799,7 @@ fun RememberStateFlowScope.cipherSendAction(
         yieldCipherIdentityItems(cipher.identity)
         yieldCipherSshKeyItems(cipher.sshKey)
         yieldCipherBankAccountItems(cipher.bankAccount)
+        yieldCipherDriversLicenseItems(cipher.driversLicense)
         yieldCipherGpgKeyItems(cipher.gpgKey)
 
         // Urls

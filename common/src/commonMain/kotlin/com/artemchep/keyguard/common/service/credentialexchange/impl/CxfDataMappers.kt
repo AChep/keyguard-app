@@ -272,7 +272,7 @@ internal fun mapCustomFields(
     )
 }
 
-private fun editableFieldOrNull(
+internal fun editableFieldOrNull(
     value: String?,
     fieldType: String,
     label: String? = null,

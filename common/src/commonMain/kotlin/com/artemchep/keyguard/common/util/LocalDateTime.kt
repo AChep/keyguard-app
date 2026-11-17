@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.common.util
 
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.number
 
@@ -14,4 +15,14 @@ fun LocalDateTime.formatDateTimeMachine(): String = buildString {
     append(hour.toString().padStart(2, '0'))
     append(minute.toString().padStart(2, '0'))
     append(second.toString().padStart(2, '0'))
+}
+
+/**
+ * The date of the text in the ISO `YYYY-MM-DD` form, ignoring surrounding
+ * whitespace, or `null` if the text is blank or not a valid date.
+ */
+fun String.toIsoLocalDateOrNull(): LocalDate? {
+    val trimmed = trim()
+    if (trimmed.isEmpty()) return null
+    return LocalDate.Formats.ISO.parseOrNull(trimmed)
 }

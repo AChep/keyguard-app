@@ -42,6 +42,7 @@ enum class VaultTextField(
     Password("password"),
     CardNumber("card-number"),
     BankAccount("bank"),
+    DriversLicense("license"),
 }
 
 /**

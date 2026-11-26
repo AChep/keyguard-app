@@ -259,6 +259,8 @@ jobs:
               :util:yubikey:desktopTest
               :util:foundation:desktopTest
               :util:foundation:checkBouncyCastleProductionDependencies
+              :util:googledrive:checkComposeFree
+              :util:googledrive:desktopTest
               :util:gzip:checkComposeFree
               :util:gzip:desktopTest
               :util:kdbx:desktopTest
@@ -292,6 +294,7 @@ jobs:
               :util:yubikey:testAndroidHostTest
               :util:fido2:testAndroidHostTest
               :util:foundation:testAndroidHostTest
+              :util:googledrive:testAndroidHostTest
               :util:gzip:testAndroidHostTest
               :util:kdbx:testAndroidHostTest
               :util:messagepack:testAndroidHostTest

@@ -497,6 +497,7 @@ internal fun createKeePassDatabaseStorage(
         is FileLocation.OneDrive,
         is FileLocation.Sftp,
             -> throw UnsupportedOperationException(
-            "KeePass database location is not supported yet: $location",
+            // Print the type only: a location carries credentials.
+            "KeePass database location is not supported yet: ${location::class.simpleName}",
         )
     }

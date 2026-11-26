@@ -8,6 +8,7 @@ import com.artemchep.keyguard.core.store.bitwarden.BitwardenToken
 import com.artemchep.keyguard.core.store.bitwarden.FileLocation
 import com.artemchep.keyguard.core.store.bitwarden.KeePassToken
 import com.artemchep.keyguard.core.store.bitwarden.OAuthAccount
+import com.artemchep.keyguard.core.store.bitwarden.OAuthGrant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -78,7 +79,10 @@ class GetLocalNetworkAccessHintTest {
     fun `local and provider-backed KeePass locations do not need a LAN hint`() {
         val oauthAccount = OAuthAccount(
             providerAccountId = "provider-account",
-            refreshToken = "refresh-token",
+            grant = OAuthGrant.RefreshToken(
+                clientId = "client",
+                refreshToken = Password("refresh-token"),
+            ),
         )
         val locations = listOf(
             FileLocation.Local(

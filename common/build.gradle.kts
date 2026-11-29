@@ -410,8 +410,9 @@ kotlin {
                 api(libs.androidx.lifecycle.process)
                 api(libs.androidx.lifecycle.runtime.ktx)
                 api(libs.androidx.lifecycle.viewmodel.ktx)
-                api(libs.androidx.room.ktx)
-                api(libs.androidx.room.runtime)
+                // We don't use Room. WorkManager does, internally; this pins its
+                // Room to a newer version than the one WorkManager declares.
+                implementation(libs.androidx.room.runtime)
                 api(libs.androidx.security.crypto.ktx)
                 api(libs.androidx.work.runtime)
                 api(libs.androidx.work.runtime.ktx)
@@ -442,10 +443,6 @@ compose.resources {
     publicResClass = true
     packageOfResClass = "com.artemchep.keyguard.res"
     generateResClass = always
-}
-
-ksp {
-    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 // Generate KSP code for the common code:
@@ -590,8 +587,6 @@ dependencies {
     // Adds KSP generated code to the common module, therefore
     // to each of the platform.
     add("kspCommonMainMetadata", libs.arrow.arrow.optics.ksp.plugin)
-
-    add("kspAndroid", libs.androidx.room.compiler)
     add("coreLibraryDesugaring", libs.android.desugarjdklibs)
 }
 
@@ -628,6 +623,13 @@ sqldelight {
         create("DatabaseExposed") {
             packageName.set("com.artemchep.keyguard.dataexposed")
             srcDirs.setFrom("$srcDirPrefix/sqldelightExposed")
+        }
+
+        // The journal of attachment downloads. It's encrypted with the device
+        // key, not the master key, so it opens while the vault is locked.
+        create("DatabaseDownload") {
+            packageName.set("com.artemchep.keyguard.datadownload")
+            srcDirs.setFrom("$srcDirPrefix/sqldelightDownload")
         }
     }
     linkSqlite.set(false)

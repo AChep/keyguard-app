@@ -1,98 +1,134 @@
 package com.artemchep.keyguard.android.downloader.journal
 
-import com.artemchep.keyguard.android.downloader.journal.room.DownloadDatabaseManager
-import com.artemchep.keyguard.android.downloader.journal.room.DownloadInfoDao
-import com.artemchep.keyguard.android.downloader.journal.room.toDomain
-import com.artemchep.keyguard.android.downloader.journal.room.toEntity
+import com.artemchep.keyguard.android.downloader.journal.database.DownloadDatabaseManager
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.effectMap
 import com.artemchep.keyguard.common.service.download.DownloadInfoEntity
 import com.artemchep.keyguard.common.service.download.DownloadRepository
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.FlowPreview
+import com.artemchep.keyguard.common.util.sqldelight.flatMapQueryToList
+import com.artemchep.keyguard.common.util.sqldelight.flatMapQueryToOneOrNull
+import com.artemchep.keyguard.datadownload.DownloadInfo
+import com.artemchep.keyguard.datadownload.DownloadInfoQueries
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.asFlow
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 
-@OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 class DownloadRepositoryImpl(
     private val databaseManager: DownloadDatabaseManager,
 ) : DownloadRepository {
 
     override fun getById(id: String): IO<DownloadInfoEntity?> =
-        daoEffect { dao ->
-            dao.getById(id = id)
+        queriesEffect { queries ->
+            queries.getById(id = id)
+                .executeAsOneOrNull()
                 ?.toDomain()
         }
 
     override fun getByIdFlow(id: String): Flow<DownloadInfoEntity?> =
-        daoEffect { dao ->
-            dao.getByIdFlow(id = id)
-                .map { entities ->
-                    entities.firstOrNull()
-                        ?.toDomain()
-                }
-        }.asFlow().flatMapLatest { it }
+        queriesEffect { queries ->
+            queries.getById(id = id)
+        }
+            .flatMapQueryToOneOrNull(Dispatchers.IO)
+            .map { it?.toDomain() }
 
     override fun getByTag(
         tag: DownloadInfoEntity.AttachmentDownloadTag,
-    ): IO<DownloadInfoEntity?> = daoEffect { dao ->
-        dao.getByTag(
-            localCipherId = tag.localCipherId,
-            remoteCipherId = tag.remoteCipherId,
-            attachmentId = tag.attachmentId,
-        )?.toDomain()
+    ): IO<DownloadInfoEntity?> = queriesEffect { queries ->
+        queries.getByTag(tag)
+            .executeAsOneOrNull()
+            ?.toDomain()
     }
 
     override fun getByTagFlow(
         tag: DownloadInfoEntity.AttachmentDownloadTag,
     ): Flow<DownloadInfoEntity?> =
-        daoEffect { dao ->
-            dao.getByTagFlow(
-                localCipherId = tag.localCipherId,
-                remoteCipherId = tag.remoteCipherId,
-                attachmentId = tag.attachmentId,
-            )
-                .map { entities ->
-                    entities.firstOrNull()
-                        ?.toDomain()
-                }
-        }.asFlow().flatMapLatest { it }
+        queriesEffect { queries ->
+            queries.getByTag(tag)
+        }
+            .flatMapQueryToOneOrNull(Dispatchers.IO)
+            .map { it?.toDomain() }
 
-    override fun removeById(id: String): IO<Unit> = daoEffect { dao ->
-        dao.removeById(id = id)
+    override fun removeById(id: String): IO<Unit> = queriesEffect { queries ->
+        queries.deleteById(id = id)
     }
 
     override fun removeByTag(
         tag: DownloadInfoEntity.AttachmentDownloadTag,
-    ): IO<Unit> = daoEffect { dao ->
-        dao.removeByTag(
-            localCipherId = tag.localCipherId,
-            remoteCipherId = tag.remoteCipherId,
-            attachmentId = tag.attachmentId,
-        )
+    ): IO<Unit> = queriesEffect { queries ->
+        queries.deleteByTag(tag)
     }
 
     override fun get(): Flow<List<DownloadInfoEntity>> =
-        daoEffect { dao ->
-            dao.getAll()
-                .map { entities ->
-                    entities.map { it.toDomain() }
-                }
-        }.asFlow().flatMapLatest { it }
+        queriesEffect { queries ->
+            queries.getAll()
+        }
+            .flatMapQueryToList(Dispatchers.IO)
+            .map { rows ->
+                rows.map { it.toDomain() }
+            }
 
     override fun put(model: DownloadInfoEntity): IO<Unit> =
-        daoEffect { dao ->
-            dao.insertAll(model.toEntity())
+        queriesEffect { queries ->
+            queries.upsert(model.toRow())
         }
 
-    private inline fun <T> daoEffect(
-        crossinline block: suspend (DownloadInfoDao) -> T,
+    private inline fun <T> queriesEffect(
+        crossinline block: suspend (DownloadInfoQueries) -> T,
     ): IO<T> = databaseManager
         .get()
-        .effectMap { db ->
-            val dao = db.downloadInfoDao()
-            block(dao)
+        .effectMap(Dispatchers.IO) { db ->
+            block(db.downloadInfoQueries)
         }
 }
+
+private fun DownloadInfoQueries.getByTag(
+    tag: DownloadInfoEntity.AttachmentDownloadTag,
+) = getByTag(
+    localCipherId = tag.localCipherId,
+    remoteCipherId = tag.remoteCipherId,
+    attachmentId = tag.attachmentId,
+)
+
+private fun DownloadInfoQueries.deleteByTag(
+    tag: DownloadInfoEntity.AttachmentDownloadTag,
+) = deleteByTag(
+    localCipherId = tag.localCipherId,
+    remoteCipherId = tag.remoteCipherId,
+    attachmentId = tag.attachmentId,
+)
+
+internal fun DownloadInfoEntity.toRow() = DownloadInfo(
+    id = id,
+    localCipherId = localCipherId,
+    remoteCipherId = remoteCipherId,
+    attachmentId = attachmentId,
+    url = url,
+    urlIsOneTime = urlIsOneTime,
+    name = name,
+    createdDate = createdDate,
+    revisionDate = revisionDate,
+    encryptionKeyBase64 = encryptionKeyBase64,
+    code = error?.code?.toLong(),
+    attempt = error?.attempt?.toLong(),
+    message = error?.message,
+)
+
+internal fun DownloadInfo.toDomain() = DownloadInfoEntity(
+    id = id,
+    localCipherId = localCipherId,
+    remoteCipherId = remoteCipherId,
+    attachmentId = attachmentId,
+    url = url,
+    urlIsOneTime = urlIsOneTime,
+    name = name,
+    createdDate = createdDate,
+    revisionDate = revisionDate,
+    encryptionKeyBase64 = encryptionKeyBase64,
+    error = code?.let { code ->
+        DownloadInfoEntity.Error(
+            code = code.toInt(),
+            attempt = attempt?.toInt() ?: 1,
+            message = message,
+        )
+    },
+)

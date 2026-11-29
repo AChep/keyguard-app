@@ -10,7 +10,7 @@ import androidx.core.content.getSystemService
 import com.artemchep.keyguard.android.companion.CompanionBitwardenLoginDependencies
 import com.artemchep.keyguard.android.credentialexchange.CredentialExchangeImportTransportAndroid
 import com.artemchep.keyguard.android.downloader.journal.DownloadRepositoryImpl
-import com.artemchep.keyguard.android.downloader.journal.room.DownloadDatabaseManager
+import com.artemchep.keyguard.android.downloader.journal.database.DownloadDatabaseManager
 import com.artemchep.keyguard.android.notiifcation.NotificationRepositoryAndroid
 import com.artemchep.keyguard.billing.googlePlayPurchased
 import com.artemchep.keyguard.billing.hasGooglePlayServices

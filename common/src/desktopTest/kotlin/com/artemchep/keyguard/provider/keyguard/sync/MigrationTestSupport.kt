@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.provider.keyguard.sync
 
 import app.cash.sqldelight.db.QueryResult
+import app.cash.sqldelight.db.SqlSchema
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.artemchep.keyguard.data.Database
 import java.util.Properties
@@ -49,7 +50,7 @@ internal fun createWithEarlierTable(
 
 /**
  * TEST ONLY: asserts that the migration of the [version] turns the [table] of a database
- * [createEarlier] makes into the one the schema declares, once the [later] migrations that
+ * [createEarlier] makes into the one the [schema] declares, once the [later] migrations that
  * change the table too ran after it.
  */
 internal fun assertMigratesToSchema(
@@ -57,15 +58,16 @@ internal fun assertMigratesToSchema(
     version: Long,
     createEarlier: (JdbcSqliteDriver) -> Unit,
     later: List<Long> = emptyList(),
+    schema: SqlSchema<QueryResult.Value<Unit>> = Database.Schema,
 ) {
     val created = openDriver().use { driver ->
-        Database.Schema.create(driver)
+        schema.create(driver)
         describeTable(driver, table)
     }
     val migrated = openDriver().use { driver ->
         createEarlier(driver)
         (listOf(version) + later).forEach { from ->
-            Database.Schema.migrate(driver, from, from + 1)
+            schema.migrate(driver, from, from + 1)
         }
         describeTable(driver, table)
     }

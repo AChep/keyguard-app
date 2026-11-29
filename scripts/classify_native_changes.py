@@ -287,7 +287,7 @@ def classify(paths, *, full=False, all_checks=False):
             continue
         # The desktop agents serve over util/agent-ipc; their shared framing in
         # commonMain also runs on native macOS.
-        agent_service = re.match(r"common/src/(commonMain|commonTest|desktopMain|jvmMain|desktopTest)/kotlin/.+/service/(agent|sshagent|gpgagent|cli/agent)/", path)
+        agent_service = re.match(r"common/src/(commonMain|commonTest|desktopMain|jvmMain|jvmTest|desktopTest)/kotlin/.+/service/(agent|sshagent|gpgagent|cli/agent)/", path)
         if agent_service:
             enable("agent_ipc", "desktop_regressions")
             if agent_service.group(1) in {"commonMain", "commonTest"}:

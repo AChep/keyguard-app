@@ -3,7 +3,7 @@ package com.artemchep.keyguard.apple.auth
 import com.artemchep.keyguard.common.model.ToastMessage
 import com.artemchep.keyguard.feature.keyguard.unlock.UnlockState
 import com.artemchep.keyguard.feature.localization.textResource
-import com.artemchep.keyguard.apple.KeyguardCore
+import com.artemchep.keyguard.apple.core.KeyguardAppCore
 import com.artemchep.keyguard.apple.model.ActionKeyAllocator
 import com.artemchep.keyguard.apple.model.TextFieldSnapshot
 import com.artemchep.keyguard.platform.LeContext
@@ -18,7 +18,7 @@ data class UnlockOptionsSnapshot(
     val lockReason: String?,
     /**
      * Escape-hatch actions such as "Erase data"; [UnlockActionSnapshot.id] routes back to
-     * [KeyguardCore.invokeUnlockAction]. The SwiftUI screen confirms each one as destructive before invoking it.
+     * [KeyguardAuthCore.invokeUnlockAction]. The SwiftUI screen confirms each one as destructive before invoking it.
      */
     val actions: List<UnlockActionSnapshot>,
 ) {
@@ -74,7 +74,7 @@ internal suspend fun UnlockState?.toUnlockActionSnapshots(
 
 /**
  * Shared producers report runtime errors (a wrong master password, a failed save, sync failures) through the
- * global message bus rather than screen state; [KeyguardCore.observeMessages] forwards them as these.
+ * global message bus rather than screen state; [KeyguardAppCore.observeMessages] forwards them as these.
  * [type] is the [ToastMessage.Type] name ("INFO" / "ERROR" / "SUCCESS"), or null.
  */
 data class MessageSnapshot(

@@ -26,7 +26,7 @@ final class CipherDetailTotp {
 extension DetailSessionModel
 where Target == ItemDetailTarget, Snapshot == CipherDetailFrame, Session == any CipherDetailSessionSource {
     static func cipherDetail(core: KeyguardCore) -> CipherDetailModel {
-        cipherDetail { core.makeCipherDetailSession(itemId: $0.itemId, accountId: $0.accountId) }
+        cipherDetail { core.vault.makeCipherDetailSession(itemId: $0.itemId, accountId: $0.accountId) }
     }
 
     static func cipherDetail(

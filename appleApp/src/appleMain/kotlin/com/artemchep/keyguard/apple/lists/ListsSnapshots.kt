@@ -1,7 +1,6 @@
 package com.artemchep.keyguard.apple.lists
 
 import com.artemchep.keyguard.common.service.logging.LogLevel
-import com.artemchep.keyguard.apple.KeyguardCore
 import com.artemchep.keyguard.apple.model.VaultActionSnapshot
 
 /** One entry of the system AutoFill (QuickType) index. */
@@ -20,7 +19,7 @@ data class AutofillCredentialSnapshot(
 
 /**
  * One matched login for the AutoFill manual picker (`prepareCredentialList`), one
- * entry per cipher. [recordId] round-trips back to [KeyguardCore.loadAutofillCredential].
+ * entry per cipher. [recordId] round-trips back to [KeyguardAutofillCore.loadAutofillCredential].
  */
 data class AutofillSuggestionSnapshot(
     val recordId: String,
@@ -33,7 +32,7 @@ data class AutofillSuggestionSnapshot(
 /**
  * One passkey to register in the system index (`ASPasskeyCredentialIdentity`), one per
  * stored FIDO2 credential. [recordId] (`accountId|cipherId|credentialId`) round-trips
- * back to [KeyguardCore.assertPasskey]. [credentialId] / [userHandle] are raw bytes.
+ * back to [KeyguardAutofillCore.assertPasskey]. [credentialId] / [userHandle] are raw bytes.
  */
 data class PasskeyIdentitySnapshot(
     val recordId: String,

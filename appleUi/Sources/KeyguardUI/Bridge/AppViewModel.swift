@@ -73,7 +73,7 @@ public final class AppViewModel {
         self.core = core
         let autofillIndex = AutofillIndexService(core: core)
         self.autofillIndex = autofillIndex
-        icons = IconImageLoader { key in try await core.loadIcon(key: key) }
+        icons = IconImageLoader { key in try await core.app.loadIcon(key: key) }
         let notifications = NotificationsModel(core: core)
         self.notifications = notifications
         let links = LinkOpeningCoordinator(
@@ -154,16 +154,16 @@ public final class AppViewModel {
         // premium status is read. Main app only — the AutoFill extension never
         // registers it, so premium there falls back to the cached value.
         installBillingBridge()
-        core.startBilling()
+        core.billing.startBilling()
         // Auto-start the SSH agent whenever the persisted "SSH agent" preference
         // is on (including right now, on launch). Main app only — the AutoFill
         // extension constructs its own KeyguardCore and must never spawn the agent.
-        core.startSshAgentApplier()
-        core.startGpgAgentApplier()
-        core.startCliAgentApplier()
+        core.agents.startSshAgentApplier()
+        core.agents.startGpgAgentApplier()
+        core.agents.startCliAgentApplier()
         // AutoFill shares KeyguardCore, so app-only workers start here.
-        core.startAutomaticBackups()
-        core.startWatchtower()
+        core.app.startAutomaticBackups()
+        core.app.startWatchtower()
         external.start()
         navigation.start()
         auth.start()
@@ -194,26 +194,26 @@ public final class AppViewModel {
         switch phase {
         case .active:
             autofillIndex.setForeground(true)
-            core.setScenePhase(phase: KeyguardScenePhase.active)
-            core.refreshBilling()
+            core.app.setScenePhase(phase: KeyguardScenePhase.active)
+            core.billing.refreshBilling()
             #if os(macOS)
-            core.refreshLaunchAtLogin()
+            core.settings.refreshLaunchAtLogin()
             #endif
         case .inactive:
-            core.setScenePhase(phase: KeyguardScenePhase.inactive)
+            core.app.setScenePhase(phase: KeyguardScenePhase.inactive)
         case .background:
             autofillIndex.setForeground(false)
             links.cancelPendingRequests()
-            core.setScenePhase(phase: KeyguardScenePhase.background)
+            core.app.setScenePhase(phase: KeyguardScenePhase.background)
         @unknown default:
-            core.setScenePhase(phase: KeyguardScenePhase.inactive)
+            core.app.setScenePhase(phase: KeyguardScenePhase.inactive)
         }
     }
 
     /// Routes a `keyguard://` deep link to the shared navigation stack; unrecognized
     /// URLs are ignored by the core.
     public func handleDeepLink(_ url: URL) {
-        core.handleDeepLink(url: url.absoluteString)
+        core.navigation.handleDeepLink(url: url.absoluteString)
     }
 
 }

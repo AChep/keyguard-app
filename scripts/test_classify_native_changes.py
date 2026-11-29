@@ -712,6 +712,7 @@ class NativeChangeClassificationTest(unittest.TestCase):
             "common/src/desktopMain/kotlin/com/artemchep/keyguard/common/service/agent/AgentManager.kt": False,
             "common/src/jvmMain/kotlin/com/artemchep/keyguard/common/service/sshagent/SshAgentTcpProtocol.kt": False,
             "common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/gpgagent/GpgAgentIpcAuthenticationTest.kt": False,
+            "common/src/jvmTest/kotlin/com/artemchep/keyguard/common/service/sshagent/SshAgentProtocolTest.kt": False,
         }
         for path, native_macos in cases.items():
             with self.subTest(path=path):

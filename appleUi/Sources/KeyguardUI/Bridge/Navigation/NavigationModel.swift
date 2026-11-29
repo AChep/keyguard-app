@@ -16,12 +16,12 @@ final class NavigationModel: SnapshotObserving {
     func start() {
         guard !started else { return }
         started = true
-        core.setSelectScopeHandler { [weak self] scope in
+        core.navigation.setSelectScopeHandler { [weak self] scope in
             Task { @MainActor [weak self] in
                 self?.pendingDeepLinkScope = scope
             }
         }
-        core.setAddCipherHandler { [weak self] type, name, username, password in
+        core.navigation.setAddCipherHandler { [weak self] type, name, username, password in
             Task { @MainActor [weak self] in
                 self?.pendingAddCipher = AddCipherPrefill(
                     type: type,
@@ -34,7 +34,7 @@ final class NavigationModel: SnapshotObserving {
         // A producer "edit" / "clone" action emits an AddRoute / SendAddRoute with a
         // stashed initialValue; surface it as an app-level edit sheet (works from the
         // cipher / Send detail and the vault list regardless of which screen is up).
-        core.setEditFormRequestHandler { [weak self] request in
+        core.addItem.setEditFormRequestHandler { [weak self] request in
             Task { @MainActor [weak self] in
                 self?.pendingEditItem = AddEditPrefill(
                     requestId: request.requestId,
@@ -44,7 +44,7 @@ final class NavigationModel: SnapshotObserving {
         }
         // A shared producer navigated to an add-account login route; present the native
         // login flow for the requested provider from the root.
-        core.setAddAccountHandler { [weak self] typeName, requestId in
+        core.navigation.setAddAccountHandler { [weak self] typeName, requestId in
             Task { @MainActor [weak self] in
                 self?.addAccountRequest = AccountLoginRequest(
                     kind: typeName == "KEEPASS" ? .keepass : .bitwarden, requestId: requestId)
@@ -104,8 +104,8 @@ final class NavigationModel: SnapshotObserving {
     /// `stopNavStackSession()`.
     func startNavStackSession() {
         navStackSession.acquire {
-            let session = core.startNavStackSession()
-            let totp = core.observeNavStackTotp { [weak self] states in
+            let session = core.navigation.startNavStackSession()
+            let totp = core.navigation.observeNavStackTotp { [weak self] states in
                 MainActor.assumeIsolated { self?.entryTotp = states }
             }
             return BridgeObservation(cancel: {
@@ -127,7 +127,7 @@ final class NavigationModel: SnapshotObserving {
     /// Sets the scope (section / tab) that subsequent producer pushes target. Call
     /// from the shell when the visible section/tab changes.
     func setNavScope(_ scope: String) {
-        core.setNavScope(scope: scope)
+        core.navigation.setNavScope(scope: scope)
     }
 
     /// Observes one section's navigation stack; balance with `stopNavScopeObservation`.
@@ -135,7 +135,7 @@ final class NavigationModel: SnapshotObserving {
         navScopeConsumers[scope, default: 0] += 1
         startObservation(\.navScopeSubs[scope]) { deliver in
             BridgeObservation(
-                core.observeNavStack(scope: scope) { entries in
+                core.navigation.observeNavStack(scope: scope) { entries in
                     deliver { $0.navStacks[scope] = entries }
                 })
         }
@@ -153,11 +153,11 @@ final class NavigationModel: SnapshotObserving {
     }
 
     func popToScreen(scope: String, instanceId: Int64?) {
-        core.popToScreen(scope: scope, instanceId: instanceId.map { KotlinLong(value: $0) })
+        core.navigation.popToScreen(scope: scope, instanceId: instanceId.map { KotlinLong(value: $0) })
     }
 
     func clearListDetail(origin: ListNavigationOrigin, detailInstanceId: Int64) {
-        core.clearListDetail(origin: origin, detailInstanceId: detailInstanceId)
+        core.navigation.clearListDetail(origin: origin, detailInstanceId: detailInstanceId)
     }
 
     /// Clears the detail branch the list in `context` owns, if one is open.
@@ -167,53 +167,53 @@ final class NavigationModel: SnapshotObserving {
     }
 
     func openListSend(origin: ListNavigationOrigin, sendId: String, accountId: String) {
-        core.openListSend(origin: origin, sendId: sendId, accountId: accountId)
+        core.navigation.openListSend(origin: origin, sendId: sendId, accountId: accountId)
     }
 
     /// Pops every screen instance of a scope back to its root.
     func clearScope(_ scope: String) {
-        core.clearNavScope(scope: scope)
+        core.navigation.clearNavScope(scope: scope)
     }
 
     /// Invokes a cipher-detail item action of the stacked entry with `instanceId`.
     func invokeEntryAction(instanceId: Int64, actionId: String) {
-        core.invokeEntryAction(instanceId: instanceId, actionId: actionId)
+        core.navigation.invokeEntryAction(instanceId: instanceId, actionId: actionId)
     }
 
     func toggleEntryFavorite(instanceId: Int64) {
-        core.toggleEntryFavorite(instanceId: instanceId)
+        core.navigation.toggleEntryFavorite(instanceId: instanceId)
     }
 
     func setEntryListQuery(instanceId: Int64, text: String) {
-        core.setEntryListQuery(instanceId: instanceId, text: text)
+        core.navigation.setEntryListQuery(instanceId: instanceId, text: text)
     }
 
     /// Restarts a failed list source while preserving its inputs.
     func retryEntryList(instanceId: Int64) {
-        core.retryEntryList(instanceId: instanceId)
+        core.navigation.retryEntryList(instanceId: instanceId)
     }
 
     func openEntryListItem(instanceId: Int64, itemId: String) {
-        core.openEntryListItem(instanceId: instanceId, itemId: itemId)
+        core.navigation.openEntryListItem(instanceId: instanceId, itemId: itemId)
     }
 
     func toggleEntryListSelection(instanceId: Int64, itemId: String) {
-        core.toggleEntryListSelection(instanceId: instanceId, itemId: itemId)
+        core.navigation.toggleEntryListSelection(instanceId: instanceId, itemId: itemId)
     }
 
     func clearEntryListSelection(instanceId: Int64) {
-        core.clearEntryListSelection(instanceId: instanceId)
+        core.navigation.clearEntryListSelection(instanceId: instanceId)
     }
 
     func selectAllEntryListItems(instanceId: Int64) {
-        core.selectAllEntryListItems(instanceId: instanceId)
+        core.navigation.selectAllEntryListItems(instanceId: instanceId)
     }
 
     func requestEntryWordlistAction(
         instanceId: Int64, actionId: String, itemId: String?,
         onResult: @escaping (WordlistActionRequestSnapshot?) -> Void
     ) {
-        core.requestEntryWordlistAction(
+        core.navigation.requestEntryWordlistAction(
             instanceId: instanceId, actionId: actionId, itemId: itemId, onResult: onResult)
     }
 
@@ -221,74 +221,74 @@ final class NavigationModel: SnapshotObserving {
         instanceId: Int64, actionId: String, itemId: String?,
         onResult: @escaping (EmailRelayActionRequestSnapshot?) -> Void
     ) {
-        core.requestEntryEmailRelayAction(
+        core.navigation.requestEntryEmailRelayAction(
             instanceId: instanceId, actionId: actionId, itemId: itemId, onResult: onResult)
     }
 
     func pushSendDetail(sendId: String, accountId: String) {
-        core.pushSendDetail(sendId: sendId, accountId: accountId)
+        core.navigation.pushSendDetail(sendId: sendId, accountId: accountId)
     }
 
     func pushAccountDetail(accountId: String) {
-        core.pushAccountDetail(accountId: accountId)
+        core.navigation.pushAccountDetail(accountId: accountId)
     }
 
     /// Opens a `keyguard://` deep link, switching to the section it belongs to.
     func openDeepLink(_ url: String) {
-        core.handleDeepLink(url: url)
+        core.navigation.handleDeepLink(url: url)
     }
 
     func setEntryFeedbackMessage(instanceId: Int64, text: String) {
-        core.setEntryFeedbackMessage(instanceId: instanceId, text: text)
+        core.navigation.setEntryFeedbackMessage(instanceId: instanceId, text: text)
     }
 
     /// Submits a stacked feedback entry (sends the message via a native mailto:).
     func submitEntryFeedback(instanceId: Int64) {
-        core.submitEntryFeedback(instanceId: instanceId)
+        core.navigation.submitEntryFeedback(instanceId: instanceId)
     }
 
     func setExportPassword(instanceId: Int64, text: String) {
-        core.setExportPassword(instanceId: instanceId, text: text)
+        core.navigation.setExportPassword(instanceId: instanceId, text: text)
     }
 
     func setExportConfirmationPassword(instanceId: Int64, text: String) {
-        core.setExportConfirmationPassword(instanceId: instanceId, text: text)
+        core.navigation.setExportConfirmationPassword(instanceId: instanceId, text: text)
     }
 
     func setImportPassword(instanceId: Int64, text: String) {
-        core.setImportPassword(instanceId: instanceId, text: text)
+        core.navigation.setImportPassword(instanceId: instanceId, text: text)
     }
 
     func setImportItemSelected(instanceId: Int64, index: Int32, selected: Bool) {
-        core.setImportItemSelected(instanceId: instanceId, index: index, selected: selected)
+        core.navigation.setImportItemSelected(instanceId: instanceId, index: index, selected: selected)
     }
 
     func resolveImportFilePicker(
         instanceId: Int64, requestId: String, uri: String, name: String?, size: Int64, accessToken: String?
     ) {
-        core.resolveImportFilePicker(
+        core.navigation.resolveImportFilePicker(
             instanceId: instanceId, requestId: requestId, uri: uri, name: name, size: size,
             accessToken: accessToken)
     }
 
     func cancelImportFilePicker(instanceId: Int64, requestId: String) {
-        core.cancelImportFilePicker(instanceId: instanceId, requestId: requestId)
+        core.navigation.cancelImportFilePicker(instanceId: instanceId, requestId: requestId)
     }
 
     /// The WebDAV and S3 settings sheets of a stack entry; see `ScreenEntrySnapshot.webDavSettings`.
     func remoteSettingsSheets(instanceId: Int64) -> RemoteSettingsSheets? {
-        core.remoteSettingsSheets(instanceId: instanceId)
+        core.navigation.remoteSettingsSheets(instanceId: instanceId)
     }
 
     func pushCollectionsList(accountId: String, organizationId: String?, title: String) {
-        core.pushCollectionsList(accountId: accountId, organizationId: organizationId, title: title)
+        core.navigation.pushCollectionsList(accountId: accountId, organizationId: organizationId, title: title)
     }
 
     /// Observes the resolved top-level navigation sections; balance with
     /// `stopNavItemsObservation()`.
     func startNavItemsObservation() {
         navItemsObservation.acquire {
-            startObservation(\.navItemsSubscription, into: \.navItems, observe: core.observeNavItems)
+            startObservation(\.navItemsSubscription, into: \.navItems, observe: core.settings.observeNavItems)
             return BridgeObservation { [weak self] in
                 self?.stopObservation(
                     \.navItemsSubscription, resetting: \.navItems, to: NavItemsSnapshot.companion.empty)

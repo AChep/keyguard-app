@@ -12,33 +12,35 @@ final class DialogsModel: SnapshotObserving {
 
     init(core: KeyguardCore, formDialogs: (any FormDialogsSource)? = nil) {
         self.core = core
-        self.formDialogs = formDialogs ?? core
+        self.formDialogs = formDialogs ?? core.dialogs
     }
 
     /// Starts all app-level dialog channels. Editors use `startFormDialogs()`
     /// with their own source and present those dialogs above the owning form.
     func start() {
-        startObservation(\.passwordMemorySubscription, into: \.passwordMemory, observe: core.observePasswordMemory)
-        startObservation(\.largeTypeSubscription, into: \.largeType, observe: core.observeLargeType)
-        startObservation(\.barcodeSubscription, into: \.barcode, observe: core.observeBarcode)
         startObservation(
-            \.passkeyCredentialSubscription, into: \.passkeyCredential, observe: core.observePasskeyCredential)
+            \.passwordMemorySubscription, into: \.passwordMemory, observe: core.dialogs.observePasswordMemory)
+        startObservation(\.largeTypeSubscription, into: \.largeType, observe: core.dialogs.observeLargeType)
+        startObservation(\.barcodeSubscription, into: \.barcode, observe: core.dialogs.observeBarcode)
         startObservation(
-            \.attachmentPreviewSubscription, into: \.attachmentPreview, observe: core.observeAttachmentPreview)
-        startObservation(\.elevatedAccessSubscription, into: \.elevatedAccess, observe: core.observeElevatedAccess)
+            \.passkeyCredentialSubscription, into: \.passkeyCredential, observe: core.dialogs.observePasskeyCredential)
+        startObservation(
+            \.attachmentPreviewSubscription, into: \.attachmentPreview, observe: core.dialogs.observeAttachmentPreview)
+        startObservation(
+            \.elevatedAccessSubscription, into: \.elevatedAccess, observe: core.dialogs.observeElevatedAccess)
         // The cipher detail's inactive-TOTP / inactive-passkey info dialog.
-        startObservation(\.serviceInfoSubscription, into: \.serviceInfo, observe: core.observeServiceInfo)
+        startObservation(\.serviceInfoSubscription, into: \.serviceInfo, observe: core.dialogs.observeServiceInfo)
         // The HIBP breach dialogs (email / username, password, website).
-        startObservation(\.emailLeakSubscription, into: \.emailLeak, observe: core.observeEmailLeak)
-        startObservation(\.passwordLeakSubscription, into: \.passwordLeak, observe: core.observePasswordLeak)
-        startObservation(\.websiteLeakSubscription, into: \.websiteLeak, observe: core.observeWebsiteLeak)
+        startObservation(\.emailLeakSubscription, into: \.emailLeak, observe: core.dialogs.observeEmailLeak)
+        startObservation(\.passwordLeakSubscription, into: \.passwordLeak, observe: core.dialogs.observePasswordLeak)
+        startObservation(\.websiteLeakSubscription, into: \.websiteLeak, observe: core.dialogs.observeWebsiteLeak)
         // The account "Change color" picker.
-        startObservation(\.colorPickerSubscription, into: \.colorPicker, observe: core.observeColorPicker)
+        startObservation(\.colorPickerSubscription, into: \.colorPicker, observe: core.dialogs.observeColorPicker)
         // The environment editor's drill-down picker of a field of another item.
         startObservation(
-            \.cipherFieldPickerSubscription, into: \.cipherFieldPicker, observe: core.observeCipherFieldPicker)
+            \.cipherFieldPickerSubscription, into: \.cipherFieldPicker, observe: core.dialogs.observeCipherFieldPicker)
         // The collection / organization read-only "info" dialog.
-        startObservation(\.infoDialogSubscription, into: \.infoDialog, observe: core.observeInfoDialog)
+        startObservation(\.infoDialogSubscription, into: \.infoDialog, observe: core.dialogs.observeInfoDialog)
         startFormDialogs()
     }
 
@@ -134,72 +136,78 @@ final class DialogsModel: SnapshotObserving {
 
     /// Highlights every Large Type tile up to (and including) `index`.
     func selectLargeTypeSymbol(index: Int) {
-        core.selectLargeTypeSymbol(index: Int32(index))
+        core.dialogs.selectLargeTypeSymbol(index: Int32(index))
     }
 
-    func setPasswordMemoryText(_ text: String) { core.setPasswordMemoryText(text: text) }
+    func setPasswordMemoryText(_ text: String) { core.dialogs.setPasswordMemoryText(text: text) }
 
-    func verifyPasswordMemory() { core.verifyPasswordMemory() }
+    func verifyPasswordMemory() { core.dialogs.verifyPasswordMemory() }
 
-    func closePasswordMemory() { core.closePasswordMemory() }
+    func closePasswordMemory() { core.dialogs.closePasswordMemory() }
 
     func closeLargeType() {
-        core.closeLargeType()
+        core.dialogs.closeLargeType()
     }
 
     func selectBarcodeFormat(id: String) {
-        core.selectBarcodeFormat(id: id)
+        core.dialogs.selectBarcodeFormat(id: id)
     }
 
     func closeBarcode() {
-        core.closeBarcode()
+        core.dialogs.closeBarcode()
     }
 
     /// Only available when the producer exposes the use action (pick-passkey app mode).
     func usePasskeyCredential() {
-        core.usePasskeyCredential()
+        core.dialogs.usePasskeyCredential()
     }
 
     func closePasskeyCredential() {
-        core.closePasskeyCredential()
+        core.dialogs.closePasskeyCredential()
     }
 
     /// Copies the previewed attachment's text content through the shared
     /// CopyText, so clipboard auto-clear and copy events keep working.
     func copyAttachmentPreviewText() {
-        core.invokeAttachmentPreviewCopy()
+        core.dialogs.invokeAttachmentPreviewCopy()
     }
 
     /// Copies the full value of a JSON tree node: an object or an array as JSON.
     func copyAttachmentPreviewJsonNode(_ id: String) {
-        core.invokeAttachmentPreviewJsonCopy(id: id)
+        core.dialogs.invokeAttachmentPreviewJsonCopy(id: id)
     }
 
-    func backInAttachmentArchive() { core.attachmentPreviewBack() }
-    func openAttachmentArchiveBreadcrumb(_ index: Int) { core.attachmentPreviewOpenBreadcrumb(index: Int32(index)) }
-    func saveAttachmentArchiveEntry() { core.attachmentPreviewSave() }
-    func openAttachmentArchiveEntry(_ id: String, save: Bool) { core.attachmentPreviewOpenEntry(id: id, save: save) }
-    func submitAttachmentArchivePassword(_ password: String) { core.attachmentPreviewPassword(password: password) }
-    func cancelAttachmentArchiveOperation() { core.attachmentPreviewCancel() }
+    func backInAttachmentArchive() { core.dialogs.attachmentPreviewBack() }
+    func openAttachmentArchiveBreadcrumb(_ index: Int) {
+        core.dialogs.attachmentPreviewOpenBreadcrumb(index: Int32(index))
+    }
+    func saveAttachmentArchiveEntry() { core.dialogs.attachmentPreviewSave() }
+    func openAttachmentArchiveEntry(_ id: String, save: Bool) {
+        core.dialogs.attachmentPreviewOpenEntry(id: id, save: save)
+    }
+    func submitAttachmentArchivePassword(_ password: String) {
+        core.dialogs.attachmentPreviewPassword(password: password)
+    }
+    func cancelAttachmentArchiveOperation() { core.dialogs.attachmentPreviewCancel() }
 
     func prepareAttachmentArchiveExport() {
         guard attachmentPreview?.exportId != nil, attachmentArchiveExport == nil else { return }
         let core = core
-        core.prepareAttachmentPreviewExport { [weak self] snapshot in
+        core.dialogs.prepareAttachmentPreviewExport { [weak self] snapshot in
             Task { @MainActor in
                 guard let snapshot else { return }
                 guard let url = URL(string: snapshot.uri) else {
-                    core.finishAttachmentPreviewExport(id: snapshot.id, outcome: .failed)
+                    core.dialogs.finishAttachmentPreviewExport(id: snapshot.id, outcome: .failed)
                     return
                 }
                 guard let self, self.attachmentPreview?.exportId == snapshot.requestId else {
-                    core.finishAttachmentPreviewExport(id: snapshot.id, outcome: .cancelled)
+                    core.dialogs.finishAttachmentPreviewExport(id: snapshot.id, outcome: .cancelled)
                     return
                 }
                 let request = AttachmentArchiveExportFile(
                     id: snapshot.id, url: url, name: snapshot.name,
                     lease: GpgToolsExportLease {
-                        core.finishAttachmentPreviewExport(id: snapshot.id, outcome: .cancelled)
+                        core.dialogs.finishAttachmentPreviewExport(id: snapshot.id, outcome: .cancelled)
                     }
                 )
                 self.attachmentArchiveExport = request
@@ -222,7 +230,7 @@ final class DialogsModel: SnapshotObserving {
     func finishAttachmentArchiveExport(
         _ request: AttachmentArchiveExportFile, outcome: AttachmentArchiveExportOutcomeSnapshot
     ) {
-        core.finishAttachmentPreviewExport(id: request.id, outcome: outcome)
+        core.dialogs.finishAttachmentPreviewExport(id: request.id, outcome: outcome)
         request.lease.release()
         if attachmentArchiveExport?.id == request.id { attachmentArchiveExport = nil }
         attachmentArchiveExportTask = nil
@@ -230,7 +238,7 @@ final class DialogsModel: SnapshotObserving {
 
     func closeAttachmentPreview() {
         cancelAttachmentArchiveExport()
-        core.closeAttachmentPreview()
+        core.dialogs.closeAttachmentPreview()
     }
 
     private func cancelAttachmentArchiveExport() {
@@ -282,78 +290,78 @@ final class DialogsModel: SnapshotObserving {
     }
 
     func setElevatedAccessPassword(text: String) {
-        core.setElevatedAccessPassword(text: text)
+        core.dialogs.setElevatedAccessPassword(text: text)
     }
 
     func triggerElevatedAccessBiometric() {
-        core.triggerElevatedAccessBiometric()
+        core.dialogs.triggerElevatedAccessBiometric()
     }
 
     func triggerElevatedAccessYubiKey() {
-        core.triggerElevatedAccessYubiKey()
+        core.dialogs.triggerElevatedAccessYubiKey()
     }
 
     /// Confirms the re-prompt with the typed master password; on success the shared
     /// producer grants access and the original copy / reveal / edit action runs.
     func confirmElevatedAccess() {
-        core.confirmElevatedAccess()
+        core.dialogs.confirmElevatedAccess()
     }
 
     func closeElevatedAccess() {
-        core.closeElevatedAccess()
+        core.dialogs.closeElevatedAccess()
     }
 
     func closeServiceInfo() {
-        core.closeServiceInfo()
+        core.dialogs.closeServiceInfo()
     }
 
     func closeEmailLeak() {
-        core.closeEmailLeak()
+        core.dialogs.closeEmailLeak()
     }
 
     func closePasswordLeak() {
-        core.closePasswordLeak()
+        core.dialogs.closePasswordLeak()
     }
 
     func closeWebsiteLeak() {
-        core.closeWebsiteLeak()
+        core.dialogs.closeWebsiteLeak()
     }
 
     func selectColorPickerSwatch(id: String) {
-        core.selectColorPickerSwatch(id: id)
+        core.dialogs.selectColorPickerSwatch(id: id)
     }
 
     /// The shared producer persists the chosen account color, then the dialog dismisses.
     func confirmColorPicker() {
-        core.confirmColorPicker()
+        core.dialogs.confirmColorPicker()
     }
 
     func closeColorPicker() {
-        core.closeColorPicker()
+        core.dialogs.closeColorPicker()
     }
 
     func setCipherFieldPickerQuery(_ text: String) {
-        core.setCipherFieldPickerQuery(text: text)
+        core.dialogs.setCipherFieldPickerQuery(text: text)
     }
 
     func selectCipherFieldPickerItem(id: String) {
-        core.selectCipherFieldPickerItem(id: id)
+        core.dialogs.selectCipherFieldPickerItem(id: id)
     }
 
     func selectCipherFieldPickerField(id: String) {
-        core.selectCipherFieldPickerField(id: id)
+        core.dialogs.selectCipherFieldPickerField(id: id)
     }
 
     func backCipherFieldPicker() {
-        core.backCipherFieldPicker()
+        core.dialogs.backCipherFieldPicker()
     }
 
     func closeCipherFieldPicker() {
-        core.closeCipherFieldPicker()
+        core.dialogs.closeCipherFieldPicker()
     }
 
     func closeInfoDialog() {
-        core.closeInfoDialog()
+        core.dialogs.closeInfoDialog()
     }
 
     func setCipherLinkPickerQuery(_ text: String) {

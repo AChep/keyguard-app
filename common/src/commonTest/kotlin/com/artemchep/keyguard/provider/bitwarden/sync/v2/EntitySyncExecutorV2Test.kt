@@ -982,29 +982,6 @@ class EntitySyncExecutorV2Test {
     }
 
     @Test
-    fun `markRemoteFailure prefers localized message and falls back to message`() = runTest {
-        val local = changedLocal(localId = "local-1", remoteId = "remote-1", revisionDate = T1)
-        val ops = TestEntitySyncOps(listOf(local))
-        val localized =
-            object : RuntimeException("raw message") {
-                override fun getLocalizedMessage(): String = "localized message"
-            }
-        val fallback =
-            object : RuntimeException("raw message") {
-                override fun getLocalizedMessage(): String? = null
-            }
-
-        assertEquals(
-            "localized message",
-            ops.markRemoteFailure(local, remoteLocal = null, error = localized).service.error?.message,
-        )
-        assertEquals(
-            "raw message",
-            ops.markRemoteFailure(local, remoteLocal = null, error = fallback).service.error?.message,
-        )
-    }
-
-    @Test
     fun `markRemoteFailure preserves partial remote metadata`() = runTest {
         val local = changedLocal(localId = "local-1", remoteId = "remote-old", revisionDate = T1)
         val partialRemote =

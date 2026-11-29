@@ -212,7 +212,7 @@ final class AutofillUnlockModel {
         let observationID = UUID()
         self.observationID = observationID
         didUnlock = false
-        statusSubscription = core.observeStatus { [weak self] status in
+        statusSubscription = core.app.observeStatus { [weak self] status in
             Task { @MainActor [weak self] in
                 guard let self, self.observationID == observationID, !self.didUnlock else { return }
                 self.needsSetup = status == KeyguardVaultStatus.needsCreate
@@ -222,7 +222,7 @@ final class AutofillUnlockModel {
                 }
             }
         }
-        let session = core.makeUnlockSession()
+        let session = core.auth.makeUnlockSession()
         self.session = session
         unlockSubscription = session.observe { [weak self] snapshot in
             Task { @MainActor [weak self] in
@@ -233,13 +233,13 @@ final class AutofillUnlockModel {
                 self.isLoading = snapshot.isLoading
             }
         }
-        optionsSubscription = core.observeUnlockOptions { [weak self] snapshot in
+        optionsSubscription = core.auth.observeUnlockOptions { [weak self] snapshot in
             Task { @MainActor [weak self] in
                 guard let self, self.observationID == observationID else { return }
                 self.hasBiometric = snapshot.hasBiometric
             }
         }
-        messagesSubscription = core.observeMessages { [weak self] snapshot in
+        messagesSubscription = core.app.observeMessages { [weak self] snapshot in
             Task { @MainActor [weak self] in
                 guard let self, self.observationID == observationID, snapshot.isError else { return }
                 if let text = snapshot.text, !text.isEmpty {
@@ -249,13 +249,13 @@ final class AutofillUnlockModel {
                 }
             }
         }
-        core.setUnlockScreenVisible(visible: true)
+        core.auth.setUnlockScreenVisible(visible: true)
     }
 
     func stop() {
         guard observationID != nil else { return }
         observationID = nil
-        core.setUnlockScreenVisible(visible: false)
+        core.auth.setUnlockScreenVisible(visible: false)
         statusSubscription?.cancel()
         statusSubscription = nil
         unlockSubscription?.cancel()
@@ -278,6 +278,6 @@ final class AutofillUnlockModel {
         session?.setPassword(text: text)
     }
     func submit() { session?.submit() }
-    func triggerBiometric() { core.triggerUnlockBiometric() }
+    func triggerBiometric() { core.auth.triggerUnlockBiometric() }
     func cancel() { onCancel() }
 }

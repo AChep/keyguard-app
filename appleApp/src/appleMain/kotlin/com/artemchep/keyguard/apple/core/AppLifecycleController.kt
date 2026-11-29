@@ -13,7 +13,6 @@ import com.artemchep.keyguard.common.usecase.QueueSyncAll
 import com.artemchep.keyguard.common.usecase.WatchtowerSyncer
 import com.artemchep.keyguard.copy.AppleManagedImportFiles
 import com.artemchep.keyguard.feature.localization.TextHolder
-import com.artemchep.keyguard.apple.KeyguardCore
 import com.artemchep.keyguard.platform.lifecycle.LeLifecycleState
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.lock_reason_manually
@@ -27,7 +26,7 @@ import platform.Foundation.NSUserDefaults
 
 /**
  * App-wide lifecycle: the process-wide startup wiring, the scene-phase mirror, the vault status and
- * "lock now". Its [init], run when [KeyguardCore] constructs this controller in the main app, is the
+ * "lock now". Its [init], run when [CoreControllers] constructs this controller in the main app, is the
  * Apple analogue of the desktop app's `Main.kt` bootstrap.
  */
 internal class AppLifecycleController(

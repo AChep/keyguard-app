@@ -2,7 +2,6 @@ package com.artemchep.keyguard.apple.send
 
 import com.artemchep.keyguard.common.model.DSend
 import com.artemchep.keyguard.feature.send.view.SendViewState
-import com.artemchep.keyguard.apple.KeyguardCore
 import com.artemchep.keyguard.apple.model.VaultActionSnapshot
 import com.artemchep.keyguard.apple.model.VaultFilterItemSnapshot
 import com.artemchep.keyguard.apple.model.VaultItemSnapshot
@@ -11,7 +10,7 @@ import com.artemchep.keyguard.apple.model.VaultSortItemSnapshot
 
 /**
  * For [VaultListItemKind.ITEM] rows [secretId] + [accountId] identify the Send so the detail pane can observe it
- * via [KeyguardCore.makeSendDetailSession].
+ * via [KeyguardSendCore.makeSendDetailSession].
  */
 data class SendListItemSnapshot(
     val id: String,

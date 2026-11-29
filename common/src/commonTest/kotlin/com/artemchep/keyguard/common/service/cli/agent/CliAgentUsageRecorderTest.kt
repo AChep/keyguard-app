@@ -26,7 +26,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class CliAgentUsageRecorderTest {
     @Test
-    fun `run records the environment, the command and its directory`() = runTest {
+    fun `run records the environment the command and its directory`() = runTest {
         val fixture = EnvironmentFixture(backgroundScope)
         fixture.readyCli()
         fixture.autoApprove(backgroundScope)

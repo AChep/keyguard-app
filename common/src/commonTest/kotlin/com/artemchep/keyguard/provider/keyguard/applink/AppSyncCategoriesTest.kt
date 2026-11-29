@@ -33,7 +33,7 @@ class AppSyncCategoriesTest {
     }
 
     @Test
-    fun `a kind without a category syncs whatever the switches say, and has no rows`() {
+    fun `a kind without a category syncs whatever the switches say and has no rows`() {
         // Forwarders stand in for a known kind of another scope: this build has no category for them.
         val all = AppSyncCategories(categories.filterNot { it.kind == EntryKind.EMAIL_FORWARDER })
         val kinds = EntryKind.entries

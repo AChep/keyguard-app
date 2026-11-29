@@ -208,7 +208,7 @@ private class FakeBase32Service(
 ) : Base32Service {
     override fun encode(bytes: ByteArray): ByteArray = bytes
 
-    override fun decode(bytes: ByteArray): ByteArray = decodedValues[String(bytes)]
+    override fun decode(bytes: ByteArray): ByteArray = decodedValues[bytes.decodeToString()]
         ?: bytes
 }
 

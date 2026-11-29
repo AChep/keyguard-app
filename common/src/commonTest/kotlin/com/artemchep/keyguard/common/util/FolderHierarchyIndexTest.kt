@@ -375,7 +375,7 @@ class FolderHierarchyIndexTest {
     }
 
     @Test
-    fun `every node is reachable from childrenOf(null)`() {
+    fun `every node is reachable from childrenOf null`() {
         // A mixed-mode account with a cross-mode name collision, a real path
         // chain, a real parent-id chain and a cycle, all at once.
         val index = index(

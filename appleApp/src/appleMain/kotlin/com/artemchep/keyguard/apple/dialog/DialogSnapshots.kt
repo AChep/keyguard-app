@@ -16,7 +16,7 @@ import platform.Foundation.NSData
 /**
  * The "Show in Large Type" dialog. [groups] are the phrase groups, each a list of code-point tiles; a tile is
  * highlighted while its [LargeTypeSymbolSnapshot.index] is `<=` [selectedIndex]. [note] is the optional
- * composite-Unicode warning. `null` from [KeyguardCore.observeLargeType] means the dialog is hidden.
+ * composite-Unicode warning. `null` from [KeyguardDialogsCore.observeLargeType] means the dialog is hidden.
  */
 data class LargeTypeSnapshot(
     val title: String,
@@ -40,9 +40,9 @@ enum class LargeTypeSymbolColor {
 
 /**
  * The "Show as Barcode" dialog. SwiftUI renders the bitmap from [data] and [format], a `BarcodeImageFormat` name
- * (e.g. `QR_CODE`). Each of [options] carries an opaque id passed back via [KeyguardCore.selectBarcodeFormat].
+ * (e.g. `QR_CODE`). Each of [options] carries an opaque id passed back via [KeyguardDialogsCore.selectBarcodeFormat].
  * [note] is the optional caption below the barcode. [formatSelectable] is false when the entry point pins the
- * format (e.g. a TOTP QR code). `null` from [KeyguardCore.observeBarcode] means the dialog is hidden.
+ * format (e.g. a TOTP QR code). `null` from [KeyguardDialogsCore.observeBarcode] means the dialog is hidden.
  */
 data class BarcodeSnapshot(
     val title: String,
@@ -62,8 +62,8 @@ data class BarcodeFormatOptionSnapshot(
 
 /**
  * The passkey credential detail dialog. When [error] is set the other fields are absent. [canUse] is true only in
- * the pick-passkey app mode and enables [KeyguardCore.usePasskeyCredential]. `null` from
- * [KeyguardCore.observePasskeyCredential] means the dialog is hidden.
+ * the pick-passkey app mode and enables [KeyguardDialogsCore.usePasskeyCredential]. `null` from
+ * [KeyguardDialogsCore.observePasskeyCredential] means the dialog is hidden.
  */
 data class PasskeyCredentialSnapshot(
     val title: String,
@@ -106,8 +106,8 @@ data class AttachmentPreviewSpanSnapshot(
  * The attachment preview sheet. Which content field is set depends on [kind]: [imageData] for IMAGE (raw
  * decrypted bytes, as NSData so Swift can decode them without per-byte ObjC calls), [text] + [spans] for
  * TEXT / MARKDOWN / TABLE / JSON, [jsonTree] for JSON's parsed tree, [errorMessage] for ERROR.
- * [canCopy] enables [KeyguardCore.invokeAttachmentPreviewCopy].
- * `null` from [KeyguardCore.observeAttachmentPreview] means the dialog is hidden.
+ * [canCopy] enables [KeyguardDialogsCore.invokeAttachmentPreviewCopy].
+ * `null` from [KeyguardDialogsCore.observeAttachmentPreview] means the dialog is hidden.
  */
 data class AttachmentPreviewSnapshot(
     val fileName: String,
@@ -159,7 +159,7 @@ internal fun AttachmentPreviewContent.Table.toAttachmentPreviewTableSnapshot(
 
 /**
  * The generic confirmation dialog. [confirmEnabled] is false while the shared producer's validation fails.
- * `null` from [KeyguardCore.observeConfirmation] means the dialog is hidden.
+ * `null` from [KeyguardDialogsCore.observeConfirmation] means the dialog is hidden.
  */
 data class ConfirmationSnapshot(
     val canAddItem: Boolean = false,
@@ -185,7 +185,7 @@ enum class ConfirmationItemKind {
 
 /**
  * One row of a [ConfirmationSnapshot]. Only the fields of its [kind] are set; mutations go back through
- * `KeyguardCore` keyed by [key].
+ * `KeyguardDialogsCore` keyed by [key].
  */
 data class ConfirmationItemSnapshot(
     val removable: Boolean = false,
@@ -232,7 +232,7 @@ data class ConfirmationEnumOptionSnapshot(
 
 /**
  * The master-password re-prompt dialog. [confirmEnabled] is false while the producer's validation fails; a wrong
- * password surfaces as a toast, not an inline error. `null` from [KeyguardCore.observeElevatedAccess] means the
+ * password surfaces as a toast, not an inline error. `null` from [KeyguardDialogsCore.observeElevatedAccess] means the
  * dialog is hidden.
  */
 data class ElevatedAccessSnapshot(
@@ -256,7 +256,7 @@ data class LeakBreachSnapshot(
     val domain: String,
     // Not `description`: that collides with NSObject.description (non-optional) on Swift.
     val descriptionText: String,
-    /** The breach logo, loaded with `KeyguardCore.loadIcon`. */
+    /** The breach logo, loaded with `KeyguardAppCore.loadIcon`. */
     val iconKey: String?,
     val count: Int?,
     /** The localized, number-formatted "Found in N account(s)" line. */
@@ -268,7 +268,7 @@ data class LeakBreachSnapshot(
 
 /**
  * The email / username breach dialog. [errorText] is set when the check failed; otherwise [breaches] may be
- * empty. `null` from [KeyguardCore.observeEmailLeak] means the dialog is hidden.
+ * empty. `null` from [KeyguardDialogsCore.observeEmailLeak] means the dialog is hidden.
  */
 data class EmailLeakSnapshot(
     val title: String,
@@ -284,7 +284,7 @@ data class EmailLeakSnapshot(
 
 /**
  * The password breach dialog. [occurrences] is `null` when the check failed; [errorText] is then set.
- * `null` from [KeyguardCore.observePasswordLeak] means the dialog is hidden.
+ * `null` from [KeyguardDialogsCore.observePasswordLeak] means the dialog is hidden.
  */
 data class PasswordLeakSnapshot(
     val title: String,
@@ -302,7 +302,7 @@ data class PasswordLeakSnapshot(
 
 /**
  * The website breach dialog. It has no error state: the producer falls back to an empty [breaches] list.
- * `null` from [KeyguardCore.observeWebsiteLeak] means the dialog is hidden.
+ * `null` from [KeyguardDialogsCore.observeWebsiteLeak] means the dialog is hidden.
  */
 data class WebsiteLeakSnapshot(
     val title: String,
@@ -317,8 +317,8 @@ data class WebsiteLeakSnapshot(
 
 /**
  * The account color picker. Each of [items] carries an opaque id passed back via
- * [KeyguardCore.selectColorPickerSwatch]. [selectedIndex] is a [ColorSwatchSnapshot.index], or `-1` for none.
- * `null` from [KeyguardCore.observeColorPicker] means the dialog is hidden.
+ * [KeyguardDialogsCore.selectColorPickerSwatch]. [selectedIndex] is a [ColorSwatchSnapshot.index], or `-1` for none.
+ * `null` from [KeyguardDialogsCore.observeColorPicker] means the dialog is hidden.
  */
 data class ColorPickerSnapshot(
     val title: String,
@@ -338,7 +338,7 @@ data class ColorSwatchSnapshot(
 /**
  * The read-only "Collection info" / "Organization info" dialog. [flags] are the capability lines ("Read only",
  * "Hide passwords", "Self-hosted"), English-only like the Compose dialog. `null` from
- * [KeyguardCore.observeInfoDialog] means the dialog is hidden.
+ * [KeyguardDialogsCore.observeInfoDialog] means the dialog is hidden.
  */
 data class InfoDialogSnapshot(
     val title: String,
@@ -348,8 +348,8 @@ data class InfoDialogSnapshot(
 
 /**
  * The account picker ("Save to", "Copy to…") and the folder picker ("Move to folder"). Rows are selected via
- * [KeyguardCore.selectAccountPickerItem] with their [AccountPickerItemSnapshot.key]. [confirmEnabled] is false
- * while the producer's validation fails. `null` from [KeyguardCore.observeAccountPicker] means the dialog is
+ * [KeyguardDialogsCore.selectAccountPickerItem] with their [AccountPickerItemSnapshot.key]. [confirmEnabled] is false
+ * while the producer's validation fails. `null` from [KeyguardDialogsCore.observeAccountPicker] means the dialog is
  * hidden.
  */
 data class AccountPickerSnapshot(

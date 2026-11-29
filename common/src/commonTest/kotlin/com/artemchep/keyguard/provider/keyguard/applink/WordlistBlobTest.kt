@@ -8,7 +8,7 @@ import kotlin.test.assertNull
 /** Every device builds the same blob from the same words, and reads only canonical ones. */
 class WordlistBlobTest {
     @Test
-    fun `the words are sorted, each once, one per line, in UTF-8`() {
+    fun `the words are sorted each once one per line in UTF-8`() {
         val bytes = WordlistBlob.encode(listOf("dog", "émeu", "cat", "dog"))
         assertContentEquals("cat\ndog\némeu".encodeToByteArray(), bytes)
         assertEquals(listOf("cat", "dog", "émeu"), WordlistBlob.decodeOrNull(bytes))

@@ -29,14 +29,15 @@ final class SshAgentModel: SnapshotObserving {
 
     /// Call once so approval prompts can be shown.
     func startSshAgentObservation() {
-        startObservation(\.sshRequestsSubscription, into: \.sshAgentRequests, observe: core.observeSshAgentRequests)
-        startObservation(\.sshStatusSubscription, into: \.sshAgentStatus, observe: core.observeSshAgentStatus)
+        startObservation(
+            \.sshRequestsSubscription, into: \.sshAgentRequests, observe: core.agents.observeSshAgentRequests)
+        startObservation(\.sshStatusSubscription, into: \.sshAgentStatus, observe: core.agents.observeSshAgentStatus)
     }
 
     /// Persists the shared "SSH agent" preference; an app-level applier starts or stops
     /// the agent in response.
     func setSshAgentEnabled(_ value: Bool) {
-        core.setSshAgentEnabled(value: value)
+        core.agents.setSshAgentEnabled(value: value)
     }
 
     /// Call when the Developer settings screen appears; balance with
@@ -46,7 +47,7 @@ final class SshAgentModel: SnapshotObserving {
             sharedSnapshotObservation(
                 \.sshAgentSettingsSubscription, into: \.sshAgentSettings,
                 empty: SshAgentSettingsSnapshot.companion.empty,
-                observe: core.observeSshAgentSettings)
+                observe: core.agents.observeSshAgentSettings)
         }
     }
 
@@ -55,30 +56,30 @@ final class SshAgentModel: SnapshotObserving {
     }
 
     func setSshAgentApprovalWindow(optionId: String) {
-        core.setSshAgentApprovalWindow(optionId: optionId)
+        core.agents.setSshAgentApprovalWindow(optionId: optionId)
     }
 
     func setSshAgentApprovalTimeout(optionId: String) {
-        core.setSshAgentApprovalTimeout(optionId: optionId)
+        core.agents.setSshAgentApprovalTimeout(optionId: optionId)
     }
 
     func setAgentHistoryRetention(optionId: String) {
-        core.setAgentHistoryRetention(optionId: optionId)
+        core.agents.setAgentHistoryRetention(optionId: optionId)
     }
 
     func setSshAgentDisplayKeyNames(_ value: Bool) {
-        core.setSshAgentDisplayKeyNames(value: value)
+        core.agents.setSshAgentDisplayKeyNames(value: value)
     }
 
     func makeFiltersSession() -> AgentFiltersSession {
-        core.makeSshAgentFiltersSession()
+        core.agents.makeSshAgentFiltersSession()
     }
 
     func resolveSshAgentRequest(id: String, approved: Bool) {
-        core.resolveSshAgentRequest(id: id, approved: approved)
+        core.agents.resolveSshAgentRequest(id: id, approved: approved)
     }
 
     func makeHistorySession(target: SshAgentHistoryTarget) -> SshAgentHistorySession {
-        core.makeSshAgentHistorySession(cipherId: target.cipherId)
+        core.agents.makeSshAgentHistorySession(cipherId: target.cipherId)
     }
 }

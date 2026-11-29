@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.apple.sshagent
 
+import com.artemchep.keyguard.apple.core.CoreControllers
 import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.model.AgentStatus
 import com.artemchep.keyguard.common.model.Loadable
@@ -31,7 +32,6 @@ import com.artemchep.keyguard.common.usecase.PutSshAgentDisplayKeyNames
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.sshagent.filter.SshAgentFiltersState
 import com.artemchep.keyguard.feature.sshagent.filter.sshAgentFiltersStateProducer
-import com.artemchep.keyguard.apple.KeyguardCore
 import com.artemchep.keyguard.apple.core.sessionKoin
 import com.artemchep.keyguard.apple.agent.AgentApprovalQueue
 import com.artemchep.keyguard.apple.agent.snapshotCallerName
@@ -69,7 +69,7 @@ import org.koin.core.scope.Scope
 
 /**
  * The on/off state is the shared persisted "ssh_agent" preference; [startSshAgentApplier] reacts to it.
- * Deliberately NOT started from [KeyguardCore] init — the AutoFill appex builds its own core and must
+ * Deliberately NOT started from [CoreControllers] init — the AutoFill appex builds its own core and must
  * never spawn the agent.
  */
 internal class SshAgentController(

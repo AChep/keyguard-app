@@ -263,7 +263,7 @@ class CxfExportCollectionTreeTest {
     }
 
     @Test
-    fun `a chain deeper than the collection cap is re-rooted, not dropped`() {
+    fun `a chain deeper than the collection cap is re-rooted not dropped`() {
         val total = CXF_MAX_COLLECTION_DEPTH + OVER_CAP
         val names = (0 until total)
             .scan("") { path, index ->
@@ -293,7 +293,7 @@ class CxfExportCollectionTreeTest {
     }
 
     @Test
-    fun `re-rooting at the cap is what preserves the nesting, not the sweep`() {
+    fun `re-rooting at the cap is what preserves the nesting not the sweep`() {
         // `buildCollections` keeps over-cap folders two ways: the cap hands them
         // to `reRoot`, and the main loop drains an `unswept` totality queue over
         // every node. The test above cannot tell the two apart, since its

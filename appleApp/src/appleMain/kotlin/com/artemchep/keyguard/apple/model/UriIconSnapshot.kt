@@ -9,7 +9,7 @@ enum class UriIconKind { WEBSITE, APP, LINK }
 
 data class UriIconSnapshot(
     val kind: UriIconKind,
-    /** Loaded with `KeyguardCore.loadIcon`; `null` shows the [kind] symbol. */
+    /** Loaded with `KeyguardAppCore.loadIcon`; `null` shows the [kind] symbol. */
     val iconKey: String?,
 )
 

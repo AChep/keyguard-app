@@ -91,7 +91,7 @@ class FaviconHtmlParserTest {
     }
 
     @Test
-    fun `skips svg, data and non-http links`() {
+    fun `skips svg data and non-http links`() {
         val page = parseFaviconPage(
             html = """
                 <link rel="icon" type="image/svg+xml" href="/icon.svg">

@@ -1,7 +1,6 @@
 package com.artemchep.keyguard.apple.account
 
 import com.artemchep.keyguard.feature.auth.AccountViewState
-import com.artemchep.keyguard.apple.KeyguardCore
 import com.artemchep.keyguard.apple.model.VaultActionSnapshot
 import com.artemchep.keyguard.apple.model.VaultItemSnapshot
 
@@ -21,7 +20,8 @@ data class AccountListItemSnapshot(
     val selected: Boolean,
     /**
      * Handler id that toggles this account's selection membership, routed back via
-     * [KeyguardCore.invokeAccountListAction]. Always present, but kept nullable to mirror the folders projection.
+     * [KeyguardAccountsCore.invokeAccountListAction]. Always present, but kept nullable to mirror the folders
+     * projection.
      */
     val toggleActionId: String?,
 )

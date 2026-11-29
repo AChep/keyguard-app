@@ -53,7 +53,7 @@ class MeasureMasterKdfUseCaseImplTest {
     }
 
     @Test
-    fun `a measurement waits for the derivation of another instance, even a cancelled one`() = runTest {
+    fun `a measurement waits for the derivation of another instance even a cancelled one`() = runTest {
         val started = Channel<Unit>(Channel.UNLIMITED)
         val derived = CompletableDeferred<Unit>()
 

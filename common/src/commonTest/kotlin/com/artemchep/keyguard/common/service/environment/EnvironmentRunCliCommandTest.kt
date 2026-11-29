@@ -70,7 +70,7 @@ class EnvironmentRunCliCommandTest {
     }
 
     @Test
-    fun `run selects an environment by its remote ID, or else by its local ID`() = runTest {
+    fun `run selects an environment by its remote ID or else by its local ID`() = runTest {
         val fixture = EnvironmentFixture(backgroundScope)
         fixture.readyCli()
         fixture.autoApprove(backgroundScope)
@@ -165,7 +165,7 @@ class EnvironmentRunCliCommandTest {
     }
 
     @Test
-    fun `a CLI approval window of zero asks every run, even from the same terminal tab`() = runTest {
+    fun `a CLI approval window of zero asks every run even from the same terminal tab`() = runTest {
         val fixture = EnvironmentFixture(backgroundScope, cliApprovalWindow = Duration.ZERO)
         fixture.readyCli()
         fixture.autoApprove(backgroundScope)
@@ -179,7 +179,7 @@ class EnvironmentRunCliCommandTest {
     }
 
     @Test
-    fun `a CLI approval window of never ask runs without a prompt, even outside a terminal tab`() = runTest {
+    fun `a CLI approval window of never ask runs without a prompt even outside a terminal tab`() = runTest {
         val fixture = EnvironmentFixture(backgroundScope, cliApprovalWindow = AGENT_APPROVAL_WINDOW_NEVER_ASK)
         fixture.readyCli()
         val handler = fixture.agent()

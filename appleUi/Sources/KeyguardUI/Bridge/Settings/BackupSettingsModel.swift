@@ -34,20 +34,20 @@ final class BackupSettingsModel: SnapshotObserving {
     private func makeBackupSettingsObservation() -> BridgeObservation {
         sharedSnapshotObservation(
             \.backupSettingsSubscription, into: \.backupSettings, empty: BackupSettingsSnapshot.companion.empty,
-            observe: core.observeBackupSettings)
+            observe: core.settings.observeBackupSettings)
     }
 
-    func makeBackupSetupSession() -> BackupSetupSession { core.makeBackupSetupSession() }
+    func makeBackupSetupSession() -> BackupSetupSession { core.settings.makeBackupSetupSession() }
 
-    func isValidBackupWebDavURL(_ url: String) -> Bool { core.isValidBackupWebDavUrl(url: url) }
+    func isValidBackupWebDavURL(_ url: String) -> Bool { core.settings.isValidBackupWebDavUrl(url: url) }
 
-    func triggerBackupNow() { core.triggerBackupNow() }
-    func upgradeBackupEncryption() { core.upgradeBackupEncryption() }
+    func triggerBackupNow() { core.settings.triggerBackupNow() }
+    func upgradeBackupEncryption() { core.settings.upgradeBackupEncryption() }
 
-    func setBackupRetention(_ maxSnapshots: Int32) { core.setBackupRetention(maxSnapshots: maxSnapshots) }
+    func setBackupRetention(_ maxSnapshots: Int32) { core.settings.setBackupRetention(maxSnapshots: maxSnapshots) }
 
-    func disableBackup() { core.disableBackup() }
+    func disableBackup() { core.settings.disableBackup() }
 
     /// Imports a snapshot of the configured backup, asking for the account if there are several.
-    func importFromBackup() { core.importFromBackup() }
+    func importFromBackup() { core.settings.importFromBackup() }
 }

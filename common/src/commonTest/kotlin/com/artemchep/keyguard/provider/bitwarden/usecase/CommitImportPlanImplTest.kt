@@ -53,7 +53,7 @@ class CommitImportPlanImplTest {
     )
 
     @Test
-    fun `items are written to the account, filed and titled`() = runTest {
+    fun `items are written to the account filed and titled`() = runTest {
         val plan = plan(
             folders = listOf(ImportPlan.Folder("work", null, "Work")),
             items = listOf(

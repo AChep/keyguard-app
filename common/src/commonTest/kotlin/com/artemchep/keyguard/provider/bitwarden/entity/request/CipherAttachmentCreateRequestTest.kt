@@ -86,7 +86,7 @@ private fun createItemCrypto(): BitwardenCrCta = fakeBitwardenCr.cta(
     env = BitwardenCrCta.BitwardenCrCtaEnv(
         key = BitwardenCrKey.CryptoKey(
             symmetricCryptoKey = SymmetricCryptoKey2(
-                data = "cipher-key".toByteArray(),
+                data = "cipher-key".encodeToByteArray(),
             ),
         ),
     ),
@@ -98,7 +98,7 @@ private val ATTACHMENT_TEST_INSTANT = Instant.parse("2024-01-01T00:00:00Z")
 private val fakeBitwardenCr = testBitwardenCr(
     encoder = {
         { type, data ->
-            "enc:${type.type}:${String(data)}"
+            "enc:${type.type}:${data.decodeToString()}"
         }
     },
 )

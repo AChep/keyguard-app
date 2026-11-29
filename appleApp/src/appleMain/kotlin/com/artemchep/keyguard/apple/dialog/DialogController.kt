@@ -274,7 +274,7 @@ internal class DialogController(
 
     /**
      * Opens a link a dialog producer emits ([NavigationIntent.NavigateToBrowser]).
-     * Late-bound by `KeyguardCore` to the navigation stack's open-url handler.
+     * Late-bound by `CoreControllers` to the navigation stack's open-url handler.
      */
     var openUrl: (String) -> Unit = {}
 

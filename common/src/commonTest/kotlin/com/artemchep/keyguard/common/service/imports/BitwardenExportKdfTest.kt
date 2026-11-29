@@ -11,7 +11,7 @@ class BitwardenExportKdfTest {
     private val argon2 = PreLogin.Hash.Argon2id
 
     @Test
-    fun `pbkdf2 accepts the export range, below the login minimum`() {
+    fun `pbkdf2 accepts the export range below the login minimum`() {
         assertEquals(
             PreLogin.Hash.Pbkdf2(iterationsCount = 5_000),
             pbkdf2OrNull(5_000),

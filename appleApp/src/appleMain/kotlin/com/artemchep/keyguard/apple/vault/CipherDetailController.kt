@@ -2,6 +2,7 @@ package com.artemchep.keyguard.apple.vault
 
 import androidx.compose.ui.graphics.Color
 import com.artemchep.keyguard.AppMode
+import com.artemchep.keyguard.apple.core.CoreControllers
 import com.artemchep.keyguard.apple.core.sessionKoin
 import com.artemchep.keyguard.common.service.placeholder.PlaceholderFactoryRegistry
 import com.artemchep.keyguard.common.io.attempt
@@ -53,7 +54,7 @@ internal class CipherDetailController(
     private val getGravatarUrl: GetGravatarUrl by lazy { ctx.koin.get() }
 
     /**
-     * Defaults to the dialog-only interceptor; [KeyguardCore] replaces it with the navigation stack's
+     * Defaults to the dialog-only interceptor; [CoreControllers] replaces it with the navigation stack's
      * interceptor so full-screen routes (a folder chip, an associated login) push onto the stack instead
      * of being dropped.
      */

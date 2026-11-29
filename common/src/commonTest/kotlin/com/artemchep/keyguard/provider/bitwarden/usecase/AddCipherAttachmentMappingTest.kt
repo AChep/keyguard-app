@@ -117,7 +117,7 @@ private class FakeCryptoGenerator : TestCryptoGenerator() {
         parallelism: Int,
     ): ByteArray = byteArrayOf()
 
-    override fun seed(length: Int): ByteArray = "generated-attachment-key".toByteArray()
+    override fun seed(length: Int): ByteArray = "generated-attachment-key".encodeToByteArray()
 
     override fun hmac(
         key: ByteArray,

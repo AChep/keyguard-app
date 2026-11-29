@@ -56,7 +56,7 @@ class CxfImportMapperTest {
     }
 
     @Test
-    fun `an oversized credential id or rp id is a counted skip, not a wedged passkey`() {
+    fun `an oversized credential id or rp id is a counted skip not a wedged passkey`() {
         // A megabyte-scale member imports as a "successful" passkey that can
         // never assert and that Bitwarden sync will choke on, so it has to be
         // refused here — and `buildMappedLogin` counts every null as a skip.
@@ -151,7 +151,7 @@ class CxfImportMapperTest {
     }
 
     @Test
-    fun `passkey with an empty user handle is kept, with no user handle`() {
+    fun `passkey with an empty user handle is kept with no user handle`() {
         // Deliberately asymmetric with the export direction: `""` on the wire is
         // how a producer with no way to spell absence says "no user handle", and
         // reading it as a failure would throw away a credential id, a private key

@@ -26,7 +26,7 @@ final class SecuritySettingsModel: SnapshotObserving {
             sharedSnapshotObservation(
                 \.securitySettingsSubscription, into: \.securitySettings,
                 empty: SecuritySettingsSnapshot.companion.empty,
-                observe: core.observeSecuritySettings)
+                observe: core.settings.observeSecuritySettings)
         }
     }
 
@@ -34,38 +34,40 @@ final class SecuritySettingsModel: SnapshotObserving {
         securitySettingsObservation.release()
     }
 
-    func setVaultPersist(_ value: Bool) { core.setVaultPersist(value: value) }
+    func setVaultPersist(_ value: Bool) { core.settings.setVaultPersist(value: value) }
 
-    func setVaultLockAfterReboot(_ value: Bool) { core.setVaultLockAfterReboot(value: value) }
+    func setVaultLockAfterReboot(_ value: Bool) { core.settings.setVaultLockAfterReboot(value: value) }
 
-    func setVaultLockTimeout(_ optionId: String) { core.setVaultLockTimeout(optionId: optionId) }
+    func setVaultLockTimeout(_ optionId: String) { core.settings.setVaultLockTimeout(optionId: optionId) }
 
-    func setClipboardAutoClear(_ optionId: String) { core.setClipboardAutoClear(optionId: optionId) }
+    func setClipboardAutoClear(_ optionId: String) { core.settings.setClipboardAutoClear(optionId: optionId) }
 
-    func setGeneratorHistoryRetention(_ optionId: String) { core.setGeneratorHistoryRetention(optionId: optionId) }
+    func setGeneratorHistoryRetention(_ optionId: String) {
+        core.settings.setGeneratorHistoryRetention(optionId: optionId)
+    }
 
-    func setConcealFields(_ value: Bool) { core.setConcealFields(value: value) }
+    func setConcealFields(_ value: Bool) { core.settings.setConcealFields(value: value) }
 
-    func setWebsiteIcons(_ value: Bool) { core.setWebsiteIcons(value: value) }
+    func setWebsiteIcons(_ value: Bool) { core.settings.setWebsiteIcons(value: value) }
 
-    func setGravatar(_ value: Bool) { core.setGravatar(value: value) }
+    func setGravatar(_ value: Bool) { core.settings.setGravatar(value: value) }
 
     /// Enabling shows the system Touch ID sheet before the setting persists;
     /// a cancelled prompt leaves the toggle off (the snapshot re-emits).
-    func setBiometricUnlock(_ value: Bool) { core.setBiometricUnlock(value: value) }
+    func setBiometricUnlock(_ value: Bool) { core.settings.setBiometricUnlock(value: value) }
 
-    func setBiometricTimeout(_ optionId: String) { core.setBiometricTimeout(optionId: optionId) }
+    func setBiometricTimeout(_ optionId: String) { core.settings.setBiometricTimeout(optionId: optionId) }
 
-    func setFido2Unlock(_ value: Bool) { core.setFido2Unlock(value: value) }
+    func setFido2Unlock(_ value: Bool) { core.auth.setFido2Unlock(value: value) }
 
     func setYubiKeyUnlock(
         _ value: Bool, slot: Int = defaultYubiKeySlot, provision: Bool = false, overwrite: Bool = false
     ) {
-        core.setYubiKeyUnlock(value: value, slot: Int32(slot), provision: provision, overwrite: overwrite)
+        core.auth.setYubiKeyUnlock(value: value, slot: Int32(slot), provision: provision, overwrite: overwrite)
     }
     func inspectYubiKeySlot(_ slot: Int) async -> Bool? {
         await withCheckedContinuation { continuation in
-            core.inspectYubiKeySlot(slot: Int32(slot)) { configured in
+            core.auth.inspectYubiKeySlot(slot: Int32(slot)) { configured in
                 continuation.resume(returning: configured?.boolValue)
             }
         }

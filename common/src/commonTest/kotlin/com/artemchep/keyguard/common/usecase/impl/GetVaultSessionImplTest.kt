@@ -48,7 +48,7 @@ import org.koin.dsl.module
 @OptIn(ExperimentalCoroutinesApi::class)
 class GetVaultSessionImplTest {
     @Test
-    fun `restoration publishes a persisted session without opening the database, reused on resubscription`() = runTest {
+    fun `restoration publishes a persisted session without opening the database reused on resubscription`() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         val databaseCreated = atomic(0)
         val databaseOpened = atomic(0)

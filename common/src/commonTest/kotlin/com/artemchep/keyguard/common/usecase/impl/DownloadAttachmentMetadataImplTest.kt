@@ -82,7 +82,7 @@ private fun prefixBitwardenCr(
                 "Expected cipher text to start with '$cipherPrefix'."
             }
             DecodeResult(
-                data = cipher.removePrefix(cipherPrefix).toByteArray(),
+                data = cipher.removePrefix(cipherPrefix).encodeToByteArray(),
                 type = CipherEncryptor.Type.AesCbc256_HmacSha256_B64,
             )
         }

@@ -233,7 +233,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
         }
         let core = core
         requestTask = Task { [self] in
-            if let code = try? await core.loadOneTimeCode(recordId: recordId), !code.isEmpty {
+            if let code = try? await core.autofill.loadOneTimeCode(recordId: recordId), !code.isEmpty {
                 guard isCurrent(core) else { return }
                 completeOneTimeCode(code: code)
             } else {
@@ -305,7 +305,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
         requestTask = Task { [self] in
             let identities: [PasskeyIdentitySnapshot]
             do {
-                identities = try await core.loadMatchingPasskeyIdentities(
+                identities = try await core.autofill.loadMatchingPasskeyIdentities(
                     rpId: rpId, allowedCredentialIds: allowed.map { $0.toKotlinByteArray() })
             } catch {
                 guard isCurrent(core) else { return }
@@ -343,7 +343,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
         let core = core
         let prfValues = prf?.values(for: credentialID)
         requestTask = Task { [self] in
-            if let assertion = try? await core.assertPasskey(
+            if let assertion = try? await core.autofill.assertPasskey(
                 recordId: recordId,
                 clientDataHash: clientDataHash.toKotlinByteArray(),
                 expectedRpId: rpId,
@@ -449,7 +449,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
         requestTask = Task { [self] in
             do {
                 let registration = try await storeAccess.withLock {
-                    if try await core.hasExcludedPasskeyCredential(
+                    if try await core.autofill.hasExcludedPasskeyCredential(
                         rpId: rpId, credentialIds: excluded.map { $0.toKotlinByteArray() }
                     ).boolValue {
                         throw RegistrationFailure.excludedCredential
@@ -459,7 +459,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
                     // exits after committing but before publishing the identity.
                     try self.storeAccess.markChanged()
                     guard
-                        let registration = try await core.createPasskey(
+                        let registration = try await core.autofill.createPasskey(
                             cipherRecordId: cipherRecordId,
                             rpId: rpId,
                             rpName: nil,
@@ -534,7 +534,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
         }
         let core = core
         requestTask = Task { [self] in
-            if let credential = try? await core.loadAutofillCredential(recordId: recordId) {
+            if let credential = try? await core.autofill.loadAutofillCredential(recordId: recordId) {
                 guard isCurrent(core) else { return }
                 complete(user: credential.user, password: credential.password)
             } else {
@@ -599,7 +599,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
         let previousTeardown = teardownTask
         teardownTask = Task {
             await previousTeardown?.value
-            try? await retiringCore?.closeAutofillSession()
+            try? await retiringCore?.app.closeAutofillSession()
             guard requestGeneration == generation else { return }
             teardownTask = nil
             await completion()

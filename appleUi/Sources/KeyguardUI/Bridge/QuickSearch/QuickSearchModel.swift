@@ -35,7 +35,7 @@ final class QuickSearchModel: SnapshotObserving {
     /// Call when the panel appears; balance with `stopQuickSearchObservation()`.
     func startQuickSearchObservation() {
         guard quickSearchSubscription == nil else { return }
-        startObservation(\.quickSearchSubscription, into: \.quickSearch, observe: core.observeQuickSearch)
+        startObservation(\.quickSearchSubscription, into: \.quickSearch, observe: core.vault.observeQuickSearch)
         // The results-list model rides the same lifecycle (and thus the 300s
         // preservation window) as the producer + detail + action + TOTP channels.
         let listModel =
@@ -63,30 +63,30 @@ final class QuickSearchModel: SnapshotObserving {
 
     /// Clears the quick-search query as a revision-bumping command.
     func clearQuickSearchQuery() {
-        core.clearQuickSearchQuery()
+        core.vault.clearQuickSearchQuery()
     }
 
     func setQuickSearchQuery(_ text: String) {
-        core.setQuickSearchQuery(text: text)
+        core.vault.setQuickSearchQuery(text: text)
     }
 
     func moveQuickSearchSelection(_ direction: Int32) {
-        core.moveQuickSearchSelection(direction: direction)
+        core.vault.moveQuickSearchSelection(direction: direction)
     }
 
     func moveQuickSearchActionSelection(_ direction: Int32) {
-        core.moveQuickSearchActionSelection(direction: direction)
+        core.vault.moveQuickSearchActionSelection(direction: direction)
     }
 
     func selectQuickSearchItem(id: String) {
-        core.selectQuickSearchItem(id: id)
+        core.vault.selectQuickSearchItem(id: id)
     }
 
     func invokeQuickSearchDefaultAction() {
-        core.invokeQuickSearchDefaultAction()
+        core.vault.invokeQuickSearchDefaultAction()
     }
 
     func invokeQuickSearchAction(type: String) {
-        core.invokeQuickSearchAction(typeName: type)
+        core.vault.invokeQuickSearchAction(typeName: type)
     }
 }

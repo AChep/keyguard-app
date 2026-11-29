@@ -15,25 +15,25 @@ final class EmailRelayModel {
 
     /// Loads the catalog of available forwarder services (each a blank form).
     func loadEmailRelayServices() async throws -> [EmailRelayFormSnapshot] {
-        try await core.loadEmailRelayServices()
+        try await core.generator.loadEmailRelayServices()
     }
 
     /// Loads an existing forwarder as a prefilled form, or nil if unknown.
     func loadEmailRelay(id: String) async throws -> EmailRelayFormSnapshot? {
-        try await core.loadEmailRelay(id: id)
+        try await core.generator.loadEmailRelay(id: id)
     }
 
     /// Creates (id == nil) or updates an email forwarder.
     func saveEmailRelay(id: String?, type: String, name: String, values: [String: String]) async throws {
-        try await core.saveEmailRelay(id: id, type: type, name: name, values: values)
+        try await core.generator.saveEmailRelay(id: id, type: type, name: name, values: values)
     }
 
     func duplicateEmailRelay(id: String) {
-        notifications.perform { try await self.core.duplicateEmailRelay(id: id) }
+        notifications.perform { try await self.core.generator.duplicateEmailRelay(id: id) }
     }
 
     func deleteEmailRelays(ids: [String]) {
-        notifications.perform { try await self.core.deleteEmailRelays(ids: ids) }
+        notifications.perform { try await self.core.generator.deleteEmailRelays(ids: ids) }
     }
 
 }

@@ -65,7 +65,7 @@ class BlockedUrlCheckImplTest {
     }
 
     @Test
-    fun `a rule of saving only blocks saving, not autofill`() {
+    fun `a rule of saving only blocks saving not autofill`() {
         val all = block(uri = "example.com", mode = MatchDetection.Domain)
         assertTrue(all.blocksFill)
         assertTrue(all.blocksSave)

@@ -25,7 +25,7 @@ final class SettingsModel: SnapshotObserving {
         debugSettingsObservation.acquire {
             sharedSnapshotObservation(
                 \.debugSettingsSubscription, into: \.debugSettings, empty: DebugSettingsSnapshot.companion.empty,
-                observe: core.observeDebugSettings)
+                observe: core.settings.observeDebugSettings)
         }
     }
 
@@ -34,7 +34,7 @@ final class SettingsModel: SnapshotObserving {
     }
 
     func setDebugPremium(_ enabled: Bool) {
-        core.setDebugPremium(enabled: enabled)
+        core.settings.setDebugPremium(enabled: enabled)
     }
 
     /// Refresh localization and device capabilities on each visit to Settings.
@@ -42,10 +42,10 @@ final class SettingsModel: SnapshotObserving {
         searchLoadFailed = false
         let localization = AppLocalization.shared
         do {
-            let snapshot = try await core.loadSettingsList()
+            let snapshot = try await core.settings.loadSettingsList()
             guard !Task.isCancelled else { return }
             settings = snapshot
-            let index = try await core.loadSettingsSearch(
+            let index = try await core.settings.loadSettingsSearch(
                 categories: snapshot.items,
                 biometricTitle: AppleBiometry.current.unlockTitle(bundle: localization.bundle),
                 localeIdentifier: localization.locale.identifier

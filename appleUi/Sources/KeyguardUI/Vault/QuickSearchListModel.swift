@@ -39,7 +39,7 @@ final class QuickSearchListModel: VaultRowListModel {
         // convert off-main, then one ordered hop to Main via the pump. Do not touch
         // any observable state directly here.
         subscriptions.append(
-            core.observeQuickSearchListDelta { bridged in
+            core.vault.observeQuickSearchListDelta { bridged in
                 assert(
                     !Thread.isMainThread,
                     "observeQuickSearchListDelta must deliver off-main by design; converting on Main defeats the contract"
@@ -50,7 +50,7 @@ final class QuickSearchListModel: VaultRowListModel {
         // THE SMALL CHANNEL. Main-delivered; assign directly under `assumeIsolated`
         // (it traps if a callback ever arrives off-main).
         subscriptions.append(
-            core.observeQuickSearchTotp { [weak self] states in
+            core.vault.observeQuickSearchTotp { [weak self] states in
                 MainActor.assumeIsolated { self?.totpStates = states }
             })
     }
@@ -69,7 +69,7 @@ final class QuickSearchListModel: VaultRowListModel {
     /// (fed back as `config.selectedRowId`) and populates the detail pane. It
     /// does NOT open.
     func selectRow(rowId: String) {
-        core.selectQuickSearchItem(id: rowId)
+        core.vault.selectQuickSearchItem(id: rowId)
     }
 
     /// The shared item row dispatches its TOTP badge tap here as `VaultActions.copyOtp`.

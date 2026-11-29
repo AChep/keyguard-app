@@ -12,14 +12,14 @@ final class EnvironmentAccessModel: SnapshotObserving {
     init(core: KeyguardCore) { self.core = core }
 
     func start() {
-        startObservation(\.observation, into: \.requests, observe: core.observeEnvironmentApprovals)
+        startObservation(\.observation, into: \.requests, observe: core.agents.observeEnvironmentApprovals)
     }
 
     func provideDirectoryGrant(path: String, bookmark: String) {
-        core.provideEnvironmentDirectoryGrant(path: path, bookmark: bookmark)
+        core.agents.provideEnvironmentDirectoryGrant(path: path, bookmark: bookmark)
     }
 
     func respond(id: String, approved: Bool) {
-        core.resolveEnvironmentRequest(id: id, approved: approved)
+        core.agents.resolveEnvironmentRequest(id: id, approved: approved)
     }
 }

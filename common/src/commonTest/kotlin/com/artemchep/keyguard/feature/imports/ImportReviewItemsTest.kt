@@ -39,7 +39,7 @@ class ImportReviewItemsTest {
     }
 
     @Test
-    fun `a login carries its password, passkey and one-time password badges`() {
+    fun `a login carries its password passkey and one-time password badges`() {
         val item = reviewItems(
             request(
                 title = "Netflix",

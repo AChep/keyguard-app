@@ -29,7 +29,7 @@ final class AutofillIndexService {
         load: { [weak self] in
             guard let self else { return nil }
             let revision = try await access.withLock { try self.access.revision() }
-            guard let snapshot = try await core.loadAutofillIndex() else { return nil }
+            guard let snapshot = try await core.autofill.loadAutofillIndex() else { return nil }
             if snapshot.skippedPasskeys > 0 {
                 logger.warning("Skipped \(snapshot.skippedPasskeys, privacy: .public) invalid passkey identities")
             }
@@ -78,7 +78,7 @@ final class AutofillIndexService {
         let id = UUID()
         observationID = id
         subscription = BridgeObservation(
-            core.observeAutofillChanges(
+            core.autofill.observeAutofillChanges(
                 onChange: { [weak self] available in
                     Task { @MainActor [weak self] in
                         guard let self, observationID == id else { return }
@@ -123,7 +123,7 @@ final class AutofillIndexService {
                 let revision = try await access.withLock { try self.access.revision() }
                 guard foreground, vaultAvailable, !revision.isEmpty, revision != lastQueuedRevision else { return }
                 lastQueuedRevision = revision
-                core.syncVault()
+                core.app.syncVault()
             } catch {
                 logger.error(
                     "Extension change reconciliation failed, code \((error as NSError).code, privacy: .public)")

@@ -23,15 +23,15 @@ final class ExternalActions {
     func start() {
         guard !started else { return }
         started = true
-        core.setQuickSearchOpenUrlHandler(handler: linkHandler())
+        core.vault.setQuickSearchOpenUrlHandler(handler: linkHandler())
         // Producer-emitted `NavigateToBrowser` intents from the navigation interceptor.
-        core.setOpenUrlHandler(handler: linkHandler())
-        core.setOpenSystemUrlHandler(handler: linkHandler(forceSystem: true))
+        core.navigation.setOpenUrlHandler(handler: linkHandler())
+        core.navigation.setOpenSystemUrlHandler(handler: linkHandler(forceSystem: true))
         // `NavigateToShare` intents carry text, e.g. a Send's public link.
-        core.setShareHandler { text in
+        core.navigation.setShareHandler { text in
             ExternalActions.presentShareSheet(text)
         }
-        core.setPreviewFileHandler { [weak self] uri in
+        core.navigation.setPreviewFileHandler { [weak self] uri in
             Task { @MainActor in
                 #if os(macOS)
                 let url = uri.hasPrefix("/") ? URL(fileURLWithPath: uri) : URL(string: uri)
@@ -57,12 +57,12 @@ final class ExternalActions {
                 #endif
             }
         }
-        core.setShareFileHandler { [weak self] uri in
+        core.navigation.setShareFileHandler { [weak self] uri in
             Task { @MainActor in
                 self?.files.open(uri)
             }
         }
-        core.setRevealFileHandler { uriString in
+        core.navigation.setRevealFileHandler { uriString in
             Task { @MainActor in
                 #if os(macOS)
                 guard let url = URL(string: uriString) else { return }
@@ -80,7 +80,7 @@ final class ExternalActions {
         }
         // Fires after any clipboard copy while "Minimize after copying" is enabled.
         minimizeOnCopySubscription = BridgeObservation(
-            core.observeMinimizeOnCopy {
+            core.settings.observeMinimizeOnCopy {
                 Task { @MainActor in
                     ExternalActions.miniaturizeMainWindowIfKey()
                 }

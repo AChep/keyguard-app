@@ -18,7 +18,7 @@ final class AppPreferencesModel: SnapshotObserving {
         // app's lifetime.
         startObservation(\.appPreferencesSubscription) { deliver in
             BridgeObservation(
-                core.observeAppPreferences { snapshot in
+                core.settings.observeAppPreferences { snapshot in
                     deliver { model in
                         AppLocalization.shared.languageTag = snapshot.locale
                         model.appPreferences = snapshot
@@ -62,7 +62,7 @@ final class AppPreferencesModel: SnapshotObserving {
             sharedSnapshotObservation(
                 \.appearanceSettingsSubscription, into: \.appearanceSettings,
                 empty: AppearanceSettingsSnapshot.companion.empty,
-                observe: core.observeAppearanceSettings)
+                observe: core.settings.observeAppearanceSettings)
         }
     }
 
@@ -70,44 +70,44 @@ final class AppPreferencesModel: SnapshotObserving {
         appearanceSettingsObservation.release()
     }
 
-    func setAmoledDark(_ value: Bool) { core.setAmoledDark(value: value) }
+    func setAmoledDark(_ value: Bool) { core.settings.setAmoledDark(value: value) }
 
-    func setExpressive(_ value: Bool) { core.setExpressive(value: value) }
+    func setExpressive(_ value: Bool) { core.settings.setExpressive(value: value) }
 
-    func setMarkdown(_ value: Bool) { core.setMarkdown(value: value) }
+    func setMarkdown(_ value: Bool) { core.settings.setMarkdown(value: value) }
 
-    func setNavLabel(_ value: Bool) { core.setNavLabel(value: value) }
+    func setNavLabel(_ value: Bool) { core.settings.setNavLabel(value: value) }
 
-    func setUseExternalBrowser(_ value: Bool) { core.setUseExternalBrowser(value: value) }
+    func setUseExternalBrowser(_ value: Bool) { core.settings.setUseExternalBrowser(value: value) }
 
-    func setWebDavTransactions(_ value: Bool) { core.setWebDavTransactions(value: value) }
+    func setWebDavTransactions(_ value: Bool) { core.settings.setWebDavTransactions(value: value) }
 
-    func setKeepScreenOn(_ value: Bool) { core.setKeepScreenOn(value: value) }
+    func setKeepScreenOn(_ value: Bool) { core.settings.setKeepScreenOn(value: value) }
 
-    func setMinimizeOnCopy(_ value: Bool) { core.setMinimizeOnCopy(value: value) }
+    func setMinimizeOnCopy(_ value: Bool) { core.settings.setMinimizeOnCopy(value: value) }
 
-    func setCloseToTray(_ value: Bool) { core.setCloseToTray(value: value) }
+    func setCloseToTray(_ value: Bool) { core.settings.setCloseToTray(value: value) }
 
-    func setStartInBackground(_ value: Bool) { core.setStartInBackground(value: value) }
+    func setStartInBackground(_ value: Bool) { core.settings.setStartInBackground(value: value) }
 
-    func setTwoPanelPortrait(_ value: Bool) { core.setTwoPanelPortrait(value: value) }
+    func setTwoPanelPortrait(_ value: Bool) { core.settings.setTwoPanelPortrait(value: value) }
 
-    func setTwoPanelLandscape(_ value: Bool) { core.setTwoPanelLandscape(value: value) }
+    func setTwoPanelLandscape(_ value: Bool) { core.settings.setTwoPanelLandscape(value: value) }
 
-    func setTheme(_ optionId: String) { core.setTheme(optionId: optionId) }
+    func setTheme(_ optionId: String) { core.settings.setTheme(optionId: optionId) }
 
-    func setFont(_ optionId: String) { core.setFont(optionId: optionId) }
+    func setFont(_ optionId: String) { core.settings.setFont(optionId: optionId) }
 
-    func setColors(_ optionId: String) { core.setColors(optionId: optionId) }
+    func setColors(_ optionId: String) { core.settings.setColors(optionId: optionId) }
 
-    func setLocale(_ optionId: String) { core.setLocale(optionId: optionId) }
+    func setLocale(_ optionId: String) { core.settings.setLocale(optionId: optionId) }
 
-    func setNavAnimation(_ optionId: String) { core.setNavAnimation(optionId: optionId) }
+    func setNavAnimation(_ optionId: String) { core.settings.setNavAnimation(optionId: optionId) }
 
     /// Mirrors the effective SwiftUI appearance into the shared bridge so
     /// headless producers (attachment preview syntax highlighting) pick the
     /// matching light / dark palette.
     func setInterfaceDarkMode(_ isDark: Bool) {
-        core.setInterfaceDarkMode(isDark: isDark)
+        core.dialogs.setInterfaceDarkMode(isDark: isDark)
     }
 }

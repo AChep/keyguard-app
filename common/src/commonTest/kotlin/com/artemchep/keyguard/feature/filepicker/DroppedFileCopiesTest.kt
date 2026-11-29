@@ -81,7 +81,7 @@ class DroppedFileCopiesTest {
     }
 
     @Test
-    fun `close deletes every held file, and any file held after it`() {
+    fun `close deletes every held file and any file held after it`() {
         copies.hold("a")
         copies.sync(setOf("b"))
         copies.close()

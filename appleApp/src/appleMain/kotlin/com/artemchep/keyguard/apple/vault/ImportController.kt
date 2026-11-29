@@ -84,7 +84,7 @@ data class ImportCountSnapshot(
 
 /**
  * One item about to be imported. [index] addresses the item in
- * [com.artemchep.keyguard.apple.KeyguardCore.setImportItemSelected]; [credentials] are
+ * [com.artemchep.keyguard.apple.core.KeyguardNavigationCore.setImportItemSelected]; [credentials] are
  * `TransferItem.Kind` names, in badge order.
  */
 data class ImportItemSnapshot(
@@ -117,8 +117,8 @@ data class ImportSkippedNoteSnapshot(
 /**
  * The flat model of one import entry. Only the fields of [stage] carry content. [filePickerRequest]
  * is the file the producer waits for; Swift presents it once and answers through
- * [com.artemchep.keyguard.apple.KeyguardCore.resolveImportFilePicker] or
- * [com.artemchep.keyguard.apple.KeyguardCore.cancelImportFilePicker].
+ * [com.artemchep.keyguard.apple.core.KeyguardNavigationCore.resolveImportFilePicker] or
+ * [com.artemchep.keyguard.apple.core.KeyguardNavigationCore.cancelImportFilePicker].
  */
 data class ImportSnapshot(
     val loaded: Boolean,

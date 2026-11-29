@@ -165,7 +165,7 @@ class PreparedContentStoreTest {
     }
 
     @Test
-    fun `retirement callbacks run once on expiry, close, or immediately after retirement`() = runTest {
+    fun `retirement callbacks run once on expiry close or immediately after retirement`() = runTest {
         val fixture = fixture()
         val expiring = fixture.store.reserve().publish("first", TestByteSnapshot(byteArrayOf(1)))
         var expired = 0

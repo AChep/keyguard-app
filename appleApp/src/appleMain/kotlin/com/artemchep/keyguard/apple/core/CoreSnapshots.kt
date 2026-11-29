@@ -1,7 +1,6 @@
 package com.artemchep.keyguard.apple.core
 
 import com.artemchep.keyguard.common.model.VaultState
-import com.artemchep.keyguard.apple.KeyguardCore
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
@@ -13,7 +12,7 @@ enum class KeyguardVaultStatus {
     LOCKED,
     UNLOCKED,
 }
-/** Mirror of the SwiftUI `ScenePhase` cases the Apple apps report via [KeyguardCore.setScenePhase]. */
+/** Mirror of the SwiftUI `ScenePhase` cases the Apple apps report via [KeyguardAppCore.setScenePhase]. */
 enum class KeyguardScenePhase {
     ACTIVE,
     INACTIVE,

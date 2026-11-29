@@ -28,7 +28,7 @@ class DataSafetyCatalogTest {
     }
 
     @Test
-    fun `vault description includes the wrapped key, legacy KDF support and the sizes in bits`() {
+    fun `vault description includes the wrapped key legacy KDF support and the sizes in bits`() {
         val items = catalog(Platform.Mobile.Ios.Native)
         val rows = items.filterIsInstance<DataSafetyItem.Row>().associateBy { it.key }
         assertEquals("512", rows.getValue("local.vault.algorithm.salt").value)

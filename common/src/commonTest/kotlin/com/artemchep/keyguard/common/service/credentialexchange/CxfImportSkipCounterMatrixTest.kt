@@ -286,7 +286,7 @@ class CxfImportSkipCounterMatrixTest {
     }
 
     @Test
-    fun `an items member counts the same whether it is absent, null, or not an array`() {
+    fun `an items member counts the same whether it is absent null or not an array`() {
         // CXF v1.0 §2.1.2 requires a required array to be present even when
         // empty, so `[]` is the only conforming spelling of an account with no
         // items; absent, null and non-array are one violation with one policy —

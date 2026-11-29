@@ -158,7 +158,7 @@ class CxfImportServiceTest {
     }
 
     @Test
-    fun `an item emptied by a counted credential yields one warning row, like the exporter does`() {
+    fun `an item emptied by a counted credential yields one warning row like the exporter does`() {
         // What the user actually sees is rows, not a total: the api-key item and
         // the credential that emptied it must not show up as two separate rows.
         val plan = parseGolden()

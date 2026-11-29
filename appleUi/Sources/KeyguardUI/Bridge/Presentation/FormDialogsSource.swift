@@ -25,5 +25,5 @@ protocol FormDialogsSource: AnyObject {
     func closeAccountPicker()
 }
 
-extension KeyguardCore: FormDialogsSource {}
+extension KeyguardDialogsCore: FormDialogsSource {}
 extension FormDialogsSession: FormDialogsSource {}

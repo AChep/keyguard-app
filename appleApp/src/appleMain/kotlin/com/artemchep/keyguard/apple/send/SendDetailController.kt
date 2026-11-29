@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.apple.send
 
 import androidx.compose.ui.graphics.Color
+import com.artemchep.keyguard.apple.core.CoreControllers
 import com.artemchep.keyguard.apple.core.sessionKoin
 import com.artemchep.keyguard.apple.vault.appleCipherLinkInfoExtractors
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
@@ -29,7 +30,7 @@ internal class SendDetailController(
     private val dialogController: DialogController,
 ) {
     /**
-     * Defaults to the dialog interceptor for attachment-preview routes; [KeyguardCore] late-binds it to the
+     * Defaults to the dialog interceptor for attachment-preview routes; [CoreControllers] late-binds it to the
      * navigation stack's composed interceptor so the "edit" action's `SendAddRoute` reaches the stack, which
      * opens the native edit sheet, instead of being dropped.
      */

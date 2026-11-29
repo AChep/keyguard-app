@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.apple.account
 
+import com.artemchep.keyguard.apple.core.CoreControllers
 import com.artemchep.keyguard.apple.core.sessionKoin
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.usecase.GetAccountStatus
@@ -33,7 +34,7 @@ internal class AccountsController(
     private val dialogController: DialogController,
 ) {
     /**
-     * Defaults to the dialog-only interceptor; [KeyguardCore] late-binds it to the
+     * Defaults to the dialog-only interceptor; [CoreControllers] late-binds it to the
      * navigation stack so the account's "view items" (a [VaultRoute]) pushes onto
      * the Settings-scope stack instead of being dropped.
      */

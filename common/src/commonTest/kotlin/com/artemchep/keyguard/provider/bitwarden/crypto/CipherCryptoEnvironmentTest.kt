@@ -64,7 +64,7 @@ class CipherCryptoEnvironmentTest {
     }
 
     @Test
-    fun `an environment wins over GPG fields, which stay custom fields`() {
+    fun `an environment wins over GPG fields which stay custom fields`() {
         val gpgField = BitwardenCipher.Field(
             name = GpgAgentFields.PUBLIC_KEY_ARMORED,
             value = "public",

@@ -62,6 +62,7 @@ detektCustomRules {
     kmpCompilation(targetName = "desktop", compilationName = "main")
     // Host-only tests do not become part of an Android artifact.
     excludeSourcePathFromCoverage("src/commonTest")
+    excludeSourcePathFromCoverage("src/jvmTest")
     excludeSourcePathFromCoverage("src/desktopTest")
 }
 
@@ -236,21 +237,19 @@ kotlin {
         // html-text-material3 does not publish macOS klibs; the HtmlText
         // composable is provided via expect/actual instead (macOS gets a
         // plain-text fallback in macosMain).
-        val commonTest = getByName("commonTest") {
-            kotlin.setSrcDirs(emptyList<String>())
+
+        // Shared by the JVM and Apple tests. Tests that need the JVM go to `jvmTest`.
+        getByName("commonTest") {
             dependencies {
                 implementation(libs.kotlinx.coroutines.test)
+                implementation(libs.ktor.ktor.client.mock)
             }
         }
 
-        sharedJvmTest(name = "jvmTest").apply {
-            kotlin.srcDir("src/commonTest/kotlin")
-            dependencies {
-                implementation(libs.bouncycastle.bcpkix)
-                implementation(libs.bouncycastle.bcpg)
-                implementation(libs.bouncycastle.bcprov)
-                implementation(libs.ktor.ktor.client.mock)
-            }
+        sharedJvmTest(name = "jvmTest").dependencies {
+            implementation(libs.bouncycastle.bcpkix)
+            implementation(libs.bouncycastle.bcpg)
+            implementation(libs.bouncycastle.bcprov)
         }
 
         sharedAppleMain()
@@ -263,57 +262,7 @@ kotlin {
             api(libs.html.text)
         }
 
-        // The shared test sources that also compile for Apple targets. The include
-        // filter applies to every source directory, so it lives on its own source set.
-        val appleCommonTest = create("appleCommonTest") {
-            dependsOn(commonTest)
-            kotlin.setSrcDirs(listOf("src/commonTest/kotlin"))
-            kotlin.include("com/artemchep/keyguard/common/model/TestCipherFilterContext.kt")
-            kotlin.include("com/artemchep/keyguard/common/service/backup/**")
-            kotlin.include("com/artemchep/keyguard/common/service/s3/InMemoryS3Client.kt")
-            kotlin.include("com/artemchep/keyguard/common/service/directorywatcher/**")
-            kotlin.include("com/artemchep/keyguard/common/service/agent/AgentIpcAuthenticatorTest.kt")
-            kotlin.include("com/artemchep/keyguard/common/service/agent/AgentIpcFramingTest.kt")
-            kotlin.include("com/artemchep/keyguard/common/service/agent/CliAgentConnectionTest.kt")
-            kotlin.include("com/artemchep/keyguard/common/service/agent/FakeAgentConnection.kt")
-            kotlin.include("com/artemchep/keyguard/common/service/agent/FramedAgentPacketChannelTest.kt")
-            kotlin.include("com/artemchep/keyguard/common/service/gpgagent/GpgAgentPacketSessionTest.kt")
-            kotlin.include("com/artemchep/keyguard/common/service/licensekey/Kg2LicenseKeyDecoderTest.kt")
-            kotlin.include("com/artemchep/keyguard/common/service/text/impl/Base32ServiceImplTest.kt")
-            kotlin.include("com/artemchep/keyguard/common/service/serialization/ApplicationJsonTest.kt")
-            kotlin.include("com/artemchep/keyguard/feature/home/settings/SettingsCatalogTest.kt")
-            kotlin.include("com/artemchep/keyguard/feature/datasafety/DataSafetyCatalogTest.kt")
-            kotlin.include("com/artemchep/keyguard/provider/bitwarden/usecase/NotificationsImplTest.kt")
-            kotlin.include("com/artemchep/keyguard/feature/gpgagent/tools/GpgToolsInputErrorTest.kt")
-            kotlin.include("com/artemchep/keyguard/common/service/download/TestDownloadAttachmentSourceLoader.kt")
-            kotlin.include("com/artemchep/keyguard/common/service/vault/TestVaultSession.kt")
-            kotlin.include("com/artemchep/keyguard/test/RecordingLogRepository.kt")
-            kotlin.include("com/artemchep/keyguard/test/MemoryStagingSpoolFactory.kt")
-            kotlin.include("com/artemchep/keyguard/test/TestCryptoGenerator.kt")
-            kotlin.include("com/artemchep/keyguard/test/IdentityBase64Service.kt")
-            kotlin.include("com/artemchep/keyguard/test/TestBitwardenCr.kt")
-            kotlin.include("com/artemchep/keyguard/test/ModelFixtures.kt")
-            kotlin.include("com/artemchep/keyguard/common/usecase/impl/GetAppBuildDateImplTest.kt")
-            kotlin.include("com/artemchep/keyguard/common/usecase/impl/GetPurchasedImplTest.kt")
-            kotlin.include("com/artemchep/keyguard/common/usecase/impl/GetVaultSessionLicensePremiumImplTest.kt")
-            kotlin.include("com/artemchep/keyguard/common/service/licensekey/impl/LicenseSyncerTest.kt")
-            kotlin.include("com/artemchep/keyguard/provider/bitwarden/api/builder/ServerEnvApiAzureUploadValidationTest.kt")
-            kotlin.include("com/artemchep/keyguard/provider/bitwarden/api/builder/ServerEnvApiMultipartFilenameParameterTest.kt")
-            kotlin.include("com/artemchep/keyguard/feature/fileupload/FileUploadTest.kt")
-            kotlin.include("com/artemchep/keyguard/provider/bitwarden/entity/SendFileUploadEntityTest.kt")
-            kotlin.include("com/artemchep/keyguard/provider/bitwarden/sync/v2/SyncV2PipelineFixtures.kt")
-            kotlin.include("com/artemchep/keyguard/provider/bitwarden/sync/v2/SyncV2UploadReconciliationPolicyTest.kt")
-            kotlin.include("com/artemchep/keyguard/provider/bitwarden/sync/v2/bitwarden/ops/UploadFailureClassificationTest.kt")
-            kotlin.include("com/artemchep/keyguard/provider/bitwarden/upload/**")
-            kotlin.include("com/artemchep/keyguard/provider/bitwarden/usecase/AddCipherPendingUploadPreparationTest.kt")
-            kotlin.include("com/artemchep/keyguard/provider/bitwarden/usecase/AddSendPendingUploadPreparationTest.kt")
-            kotlin.include("com/artemchep/keyguard/provider/bitwarden/usecase/DiscoverBitwardenServerImplTest.kt")
-            dependencies {
-                implementation(libs.ktor.ktor.client.mock)
-            }
-        }
-
-        sharedAppleTest(parent = appleCommonTest)
+        sharedAppleTest()
         getByName("appleTest").kotlin.srcDir("src/appleTestFixtures/kotlin")
         if (mtlsTests) {
             getByName("appleTest").kotlin.srcDirs("src/mtlsTest/kotlin", "src/mtlsAppleTest/kotlin")

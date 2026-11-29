@@ -49,7 +49,7 @@ class ReadWordlistUtilTest {
     }
 
     @Test
-    fun `a word must not be blank, too long or span lines`() {
+    fun `a word must not be blank too long or span lines`() {
         val longest = "a".repeat(ReadWordlistUtil.MAX_WORD_LENGTH)
 
         assertNull(ReadWordlistUtil.wordErrorOrNull("cat"))

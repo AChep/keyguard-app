@@ -28,7 +28,7 @@ class CsvImportersTest {
     }
 
     @Test
-    fun `chromium export maps logins, notes and android apps`() = runTest {
+    fun `chromium export maps logins notes and android apps`() = runTest {
         val plan = parseImportPlan(
             format = ImportFormatId.Chromium,
             text = """
@@ -143,7 +143,7 @@ class CsvImportersTest {
     }
 
     @Test
-    fun `bitwarden csv maps folders, flags, fields and notes`() = runTest {
+    fun `bitwarden csv maps folders flags fields and notes`() = runTest {
         val plan = parseImportPlan(
             format = ImportFormatId.Bitwarden,
             text = """
@@ -268,7 +268,7 @@ class CsvImportersTest {
     }
 
     @Test
-    fun `a record with an unterminated quote is counted, earlier ones survive`() = runTest {
+    fun `a record with an unterminated quote is counted earlier ones survive`() = runTest {
         val plan = parseImportPlan(
             format = ImportFormatId.Chromium,
             text = "name,url,username,password,note\nok,https://ok.test,u,p,\nbad,https://bad.test,u,\"p,\n",
@@ -298,7 +298,7 @@ class CsvImportersTest {
     }
 
     @Test
-    fun `every format is listed once, in declaration order`() {
+    fun `every format is listed once in declaration order`() {
         val formats = importTestService().formats
         assertEquals(ImportFormatId.entries.toList(), formats.map { it.id })
         formats.forEach { format ->

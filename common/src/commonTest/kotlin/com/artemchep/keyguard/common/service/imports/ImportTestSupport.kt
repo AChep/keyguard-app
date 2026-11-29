@@ -13,7 +13,7 @@ import com.artemchep.keyguard.crypto.PrivateTemporaryDirProvider
 import com.artemchep.keyguard.feature.environments.isWritable
 import com.artemchep.keyguard.util.io.LocalPath
 import com.artemchep.keyguard.util.webauthn.crypto.NativePasskeyCrypto
-import kotlin.io.path.createTempDirectory
+import kotlin.random.Random
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -22,6 +22,9 @@ import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.io.Buffer
 import kotlinx.io.Source
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.files.SystemTemporaryDirectory
 
 internal val IMPORT_TEST_NOW = Instant.fromEpochSeconds(1_700_000_000)
 
@@ -44,7 +47,10 @@ internal class BytesImportInput(
  * depend on the platform's private storage.
  */
 internal fun importTestTemporaryDirProvider(): PrivateTemporaryDirProvider {
-    val directory by lazy { createTempDirectory("keyguard-import-test") }
+    val directory by lazy {
+        Path(SystemTemporaryDirectory, "keyguard-import-test-${Random.nextLong()}")
+            .also(SystemFileSystem::createDirectories)
+    }
     return PrivateTemporaryDirProvider { LocalPath(directory.toString()) }
 }
 

@@ -208,7 +208,7 @@ final class AutofillListModel {
         guard observationID == nil else { return }
         let observationID = UUID()
         self.observationID = observationID
-        statusSubscription = core.observeStatus { [weak self] status in
+        statusSubscription = core.app.observeStatus { [weak self] status in
             Task { @MainActor [weak self] in
                 guard let self, self.observationID == observationID else { return }
                 let unlocked = status == KeyguardVaultStatus.unlocked
@@ -256,13 +256,14 @@ final class AutofillListModel {
                 let result: [AutofillSuggestionSnapshot]
                 switch mode {
                 case .passwords:
-                    result = try await core.loadAutofillSuggestions(
+                    result = try await core.autofill.loadAutofillSuggestions(
                         serviceIdentifiers: serviceIdentifiers
                     )
                 case .registration:
-                    result = try await core.loadPasskeyRegistrationSuggestions(serviceIdentifiers: serviceIdentifiers)
+                    result = try await core.autofill.loadPasskeyRegistrationSuggestions(
+                        serviceIdentifiers: serviceIdentifiers)
                 case .oneTimeCodes:
-                    result = try await core.loadOneTimeCodeSuggestions(
+                    result = try await core.autofill.loadOneTimeCodeSuggestions(
                         serviceIdentifiers: serviceIdentifiers
                     )
                 }

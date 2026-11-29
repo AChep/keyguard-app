@@ -102,7 +102,7 @@ class BitwardenJsonImporterTest {
     }
 
     @Test
-    fun `plain export maps notes, cards, identities, ssh keys and skips`() = runTest {
+    fun `plain export maps notes cards identities ssh keys and skips`() = runTest {
         val plan = parseImportPlan(
             format = ImportFormatId.Bitwarden,
             text = PLAIN_EXPORT,
@@ -368,7 +368,7 @@ class BitwardenJsonImporterTest {
     }
 
     @Test
-    fun `complete ssh keys, and items without one, are copied as they are`() = runTest {
+    fun `complete ssh keys and items without one are copied as they are`() = runTest {
         // The source is a vault whose items are already SSH keys: keep them as
         // they were, even a key this version cannot read.
         val service = FakeSshKeyImportService(error = IllegalStateException("Must not convert"))
@@ -538,7 +538,7 @@ class BitwardenJsonImporterTest {
     }
 
     @Test
-    fun `an export of an empty vault is empty, not broken`() = runTest {
+    fun `an export of an empty vault is empty not broken`() = runTest {
         val result = parseImport(ImportFormatId.Bitwarden, """{"encrypted":false,"folders":[],"items":[]}""")
 
         val plan = assertIs<ImportResult.Success>(result).plan

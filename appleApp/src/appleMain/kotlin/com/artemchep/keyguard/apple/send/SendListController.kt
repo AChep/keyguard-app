@@ -2,6 +2,7 @@ package com.artemchep.keyguard.apple.send
 
 import androidx.compose.ui.graphics.Color
 import com.artemchep.keyguard.AppMode
+import com.artemchep.keyguard.apple.core.CoreControllers
 import com.artemchep.keyguard.apple.core.sessionKoin
 import com.artemchep.keyguard.feature.localization.textResource
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
@@ -33,7 +34,7 @@ internal class SendListController(
     private val ctx: CoreContext,
 ) {
     /**
-     * [KeyguardCore] late-binds this to the navigation stack's composed interceptor so a file drop's
+     * [CoreControllers] late-binds this to the navigation stack's composed interceptor so a file drop's
      * `SendAddRoute` reaches the stack, which opens the native create sheet, instead of being dropped.
      */
     var navigationInterceptorProvider: (Scope) -> ((NavigationIntent) -> Boolean)? =

@@ -105,7 +105,7 @@ class CxfImportDocumentGateTest {
     )
 
     @Test
-    fun `a version it cannot even read is a parse failure, not an unsupported one`() {
+    fun `a version it cannot even read is a parse failure not an unsupported one`() {
         assertCases(malformedVersionCases)
     }
 

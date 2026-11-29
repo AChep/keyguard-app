@@ -14,7 +14,7 @@ import kotlinx.coroutines.test.runTest
  */
 class PasswordManagerImportersTest {
     @Test
-    fun `lastpass maps logins, cards, addresses and multi-line notes`() = runTest {
+    fun `lastpass maps logins cards addresses and multi-line notes`() = runTest {
         val plan = parseImportPlan(
             format = ImportFormatId.LastPass,
             text = LASTPASS_EXPORT,
@@ -68,7 +68,7 @@ class PasswordManagerImportersTest {
     }
 
     @Test
-    fun `1password csv maps favorites, tags and archived items`() = runTest {
+    fun `1password csv maps favorites tags and archived items`() = runTest {
         val plan = parseImportPlan(
             format = ImportFormatId.OnePassword,
             text = """
@@ -144,7 +144,7 @@ class PasswordManagerImportersTest {
     }
 
     @Test
-    fun `keeper maps shared folders, one-time passwords and typed fields`() = runTest {
+    fun `keeper maps shared folders one-time passwords and typed fields`() = runTest {
         val plan = parseImportPlan(
             format = ImportFormatId.Keeper,
             text = """
@@ -192,7 +192,7 @@ class PasswordManagerImportersTest {
     }
 
     @Test
-    fun `enpass maps logins, cards and keeps other items as notes`() = runTest {
+    fun `enpass maps logins cards and keeps other items as notes`() = runTest {
         val plan = parseImportPlan(
             format = ImportFormatId.Enpass,
             text = ENPASS_EXPORT,
@@ -249,7 +249,7 @@ class PasswordManagerImportersTest {
     }
 
     @Test
-    fun `proton pass json maps vaults, folders and item types`() = runTest {
+    fun `proton pass json maps vaults folders and item types`() = runTest {
         val plan = parseImportPlan(
             format = ImportFormatId.ProtonPass,
             text = PROTON_EXPORT,

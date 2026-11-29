@@ -156,7 +156,7 @@ class CxfPasskeyPrfTest {
     }
 
     @Test
-    fun `import ignores an entry of another algorithm, but keeps the passkey`() {
+    fun `import ignores an entry of another algorithm but keeps the passkey`() {
         listOf(
             hmacCredentials(algorithm = "hmac-sha512"),
             """{"credWithUV": "$SECRET", "credWithoutUV": "$OTHER_SECRET"}""",

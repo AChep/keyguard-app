@@ -25,7 +25,7 @@ final class LaunchAtLoginModel: SnapshotObserving {
         launchAtLoginObservation.acquire {
             sharedSnapshotObservation(
                 \.launchAtLoginSubscription, into: \.launchAtLogin, empty: LaunchAtLoginSnapshot.companion.empty,
-                observe: core.observeLaunchAtLogin)
+                observe: core.settings.observeLaunchAtLogin)
         }
     }
 
@@ -34,15 +34,15 @@ final class LaunchAtLoginModel: SnapshotObserving {
     }
 
     func setLaunchAtLogin(_ enabled: Bool) {
-        core.setLaunchAtLogin(enabled: enabled)
+        core.settings.setLaunchAtLogin(enabled: enabled)
     }
 
     func refresh() {
-        core.refreshLaunchAtLogin()
+        core.settings.refreshLaunchAtLogin()
     }
 
     /// Opens System Settings ▸ Login Items (requires-approval case).
     func openLoginItemsSettings() {
-        core.openLoginItemsSettings()
+        core.settings.openLoginItemsSettings()
     }
 }

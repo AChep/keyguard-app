@@ -85,7 +85,7 @@ internal class AddItemController(
     private val ctx: CoreContext,
 ) {
     /**
-     * The session's dialog interceptor (pickers and every other dialog route). `KeyguardCore` late-binds it;
+     * The session's dialog interceptor (pickers and every other dialog route). `KeyguardAddItemCore` late-binds it;
      * the default catches nothing, so only date / time pickers are handled.
      */
     var navigationInterceptorProvider: (Scope) -> ((NavigationIntent) -> Boolean)? =

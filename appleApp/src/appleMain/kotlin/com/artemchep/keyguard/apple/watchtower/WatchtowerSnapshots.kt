@@ -1,6 +1,6 @@
 package com.artemchep.keyguard.apple.watchtower
 
-import com.artemchep.keyguard.apple.KeyguardCore
+import com.artemchep.keyguard.apple.core.KeyguardNavigationCore
 import com.artemchep.keyguard.apple.model.VaultFilterItemSnapshot
 
 /** [hibpCheckState] is one of "checking", "verified", "rejected", "failed" or null (no / blank token). */
@@ -96,7 +96,7 @@ enum class WatchtowerAlertItemKind {
 /**
  * For SECTION headers only [title] (the date label) is set; for ALERT rows [title] is the cipher name, [text] the
  * localized alert-type title and [date] the formatted report time. [canClick] is true for ALERT rows that open the
- * affected cipher; the tap passes [id] to [KeyguardCore.invokeEntryAction].
+ * affected cipher; the tap passes [id] to [KeyguardNavigationCore.invokeEntryAction].
  */
 data class WatchtowerAlertItemSnapshot(
     val id: String,
@@ -110,7 +110,7 @@ data class WatchtowerAlertItemSnapshot(
 
 /**
  * [canMarkAllRead] gates the toolbar "mark all as read" button, which passes the fixed id "markAllRead" to
- * [KeyguardCore.invokeEntryAction].
+ * [KeyguardNavigationCore.invokeEntryAction].
  */
 data class WatchtowerAlertsSnapshot(
     val loaded: Boolean,

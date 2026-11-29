@@ -23,7 +23,7 @@ final class AutofillSettingsModel: SnapshotObserving {
             sharedSnapshotObservation(
                 \.autofillSettingsSubscription, into: \.autofillSettings,
                 empty: AutofillSettingsSnapshot.companion.empty,
-                observe: core.observeAutofillSettings)
+                observe: core.settings.observeAutofillSettings)
         }
     }
 
@@ -31,13 +31,13 @@ final class AutofillSettingsModel: SnapshotObserving {
         autofillSettingsObservation.release()
     }
 
-    func setAutofillCopyTotp(_ value: Bool) { core.setAutofillCopyTotp(value: value) }
+    func setAutofillCopyTotp(_ value: Bool) { core.settings.setAutofillCopyTotp(value: value) }
 
-    func setAutofillSaveRequest(_ value: Bool) { core.setAutofillSaveRequest(value: value) }
+    func setAutofillSaveRequest(_ value: Bool) { core.settings.setAutofillSaveRequest(value: value) }
 
-    func setAutofillSaveUri(_ value: Bool) { core.setAutofillSaveUri(value: value) }
+    func setAutofillSaveUri(_ value: Bool) { core.settings.setAutofillSaveUri(value: value) }
 
     func setAutofillDefaultMatchDetection(_ optionId: String) {
-        core.setAutofillDefaultMatchDetection(optionId: optionId)
+        core.settings.setAutofillDefaultMatchDetection(optionId: optionId)
     }
 }

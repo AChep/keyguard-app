@@ -32,7 +32,7 @@ final class AppInformationModel: SnapshotObserving {
         appInformationObservation.acquire {
             sharedSnapshotObservation(
                 \.appInformationSubscription, into: \.appInformation, empty: AppInformationSnapshot.companion.empty,
-                observe: core.observeAppInformation)
+                observe: core.settings.observeAppInformation)
         }
     }
 
@@ -57,7 +57,7 @@ final class AppInformationModel: SnapshotObserving {
         appUpdateObservation.acquire {
             sharedSnapshotObservation(
                 \.appUpdateSubscription, into: \.appUpdate, empty: nil,
-                observe: core.observeAppUpdate)
+                observe: core.settings.observeAppUpdate)
         }
     }
 
@@ -70,7 +70,7 @@ final class AppInformationModel: SnapshotObserving {
             sharedSnapshotObservation(
                 \.appUpdateSettingsSubscription, into: \.appUpdateSettings,
                 empty: AppUpdateSettingsSnapshot.companion.empty,
-                observe: core.observeAppUpdateSettings)
+                observe: core.settings.observeAppUpdateSettings)
         }
     }
 
@@ -78,9 +78,9 @@ final class AppInformationModel: SnapshotObserving {
         appUpdateSettingsObservation.release()
     }
 
-    func setAppUpdateLevel(_ optionId: String) { core.setAppUpdateLevel(optionId: optionId) }
+    func setAppUpdateLevel(_ optionId: String) { core.settings.setAppUpdateLevel(optionId: optionId) }
 
-    func setAppUpdateDelay(_ optionId: String) { core.setAppUpdateDelay(optionId: optionId) }
+    func setAppUpdateDelay(_ optionId: String) { core.settings.setAppUpdateDelay(optionId: optionId) }
 
     /// Only live while the licenses screen is on screen.
     private(set) var licenseList: LicenseListSnapshot = LicenseListSnapshot.companion.empty
@@ -100,7 +100,7 @@ final class AppInformationModel: SnapshotObserving {
         licenseObservation.acquire {
             sharedSnapshotObservation(
                 \.licenseSubscription, into: \.licenseList, empty: LicenseListSnapshot.companion.empty,
-                observe: core.observeLicense)
+                observe: core.settings.observeLicense)
         }
     }
 
@@ -113,7 +113,7 @@ final class AppInformationModel: SnapshotObserving {
             sharedSnapshotObservation(
                 \.localizationContributorsSubscription, into: \.localizationContributors,
                 empty: LocalizationContributorsSnapshot.companion.empty,
-                observe: core.observeLocalizationContributors)
+                observe: core.settings.observeLocalizationContributors)
         }
     }
 
@@ -122,11 +122,11 @@ final class AppInformationModel: SnapshotObserving {
     }
 
     func loadAboutTeam() async -> AboutTeamSnapshot? {
-        try? await core.loadAboutTeam()
+        try? await core.settings.loadAboutTeam()
     }
 
     func loadDataSafety() async -> [DataSafetyItemSnapshot] {
-        (try? await core.loadDataSafety()) ?? []
+        (try? await core.settings.loadDataSafety()) ?? []
     }
 }
 

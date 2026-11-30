@@ -178,6 +178,7 @@ When the extension can't use Keyguard, the popup shows one of these.
 | "Update the Keyguard app" | The app can't read its browser pairings. | Update the app, then select **Retry**. |
 | "Connector not verified" | Keyguard refused a connector it didn't bundle. | Restart Keyguard, which repairs its connectors. |
 | "Too many browsers connected" | Keyguard serves at most 8 browser connections. | Close another browser or profile using the extension, then select **Retry**. |
+| "WebAssembly is blocked" | The browser runs the extension without WebAssembly, which Keyguard needs for encryption. | In Chromium browsers, allow **JavaScript optimization** for the Keyguard extension in site settings. In Firefox, set `javascript.options.wasm` to `true` in `about:config`. Then restart the browser. |
 
 ## Limitations
 

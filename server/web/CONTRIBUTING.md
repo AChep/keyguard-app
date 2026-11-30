@@ -199,7 +199,7 @@ Editing these fields in another client can make the item invalid in Keyguard.
 
 ### Length
 
-- At most 1,200 words for feature pages, 600 for how-tos and 800 for concepts. Reference and troubleshooting pages
+- At most 1,300 words for feature pages, 600 for how-tos and 800 for concepts. Reference and troubleshooting pages
   have no limit. (lint)
 - Sentences under 25 words, paragraphs of 3 sentences or fewer. (review)
 

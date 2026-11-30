@@ -11,7 +11,7 @@ import { siteIconUrl } from "../src/lib/background/siteIcon";
 import { UnsupportedStoreVersion, type StorageArea } from "../src/lib/pairing/store";
 import { NativeCryptoError } from "../src/lib/crypto/nativeCrypto";
 import type { NativeCryptoNoise, NoiseKeyPair } from "../src/lib/crypto/noise";
-import { loadNoise } from "../src/lib/crypto/wasm";
+import { loadNoise, WasmUnavailable } from "../src/lib/crypto/wasm";
 import { NATIVE_HOST_NAME } from "../src/lib/native/connection";
 import { OptionsStore } from "../src/lib/options/store";
 import { PROTOCOL_VERSIONS, type FramePage } from "../src/lib/protocol/messages";
@@ -73,6 +73,8 @@ function setup(
     connectorMissing?: boolean;
     capabilities?: string[];
     noise?: NativeCryptoNoise;
+    /** Fails each load of the crypto, as a browser without WebAssembly. */
+    noiseError?: Error;
     backoffMs?: number;
   } = {},
 ) {
@@ -134,7 +136,8 @@ function setup(
       return port;
     },
     lastError: () => undefined,
-    loadNoise: () => Promise.resolve(options.noise ?? noise),
+    loadNoise: () =>
+      options.noiseError ? Promise.reject(options.noiseError) : Promise.resolve(options.noise ?? noise),
     storage,
     origin: ORIGIN,
     browserName: "Chrome",
@@ -622,6 +625,32 @@ describe("BackgroundController", () => {
     const context = setup({ connectorMissing: true });
     await context.waitFor("connector_missing");
     await until(() => context.ports.length >= 3, "retries");
+  });
+
+  it("waits for Retry when the browser blocks WebAssembly", async () => {
+    const options: { noiseError?: Error } = { noiseError: new WasmUnavailable() };
+    const context = setup(options);
+    context.host().ready();
+    await context.waitFor("wasm_unavailable");
+    expect(context.ports[0]!.disconnected).toBe(true);
+    // Only the user can allow it: not even focus reconnects.
+    context.controller.focused();
+    expect(context.ports).toHaveLength(1);
+
+    delete options.noiseError;
+    await context.controller.calls.retry({});
+    expect(context.ports).toHaveLength(2);
+    context.host().ready();
+    await context.waitFor("not_paired");
+  });
+
+  it("rejects the load of the crypto when the browser offers no WebAssembly", async () => {
+    vi.stubGlobal("WebAssembly", undefined);
+    try {
+      await expect(loadNoise()).rejects.toBeInstanceOf(WasmUnavailable);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("reconnects at once when a browser window gets focus", async () => {

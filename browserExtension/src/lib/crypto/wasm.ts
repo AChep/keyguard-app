@@ -8,10 +8,25 @@ import { NativeCryptoNoise } from "./noise";
 let loading: Promise<NativeCryptoNoise> | undefined;
 
 /**
+ * The browser offers no WebAssembly, as when it runs the extension without a
+ * JIT: Chromium's blocked "JavaScript optimization" in Brave's JIT-less mode,
+ * or Firefox's `javascript.options.wasm` turned off.
+ */
+export class WasmUnavailable extends Error {
+  constructor() {
+    super("WebAssembly is unavailable");
+    this.name = "WasmUnavailable";
+  }
+}
+
+/**
  * Initializes the Wasm and returns its Noise client. In the extension, pass
  * [extensionWasmOptions]; in Node, the loader reads the file next to the module.
+ * Rejects with [WasmUnavailable] when the browser offers no WebAssembly.
  */
 export function loadNoise(options?: InitializeOptions): Promise<NativeCryptoNoise> {
+  // Checked on each call: the global doesn't come back within a worker.
+  if (typeof WebAssembly !== "object") return Promise.reject(new WasmUnavailable());
   loading ??= wasm
     .initialize(options)
     .then(() => {

@@ -56,6 +56,8 @@
         return { text: "browser_extension_unverified_host_text", docs: true, danger: true };
       case "too_many_sessions":
         return { text: "browser_extension_too_many_sessions_text", action: RETRY };
+      case "wasm_unavailable":
+        return { text: "browser_extension_wasm_unavailable_text", action: RETRY, docs: true };
       case "protocol_error":
         return { action: RETRY };
       case "not_paired":

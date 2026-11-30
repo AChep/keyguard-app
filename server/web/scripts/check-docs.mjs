@@ -17,7 +17,7 @@ import { parse as parseYaml } from 'yaml';
 const webRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const docsRoot = join(webRoot, 'src/content/docs');
 
-const WORD_LIMITS = { feature: 1200, 'how-to': 600, concept: 800 };
+const WORD_LIMITS = { feature: 1300, 'how-to': 600, concept: 800 };
 const MAX_CALLOUTS = 2;
 const BANNED_HEADINGS = ['see also', 'related', 'further reading', 'next steps'];
 

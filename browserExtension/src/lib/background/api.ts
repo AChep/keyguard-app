@@ -25,6 +25,8 @@ export type ExtensionStatus =
   | { kind: "app_update_required" }
   | { kind: "unverified_host" }
   | { kind: "too_many_sessions" }
+  /** The browser offers no WebAssembly, which the crypto needs; waits for Retry. */
+  | { kind: "wasm_unavailable" }
   /** The session broke; the background reconnects with backoff, or waits for Retry after an invalid `hello` version. */
   | { kind: "protocol_error" }
   | { kind: "connecting" }

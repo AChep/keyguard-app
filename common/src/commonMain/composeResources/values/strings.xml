@@ -3304,6 +3304,8 @@
     <string name="browser_extension_unverified_host_text">Keyguard refused the browser connector: it isn’t the one bundled with the app. Open the Keyguard app to repair it.</string>
     <string name="browser_extension_too_many_sessions_title">Too many browsers connected</string>
     <string name="browser_extension_too_many_sessions_text">Close Keyguard in another browser, then try again.</string>
+    <string name="browser_extension_wasm_unavailable_title">WebAssembly is blocked</string>
+    <string name="browser_extension_wasm_unavailable_text">Keyguard needs WebAssembly for encryption. Allow it for this extension in the browser’s settings, then restart the browser.</string>
     <string name="browser_extension_not_paired_title">Pair with Keyguard</string>
     <string name="browser_extension_not_paired_text">Pair this browser with the Keyguard desktop app to fill logins.</string>
     <string name="browser_extension_pair_button">Pair</string>

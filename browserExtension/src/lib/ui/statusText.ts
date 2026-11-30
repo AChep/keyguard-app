@@ -15,6 +15,7 @@ const TITLES: Record<ExtensionStatus["kind"], I18nKey> = {
   app_update_required: "browser_extension_app_update_required_title",
   unverified_host: "browser_extension_unverified_host_title",
   too_many_sessions: "browser_extension_too_many_sessions_title",
+  wasm_unavailable: "browser_extension_wasm_unavailable_title",
   protocol_error: "browser_extension_error_disconnected",
   not_paired: "browser_extension_not_paired_title",
   pinned_key_mismatch: "browser_extension_key_mismatch_title",

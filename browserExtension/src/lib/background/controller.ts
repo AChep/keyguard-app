@@ -3,6 +3,7 @@
 // tab's page. Browser APIs come in through [ControllerDeps], so tests can run it
 // against a fake host.
 import type { NativeCryptoNoise, NoiseKeyPair } from "../crypto/noise";
+import { WasmUnavailable } from "../crypto/wasm";
 import { MessageTooDeep, MessageTooLarge } from "../protocol/framing";
 import {
   CAPABILITIES,
@@ -457,6 +458,12 @@ export class BackgroundController implements ConnectionListener {
       noise = await this.deps.loadNoise();
       ({ keys, pairing } = await this.store.load(noise));
     } catch (error) {
+      if (error instanceof WasmUnavailable) {
+        // Only the user can allow it, and the browser applies it on restart.
+        console.warn("Keyguard: the browser blocks WebAssembly");
+        if (generation === this.generation) this.halt({ kind: "wasm_unavailable" });
+        return;
+      }
       console.error("Keyguard: failed to load the crypto or the static key", error);
       if (generation === this.generation) this.setStatus({ kind: "protocol_error" });
       return;

@@ -14,27 +14,32 @@ import org.junit.Assume.assumeFalse
 @OptIn(ExperimentalComposeUiApi::class)
 class PopupComposeDialogTest {
     @Test
-    fun `linux wayland approvals use normal windows in native and flatpak builds`() {
+    fun `linux wayland approvals use normal opaque system-decorated windows`() {
         listOf(false, true).forEach { isFlatpak ->
-            assertEquals(
-                Window.Type.NORMAL,
-                resolveAgentApprovalWindowType(
-                    platform = Platform.Desktop.Linux(isFlatpak = isFlatpak),
-                    sessionType = "wayland",
-                ),
-            )
+            val platform = Platform.Desktop.Linux(isFlatpak = isFlatpak)
+            assertEquals(Window.Type.NORMAL, resolveAgentApprovalWindowType(platform, "wayland"))
+            assertEquals(WindowDecoration.SystemDefault, resolveAgentApprovalWindowDecoration(platform, "wayland"))
+            assertEquals(false, resolveAgentApprovalWindowTransparent(platform, "wayland"))
         }
     }
 
     @Test
-    fun `other and unknown linux sessions keep popup windows`() {
+    fun `other and unknown linux sessions keep undecorated transparent popups`() {
         listOf("x11", "tty", "unspecified", "", null).forEach { sessionType ->
+            val platform = Platform.Desktop.Linux.native
             assertEquals(
                 Window.Type.POPUP,
-                resolveAgentApprovalWindowType(
-                    platform = Platform.Desktop.Linux.native,
-                    sessionType = sessionType,
-                ),
+                resolveAgentApprovalWindowType(platform, sessionType),
+                "Session type: $sessionType",
+            )
+            assertEquals(
+                WindowDecoration.Undecorated(),
+                resolveAgentApprovalWindowDecoration(platform, sessionType),
+                "Session type: $sessionType",
+            )
+            assertEquals(
+                true,
+                resolveAgentApprovalWindowTransparent(platform, sessionType),
                 "Session type: $sessionType",
             )
         }
@@ -49,10 +54,17 @@ class PopupComposeDialogTest {
         ).forEach { platform ->
             assertEquals(
                 Window.Type.POPUP,
-                resolveAgentApprovalWindowType(
-                    platform = platform,
-                    sessionType = "wayland",
-                ),
+                resolveAgentApprovalWindowType(platform, "wayland"),
+                "Platform: $platform",
+            )
+            assertEquals(
+                WindowDecoration.Undecorated(),
+                resolveAgentApprovalWindowDecoration(platform, "wayland"),
+                "Platform: $platform",
+            )
+            assertEquals(
+                true,
+                resolveAgentApprovalWindowTransparent(platform, "wayland"),
                 "Platform: $platform",
             )
         }

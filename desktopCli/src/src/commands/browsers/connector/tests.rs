@@ -616,6 +616,53 @@ fn firefox_reads_manifests_from_dot_mozilla() {
 }
 
 #[test]
+fn a_firefox_fork_alone_gets_firefoxs_manifest() {
+    let mut fixture = fixture(Os::Linux, &[]);
+    fixture.use_browser(Browser::Zen);
+    let report = fixture.install(&[]).unwrap();
+    assert_eq!(state(&report, Browser::Zen), State::Installed);
+    let manifest = fixture.manifest(Browser::Firefox);
+    assert_eq!(fixture.manifest(Browser::Zen), manifest);
+    assert_eq!(
+        fixture.read_manifest(Browser::Zen)["allowed_extensions"],
+        serde_json::json!(FIREFOX_EXTENSIONS)
+    );
+    // Firefox reads it too, but was not found.
+    let firefox = entry(&report, Browser::Firefox);
+    assert_eq!(
+        (firefox.status, firefox.detected),
+        (State::Installed, false)
+    );
+    assert!(!fixture.home.join(".mozilla/firefox").exists());
+
+    let report = fixture.uninstall(&[Browser::Zen]).unwrap();
+    assert_eq!(state(&report, Browser::Zen), State::Missing);
+    assert!(!manifest.exists());
+}
+
+#[test]
+fn flatpak_builds_never_find_firefox_forks() {
+    let mut fixture = fixture(Os::Linux, &[("FLATPAK_ID", "com.artemchep.keyguard")]);
+    // Firefox's directory of manifests, which the sandbox sees, and
+    // LibreWolf's profiles, which it doesn't.
+    fixture.use_browser(Browser::Firefox);
+    fs::create_dir_all(fixture.home.join(".librewolf")).unwrap();
+    let report = fixture.status();
+    assert_eq!(state(&report, Browser::Firefox), State::Missing);
+    assert_eq!(state(&report, Browser::Librewolf), State::BrowserAbsent);
+    let error = fixture.install(&[Browser::Librewolf]).unwrap_err();
+    assert_eq!(code(&error), "browser_absent");
+    // Firefox's row covers them.
+    let report = fixture.install(&[]).unwrap();
+    assert_eq!(state(&report, Browser::Firefox), State::Installed);
+    let librewolf = entry(&report, Browser::Librewolf);
+    assert_eq!(
+        (librewolf.status, librewolf.detected),
+        (State::Installed, false)
+    );
+}
+
+#[test]
 fn flatpak_manifests_start_a_wrapper() {
     let mut fixture = fixture(
         Os::Linux,
@@ -1059,7 +1106,7 @@ fn only_linux_lists_flatpak_browsers() {
             ],
         );
         let report = fixture.status();
-        assert_eq!(report.browsers.len(), 6, "{os:?}");
+        assert_eq!(report.browsers.len(), 21, "{os:?}");
         assert!(
             report
                 .browsers
@@ -1080,7 +1127,25 @@ fn only_linux_lists_flatpak_browsers() {
         assert_eq!(error_json(&error)["browser"], "firefox-flatpak");
         assert!(manifest.exists());
     }
-    assert_eq!(fixture(Os::Linux, &[]).status().browsers.len(), 11);
+    assert_eq!(fixture(Os::Linux, &[]).status().browsers.len(), 25);
+}
+
+#[test]
+fn linux_has_no_edge_canary() {
+    let mut fixture = fixture(Os::Linux, &[]);
+    let report = fixture.status();
+    assert!(
+        report
+            .browsers
+            .iter()
+            .all(|it| it.browser != Browser::EdgeCanary)
+    );
+    let install = fixture.install(&[Browser::EdgeCanary]).unwrap_err();
+    let uninstall = fixture.uninstall(&[Browser::EdgeCanary]).unwrap_err();
+    for error in [install, uninstall] {
+        assert_eq!(code(&error), "browser_absent");
+        assert_eq!(error_json(&error)["browser"], "edge-canary");
+    }
 }
 
 /// A file with the name of the connector in a Flatpak browser's folder that
@@ -1447,7 +1512,7 @@ fn reports_serialize_for_the_app() {
         })
     );
     assert_eq!(
-        json["browsers"][5],
+        json["browsers"][15],
         serde_json::json!({
             "browser": "firefox",
             "status": "browser_absent",
@@ -1456,7 +1521,10 @@ fn reports_serialize_for_the_app() {
             "host": null,
         })
     );
-    assert_eq!(json["browsers"][6]["browser"], "chrome-flatpak");
-    assert_eq!(json["browsers"][10]["browser"], "firefox-flatpak");
-    assert_eq!(json["browsers"].as_array().unwrap().len(), 11);
+    assert_eq!(json["browsers"][5]["browser"], "chrome-beta");
+    assert_eq!(json["browsers"][14]["browser"], "brave-origin-nightly");
+    assert_eq!(json["browsers"][16]["browser"], "librewolf");
+    assert_eq!(json["browsers"][20]["browser"], "chrome-flatpak");
+    assert_eq!(json["browsers"][24]["browser"], "firefox-flatpak");
+    assert_eq!(json["browsers"].as_array().unwrap().len(), 25);
 }

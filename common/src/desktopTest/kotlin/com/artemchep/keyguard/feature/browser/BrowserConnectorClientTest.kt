@@ -112,9 +112,11 @@ class BrowserConnectorClientTest {
     @Test
     fun readsEachBrowserIncludingTheFlathubBuilds() {
         val ids = listOf(
-            "chrome", "chromium", "edge", "brave", "vivaldi", "firefox",
-            "chrome-flatpak", "chromium-flatpak", "edge-flatpak",
-            "brave-flatpak", "firefox-flatpak",
+            "chrome", "chromium", "edge", "brave", "vivaldi",
+            "chrome-beta", "chrome-dev", "chrome-canary", "edge-beta", "edge-dev", "edge-canary",
+            "brave-beta", "brave-nightly", "brave-origin", "brave-origin-beta", "brave-origin-nightly",
+            "firefox", "librewolf", "waterfox", "zen", "floorp",
+            "chrome-flatpak", "chromium-flatpak", "edge-flatpak", "brave-flatpak", "firefox-flatpak",
         )
         assertEquals(ids, BrowserConnectorBrowser.entries.map { it.id })
         BrowserConnectorBrowser.entries.forEach { browser ->

@@ -99,16 +99,31 @@ val BrowserConnectorBrowser.store: BrowserExtensionStore
         BrowserConnectorBrowser.CHROMIUM,
         BrowserConnectorBrowser.BRAVE,
         BrowserConnectorBrowser.VIVALDI,
+        BrowserConnectorBrowser.CHROME_BETA,
+        BrowserConnectorBrowser.CHROME_DEV,
+        BrowserConnectorBrowser.CHROME_CANARY,
+        BrowserConnectorBrowser.BRAVE_BETA,
+        BrowserConnectorBrowser.BRAVE_NIGHTLY,
+        BrowserConnectorBrowser.BRAVE_ORIGIN,
+        BrowserConnectorBrowser.BRAVE_ORIGIN_BETA,
+        BrowserConnectorBrowser.BRAVE_ORIGIN_NIGHTLY,
         BrowserConnectorBrowser.CHROME_FLATPAK,
         BrowserConnectorBrowser.CHROMIUM_FLATPAK,
         BrowserConnectorBrowser.BRAVE_FLATPAK,
         -> BrowserExtensionStore.CHROME_WEB_STORE
 
         BrowserConnectorBrowser.EDGE,
+        BrowserConnectorBrowser.EDGE_BETA,
+        BrowserConnectorBrowser.EDGE_DEV,
+        BrowserConnectorBrowser.EDGE_CANARY,
         BrowserConnectorBrowser.EDGE_FLATPAK,
         -> BrowserExtensionStore.EDGE_ADD_ONS
 
         BrowserConnectorBrowser.FIREFOX,
+        BrowserConnectorBrowser.LIBREWOLF,
+        BrowserConnectorBrowser.WATERFOX,
+        BrowserConnectorBrowser.ZEN,
+        BrowserConnectorBrowser.FLOORP,
         BrowserConnectorBrowser.FIREFOX_FLATPAK,
         -> BrowserExtensionStore.FIREFOX_ADD_ONS
     }

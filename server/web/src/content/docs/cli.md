@@ -132,18 +132,39 @@ other extension needs repair.
 | `edge` | Microsoft Edge |
 | `brave` | Brave |
 | `vivaldi` | Vivaldi |
+| `chrome-beta` | Google Chrome Beta |
+| `chrome-dev` | Google Chrome Dev |
+| `chrome-canary` | Google Chrome Canary |
+| `edge-beta` | Microsoft Edge Beta |
+| `edge-dev` | Microsoft Edge Dev |
+| `edge-canary` | Microsoft Edge Canary, macOS and Windows only |
+| `brave-beta` | Brave Beta |
+| `brave-nightly` | Brave Nightly |
+| `brave-origin` | Brave Origin |
+| `brave-origin-beta` | Brave Origin Beta |
+| `brave-origin-nightly` | Brave Origin Nightly |
 | `firefox` | Firefox |
+| `librewolf` | LibreWolf |
+| `waterfox` | Waterfox |
+| `zen` | Zen Browser |
+| `floorp` | Floorp |
 
 Some browsers share a manifest, so a command for one also changes the others:
 
-- On macOS, Brave reads Chrome's folder: `chrome` and `brave` share a manifest.
-- On Windows, Brave and Vivaldi read Chrome's registry key: `chrome`, `brave`
-  and `vivaldi` share a manifest and key.
+- LibreWolf, Waterfox, Zen Browser and Floorp read Firefox's manifest:
+  `firefox`, `librewolf`, `waterfox`, `zen` and `floorp` share it on every OS.
+- On macOS, Brave and Brave Origin read Chrome's folder in every channel:
+  `chrome` and the IDs that start with `brave` share a manifest.
+- On Windows, each channel reads its stable channel's registry key, and Brave,
+  Brave Origin and Vivaldi read Chrome's: `vivaldi` and the IDs that start
+  with `chrome` or `brave` share a manifest and key, as do those that start
+  with `edge`.
 
 In Flatpak, Keyguard sees only the browsers' manifest folders that exist on
 the host, listed in [Flatpak](/docs/browser-extension/#flatpak). Only those
 browsers can be set up. To add a browser, create its folder, then restart
-Keyguard.
+Keyguard. Keyguard doesn't find Firefox's forks there: set up `firefox`, whose
+manifest they read.
 
 Each command prints one line per browser: its ID, its status and the path of
 its manifest. `not found` lines show no path.

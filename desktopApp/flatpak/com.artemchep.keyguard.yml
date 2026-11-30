@@ -21,6 +21,16 @@ finish-args:
   - --filesystem=xdg-config/microsoft-edge/NativeMessagingHosts
   - --filesystem=xdg-config/BraveSoftware/Brave-Browser/NativeMessagingHosts
   - --filesystem=xdg-config/vivaldi/NativeMessagingHosts
+  - --filesystem=xdg-config/google-chrome-beta/NativeMessagingHosts
+  - --filesystem=xdg-config/google-chrome-unstable/NativeMessagingHosts
+  - --filesystem=xdg-config/google-chrome-canary/NativeMessagingHosts
+  - --filesystem=xdg-config/microsoft-edge-beta/NativeMessagingHosts
+  - --filesystem=xdg-config/microsoft-edge-dev/NativeMessagingHosts
+  - --filesystem=xdg-config/BraveSoftware/Brave-Browser-Beta/NativeMessagingHosts
+  - --filesystem=xdg-config/BraveSoftware/Brave-Browser-Nightly/NativeMessagingHosts
+  - --filesystem=xdg-config/BraveSoftware/Brave-Origin/NativeMessagingHosts
+  - --filesystem=xdg-config/BraveSoftware/Brave-Origin-Beta/NativeMessagingHosts
+  - --filesystem=xdg-config/BraveSoftware/Brave-Origin-Nightly/NativeMessagingHosts
   - --filesystem=~/.mozilla/native-messaging-hosts
   # The same folders of the browsers from Flathub. Keyguard copies its connector
   # there and its CLI agent listens next to it: their sandboxes see nothing else.

@@ -3447,7 +3447,22 @@
     <string name="browser_name_edge" translatable="false">Microsoft Edge</string>
     <string name="browser_name_brave" translatable="false">Brave</string>
     <string name="browser_name_vivaldi" translatable="false">Vivaldi</string>
+    <string name="browser_name_chrome_beta" translatable="false">Google Chrome Beta</string>
+    <string name="browser_name_chrome_dev" translatable="false">Google Chrome Dev</string>
+    <string name="browser_name_chrome_canary" translatable="false">Google Chrome Canary</string>
+    <string name="browser_name_edge_beta" translatable="false">Microsoft Edge Beta</string>
+    <string name="browser_name_edge_dev" translatable="false">Microsoft Edge Dev</string>
+    <string name="browser_name_edge_canary" translatable="false">Microsoft Edge Canary</string>
+    <string name="browser_name_brave_beta" translatable="false">Brave Beta</string>
+    <string name="browser_name_brave_nightly" translatable="false">Brave Nightly</string>
+    <string name="browser_name_brave_origin" translatable="false">Brave Origin</string>
+    <string name="browser_name_brave_origin_beta" translatable="false">Brave Origin Beta</string>
+    <string name="browser_name_brave_origin_nightly" translatable="false">Brave Origin Nightly</string>
     <string name="browser_name_firefox" translatable="false">Firefox</string>
+    <string name="browser_name_librewolf" translatable="false">LibreWolf</string>
+    <string name="browser_name_waterfox" translatable="false">Waterfox</string>
+    <string name="browser_name_zen" translatable="false">Zen Browser</string>
+    <string name="browser_name_floorp" translatable="false">Floorp</string>
     <!-- The Flathub build of a browser, on Linux -->
     <string name="browser_name_flatpak"><xliff:g id="browser" example="Google Chrome">%1$s</xliff:g> (Flatpak)</string>
     <string name="browser_store_chrome" translatable="false">Chrome Web Store</string>

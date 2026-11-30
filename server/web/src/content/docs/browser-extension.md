@@ -22,8 +22,10 @@ Keyguard ask.
 
 - Keyguard running on desktop, from a build that supports the extension. See
   [Limitations](#limitations).
-- Google Chrome, Chromium, Microsoft Edge, Brave or Vivaldi, based on Chromium
-  130 or later; or Firefox 140 or later.
+- Google Chrome, Chromium, Microsoft Edge, Brave, Brave Origin or Vivaldi,
+  based on Chromium 130 or later; or Firefox, LibreWolf, Waterfox, Zen Browser
+  or Floorp, based on Firefox 140 or later. The Beta, Dev, Canary and Nightly
+  channels of Chrome, Edge and Brave work too.
 
 ## Set up the extension
 
@@ -51,7 +53,8 @@ other browsers, `NativeMessagingHosts` in their `~/.config` folder, such as
 in `~/.var/app/<app ID>`, such as
 `~/.var/app/org.mozilla.firefox/.mozilla/native-messaging-hosts` or
 `~/.var/app/com.google.Chrome/config/google-chrome/NativeMessagingHosts`. To
-add a browser, create its folder, then restart Keyguard.
+add a browser, create its folder, then restart Keyguard. LibreWolf, Waterfox,
+Zen Browser and Floorp use Firefox's folder and show as Firefox.
 
 The sandbox hides the connector's process from Keyguard. Prompts show
 "Unverified connector: Keyguard couldn’t check the program that connected."

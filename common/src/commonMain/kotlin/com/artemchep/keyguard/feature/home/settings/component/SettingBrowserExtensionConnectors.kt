@@ -37,12 +37,27 @@ import com.artemchep.keyguard.res.browser_extension_connector_not_installed
 import com.artemchep.keyguard.res.browser_extension_connectors_flatpak_note
 import com.artemchep.keyguard.res.browser_extension_connectors_note
 import com.artemchep.keyguard.res.browser_name_brave
+import com.artemchep.keyguard.res.browser_name_brave_beta
+import com.artemchep.keyguard.res.browser_name_brave_nightly
+import com.artemchep.keyguard.res.browser_name_brave_origin
+import com.artemchep.keyguard.res.browser_name_brave_origin_beta
+import com.artemchep.keyguard.res.browser_name_brave_origin_nightly
 import com.artemchep.keyguard.res.browser_name_chrome
+import com.artemchep.keyguard.res.browser_name_chrome_beta
+import com.artemchep.keyguard.res.browser_name_chrome_canary
+import com.artemchep.keyguard.res.browser_name_chrome_dev
 import com.artemchep.keyguard.res.browser_name_chromium
 import com.artemchep.keyguard.res.browser_name_edge
+import com.artemchep.keyguard.res.browser_name_edge_beta
+import com.artemchep.keyguard.res.browser_name_edge_canary
+import com.artemchep.keyguard.res.browser_name_edge_dev
 import com.artemchep.keyguard.res.browser_name_firefox
 import com.artemchep.keyguard.res.browser_name_flatpak
+import com.artemchep.keyguard.res.browser_name_floorp
+import com.artemchep.keyguard.res.browser_name_librewolf
 import com.artemchep.keyguard.res.browser_name_vivaldi
+import com.artemchep.keyguard.res.browser_name_waterfox
+import com.artemchep.keyguard.res.browser_name_zen
 import com.artemchep.keyguard.res.error_failed_unknown
 import com.artemchep.keyguard.res.retry
 import com.artemchep.keyguard.ui.FlatSimpleNote
@@ -233,6 +248,8 @@ private fun BrowserConnectorBrowser.title(): String {
     }
 }
 
+// One branch per browser, which keeps the table exhaustive.
+@Suppress("CyclomaticComplexMethod")
 private fun BrowserConnectorBrowser.nameRes(): StringResource = when (this) {
     BrowserConnectorBrowser.CHROME,
     BrowserConnectorBrowser.CHROME_FLATPAK,
@@ -251,10 +268,26 @@ private fun BrowserConnectorBrowser.nameRes(): StringResource = when (this) {
     -> Res.string.browser_name_brave
 
     BrowserConnectorBrowser.VIVALDI -> Res.string.browser_name_vivaldi
+    BrowserConnectorBrowser.CHROME_BETA -> Res.string.browser_name_chrome_beta
+    BrowserConnectorBrowser.CHROME_DEV -> Res.string.browser_name_chrome_dev
+    BrowserConnectorBrowser.CHROME_CANARY -> Res.string.browser_name_chrome_canary
+    BrowserConnectorBrowser.EDGE_BETA -> Res.string.browser_name_edge_beta
+    BrowserConnectorBrowser.EDGE_DEV -> Res.string.browser_name_edge_dev
+    BrowserConnectorBrowser.EDGE_CANARY -> Res.string.browser_name_edge_canary
+    BrowserConnectorBrowser.BRAVE_BETA -> Res.string.browser_name_brave_beta
+    BrowserConnectorBrowser.BRAVE_NIGHTLY -> Res.string.browser_name_brave_nightly
+    BrowserConnectorBrowser.BRAVE_ORIGIN -> Res.string.browser_name_brave_origin
+    BrowserConnectorBrowser.BRAVE_ORIGIN_BETA -> Res.string.browser_name_brave_origin_beta
+    BrowserConnectorBrowser.BRAVE_ORIGIN_NIGHTLY -> Res.string.browser_name_brave_origin_nightly
 
     BrowserConnectorBrowser.FIREFOX,
     BrowserConnectorBrowser.FIREFOX_FLATPAK,
     -> Res.string.browser_name_firefox
+
+    BrowserConnectorBrowser.LIBREWOLF -> Res.string.browser_name_librewolf
+    BrowserConnectorBrowser.WATERFOX -> Res.string.browser_name_waterfox
+    BrowserConnectorBrowser.ZEN -> Res.string.browser_name_zen
+    BrowserConnectorBrowser.FLOORP -> Res.string.browser_name_floorp
 }
 
 private fun ConnectorStatus.titleRes(): StringResource = when (this) {

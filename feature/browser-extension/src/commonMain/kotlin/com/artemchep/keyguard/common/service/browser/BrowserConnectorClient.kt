@@ -36,6 +36,7 @@ interface BrowserConnectorClient {
 
 /**
  * A browser whose manifests the connector installer manages, by its CLI ID.
+ * Firefox's forks read Firefox's manifests. Edge Canary has no Linux build.
  * The Flathub builds, on Linux only, read manifests of their own.
  */
 enum class BrowserConnectorBrowser(
@@ -47,7 +48,22 @@ enum class BrowserConnectorBrowser(
     EDGE("edge"),
     BRAVE("brave"),
     VIVALDI("vivaldi"),
+    CHROME_BETA("chrome-beta"),
+    CHROME_DEV("chrome-dev"),
+    CHROME_CANARY("chrome-canary"),
+    EDGE_BETA("edge-beta"),
+    EDGE_DEV("edge-dev"),
+    EDGE_CANARY("edge-canary"),
+    BRAVE_BETA("brave-beta"),
+    BRAVE_NIGHTLY("brave-nightly"),
+    BRAVE_ORIGIN("brave-origin"),
+    BRAVE_ORIGIN_BETA("brave-origin-beta"),
+    BRAVE_ORIGIN_NIGHTLY("brave-origin-nightly"),
     FIREFOX("firefox"),
+    LIBREWOLF("librewolf"),
+    WATERFOX("waterfox"),
+    ZEN("zen"),
+    FLOORP("floorp"),
     CHROME_FLATPAK("chrome-flatpak", flatpak = true),
     CHROMIUM_FLATPAK("chromium-flatpak", flatpak = true),
     EDGE_FLATPAK("edge-flatpak", flatpak = true),

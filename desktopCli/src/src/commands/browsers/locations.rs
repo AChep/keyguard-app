@@ -29,7 +29,27 @@ pub(crate) enum Browser {
     Edge,
     Brave,
     Vivaldi,
+    // The other channels of Chrome, Edge and Brave, and Brave Origin. Each
+    // keeps its own profile, and reads its own manifests on Linux.
+    ChromeBeta,
+    ChromeDev,
+    ChromeCanary,
+    EdgeBeta,
+    EdgeDev,
+    // No Linux build.
+    EdgeCanary,
+    BraveBeta,
+    BraveNightly,
+    BraveOrigin,
+    BraveOriginBeta,
+    BraveOriginNightly,
     Firefox,
+    // Firefox's forks read Firefox's manifests on every OS, LibreWolf and
+    // Waterfox after their own folders, so they write no files of their own.
+    Librewolf,
+    Waterfox,
+    Zen,
+    Floorp,
     // The Flathub builds, on Linux only. A user may have both builds of a
     // browser, and each reads its own manifest.
     ChromeFlatpak,
@@ -47,7 +67,22 @@ impl Browser {
             Self::Edge => "edge",
             Self::Brave => "brave",
             Self::Vivaldi => "vivaldi",
+            Self::ChromeBeta => "chrome-beta",
+            Self::ChromeDev => "chrome-dev",
+            Self::ChromeCanary => "chrome-canary",
+            Self::EdgeBeta => "edge-beta",
+            Self::EdgeDev => "edge-dev",
+            Self::EdgeCanary => "edge-canary",
+            Self::BraveBeta => "brave-beta",
+            Self::BraveNightly => "brave-nightly",
+            Self::BraveOrigin => "brave-origin",
+            Self::BraveOriginBeta => "brave-origin-beta",
+            Self::BraveOriginNightly => "brave-origin-nightly",
             Self::Firefox => "firefox",
+            Self::Librewolf => "librewolf",
+            Self::Waterfox => "waterfox",
+            Self::Zen => "zen",
+            Self::Floorp => "floorp",
             Self::ChromeFlatpak => "chrome-flatpak",
             Self::ChromiumFlatpak => "chromium-flatpak",
             Self::EdgeFlatpak => "edge-flatpak",
@@ -56,8 +91,25 @@ impl Browser {
         }
     }
 
+    /// Firefox or a fork of it, whose manifests list extension IDs.
     pub(crate) fn is_firefox(self) -> bool {
-        matches!(self, Self::Firefox | Self::FirefoxFlatpak)
+        matches!(self, Self::Firefox | Self::FirefoxFlatpak) || self.is_firefox_fork()
+    }
+
+    fn is_firefox_fork(self) -> bool {
+        matches!(
+            self,
+            Self::Librewolf | Self::Waterfox | Self::Zen | Self::Floorp
+        )
+    }
+
+    /// Whether the browser has a build for `os`. Flathub's run on Linux
+    /// only, and Edge Canary has no Linux build.
+    fn runs_on(self, os: Os) -> bool {
+        match os {
+            Os::Linux => self != Self::EdgeCanary,
+            Os::Mac | Os::Windows => self.flatpak().is_none(),
+        }
     }
 
     /// The Flathub build that this ID names.
@@ -73,7 +125,22 @@ impl Browser {
             | Self::Edge
             | Self::Brave
             | Self::Vivaldi
-            | Self::Firefox => None,
+            | Self::ChromeBeta
+            | Self::ChromeDev
+            | Self::ChromeCanary
+            | Self::EdgeBeta
+            | Self::EdgeDev
+            | Self::EdgeCanary
+            | Self::BraveBeta
+            | Self::BraveNightly
+            | Self::BraveOrigin
+            | Self::BraveOriginBeta
+            | Self::BraveOriginNightly
+            | Self::Firefox
+            | Self::Librewolf
+            | Self::Waterfox
+            | Self::Zen
+            | Self::Floorp => None,
         }
     }
 }
@@ -344,12 +411,12 @@ impl Context {
                 .any(|browser| path.starts_with(browser.folder(&self.home)))
     }
 
-    /// The browsers of this OS. Flathub's run on Linux only.
+    /// The browsers of this OS.
     pub(crate) fn browsers(&self) -> Vec<Browser> {
         Browser::value_variants()
             .iter()
             .copied()
-            .filter(|browser| self.os == Os::Linux || browser.flatpak().is_none())
+            .filter(|browser| browser.runs_on(self.os))
             .collect()
     }
 
@@ -444,9 +511,14 @@ impl Context {
             (None, Os::Windows) => self.windows(browser),
         };
         // The sandbox sees only the manifest directories that exist on the
-        // host, so a browser counts as found once its directory exists.
+        // host, so a browser counts as found once its directory exists. A
+        // fork of Firefox never does: its directory shows only Firefox.
         if matches!(self.packaging, Packaging::Flatpak { .. }) {
-            location.markers = vec![location.directory().to_owned()];
+            location.markers = if browser.is_firefox_fork() {
+                Vec::new()
+            } else {
+                vec![location.directory().to_owned()]
+            };
         }
         location
     }
@@ -474,24 +546,57 @@ impl Context {
                 host_copy: None,
             }
         };
+        // Firefox 147 and later keep new profiles in XDG_CONFIG_HOME, but
+        // still read manifests only from ~/.mozilla. Bug 2005167, open as
+        // of November 2026, adds XDG_CONFIG_HOME/mozilla in front of it.
+        let firefox = Location {
+            markers: vec![
+                join(&self.home, &[".mozilla", "firefox"]),
+                join(&self.config_home, &["mozilla", "firefox"]),
+            ],
+            manifest: join(&self.home, &[".mozilla", "native-messaging-hosts", &file]),
+            registry_key: None,
+            host_copy: None,
+        };
         match browser {
             Browser::Chrome => chromium(&["google-chrome"]),
             Browser::Chromium => chromium(&["chromium"]),
             Browser::Edge => chromium(&["microsoft-edge"]),
             Browser::Brave => chromium(&["BraveSoftware", "Brave-Browser"]),
             Browser::Vivaldi => chromium(&["vivaldi"]),
-            // Firefox 147 and later keep new profiles in XDG_CONFIG_HOME, but
-            // still read manifests only from ~/.mozilla. Bug 2005167, open as
-            // of November 2026, adds XDG_CONFIG_HOME/mozilla in front of it.
-            Browser::Firefox => Location {
+            Browser::ChromeBeta => chromium(&["google-chrome-beta"]),
+            Browser::ChromeDev => chromium(&["google-chrome-unstable"]),
+            Browser::ChromeCanary => chromium(&["google-chrome-canary"]),
+            Browser::EdgeBeta => chromium(&["microsoft-edge-beta"]),
+            Browser::EdgeDev => chromium(&["microsoft-edge-dev"]),
+            Browser::BraveBeta => chromium(&["BraveSoftware", "Brave-Browser-Beta"]),
+            Browser::BraveNightly => chromium(&["BraveSoftware", "Brave-Browser-Nightly"]),
+            Browser::BraveOrigin => chromium(&["BraveSoftware", "Brave-Origin"]),
+            Browser::BraveOriginBeta => chromium(&["BraveSoftware", "Brave-Origin-Beta"]),
+            Browser::BraveOriginNightly => chromium(&["BraveSoftware", "Brave-Origin-Nightly"]),
+            Browser::Firefox => firefox,
+            // LibreWolf keeps profiles in XDG_CONFIG_HOME, unless the legacy
+            // ~/.librewolf exists.
+            Browser::Librewolf => Location {
                 markers: vec![
-                    join(&self.home, &[".mozilla", "firefox"]),
-                    join(&self.config_home, &["mozilla", "firefox"]),
+                    self.home.join(".librewolf"),
+                    self.config_home.join("librewolf"),
                 ],
-                manifest: join(&self.home, &[".mozilla", "native-messaging-hosts", &file]),
-                registry_key: None,
-                host_copy: None,
+                ..firefox
             },
+            Browser::Waterfox => Location {
+                markers: vec![self.home.join(".waterfox")],
+                ..firefox
+            },
+            Browser::Zen => Location {
+                markers: vec![self.home.join(".zen")],
+                ..firefox
+            },
+            Browser::Floorp => Location {
+                markers: vec![self.home.join(".floorp")],
+                ..firefox
+            },
+            Browser::EdgeCanary => unreachable!("browsers() leaves out Edge Canary on Linux"),
             _ => unreachable!("location() handles the Flatpak browsers"),
         }
     }
@@ -508,24 +613,68 @@ impl Context {
                 host_copy: None,
             }
         };
+        let firefox = Location {
+            markers: vec![support.join("Firefox")],
+            manifest: join(&support, &["Mozilla", "NativeMessagingHosts", &file]),
+            registry_key: None,
+            host_copy: None,
+        };
+        let chrome = chromium(&["Google", "Chrome"]);
+        // Every build of Brave, Brave Origin too, reads Chrome's directory
+        // on macOS.
+        let brave = |folder: &str| vec![join(&support, &["BraveSoftware", folder, LOCAL_STATE])];
+        let fork = |folder: &str| vec![support.join(folder)];
         match browser {
-            Browser::Chrome => chromium(&["Google", "Chrome"]),
+            Browser::Chrome => chrome,
             Browser::Chromium => chromium(&["Chromium"]),
             Browser::Edge => chromium(&["Microsoft Edge"]),
-            // Brave reads Chrome's directory on macOS.
             Browser::Brave => Location {
-                markers: vec![join(
-                    &support,
-                    &["BraveSoftware", "Brave-Browser", LOCAL_STATE],
-                )],
-                ..chromium(&["Google", "Chrome"])
+                markers: brave("Brave-Browser"),
+                ..chrome
             },
             Browser::Vivaldi => chromium(&["Vivaldi"]),
-            Browser::Firefox => Location {
-                markers: vec![support.join("Firefox")],
-                manifest: join(&support, &["Mozilla", "NativeMessagingHosts", &file]),
-                registry_key: None,
-                host_copy: None,
+            Browser::ChromeBeta => chromium(&["Google", "Chrome Beta"]),
+            Browser::ChromeDev => chromium(&["Google", "Chrome Dev"]),
+            Browser::ChromeCanary => chromium(&["Google", "Chrome Canary"]),
+            Browser::EdgeBeta => chromium(&["Microsoft Edge Beta"]),
+            Browser::EdgeDev => chromium(&["Microsoft Edge Dev"]),
+            Browser::EdgeCanary => chromium(&["Microsoft Edge Canary"]),
+            Browser::BraveBeta => Location {
+                markers: brave("Brave-Browser-Beta"),
+                ..chrome
+            },
+            Browser::BraveNightly => Location {
+                markers: brave("Brave-Browser-Nightly"),
+                ..chrome
+            },
+            Browser::BraveOrigin => Location {
+                markers: brave("Brave-Origin"),
+                ..chrome
+            },
+            Browser::BraveOriginBeta => Location {
+                markers: brave("Brave-Origin-Beta"),
+                ..chrome
+            },
+            Browser::BraveOriginNightly => Location {
+                markers: brave("Brave-Origin-Nightly"),
+                ..chrome
+            },
+            Browser::Firefox => firefox,
+            Browser::Librewolf => Location {
+                markers: fork("LibreWolf"),
+                ..firefox
+            },
+            Browser::Waterfox => Location {
+                markers: fork("Waterfox"),
+                ..firefox
+            },
+            Browser::Zen => Location {
+                markers: fork("zen"),
+                ..firefox
+            },
+            Browser::Floorp => Location {
+                markers: fork("Floorp"),
+                ..firefox
             },
             _ => unreachable!("location() handles the Flatpak browsers"),
         }
@@ -558,6 +707,21 @@ impl Context {
             registry_key: key("Google\\Chrome"),
             host_copy: None,
         };
+        let firefox = Location {
+            markers: vec![join(&self.roaming_app_data, &["Mozilla", "Firefox"])],
+            manifest: manifest("firefox"),
+            registry_key: key("Mozilla"),
+            host_copy: None,
+        };
+        // Edge reads its own key first, then Chromium's and Chrome's.
+        let edge = Location {
+            markers: user_data(&["Microsoft", "Edge"]),
+            manifest: manifest("edge"),
+            registry_key: key("Microsoft\\Edge"),
+            host_copy: None,
+        };
+        let fork = |folder: &str| vec![self.roaming_app_data.join(folder)];
+        // The other channels read their stable channel's key.
         match browser {
             Browser::Chrome => chrome,
             Browser::Chromium => Location {
@@ -566,14 +730,9 @@ impl Context {
                 registry_key: key("Chromium"),
                 host_copy: None,
             },
-            // Edge reads its own key first, then Chromium's and Chrome's.
-            Browser::Edge => Location {
-                markers: user_data(&["Microsoft", "Edge"]),
-                manifest: manifest("edge"),
-                registry_key: key("Microsoft\\Edge"),
-                host_copy: None,
-            },
-            // Brave and Vivaldi read Chromium's key, then Chrome's.
+            Browser::Edge => edge,
+            // Brave, Brave Origin too, and Vivaldi read Chromium's key, then
+            // Chrome's.
             Browser::Brave => Location {
                 markers: user_data(&["BraveSoftware", "Brave-Browser"]),
                 ..chrome
@@ -582,11 +741,67 @@ impl Context {
                 markers: user_data(&["Vivaldi"]),
                 ..chrome
             },
-            Browser::Firefox => Location {
-                markers: vec![join(&self.roaming_app_data, &["Mozilla", "Firefox"])],
-                manifest: manifest("firefox"),
-                registry_key: key("Mozilla"),
-                host_copy: None,
+            Browser::ChromeBeta => Location {
+                markers: user_data(&["Google", "Chrome Beta"]),
+                ..chrome
+            },
+            Browser::ChromeDev => Location {
+                markers: user_data(&["Google", "Chrome Dev"]),
+                ..chrome
+            },
+            Browser::ChromeCanary => Location {
+                markers: user_data(&["Google", "Chrome SxS"]),
+                ..chrome
+            },
+            Browser::EdgeBeta => Location {
+                markers: user_data(&["Microsoft", "Edge Beta"]),
+                ..edge
+            },
+            Browser::EdgeDev => Location {
+                markers: user_data(&["Microsoft", "Edge Dev"]),
+                ..edge
+            },
+            Browser::EdgeCanary => Location {
+                markers: user_data(&["Microsoft", "Edge SxS"]),
+                ..edge
+            },
+            Browser::BraveBeta => Location {
+                markers: user_data(&["BraveSoftware", "Brave-Browser-Beta"]),
+                ..chrome
+            },
+            Browser::BraveNightly => Location {
+                markers: user_data(&["BraveSoftware", "Brave-Browser-Nightly"]),
+                ..chrome
+            },
+            Browser::BraveOrigin => Location {
+                markers: user_data(&["BraveSoftware", "Brave-Origin"]),
+                ..chrome
+            },
+            Browser::BraveOriginBeta => Location {
+                markers: user_data(&["BraveSoftware", "Brave-Origin-Beta"]),
+                ..chrome
+            },
+            Browser::BraveOriginNightly => Location {
+                markers: user_data(&["BraveSoftware", "Brave-Origin-Nightly"]),
+                ..chrome
+            },
+            Browser::Firefox => firefox,
+            // The forks read Mozilla's key.
+            Browser::Librewolf => Location {
+                markers: fork("LibreWolf"),
+                ..firefox
+            },
+            Browser::Waterfox => Location {
+                markers: fork("Waterfox"),
+                ..firefox
+            },
+            Browser::Zen => Location {
+                markers: fork("zen"),
+                ..firefox
+            },
+            Browser::Floorp => Location {
+                markers: fork("Floorp"),
+                ..firefox
             },
             _ => unreachable!("location() handles the Flatpak browsers"),
         }
@@ -691,12 +906,32 @@ mod tests {
         )
     }
 
-    /// The browsers outside Flatpak.
+    /// The other channels of Chrome, Edge and Brave, and Brave Origin.
+    const CHANNELS: [Browser; 11] = [
+        Browser::ChromeBeta,
+        Browser::ChromeDev,
+        Browser::ChromeCanary,
+        Browser::EdgeBeta,
+        Browser::EdgeDev,
+        Browser::EdgeCanary,
+        Browser::BraveBeta,
+        Browser::BraveNightly,
+        Browser::BraveOrigin,
+        Browser::BraveOriginBeta,
+        Browser::BraveOriginNightly,
+    ];
+
+    /// The browsers outside Flatpak, except Firefox's forks and the
+    /// [`CHANNELS`].
     fn table(context: &Context) -> Vec<(Browser, String, Option<String>)> {
         context
             .browsers()
             .into_iter()
-            .filter(|browser| browser.flatpak().is_none())
+            .filter(|browser| {
+                browser.flatpak().is_none()
+                    && !browser.is_firefox_fork()
+                    && !CHANNELS.contains(browser)
+            })
             .map(|browser| {
                 let location = context.location(browser);
                 (
@@ -860,6 +1095,308 @@ mod tests {
     }
 
     #[test]
+    fn firefox_forks_read_firefoxs_manifest() {
+        let env = [("XDG_CONFIG_HOME", "/xdg"), ("APPDATA", "/roaming")];
+        let support = "/home/user/Library/Application Support";
+        let forks = [
+            (
+                Os::Linux,
+                Browser::Librewolf,
+                &["/home/user/.librewolf", "/xdg/librewolf"][..],
+            ),
+            (Os::Linux, Browser::Waterfox, &["/home/user/.waterfox"][..]),
+            (Os::Linux, Browser::Zen, &["/home/user/.zen"][..]),
+            (Os::Linux, Browser::Floorp, &["/home/user/.floorp"][..]),
+            (Os::Mac, Browser::Librewolf, &["LibreWolf"][..]),
+            (Os::Mac, Browser::Waterfox, &["Waterfox"][..]),
+            (Os::Mac, Browser::Zen, &["zen"][..]),
+            (Os::Mac, Browser::Floorp, &["Floorp"][..]),
+            (Os::Windows, Browser::Librewolf, &["/roaming/LibreWolf"][..]),
+            (Os::Windows, Browser::Waterfox, &["/roaming/Waterfox"][..]),
+            (Os::Windows, Browser::Zen, &["/roaming/zen"][..]),
+            (Os::Windows, Browser::Floorp, &["/roaming/Floorp"][..]),
+        ];
+        for (os, browser, markers) in forks {
+            let context = context(os, &env, false).unwrap();
+            let markers: Vec<PathBuf> = markers
+                .iter()
+                .map(|marker| match os {
+                    Os::Mac => Path::new(support).join(marker),
+                    Os::Linux | Os::Windows => PathBuf::from(marker),
+                })
+                .collect();
+            let firefox = context.location(Browser::Firefox);
+            let location = context.location(browser);
+            assert!(browser.is_firefox(), "{browser:?}");
+            assert_eq!(location.markers, markers, "{os:?} {browser:?}");
+            assert_eq!(
+                Location {
+                    markers: firefox.markers.clone(),
+                    ..location
+                },
+                firefox,
+                "{os:?} {browser:?}"
+            );
+        }
+        for os in [Os::Linux, Os::Mac, Os::Windows] {
+            let browsers = context(os, &env, false).unwrap().browsers();
+            let count = browsers.iter().filter(|it| it.is_firefox_fork()).count();
+            assert_eq!(count, 4, "{os:?}");
+        }
+    }
+
+    #[test]
+    fn chromium_channels_read_their_folder_or_their_stable_key() {
+        let env = [("XDG_CONFIG_HOME", "/xdg"), ("LOCALAPPDATA", "/local")];
+        let support = "/home/user/Library/Application Support";
+        // The root of each profile, and the browser whose manifest it reads
+        // if not the one in its root.
+        let channels = [
+            (Os::Linux, Browser::ChromeBeta, "google-chrome-beta", None),
+            (
+                Os::Linux,
+                Browser::ChromeDev,
+                "google-chrome-unstable",
+                None,
+            ),
+            (
+                Os::Linux,
+                Browser::ChromeCanary,
+                "google-chrome-canary",
+                None,
+            ),
+            (Os::Linux, Browser::EdgeBeta, "microsoft-edge-beta", None),
+            (Os::Linux, Browser::EdgeDev, "microsoft-edge-dev", None),
+            (
+                Os::Linux,
+                Browser::BraveBeta,
+                "BraveSoftware/Brave-Browser-Beta",
+                None,
+            ),
+            (
+                Os::Linux,
+                Browser::BraveNightly,
+                "BraveSoftware/Brave-Browser-Nightly",
+                None,
+            ),
+            (
+                Os::Linux,
+                Browser::BraveOrigin,
+                "BraveSoftware/Brave-Origin",
+                None,
+            ),
+            (
+                Os::Linux,
+                Browser::BraveOriginBeta,
+                "BraveSoftware/Brave-Origin-Beta",
+                None,
+            ),
+            (
+                Os::Linux,
+                Browser::BraveOriginNightly,
+                "BraveSoftware/Brave-Origin-Nightly",
+                None,
+            ),
+            (Os::Mac, Browser::ChromeBeta, "Google/Chrome Beta", None),
+            (Os::Mac, Browser::ChromeDev, "Google/Chrome Dev", None),
+            (Os::Mac, Browser::ChromeCanary, "Google/Chrome Canary", None),
+            (Os::Mac, Browser::EdgeBeta, "Microsoft Edge Beta", None),
+            (Os::Mac, Browser::EdgeDev, "Microsoft Edge Dev", None),
+            (Os::Mac, Browser::EdgeCanary, "Microsoft Edge Canary", None),
+            // Every build of Brave reads Chrome's folder.
+            (
+                Os::Mac,
+                Browser::BraveBeta,
+                "BraveSoftware/Brave-Browser-Beta",
+                Some(Browser::Chrome),
+            ),
+            (
+                Os::Mac,
+                Browser::BraveNightly,
+                "BraveSoftware/Brave-Browser-Nightly",
+                Some(Browser::Chrome),
+            ),
+            (
+                Os::Mac,
+                Browser::BraveOrigin,
+                "BraveSoftware/Brave-Origin",
+                Some(Browser::Chrome),
+            ),
+            (
+                Os::Mac,
+                Browser::BraveOriginBeta,
+                "BraveSoftware/Brave-Origin-Beta",
+                Some(Browser::Chrome),
+            ),
+            (
+                Os::Mac,
+                Browser::BraveOriginNightly,
+                "BraveSoftware/Brave-Origin-Nightly",
+                Some(Browser::Chrome),
+            ),
+            // Each reads its stable channel's key.
+            (
+                Os::Windows,
+                Browser::ChromeBeta,
+                "Google/Chrome Beta",
+                Some(Browser::Chrome),
+            ),
+            (
+                Os::Windows,
+                Browser::ChromeDev,
+                "Google/Chrome Dev",
+                Some(Browser::Chrome),
+            ),
+            (
+                Os::Windows,
+                Browser::ChromeCanary,
+                "Google/Chrome SxS",
+                Some(Browser::Chrome),
+            ),
+            (
+                Os::Windows,
+                Browser::EdgeBeta,
+                "Microsoft/Edge Beta",
+                Some(Browser::Edge),
+            ),
+            (
+                Os::Windows,
+                Browser::EdgeDev,
+                "Microsoft/Edge Dev",
+                Some(Browser::Edge),
+            ),
+            (
+                Os::Windows,
+                Browser::EdgeCanary,
+                "Microsoft/Edge SxS",
+                Some(Browser::Edge),
+            ),
+            (
+                Os::Windows,
+                Browser::BraveBeta,
+                "BraveSoftware/Brave-Browser-Beta",
+                Some(Browser::Brave),
+            ),
+            (
+                Os::Windows,
+                Browser::BraveNightly,
+                "BraveSoftware/Brave-Browser-Nightly",
+                Some(Browser::Brave),
+            ),
+            (
+                Os::Windows,
+                Browser::BraveOrigin,
+                "BraveSoftware/Brave-Origin",
+                Some(Browser::Brave),
+            ),
+            (
+                Os::Windows,
+                Browser::BraveOriginBeta,
+                "BraveSoftware/Brave-Origin-Beta",
+                Some(Browser::Brave),
+            ),
+            (
+                Os::Windows,
+                Browser::BraveOriginNightly,
+                "BraveSoftware/Brave-Origin-Nightly",
+                Some(Browser::Brave),
+            ),
+        ];
+        for (os, browser, root, reads) in channels {
+            let context = context(os, &env, false).unwrap();
+            let root = match os {
+                Os::Linux => Path::new("/xdg").join(root),
+                Os::Mac => Path::new(support).join(root),
+                Os::Windows => Path::new("/local").join(root).join("User Data"),
+            };
+            let location = context.location(browser);
+            assert_eq!(
+                location.markers,
+                [root.join(LOCAL_STATE)],
+                "{os:?} {browser:?}"
+            );
+            match reads {
+                Some(stable) => {
+                    let stable = context.location(stable);
+                    assert_eq!(
+                        Location {
+                            markers: stable.markers.clone(),
+                            ..location
+                        },
+                        stable,
+                        "{os:?} {browser:?}"
+                    );
+                }
+                None => assert_eq!(
+                    location,
+                    Location {
+                        markers: location.markers.clone(),
+                        manifest: root.join("NativeMessagingHosts/com.artemchep.keyguard.json"),
+                        registry_key: None,
+                        host_copy: None,
+                    },
+                    "{os:?} {browser:?}"
+                ),
+            }
+        }
+        // Brave Origin, as Brave, reads Chromium's key, then Chrome's.
+        let windows = context(Os::Windows, &env, false).unwrap();
+        assert_eq!(
+            windows
+                .location(Browser::BraveOrigin)
+                .registry_key
+                .as_deref(),
+            Some("Software\\Google\\Chrome\\NativeMessagingHosts\\com.artemchep.keyguard")
+        );
+        for os in [Os::Linux, Os::Mac, Os::Windows] {
+            let browsers = context(os, &env, false).unwrap().browsers();
+            let count = browsers.iter().filter(|it| CHANNELS.contains(it)).count();
+            // Edge Canary has no Linux build.
+            let expected = if os == Os::Linux { 10 } else { 11 };
+            assert_eq!(count, expected, "{os:?}");
+            assert_eq!(
+                browsers.contains(&Browser::EdgeCanary),
+                os != Os::Linux,
+                "{os:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn flatpak_finds_a_channel_by_its_folder() {
+        let context = context_without_host_config();
+        let directory =
+            Path::new("/home/user/.config/BraveSoftware/Brave-Origin/NativeMessagingHosts");
+        let origin = context.location(Browser::BraveOrigin);
+        assert_eq!(
+            origin.manifest,
+            directory.join("com.artemchep.keyguard.json")
+        );
+        assert_eq!(origin.markers, [directory]);
+        assert!(context.roots().contains(&directory.to_owned()));
+        assert!(!context.browsers().contains(&Browser::EdgeCanary));
+    }
+
+    #[test]
+    fn flatpak_never_finds_firefox_forks() {
+        // The forks' folders are not shared with the sandbox, and Firefox's
+        // directory shows only that Firefox is there.
+        let context = context_without_host_config();
+        let firefox = context.location(Browser::Firefox);
+        assert_eq!(firefox.markers, [firefox.directory().to_owned()]);
+        for browser in [
+            Browser::Librewolf,
+            Browser::Waterfox,
+            Browser::Zen,
+            Browser::Floorp,
+        ] {
+            let location = context.location(browser);
+            assert_eq!(location.manifest, firefox.manifest);
+            assert!(location.markers.is_empty(), "{browser:?}");
+        }
+    }
+
+    #[test]
     fn flatpak_uses_the_host_config_home_and_a_wrapper() {
         let context = context_at(
             Os::Linux,
@@ -892,7 +1429,8 @@ mod tests {
         assert_eq!(chrome.markers, [chrome.directory().to_owned()]);
         // Only the shared directories hold files to write.
         let roots = context.roots();
-        assert_eq!(roots.len(), 11);
+        // The forks share Firefox's directory.
+        assert_eq!(roots.len(), 25);
         assert!(roots.contains(&chrome.directory().to_owned()));
         assert!(!roots.contains(&PathBuf::from("/home/user")));
         assert_eq!(
@@ -1027,7 +1565,7 @@ mod tests {
             )
         );
         assert_eq!(context.location(Browser::Chrome).host_copy, None);
-        assert_eq!(context.browsers().len(), 11);
+        assert_eq!(context.browsers().len(), 25);
     }
 
     #[test]
@@ -1035,7 +1573,7 @@ mod tests {
         for os in [Os::Mac, Os::Windows] {
             let context = context(os, &[("LOCALAPPDATA", "/local")], false).unwrap();
             let browsers = context.browsers();
-            assert_eq!(browsers.len(), 6, "{os:?}");
+            assert_eq!(browsers.len(), 21, "{os:?}");
             assert!(browsers.iter().all(|browser| browser.flatpak().is_none()));
         }
     }

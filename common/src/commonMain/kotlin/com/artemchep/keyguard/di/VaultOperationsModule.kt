@@ -66,6 +66,7 @@ import com.artemchep.keyguard.common.usecase.GetHibpApiToken
 import com.artemchep.keyguard.common.usecase.GetLocalNetworkAccessHint
 import com.artemchep.keyguard.common.usecase.GetMetas
 import com.artemchep.keyguard.common.usecase.GetNavItemsConfig
+import com.artemchep.keyguard.common.usecase.GetNetworkProxy
 import com.artemchep.keyguard.common.usecase.GetOrganizations
 import com.artemchep.keyguard.common.usecase.GetPrivilegedApps
 import com.artemchep.keyguard.common.usecase.GetProfiles
@@ -83,6 +84,7 @@ import com.artemchep.keyguard.common.usecase.PutAccountColorById
 import com.artemchep.keyguard.common.usecase.PutAccountMasterPasswordHintById
 import com.artemchep.keyguard.common.usecase.PutAccountNameById
 import com.artemchep.keyguard.common.usecase.PutHibpApiToken
+import com.artemchep.keyguard.common.usecase.PutNetworkProxy
 import com.artemchep.keyguard.common.usecase.PutProfileHidden
 import com.artemchep.keyguard.common.usecase.RePromptCipherById
 import com.artemchep.keyguard.common.usecase.RefreshGpgPublicKeys
@@ -117,10 +119,12 @@ import com.artemchep.keyguard.common.usecase.impl.GetGpgKeyserverStateImpl
 import com.artemchep.keyguard.common.usecase.impl.GetHibpApiTokenImpl
 import com.artemchep.keyguard.common.usecase.impl.GetLocalNetworkAccessHintImpl
 import com.artemchep.keyguard.common.usecase.impl.GetNavItemsConfigImpl
+import com.artemchep.keyguard.common.usecase.impl.GetNetworkProxyImpl
 import com.artemchep.keyguard.common.usecase.impl.GetShouldRequestAppReviewImpl
 import com.artemchep.keyguard.common.usecase.impl.GetVaultSearchIndexImpl
 import com.artemchep.keyguard.common.usecase.impl.GetVaultSearchQualifierCatalogImpl
 import com.artemchep.keyguard.common.usecase.impl.PutHibpApiTokenImpl
+import com.artemchep.keyguard.common.usecase.impl.PutNetworkProxyImpl
 import com.artemchep.keyguard.common.usecase.impl.VerifyGpgPublicKeyImpl
 import com.artemchep.keyguard.common.usecase.impl.WindowCoroutineScopeImpl
 import com.artemchep.keyguard.feature.home.vault.search.engine.Bm25SearchScorer
@@ -281,6 +285,10 @@ internal class VaultOperationsModule {
             scoped<GetHibpApiTokenImpl>() bind GetHibpApiToken::class
 
             scoped<PutHibpApiTokenImpl>() bind PutHibpApiToken::class
+
+            scoped<GetNetworkProxyImpl>() bind GetNetworkProxy::class
+
+            scoped<PutNetworkProxyImpl>() bind PutNetworkProxy::class
 
             scoped<CheckHibpApiTokenImpl>() bind CheckHibpApiToken::class
 

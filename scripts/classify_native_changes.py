@@ -42,6 +42,8 @@ def is_rust_test_path(path):
 def classify(paths, *, full=False, all_checks=False):
     selected = dict.fromkeys(FLAGS, full or all_checks)
     selected["wear"] = full
+    # The API 26 image's WebView can't override the proxy, so its tests need API 30.
+    webview_proxy = False
 
     def enable(*flags):
         for flag in flags:
@@ -73,6 +75,18 @@ def classify(paths, *, full=False, all_checks=False):
             or re.match(r"common/src/[^/]+/kotlin/.+/provider/bitwarden/transport/", path)
         ):
             enable("desktop_regressions", "apple_regressions", "android_runtime")
+            continue
+        # The network proxy contract also runs on the Android socket stack and
+        # in WebView; the desktop half runs with the other desktop tests.
+        if (
+            path.startswith("common/src/networkProxyJvmTest/")
+            or re.match(r"common/src/[^/]+/kotlin/.+/service/http/proxy/", path)
+            or re.match(r"common/src/androidMain/kotlin/.+/android/webview/", path)
+            or re.match(r"androidApp/src/androidTest/.+/test/transport/", path)
+            or path.endswith("/twofactor/LoginOtpScreen.android.kt")
+        ):
+            enable("android_runtime")
+            webview_proxy = True
             continue
         if (
             path in {"build.gradle.kts", "settings.gradle", "settings.gradle.kts", "gradle.properties", "gradlew", "gradlew.bat", "rust-toolchain.toml", ".cargo/config.toml"}
@@ -340,7 +354,7 @@ def classify(paths, *, full=False, all_checks=False):
     selected["android_run"] = selected["android"] or selected["android_runtime"]
     hosts = DESKTOP_HOSTS if selected["desktop"] or selected["desktop_native"] else DESKTOP_HOSTS[1:] if selected["desktop_regressions"] else [DESKTOP_HOSTS[1]]
     selected["desktop_matrix"] = {"include": DESKTOP_HOSTS + EXTRA_DESKTOP_HOSTS if full else hosts}
-    selected["android_matrix"] = {"include": [{"api": 26}] + ([{"api": 30}] if full or selected["io"] else [])}
+    selected["android_matrix"] = {"include": [{"api": 26}] + ([{"api": 30}] if full or selected["io"] or webview_proxy else [])}
     return selected
 
 

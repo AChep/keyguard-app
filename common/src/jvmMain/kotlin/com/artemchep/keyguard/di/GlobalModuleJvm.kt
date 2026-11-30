@@ -12,13 +12,17 @@ import com.artemchep.keyguard.common.service.execute.impl.ExecuteCommandJvm
 import com.artemchep.keyguard.common.service.gpgagent.impl.GpgAgentApprovalWindowMemory
 import com.artemchep.keyguard.common.service.http.KeyguardHttpUserAgent
 import com.artemchep.keyguard.common.service.http.configureKeyguardHttpClient
+import com.artemchep.keyguard.common.service.http.proxy.KeyguardNetworkProxyJvm
+import com.artemchep.keyguard.common.service.http.proxy.NetworkProxyState
 import com.artemchep.keyguard.common.service.keyvalue.KeyValueStoreFactory
 import com.artemchep.keyguard.common.service.licensekey.EcdsaP256LicenseSignatureVerifier
 import com.artemchep.keyguard.common.service.licensekey.LicenseSignatureVerifier
 import com.artemchep.keyguard.common.service.logging.LogRepository
+import com.artemchep.keyguard.common.service.session.NetworkProxySessionAccess
 import com.artemchep.keyguard.common.service.sshagent.SshAgentApprovalWindowMemory
 import com.artemchep.keyguard.common.service.text.Base32Service
 import com.artemchep.keyguard.common.service.text.Base64Service
+import com.artemchep.keyguard.common.service.vault.impl.SessionRepositoryImpl
 import com.artemchep.keyguard.common.usecase.CheckWebDavConnection
 import com.artemchep.keyguard.common.usecase.DateFormatter
 import com.artemchep.keyguard.common.usecase.GetAppBuildDate
@@ -187,6 +191,19 @@ class GlobalModuleJvm {
             NativeGpgOpenPgpVerifier
         }
         // Only some platforms have a certificate store that apps can use.
+        single<NetworkProxyState> {
+            NetworkProxyState(
+                sessions = get<SessionRepositoryImpl>().get(),
+                sessionAccess = get<NetworkProxySessionAccess>(),
+                scope = get<CoroutineScope>(qualifier = named<ApplicationCoroutineScope>()),
+            )
+        }
+        single<KeyguardNetworkProxyJvm> {
+            KeyguardNetworkProxyJvm(
+                state = get<NetworkProxyState>(),
+                scope = get<CoroutineScope>(qualifier = named<ApplicationCoroutineScope>()),
+            )
+        }
         single<BitwardenHttpClientFactory> { BitwardenHttpClientFactoryJvm(get(), get(), getOrNull()) }
         single<HttpClient> {
             val json: Json = get()
@@ -215,6 +232,7 @@ class GlobalModuleJvm {
             }
         }
         single<OkHttpClient> {
+            val networkProxy: KeyguardNetworkProxyJvm = get()
             val timeouts = with(Duration) { 30.seconds }
             OkHttpClient
                 .Builder()
@@ -222,6 +240,7 @@ class GlobalModuleJvm {
                 .connectTimeout(timeouts)
                 .readTimeout(timeouts)
                 .writeTimeout(timeouts)
+                .apply(networkProxy::install)
                 .apply {
                     if (!isRelease) {
                         val logRepository: LogRepository = get()

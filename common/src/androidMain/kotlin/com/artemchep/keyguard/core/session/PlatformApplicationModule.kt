@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.core.session
 
+import com.artemchep.keyguard.android.webview.AndroidWebViewProxy
 import com.artemchep.keyguard.common.service.backup.GoogleDriveBackupObjectStoreFactory
 import com.artemchep.keyguard.common.usecase.Fido2UnlockAvailability
 
@@ -200,6 +201,11 @@ class PlatformApplicationModule {
         }
         single<KeychainRepository> {
             KeychainRepositoryNoOp()
+        }
+        single<AndroidWebViewProxy> {
+            AndroidWebViewProxy(
+                state = get(),
+            )
         }
         // Only the desktop app serves browser extensions.
         single { UnsupportedBrowserExtension } binds arrayOf(

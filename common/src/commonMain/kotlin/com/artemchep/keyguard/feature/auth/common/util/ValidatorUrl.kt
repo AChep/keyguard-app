@@ -67,7 +67,7 @@ private fun isParsableUrl(url: String): Boolean = try {
 }
 
 /** `true` if OkHttp accepts [host]: a host name or a bracketed IPv6 address. */
-private fun isValidHost(host: String): Boolean =
+internal fun isValidHost(host: String): Boolean =
     if (host.startsWith('[')) {
         host.endsWith(']') && isIpv6Address(host.substring(1, host.length - 1))
     } else {
@@ -85,7 +85,7 @@ private fun isHostLabel(label: String): Boolean =
  * `true` if [address] is an IPv6 address without a zone id, such as
  * `fd00::5` or `::ffff:10.0.0.1`.
  */
-private fun isIpv6Address(address: String): Boolean {
+internal fun isIpv6Address(address: String): Boolean {
     val halves = address.split("::")
     if (halves.size > 2) return false
     val groups = halves.flatMap { half ->

@@ -20,8 +20,9 @@ kotlin {
             implementation(libs.kotlinx.coroutines.test)
         }
         sharedJvmMain(name = "jvmCommonMain").dependencies {
-            implementation(project.dependencies.platform(libs.squareup.okhttp.bom))
-            implementation(libs.squareup.okhttp)
+            // The connector takes the caller's OkHttp configuration.
+            api(project.dependencies.platform(libs.squareup.okhttp.bom))
+            api(libs.squareup.okhttp)
         }
         sharedAppleMain()
     }

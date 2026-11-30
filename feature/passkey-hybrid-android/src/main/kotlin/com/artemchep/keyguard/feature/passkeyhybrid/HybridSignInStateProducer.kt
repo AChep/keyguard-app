@@ -2,6 +2,7 @@ package com.artemchep.keyguard.feature.passkeyhybrid
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import com.artemchep.keyguard.common.service.http.proxy.KeyguardNetworkProxyJvm
 import com.artemchep.keyguard.common.usecase.AddCipherUsedPasskeyHistory
 import com.artemchep.keyguard.common.usecase.AddCredentialCipher
 import com.artemchep.keyguard.common.usecase.GetCanWrite
@@ -31,11 +32,14 @@ internal fun produceHybridSignInState(): HybridSessionState {
     val canWrite = koin.get<GetCanWrite>()
     val collections = koin.get<GetCollections>()
     val addCredential = koin.get<AddCredentialCipher>()
+    val networkProxy = koin.get<KeyguardNetworkProxyJvm>()
     return produceScreenState(
         key = "passkey_hybrid",
         initial = HybridSessionState(),
         args = arrayOf(getCiphers),
     ) {
+        // One client for the screen, not one per scan.
+        val connector = OkHttpHybridTunnelConnector(configure = networkProxy::install)
         HybridSessionProducer(
             scope = screenScope,
             vault =
@@ -52,7 +56,7 @@ internal fun produceHybridSignInState(): HybridSessionState {
             transport = { qr, guard, waiting, handler ->
                 HybridTransport(authenticator.aaguid()).run(
                     qr = qr,
-                    connector = OkHttpHybridTunnelConnector(),
+                    connector = connector,
                     advertiser = AndroidHybridAdvertiser(context),
                     onWaiting = waiting,
                     authenticator = handler,

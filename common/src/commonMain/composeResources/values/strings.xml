@@ -881,6 +881,12 @@
     <string name="error_invalid_email">Invalid email</string>
     <string name="error_invalid_url">Invalid URL</string>
     <string name="error_invalid_uri">Invalid URI</string>
+    <string name="error_invalid_host">Invalid host</string>
+    <string name="error_invalid_port">Must be a number from 1 to 65535</string>
+    <string name="error_must_be_n_chars_or_fewer">Must be <xliff:g id="length" example="255">%1$d</xliff:g> characters or fewer</string>
+    <string name="error_network_proxy_password_without_username">Enter a username to use a password</string>
+    <!-- SOCKS5 sends the username and password as Latin-1 (ISO-8859-1): letters such as é work, Cyrillic or emoji do not. -->
+    <string name="error_network_proxy_socks5_not_latin1">Use only Latin-1 characters</string>
     <string name="error_invalid_key">Invalid key</string>
     <string name="error_invalid_card_number">Invalid card number</string>
     <string name="error_webdav_url_required">WebDAV URL is required</string>
@@ -1273,6 +1279,8 @@
     <string name="addaccount_server_discovery_other_domain_warning">The server is not part of <xliff:g id="domain" example="example.com">%1$s</xliff:g>. Check the address before you sign in.</string>
     <string name="addaccount_server_discovery_not_found">No server found for <xliff:g id="domain" example="example.com">%1$s</xliff:g></string>
     <string name="addaccount_server_discovery_failed">Failed to look up the server of <xliff:g id="domain" example="example.com">%1$s</xliff:g></string>
+    <!-- The DNS lookup would go around the network proxy set in Settings > Other. -->
+    <string name="addaccount_server_discovery_unavailable_network_proxy">Auto-discovery is unavailable while a network proxy is set. Enter the server manually.</string>
     <string name="addaccount_mutual_tls_section">Mutual TLS</string>
     <string name="addaccount_mutual_tls_file_label">Client certificate</string>
     <string name="addaccount_mutual_tls_note">Certificate used for client authentication.</string>
@@ -2235,6 +2243,20 @@
     <string name="pref_item_features_overview_title">Features overview</string>
     <string name="pref_item_url_override_title">URL overrides</string>
     <string name="pref_item_webdav_transactions_title">Prefer WebDAV transactions</string>
+    <!-- Routes the app's network traffic through a proxy. -->
+    <string name="pref_item_network_proxy_title">Network proxy</string>
+    <string name="pref_item_network_proxy_mode_system">System</string>
+    <string name="pref_item_network_proxy_mode_system_note">Use the proxy settings of the device.</string>
+    <string name="pref_item_network_proxy_mode_none">No proxy</string>
+    <string name="pref_item_network_proxy_mode_none_note">Connect directly, ignoring the proxy settings of the device.</string>
+    <string name="pref_item_network_proxy_mode_http">HTTP</string>
+    <string name="pref_item_network_proxy_mode_http_note">Tunnel connections through an HTTP proxy.</string>
+    <string name="pref_item_network_proxy_mode_socks5">SOCKS5</string>
+    <string name="pref_item_network_proxy_mode_socks5_note">Send connections and host names through a SOCKS5 proxy.</string>
+    <string name="pref_item_network_proxy_host_label">Host</string>
+    <string name="pref_item_network_proxy_port_label">Port</string>
+    <!-- The page of a two-factor method can not use the network proxy, for example a SOCKS5 proxy with a password. -->
+    <string name="network_proxy_webview_unsupported">This page can\'t load through the network proxy. Change the proxy in Settings &gt; Other, or use another method.</string>
     <string name="pref_item_autotype_speed_title">Auto-type speed</string>
     <string name="pref_item_autotype_speed_fast">Fast</string>
     <string name="pref_item_autotype_speed_normal">Normal</string>

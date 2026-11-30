@@ -16,6 +16,8 @@ import com.artemchep.keyguard.common.service.extract.impl.LinkInfoExtractorExecu
 import com.artemchep.keyguard.common.service.extract.impl.LinkInfoPlatformExtractor
 import com.artemchep.keyguard.common.service.gpmprivapps.PrivilegedAppsService
 import com.artemchep.keyguard.common.service.gpmprivapps.impl.PrivilegedAppsServiceImpl
+import com.artemchep.keyguard.common.service.http.proxy.NetworkProxyDnsTxtResolver
+import com.artemchep.keyguard.common.service.http.proxy.NetworkProxyState
 import com.artemchep.keyguard.common.service.justdeleteme.JustDeleteMeService
 import com.artemchep.keyguard.common.service.justdeleteme.impl.JustDeleteMeServiceImpl
 import com.artemchep.keyguard.common.service.keyvalue.KeyValueStoreFactory
@@ -216,7 +218,13 @@ internal class ApplicationIntegrationsModule {
 
         single<TldServiceImpl>() bind TldService::class
 
-        single<DnsTxtResolver> { createDnsTxtResolver() }
+        single<DnsTxtResolver> {
+            val resolver = createDnsTxtResolver()
+            // Only the platforms that apply the network proxy setting bind its state.
+            getOrNull<NetworkProxyState>()
+                ?.let { state -> NetworkProxyDnsTxtResolver(resolver, state) }
+                ?: resolver
+        }
 
         single<DiscoverBitwardenServerImpl>() bind DiscoverBitwardenServer::class
 

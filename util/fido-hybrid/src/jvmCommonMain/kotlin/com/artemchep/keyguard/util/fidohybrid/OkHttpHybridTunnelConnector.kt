@@ -14,7 +14,27 @@ import okio.ByteString
 import okio.ByteString.Companion.toByteString
 import java.util.concurrent.TimeUnit
 
-class OkHttpHybridTunnelConnector : HybridTunnelConnector {
+/**
+ * Connects to the hybrid tunnel service over a WebSocket. [configure] adds the
+ * app's network settings, such as its proxy, to the dedicated client.
+ */
+class OkHttpHybridTunnelConnector(
+    configure: OkHttpClient.Builder.() -> Unit = {},
+) : HybridTunnelConnector {
+    // Dedicated client: vault HTTP logging/interceptors must not observe QR material.
+    private val hybridClient by lazy {
+        OkHttpClient
+            .Builder()
+            .readTimeout(0, TimeUnit.SECONDS)
+            // OkHttp offers permessage-deflate and inflates whole messages before the onMessage
+            // size check, so a small compressed frame could exhaust memory. Never offer it.
+            // WebSocket calls skip network interceptors; application interceptors see the offer.
+            .addInterceptor { chain ->
+                chain.proceed(chain.request().newBuilder().removeHeader(EXTENSIONS).build())
+            }.apply(configure)
+            .build()
+    }
+
     override suspend fun connect(
         relay: HybridRelay,
         id: String,
@@ -120,19 +140,6 @@ class OkHttpHybridTunnelConnector : HybridTunnelConnector {
             messages.cancel()
         }
     }
-}
-
-// Dedicated client: vault HTTP logging/interceptors must not observe QR material.
-private val hybridClient by lazy {
-    OkHttpClient
-        .Builder()
-        .readTimeout(0, TimeUnit.SECONDS)
-        // OkHttp offers permessage-deflate and inflates whole messages before the onMessage
-        // size check, so a small compressed frame could exhaust memory. Never offer it.
-        // WebSocket calls skip network interceptors; application interceptors see the offer.
-        .addInterceptor { chain ->
-            chain.proceed(chain.request().newBuilder().removeHeader(EXTENSIONS).build())
-        }.build()
 }
 
 private const val EXTENSIONS = "Sec-WebSocket-Extensions"

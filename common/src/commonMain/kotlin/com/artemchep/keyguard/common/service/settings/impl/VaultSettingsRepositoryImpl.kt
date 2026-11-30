@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.common.service.settings.impl
 
+import com.artemchep.keyguard.common.model.NetworkProxyConfig
 import com.artemchep.keyguard.common.service.keyvalue.VaultSettingsKeyValueStore
 import com.artemchep.keyguard.common.service.keyvalue.getSerializable
 import com.artemchep.keyguard.common.service.settings.VaultSettingsReadWriteRepository
@@ -19,6 +20,8 @@ class VaultSettingsRepositoryImpl(
         private const val KEY_REDEEMED_LICENSE_STATE = "license.redeemed.state"
         private const val KEY_CLAIMED_LICENSE_STATE = "license.claimed.state"
         private const val KEY_LICENSE_CLAIM_FAILURE = "license.claim.failure"
+
+        private const val KEY_NETWORK_PROXY = "network.proxy"
     }
 
     private val hibpApiTokenPref =
@@ -43,6 +46,13 @@ class VaultSettingsRepositoryImpl(
             json = json,
             key = KEY_LICENSE_CLAIM_FAILURE,
             defaultValue = null,
+        )
+
+    private val networkProxyPref =
+        store.getSerializable(
+            json = json,
+            key = KEY_NETWORK_PROXY,
+            defaultValue = NetworkProxyConfig(),
         )
 
     override fun setHibpApiToken(
@@ -75,4 +85,11 @@ class VaultSettingsRepositoryImpl(
         .setAndCommit(state)
 
     override fun getLicenseClaimFailure() = licenseClaimFailurePref
+
+    override fun setNetworkProxy(
+        config: NetworkProxyConfig,
+    ) = networkProxyPref
+        .setAndCommit(config)
+
+    override fun getNetworkProxy() = networkProxyPref
 }

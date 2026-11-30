@@ -21,6 +21,21 @@ class NativeChangeClassificationTest(unittest.TestCase):
                 for flag in ("desktop_run", "apple_regressions", "android_run"):
                     self.assertTrue(result[flag], flag)
 
+    def test_network_proxy_changes_run_the_android_proxy_checks(self):
+        for path in (
+            "common/src/networkProxyJvmTest/kotlin/com/artemchep/keyguard/common/service/http/proxy/NetworkProxyTransportContract.kt",
+            "common/src/jvmMain/kotlin/com/artemchep/keyguard/common/service/http/proxy/KeyguardNetworkProxyJvm.kt",
+            "common/src/commonMain/kotlin/com/artemchep/keyguard/common/service/http/proxy/NetworkProxyState.kt",
+            "common/src/androidMain/kotlin/com/artemchep/keyguard/android/webview/AndroidWebViewProxy.kt",
+            "androidApp/src/androidTest/kotlin/com/artemchep/keyguard/test/transport/NetworkProxyAndroidTest.kt",
+            "common/src/androidMain/kotlin/com/artemchep/keyguard/feature/auth/bitwarden/twofactor/LoginOtpScreen.android.kt",
+        ):
+            with self.subTest(path=path):
+                result = classify([path])
+                self.assertTrue(result["android_run"])
+                self.assertFalse(result["apple_regressions"])
+                self.assertIn({"api": 30}, result["android_matrix"]["include"])
+
     def test_startup_adapters_and_package_metadata_select_their_consumers(self):
         result = classify(["desktopApp/src/jvmMain/kotlin/com/artemchep/keyguard/desktop/startup/DesktopLaunchAtLoginService.kt"])
         self.assertTrue(result["desktop"])

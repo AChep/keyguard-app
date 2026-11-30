@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.feature.auth.bitwarden
 
+import com.artemchep.keyguard.common.service.http.proxy.NetworkProxyDnsLookupException
 import com.artemchep.keyguard.feature.auth.certificate.chooseSystemClientCertificate
 import com.artemchep.keyguard.feature.auth.certificate.importClientCertificate
 import com.artemchep.keyguard.provider.bitwarden.isCustom
@@ -672,9 +673,14 @@ suspend fun RememberStateFlowScope.bitwardenLoginStateProducer(
                     )
                     message(msg)
                 }
-                .handleError {
+                .handleError { e ->
+                    val title = if (e is NetworkProxyDnsLookupException) {
+                        translate(Res.string.addaccount_server_discovery_unavailable_network_proxy)
+                    } else {
+                        translate(Res.string.addaccount_server_discovery_failed, domain)
+                    }
                     val msg = ToastMessage(
-                        title = translate(Res.string.addaccount_server_discovery_failed, domain),
+                        title = title,
                         type = ToastMessage.Type.ERROR,
                     )
                     message(msg)

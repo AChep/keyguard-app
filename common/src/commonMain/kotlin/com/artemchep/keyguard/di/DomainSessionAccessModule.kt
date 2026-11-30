@@ -11,6 +11,7 @@ import com.artemchep.keyguard.common.service.session.BackupRunnerSessionAccess
 import com.artemchep.keyguard.common.service.session.CliAgentSessionAccess
 import com.artemchep.keyguard.common.service.session.GpgAgentSessionAccess
 import com.artemchep.keyguard.common.service.session.GpgAgentSessionDependencies
+import com.artemchep.keyguard.common.service.session.NetworkProxySessionAccess
 import com.artemchep.keyguard.common.service.session.PendingUsageHistorySessionAccess
 import com.artemchep.keyguard.common.service.session.SshAgentSessionAccess
 import com.artemchep.keyguard.common.service.session.SshAgentSessionDependencies
@@ -70,6 +71,9 @@ class DomainSessionAccessModule {
         }
         single<VaultLicenseSessionAccess> {
             VaultLicenseSessionAccess { key -> key.session.resolve { get() } }
+        }
+        single<NetworkProxySessionAccess> {
+            NetworkProxySessionAccess { key -> key.session.resolve { get() } }
         }
         single<BitwardenAttachmentSessionAccess> {
             BitwardenAttachmentSessionAccess { key -> key.session.resolve { get() } }

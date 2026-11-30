@@ -56,6 +56,7 @@ import com.artemchep.keyguard.feature.home.settings.component.settingClipboardAu
 import com.artemchep.keyguard.feature.home.settings.component.settingClipboardAutoRefreshProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingClipboardNotificationSettingsProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingCloseToTrayProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingNetworkProxyProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingStartInBackgroundProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingLaunchAtLoginProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingColorAccentProvider
@@ -275,6 +276,7 @@ object Setting {
     const val FEATURES_OVERVIEW = "features_overview"
     const val URL_OVERRIDE = "url_override"
     const val WEBDAV_TRANSACTIONS = "webdav_transactions"
+    const val NETWORK_PROXY = "network_proxy"
     const val KEYBOARD_SHORTCUTS = "keyboard_shortcuts"
     const val CONNECTED_APPS = "connected_apps"
     const val SSH_SETTINGS = "ssh_settings"
@@ -449,6 +451,7 @@ val hub = mapOf<String, (Scope) -> SettingComponent>(
     Setting.FEATURES_OVERVIEW to ::settingFeaturesOverviewProvider,
     Setting.URL_OVERRIDE to ::settingUrlOverrideProvider,
     Setting.WEBDAV_TRANSACTIONS to ::settingWebDavTransactionsProvider,
+    Setting.NETWORK_PROXY to ::settingNetworkProxyProvider,
     Setting.KEYBOARD_SHORTCUTS to ::settingKeyboardShortcutsProvider,
     Setting.CONNECTED_APPS to ::settingConnectedAppsProvider,
     Setting.SSH_SETTINGS to ::settingSshSettingsProvider,

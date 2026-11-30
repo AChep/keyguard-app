@@ -25,6 +25,7 @@ import com.artemchep.keyguard.common.usecase.GetCanWrite
 import com.artemchep.keyguard.common.usecase.GetCipherLastUsed
 import com.artemchep.keyguard.common.usecase.GetCollections
 import com.artemchep.keyguard.common.usecase.GetFolders
+import com.artemchep.keyguard.common.usecase.GetNetworkProxy
 import com.artemchep.keyguard.common.usecase.AddCredentialCipher
 import com.artemchep.keyguard.common.usecase.AddCipherUsedPasskeyHistory
 import com.artemchep.keyguard.common.usecase.AddCliAgentUsageHistory
@@ -91,6 +92,10 @@ class WatchtowerSessionWorkers(
 
 fun interface VaultLicenseSessionAccess {
     operator fun invoke(session: MasterSession.Key): GetLicensePremium?
+}
+
+fun interface NetworkProxySessionAccess {
+    operator fun invoke(session: MasterSession.Key): GetNetworkProxy?
 }
 
 internal fun interface AttachmentSessionAccess {

@@ -4,8 +4,8 @@ import com.artemchep.keyguard.common.model.MasterSession
 import com.artemchep.keyguard.common.service.vault.SessionReadWriteRepository
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * @author Artem Chepurnyi
@@ -25,5 +25,5 @@ class SessionRepositoryImpl(
         retired?.close()
     }
 
-    override fun get(): Flow<MasterSession?> = inMemoryStore
+    override fun get(): StateFlow<MasterSession?> = inMemoryStore
 }

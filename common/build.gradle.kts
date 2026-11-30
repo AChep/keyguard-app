@@ -278,6 +278,9 @@ kotlin {
         }
 
         getByName("desktopTest") {
+            // The network proxy contract, which the Android app's
+            // instrumented tests run on the Android socket stack too.
+            kotlin.srcDir("src/networkProxyJvmTest/kotlin")
             // The golden fixtures of the agents' private channels, fixtures/,
             // which their Rust tests check as well.
             resources.srcDir("../commonSshAgent/proto")
@@ -351,6 +354,7 @@ kotlin {
                 api(libs.androidx.autofill)
                 api(libs.androidx.biometric)
                 api(libs.androidx.browser)
+                implementation(libs.androidx.webkit)
                 api(libs.androidx.core.ktx)
                 api(libs.androidx.core.splashscreen)
                 api(libs.androidx.core.shortcuts)

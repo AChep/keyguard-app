@@ -8,8 +8,7 @@ import com.artemchep.keyguard.feature.auth.common.textFieldHandle
 import com.artemchep.keyguard.common.util.flow.EventFlow
 import com.artemchep.keyguard.feature.home.vault.search.IndexedText
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
-import com.artemchep.keyguard.ui.theme.searchHighlightBackgroundColor
-import com.artemchep.keyguard.ui.theme.searchHighlightContentColor
+import com.artemchep.keyguard.ui.theme.toColor
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -120,11 +119,12 @@ fun <T> Flow<List<IndexedModel<T>>>.mapSearch(
             return@mapLatest items.map { it.model } to rev
         }
 
+        val appearance = handle.scope.appearance.value
         val filteredItems = items
             .search(
                 query,
-                highlightBackgroundColor = handle.scope.colorScheme.searchHighlightBackgroundColor,
-                highlightContentColor = handle.scope.colorScheme.searchHighlightContentColor,
+                highlightBackgroundColor = appearance.searchHighlightBackground.toColor(),
+                highlightContentColor = appearance.searchHighlightContent.toColor(),
                 transform = transform,
             )
         val revision = rev xor query.text.hashCode()

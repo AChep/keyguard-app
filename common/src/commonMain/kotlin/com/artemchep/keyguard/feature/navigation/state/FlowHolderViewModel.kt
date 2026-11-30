@@ -1,7 +1,5 @@
 package com.artemchep.keyguard.feature.navigation.state
 
-import androidx.compose.material3.ColorScheme
-import androidx.compose.runtime.State
 import arrow.core.Some
 import com.artemchep.keyguard.common.service.clipboard.ClipboardEventBus
 import com.artemchep.keyguard.common.service.clipboard.ClipboardService
@@ -23,6 +21,7 @@ import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.plus
 import kotlinx.serialization.json.Json
 
@@ -68,8 +67,8 @@ class FlowHolderViewModel(
         screen: String,
         screenName: String,
         context: LeContext,
-        colorSchemeState: State<ColorScheme>,
-        windowIdState: State<WindowId>,
+        appearance: StateFlow<ScreenAppearance>,
+        windowId: () -> WindowId,
         init: RememberStateFlowScopeZygote.() -> T,
     ): T = synchronized(lock) {
         val previous = store[key]?.value
@@ -95,8 +94,8 @@ class FlowHolderViewModel(
             screen = screen,
             screenName = screenName,
             context = context,
-            colorSchemeState = colorSchemeState,
-            windowIdState = windowIdState,
+            appearance = appearance,
+            windowId = windowId,
             init = init,
         )
         store[key] = Some(entry)
@@ -130,8 +129,8 @@ class FlowHolderViewModel(
         screen: String,
         screenName: String,
         context: LeContext,
-        colorSchemeState: State<ColorScheme>,
-        windowIdState: State<WindowId>,
+        appearance: StateFlow<ScreenAppearance>,
+        windowId: () -> WindowId,
         init: RememberStateFlowScopeZygote.() -> T,
     ): Entry {
         // Vault work must stop on retirement even while its navigation entry survives.
@@ -168,8 +167,8 @@ class FlowHolderViewModel(
             bundle = vmRestoredState,
             screen = screen,
             screenName = screenName,
-            colorSchemeState = colorSchemeState,
-            windowIdState = windowIdState,
+            appearance = appearance,
+            windowId = windowId,
             context = context,
             // A retired producer's fields come back after the vault unlocks,
             // so only the end of the navigation entry closes the screen.

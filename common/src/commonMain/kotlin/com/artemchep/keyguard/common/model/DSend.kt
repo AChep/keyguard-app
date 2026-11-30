@@ -4,16 +4,10 @@ package com.artemchep.keyguard.common.model
 
 import kotlin.jvm.JvmName
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.ui.graphics.Color
 import arrow.optics.optics
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
-import com.artemchep.keyguard.ui.icons.KeyguardAttachment
-import com.artemchep.keyguard.ui.icons.KeyguardNote
-import com.artemchep.keyguard.ui.icons.Stub
-import com.artemchep.keyguard.ui.icons.generateAccentColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -50,8 +44,8 @@ data class DSend(
     companion object {
     }
 
-    val accentLight: Color
-    val accentDark: Color
+    val accentLight: ArgbColor
+    val accentDark: ArgbColor
 
     init {
         val colors = generateAccentColors(service.remote?.id ?: id)
@@ -124,12 +118,6 @@ fun DSend.AuthType.titleH() = when (this) {
     DSend.AuthType.None -> Res.string.send_auth_type_none
     DSend.AuthType.Password -> Res.string.send_auth_type_password
     DSend.AuthType.Email -> Res.string.send_auth_type_email
-}
-
-fun DSend.Type.iconImageVector() = when (this) {
-    DSend.Type.Text -> Icons.Outlined.KeyguardNote
-    DSend.Type.File -> Icons.Outlined.KeyguardAttachment
-    DSend.Type.None -> Icons.Stub
 }
 
 fun DSend.Type.titleH() = when (this) {

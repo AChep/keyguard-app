@@ -7,7 +7,7 @@ import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.NavItemRef
 import com.artemchep.keyguard.common.model.NavItemsConfigDefaults
 import com.artemchep.keyguard.common.model.getOrNull
-import com.artemchep.keyguard.common.model.iconImageVector
+import com.artemchep.keyguard.ui.icons.iconImageVector
 import com.artemchep.keyguard.common.service.filter.GetCipherFilters
 import com.artemchep.keyguard.common.usecase.GetNavItemsConfig
 import com.artemchep.keyguard.feature.home.navigation.HomeNavigationItem

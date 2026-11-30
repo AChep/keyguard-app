@@ -50,7 +50,7 @@ import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.SyncSupervisorImpl
 import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.icons.KeyguardCipher
-import com.artemchep.keyguard.ui.icons.generateAccentColorsByAccountId
+import com.artemchep.keyguard.common.model.generateAccentColorsByAccountId
 import com.artemchep.keyguard.ui.icons.icon
 import com.artemchep.keyguard.ui.selection.selectionHandle
 import kotlinx.collections.immutable.toImmutableList
@@ -63,6 +63,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import org.koin.compose.currentKoinScope
+import com.artemchep.keyguard.ui.theme.toColor
 
 @Composable
 fun accountListScreenState(
@@ -311,8 +312,8 @@ suspend fun RememberStateFlowScope.accountListScreenStateProducer(
                     selecting = selectionMode,
                     actions = listOf(),
                     actionNeeded = false,
-                    accentLight = accent.light,
-                    accentDark = accent.dark,
+                    accentLight = accent.light.toColor(),
+                    accentDark = accent.dark.toColor(),
                     isOpened = false,
                     isSelected = selected,
                     onClick = {

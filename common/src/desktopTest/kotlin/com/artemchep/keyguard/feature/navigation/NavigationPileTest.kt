@@ -1,8 +1,6 @@
 package com.artemchep.keyguard.feature.navigation
 
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
 import com.artemchep.keyguard.common.model.ToastMessage
 import com.artemchep.keyguard.common.service.clipboard.ClipboardEventBus
 import com.artemchep.keyguard.common.service.clipboard.ClipboardService
@@ -10,6 +8,7 @@ import com.artemchep.keyguard.common.usecase.GetScreenState
 import com.artemchep.keyguard.common.usecase.PutScreenState
 import com.artemchep.keyguard.common.usecase.ShowMessage
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
+import com.artemchep.keyguard.feature.navigation.state.ScreenAppearance
 import com.artemchep.keyguard.platform.LeContext
 import com.artemchep.keyguard.platform.WindowId
 import kotlinx.collections.immutable.persistentListOf
@@ -432,8 +431,8 @@ class NavigationPileTest {
         screen = id,
         screenName = "screen",
         context = LeContext(),
-        colorSchemeState = mutableStateOf(lightColorScheme()),
-        windowIdState = mutableStateOf(WindowId(1)),
+        appearance = MutableStateFlow(ScreenAppearance.Light),
+        windowId = { WindowId(1) },
     ) {
         mutablePersistedFlow("query") { "initial" }
     }

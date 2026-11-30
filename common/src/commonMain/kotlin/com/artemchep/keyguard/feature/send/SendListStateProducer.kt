@@ -7,7 +7,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.Key
 import arrow.core.identity
 import arrow.core.partially1
 import com.artemchep.keyguard.AppMode
@@ -16,8 +15,9 @@ import com.artemchep.keyguard.common.io.nullable
 import com.artemchep.keyguard.common.io.parallelSearch
 import com.artemchep.keyguard.common.model.AccountTask
 import com.artemchep.keyguard.common.model.DSend
+import com.artemchep.keyguard.common.model.GlobalShortcutKey
 import com.artemchep.keyguard.common.model.LockReason
-import com.artemchep.keyguard.common.model.iconImageVector
+import com.artemchep.keyguard.ui.icons.iconImageVector
 import com.artemchep.keyguard.common.model.titleH
 import com.artemchep.keyguard.common.service.clipboard.ClipboardService
 import com.artemchep.keyguard.common.usecase.ClearVaultSession
@@ -302,7 +302,7 @@ suspend fun RememberStateFlowScope.sendListScreenStateProducer(
     interceptKeyEvents(
         // Ctrl+Alt+F: Focus search field
         KeyShortcut(
-            key = Key.F,
+            key = GlobalShortcutKey.F,
             isCtrlPressed = true,
             isAltPressed = true,
         ) to flowOf(true)
@@ -319,7 +319,7 @@ suspend fun RememberStateFlowScope.sendListScreenStateProducer(
             },
         // Ctrl+N: Create new send
         KeyShortcut(
-            key = Key.N,
+            key = GlobalShortcutKey.N,
             isCtrlPressed = true,
         ) to combine(
             getAccounts()

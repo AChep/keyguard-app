@@ -7,6 +7,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import com.artemchep.keyguard.feature.navigation.keyboard.KeyShortcut
+import com.artemchep.keyguard.feature.navigation.keyboard.shortcutKeys
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.Platform
 import com.artemchep.keyguard.platform.key.toText
@@ -14,7 +15,7 @@ import com.artemchep.keyguard.platform.key.toText
 internal fun KeyShortcut.toText(platform: Platform = CurrentPlatform): AnnotatedString {
     val mac = platform is Platform.Desktop.MacOS
     return shortcutText(
-        keyLabel = key.toText(),
+        keyLabel = shortcutKeys.getValue(key).toText(),
         // Navigation shortcuts use Command as the primary modifier on macOS.
         ctrl = isCtrlPressed && !mac,
         shift = isShiftPressed,

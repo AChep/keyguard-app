@@ -22,6 +22,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import com.artemchep.keyguard.ui.theme.toColor
 
 class VaultRowCacheTest {
     private val copyText = testCopyText()
@@ -43,8 +44,8 @@ class VaultRowCacheTest {
     private fun dummyItem(secret: DSecret) = VaultItem2.Item(
         id = secret.id,
         source = secret,
-        accentLight = secret.accentLight,
-        accentDark = secret.accentDark,
+        accentLight = secret.accentLight.toColor(),
+        accentDark = secret.accentDark.toColor(),
         accountId = secret.accountId,
         groupId = null,
         revisionDate = secret.revisionDate,

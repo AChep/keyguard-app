@@ -5,7 +5,7 @@ import androidx.compose.ui.graphics.toComposeImageBitmap
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.model.BarcodeImageRequest
-import com.artemchep.keyguard.common.usecase.GetBarcodeImage
+import com.artemchep.keyguard.feature.barcodetype.GetBarcodeImage
 import com.artemchep.keyguard.util.encode
 import com.google.zxing.client.j2se.MatrixToImageConfig
 import com.google.zxing.client.j2se.MatrixToImageWriter

@@ -1,8 +1,6 @@
 package com.artemchep.keyguard.feature.navigation.state
 
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
 import com.artemchep.keyguard.common.model.ToastMessage
 import com.artemchep.keyguard.common.service.clipboard.ClipboardEventBus
 import com.artemchep.keyguard.common.service.clipboard.ClipboardService
@@ -187,8 +185,8 @@ class FlowHolderSessionGenerationTest {
             screen = "entry",
             screenName = "vault",
             context = LeContext(),
-            colorSchemeState = mutableStateOf(lightColorScheme()),
-            windowIdState = mutableStateOf(WindowId(1)),
+            appearance = MutableStateFlow(ScreenAppearance.Light),
+            windowId = { WindowId(1) },
         ) {
             Producer(this, mutablePersistedFlow("query") { "initial" })
         }

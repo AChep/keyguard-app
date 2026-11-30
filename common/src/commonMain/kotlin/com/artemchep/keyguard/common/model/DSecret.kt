@@ -5,10 +5,6 @@ package com.artemchep.keyguard.common.model
 import com.artemchep.keyguard.feature.environments.EnvironmentPayload
 import kotlin.jvm.JvmName
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import arrow.core.getOrElse
 import arrow.optics.optics
 import com.artemchep.keyguard.common.io.attempt
@@ -26,11 +22,6 @@ import com.artemchep.keyguard.provider.bitwarden.usecase.util.canDelete
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.canEdit
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
-import com.artemchep.keyguard.ui.icons.KeyguardGpgKey
-import com.artemchep.keyguard.ui.icons.KeyguardNote
-import com.artemchep.keyguard.ui.icons.KeyguardSshKey
-import com.artemchep.keyguard.ui.icons.Stub
-import com.artemchep.keyguard.ui.icons.generateAccentColors
 import kotlinx.coroutines.flow.first
 import kotlin.time.Instant
 
@@ -113,8 +104,8 @@ data class DSecret(
 
     val deleted: Boolean get() = deletedDate != null
 
-    val accentLight: Color
-    val accentDark: Color
+    val accentLight: ArgbColor
+    val accentDark: ArgbColor
 
     init {
         val colors = generateAccentColors(service.remote?.id ?: id)
@@ -485,64 +476,6 @@ fun DSecret.Attachment.fileName() = when (this) {
 fun DSecret.Attachment.fileSize() = when (this) {
     is DSecret.Attachment.Local -> size
     is DSecret.Attachment.Remote -> size
-}
-
-fun DSecret.Type.iconImageVector() = when (this) {
-    DSecret.Type.Login -> Icons.Outlined.Password
-    DSecret.Type.Card -> Icons.Outlined.CreditCard
-    DSecret.Type.Identity -> Icons.Outlined.PermIdentity
-    DSecret.Type.SecureNote -> Icons.Outlined.KeyguardNote
-    DSecret.Type.SshKey -> Icons.Outlined.KeyguardSshKey
-    DSecret.Type.GpgKey -> Icons.Outlined.KeyguardGpgKey
-    DSecret.Type.Environment -> Icons.Outlined.Code
-    DSecret.Type.None -> Icons.Stub
-}
-
-/**
- * Maps a KeePass predefined icon to a Material icon. Returns `null` for the default `Key`
- * icon and for icons without a sensible match, so the caller can fall through to its regular
- * icon-resolution behavior.
- */
-fun KeePassIcon.iconImageVector(): ImageVector? = when (this) {
-    KeePassIcon.World -> Icons.Outlined.Language
-    KeePassIcon.Warning -> Icons.Outlined.Warning
-    KeePassIcon.NetworkServer -> Icons.Outlined.Dns
-    KeePassIcon.Notepad -> Icons.Outlined.Description
-    KeePassIcon.Identity -> Icons.Outlined.Badge
-    KeePassIcon.Digicam -> Icons.Outlined.PhotoCamera
-    KeePassIcon.Energy -> Icons.Outlined.Bolt
-    KeePassIcon.Scanner -> Icons.Outlined.Scanner
-    KeePassIcon.Monitor -> Icons.Outlined.Monitor
-    KeePassIcon.Email -> Icons.Outlined.Email
-    KeePassIcon.Configuration -> Icons.Outlined.Settings
-    KeePassIcon.EmailBox -> Icons.Outlined.Email
-    KeePassIcon.Console -> Icons.Outlined.Terminal
-    KeePassIcon.Printer -> Icons.Outlined.Print
-    KeePassIcon.Settings -> Icons.Outlined.Settings
-    KeePassIcon.Archive -> Icons.Outlined.Archive
-    KeePassIcon.HomeBanking -> Icons.Outlined.AccountBalance
-    KeePassIcon.Clock -> Icons.Outlined.Schedule
-    KeePassIcon.EmailSearch -> Icons.Outlined.Email
-    KeePassIcon.Memory -> Icons.Outlined.Memory
-    KeePassIcon.TrashBin -> Icons.Outlined.Delete
-    KeePassIcon.Note -> Icons.Outlined.Description
-    KeePassIcon.Info -> Icons.Outlined.Info
-    KeePassIcon.Package -> Icons.Outlined.Inventory2
-    KeePassIcon.Folder -> Icons.Outlined.Folder
-    KeePassIcon.FolderOpen -> Icons.Outlined.FolderOpen
-    KeePassIcon.FolderPackage -> Icons.Outlined.Folder
-    KeePassIcon.LockOpen -> Icons.Outlined.LockOpen
-    KeePassIcon.Checked -> Icons.Outlined.CheckCircle
-    KeePassIcon.Pen -> Icons.Outlined.Edit
-    KeePassIcon.Thumbnail -> Icons.Outlined.Image
-    KeePassIcon.Book -> Icons.Outlined.Book
-    KeePassIcon.List -> Icons.Outlined.List
-    KeePassIcon.Tool -> Icons.Outlined.Build
-    KeePassIcon.Home -> Icons.Outlined.Home
-    KeePassIcon.Star -> Icons.Outlined.Star
-    KeePassIcon.Money -> Icons.Outlined.Paid
-    KeePassIcon.Certificate -> Icons.Outlined.WorkspacePremium
-    else -> null
 }
 
 fun DSecret.Type.titleH() = when (this) {

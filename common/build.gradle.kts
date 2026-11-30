@@ -394,6 +394,10 @@ compose.resources {
     generateResClass = always
 }
 
+composeCompiler {
+    stabilityConfigurationFiles.add(layout.settingsDirectory.file("config/compose/stability.conf"))
+}
+
 // Generate KSP code for the common code:
 // https://github.com/google/ksp/issues/567
 val compileKotlinRegex = "^compile.*(Android|Kotlin).*".toRegex()

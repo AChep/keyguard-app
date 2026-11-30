@@ -23,7 +23,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.unit.dp
 import arrow.core.Either
 import arrow.core.compose
@@ -46,6 +45,7 @@ import com.artemchep.keyguard.common.model.DGeneratorWordlist
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.GeneratedGpgKey
 import com.artemchep.keyguard.common.model.GetPasswordResult
+import com.artemchep.keyguard.common.model.GlobalShortcutKey
 import com.artemchep.keyguard.common.model.GpgKeyConfig
 import com.artemchep.keyguard.common.model.GpgKeyVersion
 import com.artemchep.keyguard.common.service.crypto.gpgKeyIdFromFingerprintOrNull
@@ -173,6 +173,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import org.koin.compose.currentKoinScope
+import com.artemchep.keyguard.ui.theme.toColor
 
 private const val TIP_VISIBLE = true
 
@@ -594,7 +595,7 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
                                 wordlist.accentColor.dark
                             } else {
                                 wordlist.accentColor.light
-                            }
+                            }.toColor()
                             Box(
                                 modifier = Modifier
                                     .size(24.dp)
@@ -2541,7 +2542,7 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
     interceptKeyEvents(
         // Ctrl+C: Copy the current value
         KeyShortcut(
-            key = Key.C,
+            key = GlobalShortcutKey.C,
             isCtrlPressed = true,
         ) to passwordTextFlow
             .map { passwordEvent ->
@@ -2570,7 +2571,7 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
             },
         // Ctrl+R: Re-generate the value
         KeyShortcut(
-            key = Key.R,
+            key = GlobalShortcutKey.R,
             isCtrlPressed = true,
         ) to flowOf(refreshValue::invoke),
     )
@@ -2608,7 +2609,7 @@ private fun RememberStateFlowScope.flowOfGeneratorType(
                     emailRelay.accentColor.dark
                 } else {
                     emailRelay.accentColor.light
-                }
+                }.toColor()
                 Box(
                     modifier = Modifier
                         .size(24.dp)

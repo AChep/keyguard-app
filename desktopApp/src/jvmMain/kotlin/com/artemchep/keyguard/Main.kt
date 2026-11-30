@@ -151,6 +151,7 @@ import com.artemchep.keyguard.feature.navigation.NavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationHost
 import com.artemchep.keyguard.feature.navigation.NavigationModule
 import com.artemchep.keyguard.feature.navigation.NavigationNode
+import com.artemchep.keyguard.feature.navigation.keyboard.toKeyPress
 import com.artemchep.keyguard.feature.navigation.state.TranslatorScope
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.LeContext
@@ -749,7 +750,8 @@ private fun ApplicationScope.KeyguardMainWindow(
         title = "Keyguard",
         onKeyEvent = { event ->
             val windowId = windowIdState.value
-            windowId != null && keyboardShortcutsService.handle(windowId, event)
+            val keyPress = event.toKeyPress()
+            windowId != null && keyPress != null && keyboardShortcutsService.handle(windowId, keyPress)
         },
     ) {
         // CMP desktop starts in Keyboard mode: restored or deep-linked pages must not take focus before input.

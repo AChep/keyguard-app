@@ -3,6 +3,7 @@ package com.artemchep.keyguard.feature.home.vault.quicksearch
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import com.artemchep.keyguard.common.model.GlobalShortcutKey
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.platform.Platform
 import kotlin.test.Test
@@ -225,7 +226,7 @@ class QuickSearchInteractionTest {
         assertTrue(
             macInput.matches(
                 shortcut = com.artemchep.keyguard.feature.navigation.keyboard.KeyShortcut(
-                    key = Key.Delete,
+                    key = GlobalShortcutKey.Delete,
                     isCtrlPressed = true,
                 ),
                 platform = Platform.Desktop.MacOS.Jvm(majorVersion = 26),

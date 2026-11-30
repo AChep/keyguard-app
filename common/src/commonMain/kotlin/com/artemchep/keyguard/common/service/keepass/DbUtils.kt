@@ -37,7 +37,7 @@ import com.artemchep.keyguard.core.store.bitwarden.FileLocation
 import com.artemchep.keyguard.core.store.bitwarden.KeePassToken
 import com.artemchep.keyguard.crypto.staging.DefaultStagingSpoolFactory
 import com.artemchep.keyguard.provider.bitwarden.usecase.internal.AddKeePassAccountParams
-import com.artemchep.keyguard.ui.icons.generateAccentColors
+import com.artemchep.keyguard.common.model.generateAccentColors
 import com.artemchep.keyguard.util.io.readByteArrayAndClose
 import com.artemchep.keyguard.util.io.spool.ByteSnapshot
 import com.artemchep.keyguard.util.io.spool.buildVerifiedSnapshot

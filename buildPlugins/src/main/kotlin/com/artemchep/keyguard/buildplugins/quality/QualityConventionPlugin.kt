@@ -66,7 +66,7 @@ class QualityConventionPlugin : Plugin<Project> {
  * those directories keeps the walk out of Rust crates in `src`, whose `target` directories can
  * hold thousands of files.
  */
-private fun Project.kotlinSourceFiles(vararg extensions: String): ConfigurableFileTree =
+internal fun Project.kotlinSourceFiles(vararg extensions: String): ConfigurableFileTree =
     fileTree("src") {
         extensions.forEach { extension ->
             include("*/kotlin/**/*.$extension", "*/java/**/*.$extension")

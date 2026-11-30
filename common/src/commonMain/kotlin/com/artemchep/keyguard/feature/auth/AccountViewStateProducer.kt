@@ -150,6 +150,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.toList
 import org.koin.compose.currentKoinScope
+import com.artemchep.keyguard.ui.theme.toColor
 
 @Composable
 fun accountState(
@@ -1156,7 +1157,7 @@ private suspend fun FlowCollector<VaultViewItem>.emitName(
                 profile.accentColor.dark
             } else {
                 profile.accentColor.light
-            }
+            }.toColor()
             Box(
                 Modifier
                     .background(accentColor, CircleShape)
@@ -1171,7 +1172,7 @@ private suspend fun FlowCollector<VaultViewItem>.emitName(
             profile.accentColor.dark
         } else {
             profile.accentColor.light
-        }
+        }.toColor()
         Box(
             modifier = Modifier
                 .size(24.dp)

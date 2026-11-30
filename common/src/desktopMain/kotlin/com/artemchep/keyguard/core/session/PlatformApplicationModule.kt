@@ -85,7 +85,7 @@ import com.artemchep.keyguard.common.usecase.CleanUpAttachment
 import com.artemchep.keyguard.common.usecase.ClearData
 import com.artemchep.keyguard.common.usecase.ClearDataHook
 import com.artemchep.keyguard.common.usecase.ClearDataHookRegistry
-import com.artemchep.keyguard.common.usecase.GetBarcodeImage
+import com.artemchep.keyguard.feature.barcodetype.GetBarcodeImage
 import com.artemchep.keyguard.common.usecase.GetLocale
 import com.artemchep.keyguard.common.usecase.GetPurchased
 import com.artemchep.keyguard.common.usecase.PutLocale

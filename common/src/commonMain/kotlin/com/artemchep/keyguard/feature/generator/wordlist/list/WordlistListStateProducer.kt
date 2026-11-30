@@ -51,6 +51,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import org.koin.compose.currentKoinScope
+import com.artemchep.keyguard.ui.theme.toColor
 
 private class WordlistListUiException(
     msg: String,
@@ -248,8 +249,8 @@ suspend fun RememberStateFlowScope.wordlistListStateProducer(
                         counter = counter,
                         icon = icon,
                         wordlistId = it.idRaw,
-                        accentLight = it.accentColor.light,
-                        accentDark = it.accentColor.dark,
+                        accentLight = it.accentColor.light.toColor(),
+                        accentDark = it.accentColor.dark.toColor(),
                         selectableState = selectableStateFlow,
                         onClick = ::onView
                             .partially1(it),

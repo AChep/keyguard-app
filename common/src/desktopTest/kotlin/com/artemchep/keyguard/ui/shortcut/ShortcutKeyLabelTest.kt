@@ -15,7 +15,12 @@ import kotlin.test.assertEquals
 class ShortcutKeyLabelTest {
     @Test
     fun `navigation shortcuts preserve modifier order and bold key spans`() {
-        val shortcut = KeyShortcut(Key.K, isCtrlPressed = true, isShiftPressed = true, isAltPressed = true)
+        val shortcut = KeyShortcut(
+            key = GlobalShortcutKey.K,
+            isCtrlPressed = true,
+            isShiftPressed = true,
+            isAltPressed = true,
+        )
         val keyLabel = Key.K.toText()
         listOf(
             Platform.Desktop.MacOS.Jvm(majorVersion = 26) to listOf("⌘", "⇧", "⌥", keyLabel),
@@ -77,7 +82,10 @@ class ShortcutKeyLabelTest {
             "Ctrl+${Key.F1.toText()}",
             GlobalShortcutBinding(GlobalShortcutKey.F1, ctrl = true).displayText(platform),
         )
-        assertEquals(Key.K.toText(), KeyShortcut(Key.K).toText(Platform.Desktop.MacOS.Jvm(majorVersion = 26)).text)
+        assertEquals(
+            Key.K.toText(),
+            KeyShortcut(GlobalShortcutKey.K).toText(Platform.Desktop.MacOS.Jvm(majorVersion = 26)).text,
+        )
         assertEquals(
             "${Key.MetaLeft.toText()}+K",
             shortcutText("K", meta = true, platform = platform).text,

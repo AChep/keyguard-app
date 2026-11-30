@@ -41,6 +41,7 @@ import com.artemchep.keyguard.ui.icons.KeyguardGpgKey
 import com.artemchep.keyguard.ui.icons.KeyguardGpgKeySelected
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import com.artemchep.keyguard.ui.icons.imageVector
 
 const val HOME_NAV_VAULT_TEST_TAG = "nav_bar:vault"
 const val HOME_NAV_SENDS_TEST_TAG = "nav_bar:sends"
@@ -259,7 +260,7 @@ fun createCipherFilterHomeNavigationItem(
             canAddSecrets = false,
         ),
     )
-    val icon = filter.icon
+    val icon = filter.icon?.imageVector()
         ?: Icons.Outlined.KeyguardCipherFilter
     return HomeNavigationItem(
         key = "cipher_filter:${filter.id}",

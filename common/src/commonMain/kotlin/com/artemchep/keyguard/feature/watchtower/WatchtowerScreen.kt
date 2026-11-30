@@ -80,7 +80,7 @@ import androidx.compose.ui.zIndex
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.PasswordStrength
 import com.artemchep.keyguard.common.model.fold
-import com.artemchep.keyguard.common.model.formatLocalized
+import com.artemchep.keyguard.ui.formatLocalized
 import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.feature.appreview.RequestAppReviewEffect
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive

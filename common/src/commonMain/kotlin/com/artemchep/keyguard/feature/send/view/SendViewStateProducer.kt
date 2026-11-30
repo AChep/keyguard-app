@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -20,6 +19,7 @@ import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.model.BarcodeImageFormat
 import com.artemchep.keyguard.common.model.DAccount
 import com.artemchep.keyguard.common.model.DSend
+import com.artemchep.keyguard.common.model.GlobalShortcutKey
 import com.artemchep.keyguard.common.model.LinkInfo
 import com.artemchep.keyguard.common.service.clipboard.ClipboardService
 import com.artemchep.keyguard.common.service.download.DownloadManager
@@ -294,7 +294,7 @@ suspend fun RememberStateFlowScope.sendViewScreenStateProducer(
     interceptKeyEvents(
         // Ctrl+C: Copy the public URL
         KeyShortcut(
-            key = Key.C,
+            key = GlobalShortcutKey.C,
             isCtrlPressed = true,
         ) to secretFlow
             .map { send ->
@@ -319,7 +319,7 @@ suspend fun RememberStateFlowScope.sendViewScreenStateProducer(
             },
         // Ctrl+Shift+F: Open website
         KeyShortcut(
-            key = Key.F,
+            key = GlobalShortcutKey.F,
             isCtrlPressed = true,
             isShiftPressed = true,
         ) to secretFlow
@@ -342,7 +342,7 @@ suspend fun RememberStateFlowScope.sendViewScreenStateProducer(
             },
         // Delete: Ask to move an item to trash
         KeyShortcut(
-            key = Key.Delete,
+            key = GlobalShortcutKey.Delete,
         ) to sendExtraFlow
             .map { sendExtra ->
                 sendExtra
@@ -368,7 +368,7 @@ suspend fun RememberStateFlowScope.sendViewScreenStateProducer(
             },
         // Ctrl+Delete: Ask to delete an item
         KeyShortcut(
-            key = Key.Delete,
+            key = GlobalShortcutKey.Delete,
             isCtrlPressed = true,
         ) to sendExtraFlow
             .map { sendExtra ->

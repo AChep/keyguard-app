@@ -1,6 +1,5 @@
 package com.artemchep.keyguard.feature.navigation
 
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -9,7 +8,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
-import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.unit.Density
 import com.artemchep.keyguard.common.model.NavAnimation
 import com.artemchep.keyguard.common.model.ToastMessage
@@ -22,6 +20,8 @@ import com.artemchep.keyguard.common.usecase.GetScreenState
 import com.artemchep.keyguard.common.usecase.PutScreenState
 import com.artemchep.keyguard.common.usecase.ShowMessage
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
+import com.artemchep.keyguard.feature.navigation.keyboard.KeyPress
+import com.artemchep.keyguard.feature.navigation.state.ScreenAppearance
 import com.artemchep.keyguard.platform.LeContext
 import com.artemchep.keyguard.platform.WindowId
 import java.lang.reflect.InvocationTargetException
@@ -329,8 +329,8 @@ class NavigationLockRestoreTest {
             screen = id,
             screenName = "screen",
             context = LeContext(),
-            colorSchemeState = mutableStateOf(lightColorScheme()),
-            windowIdState = mutableStateOf(WindowId(1)),
+            appearance = MutableStateFlow(ScreenAppearance.Light),
+            windowId = { WindowId(1) },
         ) {
             mutablePersistedFlow("query") { "initial" }
         }
@@ -402,7 +402,7 @@ class NavigationLockRestoreTest {
             }
             single<KeyboardShortcutsServiceHost> {
                 object : KeyboardShortcutsServiceHost {
-                    override fun register(windowId: WindowId, block: (KeyEvent) -> Boolean): () -> Unit = {}
+                    override fun register(windowId: WindowId, block: (KeyPress) -> Boolean): () -> Unit = {}
                 }
             }
             single<GetNavAnimation> {

@@ -1,11 +1,5 @@
 package com.artemchep.keyguard.feature.navigation.state
 
-import androidx.compose.material3.ColorScheme
-import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.State
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.input.key.KeyEvent
 import arrow.core.partially1
 import com.artemchep.keyguard.common.model.ToastMessage
 import com.artemchep.keyguard.common.service.clipboard.ClipboardEventBus
@@ -24,6 +18,7 @@ import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.backpress.BackPressInterceptorHost
 import com.artemchep.keyguard.feature.navigation.backpress.interceptBackPress
 import com.artemchep.keyguard.feature.navigation.keyboard.KeyEventInterceptorHost
+import com.artemchep.keyguard.feature.navigation.keyboard.KeyPress
 import com.artemchep.keyguard.feature.navigation.keyboard.interceptKeyEvent
 import com.artemchep.keyguard.platform.LeBundle
 import com.artemchep.keyguard.platform.LeContext
@@ -42,6 +37,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -72,8 +68,8 @@ class RememberStateFlowScopeImpl(
     private val json: Json,
     private val scope: CoroutineScope,
     private val screen: String,
-    private val colorSchemeState: State<ColorScheme>,
-    private val windowIdState: State<WindowId>,
+    override val appearance: StateFlow<ScreenAppearance>,
+    private val windowId: () -> WindowId,
     override val screenName: String,
     override val context: LeContext,
     private val isNavigationEntryDestroyed: () -> Boolean = { true },
@@ -83,8 +79,6 @@ class RememberStateFlowScopeImpl(
     private val lock = SynchronizedObject()
 
     private val registry = mutableMapOf<String, Entry<Any?, Any?>>()
-
-    override val colorScheme get() = colorSchemeState.value
 
     private data class Entry<T, S>(
         val sink: MutableStateFlow<T>,
@@ -126,7 +120,7 @@ class RememberStateFlowScopeImpl(
             clipboardEventBus = clipboardEventBus,
             translator = this,
             onMessage = ::message,
-            windowIdState = windowIdState,
+            windowId = windowId,
         )
     }
 
@@ -144,7 +138,7 @@ class RememberStateFlowScopeImpl(
         val value = if (message.windowId != null) {
             message
         } else {
-            message.copy(windowId = windowIdState.value)
+            message.copy(windowId = windowId())
         }
         showMessage.copy(
             value = value,
@@ -203,7 +197,7 @@ class RememberStateFlowScopeImpl(
     }
 
     override fun interceptKeyEvent(
-        interceptorFlow: Flow<((KeyEvent) -> Boolean)?>,
+        interceptorFlow: Flow<((KeyPress) -> Boolean)?>,
     ): () -> Unit {
         // We want to launch key event interceptor only when the
         // screen is currently added to the composable. Otherwise

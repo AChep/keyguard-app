@@ -5,7 +5,6 @@ import androidx.compose.material.icons.outlined.Save
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.Key
 import arrow.core.identity
 import com.artemchep.keyguard.AppMode
 import com.artemchep.keyguard.autofillTarget
@@ -16,6 +15,7 @@ import com.artemchep.keyguard.common.model.CipherFilterContext
 import com.artemchep.keyguard.common.model.DFilter
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.EquivalentDomainsBuilderFactory
+import com.artemchep.keyguard.common.model.GlobalShortcutKey
 import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.common.service.clipboard.ClipboardService
 import com.artemchep.keyguard.common.service.deeplink.DeeplinkService
@@ -459,7 +459,7 @@ internal suspend fun RememberStateFlowScope.vaultListScreenStateProducer(
     interceptKeyEvents(
         // Ctrl+Alt+F: Focus search field
         KeyShortcut(
-            key = Key.F,
+            key = GlobalShortcutKey.F,
             isCtrlPressed = true,
             isAltPressed = true,
         ) to flowOf(true)
@@ -476,7 +476,7 @@ internal suspend fun RememberStateFlowScope.vaultListScreenStateProducer(
             },
         // Ctrl+N: Create new cipher
         KeyShortcut(
-            key = Key.N,
+            key = GlobalShortcutKey.N,
             isCtrlPressed = true,
         ) to canWriteFlow
             .map { enabled ->

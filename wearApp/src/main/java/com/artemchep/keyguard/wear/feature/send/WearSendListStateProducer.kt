@@ -16,7 +16,7 @@ import com.artemchep.keyguard.common.io.parallelSearch
 import com.artemchep.keyguard.common.model.AccountTask
 import com.artemchep.keyguard.common.model.DSend
 import com.artemchep.keyguard.common.model.LockReason
-import com.artemchep.keyguard.common.model.iconImageVector
+import com.artemchep.keyguard.ui.icons.iconImageVector
 import com.artemchep.keyguard.common.model.titleH
 import com.artemchep.keyguard.common.service.clipboard.ClipboardService
 import com.artemchep.keyguard.common.usecase.ClearVaultSession

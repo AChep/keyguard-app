@@ -148,6 +148,10 @@ val notarizationPassword = providers.gradleProperty("notarization_password")
 val notarizationAscProvider = providers.gradleProperty("notarization_asc_provider")
     .orElse("stub_asc_provider")
 
+composeCompiler {
+    stabilityConfigurationFiles.add(layout.settingsDirectory.file("config/compose/stability.conf"))
+}
+
 compose.desktop {
     application {
         mainClass = "com.artemchep.keyguard.MainKt"

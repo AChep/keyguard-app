@@ -1,4 +1,4 @@
-package com.artemchep.keyguard.common.usecase
+package com.artemchep.keyguard.feature.barcodetype
 
 import androidx.compose.ui.graphics.ImageBitmap
 import com.artemchep.keyguard.common.io.IO

@@ -47,6 +47,8 @@ import com.artemchep.keyguard.ui.focus.arrowKeyFocusNavigation
 import com.artemchep.keyguard.ui.icons.icon
 import com.artemchep.keyguard.ui.theme.combineAlpha
 import com.artemchep.keyguard.ui.theme.isDark
+import com.artemchep.keyguard.ui.theme.toArgbColor
+import com.artemchep.keyguard.ui.theme.toColor
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -139,7 +141,7 @@ private fun ColumnScope.Content(
                 item.color.dark
             } else {
                 item.color.light
-            }
+            }.toColor()
             val isSelected = state.content.index == index
             ColorItem(
                 modifier = Modifier
@@ -167,7 +169,7 @@ private fun ColorItem(
     Box(
         modifier = modifier
             .background(color = backgroundColor)
-            .semantics { contentDescription = backgroundColor.toHex() }
+            .semantics { contentDescription = backgroundColor.toArgbColor().toHex() }
             .selectable(selected = selected, role = Role.RadioButton, onClick = { updatedOnClick() }),
     ) {
         androidx.compose.animation.AnimatedVisibility(

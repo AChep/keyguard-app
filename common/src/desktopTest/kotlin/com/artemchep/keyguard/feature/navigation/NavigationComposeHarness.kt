@@ -16,7 +16,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -34,6 +33,7 @@ import com.artemchep.keyguard.common.usecase.GetAllowTwoPanelLayoutInLandscape
 import com.artemchep.keyguard.common.usecase.GetAllowTwoPanelLayoutInPortrait
 import com.artemchep.keyguard.common.usecase.GetNavAnimation
 import com.artemchep.keyguard.feature.home.ResponsiveLayout
+import com.artemchep.keyguard.feature.navigation.keyboard.KeyPress
 import com.artemchep.keyguard.feature.twopane.TwoPaneNavigationContent
 import com.artemchep.keyguard.platform.WindowId
 import com.artemchep.keyguard.ui.inputMode
@@ -413,7 +413,7 @@ private class NavigationComposeTestModule(
         }
         single<KeyboardShortcutsServiceHost> {
             object : KeyboardShortcutsServiceHost {
-                override fun register(windowId: WindowId, block: (KeyEvent) -> Boolean): () -> Unit = {}
+                override fun register(windowId: WindowId, block: (KeyPress) -> Boolean): () -> Unit = {}
             }
         }
         single<GetNavAnimation> {

@@ -1,12 +1,12 @@
 package com.artemchep.keyguard.feature.navigation
 
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.input.key.KeyEvent
 import com.artemchep.keyguard.common.util.job
 import com.artemchep.keyguard.feature.navigation.backpress.BackPressInterceptorHost
 import com.artemchep.keyguard.feature.navigation.backpress.BackPressInterceptorRegistration
 import com.artemchep.keyguard.feature.navigation.keyboard.KeyEventInterceptorHost
 import com.artemchep.keyguard.feature.navigation.keyboard.KeyEventInterceptorRegistration
+import com.artemchep.keyguard.feature.navigation.keyboard.KeyPress
 import com.artemchep.keyguard.feature.navigation.state.FlowHolderViewModel
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentMapOf
@@ -147,7 +147,7 @@ class NavigationEntryImpl internal constructor(
     }
 
     override fun interceptKeyEvent(
-        block: (KeyEvent) -> Boolean,
+        block: (KeyPress) -> Boolean,
     ): () -> Unit {
         val id = Uuid.random().toString()
         val entry = KeyEventInterceptorRegistration(

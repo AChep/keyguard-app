@@ -63,6 +63,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.currentKoinScope
+import com.artemchep.keyguard.ui.theme.toColor
 
 private class EmailRelayListUiException(
     msg: String,
@@ -382,8 +383,8 @@ suspend fun RememberStateFlowScope.emailRelayListStateProducer(
                         title = it.name,
                         service = relay?.name ?: it.type,
                         icon = icon,
-                        accentLight = it.accentColor.light,
-                        accentDark = it.accentColor.dark,
+                        accentLight = it.accentColor.light.toColor(),
+                        accentDark = it.accentColor.dark.toColor(),
                         dropdown = dropdown,
                         selectableState = selectableStateFlow,
                     )

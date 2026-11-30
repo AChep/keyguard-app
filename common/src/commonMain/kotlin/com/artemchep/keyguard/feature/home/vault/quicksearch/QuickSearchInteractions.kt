@@ -9,7 +9,11 @@ import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
+import com.artemchep.keyguard.common.model.GlobalShortcutKey
+import com.artemchep.keyguard.feature.navigation.keyboard.KeyPress
 import com.artemchep.keyguard.feature.navigation.keyboard.KeyShortcut
+import com.artemchep.keyguard.feature.navigation.keyboard.toGlobalShortcutKey
+import com.artemchep.keyguard.feature.navigation.keyboard.toKeyShortcut
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.Platform
 
@@ -50,7 +54,7 @@ internal sealed interface QuickSearchKeyEventAction {
 }
 
 internal val quickSearchAutotypeMenuShortcut = KeyShortcut(
-    key = Key.T,
+    key = GlobalShortcutKey.T,
     isCtrlPressed = true,
     isShiftPressed = true,
 )
@@ -166,22 +170,13 @@ internal fun QuickSearchKeyInput.matches(
     shortcut: KeyShortcut,
     platform: Platform = CurrentPlatform,
 ): Boolean {
-    val normalizedKey = when (platform) {
-        is Platform.Desktop.MacOS,
-        is Platform.Mobile,
-            -> when (key) {
-            Key.Backspace -> Key.Delete
-            else -> key
-        }
-
-        else -> key
-    }
-    val isShortcutCtrlPressed = when (platform) {
-        is Platform.Desktop.MacOS -> isMetaPressed
-        else -> isCtrlPressed
-    }
-    return normalizedKey == shortcut.key &&
-            isShortcutCtrlPressed == shortcut.isCtrlPressed &&
-            isShiftPressed == shortcut.isShiftPressed &&
-            isAltPressed == shortcut.isAltPressed
+    val keyPress = KeyPress(
+        key = key.toGlobalShortcutKey()
+            ?: return false,
+        isCtrlPressed = isCtrlPressed,
+        isShiftPressed = isShiftPressed,
+        isAltPressed = isAltPressed,
+        isMetaPressed = isMetaPressed,
+    )
+    return keyPress.toKeyShortcut(platform) == shortcut
 }

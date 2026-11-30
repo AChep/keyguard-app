@@ -82,7 +82,7 @@ import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.GetPasswordResult
 import com.artemchep.keyguard.common.model.ShapeState
-import com.artemchep.keyguard.common.model.UsernameVariationIcon
+import com.artemchep.keyguard.ui.UsernameVariationIcon
 import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.common.model.titleH
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
@@ -158,6 +158,7 @@ import com.artemchep.keyguard.ui.util.HorizontalDivider
 import org.jetbrains.compose.resources.stringResource
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toPersistentList
+import com.artemchep.keyguard.ui.theme.toColor
 
 private val paddingValues = PaddingValues(
     horizontal = 8.dp,
@@ -2117,7 +2118,7 @@ fun ToolbarContent(
                             accentColors.dark
                         } else {
                             accentColors.light
-                        }
+                        }.toColor()
                         Box(
                             modifier = Modifier
                                 .size(24.dp)

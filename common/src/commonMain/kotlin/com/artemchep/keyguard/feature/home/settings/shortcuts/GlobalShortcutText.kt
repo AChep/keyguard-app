@@ -2,6 +2,7 @@ package com.artemchep.keyguard.feature.home.settings.shortcuts
 
 import com.artemchep.keyguard.common.model.GlobalShortcutBinding
 import com.artemchep.keyguard.common.model.GlobalShortcutKey
+import com.artemchep.keyguard.feature.navigation.keyboard.shortcutKeys
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.Platform
 import com.artemchep.keyguard.platform.key.toText

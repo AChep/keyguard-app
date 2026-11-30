@@ -1,7 +1,5 @@
 package com.artemchep.keyguard.feature.home.settings.shortcuts
 
-import androidx.compose.material3.ColorScheme
-import androidx.compose.ui.input.key.KeyEvent
 import com.artemchep.keyguard.common.exception.GlobalShortcutException
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.model.GlobalShortcutAction
@@ -21,9 +19,11 @@ import com.artemchep.keyguard.common.usecase.PutGlobalShortcut
 import com.artemchep.keyguard.feature.loading.LoadingTask
 import com.artemchep.keyguard.feature.loading.ReadableExceptionMessage
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
+import com.artemchep.keyguard.feature.navigation.keyboard.KeyPress
 import com.artemchep.keyguard.feature.navigation.state.DiskHandle
 import com.artemchep.keyguard.feature.navigation.state.PersistedStorage
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
+import com.artemchep.keyguard.feature.navigation.state.ScreenAppearance
 import com.artemchep.keyguard.platform.LeBundle
 import com.artemchep.keyguard.platform.LeContext
 import kotlinx.coroutines.CancellationException
@@ -32,6 +32,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -324,7 +325,7 @@ private class ShortcutTestScope(
     override val screenId: String = "shortcuts_test"
     override val screenName: String = "shortcuts_test"
     override val context: LeContext get() = error("Unused")
-    override val colorScheme: ColorScheme get() = error("Unused")
+    override val appearance: StateFlow<ScreenAppearance> get() = error("Unused")
     override val isStartedFlow: Flow<Boolean> = MutableStateFlow(true)
 
     override fun screenExecutor() =
@@ -371,7 +372,7 @@ private class ShortcutTestScope(
     // The recorder intercepts Back; these tests don't press it.
     override fun interceptBackPress(interceptorFlow: Flow<(() -> Unit)?>): () -> Unit = {}
 
-    override fun interceptKeyEvent(interceptorFlow: Flow<((KeyEvent) -> Boolean)?>): () -> Unit = error("Unused")
+    override fun interceptKeyEvent(interceptorFlow: Flow<((KeyPress) -> Boolean)?>): () -> Unit = error("Unused")
 
     override fun launchUi(block: suspend CoroutineScope.() -> Unit): () -> Unit = error("Unused")
 

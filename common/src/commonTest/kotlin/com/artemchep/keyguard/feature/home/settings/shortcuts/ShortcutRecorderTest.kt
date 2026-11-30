@@ -3,6 +3,7 @@ package com.artemchep.keyguard.feature.home.settings.shortcuts
 import androidx.compose.ui.input.key.Key
 import com.artemchep.keyguard.common.model.GlobalShortcutBinding
 import com.artemchep.keyguard.common.model.GlobalShortcutKey
+import com.artemchep.keyguard.feature.navigation.keyboard.shortcutKeys
 import com.artemchep.keyguard.platform.Platform
 import kotlin.test.Test
 import kotlin.test.assertEquals

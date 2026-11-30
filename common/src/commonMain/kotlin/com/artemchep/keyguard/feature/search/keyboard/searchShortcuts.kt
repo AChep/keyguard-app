@@ -1,6 +1,6 @@
 package com.artemchep.keyguard.feature.search.keyboard
 
-import androidx.compose.ui.input.key.Key
+import com.artemchep.keyguard.common.model.GlobalShortcutKey
 import com.artemchep.keyguard.feature.navigation.keyboard.KeyShortcut
 import com.artemchep.keyguard.feature.navigation.keyboard.interceptKeyEvents
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
@@ -26,7 +26,7 @@ fun RememberStateFlowScope.searchQueryShortcuts(
     interceptKeyEvents(
         // Ctrl+Alt+F: Focus search field
         KeyShortcut(
-            key = Key.F,
+            key = GlobalShortcutKey.F,
             isCtrlPressed = true,
             isAltPressed = true,
         ) to flowOf(true)

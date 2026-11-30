@@ -1,18 +1,18 @@
 package com.artemchep.keyguard.feature.navigation.state
 
-import androidx.compose.material3.ColorScheme
-import androidx.compose.ui.input.key.KeyEvent
 import com.artemchep.keyguard.common.model.ToastMessage
 import com.artemchep.keyguard.common.usecase.CopyText
 import com.artemchep.keyguard.feature.loading.LoadingTask
 import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.feature.localization.textResource
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
+import com.artemchep.keyguard.feature.navigation.keyboard.KeyPress
 import com.artemchep.keyguard.platform.LeContext
 import org.jetbrains.compose.resources.StringResource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.shareIn
 import org.jetbrains.compose.resources.PluralStringResource
 
@@ -77,7 +77,11 @@ interface RememberStateFlowScope : RememberStateFlowScopeSub, CoroutineScope, Tr
 
     val context: LeContext
 
-    val colorScheme: ColorScheme
+    /**
+     * The theme of the screen. It changes when the
+     * user switches between light and dark mode.
+     */
+    val appearance: StateFlow<ScreenAppearance>
 
     val isStartedFlow: Flow<Boolean>
 
@@ -122,7 +126,7 @@ interface RememberStateFlowScope : RememberStateFlowScopeSub, CoroutineScope, Tr
     ): () -> Unit
 
     fun interceptKeyEvent(
-        interceptorFlow: Flow<((KeyEvent) -> Boolean)?>,
+        interceptorFlow: Flow<((KeyPress) -> Boolean)?>,
     ): () -> Unit
 
     fun launchUi(

@@ -10,6 +10,10 @@ android {
     namespace = "com.artemchep.keyguard.feature.passkey.hybrid"
 }
 
+composeCompiler {
+    stabilityConfigurationFiles.add(layout.settingsDirectory.file("config/compose/stability.conf"))
+}
+
 dependencies {
     implementation(project(":common"))
     implementation(project(":util:fido-hybrid"))

@@ -1,7 +1,6 @@
 package com.artemchep.keyguard.common.model
 
 import com.artemchep.keyguard.feature.home.vault.search.sort.AlphabeticalSort
-import com.artemchep.keyguard.ui.icons.generateAccentColors
 import kotlinx.collections.immutable.ImmutableMap
 import kotlin.time.Instant
 

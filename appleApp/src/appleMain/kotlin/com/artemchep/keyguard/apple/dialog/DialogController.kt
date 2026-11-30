@@ -16,9 +16,6 @@ import com.artemchep.keyguard.feature.confirmation.folder.folderConfirmationStat
 import com.artemchep.keyguard.feature.confirmation.tags.TagsConfirmationRoute
 import com.artemchep.keyguard.feature.confirmation.tags.TagsConfirmationResult
 import com.artemchep.keyguard.feature.confirmation.tags.tagsConfirmationStateProducer
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.ui.graphics.toArgb
 import com.artemchep.keyguard.AppMode
 import com.artemchep.keyguard.URL_HAVE_I_BEEN_PWNED
 import com.artemchep.keyguard.common.model.BiometricAuthPrompt
@@ -87,6 +84,7 @@ import com.artemchep.keyguard.feature.largetype.largeTypeStateProducer
 import com.artemchep.keyguard.feature.localization.textResource
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.RouteResultTransmitter
+import com.artemchep.keyguard.feature.navigation.state.ScreenAppearance
 import com.artemchep.keyguard.feature.navigation.state.TranslatorScope
 import com.artemchep.keyguard.feature.passkeys.PasskeysCredentialViewRoute
 import com.artemchep.keyguard.feature.passkeys.PasskeysCredentialViewState
@@ -739,12 +737,10 @@ internal class DialogController(
     ): KeyguardCancellable = attachmentPreviewDialog.register(onChange)
 
     fun setInterfaceDarkMode(isDark: Boolean) {
-        ctx.scope.launch {
-            ctx.interfaceColorSchemeState.value = if (isDark) {
-                darkColorScheme()
-            } else {
-                lightColorScheme()
-            }
+        ctx.interfaceAppearance.value = if (isDark) {
+            ScreenAppearance.Dark
+        } else {
+            ScreenAppearance.Light
         }
     }
 
@@ -769,7 +765,7 @@ internal class DialogController(
             ctx.koin.newHeadlessStateFlowScope(
                 "attachment_preview",
                 this,
-                colorSchemeState = ctx.interfaceColorSchemeState,
+                appearance = ctx.interfaceAppearance,
             )
                 .attachmentPreviewStateProducer(
                     args = args,
@@ -1261,8 +1257,8 @@ internal class DialogController(
                         ColorSwatchSnapshot(
                             id = id,
                             index = item.key,
-                            argbLight = item.color.light.toArgb().toArgbLong(),
-                            argbDark = item.color.dark.toArgb().toArgbLong(),
+                            argbLight = item.color.light.argb.toArgbLong(),
+                            argbDark = item.color.dark.argb.toArgbLong(),
                         )
                     }
                     publish(

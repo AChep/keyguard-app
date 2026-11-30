@@ -1,19 +1,20 @@
 package com.artemchep.keyguard.feature.masterkdf
 
-import androidx.compose.material3.ColorScheme
-import androidx.compose.ui.input.key.KeyEvent
 import com.artemchep.keyguard.common.model.ToastMessage
 import com.artemchep.keyguard.common.usecase.CopyText
 import com.artemchep.keyguard.feature.loading.LoadingTask
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
+import com.artemchep.keyguard.feature.navigation.keyboard.KeyPress
 import com.artemchep.keyguard.feature.navigation.state.DiskHandle
 import com.artemchep.keyguard.feature.navigation.state.PersistedStorage
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
+import com.artemchep.keyguard.feature.navigation.state.ScreenAppearance
 import com.artemchep.keyguard.platform.LeBundle
 import com.artemchep.keyguard.platform.LeContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.Json
 import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.StringResource
@@ -43,7 +44,7 @@ internal class MasterKdfTestScope(
     override val screenId: String = "masterkdf_test"
     override val screenName: String = "masterkdf_test"
     override val context: LeContext get() = error("Unused")
-    override val colorScheme: ColorScheme get() = error("Unused")
+    override val appearance: StateFlow<ScreenAppearance> get() = error("Unused")
     override val isStartedFlow: Flow<Boolean> = MutableStateFlow(true)
 
     override fun screenExecutor(): LoadingTask = error("Unused")
@@ -91,7 +92,7 @@ internal class MasterKdfTestScope(
 
     override fun interceptBackPress(interceptorFlow: Flow<(() -> Unit)?>): () -> Unit = error("Unused")
 
-    override fun interceptKeyEvent(interceptorFlow: Flow<((KeyEvent) -> Boolean)?>): () -> Unit = error("Unused")
+    override fun interceptKeyEvent(interceptorFlow: Flow<((KeyPress) -> Boolean)?>): () -> Unit = error("Unused")
 
     override fun launchUi(block: suspend CoroutineScope.() -> Unit): () -> Unit = error("Unused")
 

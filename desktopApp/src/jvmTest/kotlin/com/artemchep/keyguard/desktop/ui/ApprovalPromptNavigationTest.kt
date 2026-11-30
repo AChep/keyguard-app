@@ -53,6 +53,7 @@ import com.artemchep.keyguard.feature.agent.LocalAgentApprovalInputGuard
 import com.artemchep.keyguard.common.model.BiometricPurpose
 import com.artemchep.keyguard.feature.biometric.BiometricPromptHost
 import com.artemchep.keyguard.feature.biometric.BiometricPromptRequest
+import com.artemchep.keyguard.feature.navigation.keyboard.KeyPress
 import com.artemchep.keyguard.platform.LeBiometricCipher
 import com.artemchep.keyguard.feature.navigation.DialogRoute
 import com.artemchep.keyguard.feature.navigation.LocalNavigationController
@@ -572,7 +573,7 @@ class ApprovalPromptNavigationTest {
             }
             single<KeyboardShortcutsServiceHost> {
                 object : KeyboardShortcutsServiceHost {
-                    override fun register(windowId: WindowId, block: (KeyEvent) -> Boolean): () -> Unit = {}
+                    override fun register(windowId: WindowId, block: (KeyPress) -> Boolean): () -> Unit = {}
                 }
             }
             single<GetNavAnimation> {
@@ -615,7 +616,7 @@ class ApprovalPromptNavigationTest {
             single<Json> { Json }
             single<KeyboardShortcutsService> {
                 object : KeyboardShortcutsService {
-                    override fun handle(windowId: WindowId, keyEvent: KeyEvent): Boolean = false
+                    override fun handle(windowId: WindowId, keyPress: KeyPress): Boolean = false
                 }
             }
             // The identity confirmation, with a password only.

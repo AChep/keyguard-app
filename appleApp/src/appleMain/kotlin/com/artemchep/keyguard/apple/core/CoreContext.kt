@@ -1,7 +1,5 @@
 package com.artemchep.keyguard.apple.core
 
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.runtime.mutableStateOf
 import com.artemchep.keyguard.appleKoinModules
 import com.artemchep.keyguard.common.model.VaultState
 import com.artemchep.keyguard.common.service.vault.KeyReadWriteRepository
@@ -13,6 +11,7 @@ import com.artemchep.keyguard.common.usecase.impl.UnlockUseCaseImpl
 import com.artemchep.keyguard.platform.AppleSessionMode
 import com.artemchep.keyguard.common.usecase.UnlockUseCase
 import com.artemchep.keyguard.apple.KeyguardCore
+import com.artemchep.keyguard.feature.navigation.state.ScreenAppearance
 import com.artemchep.keyguard.util.foundation.crypto.ensurePlatformCryptoReady
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,6 +19,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.first
@@ -76,11 +76,10 @@ internal class CoreContext(
     val unlockUseCase: UnlockUseCase by lazy { koin.get() }
 
     /**
-     * Mirrors the effective SwiftUI appearance so headless producers that read the Compose color scheme
-     * (the attachment preview's syntax highlighting) pick the matching palette. Writes go through the
-     * core [scope] so Compose snapshot state never races the producers.
+     * Mirrors the effective SwiftUI appearance so headless producers that read the screen appearance
+     * (the attachment preview's syntax highlighting) pick the matching palette.
      */
-    val interfaceColorSchemeState = mutableStateOf(lightColorScheme())
+    val interfaceAppearance = MutableStateFlow(ScreenAppearance.Light)
 
     /**
      * Runs on [backgroundScope]. The pipeline must route its `onChange` callbacks — and any handler-map side

@@ -1,7 +1,7 @@
 package com.artemchep.keyguard.feature.colorpicker
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
+import com.artemchep.keyguard.common.model.ArgbColor
 import com.artemchep.keyguard.feature.navigation.DialogRouteForResult
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.RouteResultTransmitter
@@ -12,7 +12,7 @@ data class ColorPickerRoute(
     val args: Args,
 ) : DialogRouteForResult<ColorPickerResult> {
     data class Args(
-        val color: Color? = null,
+        val color: ArgbColor? = null,
     )
 
     @Composable
@@ -28,7 +28,7 @@ data class ColorPickerRoute(
 
 inline fun RememberStateFlowScope.createColorPickerDialogIntent(
     args: ColorPickerRoute.Args,
-    noinline onSuccess: (Color) -> Unit,
+    noinline onSuccess: (ArgbColor) -> Unit,
 ): NavigationIntent {
     val route = registerRouteResultReceiver(
         route = ColorPickerRoute(

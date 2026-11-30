@@ -45,7 +45,7 @@ import com.artemchep.keyguard.ui.draw
 import com.artemchep.keyguard.ui.enterText
 import com.artemchep.keyguard.ui.focus.focusOnDialogOpen
 import com.artemchep.keyguard.ui.focused
-import com.artemchep.keyguard.ui.icons.generateAccentColors
+import com.artemchep.keyguard.common.model.generateAccentColors
 import com.artemchep.keyguard.ui.press
 import com.artemchep.keyguard.ui.withScene
 import com.artemchep.keyguard.util.fido2.Fido2Exception

@@ -68,7 +68,6 @@ import com.artemchep.keyguard.common.service.text.TextService
 import com.artemchep.keyguard.common.usecase.BiometricStatusUseCase
 import com.artemchep.keyguard.common.usecase.CleanUpAttachment
 import com.artemchep.keyguard.common.usecase.ClearData
-import com.artemchep.keyguard.common.usecase.GetBarcodeImage
 import com.artemchep.keyguard.common.usecase.GetPurchased
 import com.artemchep.keyguard.common.usecase.YubiKeyUnlockAvailability
 import com.artemchep.keyguard.common.usecase.impl.CleanUpAttachmentImpl
@@ -104,6 +103,7 @@ import com.artemchep.keyguard.feature.auth.companion.CompanionAuthInitiatorAndro
 import com.artemchep.keyguard.feature.auth.companion.CompanionAuthReceiverAndroid
 import com.artemchep.keyguard.feature.auth.companion.CompanionAuthSecurityAndroid
 import com.artemchep.keyguard.feature.auth.companion.CompanionAuthTransportAndroid
+import com.artemchep.keyguard.feature.barcodetype.GetBarcodeImage
 import com.artemchep.keyguard.feature.navigation.NavigationModule
 import com.artemchep.keyguard.platform.LeContext
 import com.artemchep.keyguard.platform.LocalPath

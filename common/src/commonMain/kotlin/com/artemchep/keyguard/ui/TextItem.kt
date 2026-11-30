@@ -95,6 +95,7 @@ import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.feature.auth.common.VisibilityState
 import com.artemchep.keyguard.feature.auth.common.VisibilityToggle
 import com.artemchep.keyguard.feature.home.vault.component.surfaceShape
+import com.artemchep.keyguard.feature.navigation.keyboard.toKeyPress
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.LocalWindowId
 import com.artemchep.keyguard.res.Res
@@ -1134,7 +1135,8 @@ fun PlainTextField(
                 .onPreviewKeyEvent { event ->
                     value.selection.collapsed &&
                         event.isCopyKeyDown() &&
-                        keyboardShortcutsService?.handle(windowId, event) == true
+                        event.toKeyPress()
+                            ?.let { keyboardShortcutsService?.handle(windowId, it) } == true
                 }
                 .defaultMinSize(
                     minWidth = TextFieldDefaults.MinWidth,

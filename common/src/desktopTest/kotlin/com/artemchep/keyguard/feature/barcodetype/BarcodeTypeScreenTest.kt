@@ -29,7 +29,6 @@ import androidx.compose.ui.use
 import com.artemchep.keyguard.common.model.BarcodeImageFormat
 import com.artemchep.keyguard.common.model.BarcodeImageRequest
 import com.artemchep.keyguard.common.model.Loadable
-import com.artemchep.keyguard.common.usecase.GetBarcodeImage
 import com.artemchep.keyguard.copy.GetBarcodeImageJvm
 import com.artemchep.keyguard.feature.dialog.DialogContent
 import com.google.zxing.BinaryBitmap

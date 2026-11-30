@@ -54,6 +54,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import org.koin.compose.currentKoinScope
+import com.artemchep.keyguard.ui.theme.toColor
 
 private class UrlOverrideListUiException(
     msg: String,
@@ -361,8 +362,8 @@ suspend fun RememberStateFlowScope.urlOverrideListStateProducer(
                         regex = regex,
                         command = command,
                         icon = icon,
-                        accentLight = it.accentColor.light,
-                        accentDark = it.accentColor.dark,
+                        accentLight = it.accentColor.light.toColor(),
+                        accentDark = it.accentColor.dark.toColor(),
                         active = it.enabled,
                         dropdown = dropdown,
                         selectableState = selectableStateFlow,

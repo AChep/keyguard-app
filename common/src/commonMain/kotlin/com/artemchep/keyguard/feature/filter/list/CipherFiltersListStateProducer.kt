@@ -51,6 +51,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import org.koin.compose.currentKoinScope
+import com.artemchep.keyguard.ui.theme.toColor
+import com.artemchep.keyguard.ui.icons.imageVector
 
 private class CipherFiltersListUiException(
     msg: String,
@@ -124,7 +126,7 @@ suspend fun RememberStateFlowScope.cipherFiltersListStateProducer(
                 val id = filter.id
                 val icon = if (filter.icon != null) {
                     VaultItemIcon.VectorIcon(
-                        imageVector = filter.icon,
+                        imageVector = filter.icon.imageVector(),
                     )
                 } else {
                     VaultItemIcon.TextIcon.short(filter.name)
@@ -169,8 +171,8 @@ suspend fun RememberStateFlowScope.cipherFiltersListStateProducer(
                 CipherFiltersListState.Item(
                     key = id,
                     icon = icon,
-                    accentLight = filter.accentColor.light,
-                    accentDark = filter.accentColor.dark,
+                    accentLight = filter.accentColor.light.toColor(),
+                    accentDark = filter.accentColor.dark.toColor(),
                     name = AnnotatedString(filter.name),
                     data = filter,
                     selectableState = selectableStateFlow,

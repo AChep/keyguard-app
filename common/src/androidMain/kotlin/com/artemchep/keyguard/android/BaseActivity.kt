@@ -60,6 +60,7 @@ import com.artemchep.keyguard.feature.navigation.N
 import com.artemchep.keyguard.feature.navigation.NavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationHost
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
+import com.artemchep.keyguard.feature.navigation.keyboard.toKeyPress
 import com.artemchep.keyguard.feature.navigation.state.TranslatorScope
 import com.artemchep.keyguard.platform.LeContext
 import com.artemchep.keyguard.platform.LocalWindowId
@@ -560,7 +561,9 @@ abstract class BaseActivity : AppCompatActivity(), KeyguardKoinOwner {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         val composeEvent = androidx.compose.ui.input.key.KeyEvent(event)
-        return keyboardShortcutsService.handle(windowId, composeEvent) ||
+        val handledShortcut = composeEvent.toKeyPress()
+            ?.let { keyboardShortcutsService.handle(windowId, it) } == true
+        return handledShortcut ||
             navigationHost.handleKeyEvent(composeEvent) ||
             super.onKeyDown(keyCode, event)
     }

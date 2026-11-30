@@ -95,7 +95,6 @@
     <ID>CyclomaticComplexMethod:DSecret.kt:fun DSecret.Field.LinkedId.titleH</ID>
     <ID>CyclomaticComplexMethod:DSecret.kt:fun DSecret.contains</ID>
     <ID>CyclomaticComplexMethod:DSecret.kt:fun DSecret.get</ID>
-    <ID>CyclomaticComplexMethod:DSecret.kt:fun KeePassIcon.iconImageVector: ImageVector?</ID>
     <ID>CyclomaticComplexMethod:DateTimePlaceholder.kt:DateTimePlaceholder$override fun get: IO&lt;String?&gt;?</ID>
     <ID>CyclomaticComplexMethod:DefaultVaultSearchIndex.kt:DefaultVaultSearchIndex$override suspend fun match: List&lt;VaultSearchMatch&gt;</ID>
     <ID>CyclomaticComplexMethod:DefaultVaultSearchIndex.kt:DefaultVaultSearchIndex$private fun probeColdClause: ClauseProbe</ID>
@@ -2290,7 +2289,6 @@
     <ID>WildcardImport:CredentialGetUnlockActivity.kt:import androidx.compose.foundation.layout.*</ID>
     <ID>WildcardImport:CredentialGetUnlockActivity.kt:import androidx.compose.material3.*</ID>
     <ID>WildcardImport:CredentialGetUnlockActivity.kt:import androidx.compose.runtime.*</ID>
-    <ID>WildcardImport:DSecret.kt:import androidx.compose.material.icons.outlined.*</ID>
     <ID>WildcardImport:FileWatcherServiceAndroid.kt:import kotlinx.coroutines.*</ID>
     <ID>WildcardImport:GeneratorActivity.kt:import androidx.compose.runtime.*</ID>
     <ID>WildcardImport:KeyguardAutofillService.kt:import android.service.autofill.*</ID>

@@ -39,7 +39,7 @@ import com.artemchep.keyguard.platform.parcelize.LeParcelable
 import com.artemchep.keyguard.platform.parcelize.LeParcelize
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
-import com.artemchep.keyguard.ui.icons.AccentColors
+import com.artemchep.keyguard.common.model.AccentColors
 import com.artemchep.keyguard.ui.icons.icon
 import com.artemchep.keyguard.ui.theme.isDark
 import kotlinx.coroutines.flow.Flow
@@ -52,6 +52,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.update
 import org.koin.compose.currentKoinScope
+import com.artemchep.keyguard.ui.theme.toColor
 
 @Composable
 fun organizationConfirmationState(
@@ -534,7 +535,7 @@ suspend fun RememberStateFlowScope.organizationConfirmationStateProducer(
                             account.accentColors.dark
                         } else {
                             account.accentColors.light
-                        }
+                        }.toColor()
                         Box(
                             modifier = Modifier
                                 .size(24.dp)

@@ -132,7 +132,7 @@ fun NavigationRouter(
     val keyboardShortcutsService = koinInject<KeyboardShortcutsServiceHost>()
     val windowId = LocalWindowId.current
     DisposableEffect(navPile, keyboardShortcutsService, windowId) {
-        val unregister = keyboardShortcutsService.register(windowId) { keyEvent ->
+        val unregister = keyboardShortcutsService.register(windowId) { keyPress ->
             navPile.value
                 .flatMap { it.value }
                 .asReversed()
@@ -142,7 +142,7 @@ fun NavigationRouter(
                     keyEventInterceptors.values
                 }
                 .firstOrNull { interceptor ->
-                    interceptor.block(keyEvent)
+                    interceptor.block(keyPress)
                 } != null
         }
         onDispose {

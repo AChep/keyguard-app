@@ -2,8 +2,8 @@ package com.artemchep.keyguard.feature.home.vault.quicksearch
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.input.key.Key
 import com.artemchep.keyguard.common.model.DSecret
+import com.artemchep.keyguard.common.model.GlobalShortcutKey
 import com.artemchep.keyguard.common.usecase.CopyText
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
@@ -269,29 +269,29 @@ internal fun quickSearchShortcut(
     actionType: QuickSearchActionType,
 ): KeyShortcut? = when (actionType) {
     QuickSearchActionType.Autotype -> KeyShortcut(
-        key = Key.T,
+        key = GlobalShortcutKey.T,
         isCtrlPressed = true,
     )
 
     QuickSearchActionType.CopyPrimary -> KeyShortcut(
-        key = Key.C,
+        key = GlobalShortcutKey.C,
         isCtrlPressed = true,
     )
 
     QuickSearchActionType.CopySecret -> KeyShortcut(
-        key = Key.C,
+        key = GlobalShortcutKey.C,
         isCtrlPressed = true,
         isShiftPressed = true,
     )
 
     QuickSearchActionType.CopyOtp -> KeyShortcut(
-        key = Key.C,
+        key = GlobalShortcutKey.C,
         isCtrlPressed = true,
         isAltPressed = true,
     )
 
     QuickSearchActionType.OpenInBrowser -> KeyShortcut(
-        key = Key.F,
+        key = GlobalShortcutKey.F,
         isCtrlPressed = true,
         isShiftPressed = true,
     )

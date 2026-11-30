@@ -36,10 +36,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -72,6 +68,7 @@ import com.artemchep.keyguard.common.model.DWatchtowerAlertType
 import com.artemchep.keyguard.common.model.DownloadAttachmentRequest
 import com.artemchep.keyguard.common.model.EquivalentDomainsBuilder
 import com.artemchep.keyguard.common.model.EquivalentDomainsBuilderFactory
+import com.artemchep.keyguard.common.model.GlobalShortcutKey
 import com.artemchep.keyguard.common.model.GpgKeyserverVerificationStatus
 import com.artemchep.keyguard.common.model.LinkInfo
 import com.artemchep.keyguard.common.model.LinkInfoAndroid
@@ -80,7 +77,7 @@ import com.artemchep.keyguard.common.model.LinkInfoLaunch
 import com.artemchep.keyguard.common.model.LinkInfoPlatform
 import com.artemchep.keyguard.common.model.RemoveAttachmentRequest
 import com.artemchep.keyguard.common.model.UsernameVariation2
-import com.artemchep.keyguard.common.model.UsernameVariationIcon
+import com.artemchep.keyguard.ui.UsernameVariationIcon
 import com.artemchep.keyguard.common.model.alertScore
 import com.artemchep.keyguard.common.model.canDelete
 import com.artemchep.keyguard.common.model.canEdit
@@ -1137,7 +1134,7 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
     interceptKeyEvents(
         // Ctrl+C: Copy the primary field value
         KeyShortcut(
-            key = Key.C,
+            key = GlobalShortcutKey.C,
             isCtrlPressed = true,
         ) to secretFlow
             .map { cipher ->
@@ -1158,7 +1155,7 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
             },
         // Ctrl+Shift+C: Copy the secret field value
         KeyShortcut(
-            key = Key.C,
+            key = GlobalShortcutKey.C,
             isCtrlPressed = true,
             isShiftPressed = true,
         ) to secretFlow
@@ -1184,7 +1181,7 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
             },
         // Ctrl+Alt+C: Copy the one time password value
         KeyShortcut(
-            key = Key.C,
+            key = GlobalShortcutKey.C,
             isCtrlPressed = true,
             isAltPressed = true,
         ) to secretFlow
@@ -1209,7 +1206,7 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
             },
         // Ctrl+Shift+F: Open website
         KeyShortcut(
-            key = Key.F,
+            key = GlobalShortcutKey.F,
             isCtrlPressed = true,
             isShiftPressed = true,
         ) to cipherExtraFlow
@@ -1272,7 +1269,7 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
             },
         // Ctrl+R: Reveal/conceal th secret values
         KeyShortcut(
-            key = Key.R,
+            key = GlobalShortcutKey.R,
             isCtrlPressed = true,
         ) to secretFlow
             .map { cipher ->
@@ -1292,7 +1289,7 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
             },
         // Ctrl+E: Edit an item
         KeyShortcut(
-            key = Key.E,
+            key = GlobalShortcutKey.E,
             isCtrlPressed = true,
         ) to cipherExtraFlow
             .map { cipherExtra ->
@@ -1304,7 +1301,7 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
             },
         // Delete: Ask to move an item to trash
         KeyShortcut(
-            key = Key.Delete,
+            key = GlobalShortcutKey.Delete,
         ) to cipherExtraFlow
             .map { cipherExtra ->
                 if (cipherExtra == null || !cipherExtra.canDelete) {
@@ -1342,7 +1339,7 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
             },
         // Ctrl+Delete: Ask to delete an item
         KeyShortcut(
-            key = Key.Delete,
+            key = GlobalShortcutKey.Delete,
             isCtrlPressed = true,
         ) to cipherExtraFlow
             .map { cipherExtra ->
@@ -2094,7 +2091,7 @@ private fun RememberStateFlowScope.oh(
                 title = translate(Res.string.public_key),
                 value = sshKey.publicKey,
                 shortcut = KeyShortcut(
-                    Key.C,
+                    GlobalShortcutKey.C,
                     isCtrlPressed = true,
                 ),
                 maxLines = 4, // public key is too long to always show
@@ -2152,7 +2149,7 @@ private fun RememberStateFlowScope.oh(
                 title = translate(Res.string.private_key),
                 value = sshKey.privateKey,
                 shortcut = KeyShortcut(
-                    Key.C,
+                    GlobalShortcutKey.C,
                     isCtrlPressed = true,
                     isShiftPressed = true,
                 ),
@@ -2273,7 +2270,7 @@ private fun RememberStateFlowScope.oh(
             cryptoGenerator = cryptoGenerator,
             cipherLocalId = cipher.id,
             copyShortcut = KeyShortcut(
-                Key.C,
+                GlobalShortcutKey.C,
                 isCtrlPressed = true,
             ),
             id = "card",
@@ -2324,7 +2321,7 @@ private fun RememberStateFlowScope.oh(
                 title = translate(Res.string.vault_view_card_cvv_label),
                 value = cipherCardCode,
                 shortcut = KeyShortcut(
-                    Key.C,
+                    GlobalShortcutKey.C,
                     isCtrlPressed = true,
                     isShiftPressed = true,
                 ),
@@ -2365,7 +2362,7 @@ private fun RememberStateFlowScope.oh(
                 title = title,
                 value = cipherLoginUsername,
                 shortcut = KeyShortcut(
-                    Key.C,
+                    GlobalShortcutKey.C,
                     isCtrlPressed = true,
                 ),
                 username = !hasWiFi,
@@ -2406,7 +2403,7 @@ private fun RememberStateFlowScope.oh(
                 title = translate(Res.string.password),
                 value = cipherLoginPassword,
                 shortcut = KeyShortcut(
-                    Key.C,
+                    GlobalShortcutKey.C,
                     isCtrlPressed = true,
                     isShiftPressed = true,
                 ),
@@ -2555,7 +2552,7 @@ private fun RememberStateFlowScope.oh(
                 elevation = 1.dp,
                 title = translate(Res.string.one_time_password),
                 shortcut = KeyShortcut(
-                    Key.C,
+                    GlobalShortcutKey.C,
                     isCtrlPressed = true,
                     isAltPressed = true,
                 ),
@@ -3176,7 +3173,7 @@ private fun RememberStateFlowScope.oh(
                             errorTitle = TextHolder.Res(Res.string.attachment_drag_error),
                             registerCancellation = { cancel ->
                                 interceptKeyEvent(flowOf { event ->
-                                    if (event.key == Key.Escape && event.type == KeyEventType.KeyDown) {
+                                    if (event.key == GlobalShortcutKey.Escape) {
                                         cancel()
                                         true
                                     } else false
@@ -5213,7 +5210,7 @@ private suspend fun RememberStateFlowScope.createGpgKeyItems(
             title = translate(Res.string.public_key),
             value = gpgPublicKeyArmored,
             shortcut = KeyShortcut(
-                Key.C,
+                GlobalShortcutKey.C,
                 isCtrlPressed = true,
             ),
             copyTitle = Res.string.copy_public_key.wrap(),
@@ -5242,7 +5239,7 @@ private suspend fun RememberStateFlowScope.createGpgKeyItems(
             title = translate(Res.string.private_key),
             value = gpgPrivateKeyArmored,
             shortcut = KeyShortcut(
-                Key.C,
+                GlobalShortcutKey.C,
                 isCtrlPressed = true,
                 isShiftPressed = true,
             ),

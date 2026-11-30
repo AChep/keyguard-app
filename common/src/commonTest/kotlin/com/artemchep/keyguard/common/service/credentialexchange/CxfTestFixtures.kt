@@ -13,7 +13,7 @@ import com.artemchep.keyguard.common.service.imports.ImportPlan
 import com.artemchep.keyguard.common.service.imports.ImportSkips
 import com.artemchep.keyguard.common.service.imports.impl.ImportPlanBuilder
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
-import com.artemchep.keyguard.ui.icons.generateAccentColors
+import com.artemchep.keyguard.common.model.generateAccentColors
 import kotlin.time.Instant
 
 const val CXF_TEST_PASSKEY_KEY_URL: String =

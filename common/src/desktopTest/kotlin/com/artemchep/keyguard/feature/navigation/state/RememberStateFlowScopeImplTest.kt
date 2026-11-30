@@ -1,7 +1,5 @@
 package com.artemchep.keyguard.feature.navigation.state
 
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.runtime.mutableStateOf
 import com.artemchep.keyguard.common.exception.Readable
 import com.artemchep.keyguard.common.model.ToastMessage
 import com.artemchep.keyguard.common.service.clipboard.ClipboardEventBus
@@ -21,6 +19,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -65,8 +64,8 @@ class RememberStateFlowScopeImplTest {
                 json = Json,
                 scope = screenScope,
                 screen = "setup",
-                colorSchemeState = mutableStateOf(lightColorScheme()),
-                windowIdState = mutableStateOf(windowId),
+                appearance = MutableStateFlow(ScreenAppearance.Light),
+                windowId = { windowId },
                 screenName = "setup",
                 context = LeContext(),
             )

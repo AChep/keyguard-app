@@ -58,6 +58,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import org.jetbrains.compose.resources.StringResource
 import org.koin.compose.currentKoinScope
+import com.artemchep.keyguard.ui.theme.toColor
 
 private class UrlBlockListUiException(
     msg: String,
@@ -438,8 +439,8 @@ suspend fun RememberStateFlowScope.urlBlockListStateProducer(
                         mode = mode.let(::AnnotatedString),
                         scope = scope?.let(::AnnotatedString),
                         icon = icon,
-                        accentLight = it.accentColor.light,
-                        accentDark = it.accentColor.dark,
+                        accentLight = it.accentColor.light.toColor(),
+                        accentDark = it.accentColor.dark.toColor(),
                         active = it.enabled,
                         dropdown = dropdown,
                         selectableState = selectableStateFlow,

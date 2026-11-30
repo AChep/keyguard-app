@@ -1,14 +1,14 @@
 package com.artemchep.keyguard.feature.colorpicker
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
+import com.artemchep.keyguard.common.model.ArgbColor
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.util.hue
 import com.artemchep.keyguard.feature.navigation.RouteResultTransmitter
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.navigatePopSelf
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
-import com.artemchep.keyguard.ui.icons.generateAccentColors
+import com.artemchep.keyguard.common.model.generateAccentColors
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -84,7 +84,7 @@ suspend fun RememberStateFlowScope.colorPickerStateProducer(
 
 // RGB persistence slightly shifts hues around palette boundaries. Choose the
 // nearest swatch so opening and confirming the picker does not change the color.
-internal fun colorPickerSelectedIndex(color: Color, length: Int): Int =
+internal fun colorPickerSelectedIndex(color: ArgbColor, length: Int): Int =
     (color.hue() / FULL_HUE_ROTATION * length).roundToInt().mod(length)
 
 private const val FULL_HUE_ROTATION = 360f

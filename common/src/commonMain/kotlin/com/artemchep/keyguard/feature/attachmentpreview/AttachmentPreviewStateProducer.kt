@@ -1,7 +1,6 @@
 package com.artemchep.keyguard.feature.attachmentpreview
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -31,13 +30,13 @@ import com.artemchep.keyguard.common.usecase.GetAttachmentPreview
 import com.artemchep.keyguard.crypto.PrivateTemporaryDirProvider
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
-import com.artemchep.keyguard.ui.theme.isDark
 import dev.snipme.highlights.Highlights
 import dev.snipme.highlights.model.BoldHighlight
 import dev.snipme.highlights.model.ColorHighlight
 import dev.snipme.highlights.model.SyntaxLanguage
 import dev.snipme.highlights.model.SyntaxThemes
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.coroutineScope
@@ -133,7 +132,9 @@ suspend fun RememberStateFlowScope.attachmentPreviewStateProducer(
             copyText = copyText,
             gpgKeyDecoder = gpgKeyDecoder,
         )
-        val isDark = snapshotFlow { producerScope.colorScheme.isDark }
+        val isDark = producerScope.appearance
+            .map { it.isDark }
+            .distinctUntilChanged()
         val archive = state.content as? AttachmentPreviewContent.Archive
         if (archive != null) {
             coroutineScope {

@@ -1,6 +1,5 @@
 package com.artemchep.keyguard.common.usecase
 
-import androidx.compose.runtime.State
 import com.artemchep.keyguard.common.model.ToastMessage
 import com.artemchep.keyguard.common.service.clipboard.ClipboardEvent
 import com.artemchep.keyguard.common.service.clipboard.ClipboardEventBus
@@ -21,7 +20,7 @@ class CopyText(
     private val translator: TranslatorScope,
     private val onMessage: (ToastMessage) -> Unit,
     private val clipboardEventBus: ClipboardEventBus? = null,
-    private val windowIdState: State<WindowId>? = null,
+    private val windowId: (() -> WindowId)? = null,
 ) {
     enum class Type(
        val res: StringResource,
@@ -55,7 +54,7 @@ class CopyText(
         hidden: Boolean,
         type: Type = Type.VALUE,
     ) {
-        val windowId = windowIdState?.value
+        val windowId = this.windowId?.invoke()
 
         clipboardService.setPrimaryClip(text, concealed = hidden)
         if (!clipboardService.hasCopyNotification()) {

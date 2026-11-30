@@ -86,6 +86,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import arrow.core.partially1
+import com.artemchep.keyguard.common.model.ArgbColor
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.ShapeState
 import com.artemchep.keyguard.common.model.fileName
@@ -129,6 +130,7 @@ import com.artemchep.keyguard.ui.rightClickable
 import com.artemchep.keyguard.ui.surface.LocalSurfaceElevation
 import com.artemchep.keyguard.ui.surface.surfaceNextGroupColorToElevationColor
 import com.artemchep.keyguard.ui.theme.Dimens
+import com.artemchep.keyguard.ui.theme.toColor
 import com.artemchep.keyguard.ui.theme.LocalExpressive
 import com.artemchep.keyguard.ui.theme.combineAlpha
 import com.artemchep.keyguard.ui.theme.isDark
@@ -577,7 +579,7 @@ fun VaultListItemText(
                         item.feature.accentColors.dark
                     } else {
                         item.feature.accentColors.light
-                    }
+                    }.toColor()
                     val contentColor = if (backgroundColor.luminance() > 0.5f) {
                         Color.Black
                     } else {
@@ -1263,6 +1265,15 @@ fun rememberSecretAccentColor(
     val accent = if (color.luminance() > 0.5f) accentDark else accentLight
     return accent.combineAlpha(alpha = color.alpha)
 }
+
+@Composable
+fun rememberSecretAccentColor(
+    accentLight: ArgbColor,
+    accentDark: ArgbColor,
+): Color = rememberSecretAccentColor(
+    accentLight = accentLight.toColor(),
+    accentDark = accentDark.toColor(),
+)
 
 @Composable
 fun surfaceShape(shapeState: Int, expressive: Boolean): Shape {

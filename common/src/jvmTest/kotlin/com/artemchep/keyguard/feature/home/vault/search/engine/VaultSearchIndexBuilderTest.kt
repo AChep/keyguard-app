@@ -18,7 +18,7 @@ import com.artemchep.keyguard.feature.home.vault.search.query.compiler.VaultText
 import com.artemchep.keyguard.feature.home.vault.search.query.parser.DefaultVaultSearchParser
 import com.artemchep.keyguard.test.TEST_INSTANT
 import com.artemchep.keyguard.test.createSecret
-import com.artemchep.keyguard.ui.icons.AccentColors
+import com.artemchep.keyguard.common.model.AccentColors
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -26,6 +26,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import com.artemchep.keyguard.common.model.ArgbColor
 
 class VaultSearchIndexBuilderTest {
     private val tokenizer = DefaultSearchTokenizer()
@@ -349,8 +350,8 @@ class VaultSearchIndexBuilderTest {
                         keyBase64 = "",
                         name = "Acme, Inc.",
                         accentColor = AccentColors(
-                            light = Color.Unspecified,
-                            dark = Color.Unspecified,
+                            light = ArgbColor(0),
+                            dark = ArgbColor(0),
                         ),
                         selfHost = false,
                     ),
@@ -385,8 +386,8 @@ class VaultSearchIndexBuilderTest {
                         keyBase64 = "",
                         name = "Über Team",
                         accentColor = AccentColors(
-                            light = Color.Unspecified,
-                            dark = Color.Unspecified,
+                            light = ArgbColor(0),
+                            dark = ArgbColor(0),
                         ),
                         selfHost = false,
                     ),

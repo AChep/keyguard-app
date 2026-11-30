@@ -11,7 +11,7 @@ import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.io.toIO
 import com.artemchep.keyguard.common.model.DOrganization
 import com.artemchep.keyguard.common.model.DSecret
-import com.artemchep.keyguard.common.model.iconImageVector
+import com.artemchep.keyguard.ui.icons.iconImageVector
 import com.artemchep.keyguard.common.model.login
 import com.artemchep.keyguard.common.model.password
 import com.artemchep.keyguard.common.model.passwordRevisionDate
@@ -36,6 +36,7 @@ import com.artemchep.keyguard.ui.concealedText
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.flow.StateFlow
+import com.artemchep.keyguard.ui.theme.toColor
 
 suspend fun DSecret.toVaultListItem(
     copy: CopyText,
@@ -69,8 +70,8 @@ suspend fun DSecret.toVaultListItem(
     return VaultItem2.Item(
         id = id,
         source = this,
-        accentLight = accentLight,
-        accentDark = accentDark,
+        accentLight = accentLight.toColor(),
+        accentDark = accentDark.toColor(),
         accountId = accountId,
         groupId = groupId,
         revisionDate = revisionDate,

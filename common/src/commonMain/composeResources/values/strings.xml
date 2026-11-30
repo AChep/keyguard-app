@@ -3422,6 +3422,8 @@
     <string name="browser_extension_connectors_title">Browser connectors</string>
     <string name="browser_extension_connectors_note">Keyguard installs a connector for each browser it finds. Turn a browser off to remove its connector.</string>
     <string name="browser_extension_connectors_flatpak_note">Browsers installed as Snap aren’t supported. Inside Flatpak, Keyguard installs a connector for each browser whose native messaging folder it can see.</string>
+    <string name="browser_extension_connectors_windows_note">On Windows, browsers share their connectors, so one switch covers all of them.</string>
+    <string name="browser_extension_connector_all_browsers">All browsers</string>
     <string name="browser_extension_connector_installed">Installed</string>
     <string name="browser_extension_connector_not_installed">Not installed</string>
     <string name="browser_extension_connector_needs_repair">Needs repair</string>

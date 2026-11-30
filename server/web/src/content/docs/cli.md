@@ -117,7 +117,7 @@ keyguard browsers uninstall [--json] [--dev] [--browser <BROWSER>]...
 
 | Flag | Value | Description |
 | --- | --- | --- |
-| `--browser` | Browser ID | `install` and `uninstall` only. Limits the command to this browser. Repeat it for more. Without it, `install` covers the browsers it finds, and `uninstall` covers all of them. |
+| `--browser` | Browser ID | `install` and `uninstall` only. Limits the command to this browser. Repeat it for more. Without it, `install` covers the browsers it finds, or all of them on Windows, and `uninstall` covers all of them. |
 | `--dev` | None | Manages the connector of the extension's development build, `com.artemchep.keyguard.dev`, instead of `com.artemchep.keyguard`. Development builds of Keyguard always use it. |
 | `--json` | None | Prints the report, or the error, as JSON on standard output |
 
@@ -172,13 +172,15 @@ its manifest. `not found` lines show no path.
 | Status | JSON `status` | Meaning |
 | --- | --- | --- |
 | `installed` | `installed` | The browser starts this copy's connector. |
-| `not installed` | `missing` | The browser was used, but has no manifest. |
+| `not installed` | `missing` | The browser can be set up, but has no manifest. On Windows, every browser can. |
 | `needs repair` | `stale` | The manifest, its registry key, the Flatpak wrapper or a copy of the connector differs from what `install` writes, or is a file `install` refuses to edit. |
-| `not found` | `browser_absent` | Neither the browser nor a manifest was found. |
+| `not found` | `browser_absent` | Linux and macOS only. Neither the browser nor a manifest was found. |
 
 With `--json`, the report holds `version`, `packaging` (`native`, `flatpak`,
 `appimage` or `msix`) and a `browsers` list. Each entry has `browser`, `status`,
-`detected`, `manifest` and `host`, plus `registry_key` on Windows.
+`detected`, `installable`, `manifest` and `host`, plus `registry_key` on
+Windows. `installable` is whether `install` sets the browser up: always on
+Windows, elsewhere when `detected`.
 
 On failure, the command exits with `1`. It prints the message to standard
 error, or, with `--json`, an object with `code` and `detail` to standard
@@ -187,7 +189,7 @@ and `alias` when `path` is the connector's MSIX alias.
 
 | Code | Message | Fix |
 | --- | --- | --- |
-| `browser_absent` | "`<BROWSER>` was not found; open it once, then try again" | Open the browser once, then run the command again. |
+| `browser_absent` | "`<BROWSER>` was not found; open it once, then try again" | Open the browser once, then run the command again. On Windows, only for a browser ID of another OS. |
 | `foreign_file` | "`<PATH>` was not written by Keyguard; remove it manually" | Remove the file, then run the command again. |
 | `host_missing` | "the connector is missing or can't run: `<PATH>`" | Run the `keyguard` bundled with the app. If it is, reinstall Keyguard. See [Bundled executable](#bundled-executable). If `<PATH>` is in `%LOCALAPPDATA%\Microsoft\WindowsApps`, turn on the connector's alias for this Keyguard in Windows' **App execution aliases** settings. |
 | `unsafe_file` | "cannot safely edit `<PATH>`: …" | The file or a folder above it is a link, belongs to another user, or others can write to it. Or the file isn't UTF-8 text. Fix or remove it. |

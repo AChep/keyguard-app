@@ -31,7 +31,8 @@ Keyguard ask.
 
 1. In Keyguard, open **Settings > Autofill > Browser extension**.
 2. While **Enable browser extension** is on, the default, Keyguard installs
-   a connector for each browser found.
+   a connector for each browser found. On Windows, it installs one for every
+   supported browser, so portable and custom-folder installs work too.
 3. Install the Keyguard extension from the store link on this screen.
 4. In the browser, select the Keyguard icon in the toolbar, then select
    **Pair**. The popup shows a 6-digit code.
@@ -157,7 +158,7 @@ Each browser under **Browser connectors** has a switch and shows one of these.
 | Status | Meaning | Fix |
 | --- | --- | --- |
 | **Installed** | The browser starts this copy of Keyguard's connector. | None |
-| **Not installed** | The browser has no connector. | Turn the browser on. |
+| **Not installed** | The browser has no connector. | Turn the switch on. |
 | **Needs repair** | The connector points at another copy of Keyguard, or differs from the one Keyguard writes. | Follow the error under the list, then select **Retry**. |
 
 While **Enable browser extension** is on, Keyguard repairs connectors at
@@ -165,7 +166,7 @@ startup and when you open its settings, skipping browsers you turned off and
 files it didn't write.
 
 Browsers that read one connector share a switch, such as Chrome and Brave on
-macOS.
+macOS. On Windows, one switch covers every browser.
 
 ## Connection statuses
 
@@ -173,7 +174,7 @@ When the extension can't use Keyguard, the popup shows one of these.
 
 | Message | Cause | Fix |
 | --- | --- | --- |
-| "Connector not installed" | The browser has no connector. | Turn on **Enable browser extension**, or the browser under **Browser connectors**. Then switch back to the browser. |
+| "Connector not installed" | The browser has no connector. | Turn on **Enable browser extension**, or the browser's switch under **Browser connectors**. Then switch back to the browser. |
 | "Keyguard isn’t running" | The app isn't running or closed the connection. | Open Keyguard. |
 | "Browser extension is off" | **Enable browser extension** is off. | Turn on **Enable browser extension**. |
 | "Connector needs an update" | The app or its connector is out of date. | Update Keyguard, then open it. |

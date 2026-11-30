@@ -71,6 +71,9 @@ pub(crate) struct BrowserStatus {
     /// Whether the browser was used by this user. Inside Flatpak, whether the
     /// sandbox sees the browser's manifest directory.
     pub detected: bool,
+    /// Whether `install` sets the browser up: on Windows always, elsewhere
+    /// once it is detected.
+    pub installable: bool,
     pub manifest: PathBuf,
     /// Windows: the key whose default value is the manifest's path.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -83,13 +86,14 @@ pub(crate) struct BrowserStatus {
 #[serde(rename_all = "snake_case")]
 pub(crate) enum State {
     Installed,
-    /// The browser was used, but has no manifest. A registry key may be
-    /// left over: `install` overwrites it, and `uninstall` deletes it.
+    /// The browser is installable, but has no manifest. A registry key may
+    /// be left over: `install` overwrites it, and `uninstall` deletes it.
     Missing,
     /// The manifest, its key, the wrapper, or a copy of the connector
     /// differs from what `install` writes.
     Stale,
-    /// Neither the browser nor a manifest was found.
+    /// Neither the browser nor a manifest was found. Never on Windows,
+    /// where every browser is installable.
     BrowserAbsent,
 }
 
@@ -168,7 +172,7 @@ struct Write {
     wrapper: Option<String>,
 }
 
-/// Writes the manifests of the `selected` browsers, or of every detected
+/// Writes the manifests of the `selected` browsers, or of every installable
 /// browser, and repairs what differs.
 pub(crate) fn install(
     context: &Context,
@@ -185,13 +189,17 @@ pub(crate) fn install(
         context
             .browsers()
             .into_iter()
-            .filter(|&browser| is_detected(&context.location(browser)))
+            .filter(|&browser| {
+                let location = context.location(browser);
+                is_installable(&location, is_detected(&location))
+            })
             .collect()
     } else {
         ensure_of_this_os(context, selected)?;
         for &browser in selected {
+            let location = context.location(browser);
             ensure!(
-                is_detected(&context.location(browser)),
+                is_installable(&location, is_detected(&location)),
                 BrowsersError::BrowserAbsent { browser }
             );
         }
@@ -391,6 +399,7 @@ fn inspect(
 ) -> Result<BrowserStatus> {
     let location = command.location(browser);
     let detected = is_detected(&location);
+    let installable = is_installable(&location, detected);
     let manifest = read(command, &location.manifest);
     let key = match &location.registry_key {
         Some(key) => registry.read(key)?,
@@ -401,7 +410,7 @@ fn inspect(
         _ => None,
     };
     let status = if manifest == Found::Missing {
-        if detected {
+        if installable {
             State::Missing
         } else {
             State::BrowserAbsent
@@ -422,6 +431,7 @@ fn inspect(
         browser,
         status,
         detected,
+        installable,
         registry_key: location
             .registry_key
             .as_ref()
@@ -534,6 +544,14 @@ fn bundled_host_runs(context: &Context) -> bool {
 
 fn is_detected(location: &Location) -> bool {
     location.markers.iter().any(|marker| marker.exists())
+}
+
+/// Whether `install` accepts the browser, `detected` or not. A registry key
+/// points at a manifest in Keyguard's own folder, and browsers read it
+/// wherever their data is, such as a portable install's, so finding the
+/// browser guards nothing.
+fn is_installable(location: &Location, detected: bool) -> bool {
+    location.registry_key.is_some() || detected
 }
 
 /// The manifest that Keyguard writes for `channel`. It allows only the

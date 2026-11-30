@@ -48,7 +48,8 @@ enum Action {
         /// Only this browser: chrome, chromium, edge, brave, vivaldi or
         /// firefox, or another ID that 'keyguard browsers status' lists,
         /// such as chrome-beta, librewolf or chrome-flatpak. Repeat for
-        /// more. Defaults to the browsers found.
+        /// more. Defaults to the browsers found, or on Windows to all of
+        /// them.
         #[arg(
             long = "browser",
             value_name = "browser",
@@ -92,7 +93,8 @@ pub(crate) enum BrowsersError {
         #[serde(skip_serializing_if = "Option::is_none")]
         alias: Option<String>,
     },
-    /// `--browser` names a browser that was not found.
+    /// `--browser` names a browser that this OS doesn't have or, on Linux
+    /// and macOS, that was not found.
     BrowserAbsent { browser: Browser },
     /// Keyguard did not write the file at this path, so it is left alone.
     ForeignFile { path: PathBuf },

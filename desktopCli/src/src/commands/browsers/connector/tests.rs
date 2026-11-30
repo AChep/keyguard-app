@@ -443,11 +443,10 @@ fn windows_registers_each_channel_under_its_own_key() {
             ("APPDATA", "{home}/AppData/Roaming"),
         ],
     );
-    fixture.use_browser(Browser::Chrome);
-    fixture.install(&[]).unwrap();
+    fixture.install(&[Browser::Chrome]).unwrap();
     let release = fixture.manifest(Browser::Chrome);
     fixture.context.channel = Channel::Dev;
-    fixture.install(&[]).unwrap();
+    fixture.install(&[Browser::Chrome]).unwrap();
     let dev = fixture.manifest(Browser::Chrome);
     assert_ne!(release, dev);
     let key = "Software\\Google\\Chrome\\NativeMessagingHosts\\com.artemchep.keyguard";
@@ -1251,11 +1250,13 @@ fn windows_registers_each_manifest() {
     let chrome_key = "Software\\Google\\Chrome\\NativeMessagingHosts\\com.artemchep.keyguard";
     let firefox_key = "Software\\Mozilla\\NativeMessagingHosts\\com.artemchep.keyguard";
 
-    let report = fixture.install(&[]).unwrap();
+    let report = fixture
+        .install(&[Browser::Brave, Browser::Firefox])
+        .unwrap();
     for browser in [Browser::Chrome, Browser::Brave, Browser::Firefox] {
         assert_eq!(state(&report, browser), State::Installed, "{browser:?}");
     }
-    assert_eq!(state(&report, Browser::Edge), State::BrowserAbsent);
+    assert_eq!(state(&report, Browser::Edge), State::Missing);
     assert_eq!(
         entry(&report, Browser::Brave).registry_key.as_deref(),
         Some(&*format!("HKEY_CURRENT_USER\\{chrome_key}"))
@@ -1302,7 +1303,7 @@ fn windows_registers_each_manifest() {
     for browser in shared {
         assert_eq!(state(&report, browser), State::Missing, "{browser:?}");
     }
-    let report = fixture.install(&[]).unwrap();
+    let report = fixture.install(&[Browser::Vivaldi]).unwrap();
     for browser in shared {
         assert_eq!(state(&report, browser), State::Installed, "{browser:?}");
     }
@@ -1318,18 +1319,112 @@ fn windows_registers_each_manifest() {
     assert!(!fixture.registry.0.contains_key(chrome_key));
     assert!(!fixture.manifest(Browser::Chrome).exists());
 
-    // Without the browser, such a key is absent, and uninstall removes it.
+    // Without the browser, such a key is missing too, and uninstall removes
+    // it.
     let edge_key = "Software\\Microsoft\\Edge\\NativeMessagingHosts\\com.artemchep.keyguard";
     fixture
         .registry
         .0
         .insert(edge_key.into(), "C:\\missing.json".into());
-    assert_eq!(
-        state(&fixture.status(), Browser::Edge),
-        State::BrowserAbsent
-    );
+    let report = fixture.status();
+    let edge = entry(&report, Browser::Edge);
+    assert_eq!(edge.status, State::Missing);
+    assert!(!edge.detected);
     fixture.uninstall(&[]).unwrap();
     assert!(fixture.registry.0.is_empty());
+}
+
+#[test]
+fn windows_installs_browsers_it_did_not_find() {
+    let mut fixture = fixture(
+        Os::Windows,
+        &[
+            ("LOCALAPPDATA", "{home}/AppData/Local"),
+            ("APPDATA", "{home}/AppData/Roaming"),
+        ],
+    );
+    let report = fixture.status();
+    for it in &report.browsers {
+        assert!(!it.detected, "{:?}", it.browser);
+        assert!(it.installable, "{:?}", it.browser);
+        assert_eq!(it.status, State::Missing, "{:?}", it.browser);
+    }
+
+    // E.g. a standalone Vivaldi, whose data is in its own folder.
+    let chrome_key = "Software\\Google\\Chrome\\NativeMessagingHosts\\com.artemchep.keyguard";
+    let report = fixture.install(&[Browser::Vivaldi]).unwrap();
+    assert_eq!(state(&report, Browser::Vivaldi), State::Installed);
+    assert!(fixture.manifest(Browser::Chrome).is_file());
+    assert_eq!(
+        fixture.registry.0,
+        [(
+            chrome_key.to_owned(),
+            fixture
+                .manifest(Browser::Chrome)
+                .to_str()
+                .unwrap()
+                .to_owned()
+        )]
+        .into()
+    );
+
+    // Without `--browser`, every browser.
+    let report = fixture.install(&[]).unwrap();
+    for it in &report.browsers {
+        assert_eq!(it.status, State::Installed, "{:?}", it.browser);
+    }
+    let mut keys: Vec<_> = fixture.registry.0.keys().map(String::as_str).collect();
+    keys.sort_unstable();
+    assert_eq!(
+        keys,
+        [
+            "Software\\Chromium\\NativeMessagingHosts\\com.artemchep.keyguard",
+            chrome_key,
+            "Software\\Microsoft\\Edge\\NativeMessagingHosts\\com.artemchep.keyguard",
+            "Software\\Mozilla\\NativeMessagingHosts\\com.artemchep.keyguard",
+        ]
+    );
+    for browser in [
+        Browser::Chrome,
+        Browser::Chromium,
+        Browser::Edge,
+        Browser::Firefox,
+    ] {
+        let manifest = fixture.manifest(browser);
+        assert!(manifest.is_file(), "{browser:?}");
+        assert_eq!(
+            fixture
+                .registry
+                .0
+                .values()
+                .filter(|it| **it == manifest.to_str().unwrap())
+                .count(),
+            1,
+            "{browser:?}"
+        );
+    }
+}
+
+#[test]
+fn linux_and_macos_install_only_browsers_they_found() {
+    for os in [Os::Linux, Os::Mac] {
+        let mut fixture = fixture(os, &[]);
+        let report = fixture.status();
+        for it in &report.browsers {
+            assert!(!it.installable, "{os:?} {:?}", it.browser);
+            assert_eq!(it.status, State::BrowserAbsent, "{os:?} {:?}", it.browser);
+        }
+        let error = fixture.install(&[Browser::Vivaldi]).unwrap_err();
+        assert_eq!(code(&error), "browser_absent", "{os:?}");
+        let report = fixture.install(&[]).unwrap();
+        assert!(
+            report
+                .browsers
+                .iter()
+                .all(|it| it.status == State::BrowserAbsent),
+            "{os:?}"
+        );
+    }
 }
 
 /// A Windows fixture of the MSIX build, whose package Windows installed
@@ -1507,6 +1602,7 @@ fn reports_serialize_for_the_app() {
             "browser": "chrome",
             "status": "installed",
             "detected": true,
+            "installable": true,
             "manifest": fixture.manifest(Browser::Chrome).to_str().unwrap(),
             "host": fixture.context.bundled_host.to_str().unwrap(),
         })
@@ -1517,6 +1613,7 @@ fn reports_serialize_for_the_app() {
             "browser": "firefox",
             "status": "browser_absent",
             "detected": false,
+            "installable": false,
             "manifest": fixture.manifest(Browser::Firefox).to_str().unwrap(),
             "host": null,
         })

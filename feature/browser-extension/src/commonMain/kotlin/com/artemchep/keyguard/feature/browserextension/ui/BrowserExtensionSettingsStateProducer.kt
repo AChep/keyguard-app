@@ -7,9 +7,10 @@ import com.artemchep.keyguard.common.service.browser.BrowserConnectorReport
 import com.artemchep.keyguard.common.service.browser.BrowserConnectorStatus
 import com.artemchep.keyguard.common.service.browser.BrowserExtensionService
 import com.artemchep.keyguard.common.service.browser.BrowserExtensionState
-import com.artemchep.keyguard.common.service.browser.groups
+import com.artemchep.keyguard.common.service.browser.switchGroups
 import com.artemchep.keyguard.common.service.browser.toBrowserConnectorError
 import com.artemchep.keyguard.feature.browserextension.BrowserConnectorSync
+import com.artemchep.keyguard.feature.browserextension.changeBrowserConnectors
 import com.artemchep.keyguard.feature.browserextension.syncBrowserConnectors
 import com.artemchep.keyguard.feature.browserextension.ui.BrowserExtensionSettingsState.ConnectorStatus
 import com.artemchep.keyguard.presentation.operation.SingleOperation
@@ -36,10 +37,9 @@ private class ConnectorFailure(
     val retry: () -> Unit,
 )
 
-/** Installs the connectors of a group, or removes them. */
+/** Installs the connectors of a row, or removes them. */
 private typealias ConnectorChange = (
-    browsers: Set<BrowserConnectorBrowser>,
-    detected: Set<BrowserConnectorBrowser>,
+    statuses: List<BrowserConnectorStatus>,
     install: Boolean,
 ) -> Unit
 
@@ -96,8 +96,7 @@ fun browserExtensionSettingsStateProducer(
     }
 
     fun onConnectorChange(
-        browsers: Set<BrowserConnectorBrowser>,
-        detected: Set<BrowserConnectorBrowser>,
+        statuses: List<BrowserConnectorStatus>,
         install: Boolean,
     ) = onConnectors { client ->
         // Not cancelled once started: leaving the screen between the
@@ -105,13 +104,9 @@ fun browserExtensionSettingsStateProducer(
         // which the syncs then skip.
         withContext(NonCancellable) {
             // Recorded first, so the choice holds even if the change fails.
+            val browsers = statuses.mapTo(mutableSetOf()) { it.browser }
             service.setConnectorsRemoved(browsers, removed = !install)
-            val newReport = if (install) {
-                client.install(detected)
-            } else {
-                client.uninstall(browsers)
-            }
-            BrowserConnectorSync(report = newReport)
+            changeBrowserConnectors(client, statuses, install = install)
         }
     }
 
@@ -186,15 +181,21 @@ private fun BrowserConnectorReport?.toConnectors(
     onChange: ConnectorChange,
 ) = BrowserExtensionSettingsState.Connectors(
     packaging = this?.packaging,
-    items = this?.browsers.orEmpty().groups().mapNotNull { group ->
-        group.toConnector(busy = busy, onChange = onChange)
-    },
+    items = this?.browsers.orEmpty().toConnectorItems(busy = busy, onChange = onChange),
     busy = busy,
     error = failure?.error,
     onRetry = failure?.retry?.takeIf { !busy },
 )
 
-/** The status of the browsers that share one manifest. */
+/** A row per switch, but none for a switch of browsers that are all absent. */
+private fun List<BrowserConnectorStatus>.toConnectorItems(
+    busy: Boolean,
+    onChange: ConnectorChange,
+): List<BrowserExtensionSettingsState.Connector> = switchGroups()
+    .filterNot { group -> group.all { it.state == BrowserConnectorStatus.State.BROWSER_ABSENT } }
+    .map { group -> group.toConnector(busy = busy, onChange = onChange) }
+
+/** The status of the browsers of one switch. */
 private fun List<BrowserConnectorStatus>.connectorStatus(): ConnectorStatus = when {
     any { it.state == BrowserConnectorStatus.State.STALE } -> ConnectorStatus.NEEDS_REPAIR
     any { it.state == BrowserConnectorStatus.State.INSTALLED } -> ConnectorStatus.INSTALLED
@@ -207,31 +208,28 @@ private fun List<BrowserConnectorStatus>.shownBrowsers(): List<BrowserConnectorB
         .ifEmpty { this }
         .map { it.browser }
 
-/** One row of the browsers that share one manifest, `null` if none of them is there. */
+/** One row of the browsers of one switch. */
 private fun List<BrowserConnectorStatus>.toConnector(
     busy: Boolean,
     onChange: ConnectorChange,
-): BrowserExtensionSettingsState.Connector? {
-    if (all { it.state == BrowserConnectorStatus.State.BROWSER_ABSENT }) {
-        return null
-    }
-    val browsers = mapTo(mutableSetOf()) { it.browser }
-    val detected = filter { it.detected }.mapTo(mutableSetOf()) { it.browser }
+): BrowserExtensionSettingsState.Connector {
+    val installable = any { it.installable }
     val status = connectorStatus()
     val checked = status != ConnectorStatus.NOT_INSTALLED
     val onCheckedChange = { install: Boolean ->
-        // Installing for a browser that is gone fails.
-        if (!install || detected.isNotEmpty()) {
-            onChange(browsers, detected, install)
+        // Install fails if no browser of the row is installable.
+        if (!install || installable) {
+            onChange(this, install)
         }
     }
     return BrowserExtensionSettingsState.Connector(
         id = joinToString(separator = ",") { it.browser.id },
         browsers = shownBrowsers(),
+        allBrowsers = any { it.registryKey != null },
         status = status,
         checked = checked,
         onCheckedChange = onCheckedChange
-            .takeIf { !busy && (checked || detected.isNotEmpty()) },
+            .takeIf { !busy && (checked || installable) },
     )
 }
 

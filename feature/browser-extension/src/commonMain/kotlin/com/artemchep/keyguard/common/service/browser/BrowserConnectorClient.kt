@@ -9,8 +9,8 @@ interface BrowserConnectorClient {
     suspend fun status(): BrowserConnectorReport
 
     /**
-     * Installs or repairs the manifests of [browsers], or of every browser
-     * found if it is empty.
+     * Installs or repairs the manifests of [browsers], or of every
+     * installable browser if it is empty.
      */
     suspend fun install(
         browsers: Set<BrowserConnectorBrowser> = emptySet(),
@@ -94,6 +94,11 @@ data class BrowserConnectorStatus(
      * the sandbox sees the browser's manifest directory.
      */
     val detected: Boolean,
+    /**
+     * Whether install sets the browser up: on Windows always, since the
+     * manifests are in Keyguard's folder, elsewhere once it is [detected].
+     */
+    val installable: Boolean,
     /** Several browsers may share one manifest, e.g. Brave reads Chrome's on macOS. */
     val manifest: String,
     /** Windows: the registry key that points the browser at the manifest. */
@@ -104,13 +109,13 @@ data class BrowserConnectorStatus(
     enum class State(val code: String) {
         INSTALLED("installed"),
 
-        /** The browser was used, but has no manifest. */
+        /** The browser is installable, but has no manifest. */
         MISSING("missing"),
 
         /** It starts another connector or differs from what install writes; install repairs it. */
         STALE("stale"),
 
-        /** Neither the browser nor a manifest was found. */
+        /** Neither the browser nor a manifest was found. Never on Windows. */
         BROWSER_ABSENT("browser_absent"),
     }
 }
@@ -127,6 +132,21 @@ data class BrowserConnectorReport(
  */
 fun List<BrowserConnectorStatus>.groups(): List<List<BrowserConnectorStatus>> =
     groupBy { it.manifest to it.registryKey }.values.toList()
+
+/**
+ * Groups the browsers that one switch turns on and off, in the order of the
+ * report: the browsers that share one manifest, except that every group
+ * with a registry key shares one switch. On Windows, Chromium browsers fall
+ * back to the keys of other vendors, e.g. Edge reads its own key, then
+ * Chromium's, then Chrome's, so a key left installed reaches the browsers
+ * removed from another.
+ */
+fun List<BrowserConnectorStatus>.switchGroups(): List<List<BrowserConnectorStatus>> =
+    groups()
+        // The manifest of a group without a key is unique.
+        .groupBy { group -> group.first().manifest.takeIf { group.first().registryKey == null } }
+        .values
+        .map { groups -> groups.flatten() }
 
 data class BrowserConnectorError(
     val kind: Kind,

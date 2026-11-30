@@ -9,6 +9,7 @@ import com.artemchep.keyguard.common.service.browser.BrowserConnectorStatus.Stat
 import com.artemchep.keyguard.common.service.browser.BrowserExtensionSession
 import com.artemchep.keyguard.common.service.browser.BrowserExtensionState
 import com.artemchep.keyguard.common.service.browser.BrowserPairing
+import com.artemchep.keyguard.common.service.browser.groups
 import com.artemchep.keyguard.feature.browserextension.ui.BrowserExtensionSettingsState
 import com.artemchep.keyguard.feature.browserextension.ui.BrowserExtensionSettingsState.ConnectorStatus
 import com.artemchep.keyguard.feature.browserextension.ui.BrowserExtensionSettingsState.Status
@@ -68,6 +69,23 @@ class BrowserExtensionSettingsStateProducerTest {
         state: State,
         detected: Boolean = state != State.BROWSER_ABSENT,
     ) = connectorStatus(browser, state, detected = detected, manifest = chromeManifest)
+
+    /** Every browser of a Windows report. */
+    private val windowsBrowsers = windowsConnectorStatuses().mapTo(mutableSetOf()) { it.browser }
+
+    /** The browsers of each manifest of a Windows report. */
+    private val windowsManifests = windowsConnectorStatuses().groups()
+        .map { group -> group.joinToString(",") { it.browser.id } }
+
+    /** A Windows report with only Chrome's connector installed. */
+    private fun windowsChromeInstalled() = windowsConnectorStatuses()
+        .map { status ->
+            if (status.browser == BrowserConnectorBrowser.CHROME) {
+                status.copy(state = State.INSTALLED, host = "/opt/keyguard/keyguard-browser-host")
+            } else {
+                status
+            }
+        }
 
     private fun connectors(
         vararg browsers: BrowserConnectorStatus,
@@ -148,7 +166,7 @@ class BrowserExtensionSettingsStateProducerTest {
             state.connectors.items.map { it.browsers to it.status },
         )
         assertEquals(listOf(true, false, true), state.connectors.items.map { it.checked })
-        assertTrue(state.connectors.items.all { it.onCheckedChange != null })
+        assertTrue(state.connectors.items.all { it.onCheckedChange != null && !it.allBrowsers })
         assertFalse(state.connectors.busy)
         assertNull(state.connectors.error)
     }
@@ -209,6 +227,100 @@ class BrowserExtensionSettingsStateProducerTest {
         item.onCheckedChange!!(false)
         assertEquals(listOf("status", "uninstall chrome,brave"), connectors.calls)
         assertTrue(state.value!!.connectors!!.items.isEmpty())
+    }
+
+    @Test
+    fun `on Windows, one row turns every browser on and off`() = runTest {
+        val service = service(enabled = false, removedConnectors = setOf(BrowserConnectorBrowser.EDGE))
+        val connectors = connectors(*windowsConnectorStatuses().toTypedArray())
+        val state = state(service, connectors)
+        val item = state.value!!.connectors!!.items.single()
+        assertTrue(item.allBrowsers)
+        assertEquals(ConnectorStatus.NOT_INSTALLED, item.status)
+        assertFalse(item.checked)
+
+        // A manifest at a time.
+        item.onCheckedChange!!(true)
+        assertEquals(listOf("status") + windowsManifests.map { "install $it" }, connectors.calls)
+        assertTrue(service.state.value.removedConnectors.isEmpty())
+        val installed = state.value!!.connectors!!.items.single()
+        assertEquals(ConnectorStatus.INSTALLED, installed.status)
+        assertTrue(installed.checked)
+
+        connectors.calls.clear()
+        installed.onCheckedChange!!(false)
+        assertEquals(windowsManifests.map { "uninstall $it" }, connectors.calls)
+        assertEquals(windowsBrowsers, service.state.value.removedConnectors)
+        assertFalse(state.value!!.connectors!!.items.single().checked)
+    }
+
+    @Test
+    fun `on Windows, the integration turns the row on`() = runTest {
+        val connectors = connectors(*windowsConnectorStatuses().toTypedArray())
+        val state = state(service(), connectors).value!!
+        // The sync still installs a connector per manifest.
+        assertEquals(5, connectors.calls.size)
+        val item = state.connectors!!.items.single()
+        assertTrue(item.checked)
+        assertEquals(ConnectorStatus.INSTALLED, item.status)
+    }
+
+    @Test
+    fun `on Windows, the row is on while any connector is there`() = runTest {
+        val service = service(enabled = false)
+        val connectors = connectors(*windowsChromeInstalled().toTypedArray())
+        val state = state(service, connectors)
+        val item = state.value!!.connectors!!.items.single()
+        assertEquals(ConnectorStatus.INSTALLED, item.status)
+        assertTrue(item.checked)
+        // Turning it off removes them all.
+        item.onCheckedChange!!(false)
+        assertEquals(listOf("status") + windowsManifests.map { "uninstall $it" }, connectors.calls)
+        assertEquals(windowsBrowsers, service.state.value.removedConnectors)
+        assertEquals(ConnectorStatus.NOT_INSTALLED, state.value!!.connectors!!.items.single().status)
+    }
+
+    @Test
+    fun `on Windows, a manifest that fails leaves the others changed`() = runTest {
+        val service = service(enabled = false)
+        val connectors = connectors(*windowsConnectorStatuses().toTypedArray())
+        val error = BrowserConnectorError(kind = BrowserConnectorError.Kind.FOREIGN_FILE)
+        connectors.failures[BrowserConnectorBrowser.EDGE] = error
+        val state = state(service, connectors)
+
+        state.value!!.connectors!!.items.single().onCheckedChange!!(true)
+        assertEquals(listOf("status") + windowsManifests.map { "install $it" }, connectors.calls)
+        assertEquals(
+            windowsBrowsers.filterNot { it.store == BrowserExtensionStore.EDGE_ADD_ONS }.toSet(),
+            connectors.browsers.filter { it.state == State.INSTALLED }.mapTo(mutableSetOf()) { it.browser },
+        )
+        assertEquals(error, state.value!!.connectors!!.error)
+        assertNotNull(state.value!!.connectors!!.onRetry)
+        assertTrue(state.value!!.connectors!!.items.single().checked)
+
+        connectors.calls.clear()
+        state.value!!.connectors!!.items.single().onCheckedChange!!(false)
+        assertEquals(windowsManifests.map { "uninstall $it" }, connectors.calls)
+        assertTrue(connectors.browsers.none { it.state == State.INSTALLED })
+        assertEquals(error, state.value!!.connectors!!.error)
+        assertFalse(state.value!!.connectors!!.items.single().checked)
+    }
+
+    @Test
+    fun `on Windows, a stale connector needs a repair of the row`() = runTest {
+        val connectors = connectors(
+            *windowsConnectorStatuses()
+                .map { status ->
+                    status.copy(
+                        state = if (status.browser == BrowserConnectorBrowser.EDGE) State.STALE else State.INSTALLED,
+                        host = "/opt/keyguard/keyguard-browser-host",
+                    )
+                }
+                .toTypedArray(),
+        )
+        val item = state(service(enabled = false), connectors).value!!.connectors!!.items.single()
+        assertEquals(ConnectorStatus.NEEDS_REPAIR, item.status)
+        assertTrue(item.checked)
     }
 
     @Test

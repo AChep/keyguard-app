@@ -11,6 +11,8 @@ import com.artemchep.keyguard.common.service.browser.BrowserConnectorStatus
 import com.artemchep.keyguard.common.service.browser.BrowserExtensionService
 import com.artemchep.keyguard.common.service.browser.BrowserExtensionState
 import com.artemchep.keyguard.common.service.browser.BrowserSaveRequest
+import com.artemchep.keyguard.feature.browserextension.ui.BrowserExtensionStore
+import com.artemchep.keyguard.feature.browserextension.ui.store
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,6 +22,7 @@ internal fun connectorStatus(
     browser: BrowserConnectorBrowser,
     state: BrowserConnectorStatus.State,
     detected: Boolean = state != BrowserConnectorStatus.State.BROWSER_ABSENT,
+    installable: Boolean = detected,
     host: String? = "/opt/keyguard/keyguard-browser-host".takeIf {
         state == BrowserConnectorStatus.State.INSTALLED || state == BrowserConnectorStatus.State.STALE
     },
@@ -30,10 +33,35 @@ internal fun connectorStatus(
     browser = browser,
     state = state,
     detected = detected,
+    installable = installable,
     manifest = manifest,
     registryKey = registryKey,
     host = host,
 )
+
+/**
+ * A report like the one of Windows, where nothing was found: every browser
+ * is installable, and the browsers of each vendor share its manifest and key.
+ */
+internal fun windowsConnectorStatuses() = BrowserConnectorBrowser.entries
+    .filterNot { it.flatpak }
+    .map { browser ->
+        val vendor = when {
+            browser == BrowserConnectorBrowser.CHROMIUM -> "Chromium"
+            browser.store == BrowserExtensionStore.EDGE_ADD_ONS -> "Microsoft\\Edge"
+            browser.store == BrowserExtensionStore.FIREFOX_ADD_ONS -> "Mozilla"
+            else -> "Google\\Chrome"
+        }
+        connectorStatus(
+            browser,
+            BrowserConnectorStatus.State.MISSING,
+            detected = false,
+            installable = true,
+            manifest = "C:\\Users\\user\\AppData\\Local\\Keyguard\\NativeMessagingHosts\\" +
+                vendor + "\\com.artemchep.keyguard.json",
+            registryKey = "HKEY_CURRENT_USER\\Software\\$vendor\\NativeMessagingHosts\\com.artemchep.keyguard",
+        )
+    }
 
 /**
  * A connector installer that keeps the state of each browser: install
@@ -87,7 +115,7 @@ internal class FakeBrowserConnectorClient(
         calls += "uninstall " + browsers.joinToString(",") { it.id }
         return run(browsers) { status ->
             status.copy(
-                state = if (status.detected) {
+                state = if (status.installable) {
                     BrowserConnectorStatus.State.MISSING
                 } else {
                     BrowserConnectorStatus.State.BROWSER_ABSENT

@@ -114,6 +114,8 @@ private data class BrowserDto(
     val browser: String,
     val status: String,
     val detected: Boolean,
+    /** Missing from older CLIs, which install only the detected browsers. */
+    val installable: Boolean? = null,
     val manifest: String,
     @SerialName("registry_key")
     val registryKey: String? = null,
@@ -146,6 +148,7 @@ internal fun parseBrowserConnectorReport(raw: String): BrowserConnectorReport {
                 state = BrowserConnectorStatus.State.entries.firstOrNull { it.code == browser.status }
                     ?: updateRequired("Unsupported connector status ${browser.status}"),
                 detected = browser.detected,
+                installable = browser.installable ?: browser.detected,
                 manifest = browser.manifest,
                 registryKey = browser.registryKey,
                 host = browser.host,

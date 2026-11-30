@@ -31,7 +31,10 @@ data class BrowserExtensionSettingsState(
     data class Connectors(
         /** `null` until the first report. */
         val packaging: BrowserConnectorPackaging?,
-        /** One row per manifest: browsers that share one switch together. */
+        /**
+         * One row per manifest: browsers that share one switch together.
+         * On Windows, one row for every browser.
+         */
         val items: List<Connector>,
         /** An operation is running; the actions are `null` meanwhile. */
         val busy: Boolean,
@@ -50,8 +53,14 @@ data class BrowserExtensionSettingsState(
         val id: String,
         /** The browsers found that share the manifest, or all of them if none was found. */
         val browsers: List<BrowserConnectorBrowser>,
+        /**
+         * The row stands for every browser of this OS, so it is titled as
+         * such rather than by [browsers]. On Windows, where browsers fall
+         * back to the registry keys of other vendors.
+         */
+        val allBrowsers: Boolean,
         val status: ConnectorStatus,
-        /** A manifest is there, whether it works or not. */
+        /** A manifest of the row is there, whether it works or not. */
         val checked: Boolean,
         /**
          * Installs the connector, or removes it and keeps Keyguard from

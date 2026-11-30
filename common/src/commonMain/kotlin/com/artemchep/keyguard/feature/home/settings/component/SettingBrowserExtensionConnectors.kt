@@ -23,6 +23,7 @@ import com.artemchep.keyguard.feature.home.settings.LocalSettingItemShape
 import com.artemchep.keyguard.feature.home.settings.LocalSettingPaneComponents
 import com.artemchep.keyguard.feature.home.settings.browser.LocalBrowserExtensionSettingsState
 import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.res.browser_extension_connector_all_browsers
 import com.artemchep.keyguard.res.browser_extension_connector_error_browser_absent
 import com.artemchep.keyguard.res.browser_extension_connector_error_failed
 import com.artemchep.keyguard.res.browser_extension_connector_error_foreign_file
@@ -36,6 +37,7 @@ import com.artemchep.keyguard.res.browser_extension_connector_needs_repair
 import com.artemchep.keyguard.res.browser_extension_connector_not_installed
 import com.artemchep.keyguard.res.browser_extension_connectors_flatpak_note
 import com.artemchep.keyguard.res.browser_extension_connectors_note
+import com.artemchep.keyguard.res.browser_extension_connectors_windows_note
 import com.artemchep.keyguard.res.browser_name_brave
 import com.artemchep.keyguard.res.browser_name_brave_beta
 import com.artemchep.keyguard.res.browser_name_brave_nightly
@@ -100,8 +102,14 @@ private fun SettingBrowserExtensionConnectors() {
     val connectors = state.connectors
         ?: return
     Column {
+        // On Windows one row covers every browser.
+        val noteRes = if (connectors.items.any { it.allBrowsers }) {
+            Res.string.browser_extension_connectors_windows_note
+        } else {
+            Res.string.browser_extension_connectors_note
+        }
         SettingBrowserExtensionText(
-            text = stringResource(Res.string.browser_extension_connectors_note),
+            text = stringResource(noteRes),
         )
         if (connectors.packaging == BrowserConnectorPackaging.FLATPAK) {
             SettingBrowserExtensionText(
@@ -144,9 +152,13 @@ private fun SettingBrowserExtensionConnectors() {
 private fun SettingBrowserExtensionConnector(
     connector: BrowserExtensionSettingsState.Connector,
 ) {
-    val title = connector.browsers
-        .map { browser -> browser.title() }
-        .joinToString(separator = ", ")
+    val title = if (connector.allBrowsers) {
+        stringResource(Res.string.browser_extension_connector_all_browsers)
+    } else {
+        connector.browsers
+            .map { browser -> browser.title() }
+            .joinToString(separator = ", ")
+    }
     val statusColor = when (connector.status) {
         ConnectorStatus.INSTALLED -> MaterialTheme.colorScheme.ok
         ConnectorStatus.NEEDS_REPAIR -> MaterialTheme.colorScheme.warning

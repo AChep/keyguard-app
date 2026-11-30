@@ -9,6 +9,7 @@ import com.artemchep.keyguard.common.service.browser.BrowserConnectorStatus.Stat
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -94,6 +95,34 @@ class BrowserConnectorSyncTest {
         val result = syncBrowserConnectors(client, removed = { emptySet() })
         assertEquals(setOf(BrowserConnectorBrowser.BRAVE, BrowserConnectorBrowser.VIVALDI), result.installed)
         assertEquals(listOf("status", "install brave,vivaldi"), client.calls)
+    }
+
+    @Test
+    fun `on Windows, installs a connector per manifest without finding the browsers`() = runTest {
+        val client = FakeBrowserConnectorClient(windowsConnectorStatuses())
+        val result = syncBrowserConnectors(client, removed = { emptySet() })
+        assertEquals(BrowserConnectorBrowser.entries.filterNot { it.flatpak }.toSet(), result.installed)
+        assertEquals(
+            listOf(
+                "status",
+                "install chrome,brave,vivaldi,chrome-beta,chrome-dev,chrome-canary,brave-beta," +
+                    "brave-nightly,brave-origin,brave-origin-beta,brave-origin-nightly",
+                "install chromium",
+                "install edge,edge-beta,edge-dev,edge-canary",
+                "install firefox,librewolf,waterfox,zen,floorp",
+            ),
+            client.calls,
+        )
+    }
+
+    @Test
+    fun `on Windows, a removed browser skips every connector`() = runTest {
+        val client = FakeBrowserConnectorClient(windowsConnectorStatuses())
+        // Edge falls back to Chromium's and Chrome's keys.
+        val result = syncBrowserConnectors(client, removed = { setOf(BrowserConnectorBrowser.EDGE) })
+        assertEquals(emptySet(), result.installed)
+        assertEquals(listOf("status"), client.calls)
+        assertTrue(result.report.browsers.all { it.state == State.MISSING })
     }
 
     @Test

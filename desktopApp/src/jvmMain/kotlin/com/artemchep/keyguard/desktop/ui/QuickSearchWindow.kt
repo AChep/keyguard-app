@@ -3,6 +3,7 @@ package com.artemchep.keyguard.desktop.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,14 +36,19 @@ import com.artemchep.keyguard.feature.navigation.keyboard.isPlainEscape
 import com.artemchep.keyguard.platform.lifecycle.LePlatformLifecycleProvider
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.ic_keyguard
+import com.artemchep.keyguard.ui.LocalWindowSystemPrompts
+import com.artemchep.keyguard.ui.WindowSystemPrompts
 import com.artemchep.keyguard.ui.theme.KeyguardTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.painterResource
+import java.awt.Window
 import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
 import java.awt.event.WindowFocusListener
-import kotlin.Int
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -94,34 +100,16 @@ internal fun ApplicationScope.QuickSearchWindow(
             }
         },
     ) {
-        var hasBeenFocused by remember(windowState.requestRevision) {
-            mutableStateOf(false)
+        val systemPrompts = remember {
+            WindowSystemPrompts()
         }
-        DisposableEffect(window, windowState.requestRevision) {
-            val activationListener = object : WindowAdapter() {
-                override fun windowActivated(e: WindowEvent?) {
-                    hasBeenFocused = true
-                    activationRevision += 1
-                }
-            }
-            val listener = object : WindowFocusListener {
-                override fun windowGainedFocus(e: WindowEvent?) {
-                    hasBeenFocused = true
-                }
-
-                override fun windowLostFocus(e: WindowEvent?) {
-                    if (hasBeenFocused) {
-                        updatedOnDismissRequest()
-                    }
-                }
-            }
-            window.addWindowListener(activationListener)
-            window.addWindowFocusListener(listener)
-            onDispose {
-                window.removeWindowListener(activationListener)
-                window.removeWindowFocusListener(listener)
-            }
-        }
+        DismissOnFocusLossEffect(
+            window = window,
+            systemPrompts = systemPrompts,
+            requestRevision = windowState.requestRevision,
+            onActivated = { activationRevision += 1 },
+            onDismissRequest = updatedOnDismissRequest,
+        )
 
         KeyguardWindowEssentials(
             processLifecycleProvider = processLifecycleProvider,
@@ -140,7 +128,10 @@ internal fun ApplicationScope.QuickSearchWindow(
                             }
                         }
                     }
-                    CompositionLocalProvider(LocalQuickSearchAutotype provides autotype) {
+                    CompositionLocalProvider(
+                        LocalQuickSearchAutotype provides autotype,
+                        LocalWindowSystemPrompts provides systemPrompts,
+                    ) {
                         QuickSearchWindowContent(
                             navigationStore = navigationStore,
                             activationRevision = activationRevision,
@@ -148,6 +139,71 @@ internal fun ApplicationScope.QuickSearchWindow(
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * How long the window waits for the OS to give the focus
+ * back after an OS prompt has ended.
+ */
+private val PromptFocusReturnGrace = 500.milliseconds
+
+/**
+ * Closes the window once the user leaves it, but not
+ * while the window has handed its focus to an OS prompt.
+ */
+@Composable
+private fun DismissOnFocusLossEffect(
+    window: Window,
+    systemPrompts: WindowSystemPrompts,
+    requestRevision: Int,
+    onActivated: () -> Unit,
+    onDismissRequest: () -> Unit,
+) {
+    val updatedOnActivated by rememberUpdatedState(onActivated)
+    val updatedOnDismissRequest by rememberUpdatedState(onDismissRequest)
+    val focusLoss = remember(requestRevision) {
+        DismissOnFocusLoss()
+    }
+    DisposableEffect(window, focusLoss) {
+        val activationListener = object : WindowAdapter() {
+            override fun windowActivated(e: WindowEvent?) {
+                focusLoss.onActivated()
+                updatedOnActivated()
+            }
+        }
+        val listener = object : WindowFocusListener {
+            override fun windowGainedFocus(e: WindowEvent?) {
+                focusLoss.onFocusGained()
+            }
+
+            override fun windowLostFocus(e: WindowEvent?) {
+                if (focusLoss.onFocusLost(promptActive = systemPrompts.isActive)) {
+                    updatedOnDismissRequest()
+                }
+            }
+        }
+        window.addWindowListener(activationListener)
+        window.addWindowFocusListener(listener)
+        onDispose {
+            window.removeWindowListener(activationListener)
+            window.removeWindowFocusListener(listener)
+        }
+    }
+    LaunchedEffect(focusLoss, systemPrompts) {
+        // A new prompt cancels the wait for the previous one.
+        systemPrompts.active.collectLatest { active ->
+            if (active) {
+                return@collectLatest
+            }
+            // The OS gives the focus back to the owner of the prompt
+            // by itself. Do not take it back: the user might have
+            // switched to another app while the prompt was up.
+            delay(PromptFocusReturnGrace)
+            if (focusLoss.shouldDismissAfterGrace(promptActive = systemPrompts.isActive)) {
+                updatedOnDismissRequest()
             }
         }
     }

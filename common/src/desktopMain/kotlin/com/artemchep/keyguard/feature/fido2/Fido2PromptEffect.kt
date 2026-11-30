@@ -22,10 +22,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import com.artemchep.keyguard.platform.CurrentPlatform
+import com.artemchep.keyguard.platform.Platform
 import com.artemchep.keyguard.platform.requireSecurityKeyAccess
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.CollectedEffect
+import com.artemchep.keyguard.ui.LocalWindowSystemPrompts
 import com.artemchep.keyguard.ui.PasswordKeyboardHint
 import com.artemchep.keyguard.ui.focus.focusOnDialogOpen
 import com.artemchep.keyguard.util.fido2.Fido2Exception
@@ -38,6 +41,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 actual fun Fido2PromptEffect(flow: Flow<Fido2Prompt>) {
     var pending by remember { mutableStateOf<Fido2Prompt?>(null) }
+    val systemPrompts = LocalWindowSystemPrompts.current
     CollectedEffect(flow) { prompt ->
         pending?.cancel()
         pending = prompt
@@ -46,7 +50,15 @@ actual fun Fido2PromptEffect(flow: Flow<Fido2Prompt>) {
     val active by prompt.active.collectAsState()
     if (active) NativeFido2Dialog(prompt) { pin ->
         requireSecurityKeyAccess(Res.string.fido2_error_title)
-        NativeFido2Client().execute(prompt.operation, pin)
+        val client = NativeFido2Client()
+        // Only Windows shows a system security key dialog that takes the
+        // focus of the window; other platforms talk to the key directly,
+        // so losing focus there means the user has left.
+        if (CurrentPlatform is Platform.Desktop.Windows) {
+            systemPrompts.track { client.execute(prompt.operation, pin) }
+        } else {
+            client.execute(prompt.operation, pin)
+        }
     }
 }
 

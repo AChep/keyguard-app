@@ -29,6 +29,7 @@ import com.artemchep.keyguard.android.worker.BackupWorker
 import com.artemchep.keyguard.billing.BillingManager
 import com.artemchep.keyguard.billing.BillingManagerImpl
 import com.artemchep.keyguard.common.di.ImageLoadingModule
+import com.artemchep.keyguard.common.service.googledrive.GoogleTokenSource
 import com.artemchep.keyguard.feature.p2pwebrtc.WebRtcTransportFactory
 import com.artemchep.keyguard.provider.bitwarden.transport.MutualTlsSystemIdentities
 import com.artemchep.keyguard.provider.bitwarden.transport.MutualTlsSystemStore
@@ -125,6 +126,8 @@ private class PhoneApplicationModule(
         single<android.content.Context> { get<android.app.Application>() }
         single<BillingManager> { BillingManagerImpl(application()) }
         single { FlavorConfig(isFreeAsBeer = BuildConfig.FLAVOR == "none") }
+        // Google Play services on the playStore flavor, the browser on none.
+        single<GoogleTokenSource> { createGoogleTokenSource(get<android.content.Context>()) }
         single { AppDistribution(isStore = BuildConfig.FLAVOR == "playStore", storeUrl = URL_PLAY_STORE) }
         factory<ScanQrRouteFactory> { ScanQrRouteFactoryAndroid }
         factory<PasskeyHybridRouteFactory> { AndroidPasskeyHybridRouteFactory }

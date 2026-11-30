@@ -20,7 +20,7 @@ final class KeePassLoginModel: SnapshotObserving {
 
     private(set) var keepassDidSucceed = false
 
-    /// The settings sheet of a WebDAV or S3 database.
+    /// The settings sheet of a WebDAV, S3 or Google Drive database.
     let remoteSettings: RemoteSettingsModel
 
     @ObservationIgnored private var keepassLoginSubscription: BridgeObservation?
@@ -50,7 +50,8 @@ final class KeePassLoginModel: SnapshotObserving {
                 onChange: { snapshot in deliver { $0.keepass = snapshot } },
                 onClose: { deliver { $0.complete() } },
                 onWebDavChange: { snapshot in deliver { $0.remoteSettings.receiveWebDav(snapshot) } },
-                onS3Change: { snapshot in deliver { $0.remoteSettings.receiveS3(snapshot) } }
+                onS3Change: { snapshot in deliver { $0.remoteSettings.receiveS3(snapshot) } },
+                onGoogleDriveChange: { snapshot in deliver { $0.remoteSettings.receiveGoogleDrive(snapshot) } }
             )
         }
     }

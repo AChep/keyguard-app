@@ -401,6 +401,8 @@ data class ScreenEntrySnapshot(
     val webDavSettings: WebDavSettingsSnapshot? = null,
     /** The S3 settings sheet the screen opened; answered through its [RemoteSettingsSheets]. */
     val s3Settings: S3SettingsSnapshot? = null,
+    /** The Google Drive settings sheet the screen opened; answered through its [RemoteSettingsSheets]. */
+    val googleDriveSettings: GoogleDriveSettingsSnapshot? = null,
 )
 
 /**
@@ -477,6 +479,7 @@ internal class NavigationStackController(
         val settingsSheets = RemoteSettingsSheets(ctx)
         var webDavSettings: WebDavSettingsSnapshot? = null
         var s3Settings: S3SettingsSnapshot? = null
+        var googleDriveSettings: GoogleDriveSettingsSnapshot? = null
 
         /** Stops replaceable producers; independent vault/duplicates sessions remain alive. */
         fun stop() {
@@ -551,6 +554,7 @@ internal class NavigationStackController(
             createEnvironment = (kind as? ScreenKind.Environments)?.create == true,
             webDavSettings = webDavSettings,
             s3Settings = s3Settings,
+            googleDriveSettings = googleDriveSettings,
         )
     }
 
@@ -1131,6 +1135,10 @@ internal class NavigationStackController(
                 },
                 onS3Change = { snapshot ->
                     entry.s3Settings = snapshot
+                    emitFor(entry)
+                },
+                onGoogleDriveChange = { snapshot ->
+                    entry.googleDriveSettings = snapshot
                     emitFor(entry)
                 },
             )

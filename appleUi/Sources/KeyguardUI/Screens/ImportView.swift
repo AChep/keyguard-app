@@ -520,6 +520,7 @@ struct ImportView: View {
         switch kind {
         case "webdav": return ("network", L10n.prefItemAutomaticBackupsWebdavServerTitle)
         case "s3": return ("shippingbox", L10n.prefItemAutomaticBackupsS3Title)
+        case "googledrive": return ("externaldrive", L10n.prefItemAutomaticBackupsGoogleDriveTitle)
         default: return ("folder", L10n.prefItemAutomaticBackupsLocalFolderTitle)
         }
     }

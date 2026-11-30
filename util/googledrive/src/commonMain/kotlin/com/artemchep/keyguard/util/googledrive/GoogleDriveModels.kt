@@ -58,6 +58,21 @@ data class GoogleDriveFile(
         get() = mimeType == GoogleDrive.MIME_TYPE_FOLDER
 }
 
+/**
+ * The version of a file, from the Drive API v2. The [etag] changes with
+ * every change of the file, also of its metadata; reading the file does
+ * not change it.
+ */
+data class GoogleDriveFileVersion(
+    val id: String,
+    val etag: String,
+    /** Changes with every upload of new content. */
+    val headRevisionId: String?,
+    val size: Long?,
+    val modifiedTime: Instant?,
+    val trashed: Boolean,
+)
+
 data class GoogleDriveNewFile(
     /** An ID from [GoogleDriveClient.generateFileIds], or null to let Drive pick one. */
     val id: String? = null,

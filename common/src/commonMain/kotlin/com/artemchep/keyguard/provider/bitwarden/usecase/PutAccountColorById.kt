@@ -8,6 +8,7 @@ import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.service.file.FileService
+import com.artemchep.keyguard.common.service.googledrive.GoogleDriveClientFactory
 import com.artemchep.keyguard.common.service.keepass.getKeePassDatabaseMetadata
 import com.artemchep.keyguard.common.service.keepass.openKeePassDatabase
 import com.artemchep.keyguard.common.service.keepass.saveKeePassDatabase
@@ -129,6 +130,7 @@ internal class PutKeePassAccountColorByIdImpl(
     private val fileService: FileService,
     private val webDavClientFactory: WebDavClientFactory,
     private val s3ClientFactory: S3ClientFactory,
+    private val googleDriveClientFactory: GoogleDriveClientFactory,
     private val stagingSpoolFactory: StagingSpoolFactory,
 ) : PutKeePassAccountColorById {
     override operator fun invoke(
@@ -143,6 +145,7 @@ internal class PutKeePassAccountColorByIdImpl(
             token = token,
             webDavClientFactory = webDavClientFactory,
             s3ClientFactory = s3ClientFactory,
+            googleDriveClientFactory = googleDriveClientFactory,
         )
         val curDatabase = openKeePassDatabase(
             token = token,
@@ -150,6 +153,7 @@ internal class PutKeePassAccountColorByIdImpl(
             base64Service = base64Service,
             webDavClientFactory = webDavClientFactory,
             s3ClientFactory = s3ClientFactory,
+            googleDriveClientFactory = googleDriveClientFactory,
         )
         val newDatabase = curDatabase.modifyMeta {
             copy(
@@ -161,6 +165,7 @@ internal class PutKeePassAccountColorByIdImpl(
             token = token,
             webDavClientFactory = webDavClientFactory,
             s3ClientFactory = s3ClientFactory,
+            googleDriveClientFactory = googleDriveClientFactory,
         ).takeIf { candidate ->
             metadataBefore != null &&
                     candidate != null &&
@@ -182,6 +187,7 @@ internal class PutKeePassAccountColorByIdImpl(
             base64Service = base64Service,
             webDavClientFactory = webDavClientFactory,
             s3ClientFactory = s3ClientFactory,
+            googleDriveClientFactory = googleDriveClientFactory,
             expectedMetadata = metadataAfter,
             stagingSpoolFactory = stagingSpoolFactory,
         )

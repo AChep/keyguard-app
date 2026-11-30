@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.feature.home.settings.backups
 
+import com.artemchep.keyguard.common.model.GoogleDriveLocation
 import com.artemchep.keyguard.common.model.Password
 import com.artemchep.keyguard.common.model.S3Location
 import com.artemchep.keyguard.common.service.backup.BackupStoreConfig
@@ -7,6 +8,8 @@ import com.artemchep.keyguard.common.service.file.FileAccessToken
 import com.artemchep.keyguard.common.service.s3.toBackupStoreConfig
 import com.artemchep.keyguard.common.util.flow.EventFlow
 import com.artemchep.keyguard.feature.filepicker.FilePickerIntent
+import com.artemchep.keyguard.feature.googledrive.toBackupStoreConfig
+import com.artemchep.keyguard.feature.googledrive.toSettingsRoute
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.registerRouteResultReceiver
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
@@ -17,8 +20,8 @@ import com.artemchep.keyguard.platform.Platform
 
 /**
  * Asks for a backup location of the same kind as [current], starting from its
- * values: a folder through [filePicker], or a WebDAV or S3 location through
- * their settings screens. [receive] gets the chosen location, or `null` when
+ * values: a folder through [filePicker], or a WebDAV, S3 or Google Drive
+ * location through their settings screens. [receive] gets the chosen location, or `null` when
  * the folder picker was cancelled.
  *
  * [write] asks for write access to a folder, kept across restarts on
@@ -84,5 +87,17 @@ internal fun RememberStateFlowScope.pickBackupLocation(
             }
             navigate(NavigationIntent.NavigateToRoute(route))
         }
+        is BackupStoreConfig.GoogleDrive -> pickGoogleDriveBackupLocation(current, receive)
     }
+}
+
+private fun RememberStateFlowScope.pickGoogleDriveBackupLocation(
+    current: BackupStoreConfig.GoogleDrive,
+    receive: (BackupStoreConfig?) -> Unit,
+) {
+    val route = registerRouteResultReceiver(current.toSettingsRoute()) { result ->
+        val folder = result.location as? GoogleDriveLocation.Folder
+        receive(folder?.toBackupStoreConfig())
+    }
+    navigate(NavigationIntent.NavigateToRoute(route))
 }

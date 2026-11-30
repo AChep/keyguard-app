@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.core.session
 
+import com.artemchep.keyguard.common.service.backup.GoogleDriveBackupObjectStoreFactory
 import com.artemchep.keyguard.common.usecase.Fido2UnlockAvailability
 
 import android.app.Application
@@ -182,6 +183,7 @@ class PlatformApplicationModule {
                     webDavClientFactory = get(),
                 ),
                 s3Factory = get<S3BackupObjectStoreFactory>(),
+                googleDriveFactory = get<GoogleDriveBackupObjectStoreFactory>(),
             )
         }
         single<BiometricStatusUseCase> {

@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.apple.settings
 
+import com.artemchep.keyguard.apple.core.RemoteSettingsSheets
 import com.artemchep.keyguard.apple.core.sessionKoin
 import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.model.getOrNull
@@ -7,6 +8,8 @@ import com.artemchep.keyguard.common.service.backup.BackupConfig
 import com.artemchep.keyguard.common.service.backup.BackupConfigRepository
 import com.artemchep.keyguard.common.service.backup.BackupStoreConfig
 import com.artemchep.keyguard.common.service.backup.failedOnPendingEncryptionUpgrade
+import com.artemchep.keyguard.common.service.backup.isBackupAvailable
+import com.artemchep.keyguard.common.service.googledrive.GoogleDriveAuthService
 import com.artemchep.keyguard.feature.s3.s3EndpointHostOrNull
 import com.artemchep.keyguard.feature.s3.locationUriOrNull
 import com.artemchep.keyguard.common.service.logging.LogLevel
@@ -24,6 +27,7 @@ import com.artemchep.keyguard.apple.core.newHeadlessStateFlowScope
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.pref_item_automatic_backups_wizard_destination_title
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.awaitCancellation
@@ -121,6 +125,8 @@ internal class BackupsController(
             webDavUsername = (savedStore as? BackupStoreConfig.WebDav)?.username,
             s3Location = (savedStore as? BackupStoreConfig.S3)?.locationUriOrNull(),
             s3EndpointHost = (savedStore as? BackupStoreConfig.S3)?.let { s3EndpointHostOrNull(it.endpoint) },
+            googleDriveFolderName = (savedStore as? BackupStoreConfig.GoogleDrive)?.folderName,
+            googleDriveAccountEmail = (savedStore as? BackupStoreConfig.GoogleDrive)?.account?.email,
             hasPassword = config.password != null,
             canUpgradeEncryption = state.canUpgradeEncryption,
             includeAttachments = config.includeAttachments,
@@ -138,7 +144,33 @@ internal class BackupsController(
         backupOnChange?.invoke(projectBackup(latestBackupState))
     }
 
-    fun makeBackupSetupSession(): BackupSetupSession = BackupSetupSession { publish, complete ->
+    fun makeBackupSetupSession(): BackupSetupSession {
+        val sheets = RemoteSettingsSheets(ctx)
+        // The sheet runs in the scope and with the DI of the editor's vault session.
+        var sheetScope: CoroutineScope? = null
+        var sheetKoin: Scope? = null
+        val googleDrive = BackupSetupGoogleDrive(
+            sheets = sheets,
+            isAvailable = ctx.koin.get<GoogleDriveAuthService>().isBackupAvailable,
+            open = open@{ route, transmitter, onChange ->
+                val scope = sheetScope ?: return@open
+                val koin = sheetKoin ?: return@open
+                sheets.openGoogleDrive(scope, route, koin, transmitter, onChange)
+            },
+        )
+        return makeBackupSetupSession(
+            googleDrive = googleDrive,
+            onEditorScope = { scope, koin ->
+                sheetScope = scope
+                sheetKoin = koin
+            },
+        )
+    }
+
+    private fun makeBackupSetupSession(
+        googleDrive: BackupSetupGoogleDrive,
+        onEditorScope: (CoroutineScope?, Scope?) -> Unit,
+    ): BackupSetupSession = BackupSetupSession(googleDrive) { publish, complete ->
         var editor: BackupSetupEditor? = null
         val subscription = ctx.launchSessionObserver(onLocked = { complete() }) { state ->
             try {
@@ -159,10 +191,13 @@ internal class BackupsController(
                         complete = complete,
                     )
                     editor = activeEditor
+                    onEditorScope(this, state.sessionKoin)
                     try {
                         activeEditor.publish()
                         awaitCancellation()
                     } finally {
+                        onEditorScope(null, null)
+                        googleDrive.sheets.cancel()
                         activeEditor.close()
                         editor = null
                     }

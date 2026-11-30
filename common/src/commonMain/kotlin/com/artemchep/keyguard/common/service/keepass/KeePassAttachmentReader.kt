@@ -5,6 +5,7 @@ import app.keemobile.kotpass.database.KdbxBinaryContentVisitor
 import app.keemobile.kotpass.database.KeePassDatabase
 import app.keemobile.kotpass.database.visitBinaryContents
 import com.artemchep.keyguard.common.service.file.FileService
+import com.artemchep.keyguard.common.service.googledrive.GoogleDriveClientFactory
 import com.artemchep.keyguard.common.service.keepass.storage.KeePassDatabaseStorage
 import com.artemchep.keyguard.common.service.staging.SpoolLimits
 import com.artemchep.keyguard.common.service.staging.StagingPurpose
@@ -36,6 +37,7 @@ internal class DefaultKeePassAttachmentStorageFactory(
     private val fileService: FileService,
     private val webDavClientFactory: WebDavClientFactory,
     private val s3ClientFactory: S3ClientFactory,
+    private val googleDriveClientFactory: GoogleDriveClientFactory,
 ) : KeePassAttachmentStorageFactory {
     override fun create(token: KeePassToken): KeePassDatabaseStorage =
         createKeePassDatabaseStorage(
@@ -43,6 +45,7 @@ internal class DefaultKeePassAttachmentStorageFactory(
             token = token,
             webDavClientFactory = webDavClientFactory,
             s3ClientFactory = s3ClientFactory,
+            googleDriveClientFactory = googleDriveClientFactory,
         )
 }
 

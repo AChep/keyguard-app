@@ -172,6 +172,8 @@ data class BackupSettingsSnapshot(
     val s3Location: String? = null,
     /** The host of a custom S3 endpoint, or null for Amazon S3. */
     val s3EndpointHost: String? = null,
+    val googleDriveFolderName: String? = null,
+    val googleDriveAccountEmail: String? = null,
     val hasPassword: Boolean = false,
     /** Whether the repository needs, or is in the middle of, an encryption upgrade. */
     val canUpgradeEncryption: Boolean = false,

@@ -103,6 +103,14 @@ Sends aren't included.
 | **WebDAV server** | A WebDAV server | The server must support moving files, unless you turn off **Prefer WebDAV transactions** in **Settings > Other** |
 | **S3-compatible storage** | A bucket on Amazon S3 or another S3-compatible service | The service must support conditional writes |
 
+:::note
+Keyguard can't back up to Google Drive directly. The
+[Google Drive API Terms of Service](https://developers.google.com/workspace/drive/api/terms)
+require Google's written consent to back up an app's content to Drive. To
+keep backups in Google Drive, choose **Local folder** and select a folder
+that Google Drive for desktop syncs.
+:::
+
 ## Encryption
 
 The backup password is optional.

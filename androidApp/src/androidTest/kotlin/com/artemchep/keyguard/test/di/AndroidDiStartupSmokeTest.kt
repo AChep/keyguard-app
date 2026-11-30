@@ -10,6 +10,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.MediumTest
 import androidx.test.filters.SdkSuppress
 import coil3.SingletonImageLoader
+import com.artemchep.keyguard.BuildConfig
 import com.artemchep.keyguard.Main
 import com.artemchep.keyguard.android.CredentialProviderGetRequestHandler
 import com.artemchep.keyguard.android.companion.CompanionBitwardenLoginDependencies
@@ -18,6 +19,7 @@ import com.artemchep.keyguard.common.di.ImageLoaderFactory
 import com.artemchep.keyguard.common.model.MasterSession
 import com.artemchep.keyguard.common.service.backup.BackupRunService
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
+import com.artemchep.keyguard.common.service.googledrive.GoogleDriveAuthService
 import com.artemchep.keyguard.common.usecase.BlockedUrlCheck
 import com.artemchep.keyguard.common.usecase.GetAutofillDefaultMatchDetection
 import com.artemchep.keyguard.common.usecase.GetAutofillInlineSuggestions
@@ -67,6 +69,12 @@ class AndroidDiStartupSmokeTest {
 
             assertNotNull(koin.get<AppWorker>(qualifier = named(AppWorker.Feature.SYNC)))
             assertNotNull(koin.get<BackupRunService>())
+            // Storage settings resolve this before the vault is unlocked. The
+            // playStore flavor always signs in with Google Play services.
+            val googleDrive = koin.get<GoogleDriveAuthService>()
+            if (BuildConfig.FLAVOR == "playStore") {
+                assertTrue(googleDrive.isAvailable)
+            }
             assertVaultServicesAreScoped(koin)
         }
     }

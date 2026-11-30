@@ -14,6 +14,15 @@ plugins {
     alias(libs.plugins.baseline.profile)
 }
 
+/** A Gradle property as a Java string literal; empty when it is not set. */
+fun googleDriveProperty(name: String): String {
+    val value = providers.gradleProperty(name).orNull?.trim().orEmpty()
+    require(value.all { it.isLetterOrDigit() || it in ".-_" }) {
+        "The Gradle property '$name' is not an OAuth client ID."
+    }
+    return "\"$value\""
+}
+
 android {
     configureKeyguardApplication(project)
 
@@ -23,7 +32,18 @@ android {
         )
     }
 
+    // The Google OAuth clients that the none flavor signs in to Google Drive
+    // with; the playStore flavor uses Google Play services instead. Without
+    // them, Google Drive is not available. Set them in
+    // ~/.gradle/gradle.properties, or as ORG_GRADLE_PROJECT_ variables in CI.
+    defaultConfig {
+        buildConfigField("String", "GOOGLE_DRIVE_CLIENT_ID", googleDriveProperty("googleDriveAndroidClientId"))
+    }
+
     buildTypes {
+        getByName("debug") {
+            buildConfigField("String", "GOOGLE_DRIVE_CLIENT_ID", googleDriveProperty("googleDriveAndroidDebugClientId"))
+        }
         create("benchmarkRelease") {
             signingConfig = signingConfigs.getByName("debug")
         }
@@ -70,6 +90,8 @@ dependencies {
     // Credential exchange (CXF/CXP) export registration relies on the
     // Play Services backend and only wired into the playStore flavor.
     "playStoreImplementation"(libs.androidx.credentials.providerevents.play.services)
+    // Google Drive sign-in. The none flavor signs in in the browser instead.
+    "playStoreImplementation"(libs.google.play.services.auth)
 
     // Unit tests
     testImplementation(kotlin("test"))

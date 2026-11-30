@@ -84,4 +84,16 @@ class ImportBackupStageTest {
             assertNotNull(assertIs<ImportState.Stage.Error>(stage).onRetry)
         }
     }
+
+    @Test
+    fun `google drive is a restore location only where it is available`() {
+        assertEquals(
+            listOf(BackupStoreKind.Local, BackupStoreKind.WebDav, BackupStoreKind.S3),
+            backupLocationTemplates(isGoogleDriveAvailable = false).map { it.kind },
+        )
+        assertEquals(
+            listOf(BackupStoreKind.Local, BackupStoreKind.WebDav, BackupStoreKind.S3, BackupStoreKind.GoogleDrive),
+            backupLocationTemplates(isGoogleDriveAvailable = true).map { it.kind },
+        )
+    }
 }

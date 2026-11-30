@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.common.service.backup
 
+import com.artemchep.keyguard.common.exception.Readable
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.ioEffect
@@ -127,6 +128,20 @@ class BackupRunServiceTest {
 
         assertEquals("snapshot", status.lastErrorMessage)
         assertEquals(BackupRepositoryEncryption.Age, status.repositoryEncryption)
+    }
+
+    @Test
+    fun `a readable failure records its title`() = runTest {
+        val repository = configuredRepository()
+        val backups = MemoryBackupRepository().apply {
+            failWriteSnapshot = object : IllegalStateException("raw"), Readable {
+                override val title: TextHolder = TextHolder.Value("localized")
+            }
+        }
+
+        val status = service(repository, backgroundScope, session(repository, backups)).runManual()
+
+        assertEquals("localized", status.lastErrorMessage)
     }
 
     @Test

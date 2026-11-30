@@ -370,6 +370,7 @@
     <string name="database_location_local">Local file</string>
     <string name="database_location_webdav" translatable="false">WebDAV</string>
     <string name="database_location_s3" translatable="false">S3</string>
+    <string name="database_location_google_drive" translatable="false">Google Drive</string>
     <string name="open_database">Open a database</string>
     <string name="create_database">Create a database</string>
     <string name="addaccount_method_header_title">Add account</string>
@@ -895,6 +896,15 @@
     <string name="error_s3_access_key_id_invalid">Enter a valid access key ID</string>
     <string name="error_s3_secret_access_key_required">Secret access key is required</string>
     <string name="error_s3_conditional_writes_unsupported">The S3 server ignores conditional writes</string>
+    <string name="error_backup_storage_full">The backup location is out of space. Free up space, or choose another location.</string>
+    <string name="error_google_drive_reauthorize">Access to Google Drive has expired or was removed. Sign in to Google Drive again.</string>
+    <string name="error_google_drive_reauthorize_keepass">Access to Google Drive has expired or was removed. Add the database again to reconnect.</string>
+    <string name="error_google_drive_unavailable">This build of Keyguard does not support Google Drive</string>
+    <string name="error_google_drive_scope_denied">Keyguard needs access to the files it creates in Google Drive. Sign in again and allow it.</string>
+    <string name="error_google_drive_sign_in_failed">Google sign-in could not be completed. Try again.</string>
+    <string name="error_google_drive_backup_folder_missing">The backup folder is gone from Google Drive, or is in its trash. Restore it, or choose another folder.</string>
+    <string name="error_google_drive_picker_failed">Google Drive could not show its file picker. Try again.</string>
+    <string name="error_google_drive_file_trashed">The database is in the Google Drive trash. Restore it in Google Drive to use it again.</string>
     <string name="error_incorrect_password">Incorrect password</string>
     <string name="error_not_found">Not found</string>
     <string name="error_file_must_be_n_or_smaller">File must be <xliff:g id="size" example="500MB">%1$s</xliff:g> or smaller</string>
@@ -1933,14 +1943,14 @@
     <string name="settingssearch_theme_keywords">theme appearance light dark system</string>
     <string name="settingssearch_navigation_keywords">tabs sidebar navigation order visibility</string>
     <string name="settingssearch_autofill_keywords">autofill passwords passkeys fill</string>
-    <string name="settingssearch_backup_keywords">backup restore destination folder WebDAV S3 bucket encryption password attachments retention snapshots</string>
+    <string name="settingssearch_backup_keywords">backup restore destination folder WebDAV S3 bucket Google Drive encryption password attachments retention snapshots</string>
     <string name="settingssearch_breach_keywords">breach leaked compromised passwords</string>
     <string name="settingssearch_autofill_index_status_title">AutoFill suggestions status</string>
     <string name="settingssearch_ssh_socket_title">SSH socket</string>
     <string name="settingssearch_ssh_socket_keywords">SSH_AUTH_SOCK socket path environment client</string>
     <string name="settingssearch_membership_status_title">Premium status</string>
     <string name="settingssearch_membership_inactive_text">No active membership</string>
-    <string name="settingssearch_backup_location_keywords">destination folder server WebDAV S3 bucket</string>
+    <string name="settingssearch_backup_location_keywords">destination folder server WebDAV S3 bucket Google Drive</string>
     <string name="settingssearch_backup_password_keywords">encryption password configured</string>
     <string name="settingssearch_build_ref_keywords">revision commit source build reference</string>
     <string name="settingssearch_app_update_level_keywords">update release new version notification</string>
@@ -2533,7 +2543,26 @@
     <string name="s3_settings_path_style_title">Path-style URLs</string>
     <string name="s3_settings_path_style_text">Puts the bucket in the URL path instead of the host name. Most self-hosted servers need this.</string>
     <string name="s3_picker_header_title">Browse S3 bucket</string>
+    <string name="google_drive_settings_header_title">Google Drive</string>
+    <string name="google_drive_settings_note">Keyguard can only see the files and folders it created in your Google Drive, and the files you chose for it.</string>
+    <string name="google_drive_settings_sign_in">Sign in to Google Drive</string>
+    <string name="google_drive_settings_switch_account">Switch account</string>
+    <string name="google_drive_settings_folder_note">Keyguard creates the folder at the top of My Drive if it does not exist.</string>
+    <string name="google_drive_settings_folder_required">Enter a folder name.</string>
+    <string name="google_drive_settings_folder_default_backups">Keyguard backups</string>
+    <string name="google_drive_settings_folder_default_databases">Keyguard</string>
+    <string name="google_drive_settings_folders_title">Folders created by Keyguard</string>
+    <string name="google_drive_settings_folders_empty">Keyguard has not created any folders yet.</string>
+    <string name="google_drive_settings_databases_title">Databases Keyguard can open</string>
+    <string name="google_drive_settings_databases_empty">There are no databases here yet. Choose one from Google Drive, or create one.</string>
+    <string name="google_drive_settings_pick_file">Choose from Google Drive</string>
+    <string name="google_drive_settings_pick_file_text">Open a database that another app created</string>
+    <string name="google_drive_settings_picker_waiting">Continue in the browser</string>
+    <string name="google_drive_picker_title">Choose a KeePass database</string>
+    <string name="google_drive_picker_loading">Opening Google Drive…</string>
+    <string name="google_drive_picker_failed">Google Drive could not show its file picker. Return to Keyguard and try again.</string>
     <string name="s3_location_summary">%1$s at %2$s</string>
+    <string name="google_drive_location_summary">%1$s in the Google Drive of %2$s</string>
 
     <!-- Title of the 'Localization contributors' screen -->
     <string name="localization_contributors_title">Localization contributors</string>
@@ -2735,6 +2764,7 @@
     <string name="pref_item_automatic_backups_local_folder_title">Local folder</string>
     <string name="pref_item_automatic_backups_webdav_server_title">WebDAV server</string>
     <string name="pref_item_automatic_backups_s3_title">S3-compatible storage</string>
+    <string name="pref_item_automatic_backups_google_drive_title">Google Drive</string>
     <string name="pref_item_automatic_backups_not_configured">Not configured</string>
     <string name="pref_item_automatic_backups_choose_folder_action">Choose folder…</string>
     <string name="pref_item_automatic_backups_save_verify_action">Save and verify</string>

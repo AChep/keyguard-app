@@ -4,11 +4,13 @@ import kotlinx.io.Sink
 import kotlinx.io.Source
 
 /**
- * A client of the Google Drive API v3 for the files that the app created.
+ * A client of the Google Drive API v3 for the files that the app created,
+ * and of v2 for the conditional upload that v3 lacks.
  *
  * Failures are reported as [GoogleDriveException]. A failure of the
  * [GoogleDriveAccessTokenProvider] is rethrown as is.
  */
+@Suppress("TooManyFunctions")
 interface GoogleDriveClient {
     suspend fun about(): GoogleDriveUser
 
@@ -16,6 +18,14 @@ interface GoogleDriveClient {
     suspend fun getFile(
         fileId: String,
     ): GoogleDriveFile?
+
+    /**
+     * Returns the version of the file, for [updateFileContentIfMatch], or
+     * null if it does not exist or the app can not see it.
+     */
+    suspend fun getFileVersion(
+        fileId: String,
+    ): GoogleDriveFileVersion?
 
     /** The caller owns the returned source and must close it. */
     suspend fun download(
@@ -64,6 +74,30 @@ interface GoogleDriveClient {
         fileId: String,
         contentLength: Long,
         body: suspend (Sink) -> Unit,
+    ): GoogleDriveFile
+
+    /**
+     * Uploads new content of an existing file, as a new revision, if the
+     * file still has the [etag] of a [GoogleDriveFileVersion]. Fails with
+     * [GoogleDriveException.PreconditionFailed] when the file changed, also
+     * while the upload was in progress. Only the Drive API v2 honours the
+     * condition, so this request goes to v2.
+     */
+    suspend fun updateFileContentIfMatch(
+        fileId: String,
+        etag: String,
+        contentLength: Long,
+        body: suspend (Sink) -> Unit,
+    ): GoogleDriveFileVersion
+
+    /**
+     * Sets the [appProperties] of a file, keeping its other app properties.
+     * Fails with [GoogleDriveException.NotFound] when this app has no access
+     * to the file.
+     */
+    suspend fun updateFileProperties(
+        fileId: String,
+        appProperties: Map<String, String>,
     ): GoogleDriveFile
 
     /** Deletes the file permanently; a missing file is not an error. */

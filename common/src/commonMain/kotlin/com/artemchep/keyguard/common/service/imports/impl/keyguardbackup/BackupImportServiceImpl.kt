@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.common.service.imports.impl.keyguardbackup
 
+import com.artemchep.keyguard.common.exception.GoogleDriveBackupFolderMissingException
 import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.common.io.runCatchingUntrustedInput
 import com.artemchep.keyguard.common.model.Password
@@ -255,9 +256,12 @@ private fun Throwable.toOpenError(
 
     is BackupObjectStoreException.AuthenticationFailed,
     is BackupObjectStoreException.PermissionDenied,
+    is BackupObjectStoreException.InsufficientStorage,
     -> BackupImportError.AccessDenied
 
-    is BackupObjectStoreException.NotFound -> BackupImportError.NotFound
+    is BackupObjectStoreException.NotFound,
+    is GoogleDriveBackupFolderMissingException,
+    -> BackupImportError.NotFound
 
     is BackupObjectStoreException.Transient,
     is IOException,

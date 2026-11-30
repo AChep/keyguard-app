@@ -2,39 +2,26 @@ package com.artemchep.keyguard.provider.bitwarden.usecase.internal
 
 import com.artemchep.keyguard.common.exception.AccountAlreadyExistsException
 import com.artemchep.keyguard.common.exception.PremiumException
-import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
-import com.artemchep.keyguard.common.io.ioEffect
-import com.artemchep.keyguard.common.model.AccountId
-import com.artemchep.keyguard.common.model.DAccount
+import com.artemchep.keyguard.common.model.GoogleDriveLocation
 import com.artemchep.keyguard.common.model.Password
-import com.artemchep.keyguard.common.model.Premium
 import com.artemchep.keyguard.common.model.S3AccessKey
 import com.artemchep.keyguard.common.model.S3Bucket
 import com.artemchep.keyguard.common.model.S3Location
 import com.artemchep.keyguard.common.model.WebDavCredentials
 import com.artemchep.keyguard.common.model.WebDavLocation
 import com.artemchep.keyguard.common.service.file.FileServiceImpl
+import com.artemchep.keyguard.common.service.googledrive.GoogleDriveClientFactory
+import com.artemchep.keyguard.common.service.googledrive.InMemoryGoogleDriveClient
 import com.artemchep.keyguard.common.service.keepass.FakeKeePassWebDavClientFactory
-import com.artemchep.keyguard.common.service.logging.LogRepositoryBridge
-import com.artemchep.keyguard.common.service.s3.InMemoryS3ClientFactory
-import com.artemchep.keyguard.common.service.s3.S3ClientFactory
-import com.artemchep.keyguard.common.service.webdav.WebDavClientFactory
 import com.artemchep.keyguard.common.service.keepass.prepareKeePassDatabase
-import com.artemchep.keyguard.common.usecase.GetAccounts
-import com.artemchep.keyguard.common.usecase.GetPurchased
-import com.artemchep.keyguard.common.usecase.QueueSyncById
-import com.artemchep.keyguard.common.usecase.SyncById
-import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenProfile
 import com.artemchep.keyguard.core.store.bitwarden.FileLocation
 import com.artemchep.keyguard.core.store.bitwarden.KeePassToken
-import com.artemchep.keyguard.crypto.staging.DefaultStagingSpoolFactory
-import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
-import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.TestVaultDatabaseManager
+import com.artemchep.keyguard.core.store.bitwarden.OAuthAccount
+import com.artemchep.keyguard.core.store.bitwarden.OAuthGrant
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.createTestDatabase
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.testBase64Service
-import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.testCryptoGenerator
 import com.artemchep.keyguard.test.withTempDirectory
 import java.nio.file.Files
 import kotlin.io.path.writeBytes
@@ -46,9 +33,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 
@@ -66,10 +51,10 @@ class AddKeePassAccountImplTest {
             val keyUri = dir.resolve("vault.key").apply {
                 writeBytes(keyData)
             }.toUri().toString()
-            val fixture = createFixture(db = db, scope = testScope)
+            val fixture = createAddKeePassAccountFixture(db = db, scope = testScope)
 
             val accountId = fixture.useCase(
-                params(
+                addKeePassAccountParams(
                     mode = AddKeePassAccountParams.Mode.New(allowOverwrite = false),
                     dbUri = dbUri,
                     dbFileName = "custom-vault.kdbx",
@@ -104,18 +89,18 @@ class AddKeePassAccountImplTest {
             val dbUri = dir.resolve("vault.kdbx").toUri().toString()
             prepareKeePassDatabase(
                 fileService = fileService,
-                params = params(
+                params = addKeePassAccountParams(
                     mode = AddKeePassAccountParams.Mode.New(allowOverwrite = false),
                     dbUri = dbUri,
                     password = "correct",
                 ),
             )
             val db = createTestDatabase()
-            val fixture = createFixture(db = db, scope = testScope)
+            val fixture = createAddKeePassAccountFixture(db = db, scope = testScope)
 
             assertFailsWith<Throwable> {
                 fixture.useCase(
-                    params(
+                    addKeePassAccountParams(
                         mode = AddKeePassAccountParams.Mode.Open,
                         dbUri = dbUri,
                         password = "wrong",
@@ -138,16 +123,16 @@ class AddKeePassAccountImplTest {
             val dbPath = dir.resolve("vault.kdbx")
             val prepared = prepareKeePassDatabase(
                 fileService = fileService,
-                params = params(
+                params = addKeePassAccountParams(
                     mode = AddKeePassAccountParams.Mode.New(allowOverwrite = false),
                     dbUri = dbPath.toUri().toString(),
                     password = "secret",
                 ),
             )
             val db = createTestDatabase()
-            val fixture = createFixture(db = db, scope = testScope)
+            val fixture = createAddKeePassAccountFixture(db = db, scope = testScope)
             val accountId = fixture.useCase(
-                params(
+                addKeePassAccountParams(
                     mode = AddKeePassAccountParams.Mode.Open,
                     dbUri = dbPath.toUri().toString(),
                     password = "secret",
@@ -172,7 +157,7 @@ class AddKeePassAccountImplTest {
             val copyPath = Files.copy(dbPath, dir.resolve("vault-copy.kdbx"))
             assertFailsWith<AccountAlreadyExistsException> {
                 fixture.useCase(
-                    params(
+                    addKeePassAccountParams(
                         mode = AddKeePassAccountParams.Mode.Open,
                         dbUri = copyPath.toUri().toString(),
                         password = "secret",
@@ -192,11 +177,11 @@ class AddKeePassAccountImplTest {
         val testScope = this
         withTempDirectory("keyguard-add-keepass-test") { dir ->
             val db = createTestDatabase()
-            val fixture = createFixture(db = db, scope = testScope)
+            val fixture = createAddKeePassAccountFixture(db = db, scope = testScope)
 
             assertFailsWith<Throwable> {
                 fixture.useCase(
-                    params(
+                    addKeePassAccountParams(
                         mode = AddKeePassAccountParams.Mode.Open,
                         dbUri = dir.resolve("missing.kdbx").toUri().toString(),
                         password = "secret",
@@ -217,11 +202,11 @@ class AddKeePassAccountImplTest {
         val testScope = this
         withTempDirectory("keyguard-add-keepass-test") { dir ->
             val db = createTestDatabase()
-            val fixture = createFixture(db = db, scope = testScope)
+            val fixture = createAddKeePassAccountFixture(db = db, scope = testScope)
 
             assertFailsWith<Throwable> {
                 fixture.useCase(
-                    params(
+                    addKeePassAccountParams(
                         mode = AddKeePassAccountParams.Mode.New(allowOverwrite = false),
                         dbUri = dir.resolve("vault.kdbx").toUri().toString(),
                         keyUri = dir.resolve("missing.key").toUri().toString(),
@@ -244,7 +229,7 @@ class AddKeePassAccountImplTest {
         val testScope = this
         val webDavClientFactory = FakeKeePassWebDavClientFactory()
         val db = createTestDatabase()
-        val fixture = createFixture(
+        val fixture = createAddKeePassAccountFixture(
             db = db,
             scope = testScope,
             webDavClientFactory = webDavClientFactory,
@@ -252,7 +237,7 @@ class AddKeePassAccountImplTest {
 
         val dbUri = "https://example.com/dav/vault.kdbx"
         val accountId = fixture.useCase(
-            params(
+            addKeePassAccountParams(
                 mode = AddKeePassAccountParams.Mode.New(allowOverwrite = false),
                 dbUri = dbUri,
                 password = "secret",
@@ -281,7 +266,7 @@ class AddKeePassAccountImplTest {
     fun `queued add stores s3 location in token`() = runTest {
         val testScope = this
         val db = createTestDatabase()
-        val fixture = createFixture(
+        val fixture = createAddKeePassAccountFixture(
             db = db,
             scope = testScope,
         )
@@ -300,7 +285,7 @@ class AddKeePassAccountImplTest {
         )
 
         val accountId = fixture.useCase(
-            params(
+            addKeePassAccountParams(
                 mode = AddKeePassAccountParams.Mode.New(allowOverwrite = false),
                 dbUri = "s3://vaults/dir/vault.kdbx",
                 password = "secret",
@@ -325,11 +310,58 @@ class AddKeePassAccountImplTest {
     }
 
     @Test
+    fun `queued add stores google drive location in token`() = runTest {
+        val drive = InMemoryGoogleDriveClient()
+        val db = createTestDatabase()
+        val fixture = createAddKeePassAccountFixture(
+            db = db,
+            scope = this,
+            googleDriveClientFactory = GoogleDriveClientFactory { drive },
+        )
+        val folder = drive.putFolder("Keyguard")
+        val googleDrive = GoogleDriveLocation.File(
+            account = OAuthAccount(
+                providerAccountId = "p1",
+                email = "user@example.com",
+                grant = OAuthGrant.GooglePlayServices,
+            ),
+            fileId = drive.generateFileIds(count = 1).single(),
+            fileName = "vault.kdbx",
+            parentId = folder.id,
+            pathHint = "Keyguard/vault.kdbx",
+        )
+
+        val accountId = fixture.useCase(
+            addKeePassAccountParams(
+                mode = AddKeePassAccountParams.Mode.New(allowOverwrite = false),
+                dbUri = "Keyguard/vault.kdbx",
+                password = "secret",
+                googleDrive = googleDrive,
+            ),
+        ).bind()
+        advanceUntilIdle()
+
+        val token = db.accountQueries
+            .getByAccountId(accountId.id)
+            .executeAsOne()
+            .data_
+        val keePassToken = assertIs<KeePassToken>(token)
+        val location = assertIs<FileLocation.GoogleDrive>(keePassToken.database.location)
+        assertEquals(googleDrive.fileId, location.fileId)
+        assertEquals(folder.id, location.parentId)
+        assertEquals("Keyguard/vault.kdbx", location.pathHint)
+        assertEquals("user@example.com", location.account.email)
+        // The new database was created under its reserved ID.
+        assertTrue(drive.files.any { it.id == googleDrive.fileId })
+        assertEquals(listOf(accountId), fixture.queuedSyncs)
+    }
+
+    @Test
     fun `queued add stores empty webdav password as null`() = runTest {
         val testScope = this
         val webDavClientFactory = FakeKeePassWebDavClientFactory()
         val db = createTestDatabase()
-        val fixture = createFixture(
+        val fixture = createAddKeePassAccountFixture(
             db = db,
             scope = testScope,
             webDavClientFactory = webDavClientFactory,
@@ -337,7 +369,7 @@ class AddKeePassAccountImplTest {
 
         val dbUri = "https://example.com/dav/vault.kdbx"
         val accountId = fixture.useCase(
-            params(
+            addKeePassAccountParams(
                 mode = AddKeePassAccountParams.Mode.New(allowOverwrite = false),
                 dbUri = dbUri,
                 password = "secret",
@@ -367,10 +399,10 @@ class AddKeePassAccountImplTest {
         val testScope = this
         withTempDirectory("keyguard-add-keepass-test") { dir ->
             val db = createTestDatabase()
-            val fixture = createFixture(db = db, scope = testScope)
+            val fixture = createAddKeePassAccountFixture(db = db, scope = testScope)
 
             val accountId = fixture.useCase(
-                params(
+                addKeePassAccountParams(
                     mode = AddKeePassAccountParams.Mode.New(allowOverwrite = false),
                     dbUri = dir.resolve("vault.kdbx").toUri().toString(),
                     password = "secret",
@@ -389,7 +421,7 @@ class AddKeePassAccountImplTest {
         val testScope = this
         withTempDirectory("keyguard-add-keepass-test") { dir ->
             val db = createTestDatabase()
-            val fixture = createFixture(
+            val fixture = createAddKeePassAccountFixture(
                 db = db,
                 scope = testScope,
                 syncFailure = IllegalStateException("sync failed"),
@@ -397,7 +429,7 @@ class AddKeePassAccountImplTest {
 
             val error = assertFailsWith<IllegalStateException> {
                 fixture.useCase(
-                    params(
+                    addKeePassAccountParams(
                         mode = AddKeePassAccountParams.Mode.New(allowOverwrite = false),
                         dbUri = dir.resolve("vault.kdbx").toUri().toString(),
                         password = "secret",
@@ -419,19 +451,19 @@ class AddKeePassAccountImplTest {
         withTempDirectory("keyguard-add-keepass-test") { dir ->
             val db = createTestDatabase()
             val dbPath = dir.resolve("vault.kdbx")
-            val fixture = createFixture(
+            val fixture = createAddKeePassAccountFixture(
                 db = db,
                 scope = testScope,
                 purchased = false,
                 accounts = listOf(
-                    account("existing-1"),
-                    account("existing-2"),
+                    keePassAccount("existing-1"),
+                    keePassAccount("existing-2"),
                 ),
             )
 
             assertFailsWith<PremiumException> {
                 fixture.useCase(
-                    params(
+                    addKeePassAccountParams(
                         mode = AddKeePassAccountParams.Mode.New(allowOverwrite = false),
                         dbUri = dbPath.toUri().toString(),
                         password = "secret",
@@ -448,89 +480,6 @@ class AddKeePassAccountImplTest {
         }
     }
 
-    private fun createFixture(
-        db: com.artemchep.keyguard.data.Database,
-        scope: CoroutineScope,
-        purchased: Boolean = true,
-        accounts: List<DAccount> = emptyList(),
-        syncFailure: Throwable? = null,
-        webDavClientFactory: WebDavClientFactory = FakeKeePassWebDavClientFactory(),
-        s3ClientFactory: S3ClientFactory = InMemoryS3ClientFactory(),
-    ): Fixture {
-        val queuedSyncs = mutableListOf<AccountId>()
-        val directSyncs = mutableListOf<AccountId>()
-        val queueSyncById = object : QueueSyncById {
-            override fun invoke(accountId: AccountId): IO<Unit> = ioEffect {
-                queuedSyncs += accountId
-            }
-        }
-        val syncById = object : SyncById {
-            override fun invoke(accountId: AccountId): IO<Boolean> = ioEffect {
-                directSyncs += accountId
-                syncFailure?.let { throw it }
-                true
-            }
-        }
-        val getPurchased = object : GetPurchased {
-            override fun invoke() = flowOf(if (purchased) Premium.PURCHASED else Premium.NONE)
-        }
-        val getAccounts = object : GetAccounts {
-            override fun invoke() = flowOf(accounts)
-        }
-        val useCase = AddKeePassAccountImpl(
-            getPurchased = getPurchased,
-            getAccounts = getAccounts,
-            queueSyncById = queueSyncById,
-            syncById = syncById,
-            windowCoroutineScope = TestWindowCoroutineScope(scope),
-            logRepository = LogRepositoryBridge(emptyList()),
-            cryptoGenerator = testCryptoGenerator,
-            fileService = fileService,
-            base64Service = testBase64Service,
-            webDavClientFactory = webDavClientFactory,
-            s3ClientFactory = s3ClientFactory,
-            stagingSpoolFactory = DefaultStagingSpoolFactory(),
-            db = TestVaultDatabaseManager(db),
-        )
-        return Fixture(
-            useCase = useCase,
-            queuedSyncs = queuedSyncs,
-            directSyncs = directSyncs,
-        )
-    }
-
-    private data class Fixture(
-        val useCase: AddKeePassAccountImpl,
-        val queuedSyncs: List<AccountId>,
-        val directSyncs: List<AccountId>,
-    )
-
-    private class TestWindowCoroutineScope(
-        scope: CoroutineScope,
-    ) : WindowCoroutineScope, CoroutineScope by scope
-
-    private fun params(
-        mode: AddKeePassAccountParams.Mode,
-        dbUri: String,
-        password: String,
-        dbFileName: String = "vault.kdbx",
-        managedByApp: Boolean = false,
-        keyUri: String? = null,
-        webDav: WebDavLocation.File? = null,
-        s3: S3Location.Object? = null,
-        syncMode: AddKeePassAccountParams.SyncMode = AddKeePassAccountParams.SyncMode.Queued,
-    ) = AddKeePassAccountParams(
-        mode = mode,
-        dbUri = dbUri,
-        dbFileName = dbFileName,
-        managedByApp = managedByApp,
-        webDav = webDav,
-        s3 = s3,
-        keyUri = keyUri,
-        password = password,
-        syncMode = syncMode,
-    )
-
     private fun webDavFile(
         url: String,
         username: String? = null,
@@ -541,16 +490,5 @@ class AddKeePassAccountImplTest {
             username = username,
             password = password,
         ),
-    )
-
-    private fun account(
-        id: String,
-    ) = DAccount(
-        id = AccountId(id),
-        username = null,
-        host = "local",
-        webVaultUrl = null,
-        localVaultUrl = null,
-        type = AccountType.KEEPASS,
     )
 }

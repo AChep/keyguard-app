@@ -1,14 +1,22 @@
 import AuthenticationServices
 import SwiftUI
 
-/// Owns only the browser session for one login presentation.
+/// Owns only the browser session for one sign-in presentation: Bitwarden SSO, or Google Drive.
 @MainActor
 final class SsoBrowserSession: NSObject, ASWebAuthenticationPresentationContextProviding {
     weak var window: ASPresentationAnchor?
     private var session: ASWebAuthenticationSession?
     private var requestId: String?
 
-    func start(id: String, url: String, completion: @escaping @MainActor (String?, Bool) -> Void) {
+    /// The session ends when the browser redirects to `callbackScheme`. An `ephemeral` session
+    /// shares no cookies with the browser, and asks no permission to sign in.
+    func start(
+        id: String,
+        url: String,
+        callbackScheme: String = "bitwarden",
+        ephemeral: Bool = false,
+        completion: @escaping @MainActor (String?, Bool) -> Void
+    ) {
         guard requestId != id else { return }
         cancel()
         guard let url = URL(string: url), window != nil else {
@@ -16,7 +24,8 @@ final class SsoBrowserSession: NSObject, ASWebAuthenticationPresentationContextP
             return
         }
         requestId = id
-        let session = ASWebAuthenticationSession(url: url, callbackURLScheme: "bitwarden") { [weak self] url, error in
+        let session = ASWebAuthenticationSession(url: url, callbackURLScheme: callbackScheme) {
+            [weak self] url, error in
             Task { @MainActor in
                 guard let self, self.requestId == id else { return }
                 self.session = nil
@@ -26,6 +35,7 @@ final class SsoBrowserSession: NSObject, ASWebAuthenticationPresentationContextP
             }
         }
         session.presentationContextProvider = self
+        session.prefersEphemeralWebBrowserSession = ephemeral
         self.session = session
         if !session.start() {
             cancel()
@@ -37,6 +47,11 @@ final class SsoBrowserSession: NSObject, ASWebAuthenticationPresentationContextP
         requestId = nil
         session?.cancel()
         session = nil
+    }
+
+    /// Cancels the session of `id` only, not a later one.
+    func cancel(id: String) {
+        if requestId == id { cancel() }
     }
 
     func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {

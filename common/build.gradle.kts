@@ -10,6 +10,7 @@ import com.artemchep.keyguard.buildplugins.testing.benchmarkReport
 import com.artemchep.keyguard.buildplugins.testing.flightRecorder
 import com.artemchep.keyguard.buildplugins.testing.forwardSystemProperties
 import com.artemchep.keyguard.buildplugins.testing.registerJvmBenchmark
+import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.BOOLEAN
 import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.INT
 import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING
 import com.artemchep.keyguard.buildplugins.version.keyguardVersionInfo
@@ -216,6 +217,7 @@ kotlin {
                 api(project(":feature:environments"))
                 api(project(":feature:browser-extension"))
                 api(project(":util:dns"))
+                api(project(":util:googledrive"))
                 api(project(":util:s3"))
                 api(project(":util:signalr"))
                 api(project(":util:webdav"))
@@ -548,6 +550,11 @@ enum class BuildType {
     RELEASE,
 }
 
+fun googleDriveProperty(name: String): String = providers.gradleProperty(name)
+    .orNull
+    ?.trim()
+    .orEmpty()
+
 buildkonfig {
     packageName = "com.artemchep.keyguard.build"
 
@@ -557,6 +564,23 @@ buildkonfig {
         buildConfigField(STRING, "buildRef", versionInfo.buildRef)
         buildConfigField(STRING, "versionName", versionInfo.marketingVersion)
         buildConfigField(INT, "versionCode", versionInfo.logicalVersion.toString())
+        // The Google OAuth clients of official builds. Without them, Google
+        // Drive is not available. Set them in ~/.gradle/gradle.properties, or
+        // as ORG_GRADLE_PROJECT_ variables in CI. Google does not treat the
+        // secret of a desktop client as confidential.
+        buildConfigField(STRING, "googleDriveDesktopClientId", googleDriveProperty("googleDriveDesktopClientId"))
+        buildConfigField(STRING, "googleDriveDesktopClientSecret", googleDriveProperty("googleDriveDesktopClientSecret"))
+        // The iOS client, which the iOS and macOS apps share.
+        buildConfigField(STRING, "googleDriveAppleClientId", googleDriveProperty("googleDriveAppleClientId"))
+        // Google's file picker, which opens files that Keyguard did not
+        // create: a browser key of the Picker API, and the number of the
+        // Cloud project of the clients above.
+        buildConfigField(STRING, "googleDrivePickerApiKey", googleDriveProperty("googleDrivePickerApiKey"))
+        buildConfigField(STRING, "googleDrivePickerAppId", googleDriveProperty("googleDrivePickerAppId"))
+        // Off: the Drive API Terms of Service require Google's written consent
+        // to back up an app's content to Drive. Set it in
+        // ~/.gradle/gradle.properties to try Drive backups in a dev build.
+        buildConfigField(BOOLEAN, "googleDriveBackupsEnabled", googleDriveProperty("googleDriveBackupsEnabled").toBoolean().toString())
     }
     defaultConfigs("release") {
         buildConfigField(STRING, "buildType", BuildType.RELEASE.name)

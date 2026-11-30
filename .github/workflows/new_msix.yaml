@@ -24,6 +24,12 @@ jobs:
             rust_target: aarch64-pc-windows-msvc
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Google Drive sign-in. Without these, the app hides Google Drive.
+      ORG_GRADLE_PROJECT_googleDriveDesktopClientId: ${{ secrets.GOOGLE_DRIVE_DESKTOP_CLIENT_ID }}
+      ORG_GRADLE_PROJECT_googleDriveDesktopClientSecret: ${{ secrets.GOOGLE_DRIVE_DESKTOP_CLIENT_SECRET }}
+      # Google's file picker, which opens databases that Keyguard did not create.
+      ORG_GRADLE_PROJECT_googleDrivePickerApiKey: ${{ secrets.GOOGLE_DRIVE_PICKER_API_KEY }}
+      ORG_GRADLE_PROJECT_googleDrivePickerAppId: ${{ secrets.GOOGLE_DRIVE_PICKER_APP_ID }}
     steps:
       - name: "Checkout"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1

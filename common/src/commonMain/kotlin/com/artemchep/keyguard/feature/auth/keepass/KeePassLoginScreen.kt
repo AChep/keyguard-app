@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Login
+import androidx.compose.material.icons.outlined.AddToDrive
 import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.FileOpen
@@ -319,6 +320,7 @@ fun LoginContent(
                     KeePassLoginState.DatabaseLocation.Type.Local -> Icons.Outlined.Folder
                     KeePassLoginState.DatabaseLocation.Type.WebDav -> Icons.Outlined.Cloud
                     KeePassLoginState.DatabaseLocation.Type.S3 -> Icons.Outlined.Inventory2
+                    KeePassLoginState.DatabaseLocation.Type.GoogleDrive -> Icons.Outlined.AddToDrive
                 }
                 Button(
                     shapes = ButtonDefaults.shapes(),
@@ -430,6 +432,7 @@ fun LoginContent(
                     KeePassLoginState.DatabaseLocation.Type.Local -> Icons.Outlined.FileOpen
                     KeePassLoginState.DatabaseLocation.Type.WebDav -> Icons.Outlined.Cloud
                     KeePassLoginState.DatabaseLocation.Type.S3 -> Icons.Outlined.Inventory2
+                    KeePassLoginState.DatabaseLocation.Type.GoogleDrive -> Icons.Outlined.AddToDrive
                 }
                 IconBox(
                     main = icon,

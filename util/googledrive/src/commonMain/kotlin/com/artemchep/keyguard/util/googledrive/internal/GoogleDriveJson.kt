@@ -2,6 +2,7 @@ package com.artemchep.keyguard.util.googledrive.internal
 
 import com.artemchep.keyguard.util.googledrive.GoogleDriveException
 import com.artemchep.keyguard.util.googledrive.GoogleDriveFile
+import com.artemchep.keyguard.util.googledrive.GoogleDriveFileVersion
 import com.artemchep.keyguard.util.googledrive.GoogleDriveFileQuery
 import com.artemchep.keyguard.util.googledrive.GoogleDriveOperation
 import com.artemchep.keyguard.util.googledrive.GoogleDriveUser
@@ -36,6 +37,26 @@ internal class DriveFileDto(
     val appProperties: Map<String, String> = emptyMap(),
 )
 
+/** The fields of a [DriveV2FileDto] that every v2 request asks for. */
+internal const val FILE_VERSION_FIELDS = "id,etag,headRevisionId,fileSize,modifiedDate,labels/trashed"
+
+/** A file of the Drive API v2, which honours `If-Match` on uploads. */
+@Serializable
+internal class DriveV2FileDto(
+    val id: String,
+    val etag: String? = null,
+    val headRevisionId: String? = null,
+    /** An int64, which the API sends as a string. */
+    val fileSize: String? = null,
+    val modifiedDate: String? = null,
+    val labels: DriveV2LabelsDto = DriveV2LabelsDto(),
+)
+
+@Serializable
+internal class DriveV2LabelsDto(
+    val trashed: Boolean = false,
+)
+
 @Serializable
 internal class DriveFileListDto(
     val files: List<DriveFileDto> = emptyList(),
@@ -66,6 +87,11 @@ internal class DriveNewFileDto(
     val mimeType: String? = null,
     val parents: List<String>,
     val appProperties: Map<String, String>? = null,
+)
+
+@Serializable
+internal class DriveFilePropertiesDto(
+    val appProperties: Map<String, String>,
 )
 
 @Serializable
@@ -104,6 +130,22 @@ internal fun DriveFileDto.toModel(
     parents = parents,
     trashed = trashed,
     appProperties = appProperties,
+)
+
+internal fun DriveV2FileDto.toModel(
+    operation: GoogleDriveOperation,
+): GoogleDriveFileVersion = GoogleDriveFileVersion(
+    id = id,
+    etag = etag
+        ?.takeIf { it.isNotBlank() }
+        ?: throw GoogleDriveException.Protocol(operation, id, "the file has no entity tag"),
+    headRevisionId = headRevisionId,
+    size = fileSize?.let { value ->
+        value.toLongOrNull()?.takeIf { it >= 0L }
+            ?: throw GoogleDriveException.Protocol(operation, id, "invalid file size")
+    },
+    modifiedTime = modifiedDate?.let { parseTime(operation, id, it) },
+    trashed = labels.trashed,
 )
 
 internal fun DriveUserDto.toModel(): GoogleDriveUser = GoogleDriveUser(
@@ -168,6 +210,9 @@ internal fun mapGoogleDriveError(
         statusCode == STATUS_CONFLICT || reason == REASON_FILE_ID_IN_USE ->
             GoogleDriveException.AlreadyExists(operation, fileId, statusCode, reason)
 
+        statusCode == STATUS_PRECONDITION_FAILED ->
+            GoogleDriveException.PreconditionFailed(operation, fileId, statusCode, reason)
+
         statusCode == STATUS_RANGE_NOT_SATISFIABLE ->
             GoogleDriveException.InvalidRange(operation, fileId, statusCode, reason)
 
@@ -222,6 +267,7 @@ private const val STATUS_UNAUTHORIZED = 401
 private const val STATUS_FORBIDDEN = 403
 private const val STATUS_REQUEST_TIMEOUT = 408
 private const val STATUS_CONFLICT = 409
+private const val STATUS_PRECONDITION_FAILED = 412
 private const val STATUS_RANGE_NOT_SATISFIABLE = 416
 private const val STATUS_TOO_MANY_REQUESTS = 429
 private const val STATUS_SERVER_ERROR = 500

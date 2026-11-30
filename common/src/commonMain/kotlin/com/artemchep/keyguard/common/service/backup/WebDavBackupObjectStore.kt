@@ -170,6 +170,12 @@ class WebDavBackupObjectStore(
             key = key,
             cause = e,
         )
+    } catch (e: WebDavException.InsufficientStorage) {
+        throw BackupObjectStoreException.InsufficientStorage(
+            operation = operation,
+            key = key,
+            cause = e,
+        )
     } catch (e: WebDavException) {
         if (e.retryable) {
             throw BackupObjectStoreException.Transient(
@@ -259,6 +265,11 @@ class WebDavBackupObjectStoreFactory(
         )
 
         is WebDavException.Transient -> BackupObjectStoreException.Transient(
+            operation = BackupObjectStoreOperation.Open,
+            cause = this,
+        )
+
+        is WebDavException.InsufficientStorage -> BackupObjectStoreException.InsufficientStorage(
             operation = BackupObjectStoreOperation.Open,
             cause = this,
         )

@@ -391,7 +391,11 @@ private final class BitwardenSourceProbe: BitwardenLoginSource {
 final class KeePassSourceProbe: KeePassLoginSource, RemoteSettingsSource {
     var publishWebDav: (WebDavSettingsSnapshot?) -> Void = { _ in }
     var publishS3: (S3SettingsSnapshot?) -> Void = { _ in }
+    var publishGoogleDrive: (GoogleDriveSettingsSnapshot?) -> Void = { _ in }
     var cancelledS3 = 0
+    var cancelledGoogleDrive = 0
+    var pickedGoogleDrive = 0
+    var cancelledGoogleDrivePicker = 0
     var publishFile: ((KeePassFilePickerRequest) -> Void)?
     var complete: () -> Void = {}
     var starts = 0
@@ -399,12 +403,14 @@ final class KeePassSourceProbe: KeePassLoginSource, RemoteSettingsSource {
     func subscribe(
         onChange: @escaping (KeePassLoginSnapshot) -> Void, onClose: @escaping () -> Void,
         onWebDavChange: @escaping (WebDavSettingsSnapshot?) -> Void,
-        onS3Change: @escaping (S3SettingsSnapshot?) -> Void
+        onS3Change: @escaping (S3SettingsSnapshot?) -> Void,
+        onGoogleDriveChange: @escaping (GoogleDriveSettingsSnapshot?) -> Void
     ) -> BridgeObservation {
         starts += 1
         complete = onClose
         publishWebDav = onWebDavChange
         publishS3 = onS3Change
+        publishGoogleDrive = onGoogleDriveChange
         return BridgeObservation(cancel: {})
     }
     func close() { closes += 1 }
@@ -427,6 +433,15 @@ final class KeePassSourceProbe: KeePassLoginSource, RemoteSettingsSource {
     func submitS3Settings(sessionId: String) {}
     func testS3Connection(sessionId: String) {}
     func cancelS3Settings() { cancelledS3 += 1 }
+    func setGoogleDriveField(sessionId: String, id: String, text: String) {}
+    func signInGoogleDrive(sessionId: String) {}
+    func completeGoogleDriveSignIn(sessionId: String, browserId: String, callback: String?, failed: Bool) {}
+    func selectGoogleDriveItem(sessionId: String, key: String) {}
+    func retryGoogleDriveItems(sessionId: String) {}
+    func pickGoogleDriveFile(sessionId: String) { pickedGoogleDrive += 1 }
+    func cancelGoogleDrivePicker(sessionId: String) { cancelledGoogleDrivePicker += 1 }
+    func submitGoogleDriveSettings(sessionId: String) {}
+    func cancelGoogleDriveSettings() { cancelledGoogleDrive += 1 }
     func setKeePassFilePickerRequestHandler(handler: ((KeePassFilePickerRequest) -> Void)?) { publishFile = handler }
     func resolveKeePassFilePicker(requestId: String, uri: String, name: String?, size: Int64, accessToken: String?) {}
     func cancelKeePassFilePicker(requestId: String) {}

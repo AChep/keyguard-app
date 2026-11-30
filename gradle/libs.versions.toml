@@ -173,6 +173,7 @@ openKeychainApi = "43b85e12ea6c3e269b8dcafb21f1d04b7b61af72"
 # https://mvnrepository.com/artifact/com.google.android.play/review-ktx
 playReviewKtx = "2.0.2"
 # https://developers.google.com/android/guides/setup
+playServicesAuth = "22.0.0"
 playServicesBase = "18.11.1"
 playServicesWearable = "20.0.1"
 # https://github.com/halilozercan/compose-richtext/releases
@@ -306,6 +307,7 @@ google-accompanist-navigation-material = { module = "com.google.accompanist:acco
 google-accompanist-permissions = { module = "com.google.accompanist:accompanist-permissions", version.ref = "accompanist" }
 google-accompanist-systemuicontroller = { module = "com.google.accompanist:accompanist-systemuicontroller", version.ref = "accompanist" }
 google-play-review-ktx = { module = "com.google.android.play:review-ktx", version.ref = "playReviewKtx" }
+google-play-services-auth = { module = "com.google.android.gms:play-services-auth", version.ref = "playServicesAuth" }
 google-play-services-base = { module = "com.google.android.gms:play-services-base", version.ref = "playServicesBase" }
 google-play-services-mlkit-barcode-scanning = { module = "com.google.android.gms:play-services-mlkit-barcode-scanning", version.ref = "mlkitBarcodeScanning" }
 google-zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }

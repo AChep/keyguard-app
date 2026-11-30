@@ -103,6 +103,7 @@ struct KeePassLoginView: View {
         switch key {
         case "webdav": return "cloud"
         case "s3": return "shippingbox"
+        case "googledrive": return "externaldrive"
         default: return "folder"
         }
     }

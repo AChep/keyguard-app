@@ -48,6 +48,7 @@ data class KeePassLoginState(
             Local,
             WebDav,
             S3,
+            GoogleDrive,
         }
 
         @Immutable

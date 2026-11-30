@@ -16,6 +16,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -112,6 +113,19 @@ class S3BackupObjectStoreTest {
             store.read(BackupObjectKey("a.zip"), null)
         }
         assertTrue(e.cause is S3Exception.WrongRegion)
+    }
+
+    @Test
+    fun `a full bucket is insufficient storage`() = runTest {
+        val client = InMemoryS3Client()
+        val store = store(client)
+
+        client.putError = S3Exception.InsufficientStorage(S3Operation.Put, "keyguard/a.zip", statusCode = 507)
+        val e = assertFailsWith<BackupObjectStoreException.InsufficientStorage> {
+            store.write(BackupObjectKey("a.zip")) { it.write(byteArrayOf(1)) }
+        }
+        assertFalse(e.retryable)
+        assertTrue(e.cause is S3Exception.InsufficientStorage)
     }
 
     @Test

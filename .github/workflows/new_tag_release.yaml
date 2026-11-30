@@ -186,6 +186,12 @@ jobs:
             rust-target: x86_64-apple-darwin
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Google Drive sign-in. Without these, the app hides Google Drive.
+      ORG_GRADLE_PROJECT_googleDriveDesktopClientId: ${{ secrets.GOOGLE_DRIVE_DESKTOP_CLIENT_ID }}
+      ORG_GRADLE_PROJECT_googleDriveDesktopClientSecret: ${{ secrets.GOOGLE_DRIVE_DESKTOP_CLIENT_SECRET }}
+      # Google's file picker, which opens databases that Keyguard did not create.
+      ORG_GRADLE_PROJECT_googleDrivePickerApiKey: ${{ secrets.GOOGLE_DRIVE_PICKER_API_KEY }}
+      ORG_GRADLE_PROJECT_googleDrivePickerAppId: ${{ secrets.GOOGLE_DRIVE_PICKER_APP_ID }}
     steps:
       - name: "Checkout"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -341,6 +347,13 @@ jobs:
           - runner: ubuntu-22.04-arm
             arch: aarch64
             rust-target: aarch64-unknown-linux-gnu
+    env:
+      # Google Drive sign-in. Without these, the app hides Google Drive.
+      ORG_GRADLE_PROJECT_googleDriveDesktopClientId: ${{ secrets.GOOGLE_DRIVE_DESKTOP_CLIENT_ID }}
+      ORG_GRADLE_PROJECT_googleDriveDesktopClientSecret: ${{ secrets.GOOGLE_DRIVE_DESKTOP_CLIENT_SECRET }}
+      # Google's file picker, which opens databases that Keyguard did not create.
+      ORG_GRADLE_PROJECT_googleDrivePickerApiKey: ${{ secrets.GOOGLE_DRIVE_PICKER_API_KEY }}
+      ORG_GRADLE_PROJECT_googleDrivePickerAppId: ${{ secrets.GOOGLE_DRIVE_PICKER_APP_ID }}
     steps:
       - name: "Checkout"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -456,6 +469,12 @@ jobs:
             msi_artifact: app-windows-aarch64
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Google Drive sign-in. Without these, the app hides Google Drive.
+      ORG_GRADLE_PROJECT_googleDriveDesktopClientId: ${{ secrets.GOOGLE_DRIVE_DESKTOP_CLIENT_ID }}
+      ORG_GRADLE_PROJECT_googleDriveDesktopClientSecret: ${{ secrets.GOOGLE_DRIVE_DESKTOP_CLIENT_SECRET }}
+      # Google's file picker, which opens databases that Keyguard did not create.
+      ORG_GRADLE_PROJECT_googleDrivePickerApiKey: ${{ secrets.GOOGLE_DRIVE_PICKER_API_KEY }}
+      ORG_GRADLE_PROJECT_googleDrivePickerAppId: ${{ secrets.GOOGLE_DRIVE_PICKER_APP_ID }}
     outputs:
       # whether the Store MSIX was built (Partner Center identity configured)
       msix-store: ${{ steps.msix-identity.outputs.store }}
@@ -832,6 +851,12 @@ jobs:
           - { flavor: PlayStore, build-type: bundle }
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Google Drive sign-in of the none flavor; Play Store builds use Google Play
+      # services instead. Without it, the none flavor hides Google Drive.
+      ORG_GRADLE_PROJECT_googleDriveAndroidClientId: ${{ secrets.GOOGLE_DRIVE_ANDROID_CLIENT_ID }}
+      # Google's file picker, which opens databases that Keyguard did not create.
+      ORG_GRADLE_PROJECT_googleDrivePickerApiKey: ${{ secrets.GOOGLE_DRIVE_PICKER_API_KEY }}
+      ORG_GRADLE_PROJECT_googleDrivePickerAppId: ${{ secrets.GOOGLE_DRIVE_PICKER_APP_ID }}
     steps:
       - name: "Checkout"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1

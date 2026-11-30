@@ -6,6 +6,7 @@ import com.artemchep.keyguard.common.service.backup.AppleFolderBackupObjectStore
 import com.artemchep.keyguard.common.service.backup.BackupConfigRepository
 import com.artemchep.keyguard.common.service.backup.BackupLocalObjectStoreFactoryTag
 import com.artemchep.keyguard.common.service.backup.BackupObjectStoreFactory
+import com.artemchep.keyguard.common.service.backup.GoogleDriveBackupObjectStoreFactory
 import com.artemchep.keyguard.common.service.backup.SelectableBackupObjectStoreFactory
 import com.artemchep.keyguard.common.service.backup.S3BackupObjectStoreFactory
 import com.artemchep.keyguard.common.service.backup.WebDavBackupObjectStoreFactory
@@ -33,6 +34,7 @@ internal class AppleBackupModule {
                     webDavClientFactory = get(),
                 ),
                 s3Factory = get<S3BackupObjectStoreFactory>(),
+                googleDriveFactory = get<GoogleDriveBackupObjectStoreFactory>(),
             )
         }
     }

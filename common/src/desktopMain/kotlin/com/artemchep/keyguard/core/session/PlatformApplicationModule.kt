@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.core.session
 
+import com.artemchep.keyguard.common.service.backup.GoogleDriveBackupObjectStoreFactory
 import com.artemchep.keyguard.util.fido2.NativeFido2Client
 
 import com.artemchep.keyguard.common.usecase.Fido2UnlockAvailability
@@ -34,6 +35,8 @@ import com.artemchep.keyguard.common.service.backup.SelectableBackupObjectStoreF
 import com.artemchep.keyguard.common.service.backup.S3BackupObjectStoreFactory
 import com.artemchep.keyguard.common.service.backup.WebDavBackupObjectStoreFactory
 import com.artemchep.keyguard.common.service.biometrics.BiometricKeyRepository
+import com.artemchep.keyguard.common.service.googledrive.GoogleTokenSource
+import com.artemchep.keyguard.common.service.googledrive.desktopGoogleTokenSource
 import com.artemchep.keyguard.common.service.secretscan.PlaintextSecretScanner
 import com.artemchep.keyguard.common.service.secretscan.impl.PlaintextSecretScannerImpl
 import com.artemchep.keyguard.common.service.sshagent.bookmarks.SshBookmarksConfigSyncer
@@ -317,6 +320,9 @@ class PlatformApplicationModule {
         single<AndroidIpcRegistrationService> {
             AndroidIpcRegistrationServiceNone
         }
+        single<GoogleTokenSource> {
+            desktopGoogleTokenSource()
+        }
         single<BackupObjectStoreFactory>(qualifier = named(BackupLocalObjectStoreFactoryTag)) {
             LocalFolderBackupObjectStoreFactory()
         }
@@ -327,6 +333,7 @@ class PlatformApplicationModule {
                     webDavClientFactory = get(),
                 ),
                 s3Factory = get<S3BackupObjectStoreFactory>(),
+                googleDriveFactory = get<GoogleDriveBackupObjectStoreFactory>(),
             )
         }
         single {

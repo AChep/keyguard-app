@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.common.service.imports
 
+import com.artemchep.keyguard.common.exception.GoogleDriveBackupFolderMissingException
 import com.artemchep.keyguard.common.model.DFilter
 import com.artemchep.keyguard.common.model.Password
 import com.artemchep.keyguard.common.service.backup.BackupByteRange
@@ -241,6 +242,29 @@ class BackupImportServiceTest {
 
         assertEquals(
             ImportOpenResult.Failure(BackupImportError.AccessDenied),
+            service.open(LOCATION, password = null),
+        )
+    }
+
+    @Test
+    fun `a missing Google Drive folder has no backup`() = runTest {
+        val service = BackupImportServiceImpl(
+            storeFactory = object : BackupObjectStoreFactory {
+                override suspend fun open(
+                    store: BackupStoreConfig,
+                ): BackupObjectStore = throw GoogleDriveBackupFolderMissingException()
+            },
+            backupRepository = repository,
+            cryptoGenerator = NativeCryptoGenerator(),
+            cipherEncryptor = NativeCipherEncryptor(
+                cryptoGenerator = NativeCryptoGenerator(),
+                base64Service = Base64ServiceImpl(),
+            ),
+            sshKeyImportService = FakeSshKeyImportService(),
+        )
+
+        assertEquals(
+            ImportOpenResult.Failure(BackupImportError.NotFound),
             service.open(LOCATION, password = null),
         )
     }

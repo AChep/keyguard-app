@@ -76,6 +76,7 @@ internal class VaultTransfersModule {
                             fileService = get<FileService>(),
                             webDavClientFactory = get(),
                             s3ClientFactory = get(),
+                            googleDriveClientFactory = get(),
                         ),
                         stagingSpoolFactory = get<StagingSpoolFactory>(),
                     ),

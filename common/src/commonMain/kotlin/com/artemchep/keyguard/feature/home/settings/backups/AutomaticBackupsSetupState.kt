@@ -10,6 +10,8 @@ internal data class AutomaticBackupsSetupState(
     val password: TextFieldModel,
     val confirmationPassword: TextFieldModel,
     val filePickerIntentFlow: Flow<FilePickerIntent<*>>,
+    /** Whether this build can back up to Google Drive on this platform. */
+    val isGoogleDriveAvailable: Boolean,
     val onStoreKindChange: (BackupStoreKind) -> Unit,
     val onLocationClick: (() -> Unit)?,
     val onIncludeAttachmentsChange: ((Boolean) -> Unit)?,

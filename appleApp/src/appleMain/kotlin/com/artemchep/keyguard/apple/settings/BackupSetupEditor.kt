@@ -35,10 +35,15 @@ internal class BackupSetupEditor(
     private var saving = false
     private var error: String? = null
 
+    /** The Google Drive location of the draft, while it has one. */
+    val googleDriveStore: BackupStoreConfig.GoogleDrive?
+        get() = draft?.config?.store as? BackupStoreConfig.GoogleDrive
+
     fun publish() {
         val config = draft?.config ?: return
         val store = config.store
         val s3Store = store as? BackupStoreConfig.S3
+        val googleDriveStore = (store as? BackupStoreConfig.GoogleDrive)?.takeIf { it.isConfigured }
         publish(
             BackupSetupSnapshot(
                 loaded = true,
@@ -58,6 +63,8 @@ internal class BackupSetupEditor(
                 s3PathStyle = s3Store?.pathStyle ?: true,
                 s3Location = s3Store?.locationUriOrNull(),
                 s3EndpointHost = s3Store?.let { s3EndpointHostOrNull(it.endpoint) },
+                googleDriveFolderName = googleDriveStore?.folderName,
+                googleDriveAccountEmail = googleDriveStore?.account?.email,
                 hasPassword = config.password != null,
                 includeAttachments = config.includeAttachments,
                 retentionMaxSnapshots = config.retention.maxSnapshots,

@@ -8,6 +8,7 @@ import androidx.lifecycle.lifecycleScope
 import coil3.SingletonImageLoader
 import com.artemchep.keyguard.BuildConfig
 import com.artemchep.keyguard.URL_PLAY_STORE
+import com.artemchep.keyguard.common.service.googledrive.GoogleTokenSource
 import com.artemchep.keyguard.provider.keyguard.transport.KeyguardTransportFactory
 import com.artemchep.keyguard.android.AndroidCapabilityWorkers
 import com.artemchep.keyguard.android.AndroidCredentialCapabilitiesModule
@@ -97,6 +98,8 @@ private class WearApplicationModule(
         single { FlavorConfig(isFreeAsBeer = true) }
         single { AppDistribution(isStore = BuildConfig.FLAVOR == "playStore", storeUrl = URL_PLAY_STORE) }
         single<AndroidIpcRegistrationService> { AndroidIpcRegistrationServiceNone }
+        // The watch has no storage locations to sign in to.
+        single<GoogleTokenSource> { GoogleTokenSource.Unavailable }
         // The watch has no Watchtower screen, so it does not run the Watchtower.
         single { WorkerRegistry(get<AndroidCapabilityWorkers>().values) }
         // The watch never links WebRTC: it only talks to the relay.

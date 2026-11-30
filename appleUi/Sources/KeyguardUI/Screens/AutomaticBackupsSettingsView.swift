@@ -123,7 +123,8 @@ struct AutomaticBackupsSettingsView: View {
     private var savedLocation: String? {
         BackupLocationLabel.location(
             kind: s.storeKind, localPath: s.localPath, webDavUrl: s.webDavUrl, s3Location: s.s3Location,
-            s3EndpointHost: s.s3EndpointHost)
+            s3EndpointHost: s.s3EndpointHost, googleDriveFolderName: s.googleDriveFolderName,
+            googleDriveAccountEmail: s.googleDriveAccountEmail)
     }
 
     private var configurationSection: some View {

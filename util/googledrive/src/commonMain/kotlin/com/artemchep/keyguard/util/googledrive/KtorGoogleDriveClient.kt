@@ -3,10 +3,13 @@ package com.artemchep.keyguard.util.googledrive
 import com.artemchep.keyguard.util.googledrive.internal.DriveAboutDto
 import com.artemchep.keyguard.util.googledrive.internal.DriveFileDto
 import com.artemchep.keyguard.util.googledrive.internal.DriveFileListDto
+import com.artemchep.keyguard.util.googledrive.internal.DriveFilePropertiesDto
 import com.artemchep.keyguard.util.googledrive.internal.DriveGeneratedIdsDto
 import com.artemchep.keyguard.util.googledrive.internal.DriveNewFileDto
+import com.artemchep.keyguard.util.googledrive.internal.DriveV2FileDto
 import com.artemchep.keyguard.util.googledrive.internal.ExactLengthSink
 import com.artemchep.keyguard.util.googledrive.internal.FILE_FIELDS
+import com.artemchep.keyguard.util.googledrive.internal.FILE_VERSION_FIELDS
 import com.artemchep.keyguard.util.googledrive.internal.FailureRecordingSink
 import com.artemchep.keyguard.util.googledrive.internal.GoogleDriveJson
 import com.artemchep.keyguard.util.googledrive.internal.STATUS_OK
@@ -115,7 +118,7 @@ class KtorGoogleDriveClient(
         fileId: String,
     ): GoogleDriveFile? {
         requireGoogleDriveId(fileId)
-        val url = apiUrl(
+        val url = fileApiUrl(
             path = listOf("drive", "v3", "files", fileId),
             parameters = listOf("fields" to FILE_FIELDS),
         )
@@ -130,12 +133,57 @@ class KtorGoogleDriveClient(
         }
     }
 
+    override suspend fun updateFileProperties(
+        fileId: String,
+        appProperties: Map<String, String>,
+    ): GoogleDriveFile {
+        requireGoogleDriveId(fileId)
+        val url = fileApiUrl(
+            path = listOf("drive", "v3", "files", fileId),
+            parameters = listOf("fields" to FILE_FIELDS),
+        )
+        val metadata = DriveFilePropertiesDto(appProperties = appProperties)
+        val body = GoogleDriveJson.encodeToString(DriveFilePropertiesDto.serializer(), metadata)
+        // Setting the same properties again changes nothing.
+        return withRetries(idempotent = true) { token ->
+            send(
+                operation = GoogleDriveOperation.UpdateFile,
+                fileId = fileId,
+                method = HttpMethod.Patch,
+                url = url,
+                accessToken = token,
+                configure = {
+                    setBody(TextContent(body, ContentType.Application.Json))
+                },
+            ) { response -> response.readFile(GoogleDriveOperation.UpdateFile, fileId) }
+        }
+    }
+
+    override suspend fun getFileVersion(
+        fileId: String,
+    ): GoogleDriveFileVersion? {
+        requireGoogleDriveId(fileId)
+        val url = fileApiUrl(
+            path = listOf("drive", "v2", "files", fileId),
+            parameters = listOf("fields" to FILE_VERSION_FIELDS),
+        )
+        return withRetries(idempotent = true) { token ->
+            try {
+                send(GoogleDriveOperation.GetFile, fileId, HttpMethod.Get, url, token) { response ->
+                    response.readFileVersion(GoogleDriveOperation.GetFile, fileId)
+                }
+            } catch (_: GoogleDriveException.NotFound) {
+                null
+            }
+        }
+    }
+
     override suspend fun download(
         fileId: String,
         range: GoogleDriveByteRange?,
     ): Source {
         requireGoogleDriveId(fileId)
-        val url = apiUrl(
+        val url = fileApiUrl(
             path = listOf("drive", "v3", "files", fileId),
             parameters = listOf("alt" to "media"),
         )
@@ -202,12 +250,15 @@ class KtorGoogleDriveClient(
         require(pageSize == null || pageSize in 1..MAX_PAGE_SIZE) {
             "Google Drive page size must be between 1 and $MAX_PAGE_SIZE."
         }
-        val url = apiUrl(
+        // Without both shared drive flags, a list of a folder in a
+        // shared drive is empty.
+        val url = fileApiUrl(
             path = listOf("drive", "v3", "files"),
             parameters = buildList {
                 add("q" to query.toDriveQuery())
                 add("fields" to "nextPageToken,files($FILE_FIELDS)")
                 add("spaces" to "drive")
+                add("includeItemsFromAllDrives" to "true")
                 add("orderBy" to "createdTime")
                 add("pageSize" to (pageSize ?: MAX_PAGE_SIZE).toString())
                 pageToken?.let { add("pageToken" to it) }
@@ -264,7 +315,7 @@ class KtorGoogleDriveClient(
             "Google Drive folder name must not be empty."
         }
         requireGoogleDriveId(parentId)
-        val url = apiUrl(
+        val url = fileApiUrl(
             path = listOf("drive", "v3", "files"),
             parameters = listOf("fields" to FILE_FIELDS),
         )
@@ -310,7 +361,7 @@ class KtorGoogleDriveClient(
             operation = GoogleDriveOperation.CreateFile,
             fileId = file.id,
             method = HttpMethod.Post,
-            url = apiUrl(
+            url = fileApiUrl(
                 path = listOf("upload", "drive", "v3", "files"),
                 parameters = listOf("uploadType" to "resumable", "fields" to FILE_FIELDS),
             ),
@@ -325,7 +376,7 @@ class KtorGoogleDriveClient(
             contentType = contentType,
             contentLength = contentLength,
             body = body,
-        )
+        ) { response -> response.readFile(GoogleDriveOperation.CreateFile, file.id) }
     }
 
     override suspend fun updateFileContent(
@@ -341,7 +392,7 @@ class KtorGoogleDriveClient(
             operation = GoogleDriveOperation.UpdateFile,
             fileId = fileId,
             method = HttpMethod.Patch,
-            url = apiUrl(
+            url = fileApiUrl(
                 path = listOf("upload", "drive", "v3", "files", fileId),
                 parameters = listOf("uploadType" to "resumable", "fields" to FILE_FIELDS),
             ),
@@ -356,7 +407,45 @@ class KtorGoogleDriveClient(
             contentType = DEFAULT_CONTENT_TYPE,
             contentLength = contentLength,
             body = body,
+        ) { response -> response.readFile(GoogleDriveOperation.UpdateFile, fileId) }
+    }
+
+    override suspend fun updateFileContentIfMatch(
+        fileId: String,
+        etag: String,
+        contentLength: Long,
+        body: suspend (Sink) -> Unit,
+    ): GoogleDriveFileVersion {
+        requireGoogleDriveId(fileId)
+        require(etag.isNotBlank()) {
+            "Google Drive entity tag must not be blank."
+        }
+        require(contentLength >= 0L) {
+            "Google Drive upload length must not be negative."
+        }
+        // Drive checks the condition when the content arrives, so a change
+        // that lands after the session starts fails the upload as well.
+        val sessionUrl = startUpload(
+            operation = GoogleDriveOperation.UpdateFile,
+            fileId = fileId,
+            method = HttpMethod.Put,
+            url = fileApiUrl(
+                path = listOf("upload", "drive", "v2", "files", fileId),
+                parameters = listOf("uploadType" to "resumable", "fields" to FILE_VERSION_FIELDS),
+            ),
+            metadata = "{}",
+            contentType = DEFAULT_CONTENT_TYPE,
+            contentLength = contentLength,
+            ifMatch = etag,
         )
+        return upload(
+            operation = GoogleDriveOperation.UpdateFile,
+            fileId = fileId,
+            sessionUrl = sessionUrl,
+            contentType = DEFAULT_CONTENT_TYPE,
+            contentLength = contentLength,
+            body = body,
+        ) { response -> response.readFileVersion(GoogleDriveOperation.UpdateFile, fileId) }
     }
 
     /**
@@ -372,6 +461,7 @@ class KtorGoogleDriveClient(
         metadata: String,
         contentType: String,
         contentLength: Long,
+        ifMatch: String? = null,
     ): String = withRetries(idempotent = true) { token ->
         send(
             operation = operation,
@@ -382,6 +472,7 @@ class KtorGoogleDriveClient(
             configure = {
                 header(HEADER_UPLOAD_CONTENT_TYPE, contentType)
                 header(HEADER_UPLOAD_CONTENT_LENGTH, contentLength.toString())
+                ifMatch?.let { header(HttpHeaders.IfMatch, it) }
                 setBody(TextContent(metadata, ContentType.Application.Json))
             },
         ) { response ->
@@ -415,14 +506,15 @@ class KtorGoogleDriveClient(
      * URL authorizes the upload, so the access token is not sent again.
      */
     @Suppress("LongParameterList", "TooGenericExceptionCaught")
-    private suspend fun upload(
+    private suspend fun <T> upload(
         operation: GoogleDriveOperation,
         fileId: String?,
         sessionUrl: String,
         contentType: String,
         contentLength: Long,
         body: suspend (Sink) -> Unit,
-    ): GoogleDriveFile {
+        read: suspend (HttpResponse) -> T,
+    ): T {
         val parsedContentType = ContentType.parse(contentType)
         // Engines report a failed body as a transport failure, if at all:
         // Darwin waits for the rest of the declared length instead.
@@ -463,7 +555,7 @@ class KtorGoogleDriveClient(
                             },
                         )
                     },
-                ) { response -> response.readFile(operation, fileId) }
+                ) { response -> read(response) }
             }
         } catch (e: Exception) {
             val failure = bodyFailure
@@ -478,7 +570,7 @@ class KtorGoogleDriveClient(
         fileId: String,
     ) {
         requireGoogleDriveId(fileId)
-        val url = apiUrl(path = listOf("drive", "v3", "files", fileId))
+        val url = fileApiUrl(path = listOf("drive", "v3", "files", fileId))
         // A retry of a delete that went through finds no file, which is fine.
         withRetries(idempotent = true) { token ->
             try {
@@ -580,6 +672,18 @@ class KtorGoogleDriveClient(
         return file
     }
 
+    private suspend fun HttpResponse.readFileVersion(
+        operation: GoogleDriveOperation,
+        fileId: String,
+    ): GoogleDriveFileVersion {
+        val text = readGoogleDriveText(operation, fileId, MAX_METADATA_BYTES)
+        val version = decodeDriveJson<DriveV2FileDto>(operation, fileId, text).toModel(operation)
+        if (version.id != fileId) {
+            throw GoogleDriveException.Protocol(operation, fileId, "the server returned another file")
+        }
+        return version
+    }
+
     private suspend fun HttpResponse.toException(
         operation: GoogleDriveOperation,
         fileId: String?,
@@ -600,10 +704,22 @@ class KtorGoogleDriveClient(
         }
         .buildString()
 
+    /**
+     * A URL of a request that reads, lists, writes or creates files. Drive
+     * answers a request on a file in a shared drive as if the file did not
+     * exist, unless the request says that it supports shared drives.
+     */
+    private fun fileApiUrl(
+        path: List<String>,
+        parameters: List<Pair<String, String>> = emptyList(),
+    ): String = apiUrl(path, parameters + PARAMETER_SUPPORTS_ALL_DRIVES)
+
     private companion object {
         private const val HEADER_UPLOAD_CONTENT_TYPE = "X-Upload-Content-Type"
         private const val HEADER_UPLOAD_CONTENT_LENGTH = "X-Upload-Content-Length"
         private const val DEFAULT_CONTENT_TYPE = "application/octet-stream"
+
+        private val PARAMETER_SUPPORTS_ALL_DRIVES = "supportsAllDrives" to "true"
 
         private const val MAX_PAGE_SIZE = 1000
         private const val MAX_GENERATED_IDS = 1000

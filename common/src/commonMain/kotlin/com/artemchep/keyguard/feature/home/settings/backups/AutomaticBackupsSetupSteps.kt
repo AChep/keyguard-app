@@ -7,6 +7,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AddToDrive
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.History
@@ -52,6 +53,7 @@ internal fun BackupSetupDestination(state: AutomaticBackupsSetupState) {
     val store = state.data.config.store
     BackupDestinationChoices(
         store = store,
+        isGoogleDriveAvailable = state.isGoogleDriveAvailable,
         onStoreKindChange = state.onStoreKindChange,
     )
     HorizontalDivider(
@@ -71,6 +73,7 @@ internal fun BackupSetupDestination(state: AutomaticBackupsSetupState) {
                 is BackupStoreConfig.Local -> Res.string.pref_item_automatic_backups_choose_folder_action
                 is BackupStoreConfig.WebDav -> Res.string.pref_item_automatic_backups_webdav_server_title
                 is BackupStoreConfig.S3 -> Res.string.pref_item_automatic_backups_s3_title
+                is BackupStoreConfig.GoogleDrive -> Res.string.pref_item_automatic_backups_google_drive_title
             },
         )
         Text(text)
@@ -104,6 +107,7 @@ internal fun BackupSetupDestination(state: AutomaticBackupsSetupState) {
 @Composable
 private fun BackupDestinationChoices(
     store: BackupStoreConfig,
+    isGoogleDriveAvailable: Boolean,
     onStoreKindChange: (BackupStoreKind) -> Unit,
 ) {
     Column(
@@ -124,13 +128,24 @@ private fun BackupDestinationChoices(
             shapeState = ShapeState.CENTER,
             onClick = { onStoreKindChange(BackupStoreKind.WebDav) },
         )
+        // A saved Google Drive location stays visible in a build without it.
+        val showGoogleDrive = isGoogleDriveAvailable || store is BackupStoreConfig.GoogleDrive
         WizardChoice(
             title = stringResource(Res.string.pref_item_automatic_backups_s3_title),
             icon = Icons.Outlined.Inventory2,
             selected = store is BackupStoreConfig.S3,
-            shapeState = ShapeState.END,
+            shapeState = if (showGoogleDrive) ShapeState.CENTER else ShapeState.END,
             onClick = { onStoreKindChange(BackupStoreKind.S3) },
         )
+        if (showGoogleDrive) {
+            WizardChoice(
+                title = stringResource(Res.string.pref_item_automatic_backups_google_drive_title),
+                icon = Icons.Outlined.AddToDrive,
+                selected = store is BackupStoreConfig.GoogleDrive,
+                shapeState = ShapeState.END,
+                onClick = { onStoreKindChange(BackupStoreKind.GoogleDrive) },
+            )
+        }
     }
 }
 

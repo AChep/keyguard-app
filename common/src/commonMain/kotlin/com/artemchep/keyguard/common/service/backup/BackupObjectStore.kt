@@ -1,5 +1,10 @@
 package com.artemchep.keyguard.common.service.backup
 
+import com.artemchep.keyguard.common.exception.Readable
+import com.artemchep.keyguard.common.model.NoAnalytics
+import com.artemchep.keyguard.feature.localization.TextHolder
+import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.res.error_backup_storage_full
 import com.artemchep.keyguard.util.io.atomic.AchievedSyncLevel
 import com.artemchep.keyguard.util.io.atomic.AtomicCleanupIncompleteException
 import com.artemchep.keyguard.util.io.atomic.AtomicWriteReceipt
@@ -193,6 +198,24 @@ sealed class BackupObjectStoreException(
         message = "Permission denied while performing backup object store operation '${operation.name}'.",
         cause = cause,
     )
+
+    /** The location has no space left, or its quota is used up. */
+    class InsufficientStorage(
+        operation: BackupObjectStoreOperation,
+        key: BackupObjectKey? = null,
+        cause: Throwable? = null,
+    ) : BackupObjectStoreException(
+        operation = operation,
+        key = key,
+        retryable = false,
+        message = "Insufficient storage while performing backup object store operation '${operation.name}'.",
+        cause = cause,
+    ),
+        Readable,
+        NoAnalytics {
+        override val title: TextHolder
+            get() = TextHolder.Res(Res.string.error_backup_storage_full)
+    }
 
     class AuthenticationFailed(
         operation: BackupObjectStoreOperation = BackupObjectStoreOperation.Open,

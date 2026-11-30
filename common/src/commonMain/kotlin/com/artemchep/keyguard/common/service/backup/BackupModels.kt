@@ -6,6 +6,7 @@ import com.artemchep.keyguard.common.model.DFilter
 import com.artemchep.keyguard.common.model.Password
 import com.artemchep.keyguard.common.service.s3.normalizeS3Endpoint
 import com.artemchep.keyguard.common.service.s3.normalizeS3Prefix
+import com.artemchep.keyguard.core.store.bitwarden.OAuthAccount
 import kotlin.time.Duration.Companion.hours
 import kotlin.jvm.JvmInline
 import kotlin.time.Instant
@@ -32,6 +33,7 @@ enum class BackupStoreKind {
     Local,
     WebDav,
     S3,
+    GoogleDrive,
 }
 
 @Serializable
@@ -100,6 +102,25 @@ sealed interface BackupStoreConfig {
         override val requiresNetwork: Boolean
             get() = true
     }
+
+    /** A folder at the top of My Drive that Keyguard created. */
+    @Serializable
+    @SerialName("google_drive")
+    data class GoogleDrive(
+        val account: OAuthAccount? = null,
+        val folderId: String? = null,
+        /** For display only; the folder is found by [folderId]. */
+        val folderName: String? = null,
+    ) : BackupStoreConfig {
+        override val kind: BackupStoreKind
+            get() = BackupStoreKind.GoogleDrive
+
+        override val isConfigured: Boolean
+            get() = account != null && !folderId.isNullOrBlank()
+
+        override val requiresNetwork: Boolean
+            get() = true
+    }
 }
 
 @Serializable
@@ -138,6 +159,8 @@ private fun BackupStoreConfig.sanitized(): BackupStoreConfig = when (this) {
     )
 
     is BackupStoreConfig.S3 -> sanitized()
+
+    is BackupStoreConfig.GoogleDrive -> this
 }
 
 internal fun BackupStoreConfig.S3.sanitized(): BackupStoreConfig.S3 = copy(

@@ -36,6 +36,8 @@ import com.artemchep.keyguard.common.service.extract.PlatformLinkInfoExtractorRe
 import com.artemchep.keyguard.common.service.file.FileService
 import com.artemchep.keyguard.common.service.flavor.AppDistribution
 import com.artemchep.keyguard.common.service.flavor.FlavorConfig
+import com.artemchep.keyguard.common.service.googledrive.GoogleTokenSource
+import com.artemchep.keyguard.common.service.googledrive.appleGoogleTokenSource
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentStatusService
 import com.artemchep.keyguard.common.service.gpgagent.impl.GpgAgentStatusServiceImpl
 import com.artemchep.keyguard.common.service.http.KeyguardHttpUserAgent
@@ -239,6 +241,7 @@ internal class IosPlatformModule {
         single<CleanUpAttachment> {
             CleanUpAttachmentIos
         }
+        single<GoogleTokenSource> { appleGoogleTokenSource() }
         single<CheckWebDavConnection> {
             CheckWebDavConnectionImpl(
                 clientFactory = get(),

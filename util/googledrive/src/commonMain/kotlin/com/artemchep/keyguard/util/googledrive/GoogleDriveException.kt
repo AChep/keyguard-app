@@ -55,6 +55,21 @@ sealed class GoogleDriveException(
         message = message(operation, "the file exists already", statusCode, reason),
     )
 
+    /** The file changed since the version that a conditional request named. */
+    class PreconditionFailed(
+        operation: GoogleDriveOperation,
+        fileId: String?,
+        statusCode: Int? = null,
+        reason: String? = null,
+    ) : GoogleDriveException(
+        operation = operation,
+        fileId = fileId,
+        statusCode = statusCode,
+        reason = reason,
+        retryable = false,
+        message = message(operation, "the file has changed", statusCode, reason),
+    )
+
     /** The access token was rejected, also after a refresh. */
     class AuthenticationFailed(
         operation: GoogleDriveOperation,

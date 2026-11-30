@@ -160,6 +160,7 @@ internal class VaultSyncModule {
                     stagingSpoolFactory = get(),
                     webDavClientFactory = get(),
                     s3ClientFactory = get(),
+                    googleDriveClientFactory = get(),
                     watchdog = get(),
                 )
             }

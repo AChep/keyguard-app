@@ -234,6 +234,32 @@ class WebDavBackupObjectStoreTest {
     }
 
     @Test
+    fun `a full server is insufficient storage`() = runTest {
+        val key = BackupObjectKey("object.zip")
+        val store = WebDavBackupObjectStore(
+            FakeWebDavClient(
+                writeError = WebDavException.InsufficientStorage(
+                    operation = WebDavOperation.Write,
+                    path = key.value,
+                    statusCode = 507,
+                ),
+            ),
+        )
+
+        val error = assertFailsWith<BackupObjectStoreException.InsufficientStorage> {
+            store.write(
+                key = key,
+                mode = BackupWriteMode.Create,
+            ) { sink ->
+                sink.write("payload".encodeToByteArray())
+            }
+        }
+
+        assertEquals(key, error.key)
+        assertEquals(false, error.retryable)
+    }
+
+    @Test
     fun `write collision is mapped to already exists`() = runTest {
         val key = BackupObjectKey("object.zip")
         val store = WebDavBackupObjectStore(

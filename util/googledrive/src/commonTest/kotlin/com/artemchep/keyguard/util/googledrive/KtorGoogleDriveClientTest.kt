@@ -88,6 +88,10 @@ class KtorGoogleDriveClientTest {
          "trashed":false,"appProperties":{"keyguard":"kdbx"}}
     """.trimIndent()
 
+    /** Drive treats a file in a shared drive as missing without it. */
+    private val HttpRequestData.supportsAllDrives: String?
+        get() = url.parameters["supportsAllDrives"]
+
     @Test
     fun `about sends the access token and parses the user`() = runTest {
         val client = client { request ->
@@ -109,6 +113,7 @@ class KtorGoogleDriveClientTest {
     fun `get file parses the metadata`() = runTest {
         val client = client { request ->
             assertEquals("/drive/v3/files/file1", request.url.encodedPath)
+            assertEquals("true", request.supportsAllDrives)
             json(fileJson())
         }
 
@@ -119,6 +124,32 @@ class KtorGoogleDriveClientTest {
         assertEquals(Instant.parse("2026-11-26T11:00:00Z"), file.modifiedTime)
         assertEquals(listOf("folder1"), file.parents)
         assertEquals(mapOf("keyguard" to "kdbx"), file.appProperties)
+    }
+
+    @Test
+    fun `update file properties patches only the app properties`() = runTest {
+        val client = client { request ->
+            assertEquals(HttpMethod.Patch, request.method)
+            assertEquals("/drive/v3/files/file1", request.url.encodedPath)
+            assertEquals("true", request.supportsAllDrives)
+            val body = Json.parseToJsonElement(request.body.toByteArray().decodeToString()).jsonObject
+            assertEquals(setOf("appProperties"), body.keys)
+            assertEquals("kdbx", body["appProperties"]!!.jsonObject["keyguard"]!!.jsonPrimitive.content)
+            json(fileJson())
+        }
+
+        val file = client.updateFileProperties("file1", mapOf("keyguard" to "kdbx"))
+        assertEquals("vault.kdbx", file.name)
+        assertEquals(mapOf("keyguard" to "kdbx"), file.appProperties)
+    }
+
+    @Test
+    fun `update file properties of a file without access fails`() = runTest {
+        val client = client { error(HttpStatusCode.NotFound, "notFound") }
+
+        assertFailsWith<GoogleDriveException.NotFound> {
+            client.updateFileProperties("file1", mapOf("keyguard" to "kdbx"))
+        }
     }
 
     @Test
@@ -141,6 +172,7 @@ class KtorGoogleDriveClientTest {
         val client = client { request ->
             assertEquals("/drive/v3/files/file1", request.url.encodedPath)
             assertEquals("media", request.url.parameters["alt"])
+            assertEquals("true", request.supportsAllDrives)
             respond(
                 content = byteArrayOf(1, 2, 3),
                 headers = headersOf(HttpHeaders.ContentLength, "3"),
@@ -195,6 +227,9 @@ class KtorGoogleDriveClientTest {
                 request.url.parameters["q"],
             )
             assertEquals("drive", request.url.parameters["spaces"])
+            // Drive leaves out the items of a shared drive without both.
+            assertEquals("true", request.url.parameters["includeItemsFromAllDrives"])
+            assertEquals("true", request.supportsAllDrives)
             tokens += request.url.parameters["pageToken"]
             if (request.url.parameters["pageToken"] == null) {
                 json("""{"files":[${fileJson(id = "a")}],"nextPageToken":"next"}""")
@@ -218,6 +253,8 @@ class KtorGoogleDriveClientTest {
         val client = client { request ->
             assertEquals("/drive/v3/files/generateIds", request.url.encodedPath)
             assertEquals("2", request.url.parameters["count"])
+            // The method has no such parameter.
+            assertNull(request.supportsAllDrives)
             json("""{"ids":["good","bad id"]}""")
         }
 
@@ -257,6 +294,7 @@ class KtorGoogleDriveClientTest {
         val (start, metadata) = requests[0]
         assertEquals("/upload/drive/v3/files", start.url.encodedPath)
         assertEquals("resumable", start.url.parameters["uploadType"])
+        assertEquals("true", start.supportsAllDrives)
         assertEquals("3", start.headers["X-Upload-Content-Length"])
         assertEquals("application/x-keepass2", start.headers["X-Upload-Content-Type"])
         val json = Json.parseToJsonElement(metadata.decodeToString()).jsonObject
@@ -292,7 +330,7 @@ class KtorGoogleDriveClientTest {
     fun `update file content patches the existing file`() = runTest {
         val paths = mutableListOf<String>()
         val client = client { request ->
-            paths += "${request.method.value} ${request.url.encodedPath}"
+            paths += "${request.method.value} ${request.url.encodedPath} ${request.supportsAllDrives}"
             when (request.method) {
                 HttpMethod.Patch -> respond(
                     content = "",
@@ -306,7 +344,84 @@ class KtorGoogleDriveClientTest {
         val file = client.updateFileContent("file1", contentLength = 1) { it.writeByte(1) }
 
         assertEquals("rev2", file.headRevisionId)
-        assertEquals(listOf("PATCH /upload/drive/v3/files/file1", "PUT /upload"), paths)
+        assertEquals(listOf("PATCH /upload/drive/v3/files/file1 true", "PUT /upload null"), paths)
+    }
+
+    /** A v2 entity tag has quotes, which JSON escapes. */
+    private fun versionJson(
+        trashed: Boolean = false,
+    ) = """
+        {"id":"file1","etag":"\"etag2\"","headRevisionId":"rev2","fileSize":"3",
+         "modifiedDate":"2026-11-26T11:00:00.000Z","labels":{"trashed":$trashed}}
+    """.trimIndent()
+
+    @Test
+    fun `get file version reads the entity tag from v2`() = runTest {
+        val client = client { request ->
+            assertEquals("/drive/v2/files/file1", request.url.encodedPath)
+            assertEquals("true", request.supportsAllDrives)
+            assertEquals(
+                "id,etag,headRevisionId,fileSize,modifiedDate,labels/trashed",
+                request.url.parameters["fields"],
+            )
+            json(versionJson(trashed = true))
+        }
+
+        val version = client.getFileVersion("file1")!!
+        assertEquals("\"etag2\"", version.etag)
+        assertEquals("rev2", version.headRevisionId)
+        assertEquals(3L, version.size)
+        assertEquals(Instant.parse("2026-11-26T11:00:00Z"), version.modifiedTime)
+        assertTrue(version.trashed)
+    }
+
+    @Test
+    fun `get file version returns null for a missing file`() = runTest {
+        val client = client { error(HttpStatusCode.NotFound, "notFound") }
+
+        assertNull(client.getFileVersion("file1"))
+    }
+
+    @Test
+    fun `a conditional update starts a v2 session with the entity tag`() = runTest {
+        val requests = mutableListOf<String>()
+        val allDrives = mutableListOf<String?>()
+        val client = client { request ->
+            requests += "${request.method.value} ${request.url.encodedPath} ${request.headers[HttpHeaders.IfMatch]}"
+            allDrives += request.supportsAllDrives
+            when (request.url.encodedPath) {
+                "/upload/drive/v2/files/file1" -> respond(
+                    content = "",
+                    headers = headersOf(HttpHeaders.Location, "https://www.googleapis.com/upload?upload_id=u4"),
+                )
+
+                else -> json(versionJson())
+            }
+        }
+
+        val version = client.updateFileContentIfMatch("file1", "\"etag1\"", contentLength = 1) { it.writeByte(1) }
+
+        assertEquals("\"etag2\"", version.etag)
+        assertEquals(listOf("PUT /upload/drive/v2/files/file1 \"etag1\"", "PUT /upload null"), requests)
+        assertEquals(listOf("true", null), allDrives)
+    }
+
+    @Test
+    fun `a conditional update of a changed file fails the precondition`() = runTest {
+        val client = client { request ->
+            when (request.url.encodedPath) {
+                "/upload/drive/v2/files/file1" -> respond(
+                    content = "",
+                    headers = headersOf(HttpHeaders.Location, "https://www.googleapis.com/upload?upload_id=u5"),
+                )
+
+                else -> error(HttpStatusCode.PreconditionFailed, "conditionNotMet")
+            }
+        }
+
+        assertFailsWith<GoogleDriveException.PreconditionFailed> {
+            client.updateFileContentIfMatch("file1", "\"etag1\"", contentLength = 1) { it.writeByte(1) }
+        }
     }
 
     @Test
@@ -451,6 +566,21 @@ class KtorGoogleDriveClientTest {
     }
 
     @Test
+    fun `create folder posts the folder metadata`() = runTest {
+        val client = client { request ->
+            assertEquals(HttpMethod.Post, request.method)
+            assertEquals("/drive/v3/files", request.url.encodedPath)
+            assertEquals("true", request.supportsAllDrives)
+            val body = Json.parseToJsonElement(request.body.toByteArray().decodeToString()).jsonObject
+            assertEquals(GoogleDrive.MIME_TYPE_FOLDER, body["mimeType"]?.jsonPrimitive?.content)
+            assertEquals("root", body["parents"]?.jsonArray?.single()?.jsonPrimitive?.content)
+            json(fileJson(id = "folder2", name = "Keyguard"))
+        }
+
+        assertEquals("folder2", client.createFolder("Keyguard", "root").id)
+    }
+
+    @Test
     fun `a folder creation is not retried`() = runTest {
         var requests = 0
         val client = client {
@@ -480,6 +610,7 @@ class KtorGoogleDriveClientTest {
     fun `deleting a missing file succeeds`() = runTest {
         val client = client { request ->
             assertEquals(HttpMethod.Delete, request.method)
+            assertEquals("true", request.supportsAllDrives)
             error(HttpStatusCode.NotFound, "notFound")
         }
 

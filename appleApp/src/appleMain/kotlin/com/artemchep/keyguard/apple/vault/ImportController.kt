@@ -9,6 +9,8 @@ import com.artemchep.keyguard.apple.core.onFilePickerResult
 import com.artemchep.keyguard.apple.core.toFilePickerRequest
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.getOrNull
+import com.artemchep.keyguard.common.service.backup.isBackupAvailable
+import com.artemchep.keyguard.common.service.googledrive.GoogleDriveAuthService
 import com.artemchep.keyguard.feature.transfer.TransferSkippedNote
 import com.artemchep.keyguard.feature.filepicker.FilePickerIntent
 import com.artemchep.keyguard.feature.filepicker.FilePickerResult
@@ -332,6 +334,7 @@ private suspend fun Scope.importProducer(
     fileService = get(),
     dirsService = get(),
     dateFormatter = get(),
+    isGoogleDriveAvailable = get<GoogleDriveAuthService>().isBackupAvailable,
 )
 
 private suspend fun TranslatorScope.buildSnapshot(

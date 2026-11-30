@@ -9,6 +9,7 @@ import com.artemchep.keyguard.common.service.crypto.GpgCertificateMaterialReconc
 import com.artemchep.keyguard.common.service.crypto.GpgKeyMetadataResolver
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.service.file.FileService
+import com.artemchep.keyguard.common.service.googledrive.GoogleDriveClientFactory
 import com.artemchep.keyguard.common.service.logging.LogRepository
 import com.artemchep.keyguard.common.service.text.Base32Service
 import com.artemchep.keyguard.common.service.text.Base64Service
@@ -36,6 +37,7 @@ class SyncByKeePassTokenImpl internal constructor(
     private val stagingSpoolFactory: StagingSpoolFactory,
     private val webDavClientFactory: WebDavClientFactory,
     private val s3ClientFactory: S3ClientFactory,
+    private val googleDriveClientFactory: GoogleDriveClientFactory,
     private val watchdog: Watchdog,
     private val gpgCertificateMaterialReconciler: GpgCertificateMaterialReconciler,
     private val gpgKeyMetadataResolver: GpgKeyMetadataResolver? = null,
@@ -64,6 +66,7 @@ class SyncByKeePassTokenImpl internal constructor(
                 stagingSpoolFactory = stagingSpoolFactory,
                 webDavClientFactory = webDavClientFactory,
                 s3ClientFactory = s3ClientFactory,
+                googleDriveClientFactory = googleDriveClientFactory,
             )
             coordinator.sync(user)
         }

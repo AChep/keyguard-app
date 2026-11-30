@@ -2,10 +2,10 @@
 layout: ../layouts/LegalLayout.astro
 title: Privacy policy
 description: "How Keyguard, its website and license service process and retain personal information."
-updated: "2026-11-17"
+updated: "2026-11-29"
 ---
 
-Effective date: November 17, 2026
+Effective date: November 29, 2026
 
 Artem Chepurnyi (the "operator") provides Keyguard, a commercial password manager. The operator is the data controller for personal information received through Keyguard-controlled services.
 
@@ -41,7 +41,7 @@ The operator does not receive information through the extension. The extension c
 
 ## Services You Choose
 
-Keyguard can connect directly to services and storage locations you choose, including Bitwarden, Vaultwarden, KeePass files, and WebDAV. The application sends the account information, authentication material, and content required to perform the requested operation. Vault content is encrypted before synchronization where required by the selected protocol. The selected service may still receive account, authentication, protocol, and network information.
+Keyguard can connect directly to services and storage locations you choose, including Bitwarden, Vaultwarden, KeePass files, WebDAV, S3-compatible storage, and Google Drive. The application sends the account information, authentication material, and content required to perform the requested operation. Vault content is encrypted before synchronization where required by the selected protocol. The selected service may still receive account, authentication, protocol, and network information.
 
 The operator does not proxy, receive, or store this traffic. Remote services process and retain information under their own privacy policies.
 
@@ -65,6 +65,26 @@ Relevant third-party privacy policies include:
 - [Google Privacy Policy](https://policies.google.com/privacy)
 
 Other configured or self-hosted services are governed by the policies of their operators.
+
+### Google Drive
+
+You can store a KeePass database in Google Drive. Keyguard requests only Google's `drive.file` permission. It lets Keyguard see and change only two kinds of files in your Drive: the files and folders that Keyguard created, and the files you choose for Keyguard in Google's file picker.
+
+Keyguard uses information received from Google only to:
+
+- show which Google account a storage location uses, by reading the account's identifier, email address, and name;
+- find, read, create, and update the KeePass databases and folders that Keyguard created;
+- read and update the KeePass databases that you choose in Google's file picker, and mark them so that Keyguard lists them on your other devices.
+
+To show Google's file picker, Keyguard opens a page in your browser that the app serves from your device. The page loads the picker from Google and gives it a short-lived access token.
+
+Keyguard connects to Google directly from your device. The operator does not receive your Google account information, sign-in tokens, or files. Google stores the KeePass databases that Keyguard uploads, encrypted with their own password, key file, or both.
+
+Keyguard stores the Google sign-in token on your device with your other account credentials and keeps access tokens in memory only. On Android builds from Google Play, Google Play services handles the sign-in and its tokens.
+
+Keyguard does not transfer information received from Google APIs to the operator or to third parties, except in exports and backups you create, and in the network features described above, such as password-breach checks and website icons. It does not use this information for advertising or to train artificial intelligence or machine learning models. Keyguard's use and transfer of information received from Google APIs adheres to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.
+
+To remove Keyguard's access, remove Keyguard from the [third-party connections of your Google Account](https://myaccount.google.com/connections). This signs Keyguard out of Google Drive on all your devices. Removing a storage location in Keyguard does not remove this access or delete its files from your Drive.
 
 ## Information Received by the Operator
 

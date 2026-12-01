@@ -18,8 +18,8 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-function formOf(id: string, root: Document | ShadowRoot = document): DetectedForm {
-  const form = detectFormOf(byId(id, root), detectOptions);
+function formOf(id: string, root: Document | ShadowRoot = document, options: DetectOptions = {}): DetectedForm {
+  const form = detectFormOf(byId(id, root), { ...detectOptions, ...options });
   if (form === null) throw new Error(`No form for #${id}`);
   return form;
 }
@@ -187,11 +187,77 @@ describe("detect", () => {
     expect(form.currentPassword).toBe(byId("pass"));
   });
 
-  it("keeps a shown password, whose type became text, by its hint", () => {
-    render(`<form><input id="u" name="email"><input id="p" type="text" autocomplete="current-password"></form>`);
+  it("keeps a shown password, whose type became text, that was a password field", () => {
+    render(`<form><input id="u" name="email"><input id="p" type="text"></form>`);
+    const form = formOf("p", document, { wasPassword: (input) => input === byId("p") });
+    expect(form.kind).toBe("login");
+    expect(form.username).toBe(byId("u"));
+    expect(form.currentPassword).toBe(byId("p"));
+  });
+
+  it("keeps a shown password, whose type became text, by its hint and words", () => {
+    render(
+      `<form><input id="u" name="email"><input id="p" name="password" type="text" autocomplete="current-password"></form>`,
+    );
     const form = formOf("p");
     expect(form.kind).toBe("login");
     expect(form.currentPassword).toBe(byId("p"));
+  });
+
+  it("takes no text field for a password by its token alone", () => {
+    render(`<form><input id="f" name="nick" type="text" autocomplete="new-password"></form>`);
+    expect(detectFormOf(byId("f"), detectOptions)).toBeNull();
+  });
+
+  it("finds Keeper's sign-in, which marks every field new-password", () => {
+    // The email step.
+    render(`
+      <form>
+        <div><div class="InputText"><div class="labelWrap">Email</div><div class="inputWrap"><input id="email" type="text" placeholder="Email Address" autocomplete="new-password" value=""></div></div></div>
+        <div><input type="checkbox" id="remember" name="remember"><label for="remember">Remember Email</label></div>
+      </form>`);
+    const email = formOf("email");
+    expect(email.kind).toBe("username");
+    expect(email.username).toBe(byId("email"));
+
+    // The password step: the email is shown, disabled.
+    render(`
+      <form>
+        <div><div class="InputText"><div class="labelWrap">Email</div><div class="inputWrap"><input id="email" type="text" disabled autocomplete="new-password" value="someone@example.com"><i class="clear-input-icon"></i></div></div></div>
+        <div><input type="checkbox" id="remember" name="remember"><label for="remember">Remember Email</label></div>
+        <div class="InputText InputPassword"><div class="labelWrap">Master Password</div><div class="inputWrap"><input id="password" type="password" placeholder="Master Password" autocomplete="new-password"><i class="generalIcon_visibility"></i></div></div>
+      </form>`);
+    const password = formOf("password");
+    expect(password.kind).toBe("password");
+    expect(password.currentPassword).toBe(byId("password"));
+    expect(password.newPasswords).toEqual([]);
+
+    // Shown by its toggle.
+    byId("password").type = "text";
+    expect(formOf("password").currentPassword).toBe(byId("password"));
+  });
+
+  it("takes the password next to an email field marked new-password for a sign-in", () => {
+    render(`
+      <form>
+        <input id="u" name="email" type="email" autocomplete="new-password">
+        <input id="p" name="password" type="password" autocomplete="new-password">
+      </form>`);
+    const form = formOf("p");
+    expect(form.kind).toBe("login");
+    expect(form.username).toBe(byId("u"));
+    expect(form.currentPassword).toBe(byId("p"));
+  });
+
+  it("finds a one-time code in a field marked new-password", () => {
+    render(`
+      <form id="a"><input id="code" name="code" inputmode="numeric" autocomplete="new-password"></form>
+      <form id="b"><div>Two-factor code</div><div><input id="labelled" type="text" autocomplete="new-password"></div></form>`);
+    for (const id of ["code", "labelled"]) {
+      const form = formOf(id);
+      expect(form.kind, id).toBe("otp");
+      expect(form.otp, id).toEqual([byId(id)]);
+    }
   });
 
   it("groups fields outside a form by their document", () => {

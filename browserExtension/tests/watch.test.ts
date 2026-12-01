@@ -25,6 +25,7 @@ function watch(options: { closed?: Map<Element, ShadowRoot>; debounceMs?: number
   const inputs: boolean[] = [];
   /** Per scan: the inputs it saw. */
   const seen: HTMLInputElement[][] = [];
+  const passwords = new WeakSet<HTMLInputElement>();
   watcher = new PageWatcher({
     shadowRootOf: (element) => {
       visited.push(element);
@@ -36,9 +37,10 @@ function watch(options: { closed?: Map<Element, ShadowRoot>; debounceMs?: number
       seen.push([...saw]);
     },
     debounceMs: options.debounceMs ?? 0,
+    passwords,
   });
   watcher.start(document);
-  return { watcher, visited, found, inputs, seen, changes: () => inputs.length };
+  return { watcher, visited, found, inputs, seen, passwords, changes: () => inputs.length };
 }
 
 describe("page watcher", () => {
@@ -126,6 +128,21 @@ describe("page watcher", () => {
     byId("u").setAttribute("autocomplete", "username");
     await settle();
     expect(seen).toEqual([[byId("u"), byId("p")], [byId("other")], [byId("u")]]);
+  });
+
+  it("remembers password fields, also those a show/hide toggle made text before a scan", async () => {
+    render(`<form><input id="u"><input id="p" type="password"></form>`);
+    const { passwords } = watch({ debounceMs: 40 });
+    expect(passwords.has(byId("p"))).toBe(true);
+
+    const added = document.createElement("div");
+    added.innerHTML = `<input id="shown" type="password">`;
+    document.body.append(added);
+    byId("shown").type = "text";
+    byId("u").type = "email";
+    await settle(80);
+    expect(passwords.has(byId("shown"))).toBe(true);
+    expect(passwords.has(byId("u"))).toBe(false);
   });
 
   it("gathers what a burst of changes adds into one scan", async () => {

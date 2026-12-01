@@ -2,7 +2,7 @@
 // When the save bar is offered: submissions of passwords the user typed.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SAVE_TTL_MS } from "../src/lib/background/pages";
-import { detectFormOf } from "../src/lib/content/detect";
+import { detectFormOf, type DetectOptions } from "../src/lib/content/detect";
 import { fillLogin, type LoginValues } from "../src/lib/content/fill";
 import { isSubmitButton, REPORT_TTL_MS, saveCandidateOf, SaveTracker, SUBMIT_GRACE_MS } from "../src/lib/content/save";
 import { SUBMIT_DELAY_MS, submitAfterFill } from "../src/lib/content/submit";
@@ -36,11 +36,12 @@ function click(element: Element) {
   element.dispatchEvent(user(new MouseEvent("click", { bubbles: true, composed: true })));
 }
 
-function setup(filled = new Map<HTMLInputElement, string>()) {
+function setup(filled = new Map<HTMLInputElement, string>(), detect: DetectOptions = {}) {
   const reports: SaveCandidate[] = [];
   const usernames: string[] = [];
   const tracker = new SaveTracker({
     ...detectOptions,
+    ...detect,
     report: (candidate) => reports.push(candidate),
     reportUsername: (username) => usernames.push(username),
     filledValue: (input) => filled.get(input),
@@ -105,6 +106,15 @@ describe("save tracker", () => {
   it("reports a typed password on submit", async () => {
     const { reports } = setup();
     render(`<form id="f"><input id="u" name="email"><input id="p" type="password"></form>`);
+    byId("u").value = "ann@example.com";
+    type(byId("p"), "hunter2");
+    byId<HTMLFormElement>("f").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await reported(reports, [{ username: "ann@example.com", password: "hunter2" }]);
+  });
+
+  it("reports a password typed while a show/hide toggle shows it", async () => {
+    const { reports } = setup(undefined, { wasPassword: (input) => input === byId("p") });
+    render(`<form id="f"><input id="u" name="email"><input id="p" type="text"></form>`);
     byId("u").value = "ann@example.com";
     type(byId("p"), "hunter2");
     byId<HTMLFormElement>("f").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));

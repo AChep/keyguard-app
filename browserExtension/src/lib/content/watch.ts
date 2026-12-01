@@ -5,6 +5,9 @@
 //
 // `attachShadow` makes no mutation record, so a root attached after its host
 // was added is found when a field in it gets focus, see [PageWatcher.adopt].
+//
+// It also remembers the password fields it sees: show/hide toggles make them
+// text fields.
 import { canHostShadow } from "./detect";
 
 export interface PageWatcherOptions {
@@ -21,6 +24,11 @@ export interface PageWatcherOptions {
   changed(inputs: boolean, seen: readonly HTMLInputElement[]): void;
   /** How long changes gather before a scan. */
   debounceMs: number;
+  /**
+   * Where the inputs seen as `type="password"` go: walked, or before a change
+   * of their type. See [DetectOptions.wasPassword].
+   */
+  passwords?: WeakSet<HTMLInputElement>;
 }
 
 export class PageWatcher {
@@ -72,9 +80,12 @@ export class PageWatcher {
     for (const record of records) {
       if (record.type === "attributes") {
         if ((record.target as Element).localName === "input") {
+          const input = record.target as HTMLInputElement;
           relevant = true;
           this.inputChanged = true;
-          this.seen.add(record.target as HTMLInputElement);
+          this.seen.add(input);
+          // A show/hide toggle may make a password text before the scan.
+          if (input.type === "password" || typeWasPassword(record)) this.options.passwords?.add(input);
         }
         continue;
       }
@@ -114,7 +125,13 @@ export class PageWatcher {
   private observe(root: Document | ShadowRoot) {
     // A field turns writable on a click or a timer too, not only on focus.
     const attributeFilter = ["type", "autocomplete", "readonly"];
-    this.observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter });
+    this.observer.observe(root, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter,
+      attributeOldValue: true,
+    });
   }
 
   private register(root: ShadowRoot) {
@@ -134,7 +151,11 @@ export class PageWatcher {
   /** Takes in an element's shadow root, and what's in it; whether it saw an input or a label. */
   private visitElement(element: Element): boolean {
     const name = element.localName;
-    if (name === "input") this.seen.add(element as HTMLInputElement);
+    if (name === "input") {
+      const input = element as HTMLInputElement;
+      this.seen.add(input);
+      if (input.type === "password") this.options.passwords?.add(input);
+    }
     if (name === "input" || name === "label") return true;
     if (!canHostShadow(element)) return false;
     const shadow = this.options.shadowRootOf(element);
@@ -142,6 +163,11 @@ export class PageWatcher {
     this.register(shadow);
     return this.visit(shadow);
   }
+}
+
+/** Whether a record is of an input whose type was `password`. */
+function typeWasPassword(record: MutationRecord): boolean {
+  return record.attributeName === "type" && record.oldValue?.toLowerCase() === "password";
 }
 
 function isShadowRoot(node: Node): node is ShadowRoot {

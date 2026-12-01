@@ -41,10 +41,13 @@ import com.artemchep.keyguard.res.Res
 import io.ktor.http.*
 import kotlin.collections.take
 import kotlin.coroutines.CoroutineContext
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.flow.emptyFlow
 import org.jetbrains.compose.resources.StringResource
@@ -56,6 +59,14 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
         const val KEEP_CIPHERS_IN_MEMORY_FOR = 10_000L
 
         const val SUGGESTIONS_MAX_COUNT = 10
+
+        /**
+         * The keyboard can drop inline suggestions that arrive right after
+         * it asked for them, and show its own toolbar instead. Gboard 15.1 on
+         * Android 16 dropped about 1 in 20 such answers on the first tap
+         * into a field, and none that came after half a second.
+         */
+        private val INLINE_SUGGESTIONS_MIN_RESPONSE_TIME = 500.milliseconds
     }
 
     private val job = Job()
@@ -233,6 +244,7 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
         cancellationSignal: CancellationSignal,
         callback: FillCallback,
     ) {
+        val receivedAt = TimeSource.Monotonic.markNow()
         val fillRequestJob = getAutofillStructureIo(request)
             .effectMap { autofillStructure ->
                 if (autofillStructure.items.isEmpty()) {
@@ -263,6 +275,16 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
                 )
             }
             .dispatchOn(Dispatchers.Default)
+            .effectMap { response ->
+                val inline = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                        request.inlineSuggestionsRequest != null &&
+                        isInlineSuggestionsEnabled()
+                if (inline) {
+                    // Does not wait if the answer took longer already.
+                    delay(INLINE_SUGGESTIONS_MIN_RESPONSE_TIME - receivedAt.elapsedNow())
+                }
+                response
+            }
             .effectTap(Dispatchers.Main) { response ->
                 if (cancellationSignal.isCanceled) {
                     return@effectTap
@@ -393,9 +415,7 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
             }
         }
         .effectMap { (r, saveBlocked) ->
-            val shouldInlineSuggestions = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
-                    prefInlineSuggestionsFlow.toIO()
-                        .attempt().bind().isRight { it }
+            val shouldInlineSuggestions = isInlineSuggestionsEnabled()
 
             val forceHideManualSelection = kotlin.run {
                 val targetApplicationId = autofillStructure.applicationId
@@ -561,6 +581,11 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
             responseBuilder
                 .build()
         }
+
+    private suspend fun isInlineSuggestionsEnabled() =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                prefInlineSuggestionsFlow.toIO()
+                    .attempt().bind().isRight { it }
 
     private fun AutofillStructure2.toAutofillTarget(
     ) = AutofillTarget(

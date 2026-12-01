@@ -87,10 +87,12 @@ export function itemMarkers(item: {
   matched: boolean;
   has_totp: boolean;
   reprompt: boolean;
+  favorite?: boolean;
   passkeys?: readonly unknown[];
 }): ItemMarker[] {
   const markers: ItemMarker[] = [];
   if (!item.matched) markers.push({ icon: "warning_amber", label: t("browser_extension_search_unmatched") });
+  if (item.favorite) markers.push({ icon: "star", label: t("favorite") });
   if (item.has_totp) markers.push({ icon: "two_fa", label: t("one_time_password") });
   if (item.reprompt) markers.push({ icon: "lock", label: t("additem_auth_reprompt_title") });
   if (item.passkeys?.length) markers.push({ icon: "key", label: t("passkeys") });

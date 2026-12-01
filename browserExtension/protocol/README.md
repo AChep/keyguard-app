@@ -575,6 +575,7 @@ other items follow: the best match first, then the logins of `"passkey"`. The
 | `passkeys`        | passkey[]? | With `"passkey"`: the item's discoverable passkeys for `rp_id`, which answer a request without `allowCredentials`. May be empty.           |
 | `last_used`       | boolean?   | `true` on the first item when it has a use on this device. Absent otherwise.                                                               |
 | `password_hidden` | boolean?   | `true` when the item's collections hide its password. Absent otherwise. The extension doesn't copy the password; `fill` still releases it. |
+| `favorite`        | boolean?   | `true` when the item is a favorite. Absent otherwise.                                                                                      |
 | `matched`         | boolean?   | A URI of the item matches the page, as for [`search`](#search). Absent from older apps: the extension treats it as `true`.                 |
 | `uris`            | string[]?  | The item's URIs, in order, at most 5. The app leaves out URIs over 1024 characters. Absent when it lists none.                             |
 | `uri_count`       | integer?   | How many URIs the item has, when more than `uris` lists. Absent otherwise.                                                                 |

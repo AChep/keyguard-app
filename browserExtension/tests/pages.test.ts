@@ -962,6 +962,18 @@ describe("inline menu", () => {
     expect(context.state.popups).toBe(0);
   });
 
+  it("marks a favorite in the menu, and leaves the flag out of the other items", async () => {
+    const context = setup();
+    context.state.app = (request) =>
+      request.type === "suggest"
+        ? { blocked: false, save_blocked: false, truncated: false, items: [item("h1", { favorite: true }), item("h2")] }
+        : undefined;
+    const { port } = await context.openMenu("username");
+    const view = port.lastView() as { kind: "items"; items: object[] };
+    expect(view.items[0]).toMatchObject({ handle: "h1", favorite: true });
+    expect(view.items[1]).not.toHaveProperty("favorite");
+  });
+
   it("shows a blocked site", async () => {
     const context = setup();
     context.state.app = (request) =>

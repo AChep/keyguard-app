@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { itemDetailsOf, itemIcon, itemViewOf, type ItemView } from "../src/lib/page/messages";
-import { detailLines } from "../src/lib/ui/itemDetails";
+import { detailLines, itemMarkers } from "../src/lib/ui/itemDetails";
 import type { SearchItem, SuggestItem } from "../src/lib/protocol/messages";
 
 const SUGGESTED: SuggestItem = {
@@ -91,20 +91,20 @@ describe("item view", () => {
   });
 });
 
+/** Each message is its key, but the plural's, with its count, in English. */
+function useMessages() {
+  vi.spyOn(fakeBrowser.i18n, "getUILanguage").mockReturnValue("en");
+  vi.spyOn(fakeBrowser.i18n, "getMessage").mockImplementation(((name: string, substitutions?: string | string[]) => {
+    const args = typeof substitutions === "string" ? [substitutions] : (substitutions ?? []);
+    if (name.endsWith("__locale")) return "";
+    return name.startsWith("skipped_and_more_note__") ? `and ${args[0]} more` : name;
+  }) as typeof fakeBrowser.i18n.getMessage);
+}
+
 describe("linked URIs", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
-
-  /** Each message is its key, but the plural's, with its count, in English. */
-  function useMessages() {
-    vi.spyOn(fakeBrowser.i18n, "getUILanguage").mockReturnValue("en");
-    vi.spyOn(fakeBrowser.i18n, "getMessage").mockImplementation(((name: string, substitutions?: string | string[]) => {
-      const args = typeof substitutions === "string" ? [substitutions] : (substitutions ?? []);
-      if (name.endsWith("__locale")) return "";
-      return name.startsWith("skipped_and_more_note__") ? `and ${args[0]} more` : name;
-    }) as typeof fakeBrowser.i18n.getMessage);
-  }
 
   it("shows the section of a login whose every URI is past the app's length cap: the app sends none, and counts them", () => {
     useMessages();
@@ -121,5 +121,18 @@ describe("linked URIs", () => {
     expect(lines(["https://example.com"], 1)).toMatchObject({ urisHeader: "linked_uri", more: null });
     // None at all: no section.
     expect(lines(undefined, 0)).toMatchObject({ urisHeader: null, uris: [], more: null });
+  });
+});
+
+describe("item markers", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("stars a favorite after the unmatched warning, and before the rest", () => {
+    useMessages();
+    const icons = (item: Parameters<typeof itemMarkers>[0]) => itemMarkers(item).map((marker) => marker.icon);
+    expect(icons({ ...SUGGESTED, favorite: true })).toEqual(["warning_amber", "star", "two_fa", "lock", "key"]);
+    expect(icons(SUGGESTED)).toEqual(["warning_amber", "two_fa", "lock", "key"]);
   });
 });

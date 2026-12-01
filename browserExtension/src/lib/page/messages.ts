@@ -320,6 +320,8 @@ export interface MenuItem {
   reprompt: boolean;
   /** A URI of the item matches the page: else it's suggested, by its name, and fills with a prompt. */
   matched: boolean;
+  /** The item is a favorite: its row shows a star. */
+  favorite?: boolean;
 }
 
 /** The details of a login that its row doesn't show. */

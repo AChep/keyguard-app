@@ -269,6 +269,7 @@
     <string name="destination_email">Destination email</string>
     <string name="domain">Domain</string>
     <string name="add_to_home_screen">Add to Home screen</string>
+    <string name="favorite">Favorite</string>
     <string name="edit">Edit</string>
     <string name="delete">Delete</string>
     <string name="remove">Remove</string>

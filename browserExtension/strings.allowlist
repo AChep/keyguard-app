@@ -76,6 +76,7 @@ copy_uri
 copied_value
 autofill_open_keyguard
 autofill_no_matching_logins
+favorite
 one_time_password
 additem_auth_reprompt_title
 close

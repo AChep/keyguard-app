@@ -126,6 +126,8 @@ export interface SuggestItem {
   last_used?: boolean;
   /** The item's collections hide its password: the popup doesn't copy it. A fill still releases it. */
   password_hidden?: boolean;
+  /** The item is a favorite: its row shows a star. */
+  favorite?: boolean;
   /**
    * A URI of the item matches the page; `false` for a login suggested as its
    * name or username looks like the page's site, which fills with a prompt.
@@ -325,6 +327,7 @@ const ITEM_FIELDS = {
   has_totp: isBoolean,
   reprompt: isBoolean,
   password_hidden: optional(isBoolean),
+  favorite: optional(isBoolean),
 };
 const isItem = shape({
   ...ITEM_FIELDS,

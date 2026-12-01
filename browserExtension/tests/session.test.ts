@@ -211,7 +211,7 @@ describe("ProtocolSession", () => {
     expect(events).toEqual([{ event: "vault", state: "locked" }]);
   });
 
-  it("reads password_hidden of an item as an optional boolean", async () => {
+  it.each(["password_hidden", "favorite"])("reads %s of an item as an optional boolean", async (field) => {
     const item = {
       handle: "h",
       name: "Example",
@@ -220,18 +220,18 @@ describe("ProtocolSession", () => {
       has_totp: false,
       reprompt: false,
     };
-    const response = (hidden: unknown) => ({
+    const response = (value: unknown) => ({
       blocked: false,
       save_blocked: false,
       truncated: false,
-      items: [{ ...item, password_hidden: hidden }],
+      items: [{ ...item, [field]: value }],
     });
-    let hidden: unknown = true;
-    const { protocol } = connect({ handler: (request) => (request.type === "suggest" ? response(hidden) : undefined) });
+    let value: unknown = true;
+    const { protocol } = connect({ handler: (request) => (request.type === "suggest" ? response(value) : undefined) });
     await expect(protocol.request("suggest", { url: "https://example.com/" })).resolves.toMatchObject({
-      items: [{ password_hidden: true }],
+      items: [{ [field]: true }],
     });
-    hidden = "yes";
+    value = "yes";
     await expect(protocol.request("suggest", { url: "https://example.com/" })).rejects.toBeInstanceOf(InvalidResponse);
   });
 

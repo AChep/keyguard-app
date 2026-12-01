@@ -390,6 +390,7 @@ function toMenuItem(item: MenuItem): MenuItem {
     has_totp: item.has_totp,
     reprompt: item.reprompt,
     matched: item.matched,
+    ...(item.favorite ? { favorite: true } : {}),
   };
 }
 

@@ -5,31 +5,27 @@ import arrow.core.getOrElse
 import arrow.core.partially1
 import com.artemchep.keyguard.common.io.attempt
 import com.artemchep.keyguard.common.io.bind
-import com.artemchep.keyguard.common.io.handleError
 import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.io.map
 import com.artemchep.keyguard.common.io.measure
 import com.artemchep.keyguard.common.service.tld.TldService
 import com.artemchep.keyguard.common.usecase.CheckPasswordSetLeak
-import com.artemchep.keyguard.common.usecase.CipherBreachCheck
 import com.artemchep.keyguard.common.usecase.CipherExpiringCheck
 import com.artemchep.keyguard.common.usecase.CipherIncompleteCheck
 import com.artemchep.keyguard.common.usecase.CipherSshKeyWeakCheck
 import com.artemchep.keyguard.common.usecase.CipherUnsecureUrlCheck
 import com.artemchep.keyguard.common.usecase.CipherUrlBroadCheck
 import com.artemchep.keyguard.common.usecase.CipherUrlDuplicateCheck
-import com.artemchep.keyguard.common.usecase.GetAutofillDefaultMatchDetection
-import com.artemchep.keyguard.common.usecase.GetBreaches
 import com.artemchep.keyguard.common.usecase.GetPasskeys
 import com.artemchep.keyguard.common.usecase.GetTwoFa
 import com.artemchep.keyguard.common.usecase.GetWatchtowerAlerts
+import com.artemchep.keyguard.common.usecase.findBreachedCipherIds
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerInactivePasskey
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerInactiveTfa
 import com.artemchep.keyguard.core.store.bitwarden.exists
 import com.artemchep.keyguard.feature.crashlytics.crashlyticsTap
 import com.artemchep.keyguard.feature.home.vault.component.obscurePassword
 import com.artemchep.keyguard.feature.localization.TextHolder
-import com.artemchep.keyguard.provider.bitwarden.entity.HibpBreachGroup
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
 import kotlin.collections.Collection
@@ -982,43 +978,12 @@ sealed interface DFilter {
         private suspend fun buildDuplicatesState(
             context: CipherFilterContext,
             ciphers: List<DSecret>,
-        ): Set<String> = ioEffect {
-            val getAutofillDefaultMatchDetection =
-                context.getAutofillDefaultMatchDetection
-            val check: CipherBreachCheck = context.cipherBreachCheck
-            val equivalentDomainsBuilderFactory = context.equivalentDomainsBuilderFactory
-            val getBreaches: GetBreaches = context.getBreaches
-
-            val breaches = getBreaches(false)
-                .handleError {
-                    HibpBreachGroup(emptyList())
-                }
-                .bind()
-
-            val equivalentDomainsBuilder = equivalentDomainsBuilderFactory
-                .build()
-            val defaultMatchDetection = getAutofillDefaultMatchDetection()
-                .first()
-            ciphers
-                .filter { cipher ->
-                    val shouldIgnore = shouldIgnore(cipher)
-                    if (shouldIgnore) {
-                        return@filter false
-                    }
-
-                    val equivalentDomains = equivalentDomainsBuilder
-                        .getAndCache(cipher.accountId)
-                    check(cipher, breaches, defaultMatchDetection, equivalentDomains)
-                        .handleError { false }
-                        .bind()
-                }
-                .map { cipher -> cipher.id }
-                .toSet()
-        }
-            .measure { duration, mutableMap ->
-                println("pwned accounts calculated in $duration")
-            }
-            .bind()
+        ): Set<String> = context.cipherBreachCheck.findBreachedCipherIds(
+            ciphers = ciphers.filter { cipher -> !shouldIgnore(cipher) },
+            getBreaches = context.getBreaches,
+            getAutofillDefaultMatchDetection = context.getAutofillDefaultMatchDetection,
+            equivalentDomainsBuilderFactory = context.equivalentDomainsBuilderFactory,
+        )
 
         private fun predicate(
             cipherIds: Set<String>,

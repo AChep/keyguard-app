@@ -231,19 +231,24 @@ suspend fun RememberStateFlowScope.confirmationStateProducer(
         .combineToList()
     return itemsFlow
         .map { rawItems ->
-            val errors = args.validate?.invoke(rawItems.associate { it.key to it.value }).orEmpty()
-            val items = rawItems.map { item ->
-                val error = errors[item.key]
-                if (item is ConfirmationState.Item.StringItem && item.valid && error != null) {
-                    item.copy(
-                        state = item.state.copy(
-                            state = item.state.state.copy(error = translate(error)),
-                        ),
-                    )
-                } else {
-                    item
+            val values = rawItems.associate { it.key to it.value }
+            val hiddenKeys = args.hidden?.invoke(values).orEmpty()
+            val errors = args.validate?.invoke(values).orEmpty()
+                .filterKeys { it !in hiddenKeys }
+            val items = rawItems
+                .filter { it.key !in hiddenKeys }
+                .map { item ->
+                    val error = errors[item.key]
+                    if (item is ConfirmationState.Item.StringItem && item.valid && error != null) {
+                        item.copy(
+                            state = item.state.copy(
+                                state = item.state.state.copy(error = translate(error)),
+                            ),
+                        )
+                    } else {
+                        item
+                    }
                 }
-            }
             val valid = items.all { it.valid } && errors.isEmpty()
             ConfirmationState(
                 sideEffects = sideEffects,

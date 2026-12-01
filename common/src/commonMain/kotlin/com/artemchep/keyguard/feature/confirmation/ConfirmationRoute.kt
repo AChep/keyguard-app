@@ -28,6 +28,11 @@ class ConfirmationRoute(
          * error is a resource, or text formatted up front when the resource takes arguments.
          */
         val validate: ((Map<String, Any?>) -> Map<String, TextHolder>)? = null,
+        /**
+         * Keys of the items to hide, evaluated on every form change. A hidden item keeps
+         * its value for when it shows again, but is not validated or confirmed.
+         */
+        val hidden: ((Map<String, Any?>) -> Set<String>)? = null,
     ) {
         sealed interface Item<out T> {
             val key: String

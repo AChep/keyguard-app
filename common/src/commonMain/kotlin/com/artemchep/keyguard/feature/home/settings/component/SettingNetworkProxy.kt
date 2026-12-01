@@ -245,7 +245,20 @@ private fun networkProxyArgs(
                 field.key to TextHolder.Value(strings.errors.getValue(error))
             }
     },
+    hidden = ::networkProxyHiddenKeys,
 )
+
+private val networkProxyServerKeys: Set<String> =
+    NetworkProxyField.entries.mapTo(mutableSetOf()) { it.key }
+
+/** Only the manual modes use a proxy server. */
+private fun networkProxyHiddenKeys(
+    data: Map<String, Any?>,
+): Set<String> = if (data.toNetworkProxyMode()?.isManual == true) {
+    emptySet()
+} else {
+    networkProxyServerKeys
+}
 
 /** The values of the form, as entered. */
 private data class NetworkProxyForm(
@@ -282,10 +295,14 @@ private data class NetworkProxyForm(
     }
 }
 
-private fun Map<String, Any?>.toNetworkProxyForm(): NetworkProxyForm? {
+private fun Map<String, Any?>.toNetworkProxyMode(): NetworkProxyConfig.Mode? {
     val modeName = get(NETWORK_PROXY_MODE_KEY) as? String
-    val mode = NetworkProxyConfig.Mode.entries
+    return NetworkProxyConfig.Mode.entries
         .firstOrNull { it.name == modeName }
+}
+
+private fun Map<String, Any?>.toNetworkProxyForm(): NetworkProxyForm? {
+    val mode = toNetworkProxyMode()
         ?: return null
     return NetworkProxyForm(
         mode = mode,

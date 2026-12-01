@@ -1,58 +1,40 @@
-// Owns the native connection and the protocol session of the background, and
-// answers the popup's calls about the session; ./pages.ts answers those about a
-// tab's page. Browser APIs come in through [ControllerDeps], so tests can run it
-// against a fake host.
+// Owns the transport (native messaging or WebSocket) and the protocol session
+// of the background, and answers the popup's calls about the session;
+// ./pages.ts answers those about a tab's page. Browser APIs come in through
+// [ControllerDeps], so tests can run it against a fake host.
 import type { NativeCryptoNoise, NoiseKeyPair } from "../crypto/noise";
 import { WasmUnavailable } from "../crypto/wasm";
-import { MessageTooDeep, MessageTooLarge } from "../protocol/framing";
 import {
   CAPABILITIES,
   checkVersion,
-  InvalidResponse,
   privateWindow,
   PROTOCOL_VERSIONS,
   type Capability,
-  type HandleRequest,
   type HelloResponse,
   type PagePrivacy,
   type ProtocolEvent,
   type RequestOf,
   type RequestType,
   type ResponseOf,
-  type VaultState,
 } from "../protocol/messages";
-import {
-  isCancelled,
-  ProtocolError,
-  ProtocolSession,
-  SessionClosed,
-  type Handshake,
-  type SessionEnd,
-} from "../protocol/session";
-import {
-  NativeConnection,
-  type ConnectionListener,
-  type Disconnect,
-  type HostStatus,
-  type NativePort,
-} from "../native/connection";
-import { NONCE_SIZE, pairingCode, pairingCommit } from "../pairing/code";
+import { isCancelled, ProtocolError, ProtocolSession, SessionClosed, type SessionEnd } from "../protocol/session";
 import { PairingStore, type Pairing, type StorageArea } from "../pairing/store";
-import { fromBase64, randomBytes, toBase64 } from "../util/bytes";
-import type { CallError, CallHandlers, ExtensionStatus, PageCallMethod } from "./api";
+import { TransportSwitch, type TransportSwitchOptions } from "../transport/switch";
+import type { Disconnect, HostStatus, TransportKind, TransportListener } from "../transport/transport";
+import type { CallHandlers, ExtensionStatus, PageCallMethod } from "./api";
+import { vaultStatus, type ActiveSession } from "./appSession";
+import { CallFailure, callErrorOf, releaseCopy } from "./calls";
 import { webUrl, type TabInfo } from "./frames";
+import { PairingFlow } from "./pairingFlow";
+import { SharedCall } from "./sharedCall";
 
-/** `pair_commit` takes a name of 1 to 64 characters. */
-const MAX_NAME_LENGTH = 64;
-
-export interface ControllerDeps {
-  connectNative(application: string): NativePort;
-  lastError(): string | undefined;
+/** The transports' dependencies, see TransportSwitchOptions, and the session's. */
+export interface ControllerDeps extends Omit<TransportSwitchOptions, "listener"> {
   loadNoise(): Promise<NativeCryptoNoise>;
   /** Where the static key and the pairing live: content scripts mustn't reach it. */
   storage: StorageArea;
-  /** The extension origin of the prologue. */
-  origin: string;
+  /** The extension origin of the prologue over [transport], protocol §2. */
+  origin(transport: TransportKind): string;
   /** The browser's name: the `name` of `pair_commit`. */
   browserName: string;
   /** A tab, as `tabs.get` tells; its URL is `undefined` when the extension can't see it. */
@@ -62,109 +44,26 @@ export interface ControllerDeps {
   /** Whether the popup may copy the password of [handle] on tab [tabId], see PageController.mayCopyPassword. */
   mayCopyPassword(tabId: number, handle: string): boolean;
   onStatus(status: ExtensionStatus): void;
-  initialBackoffMs?: number;
 }
 
-/** A call failed; `code` is a [CallError]. */
-export class CallFailure extends Error {
-  constructor(readonly code: CallError) {
-    super(code);
-    this.name = "CallFailure";
-  }
-}
-
-interface ActiveSession {
-  /** Counts sessions: handles die with theirs. */
-  id: number;
-  protocol: ProtocolSession;
-  noise: NativeCryptoNoise;
-  keys: NoiseKeyPair;
-  pairing: Pairing | null;
-  handshake: Handshake | null;
-  /** Whether the app knows this extension's key, after `hello` or pairing. */
-  paired: boolean;
-  /** The protocol version the app answered `hello` with; `null` before. */
-  version: number | null;
-  /** The offered capabilities the app agreed to in `hello`. */
-  capabilities: ReadonlySet<string>;
-}
-
-/** What [releaseCopy] needs of the app session. */
-interface Releaser {
-  request<T extends RequestType>(type: T, fields: RequestOf<T>, signal?: AbortSignal): Promise<ResponseOf<T>>;
-}
-
-/**
- * The secret a copy of [action] writes to the clipboard, which the app
- * releases for [request]'s handle and page: the password, through a `fill`,
- * or the one-time password. The popup's copies and those of the card beside
- * the inline menu take it.
- */
-export async function releaseCopy(
-  app: Releaser,
-  action: "copy_password" | "copy_totp",
-  request: HandleRequest,
-  signal?: AbortSignal,
-): Promise<string> {
-  if (action === "copy_totp") return (await app.request("totp", request, signal)).code;
-  const { password } = await app.request("fill", request, signal);
-  if (password === undefined) throw new CallFailure("invalid_response");
-  return password;
-}
-
-export function callErrorOf(error: unknown): CallError {
-  if (error instanceof CallFailure) return error.code;
-  if (error instanceof ProtocolError) return error.code || "unknown";
-  if (error instanceof SessionClosed) return "disconnected";
-  if (error instanceof InvalidResponse) return "invalid_response";
-  if (error instanceof MessageTooLarge) return "too_large";
-  if (error instanceof MessageTooDeep) return "invalid_request";
-  return "unknown";
-}
-
-function vaultStatus(vault: VaultState): ExtensionStatus {
-  return vault === "unlocked" ? { kind: "unlocked" } : { kind: "locked", unlocking: false };
-}
-
-/** The `unlock` in flight, which callers share; see [BackgroundController.unlock]. */
-interface SharedUnlock {
-  promise: Promise<null>;
-  abort: AbortController;
-  /** Callers with a signal that still wait. */
-  waiters: number;
-  /** A caller without a signal waits until the app answers. */
-  held: boolean;
-}
-
-/** [promise], or `cancelled` once [signal] aborts, after calling [stop]. */
-function unlessAborted<T>(promise: Promise<T>, signal: AbortSignal, stop: () => void): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const abort = () => {
-      stop();
-      reject(new ProtocolError("cancelled"));
-    };
-    signal.addEventListener("abort", abort, { once: true });
-    promise.then(resolve, reject).finally(() => signal.removeEventListener("abort", abort));
-  });
-}
-
-export class BackgroundController implements ConnectionListener {
+export class BackgroundController implements TransportListener {
   private current: ExtensionStatus = { kind: "starting" };
-  private readonly connection: NativeConnection;
+  private readonly transports: TransportSwitch;
   private readonly store: PairingStore;
   private session: ActiveSession | null = null;
   /** Bumped as each session starts or ends; a session's own is its `id`. */
   private generation = 0;
   /** The `unlock` in flight: the app answers a second one with `busy`. */
-  private unlocking: SharedUnlock | null = null;
-  /** A pinned-key mismatch stops reconnecting until the user acts. */
-  private halted = false;
-  private rotatedStaleKey = false;
+  private readonly unlocking = new SharedCall((signal) => this.unlockOnce(signal));
+  /** Pairs the session, and keeps the pins in step with what the app knows. */
+  private readonly pairingFlow: PairingFlow;
 
   /** The popup's calls about the app session, see ./api.ts; PageController answers those about a tab's page. */
   readonly calls: Omit<CallHandlers, PageCallMethod> = {
     retry: () => this.retry(),
-    pair: () => this.pair(),
+    pair: () => this.pairingFlow.pair(this.session),
+    pair_confirm: async () => this.pairingFlow.confirm(this.session, true),
+    pair_reject: async () => this.pairingFlow.confirm(this.session, false),
     repair: () => this.repair(),
     unlock: () => this.unlock(),
     copy_password: async ({ tabId, handle, origin }) => {
@@ -188,11 +87,16 @@ export class BackgroundController implements ConnectionListener {
 
   constructor(private readonly deps: ControllerDeps) {
     this.store = new PairingStore(deps.storage);
-    this.connection = new NativeConnection({
-      connectNative: deps.connectNative,
-      lastError: deps.lastError,
-      listener: this,
-      ...(deps.initialBackoffMs !== undefined ? { initialBackoffMs: deps.initialBackoffMs } : {}),
+    this.transports = new TransportSwitch({ ...deps, listener: this });
+    const current = () => this.current;
+    this.pairingFlow = new PairingFlow(this.store, deps.browserName, {
+      get status() {
+        return current();
+      },
+      setStatus: (status) => this.setStatus(status),
+      isCurrent: (session) => this.session === session,
+      request: (session, type, fields) => this.sessionRequest(session, type, fields),
+      restartSession: (status) => this.restartSession(status),
     });
   }
 
@@ -201,8 +105,26 @@ export class BackgroundController implements ConnectionListener {
     return this.current;
   }
 
-  start(): void {
-    this.connection.connect();
+  /** The transport of new sessions. */
+  get transport(): TransportKind {
+    return this.transports.kind;
+  }
+
+  /**
+   * Connects over the transport of [setTransport] if it came before, else
+   * over [initial]: an option change is newer than the startup read.
+   */
+  start(initial: TransportKind): void {
+    this.transports.start(initial);
+  }
+
+  /**
+   * Switches to [transport], as the user's option changes: the other
+   * transport stops, and the session ends. Its pairing stays for when it's
+   * back. Before [start], only picks the transport it connects over.
+   */
+  setTransport(transport: TransportKind): void {
+    if (this.transports.select(transport)) void this.retry();
   }
 
   /**
@@ -211,7 +133,7 @@ export class BackgroundController implements ConnectionListener {
    * may not outlive the service worker, which stops when idle without a port.
    */
   focused(): void {
-    this.connection.reconnectNow();
+    this.transports.current.reconnectNow();
   }
 
   /** The current session's number, or `null` without one. */
@@ -234,7 +156,7 @@ export class BackgroundController implements ConnectionListener {
     await this.store.staticKey(await this.deps.loadNoise());
   }
 
-  // region ConnectionListener
+  // region TransportListener
 
   status(host: HostStatus | null): void {
     this.endSession();
@@ -252,15 +174,27 @@ export class BackgroundController implements ConnectionListener {
 
   disconnected(reason: Disconnect): void {
     this.endSession();
-    if (this.halted) return;
-    if (reason.connectorMissing) {
-      this.setStatus({ kind: "connector_missing" });
-    } else if (
-      this.current.kind !== "protocol_error" &&
-      this.current.kind !== "update_required" &&
-      this.current.kind !== "unverified_host"
-    ) {
-      this.setStatus({ kind: "app_unavailable" });
+    switch (reason.cause) {
+      case "connector_missing":
+        this.setStatus({ kind: "connector_missing" });
+        return;
+      case "unreachable":
+        // Only the WebSocket reports it.
+        this.setStatus({ kind: "websocket_unavailable" });
+        return;
+      case "status":
+        // The status the socket closed after still applies.
+        return;
+      case "closed":
+        // A stopped pairing shows its failure until the next session.
+        if (this.pairingFlow.failure !== null && this.current.kind === "not_paired") return;
+        if (
+          this.current.kind !== "protocol_error" &&
+          this.current.kind !== "update_required" &&
+          this.current.kind !== "unverified_host"
+        ) {
+          this.setStatus({ kind: "app_unavailable" });
+        }
     }
   }
 
@@ -269,75 +203,20 @@ export class BackgroundController implements ConnectionListener {
   // region Popup calls
 
   private async retry(): Promise<null> {
-    this.halted = false;
+    this.pairingFlow.reset();
     this.endSession();
-    this.connection.stop();
+    this.transports.current.stop();
     // The user asked: if this session fails too, its reconnect doesn't wait long.
-    this.connection.resetBackoff();
+    this.transports.current.resetBackoff();
     this.setStatus({ kind: "starting" });
-    this.connection.connect();
-    return null;
-  }
-
-  private async pair(): Promise<null> {
-    const active = this.session;
-    const handshake = active?.handshake;
-    if (active === null || handshake == null || active.paired || this.current.kind !== "not_paired") {
-      throw new CallFailure("disconnected");
-    }
-    if (this.current.pairing.phase === "starting" || this.current.pairing.phase === "confirm") {
-      throw new CallFailure("busy");
-    }
-    const appKey = handshake.remoteStaticKey;
-    this.setStatus({ kind: "not_paired", pairing: { phase: "starting" } });
-    try {
-      // Commit to our nonce before learning the app's, see protocol §8.
-      const extensionNonce = randomBytes(NONCE_SIZE);
-      const commit = await pairingCommit(extensionNonce);
-      const name = this.deps.browserName.slice(0, MAX_NAME_LENGTH) || "Browser";
-      const { nonce } = await this.sessionRequest(active, "pair_commit", { commit: toBase64(commit), name });
-      const appNonce = fromBase64(nonce);
-      if (appNonce?.length !== NONCE_SIZE) throw new InvalidResponse("pair_commit");
-      const { code } = await pairingCode({
-        handshakeHash: handshake.handshakeHash,
-        extensionPublicKey: active.keys.publicKey,
-        appPublicKey: appKey,
-        appNonce,
-        extensionNonce,
-      });
-      const reveal = this.sessionRequest(active, "pair_reveal", { nonce: toBase64(extensionNonce) });
-      if (this.session === active) this.setStatus({ kind: "not_paired", pairing: { phase: "confirm", code } });
-      const { vault } = await reveal;
-      const pairing: Pairing = { appKey };
-      // As in [afterHello]: the session and its status change before the pin
-      // is written, so events that come meanwhile apply on top.
-      active.pairing = pairing;
-      active.paired = true;
-      if (this.session === active) this.setStatus(vaultStatus(vault));
-      try {
-        await this.store.setPairing(pairing);
-      } catch (error) {
-        // The app paired with our key, but the pin is lost, and the app
-        // refuses another `pair_commit`. A new session starts over with a new
-        // key, as for any key the app knows without a pin; see [afterHello].
-        console.error("Keyguard: failed to store the pairing", error);
-        this.rotatedStaleKey = false;
-        if (this.session === active) this.failSession();
-        throw error;
-      }
-    } catch (error) {
-      if (this.session === active && this.current.kind === "not_paired") {
-        this.setStatus({ kind: "not_paired", pairing: { phase: "failed", error: callErrorOf(error) } });
-      }
-      throw error;
-    }
+    this.transports.current.connect();
     return null;
   }
 
   private async repair(): Promise<null> {
     if (this.current.kind !== "pinned_key_mismatch") throw new CallFailure("invalid_request");
     // A new static key makes the next session unpaired for any app.
-    await this.store.forgetPairing({ rotateKey: await this.deps.loadNoise() });
+    await this.store.rotateKey(await this.deps.loadNoise());
     return this.retry();
   }
 
@@ -350,34 +229,7 @@ export class BackgroundController implements ConnectionListener {
    * closes as it takes focus, waits until the app answers.
    */
   unlock(signal?: AbortSignal): Promise<null> {
-    if (signal?.aborted) return Promise.reject(new ProtocolError("cancelled"));
-    let shared = this.unlocking;
-    if (shared === null) {
-      const abort = new AbortController();
-      const started: SharedUnlock = {
-        promise: this.unlockOnce(abort.signal).finally(() => {
-          if (this.unlocking === started) this.unlocking = null;
-        }),
-        abort,
-        waiters: 0,
-        held: false,
-      };
-      // Callers that all stopped waiting don't see its failure.
-      started.promise.catch(() => undefined);
-      this.unlocking = shared = started;
-    }
-    if (signal === undefined) {
-      shared.held = true;
-      return shared.promise;
-    }
-    const waiting = shared;
-    waiting.waiters++;
-    return unlessAborted(waiting.promise, signal, () => {
-      if (--waiting.waiters > 0 || waiting.held) return;
-      // A later call asks again instead of sharing the cancelled one.
-      if (this.unlocking === waiting) this.unlocking = null;
-      waiting.abort.abort();
-    });
+    return this.unlocking.join(signal);
   }
 
   private async unlockOnce(signal: AbortSignal): Promise<null> {
@@ -437,7 +289,8 @@ export class BackgroundController implements ConnectionListener {
     } catch (error) {
       if (this.session === active && error instanceof ProtocolError) {
         if (error.code === "update_required") this.halt({ kind: "app_update_required" });
-        if (error.code === "unpaired" && active.paired && active.pairing === pairing) await this.unpaired(active);
+        if (error.code === "unpaired" && active.paired && active.pairing === pairing)
+          await this.pairingFlow.unpaired(active);
       }
       throw error;
     }
@@ -453,10 +306,11 @@ export class BackgroundController implements ConnectionListener {
     let noise: NativeCryptoNoise;
     let keys: NoiseKeyPair;
     let pairing: Pairing | null;
+    const transport = this.transports.kind;
     try {
       // Only the static key needs the crypto, to create it on first use.
       noise = await this.deps.loadNoise();
-      ({ keys, pairing } = await this.store.load(noise));
+      ({ keys, pairing } = await this.store.load(noise, transport));
     } catch (error) {
       if (error instanceof WasmUnavailable) {
         // Only the user can allow it, and the browser applies it on restart.
@@ -473,9 +327,9 @@ export class BackgroundController implements ConnectionListener {
     const protocol: ProtocolSession = new ProtocolSession({
       noise,
       staticPrivateKey: keys.privateKey,
-      origin: this.deps.origin,
+      origin: this.deps.origin(transport),
       pinnedAppKey: pairing?.appKey ?? null,
-      send: (frame) => this.connection.send(frame),
+      send: (frame) => this.transports.send(transport, frame),
       onEvent: (event) => {
         this.onEvent(active, event).catch((error: unknown) =>
           console.error("Keyguard: failed to apply an event", error),
@@ -485,6 +339,7 @@ export class BackgroundController implements ConnectionListener {
     });
     const active: ActiveSession = {
       id: generation,
+      transport,
       protocol,
       noise,
       keys,
@@ -493,6 +348,8 @@ export class BackgroundController implements ConnectionListener {
       paired: false,
       version: null,
       capabilities: new Set(),
+      codeConfirmation: null,
+      vaultEvent: null,
     };
     this.session = active;
     protocol.start();
@@ -518,17 +375,14 @@ export class BackgroundController implements ConnectionListener {
 
   /**
    * Applies `hello` to [active], the current session. The session and its
-   * status change before the store is written: events that come meanwhile
-   * apply on top, and a session that ends meanwhile keeps its new status.
+   * status change before the store is written, see [PairingFlow.afterHello].
    */
   private async afterHello(active: ActiveSession, hello: HelloResponse) {
     const version = checkVersion(hello.protocol);
     switch (version.kind) {
       case "app_outdated":
         // As the host's `update_required`: reconnects with backoff, and at once on focus.
-        this.endSession();
-        this.setStatus({ kind: "update_required" });
-        this.connection.restart(true);
+        this.restartSession({ kind: "update_required" });
         return;
       case "invalid":
         // Above the version we offered: the app broke the protocol.
@@ -539,29 +393,11 @@ export class BackgroundController implements ConnectionListener {
     }
     // Not at the host's `ready`, which each new port gets: sessions that
     // fail right after it must back off.
-    this.connection.resetBackoff();
+    this.transports.current.resetBackoff();
     active.capabilities = new Set(hello.capabilities.filter((it) => (CAPABILITIES as readonly string[]).includes(it)));
-    if (!hello.paired) {
-      // The app removed the pairing: forget it and offer to pair again.
-      const forgetting = active.pairing === null ? null : this.store.forgetPairing();
-      active.pairing = null;
-      this.setStatus({ kind: "not_paired", pairing: { phase: "idle" } });
-      await forgetting;
-      return;
-    }
-    if (active.pairing === null) {
-      // The app knows our key, but we pinned no app key: start over with a
-      // new key, so the user can pair and confirm the app's key.
-      if (!this.rotatedStaleKey) {
-        this.rotatedStaleKey = true;
-        await this.store.forgetPairing({ rotateKey: active.noise });
-        // A newer session loads the new key.
-        if (this.session !== active) return;
-        this.endSession();
-        this.connection.restart(true);
-        return;
-      }
-      this.setStatus({ kind: "not_paired", pairing: { phase: "idle" } });
+    const unpaired = this.pairingFlow.afterHello(active, hello.paired);
+    if (unpaired !== null) {
+      await unpaired;
       return;
     }
     active.paired = true;
@@ -572,12 +408,14 @@ export class BackgroundController implements ConnectionListener {
     if (this.session !== active) return;
     switch (event.event) {
       case "vault":
+        // The app paired at `pair_reveal`, while the user may still compare the code.
+        if (!active.paired) active.vaultEvent = event.state;
         if (active.paired && (this.current.kind === "locked" || this.current.kind === "unlocked")) {
           this.setStatus(vaultStatus(event.state));
         }
         return;
       case "revoked":
-        await this.unpaired(active);
+        await this.pairingFlow.unpaired(active);
         return;
       case "disabled":
         this.setStatus({ kind: "integration_disabled" });
@@ -585,20 +423,11 @@ export class BackgroundController implements ConnectionListener {
     }
   }
 
-  /**
-   * The app no longer knows the pairing: forget it, keeping the key, and offer
-   * to pair again. The status changes first, as in [afterHello].
-   */
-  private async unpaired(active: ActiveSession) {
-    active.paired = false;
-    active.pairing = null;
-    const forgetting = this.store.forgetPairing();
-    if (this.session === active) this.setStatus({ kind: "not_paired", pairing: { phase: "idle" } });
-    await forgetting;
-  }
-
   private onSessionEnd(active: ActiveSession, end: SessionEnd) {
     if (this.session !== active) return;
+    // A pairing that waits for the user's answer fails with the session.
+    active.codeConfirmation?.(new SessionClosed(end));
+    active.codeConfirmation = null;
     this.session = null;
     switch (end.reason) {
       case "pinned_key_mismatch":
@@ -614,19 +443,23 @@ export class BackgroundController implements ConnectionListener {
     }
   }
 
-  /** Ends the session and reconnects with backoff. */
-  private failSession() {
+  /** Ends the session and reconnects with backoff; sets [status] in between when given. */
+  private restartSession(status?: ExtensionStatus) {
     this.endSession();
-    this.setStatus({ kind: "protocol_error" });
-    this.connection.restart(true);
+    if (status !== undefined) this.setStatus(status);
+    this.transports.current.restart();
   }
 
-  /** Ends the session and waits for the user. */
+  /** Ends the session and reconnects with backoff. */
+  private failSession() {
+    this.restartSession({ kind: "protocol_error" });
+  }
+
+  /** Ends the session and waits for the user; stopping reports no disconnect. */
   private halt(status: ExtensionStatus) {
-    this.halted = true;
     this.endSession();
     this.setStatus(status);
-    this.connection.restart(false);
+    this.transports.current.stop();
   }
 
   private endSession() {
@@ -634,6 +467,7 @@ export class BackgroundController implements ConnectionListener {
     const active = this.session;
     this.session = null;
     active?.protocol.close();
+    active?.codeConfirmation?.(new SessionClosed({ reason: "closed" }));
   }
 
   // endregion

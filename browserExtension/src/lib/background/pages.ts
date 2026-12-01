@@ -77,7 +77,7 @@ import {
   type SaveCandidate,
 } from "../page/messages";
 import type { CallHandlers, ExtensionStatus, PageCallMethod, PageSearch, PageSuggestions } from "./api";
-import { CallFailure, callErrorOf } from "./controller";
+import { CallFailure, callErrorOf } from "./calls";
 import {
   frameOf,
   frameTarget,

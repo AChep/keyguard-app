@@ -95,6 +95,8 @@ internal fun CliAgentMessages.Request.Kind.toUsageRecord(): CliAgentUsageRecord?
     is CliAgentMessages.Request.Kind.Mounts,
     is CliAgentMessages.Request.Kind.WatchMounts,
     is CliAgentMessages.Request.Kind.MountStatus,
+    is CliAgentMessages.Request.Kind.BrowserTransports,
+    is CliAgentMessages.Request.Kind.BrowserListenerStatus,
     -> null
 }
 

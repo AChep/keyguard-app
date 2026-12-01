@@ -13,12 +13,17 @@ import com.artemchep.keyguard.common.service.agent.MAX_AGENT_CALLER_APP_BUNDLE_P
 import com.artemchep.keyguard.common.service.agent.MAX_AGENT_CALLER_NAME_LENGTH
 import com.artemchep.keyguard.common.service.agent.sanitizedAgentDisplayValue
 import com.artemchep.keyguard.common.service.browser.BrowserApprovalRequest
+import com.artemchep.keyguard.common.service.browser.BrowserExtensionSession
 import com.artemchep.keyguard.common.service.browser.toCallerIdentity
 import com.artemchep.keyguard.feature.agent.AgentApprovalDialog
 import com.artemchep.keyguard.feature.agent.rememberAgentApprovalCallerInfo
+import com.artemchep.keyguard.feature.browserextension.protocol.BrowserOrigin
+import com.artemchep.keyguard.feature.browserextension.protocol.BrowserTransport
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.browser_extension_approval_origin
+import com.artemchep.keyguard.res.browser_extension_approval_unidentified_extension
 import com.artemchep.keyguard.res.browser_extension_approval_unverified
+import com.artemchep.keyguard.res.browser_extension_approval_websocket
 import com.artemchep.keyguard.res.ipc_approval_approve
 import com.artemchep.keyguard.res.ipc_approval_deny
 import org.jetbrains.compose.resources.stringResource
@@ -76,7 +81,7 @@ internal fun BrowserApprovalDialog(
     )
 }
 
-/** The lines about the browser: whether its connector is verified, the process, and the extension. */
+/** The lines about the browser: what Keyguard can't verify, the process, and the extension. */
 @Composable
 private fun browserApprovalDetails(
     request: BrowserApprovalRequest,
@@ -86,11 +91,30 @@ private fun browserApprovalDetails(
     val origin = remember(session.origin) {
         session.origin.sanitizedAgentDisplayValue(MAX_AGENT_CALLER_APP_BUNDLE_PATH_LENGTH)
     }
-    return listOfNotNull(
-        // Without a verified connector, the browser process may be another program.
-        stringResource(Res.string.browser_extension_approval_unverified)
-            .takeUnless { session.verifiedHost },
+    return browserConnectionNotes(session) + listOfNotNull(
         callerDetails,
         origin?.let { stringResource(Res.string.browser_extension_approval_origin, it) },
+    )
+}
+
+/**
+ * What Keyguard can't check about the browser of the [session]: over
+ * WebSocket any local program may connect, and a Firefox origin names no
+ * extension; over native messaging, an unverified connector may be another
+ * program.
+ */
+@Composable
+fun browserConnectionNotes(
+    session: BrowserExtensionSession,
+): List<String> = when (session.transport) {
+    BrowserTransport.WEBSOCKET -> listOfNotNull(
+        stringResource(Res.string.browser_extension_approval_websocket),
+        stringResource(Res.string.browser_extension_approval_unidentified_extension)
+            .takeIf { BrowserOrigin.isMozExtension(session.origin) },
+    )
+
+    BrowserTransport.NATIVE_MESSAGING -> listOfNotNull(
+        stringResource(Res.string.browser_extension_approval_unverified)
+            .takeUnless { session.verifiedHost },
     )
 }

@@ -2,6 +2,14 @@
 // One port at a time for the background's lifetime, reconnected with backoff
 // when it drops.
 import { MAX_MESSAGE_SIZE } from "../crypto/noise";
+import {
+  parseHostMessage,
+  Reconnector,
+  type BackoffDelays,
+  type Disconnect,
+  type Transport,
+  type TransportListener,
+} from "../transport/transport";
 import { fromBase64, toBase64 } from "../util/bytes";
 import { isObject } from "../util/json";
 
@@ -16,18 +24,6 @@ import { isObject } from "../util/json";
 export const NATIVE_HOST_NAME =
   import.meta.env.MODE === "development" ? "com.artemchep.keyguard.dev" : "com.artemchep.keyguard";
 
-export type HostStatus =
-  "ready" | "app_unavailable" | "update_required" | "integration_disabled" | "unverified_host" | "too_many_sessions";
-
-const HOST_STATUSES: ReadonlySet<string> = new Set<HostStatus>([
-  "ready",
-  "app_unavailable",
-  "update_required",
-  "integration_disabled",
-  "unverified_host",
-  "too_many_sessions",
-]);
-
 /** The part of `runtime.Port` the connection uses. */
 export interface NativePort {
   postMessage(message: unknown): void;
@@ -38,54 +34,43 @@ export interface NativePort {
   error?: { message?: string } | null;
 }
 
-export interface Disconnect {
-  /** The browser has no connector manifest for the host, or it isn't allowed. */
-  connectorMissing: boolean;
-}
-
-export interface ConnectionListener {
-  /** A host status; `null` for an unknown one, which means not connected. */
-  status(status: HostStatus | null): void;
-  /** A Noise frame of the current session. */
-  frame(frame: Uint8Array): void;
-  /** The port closed. The connection reconnects by itself unless stopped. */
-  disconnected(reason: Disconnect): void;
-}
-
 export interface NativeConnectionOptions {
   connectNative(application: string): NativePort;
   /** Chromium's `runtime.lastError` message after a port closed. */
   lastError(): string | undefined;
-  listener: ConnectionListener;
+  listener: TransportListener;
   initialBackoffMs?: number;
-  maxBackoffMs?: number;
 }
+
+/** Native messaging reconnects after 1 s at first, backing off to a minute. */
+const NATIVE_BACKOFF: Readonly<BackoffDelays> = { initialMs: 1_000, maxMs: 60_000 };
 
 // Chromium: "Specified native messaging host not found." or "Access to the
 // specified native messaging host is forbidden."; Firefox: "No such native
 // application com.artemchep.keyguard".
 const CONNECTOR_MISSING = /not found|forbidden|no such native application/i;
 
-export class NativeConnection {
+export class NativeConnection implements Transport {
   private port: NativePort | null = null;
-  private timer: ReturnType<typeof setTimeout> | undefined;
-  private attempts = 0;
-  private stopped = true;
+  private readonly reconnector: Reconnector;
 
-  constructor(private readonly options: NativeConnectionOptions) {}
+  constructor(private readonly options: NativeConnectionOptions) {
+    this.reconnector = new Reconnector(() => this.connect(), {
+      initialMs: options.initialBackoffMs ?? NATIVE_BACKOFF.initialMs,
+      maxMs: NATIVE_BACKOFF.maxMs,
+    });
+  }
 
   /** Opens the port now, unless it's open. Later drops reconnect with backoff. */
   connect(): void {
-    this.stopped = false;
-    clearTimeout(this.timer);
-    this.timer = undefined;
+    this.reconnector.start();
     if (this.port !== null) return;
 
     let port: NativePort;
     try {
       port = this.options.connectNative(NATIVE_HOST_NAME);
     } catch {
-      this.closed({ connectorMissing: true });
+      this.closed({ cause: "connector_missing" });
       return;
     }
     this.port = port;
@@ -97,7 +82,9 @@ export class NativeConnection {
       const message = closed.error?.message ?? this.options.lastError();
       if (this.port !== port) return;
       this.port = null;
-      this.closed({ connectorMissing: message !== undefined && CONNECTOR_MISSING.test(message) });
+      this.closed({
+        cause: message !== undefined && CONNECTOR_MISSING.test(message) ? "connector_missing" : "closed",
+      });
     });
   }
 
@@ -106,7 +93,7 @@ export class NativeConnection {
    * while it's open, or once stopped.
    */
   reconnectNow(): void {
-    if (this.stopped || this.port !== null) return;
+    if (this.reconnector.stopped || this.port !== null) return;
     this.connect();
   }
 
@@ -115,49 +102,37 @@ export class NativeConnection {
     this.port?.postMessage({ type: "noise", data: toBase64(frame) });
   }
 
-  /**
-   * Ends the session by closing the port. With `reconnect`, a new port opens
-   * after the backoff; without it, only [connect] opens one.
-   */
-  restart(reconnect: boolean): void {
+  /** Ends the session by closing the port; a new one opens after the backoff. */
+  restart(): void {
     const port = this.port;
-    if (port === null) {
-      if (!reconnect) this.stop();
-      return;
-    }
+    if (port === null) return;
     this.port = null;
     port.disconnect();
-    if (!reconnect) this.stopped = true;
-    this.closed({ connectorMissing: false });
+    this.closed({ cause: "closed" });
   }
 
   /** The session started: the next drop reconnects after the initial backoff. */
   resetBackoff(): void {
-    this.attempts = 0;
+    this.reconnector.reset();
   }
 
   /** Closes the port and stops reconnecting. */
   stop(): void {
-    this.stopped = true;
-    clearTimeout(this.timer);
-    this.timer = undefined;
+    this.reconnector.stop();
     const port = this.port;
     this.port = null;
     port?.disconnect();
   }
 
   private read(message: unknown) {
-    if (!isObject(message)) return;
-    const { type } = message;
-    if (type === "status") {
-      const { status } = message;
-      const hostStatus = typeof status === "string" && HOST_STATUSES.has(status) ? (status as HostStatus) : null;
-      this.options.listener.status(hostStatus);
-    } else if (type === "noise") {
+    const host = parseHostMessage(message);
+    if (host !== undefined) {
+      this.options.listener.status(host.status);
+    } else if (isObject(message) && message.type === "noise") {
       const { data } = message;
       const frame = typeof data === "string" ? fromBase64(data) : null;
       if (frame === null || frame.length < 1 || frame.length > MAX_MESSAGE_SIZE) {
-        this.restart(true);
+        this.restart();
         return;
       }
       this.options.listener.frame(frame);
@@ -167,15 +142,6 @@ export class NativeConnection {
 
   private closed(reason: Disconnect) {
     this.options.listener.disconnected(reason);
-    if (this.stopped) return;
-    const initial = this.options.initialBackoffMs ?? 1_000;
-    const max = this.options.maxBackoffMs ?? 60_000;
-    const delay = Math.min(max, initial * 2 ** this.attempts);
-    this.attempts = Math.min(this.attempts + 1, 16);
-    clearTimeout(this.timer);
-    this.timer = setTimeout(() => {
-      this.timer = undefined;
-      if (!this.stopped) this.connect();
-    }, delay);
+    this.reconnector.schedule();
   }
 }

@@ -7,7 +7,8 @@
 //! as shipped with snow 0.10.0, and a transcript of the Keyguard profile with
 //! fixed keys: the prologue of an extension origin, three handshake messages
 //! with empty payloads, two framed requests and their responses, and the
-//! pairing code. Both run through the builder of this module's parent, so the
+//! pairing code. It also holds the handshakes of the WebSocket origins, with
+//! the same keys. All run through the builder of this module's parent, so the
 //! file records what the app's Noise produces.
 //! [`checked_in_vectors_are_current`] compares the file with a fresh run;
 //! after a deliberate change, rewrite it with
@@ -76,6 +77,12 @@ mod profile {
     /// Followed by the extension origin.
     pub(super) const PROLOGUE_PREFIX: &str = "keyguard-browser/v1\n";
     pub(super) const ORIGIN: &str = "chrome-extension://abcdefghijklmnopabcdefghijklmnop/";
+    /// Origins as the `Origin` header of a WebSocket upgrade writes them:
+    /// without a trailing slash. Firefox's host is random per profile.
+    pub(super) const WEBSOCKET_ORIGINS: [&str; 2] = [
+        "chrome-extension://abcdefghijklmnopabcdefghijklmnop",
+        "moz-extension://01234567-89ab-4cde-8f01-23456789abcd",
+    ];
     /// Followed by the extension's nonce.
     pub(super) const COMMIT_DOMAIN: &str = "keyguard-browser-commit/v1\n";
     /// Followed by the sorted static keys, the app's nonce and the
@@ -221,6 +228,7 @@ struct Vectors {
     description: &'static str,
     cacophony: Vec<CacophonyVector>,
     keyguard: KeyguardVector,
+    keyguard_websocket: Vec<WebSocketVector>,
 }
 
 #[derive(Serialize)]
@@ -257,6 +265,16 @@ struct KeyguardVector {
     handshake_hash: String,
     messages: Vec<KeyguardMessage>,
     pairing: Pairing,
+}
+
+/// A handshake of a WebSocket origin, with the keys of [`KeyguardVector`].
+#[derive(Serialize)]
+struct WebSocketVector {
+    origin: &'static str,
+    init_prologue: String,
+    resp_prologue: String,
+    handshake_hash: String,
+    messages: Vec<KeyguardMessage>,
 }
 
 #[derive(Serialize)]
@@ -329,17 +347,69 @@ fn cacophony_vector() -> CacophonyVector {
     }
 }
 
+fn prologue(origin: &str) -> Vec<u8> {
+    [profile::PROLOGUE_PREFIX.as_bytes(), origin.as_bytes()].concat()
+}
+
+/// The fixed static and ephemeral keys of the initiator, then the
+/// responder's, of every Keyguard transcript.
+fn keyguard_keys() -> (
+    [u8; KEY_BYTES],
+    [u8; KEY_BYTES],
+    [u8; KEY_BYTES],
+    [u8; KEY_BYTES],
+) {
+    (
+        counting(0x00),
+        counting(0x20),
+        counting(0x40),
+        counting(0x60),
+    )
+}
+
+/// The handshake of an extension that connects over WebSocket: only the
+/// origin in the prologue differs from [`keyguard_vector`].
+fn websocket_vector(origin: &'static str) -> WebSocketVector {
+    let prologue = prologue(origin);
+    let (init_static, init_ephemeral, resp_static, resp_ephemeral) = keyguard_keys();
+    let transcript = run(
+        &Keys {
+            prologue: &prologue,
+            init_static: &init_static,
+            init_ephemeral: &init_ephemeral,
+            resp_static: &resp_static,
+            resp_ephemeral: &resp_ephemeral,
+        },
+        &[
+            (Side::Initiator, Vec::new()),
+            (Side::Responder, Vec::new()),
+            (Side::Initiator, Vec::new()),
+        ],
+    );
+    WebSocketVector {
+        origin,
+        init_prologue: to_hex(&prologue),
+        resp_prologue: to_hex(&prologue),
+        handshake_hash: to_hex(&transcript.handshake_hash),
+        messages: transcript
+            .messages
+            .iter()
+            .map(|message| KeyguardMessage {
+                sender: message.sender,
+                text: None,
+                payload: to_hex(&message.payload),
+                ciphertext: to_hex(&message.ciphertext),
+            })
+            .collect(),
+    }
+}
+
 /// A transcript of the Keyguard profile: an unpaired extension says `hello`
 /// and starts pairing, which the app allows only while its vault is
 /// unlocked.
 fn keyguard_vector() -> KeyguardVector {
-    let prologue = [
-        profile::PROLOGUE_PREFIX.as_bytes(),
-        profile::ORIGIN.as_bytes(),
-    ]
-    .concat();
-    let (init_static, init_ephemeral) = (counting(0x00), counting(0x20));
-    let (resp_static, resp_ephemeral) = (counting(0x40), counting(0x60));
+    let prologue = prologue(profile::ORIGIN);
+    let (init_static, init_ephemeral, resp_static, resp_ephemeral) = keyguard_keys();
     let (init_public, resp_public) = (public_key(&init_static), public_key(&resp_static));
     let (extension_nonce, app_nonce) = (counting(0x80), counting(0xa0));
 
@@ -447,6 +517,10 @@ fn vectors() -> String {
                       noise/browser_vectors.rs); do not edit.",
         cacophony: vec![cacophony_vector()],
         keyguard: keyguard_vector(),
+        keyguard_websocket: profile::WEBSOCKET_ORIGINS
+            .into_iter()
+            .map(websocket_vector)
+            .collect(),
     };
     let mut out = serde_json::to_string_pretty(&vectors).expect("the vectors serialize");
     out.push('\n');

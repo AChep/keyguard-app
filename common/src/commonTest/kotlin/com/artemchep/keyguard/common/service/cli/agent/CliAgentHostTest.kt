@@ -5,6 +5,7 @@ import com.artemchep.keyguard.common.service.browser.BrowserConnectorBrowser
 import com.artemchep.keyguard.common.service.browser.BrowserSaveRequest
 import com.artemchep.keyguard.common.service.browser.BrowserExtensionHost
 import com.artemchep.keyguard.common.service.browser.BrowserExtensionState
+import com.artemchep.keyguard.common.service.browser.FakeBrowserExtensionStreams
 import com.artemchep.keyguard.common.service.cli.CliCommandDispatcher
 import com.artemchep.keyguard.common.service.environment.EnvironmentFixture
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,7 +28,7 @@ class CliAgentHostTest {
             browser = browser,
             commands = CliCommandDispatcher(fixture.cli, emptyList()),
             environments = { fixture.broker(it) },
-            browserStreams = { request ->
+            browserStreams = FakeBrowserExtensionStreams { request ->
                 streams += request
                 CliAgentAnswer(cliAgentError("too_many_sessions"))
             },
@@ -57,9 +58,19 @@ class CliAgentHostTest {
             state.value = state.value.copy(supported = supported)
         }
 
+        override fun onAgentStatus(ready: Boolean) = Unit
+
         override suspend fun setEnabled(enabled: Boolean) {
             state.value = state.value.copy(enabled = enabled)
         }
+
+        override suspend fun setWebSocketEnabled(enabled: Boolean) {
+            state.value = state.value.copy(webSocket = enabled)
+        }
+
+        override fun openWebSocketPairingWindow() = Unit
+
+        override fun closeWebSocketPairingWindow() = Unit
 
         override fun respondToApproval(id: String, approved: Boolean) = false
 

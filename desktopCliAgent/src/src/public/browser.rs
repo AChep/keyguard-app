@@ -1,21 +1,45 @@
-//! The stream of a browser extension. The agent checks that the browser
-//! connector `keyguard-browser-host` connected, opens one private connection
-//! to the app for it, and then relays opaque frames both ways: Noise
-//! messages that only the extension and the app can read.
+//! The stream of a browser extension. Over native messaging, the agent
+//! checks that the browser connector `keyguard-browser-host` connected; over
+//! WebSocket, it checks the upgrade, see `browser_listener`. It then opens
+//! one private connection to the app for the stream, and relays opaque
+//! frames both ways: Noise messages that only the extension and the app can
+//! read.
 use crate::{
     app_client::AppClient,
-    protocol::{BrowserOpenRequest, request, response},
+    browser_listener::until,
+    protocol::{BrowserOpenRequest, BrowserTransport, request, response},
     transport::{Accepted, BundledPeer, Endpoint},
 };
 use anyhow::{Result, ensure};
+use bytes::{Buf, BytesMut};
+use futures_util::{SinkExt, StreamExt};
 use keyguard_cli_protocol::{
-    browser::BrowserRequest,
+    browser::{BrowserRequest, Channel, Status, WebSocketPath, websocket_origin, websocket_path},
     errors::{INVALID_RESPONSE, UNAVAILABLE, UNVERIFIED_HOST, failure, stable_code},
     frame::BROWSER_MAX_FRAME,
 };
-use serde_json::{Value, json};
-use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
-use zeroize::Zeroizing;
+use serde::Serialize;
+use serde_json::json;
+use std::{
+    io,
+    pin::Pin,
+    task::{Context, Poll, ready},
+    time::Duration,
+};
+use tokio::{
+    io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, ReadBuf},
+    net::TcpStream,
+    sync::watch,
+};
+use tokio_tungstenite::{
+    WebSocketStream, accept_hdr_async_with_config,
+    tungstenite::{
+        self, Message,
+        handshake::server::{ErrorResponse, Request, Response},
+        http::{HeaderName, HeaderValue, StatusCode, header},
+        protocol::{CloseFrame, WebSocketConfig, frame::coding::CloseCode},
+    },
+};
 
 /// Opens the stream, then relays it until either side closes it. The
 /// connector waits for the agent's answer before it sends a frame.
@@ -47,6 +71,7 @@ pub(super) async fn serve(
         origin: request.origin,
         verified_host,
         host_revision: request.host_revision,
+        transport: BrowserTransport::NativeMessaging.into(),
     });
     let Some(opened) = super::while_connected(&mut accepted, app.open(open)).await? else {
         return Ok(());
@@ -54,8 +79,8 @@ pub(super) async fn serve(
     let Ok((stream, response)) = opened else {
         return super::reply(&mut accepted, &failure(UNAVAILABLE)).await;
     };
-    if let Some(refusal) = refusal(&response.0) {
-        return super::reply(&mut accepted, &refusal).await;
+    if let Some(code) = refusal_code(&response.0) {
+        return super::reply(&mut accepted, &failure(code)).await;
     }
     // The relay does not watch the connector: from here on, Noise
     // authenticates the extension end to end.
@@ -64,12 +89,12 @@ pub(super) async fn serve(
     Ok(())
 }
 
-/// The public answer to a refused stream, or `None` once the app opened it.
-fn refusal(response: &response::Response) -> Option<Value> {
+/// The error code of a refused stream, or `None` once the app opened it.
+fn refusal_code(response: &response::Response) -> Option<&str> {
     match response {
         response::Response::BrowserOpen(_) => None,
-        response::Response::Error(error) => Some(failure(stable_code(&error.code))),
-        _ => Some(failure(INVALID_RESPONSE)),
+        response::Response::Error(error) => Some(stable_code(&error.code)),
+        _ => Some(INVALID_RESPONSE),
     }
 }
 
@@ -108,33 +133,403 @@ async fn relay(connector: impl AsyncRead + AsyncWrite, app: impl AsyncRead + Asy
     }
 }
 
-/// Forwards whole frames, as `read_browser_frame` and `write_browser_frame`
-/// would, until either side fails. One buffer holds a frame with its length,
-/// so that each frame is one write; it is wiped once the relay ends.
+/// Forwards whole frames until either side fails.
 async fn forward(
     from: &mut (impl AsyncRead + Unpin),
     to: &mut (impl AsyncWrite + Unpin),
 ) -> Result<()> {
-    let mut buffer = Zeroizing::new(vec![0; LENGTH_BYTES + BROWSER_MAX_FRAME]);
     loop {
-        let (length, _) = buffer.split_at_mut(LENGTH_BYTES);
-        from.read_exact(length).await?;
-        let size = u32::from_be_bytes([length[0], length[1], length[2], length[3]]) as usize;
-        ensure!((1..=BROWSER_MAX_FRAME).contains(&size), "invalid_frame");
-        let frame = &mut buffer[..LENGTH_BYTES + size];
-        from.read_exact(&mut frame[LENGTH_BYTES..]).await?;
-        to.write_all(frame).await?;
+        write_prefixed(to, read_frame(from).await?).await?;
     }
 }
 
-/// The big-endian `u32` length in front of each frame.
-const LENGTH_BYTES: usize = 4;
+// WebSocket, see section 1.2 of `browserExtension/protocol/README.md`.
+
+/// The time an upgrade has to finish.
+const UPGRADE_TIMEOUT: Duration = Duration::from_secs(5);
+/// Bounds the head of an upgrade request.
+const MAX_HEAD: usize = 8 * 1024;
+/// How long the agent waits for the app to open the stream. The extension
+/// waits 35 seconds for a status.
+const OPEN_TIMEOUT: Duration = Duration::from_secs(30);
+/// How long closing a connection may take, its close handshake included.
+const CLOSE_TIMEOUT: Duration = Duration::from_secs(1);
+
+/// Serves a connection to the WebSocket listener: checks the upgrade,
+/// opens the stream with the app, then relays its frames until either side
+/// closes it, or WebSocket is turned off.
+pub(crate) async fn serve_websocket(
+    stream: TcpStream,
+    app: AppClient,
+    channel: Channel,
+    mut enabled: watch::Receiver<bool>,
+) {
+    let mut upgrade = None;
+    // The library's callback returns its error response unboxed.
+    #[allow(clippy::result_large_err)]
+    let callback = |request: &Request, response: Response| match check_upgrade(channel, request) {
+        Upgrade::Refused(status) => Err(refused(status)),
+        accepted => {
+            upgrade = Some(accepted);
+            Ok(response)
+        }
+    };
+    let accept = accept_hdr_async_with_config(HeadLimit::new(stream), callback, Some(config()));
+    let accepted = tokio::select! {
+        accepted = tokio::time::timeout(UPGRADE_TIMEOUT, accept) => accepted,
+        _ = until(&mut enabled, false) => return,
+    };
+    let Ok(Ok(mut socket)) = accepted else {
+        return;
+    };
+    socket.get_mut().lift();
+    let origin = match upgrade {
+        Some(Upgrade::Session(origin)) => origin,
+        Some(Upgrade::UpdateRequired) => return refuse(socket, Status::UpdateRequired).await,
+        _ => return,
+    };
+    let open = request::Request::BrowserOpen(BrowserOpenRequest {
+        // No process is looked up for a connection over TCP.
+        caller: None,
+        origin,
+        verified_host: false,
+        host_revision: 0,
+        transport: BrowserTransport::Websocket.into(),
+    });
+    // The app's approvals end once the extension closes the connection,
+    // as they do when a connector exits.
+    let opened = tokio::select! {
+        opened = tokio::time::timeout(OPEN_TIMEOUT, app.open(open)) => opened,
+        end = until_end(&mut socket) => return close(socket, end).await,
+        _ = until(&mut enabled, false) => return close(socket, Some(CloseCode::Away)).await,
+    };
+    let app_stream = match opened {
+        Ok(Ok((stream, response))) => match refusal_code(&response.0) {
+            None => stream,
+            Some(code) => return refuse(socket, websocket_status(code)).await,
+        },
+        _ => return refuse(socket, Status::AppUnavailable).await,
+    };
+    if socket.send(status_message(Status::Ready)).await.is_err() {
+        return;
+    }
+    let (mut to_extension, mut from_extension) = socket.split();
+    let (mut from_app, mut to_app) = tokio::io::split(app_stream);
+    let end = tokio::select! {
+        end = extension_to_app(&mut from_extension, &mut to_app) => end,
+        end = app_to_extension(&mut from_app, &mut to_extension) => end,
+        _ = until(&mut enabled, false) => Some(CloseCode::Away),
+    };
+    // Closes the app's stream before the connection.
+    drop((from_app, to_app));
+    if let Ok(socket) = to_extension.reunite(from_extension) {
+        close(socket, end).await;
+    }
+}
+
+/// The session's connection: its head was limited until the upgrade.
+type Socket = WebSocketStream<HeadLimit<TcpStream>>;
+
+/// The limits of a message, text included: one Noise frame. A session
+/// carries small messages, one at a time, so its buffers are small, and each
+/// message is written at once.
+fn config() -> WebSocketConfig {
+    WebSocketConfig::default()
+        .max_message_size(Some(BROWSER_MAX_FRAME))
+        .max_frame_size(Some(BROWSER_MAX_FRAME))
+        .read_buffer_size(8 * 1024)
+        .write_buffer_size(0)
+        .max_write_buffer_size(MAX_WRITE_BUFFER)
+}
+
+/// Bounds what the agent buffers for an extension that doesn't read: the
+/// library queues a pong for each ping. A full buffer keeps one pong
+/// pending and fails a message. It holds a frame of the largest size, its
+/// header of up to 14 bytes included, and as much again of pongs and the
+/// close.
+const MAX_WRITE_BUFFER: usize = 2 * (BROWSER_MAX_FRAME + 14);
+
+/// What the agent does with an upgrade request.
+#[derive(Debug, PartialEq, Eq)]
+enum Upgrade {
+    /// `/v1`: a session for the extension of this origin.
+    Session(String),
+    /// Another version: the agent completes the upgrade, sends
+    /// `update_required` and closes.
+    UpdateRequired,
+    /// Plain HTTP, without a body.
+    Refused(StatusCode),
+}
+
+/// Checks the `Origin`, then the path of an upgrade. The `Host` is not
+/// checked: the `Origin` allowlist already refuses web pages, DNS-rebound
+/// ones included, and a local program can send any `Host`.
+fn check_upgrade(channel: Channel, request: &Request) -> Upgrade {
+    let Some(origin) =
+        only_header(request, header::ORIGIN).and_then(|origin| websocket_origin(channel, origin))
+    else {
+        return Upgrade::Refused(StatusCode::FORBIDDEN);
+    };
+    // The path as written, query included. An absolute target is not a path.
+    let uri = request.uri();
+    let target = uri
+        .path_and_query()
+        .filter(|_| uri.scheme().is_none() && uri.authority().is_none())
+        .map_or("", |target| target.as_str());
+    match websocket_path(target) {
+        WebSocketPath::Supported => Upgrade::Session(origin.to_owned()),
+        WebSocketPath::Unsupported => Upgrade::UpdateRequired,
+        WebSocketPath::NotFound => Upgrade::Refused(StatusCode::NOT_FOUND),
+    }
+}
+
+/// The value of a header that the request has exactly once.
+fn only_header(request: &Request, name: HeaderName) -> Option<&str> {
+    let mut values = request.headers().get_all(name).into_iter();
+    match (values.next(), values.next()) {
+        (Some(value), None) => value.to_str().ok(),
+        _ => None,
+    }
+}
+
+/// A refused upgrade: no body, and no CORS headers.
+fn refused(status: StatusCode) -> ErrorResponse {
+    let mut response = ErrorResponse::new(None);
+    *response.status_mut() = status;
+    let headers = response.headers_mut();
+    headers.insert(header::CONNECTION, HeaderValue::from_static("close"));
+    headers.insert(header::CONTENT_LENGTH, HeaderValue::from_static("0"));
+    response
+}
+
+/// The status of a stream that the app refused with `code`. A WebSocket
+/// session never gets `unverified_host`.
+fn websocket_status(code: &str) -> Status {
+    match Status::of_refusal(code) {
+        Status::UnverifiedHost => Status::AppUnavailable,
+        status => status,
+    }
+}
+
+/// The text message of a status, as the connector writes it.
+fn status_message(status: Status) -> Message {
+    #[derive(Serialize)]
+    #[serde(tag = "type", rename = "status")]
+    struct StatusMessage {
+        status: Status,
+    }
+    let text = serde_json::to_string(&StatusMessage { status });
+    Message::text(text.expect("a status serializes"))
+}
+
+/// Sends a status other than `ready`, then closes.
+async fn refuse(mut socket: Socket, status: Status) {
+    let sent = tokio::time::timeout(CLOSE_TIMEOUT, socket.send(status_message(status))).await;
+    if matches!(sent, Ok(Ok(()))) {
+        close(socket, Some(CloseCode::Normal)).await;
+    }
+}
+
+/// Closes with `code`, or answers the extension's close without one. The
+/// agent then reads until the extension closes too: if it closed at once,
+/// a message that the extension sent last could make the system reset the
+/// connection, which can discard the close before the extension reads it.
+async fn close(mut socket: Socket, code: Option<CloseCode>) {
+    let _ = tokio::time::timeout(CLOSE_TIMEOUT, async {
+        let frame = code.map(|code| CloseFrame {
+            code,
+            reason: "".into(),
+        });
+        let _ = socket.close(frame).await;
+        // After the extension's close, `close` fails without sending the
+        // reply that the library queued.
+        let _ = socket.flush().await;
+        let stream = socket.get_mut();
+        let _ = stream.shutdown().await;
+        let _ = tokio::io::copy(stream, &mut tokio::io::sink()).await;
+    })
+    .await;
+}
+
+/// A message from the extension, as the relay reads it.
+#[derive(Debug, PartialEq, Eq)]
+enum Incoming {
+    /// A Noise frame.
+    Frame(tungstenite::Bytes),
+    /// A text message, of any content, or a WebSocket ping or pong.
+    Ignored,
+    /// The connection ends: closed with this code, or without one when the
+    /// extension closed it.
+    End(Option<CloseCode>),
+}
+
+impl Incoming {
+    fn read(message: Option<Result<Message, tungstenite::Error>>) -> Self {
+        use tungstenite::Error;
+        let message = match message {
+            Some(Ok(message)) => message,
+            // A message over the limits of `config`: no larger frame passes.
+            Some(Err(Error::Capacity(_))) => return Self::End(Some(CloseCode::Size)),
+            Some(Err(Error::Protocol(_) | Error::Utf8(_))) => {
+                return Self::End(Some(CloseCode::Protocol));
+            }
+            None | Some(Err(_)) => return Self::End(None),
+        };
+        match message {
+            Message::Binary(frame) if frame.is_empty() => Self::End(Some(CloseCode::Protocol)),
+            Message::Binary(frame) => Self::Frame(frame),
+            Message::Text(_) | Message::Ping(_) | Message::Pong(_) | Message::Frame(_) => {
+                Self::Ignored
+            }
+            // The library answers it.
+            Message::Close(_) => Self::End(None),
+        }
+    }
+}
+
+/// Reads the extension's messages until the connection ends, before the
+/// session is ready: a Noise frame is not expected yet.
+async fn until_end(socket: &mut Socket) -> Option<CloseCode> {
+    loop {
+        match Incoming::read(socket.next().await) {
+            Incoming::Ignored => {}
+            Incoming::Frame(_) => return Some(CloseCode::Protocol),
+            Incoming::End(code) => return code,
+        }
+    }
+}
+
+/// Passes the extension's frames on to the app, until the connection ends:
+/// the code to close it with.
+async fn extension_to_app(
+    from: &mut (impl futures_util::Stream<Item = Result<Message, tungstenite::Error>> + Unpin),
+    to: &mut (impl AsyncWrite + Unpin),
+) -> Option<CloseCode> {
+    loop {
+        match Incoming::read(from.next().await) {
+            Incoming::Frame(frame) => {
+                if write_prefixed(to, frame).await.is_err() {
+                    return Some(CloseCode::Away);
+                }
+            }
+            Incoming::Ignored => {}
+            Incoming::End(code) => return code,
+        }
+    }
+}
+
+/// Writes a frame behind its length, without copying it: one vectored write
+/// where the stream supports it. Unlike `write_browser_frame`, it doesn't
+/// check the size again: [`read_frame`] checks a frame it read, and over
+/// WebSocket, the library bounds a message and [`Incoming::read`] ends the
+/// session on an empty one.
+async fn write_prefixed(
+    to: &mut (impl AsyncWrite + Unpin),
+    frame: tungstenite::Bytes,
+) -> io::Result<()> {
+    let length = (frame.len() as u32).to_be_bytes();
+    to.write_all_buf(&mut Buf::chain(length.as_slice(), frame))
+        .await
+}
+
+/// Passes the app's frames on to the extension, until the app closes the
+/// stream or sends a frame that is not one Noise message: `1001`.
+async fn app_to_extension(
+    from: &mut (impl AsyncRead + Unpin),
+    to: &mut (impl futures_util::Sink<Message, Error = tungstenite::Error> + Unpin),
+) -> Option<CloseCode> {
+    loop {
+        let Ok(frame) = read_frame(from).await else {
+            return Some(CloseCode::Away);
+        };
+        if to.send(Message::Binary(frame)).await.is_err() {
+            return None;
+        }
+    }
+}
+
+/// Reads one frame into a buffer of its own, which the next write then
+/// holds. Not cancel safe: a frame read in part is lost.
+async fn read_frame(from: &mut (impl AsyncRead + Unpin)) -> Result<tungstenite::Bytes> {
+    let size = from.read_u32().await? as usize;
+    ensure!((1..=BROWSER_MAX_FRAME).contains(&size), "invalid_frame");
+    let mut frame = BytesMut::zeroed(size);
+    from.read_exact(&mut frame).await?;
+    Ok(frame.freeze())
+}
+
+/// A connection that reads at most [`MAX_HEAD`] bytes until it is lifted:
+/// the head of an upgrade request. The library reads up to 64 KiB.
+struct HeadLimit<S> {
+    inner: S,
+    /// The bytes left to read, until lifted.
+    remaining: Option<usize>,
+}
+
+impl<S> HeadLimit<S> {
+    fn new(inner: S) -> Self {
+        Self {
+            inner,
+            remaining: Some(MAX_HEAD),
+        }
+    }
+
+    /// Ends the limit, once the upgrade is done.
+    fn lift(&mut self) {
+        self.remaining = None;
+    }
+}
+
+impl<S: AsyncRead + Unpin> AsyncRead for HeadLimit<S> {
+    fn poll_read(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+        buf: &mut ReadBuf<'_>,
+    ) -> Poll<io::Result<()>> {
+        let Some(remaining) = self.remaining else {
+            return Pin::new(&mut self.inner).poll_read(cx, buf);
+        };
+        if remaining == 0 {
+            return Poll::Ready(Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "request_head_too_large",
+            )));
+        }
+        let mut chunk = [0; 1024];
+        let size = remaining.min(buf.remaining()).min(chunk.len());
+        let mut limited = ReadBuf::new(&mut chunk[..size]);
+        ready!(Pin::new(&mut self.inner).poll_read(cx, &mut limited))?;
+        let read = limited.filled();
+        buf.put_slice(read);
+        self.remaining = Some(remaining - read.len());
+        Poll::Ready(Ok(()))
+    }
+}
+
+impl<S: AsyncWrite + Unpin> AsyncWrite for HeadLimit<S> {
+    fn poll_write(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+        buf: &[u8],
+    ) -> Poll<io::Result<usize>> {
+        Pin::new(&mut self.inner).poll_write(cx, buf)
+    }
+
+    fn poll_flush(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
+        Pin::new(&mut self.inner).poll_flush(cx)
+    }
+
+    fn poll_shutdown(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
+        Pin::new(&mut self.inner).poll_shutdown(cx)
+    }
+}
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::protocol::{BrowserOpenResponse, CliResponse, ErrorResponse};
     use keyguard_cli_protocol::frame::{read_browser_frame, write_browser_frame};
+    use serde_json::Value;
     use tokio::io::{DuplexStream, duplex};
 
     /// A relay between a connector and the app, and their ends of it.
@@ -247,21 +642,240 @@ mod tests {
     #[test]
     fn only_an_opened_stream_is_relayed() {
         let opened = response::Response::BrowserOpen(BrowserOpenResponse {});
-        assert_eq!(refusal(&opened), None);
+        assert_eq!(refusal_code(&opened), None);
         let error = |code: &str| response::Response::Error(ErrorResponse { code: code.into() });
         assert_eq!(
-            refusal(&error("integration_disabled")),
-            Some(failure("integration_disabled"))
+            refusal_code(&error("integration_disabled")),
+            Some("integration_disabled")
         );
         assert_eq!(
-            refusal(&error("too_many_sessions")),
-            Some(failure("too_many_sessions"))
+            refusal_code(&error("too_many_sessions")),
+            Some("too_many_sessions")
         );
-        assert_eq!(
-            refusal(&error("Secret /path")),
-            Some(failure("request_failed"))
-        );
+        assert_eq!(refusal_code(&error("Secret /path")), Some("request_failed"));
         let other = response::Response::Cli(CliResponse { result: Vec::new() });
-        assert_eq!(refusal(&other), Some(failure(INVALID_RESPONSE)));
+        assert_eq!(refusal_code(&other), Some(INVALID_RESPONSE));
+    }
+
+    /// `browserExtension/protocol/vectors/websocket.json`, which the app and
+    /// the extension check as well.
+    fn websocket_vectors() -> Value {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../browserExtension/protocol/vectors/websocket.json"
+        );
+        serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+    }
+
+    fn upgrade_request(origin: Option<&str>, target: &str) -> Request {
+        let mut request = Request::builder().uri(target);
+        if let Some(origin) = origin {
+            request = request.header(header::ORIGIN, origin);
+        }
+        request.body(()).unwrap()
+    }
+
+    #[test]
+    fn upgrades_match_the_vectors() {
+        let vectors = websocket_vectors();
+        let upgrades = vectors["upgrades"].as_array().unwrap();
+        assert!(!upgrades.is_empty());
+        for case in upgrades {
+            let channel = match case["channel"].as_str().unwrap() {
+                "production" => Channel::Production,
+                "dev" => Channel::Dev,
+                other => panic!("unknown channel {other}"),
+            };
+            let request = upgrade_request(case["origin"].as_str(), case["path"].as_str().unwrap());
+            let expected = match case["result"].as_str().unwrap() {
+                "accept" => Upgrade::Session(case["origin"].as_str().unwrap().to_owned()),
+                "update_required" => Upgrade::UpdateRequired,
+                "403" => Upgrade::Refused(StatusCode::FORBIDDEN),
+                "404" => Upgrade::Refused(StatusCode::NOT_FOUND),
+                other => panic!("unknown result {other}"),
+            };
+            assert_eq!(check_upgrade(channel, &request), expected, "{case}");
+        }
+    }
+
+    #[test]
+    fn upgrades_name_one_origin_and_a_path() {
+        const ORIGIN: &str = "chrome-extension://pbgoonibllaljhcpadklliddccmhdehh";
+        let check = |request| check_upgrade(Channel::Production, &request);
+        assert_eq!(
+            check(upgrade_request(Some(ORIGIN), "/v1")),
+            Upgrade::Session(ORIGIN.into())
+        );
+        // Twice, even the same.
+        let mut request = upgrade_request(Some(ORIGIN), "/v1");
+        let value = request.headers()[header::ORIGIN].clone();
+        request.headers_mut().append(header::ORIGIN, value);
+        assert_eq!(check(request), Upgrade::Refused(StatusCode::FORBIDDEN));
+        // An absolute target.
+        assert_eq!(
+            check(upgrade_request(Some(ORIGIN), "http://127.0.0.1:27584/v1")),
+            Upgrade::Refused(StatusCode::NOT_FOUND)
+        );
+    }
+
+    #[test]
+    fn refusals_are_plain() {
+        let response = refused(StatusCode::NOT_FOUND);
+        assert_eq!(response.status(), StatusCode::NOT_FOUND);
+        assert_eq!(response.body(), &None);
+        let headers: Vec<_> = response.headers().keys().map(HeaderName::as_str).collect();
+        assert_eq!(headers, ["connection", "content-length"]);
+    }
+
+    #[test]
+    fn statuses_match_the_vectors() {
+        let vectors = websocket_vectors();
+        let cases = vectors["control"]["status"].as_array().unwrap();
+        let statuses = [
+            Status::Ready,
+            Status::AppUnavailable,
+            Status::IntegrationDisabled,
+            Status::TooManySessions,
+            Status::UpdateRequired,
+        ];
+        assert_eq!(cases.len(), statuses.len());
+        for status in statuses {
+            let case = cases
+                .iter()
+                .find(|case| case["status"] == status.as_str())
+                .unwrap_or_else(|| panic!("{status:?}"));
+            assert_eq!(
+                status_message(status),
+                Message::text(case["text"].as_str().unwrap())
+            );
+        }
+        // Never over WebSocket.
+        assert_eq!(websocket_status(UNVERIFIED_HOST), Status::AppUnavailable);
+        assert_eq!(websocket_status("update_required"), Status::UpdateRequired);
+    }
+
+    #[test]
+    fn control_messages_match_the_vectors() {
+        let vectors = websocket_vectors();
+        let control_vectors = &vectors["control"];
+        assert_eq!(control_vectors["max_message_bytes"], BROWSER_MAX_FRAME);
+        let config = config();
+        assert_eq!(config.max_message_size, Some(BROWSER_MAX_FRAME));
+        assert_eq!(config.max_frame_size, Some(BROWSER_MAX_FRAME));
+        let ping = control_vectors["ping"].as_str().unwrap();
+        let read = |text: &str| Incoming::read(Some(Ok(Message::text(text))));
+        assert_eq!(read(ping), Incoming::Ignored);
+        for text in control_vectors["agent_ignores"].as_array().unwrap() {
+            assert_eq!(read(text.as_str().unwrap()), Incoming::Ignored, "{text}");
+        }
+    }
+
+    #[test]
+    fn pongs_to_an_extension_that_does_not_read_are_bounded() {
+        use std::io::{Cursor, Read, Write};
+        use tungstenite::{Error, WebSocket, protocol::Role};
+        /// Reads `pings`, and never takes a write.
+        struct Stalled(Cursor<Vec<u8>>);
+        impl Read for Stalled {
+            fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+                Read::read(&mut self.0, buf)
+            }
+        }
+        impl Write for Stalled {
+            fn write(&mut self, _: &[u8]) -> io::Result<usize> {
+                Err(io::ErrorKind::WouldBlock.into())
+            }
+            fn flush(&mut self) -> io::Result<()> {
+                Ok(())
+            }
+        }
+        let socket = |pings: usize| {
+            // A masked ping of 125 bytes, the largest, with a zero mask.
+            let ping = [&[0x89, 0x80 | 125, 0, 0, 0, 0][..], &[0; 125]].concat();
+            let stream = Stalled(Cursor::new(ping.repeat(pings)));
+            let mut socket = WebSocket::from_raw_socket(stream, Role::Server, Some(config()));
+            for _ in 0..pings {
+                assert!(matches!(socket.read(), Ok(Message::Ping(_))));
+            }
+            socket
+        };
+        let largest = || Message::binary(vec![7; BROWSER_MAX_FRAME]);
+        // A frame of the largest size is queued.
+        let error = socket(0).write(largest()).unwrap_err();
+        assert!(matches!(error, Error::Io(error) if error.kind() == io::ErrorKind::WouldBlock));
+        // Pongs fill the buffer, but no further.
+        let error = socket(4 * 1024).write(largest()).unwrap_err();
+        assert!(matches!(error, Error::WriteBufferFull(_)), "{error:?}");
+    }
+
+    #[test]
+    fn messages_from_the_extension_are_frames_or_end_the_session() {
+        use tungstenite::{
+            Bytes,
+            error::{CapacityError, ProtocolError},
+        };
+        let read = |message| Incoming::read(Some(Ok(message)));
+        assert_eq!(
+            read(Message::binary(&b"frame"[..])),
+            Incoming::Frame(Bytes::from_static(b"frame"))
+        );
+        assert_eq!(
+            read(Message::binary(Bytes::new())),
+            Incoming::End(Some(CloseCode::Protocol))
+        );
+        assert_eq!(read(Message::text(r#"{"type":"ping"}"#)), Incoming::Ignored);
+        assert_eq!(read(Message::Ping(Bytes::new())), Incoming::Ignored);
+        assert_eq!(read(Message::Pong(Bytes::new())), Incoming::Ignored);
+        assert_eq!(read(Message::Close(None)), Incoming::End(None));
+        let capacity = tungstenite::Error::Capacity(CapacityError::MessageTooLong {
+            size: BROWSER_MAX_FRAME + 1,
+            max_size: BROWSER_MAX_FRAME,
+        });
+        assert_eq!(
+            Incoming::read(Some(Err(capacity))),
+            Incoming::End(Some(CloseCode::Size))
+        );
+        let protocol = tungstenite::Error::Protocol(ProtocolError::UnmaskedFrameFromClient);
+        assert_eq!(
+            Incoming::read(Some(Err(protocol))),
+            Incoming::End(Some(CloseCode::Protocol))
+        );
+        assert_eq!(
+            Incoming::read(Some(Err(tungstenite::Error::ConnectionClosed))),
+            Incoming::End(None)
+        );
+        assert_eq!(Incoming::read(None), Incoming::End(None));
+    }
+
+    #[tokio::test]
+    async fn the_head_of_an_upgrade_is_limited_until_lifted() {
+        let (mut client, agent) = duplex(4 * MAX_HEAD);
+        let mut agent = HeadLimit::new(agent);
+        client.write_all(&[7; 2 * MAX_HEAD]).await.unwrap();
+        let mut head = vec![0; MAX_HEAD];
+        agent.read_exact(&mut head).await.unwrap();
+        assert!(agent.read_u8().await.is_err());
+        agent.lift();
+        let mut rest = vec![0; MAX_HEAD];
+        agent.read_exact(&mut rest).await.unwrap();
+        // Writes pass through.
+        agent.write_all(b"answer").await.unwrap();
+        let mut answer = [0; 6];
+        client.read_exact(&mut answer).await.unwrap();
+        assert_eq!(&answer, b"answer");
+    }
+
+    #[tokio::test]
+    async fn frames_are_written_and_read_behind_their_length() {
+        let (mut from, mut to) = duplex(4 * BROWSER_MAX_FRAME);
+        for frame in [&b"x"[..], &[7; BROWSER_MAX_FRAME]] {
+            let frame = tungstenite::Bytes::copy_from_slice(frame);
+            write_prefixed(&mut from, frame.clone()).await.unwrap();
+            assert_eq!(read_frame(&mut to).await.unwrap(), frame);
+        }
+        for size in [0, BROWSER_MAX_FRAME as u32 + 1] {
+            from.write_u32(size).await.unwrap();
+            assert!(read_frame(&mut to).await.is_err());
+        }
     }
 }

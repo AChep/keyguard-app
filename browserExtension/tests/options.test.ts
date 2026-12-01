@@ -21,13 +21,14 @@ beforeEach(() => {
 });
 
 describe("options", () => {
-  it("defaults to everything on but the submit, and ignores malformed values", () => {
+  it("defaults to everything on but the submit and WebSocket, and ignores malformed values", () => {
     expect(DEFAULT_OPTIONS).toEqual({
       inlineMenu: true,
       fillPasswordStep: true,
       submitAfterFill: false,
       savePrompts: true,
       passkeys: true,
+      webSocket: false,
     });
     expect(parseOptions(undefined)).toEqual(DEFAULT_OPTIONS);
     expect(parseOptions({ inlineMenu: "no", savePrompts: false })).toEqual({ ...DEFAULT_OPTIONS, savePrompts: false });
@@ -47,6 +48,12 @@ describe("options", () => {
       submitAfterFill: true,
     });
     expect(parseOptions({ fillPasswordStep: true, submitAfterFill: false })).toEqual(DEFAULT_OPTIONS);
+  });
+
+  it("reads the WebSocket option", () => {
+    expect(parseOptions({ webSocket: true })).toEqual({ ...DEFAULT_OPTIONS, webSocket: true });
+    expect(parseOptions({ webSocket: "true" })).toEqual(DEFAULT_OPTIONS);
+    expect(parseOptions({ version: 2, webSocket: true })).toEqual(DEFAULT_OPTIONS);
   });
 
   it("stores changes, which content scripts follow", async () => {

@@ -45,7 +45,9 @@ impl Wipe for Request {
             | request::Request::WatchMounts(_)
             | request::Request::MountStatus(_)
             | request::Request::ResolveMount(_)
-            | request::Request::BrowserOpen(_) => {}
+            | request::Request::BrowserOpen(_)
+            | request::Request::BrowserTransports(_)
+            | request::Request::BrowserListenerStatus(_) => {}
         }
     }
 }
@@ -64,6 +66,8 @@ impl Wipe for response::Response {
             | Self::Manage(_)
             | Self::MountStatus(_)
             | Self::BrowserOpen(_)
+            | Self::BrowserTransports(_)
+            | Self::BrowserListenerStatus(_)
             | Self::Error(_) => {}
         }
     }

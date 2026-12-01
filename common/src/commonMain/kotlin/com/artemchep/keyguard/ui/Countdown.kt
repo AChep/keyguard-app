@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.onEach
 import kotlin.time.Duration
 import kotlin.time.Instant
+import kotlin.time.TimeMark
 
 /**
  * The time left until [until], as `42` under a minute and `4:59` from a
@@ -34,6 +35,27 @@ fun rememberCountdownText(until: Instant?): String? {
                 } else {
                     formatCountdown(dt)
                 }
+            }
+            .collect()
+    }
+
+    return state.value
+}
+
+/**
+ * The time left until [until] of a monotonic clock, formatted as
+ * [rememberCountdownText] does.
+ */
+@Composable
+fun rememberCountdownText(until: TimeMark): String {
+    val state = remember(until) {
+        mutableStateOf(formatCountdown(-until.elapsedNow()))
+    }
+
+    LaunchedEffect(until) {
+        flowOfTime()
+            .onEach {
+                state.value = formatCountdown(-until.elapsedNow())
             }
             .collect()
     }

@@ -8,12 +8,13 @@ import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 
 /**
- * The pairing attempts of every session that the user hasn't seen, README
- * section 8. Each accepted `pair_commit` takes a slot until the user sees its
- * prompt, or for [BrowserProtocol.UNPROMPTED_COMMIT_WINDOW_MS]. An attempt
- * that is abandoned, replaced, or revealed without a prompt keeps its slot,
- * so that nobody tries pairing codes unseen. App-scoped: a new session
- * starts with the slots of the others.
+ * The pairing attempts of every session of one transport that the user
+ * hasn't seen, README section 8. Each accepted `pair_commit` takes a slot
+ * until the user sees its prompt, or for
+ * [BrowserProtocol.UNPROMPTED_COMMIT_WINDOW_MS]. An attempt that is
+ * abandoned, replaced, or revealed without a prompt keeps its slot, so that
+ * nobody tries pairing codes unseen. App-scoped: a new session starts with
+ * the slots of the others.
  */
 internal class BrowserPairingAttempts(
     private val timeSource: TimeSource,

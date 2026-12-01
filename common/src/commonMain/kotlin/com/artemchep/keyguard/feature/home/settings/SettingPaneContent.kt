@@ -112,6 +112,8 @@ import com.artemchep.keyguard.feature.home.settings.component.settingBrowserExte
 import com.artemchep.keyguard.feature.home.settings.component.settingBrowserExtensionProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingBrowserExtensionSettingsProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingBrowserExtensionStoresProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingBrowserExtensionWebSocketPairingProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingBrowserExtensionWebSocketProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingEnvironmentsHistoryProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingEnvironmentsMcpHistoryProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingEnvironmentsProvider
@@ -303,6 +305,8 @@ object Setting {
     const val BROWSER_EXTENSION_APPROVAL_WINDOW = "browser_extension_approval_window"
     const val BROWSER_EXTENSION_APPROVAL_TIMEOUT = "browser_extension_approval_timeout"
     const val BROWSER_EXTENSION_CONNECTORS = "browser_extension_connectors"
+    const val BROWSER_EXTENSION_WEBSOCKET = "browser_extension_websocket"
+    const val BROWSER_EXTENSION_WEBSOCKET_PAIRING = "browser_extension_websocket_pairing"
     const val BROWSER_EXTENSION_PAIRINGS = "browser_extension_pairings"
     const val BROWSER_EXTENSION_HISTORY = "browser_extension_history"
     const val ENVIRONMENTS = "environments"
@@ -478,6 +482,8 @@ val hub = mapOf<String, (Scope) -> SettingComponent>(
     Setting.BROWSER_EXTENSION_APPROVAL_WINDOW to ::settingBrowserExtensionApprovalWindowProvider,
     Setting.BROWSER_EXTENSION_APPROVAL_TIMEOUT to ::settingBrowserExtensionApprovalTimeoutProvider,
     Setting.BROWSER_EXTENSION_CONNECTORS to ::settingBrowserExtensionConnectorsProvider,
+    Setting.BROWSER_EXTENSION_WEBSOCKET to ::settingBrowserExtensionWebSocketProvider,
+    Setting.BROWSER_EXTENSION_WEBSOCKET_PAIRING to ::settingBrowserExtensionWebSocketPairingProvider,
     Setting.BROWSER_EXTENSION_PAIRINGS to ::settingBrowserExtensionPairingsProvider,
     Setting.BROWSER_EXTENSION_HISTORY to ::settingBrowserExtensionHistoryProvider,
     Setting.ENVIRONMENTS to ::settingEnvironmentsProvider,

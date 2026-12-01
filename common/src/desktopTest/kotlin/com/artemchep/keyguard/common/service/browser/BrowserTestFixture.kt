@@ -59,6 +59,7 @@ import com.artemchep.keyguard.common.usecase.CipherUrlCheck
 import com.artemchep.keyguard.common.usecase.GetAutofillDefaultMatchDetection
 import com.artemchep.keyguard.common.usecase.GetBrowserExtensionEnabled
 import com.artemchep.keyguard.common.usecase.GetBrowserExtensionRemovedConnectors
+import com.artemchep.keyguard.common.usecase.GetBrowserExtensionWebSocket
 import com.artemchep.keyguard.common.usecase.GetCanWrite
 import com.artemchep.keyguard.common.usecase.GetCipherLastUsed
 import com.artemchep.keyguard.common.usecase.GetCiphers
@@ -73,6 +74,7 @@ import com.artemchep.keyguard.common.usecase.GetUrlBlocks
 import com.artemchep.keyguard.common.usecase.GetVaultSession
 import com.artemchep.keyguard.common.usecase.PutBrowserExtensionEnabled
 import com.artemchep.keyguard.common.usecase.PutBrowserExtensionRemovedConnectors
+import com.artemchep.keyguard.common.usecase.PutBrowserExtensionWebSocket
 import com.artemchep.keyguard.common.usecase.impl.GetSuggestionsImpl
 import com.artemchep.keyguard.crypto.NativeCryptoGenerator
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserFragments
@@ -141,6 +143,10 @@ import kotlinx.serialization.json.jsonPrimitive
 
 internal const val CHROME_ORIGIN = "chrome-extension://abcdefghijklmnopabcdefghijklmnop/"
 internal const val FIREFOX_ORIGIN = "keyguard@artemchep.com"
+
+/** The Chrome Web Store extension over WebSocket, which the production channel allows. */
+internal const val CHROME_WS_ORIGIN = "chrome-extension://pbgoonibllaljhcpadklliddccmhdehh"
+internal const val FIREFOX_WS_ORIGIN = "moz-extension://0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0"
 internal const val TIMEOUT = 10_000L
 internal const val ACCOUNT_ID = "account"
 
@@ -169,7 +175,7 @@ internal class BrowserFixture(
     approvalWindow: Duration = 1.hours,
     /** How long a prompt waits for the user. */
     approvalTimeout: Duration = 1.minutes,
-    /** The clock of the approval windows and the pairing attempts. */
+    /** The clock of the approval windows, the pairing attempts and the WebSocket pairing window. */
     timeSource: TimeSource = TimeSource.Monotonic,
 ) {
     /** The items of the vault. */
@@ -394,6 +400,9 @@ internal class BrowserFixture(
 
     val enabled = MutableStateFlow(true)
 
+    /** The stored WebSocket setting; off, as by default. */
+    val webSocket = MutableStateFlow(false)
+
     /** The stored browsers whose connectors the user removed. */
     val removedConnectors = MutableStateFlow<Set<BrowserConnectorBrowser>>(emptySet())
     val crypto = NativeCryptoGenerator()
@@ -417,6 +426,12 @@ internal class BrowserFixture(
         },
         putBrowserExtensionEnabled = object : PutBrowserExtensionEnabled {
             override fun invoke(value: Boolean): IO<Unit> = ioEffect { enabled.value = value }
+        },
+        getBrowserExtensionWebSocket = object : GetBrowserExtensionWebSocket {
+            override fun invoke(): Flow<Boolean> = webSocket
+        },
+        putBrowserExtensionWebSocket = object : PutBrowserExtensionWebSocket {
+            override fun invoke(value: Boolean): IO<Unit> = ioEffect { webSocket.value = value }
         },
         getBrowserExtensionRemovedConnectors = object : GetBrowserExtensionRemovedConnectors {
             override fun invoke(): Flow<Set<BrowserConnectorBrowser>> = removedConnectors
@@ -561,20 +576,39 @@ internal class BrowserFixture(
         hostRevision: Int = 1,
         /** The browser, `null` when the agent can't find it. */
         caller: CallerIdentity? = CallerIdentity(pid = 42, processName = "chrome", appName = "Google Chrome"),
+        transport: CliAgentMessages.BrowserTransport = CliAgentMessages.BrowserTransport.NATIVE_MESSAGING,
     ) = CliAgentMessages.BrowserOpenRequest(
         caller = caller,
         origin = origin,
-        verifiedHost = true,
+        verifiedHost = transport == CliAgentMessages.BrowserTransport.NATIVE_MESSAGING,
         hostRevision = hostRevision,
+        transport = transport,
     )
+
+    /** The agent's request to open a WebSocket stream, as its listener sends it: no caller, no revision. */
+    fun webSocketRequest(origin: String = CHROME_WS_ORIGIN) = openRequest(
+        origin = origin,
+        hostRevision = 0,
+        caller = null,
+        transport = CliAgentMessages.BrowserTransport.WEBSOCKET,
+    )
+
+    /** Turns WebSocket on and opens the pairing window, as the user does in the settings. */
+    suspend fun openWebSocketPairing() {
+        service.setWebSocketEnabled(true)
+        service.state.first { it.needsWebSocket }
+        service.openWebSocketPairingWindow()
+    }
 
     /** Opens the stream of an extension at [origin], as the agent does; the session serves it. */
     suspend fun open(
         origin: String = CHROME_ORIGIN,
         request: CliAgentMessages.BrowserOpenRequest = openRequest(origin),
     ): BrowserPipe {
-        // The setting loads on another thread.
-        service.state.first { it.needsAgent }
+        // The settings load on another thread.
+        service.state.first {
+            if (request.transport == CliAgentMessages.BrowserTransport.WEBSOCKET) it.needsWebSocket else it.needsAgent
+        }
         val answer = service.open(request)
         assertIs<CliAgentMessages.Response.Kind.BrowserOpen>(answer.response)
         val duplex = checkNotNull(answer.upgrade)
@@ -597,17 +631,17 @@ internal class BrowserFixture(
         pinned: ByteArray? = null,
         request: CliAgentMessages.BrowserOpenRequest = openRequest(origin),
     ): BrowserClient {
-        val pipe = open(origin, request)
+        val pipe = open(request = request)
         val noise = NoiseByteStream.handshake(
             stream = pipe.client,
             suite = NoiseSuite.XX,
             initiator = true,
             localPrivateKey = keyPair.privateKey,
             pinnedRemoteStatic = pinned,
-            prologue = BrowserProtocol.prologue(origin),
+            prologue = BrowserProtocol.prologue(request.origin),
             timeoutMs = TIMEOUT,
         )
-        return BrowserClient(pipe, noise, keyPair)
+        return BrowserClient(pipe, noise, keyPair, request.origin)
     }
 }
 
@@ -662,6 +696,8 @@ internal class BrowserClient(
     val pipe: BrowserPipe,
     val noise: NoiseByteStream,
     val keyPair: NativeNoiseKeyPair,
+    /** The origin of the session, as the agent opened it. */
+    val origin: String,
 ) {
     private val reassembler = BrowserReassembler()
 
@@ -777,7 +813,7 @@ internal suspend fun pair(
         crypto = fixture.crypto,
     )
     assertEquals(code, (prompt.operation as BrowserOperation.Pair).code)
-    assertEquals(CHROME_ORIGIN, prompt.session.origin)
+    assertEquals(client.origin, prompt.session.origin)
     answer(prompt)
     return prompt to checkNotNull(client.receive())
 }

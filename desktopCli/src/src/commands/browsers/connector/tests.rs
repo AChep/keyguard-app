@@ -2,7 +2,9 @@ use super::*;
 use crate::commands::browsers::{
     alias::tests::alias_of, error_json, locations::Os, registry::Memory,
 };
-use keyguard_cli_protocol::browser::{flatpak, is_chromium_origin, is_firefox_extension_id};
+use keyguard_cli_protocol::browser::{
+    CHROMIUM_ORIGINS, DEV_EXTENSION_ORIGIN, flatpak, is_chromium_origin, is_firefox_extension_id,
+};
 use std::{collections::BTreeMap, ffi::OsString, time::Duration};
 
 const EXTRA_ORIGIN: &str = "chrome-extension://abcdefghijklmnopabcdefghijklmnop/";

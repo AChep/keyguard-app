@@ -37,6 +37,9 @@ class CliAgentPacketSession(
 
     companion object {
         const val MAX_PACKET_SIZE = 1024 * 1024
+
+        /** How long a watch of the agent waits for a change, at most, see [awaitRevision]. */
+        const val WATCH_TIMEOUT_MS = 25_000L
     }
 }
 
@@ -104,6 +107,8 @@ private fun CliAgentMessages.Request.Kind.wipe() {
         is CliAgentMessages.Request.Kind.MountStatus,
         is CliAgentMessages.Request.Kind.ResolveMount,
         is CliAgentMessages.Request.Kind.BrowserOpen,
+        is CliAgentMessages.Request.Kind.BrowserTransports,
+        is CliAgentMessages.Request.Kind.BrowserListenerStatus,
         -> Unit
     }
 }
@@ -118,6 +123,8 @@ private fun CliAgentMessages.Response.Kind.wipe() {
         is CliAgentMessages.Response.Kind.Manage,
         is CliAgentMessages.Response.Kind.MountStatus,
         is CliAgentMessages.Response.Kind.BrowserOpen,
+        is CliAgentMessages.Response.Kind.BrowserTransports,
+        is CliAgentMessages.Response.Kind.BrowserListenerStatus,
         is CliAgentMessages.Response.Kind.Error,
         -> Unit
     }

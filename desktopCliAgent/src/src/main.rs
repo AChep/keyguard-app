@@ -4,13 +4,15 @@
 use anyhow::Context;
 use broker::Options;
 use clap::Parser;
-use keyguard_cli_protocol::socket;
+use keyguard_cli_protocol::{browser::Channel, socket};
 use std::path::PathBuf;
 
 mod app_client;
+mod backoff;
 #[cfg(target_os = "macos")]
 mod bookmark;
 mod broker;
+mod browser_listener;
 #[cfg(unix)]
 mod fifo;
 mod flatpak_browsers;
@@ -30,6 +32,9 @@ struct Args {
     cli_socket: Option<PathBuf>,
     #[arg(long)]
     state_dir: Option<PathBuf>,
+    /// The port of the WebSocket listener, for tests: 0 picks a free one.
+    #[arg(long, hide = true)]
+    websocket_port: Option<u16>,
 }
 
 #[tokio::main]
@@ -44,11 +49,20 @@ async fn main() {
             Some(state_dir) => state_dir,
             None => default_state_dir()?,
         };
+        // The build's executables are next to the agent.
+        let channel = std::env::current_exe()
+            .ok()
+            .and_then(|agent| agent.parent().map(Channel::of_build))
+            .unwrap_or(Channel::Production);
         broker::run(Options {
             ipc_socket: args.ipc_socket,
             parent_pid: args.parent_pid,
             public_socket,
             state_dir,
+            channel,
+            websocket_port: args
+                .websocket_port
+                .unwrap_or_else(|| channel.websocket_port()),
         })
         .await
     }

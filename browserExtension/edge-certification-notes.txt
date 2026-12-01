@@ -1,1 +1,3 @@
 The extension needs the Keyguard desktop app on the same computer: https://keyguard.dev/. In the app, open Settings > Autofill > Browser extension and turn on "Enable browser extension". Then select Pair in the extension's popup and approve the matching code in the app. Setup guide: https://keyguard.dev/docs/browser-extension/
+
+An option, off by default, connects to the Keyguard desktop app at ws://127.0.0.1:27584 instead of native messaging. It carries the same data as native messaging and reaches no remote server.

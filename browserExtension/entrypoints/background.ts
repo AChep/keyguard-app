@@ -18,7 +18,8 @@ import {
   type ClipboardDeps,
   type OffscreenApi,
 } from "../src/lib/background/clipboard";
-import { BackgroundController, callErrorOf } from "../src/lib/background/controller";
+import { callErrorOf } from "../src/lib/background/calls";
+import { BackgroundController } from "../src/lib/background/controller";
 import { isOwnPage, TabWatch } from "../src/lib/background/frames";
 import { HostAccessRequests } from "../src/lib/background/hostAccess";
 import { PageController, type PagePort } from "../src/lib/background/pages";
@@ -29,10 +30,11 @@ import { ExtensionUpdater, reinjectContentScripts } from "../src/lib/background/
 import { extensionWasmOptions, loadNoise } from "../src/lib/crypto/wasm";
 import type { NativePort } from "../src/lib/native/connection";
 import { hasSiteAccess, WEB_PAGES } from "../src/lib/options/siteAccess";
-import { OPTIONS_KEY, OptionsStore, parseOptions } from "../src/lib/options/store";
+import { OPTIONS_KEY, OptionsStore, parseOptions, transportOf } from "../src/lib/options/store";
 import type { ContentCommand } from "../src/lib/page/messages";
 import { isCancelled } from "../src/lib/protocol/session";
 import { IndexedDbArea } from "../src/lib/storage/indexedDb";
+import type { WebSocketLike } from "../src/lib/transport/webSocket";
 import { needsAttention, statusTitle } from "../src/lib/ui/statusText";
 import { browserName, extensionOrigin } from "../src/lib/util/browserInfo";
 import { isObject } from "../src/lib/util/json";
@@ -160,11 +162,18 @@ export default defineBackground(() => {
   const controller: BackgroundController = new BackgroundController({
     connectNative: (application) => browser.runtime.connectNative(application) as unknown as NativePort,
     lastError: () => browser.runtime.lastError?.message,
+    // The cast: `send` takes no SharedArrayBuffer views, which no frame is.
+    openWebSocket: (url) => new WebSocket(url) as WebSocketLike,
+    // Firefox suspends the event page after 30 seconds with only WebSocket
+    // traffic; an extension API call on each ping keeps it running.
+    keepAlive: () => void browser.runtime.getPlatformInfo().catch(() => undefined),
     // The Wasm loads from the extension's files: wxt.config.ts copies the file there, outside the typed public paths.
     loadNoise: () => loadNoise(extensionWasmOptions((path) => browser.runtime.getURL(path as PublicPath))),
     // Content scripts can read `storage.local`, but not the extension origin's IndexedDB.
     storage: new IndexedDbArea(indexedDB),
-    origin: extensionOrigin(browser.runtime),
+    // Native messaging: what the browser passes to the host. WebSocket: the
+    // upgrade's `Origin`, as the browser sends it (protocol §2).
+    origin: (transport) => (transport === "websocket" ? self.location.origin : extensionOrigin(browser.runtime)),
     browserName: browserName(),
     tab: getTab,
     copyText: (text) => clipboard.write(text),
@@ -314,10 +323,14 @@ export default defineBackground(() => {
 
   // Turning passkeys off hands the waiting conditional requests to the browser.
   // The event's value applies at once: a pick that comes next must see it.
+  // The transport switches too; before the controller starts, the change is
+  // newer than the startup read.
   browser.storage.onChanged.addListener((changes, area) => {
     if (area !== "local" || !(OPTIONS_KEY in changes)) return;
     options.invalidate();
-    passkeys.optionsChanged(parseOptions(changes[OPTIONS_KEY]?.newValue));
+    const changed = parseOptions(changes[OPTIONS_KEY]?.newValue);
+    passkeys.optionsChanged(changed);
+    controller.setTransport(transportOf(changed));
   });
 
   // Coming back to the browser reconnects a dropped port at once.
@@ -371,5 +384,9 @@ export default defineBackground(() => {
   browser.runtime.onStartup.addListener(() => undefined);
 
   showStatus(controller.snapshot);
-  controller.start();
+  // Over the transport of the options; native messaging if they can't be read.
+  void options
+    .options()
+    .then(transportOf, () => "native" as const)
+    .then((transport) => controller.start(transport));
 });

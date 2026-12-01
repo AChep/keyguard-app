@@ -3,11 +3,11 @@
 //! reconnects for as long as the browser keeps the host running.
 use crate::{
     native::{Incoming, Outgoing, parse_message, read_message, write_message},
-    status::{self, Status},
+    status,
 };
 use anyhow::Result;
 use keyguard_cli_protocol::{
-    browser::BrowserRequest,
+    browser::{BrowserRequest, Status},
     frame::{read_browser_frame, read_frame, write_browser_frame, write_frame},
     public::PublicFrameRef,
     socket::client_socket,

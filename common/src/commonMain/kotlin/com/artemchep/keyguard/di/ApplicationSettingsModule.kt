@@ -37,6 +37,7 @@ import com.artemchep.keyguard.common.usecase.GetBrowserExtensionApprovalTimeout
 import com.artemchep.keyguard.common.usecase.GetBrowserExtensionApprovalWindow
 import com.artemchep.keyguard.common.usecase.GetBrowserExtensionEnabled
 import com.artemchep.keyguard.common.usecase.GetBrowserExtensionRemovedConnectors
+import com.artemchep.keyguard.common.usecase.GetBrowserExtensionWebSocket
 import com.artemchep.keyguard.common.usecase.GetAutofillDefaultMatchDetection
 import com.artemchep.keyguard.common.usecase.GetAutofillInlineSuggestions
 import com.artemchep.keyguard.common.usecase.GetAutofillManualSelection
@@ -149,6 +150,7 @@ import com.artemchep.keyguard.common.usecase.PutBrowserExtensionApprovalTimeout
 import com.artemchep.keyguard.common.usecase.PutBrowserExtensionApprovalWindow
 import com.artemchep.keyguard.common.usecase.PutBrowserExtensionEnabled
 import com.artemchep.keyguard.common.usecase.PutBrowserExtensionRemovedConnectors
+import com.artemchep.keyguard.common.usecase.PutBrowserExtensionWebSocket
 import com.artemchep.keyguard.common.usecase.PutClipboardAutoClear
 import com.artemchep.keyguard.common.usecase.PutClipboardAutoRefresh
 import com.artemchep.keyguard.common.usecase.PutCloseToTray
@@ -203,6 +205,7 @@ import com.artemchep.keyguard.common.usecase.impl.GetAutofillBlockedUrisExposedI
 import com.artemchep.keyguard.common.usecase.impl.GetBrowserExtensionApprovalTimeoutImpl
 import com.artemchep.keyguard.common.usecase.impl.GetBrowserExtensionApprovalWindowImpl
 import com.artemchep.keyguard.common.usecase.impl.GetBrowserExtensionEnabledImpl
+import com.artemchep.keyguard.common.usecase.impl.GetBrowserExtensionWebSocketImpl
 import com.artemchep.keyguard.common.usecase.impl.GetBrowserExtensionRemovedConnectorsImpl
 import com.artemchep.keyguard.common.usecase.impl.GetAutofillDefaultMatchDetectionImpl
 import com.artemchep.keyguard.common.usecase.impl.GetAutofillInlineSuggestionsImpl
@@ -315,6 +318,7 @@ import com.artemchep.keyguard.common.usecase.impl.PutAppUpdateLevelImpl
 import com.artemchep.keyguard.common.usecase.impl.PutBrowserExtensionApprovalTimeoutImpl
 import com.artemchep.keyguard.common.usecase.impl.PutBrowserExtensionApprovalWindowImpl
 import com.artemchep.keyguard.common.usecase.impl.PutBrowserExtensionEnabledImpl
+import com.artemchep.keyguard.common.usecase.impl.PutBrowserExtensionWebSocketImpl
 import com.artemchep.keyguard.common.usecase.impl.PutBrowserExtensionRemovedConnectorsImpl
 import com.artemchep.keyguard.common.usecase.impl.PutClipboardAutoClearImpl
 import com.artemchep.keyguard.common.usecase.impl.PutClipboardAutoRefreshImpl
@@ -458,6 +462,8 @@ internal class ApplicationSettingsModule {
 
         single<PutBrowserExtensionEnabledImpl>() bind PutBrowserExtensionEnabled::class
 
+        single<PutBrowserExtensionWebSocketImpl>() bind PutBrowserExtensionWebSocket::class
+
         single<PutBrowserExtensionRemovedConnectorsImpl>() bind PutBrowserExtensionRemovedConnectors::class
 
         single<PutGpgAgentApprovalWindowImpl>() bind PutGpgAgentApprovalWindow::class
@@ -473,6 +479,8 @@ internal class ApplicationSettingsModule {
         single<GetGpgAgentImpl>() bind GetGpgAgent::class
 
         single<GetBrowserExtensionEnabledImpl>() bind GetBrowserExtensionEnabled::class
+
+        single<GetBrowserExtensionWebSocketImpl>() bind GetBrowserExtensionWebSocket::class
 
         single<GetBrowserExtensionRemovedConnectorsImpl>() bind GetBrowserExtensionRemovedConnectors::class
 

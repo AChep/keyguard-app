@@ -19,13 +19,16 @@ import kotlinx.atomicfu.locks.synchronized
  * The pairing of an unpaired session, README section 8: `pair_commit`, then
  * `pair_reveal`, which always prompts the user. Each `pair_commit` starts a
  * new attempt with fresh nonces; the session shows one prompt at a time.
- * Attempts the user doesn't see are scarce app-wide, see [BrowserPairingAttempts].
+ * Attempts the user doesn't see are scarce app-wide for each transport, see
+ * [BrowserPairingAttempts].
  */
 @Suppress("LongParameterList") // One dependency per concern of the pairing.
 internal class BrowserPairingFlow(
     private val vaultAccess: BrowserVaultAccess,
     private val approvals: BrowserApprovals,
     private val attempts: BrowserPairingAttempts,
+    /** Whether the session's transport takes a new attempt now; WebSocket only within its pairing window. */
+    private val pairingAllowed: () -> Boolean,
     private val requestLog: BrowserRequestLog,
     private val cryptoGenerator: CryptoGenerator,
     private val session: () -> BrowserExtensionSession,
@@ -56,6 +59,8 @@ internal class BrowserPairingFlow(
             ?.takeIf { request.name.countCodePoints() in 1..BrowserProtocol.MAX_NAME_LENGTH }
         return when {
             commit == null -> BrowserReply.Error(BrowserError.INVALID_REQUEST)
+            // Outside of the WebSocket pairing window.
+            !pairingAllowed() -> BrowserReply.Error(BrowserError.NOT_ALLOWED)
             // A locked app pairs nothing.
             vaultAccess.currentState() != BrowserVaultState.UNLOCKED -> BrowserReply.Error(BrowserError.VAULT_LOCKED)
             else -> start(commit, request.name)
@@ -150,8 +155,9 @@ internal class BrowserPairingFlow(
             pairingName = null,
             operation = BrowserOperation.Pair(code = code, suggestedName = suggestedName),
         )
-        // The prompt stayed until the user answered it or it timed out. One
-        // the session ended or cancelled may have closed unseen: it counts.
+        // The prompt stayed until the user answered it, it timed out, or a
+        // lock denied it. One the session ended or cancelled may have closed
+        // unseen: it counts.
         attempts.release(slot)
         return when (approval) {
             is BrowserApproval.Approved -> {

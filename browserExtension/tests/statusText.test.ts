@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { FILL_REFUSALS, parseDocumentResult } from "../src/lib/page/messages";
-import { errorText } from "../src/lib/ui/statusText";
+import { errorText, needsAttention, statusTitle } from "../src/lib/ui/statusText";
 
 beforeEach(() => {
   // The key as the message: the texts tell which key they are.
@@ -29,5 +29,18 @@ describe("error texts", () => {
       reason: "frame_unchecked",
     });
     expect(errorText("something_else")).toBe("error_failed_unknown");
+  });
+
+  it("has a text for codes that don't match over WebSocket", () => {
+    expect(errorText("pairing_mismatch")).toBe("browser_extension_error_pairing_mismatch");
+  });
+});
+
+describe("status texts", () => {
+  it("titles an unreachable WebSocket without marking the toolbar button, as an app that isn't running", () => {
+    expect(statusTitle({ kind: "websocket_unavailable" })).toBe("browser_extension_websocket_unavailable_title");
+    expect(needsAttention({ kind: "websocket_unavailable" })).toBe(false);
+    expect(needsAttention({ kind: "app_unavailable" })).toBe(false);
+    expect(needsAttention({ kind: "not_paired", pairing: { phase: "idle" }, webSocket: true })).toBe(true);
   });
 });

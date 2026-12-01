@@ -949,9 +949,12 @@ describe("inline menu", () => {
   });
 
   it("points to the popup when the extension isn't paired or the app isn't running", async () => {
-    const context = setup({ status: { kind: "not_paired", pairing: { phase: "idle" } } });
+    const context = setup({ status: { kind: "not_paired", pairing: { phase: "idle" }, webSocket: false } });
     const { port } = await context.openMenu("username");
-    expect(port.lastView()).toEqual({ kind: "status", status: { kind: "not_paired", pairing: { phase: "idle" } } });
+    expect(port.lastView()).toEqual({
+      kind: "status",
+      status: { kind: "not_paired", pairing: { phase: "idle" }, webSocket: false },
+    });
     // The menu's page opens the popup itself, in the user's click: a message
     // here would come too late for Firefox before 149.
     port.emit({ kind: "open_popup" });
@@ -3370,9 +3373,12 @@ describe("with the app session", () => {
         return port;
       },
       lastError: () => undefined,
+      openWebSocket: () => {
+        throw new Error("Native messaging only");
+      },
       loadNoise: () => Promise.resolve(noise),
       storage: fakeBrowser.storage.local,
-      origin,
+      origin: () => origin,
       browserName: "Chrome",
       tab: async () => ({ url: LOGIN_URL }),
       copyText: async () => undefined,
@@ -3399,7 +3405,7 @@ describe("with the app session", () => {
       copyText: async () => undefined,
       documentIds: true,
     });
-    controller.start();
+    controller.start("native");
     host!.ready();
     for (let i = 0; i < 200 && controller.snapshot.kind !== "not_paired"; i++) await settle();
     await controller.calls.pair({});

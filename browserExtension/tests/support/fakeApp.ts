@@ -1,13 +1,14 @@
 // A stand-in for the Keyguard app's side of the protocol: a Noise XX responder
 // through the same Wasm, with the pairing code derived independently with
 // node:crypto, that answers with the shapes of protocol/fixtures/. Plus a fake
-// native messaging port and host.
+// native messaging port and host, and their WebSocket twins.
 import nodeCrypto from "node:crypto";
 import type { NativeCryptoNoise, NoiseHandshake, NoiseKeyPair, NoiseTransport } from "../../src/lib/crypto/noise";
 import type { NativePort } from "../../src/lib/native/connection";
 import { fragmentMessage, Reassembler, type JsonObject } from "../../src/lib/protocol/framing";
 import type { VaultState } from "../../src/lib/protocol/messages";
 import { ProtocolError } from "../../src/lib/protocol/session";
+import type { WebSocketLike } from "../../src/lib/transport/webSocket";
 import { concatBytes, fromBase64, toBase64, toHex, utf8 } from "../../src/lib/util/bytes";
 import { exchanges, responseFields } from "./fixtures";
 
@@ -17,7 +18,8 @@ const SUITE_ID = 0x03;
 const PROLOGUE_PREFIX = "keyguard-browser/v1\n";
 
 export type Reply = JsonObject | { error: string };
-export type Handler = (request: JsonObject, app: FakeApp) => Reply | Promise<Reply> | undefined;
+/** `undefined`, now or later, falls through to the defaults. */
+export type Handler = (request: JsonObject, app: FakeApp) => Reply | Promise<Reply | undefined> | undefined;
 
 export interface FakeAppOptions {
   noise: NativeCryptoNoise;
@@ -322,5 +324,138 @@ export class FakeHost {
     this.app?.close();
     this.app = null;
     this.port.emit({ type: "status", status });
+  }
+}
+
+type SocketEvent = "open" | "message" | "error" | "close";
+
+/**
+ * A WebSocket; the test plays the agent. Like a browser's, a `close()` of the
+ * extension fires `close` later, which the connection must ignore.
+ */
+export class FakeWebSocket implements WebSocketLike {
+  binaryType: "arraybuffer" | "blob" = "blob";
+  state: "connecting" | "open" | "closed" = "connecting";
+  /** The messages the extension sent; binary ones as copies. */
+  readonly sent: (string | Uint8Array)[] = [];
+  /** The code the extension closed with. */
+  closedWith: number | undefined;
+  onSend: ((data: string | Uint8Array) => void) | null = null;
+
+  private readonly listeners = new Map<SocketEvent, ((event: { data: unknown }) => void)[]>();
+
+  constructor(readonly url: string) {}
+
+  /** `WebSocket.readyState`: CONNECTING, OPEN or CLOSED. */
+  get readyState(): number {
+    return { connecting: 0, open: 1, closed: 3 }[this.state];
+  }
+
+  addEventListener(type: SocketEvent, listener: (event: { data: unknown }) => void): void {
+    this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
+  }
+
+  send(data: string | Uint8Array): void {
+    if (this.state !== "open") throw new Error("InvalidStateError");
+    const copy = typeof data === "string" ? data : new Uint8Array(data);
+    this.sent.push(copy);
+    this.onSend?.(copy);
+  }
+
+  close(code?: number): void {
+    if (this.state === "closed") return;
+    this.state = "closed";
+    this.closedWith = code;
+    queueMicrotask(() => this.emit("close"));
+  }
+
+  /** The upgrade succeeded. */
+  open(): void {
+    this.state = "open";
+    this.emit("open");
+  }
+
+  /** A message from the agent: text, or binary as an ArrayBuffer. */
+  receive(data: string | ArrayBuffer): void {
+    this.emit("message", data);
+  }
+
+  /** A JSON text message from the agent. */
+  text(message: unknown): void {
+    this.receive(JSON.stringify(message));
+  }
+
+  /** Refused, or the upgrade failed: `error`, then `close`. */
+  refuse(): void {
+    this.state = "closed";
+    this.emit("error");
+    this.emit("close");
+  }
+
+  /** `error` alone, as Chromium when the CSP blocks the socket. */
+  error(): void {
+    this.emit("error");
+  }
+
+  /** The agent closed the connection. */
+  serverClose(): void {
+    this.state = "closed";
+    this.emit("close");
+  }
+
+  /** The text messages the extension sent. */
+  get texts(): string[] {
+    return this.sent.filter((it) => typeof it === "string");
+  }
+
+  private emit(type: SocketEvent, data?: unknown) {
+    for (const listener of this.listeners.get(type) ?? []) listener({ data });
+  }
+}
+
+/**
+ * The agent and the app behind a WebSocket, the twin of [FakeHost]: binary
+ * messages go to the current app, whose frames come back asynchronously.
+ */
+export class FakeAgent {
+  app: FakeApp | null = null;
+
+  constructor(
+    readonly socket: FakeWebSocket,
+    private readonly appOptions: () => FakeAppOptions,
+  ) {
+    socket.onSend = (data) => {
+      if (typeof data !== "string") this.app?.receive(data);
+    };
+  }
+
+  /** Accepts the upgrade if it's pending, connects to a new app session and reports `ready`. */
+  ready(): FakeApp {
+    if (this.socket.state === "connecting") this.socket.open();
+    this.app?.close();
+    const app = new FakeApp(this.appOptions(), (frame) => {
+      queueMicrotask(() => {
+        if (this.socket.state === "open" && this.app === app) this.socket.receive(new Uint8Array(frame).buffer);
+      });
+    });
+    this.app = app;
+    this.socket.text({ type: "status", status: "ready" });
+    return app;
+  }
+
+  /** Reports a status other than `ready` and closes, as the agent does. */
+  status(status: string): void {
+    if (this.socket.state === "connecting") this.socket.open();
+    this.app?.close();
+    this.app = null;
+    this.socket.text({ type: "status", status });
+    this.socket.serverClose();
+  }
+
+  /** Closes the connection, as when the app closes the stream. */
+  close(): void {
+    this.app?.close();
+    this.app = null;
+    this.socket.serverClose();
   }
 }

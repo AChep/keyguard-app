@@ -211,6 +211,10 @@ interface SettingsReadWriteRepository : SettingsReadRepository {
         enabled: Boolean,
     ): IO<Unit>
 
+    fun setBrowserExtensionWebSocket(
+        enabled: Boolean,
+    ): IO<Unit>
+
     fun setBrowserExtensionRemovedConnectors(
         ids: Set<String>,
     ): IO<Unit>

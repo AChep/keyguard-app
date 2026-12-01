@@ -154,6 +154,14 @@ internal class FakeBrowserExtensionService(
         state.update { it.copy(enabled = enabled) }
     }
 
+    override suspend fun setWebSocketEnabled(enabled: Boolean) {
+        state.update { it.copy(webSocket = enabled) }
+    }
+
+    override fun openWebSocketPairingWindow() = Unit
+
+    override fun closeWebSocketPairingWindow() = Unit
+
     override fun respondToApproval(id: String, approved: Boolean) = false
 
     override fun namePairing(id: String, name: String) = false

@@ -250,7 +250,10 @@ describe("passkey requests", () => {
   it("lets the browser handle requests Keyguard doesn't serve", async () => {
     const cases: [string, (context: ReturnType<typeof setup>) => Promise<void> | void, Record<string, unknown>?][] = [
       ["the passkeys option is off", async (context) => void (await context.options.setOptions({ passkeys: false }))],
-      ["not paired", (context) => void (context.state.status = { kind: "not_paired", pairing: { phase: "idle" } })],
+      [
+        "not paired",
+        (context) => void (context.state.status = { kind: "not_paired", pairing: { phase: "idle" }, webSocket: false }),
+      ],
       ["the app isn't running", (context) => void (context.state.status = { kind: "app_unavailable" })],
       ["the app lacks passkeys", (context) => void context.state.capabilities.delete("passkeys")],
       ["a cross-origin ancestor", () => undefined, { same_origin_with_ancestors: false }],
@@ -617,9 +620,12 @@ describe("with the app session", () => {
         return port;
       },
       lastError: () => undefined,
+      openWebSocket: () => {
+        throw new Error("Native messaging only");
+      },
       loadNoise: () => Promise.resolve(noise),
       storage: fakeBrowser.storage.local,
-      origin,
+      origin: () => origin,
       browserName: "Chrome",
       tab: async () => ({ url: PAGE }),
       copyText: async () => undefined,
@@ -633,7 +639,7 @@ describe("with the app session", () => {
       options,
       conditionalChanged: () => undefined,
     });
-    controller.start();
+    controller.start("native");
     hosts[0]!.ready();
     for (let i = 0; i < 200 && controller.snapshot.kind !== "not_paired"; i++) await settle();
     await controller.calls.pair({});

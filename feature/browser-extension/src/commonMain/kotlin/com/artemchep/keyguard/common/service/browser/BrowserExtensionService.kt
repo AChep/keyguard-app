@@ -1,8 +1,10 @@
 package com.artemchep.keyguard.common.service.browser
 
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserProtocol
+import com.artemchep.keyguard.feature.browserextension.protocol.BrowserTransport
 import kotlin.time.Duration
 import kotlin.time.Instant
+import kotlin.time.TimeMark
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -19,6 +21,24 @@ interface BrowserExtensionService {
     val saves: StateFlow<List<BrowserSaveRequest>>
 
     suspend fun setEnabled(enabled: Boolean)
+
+    /**
+     * Lets extensions reach the app over WebSocket as well as over native
+     * messaging. Turning it off ends the WebSocket sessions only, and closes
+     * the pairing window.
+     */
+    suspend fun setWebSocketEnabled(enabled: Boolean)
+
+    /**
+     * Accepts WebSocket `pair_commit`s for the next
+     * [BrowserProtocol.WEBSOCKET_PAIRING_WINDOW_MS], see
+     * [BrowserExtensionState.webSocketPairingUntil]; opening it again starts
+     * it over. Does nothing unless the app [serves WebSocket][BrowserExtensionState.needsWebSocket].
+     */
+    fun openWebSocketPairingWindow()
+
+    /** Closes the WebSocket pairing window early. Paired extensions still connect. */
+    fun closeWebSocketPairingWindow()
 
     /**
      * Answers the pending prompt [id]. Approving a [BrowserOperation.Pair]
@@ -99,6 +119,13 @@ interface BrowserExtensionService {
 interface BrowserExtensionHost : BrowserExtensionService {
     /** @param supported Whether this build serves browser extensions. */
     fun configureRuntime(supported: Boolean)
+
+    /**
+     * The CLI agent is [ready], or not. An agent that stops or restarts
+     * reports nothing, so its [listener][BrowserExtensionState.webSocketListener]
+     * is unknown until it reports again.
+     */
+    fun onAgentStatus(ready: Boolean)
 }
 
 data class BrowserExtensionState(
@@ -112,10 +139,57 @@ data class BrowserExtensionState(
     val pairings: List<BrowserPairing> = emptyList(),
     /** The browsers whose connectors the user removed; Keyguard doesn't install them again. */
     val removedConnectors: Set<BrowserConnectorBrowser> = emptySet(),
+    /** Whether the user lets extensions reach the app over WebSocket too. */
+    val webSocket: Boolean = false,
+    /**
+     * The CLI agent's WebSocket listener as it last reported it; `null` until
+     * it does, and once the agent stops or restarts. The agent reports only
+     * changes, and nothing while WebSocket was never on.
+     */
+    val webSocketListener: BrowserWebSocketListener? = null,
+    /**
+     * Until when the app accepts WebSocket pairing, `null` while it doesn't,
+     * see [BrowserExtensionService.openWebSocketPairingWindow]. A mark of a
+     * monotonic clock, so that a sleep or a change of the wall clock moves
+     * the gate and the countdown alike. Cleared once the window closes;
+     * [TimeMark.hasPassedNow] tells it before the state does.
+     */
+    val webSocketPairingUntil: TimeMark? = null,
 ) {
     /** Whether the integration needs the CLI agent that relays the extensions. */
     val needsAgent: Boolean
         get() = enabled && supported
+
+    /** Whether the CLI agent should listen for WebSocket connections. */
+    val needsWebSocket: Boolean
+        get() = needsAgent && webSocket
+
+    /**
+     * Until when WebSocket pairing is open, `null` while it isn't: closed once
+     * the window ends, even before [webSocketPairingUntil] clears. The pairing
+     * gate and the settings read this.
+     */
+    val activeWebSocketPairingUntil: TimeMark?
+        get() = webSocketPairingUntil?.takeIf { needsWebSocket && !it.hasPassedNow() }
+}
+
+/** The state of the CLI agent's WebSocket listener, README section 1.2. */
+data class BrowserWebSocketListener(
+    val status: Status,
+    /** The loopback port the listener binds, or tried to. */
+    val port: Int,
+) {
+    enum class Status {
+        LISTENING,
+
+        /** Another program holds the port. The agent retries while WebSocket is on. */
+        PORT_IN_USE,
+
+        /** Any other failure to bind. The agent retries while WebSocket is on. */
+        FAILED,
+
+        STOPPED,
+    }
 }
 
 /** A paired extension: the app knows its static key. */
@@ -132,12 +206,18 @@ data class BrowserPairing(
 /** One connected extension. */
 data class BrowserExtensionSession(
     val id: String,
-    /** `chrome-extension://<id>/` for a Chromium browser, or the ID of a Firefox extension. */
+    /**
+     * Over native messaging, `chrome-extension://<id>/` for a Chromium
+     * browser, or the ID of a Firefox extension. Over WebSocket,
+     * `chrome-extension://<id>` or `moz-extension://<host>`.
+     */
     val origin: String,
-    /** The browser process that started the connector, for display. */
+    /** The browser process that started the connector, for display; empty over WebSocket. */
     val caller: BrowserCaller,
-    /** Whether the agent verified that the connector is the bundled one. */
+    /** Whether the agent verified that the connector is the bundled one; never over WebSocket. */
     val verifiedHost: Boolean,
+    /** How the extension reaches the app; the prompts say when Keyguard can't verify the browser. */
+    val transport: BrowserTransport = BrowserTransport.NATIVE_MESSAGING,
     /** The pairing of the extension, `null` until it pairs. */
     val pairingId: String? = null,
 )

@@ -3306,11 +3306,17 @@
     <string name="browser_extension_too_many_sessions_text">Close Keyguard in another browser, then try again.</string>
     <string name="browser_extension_wasm_unavailable_title">WebAssembly is blocked</string>
     <string name="browser_extension_wasm_unavailable_text">Keyguard needs WebAssembly for encryption. Allow it for this extension in the browser’s settings, then restart the browser.</string>
+    <string name="browser_extension_websocket_unavailable_title">Can’t reach Keyguard</string>
+    <string name="browser_extension_websocket_unavailable_text">Open the Keyguard desktop app and turn on Connect over WebSocket in Settings → Autofill → Browser extension.</string>
     <string name="browser_extension_not_paired_title">Pair with Keyguard</string>
     <string name="browser_extension_not_paired_text">Pair this browser with the Keyguard desktop app to fill logins.</string>
     <string name="browser_extension_pair_button">Pair</string>
     <string name="browser_extension_pairing_code_title">Compare the code</string>
     <string name="browser_extension_pairing_code_text">Keyguard shows a pairing request. Confirm it only if it shows the same code.</string>
+    <string name="browser_extension_pairing_code_websocket_text">Keyguard shows a pairing request. Does it show the same code?</string>
+    <string name="browser_extension_pairing_code_match_button">Keyguard shows this code</string>
+    <string name="browser_extension_pairing_code_mismatch_button">It doesn’t match</string>
+    <string name="browser_extension_error_pairing_mismatch">The codes didn’t match. This browser isn’t paired.</string>
     <string name="browser_extension_key_mismatch_title">Keyguard’s key changed</string>
     <string name="browser_extension_key_mismatch_text">The app that answered isn’t the one this browser paired with. If you didn’t reinstall Keyguard or remove this browser from it, someone may be intercepting the connection.</string>
     <string name="browser_extension_pair_again_button">Pair again</string>
@@ -3352,6 +3358,12 @@
     <string name="browser_extension_options_submit_text">Selects the form’s sign-in or next button after a login fill.</string>
     <string name="browser_extension_options_save_text">Offers to save a login after you sign in or sign up.</string>
     <string name="browser_extension_options_passkeys_text">Keyguard answers passkey requests of websites.</string>
+    <!-- Browser extension options: how the extension reaches the Keyguard app, a choice between the browser connector and WebSocket -->
+    <string name="browser_extension_options_connection_title">Connection</string>
+    <string name="browser_extension_options_connection_native">Browser connector</string>
+    <string name="browser_extension_options_connection_native_text">Recommended. Uses the browser’s native messaging, and Keyguard verifies the connector.</string>
+    <string name="browser_extension_options_connection_websocket">WebSocket</string>
+    <string name="browser_extension_options_websocket_text">For browsers that can’t start the connector, such as Snap browsers. Less secure: any app on this computer can ask to pair. Turn it on in Keyguard too.</string>
     <!-- Browser extension options: where the sites of "Never for this site" are kept -->
     <string name="browser_extension_options_never_save_text">Never for this site adds the site to Blocked URIs in the Keyguard app: Settings → Autofill → Block autofill.</string>
     <string name="browser_extension_options_browser_saving_title">Turn off browser password saving</string>
@@ -3403,6 +3415,10 @@
     <string name="browser_extension_approval_pair_code_note">Approve only if the browser shows the same code.</string>
     <string name="browser_extension_approval_pair_name_label">Browser name</string>
     <string name="browser_extension_approval_unverified">Unverified connector: Keyguard couldn’t check the program that connected.</string>
+    <!-- Browser extension: the prompt line for an extension that connected over WebSocket, without the browser connector -->
+    <string name="browser_extension_approval_websocket">Connected over WebSocket. Keyguard can’t verify the browser.</string>
+    <!-- Browser extension: Firefox gives each extension a random origin over WebSocket, which names no extension -->
+    <string name="browser_extension_approval_unidentified_extension">Keyguard can’t identify the extension.</string>
     <string name="browser_extension_approval_origin">Extension: <xliff:g id="origin" example="chrome-extension://abcdefghijklmnop/">%1$s</xliff:g></string>
     <string name="browser_extension_approval_fill_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wants to fill a login on <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_totp_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wants a one-time password for <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
@@ -3419,6 +3435,15 @@
     <string name="browser_extension_enable">Enable browser extension</string>
     <string name="browser_extension_enable_text">Fill logins, one-time passwords and passkeys in your browser.</string>
     <string name="browser_extension_status_connector_failed">A browser connector failed. See Browser connectors.</string>
+    <string name="browser_extension_websocket_title">Connect over WebSocket</string>
+    <string name="browser_extension_websocket_text">Lets the extension connect without the browser connector. Any app on this computer can then ask to pair.</string>
+    <string name="browser_extension_websocket_listening">Listening on port <xliff:g id="port" example="27584">%1$s</xliff:g></string>
+    <string name="browser_extension_websocket_port_in_use">Another app uses port <xliff:g id="port" example="27584">%1$s</xliff:g></string>
+    <string name="browser_extension_websocket_failed">Can’t listen on port <xliff:g id="port" example="27584">%1$s</xliff:g></string>
+    <string name="browser_extension_websocket_pair_title">Pair over WebSocket</string>
+    <string name="browser_extension_websocket_pair_stop_title">Stop pairing over WebSocket</string>
+    <!-- Browser extension: the time left to pair over WebSocket, such as 4:59 or 42 (seconds) -->
+    <string name="browser_extension_websocket_pair_open_text">Pairing is open. Time left: <xliff:g id="time" example="4:59">%1$s</xliff:g></string>
     <string name="browser_extension_connectors_title">Browser connectors</string>
     <string name="browser_extension_connectors_note">Keyguard installs a connector for each browser it finds. Turn a browser off to remove its connector.</string>
     <string name="browser_extension_connectors_flatpak_note">Browsers installed as Snap aren’t supported. Inside Flatpak, Keyguard installs a connector for each browser whose native messaging folder it can see.</string>

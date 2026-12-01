@@ -9,6 +9,7 @@ const TITLES: Record<ExtensionStatus["kind"], I18nKey> = {
   connecting: "loading",
   connector_missing: "browser_extension_connector_missing_title",
   app_unavailable: "browser_extension_app_unavailable_title",
+  websocket_unavailable: "browser_extension_websocket_unavailable_title",
   integration_disabled: "browser_extension_integration_disabled_title",
   update_required: "browser_extension_update_required_title",
   extension_update_required: "browser_extension_extension_update_required_title",
@@ -33,6 +34,7 @@ export function needsAttention(status: ExtensionStatus): boolean {
     case "starting":
     case "connecting":
     case "app_unavailable":
+    case "websocket_unavailable":
     case "locked":
     case "unlocked":
       return false;
@@ -67,6 +69,7 @@ const ERRORS: Partial<Record<CallError, I18nKey>> = {
   not_allowed: "browser_extension_error_not_allowed",
   busy: "browser_extension_error_busy",
   disconnected: "browser_extension_error_disconnected",
+  pairing_mismatch: "browser_extension_error_pairing_mismatch",
   unsupported_page: "browser_extension_page_unsupported_text",
 };
 

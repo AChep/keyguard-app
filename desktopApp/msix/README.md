@@ -116,7 +116,10 @@ rewrites them.
 
 To check a build, install it, turn on the browser extension in Keyguard, and pair
 Chrome, Edge and Firefox. Then install a newer version: the connectors must keep
-working without a repair.
+working without a repair. Then turn on WebSocket in Keyguard, set the extension's
+**Connection** to **WebSocket**, select **Pair over WebSocket** in Keyguard, and pair Edge and Chrome over it,
+confirming the code in both: the packaged app's agent must accept them, with no
+firewall prompt.
 
 ## Assets
 

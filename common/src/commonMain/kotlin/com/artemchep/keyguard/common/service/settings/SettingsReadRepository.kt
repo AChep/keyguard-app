@@ -135,6 +135,9 @@ interface SettingsReadRepository {
 
     fun getBrowserExtensionEnabled(): Flow<Boolean>
 
+    /** Whether extensions may reach the app over WebSocket too. */
+    fun getBrowserExtensionWebSocket(): Flow<Boolean>
+
     /** The CLI IDs of the browsers whose connectors the user removed. */
     fun getBrowserExtensionRemovedConnectors(): Flow<Set<String>>
 

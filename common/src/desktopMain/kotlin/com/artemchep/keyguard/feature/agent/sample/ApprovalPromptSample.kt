@@ -20,6 +20,7 @@ import com.artemchep.keyguard.common.service.passkey.PasskeyApprovalChoice
 import com.artemchep.keyguard.common.service.passkey.PasskeyApprovalOperation
 import com.artemchep.keyguard.common.service.passkey.PasskeyApprovalRequest
 import com.artemchep.keyguard.common.service.sshagent.SshAgentApprovalRequest
+import com.artemchep.keyguard.feature.browserextension.protocol.BrowserTransport
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -181,6 +182,21 @@ enum class ApprovalPromptSample(
             ),
         )
     },
+    BrowserPairWebSocket("Browser: pair over WebSocket, Firefox") {
+        override fun build(id: String, expiresAt: Instant): AgentPrompt = AgentPrompt.Browser(
+            BrowserApprovalRequest(
+                id = id,
+                session = sampleFirefoxWebSocketSession,
+                pairingName = null,
+                expiresAt = expiresAt,
+                operation = BrowserOperation.Pair(
+                    code = "175046",
+                    // Prefilled from the extension: over WebSocket no browser is verified.
+                    suggestedName = "Firefox",
+                ),
+            ),
+        )
+    },
     BrowserFill("Browser: fill, with warnings") {
         override fun build(id: String, expiresAt: Instant): AgentPrompt = AgentPrompt.Browser(
             BrowserApprovalRequest(
@@ -221,6 +237,23 @@ enum class ApprovalPromptSample(
                     ),
                 ),
                 requiresIdentity = true,
+            ),
+        )
+    },
+    BrowserFillWebSocket("Browser: fill over WebSocket") {
+        override fun build(id: String, expiresAt: Instant): AgentPrompt = AgentPrompt.Browser(
+            BrowserApprovalRequest(
+                id = id,
+                session = sampleChromeWebSocketSession,
+                pairingName = "Chrome over WebSocket",
+                expiresAt = expiresAt,
+                operation = BrowserOperation.Fill(
+                    sampleRelease(
+                        name = "Example",
+                        username = "alex",
+                        accountName = "Personal",
+                    ),
+                ),
             ),
         )
     },
@@ -330,6 +363,25 @@ private val sampleFirefoxSession = BrowserExtensionSession(
     ),
     verifiedHost = true,
     pairingId = "sample-pairing-firefox",
+)
+
+/** Over WebSocket the agent verifies no connector and looks up no browser process. */
+private val sampleChromeWebSocketSession = BrowserExtensionSession(
+    id = "sample-session-chrome-websocket",
+    origin = "chrome-extension://pbgoonibllaljhcpadklliddccmhdehh",
+    caller = BrowserCaller(),
+    verifiedHost = false,
+    transport = BrowserTransport.WEBSOCKET,
+    pairingId = "sample-pairing-chrome-websocket",
+)
+
+/** Firefox picks the host of the origin at random per profile, so it names no extension. */
+private val sampleFirefoxWebSocketSession = BrowserExtensionSession(
+    id = "sample-session-firefox-websocket",
+    origin = "moz-extension://0b3f5c1e-8d2a-4e7b-9f61-2c4d8a7e5b90",
+    caller = BrowserCaller(),
+    verifiedHost = false,
+    transport = BrowserTransport.WEBSOCKET,
 )
 
 private fun sampleRelease(

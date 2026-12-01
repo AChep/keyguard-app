@@ -6,6 +6,7 @@ import type { Plugin } from "vite";
 import { defineConfig } from "wxt";
 import { NOTICES_FILE, thirdPartyNotices } from "./scripts/third-party-notices";
 import { WEB_PAGES } from "./src/lib/options/siteAccess";
+import { webSocketCspSource } from "./src/lib/transport/endpoint";
 
 // The add-on ID on Firefox, which is also the origin the app sees.
 const GECKO_ID = "browser@keyguard.dev";
@@ -144,18 +145,22 @@ function licensePolicy(): Plugin {
  * WebAssembly, fetched from the extension. No `frame-ancestors`: pages embed
  * the inline menu and the save bar.
  *
+ * `connect-src` also allows the app's WebSocket of this build's channel, which
+ * the background opens when the user turns it on (protocol/README.md §1.2):
+ * `ws://127.0.0.1` on one port, no other host or port.
+ *
  * Site icons (src/lib/background/siteIcon.ts): Chromium serves them from the
  * extension's origin; on Firefox they're the tabs' `https:` or `data:` favicons.
  *
  * `wxt` (the dev server) adds its origin to `script-src`; its client also
  * opens a WebSocket and injects styles.
  */
-function extensionPagesCsp(browser: string, devServer: boolean): string {
+function extensionPagesCsp(browser: string, mode: string, devServer: boolean): string {
   const dev = (...sources: string[]) => (devServer ? sources.map((it) => ` ${it}`).join("") : "");
   return [
     "default-src 'none'",
     "script-src 'self' 'wasm-unsafe-eval'",
-    `connect-src 'self'${dev("http://localhost:*", "ws://localhost:*")}`,
+    `connect-src 'self' ${webSocketCspSource(mode)}${dev("http://localhost:*", "ws://localhost:*")}`,
     `style-src 'self'${dev("'unsafe-inline'")}`,
     `img-src 'self'${browser === "firefox" ? " https: data:" : ""}`,
     "object-src 'none'",
@@ -230,7 +235,7 @@ export default defineConfig({
       },
     ],
     content_security_policy: {
-      extension_pages: extensionPagesCsp(browser, command === "serve"),
+      extension_pages: extensionPagesCsp(browser, mode, command === "serve"),
     },
     action: {
       default_title: "__MSG_browser_extension_name__",

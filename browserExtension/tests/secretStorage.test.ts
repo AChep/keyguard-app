@@ -44,10 +44,10 @@ describe("PairingStore", () => {
     const keys = await store.staticKey(noise);
     expect(await new PairingStore(secrets).staticKey(noise)).toEqual(keys);
     const appKey = noise.generateKeyPair().publicKey;
-    await store.setPairing({ appKey });
-    expect(await new PairingStore(secrets).pairing()).toEqual({ appKey });
-    await store.forgetPairing();
-    expect(await new PairingStore(secrets).pairing()).toBeNull();
+    await store.setPairing({ appKey }, "native");
+    expect(await new PairingStore(secrets).pairing("native")).toEqual({ appKey });
+    await store.forgetPairing("native");
+    expect(await new PairingStore(secrets).pairing("native")).toBeNull();
   });
 
   it("reads a pairing that an earlier build stored with a pairing ID, and stores none", async () => {
@@ -57,9 +57,61 @@ describe("PairingStore", () => {
     const appKey = noise.generateKeyPair().publicKey;
     const record = { version: 1, privateKey: toBase64(keys.privateKey), publicKey: toBase64(keys.publicKey) };
     await secrets.set({ keyguard: { ...record, pairing: { appKey: toBase64(appKey), pairingId: "pairing-9" } } });
-    expect(await store.load(noise)).toEqual({ keys, pairing: { appKey } });
-    await store.setPairing({ appKey });
+    expect(await store.load(noise, "native")).toEqual({ keys, pairing: { appKey } });
+    await store.setPairing({ appKey }, "native");
     expect((await secrets.get("keyguard")).keyguard).toEqual({ ...record, pairing: { appKey: toBase64(appKey) } });
+  });
+
+  it("keeps a pin per transport, in the same record and version", async () => {
+    const secrets = new IndexedDbArea(factory);
+    const store = new PairingStore(secrets);
+    const keys = await store.staticKey(noise);
+    const nativeKey = noise.generateKeyPair().publicKey;
+    const webSocketKey = noise.generateKeyPair().publicKey;
+    await store.setPairing({ appKey: nativeKey }, "native");
+    expect(await store.pairing("websocket")).toBeNull();
+    await store.setPairing({ appKey: webSocketKey }, "websocket");
+    expect(await store.load(noise, "native")).toEqual({ keys, pairing: { appKey: nativeKey } });
+    expect(await store.load(noise, "websocket")).toEqual({ keys, pairing: { appKey: webSocketKey } });
+    expect((await secrets.get("keyguard")).keyguard).toEqual({
+      version: 1,
+      privateKey: toBase64(keys.privateKey),
+      publicKey: toBase64(keys.publicKey),
+      pairing: { appKey: toBase64(nativeKey) },
+      webSocketPairing: { appKey: toBase64(webSocketKey) },
+    });
+
+    // Forgetting one transport's pin keeps the other's.
+    await store.forgetPairing("websocket");
+    expect(await store.pairing("websocket")).toBeNull();
+    expect(await store.pairing("native")).toEqual({ appKey: nativeKey });
+    await store.setPairing({ appKey: webSocketKey }, "websocket");
+    await store.forgetPairing("native");
+    expect(await store.pairing("native")).toBeNull();
+    expect(await store.pairing("websocket")).toEqual({ appKey: webSocketKey });
+
+    // A new key, which no app knows, forgets both.
+    await store.setPairing({ appKey: nativeKey }, "native");
+    await store.rotateKey(noise);
+    expect(await store.pairing("native")).toBeNull();
+    expect(await store.pairing("websocket")).toBeNull();
+    expect(await store.staticKey(noise)).not.toEqual(keys);
+  });
+
+  it("reads a record of a build before WebSocket as the native pin", async () => {
+    const secrets = new IndexedDbArea(factory);
+    const keys = noise.generateKeyPair();
+    const appKey = noise.generateKeyPair().publicKey;
+    const record = {
+      version: 1,
+      privateKey: toBase64(keys.privateKey),
+      publicKey: toBase64(keys.publicKey),
+      pairing: { appKey: toBase64(appKey) },
+    };
+    await secrets.set({ keyguard: record });
+    const store = new PairingStore(secrets);
+    expect(await store.load(noise, "native")).toEqual({ keys, pairing: { appKey } });
+    expect(await store.load(noise, "websocket")).toEqual({ keys, pairing: null });
   });
 
   it("neither uses nor replaces the record of a newer version", async () => {
@@ -69,12 +121,14 @@ describe("PairingStore", () => {
     const store = new PairingStore(secrets);
     const appKey = noise.generateKeyPair().publicKey;
     for (const call of [
-      () => store.load(noise),
+      () => store.load(noise, "native"),
       () => store.staticKey(noise),
-      () => store.pairing(),
-      () => store.setPairing({ appKey }),
-      () => store.forgetPairing(),
-      () => store.forgetPairing({ rotateKey: noise }),
+      () => store.pairing("native"),
+      () => store.setPairing({ appKey }, "native"),
+      () => store.forgetPairing("native"),
+      () => store.setPairing({ appKey }, "websocket"),
+      () => store.forgetPairing("websocket"),
+      () => store.rotateKey(noise),
     ]) {
       await expect(call()).rejects.toBeInstanceOf(UnsupportedStoreVersion);
     }

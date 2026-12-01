@@ -11,6 +11,7 @@ import com.artemchep.keyguard.common.service.agent.authenticateCli
 import com.artemchep.keyguard.common.service.agent.cliRunRequestPayload
 import com.artemchep.keyguard.common.service.agent.pendingCliRunHandler
 import com.artemchep.keyguard.common.service.agent.serveCliForTest
+import com.artemchep.keyguard.common.service.browser.FakeBrowserExtensionStreams
 import com.artemchep.keyguard.common.service.environment.EnvironmentFixture
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -89,7 +90,9 @@ class CliAgentIpcServerTest {
         val closed = CompletableDeferred<Unit>()
         try {
             val fixture = EnvironmentFixture(fixtureScope)
-            val handler = fixture.agent(browser = { CliAgentAnswer.opened(EchoDuplex(closed)) })
+            val handler = fixture.agent(
+                browser = FakeBrowserExtensionStreams { CliAgentAnswer.opened(EchoDuplex(closed)) },
+            )
             val log = AgentIpcTestLog()
             val server = serveCliForTest(
                 log = log,

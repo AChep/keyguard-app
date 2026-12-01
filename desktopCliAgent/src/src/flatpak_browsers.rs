@@ -10,6 +10,7 @@
 //! folder at a time without following links, and does everything else
 //! through that descriptor.
 use crate::transport::Incoming;
+use keyguard_cli_protocol::browser::Channel;
 use std::path::Path;
 use tokio::sync::mpsc;
 
@@ -23,16 +24,16 @@ pub(crate) struct FlatpakBrowsers {
 
 impl FlatpakBrowsers {
     /// Starts listening in the folders of the Flatpak browsers in the user's
-    /// home. `state_dir` holds the agent's lifecycle locks. Only Linux has
-    /// these browsers.
-    pub(crate) fn start(state_dir: &Path) -> Self {
+    /// home, next to the copies of the build's `channel`. `state_dir` holds
+    /// the agent's lifecycle locks. Only Linux has these browsers.
+    pub(crate) fn start(state_dir: &Path, channel: Channel) -> Self {
         let (sender, incoming) = mpsc::channel(8);
         #[cfg(target_os = "linux")]
-        let task = linux::Sockets::discover(state_dir)
+        let task = linux::Sockets::discover(state_dir, channel)
             .map(|sockets| tokio::spawn(linux::serve(sockets, sender)));
         #[cfg(not(target_os = "linux"))]
         let task = {
-            let _ = (state_dir, sender);
+            let _ = (state_dir, channel, sender);
             None
         };
         Self { incoming, task }
@@ -169,12 +170,10 @@ mod linux {
     }
 
     impl Sockets {
-        pub(super) fn discover(state_dir: &Path) -> Option<Self> {
+        pub(super) fn discover(state_dir: &Path, channel: Channel) -> Option<Self> {
             let home = dirs::home_dir().filter(|home| home.is_absolute())?;
             let agent = std::env::current_exe().ok()?;
-            let bundle = agent.parent()?;
-            let bundled_host = bundle.join(HOST_EXECUTABLE);
-            let channel = Channel::of_build(bundle);
+            let bundled_host = agent.parent()?.join(HOST_EXECUTABLE);
             Some(Self::new(home, state_dir.to_owned(), bundled_host, channel))
         }
 

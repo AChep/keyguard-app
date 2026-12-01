@@ -112,6 +112,7 @@ class SettingsRepositoryImpl(
         private const val KEY_SSH_AGENT_FILTER = "ssh_agent.filters"
         private const val KEY_GPG_AGENT = "gpg_agent"
         private const val KEY_BROWSER_EXTENSION = "browser_extension"
+        private const val KEY_BROWSER_EXTENSION_WEBSOCKET = "browser_extension.websocket"
         private const val KEY_BROWSER_EXTENSION_APPROVAL_WINDOW = "browser_extension.approval_window"
         private const val KEY_BROWSER_EXTENSION_APPROVAL_CACHE_POLICY = "browser_extension.approval_cache_policy"
         private const val KEY_BROWSER_EXTENSION_APPROVAL_TIMEOUT = "browser_extension.approval_timeout"
@@ -320,6 +321,9 @@ class SettingsRepositoryImpl(
 
     private val browserExtensionPref =
         store.getBoolean(KEY_BROWSER_EXTENSION, true)
+
+    private val browserExtensionWebSocketPref =
+        store.getBoolean(KEY_BROWSER_EXTENSION_WEBSOCKET, false)
 
     private val browserExtensionRemovedConnectorsPref =
         store.getSerializable<Set<String>>(
@@ -656,6 +660,7 @@ class SettingsRepositoryImpl(
             gpgAgentDisplayKeyNamesPref,
             gpgAgentFilterPref,
             browserExtensionPref,
+            browserExtensionWebSocketPref,
             browserExtensionApproval.windowPref,
             browserExtensionApprovalTimeoutPref,
             gpgKeyserverConfigPref,
@@ -973,6 +978,11 @@ class SettingsRepositoryImpl(
         .setAndCommit(enabled)
 
     override fun getBrowserExtensionEnabled() = browserExtensionPref
+
+    override fun setBrowserExtensionWebSocket(enabled: Boolean) = browserExtensionWebSocketPref
+        .setAndCommit(enabled)
+
+    override fun getBrowserExtensionWebSocket() = browserExtensionWebSocketPref
 
     override fun setBrowserExtensionRemovedConnectors(ids: Set<String>) = browserExtensionRemovedConnectorsPref
         .setAndCommit(ids)

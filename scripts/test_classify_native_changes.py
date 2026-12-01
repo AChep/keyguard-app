@@ -273,12 +273,19 @@ class NativeChangeClassificationTest(unittest.TestCase):
         for path in ("thirdParty/rust/Cargo.toml", "thirdParty/rust/Cargo.lock"):
             self.assertTrue(classify([path])["native_quality"])
 
-    def test_browser_noise_vectors_select_only_the_crypto_checks(self):
-        result = classify(["browserExtension/protocol/vectors/noise_xx.json"])
-        self.assertTrue(result["crypto"])
-        self.assertFalse(result["desktop"])
-        self.assertFalse(result["android"])
-        self.assertFalse(result["apple"])
+    def test_browser_vectors_select_the_crypto_and_cli_checks(self):
+        for path in (
+            "browserExtension/protocol/vectors/noise_xx.json",
+            "browserExtension/protocol/vectors/websocket.json",
+        ):
+            with self.subTest(path=path):
+                result = classify([path])
+                # The same checks as a commonCli/ change, and the crypto ones.
+                self.assertEqual(
+                    {flag for flag in FLAGS if result[flag]},
+                    {flag for flag in FLAGS if classify(["commonCli/src/browser.rs"])[flag]} | {"crypto"},
+                )
+                self.assertFalse(result["android"])
 
     def test_fuzz_only_edit_does_not_rebuild_apps(self):
         result = classify(["util/crypto/rust/fuzz/fuzz_targets/dispatch.rs"])

@@ -7,6 +7,7 @@ import com.artemchep.keyguard.common.service.cli.agent.CliAgentMessages.ManageRe
 import com.artemchep.keyguard.common.service.cli.agent.CliAgentMessages.Request
 import com.artemchep.keyguard.common.service.cli.agent.CliAgentMessages.Response
 import com.artemchep.keyguard.common.service.cli.agent.CliAgentUsageRecord
+import com.artemchep.keyguard.common.service.cli.agent.awaitRevision
 import com.artemchep.keyguard.common.service.cli.agent.cliAgentError
 import com.artemchep.keyguard.common.util.toHex
 import com.artemchep.keyguard.feature.environments.EnvironmentDefinition
@@ -17,7 +18,6 @@ import com.artemchep.keyguard.feature.environments.EnvironmentValueSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Private MCP management and local `.env` file operations of the agent;
@@ -42,6 +42,8 @@ class EnvironmentBrokerHandler(
             is Request.Kind.Authenticate,
             is Request.Kind.Cli,
             is Request.Kind.BrowserOpen,
+            is Request.Kind.BrowserTransports,
+            is Request.Kind.BrowserListenerStatus,
             -> cliAgentError("invalid_request")
         }
     } catch (e: CancellationException) {
@@ -78,7 +80,7 @@ class EnvironmentMountBrokerHandler(
     }
 
     internal suspend fun watchMounts(previous: String): Response.Kind {
-        withTimeoutOrNull(WATCH_TIMEOUT_MS) { mounts.awaitRevision(previous) }
+        mounts.revisions.awaitRevision(previous) { it }
         return mounts()
     }
 
@@ -126,10 +128,6 @@ class EnvironmentMountBrokerHandler(
             throw EnvironmentServiceException("vault_locked")
         }
         return Response.Kind.ResolveMount(CliAgentMessages.ResolveMountResponse(generation, content))
-    }
-
-    private companion object {
-        const val WATCH_TIMEOUT_MS = 25_000L
     }
 }
 

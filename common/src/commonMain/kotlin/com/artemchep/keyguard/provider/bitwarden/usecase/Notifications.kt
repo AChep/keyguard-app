@@ -3,8 +3,10 @@ package com.artemchep.keyguard.provider.bitwarden.usecase
 import com.artemchep.keyguard.common.NotificationsWorker
 import com.artemchep.keyguard.common.io.attempt
 import com.artemchep.keyguard.common.io.bind
+import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.model.AccountId
+import com.artemchep.keyguard.common.service.authrequest.AuthRequestEvents
 import com.artemchep.keyguard.common.service.connectivity.ConnectivityService
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.service.directorywatcher.FileWatchEvent
@@ -64,6 +66,7 @@ class NotificationsImpl(
     private val db: VaultDatabaseManager,
     private val queueSyncById: QueueSyncById,
     private val queueSyncAll: QueueSyncAll,
+    private val authRequestEvents: AuthRequestEvents,
 ) : NotificationsWorker {
     companion object {
         private const val TAG = "Notifications"
@@ -166,6 +169,16 @@ class NotificationsImpl(
                     .launchIn(accountScope)
             }
 
+            fun launchAuthRequestEvent(
+                latestUser: BitwardenToken,
+                block: suspend (AccountId) -> Unit,
+            ) {
+                val accountId = AccountId(latestUser.id)
+                ioEffect { block(accountId) }
+                    .attempt()
+                    .launchIn(accountScope)
+            }
+
             val result = runCatching {
                 withRefreshableAccessToken(
                     base64Service = base64Service,
@@ -212,12 +225,12 @@ class NotificationsImpl(
                                         currentDeviceId = currentDeviceId,
                                     )
                                     when (action) {
-                                        NotificationsHubMessageAction.SYNC -> {
+                                        NotificationsHubMessageAction.Sync -> {
                                             this.reset()
                                             launchSyncById(latestUser)
                                         }
 
-                                        NotificationsHubMessageAction.LOG_OUT -> {
+                                        NotificationsHubMessageAction.LogOut -> {
                                             this.reset()
                                             logRepository.post(
                                                 tag = TAG,
@@ -226,8 +239,22 @@ class NotificationsImpl(
                                             launchSyncById(latestUser)
                                         }
 
-                                        NotificationsHubMessageAction.IGNORE -> {
+                                        NotificationsHubMessageAction.Ignore -> {
                                             this.reset()
+                                        }
+
+                                        is NotificationsHubMessageAction.AuthRequest -> {
+                                            this.reset()
+                                            launchAuthRequestEvent(latestUser) { accountId ->
+                                                authRequestEvents.onAuthRequest(accountId, action.requestId)
+                                            }
+                                        }
+
+                                        is NotificationsHubMessageAction.AuthResponse -> {
+                                            this.reset()
+                                            launchAuthRequestEvent(latestUser) { accountId ->
+                                                authRequestEvents.onAuthResponse(accountId, action.requestId)
+                                            }
                                         }
                                     }
                                 },

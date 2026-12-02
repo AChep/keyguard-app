@@ -19,6 +19,7 @@ import androidx.compose.material.icons.outlined.ColorLens
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.PhonelinkLock
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
@@ -51,6 +52,7 @@ import com.artemchep.keyguard.common.usecase.GetAppUpdate
 import com.artemchep.keyguard.common.usecase.GetPurchased
 import com.artemchep.keyguard.feature.auth.bitwarden.BitwardenLoginRouteFactory
 import com.artemchep.keyguard.feature.auth.keepass.KeePassLoginRoute
+import com.artemchep.keyguard.feature.authrequest.AuthRequestsRoute
 import com.artemchep.keyguard.feature.home.settings.accounts.AccountListState
 import com.artemchep.keyguard.feature.home.settings.accounts.AccountsSelection
 import com.artemchep.keyguard.feature.home.settings.accounts.accountListScreenState
@@ -292,11 +294,22 @@ fun rememberSettingsItems(
                     }
                 }
             }
+        // The access requests of all the accounts, so right
+        // below the accounts.
+        val authRequestsItem = SettingsItem(
+            id = "auth_requests",
+            title = TextHolder.Res(Res.string.auth_requests_title),
+            text = TextHolder.Res(Res.string.auth_requests_text),
+            icon = Icons.Outlined.PhonelinkLock,
+            iconShape = optionsShape,
+            route = AuthRequestsRoute,
+        )
         val items = listOf<SettingsItem2>(
             SettingsAccountsItem(
                 id = "accounts",
                 state = accountsState,
             ),
+            authRequestsItem,
         ) + routeSettingsItems
         items
             .mapIndexed { index, item ->

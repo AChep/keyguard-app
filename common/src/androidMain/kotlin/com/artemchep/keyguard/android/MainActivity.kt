@@ -12,6 +12,7 @@ import com.artemchep.keyguard.LocalAppMode
 import com.artemchep.keyguard.android.util.ShortcutIds
 import com.artemchep.keyguard.common.service.deeplink.DeeplinkService
 import com.artemchep.keyguard.feature.keyguard.AppRoute
+import com.artemchep.keyguard.feature.navigation.DEEP_LINK_SCHEME
 import com.artemchep.keyguard.feature.navigation.NavigationNode
 import com.artemchep.keyguard.platform.recordLog
 
@@ -73,6 +74,10 @@ class MainActivity : BaseActivity() {
                     val data = dta.getQueryParameter("data")
                     deeplinkService.put("webauthn-callback", data)
                     deeplinkService.put("webauthn-error", dta.getQueryParameter("error"))
+                }
+
+                dta.scheme == DEEP_LINK_SCHEME -> {
+                    deeplinkService.put(DeeplinkService.ROUTE, dta.toString())
                 }
             }
         }

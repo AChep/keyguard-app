@@ -67,7 +67,7 @@ class NotificationsHubMessageTest {
             currentDeviceId = "device-1",
         )
 
-        assertEquals(NotificationsHubMessageAction.SYNC, action)
+        assertEquals(NotificationsHubMessageAction.Sync, action)
     }
 
     @Test
@@ -80,14 +80,46 @@ class NotificationsHubMessageTest {
             currentDeviceId = "DEVICE-1",
         )
 
-        assertEquals(NotificationsHubMessageAction.IGNORE, action)
+        assertEquals(NotificationsHubMessageAction.Ignore, action)
     }
 
     @Test
-    fun `auth request and notification center messages are ignored`() {
+    fun `auth request has explicit action with the request id`() {
+        val action = resolveNotificationsHubMessageAction(
+            message = mapOf(
+                "Type" to NotificationsHubEventType.AUTH_REQUEST.code,
+                "ContextId" to "device-2",
+                "Payload" to mapOf(
+                    "Id" to "request-1",
+                    "UserId" to "user-1",
+                ),
+            ),
+            currentDeviceId = "device-1",
+        )
+
+        assertEquals(NotificationsHubMessageAction.AuthRequest(requestId = "request-1"), action)
+    }
+
+    @Test
+    fun `auth request response has explicit action with the request id`() {
+        val action = resolveNotificationsHubMessageAction(
+            message = mapOf(
+                "Type" to NotificationsHubEventType.AUTH_REQUEST_RESPONSE.code,
+                "ContextId" to "device-3",
+                "Payload" to mapOf(
+                    "Id" to "request-1",
+                    "UserId" to "user-1",
+                ),
+            ),
+            currentDeviceId = "device-1",
+        )
+
+        assertEquals(NotificationsHubMessageAction.AuthResponse(requestId = "request-1"), action)
+    }
+
+    @Test
+    fun `notification center messages are ignored`() {
         val ignoredTypes = listOf(
-            NotificationsHubEventType.AUTH_REQUEST,
-            NotificationsHubEventType.AUTH_REQUEST_RESPONSE,
             NotificationsHubEventType.NOTIFICATION,
             NotificationsHubEventType.NOTIFICATION_STATUS,
         )
@@ -98,7 +130,7 @@ class NotificationsHubMessageTest {
                 currentDeviceId = "device-1",
             )
 
-            assertEquals(NotificationsHubMessageAction.IGNORE, action)
+            assertEquals(NotificationsHubMessageAction.Ignore, action)
         }
     }
 
@@ -109,7 +141,7 @@ class NotificationsHubMessageTest {
             currentDeviceId = "device-1",
         )
 
-        assertEquals(NotificationsHubMessageAction.LOG_OUT, action)
+        assertEquals(NotificationsHubMessageAction.LogOut, action)
     }
 
     @Test
@@ -119,6 +151,6 @@ class NotificationsHubMessageTest {
             currentDeviceId = "device-1",
         )
 
-        assertEquals(NotificationsHubMessageAction.SYNC, action)
+        assertEquals(NotificationsHubMessageAction.Sync, action)
     }
 }

@@ -4,4 +4,5 @@ enum class DNotificationChannel {
     WATCHTOWER,
     KEYGUARD_DEVICES,
     APP_UPDATES,
+    AUTH_REQUESTS,
 }

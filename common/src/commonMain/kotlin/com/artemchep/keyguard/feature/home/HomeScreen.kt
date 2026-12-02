@@ -119,6 +119,8 @@ import com.artemchep.keyguard.feature.navigation.NavigationEntry
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.NavigationNode
 import com.artemchep.keyguard.feature.navigation.NavigationRouter
+import com.artemchep.keyguard.feature.navigation.routeDescriptorFromDeepLink
+import com.artemchep.keyguard.feature.navigation.toRoute
 import com.artemchep.keyguard.feature.sync.SyncRoute
 import com.artemchep.keyguard.platform.LocalLeContext
 import com.artemchep.keyguard.platform.leDisplayCutout
@@ -156,6 +158,7 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
@@ -217,11 +220,36 @@ fun HomeScreen(
         // The tab of the default route switches to the initial stack.
         initialStackId = defaultStackId,
     ) { backStack ->
+        HomeDeepLinkEffect(
+            deeplinkService = deeplinkService,
+        )
         HomeScreenContent(
             backStack = backStack,
             routes = navRoutes,
             navBarVisible = navBarVisible,
         )
+    }
+}
+
+/**
+ * Opens the screens of the `keyguard://` links the app receives,
+ * for example from a notification.
+ */
+@Composable
+private fun HomeDeepLinkEffect(
+    deeplinkService: DeeplinkService,
+) {
+    val controller = LocalNavigationController.current
+    LaunchedEffect(deeplinkService) {
+        deeplinkService
+            .getFlow(DeeplinkService.ROUTE)
+            .filterNotNull()
+            .collect { url ->
+                deeplinkService.clear(DeeplinkService.ROUTE)
+                val route = routeDescriptorFromDeepLink(url)?.toRoute()
+                    ?: return@collect
+                controller.queue(NavigationIntent.NavigateToRoute(route))
+            }
     }
 }
 

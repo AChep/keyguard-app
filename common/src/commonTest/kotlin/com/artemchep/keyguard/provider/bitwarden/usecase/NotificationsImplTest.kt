@@ -6,6 +6,7 @@ import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.io.ioUnit
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.MasterKey
+import com.artemchep.keyguard.common.service.authrequest.AuthRequestEvents
 import com.artemchep.keyguard.common.service.connectivity.ConnectivityService
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.service.directorywatcher.FileWatchEvent
@@ -203,6 +204,7 @@ private class NotificationsFixture(
         db = UnusedVaultDatabaseManager,
         queueSyncById = queueSyncById,
         queueSyncAll = NoopQueueSyncAll,
+        authRequestEvents = NoopAuthRequestEvents,
     ).launch(scope.backgroundScope)
 }
 
@@ -288,6 +290,14 @@ private class RecordingQueueSyncById : QueueSyncById {
 
 private object NoopQueueSyncAll : QueueSyncAll {
     override fun invoke(): IO<Unit> = ioUnit()
+}
+
+private object NoopAuthRequestEvents : AuthRequestEvents {
+    override val changes: Flow<AccountId> = emptyFlow()
+
+    override suspend fun onAuthRequest(accountId: AccountId, requestId: String) = Unit
+
+    override suspend fun onAuthResponse(accountId: AccountId, requestId: String) = Unit
 }
 
 private object NoopIdRepository : IdRepository {

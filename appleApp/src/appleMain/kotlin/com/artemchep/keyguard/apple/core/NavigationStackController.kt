@@ -1384,6 +1384,11 @@ internal class NavigationStackController(
         RouteDescriptor.AppLinkConnection,
         -> null
 
+        // The access requests have no SwiftUI screens yet.
+        RouteDescriptor.AuthRequests,
+        is RouteDescriptor.AuthRequest,
+        -> null
+
         is RouteDescriptor.Unmapped -> null
     }
 

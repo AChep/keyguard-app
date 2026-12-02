@@ -2,6 +2,7 @@ package com.artemchep.keyguard.di
 
 import com.artemchep.keyguard.common.model.EquivalentDomainsBuilderFactory
 import com.artemchep.keyguard.common.model.MasterKey
+import com.artemchep.keyguard.common.service.authrequest.AuthRequestEvents
 import com.artemchep.keyguard.common.service.crypto.GpgKeyExpirationServiceUnsupported
 import com.artemchep.keyguard.common.service.filter.AddCipherFilter
 import com.artemchep.keyguard.common.service.filter.GetCipherFilters
@@ -52,6 +53,9 @@ import com.artemchep.keyguard.common.usecase.GetCanAddAccount
 import com.artemchep.keyguard.common.usecase.GetDefaultDeviceLabel
 import com.artemchep.keyguard.common.usecase.GetCipherOpenedCount
 import com.artemchep.keyguard.common.usecase.GetCipherSnapshots
+import com.artemchep.keyguard.common.usecase.GetAuthRequestById
+import com.artemchep.keyguard.common.usecase.GetAuthRequests
+import com.artemchep.keyguard.common.usecase.RespondToAuthRequest
 import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.common.usecase.GetCollections
 import com.artemchep.keyguard.common.usecase.GetEnvSendUrl
@@ -192,6 +196,11 @@ import com.artemchep.keyguard.provider.bitwarden.usecase.GetUrlOverridesImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.MergeFolderByIdImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.MoveCipherToFolderByIdImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.PatchSendByIdImpl
+import com.artemchep.keyguard.provider.bitwarden.usecase.BitwardenAuthRequestClient
+import com.artemchep.keyguard.provider.bitwarden.usecase.AuthRequestEventsImpl
+import com.artemchep.keyguard.provider.bitwarden.usecase.GetAuthRequestByIdImpl
+import com.artemchep.keyguard.provider.bitwarden.usecase.GetAuthRequestsImpl
+import com.artemchep.keyguard.provider.bitwarden.usecase.RespondToAuthRequestImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.PutAccountColorByIdImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.PutAccountMasterPasswordHintByIdImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.PutAccountNameByIdImpl
@@ -435,6 +444,16 @@ internal class VaultOperationsModule {
                     getFingerprint = get(),
                 )
             } bind GetFingerprintByAccount::class
+
+            scoped<BitwardenAuthRequestClient>()
+
+            scoped<GetAuthRequestsImpl>() bind GetAuthRequests::class
+
+            scoped<GetAuthRequestByIdImpl>() bind GetAuthRequestById::class
+
+            scoped<RespondToAuthRequestImpl>() bind RespondToAuthRequest::class
+
+            scoped<AuthRequestEventsImpl>() bind AuthRequestEvents::class
 
             scoped<GetEquivalentDomainsImpl> {
                 GetEquivalentDomainsImpl(

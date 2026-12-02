@@ -56,7 +56,7 @@ class CliAgentRequestHandlerTest {
     }
 
     @Test
-    fun `an app without WebSocket refuses the transports, so that the agent backs off`() = runTest {
+    fun `an app without WebSocket refuses the transports so the agent backs off`() = runTest {
         val fixture = EnvironmentFixture(backgroundScope)
         fixture.ready()
         val response = fixture.agent().respond(

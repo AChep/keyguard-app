@@ -34,6 +34,7 @@ fun attachmentPreviewSyntaxLanguageByFileName(
         AttachmentPreviewKind.Archive,
         AttachmentPreviewKind.GpgKey,
         AttachmentPreviewKind.Image,
+        AttachmentPreviewKind.Pem,
         null -> null
     }
 }

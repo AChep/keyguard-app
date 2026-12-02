@@ -67,8 +67,9 @@ Invalid JSON, duplicate property names, or files exceeding the tree limits
 | Images | PNG, JPEG (including `.jfif` and `.jpe`), GIF, BMP, WebP, HEIC and HEIF |
 | JSON | `.json` and `.jsonld`, with expandable objects and arrays |
 | Markdown | `.md`, `.markdown`, `.mdown`, `.mdwn`, `.mkd`, `.mkdn` and `.mkdown` |
+| PEM | `.pem` certificates, public keys and private key metadata |
 | Tables | `.csv` and `.tsv` |
-| Text | Plain text, code, configuration and data files, such as `.txt`, `.yaml`, `.env`, `.pem` and `.ovpn`, contacts (`.vcf`, `.vcard`), calendars (`.ics`, `.ifb`), and files named `Dockerfile`, `Makefile`, `README` or `LICENSE` |
+| Text | Plain text, code, configuration and data files, such as `.txt`, `.yaml`, `.env` and `.ovpn`, contacts (`.vcf`, `.vcard`), calendars (`.ics`, `.ifb`), and files named `Dockerfile`, `Makefile`, `README` or `LICENSE` |
 | ZIP archives | `.zip`, `.jar`, `.apk`, `.epub` and `.cbz` |
 :::
 
@@ -76,6 +77,14 @@ A GPG key preview lists each key's fingerprint, algorithm, expiry, subkeys and
 user IDs. Secret keys open without their passphrase. Armored keys also have
 **Source** and **Preview** tabs. An `.asc` file that is not a key, such as a
 signature, opens as text.
+
+A PEM preview inspects each block in `.pem` files, including X.509
+certificates (subject, issuer, validity, serial number, SHA-256 fingerprint,
+key type and CA status), public keys and private key metadata. Encrypted
+private keys open without their passphrase. The **Preview** tab shows parsed
+details and the **Source** tab shows the raw text, with copy available on the
+**Source** tab. Wear OS shows the parsed details. A `.pem` text file with no
+PEM blocks opens as text; binary data shows a decode error.
 
 ### Browse a ZIP archive
 

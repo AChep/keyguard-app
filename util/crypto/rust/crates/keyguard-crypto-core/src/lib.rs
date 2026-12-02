@@ -28,6 +28,8 @@ mod padding;
 #[cfg(feature = "full")]
 mod passkeys;
 #[cfg(feature = "full")]
+mod pem;
+#[cfg(feature = "full")]
 mod pkcs12;
 #[cfg(feature = "full")]
 mod pkcs8_pbes2;
@@ -158,6 +160,8 @@ pub const CAPABILITY_ML_KEM: u64 = 1 << 42;
 pub const CAPABILITY_OPENPGP_DETACHED_VERIFY_STREAMING: u64 = 1 << 43;
 /// Incremental OpenPGP message encryption and authenticated decryption.
 pub const CAPABILITY_OPENPGP_MESSAGE_STREAMING: u64 = 1 << 44;
+/// Bounded RFC 7468 / RFC 1421 PEM container and metadata inspection.
+pub const CAPABILITY_PEM_INSPECT: u64 = 1 << 45;
 
 // A build without the `full` feature runs Noise only, without ML-KEM. The
 // experimental Emscripten backend has no pthread/shared-memory runtime.
@@ -215,7 +219,8 @@ pub const CAPABILITIES: u64 = (CAPABILITY_HKDF_SHA256
     | CAPABILITY_X25519
     | CAPABILITY_ML_KEM
     | CAPABILITY_OPENPGP_DETACHED_VERIFY_STREAMING
-    | CAPABILITY_OPENPGP_MESSAGE_STREAMING)
+    | CAPABILITY_OPENPGP_MESSAGE_STREAMING
+    | CAPABILITY_PEM_INSPECT)
     & !UNAVAILABLE_CAPABILITIES;
 
 static PANIC_HOOK: Once = Once::new();
@@ -651,6 +656,10 @@ fn execute_one_shot(
         #[cfg(feature = "full")]
         native_request::Operation::Pkcs12(request) => pkcs12::process(request),
         #[cfg(feature = "full")]
+        native_request::Operation::PemInspect(mut request) => {
+            pem::inspect(std::mem::take(&mut request.data), request.max_blocks)?
+        }
+        #[cfg(feature = "full")]
         native_request::Operation::HybridHandshake(request) => hybrid::handshake(&request)?,
         #[cfg(feature = "full")]
         native_request::Operation::HybridTraffic(request) => {
@@ -845,6 +854,7 @@ fn one_shot_operation_name(operation: &native_request::Operation) -> &'static st
         native_request::Operation::SshPublicKeyDecode(_) => "ssh_public_key_decode",
         native_request::Operation::SshCertificateDescribe(_) => "ssh_certificate_describe",
         native_request::Operation::Pkcs12(_) => "pkcs12",
+        native_request::Operation::PemInspect(_) => "pem_inspect",
         native_request::Operation::HybridHandshake(_) => "hybrid_handshake",
         native_request::Operation::HybridTraffic(_) => "hybrid_traffic",
         native_request::Operation::CtapPrfKeyGenerate(_) => "ctap_prf_key_generate",
@@ -1543,8 +1553,9 @@ mod tests {
     fn reports_stable_abi_and_capabilities() {
         assert_eq!(ABI_VERSION, 1);
         assert_eq!(PROTOCOL_VERSION, 3);
-        assert_eq!(CAPABILITIES, 0x1fff7fffffff & !UNAVAILABLE_CAPABILITIES);
+        assert_eq!(CAPABILITIES, 0x3fff7fffffff & !UNAVAILABLE_CAPABILITIES);
         assert_eq!(CAPABILITIES & (1 << 31), 0, "bit 31 is retired");
+        assert_eq!(CAPABILITY_PEM_INSPECT, 1 << 45);
         assert_eq!(CAPABILITY_OPENPGP_V6_GENERATION_MUTATION, 1 << 35);
         assert_eq!(CAPABILITY_HYBRID, 1 << 37);
         assert_eq!(CAPABILITY_CTAP_PRF, 1 << 38);

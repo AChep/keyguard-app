@@ -774,6 +774,7 @@ internal class DialogController(
                     downloadManager = sessionKoin.get(),
                     temporaryDirProvider = sessionKoin.get(),
                     gpgPublicKeyParser = sessionKoin.get(),
+                    pemParser = sessionKoin.get(),
                     dateFormatter = sessionKoin.get(),
                 )
                 .collect { loadable ->
@@ -1993,19 +1994,10 @@ internal class DialogController(
             fileName = state.fileName,
         )
 
-        is AttachmentPreviewContent.GpgKey -> AttachmentPreviewSnapshot(
+        is AttachmentPreviewContent.Details -> buildAttachmentPreviewDetailsSnapshot(
             fileName = state.fileName,
-            kind = AttachmentPreviewKindSnapshot.GPG_KEY,
-            text = content.source?.text,
-            spans = content.source?.annotatedString?.toAttachmentPreviewSpans().orEmpty(),
-            canCopy = content.onCopy != null,
-            items = buildVaultItemSnapshots(
-                items = content.items,
-                notesText = null,
-                leContext = leContext,
-                // The items have no actions.
-                actionHandlers = mutableMapOf(),
-            ),
+            content = content,
+            leContext = leContext,
         )
 
         is AttachmentPreviewContent.Error -> AttachmentPreviewSnapshot(
@@ -2014,6 +2006,28 @@ internal class DialogController(
             errorMessage = TranslatorScope.of(leContext).translate(content.type),
         )
     }
+
+    private suspend fun buildAttachmentPreviewDetailsSnapshot(
+        fileName: String,
+        content: AttachmentPreviewContent.Details,
+        leContext: LeContext,
+    ): AttachmentPreviewSnapshot = AttachmentPreviewSnapshot(
+        fileName = fileName,
+        kind = when (content) {
+            is AttachmentPreviewContent.GpgKey -> AttachmentPreviewKindSnapshot.GPG_KEY
+            is AttachmentPreviewContent.Pem -> AttachmentPreviewKindSnapshot.PEM
+        },
+        text = content.source?.text,
+        spans = content.source?.annotatedString?.toAttachmentPreviewSpans().orEmpty(),
+        canCopy = content.onCopy != null,
+        items = buildVaultItemSnapshots(
+            items = content.items,
+            notesText = null,
+            leContext = leContext,
+            // The items have no actions.
+            actionHandlers = mutableMapOf(),
+        ),
+    )
 
     private fun AttachmentPreviewSnapshot.withAttachmentPreviewState(
         state: AttachmentPreviewState,

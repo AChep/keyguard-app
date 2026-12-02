@@ -417,6 +417,10 @@
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> certificate could not be read</item>
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> certificates could not be read</item>
     </plurals>
+    <plurals name="attachment_preview_pem_skipped_blocks_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> additional block not shown</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> additional blocks not shown</item>
+    </plurals>
     <plurals name="attachment_preview_json_properties">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> property</item>
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> properties</item>

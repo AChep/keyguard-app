@@ -88,6 +88,7 @@ enum class AttachmentPreviewKindSnapshot {
     MARKDOWN,
     TABLE,
     GPG_KEY,
+    PEM,
     ERROR,
 }
 
@@ -129,7 +130,7 @@ data class AttachmentPreviewSnapshot(
     val tableRows: List<List<String>> = emptyList(),
     /** The longest cell per column, in characters. */
     val tableColumnLengths: List<Int> = emptyList(),
-    /** The parsed key details of a GPG_KEY; [text] is its armored source, if any. */
+    /** The parsed structured details of a GPG_KEY or PEM; [text] is its source, if any. */
     val items: List<VaultItemSnapshot> = emptyList(),
     val canGoBack: Boolean = false,
     val canSave: Boolean = false,

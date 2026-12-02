@@ -554,6 +554,26 @@
     <string name="attachment_preview_json_error_too_deep">This JSON has too many nested levels for the tree preview. Showing source.</string>
     <string name="attachment_preview_json_error_too_many_nodes">This JSON has too many values for the tree preview. Showing source.</string>
     <string name="attachment_preview_json_error_duplicate_keys">This JSON has duplicate property names. Showing source to preserve every value.</string>
+    <string name="attachment_preview_pem_certificate">Certificate</string>
+    <string name="attachment_preview_pem_block_title"><xliff:g id="kind" example="Certificate">%1$s</xliff:g> · <xliff:g id="detail" example="example.com">%2$s</xliff:g></string>
+    <string name="attachment_preview_pem_ca">Certificate authority</string>
+    <string name="attachment_preview_pem_version">Version</string>
+    <string name="attachment_preview_pem_version_value">v<xliff:g id="version" example="3">%1$d</xliff:g></string>
+    <string name="attachment_preview_pem_signature_algorithm">Signature algorithm</string>
+    <string name="attachment_preview_pem_public_key_fingerprint_sha256">Public key SHA-256</string>
+    <string name="attachment_preview_pem_format">Format</string>
+    <string name="attachment_preview_pem_size">Size</string>
+    <string name="attachment_preview_pem_comment">Comment</string>
+    <string name="attachment_preview_pem_encrypted">Encrypted</string>
+    <string name="attachment_preview_pem_encrypted_with_algorithm">Encrypted (<xliff:g id="algorithm" example="AES-256-CBC">%1$s</xliff:g>)</string>
+    <string name="attachment_preview_pem_unencrypted">Unencrypted</string>
+    <string name="attachment_preview_pem_status_expired_text">This certificate has expired.</string>
+    <string name="attachment_preview_pem_status_not_yet_valid_title">Not yet valid</string>
+    <string name="attachment_preview_pem_status_not_yet_valid_text">This certificate is not valid yet.</string>
+    <string name="attachment_preview_pem_status_unencrypted_private_key_title">Unencrypted private key</string>
+    <string name="attachment_preview_pem_status_unencrypted_private_key_text">This block contains a private key without passphrase protection.</string>
+    <string name="attachment_preview_pem_block_malformed_title">Unreadable block</string>
+    <string name="attachment_preview_pem_block_malformed_text">This PEM block could not be parsed.</string>
 
     <string name="vault_action_always_show_keyboard_title">Always show keyboard</string>
     <string name="vault_action_remember_sorting_title">Remember sorting method</string>

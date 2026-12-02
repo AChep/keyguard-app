@@ -8,6 +8,8 @@ import com.artemchep.keyguard.common.model.AttachmentPreviewLimits
 import com.artemchep.keyguard.common.model.AttachmentPreviewPayload
 import com.artemchep.keyguard.common.model.AttachmentPreviewPolicy
 import com.artemchep.keyguard.common.model.AttachmentPreviewRequest
+import com.artemchep.keyguard.common.service.crypto.PemBlock
+import com.artemchep.keyguard.common.service.crypto.PemParseResult
 import com.artemchep.keyguard.common.service.download.DownloadManager
 import com.artemchep.keyguard.common.service.download.DownloadProgress
 import com.artemchep.keyguard.common.service.download.DownloadQueueRequest
@@ -209,6 +211,7 @@ class AttachmentPreviewStateProducerTest {
                 downloadManager = downloadManager,
                 copyText = testCopyText(),
                 gpgKeyDecoder = testGpgKeyDecoder(),
+                pemDecoder = testPemDecoder(),
             )
 
             val error = assertIs<AttachmentPreviewContent.Error>(state.content)
@@ -230,6 +233,7 @@ class AttachmentPreviewStateProducerTest {
             downloadManager = downloadManager,
             copyText = testCopyText(),
             gpgKeyDecoder = testGpgKeyDecoder(),
+            pemDecoder = testPemDecoder(),
         )
 
         val text = assertIs<AttachmentPreviewContent.Text>(state.content)
@@ -314,6 +318,7 @@ class AttachmentPreviewStateProducerTest {
         fileName: String,
         bytes: ByteArray,
         canPreviewAttachment: CanPreviewAttachment = CanPreviewAttachmentImpl(),
+        pemDecoder: AttachmentPreviewPemDecoder = testPemDecoder(),
     ) = createAttachmentPreviewState(
         args = args.copy(fileName = fileName),
         canPreviewAttachment = canPreviewAttachment,
@@ -321,6 +326,7 @@ class AttachmentPreviewStateProducerTest {
         downloadManager = FakeDownloadManager(status = DownloadProgress.None),
         copyText = testCopyText(),
         gpgKeyDecoder = testGpgKeyDecoder(),
+        pemDecoder = pemDecoder,
     )
 
     @Test
@@ -331,6 +337,26 @@ class AttachmentPreviewStateProducerTest {
         assertEquals(source, content.text)
         assertEquals(null, content.preview.error)
         assertEquals(SyntaxLanguage.DEFAULT, content.syntaxLanguage)
+    }
+
+    @Test
+    fun `gzip PEM files inflate and decode as pem content`() = runTest {
+        val source = "-----BEGIN CERTIFICATE-----\nAQID\n-----END CERTIFICATE-----\n"
+        val decoder = testPemDecoder(
+            parser = testPemParser(
+                PemParseResult.Success(
+                    blocks = listOf(PemBlock.Opaque(label = "CERTIFICATE", byteLength = 3)),
+                ),
+            ),
+        )
+        val state = createGzipPreviewState(
+            fileName = "bundle.pem.gz",
+            bytes = source.encodeToByteArray().gzip(),
+            pemDecoder = decoder,
+        )
+        val content = assertIs<AttachmentPreviewContent.Pem>(state.content)
+        assertEquals(source, content.source?.text)
+        assertEquals("bundle.pem.gz", state.fileName)
     }
 }
 

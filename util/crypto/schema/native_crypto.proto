@@ -74,6 +74,7 @@ message NativeRequest {
     MlKemKeyGenerateRequest ml_kem_key_generate = 79;
     MlKemEncapsulateRequest ml_kem_encapsulate = 80;
     MlKemDecapsulateRequest ml_kem_decapsulate = 81;
+    PemInspectRequest pem_inspect = 82;
   }
 }
 
@@ -1651,3 +1652,90 @@ message Pkcs12Result {
   // For example `RSA 2048`, `EC P-256` or `Ed25519`; empty when unknown.
   string key_type = 12;
 }
+
+// Inspects RFC 7468 / RFC 1421 PEM blocks for public metadata without requiring
+// passphrases or returning secret key material.
+message PemInspectRequest {
+  bytes data = 1;
+  // Maximum number of blocks to inspect; 0 uses the backend default.
+  uint32 max_blocks = 2;
+}
+
+message PemInspectResult {
+  repeated PemBlock blocks = 1;
+  // Number of additional complete framed PEM blocks skipped after the block cap
+  // (their bodies are not decoded or validated).
+  uint32 skipped_blocks = 2;
+}
+
+enum PemKeyFormat {
+  PEM_KEY_FORMAT_UNSPECIFIED = 0;
+  PEM_KEY_FORMAT_PKCS8 = 1;
+  PEM_KEY_FORMAT_PKCS1 = 2;
+  PEM_KEY_FORMAT_SEC1 = 3;
+  PEM_KEY_FORMAT_SPKI = 4;
+  PEM_KEY_FORMAT_OPENSSH = 5;
+}
+
+message PemBlock {
+  // PEM encapsulation label as written in the header, e.g. `CERTIFICATE` or `PRIVATE KEY`.
+  string label = 1;
+  // Length in bytes of the decoded block body.
+  uint32 byte_length = 2;
+
+  oneof payload {
+    PemCertificate certificate = 10;
+    PemPublicKey public_key = 11;
+    PemPrivateKey private_key = 12;
+    PemOpaque opaque = 13;
+    PemMalformed malformed = 14;
+  }
+}
+
+message PemCertificate {
+  // RFC 2253 distinguished names.
+  string subject = 1;
+  string subject_common_name = 2;
+  string issuer = 3;
+  string issuer_common_name = 4;
+  // Validity window in Unix seconds.
+  int64 not_before = 5;
+  int64 not_after = 6;
+  // Big-endian serial number magnitude.
+  bytes serial_number = 7;
+  // SHA-256 digest of the DER-encoded certificate.
+  bytes sha256_fingerprint = 8;
+  // For example `RSA 2048`, `EC P-256`, or `Ed25519`; empty when unknown.
+  string key_type = 9;
+  // Signature algorithm short name; empty when unknown.
+  string signature_algorithm = 10;
+  // 1-based X.509 version (1, 2, or 3); 0 when unknown.
+  uint32 version = 11;
+  bool is_ca = 12;
+}
+
+message PemPublicKey {
+  PemKeyFormat format = 1;
+  // For example `RSA 2048`, `EC P-256`, or `Ed25519`; empty when unknown.
+  string key_type = 2;
+  // SHA-256 digest of the canonical SubjectPublicKeyInfo (SPKI) DER encoding.
+  bytes sha256_fingerprint = 3;
+}
+
+message PemPrivateKey {
+  PemKeyFormat format = 1;
+  bool encrypted = 2;
+  // For example `RSA 2048`, `EC P-256`, or `Ed25519`; empty when encrypted or unknown.
+  string key_type = 3;
+  // Cipher / scheme description for encrypted keys, e.g. `AES-256-CBC` or `PBES2, AES-256-CBC`; empty if unknown.
+  string encryption_algorithm = 4;
+  // SHA-256 digest of the corresponding public key when derivable without decrypting:
+  // canonical SPKI DER for X.509-family keys, or OpenSSH wire public key for `OPENSSH`.
+  bytes public_sha256_fingerprint = 5;
+  // Optional key comment (e.g. from OpenSSH private keys).
+  string comment = 6;
+}
+
+message PemOpaque {}
+
+message PemMalformed {}

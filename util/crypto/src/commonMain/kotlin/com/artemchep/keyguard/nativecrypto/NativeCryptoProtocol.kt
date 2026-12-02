@@ -2944,3 +2944,71 @@ internal data class Pkcs12ResultProto(
     @ProtoNumber(11) val sha256Fingerprint: ByteArray = byteArrayOf(),
     @ProtoNumber(12) val keyType: String = "",
 )
+
+@Serializable
+@SerialName("pem_inspect")
+internal data class PemInspectOperationProto(
+    @ProtoNumber(82) val value: PemInspectRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+internal data class PemInspectRequestProto(
+    @ProtoNumber(1) val data: ByteArray,
+    @ProtoNumber(2) val maxBlocks: Int = 0,
+)
+
+@Serializable
+internal data class PemInspectResultProto(
+    @ProtoNumber(1) val blocks: List<PemBlockProto> = emptyList(),
+    @ProtoNumber(2) val skippedBlocks: Int = 0,
+)
+
+@Serializable
+internal data class PemBlockProto(
+    @ProtoNumber(1) val label: String = "",
+    @ProtoNumber(2) val byteLength: Int = 0,
+    @ProtoNumber(10) val certificate: PemCertificateProto? = null,
+    @ProtoNumber(11) val publicKey: PemPublicKeyProto? = null,
+    @ProtoNumber(12) val privateKey: PemPrivateKeyProto? = null,
+    @ProtoNumber(13) val opaque: PemOpaqueProto? = null,
+    @ProtoNumber(14) val malformed: PemMalformedProto? = null,
+)
+
+@Serializable
+internal data class PemCertificateProto(
+    @ProtoNumber(1) val subject: String = "",
+    @ProtoNumber(2) val subjectCommonName: String = "",
+    @ProtoNumber(3) val issuer: String = "",
+    @ProtoNumber(4) val issuerCommonName: String = "",
+    @ProtoNumber(5) val notBefore: Long = 0L,
+    @ProtoNumber(6) val notAfter: Long = 0L,
+    @ProtoNumber(7) val serialNumber: ByteArray = byteArrayOf(),
+    @ProtoNumber(8) val sha256Fingerprint: ByteArray = byteArrayOf(),
+    @ProtoNumber(9) val keyType: String = "",
+    @ProtoNumber(10) val signatureAlgorithm: String = "",
+    @ProtoNumber(11) val version: Int = 0,
+    @ProtoNumber(12) val isCa: Boolean = false,
+)
+
+@Serializable
+internal data class PemPublicKeyProto(
+    @ProtoNumber(1) val format: Int = 0,
+    @ProtoNumber(2) val keyType: String = "",
+    @ProtoNumber(3) val sha256Fingerprint: ByteArray = byteArrayOf(),
+)
+
+@Serializable
+internal data class PemPrivateKeyProto(
+    @ProtoNumber(1) val format: Int = 0,
+    @ProtoNumber(2) val encrypted: Boolean = false,
+    @ProtoNumber(3) val keyType: String = "",
+    @ProtoNumber(4) val encryptionAlgorithm: String = "",
+    @ProtoNumber(5) val publicSha256Fingerprint: ByteArray = byteArrayOf(),
+    @ProtoNumber(6) val comment: String = "",
+)
+
+@Serializable
+internal class PemOpaqueProto
+
+@Serializable
+internal class PemMalformedProto

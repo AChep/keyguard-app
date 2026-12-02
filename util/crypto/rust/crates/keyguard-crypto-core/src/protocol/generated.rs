@@ -8,7 +8,7 @@ pub struct NativeRequest {
     pub protocol_version: u32,
     #[prost(
         oneof = "native_request::Operation",
-        tags = "10, 11, 12, 13, 15, 16, 17, 18, 20, 21, 23, 24, 25, 26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 48, 49, 50, 51, 52, 54, 55, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81"
+        tags = "10, 11, 12, 13, 15, 16, 17, 18, 20, 21, 23, 24, 25, 26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 48, 49, 50, 51, 52, 54, 55, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82"
     )]
     pub operation: ::core::option::Option<native_request::Operation>,
 }
@@ -150,6 +150,8 @@ pub mod native_request {
         MlKemEncapsulate(super::MlKemEncapsulateRequest),
         #[prost(message, tag = "81")]
         MlKemDecapsulate(super::MlKemDecapsulateRequest),
+        #[prost(message, tag = "82")]
+        PemInspect(super::PemInspectRequest),
     }
 }
 /// FIDO CTAP 2.2 section 11.5: QR Noise responder handshake.
@@ -2065,6 +2067,121 @@ pub struct Pkcs12Result {
     #[prost(string, tag = "12")]
     pub key_type: ::prost::alloc::string::String,
 }
+/// Inspects RFC 7468 / RFC 1421 PEM blocks for public metadata without requiring
+/// passphrases or returning secret key material.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PemInspectRequest {
+    #[prost(bytes = "vec", tag = "1")]
+    pub data: ::prost::alloc::vec::Vec<u8>,
+    /// Maximum number of blocks to inspect; 0 uses the backend default.
+    #[prost(uint32, tag = "2")]
+    pub max_blocks: u32,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct PemInspectResult {
+    #[prost(message, repeated, tag = "1")]
+    pub blocks: ::prost::alloc::vec::Vec<PemBlock>,
+    /// Number of additional complete framed PEM blocks skipped after the block cap
+    /// (their bodies are not decoded or validated).
+    #[prost(uint32, tag = "2")]
+    pub skipped_blocks: u32,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PemBlock {
+    /// PEM encapsulation label as written in the header, e.g. `CERTIFICATE` or `PRIVATE KEY`.
+    #[prost(string, tag = "1")]
+    pub label: ::prost::alloc::string::String,
+    /// Length in bytes of the decoded block body.
+    #[prost(uint32, tag = "2")]
+    pub byte_length: u32,
+    #[prost(oneof = "pem_block::Payload", tags = "10, 11, 12, 13, 14")]
+    pub payload: ::core::option::Option<pem_block::Payload>,
+}
+/// Nested message and enum types in `PemBlock`.
+pub mod pem_block {
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum Payload {
+        #[prost(message, tag = "10")]
+        Certificate(super::PemCertificate),
+        #[prost(message, tag = "11")]
+        PublicKey(super::PemPublicKey),
+        #[prost(message, tag = "12")]
+        PrivateKey(super::PemPrivateKey),
+        #[prost(message, tag = "13")]
+        Opaque(super::PemOpaque),
+        #[prost(message, tag = "14")]
+        Malformed(super::PemMalformed),
+    }
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PemCertificate {
+    /// RFC 2253 distinguished names.
+    #[prost(string, tag = "1")]
+    pub subject: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub subject_common_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub issuer: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub issuer_common_name: ::prost::alloc::string::String,
+    /// Validity window in Unix seconds.
+    #[prost(int64, tag = "5")]
+    pub not_before: i64,
+    #[prost(int64, tag = "6")]
+    pub not_after: i64,
+    /// Big-endian serial number magnitude.
+    #[prost(bytes = "vec", tag = "7")]
+    pub serial_number: ::prost::alloc::vec::Vec<u8>,
+    /// SHA-256 digest of the DER-encoded certificate.
+    #[prost(bytes = "vec", tag = "8")]
+    pub sha256_fingerprint: ::prost::alloc::vec::Vec<u8>,
+    /// For example `RSA 2048`, `EC P-256`, or `Ed25519`; empty when unknown.
+    #[prost(string, tag = "9")]
+    pub key_type: ::prost::alloc::string::String,
+    /// Signature algorithm short name; empty when unknown.
+    #[prost(string, tag = "10")]
+    pub signature_algorithm: ::prost::alloc::string::String,
+    /// 1-based X.509 version (1, 2, or 3); 0 when unknown.
+    #[prost(uint32, tag = "11")]
+    pub version: u32,
+    #[prost(bool, tag = "12")]
+    pub is_ca: bool,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PemPublicKey {
+    #[prost(enumeration = "PemKeyFormat", tag = "1")]
+    pub format: i32,
+    /// For example `RSA 2048`, `EC P-256`, or `Ed25519`; empty when unknown.
+    #[prost(string, tag = "2")]
+    pub key_type: ::prost::alloc::string::String,
+    /// SHA-256 digest of the canonical SubjectPublicKeyInfo (SPKI) DER encoding.
+    #[prost(bytes = "vec", tag = "3")]
+    pub sha256_fingerprint: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PemPrivateKey {
+    #[prost(enumeration = "PemKeyFormat", tag = "1")]
+    pub format: i32,
+    #[prost(bool, tag = "2")]
+    pub encrypted: bool,
+    /// For example `RSA 2048`, `EC P-256`, or `Ed25519`; empty when encrypted or unknown.
+    #[prost(string, tag = "3")]
+    pub key_type: ::prost::alloc::string::String,
+    /// Cipher / scheme description for encrypted keys, e.g. `AES-256-CBC` or `PBES2, AES-256-CBC`; empty if unknown.
+    #[prost(string, tag = "4")]
+    pub encryption_algorithm: ::prost::alloc::string::String,
+    /// SHA-256 digest of the corresponding public key when derivable without decrypting:
+    /// canonical SPKI DER for X.509-family keys, or OpenSSH wire public key for `OPENSSH`.
+    #[prost(bytes = "vec", tag = "5")]
+    pub public_sha256_fingerprint: ::prost::alloc::vec::Vec<u8>,
+    /// Optional key comment (e.g. from OpenSSH private keys).
+    #[prost(string, tag = "6")]
+    pub comment: ::prost::alloc::string::String,
+}
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PemOpaque {}
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PemMalformed {}
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
 pub enum Argon2Mode {
@@ -3589,6 +3706,44 @@ impl NativeErrorCode {
             }
             "NATIVE_ERROR_CODE_NO_USABLE_KEY" => Some(Self::NoUsableKey),
             "NATIVE_ERROR_CODE_UNSUPPORTED_OPERATION" => Some(Self::UnsupportedOperation),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum PemKeyFormat {
+    Unspecified = 0,
+    Pkcs8 = 1,
+    Pkcs1 = 2,
+    Sec1 = 3,
+    Spki = 4,
+    Openssh = 5,
+}
+impl PemKeyFormat {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "PEM_KEY_FORMAT_UNSPECIFIED",
+            Self::Pkcs8 => "PEM_KEY_FORMAT_PKCS8",
+            Self::Pkcs1 => "PEM_KEY_FORMAT_PKCS1",
+            Self::Sec1 => "PEM_KEY_FORMAT_SEC1",
+            Self::Spki => "PEM_KEY_FORMAT_SPKI",
+            Self::Openssh => "PEM_KEY_FORMAT_OPENSSH",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "PEM_KEY_FORMAT_UNSPECIFIED" => Some(Self::Unspecified),
+            "PEM_KEY_FORMAT_PKCS8" => Some(Self::Pkcs8),
+            "PEM_KEY_FORMAT_PKCS1" => Some(Self::Pkcs1),
+            "PEM_KEY_FORMAT_SEC1" => Some(Self::Sec1),
+            "PEM_KEY_FORMAT_SPKI" => Some(Self::Spki),
+            "PEM_KEY_FORMAT_OPENSSH" => Some(Self::Openssh),
             _ => None,
         }
     }

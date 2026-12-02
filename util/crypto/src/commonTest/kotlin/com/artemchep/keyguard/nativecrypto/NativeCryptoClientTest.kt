@@ -94,6 +94,7 @@ class NativeCryptoClientTest {
         listOf(
             NativeCryptoCapability.OPENPGP_DETACHED_VERIFY_STREAMING,
             NativeCryptoCapability.OPENPGP_MESSAGE_STREAMING,
+            NativeCryptoCapability.PEM_INSPECT,
             NativeCryptoCapability.OPENPGP_STREAM_DRAIN,
             NativeCryptoCapability.OPENPGP_V6_GENERATION_MUTATION,
             NativeCryptoCapability.PKCS12,
@@ -1342,7 +1343,7 @@ class NativeCryptoClientTest {
             )
         }
         assertEquals(1L shl 35, NativeCryptoCapability.OPENPGP_V6_GENERATION_MUTATION.bit)
-        assertEquals(0x1FFF_7FFF_FFFFL, allNativeCryptoCapabilitiesMask)
+        assertEquals(0x3FFF_7FFF_FFFFL, allNativeCryptoCapabilitiesMask)
     }
 
     private fun openPgpProtocolExtensions(): List<

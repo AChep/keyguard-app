@@ -73,6 +73,9 @@ public enum class NativeCryptoCapability(
 
     /** Incremental OpenPGP message encryption and authenticated decryption. */
     OPENPGP_MESSAGE_STREAMING(bit = 1L shl 44),
+
+    /** Bounded RFC 7468 / RFC 1421 PEM container and metadata inspection. */
+    PEM_INSPECT(bit = 1L shl 45),
 }
 
 internal val nativeCryptoCapabilitiesMask: Long = NativeCryptoCapability.entries
@@ -107,6 +110,9 @@ public object NativeCrypto {
 
     public val noise: NativeCryptoNoise
         get() = NativeCryptoNoise
+
+    public val pem: NativeCryptoPem
+        get() = NativeCryptoPem
 
     public val abiVersion: Int
         get() = client.abiVersion

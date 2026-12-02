@@ -75,3 +75,10 @@ path = "fuzz_targets/openpgp_write.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "pem_inspect"
+path = "fuzz_targets/pem_inspect.rs"
+test = false
+doc = false
+bench = false

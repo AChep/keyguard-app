@@ -33,6 +33,7 @@ import com.artemchep.keyguard.core.store.bitwarden.BitwardenOrganization
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenProfile
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenSend
 import com.artemchep.keyguard.core.store.bitwarden.ServiceToken
+import com.artemchep.keyguard.data.AttachmentOffline
 import com.artemchep.keyguard.data.BarcodeUsageHistory
 import com.artemchep.keyguard.data.CipherFilter
 import com.artemchep.keyguard.data.CipherUsageHistory
@@ -163,6 +164,10 @@ class VaultDatabaseManagerImpl(
                     ),
                     privilegedAppAdapter = PrivilegedApp.Adapter(
                         createdAtAdapter = InstantToLongAdapter,
+                    ),
+                    attachmentOfflineAdapter = AttachmentOffline.Adapter(
+                        createdAtAdapter = InstantToLongAdapter,
+                        cachedAtAdapter = InstantToLongAdapter,
                     ),
                 )
             }

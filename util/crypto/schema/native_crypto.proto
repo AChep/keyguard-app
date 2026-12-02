@@ -75,6 +75,7 @@ message NativeRequest {
     MlKemEncapsulateRequest ml_kem_encapsulate = 80;
     MlKemDecapsulateRequest ml_kem_decapsulate = 81;
     PemInspectRequest pem_inspect = 82;
+    XChaCha20Poly1305Request xchacha20_poly1305 = 83;
   }
 }
 
@@ -570,6 +571,20 @@ message MlKemDecapsulateRequest {
 // Domain payload returned inside NativeResponse.bytes_value.
 message MlKemDecapsulateResult {
   bytes shared_secret = 1;
+}
+
+// XChaCha20-Poly1305 (draft-irtf-cfrg-xchacha-03): a 32-byte key and a
+// 24-byte nonce. ENCRYPT returns ciphertext || 16-byte tag in bytes_value,
+// DECRYPT the plaintext. A plaintext of more than 1 MiB, or associated_data of
+// more than 64 KiB, is a resource limit. A key or nonce of the wrong size is an
+// invalid argument; a ciphertext that does not open, a short one included,
+// fails authentication.
+message XChaCha20Poly1305Request {
+  CipherDirection direction = 1;
+  bytes key = 2;
+  bytes nonce = 3;
+  bytes associated_data = 4;
+  bytes data = 5;
 }
 
 enum PasskeyAlgorithm {

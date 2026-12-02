@@ -1,0 +1,91 @@
+import kotlin.time.Instant;
+
+-- The attachments this device keeps available offline. Nothing here syncs.
+-- The pin id is a random token, not a secret: a copy is stored only with
+-- the pin it was made for. The key encrypts one copy on disk and never
+-- leaves this database. The copy columns are NULL until the first copy
+-- lands, and are set and cleared together. A pin goes with its item, and
+-- so with its account.
+CREATE TABLE attachmentOffline (
+  localCipherId TEXT NOT NULL,
+  attachmentId TEXT NOT NULL,
+  accountId TEXT NOT NULL,
+  pinId TEXT NOT NULL,
+  fileId TEXT,
+  keyBase64 TEXT,
+  fingerprint TEXT,
+  plainSize INTEGER,
+  createdAt INTEGER AS Instant NOT NULL,
+  cachedAt INTEGER AS Instant,
+  errorCode INTEGER,
+  errorAttempt INTEGER,
+  errorMessage TEXT,
+  PRIMARY KEY (localCipherId, attachmentId),
+  FOREIGN KEY (localCipherId) REFERENCES cipher(cipherId) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_attachmentOffline_accountId ON attachmentOffline(accountId);
+
+getAll:
+SELECT *
+FROM attachmentOffline;
+
+getByAccountId:
+SELECT *
+FROM attachmentOffline
+WHERE accountId = :accountId;
+
+getByTag:
+SELECT *
+FROM attachmentOffline
+WHERE localCipherId = :localCipherId
+  AND attachmentId = :attachmentId;
+
+insertIfAbsent:
+INSERT OR IGNORE INTO attachmentOffline
+VALUES ?;
+
+updateCopy:
+UPDATE attachmentOffline
+SET
+  fileId = :fileId,
+  keyBase64 = :keyBase64,
+  fingerprint = :fingerprint,
+  plainSize = :plainSize,
+  cachedAt = :cachedAt,
+  errorCode = NULL,
+  errorAttempt = NULL,
+  errorMessage = NULL
+WHERE localCipherId = :localCipherId
+  AND attachmentId = :attachmentId;
+
+-- Applies only to the pin the fetch was for, so a failure of an old pin
+-- never marks the attachment pinned again since.
+updateError:
+UPDATE attachmentOffline
+SET
+  errorCode = :errorCode,
+  errorAttempt = :errorAttempt,
+  errorMessage = :errorMessage
+WHERE localCipherId = :localCipherId
+  AND attachmentId = :attachmentId
+  AND pinId = :pinId;
+
+-- Clears the copy only while the row still points at that file, so a
+-- newer copy is never forgotten.
+clearCopy:
+UPDATE attachmentOffline
+SET
+  fileId = NULL,
+  keyBase64 = NULL,
+  fingerprint = NULL,
+  plainSize = NULL,
+  cachedAt = NULL
+WHERE localCipherId = :localCipherId
+  AND attachmentId = :attachmentId
+  AND fileId = :fileId;
+
+deleteByTag:
+DELETE FROM attachmentOffline
+WHERE localCipherId = :localCipherId
+  AND attachmentId = :attachmentId;

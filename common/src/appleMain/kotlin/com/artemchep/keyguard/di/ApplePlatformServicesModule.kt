@@ -1,5 +1,7 @@
 package com.artemchep.keyguard.di
 
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentDirProvider
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentDirProviderApple
 import com.artemchep.keyguard.common.service.browser.BrowserExtensionHost
 import com.artemchep.keyguard.common.service.browser.BrowserExtensionService
 import com.artemchep.keyguard.common.service.browser.BrowserExtensionStreams
@@ -21,6 +23,9 @@ class ApplePlatformServicesModule {
         includes(AppleTemporaryStorageModule().module)
         single<PendingUploadDirProvider> {
             PendingUploadDirProviderApple(directories = get())
+        }
+        single<OfflineAttachmentDirProvider> {
+            OfflineAttachmentDirProviderApple(directories = get())
         }
         single<EncryptedFilePendingUploadService> {
             EncryptedFilePendingUploadServiceApple(

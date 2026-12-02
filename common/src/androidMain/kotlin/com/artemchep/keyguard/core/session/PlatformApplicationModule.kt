@@ -1,6 +1,8 @@
 package com.artemchep.keyguard.core.session
 
 import com.artemchep.keyguard.android.webview.AndroidWebViewProxy
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentDirProvider
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentDirProviderAndroid
 import com.artemchep.keyguard.common.service.backup.GoogleDriveBackupObjectStoreFactory
 import com.artemchep.keyguard.common.usecase.Fido2UnlockAvailability
 
@@ -229,6 +231,11 @@ class PlatformApplicationModule {
         }
         single<PendingUploadDirProvider> {
             PendingUploadDirProviderAndroid(
+                context = get(),
+            )
+        }
+        single<OfflineAttachmentDirProvider> {
+            OfflineAttachmentDirProviderAndroid(
                 context = get(),
             )
         }

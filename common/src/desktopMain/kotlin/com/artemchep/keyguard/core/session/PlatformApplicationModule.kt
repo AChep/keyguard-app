@@ -1,5 +1,7 @@
 package com.artemchep.keyguard.core.session
 
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentDirProvider
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentDirProviderDesktop
 import com.artemchep.keyguard.common.service.backup.GoogleDriveBackupObjectStoreFactory
 import com.artemchep.keyguard.util.fido2.NativeFido2Client
 
@@ -390,6 +392,11 @@ class PlatformApplicationModule {
         }
         single<PendingUploadDirProvider> {
             PendingUploadDirProviderDesktop(
+                dataDirectory = get(),
+            )
+        }
+        single<OfflineAttachmentDirProvider> {
+            OfflineAttachmentDirProviderDesktop(
                 dataDirectory = get(),
             )
         }

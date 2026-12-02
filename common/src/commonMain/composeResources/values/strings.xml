@@ -70,6 +70,9 @@
     <string name="file_status_downloading_failed">Downloading failed</string>
     <string name="file_status_download_failed_auto_resuming">Download failed, auto-resuming</string>
     <string name="file_status_downloaded">Downloaded</string>
+    <string name="file_status_available_offline">Available offline</string>
+    <string name="file_status_saving_offline">Saving for offline use</string>
+    <string name="file_status_saving_offline_failed">Couldn't save for offline use</string>
     <string name="email">Email</string>
     <string name="email_verified">Verified</string>
     <string name="email_not_verified">Not verified</string>
@@ -523,6 +526,8 @@
     <string name="file_action_open_in_file_manager_title">Open in a file manager</string>
     <string name="file_action_delete_local_title">Delete local file</string>
     <string name="file_action_delete_local_many_title">Delete local files</string>
+    <string name="file_action_make_available_offline_title">Make available offline</string>
+    <string name="file_action_remove_offline_copy_title">Remove offline copy</string>
     <string name="file_action_view_cipher_title">View parent item</string>
     <string name="file_action_reveal_title">Reveal</string>
 

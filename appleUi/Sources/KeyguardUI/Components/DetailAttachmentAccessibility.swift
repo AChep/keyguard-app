@@ -26,6 +26,12 @@ struct DetailAttachmentAccessibility: ViewModifier {
 
     private var statusText: String {
         guard let status = item.attachment else { return "" }
+        return [downloadStatusText(status), status.offline?.status.title ?? ""]
+            .filter { !$0.isEmpty }
+            .joined(separator: ", ")
+    }
+
+    private func downloadStatusText(_ status: AttachmentFieldSnapshot) -> String {
         if status.status == .loading { return status.downloadedText ?? "" }
         if status.status == .failed {
             return status.autoResume ? L10n.fileStatusDownloadFailedAutoResuming : L10n.fileStatusDownloadingFailed

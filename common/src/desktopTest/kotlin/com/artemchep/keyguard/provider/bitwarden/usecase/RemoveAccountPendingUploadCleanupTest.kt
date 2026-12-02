@@ -3,6 +3,7 @@ package com.artemchep.keyguard.provider.bitwarden.usecase
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.model.AccountId
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentReconciler
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestMarkBackupAsDirty
@@ -13,6 +14,8 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.createUploadTestDatabas
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.insertAccount
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadGarbageCollector
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -29,12 +32,14 @@ class RemoveAccountPendingUploadCleanupTest {
         insertAccount(database, accountId = "account-1")
         insertAccount(database, accountId = "account-2")
         val garbageCollector = RecordingPendingUploadGarbageCollector(database)
+        val offlineAttachments = RecordingOfflineAttachmentReconciler()
         val removeAccount = RemoveAccountByIdImpl(
             db = UploadTestVaultDatabaseManager(database),
             fileService = UploadTestUnusedFileService,
             watchdog = UploadTestWatchdog,
             markBackupAsDirty = UploadTestMarkBackupAsDirty,
             pendingUploadGarbageCollector = garbageCollector,
+            offlineAttachmentReconciler = offlineAttachments,
         )
 
         removeAccount(setOf(AccountId("account-1"))).bind()
@@ -43,6 +48,7 @@ class RemoveAccountPendingUploadCleanupTest {
         assertNotNull(database.findAccount("account-2"))
         assertEquals(listOf("account-1"), garbageCollector.purgeAccountIds)
         assertEquals(listOf(false), garbageCollector.accountExistedAtPurge)
+        assertEquals(listOf("account-1"), offlineAttachments.purgeAccountIds)
     }
 
     @Test
@@ -51,11 +57,13 @@ class RemoveAccountPendingUploadCleanupTest {
         insertAccount(database, accountId = "account-1")
         insertAccount(database, accountId = "account-2")
         val garbageCollector = RecordingPendingUploadGarbageCollector(database)
+        val offlineAttachments = RecordingOfflineAttachmentReconciler()
         val removeAccounts = RemoveAccountsImpl(
             db = UploadTestVaultDatabaseManager(database),
             fileService = UploadTestUnusedFileService,
             markBackupAsDirty = UploadTestMarkBackupAsDirty,
             pendingUploadGarbageCollector = garbageCollector,
+            offlineAttachmentReconciler = offlineAttachments,
         )
 
         removeAccounts().bind()
@@ -66,6 +74,10 @@ class RemoveAccountPendingUploadCleanupTest {
             garbageCollector.purgeAccountIds.toSet(),
         )
         assertEquals(listOf(false, false), garbageCollector.accountExistedAtPurge)
+        assertEquals(
+            setOf("account-1", "account-2"),
+            offlineAttachments.purgeAccountIds.toSet(),
+        )
     }
 
     @Test
@@ -73,12 +85,14 @@ class RemoveAccountPendingUploadCleanupTest {
         val database = createUploadTestDatabase()
         insertAccount(database, accountId = "account-1")
         val garbageCollector = SuspendingPendingUploadGarbageCollector()
+        val offlineAttachments = RecordingOfflineAttachmentReconciler()
         val removeAccount = RemoveAccountByIdImpl(
             db = UploadTestVaultDatabaseManager(database),
             fileService = UploadTestUnusedFileService,
             watchdog = UploadTestWatchdog,
             markBackupAsDirty = UploadTestMarkBackupAsDirty,
             pendingUploadGarbageCollector = garbageCollector,
+            offlineAttachmentReconciler = offlineAttachments,
         )
         val removalJob = launch {
             removeAccount(setOf(AccountId("account-1"))).bind()
@@ -102,11 +116,13 @@ class RemoveAccountPendingUploadCleanupTest {
         insertAccount(database, accountId = "account-1")
         insertAccount(database, accountId = "account-2")
         val garbageCollector = SuspendingPendingUploadGarbageCollector()
+        val offlineAttachments = RecordingOfflineAttachmentReconciler()
         val removeAccounts = RemoveAccountsImpl(
             db = UploadTestVaultDatabaseManager(database),
             fileService = UploadTestUnusedFileService,
             markBackupAsDirty = UploadTestMarkBackupAsDirty,
             pendingUploadGarbageCollector = garbageCollector,
+            offlineAttachmentReconciler = offlineAttachments,
         )
         val removalJob = launch {
             removeAccounts().bind()
@@ -138,12 +154,14 @@ class RemoveAccountPendingUploadCleanupTest {
             }
         }
         val garbageCollector = RecordingPendingUploadGarbageCollector(database)
+        val offlineAttachments = RecordingOfflineAttachmentReconciler()
         val removeAccount = RemoveAccountByIdImpl(
             db = failingDatabaseManager,
             fileService = UploadTestUnusedFileService,
             watchdog = UploadTestWatchdog,
             markBackupAsDirty = UploadTestMarkBackupAsDirty,
             pendingUploadGarbageCollector = garbageCollector,
+            offlineAttachmentReconciler = offlineAttachments,
         )
 
         assertFailsWith<IllegalStateException> {
@@ -152,6 +170,26 @@ class RemoveAccountPendingUploadCleanupTest {
 
         assertNotNull(database.findAccount("account-1"))
         assertEquals(emptyList(), garbageCollector.purgeAccountIds)
+        assertEquals(emptyList(), offlineAttachments.purgeAccountIds)
+    }
+}
+
+private class RecordingOfflineAttachmentReconciler : OfflineAttachmentReconciler {
+    val purgeAccountIds = mutableListOf<String>()
+
+    override fun launch(
+        scope: CoroutineScope,
+    ): Job = error("Not used by this test")
+
+    override fun reconcile(
+        accountId: String?,
+        resetAttempts: Boolean,
+    ): IO<Unit> = error("Not used by this test")
+
+    override fun purge(
+        accountId: String,
+    ): IO<Unit> = {
+        purgeAccountIds += accountId
     }
 }
 

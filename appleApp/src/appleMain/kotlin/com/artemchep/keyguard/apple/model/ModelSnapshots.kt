@@ -3,6 +3,7 @@ package com.artemchep.keyguard.apple.model
 import androidx.compose.ui.graphics.vector.ImageVector
 import arrow.core.left
 import com.artemchep.keyguard.common.model.TotpToken
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentStatus
 import com.artemchep.keyguard.common.usecase.GetTotpCodeWithOffset
 import com.artemchep.keyguard.feature.attachments.model.AttachmentItem
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
@@ -731,11 +732,7 @@ internal suspend fun buildVaultItemSnapshots(
                         val total = status.total
                         AttachmentFieldSnapshot(
                             status = AttachmentStatusKind.LOADING,
-                            progress = if (downloaded != null && total != null && total > 0L) {
-                                downloaded.toFloat() / total.toFloat()
-                            } else {
-                                -1f
-                            },
+                            progress = progressFraction(downloaded, total),
                             downloadedText = downloaded?.let(::humanReadableByteCountSI),
                             autoResume = false,
                         )
@@ -777,7 +774,10 @@ internal suspend fun buildVaultItemSnapshots(
                     actions = att.actionsState.value.toActionSnapshots(item.id),
                     shapeState = item.shapeState,
                     clickActionId = clickActionId,
-                    attachment = attachmentSnap.copy(drag = item.drag?.let(::AttachmentDragSnapshot)),
+                    attachment = attachmentSnap.copy(
+                        drag = item.drag?.let(::AttachmentDragSnapshot),
+                        offline = att.offlineState?.value?.toSnapshotOrNull(),
+                    ),
                 )
             }
 
@@ -950,7 +950,50 @@ data class AttachmentFieldSnapshot(
     val downloadedText: String?,
     val autoResume: Boolean,
     val drag: AttachmentDragSnapshot? = null,
+    val offline: AttachmentOfflineSnapshot? = null,
 )
+
+/** The state of the offline copy of a synced attachment. */
+enum class AttachmentOfflineStatusKind {
+    SAVING,
+    AVAILABLE,
+    FAILED,
+}
+
+/**
+ * The offline copy of a synced attachment; `null` in place of it means the attachment is not kept
+ * offline. [progress] is the saved fraction (0..1), or -1 when indeterminate.
+ */
+data class AttachmentOfflineSnapshot(
+    val status: AttachmentOfflineStatusKind,
+    val progress: Float,
+)
+
+internal fun OfflineAttachmentStatus.toSnapshotOrNull(): AttachmentOfflineSnapshot? = when (this) {
+    is OfflineAttachmentStatus.None -> null
+    is OfflineAttachmentStatus.Saving -> AttachmentOfflineSnapshot(
+        status = AttachmentOfflineStatusKind.SAVING,
+        progress = progressFraction(downloaded, total),
+    )
+
+    is OfflineAttachmentStatus.Available -> AttachmentOfflineSnapshot(
+        status = AttachmentOfflineStatusKind.AVAILABLE,
+        progress = 1f,
+    )
+
+    is OfflineAttachmentStatus.Failed -> AttachmentOfflineSnapshot(
+        status = AttachmentOfflineStatusKind.FAILED,
+        progress = 0f,
+    )
+}
+
+/** The transferred fraction (0..1), or -1 when the size is unknown. */
+private fun progressFraction(downloaded: Long?, total: Long?): Float =
+    if (downloaded != null && total != null && total > 0L) {
+        (downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+    } else {
+        -1f
+    }
 
 /**
  * The live state of a TOTP badge, computed by the shared [totpCodeFlow] and pushed every second, so the

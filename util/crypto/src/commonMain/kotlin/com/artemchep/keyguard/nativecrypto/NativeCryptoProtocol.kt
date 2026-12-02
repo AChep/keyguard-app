@@ -304,6 +304,13 @@ internal data class MlKemDecapsulateOperationProto(
 ) : NativeRequestOperationProto
 
 @Serializable
+@SerialName("xchacha20_poly1305")
+internal data class XChaCha20Poly1305OperationProto(
+    @ProtoNumber(83)
+    val value: XChaCha20Poly1305RequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
 @SerialName("passkey_key_generate")
 internal data class PasskeyKeyGenerateOperationProto(
     @ProtoNumber(48)
@@ -1197,6 +1204,20 @@ internal data class MlKemDecapsulateRequestProto(
 internal data class MlKemDecapsulateResultProto(
     @ProtoNumber(1)
     val sharedSecret: ByteArray = byteArrayOf(),
+)
+
+@Serializable
+internal data class XChaCha20Poly1305RequestProto(
+    @ProtoNumber(1)
+    val direction: CipherDirectionProto,
+    @ProtoNumber(2)
+    val key: ByteArray,
+    @ProtoNumber(3)
+    val nonce: ByteArray,
+    @ProtoNumber(4)
+    val associatedData: ByteArray,
+    @ProtoNumber(5)
+    val data: ByteArray,
 )
 
 @Serializable

@@ -42,6 +42,7 @@ import com.artemchep.keyguard.core.store.bitwarden.BitwardenToken
 import com.artemchep.keyguard.core.store.bitwarden.ServiceToken
 import com.artemchep.keyguard.crypto.CipherEncryptorImpl
 import com.artemchep.keyguard.crypto.CryptoGeneratorJvm
+import com.artemchep.keyguard.data.AttachmentOffline
 import com.artemchep.keyguard.data.BarcodeUsageHistory
 import com.artemchep.keyguard.data.CipherFilter
 import com.artemchep.keyguard.data.CipherUsageHistory
@@ -1236,6 +1237,11 @@ internal fun createUploadTestDatabase(
     )
 }
 
+private val attachmentOfflineTestAdapter = AttachmentOffline.Adapter(
+    createdAtAdapter = InstantToLongAdapter,
+    cachedAtAdapter = InstantToLongAdapter,
+)
+
 private val cliAgentUsageHistoryTestAdapter = CliAgentUsageHistory.Adapter(
     clientAdapter = EnumCodeToLongAdapter(CliAgentUsageHistoryClient::of) { it.code },
     requestAdapter = EnumCodeToLongAdapter(CliAgentUsageHistoryRequestType::of) { it.code },
@@ -1303,6 +1309,7 @@ internal fun createUploadTestDatabase(
         privilegedAppAdapter = PrivilegedApp.Adapter(
             createdAtAdapter = InstantToLongAdapter,
         ),
+        attachmentOfflineAdapter = attachmentOfflineTestAdapter,
     )
 }
 

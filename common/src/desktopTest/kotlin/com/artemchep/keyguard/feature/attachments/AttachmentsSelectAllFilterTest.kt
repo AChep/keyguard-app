@@ -9,9 +9,11 @@ import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.RemoveAttachmentRequest
 import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.common.model.testCipherFilterContext
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentStatus
 import com.artemchep.keyguard.common.service.download.DownloadInfoEntity
 import com.artemchep.keyguard.common.service.download.DownloadProgress
 import com.artemchep.keyguard.feature.attachmentpreview.AttachmentPreviewRouteFactoryDefault
+import com.artemchep.keyguard.feature.attachments.model.AttachmentOffline
 import com.artemchep.keyguard.feature.home.vault.screen.VaultViewRouteFactoryDefault
 import com.artemchep.keyguard.feature.home.vault.search.filter.FilterHolder
 import com.artemchep.keyguard.feature.navigation.state.DiskHandle
@@ -174,6 +176,12 @@ class AttachmentsSelectAllFilterTest {
             val io: IO<Unit> = { removed += requests }
             io
         },
+        attachmentOffline = AttachmentOffline(
+            getStatus = constant(flowOf(OfflineAttachmentStatus.None)),
+            pin = constant(noopIo),
+            unpin = constant(noopIo),
+            retry = constant(noopIo),
+        ),
         canPreviewAttachment = constant(AttachmentPreviewPolicy.UnsupportedType),
         attachmentPreviewRouteFactory = AttachmentPreviewRouteFactoryDefault,
         vaultViewRouteFactory = VaultViewRouteFactoryDefault,

@@ -106,6 +106,9 @@ mask holds Noise only. KKhfs needs ML-KEM, which AWS-LC runs through
 a third of the size. The tests of the core and of `keyguard-crypto-c` also run
 without `full`; the ones that need it are gated on it.
 
+XChaCha20-Poly1305 is HChaCha20 of the pinned RustCrypto `chacha20`, then
+AWS-LC's ChaCha20-Poly1305.
+
 Streaming digest, HMAC, AES-CBC-PKCS#7, and fused AES-CBC/HMAC sessions accept
 raw chunks of at most 64 KiB. Registry lookup is short-lived and each handle
 has its own lock, so unrelated sessions can progress concurrently. AES

@@ -6,6 +6,7 @@ import arrow.core.right
 import com.artemchep.keyguard.common.exception.HttpException
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.model.DownloadAttachmentRequestData
+import com.artemchep.keyguard.common.service.attachment.offline.offlineAttachmentUrl
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.download.scheduler.DownloadBackgroundScheduler
 import com.artemchep.keyguard.common.service.download.store.DownloadFileStore
@@ -419,6 +420,41 @@ class DownloadManagerImplTest {
         )
         assertEquals(info.url, source.hashRef)
         assertEquals(null, source.expectedSize)
+    }
+
+    @Test
+    fun `restart reconstructs an offline url as the offline copy source`() = runTest {
+        val requests = mutableListOf<DownloadAttachmentRequestData>()
+        val sourceLoader = object : DownloadAttachmentSourceLoader {
+            override fun fileLoader(
+                request: DownloadAttachmentRequestData,
+                writer: DownloadWriter,
+            ): Flow<DownloadProgress> {
+                requests += request
+                return flowOf(DownloadProgress.Complete("file://download-1".right()))
+            }
+        }
+        val manager = createManager(
+            sourceLoader = sourceLoader,
+            scope = backgroundScope,
+        )
+        val info = downloadInfo().copy(
+            url = offlineAttachmentUrl(
+                localCipherId = downloadInfo().localCipherId,
+                attachmentId = downloadInfo().attachmentId,
+            ),
+            urlIsOneTime = false,
+        )
+
+        manager.queue(info).flow
+            .filterIsInstance<DownloadProgress.Complete>()
+            .first()
+
+        val request = requests.single()
+        assertEquals(DownloadAttachmentRequestData.OfflineCopySource, request.source)
+        assertEquals(info.localCipherId, request.localCipherId)
+        assertEquals(info.attachmentId, request.attachmentId)
+        assertEquals(null, request.encryptionKey)
     }
 
     @Test

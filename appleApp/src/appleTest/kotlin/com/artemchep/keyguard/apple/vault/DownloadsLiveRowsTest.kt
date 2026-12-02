@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.apple.vault
 
 import com.artemchep.keyguard.common.model.Loadable
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentStatus
 import com.artemchep.keyguard.feature.attachments.AttachmentsState
 import com.artemchep.keyguard.feature.attachments.SelectableItemState
 import com.artemchep.keyguard.feature.attachments.model.AttachmentItem
@@ -36,6 +37,24 @@ class DownloadsLiveRowsTest {
     }
 
     @Test
+    fun aRowOfflineStatusChangeReEmitsTheList() = runTest {
+        val status = MutableStateFlow<AttachmentItem.Status>(AttachmentItem.Status.None)
+        val actions = MutableStateFlow<List<ContextItem>>(emptyList())
+        val offline = MutableStateFlow<OfflineAttachmentStatus>(OfflineAttachmentStatus.Saving())
+        val state = Loadable.Ok(state(listOf(attachment("file", status, actions, offline))))
+        val frames = mutableListOf<Loadable<AttachmentsState>>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            MutableStateFlow(state).withLiveAttachmentRows().toList(frames)
+        }
+        assertEquals(1, frames.size)
+
+        // The copy lands in the background: the list itself does not re-emit.
+        offline.value = OfflineAttachmentStatus.Available
+        assertEquals(2, frames.size)
+        assertEquals(state, frames.last())
+    }
+
+    @Test
     fun aListWithoutAttachmentsStillEmits() = runTest {
         val frames = mutableListOf<Loadable<AttachmentsState>>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -57,6 +76,7 @@ class DownloadsLiveRowsTest {
         key: String,
         status: MutableStateFlow<AttachmentItem.Status>,
         actions: MutableStateFlow<List<ContextItem>>,
+        offline: MutableStateFlow<OfflineAttachmentStatus>? = null,
     ) = AttachmentsState.Item.Attachment(
         key = key,
         item = AttachmentItem(
@@ -69,6 +89,7 @@ class DownloadsLiveRowsTest {
             selectableState = MutableStateFlow(
                 SelectableItemState(selecting = false, selected = false, onClick = null, onLongClick = null),
             ),
+            offlineState = offline,
         ),
     )
 }

@@ -44,6 +44,8 @@ mod ssh_import;
 mod ssh_keys;
 #[cfg(feature = "full")]
 mod x25519;
+#[cfg(feature = "full")]
+mod xchacha20_poly1305;
 
 use prost::Message;
 use std::sync::Once;
@@ -163,6 +165,9 @@ pub const CAPABILITY_OPENPGP_MESSAGE_STREAMING: u64 = 1 << 44;
 /// Bounded RFC 7468 / RFC 1421 PEM container and metadata inspection.
 pub const CAPABILITY_PEM_INSPECT: u64 = 1 << 45;
 
+/// XChaCha20-Poly1305 with a 24-byte nonce.
+pub const CAPABILITY_XCHACHA20_POLY1305: u64 = 1 << 46;
+
 // A build without the `full` feature runs Noise only, without ML-KEM. The
 // experimental Emscripten backend has no pthread/shared-memory runtime.
 const UNAVAILABLE_CAPABILITIES: u64 = if !cfg!(feature = "full") {
@@ -220,7 +225,8 @@ pub const CAPABILITIES: u64 = (CAPABILITY_HKDF_SHA256
     | CAPABILITY_ML_KEM
     | CAPABILITY_OPENPGP_DETACHED_VERIFY_STREAMING
     | CAPABILITY_OPENPGP_MESSAGE_STREAMING
-    | CAPABILITY_PEM_INSPECT)
+    | CAPABILITY_PEM_INSPECT
+    | CAPABILITY_XCHACHA20_POLY1305)
     & !UNAVAILABLE_CAPABILITIES;
 
 static PANIC_HOOK: Once = Once::new();
@@ -711,6 +717,17 @@ fn execute_one_shot(
             &request.ciphertext,
         )?,
         #[cfg(feature = "full")]
+        native_request::Operation::Xchacha20Poly1305(mut request) => {
+            let direction = parse_cipher_direction(request.direction)?;
+            xchacha20_poly1305::process(
+                direction,
+                std::mem::take(&mut request.key),
+                std::mem::take(&mut request.nonce),
+                std::mem::take(&mut request.associated_data),
+                std::mem::take(&mut request.data),
+            )?
+        }
+        #[cfg(feature = "full")]
         native_request::Operation::PasskeyKeyGenerate(request) => {
             passkeys::generate(request.algorithm)?
         }
@@ -874,6 +891,7 @@ fn one_shot_operation_name(operation: &native_request::Operation) -> &'static st
         native_request::Operation::MlKemKeyGenerate(_) => "ml_kem_key_generate",
         native_request::Operation::MlKemEncapsulate(_) => "ml_kem_encapsulate",
         native_request::Operation::MlKemDecapsulate(_) => "ml_kem_decapsulate",
+        native_request::Operation::Xchacha20Poly1305(_) => "xchacha20_poly1305",
         native_request::Operation::PasskeyKeyGenerate(_) => "passkey_key_generate",
         native_request::Operation::PasskeyKeyInspect(_) => "passkey_key_inspect",
         native_request::Operation::PasskeySign(_) => "passkey_sign",
@@ -1553,7 +1571,7 @@ mod tests {
     fn reports_stable_abi_and_capabilities() {
         assert_eq!(ABI_VERSION, 1);
         assert_eq!(PROTOCOL_VERSION, 3);
-        assert_eq!(CAPABILITIES, 0x3fff7fffffff & !UNAVAILABLE_CAPABILITIES);
+        assert_eq!(CAPABILITIES, 0x7fff7fffffff & !UNAVAILABLE_CAPABILITIES);
         assert_eq!(CAPABILITIES & (1 << 31), 0, "bit 31 is retired");
         assert_eq!(CAPABILITY_PEM_INSPECT, 1 << 45);
         assert_eq!(CAPABILITY_OPENPGP_V6_GENERATION_MUTATION, 1 << 35);
@@ -1579,6 +1597,7 @@ mod tests {
         assert_eq!(CAPABILITY_NOISE, 1 << 40);
         assert_eq!(CAPABILITY_X25519, 1 << 41);
         assert_eq!(CAPABILITY_ML_KEM, 1 << 42);
+        assert_eq!(CAPABILITY_XCHACHA20_POLY1305, 1 << 46);
     }
 
     #[test]

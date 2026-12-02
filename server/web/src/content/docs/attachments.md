@@ -40,6 +40,24 @@ downloaded file stays until you select **Delete local file**.
 | Linux, macOS | `keyguard` in your Downloads folder | Runs while Keyguard is open |
 | Windows | `ArtemChepurnyi\keyguard` in your Downloads folder | Runs while Keyguard is open |
 
+## Keep an attachment available offline
+
+Keyguard can keep an encrypted copy of a synced attachment on this device.
+Previews, drags, downloads, exports and backups then use the copy, so they work
+without a network connection.
+
+1. Open the item and select the attachment.
+2. Select **Make available offline**. The attachment shows **Saving for offline
+   use**, then **Available offline**.
+
+The key to the copy stays in your vault, so the copy opens only while Keyguard
+is unlocked. Keyguard updates the copy after each sync and deletes it with the
+attachment. Each device keeps its own copies, and the **Downloads** screen
+doesn't list them.
+
+To delete the copy, select the attachment, then **Remove offline copy**. If the
+attachment shows **Couldn't save for offline use**, select **Retry**.
+
 ## Preview an attachment
 
 1. Open the item and select the attachment.
@@ -100,3 +118,9 @@ which Keyguard cleans up afterward.
 
 JAR, APK, EPUB and CBZ files open as archives. Select their files to preview
 supported images and text.
+
+## Limitations
+
+| Platform | Limitation |
+| --- | --- |
+| Wear OS | Attachments can't be kept available offline |

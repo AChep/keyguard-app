@@ -7,6 +7,7 @@ import com.artemchep.keyguard.common.model.DownloadAttachmentRequestData
 import com.artemchep.keyguard.common.model.MasterKdfVersion
 import com.artemchep.keyguard.common.model.MasterKey
 import com.artemchep.keyguard.common.model.MasterSession
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentReader
 import com.artemchep.keyguard.common.service.vault.testDomainSessionAccess
 import com.artemchep.keyguard.common.service.vault.testVaultSession
 import com.artemchep.keyguard.common.usecase.GetVaultSession
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.Buffer
+import org.koin.dsl.ScopeDSL
 
 class DownloadAttachmentSourceLoaderTest {
     @Test
@@ -27,6 +29,7 @@ class DownloadAttachmentSourceLoaderTest {
         val loader = DownloadAttachmentSourceLoaderImpl(
             bitwardenSessionAccess = BitwardenAttachmentSessionAccess { null },
             sessionAccess = testDomainSessionAccess(),
+            offlineSessionAccess = testDomainSessionAccess(),
             downloadTask = UnusedDownloadTask,
             getVaultSession = TestGetVaultSession(MasterSession.Empty()),
         )
@@ -38,6 +41,9 @@ class DownloadAttachmentSourceLoaderTest {
                     "https://vault.example.test/file",
                     urlIsOneTime = false,
                 ),
+            ),
+            keePassRequest().copy(
+                source = DownloadAttachmentRequestData.OfflineCopySource,
             ),
         )
         for (request in requests) {
@@ -59,6 +65,7 @@ class DownloadAttachmentSourceLoaderTest {
         val loader = DownloadAttachmentSourceLoaderImpl(
             bitwardenSessionAccess = BitwardenAttachmentSessionAccess { null },
             sessionAccess = testDomainSessionAccess(),
+            offlineSessionAccess = testDomainSessionAccess(),
             downloadTask = UnusedDownloadTask,
             getVaultSession = vaultSession,
         )
@@ -75,18 +82,55 @@ class DownloadAttachmentSourceLoaderTest {
         assertEquals(listOf(request.source), secondLoader.sources)
     }
 
+    @Test
+    fun `offline copy request reads through the reader of the current vault session`() = runTest {
+        val requests = mutableListOf<DownloadAttachmentRequestData>()
+        val reader = object : OfflineAttachmentReader {
+            override fun fileLoader(
+                request: DownloadAttachmentRequestData,
+                writer: DownloadWriter,
+            ): Flow<DownloadProgress> {
+                requests += request
+                return flowOf(DownloadProgress.Complete("offline".right()))
+            }
+        }
+        val loader = DownloadAttachmentSourceLoaderImpl(
+            bitwardenSessionAccess = BitwardenAttachmentSessionAccess { null },
+            sessionAccess = testDomainSessionAccess(),
+            offlineSessionAccess = testDomainSessionAccess(),
+            downloadTask = UnusedDownloadTask,
+            getVaultSession = TestGetVaultSession(
+                session {
+                    scoped<OfflineAttachmentReader> { reader }
+                },
+            ),
+        )
+        val request = keePassRequest().copy(
+            source = DownloadAttachmentRequestData.OfflineCopySource,
+        )
+
+        val result = loader.fileLoader(request, DownloadWriter.SinkWriter(Buffer())).last()
+
+        assertEquals("offline", assertCompleteRight(result))
+        assertEquals(listOf(request), requests)
+    }
+
     private fun session(
         loader: KeePassAttachmentSourceLoader,
+    ) = session {
+        scoped<KeePassAttachmentSourceLoader> {
+            loader
+        }
+    }
+
+    private fun session(
+        declarations: ScopeDSL.() -> Unit,
     ) = MasterSession.Key(
         masterKey = MasterKey(
             version = MasterKdfVersion.V0,
             byteArray = byteArrayOf(1, 2, 3),
         ),
-        session = testVaultSession {
-            scoped<KeePassAttachmentSourceLoader> {
-                loader
-            }
-        },
+        session = testVaultSession(declarations),
         origin = MasterSession.Key.Persisted,
         createdAt = Instant.fromEpochMilliseconds(1L),
     )
@@ -139,18 +183,4 @@ private class RecordingKeePassAttachmentSourceLoader(
         sources += source
         return flowOf(DownloadProgress.Complete(result.right()))
     }
-}
-
-private data object UnusedDownloadTask : DownloadTask {
-    override fun fileLoader(
-        data: ByteArray,
-        key: ByteArray?,
-        writer: DownloadWriter,
-    ): Flow<DownloadProgress> = error("Direct download is not expected.")
-
-    override fun fileLoader(
-        url: String,
-        key: ByteArray?,
-        writer: DownloadWriter,
-    ): Flow<DownloadProgress> = error("URL download is not expected.")
 }

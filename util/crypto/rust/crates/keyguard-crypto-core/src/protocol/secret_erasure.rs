@@ -102,6 +102,7 @@ erase_on_drop! {
     NoiseTransportWriteRequest { payload },
     X25519AgreeRequest { private_key },
     MlKemDecapsulateRequest { private_key },
+    XChaCha20Poly1305Request { key, nonce, associated_data, data },
     OpenPgpVerifyRequest { content },
     OpenPgpPublicKeyParseRequest { key_data },
     OpenPgpMetadataResolveRequest { private_key_data },

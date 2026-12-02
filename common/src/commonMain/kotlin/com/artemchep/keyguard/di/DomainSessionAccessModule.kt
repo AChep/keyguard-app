@@ -12,6 +12,7 @@ import com.artemchep.keyguard.common.service.session.CliAgentSessionAccess
 import com.artemchep.keyguard.common.service.session.GpgAgentSessionAccess
 import com.artemchep.keyguard.common.service.session.GpgAgentSessionDependencies
 import com.artemchep.keyguard.common.service.session.NetworkProxySessionAccess
+import com.artemchep.keyguard.common.service.session.OfflineAttachmentSessionAccess
 import com.artemchep.keyguard.common.service.session.PendingUsageHistorySessionAccess
 import com.artemchep.keyguard.common.service.session.SshAgentSessionAccess
 import com.artemchep.keyguard.common.service.session.SshAgentSessionDependencies
@@ -56,6 +57,7 @@ class DomainSessionAccessModule {
                         historyRetentionWorker = get(),
                         licenseSyncer = get(),
                         appLinkWorker = get(),
+                        offlineAttachmentReconciler = get(),
                     )
                 }
             }
@@ -80,6 +82,9 @@ class DomainSessionAccessModule {
         }
         single<AttachmentSessionAccess> {
             AttachmentSessionAccess { key -> key.session.resolve { get() } }
+        }
+        single<OfflineAttachmentSessionAccess> {
+            OfflineAttachmentSessionAccess { key -> key.session.resolve { get() } }
         }
         single<BackupConfigSessionAccess> {
             BackupConfigSessionAccess { key -> key.session.resolve { get() } }

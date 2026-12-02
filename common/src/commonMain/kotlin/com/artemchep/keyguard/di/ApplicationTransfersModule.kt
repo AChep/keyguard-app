@@ -1,6 +1,8 @@
 package com.artemchep.keyguard.di
 
 import com.artemchep.keyguard.build.BuildKonfig
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentFileStore
+import com.artemchep.keyguard.common.service.attachment.offline.impl.OfflineAttachmentFileStoreImpl
 import com.artemchep.keyguard.common.service.backup.BackupDiagnostics
 import com.artemchep.keyguard.common.service.backup.BackupRepository
 import com.artemchep.keyguard.common.service.backup.BackupRepositoryZipImpl
@@ -144,6 +146,8 @@ internal class ApplicationTransfersModule {
         single<RemoveAttachmentImpl>() bind RemoveAttachment::class
 
         single<PendingUploadCoordinatorImpl>() bind PendingUploadCoordinator::class
+
+        single<OfflineAttachmentFileStoreImpl>() bind OfflineAttachmentFileStore::class
 
         single<ImportServiceImpl>() bind ImportService::class
 

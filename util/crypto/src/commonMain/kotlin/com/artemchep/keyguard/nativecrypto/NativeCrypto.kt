@@ -76,6 +76,9 @@ public enum class NativeCryptoCapability(
 
     /** Bounded RFC 7468 / RFC 1421 PEM container and metadata inspection. */
     PEM_INSPECT(bit = 1L shl 45),
+
+    /** XChaCha20-Poly1305 with a 24-byte nonce. */
+    XCHACHA20_POLY1305(bit = 1L shl 46),
 }
 
 internal val nativeCryptoCapabilitiesMask: Long = NativeCryptoCapability.entries

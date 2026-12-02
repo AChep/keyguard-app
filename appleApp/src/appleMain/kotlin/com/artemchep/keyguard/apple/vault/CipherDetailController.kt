@@ -15,6 +15,7 @@ import com.artemchep.keyguard.feature.home.vault.model.Visibility
 import com.artemchep.keyguard.feature.home.vault.model.iconKey
 import com.artemchep.keyguard.feature.home.vault.model.short
 import com.artemchep.keyguard.feature.attachments.model.AttachmentDragPreparer
+import com.artemchep.keyguard.feature.attachments.model.AttachmentOffline
 import com.artemchep.keyguard.feature.home.vault.screen.VaultViewState
 import com.artemchep.keyguard.feature.home.vault.screen.vaultViewScreenStateProducer
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
@@ -167,6 +168,7 @@ internal class CipherDetailController(
                 downloadAttachment = get(),
                 prepareAttachmentDrag = AttachmentDragPreparer(get()),
                 removeAttachment = get(),
+                attachmentOffline = AttachmentOffline(get(), get(), get(), get()),
                 canPreviewAttachment = get(),
                 attachmentPreviewRouteFactory = get(),
                 passkeysCredentialViewRouteFactory = get(),
@@ -227,12 +229,13 @@ internal class CipherDetailController(
                             .forEach { item -> add(item.localStateFlow) }
                         // Invalidation triggers only: the builder samples the
                         // StateFlows' .value, these just re-run it on download
-                        // progress / action changes.
+                        // progress / offline copy / action changes.
                         content.items
                             .filterIsInstance<VaultViewItem.Attachment>()
                             .forEach { item ->
                                 add(item.item.statusState)
                                 add(item.item.actionsState)
+                                item.item.offlineState?.let(::add)
                             }
                         add(revealedIds)
                     }

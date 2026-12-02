@@ -4,6 +4,8 @@ import com.artemchep.keyguard.common.service.download.BitwardenAttachmentSourceL
 import com.artemchep.keyguard.common.NotificationsWorker
 import com.artemchep.keyguard.common.model.CipherFilterContext
 import com.artemchep.keyguard.common.model.MasterSession
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentReader
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentReconciler
 import com.artemchep.keyguard.common.service.backup.BackupConfigRepository
 import com.artemchep.keyguard.common.service.backup.BackupRunner
 import com.artemchep.keyguard.common.service.crypto.GpgKeyMetadataResolver
@@ -62,6 +64,7 @@ class AppWorkerSessionDependencies(
     val historyRetentionWorker: HistoryRetentionWorker,
     val licenseSyncer: LicenseSyncer,
     val appLinkWorker: AppLinkWorker,
+    val offlineAttachmentReconciler: OfflineAttachmentReconciler,
 )
 
 fun interface PendingUsageHistorySessionAccess {
@@ -100,6 +103,10 @@ fun interface NetworkProxySessionAccess {
 
 internal fun interface AttachmentSessionAccess {
     operator fun invoke(session: MasterSession.Key): KeePassAttachmentSourceLoader?
+}
+
+fun interface OfflineAttachmentSessionAccess {
+    operator fun invoke(session: MasterSession.Key): OfflineAttachmentReader?
 }
 
 fun interface BackupConfigSessionAccess {

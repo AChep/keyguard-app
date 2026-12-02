@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.common.service.download
 
 import com.artemchep.keyguard.common.util.canRetry
+import com.artemchep.keyguard.common.util.getHttpCode
 import kotlin.time.Instant
 
 data class DownloadInfoEntity(
@@ -38,6 +39,26 @@ data class DownloadInfoEntity(
         val attempt: Int = 1,
         val message: String? = null,
     ) {
+        companion object {
+            /**
+             * The error of a transfer that failed with the [failure] after
+             * [attempt] failed attempts. Waiting for the vault to unlock does
+             * not consume an attempt.
+             */
+            fun of(
+                failure: Throwable,
+                attempt: Int,
+            ) = Error(
+                code = failure.getHttpCode(),
+                attempt = if (failure is DownloadAttachmentSessionUnavailableException) {
+                    attempt
+                } else {
+                    attempt + 1
+                },
+                message = failure.message,
+            )
+        }
+
         fun canRetry() = code.canRetry() && attempt <= 3
     }
 }

@@ -211,6 +211,7 @@ import com.artemchep.keyguard.core.store.bitwarden.expired
 import com.artemchep.keyguard.core.store.bitwarden.message
 import com.artemchep.keyguard.feature.attachmentpreview.AttachmentPreviewRouteFactory
 import com.artemchep.keyguard.feature.attachments.model.AttachmentDragPreparer
+import com.artemchep.keyguard.feature.attachments.model.AttachmentOffline
 import com.artemchep.keyguard.feature.dragout.model.DragOutSource
 import com.artemchep.keyguard.feature.dragout.model.draggableUrl
 import com.artemchep.keyguard.feature.attachments.model.AttachmentItem
@@ -429,6 +430,7 @@ fun vaultViewScreenState(
         downloadAttachment = get(),
         prepareAttachmentDrag = AttachmentDragPreparer(get()),
         removeAttachment = get(),
+        attachmentOffline = AttachmentOffline(get(), get(), get(), get()),
         canPreviewAttachment = get(),
         attachmentPreviewRouteFactory = get(),
         passkeysCredentialViewRouteFactory = get(),
@@ -549,6 +551,7 @@ fun vaultViewScreenState(
     downloadAttachment: DownloadAttachment,
     prepareAttachmentDrag: AttachmentDragPreparer,
     removeAttachment: RemoveAttachment,
+    attachmentOffline: AttachmentOffline,
     canPreviewAttachment: CanPreviewAttachment,
     attachmentPreviewRouteFactory: AttachmentPreviewRouteFactory,
     passkeysCredentialViewRouteFactory: PasskeysCredentialViewRouteFactory,
@@ -661,6 +664,7 @@ fun vaultViewScreenState(
         downloadAttachment = downloadAttachment,
         prepareAttachmentDrag = prepareAttachmentDrag,
         removeAttachment = removeAttachment,
+        attachmentOffline = attachmentOffline,
         canPreviewAttachment = canPreviewAttachment,
         attachmentPreviewRouteFactory = attachmentPreviewRouteFactory,
         passkeysCredentialViewRouteFactory = passkeysCredentialViewRouteFactory,
@@ -752,6 +756,7 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
     downloadAttachment: DownloadAttachment,
     prepareAttachmentDrag: AttachmentDragPreparer,
     removeAttachment: RemoveAttachment,
+    attachmentOffline: AttachmentOffline,
     canPreviewAttachment: CanPreviewAttachment,
     attachmentPreviewRouteFactory: AttachmentPreviewRouteFactory,
     passkeysCredentialViewRouteFactory: PasskeysCredentialViewRouteFactory,
@@ -1733,6 +1738,7 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
                         downloadAttachment = downloadAttachment,
                         prepareAttachmentDrag = prepareAttachmentDrag,
                         removeAttachment = removeAttachment,
+                        attachmentOffline = attachmentOffline,
                         canPreviewAttachment = canPreviewAttachment,
                         attachmentPreviewRouteFactory = attachmentPreviewRouteFactory,
                         getPasskeys = getPasskeys,
@@ -1813,6 +1819,7 @@ private fun RememberStateFlowScope.oh(
     downloadAttachment: DownloadAttachment,
     prepareAttachmentDrag: AttachmentDragPreparer,
     removeAttachment: RemoveAttachment,
+    attachmentOffline: AttachmentOffline,
     canPreviewAttachment: CanPreviewAttachment,
     attachmentPreviewRouteFactory: AttachmentPreviewRouteFactory,
     getPasskeys: GetPasskeys,
@@ -3160,6 +3167,7 @@ private fun RememberStateFlowScope.oh(
                         downloadIo = downloadIo,
                         removeIo = removeIo,
                         verify = verify,
+                        offline = attachmentOffline,
                     )
                     val dragFileName = dragOutFileName(actualItem.name)
                     val wrapperItem = VaultViewItem.Attachment(

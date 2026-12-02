@@ -66,6 +66,9 @@ internal class DownloadSnapshotWriter(
             unpublished?.let { value ->
                 runCatching { value.close() }.exceptionOrNull()?.let(failure::addSuppressed)
             }
+            // A failed capture published nothing, so the writer takes
+            // another write: see DownloadWriter.takesWriteAfterFailure.
+            synchronized(lock) { started = false }
             throw failure
         }
     }

@@ -8,7 +8,7 @@ pub struct NativeRequest {
     pub protocol_version: u32,
     #[prost(
         oneof = "native_request::Operation",
-        tags = "10, 11, 12, 13, 15, 16, 17, 18, 20, 21, 23, 24, 25, 26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 48, 49, 50, 51, 52, 54, 55, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82"
+        tags = "10, 11, 12, 13, 15, 16, 17, 18, 20, 21, 23, 24, 25, 26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 48, 49, 50, 51, 52, 54, 55, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83"
     )]
     pub operation: ::core::option::Option<native_request::Operation>,
 }
@@ -152,6 +152,8 @@ pub mod native_request {
         MlKemDecapsulate(super::MlKemDecapsulateRequest),
         #[prost(message, tag = "82")]
         PemInspect(super::PemInspectRequest),
+        #[prost(message, tag = "83")]
+        Xchacha20Poly1305(super::XChaCha20Poly1305Request),
     }
 }
 /// FIDO CTAP 2.2 section 11.5: QR Noise responder handshake.
@@ -767,6 +769,25 @@ pub struct MlKemDecapsulateRequest {
 pub struct MlKemDecapsulateResult {
     #[prost(bytes = "vec", tag = "1")]
     pub shared_secret: ::prost::alloc::vec::Vec<u8>,
+}
+/// XChaCha20-Poly1305 (draft-irtf-cfrg-xchacha-03): a 32-byte key and a
+/// 24-byte nonce. ENCRYPT returns ciphertext || 16-byte tag in bytes_value,
+/// DECRYPT the plaintext. A plaintext of more than 1 MiB, or associated_data of
+/// more than 64 KiB, is a resource limit. A key or nonce of the wrong size is an
+/// invalid argument; a ciphertext that does not open, a short one included,
+/// fails authentication.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct XChaCha20Poly1305Request {
+    #[prost(enumeration = "CipherDirection", tag = "1")]
+    pub direction: i32,
+    #[prost(bytes = "vec", tag = "2")]
+    pub key: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "3")]
+    pub nonce: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "4")]
+    pub associated_data: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "5")]
+    pub data: ::prost::alloc::vec::Vec<u8>,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct PasskeyKeyGenerateRequest {

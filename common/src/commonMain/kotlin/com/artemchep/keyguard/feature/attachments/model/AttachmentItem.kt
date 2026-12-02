@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.feature.attachments.model
 
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentStatus
 import com.artemchep.keyguard.common.service.download.DownloadProgress
 import com.artemchep.keyguard.common.util.canRetry
 import com.artemchep.keyguard.common.util.getHttpCode
@@ -16,6 +17,11 @@ data class AttachmentItem(
     val actionsState: StateFlow<List<ContextItem>>,
     val selectableState: StateFlow<SelectableItemState>,
     val preview: Preview? = null,
+    /**
+     * The offline copy of a synced attachment, `null` if the
+     * attachment can not have one.
+     */
+    val offlineState: StateFlow<OfflineAttachmentStatus>? = null,
 ) {
     data class Preview(
         val onClick: () -> Unit,

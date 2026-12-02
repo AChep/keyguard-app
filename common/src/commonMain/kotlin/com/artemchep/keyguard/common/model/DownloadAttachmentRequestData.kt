@@ -46,6 +46,14 @@ data class DownloadAttachmentRequestData(
         val expectedSize: Long?,
     ) : Source
 
+    /**
+     * The copy of the attachment that this device keeps available offline.
+     * Requests reach the download journal, which opens while the vault is
+     * locked, so the source carries neither the key nor the file: the
+     * session-bound loader reads both from the vault at load time.
+     */
+    data object OfflineCopySource : Source
+
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (this::class != other?.let { it::class }) return false

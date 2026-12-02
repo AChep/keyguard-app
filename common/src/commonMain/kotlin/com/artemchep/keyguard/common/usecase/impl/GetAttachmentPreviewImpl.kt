@@ -66,8 +66,12 @@ class GetAttachmentPreviewImpl(
 
             is DownloadAttachmentRequestData.KeePassSource -> {
                 source.expectedSize?.let(::ensureWithinLimit)
-                downloadKeePassToByteArray(metadata)
+                loadToByteArray(metadata)
             }
+
+            // The loader decrypts the copy with its key from the vault,
+            // so the metadata carries no key and the bytes are plaintext.
+            is DownloadAttachmentRequestData.OfflineCopySource -> loadToByteArray(metadata)
         }
         val plainBytes = metadata.encryptionKey
             ?.let { key ->
@@ -152,7 +156,11 @@ class GetAttachmentPreviewImpl(
         throw AttachmentPreviewException.NetworkFailed(e)
     }
 
-    private suspend fun downloadKeePassToByteArray(
+    /**
+     * Loads the attachment through the generic loader, which verifies it
+     * before writing. The limit applies to what the loader writes.
+     */
+    private suspend fun loadToByteArray(
         metadata: DownloadAttachmentRequestData,
     ): ByteArray {
         val output = Buffer()

@@ -245,8 +245,10 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
         callback: FillCallback,
     ) {
         val receivedAt = TimeSource.Monotonic.markNow()
+        val probe = AutofillProbe(request)
         val fillRequestJob = getAutofillStructureIo(request)
             .effectMap { autofillStructure ->
+                probe.structure = autofillStructure
                 if (autofillStructure.items.isEmpty()) {
                     throw AbortAutofillException("Nothing to autofill.")
                 }
@@ -272,7 +274,12 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
                     request = request,
                     autofillStructure = autofillStructure,
                     saveBlocked = saveBlocked,
+                    probe = probe,
                 )
+            }
+            .effectMap { response ->
+                AutofillProbe.debugDelay()
+                response
             }
             .dispatchOn(Dispatchers.Default)
             .effectMap { response ->
@@ -287,14 +294,23 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
             }
             .effectTap(Dispatchers.Main) { response ->
                 if (cancellationSignal.isCanceled) {
+                    logRepository.postDebug(AutofillProbe.TAG) {
+                        probe.toJson(outcome = "canceled")
+                    }
                     return@effectTap
                 }
 
                 callback.onSuccess(response)
+                logRepository.postDebug(AutofillProbe.TAG) {
+                    probe.toJson(outcome = "response")
+                }
             }
             .handleError { e ->
                 logRepository.postDebug(TAG) {
                     "Fill request: aborted because '$e'"
+                }
+                logRepository.postDebug(AutofillProbe.TAG) {
+                    probe.toJson(outcome = "abort", reason = e.message ?: e::class.simpleName)
                 }
 
                 if (cancellationSignal.isCanceled) {
@@ -395,6 +411,7 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
         request: FillRequest,
         autofillStructure: AutofillStructure2,
         saveBlocked: Boolean,
+        probe: AutofillProbe,
     ) = vaultFlow
         .toIO()
         .effectMap(Dispatchers.Default) { state ->
@@ -403,6 +420,8 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
                 is Vault.Open -> {
                     // Get the suggested items only
                     val suggestedItems = state.getSuggestions(autofillTarget)
+                    probe.vault = "open"
+                    probe.suggestions = suggestedItems.size
                     // The rules that are not exposed, and the equivalent
                     // domains, count once the vault is open.
                     val anySaveBlocked = saveBlocked || matchingUrlBlocks(autofillTarget, state.urlBlocks)
@@ -410,6 +429,7 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
                     suggestedItems.right() to anySaveBlocked
                 }
                 is Vault.Locked -> {
+                    probe.vault = "locked"
                     Unit.left() to saveBlocked
                 }
             }
@@ -432,6 +452,7 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
                     }
                     // Database is locked, create a generic
                     // sign in with option.
+                    probe.response = "unlock"
                     responseBuilder.buildAuthentication(
                         type = AuthenticationType.UNLOCK,
                         struct = autofillStructure,
@@ -445,6 +466,7 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
                         throw AbortAutofillException("No match found.")
                     }
                     // No match found, create a generic option.
+                    probe.response = "select"
                     responseBuilder.buildAuthentication(
                         type = AuthenticationType.SELECT,
                         struct = autofillStructure,
@@ -467,6 +489,8 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
                     val secretInlineSuggestionsMaxCount =
                         if (manualSelection) totalInlineSuggestionsMaxCount - 1 else totalInlineSuggestionsMaxCount
 
+                    probe.response = "datasets"
+                    probe.datasets = 0
                     var inlineSuggestionIndex = 0
                     r.value.forEach { secret ->
                         var datasetHasInlinePresentation = false
@@ -490,8 +514,10 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
                         )
                         if (dataset != null) {
                             responseBuilder.addDataset(dataset)
+                            probe.datasets = (probe.datasets ?: 0) + 1
                             if (datasetHasInlinePresentation) {
                                 inlineSuggestionIndex += 1
+                                probe.inlineBuilt += 1
                             }
                         }
                     }
@@ -530,7 +556,9 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
                                         request,
                                         inlineSuggestionIndex,
                                         intent = intent,
-                                    )
+                                    )?.also {
+                                        probe.inlineBuilt += 1
+                                    }
                                 },
                             )
                             builder.setAuthentication(pi.intentSender)

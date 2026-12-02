@@ -126,6 +126,9 @@ val Icons.Outlined.KeyguardAuthReprompt
 val Icons.Outlined.KeyguardIgnoredAlerts
     get() = NotificationsOff
 
+val Icons.Outlined.KeyguardAutoType: ImageVector
+    get() = KeyguardVectors.AutoType
+
 val Icons.Outlined.KeyguardBrowserChrome: ImageVector
     get() = KeyguardVectors.BrowserChrome
 

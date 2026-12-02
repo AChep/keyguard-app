@@ -10,6 +10,35 @@ import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
 internal object KeyguardVectors {
+    val AutoType: ImageVector by lazy {
+        icon(name = "KeyguardAutoType", autoMirror = false) {
+            addPath(
+                pathData = addPathNodes("M13 6H4a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h9"),
+                fill = null,
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            )
+            addPath(
+                pathData = addPathNodes("M6 12h.25M10 12h.25M14 12h.25"),
+                fill = null,
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            )
+            addPath(
+                pathData = addPathNodes("M16 3c2 0 3 1 3 3v12c0 2-1 3-3 3M22 3c-2 0-3 1-3 3m0 12c0 2 1 3 3 3"),
+                fill = null,
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            )
+        }
+    }
+
     val BrowserChrome: ImageVector by lazy {
         icon(name = "KeyguardBrowserChrome", autoMirror = false) {
             addPath(

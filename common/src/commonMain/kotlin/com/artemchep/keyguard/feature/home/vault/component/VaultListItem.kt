@@ -858,6 +858,10 @@ fun FlatDropdownSimpleExpressive(
         ?: LocalContentColor.current,
     shapeState: Int = ShapeState.ALL,
     expressive: Boolean = LocalExpressive.current,
+    padding: PaddingValues? = null,
+    shape: Shape? = null,
+    contentPadding: PaddingValues? = null,
+    leadingSpacing: Dp = 16.dp,
     content: @Composable ColumnScope.() -> Unit,
     dropdown: List<ContextItem> = emptyList(),
     footer: (@Composable ColumnScope.() -> Unit)? = null,
@@ -875,6 +879,10 @@ fun FlatDropdownSimpleExpressive(
         contentColor = contentColor,
         shapeState = shapeState,
         expressive = expressive,
+        padding = padding,
+        shape = shape,
+        contentPadding = contentPadding,
+        leadingSpacing = leadingSpacing,
         content = content,
         dropdown = if (dropdown.isNotEmpty()) {
             // composable
@@ -927,6 +935,10 @@ fun FlatDropdownLayoutExpressive(
         ?: LocalContentColor.current,
     shapeState: Int = ShapeState.ALL,
     expressive: Boolean = LocalExpressive.current,
+    padding: PaddingValues? = null,
+    shape: Shape? = null,
+    contentPadding: PaddingValues? = null,
+    leadingSpacing: Dp = 16.dp,
     content: @Composable ColumnScope.() -> Unit,
     dropdown: (@Composable DropdownScope.() -> Unit)? = null,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
@@ -945,6 +957,10 @@ fun FlatDropdownLayoutExpressive(
         contentColor = contentColor,
         shapeState = shapeState,
         expressive = expressive,
+        padding = padding,
+        shape = shape,
+        contentPadding = contentPadding,
+        leadingSpacing = leadingSpacing,
         content = {
             content()
 
@@ -1038,6 +1054,11 @@ fun FlatItemLayoutExpressive(
     shapeState: Int = ShapeState.ALL,
     expressive: Boolean = LocalExpressive.current,
     padding: PaddingValues? = null,
+    // Overrides the shape that the shape state picks.
+    shape: Shape? = null,
+    // Padding around the leading, content and trailing slots.
+    contentPadding: PaddingValues? = null,
+    leadingSpacing: Dp = 16.dp,
     content: @Composable ColumnScope.() -> Unit,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
     leading: (@Composable RowScope.() -> Unit)? = null,
@@ -1060,7 +1081,7 @@ fun FlatItemLayoutExpressive(
                 drawRect(color)
             }
     }
-    val shape: Shape = surfaceShape(
+    val surfaceShape: Shape = shape ?: surfaceShape(
         shapeState = shapeState,
         expressive = expressive,
     )
@@ -1092,7 +1113,7 @@ fun FlatItemLayoutExpressive(
                         )
                 },
             )
-            .clip(shape)
+            .clip(surfaceShape)
             .then(background),
     ) {
         Row(
@@ -1106,8 +1127,10 @@ fun FlatItemLayoutExpressive(
                 )
                 .minimumInteractiveComponentSize()
                 .padding(
-                    horizontal = innerHorizontalPadding,
-                    vertical = innerVerticalPadding,
+                    contentPadding ?: PaddingValues(
+                        horizontal = innerHorizontalPadding,
+                        vertical = innerVerticalPadding,
+                    ),
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -1127,7 +1150,7 @@ fun FlatItemLayoutExpressive(
                     ) {
                         leading()
                     }
-                    Spacer(Modifier.width(16.dp))
+                    Spacer(Modifier.width(leadingSpacing))
                 }
                 Column(
                     modifier = Modifier

@@ -42,9 +42,9 @@ data class SettingsRouteListSection(
 
 data class SettingsRouteListAction(
     override val id: String,
+    val destination: SettingsDestination,
     val title: TextHolder,
     val text: TextHolder,
-    val icon: ImageVector? = null,
     val route: Route,
 ) : SettingsRouteListItem
 
@@ -84,13 +84,13 @@ fun rememberSettingsRouteListItems(
             when (item) {
                 is SettingsCatalogItem.Section -> SettingsRouteListSection(
                     id = item.id,
-                    title = TextHolder.Res(item.title),
+                    title = null,
                 )
                 is SettingsCatalogItem.Action -> SettingsRouteListAction(
                     id = item.id,
+                    destination = item.destination,
                     title = TextHolder.Res(item.title),
                     text = TextHolder.Res(item.text),
-                    icon = item.destination.icon(),
                     route = item.destination.route(autofillRoute, securityRoute, uiRoute, otherRoute),
                 )
             }
@@ -98,7 +98,8 @@ fun rememberSettingsRouteListItems(
     }
 }
 
-private fun SettingsDestination.icon(): ImageVector? = when (this) {
+/** The outlined icon of a destination; see [tileIcon] for the settings list tiles. */
+fun SettingsDestination.icon(): ImageVector? = when (this) {
     SettingsDestination.SUBSCRIPTION -> null
     SettingsDestination.AUTOFILL -> Icons.Outlined.AutoAwesome
     SettingsDestination.SECURITY -> Icons.Outlined.Lock

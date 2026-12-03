@@ -341,7 +341,7 @@ struct SettingsSidebar: View {
     private var leadingGroup: SnapshotListSection<SettingsItemSnapshot>? {
         groups.first(where: { $0.id == .leading })
     }
-    private var titledGroups: [SnapshotListSection<SettingsItemSnapshot>] {
+    private var sectionGroups: [SnapshotListSection<SettingsItemSnapshot>] {
         groups.filter { $0.id != .leading }
     }
 
@@ -363,10 +363,14 @@ struct SettingsSidebar: View {
                     }
                 }
             }
-            ForEach(titledGroups) { group in
-                Section(group.title ?? "") {
+            ForEach(sectionGroups) { group in
+                Section {
                     ForEach(group.items, id: \.id) { item in
                         row(item)
+                    }
+                } header: {
+                    if let title = group.title {
+                        Text(title)
                     }
                 }
             }
@@ -484,7 +488,8 @@ enum SettingsIcon {
     }
 
     /// Semantic system colors adapt to appearance and increased contrast. Keep
-    /// these independent of the app accent so categories remain recognizable.
+    /// these independent of the app accent so categories remain recognizable,
+    /// and in step with the Compose tiles in `SettingsTileColor.kt`.
     static func color(for id: String) -> Color {
         switch id {
         case SettingsView.appUpdateId: return .green
@@ -496,7 +501,7 @@ enum SettingsIcon {
         case "developer": return .indigo
         case "watchtower": return .orange
         case "notifications": return .red
-        case "display": return .indigo
+        case "display": return .pink
         case "behavior": return .gray
         case "debug": return .brown
         case "about": return .blue

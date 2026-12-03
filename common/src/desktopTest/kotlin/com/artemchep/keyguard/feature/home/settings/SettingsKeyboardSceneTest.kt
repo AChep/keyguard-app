@@ -4,6 +4,7 @@ package com.artemchep.keyguard.feature.home.settings
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -330,7 +331,8 @@ class SettingsKeyboardSceneTest {
                     SettingsItem(
                         id = title,
                         title = TextHolder.Value(title),
-                        text = TextHolder.Value(""),
+                        icon = Icons.Filled.Info,
+                        iconColor = SettingsTileColor.GRAY,
                         route = DetailRoute("$title row"),
                     )
                 }
@@ -372,7 +374,12 @@ class SettingsKeyboardSceneTest {
                     if ("Alpha" !in scene.focusedTexts()) press(Key.Tab)
                 }
                 assertEquals(listOf("Alpha"), scene.focusedTexts(), size)
+                // The accounts are a grid of two columns.
                 press(Key.DirectionDown)
+                assertEquals(listOf("Gamma"), scene.focusedTexts(), size)
+                press(Key.DirectionUp)
+                assertEquals(listOf("Alpha"), scene.focusedTexts(), size)
+                press(Key.DirectionRight)
                 assertEquals(listOf("Beta"), scene.focusedTexts(), size)
 
                 press(Key.Enter)
@@ -395,7 +402,8 @@ class SettingListScrollKeyboardSceneTest {
             SettingsItem(
                 id = "item$i",
                 title = TextHolder.Value("Category $i"),
-                text = TextHolder.Value(""),
+                icon = Icons.Filled.Info,
+                iconColor = SettingsTileColor.GRAY,
                 route = DetailRoute("Category $i row"),
             )
         }

@@ -14,7 +14,7 @@ import kotlin.test.assertTrue
 
 class SettingsCatalogTest {
     @Test
-    fun `native iOS preserves route identifiers and ordering`() {
+    fun `native iOS groups the routes in a fixed order`() {
         val items = settingsCatalog(
             config = FlavorConfig(isFreeAsBeer = false),
             platform = Platform.Mobile.Ios.Native,
@@ -24,8 +24,11 @@ class SettingsCatalogTest {
         )
         assertEquals(
             listOf(
-                "section.premium", "subscription", "section.options", "autofill", "security",
-                "automatic_backups", "app_link", "watchtower", "display", "behavior", "about",
+                "section.premium", "subscription",
+                "section.protection", "autofill", "security", "watchtower",
+                "section.data", "automatic_backups", "app_link",
+                "section.app", "display", "behavior",
+                "section.about", "about",
             ),
             items.map { it.id },
         )
@@ -141,6 +144,14 @@ class SettingsCatalogTest {
             includeAppLink = false,
             includeBehavior = false,
         )
-        assertEquals(listOf("section.options", "security", "display", "about"), items.map { it.id })
+        // A group whose routes are all removed loses its section too.
+        assertEquals(
+            listOf(
+                "section.protection", "security",
+                "section.app", "display",
+                "section.about", "about",
+            ),
+            items.map { it.id },
+        )
     }
 }

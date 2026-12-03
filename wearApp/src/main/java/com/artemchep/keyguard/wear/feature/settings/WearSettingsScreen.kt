@@ -16,6 +16,7 @@ import com.artemchep.keyguard.feature.home.settings.accounts.accountListScreenSt
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountItem
 import com.artemchep.keyguard.feature.home.settings.autofill.AutofillSettingsRouteFactory
 import com.artemchep.keyguard.feature.home.settings.display.UiSettingsRouteFactory
+import com.artemchep.keyguard.feature.home.settings.icon
 import com.artemchep.keyguard.feature.home.settings.other.OtherSettingsRouteFactory
 import com.artemchep.keyguard.feature.home.settings.rememberSettingsRouteListItems
 import com.artemchep.keyguard.feature.home.settings.security.SecuritySettingsRouteFactory
@@ -218,7 +219,7 @@ fun rememberWearSettingsItems(
                         id = item.id,
                         title = item.title,
                         text = item.text,
-                        icon = item.icon,
+                        icon = item.destination.icon(),
                         route = item.route,
                     )
                 }

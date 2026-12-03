@@ -5,6 +5,7 @@ import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.automirrored.outlined.ShortText
 import androidx.compose.material.icons.automirrored.outlined.StickyNote2
+import androidx.compose.material.icons.filled.Star as FilledStar
 import androidx.compose.material.icons.materialIcon
 import androidx.compose.material.icons.materialPath
 import androidx.compose.material.icons.outlined.AccountTree
@@ -74,6 +75,9 @@ val Icons.Outlined.KeyguardLargeType
 
 val Icons.Outlined.KeyguardPremium
     get() = Star
+
+val Icons.Filled.KeyguardPremium
+    get() = Icons.Filled.FilledStar
 
 val Icons.Outlined.KeyguardWordlist
     get() = Icons.AutoMirrored.Outlined.LibraryBooks

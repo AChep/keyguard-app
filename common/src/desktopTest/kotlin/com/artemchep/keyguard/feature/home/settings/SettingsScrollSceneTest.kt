@@ -2,6 +2,8 @@
 
 package com.artemchep.keyguard.feature.home.settings
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -195,7 +197,8 @@ class SettingsScrollSceneTest {
                 SettingsItem(
                     id = "item$i",
                     title = TextHolder.Value("Category $i"),
-                    text = TextHolder.Value(""),
+                    icon = Icons.Filled.Info,
+                    iconColor = SettingsTileColor.GRAY,
                     route = ScrollDetailRoute("Category $i detail"),
                 )
             }
@@ -255,7 +258,8 @@ class SettingsScrollSceneTest {
                 SettingsItem(
                     id = "cat",
                     title = TextHolder.Value("Category"),
-                    text = TextHolder.Value(""),
+                    icon = Icons.Filled.Info,
+                    iconColor = SettingsTileColor.GRAY,
                     route = categoryRoute,
                 ),
             )
@@ -393,7 +397,8 @@ private fun verifySubRouteBackRestoresPaneScroll(
         SettingsItem(
             id = "cat",
             title = TextHolder.Value("Category"),
-            text = TextHolder.Value(""),
+            icon = Icons.Filled.Info,
+            iconColor = SettingsTileColor.GRAY,
             route = categoryRoute,
         ),
     )

@@ -180,6 +180,8 @@ class KeyguardSettingsCore internal constructor(
 
     fun setAttachmentsOfflineMaxSize(optionId: String) = appearanceController.setAttachmentsOfflineMaxSize(optionId)
 
+    fun setAttachmentsOfflineNetwork(optionId: String) = appearanceController.setAttachmentsOfflineNetwork(optionId)
+
     fun setKeepScreenOn(value: Boolean) = appearanceController.setKeepScreenOn(value)
 
     fun setMinimizeOnCopy(value: Boolean) = appearanceController.setMinimizeOnCopy(value)

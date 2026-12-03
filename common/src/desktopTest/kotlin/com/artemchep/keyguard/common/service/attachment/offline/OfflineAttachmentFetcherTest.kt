@@ -10,8 +10,10 @@ import com.artemchep.keyguard.nativecrypto.SealedPieces
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.withContext
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicInteger
@@ -328,6 +330,104 @@ class OfflineAttachmentFetcherTest {
             assertContentEquals(content, fixture.readCopy(pin))
             assertEquals(listOf("${copy.fileId}.bin"), withContext(Dispatchers.IO) { fixture.fileNames() })
         }
+    }
+
+    @Test
+    fun `a queued fetch of the setting ends if the network turns metered before its turn`() =
+        withOfflineAttachmentFixture { fixture ->
+            val queued = AttachmentOfflineEntity.Tag("cipher-3", "attachment-3")
+            fixture.addAccount()
+            listOf(TEST_TAG, OTHER_TAG, queued).forEach { tag -> fixture.putCipher(CONTENT, tag = tag) }
+            // Two downloads by hand take both turns.
+            val gate = CompletableDeferred<Unit>()
+            fixture.sourceLoader.gate = gate
+            fixture.service.pin(TEST_TAG).bind()
+            fixture.service.pin(OTHER_TAG).bind()
+            fixture.fetcher.progress.first { TEST_TAG in it && OTHER_TAG in it }
+            fixture.service.pinByRule(mapOf(queued to TEST_ACCOUNT_ID)).bind()
+            fixture.fetcher.launch(queued)
+
+            // The network turns metered.
+            fixture.allowsRuleFetches.value = false
+            gate.complete(Unit)
+            fixture.fetcher.awaitAll()
+
+            val pin = fixture.pin(queued)
+            assertNull(pin.offlineCopy)
+            assertNull(pin.error)
+            assertEquals(2, fixture.sourceLoader.requests.get())
+            assertEquals(emptyMap(), fixture.fetcher.progress.value)
+            // The stop is no failure.
+            assertTrue(fixture.log.messages.none { it.startsWith("Failed") })
+        }
+
+    @Test
+    fun `a download of the setting stops when the network turns metered`() = withOfflineAttachmentFixture { fixture ->
+        fixture.addAccount()
+        fixture.putCipher(CONTENT)
+        fixture.sourceLoader.gate = CompletableDeferred()
+        fixture.service.pinByRule(mapOf(TEST_TAG to TEST_ACCOUNT_ID)).bind()
+        fixture.fetcher.launch(TEST_TAG)
+        fixture.fetcher.progress.first { TEST_TAG in it }
+
+        // The network turns metered.
+        fixture.allowsRuleFetches.value = false
+        fixture.fetcher.awaitAll()
+
+        val pin = fixture.pin()
+        assertEquals(AttachmentOfflineKeptBy.RULE, pin.keptBy)
+        assertNull(pin.offlineCopy)
+        assertNull(pin.error)
+        assertEquals(emptyList(), fixture.fileNames())
+        assertEquals(emptyMap(), fixture.fetcher.progress.value)
+        // The stop is no failure.
+        assertTrue(fixture.log.messages.none { it.startsWith("Failed") })
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `a download by hand goes on when the network turns metered`() = withOfflineAttachmentFixture { fixture ->
+        fixture.addAccount()
+        fixture.putCipher(CONTENT)
+        val gate = CompletableDeferred<Unit>()
+        fixture.sourceLoader.gate = gate
+        fixture.service.pin(TEST_TAG).bind()
+        fixture.fetcher.progress.first { TEST_TAG in it }
+
+        // The network turns metered.
+        fixture.allowsRuleFetches.value = false
+        runCurrent()
+        gate.complete(Unit)
+        fixture.fetcher.awaitAll()
+
+        val pin = fixture.pin()
+        assertContentEquals(CONTENT, fixture.readCopy(pin))
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `a download of the setting pinned by hand meanwhile goes on`() = withOfflineAttachmentFixture { fixture ->
+        fixture.addAccount()
+        fixture.putCipher(CONTENT)
+        val gate = CompletableDeferred<Unit>()
+        fixture.sourceLoader.gate = gate
+        fixture.service.pinByRule(mapOf(TEST_TAG to TEST_ACCOUNT_ID)).bind()
+        val job = fixture.fetcher.launch(TEST_TAG)
+        fixture.fetcher.progress.first { TEST_TAG in it }
+
+        // Gets the running fetch back.
+        fixture.service.pin(TEST_TAG).bind()
+        // The network turns metered.
+        fixture.allowsRuleFetches.value = false
+        runCurrent()
+        assertTrue(job.isActive)
+        gate.complete(Unit)
+        fixture.fetcher.awaitAll()
+
+        val pin = fixture.pin()
+        assertEquals(AttachmentOfflineKeptBy.PINNED, pin.keptBy)
+        assertContentEquals(CONTENT, fixture.readCopy(pin))
+        assertEquals(1, fixture.sourceLoader.requests.get())
     }
 }
 

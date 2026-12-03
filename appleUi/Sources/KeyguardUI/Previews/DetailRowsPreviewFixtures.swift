@@ -245,7 +245,7 @@ enum DetailRowsPreviewFixtures {
 
     static var attachmentStates: [VaultItemSnapshot] {
         let states: [AttachmentStatusKind] = [.none, .loading, .failed, .downloaded, .pendingUpload]
-        let offlineStates: [AttachmentOfflineStatusKind] = [.saving, .available, .failed]
+        let offlineStates: [AttachmentOfflineStatusKind] = [.saving, .waiting, .available, .failed]
         let offlineItems = offlineStates.enumerated().map { index, state in
             item(
                 "offline-\(index)", .attachment, title: "Offline \(index + 1).txt", text: "2 MB",

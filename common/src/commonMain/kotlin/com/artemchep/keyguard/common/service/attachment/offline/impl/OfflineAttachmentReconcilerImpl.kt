@@ -11,6 +11,7 @@ import com.artemchep.keyguard.common.service.attachment.offline.AttachmentOfflin
 import com.artemchep.keyguard.common.service.attachment.offline.AttachmentOfflineRepository
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentFetcher
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentFileStore
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentNetworkGate
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentReconciler
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentService
 import com.artemchep.keyguard.common.service.attachment.offline.findOfflineAttachment
@@ -25,6 +26,7 @@ import com.artemchep.keyguard.provider.bitwarden.repository.ServiceTokenReposito
 import kotlinx.atomicfu.atomic
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -39,6 +41,7 @@ class OfflineAttachmentReconcilerImpl(
     private val fetcher: OfflineAttachmentFetcher,
     private val service: OfflineAttachmentService,
     private val getAttachmentsOfflinePolicy: GetAttachmentsOfflinePolicy,
+    private val networkGate: OfflineAttachmentNetworkGate,
     private val logRepository: LogRepository,
 ) : OfflineAttachmentReconciler {
     companion object {
@@ -48,35 +51,52 @@ class OfflineAttachmentReconcilerImpl(
     private val mutex = Mutex()
 
     /**
-     * The setting the last launched run applied in full, or `null` while
-     * a run is on its way or after one failed. The app launches the
-     * reconciler each time it starts, and a setting that was already
-     * applied in this session needs no other run.
+     * What the last launched run applied in full, or `null` while a run
+     * is on its way or after one failed. The app launches the reconciler
+     * each time it starts, and values that were already applied in this
+     * session need no other run.
      */
-    private val reconciledOfflineAll = atomic<AttachmentsOfflineAll?>(null)
+    private val reconciled = atomic<LaunchedRun?>(null)
+
+    private data class LaunchedRun(
+        val policy: AttachmentsOfflineAll,
+        /** The copies of the setting may download. */
+        val allowsRuleFetches: Boolean,
+    )
 
     override fun launch(
         scope: CoroutineScope,
     ): Job = scope.launch {
-        getAttachmentsOfflinePolicy()
+        combine(
+            getAttachmentsOfflinePolicy(),
+            networkGate.allowsRuleFetches,
+            ::LaunchedRun,
+        )
             // The values that arrive during a run collapse to the latest one.
             .conflate()
-            .collect { policy ->
-                if (reconciledOfflineAll.value == policy) {
+            .collect { run ->
+                val last = reconciled.value
+                // A gate that closes needs no run: the fetches of the
+                // setting stop by themselves. The gate that opens
+                // again needs one, to start them.
+                val gateOpened = run.allowsRuleFetches && last?.allowsRuleFetches != true
+                if (last?.policy == run.policy && !gateOpened) {
+                    reconciled.value = run
                     return@collect
                 }
                 // A run that fails or is cancelled may have changed some
                 // pins, so the old value no longer holds.
-                reconciledOfflineAll.value = null
-                // The run applies this value, not the one it would read later:
-                // the guard must record what was applied.
+                reconciled.value = null
+                // The run applies these values, not the ones it would read
+                // later: the guard must record what was applied.
                 val applied = runReconcile(
                     accountId = null,
                     resetAttempts = false,
-                    policy = policy,
+                    policy = run.policy,
+                    allowsRuleFetches = run.allowsRuleFetches,
                 )
                 if (applied) {
-                    reconciledOfflineAll.value = policy
+                    reconciled.value = run
                 }
             }
     }
@@ -89,6 +109,7 @@ class OfflineAttachmentReconcilerImpl(
             accountId = accountId,
             resetAttempts = resetAttempts,
             policy = null,
+            allowsRuleFetches = null,
         )
     }
 
@@ -101,7 +122,8 @@ class OfflineAttachmentReconcilerImpl(
 
     /**
      * Runs one reconcile at a time. The [policy] is the setting to
-     * apply, or `null` to read it.
+     * apply, and [allowsRuleFetches] the network gate, or `null` to
+     * read them.
      *
      * Returns `true` if the run finished and applied the setting in full.
      */
@@ -109,8 +131,9 @@ class OfflineAttachmentReconcilerImpl(
         accountId: String?,
         resetAttempts: Boolean,
         policy: AttachmentsOfflineAll?,
+        allowsRuleFetches: Boolean?,
     ): Boolean = mutex.withLock {
-        runCatchingUnlessCancelled { reconcileNow(accountId, resetAttempts, policy) }
+        runCatchingUnlessCancelled { reconcileNow(accountId, resetAttempts, policy, allowsRuleFetches) }
             .onFailure { e -> logFailure("Failed to reconcile offline attachments", e) }
             .getOrDefault(false)
     }
@@ -122,6 +145,7 @@ class OfflineAttachmentReconcilerImpl(
         accountId: String?,
         resetAttempts: Boolean,
         policy: AttachmentsOfflineAll?,
+        allowsRuleFetches: Boolean?,
     ): Boolean {
         // A full run lists the directories before the vault is read: a directory
         // is purged only if its account was already gone when the vault was read.
@@ -140,13 +164,17 @@ class OfflineAttachmentReconcilerImpl(
         // If the step failed before it knew which attachments
         // the setting keeps, every pin follows the usual rules.
         val eligibleTags = offlineAll?.eligibleTags
+        val ruleFetchesAllowed = allowsRuleFetches ?: networkGate.allowsRuleFetches.first()
         val keptPins = currentPins
             .filter { pin ->
                 // The pins the setting failed to remove get no fetch:
                 // it no longer keeps their attachments.
-                val mayFetch = pin.keptBy != AttachmentOfflineKeptBy.RULE ||
+                val isKept = pin.keptBy != AttachmentOfflineKeptBy.RULE ||
                     eligibleTags == null ||
                     pin.tag in eligibleTags
+                // Its other pins wait for a network it allows.
+                val waitsForNetwork = pin.keptBy.followsNetworkGate && !ruleFetchesAllowed
+                val mayFetch = isKept && !waitsForNetwork
                 runCatchingUnlessCancelled {
                     reconcilePin(
                         pin = pin,

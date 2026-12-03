@@ -14,6 +14,8 @@ import com.artemchep.keyguard.provider.bitwarden.upload.EncryptedFilePendingUplo
 import com.artemchep.keyguard.provider.bitwarden.upload.EncryptedFilePendingUploadServiceApple
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadDirProvider
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadDirProviderApple
+import com.artemchep.keyguard.util.networkcost.AppleNetworkCostMonitor
+import com.artemchep.keyguard.util.networkcost.NetworkCostMonitor
 import org.koin.dsl.binds
 import org.koin.dsl.module
 
@@ -37,6 +39,9 @@ class ApplePlatformServicesModule {
         }
         single<NotificationRepository> {
             NotificationRepositoryApple()
+        }
+        single<NetworkCostMonitor> {
+            AppleNetworkCostMonitor()
         }
         single<PermissionService> {
             PermissionServiceApple(

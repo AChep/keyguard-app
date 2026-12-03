@@ -541,7 +541,7 @@ struct DetailRow: View {
         } else if let systemImage = kind.systemImage {
             Label(kind.title, systemImage: systemImage)
                 .font(.caption)
-                .foregroundStyle(kind == AttachmentOfflineStatusKind.failed ? Color.red : Color.green)
+                .foregroundStyle(kind.tint)
         }
     }
 

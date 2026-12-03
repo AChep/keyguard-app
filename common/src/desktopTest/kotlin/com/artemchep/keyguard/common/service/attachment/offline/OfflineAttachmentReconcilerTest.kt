@@ -13,6 +13,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import java.io.IOException
@@ -506,8 +507,9 @@ class OfflineAttachmentReconcilerTest {
                 },
             ),
             offlineAll = offlineAll.receiveAsFlow(),
-            // Completes, so the launched job ends with the channel.
+            // Complete, so the launched job ends with the channel.
             maxSize = flowOf(AttachmentsOfflineMaxSize.DEFAULT),
+            networkGate = FakeNetworkGate(fixture.allowsRuleFetches.take(1)),
         )
         offlineAll.send(true)
         val launched = reconciler.launch(backgroundScope)
@@ -755,7 +757,7 @@ private class FailingUnpinByRuleService(
  * of an account that does not exist waits for it and changes nothing.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-private suspend fun TestScope.awaitLaunchedRun(
+internal suspend fun TestScope.awaitLaunchedRun(
     fixture: OfflineAttachmentTestFixture,
     reconciler: OfflineAttachmentReconciler = fixture.reconciler,
 ) {

@@ -131,6 +131,8 @@ import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadDirProvider
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadDirProviderDesktop
 import com.artemchep.keyguard.util.io.atomic.AtomicPathComponent
 import com.artemchep.keyguard.util.io.resolve
+import com.artemchep.keyguard.util.networkcost.DesktopNetworkCostMonitor
+import com.artemchep.keyguard.util.networkcost.NetworkCostMonitor
 import com.artemchep.keyguard.util.traverse
 import java.io.File
 import java.nio.file.Path
@@ -442,6 +444,9 @@ class PlatformApplicationModule {
         }
         single<ConnectivityService> {
             ConnectivityServiceJvm()
+        }
+        single<NetworkCostMonitor> {
+            DesktopNetworkCostMonitor()
         }
         single<FileWatcherService> {
             FileWatcherServiceJvm()

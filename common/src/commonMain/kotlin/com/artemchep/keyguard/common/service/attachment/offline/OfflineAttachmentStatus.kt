@@ -16,6 +16,12 @@ sealed interface OfflineAttachmentStatus {
         val total: Long? = null,
     ) : OfflineAttachmentStatus
 
+    /**
+     * Pinned by the setting that keeps every attachment offline, and the
+     * copy waits for a network the setting allows.
+     */
+    data object WaitingForNetwork : OfflineAttachmentStatus
+
     data object Available : OfflineAttachmentStatus
 
     /**

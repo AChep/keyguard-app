@@ -13,6 +13,7 @@ import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.util.hasWatch
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.stringResource
@@ -61,6 +62,18 @@ fun settingAttachmentsOfflineAllProvider(
         )
     }
 }
+
+/**
+ * The [setting] while the switch that keeps every attachment offline is
+ * on, nothing while it is off: the setting only applies to its copies.
+ */
+fun whileAttachmentsOfflineAll(
+    getAttachmentsOfflineAll: GetAttachmentsOfflineAll,
+    setting: () -> SettingComponent,
+): SettingComponent = getAttachmentsOfflineAll()
+    .flatMapLatest { attachmentsOfflineAll ->
+        if (attachmentsOfflineAll) setting() else flowOf(null)
+    }
 
 @Composable
 private fun SettingAttachmentsOfflineAll(

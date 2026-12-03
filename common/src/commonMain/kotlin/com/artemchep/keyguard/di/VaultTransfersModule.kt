@@ -1,10 +1,12 @@
 package com.artemchep.keyguard.di
 
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentFetcher
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentNetworkGate
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentReader
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentReconciler
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentService
 import com.artemchep.keyguard.common.service.attachment.offline.impl.OfflineAttachmentFetcherImpl
+import com.artemchep.keyguard.common.service.attachment.offline.impl.OfflineAttachmentNetworkGateImpl
 import com.artemchep.keyguard.common.service.attachment.offline.impl.OfflineAttachmentReaderImpl
 import com.artemchep.keyguard.common.service.attachment.offline.impl.OfflineAttachmentReconcilerImpl
 import com.artemchep.keyguard.common.service.attachment.offline.impl.OfflineAttachmentServiceImpl
@@ -156,6 +158,15 @@ internal class VaultTransfersModule {
 
             scoped<CanPreviewAttachmentImpl>() bind CanPreviewAttachment::class
 
+            scoped<OfflineAttachmentNetworkGate> {
+                OfflineAttachmentNetworkGateImpl(
+                    scope = get<WindowCoroutineScope>(),
+                    getAttachmentsOfflineAll = get(),
+                    getAttachmentsOfflineNetwork = get(),
+                    networkCostMonitor = get(),
+                )
+            }
+
             scoped<OfflineAttachmentFetcher> {
                 OfflineAttachmentFetcherImpl(
                     scope = get<WindowCoroutineScope>(),
@@ -167,6 +178,7 @@ internal class VaultTransfersModule {
                     sourceLoader = get(),
                     fileStore = get(),
                     base64Service = get(),
+                    networkGate = get(),
                     logRepository = get(),
                 )
             }
@@ -192,6 +204,7 @@ internal class VaultTransfersModule {
                     cipherRepository = get(),
                     fileStore = get(),
                     fetcher = get(),
+                    networkGate = get(),
                     cryptoGenerator = get(),
                 )
             }

@@ -4,6 +4,7 @@ import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.model.AttachmentsOfflineMaxSize
+import com.artemchep.keyguard.common.model.AttachmentsOfflineNetwork
 import com.artemchep.keyguard.common.service.keyvalue.impl.JsonKeyValueStore
 import com.artemchep.keyguard.common.service.keyvalue.impl.JsonKeyValueStoreStore
 import com.artemchep.keyguard.common.service.state.impl.toJson
@@ -78,6 +79,50 @@ class AttachmentsOfflineAllPreferenceTest {
         val restored = createRepository()
         restored.restore(repository.backup().bind()).bind()
         assertEquals(128_000_000L, restored.getAttachmentsOfflineMaxSize().first())
+    }
+
+    @Test
+    fun `network defaults to unmetered and preserves a restored value`() = runTest {
+        val repository = createRepository()
+        assertEquals(AttachmentsOfflineNetwork.UNMETERED, repository.getAttachmentsOfflineNetwork().first())
+        repository.restore(mapOf("attachments_offline_all.network" to "any")).bind()
+        assertEquals(AttachmentsOfflineNetwork.ANY, repository.getAttachmentsOfflineNetwork().first())
+    }
+
+    @Test
+    fun `network round trips its code across a reload`() = runTest {
+        val backing = JsonTextStore()
+        createRepository(JsonKeyValueStore(backing))
+            .setAttachmentsOfflineNetwork(AttachmentsOfflineNetwork.ANY)
+            .bind()
+        assertTrue(backing.text.orEmpty().contains("\"attachments_offline_all.network\":\"any\""))
+
+        // A new store reads the text back, as after a restart.
+        val reloaded = createRepository(JsonKeyValueStore(backing))
+        assertEquals(AttachmentsOfflineNetwork.ANY, reloaded.getAttachmentsOfflineNetwork().first())
+    }
+
+    @Test
+    fun `network reads an unknown code as unmetered`() = runTest {
+        val repository = createRepository()
+        // For example, a code that a newer version writes.
+        listOf("wifi_only", "").forEach { code ->
+            repository.setAttachmentsOfflineNetwork(AttachmentsOfflineNetwork.ANY).bind()
+            repository.restore(mapOf("attachments_offline_all.network" to code)).bind()
+            assertEquals(AttachmentsOfflineNetwork.UNMETERED, repository.getAttachmentsOfflineNetwork().first())
+        }
+    }
+
+    @Test
+    fun `network is part of the exported settings`() = runTest {
+        val repository = createRepository()
+        repository.setAttachmentsOfflineNetwork(AttachmentsOfflineNetwork.ANY).bind()
+        val prefs = repository.getPrefs(includeInternalPrefs = false)
+        assertTrue(prefs.any { it.key == "attachments_offline_all.network" })
+
+        val restored = createRepository()
+        restored.restore(repository.backup().bind()).bind()
+        assertEquals(AttachmentsOfflineNetwork.ANY, restored.getAttachmentsOfflineNetwork().first())
     }
 
     private fun createRepository(store: JsonKeyValueStore = JsonKeyValueStore()) = SettingsRepositoryImpl(

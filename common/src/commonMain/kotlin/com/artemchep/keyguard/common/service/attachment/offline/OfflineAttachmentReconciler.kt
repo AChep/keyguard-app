@@ -13,14 +13,16 @@ import kotlinx.coroutines.Job
  * every synced attachment up to its maximum size gets a pin. Items in the
  * trash count. Items deleted on this device are skipped. The pins the
  * setting made of the other attachments go with their copies, and while
- * it is off all of them do.
+ * it is off all of them do. The pins of the setting get a fetch only while
+ * the [OfflineAttachmentNetworkGate] allows it.
  */
 interface OfflineAttachmentReconciler {
     /**
      * Reconciles every account, then again each time the setting that
-     * keeps every attachment offline or its maximum size changes. The app's
-     * worker launches it while the vault is unlocked. A relaunch skips the
-     * values if the last run applied them in full.
+     * keeps every attachment offline or its maximum size changes, and each
+     * time the network gate opens. The app's worker launches it while the
+     * vault is unlocked. A relaunch skips the values if the last run
+     * applied them in full.
      */
     fun launch(
         scope: CoroutineScope,

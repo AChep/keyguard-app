@@ -9,6 +9,7 @@ import com.artemchep.keyguard.common.service.attachment.offline.AttachmentOfflin
 import com.artemchep.keyguard.common.service.attachment.offline.AttachmentOfflineRepository
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentFetcher
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentFileStore
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentNetworkGate
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentService
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentStatus
 import com.artemchep.keyguard.common.service.attachment.offline.findOfflineAttachment
@@ -16,10 +17,13 @@ import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.download.DownloadProgress
 import com.artemchep.keyguard.provider.bitwarden.repository.BitwardenCipherRepository
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.sync.Mutex
@@ -34,6 +38,7 @@ class OfflineAttachmentServiceImpl(
     private val cipherRepository: BitwardenCipherRepository,
     private val fileStore: OfflineAttachmentFileStore,
     private val fetcher: OfflineAttachmentFetcher,
+    private val networkGate: OfflineAttachmentNetworkGate,
     private val cryptoGenerator: CryptoGenerator,
 ) : OfflineAttachmentService {
     /**
@@ -169,6 +174,7 @@ class OfflineAttachmentServiceImpl(
         }
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun status(
         tag: AttachmentOfflineEntity.Tag,
     ): Flow<OfflineAttachmentStatus> = combine(
@@ -177,27 +183,42 @@ class OfflineAttachmentServiceImpl(
         fetcher.progress
             .map { progress -> progress[tag] },
     ) { pin, progress ->
-        pin.toStatus(progress)
-    }.distinctUntilChanged()
-}
+        pin to progress
+    }
+        .distinctUntilChanged()
+        .flatMapLatest { (pin, progress) -> pin.toStatus(progress) }
+        .distinctUntilChanged()
 
-private fun AttachmentOfflineEntity?.toStatus(
-    progress: DownloadProgress.Loading?,
-): OfflineAttachmentStatus {
-    val error = this?.error
-    val copy = this?.offlineCopy
-    return when {
-        this == null -> OfflineAttachmentStatus.None
-        progress != null -> OfflineAttachmentStatus.Saving(
-            downloaded = progress.downloaded,
-            total = progress.total,
-        )
+    /**
+     * The status of the pin. Only a pin of the setting that waits for
+     * its fetch watches the network: the other statuses do not.
+     */
+    private fun AttachmentOfflineEntity?.toStatus(
+        progress: DownloadProgress.Loading?,
+    ): Flow<OfflineAttachmentStatus> {
+        val error = this?.error
+        val copy = this?.offlineCopy
+        return when {
+            this == null -> flowOf(OfflineAttachmentStatus.None)
+            progress != null -> flowOf(
+                OfflineAttachmentStatus.Saving(
+                    downloaded = progress.downloaded,
+                    total = progress.total,
+                ),
+            )
 
-        error != null -> OfflineAttachmentStatus.Failed
+            error != null -> flowOf(OfflineAttachmentStatus.Failed)
 
-        copy != null -> OfflineAttachmentStatus.Available
+            copy != null -> flowOf(OfflineAttachmentStatus.Available)
 
-        // Pinned, and the fetch waits for its turn.
-        else -> OfflineAttachmentStatus.Saving()
+            // Pinned by the setting, and the fetch waits for its
+            // turn or for a network the setting allows.
+            keptBy.followsNetworkGate -> networkGate.allowsRuleFetches.map { allowed ->
+                if (allowed) OfflineAttachmentStatus.Saving() else OfflineAttachmentStatus.WaitingForNetwork
+            }
+
+            // Pinned, and the fetch waits for its turn.
+            else -> flowOf(OfflineAttachmentStatus.Saving())
+        }
     }
 }

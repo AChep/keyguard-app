@@ -8,6 +8,7 @@ import com.artemchep.keyguard.common.service.attachment.offline.AttachmentOfflin
 import com.artemchep.keyguard.common.service.attachment.offline.AttachmentOfflineRepository
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentFetcher
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentFileStore
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentNetworkGate
 import com.artemchep.keyguard.common.service.attachment.offline.findOfflineAttachment
 import com.artemchep.keyguard.common.service.attachment.offline.hasCurrentCopy
 import com.artemchep.keyguard.common.service.attachment.offline.offlineAttachmentFingerprint
@@ -29,13 +30,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
@@ -54,6 +59,8 @@ class OfflineAttachmentFetcherImpl internal constructor(
     private val sourceLoader: DownloadAttachmentSourceLoader,
     private val fileStore: OfflineAttachmentFileStore,
     private val base64Service: Base64Service,
+    /** Holds the copies of the setting that keeps every attachment offline. */
+    private val networkGate: OfflineAttachmentNetworkGate,
     private val logRepository: LogRepository,
 ) : OfflineAttachmentFetcher {
     companion object {
@@ -143,6 +150,12 @@ class OfflineAttachmentFetcherImpl internal constructor(
             var pin = repository.getByTag(tag).bind()
             var round = 0
             while (pin != null && round < MAX_FETCH_ROUNDS) {
+                // The network may change while the fetch waits for its turn
+                // or downloads. A pin of the setting ends here while the gate
+                // is closed, with no error: the reconciler starts it again.
+                if (pin.keptBy.followsNetworkGate && !networkGate.allowsRuleFetches.first()) {
+                    break
+                }
                 round += 1
                 val current = pin
                 pin = runCatchingUnlessCancelled { fetchCopy(current) }
@@ -178,11 +191,17 @@ class OfflineAttachmentFetcherImpl internal constructor(
                 remoteCipherId = cipher.service.remote?.id,
                 attachmentId = attachment.id,
             )
-            val copy = download(pin, request, fingerprint)
+            val copy = if (pin.keptBy.followsNetworkGate) {
+                downloadUntilNetworkStop(pin, request, fingerprint)
+            } else {
+                download(pin, request, fingerprint)
+            }
             // The file exists now: committing it must not be cut
             // short, or it would belong to no one.
-            withContext(NonCancellable) {
-                commit(pin, copy)
+            if (copy != null) {
+                withContext(NonCancellable) {
+                    commit(pin, copy)
+                }
             }
         } finally {
             mutableProgress.update { state -> state - tag }
@@ -205,6 +224,52 @@ class OfflineAttachmentFetcherImpl internal constructor(
         val isOutdated = attachment != null &&
             !fileStore.hasCurrentCopy(latest, attachment)
         return latest.takeIf { isOutdated }
+    }
+
+    /**
+     * Downloads as [download] does, but stops once the network gate closes
+     * while the [pin] is still the same pin of the setting. Returns `null`
+     * if it stopped: the stop is no failure, and leaves no file.
+     */
+    private suspend fun downloadUntilNetworkStop(
+        pin: AttachmentOfflineEntity,
+        request: DownloadAttachmentRequest,
+        fingerprint: String,
+    ): AttachmentOfflineEntity.Copy? = coroutineScope {
+        val downloading = async { download(pin, request, fingerprint) }
+        val stopping = async { awaitNetworkStop(pin) }
+        // A download that is done wins: its copy is committed.
+        select {
+            downloading.onAwait { copy ->
+                stopping.cancel()
+                copy
+            }
+            stopping.onAwait {
+                downloading.cancel()
+                null
+            }
+        }
+    }
+
+    /**
+     * Returns once the network gate closes while the [pin] is still the
+     * same pin of the setting. A pin made by hand since downloads on any
+     * network.
+     */
+    private suspend fun awaitNetworkStop(
+        pin: AttachmentOfflineEntity,
+    ) {
+        networkGate.allowsRuleFetches.first { allowed ->
+            if (allowed) {
+                return@first false
+            }
+            // A pin that fails to read goes on downloading.
+            val latest = runCatchingUnlessCancelled { repository.getByTag(pin.tag).bind() }
+                .getOrNull()
+            latest != null &&
+                latest.pinId == pin.pinId &&
+                latest.keptBy.followsNetworkGate
+        }
     }
 
     /**

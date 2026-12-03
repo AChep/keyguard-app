@@ -1,0 +1,33 @@
+[package]
+name = "keyguard-network-cost-core"
+description = "Keyguard desktop network cost monitor"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+repository.workspace = true
+publish = false
+
+[build-dependencies]
+cc.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = { workspace = true, features = ["tokio"] }
+tokio = { workspace = true, features = ["rt", "time", "sync", "macros"] }
+futures-util.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = [
+    "Win32_Foundation", "Win32_Networking_NetworkListManager", "Win32_System_Com",
+] }
+# `#[implement]` expands to paths in this crate.
+windows-core.workspace = true
+
+# The D-Bus calls and signals also run on macOS, against a fake service over a socket pair.
+[target.'cfg(unix)'.dev-dependencies]
+zbus = { workspace = true, features = ["tokio", "service", "bus-impl"] }
+tokio = { workspace = true, features = ["rt", "time", "sync", "macros"] }
+futures-util.workspace = true
+
+[lints]
+workspace = true

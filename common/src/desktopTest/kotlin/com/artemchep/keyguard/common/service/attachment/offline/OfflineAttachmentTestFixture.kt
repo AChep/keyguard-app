@@ -5,11 +5,13 @@ import arrow.core.right
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.model.AttachmentsOfflineMaxSize
+import com.artemchep.keyguard.common.model.AttachmentsOfflineNetwork
 import com.artemchep.keyguard.common.model.DownloadAttachmentRequest
 import com.artemchep.keyguard.common.model.DownloadAttachmentRequestData
 import com.artemchep.keyguard.common.service.attachment.offline.impl.AttachmentOfflineRepositoryImpl
 import com.artemchep.keyguard.common.service.attachment.offline.impl.OfflineAttachmentFetcherImpl
 import com.artemchep.keyguard.common.service.attachment.offline.impl.OfflineAttachmentFileStoreImpl
+import com.artemchep.keyguard.common.service.attachment.offline.impl.OfflineAttachmentNetworkGateImpl
 import com.artemchep.keyguard.common.service.attachment.offline.impl.OfflineAttachmentReconcilerImpl
 import com.artemchep.keyguard.common.service.attachment.offline.impl.OfflineAttachmentServiceImpl
 import com.artemchep.keyguard.common.service.download.DownloadAttachmentSourceLoader
@@ -21,6 +23,7 @@ import com.artemchep.keyguard.common.service.text.impl.Base64ServiceImpl
 import com.artemchep.keyguard.common.usecase.DownloadAttachmentMetadata
 import com.artemchep.keyguard.common.usecase.GetAttachmentsOfflineAll
 import com.artemchep.keyguard.common.usecase.GetAttachmentsOfflineMaxSize
+import com.artemchep.keyguard.common.usecase.GetAttachmentsOfflineNetwork
 import com.artemchep.keyguard.common.usecase.impl.GetAttachmentsOfflinePolicyImpl
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipherRepositoryImpl
@@ -38,6 +41,8 @@ import com.artemchep.keyguard.util.io.atomic.AtomicDirectoryDestination
 import com.artemchep.keyguard.util.io.atomic.AtomicPathComponent
 import com.artemchep.keyguard.util.io.atomic.AtomicRelativePath
 import com.artemchep.keyguard.util.io.toLocalPath
+import com.artemchep.keyguard.util.networkcost.NetworkCost
+import com.artemchep.keyguard.util.networkcost.NetworkCostMonitor
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -84,12 +89,14 @@ internal val OTHER_TAG = AttachmentOfflineEntity.Tag(
 )
 
 internal fun withOfflineAttachmentFixture(
+    realNetworkGate: Boolean = false,
     block: suspend TestScope.(OfflineAttachmentTestFixture) -> Unit,
 ) = withTempDirectory("offline-attachments") { directory ->
     runTest {
         val fixture = OfflineAttachmentTestFixture(
             directory = directory,
             scope = backgroundScope,
+            realNetworkGate = realNetworkGate,
         )
         block(fixture)
     }
@@ -102,6 +109,11 @@ internal fun withOfflineAttachmentFixture(
 internal class OfflineAttachmentTestFixture(
     directory: Path,
     private val scope: CoroutineScope,
+    /**
+     * Uses the real network gate over the [offlineAll] and [network]
+     * settings and the [networkCost], not the fake one.
+     */
+    realNetworkGate: Boolean = false,
 ) {
     val database = createUploadTestDatabase()
 
@@ -130,6 +142,30 @@ internal class OfflineAttachmentTestFixture(
         dispatcher = Dispatchers.Unconfined,
     )
 
+    /** The setting that keeps every attachment offline, off by default. */
+    val offlineAll = MutableStateFlow(false)
+
+    /** Opens and closes the fake network gate, open by default. */
+    val allowsRuleFetches = MutableStateFlow(true)
+
+    /** The networks the setting downloads on, the default unmetered only. Read by the real gate. */
+    val network = MutableStateFlow(AttachmentsOfflineNetwork.DEFAULT)
+
+    /** The cost of the network, unmetered by default. Read by the real gate. */
+    val networkCost = MutableStateFlow(NetworkCost.UNMETERED)
+
+    /** The gate the fetcher, the service and the reconciler share. */
+    val networkGate: OfflineAttachmentNetworkGate = if (realNetworkGate) {
+        createNetworkGate(
+            scope = scope,
+            offlineAll = offlineAll,
+            network = network,
+            networkCost = networkCost,
+        )
+    } else {
+        FakeNetworkGate(allowsRuleFetches)
+    }
+
     val fetcher = RecordingFetcher(
         OfflineAttachmentFetcherImpl(
             scope = scope,
@@ -139,6 +175,7 @@ internal class OfflineAttachmentTestFixture(
             sourceLoader = sourceLoader,
             fileStore = fileStore,
             base64Service = base64Service,
+            networkGate = networkGate,
             logRepository = log,
         ),
     )
@@ -158,11 +195,9 @@ internal class OfflineAttachmentTestFixture(
         cipherRepository = cipherRepository,
         fileStore = fileStore,
         fetcher = fetcher,
+        networkGate = networkGate,
         cryptoGenerator = CryptoGeneratorJvm(),
     )
-
-    /** The setting that keeps every attachment offline, off by default. */
-    val offlineAll = MutableStateFlow(false)
 
     /** The largest attachment the setting pins, the default 8 MB. */
     val maxSize = MutableStateFlow(AttachmentsOfflineMaxSize.DEFAULT)
@@ -171,13 +206,15 @@ internal class OfflineAttachmentTestFixture(
 
     /**
      * A reconciler over the [service] and the [fileStore], which a test
-     * may wrap, and over the [offlineAll] and [maxSize] settings.
+     * may wrap, and over the [offlineAll] and [maxSize] settings and the
+     * network gate.
      */
     fun createReconciler(
         service: OfflineAttachmentService = this.service,
         fileStore: OfflineAttachmentFileStore = this.fileStore,
         offlineAll: Flow<Boolean> = this.offlineAll,
         maxSize: Flow<Long> = this.maxSize,
+        networkGate: OfflineAttachmentNetworkGate = this.networkGate,
     ) = OfflineAttachmentReconcilerImpl(
         repository = repository,
         cipherRepository = cipherRepository,
@@ -196,6 +233,7 @@ internal class OfflineAttachmentTestFixture(
                 override fun invoke(): Flow<Long> = maxSize
             },
         ),
+        networkGate = networkGate,
         logRepository = log,
     )
 
@@ -291,6 +329,33 @@ internal class OfflineAttachmentTestFixture(
         accountId: String = TEST_ACCOUNT_ID,
     ): List<String> = dirProvider.rootPath.resolve(accountId).entryNames()
 }
+
+/**
+ * The gate over the [offlineAll] and [network] settings
+ * and the [networkCost] the OS reports.
+ */
+internal fun createNetworkGate(
+    scope: CoroutineScope,
+    offlineAll: Flow<Boolean>,
+    network: Flow<AttachmentsOfflineNetwork>,
+    networkCost: Flow<NetworkCost>,
+) = OfflineAttachmentNetworkGateImpl(
+    scope = scope,
+    getAttachmentsOfflineAll = object : GetAttachmentsOfflineAll {
+        override fun invoke(): Flow<Boolean> = offlineAll
+    },
+    getAttachmentsOfflineNetwork = object : GetAttachmentsOfflineNetwork {
+        override fun invoke(): Flow<AttachmentsOfflineNetwork> = network
+    },
+    networkCostMonitor = object : NetworkCostMonitor {
+        override val cost: Flow<NetworkCost> = networkCost
+    },
+)
+
+/** A gate that is open or closed as the test sets it. */
+internal class FakeNetworkGate(
+    override val allowsRuleFetches: Flow<Boolean>,
+) : OfflineAttachmentNetworkGate
 
 /** A synced attachment of [size] bytes. */
 internal fun remoteAttachment(

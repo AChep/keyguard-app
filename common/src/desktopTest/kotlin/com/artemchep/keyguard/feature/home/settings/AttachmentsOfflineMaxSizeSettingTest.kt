@@ -2,12 +2,6 @@
 
 package com.artemchep.keyguard.feature.home.settings
 
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.ImageComposeScene
-import androidx.compose.ui.graphics.vector.ImageVector
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.bindBlocking
 import com.artemchep.keyguard.common.model.AttachmentsOfflineMaxSize
@@ -23,26 +17,21 @@ import com.artemchep.keyguard.feature.home.settings.component.SettingIi
 import com.artemchep.keyguard.feature.home.settings.component.formatAttachmentsOfflineMaxSize
 import com.artemchep.keyguard.feature.home.settings.component.settingAttachmentsOfflineMaxSizeProvider
 import com.artemchep.keyguard.platform.LeContext
-import com.artemchep.keyguard.ui.ContextItem
-import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.advanceTimeBy
 import com.artemchep.keyguard.ui.clickMenuOption
 import com.artemchep.keyguard.ui.clickText
 import com.artemchep.keyguard.ui.nodeWithText
-import com.artemchep.keyguard.ui.withScene
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.seconds
 
 class AttachmentsOfflineMaxSizeSettingTest {
     private val settings = SettingsRepositoryImpl(JsonKeyValueStore(), Json, Base64ServiceImpl())
@@ -134,68 +123,16 @@ class AttachmentsOfflineMaxSizeSettingTest {
         assertEquals("8.0 MB", formatAttachmentsOfflineMaxSize(AttachmentsOfflineMaxSize.DEFAULT, context))
         assertEquals("No limit", formatAttachmentsOfflineMaxSize(AttachmentsOfflineMaxSize.NO_LIMIT, context))
     }
-
-    private suspend fun <T> Channel<T>.next(): T = withTimeout(10.seconds) { receive() }
-
-    private fun withPicker(
-        item: SettingIi,
-        test: ImageComposeScene.(RecordingPickerComponents) -> Unit,
-    ) {
-        val components = RecordingPickerComponents()
-        withScene({
-            CompositionLocalProvider(LocalSettingPaneComponents provides components) {
-                item.content()
-            }
-        }) {
-            test(components)
-        }
-    }
 }
 
 private const val TITLE = "Maximum attachment size"
 
 private const val OPTION_ID_PREFIX = "settings.attachmentsOfflineMaxSize."
 
-/** Renders the settings as the pane does, and keeps the dropdown of the picker. */
-private class RecordingPickerComponents : SettingPaneComponents by SettingPaneComponentsDefault {
-    var dropdown: List<ContextItem> = emptyList()
+/** The sizes the dropdown offers, in bytes. */
+private fun RecordingPickerComponents.options(): List<Long> = optionIds(OPTION_ID_PREFIX)
+    .map(String::toLong)
 
-    /** The sizes the dropdown offers, in bytes. */
-    fun options(): List<Long> = dropdown
-        .filterIsInstance<FlatItemAction>()
-        .map { it.size() }
-
-    /** The sizes the dropdown marks as selected, in bytes. */
-    fun selected(): List<Long> = dropdown
-        .filterIsInstance<FlatItemAction>()
-        .filter { it.selected }
-        .map { it.size() }
-
-    private fun FlatItemAction.size() = assertNotNull(id)
-        .removePrefix(OPTION_ID_PREFIX)
-        .toLong()
-
-    @Composable
-    override fun KgPicker(
-        icon: ImageVector?,
-        subIcon: ImageVector?,
-        title: @Composable (RowScope.() -> Unit),
-        titleText: String,
-        text: @Composable (RowScope.() -> Unit)?,
-        trailing: @Composable (RowScope.() -> Unit)?,
-        footer: @Composable (ColumnScope.() -> Unit)?,
-        dropdown: List<ContextItem>,
-    ) {
-        this.dropdown = dropdown
-        SettingPaneComponentsDefault.KgPicker(
-            icon = icon,
-            subIcon = subIcon,
-            title = title,
-            titleText = titleText,
-            text = text,
-            trailing = trailing,
-            footer = footer,
-            dropdown = dropdown,
-        )
-    }
-}
+/** The sizes the dropdown marks as selected, in bytes. */
+private fun RecordingPickerComponents.selected(): List<Long> = selectedIds(OPTION_ID_PREFIX)
+    .map(String::toLong)

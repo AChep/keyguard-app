@@ -956,6 +956,9 @@ data class AttachmentFieldSnapshot(
 /** The state of the offline copy of a synced attachment. */
 enum class AttachmentOfflineStatusKind {
     SAVING,
+
+    /** Waits for a network the setting that keeps every attachment offline allows. */
+    WAITING,
     AVAILABLE,
     FAILED,
 }
@@ -974,6 +977,11 @@ internal fun OfflineAttachmentStatus.toSnapshotOrNull(): AttachmentOfflineSnapsh
     is OfflineAttachmentStatus.Saving -> AttachmentOfflineSnapshot(
         status = AttachmentOfflineStatusKind.SAVING,
         progress = progressFraction(downloaded, total),
+    )
+
+    is OfflineAttachmentStatus.WaitingForNetwork -> AttachmentOfflineSnapshot(
+        status = AttachmentOfflineStatusKind.WAITING,
+        progress = 0f,
     )
 
     is OfflineAttachmentStatus.Available -> AttachmentOfflineSnapshot(

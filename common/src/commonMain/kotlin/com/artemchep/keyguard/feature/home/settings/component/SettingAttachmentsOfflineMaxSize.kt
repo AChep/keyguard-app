@@ -21,7 +21,6 @@ import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.icons.Stub
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import org.jetbrains.compose.resources.stringResource
 import org.koin.core.scope.Scope
@@ -50,21 +49,15 @@ fun settingAttachmentsOfflineMaxSizeProvider(
     putAttachmentsOfflineMaxSize: PutAttachmentsOfflineMaxSize,
     windowCoroutineScope: WindowCoroutineScope,
     context: LeContext,
-): SettingComponent = getAttachmentsOfflineAll()
-    .flatMapLatest { attachmentsOfflineAll ->
-        if (attachmentsOfflineAll) {
-            createSettingComponentFlow(
-                getAttachmentsOfflineMaxSize = getAttachmentsOfflineMaxSize,
-                getAttachmentsOfflineMaxSizeVariants = getAttachmentsOfflineMaxSizeVariants,
-                putAttachmentsOfflineMaxSize = putAttachmentsOfflineMaxSize,
-                windowCoroutineScope = windowCoroutineScope,
-                context = context,
-            )
-        } else {
-            // The limit only applies while the switch is on.
-            flowOf(null)
-        }
-    }
+): SettingComponent = whileAttachmentsOfflineAll(getAttachmentsOfflineAll) {
+    createSettingComponentFlow(
+        getAttachmentsOfflineMaxSize = getAttachmentsOfflineMaxSize,
+        getAttachmentsOfflineMaxSizeVariants = getAttachmentsOfflineMaxSizeVariants,
+        putAttachmentsOfflineMaxSize = putAttachmentsOfflineMaxSize,
+        windowCoroutineScope = windowCoroutineScope,
+        context = context,
+    )
+}
 
 private fun createSettingComponentFlow(
     getAttachmentsOfflineMaxSize: GetAttachmentsOfflineMaxSize,

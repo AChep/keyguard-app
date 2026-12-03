@@ -62,6 +62,11 @@ In **Settings > Other**, turn on **Make all attachments available offline** to
 keep synced attachments offline, including new ones. Keyguard skips
 attachments larger than **Maximum attachment size**, 8 MB by default.
 
+**Download over** sets the networks the setting downloads on. By default,
+**Unmetered networks only** skips networks the system reports as metered:
+mobile data, hotspots, networks you mark as metered and Low Data Mode. Copies
+you make by hand download on any network.
+
 While the setting is on, attachments up to that size don't show
 **Make available offline** or **Remove offline copy**. Turning it off, or
 lowering the size, deletes only the copies the setting made.

@@ -19,6 +19,12 @@ interface OfflineAttachmentFetcher {
      * made already. Does nothing if the copy is up to date. A fetch whose
      * attachment changed while it ran makes another copy.
      *
+     * A pin of the setting that keeps every attachment offline downloads
+     * only while the [OfflineAttachmentNetworkGate] allows it: its fetch
+     * ends when the gate is closed, and stops a running download when the
+     * gate closes. The stop is no failure. A pin by hand downloads on any
+     * network.
+     *
      * A failure is recorded on the pin, the returned job never fails.
      */
     fun launch(

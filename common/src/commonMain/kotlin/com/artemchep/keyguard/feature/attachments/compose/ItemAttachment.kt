@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.DownloadDone
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.OfflinePin
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -191,6 +192,20 @@ fun ItemAttachment(
                         total = saving.total,
                     )
                 }
+            }
+            ExpandedIfNotEmpty(
+                valueOrNull = offlineStatus as? OfflineAttachmentStatus.WaitingForNetwork,
+            ) {
+                AttachmentStatusChip(
+                    modifier = Modifier
+                        .padding(
+                            top = 4.dp,
+                        ),
+                    icon = Icons.Outlined.Schedule,
+                    text = stringResource(Res.string.file_status_waiting_for_unmetered_network),
+                    contentColor = MaterialTheme.colorScheme.info,
+                    backgroundColor = MaterialTheme.colorScheme.infoContainer,
+                )
             }
             ExpandedIfNotEmpty(
                 valueOrNull = offlineStatus as? OfflineAttachmentStatus.Available,

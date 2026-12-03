@@ -11,6 +11,14 @@ enum class AttachmentOfflineKeptBy(
     RULE("rule"),
     ;
 
+    /**
+     * The copies of the setting download only over the networks it
+     * allows, see [OfflineAttachmentNetworkGate]. The pins by hand
+     * download on any network.
+     */
+    val followsNetworkGate: Boolean
+        get() = this == RULE
+
     companion object {
         fun of(code: String): AttachmentOfflineKeptBy =
             entries.firstOrNull { it.code == code }

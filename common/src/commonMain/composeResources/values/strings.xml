@@ -73,6 +73,7 @@
     <string name="file_status_available_offline">Available offline</string>
     <string name="file_status_saving_offline">Saving for offline use</string>
     <string name="file_status_saving_offline_failed">Couldn't save for offline use</string>
+    <string name="file_status_waiting_for_unmetered_network">Waiting for an unmetered network</string>
     <string name="email">Email</string>
     <string name="email_verified">Verified</string>
     <string name="email_not_verified">Not verified</string>
@@ -2273,6 +2274,10 @@
     <string name="pref_item_attachments_offline_all_text">Keep an encrypted copy of synced attachments on this device, including new ones</string>
     <string name="pref_item_attachments_offline_max_size_title">Maximum attachment size</string>
     <string name="pref_item_attachments_offline_max_size_no_limit_text">No limit</string>
+    <!-- A title of the setting: over which networks the app downloads the offline copies of all attachments. "Unmetered" networks are the ones the system does not report as metered, e.g. not mobile data. -->
+    <string name="pref_item_attachments_offline_network_title">Download over</string>
+    <string name="pref_item_attachments_offline_network_any_text">Any network</string>
+    <string name="pref_item_attachments_offline_network_unmetered_text">Unmetered networks only</string>
     <!-- Routes the app's network traffic through a proxy. -->
     <string name="pref_item_network_proxy_title">Network proxy</string>
     <string name="pref_item_network_proxy_mode_system">System</string>

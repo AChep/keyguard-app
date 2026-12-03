@@ -162,6 +162,13 @@ data class AppPreferencesSnapshot(
      * The option id is the size in bytes.
      */
     val attachmentsOfflineMaxSizeOptions: List<SettingOptionSnapshot> = emptyList(),
+    /** The networks [attachmentsOfflineAll] downloads its copies over, formatted. */
+    val attachmentsOfflineNetworkTitle: String = "",
+    /**
+     * The options of the networks [attachmentsOfflineAll] downloads its copies over.
+     * The option id is the name of the network.
+     */
+    val attachmentsOfflineNetworkOptions: List<SettingOptionSnapshot> = emptyList(),
 ) {
     companion object {
         val empty = AppPreferencesSnapshot()

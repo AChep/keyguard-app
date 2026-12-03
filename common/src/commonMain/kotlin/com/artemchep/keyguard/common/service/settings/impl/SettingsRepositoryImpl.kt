@@ -13,6 +13,7 @@ import com.artemchep.keyguard.common.model.AppUpdateDelay
 import com.artemchep.keyguard.common.model.AppUpdateLevel
 import com.artemchep.keyguard.common.model.AppVersionLog
 import com.artemchep.keyguard.common.model.AttachmentsOfflineMaxSize
+import com.artemchep.keyguard.common.model.AttachmentsOfflineNetwork
 import com.artemchep.keyguard.common.model.AutotypeSpeed
 import com.artemchep.keyguard.common.model.GlobalShortcutAction
 import com.artemchep.keyguard.common.model.GlobalShortcutConfig
@@ -106,6 +107,7 @@ class SettingsRepositoryImpl(
         private const val KEY_WEBDAV_TRANSACTIONS = "webdav_transactions"
         private const val KEY_ATTACHMENTS_OFFLINE_ALL = "attachments_offline_all"
         private const val KEY_ATTACHMENTS_OFFLINE_MAX_SIZE = "attachments_offline_all.max_size"
+        private const val KEY_ATTACHMENTS_OFFLINE_NETWORK = "attachments_offline_all.network"
         private const val KEY_SSH_AGENT = "ssh_agent"
         private const val KEY_SSH_AGENT_APPROVAL_WINDOW = "ssh_agent.approval_window"
         private const val KEY_SSH_AGENT_APPROVAL_CACHE_POLICY = "ssh_agent.approval_cache_policy"
@@ -297,6 +299,13 @@ class SettingsRepositoryImpl(
 
     private val attachmentsOfflineMaxSizePref =
         store.getLong(KEY_ATTACHMENTS_OFFLINE_MAX_SIZE, AttachmentsOfflineMaxSize.DEFAULT)
+
+    private val attachmentsOfflineNetworkPref = store.getObject(
+        key = KEY_ATTACHMENTS_OFFLINE_NETWORK,
+        defaultValue = AttachmentsOfflineNetwork.DEFAULT,
+        serialize = AttachmentsOfflineNetwork::code,
+        deserialize = AttachmentsOfflineNetwork::of,
+    )
 
     private val sshAgentPref =
         store.getBoolean(KEY_SSH_AGENT, false)
@@ -656,6 +665,7 @@ class SettingsRepositoryImpl(
             webDavTransactionsPref,
             attachmentsOfflineAllPref,
             attachmentsOfflineMaxSizePref,
+            attachmentsOfflineNetworkPref,
             autotypeSpeedPref,
             sshAgentPref,
             sshAgentApproval.windowPref,
@@ -944,6 +954,11 @@ class SettingsRepositoryImpl(
 
     override fun getAttachmentsOfflineMaxSize() = attachmentsOfflineMaxSizePref
         .map { maxSize -> maxSize.takeIf { it > 0L } ?: AttachmentsOfflineMaxSize.DEFAULT }
+
+    override fun setAttachmentsOfflineNetwork(network: AttachmentsOfflineNetwork) = attachmentsOfflineNetworkPref
+        .setAndCommit(network)
+
+    override fun getAttachmentsOfflineNetwork() = attachmentsOfflineNetworkPref
 
     override fun setAutotypeSpeed(speed: AutotypeSpeed) = autotypeSpeedPref
         .setAndCommit(speed)

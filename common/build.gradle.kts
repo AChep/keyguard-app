@@ -213,6 +213,7 @@ kotlin {
                 implementation(project(":util:csv"))
                 implementation(project(":util:gzip"))
                 implementation(project(":util:messagepack"))
+                implementation(project(":util:network-cost"))
                 api(project(":feature:cli"))
                 api(project(":feature:environments"))
                 api(project(":feature:browser-extension"))

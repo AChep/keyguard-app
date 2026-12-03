@@ -492,6 +492,20 @@ class NativeBundleTest(unittest.TestCase):
             with patch.object(verify, "read_exports", return_value=set(module.exports("c"))):
                 verify.inspect_apple([path], "aarch64", False)
 
+    def test_network_cost_is_desktop_jni_only_and_has_a_reviewed_bridge_contract(self) -> None:
+        module = verify.MODULES["network_cost"]
+        self.assertIn("network_cost", verify.WINDOWS_DESKTOP_MODULES)
+        # Android and the Apple apps read the platform APIs in Kotlin.
+        self.assertNotIn("network_cost", verify.ANDROID_MODULES)
+        self.assertNotIn("network_cost", verify.APPLE_APP_MODULES)
+        required = module.exports("jni")
+        self.assertEqual(
+            {module.jni_prefix + name for name in ("abiVersion", "open", "waitChange", "close")},
+            required,
+        )
+        with self.assertRaisesRegex(verify.InspectionError, "unreviewed API exports"):
+            verify.require_exports("fixture", set(required) | {module.jni_prefix + "unreviewed"}, required, module.jni_prefix)
+
     def test_agent_ipc_archive_holds_exactly_the_reviewed_c_abi(self) -> None:
         module = verify.MODULES["agent_ipc"]
         self.assertEqual((11, 12), (len(module.exports("jni")), len(module.exports("c"))))

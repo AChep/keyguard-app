@@ -254,6 +254,49 @@ class OfflineAttachmentServiceTest {
         assertEquals(OfflineAttachmentStatus.Available, fixture.service.status(TEST_TAG).first())
         assertEquals(OfflineAttachmentStatus.None, fixture.service.status(other).first())
     }
+
+    @Test
+    fun `a pin of the setting waits for an unmetered network`() = withOfflineAttachmentFixture { fixture ->
+        fixture.addAccount()
+        fixture.putCipher(CONTENT)
+        // A metered network.
+        fixture.allowsRuleFetches.value = false
+        fixture.service.pinByRule(mapOf(TEST_TAG to TEST_ACCOUNT_ID)).bind()
+        val status = fixture.service.status(TEST_TAG)
+        assertEquals(OfflineAttachmentStatus.WaitingForNetwork, status.first())
+
+        // An unmetered network.
+        fixture.allowsRuleFetches.value = true
+        status.await(OfflineAttachmentStatus.Saving())
+
+        // As the reconciler does once the network allows it.
+        val gate = CompletableDeferred<Unit>()
+        fixture.sourceLoader.gate = gate
+        fixture.fetcher.launch(TEST_TAG)
+        status.first { it is OfflineAttachmentStatus.Saving && it.downloaded != null }
+        gate.complete(Unit)
+        fixture.fetcher.awaitAll()
+        status.await(OfflineAttachmentStatus.Available)
+    }
+
+    @Test
+    fun `a pin by hand does not wait for the network`() = withOfflineAttachmentFixture { fixture ->
+        fixture.addAccount()
+        fixture.putCipher(CONTENT)
+        // A metered network.
+        fixture.allowsRuleFetches.value = false
+        fixture.repository.insertIfAbsent(
+            AttachmentOfflineEntity(
+                localCipherId = TEST_CIPHER_ID,
+                attachmentId = TEST_ATTACHMENT_ID,
+                accountId = TEST_ACCOUNT_ID,
+                pinId = "pin-1",
+                createdAt = Instant.parse("2024-01-01T00:00:00Z"),
+            ),
+        ).bind()
+
+        assertEquals(OfflineAttachmentStatus.Saving(), fixture.service.status(TEST_TAG).first())
+    }
 }
 
 private val CONTENT = "offline attachment".encodeToByteArray()

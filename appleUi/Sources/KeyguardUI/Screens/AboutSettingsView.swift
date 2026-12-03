@@ -113,6 +113,13 @@ struct AboutSettingsView: View {
                         set: { preferencesModel.setAttachmentsOfflineMaxSize($0) }
                     )
                     .disabled(!preferencesModel.appPreferences.loaded)
+                    optionPicker(
+                        L10n.prefItemAttachmentsOfflineNetworkTitle,
+                        options: preferencesModel.appPreferences.attachmentsOfflineNetworkOptions,
+                        currentTitle: preferencesModel.appPreferences.attachmentsOfflineNetworkTitle,
+                        set: { preferencesModel.setAttachmentsOfflineNetwork($0) }
+                    )
+                    .disabled(!preferencesModel.appPreferences.loaded)
                 }
             }
             Section {

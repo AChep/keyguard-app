@@ -33,6 +33,7 @@ class AttachmentOfflineActionTest {
         val statuses = listOf(
             OfflineAttachmentStatus.Saving(),
             OfflineAttachmentStatus.Saving(downloaded = 1L, total = 2L),
+            OfflineAttachmentStatus.WaitingForNetwork,
             OfflineAttachmentStatus.Available,
         )
         statuses.forEach { status ->
@@ -57,6 +58,7 @@ class AttachmentOfflineActionTest {
         val statuses = listOf(
             OfflineAttachmentStatus.None,
             OfflineAttachmentStatus.Saving(),
+            OfflineAttachmentStatus.WaitingForNetwork,
             OfflineAttachmentStatus.Available,
         )
         statuses.forEach { status ->

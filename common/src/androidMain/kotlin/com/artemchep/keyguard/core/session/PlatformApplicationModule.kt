@@ -114,6 +114,8 @@ import com.artemchep.keyguard.platform.LocalPath
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadDirProvider
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadDirProviderAndroid
 import com.artemchep.keyguard.util.io.toLocalPath
+import com.artemchep.keyguard.util.networkcost.AndroidNetworkCostMonitor
+import com.artemchep.keyguard.util.networkcost.NetworkCostMonitor
 import db_key_value.datastore.DataStoreKeyValueStore
 import db_key_value.datastore.encrypted.SecureDataStoreKeyValueStore
 import db_key_value.datastore.encrypted.SecureStorageCoordinator
@@ -310,6 +312,11 @@ class PlatformApplicationModule {
         factory<CompanionBitwardenLoginDependencies>()
         single<ConnectivityService> {
             ConnectivityServiceAndroid(
+                context = get<Application>(),
+            )
+        }
+        single<NetworkCostMonitor> {
+            AndroidNetworkCostMonitor(
                 context = get<Application>(),
             )
         }

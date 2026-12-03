@@ -32,6 +32,14 @@ class AttachmentOfflineSnapshotTest {
     }
 
     @Test
+    fun waitingForNetworkIsAStatusWithoutProgress() {
+        assertEquals(
+            AttachmentOfflineSnapshot(AttachmentOfflineStatusKind.WAITING, progress = 0f),
+            OfflineAttachmentStatus.WaitingForNetwork.toSnapshotOrNull(),
+        )
+    }
+
+    @Test
     fun availableAndFailedMapToTheirKind() {
         assertEquals(
             AttachmentOfflineStatusKind.AVAILABLE,

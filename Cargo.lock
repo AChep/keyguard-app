@@ -2336,6 +2336,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "keyguard-network-cost-core"
+version = "3.11.0"
+dependencies = [
+ "cc",
+ "futures-util",
+ "tokio",
+ "windows",
+ "windows-core",
+ "zbus",
+]
+
+[[package]]
+name = "keyguard-network-cost-jni"
+version = "3.11.0"
+dependencies = [
+ "jni",
+ "keyguard-ffi",
+ "keyguard-network-cost-core",
+]
+
+[[package]]
 name = "keyguard-ssh-agent"
 version = "3.11.0"
 dependencies = [

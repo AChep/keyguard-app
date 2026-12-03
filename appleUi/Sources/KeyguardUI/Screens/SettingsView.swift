@@ -237,7 +237,7 @@ struct SettingsView: View {
         List {
             SettingsAppUpdateSection(update: appInformationModel.appUpdate)
             if !accounts.isEmpty {
-                Section(L10n.accounts) {
+                Section {
                     ForEach(accounts, id: \.id) { account in
                         Button {
                             if account.selecting {
@@ -349,7 +349,7 @@ struct SettingsSidebar: View {
         List(selection: $selection) {
             SettingsAppUpdateSection(update: update)
             if !accounts.isEmpty {
-                Section(L10n.accounts) {
+                Section {
                     ForEach(accounts, id: \.id) { account in
                         accountRow(account)
                     }

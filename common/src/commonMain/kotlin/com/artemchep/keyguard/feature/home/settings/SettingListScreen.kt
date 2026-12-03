@@ -216,7 +216,7 @@ fun rememberSettingsItems(
         val items = listOf<SettingsItem2>(
             SettingsSectionItem(
                 id = "section.accounts",
-                title = TextHolder.Res(Res.string.accounts),
+                title = null,
             ),
             SettingsAccountsItem(
                 id = "accounts",

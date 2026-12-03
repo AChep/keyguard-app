@@ -94,6 +94,7 @@ suspend fun RememberStateFlowScope.passkeysCredentialViewStateProducer(
             val content = PasskeysCredentialViewState.Content(
                 model = credential,
                 createdAt = createdAt,
+                algorithm = credential.formatKeyAlgorithm(),
                 onUse = onUse,
             )
             content.right()

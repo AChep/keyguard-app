@@ -723,6 +723,7 @@ internal class DialogController(
                 userName = model.userName,
                 rpId = model.rpId,
                 rpName = model.rpName,
+                algorithm = content.algorithm,
                 signatureCounter = model.counter?.toString(),
                 discoverable = model.discoverable,
                 createdAt = content.createdAt,

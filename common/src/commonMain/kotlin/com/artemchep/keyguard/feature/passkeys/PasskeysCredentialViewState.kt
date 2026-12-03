@@ -12,6 +12,8 @@ data class PasskeysCredentialViewState(
     data class Content(
         val model: DSecret.Login.Fido2Credentials,
         val createdAt: String,
+        /** Formatted key algorithm, e.g. `ES256 (ECDSA P-256)`. */
+        val algorithm: String? = null,
         val onUse: (() -> Unit)? = null,
     ) {
         companion object

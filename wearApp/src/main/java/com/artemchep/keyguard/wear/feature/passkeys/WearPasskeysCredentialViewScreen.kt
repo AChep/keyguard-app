@@ -27,9 +27,11 @@ import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.feature.passkeys.PasskeysCredentialViewRoute
 import com.artemchep.keyguard.feature.passkeys.PasskeysCredentialViewState
 import com.artemchep.keyguard.feature.passkeys.PasskeysCredentialViewItem
+import com.artemchep.keyguard.feature.passkeys.formatKeyAlgorithm
 import com.artemchep.keyguard.feature.passkeys.passkeysCredentialViewItems
 import com.artemchep.keyguard.feature.passkeys.producePasskeysCredentialViewState
 import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.res.algorithm
 import com.artemchep.keyguard.res.empty_value
 import com.artemchep.keyguard.res.error_failed_unknown
 import com.artemchep.keyguard.res.info
@@ -159,6 +161,23 @@ private fun TransformingLazyColumnScope.WearPasskeysCredentialViewContent(
                             row.rpName,
                             row.rpId,
                         ) ?: stringResource(Res.string.empty_value),
+                        leading = {
+                            Icon(
+                                imageVector = row.icon,
+                                contentDescription = null,
+                            )
+                        },
+                        transformation = SurfaceTransformation(transformationSpec),
+                    )
+                }
+
+                is PasskeysCredentialViewItem.Algorithm -> {
+                    WearListAction(
+                        modifier = Modifier
+                            .transformedHeight(this, transformationSpec),
+                        title = stringResource(Res.string.algorithm),
+                        text = row.value
+                            ?: stringResource(Res.string.empty_value),
                         leading = {
                             Icon(
                                 imageVector = row.icon,
@@ -299,16 +318,20 @@ private fun previewContent(
     userDisplayName: String?,
     counter: Int?,
     discoverable: Boolean,
-) = PasskeysCredentialViewState.Content(
-    model = previewCredential(
+): PasskeysCredentialViewState.Content {
+    val model = previewCredential(
         rpName = rpName,
         userName = userName,
         userDisplayName = userDisplayName,
         counter = counter,
         discoverable = discoverable,
-    ),
-    createdAt = "Created Apr 13, 2026 at 12:34",
-)
+    )
+    return PasskeysCredentialViewState.Content(
+        model = model,
+        createdAt = "Created Apr 13, 2026 at 12:34",
+        algorithm = model.formatKeyAlgorithm(),
+    )
+}
 
 @Preview
 @Composable

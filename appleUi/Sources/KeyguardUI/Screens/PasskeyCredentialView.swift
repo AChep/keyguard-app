@@ -58,6 +58,9 @@ struct PasskeyCredentialView: View {
                         valueText(snapshot.rpId, monospace: true)
                     }
                 }
+                LabeledContent(L10n.algorithm) {
+                    valueText(snapshot.algorithm)
+                }
                 LabeledContent(L10n.passkeySignatureCounter) {
                     valueText(snapshot.signatureCounter)
                 }

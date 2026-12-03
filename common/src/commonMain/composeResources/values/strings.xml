@@ -1994,6 +1994,7 @@
     <string name="settingssearch_search_placeholder">Search settings</string>
 
     <string name="settings_appearance_header_title">Appearance</string>
+    <string name="settings_behavior_header_title">Behavior</string>
     <string name="settings_autofill_header_title">Autofill</string>
     <string name="settings_dev_header_title">Development</string>
     <string name="settings_experimental_header_title">Experimental</string>
@@ -2056,6 +2057,9 @@
     <string name="pref_item_notifications_text">Alerts</string>
     <string name="pref_item_appearance_title">Appearance</string>
     <string name="pref_item_appearance_text">Language, theme, and animations</string>
+    <string name="pref_item_behavior_title">Behavior</string>
+    <string name="pref_item_behavior_desktop_text">Startup, window, and shortcuts</string>
+    <string name="pref_item_behavior_mobile_text">Links and screen</string>
     <string name="pref_item_appearance_restart_note">Takes effect after Keyguard is restarted.</string>
     <string name="pref_item_dev_title">Development</string>
     <string name="pref_item_dev_text">Test settings for development</string>

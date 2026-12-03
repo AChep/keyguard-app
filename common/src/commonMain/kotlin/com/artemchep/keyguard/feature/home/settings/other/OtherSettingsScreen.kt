@@ -40,8 +40,6 @@ fun rememberSettingsOtherItems(
                     SettingPaneItem.Item(Setting.ATTACHMENTS_OFFLINE_MAX_SIZE),
                     SettingPaneItem.Item(Setting.ATTACHMENTS_OFFLINE_NETWORK),
                     SettingPaneItem.Item(Setting.NETWORK_PROXY),
-                    SettingPaneItem.Item(Setting.AUTOTYPE_SPEED),
-                    SettingPaneItem.Item(Setting.KEYBOARD_SHORTCUTS),
                 ),
             ),
             SettingPaneItem.Group(

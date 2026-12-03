@@ -1,11 +1,11 @@
 ---
 title: Appearance settings
-description: "Language, theme, color, font, navigation, icon, behavior and layout settings that change how Keyguard looks."
+description: "Language, theme, color, font, navigation, icon and layout settings that change how Keyguard looks."
 section: reference
 type: reference
 order: 50
 platforms: all
-related: [search, items, url-matching, shortcuts, security-settings]
+related: [search, items, url-matching, behavior, security-settings]
 ---
 
 This page lists the settings in **Settings > Appearance**, in the order the
@@ -125,26 +125,6 @@ Website icons download over the network, which can reveal the websites in
 your vault to your internet provider. App icons download from Google Play, and
 Gravatar avatars send a hash of each email address to Gravatar.
 :::
-
-## Behavior
-
-### Open links in external browser
-
-Opens links in your default browser app instead of an in-app browser. Android
-only.
-
-### Keep the screen on while viewing items
-
-Keeps the screen on while an item is open. Android only.
-
-### Minimize on copy
-
-Minimizes the window after you copy a value. Linux, macOS and Windows only.
-
-### Close to system tray
-
-Closing the window keeps Keyguard running in the system tray, if the desktop
-has one. Linux, macOS and Windows only.
 
 ## Layout
 

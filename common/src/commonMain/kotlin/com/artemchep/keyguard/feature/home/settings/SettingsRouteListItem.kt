@@ -11,12 +11,14 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Security
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.artemchep.keyguard.common.service.flavor.FlavorConfig
 import com.artemchep.keyguard.feature.applink.AppLinkRoute
 import com.artemchep.keyguard.feature.home.settings.backups.AutomaticBackupsSettingsRoute
+import com.artemchep.keyguard.feature.home.settings.behavior.BehaviorSettingsRoute
 import com.artemchep.keyguard.feature.home.settings.debug.DebugSettingsRoute
 import com.artemchep.keyguard.feature.home.settings.developer.DeveloperSettingsRoute
 import com.artemchep.keyguard.feature.home.settings.notifications.NotificationsSettingsRoute
@@ -106,6 +108,7 @@ private fun SettingsDestination.icon(): ImageVector? = when (this) {
     SettingsDestination.WATCHTOWER -> Icons.Outlined.Security
     SettingsDestination.NOTIFICATIONS -> Icons.Outlined.Notifications
     SettingsDestination.DISPLAY -> Icons.Outlined.ColorLens
+    SettingsDestination.BEHAVIOR -> Icons.Outlined.Tune
     SettingsDestination.DEBUG -> Icons.Outlined.DeveloperBoard
     SettingsDestination.ABOUT -> Icons.Outlined.Info
 }
@@ -125,6 +128,7 @@ private fun SettingsDestination.route(
     SettingsDestination.WATCHTOWER -> WatchtowerSettingsRoute
     SettingsDestination.NOTIFICATIONS -> NotificationsSettingsRoute
     SettingsDestination.DISPLAY -> uiRoute
+    SettingsDestination.BEHAVIOR -> BehaviorSettingsRoute
     SettingsDestination.DEBUG -> DebugSettingsRoute
     SettingsDestination.ABOUT -> otherRoute
 }

@@ -19,6 +19,9 @@ import com.artemchep.keyguard.res.pref_item_autofill_text
 import com.artemchep.keyguard.res.pref_item_autofill_title
 import com.artemchep.keyguard.res.pref_item_automatic_backups_text
 import com.artemchep.keyguard.res.pref_item_automatic_backups_title
+import com.artemchep.keyguard.res.pref_item_behavior_desktop_text
+import com.artemchep.keyguard.res.pref_item_behavior_mobile_text
+import com.artemchep.keyguard.res.pref_item_behavior_title
 import com.artemchep.keyguard.res.pref_item_dev_text
 import com.artemchep.keyguard.res.pref_item_dev_title
 import com.artemchep.keyguard.res.pref_item_developer_text
@@ -48,6 +51,7 @@ enum class SettingsDestination(val id: String) {
     WATCHTOWER("watchtower"),
     NOTIFICATIONS("notifications"),
     DISPLAY("display"),
+    BEHAVIOR("behavior"),
     DEBUG("debug"),
     ABOUT("about"),
 }
@@ -88,6 +92,8 @@ fun settingsCatalog(
         (!platform.hasWatch() || !release),
     // A watch never links its app.
     includeAppLink: Boolean = !platform.hasWatch(),
+    // A watch keeps its few behavior options under Appearance.
+    includeBehavior: Boolean = !platform.hasWatch(),
 ): List<SettingsCatalogItem> = listOfNotNull(
     SettingsCatalogItem.Section(
         id = "section.premium",
@@ -150,6 +156,14 @@ fun settingsCatalog(
         title = Res.string.pref_item_appearance_title,
         text = Res.string.pref_item_appearance_text,
     ),
+    SettingsCatalogItem.Action(
+        destination = SettingsDestination.BEHAVIOR,
+        title = Res.string.pref_item_behavior_title,
+        text = when (platform) {
+            is Platform.Desktop -> Res.string.pref_item_behavior_desktop_text
+            is Platform.Mobile -> Res.string.pref_item_behavior_mobile_text
+        },
+    ).takeIf { includeBehavior },
     SettingsCatalogItem.Action(
         destination = SettingsDestination.DEBUG,
         title = Res.string.pref_item_dev_title,

@@ -5,7 +5,7 @@ section: autofill
 type: feature
 order: 60
 platforms: [linux, macos, windows]
-related: [search, shortcuts, appearance]
+related: [search, shortcuts, behavior]
 ---
 
 Quick search finds an item from any app on desktop. It copies the item's
@@ -15,7 +15,7 @@ queries as [Search](/docs/search/).
 ### Before you begin
 
 Keyguard must be running. To keep it running after you close its window, turn
-on [Close to system tray](/docs/appearance/#close-to-system-tray).
+on [Close to system tray](/docs/behavior/#close-to-system-tray).
 
 ## Open Quick search
 
@@ -81,7 +81,7 @@ email, phone number or public key.
 
 ## Auto-type speed
 
-**Settings > Other > Auto-type speed** sets the pauses between typed
+**Settings > Behavior > Auto-type speed** sets the pauses between typed
 characters. Slow apps can drop characters at **Fast**.
 
 | Speed | Before the first character | Between characters | After Tab |

@@ -33,6 +33,7 @@ struct SettingsSubroute: View {
         case "developer": DeveloperSettingsView(item: item)
         case "watchtower": WatchtowerSettingsView(item: item)
         case "display": DisplaySettingsView(item: item)
+        case "behavior": BehaviorSettingsView(item: item)
         case "debug": DebugSettingsView(item: item)
         case "about": AboutSettingsView(item: item)
         default: SettingsPlaceholder(item: item)
@@ -40,18 +41,35 @@ struct SettingsSubroute: View {
     }
 }
 
-// MARK: - General (macOS-only: launch-at-login + menu-bar mode)
+// MARK: - Behavior
 
-#if os(macOS)
-struct GeneralSettingsView: View {
-    @Environment(LaunchAtLoginModel.self) private var launchAtLoginModel
+struct BehaviorSettingsView: View {
     @Environment(AppPreferencesModel.self) private var preferencesModel
+    #if os(macOS)
+    @Environment(LaunchAtLoginModel.self) private var launchAtLoginModel
     @AppStorage(DockIconMode.menuBarOnlyKey) private var menuBarOnly = false
+    #endif
+    let item: SettingsItemSnapshot
 
+    private var s: AppearanceSettingsSnapshot { preferencesModel.appearanceSettings }
+
+    #if os(macOS)
     private var launch: LaunchAtLoginSnapshot { launchAtLoginModel.launchAtLogin }
+    #endif
+
+    private func boolBinding(
+        _ get: @escaping @MainActor @Sendable () -> Bool,
+        _ set: @escaping @MainActor @Sendable (Bool) -> Void
+    ) -> Binding<Bool> {
+        Binding(
+            get: { get() },
+            set: { value in set(value) }
+        )
+    }
 
     var body: some View {
-        SettingsForm {
+        SettingsForm(ready: s.loaded) {
+            #if os(macOS)
             if launch.shown {
                 Section(L10n.settingsStartupHeaderTitle) {
                     LaunchAtLoginRows(searchTarget: .launchAtLogin)
@@ -78,20 +96,55 @@ struct GeneralSettingsView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
+            #endif
+            Section(L10n.settingsExperienceHeaderTitle) {
+                #if os(iOS)
+                Toggle(
+                    L10n.prefItemOpenLinksInExternalBrowserTitle,
+                    isOn: boolBinding({ s.useExternalBrowser }, { preferencesModel.setUseExternalBrowser($0) })
+                )
+                .disabled(!s.loaded)
+                .settingsSearchTarget(.externalBrowser)
+                Toggle(
+                    L10n.prefItemKeepScreenOnTitle,
+                    isOn: boolBinding({ s.keepScreenOn }, { preferencesModel.setKeepScreenOn($0) })
+                )
+                .disabled(!s.loaded)
+                .settingsSearchTarget(.keepAwake)
+                #else
+                Toggle(
+                    L10n.prefItemMinimizeOnCopyTitle,
+                    isOn: boolBinding({ s.minimizeOnCopy }, { preferencesModel.setMinimizeOnCopy($0) })
+                )
+                .settingsSearchTarget(.minimize)
+                Toggle(
+                    L10n.prefItemCloseToMenuBarTitle,
+                    isOn: boolBinding({ s.closeToTray }, { preferencesModel.setCloseToTray($0) })
+                )
+                .settingsSearchTarget(.closeToTray)
+                #endif
+            }
         }
-        .navigationTitle(L10n.settingsGeneralHeaderTitle)
+        .navigationTitle(item.title)
+        .observing(
+            start: { preferencesModel.startAppearanceSettingsObservation() },
+            stop: { preferencesModel.stopAppearanceSettingsObservation() }
+        )
+        #if os(macOS)
         .observing(
             start: { launchAtLoginModel.startLaunchAtLoginObservation() },
             stop: { launchAtLoginModel.stopLaunchAtLoginObservation() }
         )
+        #endif
     }
 }
 
+#if os(macOS)
 /// The launch-at-login toggle, its status message and its recovery actions.
 /// The host observes `LaunchAtLoginModel`.
 struct LaunchAtLoginRows: View {
     @Environment(LaunchAtLoginModel.self) private var launchAtLoginModel
-    /// Only General › Startup anchors the search target, so search keeps one destination.
+    /// Only Behavior › Startup anchors the search target, so search keeps one destination.
     var searchTarget: SettingsSearchTarget?
 
     private var launch: LaunchAtLoginSnapshot { launchAtLoginModel.launchAtLogin }
@@ -947,33 +1000,6 @@ struct DisplaySettingsView: View {
                     isOn: boolBinding({ s.gravatar }, { securityModel.setGravatar($0) })
                 )
                 .settingsSearchTarget(.gravatar)
-            }
-            Section(L10n.settingsExperienceHeaderTitle) {
-                #if os(iOS)
-                Toggle(
-                    L10n.prefItemOpenLinksInExternalBrowserTitle,
-                    isOn: boolBinding({ s.useExternalBrowser }, { preferencesModel.setUseExternalBrowser($0) })
-                )
-                .disabled(!s.loaded)
-                .settingsSearchTarget(.externalBrowser)
-                Toggle(
-                    L10n.prefItemKeepScreenOnTitle,
-                    isOn: boolBinding({ s.keepScreenOn }, { preferencesModel.setKeepScreenOn($0) })
-                )
-                .disabled(!s.loaded)
-                .settingsSearchTarget(.keepAwake)
-                #else
-                Toggle(
-                    L10n.prefItemMinimizeOnCopyTitle,
-                    isOn: boolBinding({ s.minimizeOnCopy }, { preferencesModel.setMinimizeOnCopy($0) })
-                )
-                .settingsSearchTarget(.minimize)
-                Toggle(
-                    L10n.prefItemCloseToMenuBarTitle,
-                    isOn: boolBinding({ s.closeToTray }, { preferencesModel.setCloseToTray($0) })
-                )
-                .settingsSearchTarget(.closeToTray)
-                #endif
             }
         }
         .navigationTitle(item.title)

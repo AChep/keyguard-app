@@ -2,12 +2,8 @@ package com.artemchep.keyguard.apple.settings
 
 import com.artemchep.keyguard.feature.home.settings.SettingsDestination
 import com.artemchep.keyguard.res.Res
-import com.artemchep.keyguard.res.settings_general_header_title
 import com.artemchep.keyguard.res.unlock_biometric_title
 import org.jetbrains.compose.resources.StringResource
-
-/** The macOS-only General page; mirrors `SettingsView.generalTag` in Swift. */
-internal const val GENERAL_CATEGORY_ID = "macos_general"
 
 internal data class SettingsSearchCapabilities(
     val macOS: Boolean,
@@ -34,17 +30,6 @@ internal object SettingsSearchCatalog {
         // catalog exposes it. Search only offers usable destinations.
         val availableCategories = categories.filter {
             it.kind == SettingsItemKind.ACTION && it.id != SettingsDestination.NOTIFICATIONS.id
-        }.toMutableList()
-        if (capabilities.macOS) {
-            availableCategories.add(
-                0,
-                SettingsItemSnapshot(
-                    id = GENERAL_CATEGORY_ID,
-                    kind = SettingsItemKind.ACTION,
-                    title = resolve(Res.string.settings_general_header_title, emptyList()),
-                    text = null,
-                ),
-            )
         }
         val categoriesById = availableCategories.associateBy { it.id }
         val categoryEntries = availableCategories.map { category ->

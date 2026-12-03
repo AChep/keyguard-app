@@ -246,9 +246,12 @@ fun Section(
                 .combineAlpha(MediumEmphasisAlpha),
         )
     } else if (expressive) {
+        // The items around add 3 dp of their own outer padding,
+        // see FlatItemLayoutExpressive. Together the gap matches
+        // the horizontal gap between an item and the screen edge.
         Spacer(
             modifier = Modifier
-                .height(24.dp),
+                .height(Dimens.contentPadding - 3.dp),
         )
     } else {
         HorizontalDivider(

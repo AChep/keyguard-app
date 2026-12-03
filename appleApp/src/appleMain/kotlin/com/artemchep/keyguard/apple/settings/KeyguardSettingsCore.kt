@@ -176,6 +176,10 @@ class KeyguardSettingsCore internal constructor(
 
     fun setWebDavTransactions(value: Boolean) = appearanceController.setWebDavTransactions(value)
 
+    fun setAttachmentsOfflineAll(value: Boolean) = appearanceController.setAttachmentsOfflineAll(value)
+
+    fun setAttachmentsOfflineMaxSize(optionId: String) = appearanceController.setAttachmentsOfflineMaxSize(optionId)
+
     fun setKeepScreenOn(value: Boolean) = appearanceController.setKeepScreenOn(value)
 
     fun setMinimizeOnCopy(value: Boolean) = appearanceController.setMinimizeOnCopy(value)

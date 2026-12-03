@@ -14,6 +14,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
+/** The id of the Make available offline action. */
+internal const val MAKE_AVAILABLE_OFFLINE = "attachment.makeAvailableOffline"
+
 class AttachmentOfflineActionTest {
     @Test
     fun `not pinned attachment offers make available offline`() {
@@ -50,36 +53,46 @@ class AttachmentOfflineActionTest {
     }
 
     @Test
+    fun `all attachments offline hides make available and remove`() {
+        val statuses = listOf(
+            OfflineAttachmentStatus.None,
+            OfflineAttachmentStatus.Saving(),
+            OfflineAttachmentStatus.Available,
+        )
+        statuses.forEach { status ->
+            val items = contextItems(status, byAll = true)
+
+            assertEquals(emptyList(), items.offlineIds(), "$status")
+            // No empty offline section, so no stray divider.
+            assertEquals(
+                emptyList(),
+                items.filterIsInstance<ContextItem.Section>(),
+                "$status",
+            )
+        }
+    }
+
+    @Test
+    fun `all attachments offline keeps retry`() {
+        assertEquals(
+            listOf(RETRY_OFFLINE),
+            actions(OfflineAttachmentStatus.Failed, byAll = true).offlineIds(),
+        )
+    }
+
+    @Test
     fun `attachment without an offline copy has no offline actions`() {
         // Send files and pending uploads pass nothing.
-        val actions = foo(
-            translatorScope = TestTranslator,
-            vaultViewRouteFactory = VaultViewRouteFactoryDefault,
-            fileName = "file.txt",
-            status = FooStatus.None,
-            launchViewCipherData = null,
-            downloadIo = {},
-            removeIo = {},
-            navigate = {},
-        )
+        val items = contextItems(status = null)
 
-        assertEquals(emptyList(), actions.offlineIds())
+        assertEquals(emptyList(), items.offlineIds())
         // No empty offline section, so no stray divider.
-        assertEquals(emptyList(), actions.filterIsInstance<ContextItem.Section>())
+        assertEquals(emptyList(), items.filterIsInstance<ContextItem.Section>())
     }
 
     @Test
     fun `offline actions keep the download actions unchanged`() {
-        val withoutOffline = foo(
-            translatorScope = TestTranslator,
-            vaultViewRouteFactory = VaultViewRouteFactoryDefault,
-            fileName = "file.txt",
-            status = FooStatus.None,
-            launchViewCipherData = null,
-            downloadIo = {},
-            removeIo = {},
-            navigate = {},
-        ).filterIsInstance<FlatItemAction>()
+        val withoutOffline = actions(status = null)
         val withOffline = actions(OfflineAttachmentStatus.None)
 
         assertEquals(
@@ -120,11 +133,13 @@ class AttachmentOfflineActionTest {
         }
     }
 
-    private fun actions(
-        status: OfflineAttachmentStatus,
+    /** The menu of an attachment, without offline actions for a `null` [status]. */
+    private fun contextItems(
+        status: OfflineAttachmentStatus?,
         pin: IO<Unit> = {},
         unpin: IO<Unit> = {},
         retry: IO<Unit> = {},
+        byAll: Boolean = false,
     ) = foo(
         translatorScope = TestTranslator,
         vaultViewRouteFactory = VaultViewRouteFactoryDefault,
@@ -133,23 +148,31 @@ class AttachmentOfflineActionTest {
         launchViewCipherData = null,
         downloadIo = {},
         removeIo = {},
-        offline = AttachmentOfflineActions(
-            status = status,
-            pin = pin,
-            unpin = unpin,
-            retry = retry,
-        ),
+        offline = status?.let {
+            AttachmentOfflineActions(
+                status = it,
+                pin = pin,
+                unpin = unpin,
+                retry = retry,
+                byAll = byAll,
+            )
+        },
         navigate = {},
-    ).filterIsInstance<FlatItemAction>()
+    )
 
-    @JvmName("offlineIdsOfContextItems")
-    private fun List<ContextItem>.offlineIds() = filterIsInstance<FlatItemAction>().offlineIds()
+    private fun actions(
+        status: OfflineAttachmentStatus?,
+        pin: IO<Unit> = {},
+        unpin: IO<Unit> = {},
+        retry: IO<Unit> = {},
+        byAll: Boolean = false,
+    ) = contextItems(status, pin, unpin, retry, byAll).filterIsInstance<FlatItemAction>()
 
-    private fun List<FlatItemAction>.offlineIds() = mapNotNull { it.id }
+    private fun List<ContextItem>.offlineIds() = filterIsInstance<FlatItemAction>()
+        .mapNotNull { it.id }
         .filter { it in OFFLINE_IDS }
 
     private companion object {
-        const val MAKE_AVAILABLE_OFFLINE = "attachment.makeAvailableOffline"
         const val REMOVE_OFFLINE_COPY = "attachment.removeOfflineCopy"
         const val RETRY_OFFLINE = "attachment.retryOffline"
 

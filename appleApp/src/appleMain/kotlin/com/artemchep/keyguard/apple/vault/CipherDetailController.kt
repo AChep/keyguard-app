@@ -168,7 +168,7 @@ internal class CipherDetailController(
                 downloadAttachment = get(),
                 prepareAttachmentDrag = AttachmentDragPreparer(get()),
                 removeAttachment = get(),
-                attachmentOffline = AttachmentOffline(get(), get(), get(), get()),
+                attachmentOffline = AttachmentOffline(get(), get(), get(), get(), get()),
                 canPreviewAttachment = get(),
                 attachmentPreviewRouteFactory = get(),
                 passkeysCredentialViewRouteFactory = get(),

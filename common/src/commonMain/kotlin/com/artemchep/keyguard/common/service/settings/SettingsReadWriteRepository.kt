@@ -175,6 +175,14 @@ interface SettingsReadWriteRepository : SettingsReadRepository {
         webDavTransactions: Boolean,
     ): IO<Unit>
 
+    fun setAttachmentsOfflineAll(
+        attachmentsOfflineAll: Boolean,
+    ): IO<Unit>
+
+    fun setAttachmentsOfflineMaxSize(
+        maxSize: Long,
+    ): IO<Unit>
+
     fun setSshAgent(
         sshAgent: Boolean,
     ): IO<Unit>

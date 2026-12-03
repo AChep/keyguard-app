@@ -19,8 +19,10 @@ import com.artemchep.keyguard.common.model.CliAgentUsageHistoryRequestType
 import com.artemchep.keyguard.common.model.CliAgentUsageHistoryResponseType
 import com.artemchep.keyguard.common.model.SshUsageHistoryRequestType
 import com.artemchep.keyguard.common.model.SshUsageHistoryResponseType
+import com.artemchep.keyguard.common.service.attachment.offline.AttachmentOfflineKeptBy
 import com.artemchep.keyguard.common.service.database.DatabaseSqlManager
 import com.artemchep.keyguard.common.service.database.EnumCodeToLongAdapter
+import com.artemchep.keyguard.common.service.database.EnumCodeToStringAdapter
 import com.artemchep.keyguard.common.service.database.InstantToLongAdapter
 import com.artemchep.keyguard.common.service.database.ObjectToStringAdapter
 import com.artemchep.keyguard.common.service.logging.LogRepository
@@ -166,6 +168,7 @@ class VaultDatabaseManagerImpl(
                         createdAtAdapter = InstantToLongAdapter,
                     ),
                     attachmentOfflineAdapter = AttachmentOffline.Adapter(
+                        keptByAdapter = EnumCodeToStringAdapter(AttachmentOfflineKeptBy::of) { it.code },
                         createdAtAdapter = InstantToLongAdapter,
                         cachedAtAdapter = InstantToLongAdapter,
                     ),

@@ -2269,6 +2269,10 @@
     <string name="pref_item_features_overview_title">Features overview</string>
     <string name="pref_item_url_override_title">URL overrides</string>
     <string name="pref_item_webdav_transactions_title">Prefer WebDAV transactions</string>
+    <string name="pref_item_attachments_offline_all_title">Make all attachments available offline</string>
+    <string name="pref_item_attachments_offline_all_text">Keep an encrypted copy of synced attachments on this device, including new ones</string>
+    <string name="pref_item_attachments_offline_max_size_title">Maximum attachment size</string>
+    <string name="pref_item_attachments_offline_max_size_no_limit_text">No limit</string>
     <!-- Routes the app's network traffic through a proxy. -->
     <string name="pref_item_network_proxy_title">Network proxy</string>
     <string name="pref_item_network_proxy_mode_system">System</string>

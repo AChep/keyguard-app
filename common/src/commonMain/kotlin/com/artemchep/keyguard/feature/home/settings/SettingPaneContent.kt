@@ -31,6 +31,8 @@ import com.artemchep.keyguard.feature.home.settings.component.settingAppIconsPro
 import com.artemchep.keyguard.feature.home.settings.component.settingAppUpdateDelayProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingAppUpdateLevelProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingApprovalPromptSamplesProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingAttachmentsOfflineAllProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingAttachmentsOfflineMaxSizeProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingAutofillBlockUriProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingAutofillCopyTotpProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingAutofillDefaultMatchDetectionProvider
@@ -278,6 +280,8 @@ object Setting {
     const val FEATURES_OVERVIEW = "features_overview"
     const val URL_OVERRIDE = "url_override"
     const val WEBDAV_TRANSACTIONS = "webdav_transactions"
+    const val ATTACHMENTS_OFFLINE_ALL = "attachments_offline_all"
+    const val ATTACHMENTS_OFFLINE_MAX_SIZE = "attachments_offline_max_size"
     const val NETWORK_PROXY = "network_proxy"
     const val KEYBOARD_SHORTCUTS = "keyboard_shortcuts"
     const val CONNECTED_APPS = "connected_apps"
@@ -455,6 +459,8 @@ val hub = mapOf<String, (Scope) -> SettingComponent>(
     Setting.FEATURES_OVERVIEW to ::settingFeaturesOverviewProvider,
     Setting.URL_OVERRIDE to ::settingUrlOverrideProvider,
     Setting.WEBDAV_TRANSACTIONS to ::settingWebDavTransactionsProvider,
+    Setting.ATTACHMENTS_OFFLINE_ALL to ::settingAttachmentsOfflineAllProvider,
+    Setting.ATTACHMENTS_OFFLINE_MAX_SIZE to ::settingAttachmentsOfflineMaxSizeProvider,
     Setting.NETWORK_PROXY to ::settingNetworkProxyProvider,
     Setting.KEYBOARD_SHORTCUTS to ::settingKeyboardShortcutsProvider,
     Setting.CONNECTED_APPS to ::settingConnectedAppsProvider,

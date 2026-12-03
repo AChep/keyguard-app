@@ -32,6 +32,10 @@ import com.artemchep.keyguard.common.usecase.GetAppIcons
 import com.artemchep.keyguard.common.usecase.GetAppVersion
 import com.artemchep.keyguard.common.usecase.GetAppVersionCode
 import com.artemchep.keyguard.common.usecase.GetAppVersionName
+import com.artemchep.keyguard.common.usecase.GetAttachmentsOfflineAll
+import com.artemchep.keyguard.common.usecase.GetAttachmentsOfflineMaxSize
+import com.artemchep.keyguard.common.usecase.GetAttachmentsOfflineMaxSizeVariants
+import com.artemchep.keyguard.common.usecase.GetAttachmentsOfflinePolicy
 import com.artemchep.keyguard.common.usecase.GetAutofillBlockedUrisExposed
 import com.artemchep.keyguard.common.usecase.GetBrowserExtensionApprovalTimeout
 import com.artemchep.keyguard.common.usecase.GetBrowserExtensionApprovalWindow
@@ -129,6 +133,8 @@ import com.artemchep.keyguard.common.usecase.PutAllowScreenshots
 import com.artemchep.keyguard.common.usecase.PutAllowTwoPanelLayoutInLandscape
 import com.artemchep.keyguard.common.usecase.PutAllowTwoPanelLayoutInPortrait
 import com.artemchep.keyguard.common.usecase.PutAppIcons
+import com.artemchep.keyguard.common.usecase.PutAttachmentsOfflineAll
+import com.artemchep.keyguard.common.usecase.PutAttachmentsOfflineMaxSize
 import com.artemchep.keyguard.common.usecase.PutAutofillDefaultMatchDetection
 import com.artemchep.keyguard.common.usecase.PutAutofillInlineSuggestions
 import com.artemchep.keyguard.common.usecase.PutAutofillManualSelection
@@ -201,6 +207,10 @@ import com.artemchep.keyguard.common.usecase.impl.GetAppIconsImpl
 import com.artemchep.keyguard.common.usecase.impl.GetAppVersionCodeImpl
 import com.artemchep.keyguard.common.usecase.impl.GetAppVersionImpl
 import com.artemchep.keyguard.common.usecase.impl.GetAppVersionNameImpl
+import com.artemchep.keyguard.common.usecase.impl.GetAttachmentsOfflineAllImpl
+import com.artemchep.keyguard.common.usecase.impl.GetAttachmentsOfflineMaxSizeImpl
+import com.artemchep.keyguard.common.usecase.impl.GetAttachmentsOfflineMaxSizeVariantsImpl
+import com.artemchep.keyguard.common.usecase.impl.GetAttachmentsOfflinePolicyImpl
 import com.artemchep.keyguard.common.usecase.impl.GetAutofillBlockedUrisExposedImpl
 import com.artemchep.keyguard.common.usecase.impl.GetBrowserExtensionApprovalTimeoutImpl
 import com.artemchep.keyguard.common.usecase.impl.GetBrowserExtensionApprovalWindowImpl
@@ -298,6 +308,8 @@ import com.artemchep.keyguard.common.usecase.impl.PutAllowScreenshotsImpl
 import com.artemchep.keyguard.common.usecase.impl.PutAllowTwoPanelLayoutInLandscapeImpl
 import com.artemchep.keyguard.common.usecase.impl.PutAllowTwoPanelLayoutInPortraitImpl
 import com.artemchep.keyguard.common.usecase.impl.PutAppIconsImpl
+import com.artemchep.keyguard.common.usecase.impl.PutAttachmentsOfflineAllImpl
+import com.artemchep.keyguard.common.usecase.impl.PutAttachmentsOfflineMaxSizeImpl
 import com.artemchep.keyguard.common.usecase.impl.PutAutofillDefaultMatchDetectionImpl
 import com.artemchep.keyguard.common.usecase.impl.PutAutofillInlineSuggestionsImpl
 import com.artemchep.keyguard.common.usecase.impl.PutAutofillManualSelectionImpl
@@ -665,6 +677,14 @@ internal class ApplicationSettingsModule {
 
         single<GetWebDavTransactionsImpl>() bind GetWebDavTransactions::class
 
+        single<GetAttachmentsOfflineAllImpl>() bind GetAttachmentsOfflineAll::class
+
+        single<GetAttachmentsOfflineMaxSizeImpl>() bind GetAttachmentsOfflineMaxSize::class
+
+        single<GetAttachmentsOfflineMaxSizeVariantsImpl>() bind GetAttachmentsOfflineMaxSizeVariants::class
+
+        single<GetAttachmentsOfflinePolicyImpl>() bind GetAttachmentsOfflinePolicy::class
+
         single<GetAutotypeSpeedImpl>() bind GetAutotypeSpeed::class
 
         single<GetGravatarUrlImpl>() bind GetGravatarUrl::class
@@ -708,6 +728,10 @@ internal class ApplicationSettingsModule {
         single<PutMarkdownImpl>() bind PutMarkdown::class
 
         single<PutWebDavTransactionsImpl>() bind PutWebDavTransactions::class
+
+        single<PutAttachmentsOfflineAllImpl>() bind PutAttachmentsOfflineAll::class
+
+        single<PutAttachmentsOfflineMaxSizeImpl>() bind PutAttachmentsOfflineMaxSize::class
 
         single<PutAutotypeSpeedImpl>() bind PutAutotypeSpeed::class
 

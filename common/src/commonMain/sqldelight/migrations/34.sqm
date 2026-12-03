@@ -5,6 +5,7 @@ CREATE TABLE attachmentOffline (
   attachmentId TEXT NOT NULL,
   accountId TEXT NOT NULL,
   pinId TEXT NOT NULL,
+  keptBy TEXT NOT NULL DEFAULT 'pinned',
   fileId TEXT,
   keyBase64 TEXT,
   fingerprint TEXT,

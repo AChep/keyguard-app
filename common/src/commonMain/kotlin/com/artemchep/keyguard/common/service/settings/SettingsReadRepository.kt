@@ -114,6 +114,10 @@ interface SettingsReadRepository {
 
     fun getWebDavTransactions(): Flow<Boolean>
 
+    fun getAttachmentsOfflineAll(): Flow<Boolean>
+
+    fun getAttachmentsOfflineMaxSize(): Flow<Long>
+
     fun getSshAgent(): Flow<Boolean>
 
     fun getSshAgentApprovalWindow(): Flow<Duration>

@@ -94,6 +94,26 @@ struct AboutSettingsView: View {
                 )
                 .disabled(!preferencesModel.appPreferences.loaded)
                 .settingsSearchTarget(.webdavTransactions)
+                Toggle(
+                    isOn: Binding(
+                        get: { preferencesModel.appPreferences.attachmentsOfflineAll },
+                        set: { preferencesModel.setAttachmentsOfflineAll($0) }
+                    )
+                ) {
+                    Text(L10n.prefItemAttachmentsOfflineAllTitle)
+                    Text(L10n.prefItemAttachmentsOfflineAllText)
+                }
+                .disabled(!preferencesModel.appPreferences.loaded)
+                .settingsSearchTarget(.attachmentsOfflineAll)
+                if preferencesModel.appPreferences.attachmentsOfflineAll {
+                    optionPicker(
+                        L10n.prefItemAttachmentsOfflineMaxSizeTitle,
+                        options: preferencesModel.appPreferences.attachmentsOfflineMaxSizeOptions,
+                        currentTitle: preferencesModel.appPreferences.attachmentsOfflineMaxSizeTitle,
+                        set: { preferencesModel.setAttachmentsOfflineMaxSize($0) }
+                    )
+                    .disabled(!preferencesModel.appPreferences.loaded)
+                }
             }
             Section {
                 optionPicker(

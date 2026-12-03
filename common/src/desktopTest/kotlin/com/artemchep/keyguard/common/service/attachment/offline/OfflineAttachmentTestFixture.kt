@@ -4,6 +4,7 @@ import arrow.core.left
 import arrow.core.right
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
+import com.artemchep.keyguard.common.model.AttachmentsOfflineMaxSize
 import com.artemchep.keyguard.common.model.DownloadAttachmentRequest
 import com.artemchep.keyguard.common.model.DownloadAttachmentRequestData
 import com.artemchep.keyguard.common.service.attachment.offline.impl.AttachmentOfflineRepositoryImpl
@@ -18,6 +19,9 @@ import com.artemchep.keyguard.common.service.download.locationUri
 import com.artemchep.keyguard.common.service.download.writeVerifiedSource
 import com.artemchep.keyguard.common.service.text.impl.Base64ServiceImpl
 import com.artemchep.keyguard.common.usecase.DownloadAttachmentMetadata
+import com.artemchep.keyguard.common.usecase.GetAttachmentsOfflineAll
+import com.artemchep.keyguard.common.usecase.GetAttachmentsOfflineMaxSize
+import com.artemchep.keyguard.common.usecase.impl.GetAttachmentsOfflinePolicyImpl
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipherRepositoryImpl
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
@@ -41,6 +45,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.test.TestScope
@@ -73,6 +78,11 @@ internal val TEST_TAG = AttachmentOfflineEntity.Tag(
     attachmentId = TEST_ATTACHMENT_ID,
 )
 
+internal val OTHER_TAG = AttachmentOfflineEntity.Tag(
+    localCipherId = "cipher-2",
+    attachmentId = "attachment-2",
+)
+
 internal fun withOfflineAttachmentFixture(
     block: suspend TestScope.(OfflineAttachmentTestFixture) -> Unit,
 ) = withTempDirectory("offline-attachments") { directory ->
@@ -91,7 +101,7 @@ internal fun withOfflineAttachmentFixture(
  */
 internal class OfflineAttachmentTestFixture(
     directory: Path,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
 ) {
     val database = createUploadTestDatabase()
 
@@ -133,7 +143,16 @@ internal class OfflineAttachmentTestFixture(
         ),
     )
 
-    val service = OfflineAttachmentServiceImpl(
+    val service = createService()
+
+    /**
+     * A service over the [repository] and the [fileStore],
+     * which a test may wrap.
+     */
+    fun createService(
+        repository: AttachmentOfflineRepository = this.repository,
+        fileStore: OfflineAttachmentFileStore = this.fileStore,
+    ) = OfflineAttachmentServiceImpl(
         scope = scope,
         repository = repository,
         cipherRepository = cipherRepository,
@@ -142,7 +161,24 @@ internal class OfflineAttachmentTestFixture(
         cryptoGenerator = CryptoGeneratorJvm(),
     )
 
-    val reconciler = OfflineAttachmentReconcilerImpl(
+    /** The setting that keeps every attachment offline, off by default. */
+    val offlineAll = MutableStateFlow(false)
+
+    /** The largest attachment the setting pins, the default 8 MB. */
+    val maxSize = MutableStateFlow(AttachmentsOfflineMaxSize.DEFAULT)
+
+    val reconciler = createReconciler()
+
+    /**
+     * A reconciler over the [service] and the [fileStore], which a test
+     * may wrap, and over the [offlineAll] and [maxSize] settings.
+     */
+    fun createReconciler(
+        service: OfflineAttachmentService = this.service,
+        fileStore: OfflineAttachmentFileStore = this.fileStore,
+        offlineAll: Flow<Boolean> = this.offlineAll,
+        maxSize: Flow<Long> = this.maxSize,
+    ) = OfflineAttachmentReconcilerImpl(
         repository = repository,
         cipherRepository = cipherRepository,
         tokenRepository = ServiceTokenRepositoryImpl(
@@ -152,6 +188,14 @@ internal class OfflineAttachmentTestFixture(
         fileStore = fileStore,
         fetcher = fetcher,
         service = service,
+        getAttachmentsOfflinePolicy = GetAttachmentsOfflinePolicyImpl(
+            getAttachmentsOfflineAll = object : GetAttachmentsOfflineAll {
+                override fun invoke(): Flow<Boolean> = offlineAll
+            },
+            getAttachmentsOfflineMaxSize = object : GetAttachmentsOfflineMaxSize {
+                override fun invoke(): Flow<Long> = maxSize
+            },
+        ),
         logRepository = log,
     )
 
@@ -162,35 +206,31 @@ internal class OfflineAttachmentTestFixture(
     }
 
     /**
-     * Puts the cipher with a synced attachment of the [content].
+     * Puts the cipher of the [tag] with its synced attachment of the [content].
      */
     fun putCipher(
         content: ByteArray,
-        cipherId: String = TEST_CIPHER_ID,
-        attachmentId: String = TEST_ATTACHMENT_ID,
+        tag: AttachmentOfflineEntity.Tag = TEST_TAG,
         accountId: String = TEST_ACCOUNT_ID,
         deletedDate: Instant? = null,
+        /** Deleted on this device, until a sync deletes it for good. */
+        serviceDeleted: Boolean = false,
         attachments: List<BitwardenCipher.Attachment> = listOf(
-            BitwardenCipher.Attachment.Remote(
-                id = attachmentId,
-                url = "https://example.com/attachments/$attachmentId",
-                fileName = "attachment.bin",
-                keyBase64 = "attachment-key",
-                size = content.size.toLong(),
-            ),
+            remoteAttachment(tag.attachmentId, size = content.size.toLong()),
         ),
     ) {
-        sourceLoader.contents[attachmentId] = content
+        sourceLoader.contents[tag.attachmentId] = content
         val cipher = testBitwardenCipher(
-            cipherId = cipherId,
+            cipherId = tag.localCipherId,
             accountId = accountId,
         ).copy(
             service = BitwardenService(
                 remote = BitwardenService.Remote(
-                    id = "remote-$cipherId",
+                    id = "remote-${tag.localCipherId}",
                     revisionDate = Instant.parse("2024-01-01T00:00:00Z"),
                     deletedDate = deletedDate,
                 ),
+                deleted = serviceDeleted,
                 version = BitwardenService.VERSION,
             ),
             deletedDate = deletedDate,
@@ -203,6 +243,16 @@ internal class OfflineAttachmentTestFixture(
         cipherId: String = TEST_CIPHER_ID,
     ) {
         database.cipherQueries.deleteByCipherId(cipherId)
+    }
+
+    /** Reconciles and waits for the fetches the run started. */
+    suspend fun reconcileAndAwait(
+        accountId: String? = null,
+        resetAttempts: Boolean = false,
+        reconciler: OfflineAttachmentReconciler = this.reconciler,
+    ) {
+        reconciler.reconcile(accountId, resetAttempts).bind()
+        fetcher.awaitAll()
     }
 
     /** Pins the attachment and waits for its copy. */
@@ -241,6 +291,19 @@ internal class OfflineAttachmentTestFixture(
         accountId: String = TEST_ACCOUNT_ID,
     ): List<String> = dirProvider.rootPath.resolve(accountId).entryNames()
 }
+
+/** A synced attachment of [size] bytes. */
+internal fun remoteAttachment(
+    id: String,
+    size: Long,
+    fileName: String = "attachment.bin",
+) = BitwardenCipher.Attachment.Remote(
+    id = id,
+    url = "https://example.com/attachments/$id",
+    fileName = fileName,
+    keyBase64 = "attachment-key",
+    size = size,
+)
 
 /** Makes the file older than the grace period of the sweep. */
 internal fun Path.makeStale(): Path = apply {

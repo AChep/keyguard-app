@@ -8,11 +8,19 @@ import kotlinx.coroutines.Job
  * Keeps the offline copies in line with the vault: forgets the pins of
  * permanently deleted attachments, starts the fetches of missing or out of
  * date copies and deletes the files nothing refers to.
+ *
+ * Follows the setting that keeps every attachment offline. While it is on,
+ * every synced attachment up to its maximum size gets a pin. Items in the
+ * trash count. Items deleted on this device are skipped. The pins the
+ * setting made of the other attachments go with their copies, and while
+ * it is off all of them do.
  */
 interface OfflineAttachmentReconciler {
     /**
-     * Reconciles once in the vault session. The app's worker
-     * launches it when the vault is unlocked.
+     * Reconciles every account, then again each time the setting that
+     * keeps every attachment offline or its maximum size changes. The app's
+     * worker launches it while the vault is unlocked. A relaunch skips the
+     * values if the last run applied them in full.
      */
     fun launch(
         scope: CoroutineScope,

@@ -3,6 +3,7 @@ package com.artemchep.keyguard.common.service.attachment.offline.impl
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.effectMap
 import com.artemchep.keyguard.common.service.attachment.offline.AttachmentOfflineEntity
+import com.artemchep.keyguard.common.service.attachment.offline.AttachmentOfflineKeptBy
 import com.artemchep.keyguard.common.service.attachment.offline.AttachmentOfflineRepository
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.service.download.DownloadInfoEntity
@@ -13,6 +14,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
+@Suppress("TooManyFunctions") // The members of AttachmentOfflineRepository.
 class AttachmentOfflineRepositoryImpl(
     private val databaseManager: VaultDatabaseManager,
     private val dispatcher: CoroutineDispatcher,
@@ -58,6 +60,37 @@ class AttachmentOfflineRepositoryImpl(
     ): IO<Unit> =
         databaseManager.mutate(TAG) { db ->
             db.attachmentOfflineQueries.insertIfAbsent(model.toEntity())
+        }
+
+    override fun insertAllNew(
+        pins: List<AttachmentOfflineEntity>,
+    ): IO<Unit> =
+        databaseManager.mutate(TAG) { db ->
+            val dao = db.attachmentOfflineQueries
+            dao.transaction {
+                pins.forEach { pin ->
+                    dao.insertNewIfAbsent(
+                        localCipherId = pin.localCipherId,
+                        attachmentId = pin.attachmentId,
+                        accountId = pin.accountId,
+                        pinId = pin.pinId,
+                        keptBy = pin.keptBy,
+                        createdAt = pin.createdAt,
+                    )
+                }
+            }
+        }
+
+    override fun updateKeptBy(
+        tag: AttachmentOfflineEntity.Tag,
+        keptBy: AttachmentOfflineKeptBy,
+    ): IO<Unit> =
+        databaseManager.mutate(TAG) { db ->
+            db.attachmentOfflineQueries.updateKeptBy(
+                keptBy = keptBy,
+                localCipherId = tag.localCipherId,
+                attachmentId = tag.attachmentId,
+            )
         }
 
     override fun updateCopy(
@@ -131,6 +164,28 @@ class AttachmentOfflineRepositoryImpl(
             }
         }
 
+    override fun removeByTagsIfKeptBy(
+        tags: Collection<AttachmentOfflineEntity.Tag>,
+        keptBy: AttachmentOfflineKeptBy,
+    ): IO<List<AttachmentOfflineEntity>> =
+        databaseManager.mutate(TAG) { db ->
+            val dao = db.attachmentOfflineQueries
+            dao.transactionWithResult {
+                tags.mapNotNull { tag ->
+                    val current = dao.getByTag(tag)
+                        ?.toDomain()
+                        ?.takeIf { it.keptBy == keptBy }
+                        ?: return@mapNotNull null
+                    dao.deleteByTagIfKeptBy(
+                        localCipherId = tag.localCipherId,
+                        attachmentId = tag.attachmentId,
+                        keptBy = keptBy,
+                    )
+                    current
+                }
+            }
+        }
+
     private inline fun <T> daoEffect(
         crossinline block: suspend (AttachmentOfflineQueries) -> T,
     ): IO<T> = databaseManager
@@ -171,6 +226,7 @@ private fun AttachmentOffline.toDomain(): AttachmentOfflineEntity {
         accountId = accountId,
         pinId = pinId,
         createdAt = createdAt,
+        keptBy = keptBy,
         offlineCopy = copy,
         error = error,
     )
@@ -181,6 +237,7 @@ private fun AttachmentOfflineEntity.toEntity() = AttachmentOffline(
     attachmentId = attachmentId,
     accountId = accountId,
     pinId = pinId,
+    keptBy = keptBy,
     fileId = offlineCopy?.fileId,
     keyBase64 = offlineCopy?.keyBase64,
     fingerprint = offlineCopy?.fingerprint,

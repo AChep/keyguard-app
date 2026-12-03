@@ -556,6 +556,11 @@ enum class SettingsSearchTarget(
     WEBDAV_TRANSACTIONS(
         SettingsDestination.ABOUT.id,
         Res.string.pref_item_webdav_transactions_title,
+    ),
+    ATTACHMENTS_OFFLINE_ALL(
+        SettingsDestination.ABOUT.id,
+        Res.string.pref_item_attachments_offline_all_title,
+        description = Res.string.pref_item_attachments_offline_all_text,
     );
 
     internal enum class Availability {

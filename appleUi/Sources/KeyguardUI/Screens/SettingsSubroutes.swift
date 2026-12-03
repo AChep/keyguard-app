@@ -985,6 +985,10 @@ struct DisplaySettingsView: View {
 }
 
 /// Forwards the chosen opaque option id; falls back to a static row until the options have loaded.
+///
+/// A stored value that is none of the options shows as an extra `currentTitle` row,
+/// so it does not show as the first option. Picking that row does nothing.
+/// With an empty `currentTitle` the picker shows the first option instead.
 @MainActor
 @ViewBuilder
 func optionPicker(
@@ -1000,15 +1004,23 @@ func optionPicker(
             Text(currentTitle).foregroundStyle(.secondary)
         }
     } else {
+        let selectedId = options.first(where: { $0.selected })?.id
+        let showsCurrent = selectedId == nil && !currentTitle.isEmpty
+        // The `nil` tag is the extra row of the current value.
         Picker(
             title,
-            selection: Binding(
-                get: { options.first(where: { $0.selected })?.id ?? options.first?.id ?? "" },
-                set: { set($0) }
+            selection: Binding<String?>(
+                get: { selectedId ?? (showsCurrent ? nil : options.first?.id) },
+                set: { id in
+                    if let id { set(id) }
+                }
             )
         ) {
+            if showsCurrent {
+                Text(currentTitle).tag(String?.none)
+            }
             ForEach(options, id: \.id) { option in
-                Text(option.title).tag(option.id)
+                Text(option.title).tag(String?.some(option.id))
             }
         }
     }

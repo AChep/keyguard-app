@@ -3,7 +3,9 @@ package com.artemchep.keyguard.common.service.attachment.offline.impl
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.ioEffect
+import com.artemchep.keyguard.common.io.runCatchingUnlessCancelled
 import com.artemchep.keyguard.common.service.attachment.offline.AttachmentOfflineEntity
+import com.artemchep.keyguard.common.service.attachment.offline.AttachmentOfflineKeptBy
 import com.artemchep.keyguard.common.service.attachment.offline.AttachmentOfflineRepository
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentFetcher
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentFileStore
@@ -23,6 +25,7 @@ import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.time.Clock
+import kotlin.time.Instant
 
 class OfflineAttachmentServiceImpl(
     /** The vault session's scope, which shares the pins between the statuses. */
@@ -66,30 +69,93 @@ class OfflineAttachmentServiceImpl(
             }
             // Pinning twice keeps the first pin, with its id.
             repository.insertIfAbsent(
-                AttachmentOfflineEntity(
-                    localCipherId = tag.localCipherId,
-                    attachmentId = tag.attachmentId,
+                newPin(
+                    tag = tag,
                     accountId = cipher.accountId,
-                    pinId = cryptoGenerator.uuid(),
                     createdAt = Clock.System.now(),
                 ),
             ).bind()
+            // A pin the setting made becomes one by hand, so
+            // turning the setting off keeps it.
+            repository.updateKeptBy(tag, AttachmentOfflineKeptBy.PINNED).bind()
             fetcher.launch(tag)
         }
     }
+
+    override fun pinByRule(
+        accountIdsByTag: Map<AttachmentOfflineEntity.Tag, String>,
+    ): IO<Unit> = ioEffect {
+        mutex.withLock {
+            val now = Clock.System.now()
+            val pins = accountIdsByTag.map { (tag, accountId) ->
+                newPin(
+                    tag = tag,
+                    accountId = accountId,
+                    createdAt = now,
+                    keptBy = AttachmentOfflineKeptBy.RULE,
+                )
+            }
+            // An attachment that is pinned keeps its pin, with its id and reason.
+            repository.insertAllNew(pins).bind()
+        }
+    }
+
+    private fun newPin(
+        tag: AttachmentOfflineEntity.Tag,
+        accountId: String,
+        createdAt: Instant,
+        keptBy: AttachmentOfflineKeptBy = AttachmentOfflineKeptBy.PINNED,
+    ) = AttachmentOfflineEntity(
+        localCipherId = tag.localCipherId,
+        attachmentId = tag.attachmentId,
+        accountId = accountId,
+        pinId = cryptoGenerator.uuid(),
+        createdAt = createdAt,
+        keptBy = keptBy,
+    )
 
     override fun unpin(
         tag: AttachmentOfflineEntity.Tag,
     ): IO<Unit> = ioEffect {
         mutex.withLock {
-            // Remove the pin first: a fetch that commits from now on finds
-            // no pin and deletes the file it wrote.
             val pin = repository.removeByTag(tag).bind()
-            fetcher.cancel(tag)
-            val copy = pin?.offlineCopy
-                ?: return@ioEffect
-            fileStore.delete(pin.accountId, copy.fileId)
+            discard(tag, pin)
         }
+    }
+
+    override fun unpinByRule(
+        tags: Collection<AttachmentOfflineEntity.Tag>,
+    ): IO<Unit> = ioEffect {
+        mutex.withLock {
+            // The caller read the pins before the lock, and a pin by
+            // hand may have made one of them the user's since.
+            val pins = repository.removeByTagsIfKeptBy(tags, AttachmentOfflineKeptBy.RULE).bind()
+            // One copy that fails to go does not keep the others.
+            val failure = pins
+                .mapNotNull { pin ->
+                    runCatchingUnlessCancelled { discard(pin.tag, pin) }
+                        .exceptionOrNull()
+                }
+                .reduceOrNull { first, other -> first.apply { addSuppressed(other) } }
+            if (failure != null) {
+                throw failure
+            }
+        }
+    }
+
+    /**
+     * Stops making the copy of the removed [pin] and deletes the copy.
+     * Runs under the [mutex], after the pin is removed: a fetch that
+     * commits from then on finds no pin and deletes the file it wrote.
+     */
+    private suspend fun discard(
+        tag: AttachmentOfflineEntity.Tag,
+        pin: AttachmentOfflineEntity?,
+    ) {
+        fetcher.cancel(tag)
+        val copy = pin?.offlineCopy
+            ?: return
+        fileStore.delete(pin.accountId, copy.fileId)
     }
 
     override fun retry(

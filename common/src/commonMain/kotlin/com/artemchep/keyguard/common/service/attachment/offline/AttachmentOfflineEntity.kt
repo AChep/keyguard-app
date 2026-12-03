@@ -18,6 +18,13 @@ data class AttachmentOfflineEntity(
     val pinId: String,
     val createdAt: Instant,
     /**
+     * Why the attachment is kept now, not how it was first pinned: a pin
+     * by hand turns a pin of the setting into one by hand. The setting
+     * that keeps every attachment offline removes only its own pins, when
+     * turned off or when the attachment is above its maximum size.
+     */
+    val keptBy: AttachmentOfflineKeptBy = AttachmentOfflineKeptBy.PINNED,
+    /**
      * The copy on disk, `null` until the first one lands.
      */
     val offlineCopy: Copy? = null,

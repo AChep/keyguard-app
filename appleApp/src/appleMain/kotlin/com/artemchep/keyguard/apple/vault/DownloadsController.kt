@@ -84,7 +84,7 @@ internal class DownloadsController(
                     downloadManager = get(),
                     downloadAttachment = get(),
                     removeAttachment = get(),
-                    attachmentOffline = AttachmentOffline(get(), get(), get(), get()),
+                    attachmentOffline = AttachmentOffline(get(), get(), get(), get(), get()),
                     canPreviewAttachment = get(),
                     attachmentPreviewRouteFactory = get(),
                     vaultViewRouteFactory = get(),

@@ -12,6 +12,7 @@ import com.artemchep.keyguard.common.model.AppTheme
 import com.artemchep.keyguard.common.model.AppUpdateDelay
 import com.artemchep.keyguard.common.model.AppUpdateLevel
 import com.artemchep.keyguard.common.model.AppVersionLog
+import com.artemchep.keyguard.common.model.AttachmentsOfflineMaxSize
 import com.artemchep.keyguard.common.model.AutotypeSpeed
 import com.artemchep.keyguard.common.model.GlobalShortcutAction
 import com.artemchep.keyguard.common.model.GlobalShortcutConfig
@@ -103,6 +104,8 @@ class SettingsRepositoryImpl(
         private const val KEY_MARKDOWN = "markdown"
         private const val KEY_AUTOTYPE_SPEED = "autotype_speed"
         private const val KEY_WEBDAV_TRANSACTIONS = "webdav_transactions"
+        private const val KEY_ATTACHMENTS_OFFLINE_ALL = "attachments_offline_all"
+        private const val KEY_ATTACHMENTS_OFFLINE_MAX_SIZE = "attachments_offline_all.max_size"
         private const val KEY_SSH_AGENT = "ssh_agent"
         private const val KEY_SSH_AGENT_APPROVAL_WINDOW = "ssh_agent.approval_window"
         private const val KEY_SSH_AGENT_APPROVAL_CACHE_POLICY = "ssh_agent.approval_cache_policy"
@@ -288,6 +291,12 @@ class SettingsRepositoryImpl(
 
     private val webDavTransactionsPref =
         store.getBoolean(KEY_WEBDAV_TRANSACTIONS, true)
+
+    private val attachmentsOfflineAllPref =
+        store.getBoolean(KEY_ATTACHMENTS_OFFLINE_ALL, false)
+
+    private val attachmentsOfflineMaxSizePref =
+        store.getLong(KEY_ATTACHMENTS_OFFLINE_MAX_SIZE, AttachmentsOfflineMaxSize.DEFAULT)
 
     private val sshAgentPref =
         store.getBoolean(KEY_SSH_AGENT, false)
@@ -645,6 +654,8 @@ class SettingsRepositoryImpl(
             websiteIconsPref,
             markdownPref,
             webDavTransactionsPref,
+            attachmentsOfflineAllPref,
+            attachmentsOfflineMaxSizePref,
             autotypeSpeedPref,
             sshAgentPref,
             sshAgentApproval.windowPref,
@@ -922,6 +933,17 @@ class SettingsRepositoryImpl(
         .setAndCommit(webDavTransactions)
 
     override fun getWebDavTransactions() = webDavTransactionsPref
+
+    override fun setAttachmentsOfflineAll(attachmentsOfflineAll: Boolean) = attachmentsOfflineAllPref
+        .setAndCommit(attachmentsOfflineAll)
+
+    override fun getAttachmentsOfflineAll() = attachmentsOfflineAllPref
+
+    override fun setAttachmentsOfflineMaxSize(maxSize: Long) = attachmentsOfflineMaxSizePref
+        .setAndCommit(maxSize)
+
+    override fun getAttachmentsOfflineMaxSize() = attachmentsOfflineMaxSizePref
+        .map { maxSize -> maxSize.takeIf { it > 0L } ?: AttachmentsOfflineMaxSize.DEFAULT }
 
     override fun setAutotypeSpeed(speed: AutotypeSpeed) = autotypeSpeedPref
         .setAndCommit(speed)

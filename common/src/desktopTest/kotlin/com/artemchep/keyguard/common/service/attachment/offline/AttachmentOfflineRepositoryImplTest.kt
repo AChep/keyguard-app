@@ -4,6 +4,7 @@ import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.service.attachment.offline.impl.AttachmentOfflineRepositoryImpl
 import com.artemchep.keyguard.common.service.download.DownloadInfoEntity
+import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestVaultDatabaseManager
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.createUploadTestDatabase
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.insertAccount
@@ -11,6 +12,7 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.insertLocalCiph
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.testBitwardenCipher
 import com.artemchep.keyguard.provider.keyguard.sync.assertMigratesToSchema
 import com.artemchep.keyguard.provider.keyguard.sync.createWithEarlierTable
+import com.artemchep.keyguard.provider.keyguard.sync.openDriver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -20,9 +22,12 @@ import kotlin.test.assertFails
 import kotlin.test.assertNull
 import kotlin.time.Instant
 
+@Suppress("TooManyFunctions")
 class AttachmentOfflineRepositoryImplTest {
+    private val driver = openDriver().apply { Database.Schema.create(this) }
+
     // A pin belongs to an item, which belongs to an account.
-    private val database = createUploadTestDatabase().apply {
+    private val database = createUploadTestDatabase(driver).apply {
         insertAccount(this, accountId = "account-1")
         insertLocalCipher(this, testBitwardenCipher(cipherId = "cipher", accountId = "account-1"))
     }
@@ -44,6 +49,88 @@ class AttachmentOfflineRepositoryImplTest {
         repository.insertIfAbsent(pin(pinId = "other-pin")).bind()
         assertEquals(listOf(first), repository.getAll().bind())
         assertEquals(listOf(first), repository.getAllFlow().first())
+    }
+
+    @Test
+    fun `pinning many keeps the pins that exist, with their ids and reasons`() = runTest {
+        val manual = pin(attachmentId = "a")
+        val byRule = pin(attachmentId = "b").copy(keptBy = AttachmentOfflineKeptBy.RULE)
+        listOf(manual, byRule).forEach { repository.insertIfAbsent(it).bind() }
+
+        val added = pin(attachmentId = "c", pinId = "pin-c").copy(keptBy = AttachmentOfflineKeptBy.RULE)
+        repository.insertAllNew(
+            listOf(
+                manual.copy(pinId = "other-pin", keptBy = AttachmentOfflineKeptBy.RULE),
+                byRule.copy(pinId = "other-pin", keptBy = AttachmentOfflineKeptBy.PINNED),
+                added,
+            ),
+        ).bind()
+
+        assertEquals(
+            setOf(manual, byRule, added),
+            repository.getAll().bind().toSet(),
+        )
+    }
+
+    @Test
+    fun `pinning many skips a pin whose item is gone`() = runTest {
+        val a = pin(attachmentId = "a").copy(keptBy = AttachmentOfflineKeptBy.RULE)
+        val gone = pin(attachmentId = "b").copy(localCipherId = "cipher-gone", keptBy = AttachmentOfflineKeptBy.RULE)
+        val c = pin(attachmentId = "c").copy(keptBy = AttachmentOfflineKeptBy.RULE)
+
+        // The item went after the caller read it: the
+        // other pins of the batch must not go with it.
+        repository.insertAllNew(listOf(a, gone, c)).bind()
+
+        assertEquals(setOf(a, c), repository.getAll().bind().toSet())
+    }
+
+    @Test
+    fun `removing the pins of the setting keeps the pins by hand`() = runTest {
+        val manual = pin(attachmentId = "a")
+        val byRule = pin(attachmentId = "b").copy(keptBy = AttachmentOfflineKeptBy.RULE)
+        listOf(manual, byRule).forEach { repository.insertIfAbsent(it).bind() }
+        repository.updateCopy(byRule.tag, byRule.pinId, copy("file-1")).bind()
+
+        val removed = repository.removeByTagsIfKeptBy(
+            tags = listOf(manual.tag, byRule.tag, TAG_UNPINNED),
+            keptBy = AttachmentOfflineKeptBy.RULE,
+        ).bind()
+
+        assertEquals(listOf(byRule.copy(offlineCopy = copy("file-1"))), removed)
+        assertEquals(listOf(manual), repository.getAll().bind())
+    }
+
+    @Test
+    fun `a reason of a newer version reads as a pin by hand, which the setting keeps`() = runTest {
+        val pin = pin().copy(keptBy = AttachmentOfflineKeptBy.RULE)
+        repository.insertIfAbsent(pin).bind()
+        driver.execute(
+            identifier = null,
+            sql = "UPDATE attachmentOffline SET keptBy = 'demand'",
+            parameters = 0,
+        )
+
+        val expected = pin.copy(keptBy = AttachmentOfflineKeptBy.PINNED)
+        assertEquals(expected, repository.getByTag(pin.tag).bind())
+        assertEquals(
+            emptyList(),
+            repository.removeByTagsIfKeptBy(listOf(pin.tag), AttachmentOfflineKeptBy.RULE).bind(),
+        )
+        assertEquals(listOf(expected), repository.getAll().bind())
+    }
+
+    @Test
+    fun `a pin kept by hand since keeps the rest of its row`() = runTest {
+        val pin = pin().copy(keptBy = AttachmentOfflineKeptBy.RULE)
+        repository.insertIfAbsent(pin).bind()
+        repository.updateCopy(pin.tag, pin.pinId, copy("file-1")).bind()
+
+        repository.updateKeptBy(pin.tag, AttachmentOfflineKeptBy.PINNED).bind()
+        assertEquals(
+            pin.copy(keptBy = AttachmentOfflineKeptBy.PINNED, offlineCopy = copy("file-1")),
+            repository.getByTag(pin.tag).bind(),
+        )
     }
 
     @Test

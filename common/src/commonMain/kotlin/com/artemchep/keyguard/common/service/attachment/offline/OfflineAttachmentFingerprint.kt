@@ -82,13 +82,18 @@ suspend fun findPinnedOfflineCopy(
 }
 
 /**
- * Returns the attachment that can be available offline: a synced one, not
- * one that waits for an upload.
+ * The attachments that can be available offline: the synced ones, not
+ * the ones that wait for an upload.
+ */
+fun BitwardenCipher.offlineAttachments(): Sequence<BitwardenCipher.Attachment.Remote> = attachments
+    .asSequence()
+    .filterIsInstance<BitwardenCipher.Attachment.Remote>()
+
+/**
+ * Returns the attachment that can be available offline, see
+ * [offlineAttachments].
  */
 fun BitwardenCipher.findOfflineAttachment(
     attachmentId: String,
-): BitwardenCipher.Attachment.Remote? = attachments
-    .firstNotNullOfOrNull { attachment ->
-        (attachment as? BitwardenCipher.Attachment.Remote)
-            ?.takeIf { it.id == attachmentId }
-    }
+): BitwardenCipher.Attachment.Remote? = offlineAttachments()
+    .firstOrNull { it.id == attachmentId }

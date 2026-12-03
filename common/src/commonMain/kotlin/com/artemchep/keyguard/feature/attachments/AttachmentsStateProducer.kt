@@ -45,6 +45,7 @@ import com.artemchep.keyguard.feature.attachmentpreview.AttachmentPreviewRouteFa
 import com.artemchep.keyguard.feature.attachments.model.AttachmentItem
 import com.artemchep.keyguard.feature.attachments.model.AttachmentOffline
 import com.artemchep.keyguard.feature.attachments.model.AttachmentOfflineActions
+import com.artemchep.keyguard.feature.attachments.util.attachmentOfflineAllFlow
 import com.artemchep.keyguard.feature.attachments.util.createAttachmentItem
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
 import com.artemchep.keyguard.feature.confirmation.elevatedaccess.createElevatedAccessVerify
@@ -116,7 +117,7 @@ fun produceAttachmentsScreenState() = with(currentKoinScope()) {
         downloadManager = get(),
         downloadAttachment = get(),
         removeAttachment = get(),
-        attachmentOffline = AttachmentOffline(get(), get(), get(), get()),
+        attachmentOffline = AttachmentOffline(get(), get(), get(), get(), get()),
         canPreviewAttachment = get(),
         attachmentPreviewRouteFactory = get(),
         vaultViewRouteFactory = get(),
@@ -219,6 +220,7 @@ suspend fun RememberStateFlowScope.attachmentsScreenStateProducer(
     val filterResult = createFilter(addCipherFilter, confirmationRouteFactory)
 
     val ciphersFlow = getCiphers()
+    val offlineAllFlow = attachmentOfflineAllFlow(attachmentOffline)
 
     val ciphersByAttachmentRefFlow = ciphersFlow
         .map { ciphers ->
@@ -312,6 +314,7 @@ suspend fun RememberStateFlowScope.attachmentsScreenStateProducer(
                                         removeIo = removeIo,
                                         verify = verify,
                                         offline = attachmentOffline,
+                                        offlineAll = offlineAllFlow,
                                     )
                                     val wrapperItem = ItemCipher(
                                         item = actualItem,
@@ -637,24 +640,28 @@ private fun offlineActions(
     offline: AttachmentOfflineActions,
     perform: (IO<Unit>) -> Unit,
 ): List<ContextItem> = buildContextItems {
-    this += when (offline.status) {
-        is OfflineAttachmentStatus.None -> FlatItemAction(
-            id = "attachment.makeAvailableOffline",
-            leading = icon(Icons.Outlined.DownloadForOffline),
-            title = Res.string.file_action_make_available_offline_title.wrap(),
-            onClick = {
-                perform(offline.pin)
-            },
-        )
+    // The setting keeps this attachment offline, so
+    // the user cannot pin or unpin it by hand.
+    if (!offline.byAll) {
+        this += when (offline.status) {
+            is OfflineAttachmentStatus.None -> FlatItemAction(
+                id = "attachment.makeAvailableOffline",
+                leading = icon(Icons.Outlined.DownloadForOffline),
+                title = Res.string.file_action_make_available_offline_title.wrap(),
+                onClick = {
+                    perform(offline.pin)
+                },
+            )
 
-        else -> FlatItemAction(
-            id = "attachment.removeOfflineCopy",
-            leading = icon(Icons.Outlined.FileDownloadOff),
-            title = Res.string.file_action_remove_offline_copy_title.wrap(),
-            onClick = {
-                perform(offline.unpin)
-            },
-        )
+            else -> FlatItemAction(
+                id = "attachment.removeOfflineCopy",
+                leading = icon(Icons.Outlined.FileDownloadOff),
+                title = Res.string.file_action_remove_offline_copy_title.wrap(),
+                onClick = {
+                    perform(offline.unpin)
+                },
+            )
+        }
     }
     // Keyguard stops trying by itself after a few
     // attempts, the user can always try again.

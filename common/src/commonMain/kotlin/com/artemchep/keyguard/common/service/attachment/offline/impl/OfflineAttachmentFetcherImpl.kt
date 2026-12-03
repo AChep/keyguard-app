@@ -157,6 +157,8 @@ class OfflineAttachmentFetcherImpl internal constructor(
         pin: AttachmentOfflineEntity,
     ) {
         val cipher = cipherRepository.getById(pin.localCipherId).bind()
+            // An item deleted on this device has nothing to fetch either.
+            ?.takeUnless { it.service.deleted }
         // An attachment that is gone has nothing to fetch,
         // the reconciler removes its pin.
         val attachment = cipher?.findOfflineAttachment(pin.attachmentId)

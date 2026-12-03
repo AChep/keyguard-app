@@ -52,6 +52,7 @@ import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.io.shared
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.AddCipherOpenedHistoryRequest
+import com.artemchep.keyguard.common.model.AttachmentsOfflineAll
 import com.artemchep.keyguard.common.model.BarcodeImageFormat
 import com.artemchep.keyguard.common.model.CheckPasswordLeakRequest
 import com.artemchep.keyguard.common.model.CipherFieldSwitchToggleRequest
@@ -215,6 +216,7 @@ import com.artemchep.keyguard.feature.attachments.model.AttachmentOffline
 import com.artemchep.keyguard.feature.dragout.model.DragOutSource
 import com.artemchep.keyguard.feature.dragout.model.draggableUrl
 import com.artemchep.keyguard.feature.attachments.model.AttachmentItem
+import com.artemchep.keyguard.feature.attachments.util.attachmentOfflineAllFlow
 import com.artemchep.keyguard.feature.attachments.util.createAttachmentItem
 import com.artemchep.keyguard.feature.attachments.util.createPendingAttachmentItem
 import com.artemchep.keyguard.feature.auth.common.util.REGEX_EMAIL
@@ -430,7 +432,7 @@ fun vaultViewScreenState(
         downloadAttachment = get(),
         prepareAttachmentDrag = AttachmentDragPreparer(get()),
         removeAttachment = get(),
-        attachmentOffline = AttachmentOffline(get(), get(), get(), get()),
+        attachmentOffline = AttachmentOffline(get(), get(), get(), get(), get()),
         canPreviewAttachment = get(),
         attachmentPreviewRouteFactory = get(),
         passkeysCredentialViewRouteFactory = get(),
@@ -797,6 +799,9 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
     val equivalentDomainsBuilder = equivalentDomainsBuilderFactory.build()
     val selectionHandle = selectionHandle("selection")
     val markdownParser = MarkdownParser()
+    // The items are built again on each change, the
+    // setting is read once for the screen.
+    val attachmentOfflineAll = attachmentOfflineAllFlow(attachmentOffline)
 
     val accountFlow = getAccounts()
         .map { accounts ->
@@ -1739,6 +1744,7 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
                         prepareAttachmentDrag = prepareAttachmentDrag,
                         removeAttachment = removeAttachment,
                         attachmentOffline = attachmentOffline,
+                        attachmentOfflineAll = attachmentOfflineAll,
                         canPreviewAttachment = canPreviewAttachment,
                         attachmentPreviewRouteFactory = attachmentPreviewRouteFactory,
                         getPasskeys = getPasskeys,
@@ -1820,6 +1826,7 @@ private fun RememberStateFlowScope.oh(
     prepareAttachmentDrag: AttachmentDragPreparer,
     removeAttachment: RemoveAttachment,
     attachmentOffline: AttachmentOffline,
+    attachmentOfflineAll: Flow<AttachmentsOfflineAll>,
     canPreviewAttachment: CanPreviewAttachment,
     attachmentPreviewRouteFactory: AttachmentPreviewRouteFactory,
     getPasskeys: GetPasskeys,
@@ -3168,6 +3175,7 @@ private fun RememberStateFlowScope.oh(
                         removeIo = removeIo,
                         verify = verify,
                         offline = attachmentOffline,
+                        offlineAll = attachmentOfflineAll,
                     )
                     val dragFileName = dragOutFileName(actualItem.name)
                     val wrapperItem = VaultViewItem.Attachment(

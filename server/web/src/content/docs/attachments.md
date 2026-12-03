@@ -58,6 +58,14 @@ doesn't list them.
 To delete the copy, select the attachment, then **Remove offline copy**. If the
 attachment shows **Couldn't save for offline use**, select **Retry**.
 
+In **Settings > Other**, turn on **Make all attachments available offline** to
+keep synced attachments offline, including new ones. Keyguard skips
+attachments larger than **Maximum attachment size**, 8 MB by default.
+
+While the setting is on, attachments up to that size don't show
+**Make available offline** or **Remove offline copy**. Turning it off, or
+lowering the size, deletes only the copies the setting made.
+
 ## Preview an attachment
 
 1. Open the item and select the attachment.

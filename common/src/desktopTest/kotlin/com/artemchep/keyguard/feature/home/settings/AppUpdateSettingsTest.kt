@@ -29,6 +29,7 @@ import com.artemchep.keyguard.feature.navigation.LocalNavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.platform.LeContext
 import com.artemchep.keyguard.ui.advanceTimeBy
+import com.artemchep.keyguard.ui.clickText
 import com.artemchep.keyguard.ui.mergedNodes
 import com.artemchep.keyguard.ui.nodeWithText
 import com.artemchep.keyguard.ui.texts
@@ -121,7 +122,7 @@ class AppUpdateSettingsTest {
         }) {
             nodeWithText("3.7.0")
             nodeWithText("Update available: 3.8.2")
-            assertTrue(assertNotNull(clickActionOrNull("App version")).invoke())
+            clickText("App version")
         }
         val intent = assertNotNull(controller.intents.singleOrNull() as? NavigationIntent.NavigateToBrowser)
         assertEquals(url, intent.url)
@@ -147,7 +148,7 @@ class AppUpdateSettingsTest {
             CompositionLocalProvider(LocalNavigationController provides controller) { SettingListUpdateItem(linked) }
         }) {
             nodeWithText("Keyguard 3.8.2")
-            assertTrue(assertNotNull(clickActionOrNull("Update available")).invoke())
+            clickText("Update available")
         }
         assertEquals(url, (controller.intents.single() as NavigationIntent.NavigateToBrowser).url)
 
@@ -169,10 +170,6 @@ class AppUpdateSettingsTest {
         )
         assertNotNull(provider.first())
     }
-}
-
-private fun ImageComposeScene.clickText(label: String) {
-    assertTrue(assertNotNull(clickActionOrNull(label), "No click action for $label").invoke())
 }
 
 /** The click action of the row with the [label], or `null` if the row is not clickable. */

@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.Flow
  * The attachments this device keeps available offline, stored in the
  * vault database.
  */
+@Suppress("TooManyFunctions") // One per write the pins need.
 interface AttachmentOfflineRepository {
     fun getAll(): IO<List<AttachmentOfflineEntity>>
 
@@ -27,6 +28,26 @@ interface AttachmentOfflineRepository {
      */
     fun insertIfAbsent(
         model: AttachmentOfflineEntity,
+    ): IO<Unit>
+
+    /**
+     * Inserts the new [pins] in one transaction, with no copy and no
+     * error. Skips the pins that exist, which keep their own pin id and
+     * reason, and the ones whose item is gone.
+     */
+    fun insertAllNew(
+        pins: List<AttachmentOfflineEntity>,
+    ): IO<Unit>
+
+    /**
+     * Sets why the attachment is kept. A pin by hand sets
+     * [AttachmentOfflineKeptBy.PINNED], and the setting that keeps every
+     * attachment offline then keeps it, even when the setting is turned
+     * off or the attachment is above its maximum size.
+     */
+    fun updateKeptBy(
+        tag: AttachmentOfflineEntity.Tag,
+        keptBy: AttachmentOfflineKeptBy,
     ): IO<Unit>
 
     /**
@@ -72,4 +93,14 @@ interface AttachmentOfflineRepository {
     fun removeByTag(
         tag: AttachmentOfflineEntity.Tag,
     ): IO<AttachmentOfflineEntity?>
+
+    /**
+     * Removes the pins of the [tags] that are kept for the reason
+     * [keptBy], in one transaction. A pin kept for another reason stays.
+     * Returns the rows as they were removed, as [removeByTag] does.
+     */
+    fun removeByTagsIfKeptBy(
+        tags: Collection<AttachmentOfflineEntity.Tag>,
+        keptBy: AttachmentOfflineKeptBy,
+    ): IO<List<AttachmentOfflineEntity>>
 }

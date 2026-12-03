@@ -5,6 +5,7 @@ import com.artemchep.keyguard.common.service.attachment.offline.AttachmentOfflin
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentStatus
 import com.artemchep.keyguard.common.service.download.DownloadInfoEntity
 import com.artemchep.keyguard.common.io.IO
+import com.artemchep.keyguard.common.model.AttachmentsOfflineAll
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.fileName
 import com.artemchep.keyguard.common.model.fileSize
@@ -28,11 +29,21 @@ import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.ui.selection.SelectionHandle
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+
+/**
+ * Reads the setting that keeps attachments offline once for the
+ * screen, so that its attachment items share one subscription.
+ */
+fun RememberStateFlowScope.attachmentOfflineAllFlow(
+    offline: AttachmentOffline,
+): Flow<AttachmentsOfflineAll> = offline.getPolicy()
+    .shareInScreenScope()
 
 suspend fun RememberStateFlowScope.createAttachmentItem(
     attachment: DSecret.Attachment,
@@ -48,6 +59,8 @@ suspend fun RememberStateFlowScope.createAttachmentItem(
     removeIo: IO<Unit>,
     verify: ((() -> Unit) -> Unit)? = null,
     offline: AttachmentOffline,
+    /** From [attachmentOfflineAllFlow] of the screen. */
+    offlineAll: Flow<AttachmentsOfflineAll>,
 ): AttachmentItem {
     val fileName = attachment.fileName()
     val fileExt = attachment.fileName()
@@ -113,33 +126,43 @@ suspend fun RememberStateFlowScope.createAttachmentItem(
             }
         }
         .distinctUntilChanged()
-    val actionsState = downloadStatusState
-        .map { attachmentStatus ->
-            FooStatus.of(
-                attachmentStatus = attachmentStatus,
-            )
-        }
+    // The setting covers only the synced attachments
+    // up to its maximum size.
+    val offlineAllSize = (attachment as? DSecret.Attachment.Remote)?.size
+    val actionsOfflineAllFlow = offlineAll
+        .map { all -> offlineAllSize != null && all.covers(offlineAllSize) }
         .distinctUntilChanged()
-        .combine(actionsOfflineStatusFlow) { actionsStatus, offlineStatus ->
-            val actions = foo(
-                translatorScope = this,
-                vaultViewRouteFactory = vaultViewRouteFactory,
-                fileName = fileName,
-                launchViewCipherData = launchViewCipherData,
-                previewRoute = previewRoute,
-                status = actionsStatus,
-                downloadIo = downloadIo,
-                removeIo = removeIo,
-                offline = AttachmentOfflineActions(
-                    status = offlineStatus,
-                    pin = pinOfflineIo,
-                    unpin = unpinOfflineIo,
-                    retry = retryOfflineIo,
-                ),
-                navigate = ::navigate,
-            ).verify(verify)
-            actions
-        }
+    val actionsState = combine(
+        downloadStatusState
+            .map { attachmentStatus ->
+                FooStatus.of(
+                    attachmentStatus = attachmentStatus,
+                )
+            }
+            .distinctUntilChanged(),
+        actionsOfflineStatusFlow,
+        actionsOfflineAllFlow,
+    ) { actionsStatus, offlineStatus, offlineAll ->
+        val actions = foo(
+            translatorScope = this,
+            vaultViewRouteFactory = vaultViewRouteFactory,
+            fileName = fileName,
+            launchViewCipherData = launchViewCipherData,
+            previewRoute = previewRoute,
+            status = actionsStatus,
+            downloadIo = downloadIo,
+            removeIo = removeIo,
+            offline = AttachmentOfflineActions(
+                status = offlineStatus,
+                pin = pinOfflineIo,
+                unpin = unpinOfflineIo,
+                retry = retryOfflineIo,
+                byAll = offlineAll,
+            ),
+            navigate = ::navigate,
+        ).verify(verify)
+        actions
+    }
         .persistingStateIn(
             scope = sharingScope,
             started = SharingStarted.WhileSubscribed(1000L),

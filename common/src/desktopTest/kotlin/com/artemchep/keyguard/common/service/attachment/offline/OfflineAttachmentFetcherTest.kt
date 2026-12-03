@@ -70,6 +70,18 @@ class OfflineAttachmentFetcherTest {
     }
 
     @Test
+    fun `an item deleted on this device is not fetched`() = withOfflineAttachmentFixture { fixture ->
+        fixture.addAccount()
+        fixture.putCipher(CONTENT, serviceDeleted = true)
+        fixture.service.pin(TEST_TAG).bind()
+
+        fixture.fetcher.launch(TEST_TAG).join()
+
+        assertEquals(0, fixture.sourceLoader.requests.get())
+        assertEquals(null, fixture.pin().offlineCopy)
+    }
+
+    @Test
     fun `an up to date copy is not fetched again`() = withOfflineAttachmentFixture { fixture ->
         fixture.addAccount()
         fixture.putCipher(CONTENT)

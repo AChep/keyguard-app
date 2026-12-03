@@ -3,9 +3,8 @@ package com.artemchep.keyguard.common.service.attachment.offline
 import com.artemchep.keyguard.common.exception.HttpException
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
-import com.artemchep.keyguard.common.service.attachment.offline.impl.OfflineAttachmentServiceImpl
+import com.artemchep.keyguard.common.service.download.DownloadInfoEntity
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
-import com.artemchep.keyguard.crypto.CryptoGeneratorJvm
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
@@ -18,8 +17,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.time.Instant
 
+@Suppress("TooManyFunctions")
 class OfflineAttachmentServiceTest {
     @Test
     fun `the status follows the pin`() = withOfflineAttachmentFixture { fixture ->
@@ -96,14 +97,7 @@ class OfflineAttachmentServiceTest {
                 }
             }
         }
-        val service = OfflineAttachmentServiceImpl(
-            scope = backgroundScope,
-            repository = repository,
-            cipherRepository = fixture.cipherRepository,
-            fileStore = fixture.fileStore,
-            fetcher = fixture.fetcher,
-            cryptoGenerator = CryptoGeneratorJvm(),
-        )
+        val service = fixture.createService(repository = repository)
         val gate = CompletableDeferred<Unit>()
         fixture.sourceLoader.gate = gate
         service.pin(TEST_TAG).bind()
@@ -159,19 +153,99 @@ class OfflineAttachmentServiceTest {
     }
 
     @Test
+    fun `pinning for the setting only inserts the pins`() = withOfflineAttachmentFixture { fixture ->
+        val gone = AttachmentOfflineEntity.Tag("cipher-gone", "attachment-gone")
+        fixture.addAccount()
+        fixture.putCipher(CONTENT)
+        fixture.putCipher(CONTENT, tag = OTHER_TAG)
+
+        // The item went after the caller read it: the
+        // other pins of the batch must not go with it.
+        fixture.service.pinByRule(
+            listOf(TEST_TAG, OTHER_TAG, gone).associateWith { TEST_ACCOUNT_ID },
+        ).bind()
+
+        val pins = fixture.repository.getAll().bind()
+        assertEquals(setOf(TEST_TAG, OTHER_TAG), pins.map { it.tag }.toSet())
+        pins.forEach { pin ->
+            assertEquals(AttachmentOfflineKeptBy.RULE, pin.keptBy)
+            assertEquals(TEST_ACCOUNT_ID, pin.accountId)
+            assertNull(pin.offlineCopy)
+        }
+        // The caller starts the fetches.
+        assertEquals(emptyList(), fixture.fetcher.launched)
+    }
+
+    @Test
+    fun `pinning for the setting keeps the pins that exist`() = withOfflineAttachmentFixture { fixture ->
+        fixture.addAccount()
+        fixture.putCipher(CONTENT)
+        fixture.putCipher(CONTENT, tag = OTHER_TAG)
+        val manual = fixture.pinAndAwait()
+        fixture.service.pinByRule(mapOf(OTHER_TAG to TEST_ACCOUNT_ID)).bind()
+        val error = DownloadInfoEntity.Error(code = 404, attempt = 1)
+        fixture.repository.updateError(OTHER_TAG, fixture.pin(OTHER_TAG).pinId, error).bind()
+        val failed = fixture.pin(OTHER_TAG)
+
+        fixture.service.pinByRule(listOf(TEST_TAG, OTHER_TAG).associateWith { TEST_ACCOUNT_ID }).bind()
+
+        assertEquals(manual, fixture.pin())
+        assertEquals(failed, fixture.pin(OTHER_TAG))
+        assertEquals(listOf(TEST_TAG), fixture.fetcher.launched)
+    }
+
+    @Test
+    fun `unpinning for the setting keeps a pin made by hand since`() = withOfflineAttachmentFixture { fixture ->
+        fixture.addAccount()
+        fixture.putCipher(CONTENT)
+        fixture.putCipher(CONTENT, tag = OTHER_TAG)
+        val tags = listOf(TEST_TAG, OTHER_TAG)
+        fixture.service.pinByRule(tags.associateWith { TEST_ACCOUNT_ID }).bind()
+        // As the reconciler does.
+        tags.forEach { tag -> fixture.fetcher.launch(tag) }
+        fixture.fetcher.awaitAll()
+        assertEquals(2, fixture.fileNames().size)
+
+        // The reconciler read both pins as made by the setting,
+        // then the user pinned one of them by hand.
+        fixture.service.pin(TEST_TAG).bind()
+        fixture.fetcher.awaitAll()
+        val manual = fixture.pin()
+        val manualCopy = assertNotNull(manual.offlineCopy)
+        fixture.service.unpinByRule(tags).bind()
+
+        assertEquals(listOf(manual), fixture.repository.getAll().bind())
+        assertEquals(listOf("${manualCopy.fileId}.bin"), fixture.fileNames())
+        assertContentEquals(CONTENT, fixture.readCopy(manual))
+    }
+
+    @Test
+    fun `pinning by hand keeps the pin the setting made, as one by hand`() =
+        withOfflineAttachmentFixture { fixture ->
+            fixture.addAccount()
+            fixture.putCipher(CONTENT)
+            fixture.service.pinByRule(mapOf(TEST_TAG to TEST_ACCOUNT_ID)).bind()
+            val byRule = fixture.pin()
+            assertEquals(AttachmentOfflineKeptBy.RULE, byRule.keptBy)
+
+            val manual = fixture.pinAndAwait()
+
+            assertEquals(
+                byRule.copy(keptBy = AttachmentOfflineKeptBy.PINNED),
+                manual.copy(offlineCopy = null),
+            )
+            assertNotNull(manual.offlineCopy)
+            assertEquals(1, fixture.sourceLoader.requests.get())
+        }
+
+    @Test
     fun `the statuses of several attachments share the pins`() = withOfflineAttachmentFixture { fixture ->
         val other = AttachmentOfflineEntity.Tag(TEST_CIPHER_ID, "attachment-2")
         fixture.addAccount()
         fixture.putCipher(
             content = CONTENT,
             attachments = listOf(TEST_ATTACHMENT_ID, other.attachmentId).map { id ->
-                BitwardenCipher.Attachment.Remote(
-                    id = id,
-                    url = "https://example.com/attachments/$id",
-                    fileName = "$id.bin",
-                    keyBase64 = "attachment-key",
-                    size = CONTENT.size.toLong(),
-                )
+                remoteAttachment(id, size = CONTENT.size.toLong(), fileName = "$id.bin")
             },
         )
         fixture.sourceLoader.contents[other.attachmentId] = CONTENT

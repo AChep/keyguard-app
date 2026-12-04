@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <string name="listing_summary">Управляйте паролями</string>
+    <string name="listing_summary">Менеджер паролей</string>
     <string name="listing_summary_long">Управляйте паролями с лёгкостью</string>
     <string name="listing_description_title">Keyguard — удобный и безопасный менеджер паролей. Работает офлайн и синхронизируется с Bitwarden® и KeePass (KDBX).</string>
     <string name="listing_description_disclaimer_bitwarden_legal">Может использоваться с любой установкой Bitwarden®. Этот продукт не связан с проектом Bitwarden или Bitwarden, Inc. Bitwarden® является зарегистрированным товарным знаком Bitwarden Inc.</string>

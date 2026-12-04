@@ -176,7 +176,8 @@ class SettingsSearchTest {
         text: suspend (org.jetbrains.compose.resources.StringResource) -> String = { "Setting" },
     ) = SettingsSearchCatalog.entries(
         categories = listOf(
-            "security", "display", "behavior", "autofill", "automatic_backups", "watchtower", "debug", "about", "subscription",
+            "security", "display", "behavior", "autofill", "automatic_backups",
+            "watchtower", "debug", "about", "subscription",
         )
             .let { if (macOS) it + "developer" else it }
             .map(::category),

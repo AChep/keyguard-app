@@ -79,6 +79,8 @@ import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.icons.ChevronIcon
 import com.artemchep.keyguard.ui.icons.icon
 import com.artemchep.keyguard.ui.icons.iconSmall
+import com.artemchep.keyguard.ui.selection.SelectionItem
+import com.artemchep.keyguard.ui.selection.deselect
 import com.artemchep.keyguard.ui.selection.removeMissingSelection
 import com.artemchep.keyguard.ui.selection.selectionHandle
 import kotlinx.collections.immutable.toPersistentList
@@ -495,6 +497,18 @@ suspend fun RememberStateFlowScope.attachmentsScreenStateProducer(
                     null
                 },
                 onClear = selectionHandle::clearSelection,
+                items = {
+                    selectedPairs
+                        .map { (i, _) ->
+                            SelectionItem(
+                                key = i.attachment.id,
+                                title = i.item.name,
+                                text = i.item.size,
+                            )
+                        }
+                        .toPersistentList()
+                },
+                onDeselect = selectionHandle::deselect,
             )
         }
 

@@ -770,6 +770,7 @@
 
     <string name="selection_n_selected"><xliff:g id="size" example="15">%1$d</xliff:g> selected</string>
     <string name="selection_clear_action">Clear selection</string>
+    <string name="selection_deselect_action">Deselect</string>
     <string name="selection_select_all_action">Select all</string>
     <string name="selection_actions_title">Selection actions</string>
 

@@ -2,7 +2,6 @@ package com.artemchep.keyguard.ui.selection
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,6 +19,7 @@ class SelectionUtilTest {
     ) : SelectionHandle {
         val sink = MutableStateFlow(ids)
 
+        /** Calls to [setSelection], and updates that changed the selection. */
         var setSelectionCount = 0
 
         override val idsFlow: StateFlow<Set<String>> get() = sink
@@ -36,33 +36,41 @@ class SelectionUtilTest {
             setSelectionCount += 1
             sink.value = ids
         }
+
+        override fun updateSelection(transform: (Set<String>) -> Set<String>) {
+            val ids = transform(sink.value)
+            if (ids != sink.value) {
+                setSelectionCount += 1
+                sink.value = ids
+            }
+        }
     }
 
     @Test
-    fun `retain removes missing ids and keeps order`() {
-        val result = retainExistingSelection(
+    fun `missing returns the ids that do not exist`() {
+        val result = missingSelection(
             selectedIds = linkedSetOf("c", "b", "a"),
             existingIds = setOf("a", "c"),
         )
-        assertEquals(listOf("c", "a"), result?.toList())
+        assertEquals(setOf("b"), result)
     }
 
     @Test
-    fun `retain returns null if nothing is removed`() {
-        val result = retainExistingSelection(
+    fun `missing is empty if every item exists`() {
+        val result = missingSelection(
             selectedIds = setOf("a", "b"),
             existingIds = setOf("a", "b", "c"),
         )
-        assertNull(result)
+        assertEquals(emptySet(), result)
     }
 
     @Test
-    fun `retain removes everything if no items exist`() {
-        val result = retainExistingSelection(
+    fun `missing returns everything if no items exist`() {
+        val result = missingSelection(
             selectedIds = setOf("a", "b"),
             existingIds = emptySet(),
         )
-        assertEquals(emptySet(), result)
+        assertEquals(setOf("a", "b"), result)
     }
 
     @Test
@@ -92,5 +100,33 @@ class SelectionUtilTest {
         runCurrent()
         assertEquals(emptySet(), handle.sink.value)
         job.cancel()
+    }
+
+    @Test
+    fun `deselect removes the item and a repeated call does not select it again`() {
+        val handle = FakeSelectionHandle(setOf("a", "b"))
+        handle.deselect("a")
+        assertEquals(setOf("b"), handle.sink.value)
+        assertEquals(1, handle.setSelectionCount)
+
+        handle.deselect("a")
+        assertEquals(setOf("b"), handle.sink.value)
+        assertEquals(1, handle.setSelectionCount)
+    }
+
+    @Test
+    fun `removing missing ids keeps the user's later changes`() {
+        // Cleanup found "a" missing while "a" and "b" were selected.
+        // Meanwhile the user de-selected "b" and selected "c".
+        val handle = FakeSelectionHandle(setOf("a", "b"))
+        val missingIds = missingSelection(
+            selectedIds = handle.sink.value,
+            existingIds = setOf("b", "c"),
+        )
+        handle.deselect("b")
+        handle.toggleSelection("c")
+
+        handle.deselect(missingIds)
+        assertEquals(setOf("c"), handle.sink.value)
     }
 }

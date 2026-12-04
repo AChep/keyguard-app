@@ -4,6 +4,8 @@ import androidx.compose.runtime.Immutable
 import arrow.optics.optics
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountItem
 import com.artemchep.keyguard.ui.ContextItem
+import com.artemchep.keyguard.ui.selection.SelectionItem
+import kotlinx.collections.immutable.ImmutableList
 
 @Immutable
 @optics
@@ -27,5 +29,7 @@ data class AccountListState(
         val onSelectAll: (() -> Unit)? = null,
         val onSync: (() -> Unit)? = null,
         val onClear: (() -> Unit)? = null,
+        val items: (() -> ImmutableList<SelectionItem>)? = null,
+        val onDeselect: ((String) -> Unit)? = null,
     )
 }

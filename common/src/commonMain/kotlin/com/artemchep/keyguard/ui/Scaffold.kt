@@ -73,6 +73,7 @@ import com.artemchep.keyguard.ui.focus.rememberFocusSlot
 import com.artemchep.keyguard.ui.scrollbar.ColumnScrollbar
 import com.artemchep.keyguard.ui.scrollbar.LazyColumnScrollbar
 import com.artemchep.keyguard.ui.selection.SelectionBar
+import com.artemchep.keyguard.ui.selection.SelectionItem
 import com.artemchep.keyguard.ui.surface.LocalSurfaceColor
 import com.artemchep.keyguard.ui.theme.Dimen
 import com.artemchep.keyguard.ui.theme.Dimens
@@ -518,6 +519,11 @@ fun DefaultSelection(
                 )
             },
             onClear = selection.onClear,
+            items = selection.items,
+            // The bar keeps the last selection while it animates
+            // out; the popup must not act on it.
+            onDeselect = selection.onDeselect
+                .takeIf { state != null },
         )
     }
 }
@@ -574,6 +580,13 @@ data class Selection(
     val onClear: (() -> Unit)? = null,
     /** Item identities captured by these actions, when the producer exposes them. */
     val selectedIds: ImmutableSet<String> = persistentSetOf(),
+    /**
+     * Builds the selected items for the selection popup. Called
+     * only while the popup is open.
+     */
+    val items: (() -> ImmutableList<SelectionItem>)? = null,
+    /** Deselects the item with the given [SelectionItem.key]. */
+    val onDeselect: ((String) -> Unit)? = null,
 )
 
 val scaffoldContentWindowInsets

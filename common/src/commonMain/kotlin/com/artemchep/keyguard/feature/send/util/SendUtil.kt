@@ -11,6 +11,7 @@ import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import arrow.core.some
 import com.artemchep.keyguard.common.io.launchIn
+import com.artemchep.keyguard.common.model.AccentColors
 import com.artemchep.keyguard.common.model.DAccount
 import com.artemchep.keyguard.common.model.DProfile
 import com.artemchep.keyguard.common.model.DSend
@@ -28,6 +29,7 @@ import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.onClick
 import com.artemchep.keyguard.feature.navigation.state.translate
+import com.artemchep.keyguard.feature.send.toVaultItemIcon
 import com.artemchep.keyguard.platform.util.isRelease
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
@@ -38,6 +40,8 @@ import com.artemchep.keyguard.ui.icons.Stub
 import com.artemchep.keyguard.ui.icons.icon
 import com.artemchep.keyguard.ui.icons.iconSmall
 import com.artemchep.keyguard.ui.selection.SelectionHandle
+import com.artemchep.keyguard.ui.selection.SelectionItem
+import com.artemchep.keyguard.ui.selection.deselect
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -782,6 +786,27 @@ object SendUtil {
             count = selectedSends.size,
             actions = actions.toPersistentList(),
             onClear = selectionHandle::clearSelection,
+            items = {
+                selectedSends
+                    .map { send ->
+                        SelectionItem(
+                            key = send.id,
+                            title = send.name.trim(),
+                            text = send.file?.fileName,
+                            icon = send.toVaultItemIcon(
+                                appIcons = false,
+                                websiteIcons = false,
+                            ),
+                            accent = AccentColors(
+                                light = send.accentLight,
+                                dark = send.accentDark,
+                            ),
+                        )
+                    }
+                    .sortedWith(StringComparatorIgnoreCase { it.title })
+                    .toPersistentList()
+            },
+            onDeselect = selectionHandle::deselect,
         )
     }
 }

@@ -52,6 +52,8 @@ import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.icons.KeyguardCipher
 import com.artemchep.keyguard.common.model.generateAccentColorsByAccountId
 import com.artemchep.keyguard.ui.icons.icon
+import com.artemchep.keyguard.ui.selection.SelectionItem
+import com.artemchep.keyguard.ui.selection.deselect
 import com.artemchep.keyguard.ui.selection.selectionHandle
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -222,7 +224,8 @@ suspend fun RememberStateFlowScope.accountListScreenStateProducer(
             }
             .distinctUntilChanged(),
         selectedAccountsFlow,
-    ) { accountIds, selectedAccounts ->
+        getProfiles(),
+    ) { accountIds, selectedAccounts, profiles ->
         if (selectedAccounts.isEmpty()) {
             return@combine null
         }
@@ -270,6 +273,25 @@ suspend fun RememberStateFlowScope.accountListScreenStateProducer(
             onSync = ::onSync
                 .partially1(accountIds),
             onClear = selectionHandle::clearSelection,
+            items = {
+                selectedAccounts.values
+                    .map { account ->
+                        val profile = profiles.firstOrNull(account.id)
+                        val accent = profile?.accentColor
+                            ?: generateAccentColorsByAccountId(account.id.id)
+                        SelectionItem(
+                            key = account.id.id,
+                            title = profile?.displayName
+                                ?: account.username.orEmpty(),
+                            text = account.host,
+                            icon = VaultItemIcon.TextIcon.short(profile?.name.orEmpty()),
+                            accent = accent,
+                        )
+                    }
+                    .sortedWith(StringComparatorIgnoreCase { it.text })
+                    .toImmutableList()
+            },
+            onDeselect = selectionHandle::deselect,
         )
     }
 

@@ -40,6 +40,8 @@ import com.artemchep.keyguard.ui.Selection
 import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.icons.KeyguardWebsite
 import com.artemchep.keyguard.ui.icons.icon
+import com.artemchep.keyguard.ui.selection.SelectionItem
+import com.artemchep.keyguard.ui.selection.deselect
 import com.artemchep.keyguard.ui.selection.removeMissingSelection
 import com.artemchep.keyguard.ui.selection.selectionHandle
 import kotlinx.collections.immutable.toImmutableList
@@ -179,6 +181,23 @@ suspend fun RememberStateFlowScope.wordlistListStateProducer(
                     )
                 }
             }
+            val selectionItems = selectedItems
+                .map {
+                    val quantity = it.wordCount.toInt()
+                    val counter = translate(
+                        Res.plurals.word_count_plural,
+                        quantity,
+                        numberFormatter.formatNumber(quantity),
+                    )
+                    SelectionItem(
+                        key = it.id,
+                        title = it.name,
+                        text = counter,
+                        icon = VaultItemIcon.TextIcon.short(it.name),
+                        accent = it.accentColor,
+                    )
+                }
+                .toPersistentList()
             Selection(
                 count = selectedItems.size,
                 actions = actions.toPersistentList(),
@@ -193,6 +212,10 @@ suspend fun RememberStateFlowScope.wordlistListStateProducer(
                     null
                 },
                 onClear = selectionHandle::clearSelection,
+                // Word counts need a suspending translation,
+                // and a user has a handful of wordlists.
+                items = { selectionItems },
+                onDeselect = selectionHandle::deselect,
             )
         }
     val itemsFlow = itemsRawFlow

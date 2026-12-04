@@ -6,10 +6,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.update
 
 interface SelectionHandle {
     val idsFlow: StateFlow<Set<String>>
@@ -19,6 +19,13 @@ interface SelectionHandle {
     fun toggleSelection(itemId: String)
 
     fun setSelection(ids: Set<String>)
+
+    /**
+     * Atomically replaces the selection with the result of [transform]
+     * applied to the current one. Cleanup runs on a background thread,
+     * so a read followed by [setSelection] could undo a user's change.
+     */
+    fun updateSelection(transform: (Set<String>) -> Set<String>)
 }
 
 fun RememberStateFlowScope.selectionHandle(
@@ -55,20 +62,41 @@ fun RememberStateFlowScope.selectionHandle(
         }
 
         override fun toggleSelection(itemId: String) {
-            val oldItemIds = itemIdsSink.value
-            val newItemIds =
+            itemIdsSink.update { oldItemIds ->
                 if (itemId in oldItemIds) {
                     oldItemIds - itemId
                 } else {
                     oldItemIds + itemId
                 }
-            itemIdsSink.value = newItemIds
+            }
         }
 
         override fun setSelection(ids: Set<String>) {
             itemIdsSink.value = ids
         }
+
+        override fun updateSelection(transform: (Set<String>) -> Set<String>) {
+            itemIdsSink.update(transform)
+        }
     }
+}
+
+/**
+ * Removes the item from the selection. Unlike a toggle,
+ * a repeated call does not select it again.
+ */
+fun SelectionHandle.deselect(itemId: String) = deselect(setOf(itemId))
+
+/**
+ * Removes the items from the selection, and keeps every
+ * other item, even one selected a moment ago.
+ */
+fun SelectionHandle.deselect(itemIds: Set<String>) {
+    if (itemIds.isEmpty()) {
+        return
+    }
+    // A state flow drops an unchanged selection.
+    updateSelection { ids -> ids - itemIds }
 }
 
 /**
@@ -85,28 +113,25 @@ fun <T> SelectionHandle.removeMissingSelection(
     idsFlow,
 ) { items, selectedIds ->
     if (selectedIds.isEmpty()) {
-        return@combine null
+        return@combine emptySet()
     }
 
     val existingIds = items.mapNotNullTo(HashSet(items.size), getId)
-    retainExistingSelection(
+    missingSelection(
         selectedIds = selectedIds,
         existingIds = existingIds,
     )
 }
-    .filterNotNull()
-    .onEach(::setSelection)
+    // Only the ids found missing are removed, so neither a user's
+    // de-selection nor a newer selection is overwritten.
+    .onEach { missingIds -> deselect(missingIds) }
     .launchIn(scope)
 
 /**
- * Returns the selected ids that exist, or `null` if
- * the selection has not changed.
+ * Returns the selected ids that do not exist.
  */
-internal fun retainExistingSelection(
+internal fun missingSelection(
     selectedIds: Set<String>,
     existingIds: Set<String>,
-): Set<String>? {
-    val newSelectedIds = selectedIds
-        .filterTo(LinkedHashSet()) { it in existingIds }
-    return newSelectedIds.takeIf { it.size < selectedIds.size }
-}
+): Set<String> = selectedIds
+    .filterTo(LinkedHashSet()) { it !in existingIds }

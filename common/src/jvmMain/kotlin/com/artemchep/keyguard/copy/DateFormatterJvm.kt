@@ -16,6 +16,9 @@ import kotlinx.datetime.toJavaLocalTime
 class DateFormatterJvm(
     private val context: LeContext,
 ) : DateFormatter {
+    // A DateFormat is not thread-safe, and screens format dates
+    // both on background threads and on the UI thread: each use
+    // locks its formatter.
     private val formatterDateTime =
         DateFormat.getDateTimeInstance(DateFormat.LONG, DateFormat.SHORT)
 
@@ -23,18 +26,24 @@ class DateFormatterJvm(
     private val formatterDateTimeWithSeconds = DateFormat.getDateTimeInstance(DateFormat.LONG, DateFormat.MEDIUM)
 
     override fun formatDateTimeWithSeconds(instant: Instant): String =
-        formatterDateTimeWithSeconds.format(Date(instant.toEpochMilliseconds()))
+        synchronized(formatterDateTimeWithSeconds) {
+            formatterDateTimeWithSeconds.format(Date(instant.toEpochMilliseconds()))
+        }
 
     override fun formatDateTime(
         instant: Instant,
     ): String {
         val date = instant.toEpochMilliseconds().let(::Date)
-        return formatterDateTime.format(date)
+        return synchronized(formatterDateTime) {
+            formatterDateTime.format(date)
+        }
     }
 
     override fun formatDate(instant: Instant): String {
         val date = instant.toEpochMilliseconds().let(::Date)
-        return formatterDate.format(date)
+        return synchronized(formatterDate) {
+            formatterDate.format(date)
+        }
     }
 
     override suspend fun formatDateShort(date: LocalDate): String =

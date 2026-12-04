@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PhonelinkLock
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -29,6 +30,7 @@ import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.common.usecase.GetAppUpdate
 import com.artemchep.keyguard.feature.auth.bitwarden.BitwardenLoginRouteFactory
 import com.artemchep.keyguard.feature.auth.keepass.KeePassLoginRoute
+import com.artemchep.keyguard.feature.authrequest.AuthRequestsRoute
 import com.artemchep.keyguard.feature.home.settings.accounts.AccountListState
 import com.artemchep.keyguard.feature.home.settings.accounts.AccountsSelection
 import com.artemchep.keyguard.feature.home.settings.accounts.accountListScreenState
@@ -213,6 +215,15 @@ fun rememberSettingsItems(
                     }
                 }
             }
+        // The access requests of all the accounts, so right
+        // below the accounts.
+        val authRequestsItem = SettingsItem(
+            id = "auth_requests",
+            title = TextHolder.Res(Res.string.auth_requests_title),
+            icon = Icons.Filled.PhonelinkLock,
+            iconColor = SettingsTileColor.RED,
+            route = AuthRequestsRoute,
+        )
         val items = listOf<SettingsItem2>(
             SettingsSectionItem(
                 id = "section.accounts",
@@ -222,6 +233,7 @@ fun rememberSettingsItems(
                 id = "accounts",
                 state = accountsState,
             ),
+            authRequestsItem,
         ) + routeSettingsItems
         items
             .mapIndexed { index, item ->

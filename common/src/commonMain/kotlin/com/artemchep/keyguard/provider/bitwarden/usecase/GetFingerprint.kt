@@ -33,19 +33,34 @@ class GetFingerprintImpl(
             .get()
             .bind()
 
-        val publicKeyHash = kotlin.run {
-            val publicKey = pbk(privateKey.byteArray)
-            cryptoGenerator.hashSha256(publicKey)
-        }
-        val fingerprint = cryptoGenerator.hkdf(
-            seed = publicKeyHash,
-            info = profileId.encodeToByteArray(),
-        )
-        generateHashPhrase(
-            hash = fingerprint,
+        val publicKey = pbk(privateKey.byteArray)
+        cryptoGenerator.fingerprintPhrase(
+            publicKey = publicKey,
+            info = profileId,
             wordList = wordList,
-        ).joinToString("-")
+        )
     }
+}
+
+/**
+ * Returns the fingerprint phrase of a public key, as shown by the
+ * Bitwarden clients: the [info] is the user id for the fingerprint of an
+ * account, and the email for the fingerprint of a login request.
+ */
+internal fun CryptoGenerator.fingerprintPhrase(
+    publicKey: ByteArray,
+    info: String,
+    wordList: List<String>,
+): String {
+    val publicKeyHash = hashSha256(publicKey)
+    val fingerprint = hkdf(
+        seed = publicKeyHash,
+        info = info.encodeToByteArray(),
+    )
+    return generateHashPhrase(
+        hash = fingerprint,
+        wordList = wordList,
+    ).joinToString("-")
 }
 
 private fun generateHashPhrase(

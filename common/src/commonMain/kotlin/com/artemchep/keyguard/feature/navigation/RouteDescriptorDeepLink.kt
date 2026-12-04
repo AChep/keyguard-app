@@ -29,6 +29,12 @@ fun RouteDescriptor.toDeepLink(): String? {
             "organizationId" to organizationId,
         )
         is RouteDescriptor.EquivalentDomains -> url("equivalent-domains", "accountId" to accountId)
+        RouteDescriptor.AuthRequests -> url("auth-requests")
+        is RouteDescriptor.AuthRequest -> url(
+            "auth-request",
+            "accountId" to accountId,
+            "requestId" to requestId,
+        )
         is RouteDescriptor.CipherFilterView -> url("filter", "filterId" to filterId)
         RouteDescriptor.Downloads -> url("downloads")
         is RouteDescriptor.WatchtowerAlerts -> if (filter == null) url("watchtower/alerts") else null
@@ -109,6 +115,8 @@ fun routeDescriptorFromDeepLink(url: String): RouteDescriptor? {
             RouteDescriptor.Collections(accountId = it, organizationId = params["organizationId"])
         }
         "equivalent-domains" -> params["accountId"]?.let { RouteDescriptor.EquivalentDomains(it) }
+        "auth-requests" -> RouteDescriptor.AuthRequests
+        "auth-request" -> authRequestFromDeepLink(params)
         // Title is loaded from the repository by id, so an empty placeholder is fine.
         "filter" -> params["filterId"]?.let { RouteDescriptor.CipherFilterView(filterId = it, title = "") }
         "downloads" -> RouteDescriptor.Downloads
@@ -131,3 +139,10 @@ private fun cliAgentHistoryFromDeepLink(params: Map<String, String>) = RouteDesc
     client = params["client"]?.let(CliAgentUsageHistoryClient::ofName),
     cipherId = params["cipherId"],
 )
+
+private fun authRequestFromDeepLink(params: Map<String, String>): RouteDescriptor.AuthRequest? {
+    val accountId = params["accountId"]
+    val requestId = params["requestId"]
+    if (accountId == null || requestId == null) return null
+    return RouteDescriptor.AuthRequest(accountId = accountId, requestId = requestId)
+}

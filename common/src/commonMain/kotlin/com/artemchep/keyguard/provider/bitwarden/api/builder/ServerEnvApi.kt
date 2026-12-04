@@ -9,6 +9,8 @@ import com.artemchep.keyguard.platform.util.CHROME_MAJOR_VERSION
 import com.artemchep.keyguard.provider.bitwarden.ServerEnv
 import com.artemchep.keyguard.provider.bitwarden.api.BitwardenPersona
 import com.artemchep.keyguard.provider.bitwarden.entity.SyncEntity
+import com.artemchep.keyguard.provider.bitwarden.entity.AuthRequestEntity
+import com.artemchep.keyguard.provider.bitwarden.entity.AuthRequestListEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.AttachmentEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.AvatarRequestEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.CipherAttachmentUploadEntity
@@ -25,6 +27,7 @@ import com.artemchep.keyguard.provider.bitwarden.entity.SendFileUploadTarget
 import com.artemchep.keyguard.provider.bitwarden.entity.SendFileUploadType
 import com.artemchep.keyguard.provider.bitwarden.entity.SubscriptionResponseModel
 import com.artemchep.keyguard.provider.bitwarden.entity.TwoFactorEmailRequestEntity
+import com.artemchep.keyguard.provider.bitwarden.entity.request.AuthRequestUpdateRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherArchiveRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherAttachmentCreateRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherBulkShareRequest
@@ -84,6 +87,8 @@ value class ServerEnvApi @Deprecated("Use the [ServerEnv.api] property instead."
     val sends get() = Sends(url = url + "sends/")
 
     val hibp get() = HaveIBeenPwned(url = url + "hibp/")
+
+    val authRequests get() = AuthRequests(url = url + "auth-requests")
 
     val sync get() = url + "sync"
 
@@ -241,6 +246,13 @@ value class ServerEnvApi @Deprecated("Use the [ServerEnv.api] property instead."
             fun file(id: String) = "$url/file/$id"
         }
     }
+
+    @JvmInline
+    value class AuthRequests(
+        val url: String,
+    ) {
+        fun focus(id: String) = "$url/$id"
+    }
 }
 
 @Suppress("DEPRECATION")
@@ -314,6 +326,49 @@ suspend fun ServerEnvApi.Accounts.revisionDate(
         attributes.put(routeAttribute, "get-accounts-revision-date")
     }
     .bodyOrApiException<String>()
+
+suspend fun ServerEnvApi.AuthRequests.list(
+    httpClient: HttpClient,
+    env: ServerEnv,
+    token: String,
+) = httpClient
+    .get(url) {
+        headers(env)
+        headersNoCache()
+        header("Authorization", "Bearer $token")
+        attributes.put(routeAttribute, "get-auth-requests")
+    }
+    .bodyOrApiException<AuthRequestListEntity>()
+
+suspend fun ServerEnvApi.AuthRequests.getById(
+    httpClient: HttpClient,
+    env: ServerEnv,
+    token: String,
+    id: String,
+) = httpClient
+    .get(focus(id)) {
+        headers(env)
+        headersNoCache()
+        header("Authorization", "Bearer $token")
+        attributes.put(routeAttribute, "get-auth-request")
+    }
+    .bodyOrApiException<AuthRequestEntity>()
+
+suspend fun ServerEnvApi.AuthRequests.respond(
+    httpClient: HttpClient,
+    env: ServerEnv,
+    token: String,
+    id: String,
+    model: AuthRequestUpdateRequest,
+) = httpClient
+    .put(focus(id)) {
+        headers(env)
+        header("Authorization", "Bearer $token")
+        contentType(ContentType.Application.Json)
+        setBody(model)
+        attributes.put(routeAttribute, "put-auth-request")
+    }
+    .bodyOrApiException<AuthRequestEntity>()
 
 suspend fun ServerEnvApi.Organizations.subscription(
     httpClient: HttpClient,

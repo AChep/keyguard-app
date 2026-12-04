@@ -8,8 +8,9 @@ data class DNotification(
     val channel: DNotificationChannel,
     val number: Int? = null,
     /**
-     * A web page to open on a tap, instead of the app. Not
-     * every platform supports it.
+     * A web page, or a `keyguard://` link to a screen of the
+     * app, to open on a tap, instead of the app. Not every
+     * platform supports it.
      */
     val url: String? = null,
 ) {

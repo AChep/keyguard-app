@@ -18,7 +18,9 @@ import com.artemchep.keyguard.common.model.DNotification
 import com.artemchep.keyguard.common.model.DNotificationChannel
 import com.artemchep.keyguard.common.model.DNotificationKey
 import com.artemchep.keyguard.common.service.notification.NotificationRepository
+import com.artemchep.keyguard.feature.navigation.DEEP_LINK_SCHEME
 import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.res.auth_requests_title
 import com.artemchep.keyguard.res.notification_app_update_channel_name
 import kotlinx.coroutines.Dispatchers
 import org.jetbrains.compose.resources.getString
@@ -64,6 +66,7 @@ class NotificationRepositoryAndroid(
             DNotificationChannel.KEYGUARD_DEVICES,
             -> R.drawable.ic_security
 
+            DNotificationChannel.AUTH_REQUESTS -> R.drawable.ic_notification_keyguard
             DNotificationChannel.APP_UPDATES -> R.drawable.ic_download
         }
         val number = notification.number?.coerceAtLeast(0) ?: 0
@@ -71,9 +74,7 @@ class NotificationRepositoryAndroid(
         val channelId = createNotificationChannel(notification.channel)
         val intent = notification.url
             ?.let { url ->
-                val viewIntent = Intent(Intent.ACTION_VIEW, url.toUri())
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                createPendingIntent(viewIntent)
+                createPendingIntent(createViewIntent(url))
             }
             ?: createPendingIntent()
         val builder = NotificationCompat.Builder(context, channelId)
@@ -102,6 +103,11 @@ class NotificationRepositoryAndroid(
             name = context.getString(R.string.notification_keyguard_devices_channel_name),
         )
 
+        DNotificationChannel.AUTH_REQUESTS -> createNotificationChannel(
+            id = context.getString(R.string.notification_auth_requests_channel_id),
+            name = getString(Res.string.auth_requests_title),
+        )
+
         DNotificationChannel.APP_UPDATES -> createNotificationChannel(
             id = context.getString(R.string.notification_app_update_channel_id),
             name = getString(Res.string.notification_app_update_channel_name),
@@ -118,6 +124,22 @@ class NotificationRepositoryAndroid(
         val nm = context.getSystemService<NotificationManager>()!!
         nm.createNotificationChannel(channel)
         return channel.id
+    }
+
+    /**
+     * Opens the app links in the app itself, and other links
+     * in the apps that handle them.
+     */
+    private fun createViewIntent(
+        url: String,
+    ): Intent {
+        val uri = url.toUri()
+        if (uri.scheme == DEEP_LINK_SCHEME) {
+            return MainActivity.getIntent(context = context)
+                .setData(uri)
+        }
+        return Intent(Intent.ACTION_VIEW, uri)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 
     private fun createPendingIntent(

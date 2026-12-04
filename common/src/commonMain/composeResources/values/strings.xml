@@ -3642,4 +3642,24 @@
     <string name="secret_scan_import_account_title">Import into</string>
     <string name="secret_scan_passphrase_message"><xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> is encrypted. Cancel to skip this key.</string>
     <string name="secret_scan_passphrase_wrong_message">Wrong passphrase for <xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g>. Cancel to skip this key.</string>
+    <string name="auth_request_title">Access requested</string>
+    <string name="auth_request_notification_title">Account access requested</string>
+    <string name="auth_request_notification_text">Confirm access attempt for <xliff:g id="email" example="john@example.com">%1$s</xliff:g></string>
+    <string name="auth_requests_title">Pending access requests</string>
+    <string name="auth_requests_text">Approve access attempts from your other devices</string>
+    <string name="auth_requests_empty_label">No pending requests</string>
+    <string name="auth_request_header_title">Are you trying to access your account?</string>
+    <string name="auth_request_header_text">Access attempt by <xliff:g id="email" example="john@example.com">%1$s</xliff:g> on <xliff:g id="server" example="bitwarden.com">%2$s</xliff:g></string>
+    <string name="auth_request_device_type">Device type</string>
+    <string name="auth_request_ip_address">IP address</string>
+    <string name="auth_request_time">Time</string>
+    <string name="auth_request_expiration">Expiration</string>
+    <string name="auth_request_unknown_device">Unknown device</string>
+    <string name="auth_request_confirm">Confirm access</string>
+    <string name="auth_request_deny">Deny access</string>
+    <string name="auth_request_confirmed">Access approved</string>
+    <string name="auth_request_denied">Access denied</string>
+    <string name="auth_request_expired_note">This access request has expired.</string>
+    <string name="auth_request_answered_note">This access request has already been answered.</string>
+    <string name="auth_request_not_found_note">This access request no longer exists.</string>
 </resources>

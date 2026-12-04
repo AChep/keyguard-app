@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.buildplugins.cargo
 
+import com.artemchep.keyguard.buildplugins.apple.codesign
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.FileSystemOperations
@@ -82,15 +83,14 @@ abstract class SignAndCopyBinaryTask : DefaultTask() {
 
         if (platformMacOs.get() && identity != null) {
             logger.lifecycle("Signing binary with identity ${identity.take(2)}****")
-            execOperations.exec {
-                commandLine(
-                    "codesign",
-                    "--force",
+            execOperations.codesign(
+                arguments = listOf(
                     "--options", "runtime",
                     "--sign", identity,
                     destination.absolutePath,
-                )
-            }
+                ),
+                logger = logger,
+            )
         }
 
         if (markExecutable.get() && !platformWindows.get()) {

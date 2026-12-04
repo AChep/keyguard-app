@@ -1,3 +1,4 @@
+import com.artemchep.keyguard.buildplugins.apple.CodesignAction
 import com.artemchep.keyguard.buildplugins.cargo.bundledAppResourcesFrom
 import com.artemchep.keyguard.buildplugins.cargo.detectHostPlatform
 import com.artemchep.keyguard.buildplugins.cargo.isLinux
@@ -317,28 +318,21 @@ tasks.withType<AbstractNotarizationTask>().configureEach {
 // The AppCDS training run writes app.jsa into the app bundle after Compose
 // has signed it, and jpackage packs a signed bundle as is. Sign it again.
 if (hostPlatform.isMacOs && macCertIdentity != null) {
-    // Task actions capture locals only: the configuration cache cannot store the script.
-    val identity = macCertIdentity
-    val entitlementsPath = project.file("default.entitlements").absolutePath
-    val appBundle = layout.buildDirectory.dir("compose/binaries/main-release/app/Keyguard.app")
+    val resign = objects.newInstance<CodesignAction>().apply {
+        arguments.addAll(
+            "--timestamp",
+            "--options", "runtime",
+            "--entitlements", project.file("default.entitlements").absolutePath,
+            "--sign", macCertIdentity,
+        )
+        arguments.add(
+            layout.buildDirectory
+                .dir("compose/binaries/main-release/app/Keyguard.app")
+                .map { it.asFile.absolutePath },
+        )
+    }
     tasks.named { it == "createReleaseAotArchive" }.configureEach {
-        doLast {
-            val process = ProcessBuilder(
-                "codesign",
-                "--force",
-                "--timestamp",
-                "--options", "runtime",
-                "--entitlements", entitlementsPath,
-                "--sign", identity,
-                appBundle.get().asFile.absolutePath,
-            )
-                .redirectErrorStream(true)
-                .start()
-            val output = process.inputStream.bufferedReader().readText()
-            check(process.waitFor() == 0) {
-                "Could not sign the app bundle:\n$output"
-            }
-        }
+        doLast(resign)
     }
 }
 

@@ -3,7 +3,6 @@ package com.artemchep.keyguard.common.service.crypto
 import com.artemchep.keyguard.common.model.Argon2Mode
 import com.artemchep.keyguard.common.model.CryptoHashAlgorithm
 import com.artemchep.keyguard.common.util.toHex
-import com.artemchep.keyguard.provider.bitwarden.crypto.SymmetricCryptoKey2
 
 interface CryptoGenerator {
     fun hkdf(

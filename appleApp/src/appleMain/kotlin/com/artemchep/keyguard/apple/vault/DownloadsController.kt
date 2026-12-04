@@ -6,12 +6,15 @@ import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.feature.attachments.AttachmentsState
 import com.artemchep.keyguard.feature.attachments.attachmentsScreenStateProducer
 import com.artemchep.keyguard.feature.attachments.model.AttachmentItem
+import com.artemchep.keyguard.feature.attachments.model.AttachmentOffline
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.apple.core.CoreContext
 import com.artemchep.keyguard.apple.core.collectOnMain
 import com.artemchep.keyguard.apple.core.newHeadlessStateFlowScope
+import com.artemchep.keyguard.apple.model.AttachmentOfflineSnapshot
 import com.artemchep.keyguard.apple.model.VaultActionSnapshot
 import com.artemchep.keyguard.apple.model.buildMenuActionSnapshots
+import com.artemchep.keyguard.apple.model.toSnapshotOrNull
 import com.artemchep.keyguard.platform.LeContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -44,6 +47,8 @@ data class DownloadItemSnapshot(
     val localUrl: String?,
     /** Routed by id via `invokeEntryAction`. */
     val actions: List<VaultActionSnapshot>,
+    /** The offline copy; `null` if the attachment is not kept offline. */
+    val offline: AttachmentOfflineSnapshot? = null,
 )
 
 /**
@@ -79,6 +84,7 @@ internal class DownloadsController(
                     downloadManager = get(),
                     downloadAttachment = get(),
                     removeAttachment = get(),
+                    attachmentOffline = AttachmentOffline(get(), get(), get(), get(), get()),
                     canPreviewAttachment = get(),
                     attachmentPreviewRouteFactory = get(),
                     vaultViewRouteFactory = get(),
@@ -135,6 +141,7 @@ internal class DownloadsController(
                                 total = loading?.total,
                                 localUrl = downloaded?.localUrl,
                                 actions = actions,
+                                offline = attachment.offlineState?.value?.toSnapshotOrNull(),
                             )
                         }
                     }
@@ -147,8 +154,8 @@ internal class DownloadsController(
 }
 
 /**
- * Re-emits the state whenever an attachment row's status or actions change, so a
- * download that finishes elsewhere updates the row.
+ * Re-emits the state whenever an attachment row's status, offline copy or actions
+ * change, so a download that finishes elsewhere updates the row.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun Flow<Loadable<AttachmentsState>>.withLiveAttachmentRows(): Flow<Loadable<AttachmentsState>> =
@@ -156,7 +163,7 @@ internal fun Flow<Loadable<AttachmentsState>>.withLiveAttachmentRows(): Flow<Loa
         // Invalidation triggers only: the projection samples `.value`.
         val triggers = loadable.getOrNull()?.items.orEmpty()
             .filterIsInstance<AttachmentsState.Item.Attachment>()
-            .flatMap { listOf<Flow<Any>>(it.item.statusState, it.item.actionsState) }
+            .flatMap { listOfNotNull<Flow<Any>>(it.item.statusState, it.item.actionsState, it.item.offlineState) }
         if (triggers.isEmpty()) {
             // combine() of no flows never emits.
             flowOf(loadable)

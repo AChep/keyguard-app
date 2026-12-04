@@ -3,6 +3,7 @@ package com.artemchep.keyguard.feature.home.vault.folders
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Merge
 import androidx.compose.runtime.Composable
 import arrow.core.partially1
@@ -35,6 +36,7 @@ import com.artemchep.keyguard.feature.confirmation.createConfirmationDialogInten
 import com.artemchep.keyguard.feature.confirmation.registerRouteResultReceiver
 import com.artemchep.keyguard.feature.home.vault.VaultRouteFactory
 import com.artemchep.keyguard.feature.home.vault.by
+import com.artemchep.keyguard.feature.home.vault.model.VaultItemIcon
 import com.artemchep.keyguard.feature.home.vault.search.sort.AlphabeticalSort
 import com.artemchep.keyguard.feature.localization.wrap
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
@@ -53,6 +55,9 @@ import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.icons.ChevronIcon
 import com.artemchep.keyguard.ui.icons.KeyguardCipher
 import com.artemchep.keyguard.ui.icons.icon
+import com.artemchep.keyguard.ui.selection.SelectionItem
+import com.artemchep.keyguard.ui.selection.deselect
+import com.artemchep.keyguard.ui.selection.removeMissingSelection
 import com.artemchep.keyguard.ui.selection.selectionHandle
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.Flow
@@ -61,7 +66,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
-import kotlinx.coroutines.launch
 import org.koin.compose.currentKoinScope
 
 @Composable
@@ -252,17 +256,10 @@ suspend fun RememberStateFlowScope.foldersScreenStateProducer(
         .shareIn(screenScope, SharingStarted.Lazily, replay = 1)
 
     val selectionHandle = selectionHandle("selection")
-    screenScope.launch {
-        nodesWithCiphersFlow.collect { treeWithCiphers ->
-            val availableNodeKeys = treeWithCiphers.items
-                .mapTo(mutableSetOf()) { it.node.key }
-            val selectedNodeKeys = selectionHandle.idsFlow.value
-            val retainedNodeKeys = selectedNodeKeys.intersect(availableNodeKeys)
-            if (retainedNodeKeys.size < selectedNodeKeys.size) {
-                selectionHandle.setSelection(retainedNodeKeys)
-            }
-        }
-    }
+    selectionHandle.removeMissingSelection(
+        scope = screenScope,
+        itemsFlow = nodesWithCiphersFlow.map { it.items },
+    ) { it.node.key }
     val selectedNodesWithCiphersFlow = nodesWithCiphersFlow
         .combine(selectionHandle.idsFlow) { treeWithCiphers, selectedNodeKeys ->
             selectedNodeKeys
@@ -591,6 +588,20 @@ suspend fun RememberStateFlowScope.foldersScreenStateProducer(
                     nodeKeys.size > selectedNodeKeys.size
                 },
             onClear = selectionHandle::clearSelection,
+            items = {
+                // The same snapshot as the count.
+                selectedNodes.values
+                    .sortedWith(StringComparatorIgnoreCase { it.node.name })
+                    .map {
+                        SelectionItem(
+                            key = it.node.key,
+                            title = it.node.name,
+                            icon = VaultItemIcon.VectorIcon(Icons.Outlined.Folder),
+                        )
+                    }
+                    .toImmutableList()
+            },
+            onDeselect = selectionHandle::deselect,
         )
     }
     val contentFlow = combine(

@@ -7,6 +7,7 @@ import com.artemchep.keyguard.common.service.keyvalue.KeyValueStoreFactory
 import com.artemchep.keyguard.common.service.keyvalue.getSerializable
 import com.artemchep.keyguard.feature.environments.runnableDefinition
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -80,10 +81,9 @@ class EnvironmentMountsImpl(
         }
     }
 
-    /** Suspends until the [revision] differs from the [previous] one. */
-    internal suspend fun awaitRevision(previous: String) {
-        combine(localRevision, access.generation, ::revisionOf).first { it != previous }
-    }
+    /** The [revision] as it changes. */
+    internal val revisions: Flow<String>
+        get() = combine(localRevision, access.generation, ::revisionOf)
 
     override fun configure(supported: Boolean, requiresDirectoryGrant: Boolean) {
         this.requiresDirectoryGrant.value = requiresDirectoryGrant

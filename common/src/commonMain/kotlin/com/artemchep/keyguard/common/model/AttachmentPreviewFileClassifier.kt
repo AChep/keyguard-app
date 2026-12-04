@@ -16,6 +16,9 @@ fun attachmentPreviewKindByFileName(
     if (extension in ATTACHMENT_PREVIEW_MARKDOWN_EXTENSIONS) {
         return AttachmentPreviewKind.Markdown
     }
+    if (extension in ATTACHMENT_PREVIEW_PEM_EXTENSIONS) {
+        return AttachmentPreviewKind.Pem
+    }
     if (extension in ATTACHMENT_PREVIEW_TABLE_EXTENSIONS) {
         return AttachmentPreviewKind.Table
     }
@@ -116,6 +119,10 @@ private val ATTACHMENT_PREVIEW_MARKDOWN_EXTENSIONS = setOf(
     "mkd",
     "mkdn",
     "mkdown",
+)
+
+private val ATTACHMENT_PREVIEW_PEM_EXTENSIONS = setOf(
+    "pem",
 )
 
 private val ATTACHMENT_PREVIEW_TABLE_EXTENSIONS = setOf(
@@ -308,7 +315,6 @@ private val ATTACHMENT_PREVIEW_TEXT_EXTENSIONS = setOf(
     "patch",
     "pbxproj",
     "pch",
-    "pem",
     "pg",
     "php",
     "php3",

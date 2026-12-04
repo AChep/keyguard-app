@@ -44,11 +44,18 @@ import com.artemchep.keyguard.common.model.TotpToken
 import com.artemchep.keyguard.common.model.UsernameVariation2
 import com.artemchep.keyguard.common.model.buildDocs
 import com.artemchep.keyguard.common.model.create.CreateRequest
+import com.artemchep.keyguard.common.model.create.accountNumber
+import com.artemchep.keyguard.common.model.create.accountType
 import com.artemchep.keyguard.common.model.create.address1
 import com.artemchep.keyguard.common.model.create.address2
 import com.artemchep.keyguard.common.model.create.address3
+import com.artemchep.keyguard.common.model.create.bankAccount
+import com.artemchep.keyguard.common.model.create.bankContactPhone
+import com.artemchep.keyguard.common.model.create.bankName
+import com.artemchep.keyguard.common.model.create.birthPlace
 import com.artemchep.keyguard.common.model.create.bookmarks
 import com.artemchep.keyguard.common.model.create.brand
+import com.artemchep.keyguard.common.model.create.branchNumber
 import com.artemchep.keyguard.common.model.create.card
 import com.artemchep.keyguard.common.model.create.cardholderName
 import com.artemchep.keyguard.common.model.create.certificate
@@ -56,25 +63,45 @@ import com.artemchep.keyguard.common.model.create.city
 import com.artemchep.keyguard.common.model.create.code
 import com.artemchep.keyguard.common.model.create.company
 import com.artemchep.keyguard.common.model.create.country
+import com.artemchep.keyguard.common.model.create.dateOfBirth
+import com.artemchep.keyguard.common.model.create.driversLicense
 import com.artemchep.keyguard.common.model.create.email
 import com.artemchep.keyguard.common.model.create.expMonth
 import com.artemchep.keyguard.common.model.create.expYear
+import com.artemchep.keyguard.common.model.create.expirationDate
 import com.artemchep.keyguard.common.model.create.firstName
 import com.artemchep.keyguard.common.model.create.fromMonth
 import com.artemchep.keyguard.common.model.create.fromYear
+import com.artemchep.keyguard.common.model.create.givenName
 import com.artemchep.keyguard.common.model.create.gpgKey
+import com.artemchep.keyguard.common.model.create.iban
 import com.artemchep.keyguard.common.model.create.identity
+import com.artemchep.keyguard.common.model.create.issueDate
+import com.artemchep.keyguard.common.model.create.issuingAuthority
+import com.artemchep.keyguard.common.model.create.issuingCountry
+import com.artemchep.keyguard.common.model.create.issuingState
 import com.artemchep.keyguard.common.model.create.lastName
+import com.artemchep.keyguard.common.model.create.licenseClass
 import com.artemchep.keyguard.common.model.create.licenseNumber
 import com.artemchep.keyguard.common.model.create.middleName
+import com.artemchep.keyguard.common.model.create.nameOnAccount
+import com.artemchep.keyguard.common.model.create.nationalIdentificationNumber
+import com.artemchep.keyguard.common.model.create.nationality
 import com.artemchep.keyguard.common.model.create.note
 import com.artemchep.keyguard.common.model.create.number
+import com.artemchep.keyguard.common.model.create.passport
 import com.artemchep.keyguard.common.model.create.passportNumber
+import com.artemchep.keyguard.common.model.create.passportType
 import com.artemchep.keyguard.common.model.create.phone
+import com.artemchep.keyguard.common.model.create.pin
 import com.artemchep.keyguard.common.model.create.postalCode
+import com.artemchep.keyguard.common.model.create.routingNumber
+import com.artemchep.keyguard.common.model.create.sex
 import com.artemchep.keyguard.common.model.create.sshKey
 import com.artemchep.keyguard.common.model.create.ssn
 import com.artemchep.keyguard.common.model.create.state
+import com.artemchep.keyguard.common.model.create.surname
+import com.artemchep.keyguard.common.model.create.swiftCode
 import com.artemchep.keyguard.common.model.create.title
 import com.artemchep.keyguard.common.model.create.username
 import com.artemchep.keyguard.common.model.creditCards
@@ -155,6 +182,7 @@ import com.artemchep.keyguard.feature.add.LocalStateItem
 import com.artemchep.keyguard.feature.add.OwnershipState
 import com.artemchep.keyguard.feature.add.ownershipHandle
 import com.artemchep.keyguard.feature.add.ownershipPickerFlow
+import com.artemchep.keyguard.feature.add.produceItem
 import com.artemchep.keyguard.feature.apppicker.AppPickerResult
 import com.artemchep.keyguard.feature.apppicker.AppPickerRoute
 import com.artemchep.keyguard.feature.auth.common.SwitchFieldModel
@@ -191,6 +219,8 @@ import com.artemchep.keyguard.feature.home.vault.link.CipherLinkTarget
 import com.artemchep.keyguard.feature.home.vault.link.cipherLinkTargetsByRemoteId
 import com.artemchep.keyguard.feature.home.vault.model.VaultItemPresentation
 import com.artemchep.keyguard.feature.home.vault.screen.VaultViewRoute
+import com.artemchep.keyguard.feature.home.vault.screen.content.bankAccountTypeTitle
+import com.artemchep.keyguard.feature.home.vault.screen.content.bankAccountTypes
 import com.artemchep.keyguard.feature.home.vault.screen.toVaultItemPresentation
 import com.artemchep.keyguard.feature.home.vault.util.formatSshCertificateProblem
 import com.artemchep.keyguard.feature.localization.TextHolder
@@ -201,6 +231,7 @@ import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.TranslatorScope
 import com.artemchep.keyguard.feature.navigation.state.onClick
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
+import com.artemchep.keyguard.feature.navigation.state.translate
 import com.artemchep.keyguard.feature.tags.TagsFieldModel
 import com.artemchep.keyguard.feature.tags.tagUsage
 import com.artemchep.keyguard.feature.tags.tagsFieldFlow
@@ -495,6 +526,17 @@ suspend fun RememberStateFlowScope.addCipherStateProducer(
     )
     val identityHolder = produceIdentityState(
         args = args,
+    )
+    val bankAccountHolder = produceBankAccountState(
+        args = args,
+    )
+    val driversLicenseItems = produceDriversLicenseState(
+        args = args,
+        dateFormatter = dateFormatter,
+    )
+    val passportItems = producePassportState(
+        args = args,
+        dateFormatter = dateFormatter,
     )
     val noteHolder = produceNoteState(
         args = args,
@@ -791,6 +833,9 @@ suspend fun RememberStateFlowScope.addCipherStateProducer(
 
                 DSecret.Type.Card -> flowOf(cardHolder.items)
                 DSecret.Type.Identity -> flowOf(identityHolder.items)
+                DSecret.Type.BankAccount -> flowOf(bankAccountHolder.items)
+                DSecret.Type.DriversLicense -> flowOf(driversLicenseItems)
+                DSecret.Type.Passport -> flowOf(passportItems)
                 DSecret.Type.SecureNote -> flowOf(noteHolder.items)
 
                 DSecret.Type.GpgKey -> flowOf(noteHolder.items + gpgKeyHolder.items)
@@ -1033,6 +1078,9 @@ suspend fun RememberStateFlowScope.addCipherStateProducer(
                             DSecret.Type.SshKey,
                             DSecret.Type.SecureNote,
                             DSecret.Type.GpgKey,
+                            DSecret.Type.BankAccount,
+                            DSecret.Type.DriversLicense,
+                            DSecret.Type.Passport,
                             -> listOf(
                                 plainTextType,
                                 concealedTextType,
@@ -2731,6 +2779,11 @@ data class TmpIdentity(
     val items: List<AddStateItem>,
 )
 
+data class TmpBankAccount(
+    val accountType: AddStateItem.Enum<CreateRequest>,
+    val items: List<AddStateItem>,
+)
+
 data class TmpNote(
     val note: AddStateItem.Note<CreateRequest>,
     val items: List<AddStateItem>,
@@ -3802,6 +3855,549 @@ private suspend fun RememberStateFlowScope.produceIdentityState(
         ),
     )
 }
+
+private const val BANK_ACCOUNT_PREFIX = "bankAccount"
+
+internal suspend fun RememberStateFlowScope.produceBankAccountState(
+    args: AddRoute.Args,
+): TmpBankAccount {
+    val bankName = createBankAccountTextItems(
+        args = args,
+        key = "bankName",
+        label = Res.string.bank_account_bank_name,
+        lens = CreateRequest.bankAccount.bankName,
+    ) { it.bankName }
+    val nameOnAccount = createBankAccountTextItems(
+        args = args,
+        key = "nameOnAccount",
+        label = Res.string.bank_account_name_on_account,
+        lens = CreateRequest.bankAccount.nameOnAccount,
+    ) { it.nameOnAccount }
+    val accountType = createBankAccountTypeItem(
+        args = args,
+    )
+    val numbers = createBankAccountNumberItems(
+        args = args,
+    )
+    return TmpBankAccount(
+        accountType = accountType,
+        items = bankName + nameOnAccount + accountType + numbers,
+    )
+}
+
+/**
+ * The numbers and codes of a bank account. They stay text, so
+ * leading zeros survive.
+ */
+private suspend fun RememberStateFlowScope.createBankAccountNumberItems(
+    args: AddRoute.Args,
+): List<AddStateItem> {
+    val numberKeyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Number)
+    val codeKeyboardOptions = KeyboardOptions(autoCorrectEnabled = false)
+    val accountNumber = createBankAccountTextItems(
+        args = args,
+        key = "accountNumber",
+        label = Res.string.bank_account_number,
+        lens = CreateRequest.bankAccount.accountNumber,
+        keyboardOptions = numberKeyboardOptions,
+    ) { it.accountNumber }
+    val routingNumber = createBankAccountTextItems(
+        args = args,
+        key = "routingNumber",
+        label = Res.string.bank_account_routing_number,
+        lens = CreateRequest.bankAccount.routingNumber,
+        keyboardOptions = numberKeyboardOptions,
+    ) { it.routingNumber }
+    val branchNumber = createBankAccountTextItems(
+        args = args,
+        key = "branchNumber",
+        label = Res.string.bank_account_branch_number,
+        lens = CreateRequest.bankAccount.branchNumber,
+        keyboardOptions = numberKeyboardOptions,
+    ) { it.branchNumber }
+    val pin = createBankAccountTextItems(
+        args = args,
+        key = "pin",
+        label = Res.string.bank_account_pin,
+        lens = CreateRequest.bankAccount.pin,
+        keyboardOptions = numberKeyboardOptions,
+    ) { it.pin }
+    val swiftCode = createBankAccountTextItems(
+        args = args,
+        key = "swiftCode",
+        label = Res.string.bank_account_swift_code,
+        lens = CreateRequest.bankAccount.swiftCode,
+        keyboardOptions = codeKeyboardOptions,
+    ) { it.swiftCode }
+    val iban = createBankAccountTextItems(
+        args = args,
+        key = "iban",
+        label = Res.string.bank_account_iban,
+        lens = CreateRequest.bankAccount.iban,
+        keyboardOptions = codeKeyboardOptions,
+    ) { it.iban }
+    val bankContactPhone = createBankAccountTextItems(
+        args = args,
+        key = "bankContactPhone",
+        label = Res.string.bank_account_phone,
+        lens = CreateRequest.bankAccount.bankContactPhone,
+        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Phone),
+    ) { it.bankContactPhone }
+    return accountNumber + routingNumber + branchNumber + pin + swiftCode + iban + bankContactPhone
+}
+
+/**
+ * A text field of a bank account, followed by the values of the
+ * other items when merging.
+ */
+private suspend fun RememberStateFlowScope.createBankAccountTextItems(
+    args: AddRoute.Args,
+    key: String,
+    label: StringResource,
+    lens: Lens<CreateRequest, String?>,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    getValue: (DSecret.BankAccount) -> String?,
+): List<AddStateItem> {
+    val field = createItem<CreateRequest>(
+        prefix = BANK_ACCOUNT_PREFIX,
+        key = key,
+        label = translate(label),
+        initialValue = args.initialValue?.bankAccount?.let(getValue),
+        singleLine = true,
+        keyboardOptions = keyboardOptions,
+        populator = {
+            lens.set(this, it.value.text)
+        },
+    )
+    val suggestions = createItem2Txt(
+        prefix = BANK_ACCOUNT_PREFIX,
+        key = key,
+        args = args,
+        getSuggestion = { it.bankAccount?.let(getValue) },
+        field = field,
+    )
+    return listOfNotNull(field, suggestions)
+}
+
+/**
+ * The account type of a bank account: none, one of the types
+ * Bitwarden offers, or the text already on the item, which stays
+ * an option.
+ */
+private suspend fun RememberStateFlowScope.createBankAccountTypeItem(
+    args: AddRoute.Args,
+): AddStateItem.Enum<CreateRequest> {
+    val id = "$BANK_ACCOUNT_PREFIX.accountType"
+    // Blank text stands for no account type.
+    val initialValue = args.initialValue?.bankAccount?.accountType.orEmpty()
+    val sink = mutablePersistedFlow(id) {
+        initialValue
+    }
+    val options = buildList {
+        add("")
+        addAll(bankAccountTypes)
+        if (initialValue.isNotBlank() && initialValue !in bankAccountTypes) {
+            add(initialValue)
+        }
+    }
+    val state = LocalStateItem<AddStateItem.Enum.State, CreateRequest>(
+        flow = sink
+            .map { value ->
+                val dropdown = buildContextItems {
+                    section {
+                        this += options.map { option ->
+                            FlatItemAction(
+                                id = "$id.$option",
+                                title = option
+                                    .takeIf { it.isNotBlank() }
+                                    ?.let(::bankAccountTypeTitle)
+                                    ?: Res.string.none.wrap(),
+                                selected = option == value,
+                                onClick = sink::value::set
+                                    .partially1(option),
+                            )
+                        }
+                    }
+                }
+                AddStateItem.Enum.State(
+                    data = value,
+                    value = value
+                        .takeIf { it.isNotBlank() }
+                        ?.let { translate(bankAccountTypeTitle(it)) }
+                        .orEmpty(),
+                    dropdown = dropdown,
+                )
+            }
+            .persistingStateIn(
+                scope = screenScope,
+                started = SharingStarted.WhileSubscribed(),
+                initialValue = AddStateItem.Enum.State(),
+            ),
+        populator = { state ->
+            val accountType = (state.data as? String)
+                ?.takeIf { it.isNotBlank() }
+            CreateRequest.bankAccount.accountType.set(this, accountType)
+        },
+    )
+    return AddStateItem.Enum(
+        id = id,
+        label = translate(Res.string.bank_account_type),
+        state = state,
+    )
+}
+
+private const val DRIVERS_LICENSE_PREFIX = "driversLicense"
+
+/**
+ * The fields of a driver's license, in the order Bitwarden shows
+ * them.
+ */
+internal suspend fun RememberStateFlowScope.produceDriversLicenseState(
+    args: AddRoute.Args,
+    dateFormatter: DateFormatter,
+): List<AddStateItem> {
+    val codeKeyboardOptions = KeyboardOptions(autoCorrectEnabled = false)
+    val names = createDriversLicenseNameItems(
+        args = args,
+    )
+    val licenseNumber = createDriversLicenseTextItems(
+        args = args,
+        key = "licenseNumber",
+        label = Res.string.license_number,
+        lens = CreateRequest.driversLicense.licenseNumber,
+        keyboardOptions = codeKeyboardOptions,
+    ) { it.licenseNumber }
+    val dateOfBirth = createDriversLicenseDateItem(
+        args = args,
+        dateFormatter = dateFormatter,
+        key = "dateOfBirth",
+        label = Res.string.date_of_birth,
+        lens = CreateRequest.driversLicense.dateOfBirth,
+    ) { it.dateOfBirth }
+    val issuing = createDriversLicenseIssuingItems(
+        args = args,
+        dateFormatter = dateFormatter,
+    )
+    val licenseClass = createDriversLicenseTextItems(
+        args = args,
+        key = "licenseClass",
+        label = Res.string.drivers_license_class,
+        lens = CreateRequest.driversLicense.licenseClass,
+        keyboardOptions = codeKeyboardOptions,
+    ) { it.licenseClass }
+    return names + licenseNumber + dateOfBirth + issuing + licenseClass
+}
+
+private suspend fun RememberStateFlowScope.createDriversLicenseNameItems(
+    args: AddRoute.Args,
+): List<AddStateItem> {
+    val firstName = createDriversLicenseTextItems(
+        args = args,
+        key = "firstName",
+        label = Res.string.identity_first_name,
+        lens = CreateRequest.driversLicense.firstName,
+    ) { it.firstName }
+    val middleName = createDriversLicenseTextItems(
+        args = args,
+        key = "middleName",
+        label = Res.string.identity_middle_name,
+        lens = CreateRequest.driversLicense.middleName,
+    ) { it.middleName }
+    val lastName = createDriversLicenseTextItems(
+        args = args,
+        key = "lastName",
+        label = Res.string.identity_last_name,
+        lens = CreateRequest.driversLicense.lastName,
+    ) { it.lastName }
+    return firstName + middleName + lastName
+}
+
+/**
+ * Where and when the license was issued, and when it expires.
+ */
+private suspend fun RememberStateFlowScope.createDriversLicenseIssuingItems(
+    args: AddRoute.Args,
+    dateFormatter: DateFormatter,
+): List<AddStateItem> {
+    val issuingCountry = createDriversLicenseTextItems(
+        args = args,
+        key = "issuingCountry",
+        label = Res.string.issuing_country,
+        lens = CreateRequest.driversLicense.issuingCountry,
+    ) { it.issuingCountry }
+    val issuingState = createDriversLicenseTextItems(
+        args = args,
+        key = "issuingState",
+        label = Res.string.drivers_license_issuing_state,
+        lens = CreateRequest.driversLicense.issuingState,
+    ) { it.issuingState }
+    val issuingAuthority = createDriversLicenseTextItems(
+        args = args,
+        key = "issuingAuthority",
+        label = Res.string.issuing_authority,
+        lens = CreateRequest.driversLicense.issuingAuthority,
+    ) { it.issuingAuthority }
+    val issueDate = createDriversLicenseDateItem(
+        args = args,
+        dateFormatter = dateFormatter,
+        key = "issueDate",
+        label = Res.string.issue_date,
+        lens = CreateRequest.driversLicense.issueDate,
+    ) { it.issueDate }
+    val expirationDate = createDriversLicenseDateItem(
+        args = args,
+        dateFormatter = dateFormatter,
+        key = "expirationDate",
+        label = Res.string.expiration_date,
+        lens = CreateRequest.driversLicense.expirationDate,
+    ) { it.expirationDate }
+    return issuingCountry + issuingState + issuingAuthority + issueDate + expirationDate
+}
+
+/**
+ * A text field of a driver's license, followed by the values of the
+ * other items when merging.
+ */
+private suspend fun RememberStateFlowScope.createDriversLicenseTextItems(
+    args: AddRoute.Args,
+    key: String,
+    label: StringResource,
+    lens: Lens<CreateRequest, String?>,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    getValue: (DSecret.DriversLicense) -> String?,
+): List<AddStateItem> {
+    val field = createItem<CreateRequest>(
+        prefix = DRIVERS_LICENSE_PREFIX,
+        key = key,
+        label = translate(label),
+        initialValue = args.initialValue?.driversLicense?.let(getValue),
+        singleLine = true,
+        keyboardOptions = keyboardOptions,
+        populator = {
+            lens.set(this, it.value.text)
+        },
+    )
+    val suggestions = createItem2Txt(
+        prefix = DRIVERS_LICENSE_PREFIX,
+        key = key,
+        args = args,
+        getSuggestion = { it.driversLicense?.let(getValue) },
+        field = field,
+    )
+    return listOfNotNull(field, suggestions)
+}
+
+/**
+ * A date of a driver's license. Bitwarden keeps only a full
+ * `YYYY-MM-DD` date, so the picker writes that.
+ */
+private suspend fun RememberStateFlowScope.createDriversLicenseDateItem(
+    args: AddRoute.Args,
+    dateFormatter: DateFormatter,
+    key: String,
+    label: StringResource,
+    lens: Lens<CreateRequest, String?>,
+    getValue: (DSecret.DriversLicense) -> String?,
+): AddStateItem.Date<CreateRequest> = AddStateItem.Date.produceItem(
+    key = "$DRIVERS_LICENSE_PREFIX.$key",
+    label = translate(label),
+    initialValue = args.initialValue?.driversLicense?.let(getValue),
+    dateFormatter = dateFormatter,
+    populator = { value ->
+        lens.set(this, value)
+    },
+)
+
+private const val PASSPORT_PREFIX = "passport"
+
+/**
+ * The fields of a passport, in the order Bitwarden shows them.
+ */
+internal suspend fun RememberStateFlowScope.producePassportState(
+    args: AddRoute.Args,
+    dateFormatter: DateFormatter,
+): List<AddStateItem> {
+    val holder = createPassportHolderItems(
+        args = args,
+        dateFormatter = dateFormatter,
+    )
+    val document = createPassportDocumentItems(
+        args = args,
+    )
+    val issuing = createPassportIssuingItems(
+        args = args,
+        dateFormatter = dateFormatter,
+    )
+    return holder + document + issuing
+}
+
+/**
+ * Who the passport belongs to.
+ */
+private suspend fun RememberStateFlowScope.createPassportHolderItems(
+    args: AddRoute.Args,
+    dateFormatter: DateFormatter,
+): List<AddStateItem> {
+    val givenName = createPassportTextItems(
+        args = args,
+        key = "givenName",
+        label = Res.string.identity_first_name,
+        lens = CreateRequest.passport.givenName,
+    ) { it.givenName }
+    val surname = createPassportTextItems(
+        args = args,
+        key = "surname",
+        label = Res.string.identity_last_name,
+        lens = CreateRequest.passport.surname,
+    ) { it.surname }
+    val dateOfBirth = createPassportDateItem(
+        args = args,
+        dateFormatter = dateFormatter,
+        key = "dateOfBirth",
+        label = Res.string.date_of_birth,
+        lens = CreateRequest.passport.dateOfBirth,
+    ) { it.dateOfBirth }
+    val sex = createPassportTextItems(
+        args = args,
+        key = "sex",
+        label = Res.string.passport_sex,
+        lens = CreateRequest.passport.sex,
+    ) { it.sex }
+    val birthPlace = createPassportTextItems(
+        args = args,
+        key = "birthPlace",
+        label = Res.string.passport_birth_place,
+        lens = CreateRequest.passport.birthPlace,
+    ) { it.birthPlace }
+    val nationality = createPassportTextItems(
+        args = args,
+        key = "nationality",
+        label = Res.string.passport_nationality,
+        lens = CreateRequest.passport.nationality,
+    ) { it.nationality }
+    return givenName + surname + dateOfBirth + sex + birthPlace + nationality
+}
+
+/**
+ * The numbers and the type of the passport.
+ */
+private suspend fun RememberStateFlowScope.createPassportDocumentItems(
+    args: AddRoute.Args,
+): List<AddStateItem> {
+    val codeKeyboardOptions = KeyboardOptions(autoCorrectEnabled = false)
+    val passportNumber = createPassportTextItems(
+        args = args,
+        key = "passportNumber",
+        label = Res.string.passport_number,
+        lens = CreateRequest.passport.passportNumber,
+        keyboardOptions = codeKeyboardOptions,
+    ) { it.passportNumber }
+    val passportType = createPassportTextItems(
+        args = args,
+        key = "passportType",
+        label = Res.string.passport_type,
+        lens = CreateRequest.passport.passportType,
+        keyboardOptions = codeKeyboardOptions,
+    ) { it.passportType }
+    val nationalIdentificationNumber = createPassportTextItems(
+        args = args,
+        key = "nationalIdentificationNumber",
+        label = Res.string.passport_national_identification_number,
+        lens = CreateRequest.passport.nationalIdentificationNumber,
+        keyboardOptions = codeKeyboardOptions,
+    ) { it.nationalIdentificationNumber }
+    return passportNumber + passportType + nationalIdentificationNumber
+}
+
+/**
+ * Where and when the passport was issued, and when it expires.
+ */
+private suspend fun RememberStateFlowScope.createPassportIssuingItems(
+    args: AddRoute.Args,
+    dateFormatter: DateFormatter,
+): List<AddStateItem> {
+    val issuingCountry = createPassportTextItems(
+        args = args,
+        key = "issuingCountry",
+        label = Res.string.issuing_country,
+        lens = CreateRequest.passport.issuingCountry,
+    ) { it.issuingCountry }
+    val issuingAuthority = createPassportTextItems(
+        args = args,
+        key = "issuingAuthority",
+        label = Res.string.issuing_authority,
+        lens = CreateRequest.passport.issuingAuthority,
+    ) { it.issuingAuthority }
+    val issueDate = createPassportDateItem(
+        args = args,
+        dateFormatter = dateFormatter,
+        key = "issueDate",
+        label = Res.string.issue_date,
+        lens = CreateRequest.passport.issueDate,
+    ) { it.issueDate }
+    val expirationDate = createPassportDateItem(
+        args = args,
+        dateFormatter = dateFormatter,
+        key = "expirationDate",
+        label = Res.string.expiration_date,
+        lens = CreateRequest.passport.expirationDate,
+    ) { it.expirationDate }
+    return issuingCountry + issuingAuthority + issueDate + expirationDate
+}
+
+/**
+ * A text field of a passport, followed by the values of the other
+ * items when merging.
+ */
+private suspend fun RememberStateFlowScope.createPassportTextItems(
+    args: AddRoute.Args,
+    key: String,
+    label: StringResource,
+    lens: Lens<CreateRequest, String?>,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    getValue: (DSecret.Passport) -> String?,
+): List<AddStateItem> {
+    val field = createItem<CreateRequest>(
+        prefix = PASSPORT_PREFIX,
+        key = key,
+        label = translate(label),
+        initialValue = args.initialValue?.passport?.let(getValue),
+        singleLine = true,
+        keyboardOptions = keyboardOptions,
+        populator = {
+            lens.set(this, it.value.text)
+        },
+    )
+    val suggestions = createItem2Txt(
+        prefix = PASSPORT_PREFIX,
+        key = key,
+        args = args,
+        getSuggestion = { it.passport?.let(getValue) },
+        field = field,
+    )
+    return listOfNotNull(field, suggestions)
+}
+
+/**
+ * A date of a passport. Bitwarden keeps only a full `YYYY-MM-DD`
+ * date, so the picker writes that.
+ */
+private suspend fun RememberStateFlowScope.createPassportDateItem(
+    args: AddRoute.Args,
+    dateFormatter: DateFormatter,
+    key: String,
+    label: StringResource,
+    lens: Lens<CreateRequest, String?>,
+    getValue: (DSecret.Passport) -> String?,
+): AddStateItem.Date<CreateRequest> = AddStateItem.Date.produceItem(
+    key = "$PASSPORT_PREFIX.$key",
+    label = translate(label),
+    initialValue = args.initialValue?.passport?.let(getValue),
+    dateFormatter = dateFormatter,
+    populator = { value ->
+        lens.set(this, value)
+    },
+)
 
 private suspend fun RememberStateFlowScope.produceNoteState(
     args: AddRoute.Args,

@@ -4,6 +4,7 @@ import com.artemchep.keyguard.common.model.CliAgentUsageHistoryRequestType
 import com.artemchep.keyguard.common.model.CliAgentUsageHistoryResponseType
 import com.artemchep.keyguard.crypto.NativeCryptoGenerator
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserProtocol
+import com.artemchep.keyguard.feature.browserextension.protocol.BrowserTransport
 import com.artemchep.keyguard.nativecrypto.NativeCryptoNoise
 import com.artemchep.keyguard.provider.keyguard.session.realTime
 import com.artemchep.keyguard.provider.keyguard.transport.NoiseByteStream
@@ -33,6 +34,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.TestTimeSource
 
 /** A Kotlin initiator plays the extension against the app's sessions. */
 @Suppress("TooManyFunctions")
@@ -176,6 +179,35 @@ class BrowserSessionTest {
         assertEquals("Chrome", (prompt.operation as BrowserOperation.Pair).suggestedName)
         assertEquals("Chrome", fixture.store.pairings().single().name)
     }
+
+    @Test
+    fun `a WebSocket pairing takes the extension's name and holds after the pairing window`() =
+        browserTest { scope ->
+            val time = TestTimeSource()
+            val fixture = BrowserFixture(scope, timeSource = time)
+            fixture.openWebSocketPairing()
+            val client = fixture.connect(request = fixture.webSocketRequest())
+            client.hello()
+
+            val (prompt, response) = pair(fixture, client) { request ->
+                fixture.service.respondToApproval(request.id, approved = true)
+            }
+            assertEquals("unlocked", response.string("vault"))
+            assertEquals(BrowserTransport.WEBSOCKET, prompt.session.transport)
+            // Keyguard can't see the browser: the extension names itself.
+            assertEquals("Chrome", (prompt.operation as BrowserOperation.Pair).suggestedName)
+            assertEquals(CHROME_WS_ORIGIN, fixture.store.pairings().single().origin)
+
+            // A paired extension connects at any time while WebSocket is on.
+            time += 5.minutes
+            fixture.service.closeWebSocketPairingWindow()
+            val again = fixture.connect(
+                keyPair = client.keyPair,
+                pinned = client.noise.remoteStatic,
+                request = fixture.webSocketRequest(),
+            )
+            assertEquals(true, again.hello().bool("paired"))
+        }
 
     @Test
     fun `a denied pairing leaves the session unpaired`() = browserTest { scope ->

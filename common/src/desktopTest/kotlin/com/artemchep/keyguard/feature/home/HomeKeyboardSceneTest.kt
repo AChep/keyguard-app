@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Settings
@@ -35,10 +36,10 @@ import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.ioUnit
 import com.artemchep.keyguard.common.model.AllowScreenshots
-import com.artemchep.keyguard.common.model.DAccountStatus
+import com.artemchep.keyguard.common.model.DSyncStatus
 import com.artemchep.keyguard.common.model.NavItemRef
 import com.artemchep.keyguard.common.model.NavItemSpec
-import com.artemchep.keyguard.common.usecase.GetAccountStatus
+import com.artemchep.keyguard.common.usecase.GetSyncStatus
 import com.artemchep.keyguard.common.usecase.GetAllowScreenshots
 import com.artemchep.keyguard.common.usecase.GetNavLabel
 import com.artemchep.keyguard.common.usecase.PutAllowScreenshots
@@ -47,6 +48,7 @@ import com.artemchep.keyguard.feature.home.navigation.HomeNavigationItem
 import com.artemchep.keyguard.feature.home.settings.SettingListScreenContent
 import com.artemchep.keyguard.feature.home.settings.SettingsItem
 import com.artemchep.keyguard.feature.home.settings.SettingsScreen
+import com.artemchep.keyguard.feature.home.settings.SettingsTileColor
 import com.artemchep.keyguard.feature.home.settings.accounts.AccountListState
 import com.artemchep.keyguard.feature.home.vault.VaultRoute
 import com.artemchep.keyguard.feature.home.vault.model.TYPE_CHIPS
@@ -375,9 +377,9 @@ private fun homeTestModule(
             override fun invoke(): StateFlow<Boolean> = flow
         }
     }
-    single<GetAccountStatus> {
-        object : GetAccountStatus {
-            override fun invoke(): Flow<DAccountStatus> = flowOf(DAccountStatus())
+    single<GetSyncStatus> {
+        object : GetSyncStatus {
+            override fun invoke(): Flow<DSyncStatus> = flowOf(DSyncStatus())
         }
     }
     single<GetAllowScreenshots> {
@@ -441,7 +443,8 @@ private class SettingsListRoute(
                 SettingsItem(
                     id = "row$i",
                     title = TextHolder.Value("Row $i"),
-                    text = TextHolder.Value(""),
+                    icon = Icons.Filled.Info,
+                    iconColor = SettingsTileColor.GRAY,
                     route = DetailRoute,
                 )
             }

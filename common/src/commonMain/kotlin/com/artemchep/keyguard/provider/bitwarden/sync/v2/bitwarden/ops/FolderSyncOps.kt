@@ -10,11 +10,9 @@ import com.artemchep.keyguard.provider.bitwarden.api.builder.ServerEnvApi
 import com.artemchep.keyguard.provider.bitwarden.api.builder.delete
 import com.artemchep.keyguard.provider.bitwarden.api.builder.post
 import com.artemchep.keyguard.provider.bitwarden.api.builder.put
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCr
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrCta
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrKey
-import com.artemchep.keyguard.provider.bitwarden.crypto.encrypted
-import com.artemchep.keyguard.provider.bitwarden.crypto.transform
+import com.artemchep.keyguard.provider.bitwarden.codec.encrypted
+import com.artemchep.keyguard.provider.bitwarden.codec.transform
+import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenAccountCrypto
 import com.artemchep.keyguard.provider.bitwarden.entity.FolderEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.request.FolderUpdate
 import com.artemchep.keyguard.provider.bitwarden.entity.request.of
@@ -30,7 +28,7 @@ import kotlin.time.Instant
 /**
  * Sync operations for Bitwarden folders.
  *
- * Folders use single-key crypto ([BitwardenCrKey.UserToken]) and
+ * Folders use single-key crypto (the user key) and
  * support full CRUD: local reads/writes, server POST/PUT/DELETE.
  * Merge conflicts fall back to the server version (folders are
  * not mergeable).
@@ -38,7 +36,7 @@ import kotlin.time.Instant
 class FolderSyncOps(
     private val accountId: String,
     private val db: Database,
-    private val crypto: BitwardenCr,
+    private val crypto: BitwardenAccountCrypto,
     private val cryptoGenerator: CryptoGenerator,
     private val httpClient: HttpClient,
     private val env: ServerEnv,
@@ -109,7 +107,7 @@ class FolderSyncOps(
         server: FolderEntity,
         folderId: String,
     ): BitwardenFolder {
-        val codec = getCodec(BitwardenCrCta.Mode.DECRYPT)
+        val codec = crypto.decryptor(organizationId = null)
         return BitwardenFolder
             .encrypted(
                 accountId = accountId,
@@ -214,7 +212,7 @@ class FolderSyncOps(
         server: FolderEntity?,
         force: Boolean,
     ): RemoteWriteOutcome<BitwardenFolder> {
-        val encryptor = getCodec(BitwardenCrCta.Mode.ENCRYPT)
+        val encryptor = crypto.encryptor(organizationId = null)
         val encryptedFolder = local.transform(encryptor)
         val update = FolderUpdate.of(model = encryptedFolder)
 
@@ -239,7 +237,7 @@ class FolderSyncOps(
             }
         }
 
-        val decryptCodec = getCodec(BitwardenCrCta.Mode.DECRYPT)
+        val decryptCodec = crypto.decryptor(organizationId = null)
         val decoded = BitwardenFolder
             .encrypted(
                 accountId = accountId,
@@ -267,7 +265,7 @@ class FolderSyncOps(
         local: BitwardenFolder,
         server: FolderEntity,
     ): RemoteWriteOutcome<BitwardenFolder> {
-        val codec = getCodec(BitwardenCrCta.Mode.DECRYPT)
+        val codec = crypto.decryptor(organizationId = null)
         val decoded = BitwardenFolder
             .encrypted(
                 accountId = accountId,
@@ -277,20 +275,4 @@ class FolderSyncOps(
             .transform(codec)
         return RemoteWriteOutcome.Upsert(decoded)
     }
-
-    private fun getCodec(mode: BitwardenCrCta.Mode): BitwardenCrCta = buildFolderCodec(crypto, mode)
 }
-
-/**
- * Builds a codec for folder encrypt/decrypt using the user's
- * symmetric key ([BitwardenCrKey.UserToken]).
- */
-internal fun buildFolderCodec(
-    crypto: BitwardenCr,
-    mode: BitwardenCrCta.Mode,
-): BitwardenCrCta =
-    buildSyncCodec(
-        crypto = crypto,
-        mode = mode,
-        key = BitwardenCrKey.UserToken,
-    )

@@ -15,6 +15,7 @@ import com.artemchep.keyguard.feature.home.vault.model.Visibility
 import com.artemchep.keyguard.feature.home.vault.model.iconKey
 import com.artemchep.keyguard.feature.home.vault.model.short
 import com.artemchep.keyguard.feature.attachments.model.AttachmentDragPreparer
+import com.artemchep.keyguard.feature.attachments.model.AttachmentOffline
 import com.artemchep.keyguard.feature.home.vault.screen.VaultViewState
 import com.artemchep.keyguard.feature.home.vault.screen.vaultViewScreenStateProducer
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
@@ -24,7 +25,8 @@ import com.artemchep.keyguard.apple.core.newHeadlessStateFlowScope
 import com.artemchep.keyguard.apple.dialog.DialogController
 import com.artemchep.keyguard.apple.model.buildVaultItemSnapshots
 import com.artemchep.keyguard.apple.model.toHeaderActionSnapshots
-import com.artemchep.keyguard.apple.model.totpBadgeFlow
+import com.artemchep.keyguard.apple.model.detailItemStateFlows
+import com.artemchep.keyguard.apple.model.detailTotpSnapshots
 import com.artemchep.keyguard.common.model.LinkInfo
 import com.artemchep.keyguard.common.service.extract.LinkInfoExtractor
 import com.artemchep.keyguard.common.service.extract.impl.LinkInfoPlatformExtractor
@@ -167,6 +169,7 @@ internal class CipherDetailController(
                 downloadAttachment = get(),
                 prepareAttachmentDrag = AttachmentDragPreparer(get()),
                 removeAttachment = get(),
+                attachmentOffline = AttachmentOffline(get(), get(), get(), get(), get()),
                 canPreviewAttachment = get(),
                 attachmentPreviewRouteFactory = get(),
                 passkeysCredentialViewRouteFactory = get(),
@@ -218,22 +221,7 @@ internal class CipherDetailController(
                 if (content is VaultViewState.Content.Cipher) {
                     val innerFlows = buildList<Flow<Any>> {
                         add(content.locked)
-                        // The copy/share actions capture the current code in a
-                        // separate WhileSubscribed StateFlow. Keep it collected
-                        // and rebuild handlers when it changes, so those actions
-                        // never hold an expired code.
-                        content.items
-                            .filterIsInstance<VaultViewItem.Totp>()
-                            .forEach { item -> add(item.localStateFlow) }
-                        // Invalidation triggers only: the builder samples the
-                        // StateFlows' .value, these just re-run it on download
-                        // progress / action changes.
-                        content.items
-                            .filterIsInstance<VaultViewItem.Attachment>()
-                            .forEach { item ->
-                                add(item.item.statusState)
-                                add(item.item.actionsState)
-                            }
+                        addAll(content.items.detailItemStateFlows())
                         add(revealedIds)
                     }
                     // Never empty (locked is always present), so combine() always
@@ -254,32 +242,15 @@ internal class CipherDetailController(
                 Triple(vaultState, snapshot, actionHandlers)
             }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
     private fun cipherDetailTotp(
         latest: StateFlow<VaultViewState?>,
         getTotpCode: GetTotpCodeWithOffset,
-    ): Flow<VaultDetailTotpSnapshot?> =
-        latest.filterNotNull()
-            .map { vaultState ->
-                val content = vaultState.content as? VaultViewState.Content.Cipher
-                val tokens = content?.items
-                    ?.filterIsInstance<VaultViewItem.Totp>()
-                    ?.map { item -> item.id to item.totp }
-                    .orEmpty()
-                content?.data?.id to tokens
-            }
-            .distinctUntilChanged()
-            .flatMapLatest { (cipherId, tokens) ->
-                when {
-                    cipherId == null -> flowOf(null)
-                    tokens.isEmpty() -> flowOf(VaultDetailTotpSnapshot(cipherId, emptyMap()))
-                    else -> combine(
-                        tokens.map { (id, token) ->
-                            totpBadgeFlow(getTotpCode, token).map { badge -> id to badge }
-                        },
-                    ) { badges -> VaultDetailTotpSnapshot(cipherId, badges.toMap()) }
-                }
-            }
+    ): Flow<VaultDetailTotpSnapshot?> = latest.filterNotNull()
+        .map { state ->
+            val content = state.content as? VaultViewState.Content.Cipher
+            content?.data?.id to content?.items.orEmpty()
+        }
+        .detailTotpSnapshots(getTotpCode, ::VaultDetailTotpSnapshot)
 
     /** Creates a producer and action map owned by one detail presentation. */
     fun makeSession(
@@ -389,7 +360,6 @@ internal class CipherDetailController(
                 }
                 val items = buildVaultItemSnapshots(
                     items = content.items,
-                    notesText = data.notes,
                     leContext = leContext,
                     actionHandlers = actionHandlers,
                     usernameAvatarUrl = usernameAvatarUrl,

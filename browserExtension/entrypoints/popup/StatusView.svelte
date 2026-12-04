@@ -1,12 +1,13 @@
 <script lang="ts">
   import type { CallMethod, ExtensionStatus } from "../../src/lib/background/api";
-  import { t, type I18nKey } from "../../src/lib/i18n";
+  import { t, tp, type I18nKey, type I18nPluralKey } from "../../src/lib/i18n";
   import Code from "../../src/lib/ui/components/Code.svelte";
   import Icon from "../../src/lib/ui/components/Icon.svelte";
   import LoadingIndicator from "../../src/lib/ui/components/LoadingIndicator.svelte";
   import Logo from "../../src/lib/ui/components/Logo.svelte";
   import Wordmark from "../../src/lib/ui/components/Wordmark.svelte";
   import type { IconName } from "../../src/lib/ui/icons";
+  import { WEBSOCKET_PAIRING_WINDOW_MINUTES } from "../../src/lib/transport/endpoint";
   import { callErrorCode, type PopupClient } from "../../src/lib/ui/popupClient";
   import { errorText, statusTitle } from "../../src/lib/ui/statusText";
 
@@ -20,16 +21,29 @@
 
   let { client, status, statusRevision }: Props = $props();
 
-  let busy = $state(false);
+  /**
+   * The calls in flight, which disable their buttons: the action's, and the
+   * code comparison's apart from it, as the pending `pair` holds the action's.
+   */
+  const busy = $state({ action: false, compare: false });
   /** The error of the last call: about the status it was made in. */
   let error = $state.raw<{ revision: number; text: string } | null>(null);
 
+  /** A message: its key, or a plural's key and count. */
+  type Message = I18nKey | { plural: I18nPluralKey; count: number };
+
+  function messageText(message: Message): string {
+    return typeof message === "string" ? t(message) : tp(message.plural, message.count, message.count);
+  }
+
   interface Content {
-    text?: I18nKey;
+    text?: Message;
     action?: { label: I18nKey; method: CallMethod; icon: IconName };
     docs?: boolean;
     progress?: boolean;
     danger?: boolean;
+    /** Over WebSocket, the user compares the code in the browser too (protocol §8). */
+    compare?: boolean;
   }
 
   const RETRY = { label: "retry", method: "retry", icon: "refresh" } as const;
@@ -44,6 +58,8 @@
         return { text: "browser_extension_connector_missing_text", action: RETRY, docs: true };
       case "app_unavailable":
         return { text: "browser_extension_app_unavailable_text", docs: true };
+      case "websocket_unavailable":
+        return { text: "browser_extension_websocket_unavailable_text", action: RETRY, docs: true };
       case "integration_disabled":
         return { text: "browser_extension_integration_disabled_text", docs: true };
       case "update_required":
@@ -60,21 +76,28 @@
         return { text: "browser_extension_wasm_unavailable_text", action: RETRY, docs: true };
       case "protocol_error":
         return { action: RETRY };
-      case "not_paired":
+      case "not_paired": {
+        // Over WebSocket, the app pairs only after the user asks there (protocol §8).
+        const pairText: Message = status.webSocket
+          ? { plural: "browser_extension_not_paired_websocket_text_plural", count: WEBSOCKET_PAIRING_WINDOW_MINUTES }
+          : "browser_extension_not_paired_text";
         switch (status.pairing.phase) {
           case "starting":
             return { progress: true };
           case "confirm":
-            return { text: "browser_extension_pairing_code_text" };
+            return status.webSocket && !status.pairing.matched
+              ? { text: "browser_extension_pairing_code_websocket_text", compare: true }
+              : { text: "browser_extension_pairing_code_text" };
           case "failed":
             // The app pairs only while its vault is unlocked (protocol §8).
             if (status.pairing.error === "vault_locked") {
               return { text: "browser_extension_pair_locked_text", action: { ...RETRY, method: "pair" } };
             }
-            return { text: "browser_extension_not_paired_text", action: PAIR };
+            return { text: pairText, action: PAIR };
           default:
-            return { text: "browser_extension_not_paired_text", action: PAIR };
+            return { text: pairText, action: PAIR };
         }
+      }
       case "pinned_key_mismatch":
         return {
           text: "browser_extension_key_mismatch_text",
@@ -107,16 +130,16 @@
     return error?.revision === statusRevision ? error.text : null;
   });
 
-  async function run(method: CallMethod) {
+  async function run(method: CallMethod, kind: keyof typeof busy = "action") {
     const revision = statusRevision;
-    busy = true;
+    busy[kind] = true;
     error = null;
     try {
       await client.call(method, {});
     } catch (failure) {
       error = { revision, text: errorText(callErrorCode(failure)) };
     } finally {
-      busy = false;
+      busy[kind] = false;
     }
   }
 </script>
@@ -144,15 +167,27 @@
         </div>
       {/if}
       {#if view.text}
-        <p class="message body-medium">{t(view.text)}</p>
+        <p class="message body-medium">{messageText(view.text)}</p>
       {/if}
       {#if shownError}
         <p class="banner" role="alert"><Icon name="error_outline" />{shownError}</p>
       {/if}
+      {#if view.compare}
+        <div class="actions">
+          <button class="btn btn-filled" disabled={busy.compare} onclick={() => run("pair_confirm", "compare")}>
+            <Icon name="check" />
+            {t("browser_extension_pairing_code_match_button")}
+          </button>
+          <button class="btn btn-tonal" disabled={busy.compare} onclick={() => run("pair_reject", "compare")}>
+            <Icon name="close" />
+            {t("browser_extension_pairing_code_mismatch_button")}
+          </button>
+        </div>
+      {/if}
       {#if view.action || view.docs}
         <div class="actions">
           {#if view.action}
-            <button class="btn btn-filled" disabled={busy} onclick={() => run(view.action!.method)}>
+            <button class="btn btn-filled" disabled={busy.action} onclick={() => run(view.action!.method)}>
               <Icon name={view.action.icon} />
               {t(view.action.label)}
             </button>

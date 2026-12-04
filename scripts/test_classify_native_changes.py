@@ -228,6 +228,25 @@ class NativeChangeClassificationTest(unittest.TestCase):
         enabled = {flag for flag in FLAGS if result[flag]}
         self.assertEqual(enabled, {"desktop_regressions", "native_quality"})
 
+    def test_network_cost_selects_the_platform_that_uses_each_source(self):
+        cases = {
+            "rust/crates/keyguard-network-cost-core/src/linux.rs": {"desktop", "desktop_regressions", "native_quality"},
+            "rust/crates/keyguard-network-cost-core/src/linux_tests.rs": {"desktop_regressions", "native_quality"},
+            "src/desktopMain/kotlin/DesktopNetworkCostMonitor.kt": {"desktop", "desktop_regressions"},
+            "src/desktopTest/kotlin/DesktopNetworkCostMonitorTest.kt": {"desktop_regressions"},
+            "src/androidMain/kotlin/AndroidNetworkCostMonitor.kt": {"android"},
+            "src/androidHostTest/kotlin/AndroidNetworkCostTest.kt": set(),
+            "src/appleMain/kotlin/AppleNetworkCostMonitor.kt": {"apple", "apple_regressions"},
+            "src/appleTest/kotlin/AppleNetworkCostTest.kt": {"apple_regressions"},
+            "src/commonMain/kotlin/NetworkCost.kt": {"desktop", "desktop_regressions", "android", "apple", "apple_regressions"},
+            "build.gradle.kts": {"desktop", "desktop_regressions", "android", "apple", "apple_regressions"},
+            "README.md": set(),
+        }
+        for relative, expected in cases.items():
+            with self.subTest(relative=relative):
+                result = classify([f"util/network-cost/{relative}"])
+                self.assertEqual({flag for flag in FLAGS if result[flag]}, expected)
+
     def test_protocol_generator_selects_only_the_drift_checks(self):
         for path in (
             "scripts/native_protocol.py",
@@ -273,12 +292,19 @@ class NativeChangeClassificationTest(unittest.TestCase):
         for path in ("thirdParty/rust/Cargo.toml", "thirdParty/rust/Cargo.lock"):
             self.assertTrue(classify([path])["native_quality"])
 
-    def test_browser_noise_vectors_select_only_the_crypto_checks(self):
-        result = classify(["browserExtension/protocol/vectors/noise_xx.json"])
-        self.assertTrue(result["crypto"])
-        self.assertFalse(result["desktop"])
-        self.assertFalse(result["android"])
-        self.assertFalse(result["apple"])
+    def test_browser_vectors_select_the_crypto_and_cli_checks(self):
+        for path in (
+            "browserExtension/protocol/vectors/noise_xx.json",
+            "browserExtension/protocol/vectors/websocket.json",
+        ):
+            with self.subTest(path=path):
+                result = classify([path])
+                # The same checks as a commonCli/ change, and the crypto ones.
+                self.assertEqual(
+                    {flag for flag in FLAGS if result[flag]},
+                    {flag for flag in FLAGS if classify(["commonCli/src/browser.rs"])[flag]} | {"crypto"},
+                )
+                self.assertFalse(result["android"])
 
     def test_fuzz_only_edit_does_not_rebuild_apps(self):
         result = classify(["util/crypto/rust/fuzz/fuzz_targets/dispatch.rs"])

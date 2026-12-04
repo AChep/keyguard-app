@@ -10,6 +10,9 @@
 //    the text right before the field.
 // 4. The order of fields: the last text field before a password is its username.
 //
+// A password token counts only on a password field, and not on a form that
+// puts one on an email field to keep the browser's autofill out.
+//
 // Fields a page opts out of password managers, on the field or its form, are
 // skipped. Read-only ones count: pages lift `readonly` on focus to keep
 // autofill out, and fills check again then (./fill.ts).
@@ -53,6 +56,11 @@ export interface DetectOptions {
   shadowRootOf?(element: Element): ShadowRoot | null;
   /** An element to skip with its subtree: the extension's own UI. */
   ignore?: Element | null;
+  /**
+   * Whether the input was a `type="password"` field before: a password whose
+   * show/hide toggle made it text. Defaults to never.
+   */
+  wasPassword?(input: HTMLInputElement): boolean;
 }
 
 const TEXT_TYPES: ReadonlySet<string> = new Set(["text", "email", "tel", "number", "password", ""]);
@@ -84,6 +92,7 @@ const USERNAME_WORDS = /user|login|log-in|logon|e-?mail|account|identifier|sign-
 const NEW_PASSWORD_WORDS =
   /(^|[^a-z])new|confirm|repeat|re-?type|re-?enter|again|verif|create|choose|sign-?up|regist|password-?2|passwd-?2|pass-?2|pwd-?2/i;
 const CURRENT_PASSWORD_WORDS = /current|(^|[^a-z])old|existing/i;
+const PASSWORD_WORDS = /pass|pwd/i;
 const OTP_WORDS =
   /one-?time|(^|[^a-z])otp|totp|2fa|mfa|two-?factor|verification-?code|verify-?code|auth(entication|enticator)?-?code|security-?code|passcode|sms-?code/i;
 /** A name or id that is a code field only when it also looks numeric or short. */
@@ -133,6 +142,10 @@ function autocompleteHint(tokens: string[]): Hint {
     }
   }
   return null;
+}
+
+function isPasswordHint(hint: Hint): hint is "current-password" | "new-password" {
+  return hint === "current-password" || hint === "new-password";
 }
 
 function normalized(text: string | null | undefined): string {
@@ -344,6 +357,39 @@ export function formRootOf(input: HTMLInputElement): FormRoot {
   return input.form ?? (input.getRootNode() as Document | ShadowRoot);
 }
 
+/**
+ * Whether an input is a password field. Show/hide toggles turn one into a
+ * text field: it stays one when it was a password field, or else, as a toggle
+ * may put a new field in its place, by its hint and [words], its [describe].
+ */
+export function isPasswordField(input: HTMLInputElement, options: DetectOptions = {}, words?: string): boolean {
+  if (input.type === "password") return true;
+  if (input.type !== "text") return false;
+  if (options.wasPassword?.(input)) return true;
+  return isPasswordHint(autocompleteHint(autocompleteTokens(input))) && PASSWORD_WORDS.test(words ?? describe(input));
+}
+
+/**
+ * Whether a form marks an email or username field `current-password` or
+ * `new-password`. A page that marks an email field `new-password` uses the
+ * token to keep the browser's autofill out: its password tokens say nothing
+ * about its fields. Disabled fields count: a password step may still show the
+ * account in one.
+ */
+function blindPasswordTokens(
+  inputs: HTMLInputElement[],
+  options: DetectOptions,
+  wordsOf: (input: HTMLInputElement) => string,
+): boolean {
+  return inputs.some((input) => {
+    if (!TEXT_TYPES.has(input.type) || isIgnored(input)) return false;
+    if (!isPasswordHint(autocompleteHint(autocompleteTokens(input)))) return false;
+    const words = wordsOf(input);
+    if (isPasswordField(input, options, words)) return false;
+    return input.type === "email" || (USERNAME_WORDS.test(words) && !PASSWORD_WORDS.test(words));
+  });
+}
+
 /** Classifies the inputs of one form root, in tree order. */
 export function classifyForm(
   root: FormRoot,
@@ -355,15 +401,23 @@ export function classifyForm(
   if (fields.length === 0) return null;
 
   const tokens = new Map(fields.map((input) => [input, autocompleteTokens(input)]));
-  const hints = new Map(fields.map((input) => [input, autocompleteHint(tokens.get(input)!)]));
   const words = new Map(fields.map((input) => [input, describe(input)]));
   const webauthn = fields.filter((input) => tokens.get(input)!.includes("webauthn"));
   const boxes = otpBoxes(fields);
 
-  // Show/hide toggles turn a password field into a text field: keep it by its hint.
-  const isPassword = (input: HTMLInputElement) =>
-    input.type === "password" ||
-    (input.type === "text" && (hints.get(input) === "current-password" || hints.get(input) === "new-password"));
+  const passwordFields = new Set(fields.filter((input) => isPasswordField(input, options, words.get(input))));
+  const isPassword = (input: HTMLInputElement) => passwordFields.has(input);
+  const tokenHints = new Map(fields.map((input) => [input, autocompleteHint(tokens.get(input)!)]));
+  // Only a password field's token is ignored on such a form: without one, no scan.
+  const blind =
+    fields.some((input) => isPassword(input) && isPasswordHint(tokenHints.get(input)!)) &&
+    blindPasswordTokens(inputs, options, (input) => words.get(input) ?? describe(input));
+  const hints = new Map(
+    fields.map((input) => {
+      const hint = tokenHints.get(input)!;
+      return [input, isPasswordHint(hint) && (blind || !isPassword(input)) ? null : hint];
+    }),
+  );
   const isOtp = (input: HTMLInputElement) =>
     !isPassword(input) && (boxes.has(input) || looksLikeOtp(input, hints.get(input)!, words.get(input)!));
   const passwords = preferWritable(fields.filter(isPassword));
@@ -405,8 +459,8 @@ export function classifyForm(
   }
 
   const roleOf = (input: HTMLInputElement): "current-password" | "new-password" | null => {
-    const hint = hints.get(input);
-    if (hint === "current-password" || hint === "new-password") return hint;
+    const hint = hints.get(input)!;
+    if (isPasswordHint(hint)) return hint;
     const text = words.get(input)!;
     if (CURRENT_PASSWORD_WORDS.test(text)) return "current-password";
     if (NEW_PASSWORD_WORDS.test(text)) return "new-password";

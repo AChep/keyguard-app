@@ -27,7 +27,7 @@ public struct MainView: View {
                 // Sync status pinned below the section list; an inset (rather than
                 // a trailing List row) keeps the rows from scrolling under it.
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    SyncStatusFooter(status: accountsModel.syncStatus)
+                    SyncStatusFooterButton()
                 }
             } detail: {
                 navSectionDetail(currentSection)
@@ -57,37 +57,84 @@ public struct MainView: View {
     }
 }
 
+/// The sync status at the bottom of the sidebar. Opens the sync status as a
+/// popover on macOS and as a sheet on iPhone.
+struct SyncStatusFooterButton: View {
+    @Environment(AccountsModel.self) private var accountsModel
+    @Environment(NavigationModel.self) private var navigationModel
+
+    @State private var presented = false
+
+    /// The sheet grows out of the button on iPhone.
+    @Namespace private var zoomNamespace
+    private static let zoomId = "syncStatus"
+
+    var body: some View {
+        Button {
+            presented = true
+        } label: {
+            SyncStatusFooter(status: accountsModel.syncStatus)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L10n.syncstatusHeaderTitle)
+        .syncStatusZoomSource(id: Self.zoomId, in: zoomNamespace)
+        #if os(macOS)
+        .popover(isPresented: $presented, arrowEdge: .trailing) {
+            content
+            .frame(width: 360)
+            .frame(minHeight: 200, idealHeight: 420, maxHeight: 560)
+        }
+        #else
+        .sheet(isPresented: $presented) {
+            NavigationStack {
+                content
+                .navigationTitle(L10n.syncstatusHeaderTitle)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(L10n.close) { presented = false }
+                    }
+                }
+            }
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+            .syncStatusZoomDestination(id: Self.zoomId, in: zoomNamespace)
+        }
+        #endif
+    }
+
+    private var content: some View {
+        SyncStatusView(
+            status: accountsModel.syncStatus,
+            onSyncAll: { accountsModel.syncVault() },
+            onSyncAccount: { accountsModel.syncAccount(id: $0) },
+            onOpenAccount: { accountId in
+                presented = false
+                navigationModel.pushAccountDetail(accountId: accountId)
+            }
+        )
+    }
+}
+
 struct SyncStatusFooter: View {
     let status: SyncStatusSnapshot
-
-    private var lastSyncDate: Date? {
-        guard let ms = status.lastSyncTimestampMs?.int64Value else { return nil }
-        return Date(timeIntervalSince1970: Double(ms) / 1000.0)
-    }
 
     var body: some View {
         if status.loaded {
             HStack(spacing: 8) {
-                if status.errorCount > 0 {
-                    Image(systemName: "exclamationmark.circle")
-                        .foregroundStyle(.red)
-                    Text(L10n.syncstatusStatusFailed)
-                    countBadge(status.errorCount)
-                } else if status.pendingCount > 0 {
-                    ProgressView()
-                        .controlSize(.small)
-                    Text(L10n.syncstatusStatusSyncing)
-                    countBadge(status.pendingCount)
-                } else {
-                    Image(systemName: "checkmark.circle")
-                        .foregroundStyle(.green)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(L10n.syncstatusStatusUpToDate)
-                        if let date = lastSyncDate {
-                            Text(date, style: .relative)
-                                .font(.caption2)
-                                .foregroundStyle(.tertiary)
-                        }
+                SyncStatusSymbol(status: status)
+                    .frame(width: 16, height: 16)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(SyncStatusText.title(status))
+                    if status.failed {
+                        Text(L10n.syncstatusProblemsPlural(Int(status.errorCount)))
+                            .font(.caption2)
+                            .foregroundStyle(.tertiary)
+                    } else if !status.syncing, let date = SyncStatusText.date(status.lastSyncTimestampMs) {
+                        Text(date, style: .relative)
+                            .font(.caption2)
+                            .foregroundStyle(.tertiary)
                     }
                 }
                 Spacer(minLength: 0)
@@ -98,12 +145,34 @@ struct SyncStatusFooter: View {
             .padding(.vertical, 8)
         }
     }
+}
+
+extension View {
+    /// The view a sheet zooms out of. Only iOS 26 sheets keep their detents
+    /// while they zoom, so earlier systems and macOS leave the view as it is.
+    @ViewBuilder
+    fileprivate func syncStatusZoomSource(id: String, in namespace: Namespace.ID) -> some View {
+        #if os(iOS)
+        if #available(iOS 26, *) {
+            matchedTransitionSource(id: id, in: namespace)
+        } else {
+            self
+        }
+        #else
+        self
+        #endif
+    }
 
     @ViewBuilder
-    private func countBadge(_ count: Int32) -> some View {
-        Text("\(count)")
-            .font(.caption2)
-            .monospacedDigit()
-            .foregroundStyle(.tertiary)
+    fileprivate func syncStatusZoomDestination(id: String, in namespace: Namespace.ID) -> some View {
+        #if os(iOS)
+        if #available(iOS 26, *) {
+            navigationTransition(.zoom(sourceID: id, in: namespace))
+        } else {
+            self
+        }
+        #else
+        self
+        #endif
     }
 }

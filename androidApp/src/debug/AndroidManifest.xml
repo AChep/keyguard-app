@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- The autofill-sites harness seeds the vault through it, see integration/autofillSites/.
+             DUMP: only adb's shell, not other apps, may start it. -->
+        <activity
+            android:name=".autofillsites.AutofillSitesSeedActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+        <receiver
+            android:name=".autofillsites.AutofillSitesDebugReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+    </application>
+
+</manifest>

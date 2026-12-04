@@ -88,6 +88,7 @@ import com.artemchep.keyguard.platform.parcelize.LeParcelable
 import com.artemchep.keyguard.platform.parcelize.LeParcelize
 import com.artemchep.keyguard.platform.util.isRelease
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.ui.selection.removeMissingSelection
 import com.artemchep.keyguard.ui.selection.selectionHandle
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentSet
@@ -538,32 +539,18 @@ internal suspend fun RememberStateFlowScope.vaultListScreenStateProducer(
         onToggleSelection = selectionHandle::toggleSelection,
     )
     // Automatically remove selection from ciphers
-    // that do not exist anymore.
-    ciphersRawFlow
-        .onEach { ciphers ->
-            val selectedItemIds = selectionHandle.idsFlow.value
-            val filteredSelectedItemIds = selectedItemIds
-                .filter { itemId ->
-                    val cipher = ciphers.firstOrNull { it.id == itemId }
-                    if (cipher == null) return@filter false
-                    val passesTrashFilter = when (args.trash) {
-                        true -> cipher.deletedDate != null
-                        false -> cipher.deletedDate == null
-                        null -> true
-                    }
-                    val passesArchiveFilter = when (args.archive) {
-                        true -> cipher.archivedDate != null
-                        false -> cipher.archivedDate == null
-                        null -> true
-                    }
-                    passesTrashFilter && passesArchiveFilter
-                }
-                .toSet()
-            if (filteredSelectedItemIds.size < selectedItemIds.size) {
-                selectionHandle.setSelection(filteredSelectedItemIds)
-            }
+    // that do not exist anymore, or left this list.
+    selectionHandle.removeMissingSelection(
+        scope = this,
+        itemsFlow = ciphersRawFlow,
+    ) { cipher ->
+        cipher.id.takeIf {
+            cipher.matchesTrashAndArchive(
+                trash = args.trash,
+                archive = args.archive,
+            )
         }
-        .launchIn(this)
+    }
 
     val showKeyboardSink = mutablePersistedFlow(
         key = VaultListPersistence.KEY_KEYBOARD,
@@ -868,6 +855,8 @@ internal suspend fun RememberStateFlowScope.vaultListScreenStateProducer(
         canWriteFlow = canWriteFlow,
         confirmationRouteFactory = confirmationRouteFactory,
         toolbox = toolbox,
+        appIconsFlow = sessionInputs.appIcons,
+        websiteIconsFlow = sessionInputs.websiteIcons,
     )
 
     val itemsFlow = ciphersFilteredFlow
@@ -1331,4 +1320,26 @@ internal fun pruneVaultListItemPresentation(
             else -> item
         }
     }
+}
+
+/**
+ * `true` if the cipher belongs to a list that shows only the
+ * trashed or archived ciphers (`true`), only the others (`false`)
+ * or both (`null`).
+ */
+internal fun DSecret.matchesTrashAndArchive(
+    trash: Boolean?,
+    archive: Boolean?,
+): Boolean {
+    val passesTrashFilter = when (trash) {
+        true -> deletedDate != null
+        false -> deletedDate == null
+        null -> true
+    }
+    val passesArchiveFilter = when (archive) {
+        true -> archivedDate != null
+        false -> archivedDate == null
+        null -> true
+    }
+    return passesTrashFilter && passesArchiveFilter
 }

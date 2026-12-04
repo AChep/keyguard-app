@@ -95,6 +95,13 @@ class CipherBulkRequestSerializationTest {
     }
 
     @Test
+    fun `cipher request leaves out a null id`() {
+        val json = encodeToJsonObject(createCipherRequest().copy(id = null))
+
+        assertTrue("id" !in json.keys)
+    }
+
+    @Test
     fun `cipher bulk update collections request uses upstream keys`() {
         val json = encodeToJsonObject(
             CipherBulkUpdateCollectionsRequest(
@@ -119,7 +126,7 @@ class CipherBulkRequestSerializationTest {
         .parseToJsonElement(Json.encodeToString(value))
         .jsonObject
 
-    private fun createCipherRequest() = CipherWithIdRequest(
+    private fun createCipherRequest() = CipherRequest(
         id = "cipher-share",
         key = null,
         type = CipherTypeEntity.SecureNote,

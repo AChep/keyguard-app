@@ -988,6 +988,15 @@ suspend fun <
         DSecret.Type.SshKey to createTypeFilterAction(
             type = DSecret.Type.SshKey,
         ),
+        DSecret.Type.BankAccount to createTypeFilterAction(
+            type = DSecret.Type.BankAccount,
+        ),
+        DSecret.Type.DriversLicense to createTypeFilterAction(
+            type = DSecret.Type.DriversLicense,
+        ),
+        DSecret.Type.Passport to createTypeFilterAction(
+            type = DSecret.Type.Passport,
+        ),
         DSecret.Type.GpgKey to createTypeFilterAction(
             type = DSecret.Type.GpgKey,
         ),

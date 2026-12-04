@@ -32,7 +32,7 @@ import { ProtocolError } from "../protocol/session";
 import { isObject } from "../util/json";
 import { parseWebAuthnRequest, type WebAuthnRequest, type WebAuthnResult } from "../webauthn/bridge";
 import { credentialProblem } from "../webauthn/credential";
-import { CallFailure } from "./controller";
+import { CallFailure } from "./calls";
 import { frameOf, sameDocumentLoose, type FrameRef } from "./frames";
 import type { AppAccess, PagePort } from "./pages";
 

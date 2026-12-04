@@ -28,6 +28,10 @@ message Request {
     // The last request of its connection: once answered with
     // `browser_open`, the connection becomes a stream.
     BrowserOpenRequest browser_open = 8;
+    // Answered once the transports differ from the agent's, or after a
+    // timeout, as `watch_mounts` is.
+    BrowserTransportsRequest browser_transports = 9;
+    BrowserListenerStatusRequest browser_listener_status = 10;
   }
 }
 
@@ -41,6 +45,8 @@ message Response {
     ResolveMountResponse resolve_mount = 6;
     CliResponse cli = 7;
     BrowserOpenResponse browser_open = 8;
+    BrowserTransportsResponse browser_transports = 9;
+    BrowserListenerStatusResponse browser_listener_status = 10;
     ErrorResponse error = 15;
   }
 }
@@ -218,36 +224,80 @@ message CliResponse {
   bytes result = 1;
 }
 
-// Opens the stream of a browser extension, for the browser connector
-// `keyguard-browser-host` that its browser started. Answered with
-// `browser_open`, or with an error such as `integration_disabled` or
-// `too_many_sessions`.
+// Opens the stream of a browser extension: for the browser connector
+// `keyguard-browser-host` that its browser started, or for the agent's
+// WebSocket listener. Answered with `browser_open`, or with an error such as
+// `integration_disabled` or `too_many_sessions`.
 //
 // After a successful `BrowserOpenResponse`, no further message of this
 // schema is sent on the connection. It carries opaque frames in both
 // directions instead, each a big-endian `u32` length and then 1 to 65,535
 // bytes of one Noise message, until either side closes it. The agent relays
-// them to and from the connector unchanged.
+// them to and from the extension unchanged.
 //
 // None of these fields authenticates the extension: any process of the user
-// can start the bundled connector with any origin. Access to the vault comes
-// only from the Noise pairing that the stream carries.
+// can start the bundled connector with any origin, or connect to the
+// WebSocket listener. Access to the vault comes only from the Noise pairing
+// that the stream carries.
 message BrowserOpenRequest {
   // The browser: the process that started the connector, for display only.
-  // Unset when the agent can't find that process.
+  // Unset when the agent can't find that process, and over WebSocket.
   keyguard.agent.CallerIdentity caller = 1;
-  // The extension, as the connector names it: `chrome-extension://<id>/` for
-  // a Chromium browser, or the ID of a Firefox extension. The agent checked
+  // The extension. Over native messaging, as the connector names it:
+  // `chrome-extension://<id>/` for a Chromium browser, or the ID of a
+  // Firefox extension. Over WebSocket, the `Origin` header verbatim:
+  // `chrome-extension://<id>` or `moz-extension://<host>`. The agent checked
   // its syntax only.
   string origin = 3;
   // Whether the agent verified, as the stream opened, that the peer runs the
   // bundled connector. The relay does not watch the peer afterwards. False
   // only when the connector's process can not be verified: the agent runs
   // inside Flatpak, where the connector runs in another sandbox, or a copy in
-  // a Flatpak browser's folder runs where the agent can't see it.
+  // a Flatpak browser's folder runs where the agent can't see it. Always
+  // false over WebSocket.
   bool verified_host = 4;
-  // The revision of the connector, so that the app can ask for an update.
+  // The revision of the connector, so that the app can ask for an update. 0
+  // over WebSocket, which `/v1` versions instead.
   uint32 host_revision = 5;
+  BrowserTransport transport = 6;
+}
+
+enum BrowserTransport {
+  BROWSER_TRANSPORT_NATIVE_MESSAGING = 0;
+  BROWSER_TRANSPORT_WEBSOCKET = 1;
 }
 
 message BrowserOpenResponse {}
+
+// The transports the agent serves for browser extensions. Answered once they
+// differ from `revision`, or after a timeout.
+message BrowserTransportsRequest {
+  // The revision of the last transports that the agent applied.
+  string revision = 1;
+}
+
+message BrowserTransportsResponse {
+  // An opaque revision of these transports.
+  string revision = 1;
+  // Whether the agent listens for WebSocket connections.
+  bool websocket = 2;
+}
+
+// The state of the agent's WebSocket listener, for the app's settings.
+message BrowserListenerStatusRequest {
+  BrowserListenerStatus status = 1;
+  // The port the listener binds, or tried to.
+  uint32 port = 2;
+}
+
+enum BrowserListenerStatus {
+  BROWSER_LISTENER_STATUS_UNSPECIFIED = 0;
+  BROWSER_LISTENER_STATUS_LISTENING = 1;
+  // Another program holds the port. The agent retries.
+  BROWSER_LISTENER_STATUS_PORT_IN_USE = 2;
+  // Any other failure to bind. The agent retries.
+  BROWSER_LISTENER_STATUS_FAILED = 3;
+  BROWSER_LISTENER_STATUS_STOPPED = 4;
+}
+
+message BrowserListenerStatusResponse {}

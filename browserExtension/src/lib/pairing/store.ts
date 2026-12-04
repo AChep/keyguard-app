@@ -1,8 +1,11 @@
-// The extension's static key and its pairing (protocol/README.md §2 Keys and
+// The extension's static key and its pairings (protocol/README.md §2 Keys and
 // §8), kept where content scripts can't read them: the background passes the
-// IndexedDB of the extension's origin (../storage/indexedDb.ts).
+// IndexedDB of the extension's origin (../storage/indexedDb.ts). One static
+// key serves both transports; each transport has its own pinned app key, as
+// the app pairs per origin and so per transport.
 import type { NativeCryptoNoise, NoiseKeyPair } from "../crypto/noise";
 import { KEY_SIZE } from "../crypto/noise";
+import type { TransportKind } from "../transport/transport";
 import { fromBase64, toBase64 } from "../util/bytes";
 import { isObject } from "../util/json";
 import { SerialQueue } from "../util/serial";
@@ -22,14 +25,23 @@ export interface Pairing {
 
 /**
  * The stored record. A later format has a greater `version`. Earlier builds
- * stored a `pairingId` in `pairing` too: reads ignore it.
+ * stored a `pairingId` in `pairing` too: reads ignore it. `pairing` is the pin
+ * of native messaging, `webSocketPairing` that of WebSocket; builds before
+ * WebSocket keep the latter as they change the former.
  */
 interface Stored {
   version: 1;
   privateKey: string;
   publicKey: string;
   pairing?: { appKey: string };
+  webSocketPairing?: { appKey: string };
 }
+
+/** The field of [Stored] with the pin of [transport]. */
+const PAIRING_FIELD = { native: "pairing", websocket: "webSocketPairing" } as const satisfies Record<
+  TransportKind,
+  keyof Stored
+>;
 
 /**
  * A newer version of the extension stored the key and the pairing, in a
@@ -61,8 +73,8 @@ function parseStored(value: unknown): Stored | null {
   return value as unknown as Stored;
 }
 
-function pairingOf(stored: Stored | null): Pairing | null {
-  const appKey = decodeKey(stored?.pairing?.appKey);
+function pairingOf(stored: Stored | null, transport: TransportKind): Pairing | null {
+  const appKey = decodeKey(stored?.[PAIRING_FIELD[transport]]?.appKey);
   return appKey === null ? null : { appKey };
 }
 
@@ -77,48 +89,56 @@ export class PairingStore {
   constructor(private readonly area: StorageArea) {}
 
   /** The static key pair, created on first use. */
-  async staticKey(noise: NativeCryptoNoise): Promise<NoiseKeyPair> {
-    return (await this.load(noise)).keys;
+  staticKey(noise: NativeCryptoNoise): Promise<NoiseKeyPair> {
+    return this.queue.run(async () => this.keysOf(await this.read(), noise));
   }
 
-  /** The static key pair, created on first use, and the pairing, from one read. */
-  load(noise: NativeCryptoNoise): Promise<{ keys: NoiseKeyPair; pairing: Pairing | null }> {
+  /** The static key pair, created on first use, and the pairing of [transport], from one read. */
+  load(noise: NativeCryptoNoise, transport: TransportKind): Promise<{ keys: NoiseKeyPair; pairing: Pairing | null }> {
     return this.queue.run(async () => {
       const stored = await this.read();
-      if (stored === null) return { keys: await this.writeKey(noise), pairing: null };
-      return {
-        keys: { privateKey: fromBase64(stored.privateKey)!, publicKey: fromBase64(stored.publicKey)! },
-        pairing: pairingOf(stored),
-      };
+      return { keys: await this.keysOf(stored, noise), pairing: pairingOf(stored, transport) };
     });
   }
 
-  /** The pairing, or `null` when the extension isn't paired. */
-  pairing(): Promise<Pairing | null> {
-    return this.queue.run(async () => pairingOf(await this.read()));
+  /** The pairing of [transport], or `null` when the extension isn't paired over it. */
+  pairing(transport: TransportKind): Promise<Pairing | null> {
+    return this.queue.run(async () => pairingOf(await this.read(), transport));
   }
 
-  /** Pins the app's key after a confirmed pairing. */
-  setPairing(pairing: Pairing): Promise<void> {
+  /** Pins the app's key after a confirmed pairing over [transport]. */
+  setPairing(pairing: Pairing, transport: TransportKind): Promise<void> {
     return this.queue.run(async () => {
       const stored = await this.read();
       if (stored === null) throw new Error("No static key to pair");
-      await this.write({ ...stored, pairing: { appKey: toBase64(pairing.appKey) } });
+      await this.write({ ...stored, [PAIRING_FIELD[transport]]: { appKey: toBase64(pairing.appKey) } });
     });
   }
 
-  /** Forgets the pairing. With `rotateKey`, also replaces the static key. */
-  forgetPairing(options: { rotateKey?: NativeCryptoNoise } = {}): Promise<void> {
+  /** Forgets the pairing of [transport]; the other transport's stays. */
+  forgetPairing(transport: TransportKind): Promise<void> {
     return this.queue.run(async () => {
       const stored = await this.read();
-      if (options.rotateKey !== undefined) {
-        await this.writeKey(options.rotateKey);
-        return;
-      }
-      if (stored?.pairing === undefined) return;
-      const { pairing: _, ...rest } = stored;
+      const field = PAIRING_FIELD[transport];
+      if (stored?.[field] === undefined) return;
+      const { [field]: _, ...rest } = stored;
       await this.write(rest);
     });
+  }
+
+  /** Replaces the static key with a new one, which no app knows: that forgets the pairings of both transports. */
+  rotateKey(noise: NativeCryptoNoise): Promise<void> {
+    return this.queue.run(async () => {
+      // Fails for a record of a newer version, which stays.
+      await this.read();
+      await this.writeKey(noise);
+    });
+  }
+
+  /** The key pair of [stored], or a new one when there's none. */
+  private async keysOf(stored: Stored | null, noise: NativeCryptoNoise): Promise<NoiseKeyPair> {
+    if (stored === null) return this.writeKey(noise);
+    return { privateKey: fromBase64(stored.privateKey)!, publicKey: fromBase64(stored.publicKey)! };
   }
 
   private async writeKey(noise: NativeCryptoNoise): Promise<NoiseKeyPair> {

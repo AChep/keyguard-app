@@ -29,7 +29,8 @@
         "has_password": true,
         "has_totp": true,
         "reprompt": false,
-        "matched": false
+        "matched": false,
+        "favorite": true
       }
     ]
   }

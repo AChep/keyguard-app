@@ -31,6 +31,10 @@ data class SendEntity(
     @JsonNames("text")
     @SerialName("Text")
     val text: SendTextEntity? = null,
+    /** The item of an item send. */
+    @JsonNames("data")
+    @SerialName("Data")
+    val data: SendItemEntity? = null,
     @JsonNames("accessCount")
     @SerialName("AccessCount")
     val accessCount: Int,

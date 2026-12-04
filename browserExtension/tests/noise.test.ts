@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { NativeCryptoError } from "../src/lib/crypto/nativeCrypto";
 import type { NativeCryptoNoise } from "../src/lib/crypto/noise";
 import { loadNoise } from "../src/lib/crypto/wasm";
+import { prologue } from "../src/lib/protocol/session";
 import { fromHex, toHex, utf8 } from "../src/lib/util/bytes";
 import { vectors } from "./support/vectors";
 
@@ -36,6 +37,13 @@ describe("Noise through the Wasm", () => {
     expect(toHex(noise.keyPairOf(fromHex(vector.init_static)).publicKey)).toBe(vector.init_static_public);
     expect(toHex(noise.keyPairOf(fromHex(vector.resp_static)).publicKey)).toBe(vector.resp_static_public);
     expect(code(() => noise.keyPairOf(new Uint8Array(31)))).toBe("INVALID_ARGUMENT");
+  });
+
+  it("builds the prologues of the WebSocket vectors", () => {
+    for (const vector of vectors.keyguard_websocket) {
+      expect(toHex(prologue(vector.origin))).toBe(vector.init_prologue);
+      expect(vector.resp_prologue).toBe(vector.init_prologue);
+    }
   });
 
   it("generates distinct key pairs", () => {

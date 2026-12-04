@@ -50,7 +50,10 @@ struct AttachmentPreviewView: View {
                 .help(L10n.attachmentArchiveSave)
                 .disabled(busy)
             }
-            if snapshot?.canCopy == true {
+            let showCopyAction =
+                snapshot?.canCopy == true
+                && (snapshot?.kind != AttachmentPreviewKindSnapshot.pem || textMode == 1)
+            if showCopyAction {
                 Button(L10n.copy, systemImage: "doc.on.doc") {
                     dialogsModel.copyAttachmentPreviewText()
                 }
@@ -65,6 +68,12 @@ struct AttachmentPreviewView: View {
         }
         .onChange(of: dialogsModel.attachmentPreview?.jsonDocumentId) { _, document in
             if document != nil { textMode = 0 }
+        }
+        .onChange(of: dialogsModel.attachmentPreview?.kind) { _, _ in
+            textMode = 0
+        }
+        .onChange(of: dialogsModel.attachmentPreview?.fileName) { _, _ in
+            textMode = 0
         }
         #if os(iOS)
         .fileExporter(
@@ -118,7 +127,7 @@ struct AttachmentPreviewView: View {
                 .accessibilityLabel("\(L10n.attachmentPreviewActionSource) / \(L10n.attachmentPreviewActionTree)")
             } else if snapshot.kind == AttachmentPreviewKindSnapshot.markdown
                 || snapshot.kind == AttachmentPreviewKindSnapshot.table
-                || (snapshot.kind == AttachmentPreviewKindSnapshot.gpgKey && snapshot.text != nil)
+                || (isDetailsKind(snapshot.kind) && snapshot.text != nil)
             {
                 Picker("", selection: $textMode) {
                     Text(L10n.fileActionPreviewTitle).tag(0)
@@ -162,8 +171,8 @@ struct AttachmentPreviewView: View {
                     markdownPane(snapshot)
                 } else if snapshot.kind == AttachmentPreviewKindSnapshot.table {
                     tablePane(snapshot)
-                } else if snapshot.kind == AttachmentPreviewKindSnapshot.gpgKey {
-                    gpgKeyPane(snapshot)
+                } else if isDetailsKind(snapshot.kind) {
+                    detailsPane(snapshot)
                 } else {
                     errorPane(snapshot.errorMessage)
                 }
@@ -262,11 +271,16 @@ struct AttachmentPreviewView: View {
         }
     }
 
+    /// GPG keys and PEM blocks show structured details, with an optional source.
+    private func isDetailsKind(_ kind: AttachmentPreviewKindSnapshot) -> Bool {
+        kind == AttachmentPreviewKindSnapshot.gpgKey || kind == AttachmentPreviewKindSnapshot.pem
+    }
+
     @ViewBuilder
-    private func gpgKeyPane(_ snapshot: AttachmentPreviewSnapshot) -> some View {
-        // A binary key has no source to show.
+    private func detailsPane(_ snapshot: AttachmentPreviewSnapshot) -> some View {
+        // Binary keys have no source to show.
         if textMode == 0 || snapshot.text == nil {
-            // The key details have no actions.
+            // The structured details have no actions.
             DetailForm(items: snapshot.items, invoke: { _ in })
         } else {
             textPane(snapshot)

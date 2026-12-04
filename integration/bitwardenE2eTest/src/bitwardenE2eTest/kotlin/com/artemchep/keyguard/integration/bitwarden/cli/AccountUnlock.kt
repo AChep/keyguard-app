@@ -9,6 +9,7 @@ import com.artemchep.keyguard.integration.bitwarden.toTestKdf
 import com.artemchep.keyguard.provider.bitwarden.api.builder.api
 import com.artemchep.keyguard.provider.bitwarden.api.builder.sync
 import com.artemchep.keyguard.provider.bitwarden.entity.AccountPreLoginResponse
+import com.artemchep.keyguard.provider.bitwarden.entity.requireWrappedPrivateKey
 import com.artemchep.keyguard.provider.bitwarden.entity.toDomain
 import io.ktor.client.request.post
 import kotlinx.serialization.json.buildJsonObject
@@ -30,7 +31,7 @@ internal suspend fun VaultwardenApi.unlock(email: String, password: String): Unl
         masterKey = secrets.masterKey,
         masterPasswordHash = base64Service.encodeToString(secrets.passwordKey),
         userKey = userKey,
-        privateKey = accounts.decrypt(userKey, profile.privateKey),
+        privateKey = accounts.decrypt(userKey, profile.requireWrappedPrivateKey()),
     )
     val organizationKeys = profile.organizations.orEmpty().associate { it.id to it.key }
     return UnlockedAccount(account = account, accessToken = login.accessToken, organizationKeys = organizationKeys)

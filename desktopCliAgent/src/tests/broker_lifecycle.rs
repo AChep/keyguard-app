@@ -133,16 +133,25 @@ struct App {
     // 3: a management result of another tool;
     // 4: denied run; 5: run result with an invalid variable name;
     // 6: mount watch requests fail; 7: denied FIFO read; 8: empty FIFO content;
-    // 9: browser integration disabled; 10: an oversized browser frame.
+    // 9: browser integration disabled; 10: an oversized browser frame;
+    // 11: an app that predates WebSocket, without its transports.
     mode: Arc<AtomicU8>,
     resolves: Arc<AtomicUsize>,
     pending: Arc<Notify>,
     canceled: Arc<Notify>,
     statuses: Arc<Mutex<Vec<protocol::MountStatusRequest>>>,
-    /// `verified_host` of each browser stream that the agent opened.
-    verified_hosts: Arc<Mutex<Vec<bool>>>,
     /// The tool of each management call that the agent made.
     manages: Arc<Mutex<Vec<String>>>,
+    /// Whether the app's transports include WebSocket.
+    websocket: watch::Sender<bool>,
+    /// The agent's polls of the transports.
+    transports_polls: Arc<AtomicUsize>,
+    /// The statuses of the WebSocket listener, as the agent reported them.
+    listener_statuses: watch::Sender<Vec<protocol::BrowserListenerStatusRequest>>,
+    /// Each browser stream that the agent opened.
+    opens: Arc<Mutex<Vec<protocol::BrowserOpenRequest>>>,
+    /// The port of the agent's WebSocket listener: 0 picks a free one.
+    websocket_port: u16,
     server: tokio::task::JoinHandle<()>,
 }
 
@@ -172,14 +181,19 @@ impl App {
         let pending = Arc::new(Notify::new());
         let canceled = Arc::new(Notify::new());
         let statuses = Arc::new(Mutex::new(Vec::new()));
-        let verified_hosts = Arc::new(Mutex::new(Vec::new()));
         let manages = Arc::new(Mutex::new(Vec::new()));
+        let (websocket, websocket_receiver) = watch::channel(false);
+        let transports_polls = Arc::new(AtomicUsize::new(0));
+        let (listener_statuses, _) = watch::channel(Vec::new());
+        let opens = Arc::new(Mutex::new(Vec::new()));
+        let task_transports_polls = transports_polls.clone();
+        let task_listener_statuses = listener_statuses.clone();
+        let task_opens = opens.clone();
         let task_mode = mode.clone();
         let task_resolves = resolves.clone();
         let task_pending = pending.clone();
         let task_canceled = canceled.clone();
         let task_statuses = statuses.clone();
-        let task_verified_hosts = verified_hosts.clone();
         let task_manages = manages.clone();
         let mount_path = fifo.clone();
         let server = tokio::spawn(async move {
@@ -191,8 +205,11 @@ impl App {
                 let pending = task_pending.clone();
                 let canceled = task_canceled.clone();
                 let statuses = task_statuses.clone();
-                let verified_hosts = task_verified_hosts.clone();
                 let manages = task_manages.clone();
+                let mut websocket = websocket_receiver.clone();
+                let transports_polls = task_transports_polls.clone();
+                let listener_statuses = task_listener_statuses.clone();
+                let opens = task_opens.clone();
                 let path = mount_path.clone();
                 let snapshots = snapshots.clone();
                 tokio::spawn(async move {
@@ -341,14 +358,21 @@ impl App {
                             }
                         }
                         Op::BrowserOpen(open) => {
-                            // A verified connector relays for the process that
-                            // started it.
-                            if open.verified_host {
-                                let caller = open.caller.expect("a caller");
-                                assert_eq!(caller.pid, std::process::id());
+                            opens.lock().unwrap().push(open.clone());
+                            if open.transport() == protocol::BrowserTransport::Websocket {
+                                // No connector, and no process to show.
+                                assert!(!open.verified_host);
+                                assert_eq!(open.host_revision, 0);
+                                assert_eq!(open.caller, None);
+                            } else {
+                                // A verified connector relays for the process
+                                // that started it.
+                                if open.verified_host {
+                                    let caller = open.caller.as_ref().expect("a caller");
+                                    assert_eq!(caller.pid, std::process::id());
+                                }
+                                assert_eq!(open.host_revision, 1);
                             }
-                            verified_hosts.lock().unwrap().push(open.verified_host);
-                            assert_eq!(open.host_revision, 1);
                             let mode = mode.load(Ordering::SeqCst);
                             if mode == 9 {
                                 error("integration_disabled")
@@ -363,6 +387,31 @@ impl App {
                                 canceled.notify_one();
                                 return;
                             }
+                        }
+                        Op::BrowserTransports(_) | Op::BrowserListenerStatus(_)
+                            if mode.load(Ordering::SeqCst) == 11 =>
+                        {
+                            transports_polls.fetch_add(1, Ordering::SeqCst);
+                            error("unsupported_command")
+                        }
+                        Op::BrowserTransports(poll) => {
+                            transports_polls.fetch_add(1, Ordering::SeqCst);
+                            let revision = |on: bool| if on { "on" } else { "off" };
+                            if poll.revision == revision(*websocket.borrow_and_update()) {
+                                tokio::select! {
+                                    _ = websocket.changed() => {},
+                                    _ = stream.read_u8() => return,
+                                }
+                            }
+                            let on = *websocket.borrow_and_update();
+                            Reply::BrowserTransports(protocol::BrowserTransportsResponse {
+                                revision: revision(on).into(),
+                                websocket: on,
+                            })
+                        }
+                        Op::BrowserListenerStatus(status) => {
+                            listener_statuses.send_modify(|statuses| statuses.push(status));
+                            Reply::BrowserListenerStatus(protocol::BrowserListenerStatusResponse {})
                         }
                         Op::Authenticate(_) => panic!("authenticated twice"),
                     };
@@ -381,8 +430,12 @@ impl App {
             pending,
             canceled,
             statuses,
-            verified_hosts,
             manages,
+            websocket,
+            transports_polls,
+            listener_statuses,
+            opens,
+            websocket_port: 0,
             server,
         }
     }
@@ -391,6 +444,16 @@ impl App {
     #[cfg(target_os = "linux")]
     fn home(&self) -> PathBuf {
         self.directory.path().join("home")
+    }
+
+    /// `verified_host` of each stream that a connector opened.
+    fn verified_hosts(&self) -> Vec<bool> {
+        let opens = self.opens.lock().unwrap();
+        opens
+            .iter()
+            .filter(|open| open.transport() != protocol::BrowserTransport::Websocket)
+            .map(|open| open.verified_host)
+            .collect()
     }
 
     fn state_dir(&self) -> PathBuf {
@@ -426,6 +489,9 @@ impl App {
             .arg(public)
             .arg("--state-dir")
             .arg(state_dir)
+            // Never the port of a running Keyguard.
+            .arg("--websocket-port")
+            .arg(self.websocket_port.to_string())
             .stdin(Stdio::piped())
             .stdout(stdout)
             .stderr(Stdio::piped())

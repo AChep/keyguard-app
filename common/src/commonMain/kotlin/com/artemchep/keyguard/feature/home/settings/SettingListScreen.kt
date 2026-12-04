@@ -1,35 +1,18 @@
 package com.artemchep.keyguard.feature.home.settings
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.ColorLens
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.PhonelinkLock
+import androidx.compose.material.icons.filled.PhonelinkLock
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -39,17 +22,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
 import com.artemchep.keyguard.common.model.DAppUpdate
-import com.artemchep.keyguard.common.model.Premium
 import com.artemchep.keyguard.common.model.getShapeState
-import com.artemchep.keyguard.common.service.flavor.FlavorConfig
 import com.artemchep.keyguard.common.usecase.GetAppUpdate
-import com.artemchep.keyguard.common.usecase.GetPurchased
 import com.artemchep.keyguard.feature.auth.bitwarden.BitwardenLoginRouteFactory
 import com.artemchep.keyguard.feature.auth.keepass.KeePassLoginRoute
 import com.artemchep.keyguard.feature.authrequest.AuthRequestsRoute
@@ -58,14 +36,10 @@ import com.artemchep.keyguard.feature.home.settings.accounts.AccountsSelection
 import com.artemchep.keyguard.feature.home.settings.accounts.accountListScreenState
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.feature.home.settings.autofill.AutofillSettingsRouteFactory
-import com.artemchep.keyguard.feature.home.settings.debug.DebugSettingsRoute
 import com.artemchep.keyguard.feature.home.settings.display.UiSettingsRouteFactory
-import com.artemchep.keyguard.feature.home.settings.notifications.NotificationsSettingsRoute
 import com.artemchep.keyguard.feature.home.settings.other.OtherSettingsRouteFactory
 import com.artemchep.keyguard.feature.home.settings.search.SearchSettingsRoute
 import com.artemchep.keyguard.feature.home.settings.security.SecuritySettingsRouteFactory
-import com.artemchep.keyguard.feature.home.settings.subscriptions.SubscriptionsSettingsRoute
-import com.artemchep.keyguard.feature.home.settings.watchtower.WatchtowerSettingsRoute
 import com.artemchep.keyguard.feature.home.vault.component.Section
 import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.feature.localization.textResource
@@ -76,23 +50,15 @@ import com.artemchep.keyguard.feature.navigation.Route
 import com.artemchep.keyguard.feature.navigation.navigationNextEntryOrNull
 import com.artemchep.keyguard.feature.navigation.registerRouteResultReceiver
 import com.artemchep.keyguard.ui.rememberListScreenState
-import com.artemchep.keyguard.feature.onboarding.SmallOnboardingCard
-import com.artemchep.keyguard.feature.onboarding.onboardingItemsPremium
 import com.artemchep.keyguard.feature.twopane.LocalHasDetailPane
 import com.artemchep.keyguard.platform.CurrentPlatform
-import com.artemchep.keyguard.platform.util.hasAutofill
-import com.artemchep.keyguard.platform.util.hasSubscription
-import com.artemchep.keyguard.platform.util.hasWebPurchase
-import com.artemchep.keyguard.platform.util.isRelease
+import com.artemchep.keyguard.platform.util.hasWatch
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
 import com.artemchep.keyguard.ui.icons.IconBox
-import com.artemchep.keyguard.ui.icons.KeyguardPremium
 import com.artemchep.keyguard.ui.pulltosearch.PullToSearch
 import com.artemchep.keyguard.ui.pulltosearch.pullToSearch
-import com.artemchep.keyguard.ui.theme.Dimens
-import com.artemchep.keyguard.ui.theme.selectedContainer
 import com.artemchep.keyguard.ui.toolbar.LargeToolbar
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.currentKoinScope
@@ -106,13 +72,12 @@ sealed interface SettingsItem2 {
 data class SettingsItem(
     override val id: String,
     val title: TextHolder,
-    val text: TextHolder,
-    val icon: ImageVector? = null,
+    val icon: ImageVector,
+    val iconColor: SettingsTileColor,
+    // Overrides the rounded square of the icon tile.
     val iconShape: RoundedPolygon? = null,
     val shapeState: Int = 0,
-    val leading: (@Composable RowScope.() -> Unit)? = null,
-    val trailing: (@Composable RowScope.() -> Unit)? = null,
-    val footer: (@Composable ColumnScope.() -> Unit)? = null,
+    val subtitle: (@Composable () -> Unit)? = null,
     val route: Route,
 ) : SettingsItem2 {
     override val contentType: String get() = "settings_item"
@@ -220,8 +185,6 @@ fun rememberSettingsItems(
         otherRoute = otherRoute,
     )
     val baseItems = remember(accountsState, routeItems) {
-        val premiumShape = MaterialShapes.SoftBurst
-        val optionsShape = MaterialShapes.Square
         val routeSettingsItems = routeItems
             .map { item ->
                 when (item) {
@@ -231,60 +194,18 @@ fun rememberSettingsItems(
                     )
 
                     is SettingsRouteListAction -> {
-                        val isSubscription = item.id == "subscription"
+                        val isSubscription = item.destination == SettingsDestination.SUBSCRIPTION
                         SettingsItem(
                             id = item.id,
                             title = item.title,
-                            text = item.text,
-                            icon = item.icon,
-                            iconShape = if (isSubscription) premiumShape else optionsShape,
-                            leading = if (isSubscription) {
+                            icon = item.destination.tileIcon(),
+                            iconColor = item.destination.tileColor(),
+                            iconShape = MaterialShapes.SoftBurst
+                                .takeIf { isSubscription },
+                            subtitle = if (isSubscription) {
+                                // composable
                                 {
-                                    val getPurchased = koinInject<GetPurchased>()
-                                    val premium by remember(getPurchased) {
-                                        getPurchased()
-                                    }.collectAsState(Premium.NONE)
-                                    // Premium that comes with the build is not a purchase.
-                                    val isPurchased = premium == Premium.PURCHASED
-
-                                    val targetTint =
-                                        if (isPurchased) MaterialTheme.colorScheme.primary else LocalContentColor.current
-                                    val tint by animateColorAsState(
-                                        targetValue = targetTint,
-                                        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-                                    )
-                                    Icon(
-                                        Icons.Outlined.KeyguardPremium,
-                                        null,
-                                        tint = tint,
-                                    )
-                                }
-                            } else {
-                                null
-                            },
-                            // Web purchase builds include the premium features,
-                            // so there are no benefits to advertise.
-                            footer = if (isSubscription && !CurrentPlatform.hasWebPurchase()) {
-                                {
-                                    Row(
-                                        modifier = Modifier
-                                            .padding(vertical = 4.dp)
-                                            .horizontalScroll(rememberScrollState())
-                                            .padding(
-                                                start = Dimens.contentPadding + 42.dp,
-                                                end = Dimens.contentPadding,
-                                            ),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        onboardingItemsPremium.forEach { item ->
-                                            SmallOnboardingCard(
-                                                modifier = Modifier,
-                                                title = stringResource(item.title),
-                                                text = stringResource(item.text),
-                                                imageVector = item.icon,
-                                            )
-                                        }
-                                    }
+                                    SettingListPremiumSubtitle()
                                 }
                             } else {
                                 null
@@ -299,12 +220,15 @@ fun rememberSettingsItems(
         val authRequestsItem = SettingsItem(
             id = "auth_requests",
             title = TextHolder.Res(Res.string.auth_requests_title),
-            text = TextHolder.Res(Res.string.auth_requests_text),
-            icon = Icons.Outlined.PhonelinkLock,
-            iconShape = optionsShape,
+            icon = Icons.Filled.PhonelinkLock,
+            iconColor = SettingsTileColor.RED,
             route = AuthRequestsRoute,
         )
         val items = listOf<SettingsItem2>(
+            SettingsSectionItem(
+                id = "section.accounts",
+                title = null,
+            ),
             SettingsAccountsItem(
                 id = "accounts",
                 state = accountsState,
@@ -376,6 +300,9 @@ internal fun SettingListScreenContent(
         listKeys = listKeys,
         focusFirstOnEnter = false,
     )
+    val hasDetailPane = LocalHasDetailPane.current
+    // The list is a sidebar next to the detail pane: no chevrons.
+    val showChevron = !hasDetailPane && !CurrentPlatform.hasWatch()
     ScaffoldLazyColumn(
         modifier = Modifier
             .pullToSearch(pullRefreshState)
@@ -438,22 +365,12 @@ internal fun SettingListScreenContent(
             ) {
                 when (it) {
                     is SettingsItem -> {
-                        val backgroundColor = run {
-                            if (LocalHasDetailPane.current) {
-                                val nextEntry = navigationNextEntryOrNull()
-                                val nextRoute = nextEntry?.route
-
-                                val selected = it.route === nextRoute
-                                if (selected) {
-                                    return@run MaterialTheme.colorScheme.selectedContainer
-                                }
-                            }
-
-                            Color.Unspecified
-                        }
+                        val selected = hasDetailPane &&
+                                it.route === navigationNextEntryOrNull()?.route
                         SettingListItem(
-                            backgroundColor = backgroundColor,
                             item = it,
+                            selected = selected,
+                            showChevron = showChevron,
                             onClick = {
                                 val intent = NavigationIntent.Composite(
                                     listOf(
@@ -470,6 +387,8 @@ internal fun SettingListScreenContent(
                         val text = it.title?.let { textResource(it) }
                         Section(
                             text = text,
+                            caps = false,
+                            expressive = true,
                         )
                     }
 

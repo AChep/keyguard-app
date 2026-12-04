@@ -791,6 +791,49 @@ public object NativeCryptoPrimitives {
             .requireNativeCryptoOutputSize(ML_KEM_DECAPSULATE_OPERATION, ML_KEM_SHARED_SECRET_BYTES)
     }
 
+    /**
+     * Seals [plaintext] with XChaCha20-Poly1305 under a 32-byte [key] and a 24-byte [nonce],
+     * and returns the ciphertext followed by the 16-byte tag. The plaintext is at most 1 MiB and
+     * the associated data at most 64 KiB.
+     */
+    public fun xChaCha20Poly1305Seal(
+        key: ByteArray,
+        nonce: ByteArray,
+        associatedData: ByteArray,
+        plaintext: ByteArray,
+    ): ByteArray = xChaCha20Poly1305(
+        direction = CipherDirectionProto.ENCRYPT,
+        key = key,
+        nonce = nonce,
+        associatedData = associatedData,
+        data = plaintext,
+    ).requireNativeCryptoOutputSize(
+        XCHACHA20_POLY1305_OPERATION,
+        plaintext.size + CHACHA20_POLY1305_TAG_BYTES,
+    )
+
+    /**
+     * Opens what [xChaCha20Poly1305Seal] sealed and returns the plaintext.
+     *
+     * Throws [NativeCryptoException] with [NativeCryptoErrorCode.AUTHENTICATION_FAILED] for a
+     * ciphertext that does not open, a short one included.
+     */
+    public fun xChaCha20Poly1305Open(
+        key: ByteArray,
+        nonce: ByteArray,
+        associatedData: ByteArray,
+        ciphertext: ByteArray,
+    ): ByteArray = xChaCha20Poly1305(
+        direction = CipherDirectionProto.DECRYPT,
+        key = key,
+        nonce = nonce,
+        associatedData = associatedData,
+        data = ciphertext,
+    ).requireNativeCryptoOutputSize(
+        XCHACHA20_POLY1305_OPERATION,
+        ciphertext.size - CHACHA20_POLY1305_TAG_BYTES,
+    )
+
     public fun sshAgentTcpChaCha20Poly1305Encrypt(
         key: ByteArray,
         nonce: ByteArray,
@@ -918,6 +961,25 @@ public object NativeCryptoPrimitives {
         ).requireBytes(STREAM_CIPHER_OPERATION)
         return output.requireNativeCryptoOutputSize(STREAM_CIPHER_OPERATION, data.size)
     }
+
+    private fun xChaCha20Poly1305(
+        direction: CipherDirectionProto,
+        key: ByteArray,
+        nonce: ByteArray,
+        associatedData: ByteArray,
+        data: ByteArray,
+    ): ByteArray = NativeCrypto.call(
+        operationName = XCHACHA20_POLY1305_OPERATION,
+        operation = XChaCha20Poly1305OperationProto(
+            XChaCha20Poly1305RequestProto(
+                direction = direction,
+                key = key,
+                nonce = nonce,
+                associatedData = associatedData,
+                data = data,
+            ),
+        ),
+    ).requireBytes(XCHACHA20_POLY1305_OPERATION)
 
     private fun sshAgentTcpChaCha20Poly1305(
         direction: CipherDirectionProto,
@@ -1216,6 +1278,7 @@ public object NativeCryptoPrimitives {
     private const val ML_KEM_KEY_GENERATE_OPERATION: String = "ml_kem_key_generate"
     private const val ML_KEM_ENCAPSULATE_OPERATION: String = "ml_kem_encapsulate"
     private const val ML_KEM_DECAPSULATE_OPERATION: String = "ml_kem_decapsulate"
+    private const val XCHACHA20_POLY1305_OPERATION: String = "xchacha20_poly1305"
 
     private class NativeAesCbcPkcs7HmacSha256EncryptSessionImpl(
         private val delegate: NativeCryptoSession,

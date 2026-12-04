@@ -1,8 +1,14 @@
 package com.artemchep.keyguard.feature.add
 
 import com.artemchep.keyguard.common.usecase.DateFormatter
+import com.artemchep.keyguard.common.usecase.formatDateOrRaw
+import com.artemchep.keyguard.common.util.flow.persistingStateIn
+import com.artemchep.keyguard.common.util.toIsoLocalDateOrNull
 import com.artemchep.keyguard.feature.auth.common.SwitchFieldModel
+import com.artemchep.keyguard.feature.auth.common.TextCell
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
+import com.artemchep.keyguard.feature.auth.common.Validated
+import com.artemchep.keyguard.feature.auth.common.textFieldHandle
 import com.artemchep.keyguard.feature.datedaypicker.DateDayPickerRoute
 import com.artemchep.keyguard.feature.datedaypicker.createDateDayPickerDialogIntent
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
@@ -10,6 +16,7 @@ import com.artemchep.keyguard.feature.navigation.registerRouteResultReceiver
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.timepicker.TimePickerResult
 import com.artemchep.keyguard.feature.timepicker.TimePickerRoute
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -111,4 +118,66 @@ suspend fun <Request> AddStateItem.DateTime.Companion.produceItemFlow(
         populator = populator,
     )
     return factory(key, stateItem)
+}
+
+/**
+ * A full date stored as `YYYY-MM-DD` text. The picker writes that
+ * form; a stored value in another form is shown and kept as it is,
+ * until the user picks a date or clears it. Blank text populates
+ * `null`.
+ */
+context(stateScope: RememberStateFlowScope)
+fun <Request> AddStateItem.Date.Companion.produceItem(
+    key: String,
+    label: String,
+    initialValue: String?,
+    dateFormatter: DateFormatter,
+    populator: Request.(String?) -> Request,
+): AddStateItem.Date<Request> = with(stateScope) {
+    val handle = textFieldHandle(
+        key = key,
+        initial = initialValue.orEmpty(),
+    )
+    val onClick = {
+        val intent = createDateDayPickerDialogIntent(
+            args = DateDayPickerRoute.Args(
+                initialDate = handle.sink.value.text.toIsoLocalDateOrNull(),
+            ),
+        ) { pickedDate ->
+            handle.setText(pickedDate.toString())
+        }
+        navigate(intent)
+    }
+    val onClear = {
+        handle.setText("")
+    }
+    val toState = { cell: TextCell ->
+        AddStateItem.Date.State(
+            value = TextFieldModel.of(
+                cell = cell,
+                handle = handle,
+                validated = Validated.Success(cell.text),
+            ),
+            text = dateFormatter.formatDateOrRaw(cell.text),
+            onClick = onClick,
+            onClear = onClear.takeIf { cell.text.isNotEmpty() },
+        )
+    }
+    val stateItem = LocalStateItem<AddStateItem.Date.State, Request>(
+        flow = handle.sink
+            .map(toState)
+            .persistingStateIn(
+                scope = screenScope,
+                started = SharingStarted.WhileSubscribed(),
+                initialValue = toState(handle.sink.value),
+            ),
+        populator = { state ->
+            populator(state.value.text.takeIf { it.isNotBlank() })
+        },
+    )
+    AddStateItem.Date(
+        id = key,
+        state = stateItem,
+        label = label,
+    )
 }

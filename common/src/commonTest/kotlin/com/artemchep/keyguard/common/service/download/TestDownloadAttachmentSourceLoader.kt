@@ -27,5 +27,23 @@ internal fun DownloadTask.asSourceLoader(): DownloadAttachmentSourceLoader =
 
             is DownloadAttachmentRequestData.KeePassSource ->
                 error("Unexpected KeePass source in DownloadTask-backed test loader.")
+
+            is DownloadAttachmentRequestData.OfflineCopySource ->
+                error("Unexpected offline copy source in DownloadTask-backed test loader.")
         }
     }
+
+/** A [DownloadTask] for tests whose sources never reach it. */
+internal data object UnusedDownloadTask : DownloadTask {
+    override fun fileLoader(
+        data: ByteArray,
+        key: ByteArray?,
+        writer: DownloadWriter,
+    ): Flow<DownloadProgress> = error("Direct download is not expected.")
+
+    override fun fileLoader(
+        url: String,
+        key: ByteArray?,
+        writer: DownloadWriter,
+    ): Flow<DownloadProgress> = error("URL download is not expected.")
+}

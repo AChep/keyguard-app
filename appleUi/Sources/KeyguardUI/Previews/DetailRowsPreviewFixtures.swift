@@ -245,21 +245,32 @@ enum DetailRowsPreviewFixtures {
 
     static var attachmentStates: [VaultItemSnapshot] {
         let states: [AttachmentStatusKind] = [.none, .loading, .failed, .downloaded, .pendingUpload]
+        let offlineStates: [AttachmentOfflineStatusKind] = [.saving, .waiting, .available, .failed]
+        let offlineItems = offlineStates.enumerated().map { index, state in
+            item(
+                "offline-\(index)", .attachment, title: "Offline \(index + 1).txt", text: "2 MB",
+                attachment: AttachmentFieldSnapshot(
+                    status: .none, progress: 0, downloadedText: nil, autoResume: false, drag: nil,
+                    offline: AttachmentOfflineSnapshot(status: state, progress: 0.5)))
+        }
         return states.enumerated().map { index, state in
             item(
                 "file-\(index)", .attachment, title: "Attachment \(index + 1).txt", text: "2 MB",
                 actions: [action("file-action-\(index)", "File action")], click: "file-preview-\(index)",
                 attachment: AttachmentFieldSnapshot(
-                    status: state, progress: 0.5, downloadedText: "1 MB", autoResume: false, drag: nil))
-        } + [
+                    status: state, progress: 0.5, downloadedText: "1 MB", autoResume: false, drag: nil,
+                    offline: nil))
+        } + offlineItems + [
             item(
                 "indeterminate", .attachment, title: "Starting download.txt",
                 attachment: AttachmentFieldSnapshot(
-                    status: .loading, progress: -1, downloadedText: nil, autoResume: false, drag: nil)),
+                    status: .loading, progress: -1, downloadedText: nil, autoResume: false, drag: nil,
+                    offline: nil)),
             item(
                 "auto-resume", .attachment, title: "Will resume.txt",
                 attachment: AttachmentFieldSnapshot(
-                    status: .failed, progress: 0, downloadedText: nil, autoResume: true, drag: nil)
+                    status: .failed, progress: 0, downloadedText: nil, autoResume: true, drag: nil,
+                    offline: nil)
             ),
             item("otp-loading", .totp, title: "Loading code", totp: TotpFieldSnapshot.companion.loading),
             item("otp-error", .totp, title: "Invalid code", totp: TotpFieldSnapshot.companion.error),

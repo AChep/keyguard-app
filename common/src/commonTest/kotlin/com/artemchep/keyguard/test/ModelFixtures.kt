@@ -126,6 +126,7 @@ internal fun createSend(
         hidden = false,
     ),
     file: DSend.File? = null,
+    item: DSend.Item? = null,
 ): DSend = DSend(
     id = id,
     accountId = accountId,
@@ -148,4 +149,5 @@ internal fun createSend(
     type = type,
     text = text,
     file = file,
+    item = item,
 )

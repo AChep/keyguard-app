@@ -40,6 +40,37 @@ downloaded file stays until you select **Delete local file**.
 | Linux, macOS | `keyguard` in your Downloads folder | Runs while Keyguard is open |
 | Windows | `ArtemChepurnyi\keyguard` in your Downloads folder | Runs while Keyguard is open |
 
+## Keep an attachment available offline
+
+Keyguard can keep an encrypted copy of a synced attachment on this device.
+Previews, drags, downloads, exports and backups then use the copy, so they work
+without a network connection.
+
+1. Open the item and select the attachment.
+2. Select **Make available offline**. The attachment shows **Saving for offline
+   use**, then **Available offline**.
+
+The key to the copy stays in your vault, so the copy opens only while Keyguard
+is unlocked. Keyguard updates the copy after each sync and deletes it with the
+attachment. Each device keeps its own copies, and the **Downloads** screen
+doesn't list them.
+
+To delete the copy, select the attachment, then **Remove offline copy**. If the
+attachment shows **Couldn't save for offline use**, select **Retry**.
+
+In **Settings > Other**, turn on **Make all attachments available offline** to
+keep synced attachments offline, including new ones. Keyguard skips
+attachments larger than **Maximum attachment size**, 8 MB by default.
+
+**Download over** sets the networks the setting downloads on. By default,
+**Unmetered networks only** skips networks the system reports as metered:
+mobile data, hotspots, networks you mark as metered and Low Data Mode. Copies
+you make by hand download on any network.
+
+While the setting is on, attachments up to that size don't show
+**Make available offline** or **Remove offline copy**. Turning it off, or
+lowering the size, deletes only the copies the setting made.
+
 ## Preview an attachment
 
 1. Open the item and select the attachment.
@@ -67,8 +98,9 @@ Invalid JSON, duplicate property names, or files exceeding the tree limits
 | Images | PNG, JPEG (including `.jfif` and `.jpe`), GIF, BMP, WebP, HEIC and HEIF |
 | JSON | `.json` and `.jsonld`, with expandable objects and arrays |
 | Markdown | `.md`, `.markdown`, `.mdown`, `.mdwn`, `.mkd`, `.mkdn` and `.mkdown` |
+| PEM | `.pem` certificates, public keys and private key metadata |
 | Tables | `.csv` and `.tsv` |
-| Text | Plain text, code, configuration and data files, such as `.txt`, `.yaml`, `.env`, `.pem` and `.ovpn`, contacts (`.vcf`, `.vcard`), calendars (`.ics`, `.ifb`), and files named `Dockerfile`, `Makefile`, `README` or `LICENSE` |
+| Text | Plain text, code, configuration and data files, such as `.txt`, `.yaml`, `.env` and `.ovpn`, contacts (`.vcf`, `.vcard`), calendars (`.ics`, `.ifb`), and files named `Dockerfile`, `Makefile`, `README` or `LICENSE` |
 | ZIP archives | `.zip`, `.jar`, `.apk`, `.epub` and `.cbz` |
 :::
 
@@ -76,6 +108,14 @@ A GPG key preview lists each key's fingerprint, algorithm, expiry, subkeys and
 user IDs. Secret keys open without their passphrase. Armored keys also have
 **Source** and **Preview** tabs. An `.asc` file that is not a key, such as a
 signature, opens as text.
+
+A PEM preview inspects each block in `.pem` files, including X.509
+certificates (subject, issuer, validity, serial number, SHA-256 fingerprint,
+key type and CA status), public keys and private key metadata. Encrypted
+private keys open without their passphrase. The **Preview** tab shows parsed
+details and the **Source** tab shows the raw text, with copy available on the
+**Source** tab. Wear OS shows the parsed details. A `.pem` text file with no
+PEM blocks opens as text; binary data shows a decode error.
 
 ### Browse a ZIP archive
 
@@ -91,3 +131,9 @@ which Keyguard cleans up afterward.
 
 JAR, APK, EPUB and CBZ files open as archives. Select their files to preview
 supported images and text.
+
+## Limitations
+
+| Platform | Limitation |
+| --- | --- |
+| Wear OS | Attachments can't be kept available offline |

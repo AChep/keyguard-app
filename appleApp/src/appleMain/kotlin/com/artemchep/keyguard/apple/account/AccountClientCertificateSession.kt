@@ -157,7 +157,6 @@ private suspend fun AccountClientCertificateState.toSnapshot(
         progress = certificate?.progress?.toDouble(),
         details = buildVaultItemSnapshots(
             items = certificate?.details.orEmpty(),
-            notesText = null,
             leContext = leContext,
             actionHandlers = handlers,
         ),

@@ -1,0 +1,20 @@
+[package]
+name = "keyguard-network-cost-jni"
+description = "Keyguard desktop network cost jni"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+jni.workspace = true
+keyguard-ffi.workspace = true
+keyguard-network-cost-core = { path = "../keyguard-network-cost-core" }
+
+[lints]
+workspace = true

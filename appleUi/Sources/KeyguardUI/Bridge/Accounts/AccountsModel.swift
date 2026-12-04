@@ -52,6 +52,11 @@ final class AccountsModel: SnapshotObserving {
         core.app.syncVault()
     }
 
+    /// Queues a sync of one account, as the sync status offers it.
+    func syncAccount(id: String) {
+        core.accounts.syncAccount(accountId: id)
+    }
+
     /// Call when the Settings screen appears; balance with `stopAccountListObservation()`.
     func startAccountListObservation() {
         listObservation.acquire {

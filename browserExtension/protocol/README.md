@@ -2,16 +2,17 @@
 
 How the Keyguard browser extension talks to the Keyguard desktop app. This file is
 the specification; the Rust, Kotlin and TypeScript implementations follow it, and
-their tests read [`vectors/noise_xx.json`](vectors/noise_xx.json). The Kotlin and
-TypeScript tests also read the messages of [`fixtures/`](fixtures/).
+their tests read [`vectors/`](vectors/). The Kotlin and TypeScript tests also
+read the messages of [`fixtures/`](fixtures/).
 
 ```
 extension ⇄ native messaging ⇄ keyguard-browser-host ⇄ CLI agent socket ⇄ agent ⇄ app
+extension ⇄ WebSocket (127.0.0.1) ⇄ agent ⇄ app
     └──────────────── Noise_XX_25519_ChaChaPoly_SHA256, end to end ────────────────┘
 ```
 
-The host and the agent relay Noise frames without reading them. Only the extension
-and the app see plaintext.
+On both paths, the host and the agent relay Noise frames without reading them.
+Only the extension and the app see plaintext.
 
 Conventions:
 
@@ -20,7 +21,13 @@ Conventions:
 - Byte strings in this file are UTF-8. `||` is concatenation.
 - Lengths are in bytes unless they say characters.
 
-## 1. Native messaging
+## 1. Transports
+
+The extension reaches the app by native messaging by default. WebSocket is off
+until the user turns it on in both the app and the extension. A session uses one
+transport.
+
+### 1.1 Native messaging
 
 The browser frames each message as a 32-bit native-endian length, then UTF-8 JSON.
 The host accepts messages of at most 128 KiB from the extension, and browsers
@@ -86,6 +93,103 @@ Rules:
   origin, optionally followed by flags such as Windows' `--parent-window=<handle>`,
   or the absolute path of a Firefox manifest followed by the add-on ID.
 
+### 1.2 WebSocket
+
+The extension connects to the CLI agent at `ws://127.0.0.1:<port>/v1`, with no
+subprotocol. It never dials `localhost`.
+
+| Channel     | Port  | Allowed `Origin`                                                                                                                               |
+| ----------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Production  | 27584 | `chrome-extension://pbgoonibllaljhcpadklliddccmhdehh` (Chrome Web Store), `chrome-extension://jmiinenokkmkljkgaahelgacgkjemebb` (Edge Add-ons) |
+| Development | 27585 | `chrome-extension://ngjnjkolmoemeghbpilkeiimhacfmkdp`                                                                                          |
+| Both        |       | `moz-extension://<host>`, where `<host>` is 1 to 64 characters of `0`–`9`, `a`–`z` and `-`                                                     |
+
+Firefox picks the `moz-extension` host at random per profile, so it names no
+extension: the agent checks only its form.
+
+The agent:
+
+- Listens only while WebSocket is on in the app, and frees the port once it
+  turns off.
+- Binds `127.0.0.1` only: no `::1`, no wildcard address. On Windows it binds
+  with `SO_EXCLUSIVEADDRUSE`; on Unix it sets no `SO_REUSEPORT`. It tries no
+  other port. If the bind fails, the app shows it in its settings, and the agent
+  retries while WebSocket is on.
+- Reads a request head of at most 8 KiB, and gives an upgrade 5 seconds to
+  finish. It holds at most 16 WebSocket connections, from the start of the
+  upgrade to the end of the session, in slots apart from the CLI's and the
+  connectors'. It closes connections beyond these limits.
+- Checks each upgrade in this order:
+  1. `Origin` is allowed for the channel, compared as written; otherwise
+     HTTP 403.
+  2. The request target is `/v` followed by digits, with no query; otherwise
+     HTTP 404. A fragment is dropped before this check. For `/v1` the session
+     goes on. For any other version, the agent
+     completes the upgrade, sends `update_required` and closes.
+
+  A request with no `Origin`, or with more than one, gets 403. The agent
+  doesn't check `Host`: the `Origin` allowlist already refuses DNS-rebound
+  pages, and a local program can send any `Host`.
+
+- Answers 403 and 404 with plain HTTP: no body, no CORS headers.
+- Tells the app that the session came over WebSocket, with its origin, and
+  waits up to 30 seconds for it to open the session. With no answer, it sends
+  `app_unavailable`.
+- Relays the app's refusals as over native messaging. The app serves at most 4
+  WebSocket sessions, counted apart from native messaging, and refuses another
+  with `too_many_sessions`. It refuses an origin whose form doesn't match the
+  transport with `invalid_request`, which the agent sends as `app_unavailable`.
+
+Messages:
+
+- A binary message is one Noise frame of 1 to 65,535 bytes, in either
+  direction. The suite ID frame comes first, as over native messaging.
+- A text message is a JSON control message. The agent ignores every text
+  message from the extension.
+- No message is over 65,535 bytes.
+- The agent's first message is always a status:
+
+  ```json
+  { "type": "status", "status": "ready" }
+  ```
+
+  `status` is one of the [native messaging](#11-native-messaging) statuses
+  except `unverified_host`. After any status but `ready`, the agent closes with 1000.
+
+- While the connection is open, the extension sends `{"type": "ping"}` every 20
+  seconds. The agent ignores it.
+- The extension ignores a text message with an unknown `type`.
+
+Close codes:
+
+| Code | Sent by   | When                                                                                 |
+| ---- | --------- | ------------------------------------------------------------------------------------ |
+| 1000 | extension | It ends the session.                                                                 |
+| 1000 | agent     | After a status other than `ready`.                                                   |
+| 1001 | agent     | The app closes the stream, or the user turns WebSocket off in the app.               |
+| 1002 | agent     | An empty binary message, a binary message before `ready`, or another protocol error. |
+| 1009 | agent     | A message over 65,535 bytes.                                                         |
+
+The extension reads the connection as follows:
+
+| Connection                                         | The extension                                           |
+| -------------------------------------------------- | ------------------------------------------------------- |
+| Refused, failed upgrade, or closed before a status | Not connected.                                          |
+| Not open within 5 seconds                          | Not connected.                                          |
+| No status within 35 seconds of opening             | Not connected.                                          |
+| A status                                           | As over native messaging. `ready` starts a new session. |
+| Closed after `ready`                               | The session ended.                                      |
+
+An `error` event ends the connection as a close does: a browser may fire it
+without `close`, as Chromium does when its content security policy blocks the
+socket. The extension ignores a text message that isn't JSON, and closes the
+connection on a binary message outside 1 to 65,535 bytes.
+
+While not connected, the extension retries no sooner than 2 seconds later,
+backing off to 30 seconds. It also reconnects at once when it starts, when a
+browser window gains focus, and when the user selects Retry. Each `ready` needs a new handshake. Turning
+WebSocket off in the app ends the WebSocket sessions only.
+
 ## 2. Noise
 
 The frames of a session, in order:
@@ -111,7 +215,7 @@ reply. A future suite gets a new ID and a new prologue version.
 | Largest Noise message | 65,535 bytes                                          |
 
 The prologue starts with 20 bytes, ending in `0x0a`, followed by the extension
-origin, with no terminator:
+origin, with no terminator. Over native messaging:
 
 - **Chromium browsers:** `chrome-extension://<id>/`, where `<id>` is 32 letters
   `a` to `p`. The browser passes it to the host as its first argument. The
@@ -120,8 +224,13 @@ origin, with no terminator:
   or `/`. Firefox passes it to the host as its second argument. The extension
   gets it from `browser.runtime.id`.
 
-The app takes the origin from the host, which takes it from the browser. If the
-two sides disagree, the initiator fails to decrypt message 2.
+Over WebSocket, the origin is the upgrade's `Origin` header as written, with no
+trailing slash: `chrome-extension://<id>` or `moz-extension://<host>`. Firefox's
+host is random per profile and names no extension. The extension gets the
+origin from `self.location.origin`.
+
+The app takes the origin from the host or the agent, which take it from the
+browser. If the two sides disagree, the initiator fails to decrypt message 2.
 
 ### Keys
 
@@ -148,6 +257,30 @@ two sides disagree, the initiator fails to decrypt message 2.
   record.
 - An outside store that fails to parse reads as empty. The app makes a new
   static key, and paired extensions report a changed key.
+- Over WebSocket, the agent can't tell who connects. Any local program, of any
+  user or sandbox with loopback access, can open a session and send any
+  `Origin`. The header check stops web pages only.
+- Any Firefox extension passes the `Origin` check. Pairing is the only gate.
+- A program can listen on the port while Keyguard doesn't. The pinned key
+  protects a paired extension. An unpaired one relies on the browser-side
+  confirmation of [Pairing](#8-pairing).
+
+Threats to the WebSocket transport:
+
+| Threat                                 | Mitigation                                                                                           | Residual risk                                                                            |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Web page                               | The `Origin` allowlist. Browsers set a page's `Origin`.                                              | None known.                                                                              |
+| DNS rebinding                          | The `Origin` allowlist. A rebound page keeps its own `Origin`.                                       | None known.                                                                              |
+| Port probing                           | 403 and 404 have no body and no CORS headers.                                                        | A page may learn that something listens, so Keyguard runs.                               |
+| Another Chromium extension             | Only Keyguard's IDs pass.                                                                            | One that rewrites request headers can pass; pairing still gates it.                      |
+| Another Firefox extension              | Pairing: the pairing window and confirmation on both sides.                                          | During the window, it can ask to pair and show its own copy of the code.                 |
+| Program of the same user, or sandboxed | As for a Firefox extension, and the pinned key.                                                      | It can open sessions with any `Origin` and ask to pair during the window.                |
+| Program of another OS user             | As above. The agent doesn't look up the peer process.                                                | As above: loopback has no per-user access control.                                       |
+| Pairing prompt spam                    | The pairing window, one prompt per session, and a count of 3 unseen attempts.                        | During the window, a program can show a prompt from each of its sessions.                |
+| Session slot exhaustion                | 4 WebSocket sessions and 16 WebSocket connections, counted apart from native messaging.              | A local program can block WebSocket sessions. Native messaging still works.              |
+| Port squatting                         | Exclusive bind. The app shows a port in use. The pinned key, and the browser-side code confirmation. | A program on the port blocks WebSocket and can pose as the app to an unpaired extension. |
+| No bundled-connector check             | The prompts say Keyguard can't verify the browser.                                                   | The app can't check the browser or its connector. One app switch covers all browsers.    |
+| Loopback sniffing                      | Noise, end to end.                                                                                   | A program that can capture loopback sees frame sizes and timing.                         |
 
 ### Handshake
 
@@ -163,9 +296,12 @@ two sides disagree, the initiator fails to decrypt message 2.
   message 3. On a mismatch, it doesn't send message 3, ends the session and tells
   the user. It pairs again only when the user asks.
 - An unpaired extension accepts the app's key. Pairing confirms it.
+- A pairing belongs to its origin, so to its transport.
 - If [`hello`](#hello) reports a paired session but the extension pinned no app
-  key, as when it couldn't store the pin, the extension replaces its static key
-  once and starts over unpaired.
+  key over its transport, the extension replaces its static key once and starts
+  over unpaired. This happens when it couldn't store the pin, or when the user
+  confirmed a WebSocket pairing in the app but not in the browser. Both
+  transports use the key, so the pairing of the other transport ends too.
 - At `hello`, the app looks up the extension's authenticated static key in its pairings.
   A known key makes a paired session. An unknown key makes an unpaired session,
   which allows only `hello`, `pair_commit` and `pair_reveal`.
@@ -439,6 +575,7 @@ other items follow: the best match first, then the logins of `"passkey"`. The
 | `passkeys`        | passkey[]? | With `"passkey"`: the item's discoverable passkeys for `rp_id`, which answer a request without `allowCredentials`. May be empty.           |
 | `last_used`       | boolean?   | `true` on the first item when it has a use on this device. Absent otherwise.                                                               |
 | `password_hidden` | boolean?   | `true` when the item's collections hide its password. Absent otherwise. The extension doesn't copy the password; `fill` still releases it. |
+| `favorite`        | boolean?   | `true` when the item is a favorite. Absent otherwise.                                                                                      |
 | `matched`         | boolean?   | A URI of the item matches the page, as for [`search`](#search). Absent from older apps: the extension treats it as `true`.                 |
 | `uris`            | string[]?  | The item's URIs, in order, at most 5. The app leaves out URIs over 1024 characters. Absent when it lists none.                             |
 | `uri_count`       | integer?   | How many URIs the item has, when more than `uris` lists. Absent otherwise.                                                                 |
@@ -783,11 +920,15 @@ nonces that make both codes match, so it succeeds with a chance of 1 in 10^6.
 4. The app checks `commit` in constant time. On a mismatch it answers `security`
    and drops the attempt. Otherwise it shows the code and asks the user to
    compare it with the browser and to name the browser. The name is prefilled
-   from the verified browser process, or else from `name`.
+   from the verified browser process, or else from `name`. Over WebSocket, it
+   comes from `name`, and the prompt says the session came over WebSocket. For
+   a `moz-extension` origin, it also says that Keyguard can't identify the
+   extension.
 5. The app answers:
    - `{vault}` once the user confirms. It stores the extension's static key and
      the name under an ID of its own, see [Storage](#storage). The extension
-     pins the app's static key.
+     pins the app's static key. Over WebSocket, it pins it only after the user
+     confirms in the browser that Keyguard shows the same code.
    - `not_allowed` if it can't store the pairing.
    - `user_denied` if the user declines.
    - `approval_timeout` if the prompt times out.
@@ -816,6 +957,10 @@ Rules:
 - `pair_reveal` without a pending `pair_commit` gets `invalid_request`.
 - The app shows one pairing prompt per session at a time. A `pair_commit` while
   a `pair_reveal` is unanswered gets `busy`.
+- Over WebSocket, the app accepts `pair_commit` only within 5 minutes after the
+  user chooses "Pair over WebSocket" in the app. Otherwise it answers
+  `not_allowed`, even while the vault is locked. A paired extension connects at
+  any time while WebSocket is on.
 - The prompt is never remembered.
 - A session whose pairing the vault doesn't confirm pairs again the same way. The
   new pairing replaces the old one.
@@ -824,9 +969,10 @@ A party in the middle could retry `pair_commit` until the app's code matches,
 and drop each miss before `pair_reveal`. So across all sessions, at most 3
 `pair_commit`s whose prompt the user hasn't seen count at a time; the app
 answers more with `busy`. A `pair_commit` counts for an hour, or until its
-`pair_reveal` shows a prompt that the user answers or that times out. An attempt
-that is replaced, abandoned, revealed with a wrong nonce or while locked, or
-whose session ends, counts for the full hour.
+`pair_reveal` shows a prompt that the user answers, that times out, or that a
+vault lock ends. An attempt that is replaced, abandoned, revealed with a wrong
+nonce or while locked, or whose session ends, counts for the full hour.
+WebSocket `pair_commit`s have their own count of 3.
 
 ### Storage
 
@@ -841,6 +987,8 @@ While the vault is unlocked, a pairing counts only if both records match on ID,
 static key and origin. A process that can write the user's files can add an
 outside record, but while the vault is unlocked, that record pairs nothing. A
 new or reset vault confirms no pairing, so each extension pairs again.
+
+No field stores the transport: the form of the origin tells it.
 
 - Pairing writes the vault's record first. If either write fails, pairing fails.
 - Removing a pairing needs an unlocked vault. It deletes the vault's record
@@ -860,13 +1008,13 @@ new or reset vault confirms no pairing, so each extension pairs again.
 | `unpaired`         | The session isn't paired.                                                                                                                                                                                                                                                                      |
 | `user_denied`      | The user declined.                                                                                                                                                                                                                                                                             |
 | `approval_timeout` | The prompt timed out.                                                                                                                                                                                                                                                                          |
-| `not_allowed`      | A valid request that the app refuses, such as a handle used on another site, a [blocked](#blocked-uris) page, a `save` where saving is blocked, or a pairing or rule it can't store. Also an unexpected failure in the app.                                                                    |
+| `not_allowed`      | A valid request that the app refuses, such as a handle used on another site, a [blocked](#blocked-uris) page, a `save` where saving is blocked, a pairing or rule it can't store, or a WebSocket `pair_commit` outside the pairing window. Also an unexpected failure in the app.              |
 | `security`         | A security check failed: a commitment mismatch, or an origin or RP ID that fails validation.                                                                                                                                                                                                   |
 | `not_supported`    | An unknown request, a capability or protocol version the app lacks, or an unsupported case such as a cross-origin passkey call. For a passkey request, the app hands the call back to the browser: no passkey matches, the user chose another device, or the page is [blocked](#blocked-uris). |
 | `invalid_state`    | A passkey of `excludeCredentials` is already in the vault.                                                                                                                                                                                                                                     |
 | `invalid_request`  | A missing or mistyped field, an unknown handle, a request out of order.                                                                                                                                                                                                                        |
 | `too_large`        | The response would exceed 1 MiB.                                                                                                                                                                                                                                                               |
-| `busy`             | 8 requests are in flight; the session's `unlock` prompt is open, its `pair_reveal` is unanswered, or its save window, passkey pick prompt or passkey window is open; or 3 pairing attempts are unseen, see [Pairing](#8-pairing).                                                              |
+| `busy`             | 8 requests are in flight; the session's `unlock` prompt is open, its `pair_reveal` is unanswered, or its save window, passkey pick prompt or passkey window is open; or 3 pairing attempts of the transport are unseen. See [Pairing](#8-pairing).                                             |
 | `cancelled`        | The extension cancelled the request.                                                                                                                                                                                                                                                           |
 
 The extension treats an unknown code as a failure without retrying.
@@ -905,6 +1053,11 @@ range; a version in the range without a snapshot fails them.
   message names its `sender`, since the extension sends twice in a row after the
   handshake. Framed messages also carry their JSON as `text`. `pairing` holds the
   nonces, the commitment, the code's `info` and HKDF output, and the code.
+- `keyguard_websocket`: the handshakes of two WebSocket origins,
+  `chrome-extension://abcdefghijklmnopabcdefghijklmnop` and
+  `moz-extension://01234567-89ab-4cde-8f01-23456789abcd`, with the keys and
+  ephemerals of `keyguard`: the prologue, the three handshake messages and the
+  handshake hash.
 
 The suite ID frame isn't part of the vectors. Bytes are lowercase hex. Nothing in
 the file is a real key.
@@ -916,3 +1069,14 @@ if the file is stale. To rewrite it after a deliberate change, run from
 ```sh
 cargo test -p keyguard-crypto-core --lib -- --ignored write_browser_vectors
 ```
+
+[`vectors/websocket.json`](vectors/websocket.json) is written by hand. It holds
+the cases of [section 1.2](#12-websocket):
+
+- `origins`: for each channel, `Origin` headers that pass and that fail.
+- `upgrades`: an upgrade's channel, `Origin` and path, and its result:
+  `accept`, `403`, `404` or `update_required`. A `null` header is absent.
+- `control`: the status messages and the close each one brings, the ping, text
+  messages the agent ignores, and the close codes.
+- `pairing_window_seconds`: how long the app accepts a WebSocket `pair_commit`
+  after the user chooses "Pair over WebSocket", see [Pairing](#8-pairing).

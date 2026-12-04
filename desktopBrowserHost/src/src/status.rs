@@ -1,46 +1,6 @@
 //! The status of the host's connection to the app, as the extension sees it.
-use keyguard_cli_protocol::errors::{
-    INTEGRATION_DISABLED, TOO_MANY_SESSIONS, UNSUPPORTED_COMMAND, UNVERIFIED_HOST, UPDATE_REQUIRED,
-    error_code,
-};
-use serde::{Serialize, Serializer};
+use keyguard_cli_protocol::{browser::Status, errors::error_code};
 use serde_json::Value;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Status {
-    /// Connected to the app: a new session starts.
-    Ready,
-    /// The app is not running, or it closed the connection.
-    AppUnavailable,
-    /// The app does not accept this host: one of them is out of date.
-    UpdateRequired,
-    /// The browser integration is off in the app.
-    IntegrationDisabled,
-    /// The app refused the host: it is not the binary bundled with the app.
-    UnverifiedHost,
-    /// The app already serves as many browser sessions as it allows.
-    TooManySessions,
-}
-
-impl Status {
-    /// The name of the status, on the wire and in the log.
-    pub(crate) fn as_str(self) -> &'static str {
-        match self {
-            Self::Ready => "ready",
-            Self::AppUnavailable => "app_unavailable",
-            Self::UpdateRequired => "update_required",
-            Self::IntegrationDisabled => "integration_disabled",
-            Self::UnverifiedHost => "unverified_host",
-            Self::TooManySessions => "too_many_sessions",
-        }
-    }
-}
-
-impl Serialize for Status {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_str(self.as_str())
-    }
-}
 
 /// Reads the agent's answer to the `browser` frame: `Ok` once the stream is
 /// open, or the status that the refusal stands for.
@@ -54,16 +14,7 @@ pub(crate) fn opened(answer: &[u8]) -> Result<(), Status> {
         // Not an answer of the agent: its error code means nothing.
         None => return Err(Status::AppUnavailable),
     }
-    Err(match error_code(&answer) {
-        // An app that is older than browser connections, or one that is
-        // newer than this host.
-        UNSUPPORTED_COMMAND | UPDATE_REQUIRED => Status::UpdateRequired,
-        INTEGRATION_DISABLED => Status::IntegrationDisabled,
-        UNVERIFIED_HOST => Status::UnverifiedHost,
-        TOO_MANY_SESSIONS => Status::TooManySessions,
-        // `unavailable`, and anything else.
-        _ => Status::AppUnavailable,
-    })
+    Err(Status::of_refusal(error_code(&answer)))
 }
 
 #[cfg(test)]
@@ -98,22 +49,14 @@ mod tests {
 
     #[test]
     fn refusals_map_to_statuses() {
-        for (code, status) in [
-            ("unsupported_command", Status::UpdateRequired),
-            ("update_required", Status::UpdateRequired),
-            ("integration_disabled", Status::IntegrationDisabled),
-            ("unverified_host", Status::UnverifiedHost),
-            ("too_many_sessions", Status::TooManySessions),
-            ("unavailable", Status::AppUnavailable),
-            ("invalid_response", Status::AppUnavailable),
-            ("request_failed", Status::AppUnavailable),
-            ("Secret /path", Status::AppUnavailable),
-        ] {
-            assert_eq!(
-                answer(json!({"ok":false,"error":code})),
-                Err(status),
-                "{code}"
-            );
-        }
+        // The codes, see `Status::of_refusal`.
+        assert_eq!(
+            answer(json!({"ok":false,"error":"integration_disabled"})),
+            Err(Status::IntegrationDisabled)
+        );
+        assert_eq!(
+            answer(json!({"ok":false,"error":"unavailable"})),
+            Err(Status::AppUnavailable)
+        );
     }
 }

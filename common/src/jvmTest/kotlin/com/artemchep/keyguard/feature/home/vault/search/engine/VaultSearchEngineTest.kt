@@ -622,6 +622,279 @@ class VaultSearchEngineTest {
         }
 
     @Test
+    fun `bank qualifier matches bank name and IBAN and masks the IBAN`() =
+        runTest {
+            val secret = bankAccountSecret(id = "bank-id")
+            val item = createItem(secret, text = "old text")
+            val index = builder.build(listOf(secret))
+
+            val bankNameOut =
+                evaluate(
+                    index = index,
+                    query = "bank:example",
+                    candidates = listOf(item),
+                )
+            assertEquals(listOf("bank-id"), bankNameOut.map { it.id })
+            assertSearchContextBadge(
+                item = bankNameOut.single(),
+                field = VaultTextField.BankAccount,
+                text = "Example Bank",
+            )
+
+            val ibanOut =
+                evaluate(
+                    index = index,
+                    query = "bank:DE8937",
+                    candidates = listOf(item),
+                )
+            assertEquals(listOf("bank-id"), ibanOut.map { it.id })
+            assertSearchContextBadge(
+                item = ibanOut.single(),
+                field = VaultTextField.BankAccount,
+                text = HIDDEN_FIELD_MASK,
+            )
+        }
+
+    @Test
+    fun `bank qualifier never matches the PIN`() =
+        runTest {
+            val secret = bankAccountSecret(id = "bank-id")
+            val item = createItem(secret, text = "old text")
+            val index = builder.build(listOf(secret))
+
+            assertEquals(emptyList(), evaluateIds(index, "bank:97531", listOf(item)))
+            assertEquals(emptyList(), evaluateIds(index, "97531", listOf(item)))
+        }
+
+    @Test
+    fun `bank qualifier skips concealed values of a re-prompt item`() =
+        runTest {
+            val secret = bankAccountSecret(id = "bank-id").copy(reprompt = true)
+            val item = createItem(secret, text = "old text")
+            val index = builder.build(listOf(secret))
+
+            assertEquals(emptyList(), evaluateIds(index, "bank:DE8937", listOf(item)))
+            assertEquals(listOf("bank-id"), evaluateIds(index, "bank:example", listOf(item)))
+        }
+
+    @Test
+    fun `bare query matches bank contact phone`() =
+        runTest {
+            val secret = bankAccountSecret(id = "bank-id")
+            val item = createItem(secret, text = "old text")
+            val index = builder.build(listOf(secret))
+
+            val out =
+                evaluate(
+                    index = index,
+                    query = "0100",
+                    candidates = listOf(item),
+                )
+
+            assertEquals(listOf("bank-id"), out.map { it.id })
+            assertSearchContextBadge(
+                item = out.single(),
+                field = VaultTextField.Phone,
+                text = "+1 555 0100",
+            )
+        }
+
+    @Test
+    fun `license qualifier matches the holder and state and masks the license number`() =
+        runTest {
+            val secret = driversLicenseSecret(id = "license-id")
+            val item = createItem(secret, text = "old text")
+            val index = builder.build(listOf(secret))
+
+            val nameOut =
+                evaluate(
+                    index = index,
+                    query = "license:jane",
+                    candidates = listOf(item),
+                )
+            assertEquals(listOf("license-id"), nameOut.map { it.id })
+            assertSearchContextBadge(
+                item = nameOut.single(),
+                field = VaultTextField.DriversLicense,
+                text = "Jane",
+            )
+
+            assertEquals(listOf("license-id"), evaluateIds(index, "license:utrecht", listOf(item)))
+            assertEquals(listOf("license-id"), evaluateIds(index, "license:dmv", listOf(item)))
+
+            val numberOut =
+                evaluate(
+                    index = index,
+                    query = "license:L02468",
+                    candidates = listOf(item),
+                )
+            assertEquals(listOf("license-id"), numberOut.map { it.id })
+            assertSearchContextBadge(
+                item = numberOut.single(),
+                field = VaultTextField.DriversLicense,
+                text = HIDDEN_FIELD_MASK,
+            )
+        }
+
+    @Test
+    fun `license qualifier never matches the dates`() =
+        runTest {
+            val secret = driversLicenseSecret(id = "license-id")
+            val item = createItem(secret, text = "old text")
+            val index = builder.build(listOf(secret))
+
+            assertEquals(emptyList(), evaluateIds(index, "license:1987", listOf(item)))
+            assertEquals(emptyList(), evaluateIds(index, "1987", listOf(item)))
+            assertEquals(emptyList(), evaluateIds(index, "license:2031", listOf(item)))
+        }
+
+    @Test
+    fun `license qualifier skips the license number of a re-prompt item`() =
+        runTest {
+            val secret = driversLicenseSecret(id = "license-id").copy(reprompt = true)
+            val item = createItem(secret, text = "old text")
+            val index = builder.build(listOf(secret))
+
+            assertEquals(emptyList(), evaluateIds(index, "license:L02468", listOf(item)))
+            assertEquals(listOf("license-id"), evaluateIds(index, "license:jane", listOf(item)))
+        }
+
+    @Test
+    fun `passport qualifier matches the holder and issuer and masks the numbers`() =
+        runTest {
+            val secret = passportSecret(id = "passport-id")
+            val item = createItem(secret, text = "old text")
+            val index = builder.build(listOf(secret))
+
+            val nameOut =
+                evaluate(
+                    index = index,
+                    query = "passport:holder",
+                    candidates = listOf(item),
+                )
+            assertEquals(listOf("passport-id"), nameOut.map { it.id })
+            assertSearchContextBadge(
+                item = nameOut.single(),
+                field = VaultTextField.Passport,
+                text = "Holder",
+            )
+
+            assertEquals(listOf("passport-id"), evaluateIds(index, "passport:dutch", listOf(item)))
+            assertEquals(listOf("passport-id"), evaluateIds(index, "passport:office", listOf(item)))
+
+            val numberOut =
+                evaluate(
+                    index = index,
+                    query = "passport:0F1234",
+                    candidates = listOf(item),
+                )
+            assertEquals(listOf("passport-id"), numberOut.map { it.id })
+            assertSearchContextBadge(
+                item = numberOut.single(),
+                field = VaultTextField.Passport,
+                text = HIDDEN_FIELD_MASK,
+            )
+
+            val nationalIdOut =
+                evaluate(
+                    index = index,
+                    query = "passport:NID135",
+                    candidates = listOf(item),
+                )
+            assertEquals(listOf("passport-id"), nationalIdOut.map { it.id })
+            assertSearchContextBadge(
+                item = nationalIdOut.single(),
+                field = VaultTextField.Passport,
+                text = HIDDEN_FIELD_MASK,
+            )
+        }
+
+    @Test
+    fun `passport qualifier never matches the dates`() =
+        runTest {
+            val secret = passportSecret(id = "passport-id")
+            val item = createItem(secret, text = "old text")
+            val index = builder.build(listOf(secret))
+
+            assertEquals(emptyList(), evaluateIds(index, "passport:1988", listOf(item)))
+            assertEquals(emptyList(), evaluateIds(index, "1988", listOf(item)))
+            assertEquals(emptyList(), evaluateIds(index, "passport:2032", listOf(item)))
+        }
+
+    @Test
+    fun `passport qualifier skips the numbers of a re-prompt item`() =
+        runTest {
+            val secret = passportSecret(id = "passport-id").copy(reprompt = true)
+            val item = createItem(secret, text = "old text")
+            val index = builder.build(listOf(secret))
+
+            assertEquals(emptyList(), evaluateIds(index, "passport:0F1234", listOf(item)))
+            assertEquals(emptyList(), evaluateIds(index, "passport:NID135", listOf(item)))
+            assertEquals(listOf("passport-id"), evaluateIds(index, "passport:holder", listOf(item)))
+        }
+
+    private fun passportSecret(id: String) =
+        createSecret(
+            id = id,
+            name = "Travel",
+            type = DSecret.Type.Passport,
+        ).copy(
+            passport =
+                DSecret.Passport(
+                    surname = "Holder",
+                    givenName = "Fixture",
+                    dateOfBirth = "1988-07-09",
+                    sex = "X",
+                    birthPlace = "Fixture City",
+                    nationality = "Dutch",
+                    issuingCountry = "NL",
+                    passportNumber = "0F1234567",
+                    passportType = "P",
+                    nationalIdentificationNumber = "NID1357924",
+                    issuingAuthority = "Fixture Passport Office",
+                    issueDate = "2022-06-07",
+                    expirationDate = "2032-06-07",
+                ),
+        )
+
+    private fun driversLicenseSecret(id: String) =
+        createSecret(
+            id = id,
+            name = "Driving",
+            type = DSecret.Type.DriversLicense,
+        ).copy(
+            driversLicense =
+                DSecret.DriversLicense(
+                    firstName = "Jane",
+                    lastName = "Doe",
+                    dateOfBirth = "1987-04-12",
+                    licenseNumber = "L0246813",
+                    issuingCountry = "NL",
+                    issuingState = "Utrecht",
+                    issueDate = "2021-06-30",
+                    expirationDate = "2031-06-30",
+                    issuingAuthority = "DMV",
+                    licenseClass = "C",
+                ),
+        )
+
+    private fun bankAccountSecret(id: String) =
+        createSecret(
+            id = id,
+            name = "Savings",
+            type = DSecret.Type.BankAccount,
+        ).copy(
+            bankAccount =
+                DSecret.BankAccount(
+                    bankName = "Example Bank",
+                    accountNumber = "000123456789",
+                    pin = "97531",
+                    iban = "DE89370400440532013000",
+                    bankContactPhone = "+1 555 0100",
+                ),
+        )
+
+    @Test
     fun `structured fields do not transliterate localized queries`() =
         runTest {
             val secret =

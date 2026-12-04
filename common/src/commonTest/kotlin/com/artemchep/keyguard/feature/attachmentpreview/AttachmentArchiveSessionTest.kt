@@ -2,6 +2,8 @@
 
 package com.artemchep.keyguard.feature.attachmentpreview
 
+import com.artemchep.keyguard.common.service.crypto.PemBlock
+import com.artemchep.keyguard.common.service.crypto.PemParseResult
 import com.artemchep.keyguard.test.testCopyText
 import com.artemchep.keyguard.util.gzip.gzip
 import com.artemchep.keyguard.util.zip.ZipArchive
@@ -33,7 +35,7 @@ class AttachmentArchiveSessionTest {
     fun foldersSortFirstAndBackRestoresTheFolderWithoutReloading() = runTest {
         val archive = zip(listOf("z.txt", "folder/b.txt", "folder/a.txt", "inner.zip"))
         val session = AttachmentArchiveSession(
-            backgroundScope, "test.zip", archive, testCopyText(), testGpgKeyDecoder(),
+            backgroundScope, "test.zip", archive, testCopyText(), testGpgKeyDecoder(), testPemDecoder(),
             onError = {},
         )
         try {
@@ -66,7 +68,7 @@ class AttachmentArchiveSessionTest {
             "backup.tar.gz" to byteArrayOf(),
         )
         val session = AttachmentArchiveSession(
-            backgroundScope, "test.zip", archive, testCopyText(), testGpgKeyDecoder(),
+            backgroundScope, "test.zip", archive, testCopyText(), testGpgKeyDecoder(), testPemDecoder(),
             onError = {},
         )
         try {
@@ -85,7 +87,7 @@ class AttachmentArchiveSessionTest {
         val error = CompletableDeferred<AttachmentPreviewError>()
         val session = AttachmentArchiveSession(
             backgroundScope, "test.zip", zip("app.log.gz" to "not gzip".encodeToByteArray()),
-            testCopyText(), testGpgKeyDecoder(),
+            testCopyText(), testGpgKeyDecoder(), testPemDecoder(),
             onError = { error.complete(it) },
         )
         try {
@@ -102,7 +104,7 @@ class AttachmentArchiveSessionTest {
             backgroundScope, "test.zip", zip(
                 "config.json" to source.encodeToByteArray(),
                 "config.jsonld.gz" to source.encodeToByteArray().gzip(),
-            ), testCopyText(), testGpgKeyDecoder(), onError = {},
+            ), testCopyText(), testGpgKeyDecoder(), testPemDecoder(), onError = {},
         )
         try {
             for (index in 0..1) {
@@ -121,7 +123,7 @@ class AttachmentArchiveSessionTest {
     fun breadcrumbsOpenTheirFolders() = runTest {
         val archive = zip(listOf("one/two/file.txt"))
         val session = AttachmentArchiveSession(
-            backgroundScope, "test.zip", archive, testCopyText(), testGpgKeyDecoder(),
+            backgroundScope, "test.zip", archive, testCopyText(), testGpgKeyDecoder(), testPemDecoder(),
             onError = {},
         )
         try {
@@ -146,6 +148,7 @@ class AttachmentArchiveSessionTest {
             zip(listOf("secret.txt"), "secret"),
             testCopyText(),
             testGpgKeyDecoder(),
+            testPemDecoder(),
             onError = {},
         )
         try {
@@ -187,7 +190,13 @@ class AttachmentArchiveSessionTest {
         val storage = TestExportStorage()
         var stages = 0
         val session = AttachmentArchiveSession(
-            backgroundScope, "test.zip", zip(listOf("file.txt")), testCopyText(), testGpgKeyDecoder(), onError = {},
+            backgroundScope,
+            "test.zip",
+            zip(listOf("file.txt")),
+            testCopyText(),
+            testGpgKeyDecoder(),
+            testPemDecoder(),
+            onError = {},
             storageFactory = { stages++; storage },
         )
         val content = assertIs<AttachmentPreviewContent.Archive>(session.state.value.content)
@@ -213,6 +222,7 @@ class AttachmentArchiveSessionTest {
         val storage = TestExportStorage(failOnClose = true)
         val session = AttachmentArchiveSession(
             backgroundScope, "test.zip", zip(listOf("secret.txt"), "secret"), testCopyText(), testGpgKeyDecoder(),
+            testPemDecoder(),
             onError = {},
             storageFactory = { storage },
         )
@@ -237,6 +247,7 @@ class AttachmentArchiveSessionTest {
     fun gpgKeyEntriesPreviewAsKeys() = runTest {
         val session = AttachmentArchiveSession(
             backgroundScope, "test.zip", zip(listOf("key.asc")), testCopyText(), testGpgKeyDecoderWithKey(),
+            testPemDecoder(),
             onError = {},
         )
         try {
@@ -249,9 +260,37 @@ class AttachmentArchiveSessionTest {
     }
 
     @Test
+    fun pemEntriesPreviewAsPem() = runTest {
+        val pemDecoder = testPemDecoder(
+            parser = testPemParser(
+                PemParseResult.Success(
+                    blocks = listOf(PemBlock.Opaque(label = "CERTIFICATE", byteLength = 4)),
+                ),
+            ),
+        )
+        val session = AttachmentArchiveSession(
+            backgroundScope,
+            "test.zip",
+            zip(listOf("cert.pem")),
+            testCopyText(),
+            testGpgKeyDecoder(),
+            pemDecoder = pemDecoder,
+            onError = {},
+        )
+        try {
+            val root = assertIs<AttachmentPreviewContent.Archive>(session.state.value.content)
+            root.items.single().onOpen!!()
+            val preview = session.state.first { !it.busy && it.content is AttachmentPreviewContent.Pem }
+            assertEquals("cert.pem", preview.fileName)
+            assertEquals("cert.pem", assertIs<AttachmentPreviewContent.Pem>(preview.content).source?.text)
+        } finally { session.close() }
+    }
+
+    @Test
     fun closingBeforeAnEntryStartsCancelsWorkAndIgnoresItsCallbacks() = runTest {
         val session = AttachmentArchiveSession(
-            backgroundScope, "test.zip", zip(listOf("file.txt")), testCopyText(), testGpgKeyDecoder(), onError = {},
+            backgroundScope, "test.zip", zip(listOf("file.txt")), testCopyText(), testGpgKeyDecoder(), testPemDecoder(),
+            onError = {},
         )
         val root = assertIs<AttachmentPreviewContent.Archive>(session.state.value.content)
         root.items.single().onOpen!!()
@@ -272,6 +311,7 @@ class AttachmentArchiveSessionTest {
             zip(listOf("file.txt"), content = "a".repeat(32_768)),
             testCopyText(),
             testGpgKeyDecoder(),
+            testPemDecoder(),
             onError = { errors += it },
             storageFactory = { storage },
         )
@@ -294,7 +334,7 @@ class AttachmentArchiveSessionTest {
         val errors = mutableListOf<AttachmentPreviewError>()
         val session = AttachmentArchiveSession(
             backgroundScope, "test.zip", zip(listOf("file.txt")), testCopyText(),
-            testGpgKeyDecoder(),
+            testGpgKeyDecoder(), testPemDecoder(),
             onError = { errors += it }, storageFactory = { storage },
         )
         try {
@@ -314,7 +354,7 @@ class AttachmentArchiveSessionTest {
         val error = CompletableDeferred<AttachmentPreviewError>()
         val session = AttachmentArchiveSession(
             backgroundScope, "test.zip", zip(listOf("file.txt")), testCopyText(),
-            testGpgKeyDecoder(),
+            testGpgKeyDecoder(), testPemDecoder(),
             onError = { error.complete(it) },
             storageFactory = { storage },
         )

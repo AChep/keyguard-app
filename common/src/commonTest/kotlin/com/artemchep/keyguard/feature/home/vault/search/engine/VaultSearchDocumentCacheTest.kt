@@ -5,6 +5,7 @@ import com.artemchep.keyguard.test.createSecret
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class VaultSearchDocumentCacheTest {
@@ -94,6 +95,124 @@ class VaultSearchDocumentCacheTest {
                 .getValue(beta.id)
                 .buildResult.document.docId,
         )
+    }
+
+    @Test
+    fun `search fingerprint changes when an indexed bank account field changes`() {
+        val bankAccount =
+            DSecret.BankAccount(
+                bankName = "Example Bank",
+                nameOnAccount = "Jane Doe",
+                accountNumber = "000123456789",
+                routingNumber = "110000000",
+                branchNumber = "0042",
+                swiftCode = "EXAMPLEXXX",
+                iban = "DE89370400440532013000",
+                bankContactPhone = "+1 555 0100",
+            )
+        val secret =
+            createSecret(
+                id = "bank",
+                type = DSecret.Type.BankAccount,
+            ).copy(bankAccount = bankAccount)
+        val fingerprint = searchFingerprint(secret)
+
+        listOf(
+            bankAccount.copy(bankName = "Other Bank"),
+            bankAccount.copy(nameOnAccount = "Fixture Holder"),
+            bankAccount.copy(accountNumber = "000987654321"),
+            bankAccount.copy(routingNumber = "011000015"),
+            bankAccount.copy(branchNumber = "0043"),
+            bankAccount.copy(swiftCode = "OTHERXXX"),
+            bankAccount.copy(iban = "GB82WEST12345698765432"),
+            bankAccount.copy(bankContactPhone = "+1 555 0199"),
+        ).forEach { changed ->
+            assertNotEquals(
+                fingerprint,
+                searchFingerprint(secret.copy(bankAccount = changed)),
+                changed.toString(),
+            )
+        }
+    }
+
+    @Test
+    fun `search fingerprint changes when an indexed driver's license field changes`() {
+        val driversLicense =
+            DSecret.DriversLicense(
+                firstName = "Jane",
+                middleName = "Q",
+                lastName = "Doe",
+                licenseNumber = "L0246813",
+                issuingCountry = "US",
+                issuingState = "CA",
+                issuingAuthority = "DMV",
+                licenseClass = "C",
+            )
+        val secret =
+            createSecret(
+                id = "license",
+                type = DSecret.Type.DriversLicense,
+            ).copy(driversLicense = driversLicense)
+        val fingerprint = searchFingerprint(secret)
+
+        listOf(
+            driversLicense.copy(firstName = "John"),
+            driversLicense.copy(middleName = "R"),
+            driversLicense.copy(lastName = "Roe"),
+            driversLicense.copy(licenseNumber = "D7654321"),
+            driversLicense.copy(issuingCountry = "CA"),
+            driversLicense.copy(issuingState = "NY"),
+            driversLicense.copy(issuingAuthority = "DOT"),
+            driversLicense.copy(licenseClass = "A"),
+        ).forEach { changed ->
+            assertNotEquals(
+                fingerprint,
+                searchFingerprint(secret.copy(driversLicense = changed)),
+                changed.toString(),
+            )
+        }
+    }
+
+    @Test
+    fun `search fingerprint changes when an indexed passport field changes`() {
+        val passport =
+            DSecret.Passport(
+                surname = "Holder",
+                givenName = "Fixture",
+                sex = "X",
+                birthPlace = "Fixture City",
+                nationality = "Dutch",
+                issuingCountry = "NL",
+                passportNumber = "0F1234567",
+                passportType = "P",
+                nationalIdentificationNumber = "000123456",
+                issuingAuthority = "Fixture Passport Office",
+            )
+        val secret =
+            createSecret(
+                id = "passport",
+                type = DSecret.Type.Passport,
+            ).copy(passport = passport)
+        val fingerprint = searchFingerprint(secret)
+
+        listOf(
+            passport.copy(surname = "Sample"),
+            passport.copy(givenName = "Sample"),
+            passport.copy(sex = "F"),
+            passport.copy(birthPlace = "Sample Town"),
+            passport.copy(nationality = "Belgian"),
+            passport.copy(issuingCountry = "BE"),
+            passport.copy(passportNumber = "P0246813"),
+            passport.copy(passportType = "D"),
+            passport.copy(nationalIdentificationNumber = "000654321"),
+            passport.copy(issuingAuthority = "Sample Passport Office"),
+        ).forEach { changed ->
+            assertNotEquals(
+                fingerprint,
+                searchFingerprint(secret.copy(passport = changed)),
+                changed.toString(),
+            )
+        }
     }
 
     private fun reconcile(

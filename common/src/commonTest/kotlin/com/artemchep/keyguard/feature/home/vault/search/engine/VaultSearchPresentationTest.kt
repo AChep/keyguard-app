@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.feature.home.vault.search.engine
 
 import androidx.compose.ui.graphics.Color
+import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.feature.home.vault.search.query.compiler.VaultTextField
 import com.artemchep.keyguard.test.createSecret
 import kotlin.test.Test
@@ -63,5 +64,90 @@ class VaultSearchPresentationTest {
             )
 
         assertEquals(HIDDEN_FIELD_MASK, snippet)
+    }
+
+    @Test
+    fun `bank snippet masks the account number SWIFT code and IBAN`() {
+        val source =
+            createSecret(
+                id = "bank-id",
+                type = DSecret.Type.BankAccount,
+            ).copy(
+                bankAccount =
+                    DSecret.BankAccount(
+                        bankName = "Example Bank",
+                        accountNumber = "000123456789",
+                        swiftCode = "EXAMPLEXXX",
+                        iban = "DE89370400440532013000",
+                    ),
+            )
+
+        fun snippet(value: String) =
+            snippetForField(
+                field = VaultTextField.BankAccount,
+                source = source,
+                value = value,
+            )
+
+        assertEquals(HIDDEN_FIELD_MASK, snippet("000123456789"))
+        assertEquals(HIDDEN_FIELD_MASK, snippet("EXAMPLEXXX"))
+        assertEquals(HIDDEN_FIELD_MASK, snippet("DE89370400440532013000"))
+        assertEquals("Example Bank", snippet("Example Bank"))
+    }
+
+    @Test
+    fun `license snippet masks the license number`() {
+        val source =
+            createSecret(
+                id = "license-id",
+                type = DSecret.Type.DriversLicense,
+            ).copy(
+                driversLicense =
+                    DSecret.DriversLicense(
+                        firstName = "Jane",
+                        licenseNumber = "L0246813",
+                        issuingState = "CA",
+                    ),
+            )
+
+        fun snippet(value: String) =
+            snippetForField(
+                field = VaultTextField.DriversLicense,
+                source = source,
+                value = value,
+            )
+
+        assertEquals(HIDDEN_FIELD_MASK, snippet("L0246813"))
+        assertEquals("Jane", snippet("Jane"))
+        assertEquals("CA", snippet("CA"))
+    }
+
+    @Test
+    fun `passport snippet masks the passport and national ID numbers`() {
+        val source =
+            createSecret(
+                id = "passport-id",
+                type = DSecret.Type.Passport,
+            ).copy(
+                passport =
+                    DSecret.Passport(
+                        givenName = "Fixture",
+                        passportNumber = "0F1234567",
+                        nationalIdentificationNumber = "000123456",
+                        issuingCountry = "NL",
+                    ),
+            )
+
+        fun snippet(value: String) =
+            snippetForField(
+                field = VaultTextField.Passport,
+                source = source,
+                value = value,
+            )
+
+        assertEquals(HIDDEN_FIELD_MASK, snippet("0F1234567"))
+        assertEquals(HIDDEN_FIELD_MASK, snippet("000123456"))
+        assertEquals("Fixture", snippet("Fixture"))
+        assertEquals("NL", snippet("NL"))
     }
 }

@@ -10,6 +10,8 @@
 #[cfg(feature = "full")]
 mod argon2_compat;
 #[cfg(feature = "full")]
+mod bitwarden;
+#[cfg(feature = "full")]
 mod ctap_prf;
 #[cfg(feature = "full")]
 mod ed25519;
@@ -28,6 +30,8 @@ mod padding;
 #[cfg(feature = "full")]
 mod passkeys;
 #[cfg(feature = "full")]
+mod pem;
+#[cfg(feature = "full")]
 mod pkcs12;
 #[cfg(feature = "full")]
 mod pkcs8_pbes2;
@@ -42,6 +46,11 @@ mod ssh_import;
 mod ssh_keys;
 #[cfg(feature = "full")]
 mod x25519;
+#[cfg(feature = "full")]
+mod xchacha20_poly1305;
+
+#[cfg(feature = "fuzzing")]
+pub use bitwarden::fuzzing;
 
 use prost::Message;
 use std::sync::Once;
@@ -158,6 +167,13 @@ pub const CAPABILITY_ML_KEM: u64 = 1 << 42;
 pub const CAPABILITY_OPENPGP_DETACHED_VERIFY_STREAMING: u64 = 1 << 43;
 /// Incremental OpenPGP message encryption and authenticated decryption.
 pub const CAPABILITY_OPENPGP_MESSAGE_STREAMING: u64 = 1 << 44;
+/// Bounded RFC 7468 / RFC 1421 PEM container and metadata inspection.
+pub const CAPABILITY_PEM_INSPECT: u64 = 1 << 45;
+
+/// XChaCha20-Poly1305 with a 24-byte nonce.
+pub const CAPABILITY_XCHACHA20_POLY1305: u64 = 1 << 46;
+/// Bitwarden account encryption v2: COSE EncStrings, DataEnvelopes and the signed account state.
+pub const CAPABILITY_BITWARDEN_V2: u64 = 1 << 47;
 
 // A build without the `full` feature runs Noise only, without ML-KEM. The
 // experimental Emscripten backend has no pthread/shared-memory runtime.
@@ -215,7 +231,10 @@ pub const CAPABILITIES: u64 = (CAPABILITY_HKDF_SHA256
     | CAPABILITY_X25519
     | CAPABILITY_ML_KEM
     | CAPABILITY_OPENPGP_DETACHED_VERIFY_STREAMING
-    | CAPABILITY_OPENPGP_MESSAGE_STREAMING)
+    | CAPABILITY_OPENPGP_MESSAGE_STREAMING
+    | CAPABILITY_PEM_INSPECT
+    | CAPABILITY_XCHACHA20_POLY1305
+    | CAPABILITY_BITWARDEN_V2)
     & !UNAVAILABLE_CAPABILITIES;
 
 static PANIC_HOOK: Once = Once::new();
@@ -651,6 +670,10 @@ fn execute_one_shot(
         #[cfg(feature = "full")]
         native_request::Operation::Pkcs12(request) => pkcs12::process(request),
         #[cfg(feature = "full")]
+        native_request::Operation::PemInspect(mut request) => {
+            pem::inspect(std::mem::take(&mut request.data), request.max_blocks)?
+        }
+        #[cfg(feature = "full")]
         native_request::Operation::HybridHandshake(request) => hybrid::handshake(&request)?,
         #[cfg(feature = "full")]
         native_request::Operation::HybridTraffic(request) => {
@@ -701,6 +724,39 @@ fn execute_one_shot(
             std::mem::take(&mut request.private_key),
             &request.ciphertext,
         )?,
+        #[cfg(feature = "full")]
+        native_request::Operation::Xchacha20Poly1305(mut request) => {
+            let direction = parse_cipher_direction(request.direction)?;
+            xchacha20_poly1305::process(
+                direction,
+                std::mem::take(&mut request.key),
+                std::mem::take(&mut request.nonce),
+                std::mem::take(&mut request.associated_data),
+                std::mem::take(&mut request.data),
+            )?
+        }
+        #[cfg(feature = "full")]
+        native_request::Operation::BitwardenEncStringOpen(request) => {
+            bitwarden::enc_string_open(request)?
+        }
+        #[cfg(feature = "full")]
+        native_request::Operation::BitwardenEncStringSeal(request) => {
+            bitwarden::enc_string_seal(request)?
+        }
+        #[cfg(feature = "full")]
+        native_request::Operation::BitwardenDataEnvelopeOpen(request) => {
+            bitwarden::data_envelope_open(request)?
+        }
+        #[cfg(feature = "full")]
+        native_request::Operation::BitwardenDataEnvelopeSeal(request) => {
+            bitwarden::data_envelope_seal(request)?
+        }
+        #[cfg(feature = "full")]
+        native_request::Operation::BitwardenKeyInspect(request) => bitwarden::key_inspect(request)?,
+        #[cfg(feature = "full")]
+        native_request::Operation::BitwardenAccountStateVerify(request) => {
+            bitwarden::account_state_verify(request)?
+        }
         #[cfg(feature = "full")]
         native_request::Operation::PasskeyKeyGenerate(request) => {
             passkeys::generate(request.algorithm)?
@@ -845,6 +901,7 @@ fn one_shot_operation_name(operation: &native_request::Operation) -> &'static st
         native_request::Operation::SshPublicKeyDecode(_) => "ssh_public_key_decode",
         native_request::Operation::SshCertificateDescribe(_) => "ssh_certificate_describe",
         native_request::Operation::Pkcs12(_) => "pkcs12",
+        native_request::Operation::PemInspect(_) => "pem_inspect",
         native_request::Operation::HybridHandshake(_) => "hybrid_handshake",
         native_request::Operation::HybridTraffic(_) => "hybrid_traffic",
         native_request::Operation::CtapPrfKeyGenerate(_) => "ctap_prf_key_generate",
@@ -864,6 +921,15 @@ fn one_shot_operation_name(operation: &native_request::Operation) -> &'static st
         native_request::Operation::MlKemKeyGenerate(_) => "ml_kem_key_generate",
         native_request::Operation::MlKemEncapsulate(_) => "ml_kem_encapsulate",
         native_request::Operation::MlKemDecapsulate(_) => "ml_kem_decapsulate",
+        native_request::Operation::Xchacha20Poly1305(_) => "xchacha20_poly1305",
+        native_request::Operation::BitwardenEncStringOpen(_) => "bitwarden_enc_string_open",
+        native_request::Operation::BitwardenEncStringSeal(_) => "bitwarden_enc_string_seal",
+        native_request::Operation::BitwardenDataEnvelopeOpen(_) => "bitwarden_data_envelope_open",
+        native_request::Operation::BitwardenDataEnvelopeSeal(_) => "bitwarden_data_envelope_seal",
+        native_request::Operation::BitwardenKeyInspect(_) => "bitwarden_key_inspect",
+        native_request::Operation::BitwardenAccountStateVerify(_) => {
+            "bitwarden_account_state_verify"
+        }
         native_request::Operation::PasskeyKeyGenerate(_) => "passkey_key_generate",
         native_request::Operation::PasskeyKeyInspect(_) => "passkey_key_inspect",
         native_request::Operation::PasskeySign(_) => "passkey_sign",
@@ -1543,8 +1609,9 @@ mod tests {
     fn reports_stable_abi_and_capabilities() {
         assert_eq!(ABI_VERSION, 1);
         assert_eq!(PROTOCOL_VERSION, 3);
-        assert_eq!(CAPABILITIES, 0x1fff7fffffff & !UNAVAILABLE_CAPABILITIES);
+        assert_eq!(CAPABILITIES, 0xffff7fffffff & !UNAVAILABLE_CAPABILITIES);
         assert_eq!(CAPABILITIES & (1 << 31), 0, "bit 31 is retired");
+        assert_eq!(CAPABILITY_PEM_INSPECT, 1 << 45);
         assert_eq!(CAPABILITY_OPENPGP_V6_GENERATION_MUTATION, 1 << 35);
         assert_eq!(CAPABILITY_HYBRID, 1 << 37);
         assert_eq!(CAPABILITY_CTAP_PRF, 1 << 38);
@@ -1568,6 +1635,8 @@ mod tests {
         assert_eq!(CAPABILITY_NOISE, 1 << 40);
         assert_eq!(CAPABILITY_X25519, 1 << 41);
         assert_eq!(CAPABILITY_ML_KEM, 1 << 42);
+        assert_eq!(CAPABILITY_XCHACHA20_POLY1305, 1 << 46);
+        assert_eq!(CAPABILITY_BITWARDEN_V2, 1 << 47);
     }
 
     #[test]

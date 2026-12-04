@@ -73,6 +73,15 @@ public enum class NativeCryptoCapability(
 
     /** Incremental OpenPGP message encryption and authenticated decryption. */
     OPENPGP_MESSAGE_STREAMING(bit = 1L shl 44),
+
+    /** Bounded RFC 7468 / RFC 1421 PEM container and metadata inspection. */
+    PEM_INSPECT(bit = 1L shl 45),
+
+    /** XChaCha20-Poly1305 with a 24-byte nonce. */
+    XCHACHA20_POLY1305(bit = 1L shl 46),
+
+    /** Bitwarden account encryption v2: COSE EncStrings, DataEnvelopes and the signed account state. */
+    BITWARDEN_V2(bit = 1L shl 47),
 }
 
 internal val nativeCryptoCapabilitiesMask: Long = NativeCryptoCapability.entries
@@ -107,6 +116,12 @@ public object NativeCrypto {
 
     public val noise: NativeCryptoNoise
         get() = NativeCryptoNoise
+
+    public val pem: NativeCryptoPem
+        get() = NativeCryptoPem
+
+    public val bitwarden: NativeCryptoBitwarden
+        get() = NativeCryptoBitwarden
 
     public val abiVersion: Int
         get() = client.abiVersion

@@ -3,7 +3,7 @@ package com.artemchep.keyguard.provider.bitwarden.usecase
 import com.artemchep.keyguard.common.service.environment.checkEnvironmentOperation
 import com.artemchep.keyguard.feature.environments.editableDefinition
 import com.artemchep.keyguard.feature.environments.isWritable
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenEnvironmentFieldCodec
+import com.artemchep.keyguard.provider.bitwarden.codec.transport.BitwardenEnvironmentFieldCodec
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.attempt
 import com.artemchep.keyguard.common.io.bind
@@ -38,6 +38,7 @@ import com.artemchep.keyguard.feature.confirmation.organization.FolderInfo
 import com.artemchep.keyguard.provider.bitwarden.crypto.keyBase64OrGenerate
 import com.artemchep.keyguard.provider.bitwarden.crypto.makeCipherAttachmentCryptoKeyMaterial
 import com.artemchep.keyguard.provider.bitwarden.mapper.of
+import com.artemchep.keyguard.provider.bitwarden.mapper.toBitwardenTypeOrNull
 import com.artemchep.keyguard.provider.bitwarden.mapper.toDomain
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
@@ -422,18 +423,8 @@ private suspend fun BitwardenCipher.Companion.of(
         true -> BitwardenCipher.RepromptType.Password
         false -> BitwardenCipher.RepromptType.None
     }
-    val type = when (request.type) {
-        DSecret.Type.Login -> BitwardenCipher.Type.Login
-        DSecret.Type.SecureNote -> BitwardenCipher.Type.SecureNote
-        DSecret.Type.Card -> BitwardenCipher.Type.Card
-        DSecret.Type.Identity -> BitwardenCipher.Type.Identity
-        DSecret.Type.SshKey -> BitwardenCipher.Type.SshKey
-        DSecret.Type.GpgKey -> BitwardenCipher.Type.GpgKey
-        DSecret.Type.Environment -> BitwardenCipher.Type.Environment
-        null,
-        DSecret.Type.None,
-        -> error("Cipher must have a type!")
-    }
+    val type = request.type?.toBitwardenTypeOrNull()
+        ?: error("Cipher must have a type!")
 
     if (old?.type == BitwardenCipher.Type.Environment) {
         require(old.environment?.toDomain().editableDefinition() != null) {
@@ -453,6 +444,9 @@ private suspend fun BitwardenCipher.Companion.of(
     var card: BitwardenCipher.Card? = null
     var identity: BitwardenCipher.Identity? = null
     var sshKey: BitwardenCipher.SshKey? = null
+    var bankAccount: BitwardenCipher.BankAccount? = null
+    var driversLicense: BitwardenCipher.DriversLicense? = null
+    var passport: BitwardenCipher.Passport? = null
     var gpgKey: BitwardenCipher.GpgKey? = null
     when (type) {
         BitwardenCipher.Type.Login -> {
@@ -500,6 +494,24 @@ private suspend fun BitwardenCipher.Companion.of(
                 request = request,
                 old = old?.gpgKey,
                 gpgKeyMetadataResolver = gpgKeyMetadataResolver,
+            )
+        }
+
+        BitwardenCipher.Type.BankAccount -> {
+            bankAccount = BitwardenCipher.BankAccount.of(
+                request = request,
+            )
+        }
+
+        BitwardenCipher.Type.DriversLicense -> {
+            driversLicense = BitwardenCipher.DriversLicense.of(
+                request = request,
+            )
+        }
+
+        BitwardenCipher.Type.Passport -> {
+            passport = BitwardenCipher.Passport.of(
+                request = request,
             )
         }
     }
@@ -779,6 +791,9 @@ private suspend fun BitwardenCipher.Companion.of(
         card = card,
         identity = identity,
         sshKey = sshKey,
+        bankAccount = bankAccount,
+        driversLicense = driversLicense,
+        passport = passport,
         gpgKey = gpgKey,
         environment = environment,
         // other
@@ -986,6 +1001,55 @@ private suspend fun BitwardenCipher.Card.Companion.of(
     expMonth = request.card.expMonth,
     expYear = request.card.expYear,
     code = request.card.code,
+)
+
+private suspend fun BitwardenCipher.BankAccount.Companion.of(
+    request: CreateRequest,
+): BitwardenCipher.BankAccount = BitwardenCipher.BankAccount(
+    bankName = request.bankAccount.bankName,
+    nameOnAccount = request.bankAccount.nameOnAccount,
+    accountType = request.bankAccount.accountType,
+    accountNumber = request.bankAccount.accountNumber,
+    routingNumber = request.bankAccount.routingNumber,
+    branchNumber = request.bankAccount.branchNumber,
+    pin = request.bankAccount.pin,
+    swiftCode = request.bankAccount.swiftCode,
+    iban = request.bankAccount.iban,
+    bankContactPhone = request.bankAccount.bankContactPhone,
+)
+
+private suspend fun BitwardenCipher.DriversLicense.Companion.of(
+    request: CreateRequest,
+): BitwardenCipher.DriversLicense = BitwardenCipher.DriversLicense(
+    firstName = request.driversLicense.firstName,
+    middleName = request.driversLicense.middleName,
+    lastName = request.driversLicense.lastName,
+    dateOfBirth = request.driversLicense.dateOfBirth,
+    licenseNumber = request.driversLicense.licenseNumber,
+    issuingCountry = request.driversLicense.issuingCountry,
+    issuingState = request.driversLicense.issuingState,
+    issueDate = request.driversLicense.issueDate,
+    expirationDate = request.driversLicense.expirationDate,
+    issuingAuthority = request.driversLicense.issuingAuthority,
+    licenseClass = request.driversLicense.licenseClass,
+)
+
+private suspend fun BitwardenCipher.Passport.Companion.of(
+    request: CreateRequest,
+): BitwardenCipher.Passport = BitwardenCipher.Passport(
+    surname = request.passport.surname,
+    givenName = request.passport.givenName,
+    dateOfBirth = request.passport.dateOfBirth,
+    sex = request.passport.sex,
+    birthPlace = request.passport.birthPlace,
+    nationality = request.passport.nationality,
+    issuingCountry = request.passport.issuingCountry,
+    passportNumber = request.passport.passportNumber,
+    passportType = request.passport.passportType,
+    nationalIdentificationNumber = request.passport.nationalIdentificationNumber,
+    issuingAuthority = request.passport.issuingAuthority,
+    issueDate = request.passport.issueDate,
+    expirationDate = request.passport.expirationDate,
 )
 
 private suspend fun BitwardenCipher.Identity.Companion.of(

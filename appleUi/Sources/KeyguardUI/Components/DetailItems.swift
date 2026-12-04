@@ -499,13 +499,7 @@ struct DetailRow: View {
         if let status {
             if status.status == AttachmentStatusKind.loading {
                 HStack(spacing: 6) {
-                    if status.progress >= 0 {
-                        ProgressView(value: Double(status.progress))
-                            .frame(width: 120)
-                    } else {
-                        ProgressView()
-                            .controlSize(.small)
-                    }
+                    attachmentProgress(status.progress)
                     if let downloaded = status.downloadedText {
                         Text(downloaded)
                             .font(.caption)
@@ -528,6 +522,38 @@ struct DetailRow: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            if let offline = status.offline {
+                attachmentOfflineStatus(offline)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func attachmentOfflineStatus(_ offline: AttachmentOfflineSnapshot) -> some View {
+        let kind = offline.status
+        if kind == AttachmentOfflineStatusKind.saving {
+            HStack(spacing: 6) {
+                attachmentProgress(offline.progress)
+                Text(kind.title)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        } else if let systemImage = kind.systemImage {
+            Label(kind.title, systemImage: systemImage)
+                .font(.caption)
+                .foregroundStyle(kind.tint)
+        }
+    }
+
+    /// A bar for a known fraction, or a small spinner when the size is unknown.
+    @ViewBuilder
+    private func attachmentProgress(_ progress: Float) -> some View {
+        if progress >= 0 {
+            ProgressView(value: Double(progress))
+                .frame(width: 120)
+        } else {
+            ProgressView()
+                .controlSize(.small)
         }
     }
 

@@ -1,5 +1,7 @@
 package com.artemchep.keyguard.di
 
+import com.artemchep.keyguard.common.service.attachment.offline.AttachmentOfflineRepository
+import com.artemchep.keyguard.common.service.attachment.offline.impl.AttachmentOfflineRepositoryImpl
 import com.artemchep.keyguard.common.service.filter.repo.CipherFilterRepository
 import com.artemchep.keyguard.common.service.filter.repo.impl.CipherFilterRepositoryImpl
 import com.artemchep.keyguard.common.service.gpgkeyserver.GpgKeyserverStateRepository
@@ -61,6 +63,13 @@ internal class VaultPersistenceModule {
 
             scoped<GpgKeyserverStateRepository> {
                 GpgKeyserverStateRepositoryImpl(
+                    databaseManager = get(),
+                    dispatcher = databaseDispatcher(),
+                )
+            }
+
+            scoped<AttachmentOfflineRepository> {
+                AttachmentOfflineRepositoryImpl(
                     databaseManager = get(),
                     dispatcher = databaseDispatcher(),
                 )

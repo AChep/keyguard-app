@@ -7,6 +7,7 @@ struct SendDetailView: View {
     let copy: () -> Void
     let share: () -> Void
     let edit: () -> Void
+    let totpProvider: @MainActor @Sendable (String) -> TotpFieldSnapshot?
 
     var body: some View {
         Group {
@@ -32,7 +33,7 @@ struct SendDetailView: View {
             invoke: invoke
         ) {
             DetailIdentityHeader(title: detail.title) { size in
-                Image(systemName: typeSymbol(detail.typeIcon))
+                Image(systemName: sendTypeSymbol(detail.typeIcon))
                     .resizable()
                     .scaledToFit()
                     .foregroundStyle(.tint)
@@ -40,6 +41,7 @@ struct SendDetailView: View {
                     .accessibilityHidden(true)
             }
         }
+        .environment(\.detailTotpProvider, totpProvider)
         .toolbar { detailToolbar }
     }
 
@@ -92,15 +94,6 @@ struct SendDetailView: View {
                 }
                 .help(L10n.moreActions)
             }
-        }
-    }
-
-    // `typeIcon` is the shared `DSend.Type` name (None / File / Text).
-    private func typeSymbol(_ icon: String) -> String {
-        switch icon {
-        case "Text": return "text.alignleft"
-        case "File": return "doc"
-        default: return "paperplane"
         }
     }
 }

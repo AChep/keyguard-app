@@ -949,14 +949,29 @@ describe("inline menu", () => {
   });
 
   it("points to the popup when the extension isn't paired or the app isn't running", async () => {
-    const context = setup({ status: { kind: "not_paired", pairing: { phase: "idle" } } });
+    const context = setup({ status: { kind: "not_paired", pairing: { phase: "idle" }, webSocket: false } });
     const { port } = await context.openMenu("username");
-    expect(port.lastView()).toEqual({ kind: "status", status: { kind: "not_paired", pairing: { phase: "idle" } } });
+    expect(port.lastView()).toEqual({
+      kind: "status",
+      status: { kind: "not_paired", pairing: { phase: "idle" }, webSocket: false },
+    });
     // The menu's page opens the popup itself, in the user's click: a message
     // here would come too late for Firefox before 149.
     port.emit({ kind: "open_popup" });
     await settle();
     expect(context.state.popups).toBe(0);
+  });
+
+  it("marks a favorite in the menu, and leaves the flag out of the other items", async () => {
+    const context = setup();
+    context.state.app = (request) =>
+      request.type === "suggest"
+        ? { blocked: false, save_blocked: false, truncated: false, items: [item("h1", { favorite: true }), item("h2")] }
+        : undefined;
+    const { port } = await context.openMenu("username");
+    const view = port.lastView() as { kind: "items"; items: object[] };
+    expect(view.items[0]).toMatchObject({ handle: "h1", favorite: true });
+    expect(view.items[1]).not.toHaveProperty("favorite");
   });
 
   it("shows a blocked site", async () => {
@@ -3370,9 +3385,12 @@ describe("with the app session", () => {
         return port;
       },
       lastError: () => undefined,
+      openWebSocket: () => {
+        throw new Error("Native messaging only");
+      },
       loadNoise: () => Promise.resolve(noise),
       storage: fakeBrowser.storage.local,
-      origin,
+      origin: () => origin,
       browserName: "Chrome",
       tab: async () => ({ url: LOGIN_URL }),
       copyText: async () => undefined,
@@ -3399,7 +3417,7 @@ describe("with the app session", () => {
       copyText: async () => undefined,
       documentIds: true,
     });
-    controller.start();
+    controller.start("native");
     host!.ready();
     for (let i = 0; i < 200 && controller.snapshot.kind !== "not_paired"; i++) await settle();
     await controller.calls.pair({});

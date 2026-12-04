@@ -28,7 +28,7 @@ import {
 } from "../page/messages";
 import type { UriCopy } from "../ui/itemDetails";
 import { popupActions, type CopyAction } from "../ui/popupKeys";
-import { CallFailure, releaseCopy } from "./controller";
+import { CallFailure, releaseCopy } from "./calls";
 import type { FrameRef } from "./frames";
 import type { AppAccess, EmbeddedSession, MenuSession, PagePort } from "./pages";
 

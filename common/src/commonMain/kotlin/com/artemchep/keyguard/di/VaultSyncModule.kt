@@ -122,6 +122,7 @@ internal class VaultSyncModule {
                     syncByBitwardenToken = get(),
                     syncByKeePassToken = get(),
                     pendingUploadGarbageCollector = get(),
+                    offlineAttachmentReconciler = get(),
                 )
             } bind SyncByToken::class
 

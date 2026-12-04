@@ -15,7 +15,9 @@ path = "src/main.rs"
 
 [dependencies]
 anyhow.workspace = true
+bytes.workspace = true
 clap = { workspace = true, features = ["derive"] }
+futures-util = { workspace = true, features = ["sink"] }
 getrandom.workspace = true
 hex.workspace = true
 keyguard-agent-identity.workspace = true
@@ -27,6 +29,7 @@ serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
 sha2.workspace = true
 tokio = { workspace = true, features = ["full"] }
+tokio-tungstenite = { workspace = true, features = ["handshake"] }
 zeroize.workspace = true
 
 [target.'cfg(unix)'.dependencies]
@@ -35,7 +38,11 @@ keyguard-agent-proto-adapter.workspace = true
 libc.workspace = true
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_System_Pipes"] }
+windows-sys = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_Networking_WinSock",
+    "Win32_System_Pipes",
+] }
 
 [build-dependencies]
 prost-build.workspace = true

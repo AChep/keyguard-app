@@ -53,7 +53,7 @@ async function run() {
     const startupMs = performance.now() - started;
     check(crypto.abiVersion() === 1, 'ABI mismatch');
     const capabilities = crypto.capabilities();
-    check(capabilities[0] === 0x7fffffff && capabilities[1] === 0x7fb, 'Missing capabilities');
+    check(capabilities[0] === 0x7fffffff && capabilities[1] === 0x67fb, 'Missing capabilities');
     const draws = Array.from({ length: 32 }, () => crypto.randomInt(1000));
     check(draws.every(([status, value]) => status === 0 && value >= 0 && value < 1000), 'RNG range');
     check(new Set(draws.map(result => result[1])).size > 1, 'Constant RNG');

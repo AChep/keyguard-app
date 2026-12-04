@@ -26,6 +26,9 @@ class KeyguardAccountsCore internal constructor(
         onChange: (SyncStatusSnapshot) -> Unit,
     ): KeyguardCancellable = accountsController.observeSyncStatus(onChange)
 
+    /** Queues a sync of one account, as the sync status popup offers it. */
+    fun syncAccount(accountId: String) = accountsController.syncAccount(accountId)
+
     fun makeAccountClientCertificateSession(accountId: String): AccountClientCertificateSession =
         AccountClientCertificateSession(
             context, accountId,

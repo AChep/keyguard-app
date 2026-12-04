@@ -16,6 +16,7 @@ enum class SendTypeEntity(
 ) : IntEnum {
     Text(0),
     File(1),
+    Item(2),
     Unknown(-1),
     ;
 
@@ -54,10 +55,14 @@ fun SendTypeEntity.Companion.of(
 
     BitwardenSend.Type.Text -> SendTypeEntity.Text
     BitwardenSend.Type.File -> SendTypeEntity.File
+    // Keyguard shows item sends, but does not create or change them.
+    BitwardenSend.Type.Item ->
+        throw IllegalArgumentException("Item sends are read-only!")
 }
 
 fun SendTypeEntity.domain() = when (this) {
     SendTypeEntity.Text -> BitwardenSend.Type.Text
     SendTypeEntity.File -> BitwardenSend.Type.File
+    SendTypeEntity.Item -> BitwardenSend.Type.Item
     SendTypeEntity.Unknown -> error("Unknown send type cannot be converted to a domain model.")
 }

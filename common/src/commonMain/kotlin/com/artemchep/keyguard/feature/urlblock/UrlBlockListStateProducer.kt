@@ -44,6 +44,8 @@ import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.Selection
 import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.icons.icon
+import com.artemchep.keyguard.ui.selection.SelectionItem
+import com.artemchep.keyguard.ui.selection.deselect
 import com.artemchep.keyguard.ui.selection.removeMissingSelection
 import com.artemchep.keyguard.ui.selection.selectionHandle
 import kotlin.collections.map
@@ -345,6 +347,29 @@ suspend fun RememberStateFlowScope.urlBlockListStateProducer(
                     null
                 },
                 onClear = selectionHandle::clearSelection,
+                items = {
+                    selectedItems
+                        .map {
+                            // A name and a description are optional, but
+                            // the URI is not: fall back to it.
+                            val title = it.name.ifBlank { it.uri }
+                            // The URI tells apart rules that share a name.
+                            val text = if (title != it.uri) {
+                                it.uri
+                            } else {
+                                it.description
+                            }
+                            SelectionItem(
+                                key = it.id.orEmpty(),
+                                title = title,
+                                text = text,
+                                icon = VaultItemIcon.TextIcon.short(title),
+                                accent = it.accentColor,
+                            )
+                        }
+                        .toPersistentList()
+                },
+                onDeselect = selectionHandle::deselect,
             )
         }
     val itemsFlow = itemsRawFlow

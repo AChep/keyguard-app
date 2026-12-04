@@ -99,6 +99,13 @@ fun rememberSettingsBrowserExtensionItems(
                 ),
             ),
             SettingPaneItem.Group(
+                key = "browser_extension.websocket",
+                list = persistentListOf(
+                    SettingPaneItem.Item(Setting.BROWSER_EXTENSION_WEBSOCKET),
+                    SettingPaneItem.Item(Setting.BROWSER_EXTENSION_WEBSOCKET_PAIRING),
+                ),
+            ),
+            SettingPaneItem.Group(
                 key = "browser_extension.history",
                 list = persistentListOf(
                     SettingPaneItem.Item(Setting.BROWSER_EXTENSION_HISTORY),

@@ -6,6 +6,8 @@ import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.DownloadForOffline
+import androidx.compose.material.icons.outlined.FileDownloadOff
 import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Refresh
@@ -21,6 +23,7 @@ import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.DownloadAttachmentRequest
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.RemoveAttachmentRequest
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentStatus
 import com.artemchep.keyguard.common.service.download.DownloadInfoEntity
 import com.artemchep.keyguard.common.service.download.DownloadManager
 import com.artemchep.keyguard.common.service.download.DownloadRepository
@@ -40,6 +43,9 @@ import com.artemchep.keyguard.common.util.StringComparatorIgnoreCase
 import com.artemchep.keyguard.common.util.flow.foldAsList
 import com.artemchep.keyguard.feature.attachmentpreview.AttachmentPreviewRouteFactory
 import com.artemchep.keyguard.feature.attachments.model.AttachmentItem
+import com.artemchep.keyguard.feature.attachments.model.AttachmentOffline
+import com.artemchep.keyguard.feature.attachments.model.AttachmentOfflineActions
+import com.artemchep.keyguard.feature.attachments.util.attachmentOfflineAllFlow
 import com.artemchep.keyguard.feature.attachments.util.createAttachmentItem
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
 import com.artemchep.keyguard.feature.confirmation.elevatedaccess.createElevatedAccessVerify
@@ -73,6 +79,8 @@ import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.icons.ChevronIcon
 import com.artemchep.keyguard.ui.icons.icon
 import com.artemchep.keyguard.ui.icons.iconSmall
+import com.artemchep.keyguard.ui.selection.SelectionItem
+import com.artemchep.keyguard.ui.selection.deselect
 import com.artemchep.keyguard.ui.selection.removeMissingSelection
 import com.artemchep.keyguard.ui.selection.selectionHandle
 import kotlinx.collections.immutable.toPersistentList
@@ -111,6 +119,7 @@ fun produceAttachmentsScreenState() = with(currentKoinScope()) {
         downloadManager = get(),
         downloadAttachment = get(),
         removeAttachment = get(),
+        attachmentOffline = AttachmentOffline(get(), get(), get(), get(), get()),
         canPreviewAttachment = get(),
         attachmentPreviewRouteFactory = get(),
         vaultViewRouteFactory = get(),
@@ -152,6 +161,7 @@ fun produceAttachmentsScreenState(
     downloadManager: DownloadManager,
     downloadAttachment: DownloadAttachment,
     removeAttachment: RemoveAttachment,
+    attachmentOffline: AttachmentOffline,
     canPreviewAttachment: CanPreviewAttachment,
     attachmentPreviewRouteFactory: AttachmentPreviewRouteFactory,
     vaultViewRouteFactory: VaultViewRouteFactory,
@@ -178,6 +188,7 @@ fun produceAttachmentsScreenState(
         downloadManager = downloadManager,
         downloadAttachment = downloadAttachment,
         removeAttachment = removeAttachment,
+        attachmentOffline = attachmentOffline,
         canPreviewAttachment = canPreviewAttachment,
         attachmentPreviewRouteFactory = attachmentPreviewRouteFactory,
         vaultViewRouteFactory = vaultViewRouteFactory,
@@ -201,6 +212,7 @@ suspend fun RememberStateFlowScope.attachmentsScreenStateProducer(
     downloadManager: DownloadManager,
     downloadAttachment: DownloadAttachment,
     removeAttachment: RemoveAttachment,
+    attachmentOffline: AttachmentOffline,
     canPreviewAttachment: CanPreviewAttachment,
     attachmentPreviewRouteFactory: AttachmentPreviewRouteFactory,
     vaultViewRouteFactory: VaultViewRouteFactory,
@@ -210,6 +222,7 @@ suspend fun RememberStateFlowScope.attachmentsScreenStateProducer(
     val filterResult = createFilter(addCipherFilter, confirmationRouteFactory)
 
     val ciphersFlow = getCiphers()
+    val offlineAllFlow = attachmentOfflineAllFlow(attachmentOffline)
 
     val ciphersByAttachmentRefFlow = ciphersFlow
         .map { ciphers ->
@@ -302,6 +315,8 @@ suspend fun RememberStateFlowScope.attachmentsScreenStateProducer(
                                         downloadIo = downloadIo,
                                         removeIo = removeIo,
                                         verify = verify,
+                                        offline = attachmentOffline,
+                                        offlineAll = offlineAllFlow,
                                     )
                                     val wrapperItem = ItemCipher(
                                         item = actualItem,
@@ -482,6 +497,18 @@ suspend fun RememberStateFlowScope.attachmentsScreenStateProducer(
                     null
                 },
                 onClear = selectionHandle::clearSelection,
+                items = {
+                    selectedPairs
+                        .map { (i, _) ->
+                            SelectionItem(
+                                key = i.attachment.id,
+                                title = i.item.name,
+                                text = i.item.size,
+                            )
+                        }
+                        .toPersistentList()
+                },
+                onDeselect = selectionHandle::deselect,
             )
         }
 
@@ -623,6 +650,47 @@ sealed interface FooStatus {
     ) : FooStatus
 }
 
+private fun offlineActions(
+    offline: AttachmentOfflineActions,
+    perform: (IO<Unit>) -> Unit,
+): List<ContextItem> = buildContextItems {
+    // The setting keeps this attachment offline, so
+    // the user cannot pin or unpin it by hand.
+    if (!offline.byAll) {
+        this += when (offline.status) {
+            is OfflineAttachmentStatus.None -> FlatItemAction(
+                id = "attachment.makeAvailableOffline",
+                leading = icon(Icons.Outlined.DownloadForOffline),
+                title = Res.string.file_action_make_available_offline_title.wrap(),
+                onClick = {
+                    perform(offline.pin)
+                },
+            )
+
+            else -> FlatItemAction(
+                id = "attachment.removeOfflineCopy",
+                leading = icon(Icons.Outlined.FileDownloadOff),
+                title = Res.string.file_action_remove_offline_copy_title.wrap(),
+                onClick = {
+                    perform(offline.unpin)
+                },
+            )
+        }
+    }
+    // Keyguard stops trying by itself after a few
+    // attempts, the user can always try again.
+    if (offline.status is OfflineAttachmentStatus.Failed) {
+        this += FlatItemAction(
+            id = "attachment.retryOffline",
+            leading = icon(Icons.Outlined.Refresh),
+            title = Res.string.retry.wrap(),
+            onClick = {
+                perform(offline.retry)
+            },
+        )
+    }
+}
+
 data class LaunchViewCipherData(
     val accountId: String,
     val cipherId: String,
@@ -637,19 +705,20 @@ fun foo(
     previewRoute: Route? = null,
     downloadIo: IO<Unit>,
     removeIo: IO<Unit>,
+    // The offline copy of a synced attachment, `null` if
+    // the attachment can not have one.
+    offline: AttachmentOfflineActions? = null,
     navigate: (NavigationIntent) -> Unit,
 ): List<ContextItem> {
-    fun performDownload() {
-        downloadIo
+    fun perform(io: IO<Unit>) {
+        io
             .attempt()
             .launchIn(GlobalScope)
     }
 
-    fun performRemove() {
-        removeIo
-            .attempt()
-            .launchIn(GlobalScope)
-    }
+    fun performDownload() = perform(downloadIo)
+
+    fun performRemove() = perform(removeIo)
 
     return buildContextItems {
         section {
@@ -771,6 +840,14 @@ fun foo(
                         onClick = ::performRemove,
                     )
                 }
+            }
+        }
+        if (offline != null) {
+            section {
+                this += offlineActions(
+                    offline = offline,
+                    perform = ::perform,
+                )
             }
         }
         if (launchViewCipherData != null) {

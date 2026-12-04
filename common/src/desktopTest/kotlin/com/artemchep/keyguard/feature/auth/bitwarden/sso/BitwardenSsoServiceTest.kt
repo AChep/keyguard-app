@@ -24,7 +24,8 @@ import com.artemchep.keyguard.provider.bitwarden.ServerEnv
 import com.artemchep.keyguard.provider.bitwarden.ServerHeader
 import com.artemchep.keyguard.provider.bitwarden.ServerTwoFactorToken
 import com.artemchep.keyguard.provider.bitwarden.api.generateSecrets
-import com.artemchep.keyguard.provider.bitwarden.crypto.SymmetricCryptoKey2
+import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenV2TestVectors
+import com.artemchep.keyguard.common.service.crypto.SymmetricCryptoKey2
 import com.artemchep.keyguard.provider.bitwarden.entity.ConnectTokenResponse
 import com.artemchep.keyguard.provider.bitwarden.entity.SsoProfileEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.toDomain
@@ -525,6 +526,51 @@ class BitwardenSsoServiceTest {
                     assertEquals(count, saved.size)
                 }
             }
+        }
+    }
+
+    @Test
+    fun vaultPasswordUnlocksAccountOfEncryptionV2() = runTest {
+        val password = "vault password"
+        val secrets = generateSecrets(crypto, password, PreLogin.Hash.Pbkdf2(600000), "custom-salt")
+        val masterKey = SymmetricCryptoKey2(secrets.encryptionKey + secrets.macKey)
+
+        fun authenticated(userKey: ByteArray): SsoAuthenticated {
+            val wrapped = cipher.encode2(CipherEncryptor.Type.AesCbc256_HmacSha256_B64, userKey, masterKey)
+            val response = json.decodeFromString<ConnectTokenResponse>(token.dropLast(1) + """,
+                "UserDecryptionOptions":{"HasMasterPassword":true,"MasterPasswordUnlock":{
+                    "Salt":"custom-salt","Kdf":{"KdfType":0,"Iterations":600000},
+                    "MasterKeyWrappedUserKey":"$wrapped"
+                }}}""")
+            return SsoAuthenticated(
+                authorization, response, json.decodeFromString<SsoProfileEntity>(profile),
+                login = response.toDomain(),
+                wrappedUserKey = wrapped,
+            )
+        }
+
+        client { error("Modern unlock metadata must not need prelogin") }.use {
+            val sso = service(it)
+            val size = saved.size
+            // The master key decrypts these, but none of them is the key of an account:
+            // too short, as long as a key of v2 without being one, and a key of
+            // v2 that is not the XAES-256-GCM key an account has.
+            for (userKey in listOf(
+                ByteArray(32) { it.toByte() },
+                ByteArray(96) { it.toByte() },
+                BitwardenV2TestVectors.generatedXChaChaKey(seed = 3),
+            )) {
+                val failure = assertFailsWith<SsoException> {
+                    sso.unlock(null, authenticated(userKey), password).bind()
+                }
+                assertEquals(SsoFailure.PASSWORD, failure.failure)
+                assertEquals(size, saved.size)
+            }
+
+            val userKey = base64.decode(BitwardenV2TestVectors.ACCOUNT_USER_KEY)
+            sso.unlock(null, authenticated(userKey), password).bind()
+            assertEquals(size + 1, saved.size)
+            assertEquals(base64.encodeToString(secrets.masterKey), saved.last().key.masterKeyBase64)
         }
     }
 

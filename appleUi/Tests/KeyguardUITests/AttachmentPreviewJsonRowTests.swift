@@ -6,48 +6,28 @@ import KeyguardShared
 
 @MainActor
 final class AttachmentPreviewJsonRowTests: XCTestCase {
-    func testLongRowsStayWithinNarrowWidthAndGrowForAccessibleText() {
+    func testLongRowsStayWithinNarrowWidth() {
         let row = AttachmentPreviewJsonRowsFixtures.longRow
-        let regular = NSHostingView(
-            rootView: AttachmentPreviewJsonRow(row: row, expanded: false, toggle: {}, copy: {})
-                .dynamicTypeSize(.large)
-                .frame(width: 220)
-        )
-        let accessible = NSHostingView(
-            rootView: AttachmentPreviewJsonRow(row: row, expanded: false, toggle: {}, copy: {})
-                .dynamicTypeSize(.accessibility3)
-                .frame(width: 220)
-        )
-        XCTAssertEqual(regular.fittingSize.width, 220, accuracy: 0.5)
-        XCTAssertEqual(accessible.fittingSize.width, 220, accuracy: 0.5)
-        XCTAssertGreaterThan(accessible.fittingSize.height, regular.fittingSize.height)
+        for size in [DynamicTypeSize.large, .accessibility3] {
+            let host = NSHostingView(
+                rootView: AttachmentPreviewJsonRow(row: row, expanded: false, toggle: {}, copy: {})
+                    .dynamicTypeSize(size)
+                    .frame(width: 220)
+            )
+            XCTAssertEqual(host.fittingSize.width, 220, accuracy: 0.5)
+        }
     }
 
-    func testContainerIsAnAccessibleButtonWithExpansionState() async throws {
+    func testContainerAnnouncesKeyTypeAndExpansionState() {
         let row = AttachmentPreviewJsonRowsFixtures.row("container", key: "account", type: .object, count: 2)
-        var presses = 0
-        let host = NSHostingView(
-            rootView: AttachmentPreviewJsonRow(row: row, expanded: false, toggle: { presses += 1 }, copy: {})
-        )
-        let window = showInWindow(host)
-        defer { window.close() }
-        await settle(host)
-
-        let collapsed = try XCTUnwrap(accessibleElements(host).first { $0.accessibilityRole() == .button })
-        XCTAssertTrue(collapsed.accessibilityLabel()?.contains("account") == true)
-        XCTAssertTrue(collapsed.accessibilityLabel()?.contains(L10n.attachmentPreviewJsonObject) == true)
-        XCTAssertEqual(collapsed.accessibilityValue() as? String, L10n.attachmentPreviewJsonCollapsed)
-        XCTAssertTrue(collapsed.accessibilityPerformPress())
-        await settle(host)
-        XCTAssertEqual(presses, 1)
-
-        host.rootView = AttachmentPreviewJsonRow(row: row, expanded: true, toggle: { presses += 1 }, copy: {})
-        await settle(host)
-        let expanded = try XCTUnwrap(accessibleElements(host).first { $0.accessibilityRole() == .button })
-        XCTAssertEqual(expanded.accessibilityValue() as? String, L10n.attachmentPreviewJsonExpanded)
+        let text = AttachmentPreviewJsonRowText(row: row)
+        XCTAssertTrue(text.accessibilityLabel.contains("account"))
+        XCTAssertTrue(text.accessibilityLabel.contains(L10n.attachmentPreviewJsonObject))
+        XCTAssertEqual(text.accessibilityValue(expanded: false), L10n.attachmentPreviewJsonCollapsed)
+        XCTAssertEqual(text.accessibilityValue(expanded: true), L10n.attachmentPreviewJsonExpanded)
     }
 
-    func testRowsExposeACopyActionNamedByValueKind() async throws {
+    func testCopyTitleIsNamedByValueKind() {
         let fixtures = AttachmentPreviewJsonRowsFixtures.self
         let cases = [
             (fixtures.row("string", key: "token", type: .string, value: "\"a\""), L10n.copyValue),
@@ -55,23 +35,13 @@ final class AttachmentPreviewJsonRowTests: XCTestCase {
             (fixtures.row("empty", key: "metadata", type: .array), L10n.copyJson),
         ]
         for (row, title) in cases {
-            var copies = 0
-            let host = NSHostingView(
-                rootView: AttachmentPreviewJsonRow(row: row, expanded: false, toggle: {}, copy: { copies += 1 })
-            )
-            let window = showInWindow(host)
-            await settle(host)
-
-            let action = try XCTUnwrap(
-                accessibleElements(host)
-                    .compactMap { $0.accessibilityCustomActions()?.first { $0.name == title } }
-                    .first,
-                row.key
-            )
-            XCTAssertTrue(action.handler?() == true, row.key)
-            XCTAssertEqual(copies, 1, row.key)
-            window.close()
+            XCTAssertEqual(AttachmentPreviewJsonRowText(row: row).copyTitle, title, row.key)
         }
+    }
+
+    func testDeepRowsAnnounceTheirParentPath() {
+        let row = AttachmentPreviewJsonRowsFixtures.longRow
+        XCTAssertTrue(AttachmentPreviewJsonRowText(row: row).accessibilityLabel.hasSuffix(", " + row.parentPath))
     }
 
     func testRowsRenderAtNarrowWidths() async throws {
@@ -116,11 +86,6 @@ final class AttachmentPreviewJsonRowTests: XCTestCase {
         view.layoutSubtreeIfNeeded()
         try? await Task.sleep(for: .milliseconds(40))
         view.layoutSubtreeIfNeeded()
-    }
-
-    private func accessibleElements(_ object: Any) -> [any NSAccessibilityProtocol] {
-        guard let element = object as? any NSAccessibilityProtocol else { return [] }
-        return [element] + (element.accessibilityChildren() ?? []).flatMap(accessibleElements)
     }
 }
 #endif

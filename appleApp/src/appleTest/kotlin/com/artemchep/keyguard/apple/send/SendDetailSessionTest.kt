@@ -13,8 +13,8 @@ class SendDetailSessionTest {
         val firstFrames = mutableListOf<String>()
         val secondFrames = mutableListOf<String>()
         val invoked = mutableListOf<String>()
-        first.session.observe { firstFrames += it.title }
-        second.session.observe { secondFrames += it.title }
+        first.session.observe(onChange = { firstFrames += it.title }, onTotpChange = {})
+        second.session.observe(onChange = { secondFrames += it.title }, onTotpChange = {})
         first.publish(snapshot("A"), actions("A", invoked))
         second.publish(snapshot("B"), actions("B", invoked))
         first.session.invokeAction("item")
@@ -44,7 +44,7 @@ class SendDetailSessionTest {
         val source = Source()
         val frames = mutableListOf<SendDetailSnapshot>()
         val invoked = mutableListOf<String>()
-        val observation = source.session.observe { frames += it }
+        val observation = source.session.observe(onChange = { frames += it }, onTotpChange = {})
         source.publish(snapshot("A"), actions("A", invoked))
         source.publish(SendDetailSnapshot.empty, SendDetailActions())
         source.session.invokeAction("item")
@@ -63,18 +63,32 @@ class SendDetailSessionTest {
         assertEquals(listOf("edit unlocked"), invoked)
         assertEquals("unlocked", frames.last().title)
         assertEquals(1, source.cancellations)
-        assertFailsWith<IllegalStateException> { source.session.observe {} }
+        assertFailsWith<IllegalStateException> { source.session.observe(onChange = {}, onTotpChange = {}) }
     }
 
     @Test
     fun `closing from the initial callback cancels the eventual handle`() {
         var cancellations = 0
-        val session = SendDetailSession { publish ->
+        val session = SendDetailSession { publish, _ ->
             publish(snapshot("A"), SendDetailActions())
             KeyguardCancellable { cancellations++ }
         }
-        session.observe { session.close() }
+        session.observe(onChange = { session.close() }, onTotpChange = {})
         assertEquals(1, cancellations)
+    }
+
+    @Test
+    fun `the badge channel clears on lock and ignores callbacks after close`() {
+        val source = Source()
+        val badges = mutableListOf<SendDetailTotpSnapshot?>()
+        val observation = source.session.observe(onChange = {}, onTotpChange = { badges += it })
+        val value = SendDetailTotpSnapshot("send", emptyMap())
+        source.publishTotp(value)
+        source.publishTotp(null)
+        assertEquals(listOf(value, null), badges)
+        observation.cancel()
+        source.publishTotp(value)
+        assertEquals(listOf(value, null), badges)
     }
 
     private fun snapshot(title: String) = SendDetailSnapshot.empty.copy(title = title)
@@ -88,9 +102,11 @@ class SendDetailSessionTest {
 
     private class Source {
         lateinit var publish: (SendDetailSnapshot, SendDetailActions) -> Unit
+        lateinit var publishTotp: (SendDetailTotpSnapshot?) -> Unit
         var cancellations = 0
-        val session = SendDetailSession { publish ->
+        val session = SendDetailSession { publish, publishTotp ->
             this.publish = publish
+            this.publishTotp = publishTotp
             KeyguardCancellable { cancellations++ }
         }
     }

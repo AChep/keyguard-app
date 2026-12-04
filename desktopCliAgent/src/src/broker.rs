@@ -2,6 +2,7 @@
 //! the local `.env` files until the app closes its standard input.
 use crate::{
     app_client::AppClient,
+    browser_listener::BrowserListener,
     flatpak_browsers::FlatpakBrowsers,
     mounts::{Mounts, snapshot, watch_mounts},
     public,
@@ -10,6 +11,7 @@ use crate::{
 use anyhow::{Context, Result, ensure};
 use keyguard_agent_ipc::launch::{self, Launch};
 use keyguard_cli_protocol::{
+    browser::Channel,
     errors::failure,
     frame::{read_frame, write_frame},
 };
@@ -27,12 +29,21 @@ const CONNECTIONS: usize = 64;
 /// their own so that they never take those of the CLI.
 const BROWSER_CONNECTIONS: usize = 16;
 
+/// The connections to the WebSocket listener, from the start of their
+/// upgrade to the end of their session, with slots of their own as well.
+/// The app serves 4 sessions at once, and refuses the others at once.
+const WEBSOCKET_CONNECTIONS: usize = 16;
+
 /// Options passed exclusively by the app's helper lifecycle.
 pub struct Options {
     pub ipc_socket: PathBuf,
     pub parent_pid: u32,
     pub public_socket: PathBuf,
     pub state_dir: PathBuf,
+    /// The build's channel, which names the extensions that the WebSocket
+    /// listener allows and the copies of the connector in Flatpak browsers.
+    pub channel: Channel,
+    pub websocket_port: u16,
 }
 
 /// Run until the owning app closes stdin or a termination signal arrives.
@@ -80,7 +91,9 @@ pub async fn run(options: Options) -> Result<()> {
     let browser_limit = Arc::new(Semaphore::new(BROWSER_CONNECTIONS));
     let refusals = Arc::new(Semaphore::new(4));
     let mut watcher = tokio::spawn(watch_mounts(app.clone(), mounts.clone()));
-    let mut flatpak_browsers = FlatpakBrowsers::start(&options.state_dir);
+    let mut flatpak_browsers = FlatpakBrowsers::start(&options.state_dir, options.channel);
+    let mut websocket = BrowserListener::start(app.clone(), options.websocket_port);
+    let websocket_limit = Arc::new(Semaphore::new(WEBSOCKET_CONNECTIONS));
     let result = loop {
         let (incoming, endpoint) = tokio::select! {
             _ = &mut death_rx => break Ok(()),
@@ -88,6 +101,19 @@ pub async fn run(options: Options) -> Result<()> {
             _ = &mut watcher => break Err(anyhow::anyhow!("mount_watcher_failed")),
             incoming = listener.accept() => (incoming, Endpoint::Public),
             incoming = flatpak_browsers.accept() => (Ok(incoming), Endpoint::FlatpakBrowser),
+            connection = websocket.accept() => {
+                // Beyond the limit, the connection is closed.
+                if let Ok(permit) = websocket_limit.clone().try_acquire_owned() {
+                    let app = app.clone();
+                    let enabled = websocket.enabled();
+                    // Each session ends on its own once WebSocket is turned off.
+                    tasks.spawn(async move {
+                        let _permit = permit;
+                        public::serve_websocket(connection, app, options.channel, enabled).await;
+                    });
+                }
+                continue;
+            }
             _ = tasks.join_next(), if !tasks.is_empty() => continue,
         };
         let Ok(incoming) = incoming else {
@@ -118,6 +144,7 @@ pub async fn run(options: Options) -> Result<()> {
         });
     };
     flatpak_browsers.stop().await;
+    websocket.stop().await;
     if !watcher.is_finished() {
         watcher.abort();
         let _ = watcher.await;

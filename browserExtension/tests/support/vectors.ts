@@ -28,7 +28,38 @@ export interface KeyguardVector {
   };
 }
 
-/** protocol/vectors/noise_xx.json, shared with the Rust and Kotlin tests. */
-export const vectors = JSON.parse(
-  readFileSync(fileURLToPath(new URL("../../protocol/vectors/noise_xx.json", import.meta.url)), "utf8"),
-) as { keyguard: KeyguardVector };
+/** A handshake of a WebSocket origin, with the keys of {@link KeyguardVector}. */
+export interface WebSocketVector {
+  origin: string;
+  init_prologue: string;
+  resp_prologue: string;
+  handshake_hash: string;
+  messages: VectorMessage[];
+}
+
+/** A vector file of protocol/vectors/, shared with the Rust and Kotlin tests. */
+function readVectors(name: string): unknown {
+  return JSON.parse(readFileSync(fileURLToPath(new URL(`../../protocol/vectors/${name}`, import.meta.url)), "utf8"));
+}
+
+/** protocol/vectors/noise_xx.json. */
+export const vectors = readVectors("noise_xx.json") as {
+  keyguard: KeyguardVector;
+  keyguard_websocket: WebSocketVector[];
+};
+
+/**
+ * The part of protocol/vectors/websocket.json the extension tests read: each
+ * channel's port, the pairing window, and the agent's statuses and pings.
+ */
+export interface WebSocketVectors {
+  pairing_window_seconds: number;
+  channels: { production: { port: number }; dev: { port: number } };
+  control: {
+    status: { text: string; status: string; close: number | null }[];
+    ping_interval_seconds: number;
+  };
+}
+
+/** protocol/vectors/websocket.json. */
+export const webSocketVectors = readVectors("websocket.json") as WebSocketVectors;

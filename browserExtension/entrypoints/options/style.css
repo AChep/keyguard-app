@@ -102,3 +102,129 @@ input.switch[type="checkbox"]:disabled {
   opacity: var(--disabled-content);
   cursor: default;
 }
+
+/*
+ * Dropdown, Material 3 Expressive, on `<span class="choice"><select>` with a
+ * trailing `.chevron` icon: a tonal pill. Where the browser lets a page style
+ * the list (`appearance: base-select`, Chromium 135), the list is a menu: a
+ * rounded surface, the selected choice in the secondary container with a
+ * check. Elsewhere the browser draws the list.
+ */
+
+.choice {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+  color: var(--on-secondary-container);
+}
+
+.choice select {
+  appearance: none;
+  min-width: 0;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 44px 0 16px;
+  border: none;
+  border-radius: var(--shape-full);
+  background: var(--secondary-container);
+  color: inherit;
+  font: var(--type-label-large);
+  letter-spacing: var(--tracking-label-large);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-short) var(--ease-standard),
+    border-radius var(--spring-fast-duration) var(--spring-fast);
+}
+
+.choice select:hover {
+  background: color-mix(in srgb, currentColor var(--state-hover), var(--secondary-container));
+}
+
+.choice select:active {
+  background: color-mix(in srgb, currentColor var(--state-pressed), var(--secondary-container));
+}
+
+.choice .chevron {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  width: 20px;
+  height: 20px;
+  translate: 0 -50%;
+  pointer-events: none;
+  transition: rotate var(--spring-fast-duration) var(--spring-fast);
+}
+
+@supports (appearance: base-select) {
+  .choice select,
+  .choice select::picker(select) {
+    appearance: base-select;
+  }
+
+  .choice select {
+    display: flex;
+    align-items: center;
+  }
+
+  /* The chevron is drawn for every browser alike. */
+  .choice select::picker-icon {
+    display: none;
+  }
+
+  /* Open: the pill's corners tighten, as Expressive buttons do while pressed. */
+  .choice select:open {
+    border-radius: var(--shape-md);
+  }
+
+  .choice select:open + .chevron {
+    rotate: 180deg;
+  }
+
+  /* Below the field, as a menu opens; above only when it doesn't fit there. */
+  .choice select::picker(select) {
+    position-area: block-end span-inline-end;
+    position-try-order: normal;
+    min-width: anchor-size(width);
+    margin-block: 4px;
+    padding: 4px;
+    border: none;
+    border-radius: var(--shape-lg);
+    background: var(--surface-container);
+    box-shadow: var(--elevation-3);
+    color: var(--on-surface);
+  }
+
+  .choice option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 0 16px 0 12px;
+    border-radius: var(--shape-md);
+    font: var(--type-label-large);
+    letter-spacing: var(--tracking-label-large);
+    cursor: pointer;
+  }
+
+  .choice option:hover {
+    background: color-mix(in srgb, currentColor var(--state-hover), transparent);
+  }
+
+  /* The theme's focus outline, inside the picker's padding. */
+  .choice option:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .choice option:checked {
+    background: var(--secondary-container);
+    color: var(--on-secondary-container);
+  }
+
+  .choice option::checkmark {
+    order: -1;
+  }
+
+  .choice option:not(:checked)::checkmark {
+    visibility: hidden;
+  }
+}

@@ -13,11 +13,12 @@ import com.artemchep.keyguard.provider.bitwarden.ServerTwoFactorToken
 import com.artemchep.keyguard.provider.bitwarden.api.builder.api
 import com.artemchep.keyguard.provider.bitwarden.api.builder.sync
 import com.artemchep.keyguard.provider.bitwarden.api.login
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrImpl
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrKey
-import com.artemchep.keyguard.provider.bitwarden.crypto.appendOrganizationToken
-import com.artemchep.keyguard.provider.bitwarden.crypto.appendProfileToken
-import com.artemchep.keyguard.provider.bitwarden.crypto.appendUserToken
+import com.artemchep.keyguard.nativecrypto.NativeBitwardenContentFormat
+import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenAccountCrypto
+import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenKeyring
+import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenSymmetricKey
+import com.artemchep.keyguard.provider.bitwarden.crypto.EncStringCodec
+import com.artemchep.keyguard.provider.bitwarden.crypto.unwrap
 import com.artemchep.keyguard.provider.bitwarden.entity.SyncEntity
 import com.artemchep.keyguard.provider.bitwarden.model.Login
 import com.artemchep.keyguard.provider.bitwarden.model.PasswordResult
@@ -174,32 +175,30 @@ internal open class VaultwardenApi(
     suspend fun keyguardSync(session: KeyguardSession): SyncEntity = session.env.api
         .sync(httpClient, session.env, session.login.accessToken)
 
-    /** Keyguard's decoders for the user, the profile and every organization of [sync]. */
-    fun crypto(session: KeyguardSession, sync: SyncEntity): BitwardenCrImpl = BitwardenCrImpl(
-        cipherEncryptor = cipherEncryptor,
-        cryptoGenerator = cryptoGenerator,
-        base64Service = base64Service,
-    ).apply {
-        appendUserToken(
-            encKey = session.secrets.encryptionKey,
-            macKey = session.secrets.macKey,
+    /** Keyguard's keys of the user, the profile and every organization of [sync]. */
+    fun crypto(session: KeyguardSession, sync: SyncEntity): BitwardenAccountCrypto {
+        val codec = EncStringCodec(
+            cipherEncryptor = cipherEncryptor,
+            base64Service = base64Service,
         )
-        appendProfileToken(
-            keyCipherText = sync.profile.key,
-            privateKeyCipherText = sync.profile.privateKey,
+        val keyring = BitwardenKeyring.unwrap(
+            codec = codec,
+            masterKey = BitwardenSymmetricKey.of(session.secrets.encryptionKey + session.secrets.macKey),
+            profile = sync.profile,
         )
-        sync.profile.organizations.orEmpty().forEach { organization ->
-            appendOrganizationToken(
-                id = organization.id,
-                keyCipherText = organization.key,
-            )
-        }
+        return BitwardenAccountCrypto(codec, keyring)
     }
 
-    fun decryptWith(cr: BitwardenCrImpl, key: BitwardenCrKey, cipherText: String): ByteArray {
-        val decoder = cr.decoder(key)
-        return decoder(cipherText).data
-    }
+    /** Decrypts the text [cipherText] with the key of [organizationId], or with the user key. */
+    fun decryptWith(
+        crypto: BitwardenAccountCrypto,
+        organizationId: String?,
+        cipherText: String,
+    ): ByteArray = crypto.codec.open(
+        cipherText = cipherText,
+        key = crypto.keyring.keyFor(organizationId),
+        contentFormat = NativeBitwardenContentFormat.UTF8,
+    )
 
     override fun close() {
         httpClient.close()

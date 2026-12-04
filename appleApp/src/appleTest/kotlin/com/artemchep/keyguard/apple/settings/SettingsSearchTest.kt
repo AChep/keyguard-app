@@ -49,7 +49,7 @@ class SettingsSearchTest {
     @Test
     fun filtersUnsupportedHardwareAndPlatformSpecificControls() = runTest {
         val ios = catalog(macOS = false)
-        assertFalse(ios.any { it.categoryId in setOf("macos_general", "developer") })
+        assertFalse(ios.any { it.categoryId == "developer" })
         val hardwareTargets = setOf(
             SettingsSearchTarget.BIOMETRIC, SettingsSearchTarget.BIOMETRIC_TIMEOUT,
             SettingsSearchTarget.FIDO2, SettingsSearchTarget.YUBIKEY,
@@ -57,6 +57,7 @@ class SettingsSearchTest {
         assertFalse(ios.any { it.target in hardwareTargets })
         assertTrue(ios.any { it.target == SettingsSearchTarget.EXTERNAL_BROWSER })
         assertFalse(ios.any { it.target == SettingsSearchTarget.MINIMIZE })
+        assertFalse(ios.any { it.target == SettingsSearchTarget.LAUNCH_AT_LOGIN })
 
         val mac = catalog(macOS = true, biometric = true, fido2 = true, yubiKey = true)
         assertTrue(mac.any { it.target == SettingsSearchTarget.LAUNCH_AT_LOGIN })
@@ -175,7 +176,8 @@ class SettingsSearchTest {
         text: suspend (org.jetbrains.compose.resources.StringResource) -> String = { "Setting" },
     ) = SettingsSearchCatalog.entries(
         categories = listOf(
-            "security", "display", "autofill", "automatic_backups", "watchtower", "debug", "about", "subscription",
+            "security", "display", "behavior", "autofill", "automatic_backups",
+            "watchtower", "debug", "about", "subscription",
         )
             .let { if (macOS) it + "developer" else it }
             .map(::category),

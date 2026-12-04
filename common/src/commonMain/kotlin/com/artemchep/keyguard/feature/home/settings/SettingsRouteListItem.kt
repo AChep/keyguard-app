@@ -11,12 +11,14 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Security
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.artemchep.keyguard.common.service.flavor.FlavorConfig
 import com.artemchep.keyguard.feature.applink.AppLinkRoute
 import com.artemchep.keyguard.feature.home.settings.backups.AutomaticBackupsSettingsRoute
+import com.artemchep.keyguard.feature.home.settings.behavior.BehaviorSettingsRoute
 import com.artemchep.keyguard.feature.home.settings.debug.DebugSettingsRoute
 import com.artemchep.keyguard.feature.home.settings.developer.DeveloperSettingsRoute
 import com.artemchep.keyguard.feature.home.settings.notifications.NotificationsSettingsRoute
@@ -40,9 +42,9 @@ data class SettingsRouteListSection(
 
 data class SettingsRouteListAction(
     override val id: String,
+    val destination: SettingsDestination,
     val title: TextHolder,
     val text: TextHolder,
-    val icon: ImageVector? = null,
     val route: Route,
 ) : SettingsRouteListItem
 
@@ -82,13 +84,13 @@ fun rememberSettingsRouteListItems(
             when (item) {
                 is SettingsCatalogItem.Section -> SettingsRouteListSection(
                     id = item.id,
-                    title = TextHolder.Res(item.title),
+                    title = null,
                 )
                 is SettingsCatalogItem.Action -> SettingsRouteListAction(
                     id = item.id,
+                    destination = item.destination,
                     title = TextHolder.Res(item.title),
                     text = TextHolder.Res(item.text),
-                    icon = item.destination.icon(),
                     route = item.destination.route(autofillRoute, securityRoute, uiRoute, otherRoute),
                 )
             }
@@ -96,7 +98,8 @@ fun rememberSettingsRouteListItems(
     }
 }
 
-private fun SettingsDestination.icon(): ImageVector? = when (this) {
+/** The outlined icon of a destination; see [tileIcon] for the settings list tiles. */
+fun SettingsDestination.icon(): ImageVector? = when (this) {
     SettingsDestination.SUBSCRIPTION -> null
     SettingsDestination.AUTOFILL -> Icons.Outlined.AutoAwesome
     SettingsDestination.SECURITY -> Icons.Outlined.Lock
@@ -106,6 +109,7 @@ private fun SettingsDestination.icon(): ImageVector? = when (this) {
     SettingsDestination.WATCHTOWER -> Icons.Outlined.Security
     SettingsDestination.NOTIFICATIONS -> Icons.Outlined.Notifications
     SettingsDestination.DISPLAY -> Icons.Outlined.ColorLens
+    SettingsDestination.BEHAVIOR -> Icons.Outlined.Tune
     SettingsDestination.DEBUG -> Icons.Outlined.DeveloperBoard
     SettingsDestination.ABOUT -> Icons.Outlined.Info
 }
@@ -125,6 +129,7 @@ private fun SettingsDestination.route(
     SettingsDestination.WATCHTOWER -> WatchtowerSettingsRoute
     SettingsDestination.NOTIFICATIONS -> NotificationsSettingsRoute
     SettingsDestination.DISPLAY -> uiRoute
+    SettingsDestination.BEHAVIOR -> BehaviorSettingsRoute
     SettingsDestination.DEBUG -> DebugSettingsRoute
     SettingsDestination.ABOUT -> otherRoute
 }

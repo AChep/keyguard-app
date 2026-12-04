@@ -74,6 +74,14 @@ message NativeRequest {
     MlKemKeyGenerateRequest ml_kem_key_generate = 79;
     MlKemEncapsulateRequest ml_kem_encapsulate = 80;
     MlKemDecapsulateRequest ml_kem_decapsulate = 81;
+    PemInspectRequest pem_inspect = 82;
+    XChaCha20Poly1305Request xchacha20_poly1305 = 83;
+    BitwardenEncStringOpenRequest bitwarden_enc_string_open = 84;
+    BitwardenEncStringSealRequest bitwarden_enc_string_seal = 85;
+    BitwardenDataEnvelopeOpenRequest bitwarden_data_envelope_open = 86;
+    BitwardenDataEnvelopeSealRequest bitwarden_data_envelope_seal = 87;
+    BitwardenKeyInspectRequest bitwarden_key_inspect = 88;
+    BitwardenAccountStateVerifyRequest bitwarden_account_state_verify = 89;
   }
 }
 
@@ -569,6 +577,151 @@ message MlKemDecapsulateRequest {
 // Domain payload returned inside NativeResponse.bytes_value.
 message MlKemDecapsulateResult {
   bytes shared_secret = 1;
+}
+
+// XChaCha20-Poly1305 (draft-irtf-cfrg-xchacha-03): a 32-byte key and a
+// 24-byte nonce. ENCRYPT returns ciphertext || 16-byte tag in bytes_value,
+// DECRYPT the plaintext. A plaintext of more than 1 MiB, or associated_data of
+// more than 64 KiB, is a resource limit. A key or nonce of the wrong size is an
+// invalid argument; a ciphertext that does not open, a short one included,
+// fails authentication.
+message XChaCha20Poly1305Request {
+  CipherDirection direction = 1;
+  bytes key = 2;
+  bytes nonce = 3;
+  bytes associated_data = 4;
+  bytes data = 5;
+}
+
+// Bitwarden account encryption v2: COSE messages under typed symmetric keys.
+//
+// Every symmetric key below is a Bitwarden encoded key, which tells its kind
+// by its length: the 64 raw bytes of an AES-256-CBC-HMAC key (encryption key,
+// then MAC key), or a COSE_Key padded to at least 65 bytes with bytes that
+// each hold the padding length. The native core owns that padding: it never
+// returns and never accepts an unpadded COSE_Key.
+//
+// The core builds and checks every COSE header and the Enc_structure itself;
+// callers never supply associated data. A key or message of the wrong shape
+// is an invalid argument, a message under another key or with a failed tag
+// fails authentication, and a key that lacks the operation it is asked for
+// is no usable key.
+enum BitwardenContentFormat {
+  BITWARDEN_CONTENT_FORMAT_UNSPECIFIED = 0;
+  // UTF-8 text, padded to the next multiple of 32 bytes inside the message.
+  BITWARDEN_CONTENT_FORMAT_UTF8 = 1;
+  BITWARDEN_CONTENT_FORMAT_PKCS8_PRIVATE_KEY = 2;
+  BITWARDEN_CONTENT_FORMAT_SPKI_PUBLIC_KEY = 3;
+  // An encoded symmetric key. On the wire a 64-byte key is the legacy-key
+  // content type and a COSE_Key is the COSE_Key content format, unpadded.
+  BITWARDEN_CONTENT_FORMAT_SYMMETRIC_KEY = 4;
+  BITWARDEN_CONTENT_FORMAT_OCTET_STREAM = 5;
+  BITWARDEN_CONTENT_FORMAT_CBOR = 6;
+}
+
+// Opens the COSE_Encrypt0 of a type 7 EncString. An XAES-256-GCM or an
+// XChaCha20-Poly1305 key opens a message of its own algorithm; a 64-byte key
+// opens the AES-256-CBC-HMAC-SHA256 AEAD profile, whose key ID is derived
+// from the key.
+message BitwardenEncStringOpenRequest {
+  bytes key = 1;
+  bytes cose_encrypt0 = 2;
+}
+
+// Domain payload returned inside NativeResponse.bytes_value.
+message BitwardenEncStringOpenResult {
+  bytes plaintext = 1;
+  BitwardenContentFormat content_format = 2;
+}
+
+// Seals the COSE_Encrypt0 of a type 7 EncString under a fresh nonce. Only an
+// XAES-256-GCM key that allows encryption seals. A plaintext of the UTF8
+// format must be UTF-8, and one of the SYMMETRIC_KEY format an encoded key.
+message BitwardenEncStringSealRequest {
+  bytes key = 1;
+  bytes plaintext = 2;
+  BitwardenContentFormat content_format = 3;
+}
+
+// Domain payload returned inside NativeResponse.bytes_value.
+message BitwardenEncStringSealResult {
+  bytes cose_encrypt0 = 1;
+}
+
+// What a DataEnvelope holds. The value is authenticated with the envelope,
+// so an envelope sealed for one use does not open as another.
+enum BitwardenDataEnvelopeNamespace {
+  BITWARDEN_DATA_ENVELOPE_NAMESPACE_UNSPECIFIED = 0;
+  BITWARDEN_DATA_ENVELOPE_NAMESPACE_VAULT_ITEM = 1;
+}
+
+// Opens a DataEnvelope with its content-encryption key, an AES-256-GCM,
+// XChaCha20-Poly1305 or XAES-256-GCM COSE key, and removes the padding of the
+// CBOR document inside.
+message BitwardenDataEnvelopeOpenRequest {
+  bytes content_encryption_key = 1;
+  bytes cose_encrypt0 = 2;
+  BitwardenDataEnvelopeNamespace expected_namespace = 3;
+}
+
+// Domain payload returned inside NativeResponse.bytes_value.
+message BitwardenDataEnvelopeOpenResult {
+  bytes cbor = 1;
+}
+
+// Seals a CBOR document into a DataEnvelope under a fresh AES-256-GCM
+// content-encryption key, which the caller wraps with the key of its item.
+message BitwardenDataEnvelopeSealRequest {
+  bytes cbor = 1;
+  BitwardenDataEnvelopeNamespace namespace = 2;
+}
+
+// Domain payload returned inside NativeResponse.bytes_value.
+message BitwardenDataEnvelopeSealResult {
+  bytes cose_encrypt0 = 1;
+  bytes content_encryption_key = 2;
+}
+
+enum BitwardenKeyAlgorithm {
+  BITWARDEN_KEY_ALGORITHM_UNSPECIFIED = 0;
+  // A 64-byte key: AES-256-CBC with HMAC-SHA256.
+  BITWARDEN_KEY_ALGORITHM_AES_256_CBC_HMAC_SHA256 = 1;
+  BITWARDEN_KEY_ALGORITHM_XAES_256_GCM = 2;
+  BITWARDEN_KEY_ALGORITHM_XCHACHA20_POLY1305 = 3;
+  BITWARDEN_KEY_ALGORITHM_AES_256_GCM = 4;
+}
+
+// Validates an encoded symmetric key and names its algorithm.
+message BitwardenKeyInspectRequest {
+  bytes key = 1;
+}
+
+// Domain payload returned inside NativeResponse.bytes_value.
+message BitwardenKeyInspectResult {
+  BitwardenKeyAlgorithm algorithm = 1;
+  // Whether the key seals type 7 EncStrings.
+  bool can_seal_enc_string = 2;
+}
+
+// Verifies the signed state of a v2 account at
+// unlock. The user key must be an XAES-256-GCM key. It opens the signing key,
+// an Ed25519 or ML-DSA-44 COSE key, whose verifying half then checks the
+// signed public key and the signed security state, each a COSE_Sign1 in its
+// own signing namespace. The signing key never leaves the core. A state that
+// does not verify fails authentication.
+message BitwardenAccountStateVerifyRequest {
+  bytes user_key = 1;
+  // The COSE_Encrypt0 of the wrapped signing key, a type 7 EncString.
+  bytes wrapped_signing_key = 2;
+  bytes signed_public_key = 3;
+  bytes signed_security_state = 4;
+}
+
+// Domain payload returned inside NativeResponse.bytes_value.
+message BitwardenAccountStateVerifyResult {
+  // The SubjectPublicKeyInfo DER the account signed.
+  bytes public_key_spki = 1;
+  uint64 security_version = 2;
 }
 
 enum PasskeyAlgorithm {
@@ -1651,3 +1804,90 @@ message Pkcs12Result {
   // For example `RSA 2048`, `EC P-256` or `Ed25519`; empty when unknown.
   string key_type = 12;
 }
+
+// Inspects RFC 7468 / RFC 1421 PEM blocks for public metadata without requiring
+// passphrases or returning secret key material.
+message PemInspectRequest {
+  bytes data = 1;
+  // Maximum number of blocks to inspect; 0 uses the backend default.
+  uint32 max_blocks = 2;
+}
+
+message PemInspectResult {
+  repeated PemBlock blocks = 1;
+  // Number of additional complete framed PEM blocks skipped after the block cap
+  // (their bodies are not decoded or validated).
+  uint32 skipped_blocks = 2;
+}
+
+enum PemKeyFormat {
+  PEM_KEY_FORMAT_UNSPECIFIED = 0;
+  PEM_KEY_FORMAT_PKCS8 = 1;
+  PEM_KEY_FORMAT_PKCS1 = 2;
+  PEM_KEY_FORMAT_SEC1 = 3;
+  PEM_KEY_FORMAT_SPKI = 4;
+  PEM_KEY_FORMAT_OPENSSH = 5;
+}
+
+message PemBlock {
+  // PEM encapsulation label as written in the header, e.g. `CERTIFICATE` or `PRIVATE KEY`.
+  string label = 1;
+  // Length in bytes of the decoded block body.
+  uint32 byte_length = 2;
+
+  oneof payload {
+    PemCertificate certificate = 10;
+    PemPublicKey public_key = 11;
+    PemPrivateKey private_key = 12;
+    PemOpaque opaque = 13;
+    PemMalformed malformed = 14;
+  }
+}
+
+message PemCertificate {
+  // RFC 2253 distinguished names.
+  string subject = 1;
+  string subject_common_name = 2;
+  string issuer = 3;
+  string issuer_common_name = 4;
+  // Validity window in Unix seconds.
+  int64 not_before = 5;
+  int64 not_after = 6;
+  // Big-endian serial number magnitude.
+  bytes serial_number = 7;
+  // SHA-256 digest of the DER-encoded certificate.
+  bytes sha256_fingerprint = 8;
+  // For example `RSA 2048`, `EC P-256`, or `Ed25519`; empty when unknown.
+  string key_type = 9;
+  // Signature algorithm short name; empty when unknown.
+  string signature_algorithm = 10;
+  // 1-based X.509 version (1, 2, or 3); 0 when unknown.
+  uint32 version = 11;
+  bool is_ca = 12;
+}
+
+message PemPublicKey {
+  PemKeyFormat format = 1;
+  // For example `RSA 2048`, `EC P-256`, or `Ed25519`; empty when unknown.
+  string key_type = 2;
+  // SHA-256 digest of the canonical SubjectPublicKeyInfo (SPKI) DER encoding.
+  bytes sha256_fingerprint = 3;
+}
+
+message PemPrivateKey {
+  PemKeyFormat format = 1;
+  bool encrypted = 2;
+  // For example `RSA 2048`, `EC P-256`, or `Ed25519`; empty when encrypted or unknown.
+  string key_type = 3;
+  // Cipher / scheme description for encrypted keys, e.g. `AES-256-CBC` or `PBES2, AES-256-CBC`; empty if unknown.
+  string encryption_algorithm = 4;
+  // SHA-256 digest of the corresponding public key when derivable without decrypting:
+  // canonical SPKI DER for X.509-family keys, or OpenSSH wire public key for `OPENSSH`.
+  bytes public_sha256_fingerprint = 5;
+  // Optional key comment (e.g. from OpenSSH private keys).
+  string comment = 6;
+}
+
+message PemOpaque {}
+
+message PemMalformed {}

@@ -1,6 +1,6 @@
-// The background controller end to end: native port, Noise session through the
-// Wasm, pairing and storage, against a fake host and app. The popup's calls
-// about a tab's page go through a PageController on it.
+// The background controller end to end: native port or WebSocket, Noise
+// session through the Wasm, pairing and storage, against a fake host or agent
+// and app. The popup's calls about a tab's page go through a PageController on it.
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import type { ExtensionStatus } from "../src/lib/background/api";
@@ -15,12 +15,25 @@ import { loadNoise, WasmUnavailable } from "../src/lib/crypto/wasm";
 import { NATIVE_HOST_NAME } from "../src/lib/native/connection";
 import { OptionsStore } from "../src/lib/options/store";
 import { PROTOCOL_VERSIONS, type FramePage } from "../src/lib/protocol/messages";
+import { SessionClosed } from "../src/lib/protocol/session";
+import type { TransportKind } from "../src/lib/transport/transport";
 import { fromBase64, toHex } from "../src/lib/util/bytes";
-import { FakeHost, FakeNativePort, type FakeApp, type Handler, type Reply } from "./support/fakeApp";
+import {
+  FakeAgent,
+  FakeHost,
+  FakeNativePort,
+  FakeWebSocket,
+  type FakeApp,
+  type FakeAppOptions,
+  type Handler,
+  type Reply,
+} from "./support/fakeApp";
 import { frozen, responseFields, supportedVersions } from "./support/fixtures";
 
 const EXTENSION_ID = "abcdefghijklmnopabcdefghijklmnop";
 const ORIGIN = `chrome-extension://${EXTENSION_ID}/`;
+/** The origin over WebSocket: the upgrade's `Origin`, without the slash. */
+const WS_ORIGIN = `chrome-extension://${EXTENSION_ID}`;
 /** The token of the content scripts' documents. */
 const DOC = "d".repeat(32);
 /** The origin of the tabs' pages, which the popup's fill and copies name. */
@@ -46,7 +59,9 @@ async function until(check: () => boolean | Promise<boolean>, what = "condition"
   throw new Error(`Timed out waiting for ${what}`);
 }
 
-async function stored(): Promise<{ publicKey: string; pairing?: { appKey: string } } | undefined> {
+async function stored(): Promise<
+  { publicKey: string; pairing?: { appKey: string }; webSocketPairing?: { appKey: string } } | undefined
+> {
   return (await fakeBrowser.storage.local.get("keyguard")).keyguard as never;
 }
 
@@ -76,15 +91,34 @@ function setup(
     /** Fails each load of the crypto, as a browser without WebAssembly. */
     noiseError?: Error;
     backoffMs?: number;
+    /** The transport it starts with. */
+    transport?: TransportKind;
+    /** The transport the options change to before it starts. */
+    changedTransport?: TransportKind;
   } = {},
 ) {
   const ports: FakeNativePort[] = [];
   const hosts: FakeHost[] = [];
+  const sockets: FakeWebSocket[] = [];
+  const agents: FakeAgent[] = [];
   const statuses: ExtensionStatus[] = [];
   /** The fills that reached a content script: the tab, the origin of its frame and the values. */
   const fills: unknown[][] = [];
   const copies: string[] = [];
-  const app = { keys: noise.generateKeyPair() as NoiseKeyPair, pairedKeys: new Set<string>() };
+  /** The app pairs per origin, so per transport. */
+  const app = {
+    keys: noise.generateKeyPair() as NoiseKeyPair,
+    pairedKeys: new Set<string>(),
+    webSocketPairedKeys: new Set<string>(),
+  };
+  const appOptions = (transport: TransportKind): FakeAppOptions => ({
+    noise,
+    origin: transport === "websocket" ? WS_ORIGIN : ORIGIN,
+    keys: app.keys,
+    pairedKeys: transport === "websocket" ? app.webSocketPairedKeys : app.pairedKeys,
+    ...(options.handler ? { handler: options.handler } : {}),
+    ...(options.capabilities ? { capabilities: options.capabilities } : {}),
+  });
   const tabs: Record<number, string> = {
     1: "https://login.example.com/sign-in?next=1",
     2: "chrome://settings/",
@@ -122,24 +156,22 @@ function setup(
       expect(application).toBe(NATIVE_HOST_NAME);
       const port = new FakeNativePort();
       ports.push(port);
-      hosts.push(
-        new FakeHost(port, () => ({
-          noise,
-          origin: ORIGIN,
-          keys: app.keys,
-          pairedKeys: app.pairedKeys,
-          ...(options.handler ? { handler: options.handler } : {}),
-          ...(options.capabilities ? { capabilities: options.capabilities } : {}),
-        })),
-      );
+      hosts.push(new FakeHost(port, () => appOptions("native")));
       if (options.connectorMissing) queueMicrotask(() => port.close("Specified native messaging host not found."));
       return port;
     },
     lastError: () => undefined,
+    openWebSocket: (url) => {
+      expect(url).toBe("ws://127.0.0.1:27584/v1");
+      const socket = new FakeWebSocket(url);
+      sockets.push(socket);
+      agents.push(new FakeAgent(socket, () => appOptions("websocket")));
+      return socket;
+    },
     loadNoise: () =>
       options.noiseError ? Promise.reject(options.noiseError) : Promise.resolve(options.noise ?? noise),
     storage,
-    origin: ORIGIN,
+    origin: (transport) => (transport === "websocket" ? WS_ORIGIN : ORIGIN),
     browserName: "Chrome",
     tab: tabOf,
     copyText: async (text) => {
@@ -182,8 +214,12 @@ function setup(
     documentIds: true,
     probeTimeoutMs: 20,
   });
-  controller.start();
+  if (options.changedTransport !== undefined) controller.setTransport(options.changedTransport);
+  controller.start(options.transport ?? "native");
   const host = () => hosts.at(-1)!;
+  const agent = () => agents.at(-1)!;
+  /** The host or the agent of the current transport. */
+  const link = () => (controller.transport === "websocket" ? agent() : host());
   const status = () => controller.snapshot;
   const waitFor = (kind: ExtensionStatus["kind"]) => until(() => status().kind === kind, kind);
   return {
@@ -192,6 +228,10 @@ function setup(
     ports,
     hosts,
     host,
+    sockets,
+    agents,
+    agent,
+    link,
     statuses,
     status,
     waitFor,
@@ -205,12 +245,26 @@ function setup(
   };
 }
 
-/** Pairs with the app, which needs its vault unlocked for that; then locks it. */
+/** The pairing's progress while the user compares the code. */
+function comparing(context: ReturnType<typeof setup>): { phase: "confirm"; code: string; matched: boolean } | null {
+  const status = context.status();
+  return status.kind === "not_paired" && status.pairing.phase === "confirm" ? status.pairing : null;
+}
+
+/**
+ * Pairs with the app, which needs its vault unlocked for that; then locks it.
+ * Over WebSocket, the user confirms the code in the browser too.
+ */
 async function pair(context: ReturnType<typeof setup>) {
-  const app = context.host().ready();
+  const app = context.link().ready();
   await context.waitFor("not_paired");
   app.vault = "unlocked";
-  await context.controller.calls.pair({});
+  const pairing = context.controller.calls.pair({});
+  if (context.controller.transport === "websocket") {
+    await until(() => comparing(context)?.matched === false, "the code to compare");
+    await context.controller.calls.pair_confirm({});
+  }
+  await pairing;
   app.vault = "locked";
   app.event({ event: "vault", state: "locked" });
   await context.waitFor("locked");
@@ -272,7 +326,11 @@ describe("BackgroundController", () => {
     app.vault = "unlocked";
     await context.controller.calls.pair({});
     const confirm = context.statuses.find((it) => it.kind === "not_paired" && it.pairing.phase === "confirm");
-    expect(confirm).toEqual({ kind: "not_paired", pairing: { phase: "confirm", code: app.pairingCode } });
+    expect(confirm).toEqual({
+      kind: "not_paired",
+      pairing: { phase: "confirm", code: app.pairingCode, matched: false },
+      webSocket: false,
+    });
     expect(app.requests[1]).toMatchObject({ name: "Chrome" });
     expect(context.status()).toEqual({ kind: "unlocked" });
 
@@ -374,7 +432,7 @@ describe("BackgroundController", () => {
     app.event({ event: "vault", state: "unlocked" });
     await context.waitFor("unlocked");
     await expect(context.pages.calls.suggest({ tabId: 1 })).rejects.toMatchObject({ code: "unpaired" });
-    expect(context.status()).toEqual({ kind: "not_paired", pairing: { phase: "idle" } });
+    expect(context.status()).toEqual({ kind: "not_paired", pairing: { phase: "idle" }, webSocket: false });
     const after = await stored();
     expect(after!.pairing).toBeUndefined();
     // Not a key mismatch: the key stays.
@@ -397,6 +455,27 @@ describe("BackgroundController", () => {
     context.host().status("app_unavailable");
     context.host().ready();
     await until(() => context.ports.length === 2, "a new port");
+    expect((await stored())!.publicKey).not.toBe(key);
+    context.host().ready();
+    await context.waitFor("not_paired");
+  });
+
+  it("replaces a key the app knew without a pin in the next session when it can't store the new key", async () => {
+    const context = setup();
+    context.host().ready();
+    await context.waitFor("not_paired");
+    const key = (await stored())!.publicKey;
+    context.app.pairedKeys.add(toHex(fromBase64(key)!));
+    context.host().status("app_unavailable");
+    context.writes.error = new Error("QuotaExceededError");
+    context.host().ready();
+    await context.waitFor("protocol_error");
+    expect((await stored())!.publicKey).toBe(key);
+    await until(() => context.ports.length === 2, "a new port");
+
+    context.writes.error = null;
+    context.host().ready();
+    await until(() => context.ports.length === 3, "a new port after the new key");
     expect((await stored())!.publicKey).not.toBe(key);
     context.host().ready();
     await context.waitFor("not_paired");
@@ -1088,7 +1167,11 @@ describe("BackgroundController", () => {
     const app = context.host().ready();
     await context.waitFor("not_paired");
     await expect(context.controller.calls.pair({})).rejects.toMatchObject({ code: "vault_locked" });
-    expect(context.status()).toEqual({ kind: "not_paired", pairing: { phase: "failed", error: "vault_locked" } });
+    expect(context.status()).toEqual({
+      kind: "not_paired",
+      pairing: { phase: "failed", error: "vault_locked" },
+      webSocket: false,
+    });
 
     // The user unlocks in the app and tries again in the same session.
     app.vault = "unlocked";
@@ -1212,4 +1295,304 @@ describe("BackgroundController", () => {
     expect(app.cancels).toEqual(fillIds());
     expect(context.fills).toEqual([]);
   });
+
+  describe("over WebSocket", () => {
+    /** Starts a pairing over WebSocket, up to the code the user compares; the app answers on its own. */
+    async function startPairing(context: ReturnType<typeof setup>) {
+      const app = context.agent().ready();
+      await context.waitFor("not_paired");
+      expect(context.status()).toEqual({ kind: "not_paired", pairing: { phase: "idle" }, webSocket: true });
+      app.vault = "unlocked";
+      const pairing = context.controller.calls.pair({});
+      await until(() => comparing(context) !== null, "the code to compare");
+      expect(context.status()).toEqual({
+        kind: "not_paired",
+        pairing: { phase: "confirm", code: expect.stringMatching(/^\d{6}$/), matched: false },
+        webSocket: true,
+      });
+      return { app, pairing };
+    }
+
+    it("connects over the transport the options changed to before it started", async () => {
+      // The change is newer than the startup read.
+      const context = setup({ changedTransport: "websocket", transport: "native" });
+      expect(context.controller.transport).toBe("websocket");
+      expect(context.ports).toHaveLength(0);
+      expect(context.sockets).toHaveLength(1);
+      context.agent().ready();
+      await context.waitFor("not_paired");
+      expect(context.status()).toEqual({ kind: "not_paired", pairing: { phase: "idle" }, webSocket: true });
+    });
+
+    it("pins the app's key once the app and the user both confirm: the app first", async () => {
+      const context = setup({ transport: "websocket" });
+      expect(context.ports).toHaveLength(0);
+      const { app, pairing } = await startPairing(context);
+      await until(() => app.paired, "the app's answer");
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      expect(comparing(context)).toEqual({ phase: "confirm", code: app.pairingCode, matched: false });
+      expect((await stored())!.webSocketPairing).toBeUndefined();
+
+      await context.controller.calls.pair_confirm({});
+      await expect(pairing).resolves.toBeNull();
+      expect(context.status()).toEqual({ kind: "unlocked" });
+      const saved = await stored();
+      expect(fromBase64(saved!.webSocketPairing!.appKey)).toEqual(app.keys.publicKey);
+      expect(saved!.pairing).toBeUndefined();
+      expect(app.requests[1]).toMatchObject({ type: "pair_commit", name: "Chrome" });
+    });
+
+    it("pins the app's key once the app and the user both confirm: the user first", async () => {
+      let answer: () => void = () => undefined;
+      const answered = new Promise<undefined>((resolve) => (answer = () => resolve(undefined)));
+      const context = setup({
+        transport: "websocket",
+        handler: (request) => (request.type === "pair_reveal" ? answered : undefined),
+      });
+      const { app, pairing } = await startPairing(context);
+      await context.controller.calls.pair_confirm({});
+      expect(comparing(context)).toEqual({ phase: "confirm", code: expect.any(String), matched: true });
+      // A second answer finds nothing to confirm.
+      await expect(context.controller.calls.pair_confirm({})).rejects.toMatchObject({ code: "disconnected" });
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      expect((await stored())!.webSocketPairing).toBeUndefined();
+
+      answer();
+      await expect(pairing).resolves.toBeNull();
+      expect(context.status()).toEqual({ kind: "unlocked" });
+      expect(comparing(context)).toBeNull();
+      expect(fromBase64((await stored())!.webSocketPairing!.appKey)).toEqual(app.keys.publicKey);
+    });
+
+    it("pins nothing and ends the session when the codes don't match, before the app answers", async () => {
+      // The app's prompt stays open in the first session.
+      let prompting = true;
+      const context = setup({
+        transport: "websocket",
+        handler: (request) => (prompting && request.type === "pair_reveal" ? new Promise(() => undefined) : undefined),
+      });
+      const { pairing } = await startPairing(context);
+      const socket = context.sockets[0]!;
+      await context.controller.calls.pair_reject({});
+      await expect(pairing).rejects.toMatchObject({ code: "pairing_mismatch" });
+      expect(socket.closedWith).toBe(1000);
+      const failed = { kind: "not_paired", pairing: { phase: "failed", error: "pairing_mismatch" }, webSocket: true };
+      expect(context.status()).toEqual(failed);
+      expect((await stored())!.webSocketPairing).toBeUndefined();
+
+      // The next session still shows the failure, then pairs on request.
+      await until(() => context.sockets.length === 2, "a new socket");
+      expect(context.status()).toEqual(failed);
+      prompting = false;
+      const app = context.agent().ready();
+      await until(() => context.statuses.at(-1)?.kind === "not_paired", "the new session");
+      expect(context.status()).toEqual(failed);
+      app.vault = "unlocked";
+      const again = context.controller.calls.pair({});
+      await until(() => comparing(context)?.matched === false, "the code to compare");
+      await context.controller.calls.pair_confirm({});
+      await again;
+      expect(context.status()).toEqual({ kind: "unlocked" });
+    });
+
+    it("pins nothing and replaces the key when the codes don't match after the app paired", async () => {
+      const context = setup({ transport: "websocket" });
+      const { app, pairing } = await startPairing(context);
+      const key = (await stored())!.publicKey;
+      await until(() => app.paired, "the app's answer");
+      await context.controller.calls.pair_reject({});
+      await expect(pairing).rejects.toMatchObject({ code: "pairing_mismatch" });
+      expect((await stored())!.webSocketPairing).toBeUndefined();
+
+      // The app knows the key without a pin: a new key, then the failure again.
+      await until(() => context.sockets.length === 2, "a new socket");
+      context.agent().ready();
+      await until(() => context.sockets.length === 3, "a socket for the new key");
+      expect((await stored())!.publicKey).not.toBe(key);
+      context.agent().ready();
+      await until(() => context.statuses.at(-1)?.kind === "not_paired", "the new session");
+      expect(context.status()).toEqual({
+        kind: "not_paired",
+        pairing: { phase: "failed", error: "pairing_mismatch" },
+        webSocket: true,
+      });
+    });
+
+    it("replaces the key again after a second pairing ends before the user confirms", async () => {
+      const context = setup({ transport: "websocket" });
+      let { app, pairing } = await startPairing(context);
+      await until(() => app.paired, "the app's answer");
+      await context.controller.calls.pair_reject({});
+      await expect(pairing).rejects.toMatchObject({ code: "pairing_mismatch" });
+      // The app knows the key without a pin: a new key, which it doesn't know.
+      await until(() => context.sockets.length === 2, "a new socket");
+      context.agent().ready();
+      await until(() => context.sockets.length === 3, "a socket for the new key");
+      app = context.agent().ready();
+      await until(() => context.statuses.at(-1)?.kind === "not_paired", "the new session");
+
+      // The app pairs again, and the socket drops before the user confirms.
+      app.vault = "unlocked";
+      pairing = context.controller.calls.pair({});
+      await until(() => app.paired, "the app's answer");
+      const key = (await stored())!.publicKey;
+      context.agent().close();
+      await expect(pairing).rejects.toBeInstanceOf(SessionClosed);
+
+      // The app knows the new key without a pin too: another new key, which pairs.
+      await until(() => context.sockets.length === 4, "a new socket");
+      context.agent().ready();
+      await until(() => context.sockets.length === 5, "a socket for the newer key");
+      expect((await stored())!.publicKey).not.toBe(key);
+      app = context.agent().ready();
+      await until(() => context.statuses.at(-1)?.kind === "not_paired", "the newer session");
+      app.vault = "unlocked";
+      pairing = context.controller.calls.pair({});
+      await until(() => comparing(context)?.matched === false, "the code to compare");
+      await context.controller.calls.pair_confirm({});
+      await expect(pairing).resolves.toBeNull();
+      expect(context.status()).toEqual({ kind: "unlocked" });
+    });
+
+    it("keeps the vault events that come while the user compares the code", async () => {
+      const context = setup({ transport: "websocket" });
+      const { app, pairing } = await startPairing(context);
+      await until(() => app.paired, "the app's answer");
+      // The vault locks before the user confirms the code.
+      app.vault = "locked";
+      app.event({ event: "vault", state: "locked" });
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      expect(comparing(context)).toEqual({ phase: "confirm", code: app.pairingCode, matched: false });
+
+      await context.controller.calls.pair_confirm({});
+      await expect(pairing).resolves.toBeNull();
+      expect(context.status()).toEqual({ kind: "locked", unlocking: false });
+    });
+
+    it("fails the pairing when the app breaks the protocol before the user confirms", async () => {
+      const context = setup({ transport: "websocket" });
+      const { app, pairing } = await startPairing(context);
+      let failure: unknown = null;
+      pairing.catch((error: unknown) => (failure = error));
+      await until(() => app.paired, "the app's answer");
+      app.write({ id: 42, ok: true });
+      await context.waitFor("protocol_error");
+      await until(() => failure !== null, "the pairing's failure");
+      expect(failure).toBeInstanceOf(SessionClosed);
+      expect((await stored())!.webSocketPairing).toBeUndefined();
+    });
+
+    it("keeps each transport's pin when it pairs over the other", async () => {
+      const context = setup();
+      await pair(context);
+      const nativePin = (await stored())!.pairing;
+      expect(nativePin).toBeDefined();
+
+      // The app doesn't know the key over WebSocket: the native pin stays.
+      context.controller.setTransport("websocket");
+      expect(context.ports[0]!.disconnected).toBe(true);
+      await pair(context);
+      expect((await stored())!.pairing).toEqual(nativePin);
+      const webSocketPin = (await stored())!.webSocketPairing;
+      expect(webSocketPin).toBeDefined();
+
+      context.controller.setTransport("native");
+      expect(context.sockets[0]!.closedWith).toBe(1000);
+      const app = context.host().ready();
+      await context.waitFor("locked");
+      expect(app.paired).toBe(true);
+      expect((await stored())!.webSocketPairing).toEqual(webSocketPin);
+
+      // The app removes the WebSocket pairing: only that pin goes.
+      context.app.webSocketPairedKeys.clear();
+      context.controller.setTransport("websocket");
+      context.agent().ready();
+      await context.waitFor("not_paired");
+      await until(async () => (await stored())!.webSocketPairing === undefined, "the WebSocket pin forgotten");
+      expect((await stored())!.pairing).toEqual(nativePin);
+    });
+
+    it("switches transports mid-session, and ignores the one it left", async () => {
+      const context = setup();
+      await pair(context);
+      const host = context.host();
+      context.controller.setTransport("native");
+      expect(context.sockets).toHaveLength(0);
+
+      context.controller.setTransport("websocket");
+      expect(context.status()).toEqual({ kind: "starting" });
+      expect(context.ports[0]!.disconnected).toBe(true);
+      expect(context.sockets).toHaveLength(1);
+      // The port's late messages change nothing.
+      host.status("integration_disabled");
+      context.ports[0]!.close();
+      expect(context.status()).toEqual({ kind: "starting" });
+      await expect(context.controller.calls.generate({})).rejects.toMatchObject({ code: "disconnected" });
+
+      context.agent().ready();
+      await context.waitFor("not_paired");
+      // Focus reconnects the current transport only.
+      context.agent().close();
+      context.controller.focused();
+      expect(context.sockets).toHaveLength(2);
+      expect(context.ports).toHaveLength(1);
+    });
+
+    it("shows that nothing answers, retries with backoff, and at once on request", async () => {
+      const context = setup({ transport: "websocket", backoffMs: 60_000 });
+      context.sockets[0]!.refuse();
+      expect(context.status()).toEqual({ kind: "websocket_unavailable" });
+      await context.controller.calls.retry({});
+      expect(context.sockets).toHaveLength(2);
+      expect(context.status()).toEqual({ kind: "starting" });
+      context.agent().ready();
+      await context.waitFor("not_paired");
+    });
+
+    it("keeps each status the agent closes after, and reconnects", async () => {
+      const context = setup({ transport: "websocket" });
+      for (const status of [
+        "integration_disabled",
+        "update_required",
+        "too_many_sessions",
+        "app_unavailable",
+      ] as const) {
+        const sockets = context.sockets.length;
+        context.agent().status(status);
+        expect(context.status().kind).toBe(status);
+        await until(() => context.sockets.length === sockets + 1, "a new socket");
+        expect(context.status().kind).toBe(status);
+      }
+      context.agent().status("something_new");
+      expect(context.status().kind).toBe("app_unavailable");
+    });
+
+    it("reads a close after ready as the app gone", async () => {
+      const context = setup({ transport: "websocket" });
+      await pair(context);
+      context.agent().close();
+      expect(context.status().kind).toBe("app_unavailable");
+      await until(() => context.sockets.length === 2, "a new socket");
+      context.agent().ready();
+      await context.waitFor("locked");
+    });
+  });
+
+  it.each(["native", "websocket"] as const)(
+    "pairs, reconnects as paired and follows the vault over %s",
+    async (transport) => {
+      const context = setup({ transport });
+      await pair(context);
+      context.link().status("app_unavailable");
+      expect(context.status().kind).toBe("app_unavailable");
+      await until(() => (transport === "native" ? true : context.sockets.length === 2), "a new socket");
+      const app = context.link().ready();
+      await context.waitFor("locked");
+      expect(app.paired).toBe(true);
+      app.event({ event: "vault", state: "unlocked" });
+      await context.waitFor("unlocked");
+      app.event({ event: "disabled" });
+      await context.waitFor("integration_disabled");
+    },
+  );
 });

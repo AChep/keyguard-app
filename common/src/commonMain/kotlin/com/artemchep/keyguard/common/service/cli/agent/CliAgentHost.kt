@@ -64,5 +64,6 @@ class CliAgentHost(
     fun reportStatus(status: AgentStatus) {
         mutableStatus.value = status
         mounts.onAgentStatus(ready = status == AgentStatus.Ready)
+        browser.onAgentStatus(ready = status == AgentStatus.Ready)
     }
 }

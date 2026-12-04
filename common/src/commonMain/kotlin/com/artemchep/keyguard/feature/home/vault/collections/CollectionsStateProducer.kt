@@ -13,6 +13,7 @@ import com.artemchep.keyguard.common.usecase.GetCanWrite
 import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.common.usecase.GetCollections
 import com.artemchep.keyguard.common.usecase.GetOrganizations
+import com.artemchep.keyguard.common.util.StringComparatorIgnoreCase
 import com.artemchep.keyguard.feature.home.settings.SettingsItem
 import com.artemchep.keyguard.feature.home.vault.VaultRoute
 import com.artemchep.keyguard.feature.home.vault.VaultRouteFactory
@@ -31,6 +32,8 @@ import com.artemchep.keyguard.ui.Selection
 import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.icons.ChevronIcon
 import com.artemchep.keyguard.ui.icons.KeyguardCipher
+import com.artemchep.keyguard.ui.selection.SelectionItem
+import com.artemchep.keyguard.ui.selection.deselect
 import com.artemchep.keyguard.ui.selection.selectionHandle
 import kotlin.collections.mapIndexed
 import kotlin.uuid.Uuid
@@ -254,6 +257,19 @@ suspend fun RememberStateFlowScope.collectionsScreenStateProducer(
                     collectionIds.size > selectedFolderIds.size
                 },
             onClear = selectionHandle::clearSelection,
+            items = {
+                selectedCollections.values
+                    .map {
+                        SelectionItem(
+                            key = it.collection.id,
+                            title = it.collection.name,
+                            text = it.organization?.name,
+                        )
+                    }
+                    .sortedWith(StringComparatorIgnoreCase { it.title })
+                    .toImmutableList()
+            },
+            onDeselect = selectionHandle::deselect,
         )
     }
     val contentFlow = combine(

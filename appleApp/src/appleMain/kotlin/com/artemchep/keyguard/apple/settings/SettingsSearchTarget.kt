@@ -18,25 +18,6 @@ enum class SettingsSearchTarget(
     /** Passed as the argument to the [title], [section] and [description] templates. */
     internal val protocol: StringResource? = null,
 ) {
-    LAUNCH_AT_LOGIN(
-        GENERAL_CATEGORY_ID,
-        Res.string.pref_item_launch_at_login_title,
-        section = Res.string.settings_startup_header_title,
-        keywords = listOf(Res.string.settingssearch_startup_keywords),
-    ),
-    START_IN_BACKGROUND(
-        GENERAL_CATEGORY_ID,
-        Res.string.pref_item_start_in_background_title,
-        section = Res.string.settings_startup_header_title,
-        description = Res.string.pref_item_start_in_background_text,
-        keywords = listOf(Res.string.settingssearch_startup_keywords),
-    ),
-    MENU_BAR(
-        GENERAL_CATEGORY_ID,
-        Res.string.pref_item_menu_bar_only_title,
-        section = Res.string.settings_menu_bar_header_title,
-        description = Res.string.pref_item_menu_bar_only_text,
-    ),
     BIOMETRIC(
         SettingsDestination.SECURITY.id,
         Res.string.unlock_biometric_title,
@@ -167,26 +148,51 @@ enum class SettingsSearchTarget(
         Res.string.pref_item_load_gravatar_icons_title,
         section = Res.string.settings_icons_header_title,
     ),
+    LAUNCH_AT_LOGIN(
+        SettingsDestination.BEHAVIOR.id,
+        Res.string.pref_item_launch_at_login_title,
+        section = Res.string.settings_startup_header_title,
+        keywords = listOf(Res.string.settingssearch_startup_keywords),
+        // The Behavior page shows it on macOS only.
+        availability = Availability.MACOS,
+    ),
+    START_IN_BACKGROUND(
+        SettingsDestination.BEHAVIOR.id,
+        Res.string.pref_item_start_in_background_title,
+        section = Res.string.settings_startup_header_title,
+        description = Res.string.pref_item_start_in_background_text,
+        keywords = listOf(Res.string.settingssearch_startup_keywords),
+        // The Behavior page shows it on macOS only.
+        availability = Availability.MACOS,
+    ),
+    MENU_BAR(
+        SettingsDestination.BEHAVIOR.id,
+        Res.string.pref_item_menu_bar_only_title,
+        section = Res.string.settings_menu_bar_header_title,
+        description = Res.string.pref_item_menu_bar_only_text,
+        // The Behavior page shows it on macOS only.
+        availability = Availability.MACOS,
+    ),
     EXTERNAL_BROWSER(
-        SettingsDestination.DISPLAY.id,
+        SettingsDestination.BEHAVIOR.id,
         Res.string.pref_item_open_links_in_external_browser_title,
         section = Res.string.settings_experience_header_title,
         availability = Availability.IOS,
     ),
     KEEP_AWAKE(
-        SettingsDestination.DISPLAY.id,
+        SettingsDestination.BEHAVIOR.id,
         Res.string.pref_item_keep_screen_on_title,
         section = Res.string.settings_experience_header_title,
         availability = Availability.IOS,
     ),
     MINIMIZE(
-        SettingsDestination.DISPLAY.id,
+        SettingsDestination.BEHAVIOR.id,
         Res.string.pref_item_minimize_on_copy_title,
         section = Res.string.settings_experience_header_title,
         availability = Availability.MACOS,
     ),
     CLOSE_TO_TRAY(
-        SettingsDestination.DISPLAY.id,
+        SettingsDestination.BEHAVIOR.id,
         Res.string.pref_item_close_to_menu_bar_title,
         section = Res.string.settings_experience_header_title,
         availability = Availability.MACOS,
@@ -556,6 +562,11 @@ enum class SettingsSearchTarget(
     WEBDAV_TRANSACTIONS(
         SettingsDestination.ABOUT.id,
         Res.string.pref_item_webdav_transactions_title,
+    ),
+    ATTACHMENTS_OFFLINE_ALL(
+        SettingsDestination.ABOUT.id,
+        Res.string.pref_item_attachments_offline_all_title,
+        description = Res.string.pref_item_attachments_offline_all_text,
     );
 
     internal enum class Availability {

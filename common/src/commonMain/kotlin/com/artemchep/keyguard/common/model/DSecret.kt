@@ -63,6 +63,9 @@ data class DSecret(
     val card: Card? = null,
     val identity: Identity? = null,
     val sshKey: SshKey? = null,
+    val bankAccount: BankAccount? = null,
+    val driversLicense: DriversLicense? = null,
+    val passport: Passport? = null,
     val gpgKey: GpgKey? = null,
     val environment: EnvironmentPayload? = null,
 ) : HasAccountId, HasCipherId {
@@ -199,6 +202,9 @@ data class DSecret(
         Card,
         Identity,
         SshKey,
+        BankAccount,
+        DriversLicense,
+        Passport,
         GpgKey,
         Environment,
     }
@@ -451,6 +457,70 @@ data class DSecret(
         )
     }
 
+    /**
+     * A bank account. Each member is free text, numbers included: an
+     * account number may start with zeros.
+     */
+    @optics
+    data class BankAccount(
+        val bankName: String? = null,
+        val nameOnAccount: String? = null,
+        val accountType: String? = null,
+        val accountNumber: String? = null,
+        val routingNumber: String? = null,
+        val branchNumber: String? = null,
+        val pin: String? = null,
+        val swiftCode: String? = null,
+        val iban: String? = null,
+        val bankContactPhone: String? = null,
+    ) {
+        companion object
+    }
+
+    /**
+     * A driver's license. Each member is free text: a date is
+     * `YYYY-MM-DD`, but is kept as it is written.
+     */
+    @optics
+    data class DriversLicense(
+        val firstName: String? = null,
+        val middleName: String? = null,
+        val lastName: String? = null,
+        val dateOfBirth: String? = null,
+        val licenseNumber: String? = null,
+        val issuingCountry: String? = null,
+        val issuingState: String? = null,
+        val issueDate: String? = null,
+        val expirationDate: String? = null,
+        val issuingAuthority: String? = null,
+        val licenseClass: String? = null,
+    ) {
+        companion object
+    }
+
+    /**
+     * A passport. Each member is free text: a date is `YYYY-MM-DD`, but is
+     * kept as it is written.
+     */
+    @optics
+    data class Passport(
+        val surname: String? = null,
+        val givenName: String? = null,
+        val dateOfBirth: String? = null,
+        val sex: String? = null,
+        val birthPlace: String? = null,
+        val nationality: String? = null,
+        val issuingCountry: String? = null,
+        val passportNumber: String? = null,
+        val passportType: String? = null,
+        val nationalIdentificationNumber: String? = null,
+        val issuingAuthority: String? = null,
+        val issueDate: String? = null,
+        val expirationDate: String? = null,
+    ) {
+        companion object
+    }
+
     @optics
     data class GpgKey(
         val privateKeyArmored: String? = null,
@@ -484,6 +554,9 @@ fun DSecret.Type.titleH() = when (this) {
     DSecret.Type.Identity -> Res.string.cipher_type_identity
     DSecret.Type.SecureNote -> Res.string.cipher_type_note
     DSecret.Type.SshKey -> Res.string.cipher_type_ssh_key
+    DSecret.Type.BankAccount -> Res.string.cipher_type_bank_account
+    DSecret.Type.DriversLicense -> Res.string.cipher_type_drivers_license
+    DSecret.Type.Passport -> Res.string.cipher_type_passport
     DSecret.Type.GpgKey -> Res.string.cipher_type_gpg_key
     DSecret.Type.Environment -> Res.string.cipher_type_environment
     DSecret.Type.None -> Res.string.cipher_type_unknown

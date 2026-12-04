@@ -10,6 +10,7 @@ import com.artemchep.keyguard.common.service.file.FileService
 import com.artemchep.keyguard.common.service.keepass.DefaultKeePassAttachmentStorageFactory
 import com.artemchep.keyguard.common.service.keepass.KeePassAttachmentReader
 import com.artemchep.keyguard.common.service.session.AttachmentSessionAccess
+import com.artemchep.keyguard.common.service.session.OfflineAttachmentSessionAccess
 import com.artemchep.keyguard.common.service.staging.StagingSpoolFactory
 import com.artemchep.keyguard.common.service.text.Base32Service
 import com.artemchep.keyguard.common.service.text.Base64Service
@@ -43,6 +44,7 @@ class DownloadAttachmentSourceLoaderImpl internal constructor(
     private val getVaultSession: GetVaultSession,
     private val sessionAccess: AttachmentSessionAccess,
     private val bitwardenSessionAccess: BitwardenAttachmentSessionAccess,
+    private val offlineSessionAccess: OfflineAttachmentSessionAccess,
 ) : DownloadAttachmentSourceLoader {
     override fun fileLoader(
         request: DownloadAttachmentRequestData,
@@ -54,36 +56,39 @@ class DownloadAttachmentSourceLoaderImpl internal constructor(
             writer = writer,
         )
 
-        is DownloadAttachmentRequestData.UrlSource -> flow {
-            val loader = (getVaultSession().first() as? MasterSession.Key)
-                ?.let(bitwardenSessionAccess::invoke)
-            if (loader != null) {
-                emitAll(loader.fileLoader(request, source, writer))
-            } else {
-                emit(DownloadProgress.Loading())
-                emit(DownloadProgress.Complete(DownloadAttachmentSessionUnavailableException().left()))
+        is DownloadAttachmentRequestData.UrlSource ->
+            withSessionLoader(bitwardenSessionAccess::invoke) { loader ->
+                loader.fileLoader(request, source, writer)
             }
-        }
 
-        is DownloadAttachmentRequestData.KeePassSource -> flow {
-            val loader = (getVaultSession().first() as? MasterSession.Key)
-                ?.let(sessionAccess::invoke)
-            if (loader != null) {
-                emitAll(
-                    loader.fileLoader(
-                        request = request,
-                        source = source,
-                        writer = writer,
-                    ),
-                )
-            } else {
-                emit(DownloadProgress.Loading())
-                emit(
-                    DownloadProgress.Complete(
-                        DownloadAttachmentSessionUnavailableException().left(),
-                    ),
-                )
+        is DownloadAttachmentRequestData.KeePassSource ->
+            withSessionLoader(sessionAccess::invoke) { loader ->
+                loader.fileLoader(request, source, writer)
             }
+
+        // The key of the copy lives in the vault, so
+        // only an unlocked vault can read it.
+        is DownloadAttachmentRequestData.OfflineCopySource ->
+            withSessionLoader(offlineSessionAccess::invoke) { reader ->
+                reader.fileLoader(request, writer)
+            }
+    }
+
+    /**
+     * Loads with what the unlocked vault session provides, or completes with
+     * [DownloadAttachmentSessionUnavailableException] if there is none.
+     */
+    private fun <T : Any> withSessionLoader(
+        access: (MasterSession.Key) -> T?,
+        load: (T) -> Flow<DownloadProgress>,
+    ): Flow<DownloadProgress> = flow {
+        val loader = (getVaultSession().first() as? MasterSession.Key)
+            ?.let(access)
+        if (loader != null) {
+            emitAll(load(loader))
+        } else {
+            emit(DownloadProgress.Loading())
+            emit(DownloadProgress.Complete(DownloadAttachmentSessionUnavailableException().left()))
         }
     }
 }

@@ -22,7 +22,15 @@ object UnsupportedBrowserExtension : BrowserExtensionHost, BrowserExtensionStrea
 
     override fun configureRuntime(supported: Boolean) = Unit
 
+    override fun onAgentStatus(ready: Boolean) = Unit
+
     override suspend fun setEnabled(enabled: Boolean) = Unit
+
+    override suspend fun setWebSocketEnabled(enabled: Boolean) = Unit
+
+    override fun openWebSocketPairingWindow() = Unit
+
+    override fun closeWebSocketPairingWindow() = Unit
 
     override fun respondToApproval(id: String, approved: Boolean): Boolean = false
 
@@ -49,4 +57,10 @@ object UnsupportedBrowserExtension : BrowserExtensionHost, BrowserExtensionStrea
     /** Refuses every stream, as [BrowserExtensionServiceImpl.open] does while the integration is off. */
     override suspend fun open(request: CliAgentMessages.BrowserOpenRequest): CliAgentAnswer =
         CliAgentAnswer(cliAgentError("integration_disabled"))
+
+    /** Never WebSocket: the agent backs off, as from an app that predates it. */
+    override suspend fun transports(previous: String): CliAgentAnswer =
+        CliAgentAnswer(cliAgentError("unsupported_command"))
+
+    override fun listenerStatus(request: CliAgentMessages.BrowserListenerStatusRequest) = Unit
 }

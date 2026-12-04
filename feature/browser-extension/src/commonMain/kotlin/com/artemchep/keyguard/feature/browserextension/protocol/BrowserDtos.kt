@@ -100,6 +100,8 @@ data class SuggestItem(
     /** `true` when the item's collections hide its password; absent otherwise. A fill still releases it. */
     @SerialName("password_hidden")
     val passwordHidden: Boolean? = null,
+    /** `true` when the item is a favorite; absent otherwise. */
+    val favorite: Boolean? = null,
     /**
      * A URI of the item matches the page, as for [SearchItem.matched]; a name
      * alike the page doesn't count. Absent from older apps.
@@ -161,6 +163,8 @@ data class SearchItem(
     /** As for [SuggestItem.passwordHidden]. */
     @SerialName("password_hidden")
     val passwordHidden: Boolean? = null,
+    /** As for [SuggestItem.favorite]. */
+    val favorite: Boolean? = null,
 )
 
 /** The request of `fill` and of `totp`. */

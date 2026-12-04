@@ -21,7 +21,7 @@ import com.artemchep.keyguard.common.usecase.ConfirmAccessByYubiKeyRequest
 import com.artemchep.keyguard.common.usecase.ConfirmAccessByYubiKeyUseCase
 import com.artemchep.keyguard.common.usecase.GetVaultSession
 import com.artemchep.keyguard.common.usecase.YubiKeyUnlockAvailability
-import com.artemchep.keyguard.provider.bitwarden.crypto.SymmetricCryptoKey2
+import com.artemchep.keyguard.common.service.crypto.SymmetricCryptoKey2
 
 class ConfirmAccessByYubiKeyUseCaseImpl(
     private val keyReadWriteRepository: FingerprintReadWriteRepository,

@@ -41,7 +41,7 @@ class UriIconsTest {
             ),
         )
         val snapshot = buildVaultItemSnapshots(
-            listOf(item), null, LeContext(), handlers,
+            listOf(item), LeContext(), handlers,
         ).single()
         assertEquals(original, snapshot.title)
         assertEquals(item.text, snapshot.text)
@@ -74,7 +74,6 @@ class UriIconsTest {
                 uri("regex", null).copy(title = AnnotatedString(pattern), colorize = true),
                 VaultViewItem.Value(id = "ordinary", title = "Username", value = "demo"),
             ),
-            notesText = null,
             leContext = LeContext(),
             actionHandlers = mutableMapOf(),
         )

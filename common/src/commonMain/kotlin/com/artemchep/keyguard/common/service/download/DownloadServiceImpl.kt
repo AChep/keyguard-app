@@ -4,6 +4,7 @@ import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.model.DownloadAttachmentRequestData
 import com.artemchep.keyguard.common.model.RemoveAttachmentRequest
+import com.artemchep.keyguard.common.service.attachment.offline.offlineAttachmentUrl
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.keepass.KeePassUtil
 import com.artemchep.keyguard.common.service.keepass.generateAttachmentUrl
@@ -47,6 +48,13 @@ class DownloadServiceImpl(
             is DownloadAttachmentRequestData.KeePassSource -> DownloadQueueRequest.Source.KeePass(
                 url = source.hashRef,
                 expectedSize = source.expectedSize,
+            )
+
+            is DownloadAttachmentRequestData.OfflineCopySource -> DownloadQueueRequest.Source.Offline(
+                url = offlineAttachmentUrl(
+                    localCipherId = request.localCipherId,
+                    attachmentId = request.attachmentId,
+                ),
             )
         }
         downloadManager.queue(

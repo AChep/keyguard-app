@@ -21,6 +21,8 @@ mod browser;
 mod cli;
 mod manage;
 
+pub(crate) use browser::serve_websocket;
+
 pub(crate) async fn serve(
     mut accepted: Accepted,
     app: AppClient,

@@ -74,6 +74,8 @@ MODULES = {
     "launch_at_login": NativeModule("launch_at_login", "com_artemchep_keyguard_util_launchatlogin_NativeLaunchAtLoginJni",
                                    ("abiVersion", "execute", "lastError"),
                                    ("abi_version", "execute", "last_error")),
+    "network_cost": NativeModule("network_cost", "com_artemchep_keyguard_util_networkcost_NativeNetworkCostJni",
+                                ("abiVersion", "open", "waitChange", "close"), ()),
     "instance": NativeModule("instance", "com_artemchep_keyguard_util_instance_NativeInstanceJni",
                             ("abiVersion", "acquireOrActivate", "acquire", "acquireOwnership", "waitEvent", "stop", "close", "lastError"),
                             ("abi_version", "acquire_or_activate", "acquire", "acquire_ownership", "wait_event", "stop", "close", "last_error",
@@ -106,7 +108,7 @@ MODULES = {
         "peer_next_event", "peer_close",
     )),
 }
-DESKTOP_MODULES = ("crypto", "io", "age", "zxcvbn", "webrtc", "instance", "launch_at_login", "yubikey", "fido2", "agent_ipc")
+DESKTOP_MODULES = ("crypto", "io", "age", "zxcvbn", "webrtc", "instance", "launch_at_login", "network_cost", "yubikey", "fido2", "agent_ipc")
 # The passkey provider exists only on Windows; other desktop packages do not bundle it.
 WINDOWS_DESKTOP_MODULES = DESKTOP_MODULES + ("windows_passkeys",)
 # The executables that desktop packages bundle next to the libraries, without

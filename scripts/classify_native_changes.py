@@ -62,9 +62,10 @@ def classify(paths, *, full=False, all_checks=False):
         if path.startswith("docs/security/native-crypto-"):
             enable("crypto")
             continue
-        # The native crypto tests check the browser extension's Noise vectors.
+        # The native crypto tests check the browser extension's Noise vectors;
+        # the CLI and its agent test their WebSocket origins and upgrades.
         if path.startswith("browserExtension/protocol/vectors/"):
-            enable("crypto")
+            enable("crypto", "desktop", "desktop_native", "apple", "native_quality", "agent_ipc")
             continue
         if path.endswith((".md", ".txt")) and not path.startswith(".github/native-crypto-"):
             continue
@@ -134,7 +135,7 @@ def classify(paths, *, full=False, all_checks=False):
                     continue
             enable("io", "instance", "agent_ipc", "launch_at_login", "desktop", "desktop_regressions", "android", "apple", "apple_regressions")
             continue
-        module = re.match(r"util/(age|crypto|dns|io|zxcvbn|zip|launch-at-login|instance|webauthn|yubikey|fido2|windows-passkeys|agent-ipc|webrtc)/(.+)", path)
+        module = re.match(r"util/(age|crypto|dns|io|zxcvbn|zip|launch-at-login|network-cost|instance|webauthn|yubikey|fido2|windows-passkeys|agent-ipc|webrtc)/(.+)", path)
         if module:
             name, relative = module.groups()
             if name in {"yubikey", "fido2"}:
@@ -161,6 +162,31 @@ def classify(paths, *, full=False, all_checks=False):
                     enable("native_quality")
                 if not (test_source or rust_test or relative.startswith("schema/fixtures/")):
                     enable("desktop")
+                continue
+            if name == "network-cost":
+                # Desktop loads the JNI library; Android and the Apple apps
+                # call the platform APIs from Kotlin.
+                if relative.startswith("rust/"):
+                    enable("desktop_regressions", "native_quality")
+                    if not rust_test:
+                        enable("desktop")
+                elif source_set.startswith("android"):
+                    if not test_source:
+                        enable("android")
+                elif source_set.startswith(("apple", "ios", "macos")):
+                    if not test_source:
+                        enable("apple")
+                    # iOS suites run in Check iOS Simulator Tests.
+                    if not source_set.startswith("ios"):
+                        enable("apple_regressions")
+                elif test_source:
+                    enable("desktop_regressions")
+                    if source_set == "commonTest":
+                        enable("apple_regressions")
+                elif source_set == "desktopMain":
+                    enable("desktop", "desktop_regressions")
+                else:
+                    enable("desktop", "desktop_regressions", "android", "apple", "apple_regressions")
                 continue
             if name == "launch-at-login":
                 # Test fixtures ship in no package. The Objective-C harness runs in the

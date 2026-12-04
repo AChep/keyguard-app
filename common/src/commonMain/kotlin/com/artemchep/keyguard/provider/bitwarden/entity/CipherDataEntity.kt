@@ -16,6 +16,17 @@ import kotlinx.serialization.json.JsonNames
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
+
+private const val FORMAT_VERSION_KEY = "format_version"
+private const val WRAPPED_CEK_KEY = "wrapped_cek"
+private const val ENVELOPE_KEY = "envelope"
+
+/**
+ * The data of a cipher. It holds the content of the item once more, or in an
+ * account of encryption v2 all of it, as one sealed document.
+ */
+sealed interface CipherData
 
 @Serializable
 data class CipherDataEntity(
@@ -140,13 +151,109 @@ data class CipherDataEntity(
     @JsonNames("keyFingerprint")
     @SerialName("KeyFingerprint")
     val keyFingerprint: String? = null,
-)
+
+    // Bank account
+    @JsonNames("bankName")
+    @SerialName("BankName")
+    val bankName: String? = null,
+    @JsonNames("nameOnAccount")
+    @SerialName("NameOnAccount")
+    val nameOnAccount: String? = null,
+    @JsonNames("accountType")
+    @SerialName("AccountType")
+    val accountType: String? = null,
+    @JsonNames("accountNumber")
+    @SerialName("AccountNumber")
+    val accountNumber: String? = null,
+    @JsonNames("routingNumber")
+    @SerialName("RoutingNumber")
+    val routingNumber: String? = null,
+    @JsonNames("branchNumber")
+    @SerialName("BranchNumber")
+    val branchNumber: String? = null,
+    @JsonNames("pin")
+    @SerialName("Pin")
+    val pin: String? = null,
+    @JsonNames("swiftCode")
+    @SerialName("SwiftCode")
+    val swiftCode: String? = null,
+    @JsonNames("iban")
+    @SerialName("Iban")
+    val iban: String? = null,
+    @JsonNames("bankContactPhone")
+    @SerialName("BankContactPhone")
+    val bankContactPhone: String? = null,
+
+    // Driver's license: the names and the license number are the identity's
+    // members above. The passport shares the dates, the issuing country and
+    // the issuing authority below.
+    @JsonNames("dateOfBirth")
+    @SerialName("DateOfBirth")
+    val dateOfBirth: String? = null,
+    @JsonNames("issuingCountry")
+    @SerialName("IssuingCountry")
+    val issuingCountry: String? = null,
+    @JsonNames("issuingState")
+    @SerialName("IssuingState")
+    val issuingState: String? = null,
+    @JsonNames("issueDate")
+    @SerialName("IssueDate")
+    val issueDate: String? = null,
+    @JsonNames("expirationDate")
+    @SerialName("ExpirationDate")
+    val expirationDate: String? = null,
+    @JsonNames("issuingAuthority")
+    @SerialName("IssuingAuthority")
+    val issuingAuthority: String? = null,
+    @JsonNames("licenseClass")
+    @SerialName("LicenseClass")
+    val licenseClass: String? = null,
+
+    // Passport: the passport number is the identity's member above.
+    @JsonNames("surname")
+    @SerialName("Surname")
+    val surname: String? = null,
+    @JsonNames("givenName")
+    @SerialName("GivenName")
+    val givenName: String? = null,
+    @JsonNames("sex")
+    @SerialName("Sex")
+    val sex: String? = null,
+    @JsonNames("birthPlace")
+    @SerialName("BirthPlace")
+    val birthPlace: String? = null,
+    @JsonNames("nationality")
+    @SerialName("Nationality")
+    val nationality: String? = null,
+    @JsonNames("passportType")
+    @SerialName("PassportType")
+    val passportType: String? = null,
+    @JsonNames("nationalIdentificationNumber")
+    @SerialName("NationalIdentificationNumber")
+    val nationalIdentificationNumber: String? = null,
+) : CipherData
+
+/**
+ * The sealed document of an item, as an account of encryption v2 keeps the
+ * content of each item of its own. Such an item has no content outside of it.
+ */
+@Serializable
+data class SealedCipherDataEntity(
+    /** The version of the sealed format, or `null` if it is not a number. No client opens that. */
+    @SerialName(FORMAT_VERSION_KEY)
+    val formatVersion: Int?,
+    /** The key of [envelope], wrapped by the key of the item. */
+    @SerialName(WRAPPED_CEK_KEY)
+    val wrappedCek: String? = null,
+    @SerialName(ENVELOPE_KEY)
+    val envelope: String? = null,
+) : CipherData
 
 // In Vaultwarden it seems like we are using the nested JSON object:
 // https://github.com/dani-garcia/vaultwarden/issues/6988
 //
 // however the official server seem to output it as a string instead.
-object CipherDataEntitySerializer : KSerializer<CipherDataEntity?> {
+object CipherDataSerializer : KSerializer<CipherData?> {
     private val fallbackJson = Json {
         ignoreUnknownKeys = true
         coerceInputValues = true
@@ -156,7 +263,7 @@ object CipherDataEntitySerializer : KSerializer<CipherDataEntity?> {
     override val descriptor: SerialDescriptor =
         CipherDataEntity.serializer().nullable.descriptor
 
-    override fun deserialize(decoder: Decoder): CipherDataEntity? {
+    override fun deserialize(decoder: Decoder): CipherData? {
         val jsonDecoder = decoder as? JsonDecoder
             ?: return runCatching {
                 decoder.decodeSerializableValue(CipherDataEntity.serializer())
@@ -164,21 +271,21 @@ object CipherDataEntitySerializer : KSerializer<CipherDataEntity?> {
         return jsonDecoder.decodeJsonElement().decodeOrNull(jsonDecoder.json)
     }
 
-    override fun serialize(encoder: Encoder, value: CipherDataEntity?) {
-        if (value == null) {
-            encoder.encodeNull()
-            return
-        }
-
+    override fun serialize(encoder: Encoder, value: CipherData?) {
         val json = (encoder as? JsonEncoder)?.json ?: fallbackJson
-        val data = json.encodeToString(
-            serializer = CipherDataEntity.serializer(),
-            value = value,
-        )
+        val data = when (value) {
+            null -> {
+                encoder.encodeNull()
+                return
+            }
+
+            is CipherDataEntity -> json.encodeToString(CipherDataEntity.serializer(), value)
+            is SealedCipherDataEntity -> json.encodeToString(SealedCipherDataEntity.serializer(), value)
+        }
         encoder.encodeString(data)
     }
 
-    private fun JsonElement.decodeOrNull(json: Json): CipherDataEntity? =
+    private fun JsonElement.decodeOrNull(json: Json): CipherData? =
         when (this) {
             JsonNull -> null
             is JsonObject -> decodeObjectOrNull(json, this)
@@ -189,29 +296,56 @@ object CipherDataEntitySerializer : KSerializer<CipherDataEntity?> {
     private fun decodePrimitiveOrNull(
         json: Json,
         primitive: JsonPrimitive,
-    ): CipherDataEntity? {
-        if (!primitive.isString) {
-            return null
-        }
+    ): CipherData? {
         val data = primitive.content
-            .takeIf { it.isNotBlank() }
+            .takeIf { primitive.isString && it.isNotBlank() }
             ?: return null
+        // The data of an item that is not sealed is decoded as it streams
+        // in. Only what may be a sealed document is read as a tree first.
         return runCatching {
-            json.decodeFromString(
-                deserializer = CipherDataEntity.serializer(),
-                string = data,
-            )
+            if (FORMAT_VERSION_KEY in data) {
+                (json.parseToJsonElement(data) as? JsonObject)
+                    ?.let { obj -> decodeObjectOrNull(json, obj) }
+            } else {
+                json.decodeFromString(
+                    deserializer = CipherDataEntity.serializer(),
+                    string = data,
+                )
+            }
         }.getOrNull()
     }
 
     private fun decodeObjectOrNull(
         json: Json,
         obj: JsonObject,
-    ): CipherDataEntity? =
-        runCatching {
-            json.decodeFromJsonElement(
-                deserializer = CipherDataEntity.serializer(),
-                element = obj,
-            )
-        }.getOrNull()
+    ): CipherData? =
+        decodeSealedOrNull(obj)
+            ?: runCatching {
+                json.decodeFromJsonElement(
+                    deserializer = CipherDataEntity.serializer(),
+                    element = obj,
+                )
+            }.getOrNull()
+
+    /**
+     * An object with a format version is treated as a sealed document. It must
+     * never read as the data of a legacy item, which would show an empty item:
+     * whatever else is wrong with it is found when the document is opened.
+     */
+    private fun decodeSealedOrNull(obj: JsonObject): SealedCipherDataEntity? {
+        val formatVersion = obj[FORMAT_VERSION_KEY]
+            ?: return null
+        return SealedCipherDataEntity(
+            formatVersion = (formatVersion as? JsonPrimitive)
+                ?.takeUnless { it.isString }
+                ?.intOrNull,
+            wrappedCek = obj[WRAPPED_CEK_KEY].stringOrNull(),
+            envelope = obj[ENVELOPE_KEY].stringOrNull(),
+        )
+    }
+
+    private fun JsonElement?.stringOrNull(): String? =
+        (this as? JsonPrimitive)
+            ?.takeIf { it.isString }
+            ?.content
 }

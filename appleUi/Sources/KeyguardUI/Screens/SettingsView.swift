@@ -37,10 +37,6 @@ struct SettingsView: View {
         tag.hasPrefix(accountTagPrefix) ? String(tag.dropFirst(accountTagPrefix.count)) : nil
     }
 
-    /// A macOS-only "General" category (launch-at-login, menu-bar-only mode) that
-    /// isn't part of the shared settings catalog, so it carries its own fixed id.
-    static let generalTag = "macos_general"
-
     /// The "Update available" row; not a category, so it is never selected.
     static let appUpdateId = "app_update"
 
@@ -241,7 +237,7 @@ struct SettingsView: View {
         List {
             SettingsAppUpdateSection(update: appInformationModel.appUpdate)
             if !accounts.isEmpty {
-                Section(L10n.accounts) {
+                Section {
                     ForEach(accounts, id: \.id) { account in
                         Button {
                             if account.selecting {
@@ -314,20 +310,6 @@ struct SettingsView: View {
 
     @ViewBuilder
     private var detailColumn: some View {
-        #if os(macOS)
-        if selectedId == Self.generalTag {
-            GeneralSettingsView()
-                .environment(\.settingsRevealRequest, revealRequest)
-        } else {
-            selectedDetailContent
-        }
-        #else
-        selectedDetailContent
-        #endif
-    }
-
-    @ViewBuilder
-    private var selectedDetailContent: some View {
         if let tag = selectedId, let accountId = Self.accountId(fromTag: tag) {
             AccountDetailScreen(accountId: accountId, makeSession: accountsModel.makeDetailSession)
         } else if let id = selectedId,
@@ -354,12 +336,12 @@ struct SettingsSidebar: View {
     var invokeAccountListAction: (String) -> Void = { _ in }
 
     private var groups: [SnapshotListSection<SettingsItemSnapshot>] { SettingsView.groupedSettings(items) }
-    /// Catalog actions that appear before any `.section` marker — rendered next to
-    /// the macOS-only "General" category in the leading header-less section.
+    /// Catalog actions that appear before any `.section` marker, rendered in the
+    /// leading header-less section on macOS.
     private var leadingGroup: SnapshotListSection<SettingsItemSnapshot>? {
         groups.first(where: { $0.id == .leading })
     }
-    private var titledGroups: [SnapshotListSection<SettingsItemSnapshot>] {
+    private var sectionGroups: [SnapshotListSection<SettingsItemSnapshot>] {
         groups.filter { $0.id != .leading }
     }
 
@@ -367,24 +349,28 @@ struct SettingsSidebar: View {
         List(selection: $selection) {
             SettingsAppUpdateSection(update: update)
             if !accounts.isEmpty {
-                Section(L10n.accounts) {
+                Section {
                     ForEach(accounts, id: \.id) { account in
                         accountRow(account)
                     }
                 }
             }
             #if os(macOS)
-            Section {
-                SettingsCategoryLabel(title: L10n.settingsGeneralHeaderTitle, id: SettingsView.generalTag)
-                    .tag(SettingsView.generalTag)
-                ForEach(leadingGroup?.items ?? [], id: \.id) { item in
-                    row(item)
+            if let leadingGroup {
+                Section {
+                    ForEach(leadingGroup.items, id: \.id) { item in
+                        row(item)
+                    }
                 }
             }
-            ForEach(titledGroups) { group in
-                Section(group.title ?? "") {
+            ForEach(sectionGroups) { group in
+                Section {
                     ForEach(group.items, id: \.id) { item in
                         row(item)
+                    }
+                } header: {
+                    if let title = group.title {
+                        Text(title)
                     }
                 }
             }
@@ -484,7 +470,6 @@ struct SettingsAppUpdateSection: View {
 enum SettingsIcon {
     static func symbol(for id: String) -> String {
         switch id {
-        case SettingsView.generalTag: return "gearshape.fill"
         case SettingsView.appUpdateId: return "arrow.down.circle"
         case "subscription": return "star.circle"
         case "autofill": return "wand.and.stars"
@@ -495,6 +480,7 @@ enum SettingsIcon {
         case "watchtower": return "checkmark.shield"
         case "notifications": return "bell"
         case "display": return "paintpalette"
+        case "behavior": return "switch.2"
         case "debug": return "ladybug"
         case "about": return "info.circle"
         default: return "gearshape"
@@ -502,7 +488,8 @@ enum SettingsIcon {
     }
 
     /// Semantic system colors adapt to appearance and increased contrast. Keep
-    /// these independent of the app accent so categories remain recognizable.
+    /// these independent of the app accent so categories remain recognizable,
+    /// and in step with the Compose tiles in `SettingsTileColor.kt`.
     static func color(for id: String) -> Color {
         switch id {
         case SettingsView.appUpdateId: return .green
@@ -514,7 +501,8 @@ enum SettingsIcon {
         case "developer": return .indigo
         case "watchtower": return .orange
         case "notifications": return .red
-        case "display": return .indigo
+        case "display": return .pink
+        case "behavior": return .gray
         case "debug": return .brown
         case "about": return .blue
         default: return .gray

@@ -26,13 +26,13 @@ import com.artemchep.keyguard.provider.bitwarden.api.builder.get
 import com.artemchep.keyguard.provider.bitwarden.api.builder.postV2
 import com.artemchep.keyguard.provider.bitwarden.api.builder.renew
 import com.artemchep.keyguard.provider.bitwarden.api.builder.uploadCipherAttachment
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCr
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrCta
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrImpl
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrKey
-import com.artemchep.keyguard.provider.bitwarden.crypto.CryptoKey
-import com.artemchep.keyguard.provider.bitwarden.crypto.appendOrganizationToken2
-import com.artemchep.keyguard.provider.bitwarden.crypto.decodeSymmetricOrThrow
+import com.artemchep.keyguard.common.service.crypto.AsymmetricCryptoKey
+import com.artemchep.keyguard.common.service.crypto.CipherEncryptor
+import com.artemchep.keyguard.common.service.crypto.DecodeResult
+import com.artemchep.keyguard.common.service.crypto.SymmetricCryptoKey2
+import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenAccountCrypto
+import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenSymmetricKey
+import com.artemchep.keyguard.provider.bitwarden.crypto.EncStringCodec
 import com.artemchep.keyguard.provider.bitwarden.crypto.transformString
 import com.artemchep.keyguard.provider.bitwarden.entity.AttachmentEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.CipherEntity
@@ -50,7 +50,6 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.SyncCoordinato
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.strategy.CipherSyncStrategy
 import com.artemchep.keyguard.provider.bitwarden.usecase.refreshRevocationCertificates
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
-import com.artemchep.keyguard.test.testBitwardenCr
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
@@ -673,7 +672,6 @@ class SyncV2CipherUploadIntegrationTest {
                 db = database,
                 crypto = crypto,
                 cryptoGenerator = cryptoGenerator,
-                base64Service = base64Service,
                 getPasswordStrength = UploadTestPasswordStrength,
                 logRepository = LogRepositoryBridge(emptyList()),
                 httpClient = server.client,
@@ -792,10 +790,11 @@ class SyncV2CipherUploadIntegrationTest {
     fun `production CipherSyncOps removes pending attachments when organization rejects attachments`() = runTest {
         withTempUploadFile("unsupported organization cipher bytes") { file, pendingUpload ->
             val server = UploadTestServer()
-            val fixture = createProductionCipherOpsFixture(server)
-            fixture.crypto.appendOrganizationToken2(
-                id = "organization-1",
-                keyData = ByteArray(64) { index -> (index + 101).toByte() },
+            val fixture = createProductionCipherOpsFixture(
+                server,
+                organizationKeys = mapOf(
+                    "organization-1" to ByteArray(64) { index -> (index + 101).toByte() },
+                ),
             )
             val attachmentKeyBase64 =
                 fixture.base64Service.encodeToString(ByteArray(64) { index -> (index + 31).toByte() })
@@ -1350,15 +1349,10 @@ class SyncV2CipherUploadIntegrationTest {
         val request = UploadTestServer.json.decodeFromString<CipherRequest>(
             server.requests.single().body,
         )
-        val itemKey = CryptoKey.decodeSymmetricOrThrow(
+        val itemKey = BitwardenSymmetricKey.of(
             fixture.base64Service.decode(keyBase64),
         )
-        val decryptor = fixture.crypto.cta(
-            env = BitwardenCrCta.BitwardenCrCtaEnv(
-                key = BitwardenCrKey.CryptoKey(symmetricCryptoKey = itemKey),
-            ),
-            mode = BitwardenCrCta.Mode.DECRYPT,
-        )
+        val decryptor = fixture.crypto.decryptor(itemKey)
         val uploadedKeyValues = requireNotNull(request.login)
             .fido2Credentials
             .map { credential ->
@@ -1371,10 +1365,11 @@ class SyncV2CipherUploadIntegrationTest {
     @Test
     fun `production CipherSyncOps creates organization cipher with organization create endpoint`() = runTest {
         val server = UploadTestServer()
-        val fixture = createProductionCipherOpsFixture(server)
-        fixture.crypto.appendOrganizationToken2(
-            id = "organization-1",
-            keyData = ByteArray(64) { index -> (index + 101).toByte() },
+        val fixture = createProductionCipherOpsFixture(
+            server,
+            organizationKeys = mapOf(
+                "organization-1" to ByteArray(64) { index -> (index + 101).toByte() },
+            ),
         )
         val local =
             testCipher(
@@ -1432,10 +1427,11 @@ class SyncV2CipherUploadIntegrationTest {
     @Test
     fun `production CipherSyncOps trashes an organization cipher created as trashed`() = runTest {
         val server = UploadTestServer()
-        val fixture = createProductionCipherOpsFixture(server)
-        fixture.crypto.appendOrganizationToken2(
-            id = "organization-1",
-            keyData = ByteArray(64) { index -> (index + 101).toByte() },
+        val fixture = createProductionCipherOpsFixture(
+            server,
+            organizationKeys = mapOf(
+                "organization-1" to ByteArray(64) { index -> (index + 101).toByte() },
+            ),
         )
         val local = newTestCipher(fixture).copy(
             organizationId = "organization-1",
@@ -1619,10 +1615,11 @@ class SyncV2CipherUploadIntegrationTest {
     @Test
     fun `production CipherSyncOps decodes personal to organization transfer response with server organization key`() = runTest {
         val server = UploadTestServer()
-        val fixture = createProductionCipherOpsFixture(server)
-        fixture.crypto.appendOrganizationToken2(
-            id = "organization-1",
-            keyData = ByteArray(64) { index -> (index + 101).toByte() },
+        val fixture = createProductionCipherOpsFixture(
+            server,
+            organizationKeys = mapOf(
+                "organization-1" to ByteArray(64) { index -> (index + 101).toByte() },
+            ),
         )
         val local =
             testCipher(
@@ -1671,14 +1668,12 @@ class SyncV2CipherUploadIntegrationTest {
     @Test
     fun `production CipherSyncOps decodes organization transfer response with destination organization key`() = runTest {
         val server = UploadTestServer()
-        val fixture = createProductionCipherOpsFixture(server)
-        fixture.crypto.appendOrganizationToken2(
-            id = "organization-old",
-            keyData = ByteArray(64) { index -> (index + 101).toByte() },
-        )
-        fixture.crypto.appendOrganizationToken2(
-            id = "organization-new",
-            keyData = ByteArray(64) { index -> (index + 111).toByte() },
+        val fixture = createProductionCipherOpsFixture(
+            server,
+            organizationKeys = mapOf(
+                "organization-old" to ByteArray(64) { index -> (index + 101).toByte() },
+                "organization-new" to ByteArray(64) { index -> (index + 111).toByte() },
+            ),
         )
         val local =
             testCipher(
@@ -1784,10 +1779,11 @@ class SyncV2CipherUploadIntegrationTest {
     @Test
     fun `production CipherSyncOps keeps the requested collections of a created organization cipher`() = runTest {
         val server = UploadTestServer()
-        val fixture = createProductionCipherOpsFixture(server)
-        fixture.crypto.appendOrganizationToken2(
-            id = "organization-1",
-            keyData = ByteArray(64) { index -> (index + 101).toByte() },
+        val fixture = createProductionCipherOpsFixture(
+            server,
+            organizationKeys = mapOf(
+                "organization-1" to ByteArray(64) { index -> (index + 101).toByte() },
+            ),
         )
         val collectionIds = setOf("collection-1", "collection-2")
         val local = newTestCipher(fixture).copy(
@@ -1813,10 +1809,11 @@ class SyncV2CipherUploadIntegrationTest {
     fun `production CipherSyncOps keeps organization collections from reservation fallback`() = runTest {
         withTempUploadFile("organization fallback") { file, pendingUpload ->
             val server = UploadTestServer()
-            val fixture = createProductionCipherOpsFixture(server)
-            fixture.crypto.appendOrganizationToken2(
-                id = "organization-1",
-                keyData = ByteArray(64) { index -> (index + 101).toByte() },
+            val fixture = createProductionCipherOpsFixture(
+                server,
+                organizationKeys = mapOf(
+                    "organization-1" to ByteArray(64) { index -> (index + 101).toByte() },
+                ),
             )
             val collectionIds = setOf("collection-1", "collection-2")
             val local =
@@ -2694,9 +2691,8 @@ class SyncV2CipherUploadIntegrationTest {
         val cancellingOps = CipherSyncOps(
             accountId = ACCOUNT_ID,
             db = fixture.database,
-            crypto = cancellingDecodeBitwardenCr(fixture.crypto),
+            crypto = cancellingDecodeCrypto(fixture.crypto, fixture.base64Service),
             cryptoGenerator = fixture.cryptoGenerator,
-            base64Service = fixture.base64Service,
             getPasswordStrength = UploadTestPasswordStrength,
             logRepository = LogRepositoryBridge(emptyList()),
             httpClient = server.client,
@@ -3034,6 +3030,7 @@ class SyncV2CipherUploadIntegrationTest {
                     lastSyncResult = BitwardenMeta.LastSyncResult.Success,
                     lastServerRevisionDate = "rev-stable",
                     lastSyncServiceVersion = BitwardenService.VERSION,
+                    lastSyncKnownTypesVersion = BitwardenMeta.KNOWN_TYPES_VERSION,
                 ),
         )
         val sync = SyncByBitwardenTokenV2Impl(
@@ -3154,6 +3151,7 @@ class SyncV2CipherUploadIntegrationTest {
                     lastSyncResult = BitwardenMeta.LastSyncResult.Success,
                     lastServerRevisionDate = "rev-stable",
                     lastSyncServiceVersion = BitwardenService.VERSION,
+                    lastSyncKnownTypesVersion = BitwardenMeta.KNOWN_TYPES_VERSION,
                 ),
         )
         val sync = SyncByBitwardenTokenV2Impl(
@@ -3489,7 +3487,7 @@ private fun BitwardenCipher.toLoginCipher(
 
 private data class ProductionCipherOpsFixture(
     val database: Database,
-    val crypto: BitwardenCrImpl,
+    val crypto: BitwardenAccountCrypto,
     val cryptoGenerator: CryptoGeneratorJvm,
     val base64Service: Base64ServiceJvm,
     val coordinator: UploadTestPendingUploadCoordinator,
@@ -3502,6 +3500,7 @@ private data class ProductionCipherOpsFixture(
 private fun createProductionCipherOpsFixture(
     server: UploadTestServer,
     coordinator: UploadTestPendingUploadCoordinator = UploadTestPendingUploadCoordinator(),
+    organizationKeys: Map<String, ByteArray> = emptyMap(),
 ): ProductionCipherOpsFixture {
     val database = createUploadTestDatabase().apply { insertUploadTestAccount() }
     val cryptoGenerator = CryptoGeneratorJvm()
@@ -3509,13 +3508,13 @@ private fun createProductionCipherOpsFixture(
     val crypto = createUploadTestCrypto(
         cryptoGenerator = cryptoGenerator,
         base64Service = base64Service,
+        organizationKeys = organizationKeys,
     )
     val ops = CipherSyncOps(
         accountId = ACCOUNT_ID,
         db = database,
         crypto = crypto,
         cryptoGenerator = cryptoGenerator,
-        base64Service = base64Service,
         getPasswordStrength = UploadTestPasswordStrength,
         logRepository = LogRepositoryBridge(emptyList()),
         httpClient = server.client,
@@ -3540,18 +3539,29 @@ private fun createProductionCipherOpsFixture(
     )
 }
 
-private fun cancellingDecodeBitwardenCr(
-    delegate: BitwardenCr,
-) = testBitwardenCr(
-    base64Service = delegate.base64Service,
-    decoder = { key ->
-        if (key == BitwardenCrKey.UserToken) {
-            { _: String -> throw CancellationException("cancel decrypt") }
-        } else {
-            delegate.decoder(key)
-        }
-    },
-    encoder = delegate::encoder,
+/** The crypto of [delegate], except that every decryption is cancelled. */
+private fun cancellingDecodeCrypto(
+    delegate: BitwardenAccountCrypto,
+    base64Service: Base64ServiceJvm,
+) = BitwardenAccountCrypto(
+    codec = EncStringCodec(
+        cipherEncryptor = object : CipherEncryptor {
+            override fun decode2(
+                cipher: String,
+                symmetricCryptoKey: SymmetricCryptoKey2?,
+                asymmetricCryptoKey: AsymmetricCryptoKey?,
+            ): DecodeResult = throw CancellationException("cancel decrypt")
+
+            override fun encode2(
+                cipherType: CipherEncryptor.Type,
+                plainText: ByteArray,
+                symmetricCryptoKey: SymmetricCryptoKey2?,
+                asymmetricCryptoKey: AsymmetricCryptoKey?,
+            ): String = error("Encryption is not used by this test")
+        },
+        base64Service = base64Service,
+    ),
+    keyring = delegate.keyring,
 )
 
 private class CipherUploadStore(
@@ -3777,10 +3787,11 @@ private suspend fun pushEditedOrganizationCipher(
     localCollectionIds: Set<String>,
     serverCollectionIds: Set<String>,
 ): RemoteWriteOutcome.Upsert<BitwardenCipher> {
-    val fixture = createProductionCipherOpsFixture(server)
-    fixture.crypto.appendOrganizationToken2(
-        id = "organization-1",
-        keyData = ByteArray(64) { index -> (index + 101).toByte() },
+    val fixture = createProductionCipherOpsFixture(
+        server,
+        organizationKeys = mapOf(
+            "organization-1" to ByteArray(64) { index -> (index + 101).toByte() },
+        ),
     )
     val local =
         testCipher(

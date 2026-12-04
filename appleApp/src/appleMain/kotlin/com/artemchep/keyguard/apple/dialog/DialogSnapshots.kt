@@ -61,8 +61,9 @@ data class BarcodeFormatOptionSnapshot(
 )
 
 /**
- * The passkey credential detail dialog. When [error] is set the other fields are absent. [canUse] is true only in
- * the pick-passkey app mode and enables [KeyguardDialogsCore.usePasskeyCredential]. `null` from
+ * The passkey credential detail dialog. When [error] is set the other fields are absent. [algorithm] is the
+ * formatted key algorithm, e.g. `ES256 (ECDSA P-256)`, or `null` if the credential stores none. [canUse] is true
+ * only in the pick-passkey app mode and enables [KeyguardDialogsCore.usePasskeyCredential]. `null` from
  * [KeyguardDialogsCore.observePasskeyCredential] means the dialog is hidden.
  */
 data class PasskeyCredentialSnapshot(
@@ -72,6 +73,7 @@ data class PasskeyCredentialSnapshot(
     val userName: String? = null,
     val rpId: String? = null,
     val rpName: String? = null,
+    val algorithm: String? = null,
     val signatureCounter: String? = null,
     val discoverable: Boolean = false,
     val createdAt: String? = null,
@@ -88,6 +90,7 @@ enum class AttachmentPreviewKindSnapshot {
     MARKDOWN,
     TABLE,
     GPG_KEY,
+    PEM,
     ERROR,
 }
 
@@ -129,7 +132,7 @@ data class AttachmentPreviewSnapshot(
     val tableRows: List<List<String>> = emptyList(),
     /** The longest cell per column, in characters. */
     val tableColumnLengths: List<Int> = emptyList(),
-    /** The parsed key details of a GPG_KEY; [text] is its armored source, if any. */
+    /** The parsed structured details of a GPG_KEY or PEM; [text] is its source, if any. */
     val items: List<VaultItemSnapshot> = emptyList(),
     val canGoBack: Boolean = false,
     val canSave: Boolean = false,

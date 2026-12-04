@@ -36,9 +36,10 @@ fun rememberSettingsOtherItems(
                 list = persistentListOf(
                     SettingPaneItem.Item(Setting.URL_OVERRIDE),
                     SettingPaneItem.Item(Setting.WEBDAV_TRANSACTIONS),
+                    SettingPaneItem.Item(Setting.ATTACHMENTS_OFFLINE_ALL),
+                    SettingPaneItem.Item(Setting.ATTACHMENTS_OFFLINE_MAX_SIZE),
+                    SettingPaneItem.Item(Setting.ATTACHMENTS_OFFLINE_NETWORK),
                     SettingPaneItem.Item(Setting.NETWORK_PROXY),
-                    SettingPaneItem.Item(Setting.AUTOTYPE_SPEED),
-                    SettingPaneItem.Item(Setting.KEYBOARD_SHORTCUTS),
                 ),
             ),
             SettingPaneItem.Group(

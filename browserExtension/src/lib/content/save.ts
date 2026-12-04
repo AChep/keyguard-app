@@ -11,6 +11,7 @@ import {
   formRootOf,
   inputOf,
   isIgnored,
+  isPasswordField,
   type DetectedForm,
   type DetectOptions,
   type FormRoot,
@@ -169,7 +170,7 @@ export class SaveTracker {
 
   private onInput(event: Event) {
     const input = inputOf(event.composedPath()[0]);
-    if (input === null || (input.type !== "password" && !/password/.test(input.autocomplete))) return;
+    if (input === null || !isPasswordField(input, this.options)) return;
     if (this.isTrusted(event) && !isIgnored(input)) this.typed.add(input);
   }
 

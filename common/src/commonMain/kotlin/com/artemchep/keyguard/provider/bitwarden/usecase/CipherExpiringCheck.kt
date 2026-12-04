@@ -2,6 +2,8 @@ package com.artemchep.keyguard.provider.bitwarden.usecase
 
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.usecase.CipherExpiringCheck
+import com.artemchep.keyguard.common.util.toIsoLocalDateOrNull
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -24,6 +26,9 @@ class CipherExpiringCheckImpl : CipherExpiringCheck {
             DSecret.Type.Identity -> null
             DSecret.Type.SecureNote -> null
             DSecret.Type.SshKey -> null
+            DSecret.Type.BankAccount -> null
+            DSecret.Type.DriversLicense -> expiringIsoDate(secret.driversLicense?.expirationDate, soon)
+            DSecret.Type.Passport -> expiringIsoDate(secret.passport?.expirationDate, soon)
             DSecret.Type.GpgKey -> null
             DSecret.Type.Environment -> null
             DSecret.Type.None -> null
@@ -55,5 +60,24 @@ class CipherExpiringCheckImpl : CipherExpiringCheck {
             .plus(1, DateTimeUnit.MONTH)
             .atStartOfDayIn(timeZone)
         return cardInstant.takeIf { it <= now }
+    }
+
+    /**
+     * The end of the [expirationDate] of a document, such as a driver's
+     * license or a passport, or `null` if that is after [now].
+     */
+    private fun expiringIsoDate(expirationDate: String?, now: Instant): Instant? {
+        // Bitwarden writes the date as YYYY-MM-DD; a document with a date in
+        // any other format is reported as not expiring.
+        val date = expirationDate
+            ?.toIsoLocalDateOrNull()
+            ?: return null
+        val expirationInstant = date
+            // The expiration date is inclusive, so the document expires
+            // at the end of that day; the banner then shows that date.
+            .plus(1, DateTimeUnit.DAY)
+            .atStartOfDayIn(timeZone)
+            .minus(1.milliseconds)
+        return expirationInstant.takeIf { it <= now }
     }
 }

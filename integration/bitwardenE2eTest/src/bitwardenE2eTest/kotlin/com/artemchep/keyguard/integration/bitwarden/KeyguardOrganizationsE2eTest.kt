@@ -2,7 +2,6 @@ package com.artemchep.keyguard.integration.bitwarden
 
 import com.artemchep.keyguard.provider.bitwarden.api.builder.api
 import com.artemchep.keyguard.provider.bitwarden.api.builder.create
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrKey
 import com.artemchep.keyguard.provider.bitwarden.entity.CipherEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.OrganizationUserStatusTypeEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.OrganizationUserTypeEntity
@@ -37,11 +36,10 @@ class KeyguardOrganizationsE2eTest {
 
         // The organization key is RSA-wrapped; Keyguard unwraps it with the user's private key.
         val cr = crypto(session, sync)
-        assertContentEquals(org.key, decryptWith(cr, BitwardenCrKey.UserToken, organization.key))
-        val orgKey = BitwardenCrKey.OrganizationToken(org.id)
-        val collectionName = decryptWith(cr, orgKey, collection.name).decodeToString()
+        assertContentEquals(org.key, cr.keyring.keyFor(organization.id).encoded)
+        val collectionName = decryptWith(cr, org.id, collection.name).decodeToString()
         assertEquals(VaultwardenOrganizations.DEFAULT_COLLECTION_NAME, collectionName)
-        assertEquals(CIPHER_NAME, decryptWith(cr, orgKey, assertNotNull(cipher.name)).decodeToString())
+        assertEquals(CIPHER_NAME, decryptWith(cr, org.id, assertNotNull(cipher.name)).decodeToString())
     }
 
     @Test
@@ -62,8 +60,7 @@ class KeyguardOrganizationsE2eTest {
         assertEquals(OrganizationUserStatusTypeEntity.Confirmed, organization.status)
         assertEquals(OrganizationUserTypeEntity.User, organization.type)
         val cipher = sync.ciphers.orEmpty().single { it.id == created.id }
-        val orgKey = BitwardenCrKey.OrganizationToken(org.id)
-        val name = decryptWith(crypto(session, sync), orgKey, assertNotNull(cipher.name)).decodeToString()
+        val name = decryptWith(crypto(session, sync), org.id, assertNotNull(cipher.name)).decodeToString()
         assertEquals(CIPHER_NAME, name)
     }
 

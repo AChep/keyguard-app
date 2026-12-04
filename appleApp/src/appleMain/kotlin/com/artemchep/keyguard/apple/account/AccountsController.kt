@@ -2,8 +2,12 @@ package com.artemchep.keyguard.apple.account
 
 import com.artemchep.keyguard.apple.core.CoreControllers
 import com.artemchep.keyguard.apple.core.sessionKoin
+import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.model.AccountId
-import com.artemchep.keyguard.common.usecase.GetAccountStatus
+import com.artemchep.keyguard.common.model.DSyncStatus
+import com.artemchep.keyguard.common.model.VaultState
+import com.artemchep.keyguard.common.usecase.GetSyncStatus
+import com.artemchep.keyguard.common.usecase.QueueSyncById
 import com.artemchep.keyguard.feature.auth.AccountViewState
 import com.artemchep.keyguard.feature.auth.accountStateProducer
 import com.artemchep.keyguard.feature.home.settings.accounts.AccountListState
@@ -27,6 +31,7 @@ import com.artemchep.keyguard.platform.LeContext
 import com.artemchep.keyguard.ui.FlatItemAction
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import org.koin.core.scope.Scope
 
 internal class AccountsController(
@@ -172,17 +177,20 @@ internal class AccountsController(
                 onChange(SyncStatusSnapshot.empty)
             },
         ) { state ->
-            val getAccountStatus: GetAccountStatus = state.sessionKoin.get()
-            getAccountStatus()
-                .map { status ->
-                    SyncStatusSnapshot(
-                        loaded = true,
-                        errorCount = status.error?.count ?: 0,
-                        pendingCount = status.pending?.count ?: 0,
-                        lastSyncTimestampMs = status.lastSyncTimestamp?.toEpochMilliseconds(),
-                    )
-                }
+            val getSyncStatus: GetSyncStatus = state.sessionKoin.get()
+            getSyncStatus()
+                .map { status -> status.toSnapshot() }
                 .collectOnMain { onChange(it) }
+        }
+    }
+
+    /** Queues a sync of one account; the observed sync status shows its progress. */
+    fun syncAccount(accountId: String) {
+        ctx.scope.launch {
+            // Sync dependencies belong to the unlocked session, not the app DI.
+            val state = ctx.currentState() as? VaultState.Main ?: return@launch
+            val queueSyncById = state.sessionKoin.get<QueueSyncById>()
+            queueSyncById(AccountId(accountId)).bind()
         }
     }
 
@@ -258,7 +266,6 @@ internal class AccountsController(
                 val data = content.data
                 val items = buildVaultItemSnapshots(
                     items = content.items,
-                    notesText = null,
                     leContext = leContext,
                     actionHandlers = actionHandlers,
                 )
@@ -329,4 +336,56 @@ private fun buildAccountPrimaryActionSnapshot(
     val actionId = "account:primary"
     actionHandlers[actionId] = onClick
     return VaultActionSnapshot(id = actionId, title = primary.text, isCopy = false)
+}
+
+internal fun DSyncStatus.toSnapshot(): SyncStatusSnapshot {
+    val titles = accounts.associate { it.id to it.title }
+    val issues = issues.mapNotNull { issue ->
+        val (kind, accountId) = when (issue) {
+            is DSyncStatus.Issue.SignIn -> SyncStatusIssueSnapshot.KIND_SIGN_IN to issue.accountId
+            is DSyncStatus.Issue.SyncFailed -> SyncStatusIssueSnapshot.KIND_SYNC_FAILED to issue.accountId
+            is DSyncStatus.Issue.FailedItems -> SyncStatusIssueSnapshot.KIND_FAILED_ITEMS to issue.accountId
+            is DSyncStatus.Issue.FailedFolders -> SyncStatusIssueSnapshot.KIND_FAILED_FOLDERS to issue.accountId
+            // See the note on the snapshot.
+            is DSyncStatus.Issue.Permission -> return@mapNotNull null
+        }
+        SyncStatusIssueSnapshot(
+            key = issue.key,
+            kind = kind,
+            accountId = accountId.id,
+            accountTitle = titles[accountId].orEmpty(),
+            count = when (issue) {
+                is DSyncStatus.Issue.FailedItems -> issue.count
+                is DSyncStatus.Issue.FailedFolders -> issue.count
+                else -> 0
+            },
+            reason = (issue as? DSyncStatus.Issue.SyncFailed)?.reason,
+        )
+    }
+    return SyncStatusSnapshot(
+        loaded = true,
+        syncing = state == DSyncStatus.State.SYNCING,
+        failed = state == DSyncStatus.State.FAILED,
+        errorCount = problemCount,
+        pendingCount = pendingCount,
+        pendingTotal = if (uploadProgress != null) pendingTotal else 0,
+        syncingAccountCount = accounts.count { it.syncing },
+        lastSyncTimestampMs = lastSyncTimestamp?.toEpochMilliseconds(),
+        issues = issues,
+        accounts = accounts.map { account ->
+            SyncStatusAccountSnapshot(
+                id = account.id.id,
+                title = account.title,
+                host = account.host,
+                local = account.type.local,
+                status = when (account.status) {
+                    DSyncStatus.Account.Status.UP_TO_DATE -> SyncStatusAccountSnapshot.STATUS_UP_TO_DATE
+                    DSyncStatus.Account.Status.SYNCING -> SyncStatusAccountSnapshot.STATUS_SYNCING
+                    DSyncStatus.Account.Status.SIGNED_OUT -> SyncStatusAccountSnapshot.STATUS_SIGNED_OUT
+                    DSyncStatus.Account.Status.FAILED -> SyncStatusAccountSnapshot.STATUS_FAILED
+                },
+                lastSyncTimestampMs = account.lastSyncTimestamp?.toEpochMilliseconds(),
+            )
+        },
+    )
 }

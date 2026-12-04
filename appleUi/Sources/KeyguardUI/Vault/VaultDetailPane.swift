@@ -27,7 +27,7 @@ struct VaultDetailPane: View {
                         invoke: { id in perform { $0.invokeAction(id: id) } },
                         toggleFavorite: { perform { $0.toggleFavorite() } },
                         totpProvider: { [totp = frame.totp, cipherId = frame.detail.cipherId] rowId in
-                            totp.state(cipherId: cipherId, rowId: rowId)
+                            totp.state(itemId: cipherId, rowId: rowId)
                         }
                     )
                 }

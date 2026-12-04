@@ -391,7 +391,9 @@ suspend fun RememberStateFlowScope.sendAddStateProducer(
             when (type) {
                 DSend.Type.Text -> flowOf(textHolder.items)
                 DSend.Type.File -> flowOf(fileHolder.items)
-                DSend.Type.None -> flowOf(emptyList())
+                DSend.Type.Item,
+                DSend.Type.None,
+                -> flowOf(emptyList())
             }
         }
     val optionsFlow = optionsHolder.items

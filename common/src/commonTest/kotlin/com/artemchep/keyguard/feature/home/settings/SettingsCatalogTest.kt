@@ -5,6 +5,8 @@ import com.artemchep.keyguard.platform.Platform
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.browser_extension_autofill_windows_text
 import com.artemchep.keyguard.res.browser_extension_title
+import com.artemchep.keyguard.res.pref_item_behavior_desktop_text
+import com.artemchep.keyguard.res.pref_item_behavior_mobile_text
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -12,7 +14,7 @@ import kotlin.test.assertTrue
 
 class SettingsCatalogTest {
     @Test
-    fun `native iOS preserves route identifiers and ordering`() {
+    fun `native iOS groups the routes in a fixed order`() {
         val items = settingsCatalog(
             config = FlavorConfig(isFreeAsBeer = false),
             platform = Platform.Mobile.Ios.Native,
@@ -22,8 +24,11 @@ class SettingsCatalogTest {
         )
         assertEquals(
             listOf(
-                "section.premium", "subscription", "section.options", "autofill", "security",
-                "automatic_backups", "app_link", "watchtower", "display", "about",
+                "section.premium", "subscription",
+                "section.protection", "autofill", "security", "watchtower",
+                "section.data", "automatic_backups", "app_link",
+                "section.app", "display", "behavior",
+                "section.about", "about",
             ),
             items.map { it.id },
         )
@@ -49,6 +54,9 @@ class SettingsCatalogTest {
         // A watch never links its app.
         assertFalse("app_link" in releaseIds)
         assertFalse("app_link" in debugIds)
+        // A watch keeps its behavior options under Appearance.
+        assertFalse("behavior" in releaseIds)
+        assertFalse("behavior" in debugIds)
     }
 
     @Test
@@ -108,6 +116,22 @@ class SettingsCatalogTest {
     }
 
     @Test
+    fun `behavior describes desktop and mobile options`() {
+        fun behavior(platform: Platform) = settingsCatalog(
+            config = FlavorConfig(isFreeAsBeer = true),
+            platform = platform,
+            release = true,
+        ).filterIsInstance<SettingsCatalogItem.Action>()
+            .single { it.destination == SettingsDestination.BEHAVIOR }
+
+        assertEquals(Res.string.pref_item_behavior_desktop_text, behavior(Platform.Desktop.Windows).text)
+        assertEquals(
+            Res.string.pref_item_behavior_mobile_text,
+            behavior(Platform.Mobile.Android(isChromebook = false, isWatch = false, sdk = 35)).text,
+        )
+    }
+
+    @Test
     fun `host capability overrides only remove their own routes`() {
         val items = settingsCatalog(
             config = FlavorConfig(isFreeAsBeer = false),
@@ -118,7 +142,16 @@ class SettingsCatalogTest {
             includeDeveloper = false,
             includeAutomaticBackups = false,
             includeAppLink = false,
+            includeBehavior = false,
         )
-        assertEquals(listOf("section.options", "security", "display", "about"), items.map { it.id })
+        // A group whose routes are all removed loses its section too.
+        assertEquals(
+            listOf(
+                "section.protection", "security",
+                "section.app", "display",
+                "section.about", "about",
+            ),
+            items.map { it.id },
+        )
     }
 }

@@ -32,6 +32,7 @@
           }
         ],
         "last_used": true,
+        "favorite": true,
         "matched": true,
         "uris": [
           "https://example.com",

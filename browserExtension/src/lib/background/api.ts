@@ -10,14 +10,20 @@ export const POPUP_PAGE = "/popup.html";
 export type PairingProgress =
   | { phase: "idle" }
   | { phase: "starting" }
-  /** Waiting for the user to confirm `code` in the app. */
-  | { phase: "confirm"; code: string }
+  /**
+   * Waiting for the user to confirm `code` in the app. Over WebSocket, the
+   * user also confirms it in the browser (protocol §8): `matched` tells
+   * whether they did. Always `false` over native messaging.
+   */
+  | { phase: "confirm"; code: string; matched: boolean }
   | { phase: "failed"; error: CallError };
 
 export type ExtensionStatus =
   | { kind: "starting" }
   | { kind: "connector_missing" }
   | { kind: "app_unavailable" }
+  /** Nothing answers at the WebSocket address: the app's WebSocket is off, or the app isn't running. */
+  | { kind: "websocket_unavailable" }
   | { kind: "integration_disabled" }
   | { kind: "update_required" }
   /** The app no longer speaks this extension's protocol versions. */
@@ -30,7 +36,8 @@ export type ExtensionStatus =
   /** The session broke; the background reconnects with backoff, or waits for Retry after an invalid `hello` version. */
   | { kind: "protocol_error" }
   | { kind: "connecting" }
-  | { kind: "not_paired"; pairing: PairingProgress }
+  /** `webSocket`: the session is over WebSocket, which the app pairs only after the user asks there. */
+  | { kind: "not_paired"; pairing: PairingProgress; webSocket: boolean }
   | { kind: "pinned_key_mismatch" }
   | { kind: "locked"; unlocking: boolean; error?: CallError }
   | { kind: "unlocked" };
@@ -81,6 +88,10 @@ export interface Calls {
   /** Reconnects now, after an error or a missing connector. */
   retry: [Record<string, never>, null];
   pair: [Record<string, never>, null];
+  /** Over WebSocket, the user saw the same code in the app. */
+  pair_confirm: [Record<string, never>, null];
+  /** Over WebSocket, the app's code differs: the pairing fails. */
+  pair_reject: [Record<string, never>, null];
   /** After a pinned-key mismatch: forgets the pairing and pairs again. */
   repair: [Record<string, never>, null];
   unlock: [Record<string, never>, null];

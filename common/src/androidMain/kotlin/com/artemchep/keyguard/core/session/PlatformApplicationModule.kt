@@ -1,6 +1,8 @@
 package com.artemchep.keyguard.core.session
 
 import com.artemchep.keyguard.android.webview.AndroidWebViewProxy
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentDirProvider
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentDirProviderAndroid
 import com.artemchep.keyguard.common.service.backup.GoogleDriveBackupObjectStoreFactory
 import com.artemchep.keyguard.common.usecase.Fido2UnlockAvailability
 
@@ -112,6 +114,8 @@ import com.artemchep.keyguard.platform.LocalPath
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadDirProvider
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadDirProviderAndroid
 import com.artemchep.keyguard.util.io.toLocalPath
+import com.artemchep.keyguard.util.networkcost.AndroidNetworkCostMonitor
+import com.artemchep.keyguard.util.networkcost.NetworkCostMonitor
 import db_key_value.datastore.DataStoreKeyValueStore
 import db_key_value.datastore.encrypted.SecureDataStoreKeyValueStore
 import db_key_value.datastore.encrypted.SecureStorageCoordinator
@@ -232,6 +236,11 @@ class PlatformApplicationModule {
                 context = get(),
             )
         }
+        single<OfflineAttachmentDirProvider> {
+            OfflineAttachmentDirProviderAndroid(
+                context = get(),
+            )
+        }
         single<GetPurchased> {
             GetPurchasedImpl(
                 config = get(),
@@ -303,6 +312,11 @@ class PlatformApplicationModule {
         factory<CompanionBitwardenLoginDependencies>()
         single<ConnectivityService> {
             ConnectivityServiceAndroid(
+                context = get<Application>(),
+            )
+        }
+        single<NetworkCostMonitor> {
+            AndroidNetworkCostMonitor(
                 context = get<Application>(),
             )
         }

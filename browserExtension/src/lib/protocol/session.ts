@@ -25,6 +25,11 @@ import {
 /** The only suite: Noise_XX_25519_ChaChaPoly_SHA256 with this prologue. */
 export const SUITE_ID = 0x03;
 export const PROLOGUE_PREFIX = "keyguard-browser/v1\n";
+
+/** The Noise prologue of a session of the extension of [origin], protocol §2. */
+export function prologue(origin: string): Uint8Array {
+  return concatBytes(utf8(PROLOGUE_PREFIX), utf8(origin));
+}
 /** The app ends a handshake that takes longer; so does the extension. */
 export const HANDSHAKE_TIMEOUT_MS = 20_000;
 /** The most requests in flight per session; `cancel` doesn't count. */
@@ -141,7 +146,7 @@ export class ProtocolSession {
       const handshake = this.options.noise.xx({
         initiator: true,
         localPrivateKey: this.options.staticPrivateKey,
-        prologue: concatBytes(utf8(PROLOGUE_PREFIX), utf8(this.options.origin)),
+        prologue: prologue(this.options.origin),
       });
       this.state = { kind: "handshake", handshake };
       this.timer = setTimeout(

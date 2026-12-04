@@ -80,6 +80,7 @@ import com.artemchep.keyguard.ui.SwitchExpressive
 import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.icons.SyncIcon
 import com.artemchep.keyguard.ui.icons.icon
+import com.artemchep.keyguard.ui.selection.removeMissingSelection
 import com.artemchep.keyguard.ui.selection.selectionHandle
 import kotlin.time.measureTimedValue
 import kotlinx.collections.immutable.persistentListOf
@@ -94,7 +95,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -350,19 +350,10 @@ suspend fun RememberStateFlowScope.sendListScreenStateProducer(
     val selectionHandle = selectionHandle("selection")
     // Automatically remove selection from ciphers
     // that do not exist anymore.
-    ciphersRawFlow
-        .onEach { ciphers ->
-            val selectedItemIds = selectionHandle.idsFlow.value
-            val filteredSelectedItemIds = selectedItemIds
-                .filter { itemId ->
-                    ciphers.any { it.id == itemId }
-                }
-                .toSet()
-            if (filteredSelectedItemIds.size < selectedItemIds.size) {
-                selectionHandle.setSelection(filteredSelectedItemIds)
-            }
-        }
-        .launchIn(this)
+    selectionHandle.removeMissingSelection(
+        scope = this,
+        itemsFlow = ciphersRawFlow,
+    ) { it.id }
 
     val canEditFlow = SendUtil.canEditFlow(
         accountsFlow = getAccounts(),

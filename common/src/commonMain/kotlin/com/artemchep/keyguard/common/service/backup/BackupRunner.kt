@@ -641,6 +641,7 @@ class BackupRunner(
                 is DownloadAttachmentRequestData.DirectSource -> "direct"
                 is DownloadAttachmentRequestData.UrlSource -> "url"
                 is DownloadAttachmentRequestData.KeePassSource -> "keepass"
+                is DownloadAttachmentRequestData.OfflineCopySource -> "offline"
             }
             diagnostics.backupAttachmentDownloadStarted(
                 localCipherId = cipher.id,

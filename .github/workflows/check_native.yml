@@ -297,6 +297,9 @@ jobs:
       - name: "Fuzz Noise sessions"
         working-directory: util/crypto/rust/fuzz
         run: cargo fuzz run noise_session -- -max_total_time=30
+      - name: "Fuzz Bitwarden account encryption v2"
+        working-directory: util/crypto/rust/fuzz
+        run: cargo fuzz run bitwarden_v2 -- -max_total_time=30
 
   fixed-host-performance:
     name: "Fixed-host Criterion measurements"
@@ -364,7 +367,7 @@ jobs:
           KEYGUARD_REQUIRED_SHELLS: bash,zsh,fish
         run: |
           # One module at a time, so features never unify across modules.
-          for module in ffi io age instance launch-at-login zip zxcvbn yubikey fido2 windows-passkeys agent-ipc webrtc; do
+          for module in ffi io age instance launch-at-login network-cost zip zxcvbn yubikey fido2 windows-passkeys agent-ipc webrtc; do
             packages=()
             for crate in util/"$module"/rust/crates/*/; do
               packages+=(-p "$(basename "$crate")")
@@ -572,12 +575,12 @@ jobs:
           ${{ matrix.gradle }} --max-workers=1
           "-Pkeyguard.nativeCargo.cargoOffline=true"
           :util:webrtc:desktopTest
-      - name: "Run Windows passkey JVM regressions"
+      - name: "Run Windows passkey and network cost JVM regressions"
         if: needs.changes.outputs.desktop == 'true' || needs.changes.outputs.desktop_regressions == 'true'
         run: >-
           ${{ matrix.gradle }} --max-workers=1
           "-Pkeyguard.nativeCargo.cargoOffline=true"
-          :util:windows-passkeys:desktopTest
+          :util:windows-passkeys:desktopTest :util:network-cost:desktopTest
       - name: "Run authenticator protocol regressions"
         if: runner.os != 'Windows' && needs.changes.outputs.desktop == 'true'
         working-directory: thirdParty/rust
@@ -588,6 +591,13 @@ jobs:
         run: |
           cargo test -p keyguard-windows-passkeys-core -p keyguard-windows-passkeys-jni --locked --offline
           cargo clippy -p keyguard-windows-passkeys-core -p keyguard-windows-passkeys-jni --all-targets --locked --offline -- -D warnings
+      # Linux x64 runs the Rust half in native-quality.
+      - name: "Run network cost Rust regressions"
+        if: needs.changes.outputs.native_quality == 'true' && (runner.os != 'Linux' || matrix.arch == 'aarch64') && (needs.changes.outputs.desktop == 'true' || needs.changes.outputs.desktop_regressions == 'true')
+        shell: bash
+        run: |
+          cargo clippy -p keyguard-network-cost-core -p keyguard-network-cost-jni --all-targets --locked --offline --no-deps -- -D warnings
+          cargo test -p keyguard-network-cost-core -p keyguard-network-cost-jni --all-targets --locked --offline
       - name: "Run Environment and CLI regressions"
         if: needs.changes.outputs.desktop == 'true'
         # On Windows, java.exe expands a bare `*Cli*` to the commonCli and desktopCli folders.
@@ -647,6 +657,7 @@ jobs:
           :util:instance:macosArm64Test
           :util:webrtc:macosArm64Test
           :util:launch-at-login:macosArm64Test
+          :util:network-cost:macosArm64Test
           :util:yubikey:macosArm64Test :util:fido2:macosArm64Test
           :util:webauthn:macosArm64Test
           :util:zip:macosArm64Test

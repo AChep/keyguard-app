@@ -3,6 +3,7 @@ package com.artemchep.keyguard.common.service.cli.agent
 import com.artemchep.keyguard.common.service.agent.AgentDuplex
 import com.artemchep.keyguard.common.service.agent.AgentDuplexChannel
 import com.artemchep.keyguard.common.service.agent.AgentIpcMessages
+import com.artemchep.keyguard.common.service.browser.FakeBrowserExtensionStreams
 import com.artemchep.keyguard.common.service.environment.EnvironmentFixture
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -43,7 +44,8 @@ class CliAgentRequestHandlerTest {
         val fixture = EnvironmentFixture(backgroundScope)
         fixture.ready()
         val stream = IdleStream()
-        val session = authenticatedSession(fixture.agent(browser = { CliAgentAnswer.opened(stream) }))
+        val handler = fixture.agent(browser = FakeBrowserExtensionStreams { CliAgentAnswer.opened(stream) })
+        val session = authenticatedSession(handler)
         val reply = session.process(ProtoBuf.encodeToByteArray(CliAgentMessages.Request(browserOpenRequest())))
         assertFalse(reply.close)
         assertSame(stream, reply.upgrade)
@@ -51,6 +53,26 @@ class CliAgentRequestHandlerTest {
         assertIs<CliAgentMessages.Response.Kind.BrowserOpen>(response)
         assertEquals(0, stream.closed)
         session.close()
+    }
+
+    @Test
+    fun `an app without WebSocket refuses the transports so the agent backs off`() = runTest {
+        val fixture = EnvironmentFixture(backgroundScope)
+        fixture.ready()
+        val response = fixture.agent().respond(
+            CliAgentMessages.Request.Kind.BrowserTransports(CliAgentMessages.BrowserTransportsRequest()),
+        )
+        assertEquals("unsupported_command", response.error())
+    }
+
+    @Test
+    fun `the listener status is answered`() = runTest {
+        val fixture = EnvironmentFixture(backgroundScope)
+        fixture.ready()
+        val request = CliAgentMessages.Request.Kind.BrowserListenerStatus(
+            CliAgentMessages.BrowserListenerStatusRequest(CliAgentMessages.BrowserListenerStatus.LISTENING, 27584),
+        )
+        assertIs<CliAgentMessages.Response.Kind.BrowserListenerStatus>(fixture.agent().respond(request))
     }
 
     @Test

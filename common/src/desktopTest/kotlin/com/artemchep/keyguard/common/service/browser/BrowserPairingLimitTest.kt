@@ -1,5 +1,7 @@
 package com.artemchep.keyguard.common.service.browser
 
+import com.artemchep.keyguard.feature.home.settings.component.BrowserWebSocketPairingModel
+import com.artemchep.keyguard.feature.home.settings.component.toWebSocketPairingModel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -11,7 +13,10 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeout
 
-/** The pairing attempts the user doesn't see, which are scarce app-wide, README section 8. */
+/**
+ * The pairing attempts the user doesn't see, which are scarce app-wide for
+ * each transport, and the WebSocket pairing window, README section 8.
+ */
 class BrowserPairingLimitTest {
     @Test
     fun `three commits without a prompt make the next one busy`() = browserTest { scope ->
@@ -161,7 +166,83 @@ class BrowserPairingLimitTest {
         assertEquals("busy", other.commitError(2))
         assertEquals("busy", client.commitError(3))
     }
+
+    @Test
+    fun `each transport counts its unseen attempts apart`() = browserTest { scope ->
+        for (webSocketFirst in listOf(true, false)) {
+            val fixture = BrowserFixture(scope, timeSource = TestTimeSource())
+            fixture.openWebSocketPairing()
+            val webSocket = fixture.connectWebSocket()
+            webSocket.hello()
+            val native = fixture.connect()
+            native.hello()
+            val (first, second) = if (webSocketFirst) webSocket to native else native to webSocket
+
+            for (id in 2..4) assertNull(first.commitError(id), "$webSocketFirst $id")
+            assertEquals("busy", first.commitError(5))
+            // The other transport's three remain.
+            for (id in 2..4) assertNull(second.commitError(id), "$webSocketFirst $id")
+            assertEquals("busy", second.commitError(5))
+            assertEquals("busy", first.commitError(6))
+        }
+    }
+
+    @Test
+    fun `a WebSocket commit needs the pairing window`() = browserTest { scope ->
+        val time = TestTimeSource()
+        val fixture = BrowserFixture(scope, timeSource = time)
+        fixture.service.setWebSocketEnabled(true)
+        val client = fixture.connectWebSocket()
+        client.hello()
+        assertEquals("not_allowed", client.commitError(2))
+
+        fixture.service.openWebSocketPairingWindow()
+        assertNull(client.commitError(3))
+        time += 4.minutes
+        // Opening it again starts it over.
+        fixture.service.openWebSocketPairingWindow()
+        time += 4.minutes
+        assertNull(client.commitError(4))
+        time += 1.minutes
+        assertEquals("not_allowed", client.commitError(5))
+
+        fixture.service.openWebSocketPairingWindow()
+        fixture.service.closeWebSocketPairingWindow()
+        assertEquals("not_allowed", client.commitError(6))
+
+        // Native messaging needs no window.
+        val native = fixture.connect()
+        native.hello()
+        assertNull(native.commitError(2))
+    }
+
+    @Test
+    fun `the settings show the pairing window as the gate sees it`() = browserTest { scope ->
+        // The service's monotonic clock: it pauses in a sleep, unlike the wall
+        // clock, which the window doesn't read. The test moves it past the
+        // end before the state clears the window.
+        val time = TestTimeSource()
+        val fixture = BrowserFixture(scope, timeSource = time)
+        fixture.openWebSocketPairing()
+        val client = fixture.connectWebSocket()
+        client.hello()
+
+        suspend fun assertWindow(open: Boolean, id: Int) {
+            assertEquals(if (open) null else "not_allowed", client.commitError(id))
+            val shown = fixture.service.state.value.toWebSocketPairingModel()
+            assertEquals(open, shown is BrowserWebSocketPairingModel.Open)
+        }
+
+        time += 4.minutes
+        assertWindow(open = true, id = 2)
+        time += 2.minutes
+        assertWindow(open = false, id = 3)
+    }
 }
+
+/** Opens a WebSocket stream of the extension at [origin] and runs its handshake. */
+private suspend fun BrowserFixture.connectWebSocket(origin: String = CHROME_WS_ORIGIN) =
+    connect(request = webSocketRequest(origin))
 
 /** The extension's nonce of every attempt. */
 private val NONCE = ByteArray(32) { 7 }

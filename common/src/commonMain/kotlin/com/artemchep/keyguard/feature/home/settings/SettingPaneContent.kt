@@ -31,6 +31,9 @@ import com.artemchep.keyguard.feature.home.settings.component.settingAppIconsPro
 import com.artemchep.keyguard.feature.home.settings.component.settingAppUpdateDelayProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingAppUpdateLevelProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingApprovalPromptSamplesProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingAttachmentsOfflineAllProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingAttachmentsOfflineMaxSizeProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingAttachmentsOfflineNetworkProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingAutofillBlockUriProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingAutofillCopyTotpProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingAutofillDefaultMatchDetectionProvider
@@ -112,6 +115,8 @@ import com.artemchep.keyguard.feature.home.settings.component.settingBrowserExte
 import com.artemchep.keyguard.feature.home.settings.component.settingBrowserExtensionProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingBrowserExtensionSettingsProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingBrowserExtensionStoresProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingBrowserExtensionWebSocketPairingProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingBrowserExtensionWebSocketProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingEnvironmentsHistoryProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingEnvironmentsMcpHistoryProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingEnvironmentsProvider
@@ -276,6 +281,9 @@ object Setting {
     const val FEATURES_OVERVIEW = "features_overview"
     const val URL_OVERRIDE = "url_override"
     const val WEBDAV_TRANSACTIONS = "webdav_transactions"
+    const val ATTACHMENTS_OFFLINE_ALL = "attachments_offline_all"
+    const val ATTACHMENTS_OFFLINE_MAX_SIZE = "attachments_offline_max_size"
+    const val ATTACHMENTS_OFFLINE_NETWORK = "attachments_offline_network"
     const val NETWORK_PROXY = "network_proxy"
     const val KEYBOARD_SHORTCUTS = "keyboard_shortcuts"
     const val CONNECTED_APPS = "connected_apps"
@@ -303,6 +311,8 @@ object Setting {
     const val BROWSER_EXTENSION_APPROVAL_WINDOW = "browser_extension_approval_window"
     const val BROWSER_EXTENSION_APPROVAL_TIMEOUT = "browser_extension_approval_timeout"
     const val BROWSER_EXTENSION_CONNECTORS = "browser_extension_connectors"
+    const val BROWSER_EXTENSION_WEBSOCKET = "browser_extension_websocket"
+    const val BROWSER_EXTENSION_WEBSOCKET_PAIRING = "browser_extension_websocket_pairing"
     const val BROWSER_EXTENSION_PAIRINGS = "browser_extension_pairings"
     const val BROWSER_EXTENSION_HISTORY = "browser_extension_history"
     const val ENVIRONMENTS = "environments"
@@ -451,6 +461,9 @@ val hub = mapOf<String, (Scope) -> SettingComponent>(
     Setting.FEATURES_OVERVIEW to ::settingFeaturesOverviewProvider,
     Setting.URL_OVERRIDE to ::settingUrlOverrideProvider,
     Setting.WEBDAV_TRANSACTIONS to ::settingWebDavTransactionsProvider,
+    Setting.ATTACHMENTS_OFFLINE_ALL to ::settingAttachmentsOfflineAllProvider,
+    Setting.ATTACHMENTS_OFFLINE_MAX_SIZE to ::settingAttachmentsOfflineMaxSizeProvider,
+    Setting.ATTACHMENTS_OFFLINE_NETWORK to ::settingAttachmentsOfflineNetworkProvider,
     Setting.NETWORK_PROXY to ::settingNetworkProxyProvider,
     Setting.KEYBOARD_SHORTCUTS to ::settingKeyboardShortcutsProvider,
     Setting.CONNECTED_APPS to ::settingConnectedAppsProvider,
@@ -478,6 +491,8 @@ val hub = mapOf<String, (Scope) -> SettingComponent>(
     Setting.BROWSER_EXTENSION_APPROVAL_WINDOW to ::settingBrowserExtensionApprovalWindowProvider,
     Setting.BROWSER_EXTENSION_APPROVAL_TIMEOUT to ::settingBrowserExtensionApprovalTimeoutProvider,
     Setting.BROWSER_EXTENSION_CONNECTORS to ::settingBrowserExtensionConnectorsProvider,
+    Setting.BROWSER_EXTENSION_WEBSOCKET to ::settingBrowserExtensionWebSocketProvider,
+    Setting.BROWSER_EXTENSION_WEBSOCKET_PAIRING to ::settingBrowserExtensionWebSocketPairingProvider,
     Setting.BROWSER_EXTENSION_PAIRINGS to ::settingBrowserExtensionPairingsProvider,
     Setting.BROWSER_EXTENSION_HISTORY to ::settingBrowserExtensionHistoryProvider,
     Setting.ENVIRONMENTS to ::settingEnvironmentsProvider,

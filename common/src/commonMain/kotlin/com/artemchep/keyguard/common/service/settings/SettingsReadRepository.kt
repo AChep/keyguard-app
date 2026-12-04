@@ -9,6 +9,7 @@ import com.artemchep.keyguard.common.model.AppReleaseCache
 import com.artemchep.keyguard.common.model.AppTheme
 import com.artemchep.keyguard.common.model.AppUpdateLevel
 import com.artemchep.keyguard.common.model.AppVersionLog
+import com.artemchep.keyguard.common.model.AttachmentsOfflineNetwork
 import com.artemchep.keyguard.common.model.AutotypeSpeed
 import com.artemchep.keyguard.common.model.GpgAgentFilter
 import com.artemchep.keyguard.common.model.GpgKeyserverConfig
@@ -114,6 +115,12 @@ interface SettingsReadRepository {
 
     fun getWebDavTransactions(): Flow<Boolean>
 
+    fun getAttachmentsOfflineAll(): Flow<Boolean>
+
+    fun getAttachmentsOfflineMaxSize(): Flow<Long>
+
+    fun getAttachmentsOfflineNetwork(): Flow<AttachmentsOfflineNetwork>
+
     fun getSshAgent(): Flow<Boolean>
 
     fun getSshAgentApprovalWindow(): Flow<Duration>
@@ -134,6 +141,9 @@ interface SettingsReadRepository {
     fun getGpgAgent(): Flow<Boolean>
 
     fun getBrowserExtensionEnabled(): Flow<Boolean>
+
+    /** Whether extensions may reach the app over WebSocket too. */
+    fun getBrowserExtensionWebSocket(): Flow<Boolean>
 
     /** The CLI IDs of the browsers whose connectors the user removed. */
     fun getBrowserExtensionRemovedConnectors(): Flow<Set<String>>

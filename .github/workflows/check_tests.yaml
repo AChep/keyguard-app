@@ -251,6 +251,8 @@ jobs:
               :util:io:desktopTest
               :util:instance:desktopTest
               :util:launch-at-login:desktopTest
+              :util:network-cost:checkComposeFree
+              :util:network-cost:desktopTest
               :util:windows-passkeys:checkComposeFree
               :util:windows-passkeys:desktopTest
               :util:fido2:checkComposeFree
@@ -298,6 +300,7 @@ jobs:
               :util:gzip:testAndroidHostTest
               :util:kdbx:testAndroidHostTest
               :util:messagepack:testAndroidHostTest
+              :util:network-cost:testAndroidHostTest
               :util:planeta:testAndroidHostTest
               :util:s3:testAndroidHostTest
               :util:signalr:testAndroidHostTest

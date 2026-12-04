@@ -48,7 +48,7 @@ integration/iosNativeE2eTest/e2e bootstrap
   trusts the CA on `$E2E_DEVICE`. The client identity is `client.p12`,
   password `P12-E2e-2026!`;
 - starts the Vaultwarden servers in [`lib/config.py`](lib/config.py) with
-  `server/bw/bw`, reusing running ones (`--servers main,sso,mail` limits them);
+  `server/bw/bw vaultwarden`, reusing running ones (`--servers main,sso,mail` limits them);
 - creates the accounts on them, with seed data, the organization and
   authenticator 2FA. The 2FA secret is saved to `<session>/accounts/2fa-totp.json`;
 - records server URLs and account IDs in `<session>/session.json`.

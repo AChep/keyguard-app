@@ -53,6 +53,8 @@ import androidx.compose.ui.window.PopupProperties
 import com.artemchep.keyguard.feature.navigation.keyboard.isPlainEscape
 import com.artemchep.keyguard.platform.leIme
 import com.artemchep.keyguard.platform.leSystemBars
+import com.artemchep.keyguard.ui.surface.LocalSurfaceElevation
+import com.artemchep.keyguard.ui.surface.SurfaceElevation
 
 // Menu open/close animation.
 private const val InTransitionDuration = 180
@@ -141,9 +143,24 @@ fun SheetPopup(
                 bottomEnd = CornerSize(0.dp),
             ),
     ) {
-        content()
+        // Like the modal bottom sheet on phones, tells the
+        // items which surface they are on.
+        CompositionLocalProvider(
+            LocalSurfaceElevation provides PopupSurfaceElevation,
+        ) {
+            content()
+        }
     }
 }
+
+/**
+ * The surface elevation whose color, the surface container high, is the
+ * container of the popups. The grouped items pick their colors from it.
+ */
+internal val PopupSurfaceElevation = SurfaceElevation(
+    from = 0f,
+    to = 0.25f,
+)
 
 @Composable
 private fun BasicPopup(

@@ -99,5 +99,53 @@
       "sas_okm": "bd94aaa6",
       "code": "636838"
     }
-  }
+  },
+  "keyguard_websocket": [
+    {
+      "origin": "chrome-extension://abcdefghijklmnopabcdefghijklmnop",
+      "init_prologue": "6b657967756172642d62726f777365722f76310a6368726f6d652d657874656e73696f6e3a2f2f6162636465666768696a6b6c6d6e6f706162636465666768696a6b6c6d6e6f70",
+      "resp_prologue": "6b657967756172642d62726f777365722f76310a6368726f6d652d657874656e73696f6e3a2f2f6162636465666768696a6b6c6d6e6f706162636465666768696a6b6c6d6e6f70",
+      "handshake_hash": "2134d6fa0bae7b0659c88542c0ffa44b2fbffac3b5253eee9d86307d94a0d0b1",
+      "messages": [
+        {
+          "sender": "initiator",
+          "payload": "",
+          "ciphertext": "358072d6365880d1aeea329adf9121383851ed21a28e3b75e965d0d2cd166254"
+        },
+        {
+          "sender": "responder",
+          "payload": "",
+          "ciphertext": "675dd574ed7789310b3d2e7681f3790b466c773b1521fecf36577958371ea52f7e1866de56d6c9b805d589b5e65bd14858f21fba6e576ce64993fbf55eb00457c17d4857f897e347cf9ccb1b8977ea708426cd9b42120ccd410982a2ef71dacf"
+        },
+        {
+          "sender": "initiator",
+          "payload": "",
+          "ciphertext": "1dc00df062a51249321a8f8349c312567dc00ed837b5fc3fa4c72162d39a49730459a2b5e7d066d3dfbe9035b9c06ccc1eafbecb2bf7382bf91b87402f9c6c2f"
+        }
+      ]
+    },
+    {
+      "origin": "moz-extension://01234567-89ab-4cde-8f01-23456789abcd",
+      "init_prologue": "6b657967756172642d62726f777365722f76310a6d6f7a2d657874656e73696f6e3a2f2f30313233343536372d383961622d346364652d386630312d323334353637383961626364",
+      "resp_prologue": "6b657967756172642d62726f777365722f76310a6d6f7a2d657874656e73696f6e3a2f2f30313233343536372d383961622d346364652d386630312d323334353637383961626364",
+      "handshake_hash": "c76534f8255626eaf7a10eff4d31c3410f076aa331abbff41abe8d04fe64f4ff",
+      "messages": [
+        {
+          "sender": "initiator",
+          "payload": "",
+          "ciphertext": "358072d6365880d1aeea329adf9121383851ed21a28e3b75e965d0d2cd166254"
+        },
+        {
+          "sender": "responder",
+          "payload": "",
+          "ciphertext": "675dd574ed7789310b3d2e7681f3790b466c773b1521fecf36577958371ea52f7e1866de56d6c9b805d589b5e65bd14858f21fba6e576ce64993fbf55eb004576d2b4b8dda5d58cc57007f67dde1b66dcc8b132ea15946864f8578a4ce9c68c8"
+        },
+        {
+          "sender": "initiator",
+          "payload": "",
+          "ciphertext": "1dc00df062a51249321a8f8349c312567dc00ed837b5fc3fa4c72162d39a49738d14fab42610eeb0244ce8e924af519ac06f55fb3d616e10bbe25cf74d15659f"
+        }
+      ]
+    }
+  ]
 }

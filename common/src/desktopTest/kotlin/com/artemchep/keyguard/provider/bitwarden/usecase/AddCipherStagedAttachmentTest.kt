@@ -41,9 +41,13 @@ import com.artemchep.keyguard.common.usecase.TrashCipherById
 import com.artemchep.keyguard.common.usecase.createCiphers
 import com.artemchep.keyguard.copy.Base64ServiceJvm
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
+import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.feature.confirmation.organization.FolderInfo
 import com.artemchep.keyguard.platform.leParseUri
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.TEST_BANK_ACCOUNT
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.TEST_DRIVERS_LICENSE
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.TEST_PASSPORT
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestCryptoGenerator
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestMarkBackupAsDirty
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestPasswordStrength
@@ -203,6 +207,157 @@ class AddCipherStagedAttachmentTest {
             val edited = fixture.rows().associate { it.data_.name to it.data_ }
             assertEquals(archivedDate, edited.getValue("Archived").archivedDate)
             assertEquals(deletedDate, edited.getValue("Trashed").deletedDate)
+        }
+    }
+
+    @Test
+    fun `a bank account is saved from the request on edit and on create`() = runTest {
+        Fixture().use { fixture ->
+            val bankAccount = BitwardenCipher(
+                accountId = "account",
+                cipherId = "bank",
+                revisionDate = Instant.fromEpochSeconds(500L),
+                service = BitwardenService(),
+                name = "Bank",
+                notes = null,
+                favorite = false,
+                reprompt = BitwardenCipher.RepromptType.None,
+                type = BitwardenCipher.Type.BankAccount,
+                bankAccount = BitwardenCipher.BankAccount(accountNumber = "0001234567"),
+            )
+            fixture.insert(bankAccount)
+            val bankAccountRequest = request().copy(
+                type = DSecret.Type.BankAccount,
+                bankAccount = with(TEST_BANK_ACCOUNT) {
+                    CreateRequest.BankAccount(
+                        bankName = bankName,
+                        nameOnAccount = nameOnAccount,
+                        accountType = accountType,
+                        accountNumber = accountNumber,
+                        routingNumber = routingNumber,
+                        branchNumber = branchNumber,
+                        pin = pin,
+                        swiftCode = swiftCode,
+                        iban = iban,
+                        bankContactPhone = bankContactPhone,
+                    )
+                },
+            )
+
+            fixture.save(mapOf(bankAccount.cipherId to bankAccountRequest.copy(title = "Edited")))
+            val edited = fixture.rows().single().data_
+            assertEquals(bankAccount.cipherId, edited.cipherId)
+            assertEquals("Edited", edited.name)
+            assertEquals(BitwardenCipher.Type.BankAccount, edited.type)
+            assertEquals(TEST_BANK_ACCOUNT, edited.bankAccount)
+
+            fixture.create(bankAccountRequest.copy(title = "New"))
+            val created = fixture.rows().single { it.cipherId != bankAccount.cipherId }.data_
+            assertEquals("New", created.name)
+            assertEquals(BitwardenCipher.Type.BankAccount, created.type)
+            assertEquals(TEST_BANK_ACCOUNT, created.bankAccount)
+        }
+    }
+
+    @Test
+    fun `a driver's license is saved from the request on edit and on create`() = runTest {
+        Fixture().use { fixture ->
+            val driversLicense = BitwardenCipher(
+                accountId = "account",
+                cipherId = "license",
+                revisionDate = Instant.fromEpochSeconds(500L),
+                service = BitwardenService(),
+                name = "License",
+                notes = null,
+                favorite = false,
+                reprompt = BitwardenCipher.RepromptType.None,
+                type = BitwardenCipher.Type.DriversLicense,
+                driversLicense = BitwardenCipher.DriversLicense(licenseNumber = "0012345"),
+            )
+            fixture.insert(driversLicense)
+            val driversLicenseRequest = request().copy(
+                type = DSecret.Type.DriversLicense,
+                driversLicense = with(TEST_DRIVERS_LICENSE) {
+                    CreateRequest.DriversLicense(
+                        firstName = firstName,
+                        middleName = middleName,
+                        lastName = lastName,
+                        dateOfBirth = dateOfBirth,
+                        licenseNumber = licenseNumber,
+                        issuingCountry = issuingCountry,
+                        issuingState = issuingState,
+                        issueDate = issueDate,
+                        expirationDate = expirationDate,
+                        issuingAuthority = issuingAuthority,
+                        licenseClass = licenseClass,
+                    )
+                },
+            )
+
+            fixture.save(mapOf(driversLicense.cipherId to driversLicenseRequest.copy(title = "Edited")))
+            val edited = fixture.rows().single().data_
+            assertEquals(driversLicense.cipherId, edited.cipherId)
+            assertEquals("Edited", edited.name)
+            assertEquals(BitwardenCipher.Type.DriversLicense, edited.type)
+            assertEquals(TEST_DRIVERS_LICENSE, edited.driversLicense)
+
+            fixture.create(driversLicenseRequest.copy(title = "New"))
+            val created = fixture.rows().single { it.cipherId != driversLicense.cipherId }.data_
+            assertEquals("New", created.name)
+            assertEquals(BitwardenCipher.Type.DriversLicense, created.type)
+            assertEquals(TEST_DRIVERS_LICENSE, created.driversLicense)
+        }
+    }
+
+    @Test
+    fun `a passport is saved from the request on edit and on create`() = runTest {
+        Fixture().use { fixture ->
+            val passport = BitwardenCipher(
+                accountId = "account",
+                cipherId = "passport",
+                revisionDate = Instant.fromEpochSeconds(500L),
+                service = BitwardenService(),
+                name = "Passport",
+                notes = null,
+                favorite = false,
+                reprompt = BitwardenCipher.RepromptType.None,
+                type = BitwardenCipher.Type.Passport,
+                passport = BitwardenCipher.Passport(passportNumber = "P0246813"),
+            )
+            fixture.insert(passport)
+            val passportRequest = request().copy(
+                type = DSecret.Type.Passport,
+                passport = with(TEST_PASSPORT) {
+                    CreateRequest.Passport(
+                        surname = surname,
+                        givenName = givenName,
+                        dateOfBirth = dateOfBirth,
+                        sex = sex,
+                        birthPlace = birthPlace,
+                        nationality = nationality,
+                        issuingCountry = issuingCountry,
+                        passportNumber = passportNumber,
+                        passportType = passportType,
+                        nationalIdentificationNumber = nationalIdentificationNumber,
+                        issuingAuthority = issuingAuthority,
+                        issueDate = issueDate,
+                        expirationDate = expirationDate,
+                    )
+                },
+            )
+
+            fixture.save(mapOf(passport.cipherId to passportRequest.copy(title = "Edited")))
+            val edited = fixture.rows().single().data_
+            assertEquals(passport.cipherId, edited.cipherId)
+            assertEquals("Edited", edited.name)
+            assertEquals(BitwardenCipher.Type.Passport, edited.type)
+            assertEquals(TEST_PASSPORT, edited.passport)
+
+            fixture.create(passportRequest.copy(title = "New"))
+            val created = fixture.rows().single { it.cipherId != passport.cipherId }.data_
+            assertEquals("New", created.name)
+            assertEquals(BitwardenCipher.Type.Passport, created.type)
+            assertEquals(TEST_PASSPORT, created.passport)
         }
     }
 
@@ -561,6 +716,16 @@ class AddCipherStagedAttachmentTest {
         suspend fun save(requests: Map<String?, CreateRequest>) = useCase(requests).bind()
 
         fun rows() = database.cipherQueries.get().executeAsList()
+
+        fun insert(cipher: BitwardenCipher) {
+            database.cipherQueries.insert(
+                cipherId = cipher.cipherId,
+                accountId = cipher.accountId,
+                folderId = cipher.folderId,
+                data = cipher,
+                updatedAt = cipher.revisionDate,
+            )
+        }
 
         fun assertDiscarded(expectedPaths: Set<String>) {
             assertEquals(expectedPaths, uploads.deletedPaths)

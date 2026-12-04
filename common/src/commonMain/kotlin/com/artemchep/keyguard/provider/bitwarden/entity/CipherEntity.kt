@@ -42,8 +42,8 @@ data class CipherEntity(
     val type: CipherTypeEntity = CipherTypeEntity.Login,
     @JsonNames("data")
     @SerialName("Data")
-    @Serializable(with = CipherDataEntitySerializer::class)
-    val data: CipherDataEntity? = null,
+    @Serializable(with = CipherDataSerializer::class)
+    val data: CipherData? = null,
     @JsonNames("name")
     @SerialName("Name")
     val name: String? = null,
@@ -65,6 +65,15 @@ data class CipherEntity(
     @JsonNames("sshKey")
     @SerialName("SshKey")
     val sshKey: SshKeyEntity? = null,
+    @JsonNames("bankAccount")
+    @SerialName("BankAccount")
+    val bankAccount: BankAccountEntity? = null,
+    @JsonNames("driversLicense")
+    @SerialName("DriversLicense")
+    val driversLicense: DriversLicenseEntity? = null,
+    @JsonNames("passport")
+    @SerialName("Passport")
+    val passport: PassportEntity? = null,
     @JsonNames("fields")
     @SerialName("Fields")
     val fields: List<FieldEntity>? = null,

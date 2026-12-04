@@ -95,6 +95,8 @@ class ApplicationBrowserExtensionModule {
                 sessionAccess = get(),
                 getBrowserExtensionEnabled = get(),
                 putBrowserExtensionEnabled = get(),
+                getBrowserExtensionWebSocket = get(),
+                putBrowserExtensionWebSocket = get(),
                 getBrowserExtensionRemovedConnectors = get(),
                 putBrowserExtensionRemovedConnectors = get(),
                 cryptoGenerator = get(),

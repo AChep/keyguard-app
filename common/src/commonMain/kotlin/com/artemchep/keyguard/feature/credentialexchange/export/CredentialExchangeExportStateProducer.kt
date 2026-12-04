@@ -401,14 +401,14 @@ private fun CxfCredential.toUiKind(): TransferItem.Kind = when (this) {
     is CxfCredential.BasicAuth -> TransferItem.Kind.Password
     is CxfCredential.Totp -> TransferItem.Kind.Totp
     is CxfCredential.CreditCard -> TransferItem.Kind.Card
-    // A postal address, a person name and the identity documents are all facets
-    // of an identity item. Only the import mapper builds the document
-    // credentials, so those branches never fire on the export path.
+    // A postal address and a person name are facets of an identity item. The
+    // export mappers never build an identity document; it is mapped for
+    // exhaustiveness only.
     is CxfCredential.Address -> TransferItem.Kind.Identity
     is CxfCredential.PersonName -> TransferItem.Kind.Identity
-    is CxfCredential.Passport -> TransferItem.Kind.Identity
-    is CxfCredential.DriversLicense -> TransferItem.Kind.Identity
     is CxfCredential.IdentityDocument -> TransferItem.Kind.Identity
+    is CxfCredential.DriversLicense -> TransferItem.Kind.DriversLicense
+    is CxfCredential.Passport -> TransferItem.Kind.Passport
     is CxfCredential.Note -> TransferItem.Kind.Note
     is CxfCredential.CustomFields -> TransferItem.Kind.Fields
     is CxfCredential.SshKey -> TransferItem.Kind.SshKey

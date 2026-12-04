@@ -185,6 +185,7 @@ jobs:
           :util:gzip:iosSimulatorArm64Test
           :util:kdbx:iosSimulatorArm64Test
           :util:messagepack:iosSimulatorArm64Test
+          :util:network-cost:iosSimulatorArm64Test
           :util:planeta:iosSimulatorArm64Test
           :util:s3:iosSimulatorArm64Test
           :util:signalr:iosSimulatorArm64Test

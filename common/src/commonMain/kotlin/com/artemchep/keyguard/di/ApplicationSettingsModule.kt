@@ -32,11 +32,17 @@ import com.artemchep.keyguard.common.usecase.GetAppIcons
 import com.artemchep.keyguard.common.usecase.GetAppVersion
 import com.artemchep.keyguard.common.usecase.GetAppVersionCode
 import com.artemchep.keyguard.common.usecase.GetAppVersionName
+import com.artemchep.keyguard.common.usecase.GetAttachmentsOfflineAll
+import com.artemchep.keyguard.common.usecase.GetAttachmentsOfflineMaxSize
+import com.artemchep.keyguard.common.usecase.GetAttachmentsOfflineMaxSizeVariants
+import com.artemchep.keyguard.common.usecase.GetAttachmentsOfflineNetwork
+import com.artemchep.keyguard.common.usecase.GetAttachmentsOfflinePolicy
 import com.artemchep.keyguard.common.usecase.GetAutofillBlockedUrisExposed
 import com.artemchep.keyguard.common.usecase.GetBrowserExtensionApprovalTimeout
 import com.artemchep.keyguard.common.usecase.GetBrowserExtensionApprovalWindow
 import com.artemchep.keyguard.common.usecase.GetBrowserExtensionEnabled
 import com.artemchep.keyguard.common.usecase.GetBrowserExtensionRemovedConnectors
+import com.artemchep.keyguard.common.usecase.GetBrowserExtensionWebSocket
 import com.artemchep.keyguard.common.usecase.GetAutofillDefaultMatchDetection
 import com.artemchep.keyguard.common.usecase.GetAutofillInlineSuggestions
 import com.artemchep.keyguard.common.usecase.GetAutofillManualSelection
@@ -128,6 +134,9 @@ import com.artemchep.keyguard.common.usecase.PutAllowScreenshots
 import com.artemchep.keyguard.common.usecase.PutAllowTwoPanelLayoutInLandscape
 import com.artemchep.keyguard.common.usecase.PutAllowTwoPanelLayoutInPortrait
 import com.artemchep.keyguard.common.usecase.PutAppIcons
+import com.artemchep.keyguard.common.usecase.PutAttachmentsOfflineAll
+import com.artemchep.keyguard.common.usecase.PutAttachmentsOfflineMaxSize
+import com.artemchep.keyguard.common.usecase.PutAttachmentsOfflineNetwork
 import com.artemchep.keyguard.common.usecase.PutAutofillDefaultMatchDetection
 import com.artemchep.keyguard.common.usecase.PutAutofillInlineSuggestions
 import com.artemchep.keyguard.common.usecase.PutAutofillManualSelection
@@ -149,6 +158,7 @@ import com.artemchep.keyguard.common.usecase.PutBrowserExtensionApprovalTimeout
 import com.artemchep.keyguard.common.usecase.PutBrowserExtensionApprovalWindow
 import com.artemchep.keyguard.common.usecase.PutBrowserExtensionEnabled
 import com.artemchep.keyguard.common.usecase.PutBrowserExtensionRemovedConnectors
+import com.artemchep.keyguard.common.usecase.PutBrowserExtensionWebSocket
 import com.artemchep.keyguard.common.usecase.PutClipboardAutoClear
 import com.artemchep.keyguard.common.usecase.PutClipboardAutoRefresh
 import com.artemchep.keyguard.common.usecase.PutCloseToTray
@@ -199,10 +209,16 @@ import com.artemchep.keyguard.common.usecase.impl.GetAppIconsImpl
 import com.artemchep.keyguard.common.usecase.impl.GetAppVersionCodeImpl
 import com.artemchep.keyguard.common.usecase.impl.GetAppVersionImpl
 import com.artemchep.keyguard.common.usecase.impl.GetAppVersionNameImpl
+import com.artemchep.keyguard.common.usecase.impl.GetAttachmentsOfflineAllImpl
+import com.artemchep.keyguard.common.usecase.impl.GetAttachmentsOfflineMaxSizeImpl
+import com.artemchep.keyguard.common.usecase.impl.GetAttachmentsOfflineMaxSizeVariantsImpl
+import com.artemchep.keyguard.common.usecase.impl.GetAttachmentsOfflineNetworkImpl
+import com.artemchep.keyguard.common.usecase.impl.GetAttachmentsOfflinePolicyImpl
 import com.artemchep.keyguard.common.usecase.impl.GetAutofillBlockedUrisExposedImpl
 import com.artemchep.keyguard.common.usecase.impl.GetBrowserExtensionApprovalTimeoutImpl
 import com.artemchep.keyguard.common.usecase.impl.GetBrowserExtensionApprovalWindowImpl
 import com.artemchep.keyguard.common.usecase.impl.GetBrowserExtensionEnabledImpl
+import com.artemchep.keyguard.common.usecase.impl.GetBrowserExtensionWebSocketImpl
 import com.artemchep.keyguard.common.usecase.impl.GetBrowserExtensionRemovedConnectorsImpl
 import com.artemchep.keyguard.common.usecase.impl.GetAutofillDefaultMatchDetectionImpl
 import com.artemchep.keyguard.common.usecase.impl.GetAutofillInlineSuggestionsImpl
@@ -295,6 +311,9 @@ import com.artemchep.keyguard.common.usecase.impl.PutAllowScreenshotsImpl
 import com.artemchep.keyguard.common.usecase.impl.PutAllowTwoPanelLayoutInLandscapeImpl
 import com.artemchep.keyguard.common.usecase.impl.PutAllowTwoPanelLayoutInPortraitImpl
 import com.artemchep.keyguard.common.usecase.impl.PutAppIconsImpl
+import com.artemchep.keyguard.common.usecase.impl.PutAttachmentsOfflineAllImpl
+import com.artemchep.keyguard.common.usecase.impl.PutAttachmentsOfflineMaxSizeImpl
+import com.artemchep.keyguard.common.usecase.impl.PutAttachmentsOfflineNetworkImpl
 import com.artemchep.keyguard.common.usecase.impl.PutAutofillDefaultMatchDetectionImpl
 import com.artemchep.keyguard.common.usecase.impl.PutAutofillInlineSuggestionsImpl
 import com.artemchep.keyguard.common.usecase.impl.PutAutofillManualSelectionImpl
@@ -315,6 +334,7 @@ import com.artemchep.keyguard.common.usecase.impl.PutAppUpdateLevelImpl
 import com.artemchep.keyguard.common.usecase.impl.PutBrowserExtensionApprovalTimeoutImpl
 import com.artemchep.keyguard.common.usecase.impl.PutBrowserExtensionApprovalWindowImpl
 import com.artemchep.keyguard.common.usecase.impl.PutBrowserExtensionEnabledImpl
+import com.artemchep.keyguard.common.usecase.impl.PutBrowserExtensionWebSocketImpl
 import com.artemchep.keyguard.common.usecase.impl.PutBrowserExtensionRemovedConnectorsImpl
 import com.artemchep.keyguard.common.usecase.impl.PutClipboardAutoClearImpl
 import com.artemchep.keyguard.common.usecase.impl.PutClipboardAutoRefreshImpl
@@ -458,6 +478,8 @@ internal class ApplicationSettingsModule {
 
         single<PutBrowserExtensionEnabledImpl>() bind PutBrowserExtensionEnabled::class
 
+        single<PutBrowserExtensionWebSocketImpl>() bind PutBrowserExtensionWebSocket::class
+
         single<PutBrowserExtensionRemovedConnectorsImpl>() bind PutBrowserExtensionRemovedConnectors::class
 
         single<PutGpgAgentApprovalWindowImpl>() bind PutGpgAgentApprovalWindow::class
@@ -473,6 +495,8 @@ internal class ApplicationSettingsModule {
         single<GetGpgAgentImpl>() bind GetGpgAgent::class
 
         single<GetBrowserExtensionEnabledImpl>() bind GetBrowserExtensionEnabled::class
+
+        single<GetBrowserExtensionWebSocketImpl>() bind GetBrowserExtensionWebSocket::class
 
         single<GetBrowserExtensionRemovedConnectorsImpl>() bind GetBrowserExtensionRemovedConnectors::class
 
@@ -657,6 +681,16 @@ internal class ApplicationSettingsModule {
 
         single<GetWebDavTransactionsImpl>() bind GetWebDavTransactions::class
 
+        single<GetAttachmentsOfflineAllImpl>() bind GetAttachmentsOfflineAll::class
+
+        single<GetAttachmentsOfflineMaxSizeImpl>() bind GetAttachmentsOfflineMaxSize::class
+
+        single<GetAttachmentsOfflineMaxSizeVariantsImpl>() bind GetAttachmentsOfflineMaxSizeVariants::class
+
+        single<GetAttachmentsOfflineNetworkImpl>() bind GetAttachmentsOfflineNetwork::class
+
+        single<GetAttachmentsOfflinePolicyImpl>() bind GetAttachmentsOfflinePolicy::class
+
         single<GetAutotypeSpeedImpl>() bind GetAutotypeSpeed::class
 
         single<GetGravatarUrlImpl>() bind GetGravatarUrl::class
@@ -700,6 +734,12 @@ internal class ApplicationSettingsModule {
         single<PutMarkdownImpl>() bind PutMarkdown::class
 
         single<PutWebDavTransactionsImpl>() bind PutWebDavTransactions::class
+
+        single<PutAttachmentsOfflineAllImpl>() bind PutAttachmentsOfflineAll::class
+
+        single<PutAttachmentsOfflineMaxSizeImpl>() bind PutAttachmentsOfflineMaxSize::class
+
+        single<PutAttachmentsOfflineNetworkImpl>() bind PutAttachmentsOfflineNetwork::class
 
         single<PutAutotypeSpeedImpl>() bind PutAutotypeSpeed::class
 

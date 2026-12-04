@@ -103,7 +103,10 @@ internal class StaticDataController(
                     is SettingsCatalogItem.Section -> SettingsItemKind.SECTION
                     is SettingsCatalogItem.Action -> SettingsItemKind.ACTION
                 },
-                title = textResource(item.title, leContext),
+                // A section has no title; the native list shows no header for it.
+                title = (item as? SettingsCatalogItem.Action)
+                    ?.let { textResource(it.title, leContext) }
+                    .orEmpty(),
                 text = (item as? SettingsCatalogItem.Action)?.let { textResource(it.text, leContext) },
             )
         }

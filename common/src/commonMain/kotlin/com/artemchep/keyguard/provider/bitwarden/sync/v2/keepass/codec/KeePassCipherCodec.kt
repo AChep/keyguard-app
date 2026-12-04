@@ -54,8 +54,9 @@ import kotlin.time.Instant
  * - Owns entry-level fields, tags, binaries, history, times, icon metadata, and
  *   type detection for one KeePass [Entry].
      * - Delegates login subfields to [KeePassUrlCodec], [KeePassTotpCodec], and
-     *   [KeePassPasskeyCodec]; delegates card, identity, SSH, GPG, and environment
-     *   payloads to their dedicated codecs.
+     *   [KeePassPasskeyCodec]; delegates card, identity, SSH, bank account,
+     *   driver's license, passport, GPG, and environment payloads to their
+     *   dedicated codecs.
  *
  * Entry fields consumed or written directly:
  *
@@ -112,6 +113,9 @@ class KeePassCipherCodec(
     private val cardCodec = KeePassCardCodec()
     private val identityCodec = KeePassIdentityCodec()
     private val sshKeyCodec = KeePassSshKeyCodec()
+    private val bankAccountCodec = KeePassBankAccountCodec()
+    private val driversLicenseCodec = KeePassDriversLicenseCodec()
+    private val passportCodec = KeePassPassportCodec()
     private val gpgKeyCodec = KeePassGpgKeyCodec()
     private val environmentCodec = KeePassEnvironmentCodec()
     private val cipherLinkCodec = KeePassCipherLinkCodec()
@@ -214,6 +218,15 @@ class KeePassCipherCodec(
         }
         if (local.sshKey != null) {
             sshKeyCodec.encode(local.sshKey).forEach { scope.setValue(it.key, it.value) }
+        }
+        if (local.bankAccount != null) {
+            bankAccountCodec.encode(local.bankAccount).forEach { scope.setValue(it.key, it.value) }
+        }
+        if (local.driversLicense != null) {
+            driversLicenseCodec.encode(local.driversLicense).forEach { scope.setValue(it.key, it.value) }
+        }
+        if (local.passport != null) {
+            passportCodec.encode(local.passport).forEach { scope.setValue(it.key, it.value) }
         }
         if (local.gpgKey != null) {
             gpgKeyCodec.encode(local.gpgKey).forEach { scope.setValue(it.key, it.value) }
@@ -380,6 +393,9 @@ class KeePassCipherCodec(
         var card: BitwardenCipher.Card? = null
         var identity: BitwardenCipher.Identity? = null
         var sshKey: BitwardenCipher.SshKey? = null
+        var bankAccount: BitwardenCipher.BankAccount? = null
+        var driversLicense: BitwardenCipher.DriversLicense? = null
+        var passport: BitwardenCipher.Passport? = null
         var gpgKey: BitwardenCipher.GpgKey? = null
         var environment: BitwardenCipher.Environment? = null
 
@@ -413,6 +429,18 @@ class KeePassCipherCodec(
             BitwardenCipher.Type.Environment -> {
                 // The entry type alone marks an environment, even without the field.
                 environment = environmentCodec.decode(scope) ?: BitwardenCipher.Environment()
+            }
+
+            BitwardenCipher.Type.BankAccount -> {
+                bankAccount = bankAccountCodec.decode(scope)
+            }
+
+            BitwardenCipher.Type.DriversLicense -> {
+                driversLicense = driversLicenseCodec.decode(scope)
+            }
+
+            BitwardenCipher.Type.Passport -> {
+                passport = passportCodec.decode(scope)
             }
 
             BitwardenCipher.Type.SecureNote -> {}
@@ -566,6 +594,9 @@ class KeePassCipherCodec(
             card = card,
             identity = identity,
             sshKey = sshKey,
+            bankAccount = bankAccount,
+            driversLicense = driversLicense,
+            passport = passport,
             secureNote = if (
                 type == BitwardenCipher.Type.SecureNote || type == BitwardenCipher.Type.GpgKey || environment != null
             ) {

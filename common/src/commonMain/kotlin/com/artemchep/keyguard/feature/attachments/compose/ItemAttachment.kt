@@ -31,6 +31,8 @@ import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.DownloadDone
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.OfflinePin
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -45,8 +47,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentStatus
 import com.artemchep.keyguard.feature.attachments.SelectableItemState
 import com.artemchep.keyguard.feature.attachments.model.AttachmentItem
 import com.artemchep.keyguard.feature.dragout.compose.dragOutArea
@@ -67,6 +71,8 @@ import com.artemchep.keyguard.ui.focus.rememberTrailingFocusLink
 import com.artemchep.keyguard.ui.icons.AttachmentIcon
 import com.artemchep.keyguard.ui.theme.info
 import com.artemchep.keyguard.ui.theme.infoContainer
+import com.artemchep.keyguard.ui.theme.ok
+import com.artemchep.keyguard.ui.theme.okContainer
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -115,62 +121,10 @@ fun ItemAttachment(
                         modifier = Modifier
                             .height(8.dp),
                     )
-
-                    val downloaded = downloadProgress.downloaded
-                    val total = downloadProgress.total
-
-                    val downloadedRatio = if (
-                        downloaded != null &&
-                        total != null
-                    ) {
-                        val p = downloaded.toDouble() / total.toDouble()
-                        p.toFloat().coerceIn(0f..1f)
-                    } else {
-                        null
-                    }
-                    Row(
-                        modifier = Modifier
-                            .heightIn(min = 24.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        val downloadedHumanReadable = downloaded?.let(::humanReadableByteCountSI)
-                        ExpandedIfNotEmptyForRow(
-                            valueOrNull = downloadedHumanReadable,
-                        ) { text ->
-                            Text(
-                                modifier = Modifier
-                                    .widthIn(min = 64.dp)
-                                    .padding(end = 8.dp)
-                                    .animateContentSize(),
-                                text = text,
-                                style = MaterialTheme.typography.labelSmall,
-                            )
-                        }
-                        Crossfade(
-                            targetState = downloadedRatio != null,
-                        ) { hasProgress ->
-                            if (hasProgress) {
-                                val updatedProgressState = remember {
-                                    mutableStateOf(0f)
-                                }
-                                if (downloadedRatio != null) {
-                                    updatedProgressState.value =
-                                        downloadedRatio
-                                }
-                                val p = animateFloatAsState(updatedProgressState.value)
-                                LinearProgressIndicator(
-                                    progress = { p.value },
-                                    modifier = Modifier
-                                        .fillMaxWidth(),
-                                )
-                            } else {
-                                LinearProgressIndicator(
-                                    modifier = Modifier
-                                        .fillMaxWidth(),
-                                )
-                            }
-                        }
-                    }
+                    AttachmentProgress(
+                        downloaded = downloadProgress.downloaded,
+                        total = downloadProgress.total,
+                    )
                 }
             }
             ExpandedIfNotEmpty(
@@ -186,69 +140,21 @@ fun ItemAttachment(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
                 ) {
-                    val errorContentColor = MaterialTheme.colorScheme.error
-                    val errorBackgroundColor = MaterialTheme.colorScheme.errorContainer
-                    val infoContentColor = MaterialTheme.colorScheme.info
-                    val infoBackgroundColor = MaterialTheme.colorScheme.infoContainer
-                    Row(
-                        modifier = Modifier
-                            .background(
-                                errorBackgroundColor,
-                                MaterialTheme.shapes.small,
-                            )
-                            .padding(
-                                start = 4.dp,
-                                top = 4.dp,
-                                bottom = 4.dp,
-                                end = 4.dp,
-                            ),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            modifier = Modifier
-                                .size(14.dp),
-                            imageVector = Icons.Outlined.ErrorOutline,
-                            contentDescription = null,
-                            tint = errorContentColor,
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            modifier = Modifier,
-                            text = stringResource(Res.string.file_status_downloading_failed),
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    }
+                    AttachmentStatusChip(
+                        icon = Icons.Outlined.ErrorOutline,
+                        text = stringResource(Res.string.file_status_downloading_failed),
+                        contentColor = MaterialTheme.colorScheme.error,
+                        backgroundColor = MaterialTheme.colorScheme.errorContainer,
+                    )
                     ExpandedIfNotEmptyForRow(
                         valueOrNull = Unit.takeIf { downloadFailed.autoResume },
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .background(
-                                    infoBackgroundColor,
-                                    MaterialTheme.shapes.small,
-                                )
-                                .padding(
-                                    start = 4.dp,
-                                    top = 4.dp,
-                                    bottom = 4.dp,
-                                    end = 4.dp,
-                                ),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                modifier = Modifier
-                                    .size(14.dp),
-                                imageVector = Icons.Outlined.Info,
-                                contentDescription = null,
-                                tint = infoContentColor,
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                modifier = Modifier,
-                                text = stringResource(Res.string.file_status_auto_resume),
-                                style = MaterialTheme.typography.labelMedium,
-                            )
-                        }
+                        AttachmentStatusChip(
+                            icon = Icons.Outlined.Info,
+                            text = stringResource(Res.string.file_status_auto_resume),
+                            contentColor = MaterialTheme.colorScheme.info,
+                            backgroundColor = MaterialTheme.colorScheme.infoContainer,
+                        )
                     }
                 }
             }
@@ -256,42 +162,180 @@ fun ItemAttachment(
                 valueOrNull = downloadStatusState.value
                     .takeIf { it is AttachmentItem.Status.PendingUpload },
             ) {
-                val infoContentColor = MaterialTheme.colorScheme.info
-                val infoBackgroundColor = MaterialTheme.colorScheme.infoContainer
-                Row(
+                AttachmentStatusChip(
                     modifier = Modifier
                         .padding(
                             top = 4.dp,
-                        )
-                        .background(
-                            infoBackgroundColor,
-                            MaterialTheme.shapes.small,
-                        )
-                        .padding(
-                            start = 4.dp,
-                            top = 4.dp,
-                            bottom = 4.dp,
-                            end = 4.dp,
                         ),
-                    verticalAlignment = Alignment.CenterVertically,
+                    icon = Icons.Outlined.Info,
+                    text = stringResource(Res.string.file_status_pending_upload),
+                    contentColor = MaterialTheme.colorScheme.info,
+                    backgroundColor = MaterialTheme.colorScheme.infoContainer,
+                )
+            }
+            val offlineStatus = item.offlineState?.collectAsState()?.value
+            ExpandedIfNotEmpty(
+                valueOrNull = offlineStatus as? OfflineAttachmentStatus.Saving,
+            ) { saving ->
+                Column(
+                    modifier = Modifier
+                        .padding(
+                            top = 4.dp,
+                        ),
                 ) {
-                    Icon(
-                        modifier = Modifier
-                            .size(14.dp),
-                        imageVector = Icons.Outlined.Info,
-                        contentDescription = null,
-                        tint = infoContentColor,
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        modifier = Modifier,
-                        text = stringResource(Res.string.file_status_pending_upload),
-                        style = MaterialTheme.typography.labelMedium,
+                        text = stringResource(Res.string.file_status_saving_offline),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                    AttachmentProgress(
+                        downloaded = saving.downloaded,
+                        total = saving.total,
                     )
                 }
             }
+            ExpandedIfNotEmpty(
+                valueOrNull = offlineStatus as? OfflineAttachmentStatus.WaitingForNetwork,
+            ) {
+                AttachmentStatusChip(
+                    modifier = Modifier
+                        .padding(
+                            top = 4.dp,
+                        ),
+                    icon = Icons.Outlined.Schedule,
+                    text = stringResource(Res.string.file_status_waiting_for_unmetered_network),
+                    contentColor = MaterialTheme.colorScheme.info,
+                    backgroundColor = MaterialTheme.colorScheme.infoContainer,
+                )
+            }
+            ExpandedIfNotEmpty(
+                valueOrNull = offlineStatus as? OfflineAttachmentStatus.Available,
+            ) {
+                AttachmentStatusChip(
+                    modifier = Modifier
+                        .padding(
+                            top = 4.dp,
+                        ),
+                    icon = Icons.Outlined.OfflinePin,
+                    text = stringResource(Res.string.file_status_available_offline),
+                    contentColor = MaterialTheme.colorScheme.ok,
+                    backgroundColor = MaterialTheme.colorScheme.okContainer,
+                )
+            }
+            ExpandedIfNotEmpty(
+                valueOrNull = offlineStatus as? OfflineAttachmentStatus.Failed,
+            ) {
+                AttachmentStatusChip(
+                    modifier = Modifier
+                        .padding(
+                            top = 4.dp,
+                        ),
+                    icon = Icons.Outlined.ErrorOutline,
+                    text = stringResource(Res.string.file_status_saving_offline_failed),
+                    contentColor = MaterialTheme.colorScheme.error,
+                    backgroundColor = MaterialTheme.colorScheme.errorContainer,
+                )
+            }
         },
     )
+}
+
+@Composable
+private fun AttachmentProgress(
+    downloaded: Long?,
+    total: Long?,
+) {
+    // An empty total has no ratio: it would be NaN.
+    val downloadedRatio = if (
+        downloaded != null &&
+        total != null &&
+        total > 0L
+    ) {
+        val p = downloaded.toDouble() / total.toDouble()
+        p.toFloat().coerceIn(0f..1f)
+    } else {
+        null
+    }
+    Row(
+        modifier = Modifier
+            .heightIn(min = 24.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val downloadedHumanReadable = downloaded?.let(::humanReadableByteCountSI)
+        ExpandedIfNotEmptyForRow(
+            valueOrNull = downloadedHumanReadable,
+        ) { text ->
+            Text(
+                modifier = Modifier
+                    .widthIn(min = 64.dp)
+                    .padding(end = 8.dp)
+                    .animateContentSize(),
+                text = text,
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
+        Crossfade(
+            targetState = downloadedRatio != null,
+        ) { hasProgress ->
+            if (hasProgress) {
+                val updatedProgressState = remember {
+                    mutableStateOf(0f)
+                }
+                if (downloadedRatio != null) {
+                    updatedProgressState.value =
+                        downloadedRatio
+                }
+                val p = animateFloatAsState(updatedProgressState.value)
+                LinearProgressIndicator(
+                    progress = { p.value },
+                    modifier = Modifier
+                        .fillMaxWidth(),
+                )
+            } else {
+                LinearProgressIndicator(
+                    modifier = Modifier
+                        .fillMaxWidth(),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AttachmentStatusChip(
+    modifier: Modifier = Modifier,
+    icon: ImageVector,
+    text: String,
+    contentColor: Color,
+    backgroundColor: Color,
+) {
+    Row(
+        modifier = modifier
+            .background(
+                backgroundColor,
+                MaterialTheme.shapes.small,
+            )
+            .padding(
+                start = 4.dp,
+                top = 4.dp,
+                bottom = 4.dp,
+                end = 4.dp,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            modifier = Modifier
+                .size(14.dp),
+            imageVector = icon,
+            contentDescription = null,
+            tint = contentColor,
+        )
+        Spacer(modifier = Modifier.width(4.dp))
+        Text(
+            modifier = Modifier,
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
+        )
+    }
 }
 
 @Composable

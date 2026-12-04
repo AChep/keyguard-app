@@ -6,12 +6,19 @@ import com.artemchep.keyguard.apple.model.invokeAction
 
 /** One presentation's Send producer and actions. Methods and callbacks are main-confined. */
 class SendDetailSession internal constructor(
-    private val subscribe: (publish: (SendDetailSnapshot, SendDetailActions) -> Unit) -> KeyguardCancellable,
+    private val subscribe: (
+        publish: (SendDetailSnapshot, SendDetailActions) -> Unit,
+        publishTotp: (SendDetailTotpSnapshot?) -> Unit,
+    ) -> KeyguardCancellable,
 ) {
     private val session = DetailSession<SendDetailSnapshot, SendDetailActions>()
 
-    fun observe(onChange: (SendDetailSnapshot) -> Unit): KeyguardCancellable =
-        session.observe(onChange, subscribe)
+    fun observe(
+        onChange: (SendDetailSnapshot) -> Unit,
+        onTotpChange: (SendDetailTotpSnapshot?) -> Unit,
+    ): KeyguardCancellable = session.observe(onChange) { publish ->
+        subscribe(publish, session.gated(onTotpChange))
+    }
 
     fun invokeAction(id: String) = session.withActions { it.items.invokeAction(id) }
 

@@ -8,8 +8,8 @@ platforms: all
 related: [totp, generator, item-extras]
 ---
 
-An item is an entry in your vault, such as a login or payment card. It has a
-type, built-in fields, and optional custom fields, tags and attachments.
+An item is a vault entry, such as a login or payment card. It has a type,
+built-in fields, and optional custom fields, tags and attachments.
 
 ## Item types
 
@@ -20,12 +20,15 @@ type, built-in fields, and optional custom fields, tags and attachments.
 | **Identity** | Names, addresses and contact details |
 | **Note** | Free-form secure text |
 | **SSH Key** | A key pair for the [SSH agent](/docs/ssh-agent/) |
+| **Bank account** | Bank details. Created in Bitwarden. |
+| **Driver's license** | License details. Created in Bitwarden. |
+| **Passport** | Passport details. Created in Bitwarden. |
 | **GPG Key** | An OpenPGP key. See [GPG keys](/docs/gpg-keys/). |
 | **Environment** | Variables for local tools. See [Environments](/docs/environments/). |
 
 ## Custom fields
 
-Any item can hold extra fields beyond the built-in ones.
+Any item can hold extra fields.
 
 | Field type | Value |
 | --- | --- |
@@ -34,9 +37,9 @@ Any item can hold extra fields beyond the built-in ones.
 | **Boolean** | A checkbox |
 | **Linked** | A reference to a built-in field, such as the login's username. Autofill can then fill that value under another field name. |
 
-Some field names have a special meaning. An item with Wi-Fi fields, for
-example, shows a QR code that another device scans to join the network. The
-names and formats are listed in [Custom field conventions](/docs/item-extras/).
+Some field names have a special meaning. An item with Wi-Fi fields shows a QR
+code that another device scans to join the network. The names and formats are
+listed in [Custom field conventions](/docs/item-extras/).
 
 ## Organizing
 
@@ -72,7 +75,7 @@ Links work in Bitwarden and KeePass accounts. Their storage format is in
 
 ## Attachments
 
-Any item can hold arbitrary files, such as a recovery code image or a key file. See [Attachments](/docs/attachments/).
+Any item can hold files, such as a recovery code image. See [Attachments](/docs/attachments/).
 
 ## Per-item protection
 

@@ -62,6 +62,7 @@ internal class AttachmentArchiveSession(
     private val archive: ZipArchive,
     private val copyText: CopyText,
     private val gpgKeyDecoder: AttachmentPreviewGpgKeyDecoder,
+    private val pemDecoder: AttachmentPreviewPemDecoder,
     private val onError: suspend (AttachmentPreviewError) -> Unit,
     temporaryDirProvider: PrivateTemporaryDirProvider = PrivateTemporaryDirProvider.Default,
     private val storageFactory: () -> PrivateTemporaryStorage = {
@@ -194,10 +195,11 @@ internal class AttachmentArchiveSession(
                 AttachmentPreviewContent.Image(bytes)
             } else {
                 try {
-                    if (kind == AttachmentPreviewKind.GpgKey) {
-                        gpgKeyDecoder.decode(entry.path, bytes, copyText)
-                    } else {
-                        decodeTextPreview(entry.path, bytes, copyText, currentCoroutineContext()::ensureActive)
+                    when (kind) {
+                        AttachmentPreviewKind.GpgKey -> gpgKeyDecoder.decode(entry.path, bytes, copyText)
+                        AttachmentPreviewKind.Pem -> pemDecoder.decode(entry.path, bytes, copyText)
+
+                        else -> decodeTextPreview(entry.path, bytes, copyText, currentCoroutineContext()::ensureActive)
                     }
                 } finally {
                     bytes.fill(0)

@@ -7,7 +7,6 @@ import arrow.core.getOrElse
 import com.artemchep.keyguard.build.FileHashes
 import com.artemchep.keyguard.common.io.attempt
 import com.artemchep.keyguard.common.io.bind
-import com.artemchep.keyguard.common.io.handleError
 import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.io.map
@@ -65,6 +64,7 @@ import com.artemchep.keyguard.common.usecase.GetWatchtowerUnreadAlerts
 import com.artemchep.keyguard.common.usecase.ShowNotification
 import com.artemchep.keyguard.common.usecase.SupervisorRead
 import com.artemchep.keyguard.common.usecase.WatchtowerSyncer
+import com.artemchep.keyguard.common.usecase.findBreachedCipherIds
 import com.artemchep.keyguard.common.util.int
 import com.artemchep.keyguard.common.util.parseHttpUrlHostOrNull
 import com.artemchep.keyguard.common.util.withLogTimeOfFirstEvent
@@ -75,7 +75,6 @@ import com.artemchep.keyguard.platform.LeContext
 import com.artemchep.keyguard.platform.lifecycle.LeLifecycleState
 import com.artemchep.keyguard.platform.lifecycle.onState
 import com.artemchep.keyguard.platform.recordException
-import com.artemchep.keyguard.provider.bitwarden.entity.HibpBreachGroup
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
 import io.ktor.http.*
@@ -694,14 +693,11 @@ class WatchtowerWebsitePwned(
     override suspend fun process(
         ciphers: List<DSecret>,
     ): List<WatchtowerClientResult> {
-        val equivalentDomainsBuilder = equivalentDomainsBuilderFactory
-            .build()
-        val defaultMatchDetection = getAutofillDefaultMatchDetection()
-            .first()
-        val set = buildDuplicatesState(
-            ciphers = ciphers,
-            defaultMatchDetection = defaultMatchDetection,
-            equivalentDomainsBuilder = equivalentDomainsBuilder,
+        val set = cipherBreachCheck.findBreachedCipherIds(
+            ciphers = ciphers.filter { cipher -> !shouldIgnore(cipher) },
+            getBreaches = getBreaches,
+            getAutofillDefaultMatchDetection = getAutofillDefaultMatchDetection,
+            equivalentDomainsBuilderFactory = equivalentDomainsBuilderFactory,
         )
         return ciphers
             .map { cipher ->
@@ -723,38 +719,6 @@ class WatchtowerWebsitePwned(
                 )
             }
     }
-
-    private suspend fun buildDuplicatesState(
-        ciphers: List<DSecret>,
-        defaultMatchDetection: DSecret.Uri.MatchType,
-        equivalentDomainsBuilder: EquivalentDomainsBuilder,
-    ): Set<String> = ioEffect {
-        val breaches = getBreaches(false)
-            .handleError {
-                HibpBreachGroup(emptyList())
-            }
-            .bind()
-
-        ciphers
-            .filter { cipher ->
-                val shouldIgnore = shouldIgnore(cipher)
-                if (shouldIgnore) {
-                    return@filter false
-                }
-
-                val equivalentDomains = equivalentDomainsBuilder
-                    .getAndCache(cipher.accountId)
-                cipherBreachCheck(cipher, breaches, defaultMatchDetection, equivalentDomains)
-                    .handleError { false }
-                    .bind()
-            }
-            .map { cipher -> cipher.id }
-            .toSet()
-    }
-        .measure { duration, mutableMap ->
-            println("pwned accounts calculated in $duration")
-        }
-        .bind()
 
     private fun shouldIgnore(
         cipher: DSecret,

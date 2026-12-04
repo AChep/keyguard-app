@@ -204,6 +204,7 @@ internal class BrowserVaultOperations(
             passkeys = passkeys,
             lastUsed = true.takeIf { lastUsed },
             passwordHidden = true.takeIf { cipher.isPasswordHidden(collections) },
+            favorite = true.takeIf { cipher.favorite },
             matched = matched,
             uris = uris.takeIf { it.isNotEmpty() },
             uriCount = cipher.uris.size.takeIf { it > uris.size },
@@ -283,6 +284,7 @@ internal class BrowserVaultOperations(
             reprompt = cipher.reprompt,
             matched = matched,
             passwordHidden = true.takeIf { cipher.isPasswordHidden(collections) },
+            favorite = true.takeIf { cipher.favorite },
         )
     }
 

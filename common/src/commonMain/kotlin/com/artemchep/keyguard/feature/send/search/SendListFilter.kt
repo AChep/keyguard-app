@@ -335,6 +335,9 @@ suspend fun <
         DSend.Type.File to createTypeFilterAction(
             type = DSend.Type.File,
         ),
+        DSend.Type.Item to createTypeFilterAction(
+            type = DSend.Type.Item,
+        ),
     )
 
     val filterTypeListFlow = filterTypesWithCiphers

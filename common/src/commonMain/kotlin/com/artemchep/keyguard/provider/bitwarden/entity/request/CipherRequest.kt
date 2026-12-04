@@ -15,6 +15,12 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class CipherRequest(
+    /**
+     * The id of the item, only in a request for several items such as
+     * [CipherBulkShareRequest]. A `null` id is left out of the JSON.
+     */
+    @SerialName("id")
+    val id: String? = null,
     @SerialName("key")
     val key: String?,
     @SerialName("encryptedFor")
@@ -25,8 +31,12 @@ data class CipherRequest(
     val organizationId: String?,
     @SerialName("folderId")
     val folderId: String?,
+    /**
+     * The encrypted name, or `null` for a sealed item, whose name is in
+     * its [data], as the official clients send it.
+     */
     @SerialName("name")
-    val name: String,
+    val name: String?,
     @SerialName("notes")
     val notes: String?,
     @SerialName("favorite")
@@ -41,6 +51,12 @@ data class CipherRequest(
     val identity: IdentityRequest?,
     @SerialName("sshKey")
     val sshKey: SshKeyRequest?,
+    @SerialName("bankAccount")
+    val bankAccount: BankAccountRequest? = null,
+    @SerialName("driversLicense")
+    val driversLicense: DriversLicenseRequest? = null,
+    @SerialName("passport")
+    val passport: PassportRequest? = null,
     @SerialName("fields")
     val fields: List<FieldApi>?,
     @SerialName("passwordHistory")
@@ -55,21 +71,26 @@ data class CipherRequest(
     val archivedDate: Instant?,
     @SerialName("reprompt")
     val reprompt: CipherRepromptTypeEntity,
+    /**
+     * The sealed document of an item of an account of encryption v2. It
+     * holds the content of the item: the name, the notes, the type members,
+     * the fields and the password history are left out.
+     */
+    @SerialName("data")
+    val data: String? = null,
 ) {
     companion object
 }
 
+/**
+ * The request for the encrypted [model]. A sealed item adds its document
+ * as the [CipherRequest.data].
+ */
 fun CipherRequest.Companion.of(
     model: BitwardenCipher,
     folders: Map<String, String?>,
     encryptedFor: String,
 ) = kotlin.run {
-    // https://github.com/dani-garcia/vaultwarden/pull/6934
-    val name = model.name
-    if (name == null) {
-        val msg = "The name was not de-nullified before forming the request!"
-        throw IllegalStateException(msg)
-    }
     if (model.tags.isNotEmpty()) {
         val msg = "The tags were not transformed into the fields before forming the request!"
         throw IllegalStateException(msg)
@@ -89,6 +110,12 @@ fun CipherRequest.Companion.of(
         ?.let(IdentityRequest::of)
     val sshKey = model.sshKey
         ?.let(SshKeyRequest::of)
+    val bankAccount = model.bankAccount
+        ?.let(BankAccountRequest::of)
+    val driversLicense = model.driversLicense
+        ?.let(DriversLicenseRequest::of)
+    val passport = model.passport
+        ?.let(PassportRequest::of)
     val fields = model.fields
         .map { field ->
             FieldApi.of(field)
@@ -125,7 +152,7 @@ fun CipherRequest.Companion.of(
             // Folders might not include the folder id of this cipher, and
             // that could be cause because the folder was deleted.
             ?.let { folders[it] },
-        name = name,
+        name = model.name,
         notes = model.notes,
         favorite = model.favorite,
         login = login,
@@ -133,6 +160,9 @@ fun CipherRequest.Companion.of(
         card = card,
         identity = identity,
         sshKey = sshKey,
+        bankAccount = bankAccount,
+        driversLicense = driversLicense,
+        passport = passport,
         fields = fields,
         passwordHistory = passwordHistory,
         attachments = attachments,

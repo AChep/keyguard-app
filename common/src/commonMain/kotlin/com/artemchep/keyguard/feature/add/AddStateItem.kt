@@ -322,6 +322,27 @@ sealed interface AddStateItem {
         )
     }
 
+    /**
+     * A full date stored as text, picked with a date picker.
+     */
+    data class Date<Request>(
+        override val id: String,
+        override val state: LocalStateItem<State, Request>,
+        val label: String,
+    ) : AddStateItem, HasState<Date.State, Request> {
+        companion object;
+
+        data class State(
+            /** The stored text, kept verbatim. */
+            val value: TextFieldModel,
+            /** The formatted date, or the stored text if it is not a full date. */
+            val text: String,
+            val onClick: () -> Unit,
+            /** Empties the value, `null` if it is already empty. */
+            val onClear: (() -> Unit)?,
+        )
+    }
+
     data class DateTime<Request>(
         override val id: String,
         override val state: LocalStateItem<State, Request>,

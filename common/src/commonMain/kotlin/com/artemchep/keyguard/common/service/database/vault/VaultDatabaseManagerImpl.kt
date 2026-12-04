@@ -19,8 +19,10 @@ import com.artemchep.keyguard.common.model.CliAgentUsageHistoryRequestType
 import com.artemchep.keyguard.common.model.CliAgentUsageHistoryResponseType
 import com.artemchep.keyguard.common.model.SshUsageHistoryRequestType
 import com.artemchep.keyguard.common.model.SshUsageHistoryResponseType
+import com.artemchep.keyguard.common.service.attachment.offline.AttachmentOfflineKeptBy
 import com.artemchep.keyguard.common.service.database.DatabaseSqlManager
 import com.artemchep.keyguard.common.service.database.EnumCodeToLongAdapter
+import com.artemchep.keyguard.common.service.database.EnumCodeToStringAdapter
 import com.artemchep.keyguard.common.service.database.InstantToLongAdapter
 import com.artemchep.keyguard.common.service.database.ObjectToStringAdapter
 import com.artemchep.keyguard.common.service.logging.LogRepository
@@ -33,6 +35,7 @@ import com.artemchep.keyguard.core.store.bitwarden.BitwardenOrganization
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenProfile
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenSend
 import com.artemchep.keyguard.core.store.bitwarden.ServiceToken
+import com.artemchep.keyguard.data.AttachmentOffline
 import com.artemchep.keyguard.data.BarcodeUsageHistory
 import com.artemchep.keyguard.data.CipherFilter
 import com.artemchep.keyguard.data.CipherUsageHistory
@@ -163,6 +166,11 @@ class VaultDatabaseManagerImpl(
                     ),
                     privilegedAppAdapter = PrivilegedApp.Adapter(
                         createdAtAdapter = InstantToLongAdapter,
+                    ),
+                    attachmentOfflineAdapter = AttachmentOffline.Adapter(
+                        keptByAdapter = EnumCodeToStringAdapter(AttachmentOfflineKeptBy::of) { it.code },
+                        createdAtAdapter = InstantToLongAdapter,
+                        cachedAtAdapter = InstantToLongAdapter,
                     ),
                 )
             }

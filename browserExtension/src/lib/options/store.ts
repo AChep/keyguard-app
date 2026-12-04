@@ -2,6 +2,7 @@
 // follow changes; only the background and the options page write. Nothing
 // secret goes here: content scripts can read it, so the pairing lives
 // elsewhere (../pairing/store.ts).
+import type { TransportKind } from "../transport/transport";
 import { isObject } from "../util/json";
 import { SerialQueue } from "../util/serial";
 
@@ -18,6 +19,8 @@ export interface ExtensionOptions {
   savePrompts: boolean;
   /** Keyguard answers passkey requests of pages (protocol `passkeys`). */
   passkeys: boolean;
+  /** Reaches the app over WebSocket instead of native messaging (protocol §1.2). */
+  webSocket: boolean;
 }
 
 export const DEFAULT_OPTIONS: Readonly<ExtensionOptions> = {
@@ -26,7 +29,13 @@ export const DEFAULT_OPTIONS: Readonly<ExtensionOptions> = {
   submitAfterFill: false,
   savePrompts: true,
   passkeys: true,
+  webSocket: false,
 };
+
+/** The transport the user chose in the options. */
+export function transportOf(options: ExtensionOptions): TransportKind {
+  return options.webSocket ? "websocket" : "native";
+}
 
 const OPTION_KEYS = Object.keys(DEFAULT_OPTIONS) as (keyof ExtensionOptions)[];
 

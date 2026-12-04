@@ -272,6 +272,30 @@
         <item quantity="many"><xliff:g id="number">%1$d</xliff:g> identities</item>
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> identities</item>
     </plurals>
+    <plurals name="import_review_bank_accounts_note">
+        <item quantity="zero"><xliff:g id="number" example="0">%1$d</xliff:g> bank accounts</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> bank account</item>
+        <item quantity="two"><xliff:g id="number" example="2">%1$d</xliff:g> bank accounts</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> bank accounts</item>
+        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> bank accounts</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> bank accounts</item>
+    </plurals>
+    <plurals name="import_review_drivers_licenses_note">
+        <item quantity="zero"><xliff:g id="number" example="0">%1$d</xliff:g> driver's licenses</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> driver's license</item>
+        <item quantity="two"><xliff:g id="number" example="2">%1$d</xliff:g> driver's licenses</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> driver's licenses</item>
+        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> driver's licenses</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> driver's licenses</item>
+    </plurals>
+    <plurals name="import_review_passports_note">
+        <item quantity="zero"><xliff:g id="number" example="0">%1$d</xliff:g> passports</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> passport</item>
+        <item quantity="two"><xliff:g id="number" example="2">%1$d</xliff:g> passports</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> passports</item>
+        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> passports</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> passports</item>
+    </plurals>
     <plurals name="import_review_notes_note">
         <item quantity="zero"><xliff:g id="number" example="0">%1$d</xliff:g> notes</item>
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> note</item>
@@ -417,6 +441,10 @@
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> certificate could not be read</item>
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> certificates could not be read</item>
     </plurals>
+    <plurals name="attachment_preview_pem_skipped_blocks_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> additional block not shown</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> additional blocks not shown</item>
+    </plurals>
     <plurals name="attachment_preview_json_properties">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> property</item>
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> properties</item>
@@ -462,6 +490,10 @@
         <item quantity="one">Showing the first <xliff:g id="count" example="1">%1$d</xliff:g> login. Type more to narrow the search.</item>
         <item quantity="other">Showing the first <xliff:g id="count" example="20">%1$d</xliff:g> logins. Type more to narrow the search.</item>
     </plurals>
+    <plurals name="browser_extension_not_paired_websocket_text_plural">
+        <item quantity="one">In the Keyguard desktop app, select Pair over WebSocket in Settings → Autofill → Browser extension. Then pair here within <xliff:g id="count" example="1">%1$d</xliff:g> minute.</item>
+        <item quantity="other">In the Keyguard desktop app, select Pair over WebSocket in Settings → Autofill → Browser extension. Then pair here within <xliff:g id="count" example="5">%1$d</xliff:g> minutes.</item>
+    </plurals>
     <plurals name="browser_extension_pairings_count_plural">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> paired browser</item>
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> paired browsers</item>
@@ -469,6 +501,10 @@
     <plurals name="browser_extension_connected_count_plural">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> connected</item>
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> connected</item>
+    </plurals>
+    <plurals name="browser_extension_websocket_pair_text_plural">
+        <item quantity="one">Allows pairing over WebSocket for <xliff:g id="count" example="1">%1$d</xliff:g> minute</item>
+        <item quantity="other">Allows pairing over WebSocket for <xliff:g id="count" example="5">%1$d</xliff:g> minutes</item>
     </plurals>
     <plurals name="secret_scan_checked_plural">
         <item quantity="one">Checked <xliff:g id="count" example="1">%1$d</xliff:g> file</item>
@@ -485,5 +521,45 @@
     <plurals name="secret_scan_changed_files_plural">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> file changed since the scan and was skipped</item>
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> files changed since the scan and were skipped</item>
+    </plurals>
+    <plurals name="syncstatus_problems_plural">
+        <item quantity="zero"><xliff:g id="number" example="2">%1$d</xliff:g> problems to fix</item>
+        <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> problem to fix</item>
+        <item quantity="two"><xliff:g id="number" example="2">%1$d</xliff:g> problems to fix</item>
+        <item quantity="few"><xliff:g id="number" example="2">%1$d</xliff:g> problems to fix</item>
+        <item quantity="many"><xliff:g id="number" example="2">%1$d</xliff:g> problems to fix</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> problems to fix</item>
+    </plurals>
+    <plurals name="syncstatus_syncing_accounts_plural">
+        <item quantity="zero">Updating <xliff:g id="number" example="2">%1$d</xliff:g> accounts</item>
+        <item quantity="one">Updating <xliff:g id="number" example="2">%1$d</xliff:g> account</item>
+        <item quantity="two">Updating <xliff:g id="number" example="2">%1$d</xliff:g> accounts</item>
+        <item quantity="few">Updating <xliff:g id="number" example="2">%1$d</xliff:g> accounts</item>
+        <item quantity="many">Updating <xliff:g id="number" example="2">%1$d</xliff:g> accounts</item>
+        <item quantity="other">Updating <xliff:g id="number" example="2">%1$d</xliff:g> accounts</item>
+    </plurals>
+    <plurals name="syncstatus_pending_changes_plural">
+        <item quantity="zero"><xliff:g id="number" example="2">%1$d</xliff:g> changes waiting to upload</item>
+        <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> change waiting to upload</item>
+        <item quantity="two"><xliff:g id="number" example="2">%1$d</xliff:g> changes waiting to upload</item>
+        <item quantity="few"><xliff:g id="number" example="2">%1$d</xliff:g> changes waiting to upload</item>
+        <item quantity="many"><xliff:g id="number" example="2">%1$d</xliff:g> changes waiting to upload</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> changes waiting to upload</item>
+    </plurals>
+    <plurals name="syncstatus_issue_failed_items_plural">
+        <item quantity="zero"><xliff:g id="number" example="2">%1$d</xliff:g> items failed to sync</item>
+        <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> item failed to sync</item>
+        <item quantity="two"><xliff:g id="number" example="2">%1$d</xliff:g> items failed to sync</item>
+        <item quantity="few"><xliff:g id="number" example="2">%1$d</xliff:g> items failed to sync</item>
+        <item quantity="many"><xliff:g id="number" example="2">%1$d</xliff:g> items failed to sync</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> items failed to sync</item>
+    </plurals>
+    <plurals name="syncstatus_issue_failed_folders_plural">
+        <item quantity="zero"><xliff:g id="number" example="2">%1$d</xliff:g> folders failed to sync</item>
+        <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> folder failed to sync</item>
+        <item quantity="two"><xliff:g id="number" example="2">%1$d</xliff:g> folders failed to sync</item>
+        <item quantity="few"><xliff:g id="number" example="2">%1$d</xliff:g> folders failed to sync</item>
+        <item quantity="many"><xliff:g id="number" example="2">%1$d</xliff:g> folders failed to sync</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> folders failed to sync</item>
     </plurals>
 </resources>

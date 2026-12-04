@@ -176,7 +176,14 @@ function startContentScript(ctx: ContentScriptContext) {
     open: () => ui.menuElement !== null || ui.saveBarElement !== null,
   });
   signal.addEventListener("abort", () => topLayer.stop());
-  const detect: DetectOptions = { shadowRootOf, rendered: (input) => layout.rendered(input), ignore: ui.host };
+  /** The password fields seen on the page, as show/hide toggles make them text: the [PageWatcher] adds them. */
+  const passwordFields = new WeakSet<HTMLInputElement>();
+  const detect: DetectOptions = {
+    shadowRootOf,
+    rendered: (input) => layout.rendered(input),
+    ignore: ui.host,
+    wasPassword: (input) => passwordFields.has(input),
+  };
   /** Why a fill may not write into a field, see [fieldRefusal]: one from the menu or of a password step. */
   const fieldCheck: FieldCheck = (input) => fieldRefusal(input, layout);
   /** Whether a fill may write into a field: for detection, password steps and the sign-in too. */
@@ -671,6 +678,7 @@ function startContentScript(ctx: ContentScriptContext) {
       else if (ui.iconTarget && !ui.iconTarget.isConnected) ui.hideIcon();
     },
     debounceMs: DEBOUNCE_MS,
+    passwords: passwordFields,
   });
   signal.addEventListener("abort", () => watcher.stop());
   watcher.start(doc);

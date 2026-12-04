@@ -6,6 +6,7 @@ import androidx.compose.material.icons.outlined.AlternateEmail
 import androidx.compose.material.icons.outlined.Business
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.Security
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.artemchep.keyguard.res.Res
@@ -41,6 +42,13 @@ sealed interface PasskeysCredentialViewItem {
         val icon: ImageVector,
         val rpName: String?,
         val rpId: String,
+    ) : PasskeysCredentialViewItem
+
+    @Immutable
+    data class Algorithm(
+        override val key: String,
+        val icon: ImageVector,
+        val value: String?,
     ) : PasskeysCredentialViewItem
 
     @Immutable
@@ -87,6 +95,11 @@ fun PasskeysCredentialViewState.Content.passkeysCredentialViewItems(): List<Pass
         rpName = model.rpName,
         rpId = model.rpId,
     ),
+    PasskeysCredentialViewItem.Algorithm(
+        key = "algorithm",
+        icon = Icons.Outlined.Security,
+        value = algorithm,
+    ),
     PasskeysCredentialViewItem.SignatureCounter(
         key = "signature_counter",
         icon = Icons.Outlined.Key,
@@ -106,6 +119,7 @@ fun PasskeysCredentialViewState.Content.passkeysCredentialViewItems(): List<Pass
 fun PasskeysCredentialViewItem.infoUrlOrNull(): String? = when (this) {
     is PasskeysCredentialViewItem.Discoverable -> "https://www.w3.org/TR/webauthn-2/#discoverable-credential"
     is PasskeysCredentialViewItem.RelyingParty -> "https://www.w3.org/TR/webauthn-2/#relying-party"
+    is PasskeysCredentialViewItem.Algorithm -> "https://www.w3.org/TR/webauthn-2/#sctn-alg-identifier"
     is PasskeysCredentialViewItem.SignatureCounter -> "https://www.w3.org/TR/webauthn-2/#signature-counter"
     else -> null
 }

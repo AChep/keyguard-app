@@ -8,8 +8,9 @@ platforms: [android, wear-os, linux, macos, windows]
 related: [bitwarden/self-hosted, attachments, premium]
 ---
 
-A send shares text or a file through a public link. The link holds the key
-that decrypts the send. Bitwarden deletes the send on its deletion date.
+A send shares text, a file or a vault item through a public link. The link
+holds the key that decrypts the send. Bitwarden deletes the send on its
+deletion date.
 
 ### Before you begin
 
@@ -44,7 +45,8 @@ A send created offline gets its public link after Keyguard syncs it.
 ## Change a send
 
 To change the options, open the send and select the edit (pencil) icon. You
-can't change the account, the type or the file of an existing send.
+can't change the account, the type or the file of an existing send. See
+[Item sends](#item-sends) for sends that can't be changed.
 
 The send's menu has these actions. To run one on several sends, select them in
 the **Sends** list.
@@ -73,6 +75,22 @@ the **Sends** list.
 | **Deactivate** | Turns the link off without deleting the send |
 
 Notes are for you. Recipients don't see them.
+
+## Item sends
+
+An item send shares a copy of one vault item. Other Bitwarden apps create
+item sends. Keyguard shows them, but can't create or change them.
+
+The send shows the original item and the **Sent content**: the copy that
+recipients see. Changes to the item after sending don't reach the copy. Select
+the item to open it in your vault.
+
+GPG keys, environments, tags and linked items show as they do on the item. An
+environment variable that reads a field of another item shows that item, not
+its current value.
+
+You can copy and share the link of an item send, and delete it. Recipients
+verify their email with a one-time code.
 
 ## The send list
 

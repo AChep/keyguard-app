@@ -37,6 +37,7 @@ data class BitwardenSend(
     val type: Type = Type.None,
     val file: File? = null,
     val text: Text? = null,
+    val item: Item? = null,
     // changes
     val changes: Changes? = null,
 ) : BitwardenService.Has<BitwardenSend> {
@@ -68,6 +69,7 @@ data class BitwardenSend(
         None,
         File,
         Text,
+        Item,
     }
 
     @Serializable
@@ -107,6 +109,26 @@ data class BitwardenSend(
     data class Text(
         val text: String? = null,
         val hidden: Boolean? = null,
+    ) {
+        companion object;
+    }
+
+    /**
+     * A copy of one vault item, made when the send was created. Keyguard
+     * shows item sends, but does not create or change them.
+     */
+    @optics
+    @Serializable
+    data class Item(
+        /** The remote ID of the item that was copied. */
+        val itemId: String? = null,
+        val itemCreatedDate: Instant? = null,
+        val itemRevisionDate: Instant? = null,
+        val folderName: String? = null,
+        val collectionNames: List<String> = emptyList(),
+        val organizationName: String? = null,
+        /** The copy of the item, or `null` if it could not be read. */
+        val cipher: BitwardenCipher? = null,
     ) {
         companion object;
     }

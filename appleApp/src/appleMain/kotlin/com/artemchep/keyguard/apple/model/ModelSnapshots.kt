@@ -3,6 +3,7 @@ package com.artemchep.keyguard.apple.model
 import androidx.compose.ui.graphics.vector.ImageVector
 import arrow.core.left
 import com.artemchep.keyguard.common.model.TotpToken
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentStatus
 import com.artemchep.keyguard.common.usecase.GetTotpCodeWithOffset
 import com.artemchep.keyguard.feature.attachments.model.AttachmentItem
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
@@ -145,14 +146,13 @@ internal fun TagsFieldModel.toTagsSnapshot(
 
 /**
  * Side effect: registers every item action closure into [actionHandlers] under an opaque id that SwiftUI
- * invokes back. [notesText] is the Markdown note body, which the `Note` item only carries as a rendering flag.
+ * invokes back.
  */
 internal suspend fun buildVaultItemSnapshots(
     items: List<VaultViewItem>,
-    notesText: String?,
     leContext: LeContext,
     actionHandlers: MutableMap<String, () -> Unit>,
-    // Keyed by item id; only the cipher detail has TOTP rows.
+    // Keyed by item id for views with live TOTP rows.
     totpStates: Map<String, TotpFieldSnapshot> = emptyMap(),
     // The Gravatar URL for the "login.username" row; null unless the Gravatar
     // preference is on.
@@ -304,15 +304,11 @@ internal suspend fun buildVaultItemSnapshots(
             )
 
             is VaultViewItem.Note -> {
-                val text = when (val c = item.content) {
-                    is VaultViewItem.Note.Content.Markdown -> notesText
-                    is VaultViewItem.Note.Content.Text -> c.text
-                }
                 out += VaultItemSnapshot(
                     id = item.id,
                     kind = VaultItemKind.NOTE,
                     title = null,
-                    text = text,
+                    text = item.content.text,
                     concealed = false,
                     monospace = false,
                     launchUrl = null,
@@ -731,11 +727,7 @@ internal suspend fun buildVaultItemSnapshots(
                         val total = status.total
                         AttachmentFieldSnapshot(
                             status = AttachmentStatusKind.LOADING,
-                            progress = if (downloaded != null && total != null && total > 0L) {
-                                downloaded.toFloat() / total.toFloat()
-                            } else {
-                                -1f
-                            },
+                            progress = progressFraction(downloaded, total),
                             downloadedText = downloaded?.let(::humanReadableByteCountSI),
                             autoResume = false,
                         )
@@ -777,7 +769,10 @@ internal suspend fun buildVaultItemSnapshots(
                     actions = att.actionsState.value.toActionSnapshots(item.id),
                     shapeState = item.shapeState,
                     clickActionId = clickActionId,
-                    attachment = attachmentSnap.copy(drag = item.drag?.let(::AttachmentDragSnapshot)),
+                    attachment = attachmentSnap.copy(
+                        drag = item.drag?.let(::AttachmentDragSnapshot),
+                        offline = att.offlineState?.value?.toSnapshotOrNull(),
+                    ),
                 )
             }
 
@@ -786,6 +781,19 @@ internal suspend fun buildVaultItemSnapshots(
                 kind = VaultItemKind.QR,
                 title = null,
                 text = item.data,
+                concealed = false,
+                monospace = false,
+                launchUrl = null,
+                switchValue = false,
+                actions = emptyList(),
+            )
+
+            // A grouped form sets rows apart with a new section, not a line.
+            is VaultViewItem.Divider -> out += VaultItemSnapshot(
+                id = item.id,
+                kind = VaultItemKind.SECTION,
+                title = null,
+                text = null,
                 concealed = false,
                 monospace = false,
                 launchUrl = null,
@@ -950,7 +958,58 @@ data class AttachmentFieldSnapshot(
     val downloadedText: String?,
     val autoResume: Boolean,
     val drag: AttachmentDragSnapshot? = null,
+    val offline: AttachmentOfflineSnapshot? = null,
 )
+
+/** The state of the offline copy of a synced attachment. */
+enum class AttachmentOfflineStatusKind {
+    SAVING,
+
+    /** Waits for a network the setting that keeps every attachment offline allows. */
+    WAITING,
+    AVAILABLE,
+    FAILED,
+}
+
+/**
+ * The offline copy of a synced attachment; `null` in place of it means the attachment is not kept
+ * offline. [progress] is the saved fraction (0..1), or -1 when indeterminate.
+ */
+data class AttachmentOfflineSnapshot(
+    val status: AttachmentOfflineStatusKind,
+    val progress: Float,
+)
+
+internal fun OfflineAttachmentStatus.toSnapshotOrNull(): AttachmentOfflineSnapshot? = when (this) {
+    is OfflineAttachmentStatus.None -> null
+    is OfflineAttachmentStatus.Saving -> AttachmentOfflineSnapshot(
+        status = AttachmentOfflineStatusKind.SAVING,
+        progress = progressFraction(downloaded, total),
+    )
+
+    is OfflineAttachmentStatus.WaitingForNetwork -> AttachmentOfflineSnapshot(
+        status = AttachmentOfflineStatusKind.WAITING,
+        progress = 0f,
+    )
+
+    is OfflineAttachmentStatus.Available -> AttachmentOfflineSnapshot(
+        status = AttachmentOfflineStatusKind.AVAILABLE,
+        progress = 1f,
+    )
+
+    is OfflineAttachmentStatus.Failed -> AttachmentOfflineSnapshot(
+        status = AttachmentOfflineStatusKind.FAILED,
+        progress = 0f,
+    )
+}
+
+/** The transferred fraction (0..1), or -1 when the size is unknown. */
+private fun progressFraction(downloaded: Long?, total: Long?): Float =
+    if (downloaded != null && total != null && total > 0L) {
+        (downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+    } else {
+        -1f
+    }
 
 /**
  * The live state of a TOTP badge, computed by the shared [totpCodeFlow] and pushed every second, so the

@@ -29,8 +29,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.AlternateEmail
 import androidx.compose.material.icons.outlined.CreditCard
+import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Info
@@ -41,6 +43,7 @@ import androidx.compose.material.icons.outlined.Password
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material.icons.outlined.PhoneIphone
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material.icons.outlined.Title
@@ -246,9 +249,12 @@ fun Section(
                 .combineAlpha(MediumEmphasisAlpha),
         )
     } else if (expressive) {
+        // The items around add 3 dp of their own outer padding,
+        // see FlatItemLayoutExpressive. Together the gap matches
+        // the horizontal gap between an item and the screen edge.
         Spacer(
             modifier = Modifier
-                .height(24.dp),
+                .height(Dimens.contentPadding - 3.dp),
         )
     } else {
         HorizontalDivider(
@@ -340,6 +346,7 @@ fun ColumnScope.VaultItemTextContent(
 fun CompactVaultItem(
     modifier: Modifier = Modifier,
     item: VaultItemPresentation,
+    elevation: Dp = 0.dp,
     shapeState: Int = ShapeState.ALL,
     padding: PaddingValues? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
@@ -348,6 +355,7 @@ fun CompactVaultItem(
 ) {
     FlatItemLayoutExpressive(
         modifier = modifier,
+        elevation = elevation,
         shapeState = shapeState,
         padding = padding,
         content = {
@@ -703,6 +711,9 @@ internal fun resolveSearchContextBadgeIcon(field: VaultTextField?): ImageVector 
         VaultTextField.Gpg -> Icons.Outlined.KeyguardGpgKey
         VaultTextField.Password -> Icons.Outlined.Password
         VaultTextField.CardNumber -> Icons.Outlined.CreditCard
+        VaultTextField.BankAccount -> Icons.Outlined.AccountBalance
+        VaultTextField.DriversLicense -> Icons.Outlined.DirectionsCar
+        VaultTextField.Passport -> Icons.Outlined.Public
         else -> Icons.Outlined.Info
     }
 
@@ -858,6 +869,10 @@ fun FlatDropdownSimpleExpressive(
         ?: LocalContentColor.current,
     shapeState: Int = ShapeState.ALL,
     expressive: Boolean = LocalExpressive.current,
+    padding: PaddingValues? = null,
+    shape: Shape? = null,
+    contentPadding: PaddingValues? = null,
+    leadingSpacing: Dp = 16.dp,
     content: @Composable ColumnScope.() -> Unit,
     dropdown: List<ContextItem> = emptyList(),
     footer: (@Composable ColumnScope.() -> Unit)? = null,
@@ -875,6 +890,10 @@ fun FlatDropdownSimpleExpressive(
         contentColor = contentColor,
         shapeState = shapeState,
         expressive = expressive,
+        padding = padding,
+        shape = shape,
+        contentPadding = contentPadding,
+        leadingSpacing = leadingSpacing,
         content = content,
         dropdown = if (dropdown.isNotEmpty()) {
             // composable
@@ -927,6 +946,10 @@ fun FlatDropdownLayoutExpressive(
         ?: LocalContentColor.current,
     shapeState: Int = ShapeState.ALL,
     expressive: Boolean = LocalExpressive.current,
+    padding: PaddingValues? = null,
+    shape: Shape? = null,
+    contentPadding: PaddingValues? = null,
+    leadingSpacing: Dp = 16.dp,
     content: @Composable ColumnScope.() -> Unit,
     dropdown: (@Composable DropdownScope.() -> Unit)? = null,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
@@ -945,6 +968,10 @@ fun FlatDropdownLayoutExpressive(
         contentColor = contentColor,
         shapeState = shapeState,
         expressive = expressive,
+        padding = padding,
+        shape = shape,
+        contentPadding = contentPadding,
+        leadingSpacing = leadingSpacing,
         content = {
             content()
 
@@ -1038,6 +1065,11 @@ fun FlatItemLayoutExpressive(
     shapeState: Int = ShapeState.ALL,
     expressive: Boolean = LocalExpressive.current,
     padding: PaddingValues? = null,
+    // Overrides the shape that the shape state picks.
+    shape: Shape? = null,
+    // Padding around the leading, content and trailing slots.
+    contentPadding: PaddingValues? = null,
+    leadingSpacing: Dp = 16.dp,
     content: @Composable ColumnScope.() -> Unit,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
     leading: (@Composable RowScope.() -> Unit)? = null,
@@ -1060,7 +1092,7 @@ fun FlatItemLayoutExpressive(
                 drawRect(color)
             }
     }
-    val shape: Shape = surfaceShape(
+    val surfaceShape: Shape = shape ?: surfaceShape(
         shapeState = shapeState,
         expressive = expressive,
     )
@@ -1092,7 +1124,7 @@ fun FlatItemLayoutExpressive(
                         )
                 },
             )
-            .clip(shape)
+            .clip(surfaceShape)
             .then(background),
     ) {
         Row(
@@ -1106,8 +1138,10 @@ fun FlatItemLayoutExpressive(
                 )
                 .minimumInteractiveComponentSize()
                 .padding(
-                    horizontal = innerHorizontalPadding,
-                    vertical = innerVerticalPadding,
+                    contentPadding ?: PaddingValues(
+                        horizontal = innerHorizontalPadding,
+                        vertical = innerVerticalPadding,
+                    ),
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -1127,7 +1161,7 @@ fun FlatItemLayoutExpressive(
                     ) {
                         leading()
                     }
-                    Spacer(Modifier.width(16.dp))
+                    Spacer(Modifier.width(leadingSpacing))
                 }
                 Column(
                     modifier = Modifier

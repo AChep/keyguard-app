@@ -31,8 +31,8 @@ Keyguard ask.
 
 1. In Keyguard, open **Settings > Autofill > Browser extension**.
 2. While **Enable browser extension** is on, the default, Keyguard installs
-   a connector for each browser found. On Windows, it installs one for every
-   supported browser, so portable and custom-folder installs work too.
+   a connector for each browser found, or for every supported browser on
+   Windows.
 3. Install the Keyguard extension from the store link on this screen.
 4. In the browser, select the Keyguard icon in the toolbar, then select
    **Pair**. The popup shows a 6-digit code.
@@ -41,9 +41,8 @@ Keyguard ask.
 6. To use another name, change **Browser name**.
 7. Select **Approve**. The popup lists the logins for the current page.
 
-Pairing needs an unlocked vault. Keyguard keeps pairings outside the vault, to
-recognize browsers while it's locked. The vault confirms them: after you reset
-or replace it, pair each browser again.
+Pairing needs an unlocked vault. After you reset or replace the vault, pair
+each browser again.
 
 ### Flatpak
 
@@ -52,8 +51,7 @@ on the host. For Firefox, that's `~/.mozilla/native-messaging-hosts`; for
 other browsers, `NativeMessagingHosts` in their `~/.config` folder, such as
 `~/.config/google-chrome/NativeMessagingHosts`. Flathub browsers keep theirs
 in `~/.var/app/<app ID>`, such as
-`~/.var/app/org.mozilla.firefox/.mozilla/native-messaging-hosts` or
-`~/.var/app/com.google.Chrome/config/google-chrome/NativeMessagingHosts`. To
+`~/.var/app/org.mozilla.firefox/.mozilla/native-messaging-hosts`. To
 add a browser, create its folder, then restart Keyguard. LibreWolf, Waterfox,
 Zen Browser and Floorp use Firefox's folder and show as Firefox.
 
@@ -150,6 +148,7 @@ Open these in the extension's options page.
 | **Ask to save data** | Offers to save a login after you sign in or sign up | On |
 | **Turn off browser password saving** | Stops the browser from offering to save passwords, with the `privacy` permission | Off |
 | **Passkeys support** | Lets Keyguard answer the passkey requests of websites | On |
+| **Connection** | **Browser connector** or **WebSocket** | Browser connector |
 
 ## Connector statuses
 
@@ -181,8 +180,8 @@ When the extension can't use Keyguard, the popup shows one of these.
 | "Update the Keyguard extension" | The app no longer supports this extension. | Update the extension. |
 | "Update the Keyguard app" | The app can't read its browser pairings. | Update the app, then select **Retry**. |
 | "Connector not verified" | Keyguard refused a connector it didn't bundle. | Restart Keyguard, which repairs its connectors. |
-| "Too many browsers connected" | Keyguard serves at most 8 browser connections. | Close another browser or profile using the extension, then select **Retry**. |
-| "WebAssembly is blocked" | The browser runs the extension without WebAssembly, which Keyguard needs for encryption. | In Chromium browsers, allow **JavaScript optimization** for the Keyguard extension in site settings. In Firefox, set `javascript.options.wasm` to `true` in `about:config`. Then restart the browser. |
+| "Too many browsers connected" | Keyguard serves at most 8 connector and 4 WebSocket connections. | Close another connection of the same kind, then select **Retry**. |
+| "WebAssembly is blocked" | The browser blocks WebAssembly, which the extension needs for encryption. | In Chromium browsers, allow **JavaScript optimization** for the extension in site settings. In Firefox, set `javascript.options.wasm` to `true` in `about:config`. Then restart the browser. |
 
 ## Limitations
 
@@ -190,7 +189,7 @@ When the extension can't use Keyguard, the popup shows one of these.
 | --- | --- |
 | Mac App Store, native macOS app | No browser extension. Use the DMG build. |
 | Microsoft Store, MSIX | Keep the `keyguard-browser-host.exe` app execution alias on. |
-| Linux | Browsers installed with Snap, such as Firefox on Ubuntu, can't start the connector. |
+| Linux | Snap browsers, such as Firefox on Ubuntu, can't start the connector. Use WebSocket: turn on **Connect over WebSocket** in Keyguard, set the extension's **Connection** to **WebSocket**, select **Pair over WebSocket** in Keyguard, then pair within 5 minutes. |
 | macOS | No Safari extension |
 
 ## Troubleshooting

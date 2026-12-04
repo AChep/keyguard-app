@@ -82,6 +82,7 @@ import com.artemchep.keyguard.feature.export.ExportRoute
 import com.artemchep.keyguard.feature.home.vault.add.AddRoute
 import com.artemchep.keyguard.feature.home.vault.add.LeAddRoute
 import com.artemchep.keyguard.feature.home.vault.screen.VaultViewPasswordHistoryRoute
+import com.artemchep.keyguard.feature.home.vault.screen.content.bankAccountTypeTitle
 import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.feature.localization.wrap
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
@@ -552,7 +553,7 @@ fun RememberStateFlowScope.cipherSendAction(
 ) = kotlin.run {
     data class SendItem(
         val name: TextHolder,
-        val value: String,
+        val value: TextHolder,
     )
 
     data class SendItemTranslated(
@@ -569,7 +570,7 @@ fun RememberStateFlowScope.cipherSendAction(
         }
         return SendItem(
             name = name,
-            value = value,
+            value = TextHolder.Value(value),
         )
     }
 
@@ -709,6 +710,101 @@ fun RememberStateFlowScope.cipherSendAction(
         ).let { yield(it) }
     }
 
+    suspend fun SequenceScope<SendItem?>.yieldCipherBankAccountItems(bankAccount: DSecret.BankAccount?) {
+        if (bankAccount == null) return
+        createSendItemOrNull(
+            name = TextHolder.Res(Res.string.bank_account_bank_name),
+            value = bankAccount.bankName,
+        ).let { yield(it) }
+        createSendItemOrNull(
+            name = TextHolder.Res(Res.string.bank_account_name_on_account),
+            value = bankAccount.nameOnAccount,
+        ).let { yield(it) }
+        bankAccount.accountType
+            ?.takeUnless { it.isBlank() }
+            ?.let { accountType ->
+                SendItem(
+                    name = TextHolder.Res(Res.string.bank_account_type),
+                    value = bankAccountTypeTitle(accountType),
+                )
+            }
+            .let { yield(it) }
+        createSendItemOrNull(
+            name = TextHolder.Res(Res.string.bank_account_number),
+            value = bankAccount.accountNumber,
+        ).let { yield(it) }
+        createSendItemOrNull(
+            name = TextHolder.Res(Res.string.bank_account_routing_number),
+            value = bankAccount.routingNumber,
+        ).let { yield(it) }
+        createSendItemOrNull(
+            name = TextHolder.Res(Res.string.bank_account_branch_number),
+            value = bankAccount.branchNumber,
+        ).let { yield(it) }
+        createSendItemOrNull(
+            name = TextHolder.Res(Res.string.bank_account_pin),
+            value = bankAccount.pin,
+        ).let { yield(it) }
+        createSendItemOrNull(
+            name = TextHolder.Res(Res.string.bank_account_swift_code),
+            value = bankAccount.swiftCode,
+        ).let { yield(it) }
+        createSendItemOrNull(
+            name = TextHolder.Res(Res.string.bank_account_iban),
+            value = bankAccount.iban,
+        ).let { yield(it) }
+        createSendItemOrNull(
+            name = TextHolder.Res(Res.string.bank_account_phone),
+            value = bankAccount.bankContactPhone,
+        ).let { yield(it) }
+    }
+
+    suspend fun SequenceScope<SendItem?>.yieldCipherDriversLicenseItems(driversLicense: DSecret.DriversLicense?) {
+        if (driversLicense == null) return
+        listOf(
+            Res.string.identity_first_name to driversLicense.firstName,
+            Res.string.identity_middle_name to driversLicense.middleName,
+            Res.string.identity_last_name to driversLicense.lastName,
+            Res.string.license_number to driversLicense.licenseNumber,
+            Res.string.date_of_birth to driversLicense.dateOfBirth,
+            Res.string.issuing_country to driversLicense.issuingCountry,
+            Res.string.drivers_license_issuing_state to driversLicense.issuingState,
+            Res.string.issuing_authority to driversLicense.issuingAuthority,
+            Res.string.issue_date to driversLicense.issueDate,
+            Res.string.expiration_date to driversLicense.expirationDate,
+            Res.string.drivers_license_class to driversLicense.licenseClass,
+        ).forEach { (name, value) ->
+            createSendItemOrNull(
+                name = TextHolder.Res(name),
+                value = value,
+            ).let { yield(it) }
+        }
+    }
+
+    suspend fun SequenceScope<SendItem?>.yieldCipherPassportItems(passport: DSecret.Passport?) {
+        if (passport == null) return
+        listOf(
+            Res.string.identity_first_name to passport.givenName,
+            Res.string.identity_last_name to passport.surname,
+            Res.string.date_of_birth to passport.dateOfBirth,
+            Res.string.passport_sex to passport.sex,
+            Res.string.passport_birth_place to passport.birthPlace,
+            Res.string.passport_nationality to passport.nationality,
+            Res.string.passport_number to passport.passportNumber,
+            Res.string.passport_type to passport.passportType,
+            Res.string.passport_national_identification_number to passport.nationalIdentificationNumber,
+            Res.string.issuing_country to passport.issuingCountry,
+            Res.string.issuing_authority to passport.issuingAuthority,
+            Res.string.issue_date to passport.issueDate,
+            Res.string.expiration_date to passport.expirationDate,
+        ).forEach { (name, value) ->
+            createSendItemOrNull(
+                name = TextHolder.Res(name),
+                value = value,
+            ).let { yield(it) }
+        }
+    }
+
     suspend fun SequenceScope<SendItem?>.yieldCipherGpgKeyItems(gpgKey: DSecret.GpgKey?) {
         if (gpgKey == null) return
         createSendItemOrNull(
@@ -726,13 +822,16 @@ fun RememberStateFlowScope.cipherSendAction(
         yieldCipherCardItems(cipher.card)
         yieldCipherIdentityItems(cipher.identity)
         yieldCipherSshKeyItems(cipher.sshKey)
+        yieldCipherBankAccountItems(cipher.bankAccount)
+        yieldCipherDriversLicenseItems(cipher.driversLicense)
+        yieldCipherPassportItems(cipher.passport)
         yieldCipherGpgKeyItems(cipher.gpgKey)
 
         // Urls
         cipher.uris.forEach { uri ->
             val item = SendItem(
                 name = TextHolder.Res(Res.string.uri),
-                value = uri.uri,
+                value = TextHolder.Value(uri.uri),
             )
             yield(item)
         }
@@ -775,7 +874,7 @@ fun RememberStateFlowScope.cipherSendAction(
                 .map {
                     SendItemTranslated(
                         name = translate(it.name),
-                        value = it.value,
+                        value = translate(it.value),
                     )
                 }
                 .associateBy {

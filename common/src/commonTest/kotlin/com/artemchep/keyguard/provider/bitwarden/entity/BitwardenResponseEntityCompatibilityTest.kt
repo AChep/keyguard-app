@@ -60,6 +60,155 @@ class BitwardenResponseEntityCompatibilityTest {
     }
 
     @Test
+    fun `cipher decodes a bank account with camel and pascal keys`() {
+        val camel = json.decodeFromString<CipherEntity>(
+            """
+            {
+              "id": "cipher-bank",
+              "type": 6,
+              "revisionDate": "2024-01-01T00:00:00Z",
+              "bankAccount": {
+                "bankName": "Fixture Savings Bank",
+                "accountNumber": "0001234567",
+                "routingNumber": "110000000"
+              }
+            }
+            """.trimIndent(),
+        )
+        val pascal = json.decodeFromString<CipherEntity>(
+            """
+            {
+              "Id": "cipher-bank",
+              "Type": 6,
+              "RevisionDate": "2024-01-01T00:00:00Z",
+              "BankAccount": {
+                "BankName": "Fixture Savings Bank",
+                "AccountNumber": "0001234567",
+                "RoutingNumber": "110000000"
+              }
+            }
+            """.trimIndent(),
+        )
+
+        val expected = BankAccountEntity(
+            bankName = "Fixture Savings Bank",
+            accountNumber = "0001234567",
+            routingNumber = "110000000",
+        )
+        assertEquals(CipherTypeEntity.BankAccount, camel.type)
+        assertEquals(expected, camel.bankAccount)
+        assertEquals(CipherTypeEntity.BankAccount, pascal.type)
+        assertEquals(expected, pascal.bankAccount)
+    }
+
+    @Test
+    fun `cipher decodes a driver's license with camel and pascal keys`() {
+        val camel = json.decodeFromString<CipherEntity>(
+            """
+            {
+              "id": "cipher-license",
+              "type": 7,
+              "revisionDate": "2024-01-01T00:00:00Z",
+              "driversLicense": {
+                "firstName": "Fixture",
+                "licenseNumber": "D0012345",
+                "issuingState": "Noord-Holland",
+                "expirationDate": "2031-04-05"
+              }
+            }
+            """.trimIndent(),
+        )
+        val pascal = json.decodeFromString<CipherEntity>(
+            """
+            {
+              "Id": "cipher-license",
+              "Type": 7,
+              "RevisionDate": "2024-01-01T00:00:00Z",
+              "DriversLicense": {
+                "FirstName": "Fixture",
+                "LicenseNumber": "D0012345",
+                "IssuingState": "Noord-Holland",
+                "ExpirationDate": "2031-04-05"
+              }
+            }
+            """.trimIndent(),
+        )
+
+        val expected = DriversLicenseEntity(
+            firstName = "Fixture",
+            licenseNumber = "D0012345",
+            issuingState = "Noord-Holland",
+            expirationDate = "2031-04-05",
+        )
+        assertEquals(CipherTypeEntity.DriversLicense, camel.type)
+        assertEquals(expected, camel.driversLicense)
+        assertEquals(CipherTypeEntity.DriversLicense, pascal.type)
+        assertEquals(expected, pascal.driversLicense)
+    }
+
+    @Test
+    fun `cipher decodes a passport with camel and pascal keys`() {
+        val camel = json.decodeFromString<CipherEntity>(
+            """
+            {
+              "id": "cipher-passport",
+              "type": 8,
+              "revisionDate": "2024-01-01T00:00:00Z",
+              "passport": {
+                "surname": "Holder",
+                "passportNumber": "0F1234567",
+                "nationalIdentificationNumber": "000123456",
+                "expirationDate": "2032-06-07"
+              }
+            }
+            """.trimIndent(),
+        )
+        val pascal = json.decodeFromString<CipherEntity>(
+            """
+            {
+              "Id": "cipher-passport",
+              "Type": 8,
+              "RevisionDate": "2024-01-01T00:00:00Z",
+              "Passport": {
+                "Surname": "Holder",
+                "PassportNumber": "0F1234567",
+                "NationalIdentificationNumber": "000123456",
+                "ExpirationDate": "2032-06-07"
+              }
+            }
+            """.trimIndent(),
+        )
+
+        val expected = PassportEntity(
+            surname = "Holder",
+            passportNumber = "0F1234567",
+            nationalIdentificationNumber = "000123456",
+            expirationDate = "2032-06-07",
+        )
+        assertEquals(CipherTypeEntity.Passport, camel.type)
+        assertEquals(expected, camel.passport)
+        assertEquals(CipherTypeEntity.Passport, pascal.type)
+        assertEquals(expected, pascal.passport)
+    }
+
+    @Test
+    fun `cipher decodes the types after a passport as unknown`() {
+        listOf(9, 999).forEach { type ->
+            val entity = json.decodeFromString<CipherEntity>(
+                """
+                {
+                  "id": "cipher-unknown",
+                  "type": $type,
+                  "revisionDate": "2024-01-01T00:00:00Z"
+                }
+                """.trimIndent(),
+            )
+
+            assertEquals(CipherTypeEntity.Unknown, entity.type, "type = $type")
+        }
+    }
+
+    @Test
     fun `cipher does not serialize unknown type`() {
         val entity = CipherEntity(
             id = "cipher-unknown",
@@ -73,7 +222,7 @@ class BitwardenResponseEntityCompatibilityTest {
     }
 
     @Test
-    fun `send decodes unknown type as unknown`() {
+    fun `send decodes an item send with its item`() {
         val entity = json.decodeFromString<SendEntity>(
             """
             {
@@ -103,6 +252,31 @@ class BitwardenResponseEntityCompatibilityTest {
               "expirationDate": null,
               "deletionDate": "2024-01-08T00:00:00Z",
               "hideEmail": false
+            }
+            """.trimIndent(),
+        )
+
+        assertEquals(SendTypeEntity.Item, entity.type)
+        assertEquals(1, entity.data?.encryptionVersion)
+        assertEquals("""{"format_version":1}""", entity.data?.data?.jsonPrimitive?.content)
+        assertEquals("cipher-1", entity.data?.metadata?.itemId)
+    }
+
+    @Test
+    fun `send decodes unknown type as unknown`() {
+        val entity = json.decodeFromString<SendEntity>(
+            """
+            {
+              "object": "send",
+              "id": "send-future",
+              "accessId": "access-send-future",
+              "type": 999,
+              "name": "2.name",
+              "key": "2.key",
+              "accessCount": 0,
+              "disabled": false,
+              "revisionDate": "2024-01-01T00:00:00Z",
+              "deletionDate": "2024-01-08T00:00:00Z"
             }
             """.trimIndent(),
         )

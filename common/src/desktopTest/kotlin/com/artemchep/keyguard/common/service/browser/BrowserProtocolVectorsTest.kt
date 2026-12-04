@@ -3,6 +3,7 @@ package com.artemchep.keyguard.common.service.browser
 import com.artemchep.keyguard.common.util.hexToByteArray
 import com.artemchep.keyguard.crypto.NativeCryptoGenerator
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserMessages
+import com.artemchep.keyguard.feature.browserextension.protocol.BrowserProtocol
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserReassembler
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserVaultState
 import com.artemchep.keyguard.feature.browserextension.protocol.HelloRequest
@@ -23,10 +24,12 @@ import kotlin.test.assertTrue
 
 /** The app against `browserExtension/protocol/vectors/noise_xx.json`, which the extension reads too. */
 class BrowserProtocolVectorsTest {
-    private val vectors = run {
+    private val file = run {
         val text = requireNotNull(javaClass.getResource("/noise_xx.json")) { "Missing noise_xx.json" }.readText()
-        Json.parseToJsonElement(text).jsonObject.getValue("keyguard").jsonObject
+        Json.parseToJsonElement(text).jsonObject
     }
+    private val vectors = file.getValue("keyguard").jsonObject
+    private val websocketVectors = file.getValue("keyguard_websocket").jsonArray.map { it.jsonObject }
     private val pairing = vectors.getValue("pairing").jsonObject
     private val crypto = NativeCryptoGenerator()
 
@@ -96,6 +99,27 @@ class BrowserProtocolVectorsTest {
             BrowserMessages.response(2, browserOk(PairCommitResponse(nonce))).decodeToString(),
         )
     }
+
+    @Test
+    fun `the prologues match the vectors`() {
+        assertContentEquals(vectors.hex("init_prologue"), BrowserProtocol.prologue(vectors.origin()))
+        // The WebSocket origins: a Chromium one without its trailing slash, and Firefox's.
+        assertEquals(2, websocketVectors.size)
+        for (vector in websocketVectors) {
+            val prologue = BrowserProtocol.prologue(vector.origin())
+            assertContentEquals(vector.hex("init_prologue"), prologue, vector.origin())
+            assertContentEquals(vector.hex("resp_prologue"), prologue, vector.origin())
+            // The handshake alone, with empty payloads: messages of 32, 96 and 64 bytes.
+            val messages = vector.getValue("messages").jsonArray.map { it.jsonObject }
+            assertEquals(listOf(32, 96, 64), messages.map { it.hex("ciphertext").size })
+            assertTrue(messages.all { it.hex("payload").isEmpty() && "text" !in it })
+        }
+        // Each origin binds its own handshake, so a pairing belongs to its origin.
+        val hashes = (websocketVectors + vectors).map { it.getValue("handshake_hash").jsonPrimitive.content }
+        assertEquals(hashes.size, hashes.toSet().size)
+    }
+
+    private fun JsonObject.origin(): String = getValue("origin").jsonPrimitive.content
 
     private fun JsonObject.hex(key: String): ByteArray = getValue(key).jsonPrimitive.content.hexToByteArray()
 

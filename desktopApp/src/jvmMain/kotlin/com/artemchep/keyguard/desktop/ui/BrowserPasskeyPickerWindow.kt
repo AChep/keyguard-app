@@ -23,9 +23,9 @@ import com.artemchep.keyguard.common.service.agent.MAX_AGENT_CALLER_NAME_LENGTH
 import com.artemchep.keyguard.common.service.agent.sanitizedAgentDisplayValue
 import com.artemchep.keyguard.common.service.browser.BrowserPasskeyPicker
 import com.artemchep.keyguard.common.service.browser.BrowserPasskeyPickers
+import com.artemchep.keyguard.feature.browser.approval.browserConnectionNotes
 import com.artemchep.keyguard.platform.lifecycle.LePlatformLifecycleProvider
 import com.artemchep.keyguard.res.Res
-import com.artemchep.keyguard.res.browser_extension_approval_unverified
 import com.artemchep.keyguard.res.browser_extension_history_pairing
 import com.artemchep.keyguard.res.browser_extension_passkey_another_device
 import com.artemchep.keyguard.res.browser_extension_passkey_create_title
@@ -110,10 +110,10 @@ private fun BrowserPasskeyPickerFooter(
                     text = stringResource(Res.string.browser_extension_history_pairing, pairingName),
                 )
             }
-            // Without a verified connector, the browser process may be another program.
-            if (!picker.session.verifiedHost) {
+            // What Keyguard can't verify about the browser that asks.
+            browserConnectionNotes(picker.session).forEach { note ->
                 BrowserPasskeyPickerNote(
-                    text = stringResource(Res.string.browser_extension_approval_unverified),
+                    text = note,
                 )
             }
         }

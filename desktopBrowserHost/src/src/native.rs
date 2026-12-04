@@ -1,10 +1,9 @@
 //! Native messaging: each message is a native-endian `u32` length, then
 //! UTF-8 JSON. The extension sends Noise frames; the host sends Noise frames
 //! and the status of its connection to the app.
-use crate::status::Status;
 use anyhow::{Context, Result, ensure};
 use base64::{Engine, engine::general_purpose::STANDARD};
-use keyguard_cli_protocol::frame::BROWSER_MAX_FRAME;
+use keyguard_cli_protocol::{browser::Status, frame::BROWSER_MAX_FRAME};
 use serde::Serialize;
 use serde_json::Value;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};

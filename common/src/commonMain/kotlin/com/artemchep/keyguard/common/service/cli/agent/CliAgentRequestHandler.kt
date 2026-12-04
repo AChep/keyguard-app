@@ -20,7 +20,7 @@ import kotlinx.coroutines.withContext
 class CliAgentRequestHandler(
     private val cli: CliCommandDispatcher,
     private val environments: EnvironmentBrokerHandler,
-    /** Serves the browser extensions; by default, their streams are refused. */
+    /** Serves the browser extensions; by default, their streams are refused and WebSocket is off. */
     private val browser: BrowserExtensionStreams = UnsupportedBrowserExtension,
     private val recorder: CliAgentUsageRecorder? = null,
 ) {
@@ -60,6 +60,11 @@ class CliAgentRequestHandler(
         is CliAgentMessages.Request.Kind.ResolveMount,
         -> CliAgentAnswer(environments.handle(request, usage))
         is CliAgentMessages.Request.Kind.BrowserOpen -> browser.open(request.value)
+        is CliAgentMessages.Request.Kind.BrowserTransports -> browser.transports(request.value.revision)
+        is CliAgentMessages.Request.Kind.BrowserListenerStatus -> {
+            browser.listenerStatus(request.value)
+            CliAgentAnswer(CliAgentMessages.Response.Kind.BrowserListenerStatus(CliAgentMessages.Empty))
+        }
         // A connection authenticates once, with its first request.
         is CliAgentMessages.Request.Kind.Authenticate -> CliAgentAnswer(cliAgentError("invalid_request"))
     }

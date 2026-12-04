@@ -14,12 +14,15 @@ import com.artemchep.keyguard.common.usecase.GetCanWrite
 import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.common.usecase.GetCollections
 import com.artemchep.keyguard.common.usecase.GetOrganizations
+import com.artemchep.keyguard.common.util.StringComparatorIgnoreCase
 import com.artemchep.keyguard.feature.home.vault.VaultRoute
 import com.artemchep.keyguard.feature.home.vault.VaultRouteFactory
 import com.artemchep.keyguard.feature.home.vault.by
 import com.artemchep.keyguard.feature.home.vault.collections.CollectionsRoute
 import com.artemchep.keyguard.feature.home.vault.collections.CollectionsRouteFactory
 import com.artemchep.keyguard.feature.home.vault.collections.CollectionsState
+import com.artemchep.keyguard.feature.home.vault.model.VaultItemIcon
+import com.artemchep.keyguard.feature.home.vault.model.short
 import com.artemchep.keyguard.feature.home.vault.organization.OrganizationRoute
 import com.artemchep.keyguard.feature.home.vault.search.sort.AlphabeticalSort
 import com.artemchep.keyguard.feature.localization.wrap
@@ -36,6 +39,8 @@ import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.icons.ChevronIcon
 import com.artemchep.keyguard.ui.icons.KeyguardCipher
 import com.artemchep.keyguard.ui.icons.KeyguardCollection
+import com.artemchep.keyguard.ui.selection.SelectionItem
+import com.artemchep.keyguard.ui.selection.deselect
 import com.artemchep.keyguard.ui.selection.selectionHandle
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.Flow
@@ -188,6 +193,21 @@ suspend fun RememberStateFlowScope.organizationsScreenStateProducer(
                     organizationsIds.size > selectedOrganizationIds.size
                 },
             onClear = selectionHandle::clearSelection,
+            items = {
+                selectedOrganizations.values
+                    .map {
+                        val organization = it.organization
+                        SelectionItem(
+                            key = organization.id,
+                            title = organization.name,
+                            icon = VaultItemIcon.TextIcon.short(organization.name),
+                            accent = organization.accentColor,
+                        )
+                    }
+                    .sortedWith(StringComparatorIgnoreCase { it.title })
+                    .toImmutableList()
+            },
+            onDeselect = selectionHandle::deselect,
         )
     }
     val contentFlow = combine(

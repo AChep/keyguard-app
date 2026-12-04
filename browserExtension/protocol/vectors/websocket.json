@@ -1,0 +1,121 @@
+{
+  "description": "WebSocket transport vectors of the Keyguard browser extension protocol, see ../README.md, section 1.2. Hand-written. `origins` lists the Origin headers each channel accepts and refuses. `upgrades` lists upgrade requests with their result: `accept`, a plain HTTP `403` or `404`, or `update_required` (the agent completes the upgrade, sends that status and closes). A `null` header is absent. `control` lists the text messages and the closes of a connection. `pairing_window_seconds` is how long the app accepts a WebSocket `pair_commit` after the user opens pairing, section 8.",
+  "pairing_window_seconds": 300,
+  "channels": {
+    "production": { "port": 27584 },
+    "dev": { "port": 27585 }
+  },
+  "origins": {
+    "production": {
+      "valid": [
+        "chrome-extension://pbgoonibllaljhcpadklliddccmhdehh",
+        "chrome-extension://jmiinenokkmkljkgaahelgacgkjemebb",
+        "moz-extension://01234567-89ab-4cde-8f01-23456789abcd",
+        "moz-extension://a",
+        "moz-extension://-",
+        "moz-extension://0123456789abcdefghijklmnopqrstuvwxyz-0123456789abcdefghijklmnopq"
+      ],
+      "invalid": [
+        "chrome-extension://pbgoonibllaljhcpadklliddccmhdehh/",
+        "chrome-extension://PBGOONIBLLALJHCPADKLLIDDCCMHDEHH",
+        "CHROME-EXTENSION://pbgoonibllaljhcpadklliddccmhdehh",
+        "chrome-extension://pbgoonibllaljhcpadklliddccmhdehg",
+        "chrome-extension://pbgoonibllaljhcpadklliddccmhdeh",
+        "chrome-extension://pbgoonibllaljhcpadklliddccmhdehhh",
+        "chrome-extension://pbgoonibllaljhcpadklliddccmhdehh:80",
+        "chrome-extension://ngjnjkolmoemeghbpilkeiimhacfmkdp",
+        "chrome-extension://abcdefghijklmnopabcdefghijklmnop",
+        "chrome-extension://",
+        "moz-extension://",
+        "moz-extension://01234567-89ab-4cde-8f01-23456789abcd/",
+        "moz-extension://01234567-89AB-4CDE-8F01-23456789ABCD",
+        "MOZ-EXTENSION://01234567-89ab-4cde-8f01-23456789abcd",
+        "moz-extension://0123456789abcdefghijklmnopqrstuvwxyz-0123456789abcdefghijklmnopqr",
+        "moz-extension://0123_4567",
+        "moz-extension://a.b",
+        "moz-extension://a:80",
+        "moz-extension://user@a",
+        "moz-extension://{01234567-89ab-4cde-8f01-23456789abcd}",
+        "browser@keyguard.dev",
+        "null",
+        "",
+        "http://127.0.0.1",
+        "http://127.0.0.1:27584",
+        "http://localhost:27584",
+        "https://example.com"
+      ]
+    },
+    "dev": {
+      "valid": [
+        "chrome-extension://ngjnjkolmoemeghbpilkeiimhacfmkdp",
+        "moz-extension://01234567-89ab-4cde-8f01-23456789abcd",
+        "moz-extension://a",
+        "moz-extension://0123456789abcdefghijklmnopqrstuvwxyz-0123456789abcdefghijklmnopq"
+      ],
+      "invalid": [
+        "chrome-extension://ngjnjkolmoemeghbpilkeiimhacfmkdp/",
+        "chrome-extension://NGJNJKOLMOEMEGHBPILKEIIMHACFMKDP",
+        "chrome-extension://ngjnjkolmoemeghbpilkeiimhacfmkdo",
+        "chrome-extension://pbgoonibllaljhcpadklliddccmhdehh",
+        "chrome-extension://jmiinenokkmkljkgaahelgacgkjemebb",
+        "moz-extension://",
+        "moz-extension://01234567-89ab-4cde-8f01-23456789abcd/",
+        "moz-extension://0123456789abcdefghijklmnopqrstuvwxyz-0123456789abcdefghijklmnopqr",
+        "null",
+        "",
+        "http://127.0.0.1:27585"
+      ]
+    }
+  },
+  "upgrades": [
+    { "channel": "production", "origin": "chrome-extension://pbgoonibllaljhcpadklliddccmhdehh", "path": "/v1", "result": "accept" },
+    { "channel": "production", "origin": "chrome-extension://jmiinenokkmkljkgaahelgacgkjemebb", "path": "/v1", "result": "accept" },
+    { "channel": "production", "origin": "moz-extension://01234567-89ab-4cde-8f01-23456789abcd", "path": "/v1", "result": "accept" },
+    { "channel": "production", "origin": null, "path": "/v1", "result": "403" },
+    { "channel": "production", "origin": "null", "path": "/v1", "result": "403" },
+    { "channel": "production", "origin": "http://127.0.0.1:27584", "path": "/v1", "result": "403" },
+    { "channel": "production", "origin": "chrome-extension://pbgoonibllaljhcpadklliddccmhdehh/", "path": "/v1", "result": "403" },
+    { "channel": "production", "origin": "chrome-extension://ngjnjkolmoemeghbpilkeiimhacfmkdp", "path": "/v1", "result": "403" },
+    { "channel": "production", "origin": "chrome-extension://pbgoonibllaljhcpadklliddccmhdehh", "path": "/", "result": "404" },
+    { "channel": "production", "origin": "chrome-extension://pbgoonibllaljhcpadklliddccmhdehh", "path": "/v", "result": "404" },
+    { "channel": "production", "origin": "chrome-extension://pbgoonibllaljhcpadklliddccmhdehh", "path": "/V1", "result": "404" },
+    { "channel": "production", "origin": "chrome-extension://pbgoonibllaljhcpadklliddccmhdehh", "path": "/v1/", "result": "404" },
+    { "channel": "production", "origin": "chrome-extension://pbgoonibllaljhcpadklliddccmhdehh", "path": "/v1/x", "result": "404" },
+    { "channel": "production", "origin": "chrome-extension://pbgoonibllaljhcpadklliddccmhdehh", "path": "/v1x", "result": "404" },
+    { "channel": "production", "origin": "chrome-extension://pbgoonibllaljhcpadklliddccmhdehh", "path": "/v1?x=1", "result": "404" },
+    { "channel": "production", "origin": "chrome-extension://pbgoonibllaljhcpadklliddccmhdehh", "path": "/v-1", "result": "404" },
+    { "channel": "production", "origin": "chrome-extension://pbgoonibllaljhcpadklliddccmhdehh", "path": "/v0", "result": "update_required" },
+    { "channel": "production", "origin": "chrome-extension://pbgoonibllaljhcpadklliddccmhdehh", "path": "/v2", "result": "update_required" },
+    { "channel": "production", "origin": "moz-extension://01234567-89ab-4cde-8f01-23456789abcd", "path": "/v2", "result": "update_required" },
+    { "channel": "production", "origin": "chrome-extension://pbgoonibllaljhcpadklliddccmhdehh", "path": "/v99999999999999999999", "result": "update_required" },
+    { "channel": "production", "origin": "https://example.com", "path": "/v2", "result": "403" },
+    { "channel": "production", "origin": "https://example.com", "path": "/", "result": "403" },
+    { "channel": "dev", "origin": "chrome-extension://ngjnjkolmoemeghbpilkeiimhacfmkdp", "path": "/v1", "result": "accept" },
+    { "channel": "dev", "origin": "moz-extension://01234567-89ab-4cde-8f01-23456789abcd", "path": "/v1", "result": "accept" },
+    { "channel": "dev", "origin": "chrome-extension://pbgoonibllaljhcpadklliddccmhdehh", "path": "/v1", "result": "403" },
+    { "channel": "dev", "origin": "chrome-extension://ngjnjkolmoemeghbpilkeiimhacfmkdp", "path": "/", "result": "404" },
+    { "channel": "dev", "origin": "chrome-extension://ngjnjkolmoemeghbpilkeiimhacfmkdp", "path": "/v2", "result": "update_required" }
+  ],
+  "control": {
+    "max_message_bytes": 65535,
+    "status": [
+      { "text": "{\"type\":\"status\",\"status\":\"ready\"}", "status": "ready", "close": null },
+      { "text": "{\"type\":\"status\",\"status\":\"app_unavailable\"}", "status": "app_unavailable", "close": 1000 },
+      { "text": "{\"type\":\"status\",\"status\":\"integration_disabled\"}", "status": "integration_disabled", "close": 1000 },
+      { "text": "{\"type\":\"status\",\"status\":\"too_many_sessions\"}", "status": "too_many_sessions", "close": 1000 },
+      { "text": "{\"type\":\"status\",\"status\":\"update_required\"}", "status": "update_required", "close": 1000 }
+    ],
+    "ping": "{\"type\":\"ping\"}",
+    "ping_interval_seconds": 20,
+    "agent_ignores": ["not json", "{\"type\":\"unknown\"}"],
+    "closes": [
+      { "sender": "extension", "case": "the extension ends the session", "code": 1000 },
+      { "sender": "agent", "case": "status other than ready", "code": 1000 },
+      { "sender": "agent", "case": "message of 65,536 bytes", "code": 1009 },
+      { "sender": "agent", "case": "empty binary message", "code": 1002 },
+      { "sender": "agent", "case": "protocol error", "code": 1002 },
+      { "sender": "agent", "case": "the app closes the stream", "code": 1001 },
+      { "sender": "agent", "case": "WebSocket turned off in the app", "code": 1001 }
+    ]
+  }
+}

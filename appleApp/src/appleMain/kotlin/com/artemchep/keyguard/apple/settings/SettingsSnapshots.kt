@@ -153,6 +153,22 @@ data class AppPreferencesSnapshot(
     val useExternalBrowser: Boolean = false,
     /** True when WebDAV writes go through a temporary upload followed by MOVE. */
     val webDavTransactions: Boolean = true,
+    /** True when synced attachments up to the maximum size are kept available offline. */
+    val attachmentsOfflineAll: Boolean = false,
+    /** The maximum attachment size of [attachmentsOfflineAll], formatted. */
+    val attachmentsOfflineMaxSizeTitle: String = "",
+    /**
+     * The options of the maximum attachment size of [attachmentsOfflineAll].
+     * The option id is the size in bytes.
+     */
+    val attachmentsOfflineMaxSizeOptions: List<SettingOptionSnapshot> = emptyList(),
+    /** The networks [attachmentsOfflineAll] downloads its copies over, formatted. */
+    val attachmentsOfflineNetworkTitle: String = "",
+    /**
+     * The options of the networks [attachmentsOfflineAll] downloads its copies over.
+     * The option id is the name of the network.
+     */
+    val attachmentsOfflineNetworkOptions: List<SettingOptionSnapshot> = emptyList(),
 ) {
     companion object {
         val empty = AppPreferencesSnapshot()

@@ -106,6 +106,25 @@ mask holds Noise only. KKhfs needs ML-KEM, which AWS-LC runs through
 a third of the size. The tests of the core and of `keyguard-crypto-c` also run
 without `full`; the ones that need it are gated on it.
 
+XChaCha20-Poly1305 is HChaCha20 of the pinned RustCrypto `chacha20`, then
+AWS-LC's ChaCha20-Poly1305.
+
+Bitwarden account encryption v2 lives in the `bitwarden` module of the core.
+It opens and seals the COSE_Encrypt0 of a type 7 EncString and the
+DataEnvelope of a sealed vault item, and verifies the signed state of an
+account. `coset` frames the messages; the core builds and checks every header
+and the associated data itself. AES-GCM and ChaCha20-Poly1305 come from
+AWS-LC: XChaCha20-Poly1305 puts the HChaCha20 step of `chacha20` in front,
+and XAES-256-GCM its own key derivation on `aes`. ML-DSA-44 comes from AWS-LC
+and Ed25519 from `ed25519-dalek`. An encoded symmetric key is 64 raw bytes or
+a COSE_Key padded to at least 65, and the core never returns or accepts an
+unpadded COSE_Key. Symmetric and signing keys are read with the low-level CBOR
+decoder into zeroizing buffers, in the one shape the official clients write;
+the signing key of an account never leaves the core. The vectors of
+a test account captured from an official client checks the formats byte for
+byte, the draft vector checks XChaCha20-Poly1305, and the C2SP vectors check
+XAES-256-GCM.
+
 Streaming digest, HMAC, AES-CBC-PKCS#7, and fused AES-CBC/HMAC sessions accept
 raw chunks of at most 64 KiB. Registry lookup is short-lived and each handle
 has its own lock, so unrelated sessions can progress concurrently. AES
@@ -149,7 +168,11 @@ python3 ../../../scripts/native_protocol.py generate crypto
 Run the bounded fuzz targets with `cargo fuzz run dispatch`,
 `cargo fuzz run session_lifecycle`, `cargo fuzz run ssh_private_key_import`,
 `cargo fuzz run ssh_certificate_describe`, `cargo fuzz run ed25519_verify`,
-`cargo fuzz run noise_session`, and `cargo fuzz run openpgp_read`.
+`cargo fuzz run noise_session`, `cargo fuzz run bitwarden_v2`, and
+`cargo fuzz run openpgp_read`.
+`bitwarden_v2` enables the core's `fuzzing` feature to encrypt and sign inputs
+before exercising the signing-key and signed-document parsers. Its padding
+regression test runs with `cargo test -p keyguard-crypto-fuzz --bin bitwarden_v2`.
 Release performance baselines are
 `cargo bench -p keyguard-crypto-core --bench argon2` and
 `cargo bench -p keyguard-crypto-core --bench bulk_primitives`. The diagnostic

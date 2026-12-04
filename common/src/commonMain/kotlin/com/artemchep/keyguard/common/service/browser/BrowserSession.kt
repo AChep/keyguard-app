@@ -84,7 +84,10 @@ internal class BrowserSession(
     private val pairings: BrowserPairings,
     private val vaultAccess: BrowserVaultAccess,
     private val approvals: BrowserApprovals,
+    /** The pairing attempts of the session's transport. */
     private val pairingAttempts: BrowserPairingAttempts,
+    /** Whether the session's transport takes a new pairing attempt now. */
+    private val pairingAllowed: () -> Boolean,
     private val requestLog: BrowserRequestLog,
     saveWindows: BrowserSaveWindows,
     private val cryptoGenerator: CryptoGenerator,
@@ -92,7 +95,7 @@ internal class BrowserSession(
     passwordGenerator: PasswordGeneratorConfigReader,
     passkeys: BrowserPasskeys,
     private val logRepository: LogRepository,
-    /** Whether the integration serves extensions; the session ends once it does not. */
+    /** Whether the integration serves the session's transport; the session ends once it does not. */
     private val active: Flow<Boolean>,
     /** Shows the session as paired by a pairing. */
     private val onPaired: (sessionId: String, pairingId: String) -> Unit,
@@ -173,6 +176,7 @@ internal class BrowserSession(
                 vaultAccess = vaultAccess,
                 approvals = approvals,
                 attempts = pairingAttempts,
+                pairingAllowed = pairingAllowed,
                 requestLog = requestLog,
                 cryptoGenerator = cryptoGenerator,
                 session = { session.value },

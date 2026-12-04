@@ -537,6 +537,25 @@ class BrowserVaultOperationsTest {
     }
 
     @Test
+    fun `a favorite item says so`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        fixture.login("a", name = "Favorite")
+        fixture.login("b", name = "Plain")
+        fixture.ciphers.value = fixture.ciphers.value.map { cipher ->
+            if (cipher.id == "a") cipher.copy(favorite = true) else cipher
+        }
+        val client = paired(fixture)
+
+        val items = client.call(suggest(10, PAGE)).items().associateBy { it.string("name") }
+        assertEquals(
+            mapOf<String?, Boolean?>("Favorite" to true, "Plain" to null),
+            items.mapValues { (_, item) -> item.bool("favorite") },
+        )
+        val search = """{"id":11,"type":"search","query":"favorite","url":"$PAGE"}"""
+        assertEquals(true, client.call(search).items().single().bool("favorite"))
+    }
+
+    @Test
     fun `suggest keeps the login used last when more than 50 match`() = browserTest { scope ->
         val fixture = BrowserFixture(scope)
         repeat(51) { fixture.login("$it") }

@@ -11,7 +11,7 @@ import com.artemchep.keyguard.common.service.imports.mapping.hasPublicKey
 import com.artemchep.keyguard.common.service.imports.mapping.importedSshKeyFallbackFields
 import com.artemchep.keyguard.common.service.imports.mapping.importedSshKeyOrNull
 import com.artemchep.keyguard.common.service.imports.mapping.mismatchedSourceFields
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenTransportFields
+import com.artemchep.keyguard.provider.bitwarden.codec.transport.BitwardenTransportFields
 import kotlinx.collections.immutable.toPersistentList
 
 /**

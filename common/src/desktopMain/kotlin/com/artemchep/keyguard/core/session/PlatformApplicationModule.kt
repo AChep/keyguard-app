@@ -1,5 +1,7 @@
 package com.artemchep.keyguard.core.session
 
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentDirProvider
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentDirProviderDesktop
 import com.artemchep.keyguard.common.service.backup.GoogleDriveBackupObjectStoreFactory
 import com.artemchep.keyguard.util.fido2.NativeFido2Client
 
@@ -129,6 +131,8 @@ import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadDirProvider
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadDirProviderDesktop
 import com.artemchep.keyguard.util.io.atomic.AtomicPathComponent
 import com.artemchep.keyguard.util.io.resolve
+import com.artemchep.keyguard.util.networkcost.DesktopNetworkCostMonitor
+import com.artemchep.keyguard.util.networkcost.NetworkCostMonitor
 import com.artemchep.keyguard.util.traverse
 import java.io.File
 import java.nio.file.Path
@@ -393,6 +397,11 @@ class PlatformApplicationModule {
                 dataDirectory = get(),
             )
         }
+        single<OfflineAttachmentDirProvider> {
+            OfflineAttachmentDirProviderDesktop(
+                dataDirectory = get(),
+            )
+        }
 
         single<GetLocale> {
             GetLocaleImpl(
@@ -435,6 +444,9 @@ class PlatformApplicationModule {
         }
         single<ConnectivityService> {
             ConnectivityServiceJvm()
+        }
+        single<NetworkCostMonitor> {
+            DesktopNetworkCostMonitor()
         }
         single<FileWatcherService> {
             FileWatcherServiceJvm()

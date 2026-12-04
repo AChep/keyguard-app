@@ -68,6 +68,30 @@ class BrowserProtocolTest {
     }
 
     @Test
+    fun `the form of an origin tells its transport`() {
+        assertEquals(
+            BrowserTransport.NATIVE_MESSAGING,
+            BrowserOrigin.transportOf("chrome-extension://abcdefghijklmnopabcdefghijklmnop/"),
+        )
+        assertEquals(BrowserTransport.NATIVE_MESSAGING, BrowserOrigin.transportOf("browser@keyguard.dev"))
+        // Any extension of the form: the agent checks which may connect.
+        assertEquals(
+            BrowserTransport.WEBSOCKET,
+            BrowserOrigin.transportOf("chrome-extension://abcdefghijklmnopabcdefghijklmnop"),
+        )
+        assertEquals(BrowserTransport.WEBSOCKET, BrowserOrigin.transportOf("moz-extension://a"))
+        assertNull(BrowserOrigin.transportOf("moz-extension://a/"))
+        assertNull(BrowserOrigin.transportOf("chrome-extension://abcdefghijklmnopabcdefghijklmnoq"))
+    }
+
+    @Test
+    fun `only a WebSocket origin of Firefox is a moz-extension`() {
+        assertTrue(BrowserOrigin.isMozExtension("moz-extension://0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0"))
+        assertFalse(BrowserOrigin.isMozExtension("chrome-extension://abcdefghijklmnopabcdefghijklmnop"))
+        assertFalse(BrowserOrigin.isMozExtension("browser@keyguard.dev"))
+    }
+
+    @Test
     fun `the gates of README section 4`() {
         // paired, unlocked
         val sessions = listOf(false to false, false to true, true to false, true to true)

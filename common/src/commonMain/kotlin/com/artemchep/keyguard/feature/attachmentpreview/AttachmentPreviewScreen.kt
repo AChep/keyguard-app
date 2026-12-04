@@ -128,27 +128,50 @@ fun AttachmentPreviewScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AttachmentPreviewScaffold(
-    fileName: String,
-    loadableState: Loadable<AttachmentPreviewState>,
-) {
-    var wrapLines by rememberSaveable(fileName) {
-        mutableStateOf(false)
-    }
-    var textModeKey by rememberSaveable(fileName) {
+private fun rememberAttachmentPreviewTextMode(
+    entryKey: String,
+    content: AttachmentPreviewContent?,
+): Pair<AttachmentPreviewTextMode, (AttachmentPreviewTextMode) -> Unit> {
+    var textModeKey by rememberSaveable(entryKey) {
         mutableStateOf(AttachmentPreviewTextMode.Rendered.key)
+    }
+    // Reset to Preview whenever navigating to a different content item (for
+    // example between archive entries) so a Source tab choice on one file cannot
+    // open another PEM entry directly onto raw private-key text.
+    var lastContent by remember { mutableStateOf<AttachmentPreviewContent?>(null) }
+    if (content != null) {
+        if (lastContent != null && content !== lastContent) {
+            textModeKey = AttachmentPreviewTextMode.Rendered.key
+        }
+        lastContent = content
     }
     val textMode = remember(textModeKey) {
         AttachmentPreviewTextMode.entries
             .firstOrNull { it.key == textModeKey }
             ?: AttachmentPreviewTextMode.Source
     }
+    return textMode to { textModeKey = it.key }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AttachmentPreviewScaffold(
+    fileName: String,
+    loadableState: Loadable<AttachmentPreviewState>,
+) {
+    val ready = (loadableState as? Loadable.Ok)?.value
+    val activeEntryKey = ready?.fileName ?: fileName
+    var wrapLines by rememberSaveable(activeEntryKey) {
+        mutableStateOf(false)
+    }
+    val (textMode, setTextMode) = rememberAttachmentPreviewTextMode(
+        entryKey = activeEntryKey,
+        content = ready?.content,
+    )
 
     // Archive paths and navigation state belong only to this in-memory preview.
     val archiveScroll = remember { mutableMapOf<String, LazyListState>() }
-    val ready = (loadableState as? Loadable.Ok)?.value
     val jsonPreview = (ready?.content as? AttachmentPreviewContent.Json)?.preview
     val jsonState = rememberAttachmentPreviewJsonViewState(jsonPreview)
     if (ready != null) AttachmentArchiveEffects(ready)
@@ -185,6 +208,7 @@ private fun AttachmentPreviewScaffold(
                         AttachmentPreviewToolbarActions(
                             state = ready,
                             jsonState = jsonState,
+                            textMode = textMode,
                             wrapLines = wrapLines,
                             onWrapLinesChange = { wrapLines = it },
                         )
@@ -232,9 +256,7 @@ private fun AttachmentPreviewScaffold(
                         is AttachmentPreviewContent.Markdown -> AttachmentPreviewMarkdown(
                             content = content,
                             textMode = textMode,
-                            onTextModeChange = {
-                                textModeKey = it.key
-                            },
+                            onTextModeChange = setTextMode,
                             wrapLines = wrapLines,
                             contentPadding = contentPadding,
                         )
@@ -242,19 +264,15 @@ private fun AttachmentPreviewScaffold(
                         is AttachmentPreviewContent.Table -> AttachmentPreviewTableContent(
                             content = content,
                             textMode = textMode,
-                            onTextModeChange = {
-                                textModeKey = it.key
-                            },
+                            onTextModeChange = setTextMode,
                             wrapLines = wrapLines,
                             contentPadding = contentPadding,
                         )
 
-                        is AttachmentPreviewContent.GpgKey -> AttachmentPreviewGpgKeyContent(
+                        is AttachmentPreviewContent.Details -> AttachmentPreviewDetailsContent(
                             content = content,
                             textMode = textMode,
-                            onTextModeChange = {
-                                textModeKey = it.key
-                            },
+                            onTextModeChange = setTextMode,
                             wrapLines = wrapLines,
                             contentPadding = contentPadding,
                         )
@@ -284,6 +302,7 @@ private fun AttachmentPreviewScaffold(
 private fun AttachmentPreviewToolbarActions(
     state: AttachmentPreviewState,
     jsonState: AttachmentPreviewJsonViewState?,
+    textMode: AttachmentPreviewTextMode,
     wrapLines: Boolean,
     onWrapLinesChange: (Boolean) -> Unit,
 ) {
@@ -295,7 +314,9 @@ private fun AttachmentPreviewToolbarActions(
             )
         }
     }
-    state.content.onCopy?.let { onCopy ->
+    val showSourceActions = state.content !is AttachmentPreviewContent.Pem ||
+        textMode == AttachmentPreviewTextMode.Source
+    state.content.onCopy?.takeIf { showSourceActions }?.let { onCopy ->
         IconButton(onClick = onCopy) {
             Icon(
                 imageVector = Icons.Outlined.ContentCopy,
@@ -653,8 +674,8 @@ private fun AttachmentPreviewTableContent(
 }
 
 @Composable
-private fun AttachmentPreviewGpgKeyContent(
-    content: AttachmentPreviewContent.GpgKey,
+private fun AttachmentPreviewDetailsContent(
+    content: AttachmentPreviewContent.Details,
     textMode: AttachmentPreviewTextMode,
     onTextModeChange: (AttachmentPreviewTextMode) -> Unit,
     wrapLines: Boolean,

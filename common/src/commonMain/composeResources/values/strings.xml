@@ -70,6 +70,10 @@
     <string name="file_status_downloading_failed">Downloading failed</string>
     <string name="file_status_download_failed_auto_resuming">Download failed, auto-resuming</string>
     <string name="file_status_downloaded">Downloaded</string>
+    <string name="file_status_available_offline">Available offline</string>
+    <string name="file_status_saving_offline">Saving for offline use</string>
+    <string name="file_status_saving_offline_failed">Couldn't save for offline use</string>
+    <string name="file_status_waiting_for_unmetered_network">Waiting for an unmetered network</string>
     <string name="email">Email</string>
     <string name="email_verified">Verified</string>
     <string name="email_not_verified">Not verified</string>
@@ -110,6 +114,56 @@
     <string name="card_expiry_month">Card expiry month</string>
     <string name="card_expiry_year">Card expiry year</string>
     <string name="cardholder_name">Cardholder name</string>
+    <string name="bank_account_bank_name">Bank name</string>
+    <string name="bank_account_name_on_account">Name on account</string>
+    <string name="bank_account_type">Account type</string>
+    <string name="bank_account_number">Account number</string>
+    <!-- The number that identifies a bank, such as the ABA routing number in the US -->
+    <string name="bank_account_routing_number">Routing number</string>
+    <string name="bank_account_branch_number">Branch number</string>
+    <!-- Personal identification number of a bank account -->
+    <string name="bank_account_pin">PIN</string>
+    <!-- The SWIFT (BIC) code of a bank -->
+    <string name="bank_account_swift_code">SWIFT code</string>
+    <!-- International Bank Account Number -->
+    <string name="bank_account_iban">IBAN</string>
+    <!-- The phone number to contact the bank -->
+    <string name="bank_account_phone">Bank phone</string>
+    <!-- A type of a bank account -->
+    <string name="bank_account_type_checking">Checking</string>
+    <!-- A type of a bank account -->
+    <string name="bank_account_type_savings">Savings</string>
+    <!-- A type of a bank account -->
+    <string name="bank_account_type_certificate_of_deposit">Certificate of deposit</string>
+    <!-- A type of a bank account -->
+    <string name="bank_account_type_line_of_credit">Line of credit</string>
+    <!-- A type of a bank account -->
+    <string name="bank_account_type_investment_brokerage">Investment or brokerage</string>
+    <!-- A type of a bank account -->
+    <string name="bank_account_type_money_market">Money market</string>
+    <!-- A type of a bank account -->
+    <string name="bank_account_type_other">Other</string>
+    <string name="date_of_birth">Date of birth</string>
+    <!-- The country that issued a document, such as a driver's license or a passport -->
+    <string name="issuing_country">Issuing country</string>
+    <!-- The state or province that issued a driver's license -->
+    <string name="drivers_license_issuing_state">Issuing state / province</string>
+    <!-- The date a document, such as a driver's license or a passport, was issued -->
+    <string name="issue_date">Issue date</string>
+    <!-- The office or agency that issued a document, such as a driver's license or a passport -->
+    <string name="issuing_authority">Issuing authority</string>
+    <!-- The class of a driver's license: the kinds of vehicles it allows to drive -->
+    <string name="drivers_license_class">License class</string>
+    <!-- The sex of a passport holder, as the passport writes it -->
+    <string name="passport_sex">Sex</string>
+    <!-- The place a passport holder was born -->
+    <string name="passport_birth_place">Place of birth</string>
+    <!-- The nationality of a passport holder -->
+    <string name="passport_nationality">Nationality</string>
+    <!-- The type of a passport, as the passport writes it, such as P for a personal passport -->
+    <string name="passport_type">Passport type</string>
+    <!-- The national identification number of a passport holder -->
+    <string name="passport_national_identification_number">National ID number</string>
     <string name="valid_from">Valid from</string>
     <string name="expiry_date">Expiry date</string>
     <string name="company">Company</string>
@@ -152,6 +206,7 @@
     <string name="expiring_soon">Expiring soon</string>
     <string name="item_incomplete_title">Incomplete data</string>
     <string name="item_incomplete_text">This item is missing some of the important information.</string>
+    <string name="item_content_missing_text">The server sent this item without its content. Keyguard keeps the copy it has.</string>
     <string name="item_totp_unsupported_title">Unsupported one-time password</string>
     <string name="item_totp_unsupported_text">Keyguard can't generate codes from this one-time password. The value is kept as is.</string>
     <string name="item_totp_unsupported_badge">Unsupported</string>
@@ -269,6 +324,7 @@
     <string name="destination_email">Destination email</string>
     <string name="domain">Domain</string>
     <string name="add_to_home_screen">Add to Home screen</string>
+    <string name="favorite">Favorite</string>
     <string name="edit">Edit</string>
     <string name="delete">Delete</string>
     <string name="remove">Remove</string>
@@ -522,6 +578,8 @@
     <string name="file_action_open_in_file_manager_title">Open in a file manager</string>
     <string name="file_action_delete_local_title">Delete local file</string>
     <string name="file_action_delete_local_many_title">Delete local files</string>
+    <string name="file_action_make_available_offline_title">Make available offline</string>
+    <string name="file_action_remove_offline_copy_title">Remove offline copy</string>
     <string name="file_action_view_cipher_title">View parent item</string>
     <string name="file_action_reveal_title">Reveal</string>
 
@@ -553,6 +611,26 @@
     <string name="attachment_preview_json_error_too_deep">This JSON has too many nested levels for the tree preview. Showing source.</string>
     <string name="attachment_preview_json_error_too_many_nodes">This JSON has too many values for the tree preview. Showing source.</string>
     <string name="attachment_preview_json_error_duplicate_keys">This JSON has duplicate property names. Showing source to preserve every value.</string>
+    <string name="attachment_preview_pem_certificate">Certificate</string>
+    <string name="attachment_preview_pem_block_title"><xliff:g id="kind" example="Certificate">%1$s</xliff:g> · <xliff:g id="detail" example="example.com">%2$s</xliff:g></string>
+    <string name="attachment_preview_pem_ca">Certificate authority</string>
+    <string name="attachment_preview_pem_version">Version</string>
+    <string name="attachment_preview_pem_version_value">v<xliff:g id="version" example="3">%1$d</xliff:g></string>
+    <string name="attachment_preview_pem_signature_algorithm">Signature algorithm</string>
+    <string name="attachment_preview_pem_public_key_fingerprint_sha256">Public key SHA-256</string>
+    <string name="attachment_preview_pem_format">Format</string>
+    <string name="attachment_preview_pem_size">Size</string>
+    <string name="attachment_preview_pem_comment">Comment</string>
+    <string name="attachment_preview_pem_encrypted">Encrypted</string>
+    <string name="attachment_preview_pem_encrypted_with_algorithm">Encrypted (<xliff:g id="algorithm" example="AES-256-CBC">%1$s</xliff:g>)</string>
+    <string name="attachment_preview_pem_unencrypted">Unencrypted</string>
+    <string name="attachment_preview_pem_status_expired_text">This certificate has expired.</string>
+    <string name="attachment_preview_pem_status_not_yet_valid_title">Not yet valid</string>
+    <string name="attachment_preview_pem_status_not_yet_valid_text">This certificate is not valid yet.</string>
+    <string name="attachment_preview_pem_status_unencrypted_private_key_title">Unencrypted private key</string>
+    <string name="attachment_preview_pem_status_unencrypted_private_key_text">This block contains a private key without passphrase protection.</string>
+    <string name="attachment_preview_pem_block_malformed_title">Unreadable block</string>
+    <string name="attachment_preview_pem_block_malformed_text">This PEM block could not be parsed.</string>
 
     <string name="vault_action_always_show_keyboard_title">Always show keyboard</string>
     <string name="vault_action_remember_sorting_title">Remember sorting method</string>
@@ -743,6 +821,7 @@
 
     <string name="selection_n_selected"><xliff:g id="size" example="15">%1$d</xliff:g> selected</string>
     <string name="selection_clear_action">Clear selection</string>
+    <string name="selection_deselect_action">Deselect</string>
     <string name="selection_select_all_action">Select all</string>
     <string name="selection_actions_title">Selection actions</string>
 
@@ -764,6 +843,9 @@
     <string name="copy_license_number">Copy license number</string>
     <string name="copy_card_number">Copy card number</string>
     <string name="copy_cardholder_name">Copy cardholder name</string>
+    <string name="copy_account_number">Copy account number</string>
+    <string name="copy_routing_number">Copy routing number</string>
+    <string name="copy_iban">Copy IBAN</string>
     <string name="copy_expiration_year">Copy expiration year</string>
     <string name="copy_expiration_month">Copy expiration month</string>
     <string name="copy_cvv_code">Copy security code</string>
@@ -1204,6 +1286,18 @@
     <string name="syncstatus_status_pending">Pending</string>
     <string name="syncstatus_status_syncing">Syncing</string>
     <string name="syncstatus_status_failed">Sync failed</string>
+    <string name="syncstatus_status_signed_out">Signed out</string>
+    <string name="syncstatus_last_synced">Last synced <xliff:g id="time" example="2m ago">%1$s</xliff:g></string>
+    <string name="syncstatus_never_synced">Not synced yet</string>
+    <string name="syncstatus_sync_now">Sync now</string>
+    <string name="syncstatus_upload_progress"><xliff:g id="uploaded" example="3">%1$d</xliff:g> of <xliff:g id="total" example="8">%2$d</xliff:g> uploaded</string>
+    <string name="syncstatus_needs_attention">Needs attention</string>
+    <string name="syncstatus_issue_sign_in_title">Sign in to <xliff:g id="account" example="me@example.com">%1$s</xliff:g></string>
+    <string name="syncstatus_issue_sign_in_text">The session expired. Sign in to resume the sync.</string>
+    <string name="syncstatus_issue_sync_failed_title">Couldn’t sync <xliff:g id="account" example="me@example.com">%1$s</xliff:g></string>
+    <string name="syncstatus_issue_sync_failed_text">Keyguard retries on its own.</string>
+    <string name="syncstatus_action_review">Review</string>
+    <string name="syncstatus_action_allow">Allow</string>
 
     <string name="additem_header_new_title">New item</string>
     <string name="additem_header_edit_title">Edit item</string>
@@ -1364,6 +1458,11 @@
 
     <string name="send_type_text">Text</string>
     <string name="send_type_file">File</string>
+    <string name="send_type_item">Item</string>
+    <string name="send_item_content_unsupported">Keyguard can't show the content of this item</string>
+    <string name="send_item_source_missing">The original item is not in your vault.</string>
+    <string name="send_item_changed_note">The item changed after it was sent. Recipients see the earlier version.</string>
+    <string name="send_item_open_action">Open item</string>
     <string name="send_type_unknown" translatable="false">Unknown</string>
     <string name="send_auth_title">Who can view</string>
     <string name="send_auth_type_none">Anyone with the link</string>
@@ -1376,6 +1475,9 @@
     <string name="cipher_type_note">Note</string>
     <string name="cipher_type_ssh_key">SSH Key</string>
     <string name="cipher_type_gpg_key">GPG Key</string>
+    <string name="cipher_type_bank_account">Bank account</string>
+    <string name="cipher_type_drivers_license">Driver's license</string>
+    <string name="cipher_type_passport">Passport</string>
     <string name="cipher_type_passkey">Passkey</string>
     <string name="cipher_type_environment">Environment</string>
     <string name="cipher_type_unknown" translatable="false">Unknown</string>
@@ -1967,6 +2069,7 @@
     <string name="settingssearch_search_placeholder">Search settings</string>
 
     <string name="settings_appearance_header_title">Appearance</string>
+    <string name="settings_behavior_header_title">Behavior</string>
     <string name="settings_autofill_header_title">Autofill</string>
     <string name="settings_dev_header_title">Development</string>
     <string name="settings_experimental_header_title">Experimental</string>
@@ -2007,8 +2110,6 @@
     <string name="menu_bar_lock_vault_hint">Lock the vault now</string>
     <string name="menu_bar_open_main_window_action">Open the main window</string>
 
-    <string name="pref_section_premium_title">Premium</string>
-    <string name="pref_section_options_title">Options</string>
     <string name="pref_item_accounts_title">Accounts</string>
     <string name="pref_item_accounts_text">Add &amp; view accounts</string>
     <string name="pref_item_autofill_title">Autofill</string>
@@ -2029,6 +2130,9 @@
     <string name="pref_item_notifications_text">Alerts</string>
     <string name="pref_item_appearance_title">Appearance</string>
     <string name="pref_item_appearance_text">Language, theme, and animations</string>
+    <string name="pref_item_behavior_title">Behavior</string>
+    <string name="pref_item_behavior_desktop_text">Startup, window, and shortcuts</string>
+    <string name="pref_item_behavior_mobile_text">Links and screen</string>
     <string name="pref_item_appearance_restart_note">Takes effect after Keyguard is restarted.</string>
     <string name="pref_item_dev_title">Development</string>
     <string name="pref_item_dev_text">Test settings for development</string>
@@ -2243,6 +2347,14 @@
     <string name="pref_item_features_overview_title">Features overview</string>
     <string name="pref_item_url_override_title">URL overrides</string>
     <string name="pref_item_webdav_transactions_title">Prefer WebDAV transactions</string>
+    <string name="pref_item_attachments_offline_all_title">Make all attachments available offline</string>
+    <string name="pref_item_attachments_offline_all_text">Keep an encrypted copy of synced attachments on this device, including new ones</string>
+    <string name="pref_item_attachments_offline_max_size_title">Maximum attachment size</string>
+    <string name="pref_item_attachments_offline_max_size_no_limit_text">No limit</string>
+    <!-- A title of the setting: over which networks the app downloads the offline copies of all attachments. "Unmetered" networks are the ones the system does not report as metered, e.g. not mobile data. -->
+    <string name="pref_item_attachments_offline_network_title">Download over</string>
+    <string name="pref_item_attachments_offline_network_any_text">Any network</string>
+    <string name="pref_item_attachments_offline_network_unmetered_text">Unmetered networks only</string>
     <!-- Routes the app's network traffic through a proxy. -->
     <string name="pref_item_network_proxy_title">Network proxy</string>
     <string name="pref_item_network_proxy_mode_system">System</string>
@@ -3306,11 +3418,17 @@
     <string name="browser_extension_too_many_sessions_text">Close Keyguard in another browser, then try again.</string>
     <string name="browser_extension_wasm_unavailable_title">WebAssembly is blocked</string>
     <string name="browser_extension_wasm_unavailable_text">Keyguard needs WebAssembly for encryption. Allow it for this extension in the browser’s settings, then restart the browser.</string>
+    <string name="browser_extension_websocket_unavailable_title">Can’t reach Keyguard</string>
+    <string name="browser_extension_websocket_unavailable_text">Open the Keyguard desktop app and turn on Connect over WebSocket in Settings → Autofill → Browser extension.</string>
     <string name="browser_extension_not_paired_title">Pair with Keyguard</string>
     <string name="browser_extension_not_paired_text">Pair this browser with the Keyguard desktop app to fill logins.</string>
     <string name="browser_extension_pair_button">Pair</string>
     <string name="browser_extension_pairing_code_title">Compare the code</string>
     <string name="browser_extension_pairing_code_text">Keyguard shows a pairing request. Confirm it only if it shows the same code.</string>
+    <string name="browser_extension_pairing_code_websocket_text">Keyguard shows a pairing request. Does it show the same code?</string>
+    <string name="browser_extension_pairing_code_match_button">Keyguard shows this code</string>
+    <string name="browser_extension_pairing_code_mismatch_button">It doesn’t match</string>
+    <string name="browser_extension_error_pairing_mismatch">The codes didn’t match. This browser isn’t paired.</string>
     <string name="browser_extension_key_mismatch_title">Keyguard’s key changed</string>
     <string name="browser_extension_key_mismatch_text">The app that answered isn’t the one this browser paired with. If you didn’t reinstall Keyguard or remove this browser from it, someone may be intercepting the connection.</string>
     <string name="browser_extension_pair_again_button">Pair again</string>
@@ -3352,6 +3470,12 @@
     <string name="browser_extension_options_submit_text">Selects the form’s sign-in or next button after a login fill.</string>
     <string name="browser_extension_options_save_text">Offers to save a login after you sign in or sign up.</string>
     <string name="browser_extension_options_passkeys_text">Keyguard answers passkey requests of websites.</string>
+    <!-- Browser extension options: how the extension reaches the Keyguard app, a choice between the browser connector and WebSocket -->
+    <string name="browser_extension_options_connection_title">Connection</string>
+    <string name="browser_extension_options_connection_native">Browser connector</string>
+    <string name="browser_extension_options_connection_native_text">Recommended. Uses the browser’s native messaging, and Keyguard verifies the connector.</string>
+    <string name="browser_extension_options_connection_websocket">WebSocket</string>
+    <string name="browser_extension_options_websocket_text">For browsers that can’t start the connector, such as Snap browsers. Less secure: any app on this computer can ask to pair. Turn it on in Keyguard too.</string>
     <!-- Browser extension options: where the sites of "Never for this site" are kept -->
     <string name="browser_extension_options_never_save_text">Never for this site adds the site to Blocked URIs in the Keyguard app: Settings → Autofill → Block autofill.</string>
     <string name="browser_extension_options_browser_saving_title">Turn off browser password saving</string>
@@ -3403,6 +3527,10 @@
     <string name="browser_extension_approval_pair_code_note">Approve only if the browser shows the same code.</string>
     <string name="browser_extension_approval_pair_name_label">Browser name</string>
     <string name="browser_extension_approval_unverified">Unverified connector: Keyguard couldn’t check the program that connected.</string>
+    <!-- Browser extension: the prompt line for an extension that connected over WebSocket, without the browser connector -->
+    <string name="browser_extension_approval_websocket">Connected over WebSocket. Keyguard can’t verify the browser.</string>
+    <!-- Browser extension: Firefox gives each extension a random origin over WebSocket, which names no extension -->
+    <string name="browser_extension_approval_unidentified_extension">Keyguard can’t identify the extension.</string>
     <string name="browser_extension_approval_origin">Extension: <xliff:g id="origin" example="chrome-extension://abcdefghijklmnop/">%1$s</xliff:g></string>
     <string name="browser_extension_approval_fill_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wants to fill a login on <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_totp_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wants a one-time password for <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
@@ -3419,6 +3547,15 @@
     <string name="browser_extension_enable">Enable browser extension</string>
     <string name="browser_extension_enable_text">Fill logins, one-time passwords and passkeys in your browser.</string>
     <string name="browser_extension_status_connector_failed">A browser connector failed. See Browser connectors.</string>
+    <string name="browser_extension_websocket_title">Connect over WebSocket</string>
+    <string name="browser_extension_websocket_text">Lets the extension connect without the browser connector. Any app on this computer can then ask to pair.</string>
+    <string name="browser_extension_websocket_listening">Listening on port <xliff:g id="port" example="27584">%1$s</xliff:g></string>
+    <string name="browser_extension_websocket_port_in_use">Another app uses port <xliff:g id="port" example="27584">%1$s</xliff:g></string>
+    <string name="browser_extension_websocket_failed">Can’t listen on port <xliff:g id="port" example="27584">%1$s</xliff:g></string>
+    <string name="browser_extension_websocket_pair_title">Pair over WebSocket</string>
+    <string name="browser_extension_websocket_pair_stop_title">Stop pairing over WebSocket</string>
+    <!-- Browser extension: the time left to pair over WebSocket, such as 4:59 or 42 (seconds) -->
+    <string name="browser_extension_websocket_pair_open_text">Pairing is open. Time left: <xliff:g id="time" example="4:59">%1$s</xliff:g></string>
     <string name="browser_extension_connectors_title">Browser connectors</string>
     <string name="browser_extension_connectors_note">Keyguard installs a connector for each browser it finds. Turn a browser off to remove its connector.</string>
     <string name="browser_extension_connectors_flatpak_note">Browsers installed as Snap aren’t supported. Inside Flatpak, Keyguard installs a connector for each browser whose native messaging folder it can see.</string>

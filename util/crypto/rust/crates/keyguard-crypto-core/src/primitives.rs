@@ -716,7 +716,7 @@ pub(crate) fn aes_cbc_pkcs7_hmac_sha256_encrypt_into(
     ciphertext_out[..plaintext.len()].copy_from_slice(plaintext);
     ciphertext_out[plaintext.len()..].fill(0);
     aes_cbc_pkcs7_encrypt_in_place(encryption_key, iv, plaintext.len(), ciphertext_out)?;
-    hmac_sha256_iv_ciphertext_into(mac_key, iv, ciphertext_out, mac_out)?;
+    hmac_sha256_into(mac_key, &[iv, ciphertext_out], mac_out)?;
     Ok(padded_length)
 }
 
@@ -737,7 +737,7 @@ pub(crate) fn aes_cbc_pkcs7_hmac_sha256_decrypt_into(
     }
 
     let mut actual_mac = Zeroizing::new([0_u8; HMAC_SHA256_BYTES]);
-    hmac_sha256_iv_ciphertext_into(mac_key, iv, ciphertext, actual_mac.as_mut_slice())?;
+    hmac_sha256_into(mac_key, &[iv, ciphertext], actual_mac.as_mut_slice())?;
     constant_time::verify_slices_are_equal(actual_mac.as_slice(), expected_mac)
         .map_err(|_| PrimitiveError::AuthenticationFailed)?;
 
@@ -759,11 +759,29 @@ pub(crate) fn aes_cbc_pkcs7_hmac_sha256_decrypt_into(
     Ok(plaintext_length)
 }
 
+/// Decrypts AES-256-CBC with PKCS#7 padding in place and removes the
+/// padding. Authenticate the ciphertext first: a padding error is reported
+/// as an authentication failure.
 #[cfg(feature = "full")]
-fn hmac_sha256_iv_ciphertext_into(
-    mac_key: &[u8],
+pub(crate) fn aes256_cbc_pkcs7_decrypt_in_place(
+    key: &[u8],
     iv: &[u8],
-    ciphertext: &[u8],
+    payload: &mut Vec<u8>,
+) -> Result<(), PrimitiveError> {
+    if payload.is_empty() || !payload.len().is_multiple_of(AES_BLOCK_BYTES) {
+        return Err(PrimitiveError::InvalidArgument);
+    }
+    let plaintext_length = cbc_decrypt_into::<Aes256>(key, iv, payload)?;
+    payload[plaintext_length..].zeroize();
+    payload.truncate(plaintext_length);
+    Ok(())
+}
+
+/// Writes the HMAC-SHA256 over the concatenation of `parts` to `output`.
+#[cfg(feature = "full")]
+pub(crate) fn hmac_sha256_into(
+    mac_key: &[u8],
+    parts: &[&[u8]],
     output: &mut [u8],
 ) -> Result<(), PrimitiveError> {
     if output.len() != HMAC_SHA256_BYTES {
@@ -771,8 +789,9 @@ fn hmac_sha256_iv_ciphertext_into(
     }
     let mut mac =
         HmacContext::new(DigestAlgorithm::Sha256, mac_key).map_err(sensitive_backend_error)?;
-    mac.update(iv).map_err(sensitive_backend_error)?;
-    mac.update(ciphertext).map_err(sensitive_backend_error)?;
+    for part in parts {
+        mac.update(part).map_err(sensitive_backend_error)?;
+    }
     mac.finalize_into(output).map_err(sensitive_backend_error)
 }
 

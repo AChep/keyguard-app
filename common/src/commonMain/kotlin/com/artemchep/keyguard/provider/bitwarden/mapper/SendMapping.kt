@@ -1,6 +1,10 @@
 package com.artemchep.keyguard.provider.bitwarden.mapper
 
+import com.artemchep.keyguard.common.io.IO
+import com.artemchep.keyguard.common.io.ioRaise
 import com.artemchep.keyguard.common.model.DSend
+import com.artemchep.keyguard.common.model.PasswordStrength
+import com.artemchep.keyguard.common.usecase.GetPasswordStrength
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenSend
 
 suspend fun BitwardenSend.toDomain(
@@ -9,6 +13,7 @@ suspend fun BitwardenSend.toDomain(
         BitwardenSend.Type.None -> DSend.Type.None
         BitwardenSend.Type.Text -> DSend.Type.Text
         BitwardenSend.Type.File -> DSend.Type.File
+        BitwardenSend.Type.Item -> DSend.Type.Item
     }
     val authType = authTypeOrInferred
         .toDomain()
@@ -41,8 +46,19 @@ suspend fun BitwardenSend.toDomain(
         type = type,
         text = text?.toDomain(),
         file = file?.toDomain(),
+        item = item?.toDomain(),
     )
 }
+
+suspend fun BitwardenSend.Item.toDomain(
+) = DSend.Item(
+    itemId = itemId,
+    itemRevisionDate = itemRevisionDate,
+    folderName = folderName,
+    collectionNames = collectionNames,
+    organizationName = organizationName,
+    content = cipher?.toDomain(NoPasswordStrength),
+)
 
 fun BitwardenSend.Text.toDomain() = DSend.Text(
     text = text,
@@ -60,4 +76,10 @@ private fun BitwardenSend.AuthType.toDomain() = when (this) {
     BitwardenSend.AuthType.Email -> DSend.AuthType.Email
     BitwardenSend.AuthType.Password -> DSend.AuthType.Password
     BitwardenSend.AuthType.None -> DSend.AuthType.None
+}
+
+/** The copy of an item in a send shows no password strength, so none is computed. */
+private object NoPasswordStrength : GetPasswordStrength {
+    override fun invoke(password: String): IO<PasswordStrength> =
+        ioRaise(UnsupportedOperationException("A sent item has no password strength."))
 }

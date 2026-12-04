@@ -50,27 +50,37 @@ internal fun snippetForField(
             }
         }
 
-        VaultTextField.Ssh -> {
-            if (source.sshKey?.privateKey == value) {
-                HIDDEN_FIELD_MASK
-            } else {
-                value.normalizeSnippet()
-            }
-        }
-
-        VaultTextField.Gpg -> {
-            if (source.gpgKey?.privateKeyArmored == value) {
-                HIDDEN_FIELD_MASK
-            } else {
-                value.normalizeSnippet()
-            }
-        }
-
-        else -> {
-            value
-                .normalizeSnippet()
-        }
+        else -> if (isConcealedValue(field, source, value)) HIDDEN_FIELD_MASK else value.normalizeSnippet()
     }
+
+/**
+ * Whether the [value] of the [field] is a secret of [source], which a
+ * snippet never shows: a private key, a bank account number, SWIFT code or
+ * IBAN, a license number, a passport or national ID number.
+ */
+private fun isConcealedValue(
+    field: VaultTextField,
+    source: DSecret,
+    value: String,
+): Boolean = when (field) {
+    VaultTextField.Ssh -> value == source.sshKey?.privateKey
+    VaultTextField.Gpg -> value == source.gpgKey?.privateKeyArmored
+    VaultTextField.BankAccount -> {
+        val bankAccount = source.bankAccount
+        value == bankAccount?.accountNumber ||
+                value == bankAccount?.swiftCode ||
+                value == bankAccount?.iban
+    }
+
+    VaultTextField.DriversLicense -> value == source.driversLicense?.licenseNumber
+    VaultTextField.Passport -> {
+        val passport = source.passport
+        value == passport?.passportNumber ||
+                value == passport?.nationalIdentificationNumber
+    }
+
+    else -> false
+}
 
 internal val HIDDEN_FIELD_MASK: String = ObscureCharBlock
 

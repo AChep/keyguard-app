@@ -3,8 +3,11 @@
 //! connection carries opaque frames of at most
 //! [`BROWSER_MAX_FRAME`](crate::frame::BROWSER_MAX_FRAME) bytes in both
 //! directions, until either side closes it.
+use crate::errors::{
+    INTEGRATION_DISABLED, TOO_MANY_SESSIONS, UNSUPPORTED_COMMAND, UNVERIFIED_HOST, UPDATE_REQUIRED,
+};
 use anyhow::{Result, ensure};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, Serializer};
 use std::{
     ffi::OsStr,
     path::{Path, PathBuf},
@@ -17,6 +20,28 @@ pub const HOST_EXECUTABLE: &str = "keyguard-browser-host";
 /// Marks a development build of the desktop app, next to its bundled
 /// executables. Release builds never bundle it.
 pub const DEV_BUILD_MARKER: &str = "keyguard-dev-build";
+
+/// The Chromium extensions that may start the release connector: the
+/// Chrome Web Store listing, which Brave, Vivaldi and Opera install from
+/// too, and the Edge Add-ons listing. Each install rewrites the allowlist,
+/// so a manifest that allows other extensions needs repair.
+pub const CHROMIUM_ORIGINS: &[&str] = &[
+    // Chrome Web Store.
+    "chrome-extension://pbgoonibllaljhcpadklliddccmhdehh/",
+    // Microsoft Edge Add-ons.
+    "chrome-extension://jmiinenokkmkljkgaahelgacgkjemebb/",
+];
+
+/// The unpacked development build of `browserExtension/`, whose ID the dev
+/// `key` in its `wxt.config.ts` fixes. That key is public, so anyone can load
+/// an extension with this ID: only the [`Channel::Dev`] registration allows
+/// it, never the release one.
+pub const DEV_EXTENSION_ORIGIN: &str = "chrome-extension://ngjnjkolmoemeghbpilkeiimhacfmkdp/";
+
+/// The Firefox add-on, by its `browser_specific_settings.gecko.id`. Its
+/// development build has the same ID, so the host's name is what keeps the
+/// channels apart.
+pub const FIREFOX_EXTENSIONS: &[&str] = &["browser@keyguard.dev"];
 
 /// Which registration of the connector a build of Keyguard uses. A
 /// development build keeps its own data and agent, so it registers under its
@@ -57,6 +82,24 @@ impl Channel {
         match self {
             Self::Production => "keyguard-browser-host.sock",
             Self::Dev => "keyguard-browser-host-dev.sock",
+        }
+    }
+
+    /// The Chromium extensions this channel allows, as their browsers name
+    /// them to the connector: `chrome-extension://<id>/`.
+    pub const fn chromium_origins(self) -> &'static [&'static str] {
+        match self {
+            Self::Production => CHROMIUM_ORIGINS,
+            Self::Dev => &[DEV_EXTENSION_ORIGIN],
+        }
+    }
+
+    /// The loopback port of the CLI agent's WebSocket listener. There is no
+    /// fallback port.
+    pub const fn websocket_port(self) -> u16 {
+        match self {
+            Self::Production => 27584,
+            Self::Dev => 27585,
         }
     }
 
@@ -164,6 +207,60 @@ impl BrowserRequest {
     }
 }
 
+/// The status of an extension's connection to the app, which its connector
+/// or the agent's WebSocket listener sends as
+/// `{"type":"status","status":"<name>"}`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Status {
+    /// Connected to the app: a new session starts.
+    Ready,
+    /// The app is not running, or it closed the connection.
+    AppUnavailable,
+    /// The app does not accept this connector: one of them is out of date.
+    UpdateRequired,
+    /// The browser integration is off in the app.
+    IntegrationDisabled,
+    /// The app refused the connector: it is not the binary bundled with the
+    /// app. Never over WebSocket.
+    UnverifiedHost,
+    /// The app already serves as many browser sessions as it allows.
+    TooManySessions,
+}
+
+impl Status {
+    /// The name of the status, on the wire and in the log.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Ready => "ready",
+            Self::AppUnavailable => "app_unavailable",
+            Self::UpdateRequired => "update_required",
+            Self::IntegrationDisabled => "integration_disabled",
+            Self::UnverifiedHost => "unverified_host",
+            Self::TooManySessions => "too_many_sessions",
+        }
+    }
+
+    /// The status of a stream that was refused with the error `code`.
+    pub fn of_refusal(code: &str) -> Self {
+        match code {
+            // An app that is older than browser connections, or one that is
+            // newer than the connector.
+            UNSUPPORTED_COMMAND | UPDATE_REQUIRED => Self::UpdateRequired,
+            INTEGRATION_DISABLED => Self::IntegrationDisabled,
+            UNVERIFIED_HOST => Self::UnverifiedHost,
+            TOO_MANY_SESSIONS => Self::TooManySessions,
+            // `unavailable`, and anything else.
+            _ => Self::AppUnavailable,
+        }
+    }
+}
+
+impl Serialize for Status {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
 /// The scheme of Chromium extensions. A string that starts with it is only
 /// ever read as a Chromium origin, never as a Firefox ID.
 const CHROMIUM_SCHEME: &str = "chrome-extension:";
@@ -195,10 +292,70 @@ pub fn is_firefox_extension_id(id: &str) -> bool {
             .all(|byte| byte.is_ascii_graphic() && byte != b'/')
 }
 
+/// How the origin of a Firefox extension starts over WebSocket.
+const MOZ_EXTENSION_ORIGIN_PREFIX: &str = "moz-extension://";
+/// Bounds the host of a `moz-extension` origin, in bytes.
+const MAX_MOZ_EXTENSION_HOST: usize = 64;
+
+/// The `Origin` header of a WebSocket upgrade, if `channel` allows it: one of
+/// the channel's Chromium extensions, `chrome-extension://<id>` without a
+/// trailing `/`, or `moz-extension://<host>` with 1 to 64 characters of `0`-`9`,
+/// `a`-`z` and `-`. Compared as written. The result is the header verbatim:
+/// the origin of the session's Noise prologue.
+///
+/// Firefox picks the `moz-extension` host at random per profile, so it names
+/// no extension: only its form is checked. The native messaging forms,
+/// [`is_extension_origin`], never pass.
+pub fn websocket_origin(channel: Channel, header: &str) -> Option<&str> {
+    let allowed = channel
+        .chromium_origins()
+        .iter()
+        .any(|origin| origin.strip_suffix('/') == Some(header))
+        || is_moz_extension_origin(header);
+    allowed.then_some(header)
+}
+
+/// `moz-extension://` with 1 to 64 characters of `0`-`9`, `a`-`z` and `-`.
+fn is_moz_extension_origin(origin: &str) -> bool {
+    origin
+        .strip_prefix(MOZ_EXTENSION_ORIGIN_PREFIX)
+        .is_some_and(|host| {
+            (1..=MAX_MOZ_EXTENSION_HOST).contains(&host.len())
+                && host
+                    .bytes()
+                    .all(|byte| byte.is_ascii_digit() || byte.is_ascii_lowercase() || byte == b'-')
+        })
+}
+
+/// The request target of a WebSocket upgrade, see [`websocket_path`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WebSocketPath {
+    /// `/v1`: the session goes on.
+    Supported,
+    /// `/v` and the digits of another version: the agent completes the
+    /// upgrade, sends `update_required` and closes.
+    Unsupported,
+    /// Anything else: HTTP 404.
+    NotFound,
+}
+
+/// Reads the request target of a WebSocket upgrade, as written, query
+/// included: exactly `/v` followed by digits names a version. A query or a
+/// trailing `/` is not found.
+pub fn websocket_path(target: &str) -> WebSocketPath {
+    match target.strip_prefix("/v") {
+        Some("1") => WebSocketPath::Supported,
+        Some(digits) if !digits.is_empty() && digits.bytes().all(|byte| byte.is_ascii_digit()) => {
+            WebSocketPath::Unsupported
+        }
+        _ => WebSocketPath::NotFound,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
+    use serde_json::{Value, json};
 
     const CHROME: &str = "chrome-extension://abcdefghijklmnopabcdefghijklmnop/";
 
@@ -279,6 +436,8 @@ mod tests {
         assert_eq!(dev.host_copy(), "keyguard-browser-host-dev");
         assert_eq!(production.host_socket(), "keyguard-browser-host.sock");
         assert_eq!(dev.host_socket(), "keyguard-browser-host-dev.sock");
+        assert_eq!(production.websocket_port(), 27584);
+        assert_eq!(dev.websocket_port(), 27585);
         for channel in Channel::ALL {
             assert_eq!(
                 Channel::of_copy(channel.host_copy().as_ref()),
@@ -324,6 +483,127 @@ mod tests {
                 serde_json::from_value::<BrowserRequest>(value.clone()).is_err(),
                 "{value}"
             );
+        }
+    }
+
+    /// `browserExtension/protocol/vectors/websocket.json`, which the app and
+    /// the extension check as well.
+    fn websocket_vectors() -> Value {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../browserExtension/protocol/vectors/websocket.json"
+        );
+        let text = std::fs::read_to_string(path).expect("websocket.json");
+        serde_json::from_str(&text).expect("JSON")
+    }
+
+    fn channel_named(name: &str) -> Channel {
+        match name {
+            "production" => Channel::Production,
+            "dev" => Channel::Dev,
+            _ => panic!("unknown channel {name}"),
+        }
+    }
+
+    fn strings(value: &Value) -> Vec<&str> {
+        value
+            .as_array()
+            .expect("an array")
+            .iter()
+            .map(|value| value.as_str().expect("a string"))
+            .collect()
+    }
+
+    #[test]
+    fn websocket_ports_match_the_vectors() {
+        let vectors = websocket_vectors();
+        let channels = vectors["channels"].as_object().expect("channels");
+        assert_eq!(channels.len(), Channel::ALL.len());
+        for (name, channel) in channels {
+            assert_eq!(
+                channel["port"].as_u64(),
+                Some(channel_named(name).websocket_port().into()),
+                "{name}"
+            );
+        }
+    }
+
+    #[test]
+    fn websocket_origins_match_the_vectors() {
+        let vectors = websocket_vectors();
+        let channels = vectors["origins"].as_object().expect("origins");
+        assert_eq!(channels.len(), Channel::ALL.len());
+        for (name, origins) in channels {
+            let channel = channel_named(name);
+            for origin in strings(&origins["valid"]) {
+                // Verbatim: the prologue of the session.
+                assert_eq!(
+                    websocket_origin(channel, origin),
+                    Some(origin),
+                    "{name} {origin}"
+                );
+                // Never a form of native messaging, which today's apps
+                // would read as another extension.
+                assert!(!is_extension_origin(origin), "{origin}");
+            }
+            for origin in strings(&origins["invalid"]) {
+                assert_eq!(websocket_origin(channel, origin), None, "{name} {origin:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn native_messaging_origins_are_not_websocket_origins() {
+        for channel in Channel::ALL {
+            for origin in channel.chromium_origins().iter().chain(FIREFOX_EXTENSIONS) {
+                assert!(is_extension_origin(origin), "{origin}");
+                assert_eq!(websocket_origin(channel, origin), None, "{origin}");
+            }
+        }
+    }
+
+    #[test]
+    fn refusals_map_to_statuses() {
+        for (code, status) in [
+            ("unsupported_command", Status::UpdateRequired),
+            ("update_required", Status::UpdateRequired),
+            ("integration_disabled", Status::IntegrationDisabled),
+            ("unverified_host", Status::UnverifiedHost),
+            ("too_many_sessions", Status::TooManySessions),
+            ("unavailable", Status::AppUnavailable),
+            ("invalid_response", Status::AppUnavailable),
+            ("request_failed", Status::AppUnavailable),
+            ("Secret /path", Status::AppUnavailable),
+        ] {
+            assert_eq!(Status::of_refusal(code), status, "{code}");
+        }
+    }
+
+    #[test]
+    fn statuses_serialize_as_their_names() {
+        for (status, name) in [
+            (Status::Ready, "ready"),
+            (Status::AppUnavailable, "app_unavailable"),
+            (Status::UpdateRequired, "update_required"),
+            (Status::IntegrationDisabled, "integration_disabled"),
+            (Status::UnverifiedHost, "unverified_host"),
+            (Status::TooManySessions, "too_many_sessions"),
+        ] {
+            assert_eq!(status.as_str(), name);
+            assert_eq!(serde_json::to_value(status).unwrap(), json!(name));
+        }
+    }
+
+    #[test]
+    fn websocket_paths_name_a_version() {
+        assert_eq!(websocket_path("/v1"), WebSocketPath::Supported);
+        for path in ["/v0", "/v01", "/v2", "/v99999999999999999999999999999999"] {
+            assert_eq!(websocket_path(path), WebSocketPath::Unsupported, "{path}");
+        }
+        for path in [
+            "", "/", "/v", "/v1/", "/v1?x=1", "/v1#x", "v1", "//v1", "/v+1", "/v1 ",
+        ] {
+            assert_eq!(websocket_path(path), WebSocketPath::NotFound, "{path:?}");
         }
     }
 }

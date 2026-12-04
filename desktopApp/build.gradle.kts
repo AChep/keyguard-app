@@ -87,6 +87,7 @@ val bundledAppResources = bundledAppResourcesFrom(
     *listOfNotNull(
         ":util:instance",
         ":util:launch-at-login",
+        ":util:network-cost",
         // The passkey provider exists only on Windows; elsewhere the library is never loaded.
         ":util:windows-passkeys".takeIf { hostPlatform.isWindows },
         ":util:yubikey",

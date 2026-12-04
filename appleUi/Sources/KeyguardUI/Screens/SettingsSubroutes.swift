@@ -33,6 +33,7 @@ struct SettingsSubroute: View {
         case "developer": DeveloperSettingsView(item: item)
         case "watchtower": WatchtowerSettingsView(item: item)
         case "display": DisplaySettingsView(item: item)
+        case "behavior": BehaviorSettingsView(item: item)
         case "debug": DebugSettingsView(item: item)
         case "about": AboutSettingsView(item: item)
         default: SettingsPlaceholder(item: item)
@@ -40,18 +41,35 @@ struct SettingsSubroute: View {
     }
 }
 
-// MARK: - General (macOS-only: launch-at-login + menu-bar mode)
+// MARK: - Behavior
 
-#if os(macOS)
-struct GeneralSettingsView: View {
-    @Environment(LaunchAtLoginModel.self) private var launchAtLoginModel
+struct BehaviorSettingsView: View {
     @Environment(AppPreferencesModel.self) private var preferencesModel
+    #if os(macOS)
+    @Environment(LaunchAtLoginModel.self) private var launchAtLoginModel
     @AppStorage(DockIconMode.menuBarOnlyKey) private var menuBarOnly = false
+    #endif
+    let item: SettingsItemSnapshot
 
+    private var s: AppearanceSettingsSnapshot { preferencesModel.appearanceSettings }
+
+    #if os(macOS)
     private var launch: LaunchAtLoginSnapshot { launchAtLoginModel.launchAtLogin }
+    #endif
+
+    private func boolBinding(
+        _ get: @escaping @MainActor @Sendable () -> Bool,
+        _ set: @escaping @MainActor @Sendable (Bool) -> Void
+    ) -> Binding<Bool> {
+        Binding(
+            get: { get() },
+            set: { value in set(value) }
+        )
+    }
 
     var body: some View {
-        SettingsForm {
+        SettingsForm(ready: s.loaded) {
+            #if os(macOS)
             if launch.shown {
                 Section(L10n.settingsStartupHeaderTitle) {
                     LaunchAtLoginRows(searchTarget: .launchAtLogin)
@@ -78,20 +96,55 @@ struct GeneralSettingsView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
+            #endif
+            Section(L10n.settingsExperienceHeaderTitle) {
+                #if os(iOS)
+                Toggle(
+                    L10n.prefItemOpenLinksInExternalBrowserTitle,
+                    isOn: boolBinding({ s.useExternalBrowser }, { preferencesModel.setUseExternalBrowser($0) })
+                )
+                .disabled(!s.loaded)
+                .settingsSearchTarget(.externalBrowser)
+                Toggle(
+                    L10n.prefItemKeepScreenOnTitle,
+                    isOn: boolBinding({ s.keepScreenOn }, { preferencesModel.setKeepScreenOn($0) })
+                )
+                .disabled(!s.loaded)
+                .settingsSearchTarget(.keepAwake)
+                #else
+                Toggle(
+                    L10n.prefItemMinimizeOnCopyTitle,
+                    isOn: boolBinding({ s.minimizeOnCopy }, { preferencesModel.setMinimizeOnCopy($0) })
+                )
+                .settingsSearchTarget(.minimize)
+                Toggle(
+                    L10n.prefItemCloseToMenuBarTitle,
+                    isOn: boolBinding({ s.closeToTray }, { preferencesModel.setCloseToTray($0) })
+                )
+                .settingsSearchTarget(.closeToTray)
+                #endif
+            }
         }
-        .navigationTitle(L10n.settingsGeneralHeaderTitle)
+        .navigationTitle(item.title)
+        .observing(
+            start: { preferencesModel.startAppearanceSettingsObservation() },
+            stop: { preferencesModel.stopAppearanceSettingsObservation() }
+        )
+        #if os(macOS)
         .observing(
             start: { launchAtLoginModel.startLaunchAtLoginObservation() },
             stop: { launchAtLoginModel.stopLaunchAtLoginObservation() }
         )
+        #endif
     }
 }
 
+#if os(macOS)
 /// The launch-at-login toggle, its status message and its recovery actions.
 /// The host observes `LaunchAtLoginModel`.
 struct LaunchAtLoginRows: View {
     @Environment(LaunchAtLoginModel.self) private var launchAtLoginModel
-    /// Only General › Startup anchors the search target, so search keeps one destination.
+    /// Only Behavior › Startup anchors the search target, so search keeps one destination.
     var searchTarget: SettingsSearchTarget?
 
     private var launch: LaunchAtLoginSnapshot { launchAtLoginModel.launchAtLogin }
@@ -948,33 +1001,6 @@ struct DisplaySettingsView: View {
                 )
                 .settingsSearchTarget(.gravatar)
             }
-            Section(L10n.settingsExperienceHeaderTitle) {
-                #if os(iOS)
-                Toggle(
-                    L10n.prefItemOpenLinksInExternalBrowserTitle,
-                    isOn: boolBinding({ s.useExternalBrowser }, { preferencesModel.setUseExternalBrowser($0) })
-                )
-                .disabled(!s.loaded)
-                .settingsSearchTarget(.externalBrowser)
-                Toggle(
-                    L10n.prefItemKeepScreenOnTitle,
-                    isOn: boolBinding({ s.keepScreenOn }, { preferencesModel.setKeepScreenOn($0) })
-                )
-                .disabled(!s.loaded)
-                .settingsSearchTarget(.keepAwake)
-                #else
-                Toggle(
-                    L10n.prefItemMinimizeOnCopyTitle,
-                    isOn: boolBinding({ s.minimizeOnCopy }, { preferencesModel.setMinimizeOnCopy($0) })
-                )
-                .settingsSearchTarget(.minimize)
-                Toggle(
-                    L10n.prefItemCloseToMenuBarTitle,
-                    isOn: boolBinding({ s.closeToTray }, { preferencesModel.setCloseToTray($0) })
-                )
-                .settingsSearchTarget(.closeToTray)
-                #endif
-            }
         }
         .navigationTitle(item.title)
         .observing(
@@ -985,6 +1011,10 @@ struct DisplaySettingsView: View {
 }
 
 /// Forwards the chosen opaque option id; falls back to a static row until the options have loaded.
+///
+/// A stored value that is none of the options shows as an extra `currentTitle` row,
+/// so it does not show as the first option. Picking that row does nothing.
+/// With an empty `currentTitle` the picker shows the first option instead.
 @MainActor
 @ViewBuilder
 func optionPicker(
@@ -1000,15 +1030,23 @@ func optionPicker(
             Text(currentTitle).foregroundStyle(.secondary)
         }
     } else {
+        let selectedId = options.first(where: { $0.selected })?.id
+        let showsCurrent = selectedId == nil && !currentTitle.isEmpty
+        // The `nil` tag is the extra row of the current value.
         Picker(
             title,
-            selection: Binding(
-                get: { options.first(where: { $0.selected })?.id ?? options.first?.id ?? "" },
-                set: { set($0) }
+            selection: Binding<String?>(
+                get: { selectedId ?? (showsCurrent ? nil : options.first?.id) },
+                set: { id in
+                    if let id { set(id) }
+                }
             )
         ) {
+            if showsCurrent {
+                Text(currentTitle).tag(String?.none)
+            }
             ForEach(options, id: \.id) { option in
-                Text(option.title).tag(option.id)
+                Text(option.title).tag(String?.some(option.id))
             }
         }
     }

@@ -10,8 +10,8 @@ import com.artemchep.keyguard.common.service.dragout.dragOutFileName
 import com.artemchep.keyguard.common.service.download.awaitCompleteResult
 import com.artemchep.keyguard.common.service.download.writeVerifiedSource
 import com.artemchep.keyguard.common.service.file.FileService
-import com.artemchep.keyguard.common.service.logging.LogLevel
 import com.artemchep.keyguard.common.service.logging.LogRepository
+import com.artemchep.keyguard.common.service.logging.postFailure
 import com.artemchep.keyguard.common.service.staging.StagingSpoolFactory
 import com.artemchep.keyguard.common.usecase.DownloadAttachmentMetadata
 import com.artemchep.keyguard.common.usecase.PrepareAttachmentContent
@@ -98,17 +98,13 @@ class PrepareAttachmentContentImpl internal constructor(
         }
     }
 
-    // Exported logs must not carry names or URLs, so only the failure types are logged.
     @Suppress("TooGenericExceptionCaught")
     private fun reportFailure(failure: Throwable) {
-        val types = generateSequence(failure) { it.cause }
-            .take(MAX_LOGGED_CAUSES)
-            .joinToString(separator = " <- ") { it::class.simpleName ?: "Throwable" }
         try {
-            logRepository.post(
+            logRepository.postFailure(
                 tag = TAG,
-                message = "Failed to prepare an attachment: $types",
-                level = LogLevel.WARNING,
+                message = "Failed to prepare an attachment",
+                failure = failure,
             )
         } catch (e: Throwable) {
             failure.addSuppressed(e)
@@ -117,6 +113,5 @@ class PrepareAttachmentContentImpl internal constructor(
 
     private companion object {
         const val TAG = "PrepareAttachmentContent"
-        const val MAX_LOGGED_CAUSES = 4
     }
 }

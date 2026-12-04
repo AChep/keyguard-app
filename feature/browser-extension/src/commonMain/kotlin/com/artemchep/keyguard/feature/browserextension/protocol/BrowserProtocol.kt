@@ -17,12 +17,19 @@ object BrowserProtocol {
     /** The most requests of one session in flight; the app answers more with `busy`. */
     const val MAX_IN_FLIGHT: Int = 8
 
-    /** The most sessions the app serves at once. */
+    /** The most native messaging sessions the app serves at once. */
     const val MAX_SESSIONS: Int = 8
 
+    /** The most WebSocket sessions the app serves at once, counted apart from [MAX_SESSIONS]. */
+    const val MAX_WEBSOCKET_SESSIONS: Int = 4
+
+    /** How long WebSocket `pair_commit`s are accepted after the user opens the pairing window. */
+    const val WEBSOCKET_PAIRING_WINDOW_MS: Long = 300_000L
+
     /**
-     * The most `pair_commit`s of all sessions whose prompt the user hasn't
-     * seen, within [UNPROMPTED_COMMIT_WINDOW_MS]; the app answers more with `busy`.
+     * The most `pair_commit`s of all sessions of a transport whose prompt
+     * the user hasn't seen, within [UNPROMPTED_COMMIT_WINDOW_MS]; the app
+     * answers more with `busy`.
      */
     const val MAX_UNPROMPTED_COMMITS: Int = 3
 
@@ -54,29 +61,72 @@ object BrowserProtocol {
         minOf(extensionMax, versions.last).takeIf { it in versions }
 }
 
-/** The origins the browsers pass to the connector, as the agent validates them. */
+/** How an extension reaches the app, README section 1. */
+enum class BrowserTransport {
+    NATIVE_MESSAGING,
+    WEBSOCKET,
+}
+
+/** The origins of the extensions, as the agent validates them. */
 object BrowserOrigin {
     private const val CHROME_PREFIX = "chrome-extension://"
+    private const val MOZ_PREFIX = "moz-extension://"
     private const val CHROME_ID_LENGTH = 32
     private const val MAX_FIREFOX_ID_LENGTH = 255
+    private const val MAX_MOZ_HOST_LENGTH = 64
     private const val FIRST_PRINTABLE = '!'
     private const val LAST_PRINTABLE = '~'
 
     /**
-     * `chrome-extension://` with 32 letters `a` to `p`, then `/`; or the ID
-     * of a Firefox extension: 1 to 255 printable ASCII characters without
-     * spaces or `/`. A string that starts as a Chromium origin is only ever
-     * read as one.
+     * An origin of native messaging, as the browsers pass it to the
+     * connector: `chrome-extension://` with 32 letters `a` to `p`, then `/`;
+     * or the ID of a Firefox extension: 1 to 255 printable ASCII characters
+     * without spaces or `/`. A string that starts as a Chromium origin is
+     * only ever read as one. No WebSocket origin passes.
      */
     fun isValid(origin: String): Boolean {
         if (origin.startsWith(CHROME_PREFIX)) {
-            val id = origin.removePrefix(CHROME_PREFIX).removeSuffix("/")
             return origin.endsWith("/") &&
-                id.length == CHROME_ID_LENGTH &&
-                id.all { it in 'a'..'p' }
+                isChromiumId(origin.removePrefix(CHROME_PREFIX).removeSuffix("/"))
         }
         return origin.length in 1..MAX_FIREFOX_ID_LENGTH &&
             origin.all { it in FIRST_PRINTABLE..LAST_PRINTABLE && it != '/' }
+    }
+
+    /**
+     * An origin of WebSocket, the `Origin` header as written:
+     * `chrome-extension://` with 32 letters `a` to `p`, without a trailing
+     * `/`; or `moz-extension://` with 1 to 64 characters of `0`-`9`, `a`-`z`
+     * and `-`. Only the form: the agent checks which extensions may connect.
+     * No origin of native messaging passes.
+     */
+    fun isValidWebSocket(origin: String): Boolean = when {
+        origin.startsWith(CHROME_PREFIX) -> isChromiumId(origin.removePrefix(CHROME_PREFIX))
+        origin.startsWith(MOZ_PREFIX) -> isMozExtensionHost(origin.removePrefix(MOZ_PREFIX))
+        else -> false
+    }
+
+    /**
+     * Whether [origin] is of a Firefox extension over WebSocket. Firefox picks
+     * its host at random per profile, so it names no extension.
+     */
+    fun isMozExtension(origin: String): Boolean = origin.startsWith(MOZ_PREFIX)
+
+    private fun isChromiumId(id: String): Boolean =
+        id.length == CHROME_ID_LENGTH && id.all { it in 'a'..'p' }
+
+    private fun isMozExtensionHost(host: String): Boolean =
+        host.length in 1..MAX_MOZ_HOST_LENGTH &&
+            host.all { it in '0'..'9' || it in 'a'..'z' || it == '-' }
+
+    /**
+     * The transport whose form [origin] has, or `null` when it is valid for
+     * neither. The forms never overlap, so a pairing belongs to one transport.
+     */
+    fun transportOf(origin: String): BrowserTransport? = when {
+        isValid(origin) -> BrowserTransport.NATIVE_MESSAGING
+        isValidWebSocket(origin) -> BrowserTransport.WEBSOCKET
+        else -> null
     }
 }
 

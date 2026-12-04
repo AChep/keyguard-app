@@ -33,7 +33,7 @@ internal class VaultwardenFixture private constructor(
         private val TEST_TIMEOUT = 3.minutes
 
         /**
-         * The server with the `server/bw/vaultwarden.env` settings, shared by every test in
+         * The server with the `server/bw/vaultwarden/vaultwarden.env` settings, shared by every test in
          * the JVM; each test registers its own accounts. Testcontainers removes it on exit.
          * A failed start is kept, so the other tests fail at once with its cause.
          */
@@ -41,7 +41,7 @@ internal class VaultwardenFixture private constructor(
 
         private val sharedStart by lazy { runCatching { start() } }
 
-        /** Starts a server with [overrides] applied over `server/bw/vaultwarden.env`. */
+        /** Starts a server with [overrides] applied over `server/bw/vaultwarden/vaultwarden.env`. */
         fun start(overrides: Map<String, String> = emptyMap()): VaultwardenFixture {
             val server = VaultwardenContainer.start(overrides)
             return VaultwardenFixture(server)

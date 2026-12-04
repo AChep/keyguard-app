@@ -82,6 +82,16 @@ final class AppPreferencesModel: SnapshotObserving {
 
     func setWebDavTransactions(_ value: Bool) { core.settings.setWebDavTransactions(value: value) }
 
+    func setAttachmentsOfflineAll(_ value: Bool) { core.settings.setAttachmentsOfflineAll(value: value) }
+
+    func setAttachmentsOfflineMaxSize(_ optionId: String) {
+        core.settings.setAttachmentsOfflineMaxSize(optionId: optionId)
+    }
+
+    func setAttachmentsOfflineNetwork(_ optionId: String) {
+        core.settings.setAttachmentsOfflineNetwork(optionId: optionId)
+    }
+
     func setKeepScreenOn(_ value: Bool) { core.settings.setKeepScreenOn(value: value) }
 
     func setMinimizeOnCopy(_ value: Bool) { core.settings.setMinimizeOnCopy(value: value) }

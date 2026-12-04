@@ -2,6 +2,7 @@ package com.artemchep.keyguard.provider.bitwarden.usecase.internal
 
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.flatTap
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentReconciler
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenToken
 import com.artemchep.keyguard.core.store.bitwarden.KeePassToken
 import com.artemchep.keyguard.core.store.bitwarden.ServiceToken
@@ -17,6 +18,7 @@ class SyncByTokenImpl(
     private val syncByBitwardenToken: SyncByBitwardenToken,
     private val syncByKeePassToken: SyncByKeePassToken,
     private val pendingUploadGarbageCollector: PendingUploadGarbageCollector,
+    private val offlineAttachmentReconciler: OfflineAttachmentReconciler,
     syncScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) : SyncByToken {
     private val scheduler = AccountSyncScheduler(
@@ -31,6 +33,12 @@ class SyncByTokenImpl(
         is KeePassToken -> syncByKeePassToken(token)
     }.flatTap {
         pendingUploadGarbageCollector(token.id)
+    }.flatTap {
+        // Never fails, and starts the fetches without waiting for them.
+        offlineAttachmentReconciler.reconcile(
+            accountId = token.id,
+            resetAttempts = true,
+        )
     }
 }
 

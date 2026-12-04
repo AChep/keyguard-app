@@ -3,10 +3,6 @@
 package com.artemchep.keyguard.feature.home.settings
 
 import androidx.compose.ui.ImageComposeScene
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsNode
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.use
 import com.artemchep.keyguard.common.service.keyvalue.impl.JsonKeyValueStore
 import com.artemchep.keyguard.common.service.settings.impl.SettingsRepositoryImpl
@@ -20,6 +16,9 @@ import com.artemchep.keyguard.common.usecase.impl.GetHistoryRetentionVariantsImp
 import com.artemchep.keyguard.common.usecase.impl.PutGeneratorHistoryRetentionImpl
 import com.artemchep.keyguard.feature.home.settings.component.settingGeneratorHistoryRetentionProvider
 import com.artemchep.keyguard.platform.LeContext
+import com.artemchep.keyguard.ui.clickMenuOption
+import com.artemchep.keyguard.ui.clickText
+import com.artemchep.keyguard.ui.nodeWithText
 import com.artemchep.keyguard.ui.wizard.WizardPreview
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -64,7 +63,7 @@ class GeneratorHistoryRetentionPickerTest {
                     scene.nodeWithText("Never")
                     scene.clickText("Delete generator history after")
                     scene.settle(1_000_000_000L)
-                    scene.clickText("1 month")
+                    scene.clickMenuOption("1 month")
                 }
             }
             val updated = runBlocking {
@@ -84,19 +83,5 @@ class GeneratorHistoryRetentionPickerTest {
 
     private fun ImageComposeScene.settle(startNanos: Long = 0L) {
         repeat(4) { frame -> render(startNanos + frame * 200_000_000L).close() }
-    }
-
-    private fun ImageComposeScene.clickText(label: String) {
-        val node = nodeWithText(label)
-        val click = generateSequence(node) { it.parent }
-            .firstNotNullOf { it.config.getOrNull(SemanticsActions.OnClick)?.action }
-        assertTrue(click())
-    }
-
-    private fun ImageComposeScene.nodeWithText(label: String): SemanticsNode {
-        fun nodes(node: SemanticsNode): List<SemanticsNode> = listOf(node) + node.children.flatMap(::nodes)
-        return semanticsOwners.flatMap { nodes(it.unmergedRootSemanticsNode) }.first {
-            it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == label } == true
-        }
     }
 }

@@ -1,5 +1,7 @@
 package com.artemchep.keyguard.di
 
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentDirProvider
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentDirProviderApple
 import com.artemchep.keyguard.common.service.browser.BrowserExtensionHost
 import com.artemchep.keyguard.common.service.browser.BrowserExtensionService
 import com.artemchep.keyguard.common.service.browser.BrowserExtensionStreams
@@ -12,6 +14,8 @@ import com.artemchep.keyguard.provider.bitwarden.upload.EncryptedFilePendingUplo
 import com.artemchep.keyguard.provider.bitwarden.upload.EncryptedFilePendingUploadServiceApple
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadDirProvider
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadDirProviderApple
+import com.artemchep.keyguard.util.networkcost.AppleNetworkCostMonitor
+import com.artemchep.keyguard.util.networkcost.NetworkCostMonitor
 import org.koin.dsl.binds
 import org.koin.dsl.module
 
@@ -21,6 +25,9 @@ class ApplePlatformServicesModule {
         includes(AppleTemporaryStorageModule().module)
         single<PendingUploadDirProvider> {
             PendingUploadDirProviderApple(directories = get())
+        }
+        single<OfflineAttachmentDirProvider> {
+            OfflineAttachmentDirProviderApple(directories = get())
         }
         single<EncryptedFilePendingUploadService> {
             EncryptedFilePendingUploadServiceApple(
@@ -32,6 +39,9 @@ class ApplePlatformServicesModule {
         }
         single<NotificationRepository> {
             NotificationRepositoryApple()
+        }
+        single<NetworkCostMonitor> {
+            AppleNetworkCostMonitor()
         }
         single<PermissionService> {
             PermissionServiceApple(

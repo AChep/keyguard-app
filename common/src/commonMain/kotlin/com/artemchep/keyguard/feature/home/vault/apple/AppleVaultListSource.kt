@@ -61,6 +61,7 @@ import com.artemchep.keyguard.feature.home.vault.screen.createFilter
 import com.artemchep.keyguard.feature.home.vault.screen.decorateVaultItems
 import com.artemchep.keyguard.feature.home.vault.screen.filterVaultCiphersForMode
 import com.artemchep.keyguard.feature.home.vault.screen.filterVaultItems
+import com.artemchep.keyguard.feature.home.vault.screen.matchesTrashAndArchive
 import com.artemchep.keyguard.feature.home.vault.screen.shouldConceal
 import com.artemchep.keyguard.feature.home.vault.screen.stripPreferredPrefix
 import com.artemchep.keyguard.feature.home.vault.screen.toVaultListItem
@@ -86,6 +87,7 @@ import com.artemchep.keyguard.feature.search.filter.model.FilterItemModel
 import com.artemchep.keyguard.platform.util.isRelease
 import com.artemchep.keyguard.ui.ContextItem
 import com.artemchep.keyguard.ui.FlatItemAction
+import com.artemchep.keyguard.ui.selection.removeMissingSelection
 import com.artemchep.keyguard.ui.selection.selectionHandle
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
@@ -259,31 +261,17 @@ suspend fun RememberStateFlowScope.createAppleVaultListSource(
     val selectionHandle = selectionHandle(VaultListPersistence.KEY_SELECTION)
     // Match the Compose list: archive/trash actions remove selections that
     // leave this surface, even though the underlying cipher still exists.
-    ciphersRawFlow
-        .onEach { ciphers ->
-            val selectedItemIds = selectionHandle.idsFlow.value
-            val filteredSelectedItemIds = selectedItemIds
-                .filter { itemId ->
-                    val cipher = ciphers.firstOrNull { it.id == itemId }
-                        ?: return@filter false
-                    val passesTrashFilter = when (args.trash) {
-                        true -> cipher.deletedDate != null
-                        false -> cipher.deletedDate == null
-                        null -> true
-                    }
-                    val passesArchiveFilter = when (args.archive) {
-                        true -> cipher.archivedDate != null
-                        false -> cipher.archivedDate == null
-                        null -> true
-                    }
-                    passesTrashFilter && passesArchiveFilter
-                }
-                .toSet()
-            if (filteredSelectedItemIds.size < selectedItemIds.size) {
-                selectionHandle.setSelection(filteredSelectedItemIds)
-            }
+    selectionHandle.removeMissingSelection(
+        scope = this,
+        itemsFlow = ciphersRawFlow,
+    ) { cipher ->
+        cipher.id.takeIf {
+            cipher.matchesTrashAndArchive(
+                trash = args.trash,
+                archive = args.archive,
+            )
         }
-        .launchIn(this)
+    }
 
     val showKeyboardSink = mutablePersistedFlow(
         key = VaultListPersistence.KEY_KEYBOARD,
@@ -756,6 +744,8 @@ suspend fun RememberStateFlowScope.createAppleVaultListSource(
         canWriteFlow = getCanWrite(),
         confirmationRouteFactory = confirmationRouteFactory,
         toolbox = toolbox,
+        appIconsFlow = getAppIcons(),
+        websiteIconsFlow = getWebsiteIcons(),
     ).shareIn(this, SharingStarted.WhileSubscribed(5000L), replay = 1)
 
     val selectionFlow = selectionRawFlow

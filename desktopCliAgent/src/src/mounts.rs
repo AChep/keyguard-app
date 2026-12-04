@@ -2,6 +2,7 @@
 //! an environment, after approval in the app.
 use crate::{
     app_client::AppClient,
+    backoff::Backoff,
     protocol::{self, MountStatus, MountsRequest, WatchMountsRequest, request, response},
 };
 #[cfg(unix)]
@@ -333,7 +334,7 @@ pub(crate) async fn snapshot(app: &AppClient, watch: Option<&str>) -> Result<Sna
 /// refuses connections over its limit, is retried and keeps the running mounts.
 pub(crate) async fn watch_mounts(app: AppClient, mounts: Arc<Mutex<Mounts>>) {
     const RETRY: Duration = Duration::from_millis(250);
-    let mut retry = RETRY;
+    let mut retry = Backoff::new(RETRY, Duration::from_secs(5));
     loop {
         let revision = mounts.lock().await.revision.clone();
         let result: Result<bool> = async {
@@ -354,15 +355,12 @@ pub(crate) async fn watch_mounts(app: AppClient, mounts: Arc<Mutex<Mounts>>) {
         .await;
         match result {
             Ok(unchanged) => {
-                retry = RETRY;
+                retry.reset();
                 if unchanged {
                     tokio::time::sleep(RETRY).await;
                 }
             }
-            Err(_) => {
-                tokio::time::sleep(retry).await;
-                retry = (retry * 2).min(Duration::from_secs(5));
-            }
+            Err(_) => tokio::time::sleep(retry.next_wait()).await,
         }
     }
 }

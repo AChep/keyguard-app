@@ -1,0 +1,283 @@
+import SwiftUI
+import KeyguardShared
+
+#if os(macOS)
+private let compactControlSize: ControlSize = .small
+#else
+private let compactControlSize: ControlSize = .regular
+#endif
+
+/// The sync status popup: the state of the vault, the problems with their fixes,
+/// and the state of each account. A popover on macOS, a sheet on iPhone.
+struct SyncStatusView: View {
+    let status: SyncStatusSnapshot
+    let onSyncAll: () -> Void
+    let onSyncAccount: (String) -> Void
+    let onOpenAccount: (String) -> Void
+
+    var body: some View {
+        List {
+            Section {
+                SyncStatusHeader(status: status, onSyncAll: onSyncAll)
+            }
+            if !status.issues.isEmpty {
+                Section(L10n.syncstatusNeedsAttention) {
+                    ForEach(status.issues, id: \.key) { issue in
+                        SyncStatusIssueRow(
+                            issue: issue,
+                            onSyncAccount: onSyncAccount,
+                            onOpenAccount: onOpenAccount
+                        )
+                    }
+                }
+            }
+            if !status.accounts.isEmpty {
+                Section(L10n.accounts) {
+                    ForEach(status.accounts, id: \.id) { account in
+                        Button {
+                            onOpenAccount(account.id)
+                        } label: {
+                            SyncStatusAccountRow(account: account)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+        #if os(macOS)
+        .listStyle(.inset)
+        .scrollContentBackground(.hidden)
+        #else
+        .listStyle(.insetGrouped)
+        #endif
+        .animation(.snappy, value: animationKey)
+    }
+
+    /// Changes whenever a row comes, goes or changes its state, so the list animates it.
+    private var animationKey: String {
+        let issues = status.issues.map(\.key).joined(separator: ",")
+        let accounts = status.accounts.map { "\($0.id)=\($0.status)" }.joined(separator: ",")
+        return "\(status.syncing)|\(status.failed)|\(issues)|\(accounts)"
+    }
+}
+
+private struct SyncStatusHeader: View {
+    let status: SyncStatusSnapshot
+    let onSyncAll: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            SyncStatusSymbol(status: status)
+                .font(.system(size: 30))
+                .frame(width: 36, height: 36)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(SyncStatusText.title(status))
+                    .font(.headline)
+                    .contentTransition(.opacity)
+                Text(SyncStatusText.subtitle(status))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .contentTransition(.numericText())
+                // Only the upload has a known size; a download shows the spinner alone.
+                if status.syncing && status.pendingTotal > 0 {
+                    let total = Int(status.pendingTotal)
+                    let uploaded = max(0, total - Int(status.pendingCount))
+                    ProgressView(value: Double(uploaded), total: Double(total)) {
+                        EmptyView()
+                    } currentValueLabel: {
+                        Text(L10n.syncstatusUploadProgress(uploaded, total))
+                            .contentTransition(.numericText())
+                    }
+                    .padding(.top, 4)
+                    .animation(.smooth, value: uploaded)
+                }
+            }
+            Spacer(minLength: 8)
+            // The sync runs on its own; this is only a shortcut.
+            if !status.syncing {
+                Button(status.failed ? L10n.retry : L10n.syncstatusSyncNow, action: onSyncAll)
+                    .buttonStyle(.bordered)
+                    .controlSize(compactControlSize)
+            }
+        }
+        .padding(.vertical, 4)
+        .sensoryFeedback(.success, trigger: status.syncing) { old, new in old && !new && !status.failed }
+        .sensoryFeedback(.error, trigger: status.failed) { _, new in new }
+    }
+}
+
+/// The checkmark, the spinner or the exclamation mark of the sync state.
+struct SyncStatusSymbol: View {
+    let status: SyncStatusSnapshot
+
+    var body: some View {
+        if status.loaded && status.syncing {
+            ProgressView()
+                .controlSize(compactControlSize)
+        } else if status.failed {
+            Image(systemName: "exclamationmark.circle.fill")
+                .foregroundStyle(.red)
+                .symbolEffect(.bounce, value: status.failed)
+        } else {
+            Image(systemName: "checkmark.circle.fill")
+                .foregroundStyle(.green)
+                .symbolEffect(.bounce, value: status.syncing)
+        }
+    }
+}
+
+private struct SyncStatusIssueRow: View {
+    let issue: SyncStatusIssueSnapshot
+    let onSyncAccount: (String) -> Void
+    let onOpenAccount: (String) -> Void
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Image(systemName: symbol)
+                .foregroundStyle(.red)
+                .frame(width: 22)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                Text(text)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 8)
+            Button(actionTitle, action: action)
+                .buttonStyle(.borderless)
+                .controlSize(compactControlSize)
+        }
+    }
+
+    private var symbol: String {
+        switch issue.kind {
+        case SyncStatusIssueSnapshot.companion.KIND_SIGN_IN: return "person.badge.key"
+        case SyncStatusIssueSnapshot.companion.KIND_FAILED_ITEMS: return "key"
+        case SyncStatusIssueSnapshot.companion.KIND_FAILED_FOLDERS: return "folder"
+        default: return "exclamationmark.triangle"
+        }
+    }
+
+    private var title: String {
+        switch issue.kind {
+        case SyncStatusIssueSnapshot.companion.KIND_SIGN_IN:
+            return L10n.syncstatusIssueSignInTitle(issue.accountTitle)
+        case SyncStatusIssueSnapshot.companion.KIND_FAILED_ITEMS:
+            return L10n.syncstatusIssueFailedItemsPlural(Int(issue.count))
+        case SyncStatusIssueSnapshot.companion.KIND_FAILED_FOLDERS:
+            return L10n.syncstatusIssueFailedFoldersPlural(Int(issue.count))
+        default:
+            return L10n.syncstatusIssueSyncFailedTitle(issue.accountTitle)
+        }
+    }
+
+    private var text: String {
+        switch issue.kind {
+        case SyncStatusIssueSnapshot.companion.KIND_SIGN_IN:
+            return L10n.syncstatusIssueSignInText
+        case SyncStatusIssueSnapshot.companion.KIND_SYNC_FAILED:
+            return issue.reason ?? L10n.syncstatusIssueSyncFailedText
+        default:
+            return issue.accountTitle
+        }
+    }
+
+    private var actionTitle: String {
+        switch issue.kind {
+        case SyncStatusIssueSnapshot.companion.KIND_SIGN_IN:
+            // Opens a form that asks for more input first.
+            #if os(macOS)
+            return L10n.accountActionSignInTitle + "…"
+            #else
+            return L10n.accountActionSignInTitle
+            #endif
+        case SyncStatusIssueSnapshot.companion.KIND_SYNC_FAILED:
+            return L10n.retry
+        default:
+            return L10n.syncstatusActionReview
+        }
+    }
+
+    private func action() {
+        if issue.kind == SyncStatusIssueSnapshot.companion.KIND_SYNC_FAILED {
+            onSyncAccount(issue.accountId)
+        } else {
+            // Sign in, and the failed items of the account, live on its page.
+            onOpenAccount(issue.accountId)
+        }
+    }
+}
+
+private struct SyncStatusAccountRow: View {
+    let account: SyncStatusAccountSnapshot
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: account.local ? "doc" : "cloud")
+                .foregroundStyle(.secondary)
+                .frame(width: 22)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(account.title)
+                    .lineLimit(1)
+                Text(account.host)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            trailing
+                .font(.subheadline)
+        }
+        .contentShape(Rectangle())
+    }
+
+    @ViewBuilder
+    private var trailing: some View {
+        switch account.status {
+        case SyncStatusAccountSnapshot.companion.STATUS_SYNCING:
+            ProgressView()
+                .controlSize(.small)
+        case SyncStatusAccountSnapshot.companion.STATUS_SIGNED_OUT:
+            Text(L10n.syncstatusStatusSignedOut)
+                .foregroundStyle(.red)
+        case SyncStatusAccountSnapshot.companion.STATUS_FAILED:
+            Text(L10n.syncstatusStatusFailed)
+                .foregroundStyle(.red)
+        default:
+            if let date = SyncStatusText.date(account.lastSyncTimestampMs) {
+                Text(date, style: .relative)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+enum SyncStatusText {
+    static func date(_ ms: KotlinLong?) -> Date? {
+        guard let ms = ms?.int64Value else { return nil }
+        return Date(timeIntervalSince1970: Double(ms) / 1000.0)
+    }
+
+    static func title(_ status: SyncStatusSnapshot) -> String {
+        if status.syncing { return L10n.syncstatusStatusSyncing }
+        if status.failed { return L10n.syncstatusStatusFailed }
+        return L10n.syncstatusStatusUpToDate
+    }
+
+    static func subtitle(_ status: SyncStatusSnapshot) -> String {
+        if status.syncing {
+            if status.syncingAccountCount > 0 {
+                return L10n.syncstatusSyncingAccountsPlural(Int(status.syncingAccountCount))
+            }
+            return L10n.syncstatusPendingChangesPlural(Int(status.pendingCount))
+        }
+        if status.failed {
+            return L10n.syncstatusProblemsPlural(Int(status.errorCount))
+        }
+        if let date = date(status.lastSyncTimestampMs) {
+            let relative = date.formatted(.relative(presentation: .named))
+            return L10n.syncstatusLastSynced(relative)
+        }
+        return L10n.syncstatusNeverSynced
+    }
+}

@@ -498,4 +498,44 @@
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> file changed since the scan and was skipped</item>
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> files changed since the scan and were skipped</item>
     </plurals>
+    <plurals name="syncstatus_problems_plural">
+        <item quantity="zero"><xliff:g id="number" example="2">%1$d</xliff:g> problems to fix</item>
+        <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> problem to fix</item>
+        <item quantity="two"><xliff:g id="number" example="2">%1$d</xliff:g> problems to fix</item>
+        <item quantity="few"><xliff:g id="number" example="2">%1$d</xliff:g> problems to fix</item>
+        <item quantity="many"><xliff:g id="number" example="2">%1$d</xliff:g> problems to fix</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> problems to fix</item>
+    </plurals>
+    <plurals name="syncstatus_syncing_accounts_plural">
+        <item quantity="zero">Updating <xliff:g id="number" example="2">%1$d</xliff:g> accounts</item>
+        <item quantity="one">Updating <xliff:g id="number" example="2">%1$d</xliff:g> account</item>
+        <item quantity="two">Updating <xliff:g id="number" example="2">%1$d</xliff:g> accounts</item>
+        <item quantity="few">Updating <xliff:g id="number" example="2">%1$d</xliff:g> accounts</item>
+        <item quantity="many">Updating <xliff:g id="number" example="2">%1$d</xliff:g> accounts</item>
+        <item quantity="other">Updating <xliff:g id="number" example="2">%1$d</xliff:g> accounts</item>
+    </plurals>
+    <plurals name="syncstatus_pending_changes_plural">
+        <item quantity="zero"><xliff:g id="number" example="2">%1$d</xliff:g> changes waiting to upload</item>
+        <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> change waiting to upload</item>
+        <item quantity="two"><xliff:g id="number" example="2">%1$d</xliff:g> changes waiting to upload</item>
+        <item quantity="few"><xliff:g id="number" example="2">%1$d</xliff:g> changes waiting to upload</item>
+        <item quantity="many"><xliff:g id="number" example="2">%1$d</xliff:g> changes waiting to upload</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> changes waiting to upload</item>
+    </plurals>
+    <plurals name="syncstatus_issue_failed_items_plural">
+        <item quantity="zero"><xliff:g id="number" example="2">%1$d</xliff:g> items failed to sync</item>
+        <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> item failed to sync</item>
+        <item quantity="two"><xliff:g id="number" example="2">%1$d</xliff:g> items failed to sync</item>
+        <item quantity="few"><xliff:g id="number" example="2">%1$d</xliff:g> items failed to sync</item>
+        <item quantity="many"><xliff:g id="number" example="2">%1$d</xliff:g> items failed to sync</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> items failed to sync</item>
+    </plurals>
+    <plurals name="syncstatus_issue_failed_folders_plural">
+        <item quantity="zero"><xliff:g id="number" example="2">%1$d</xliff:g> folders failed to sync</item>
+        <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> folder failed to sync</item>
+        <item quantity="two"><xliff:g id="number" example="2">%1$d</xliff:g> folders failed to sync</item>
+        <item quantity="few"><xliff:g id="number" example="2">%1$d</xliff:g> folders failed to sync</item>
+        <item quantity="many"><xliff:g id="number" example="2">%1$d</xliff:g> folders failed to sync</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> folders failed to sync</item>
+    </plurals>
 </resources>

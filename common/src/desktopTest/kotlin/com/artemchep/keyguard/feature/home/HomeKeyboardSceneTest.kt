@@ -36,10 +36,10 @@ import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.ioUnit
 import com.artemchep.keyguard.common.model.AllowScreenshots
-import com.artemchep.keyguard.common.model.DAccountStatus
+import com.artemchep.keyguard.common.model.DSyncStatus
 import com.artemchep.keyguard.common.model.NavItemRef
 import com.artemchep.keyguard.common.model.NavItemSpec
-import com.artemchep.keyguard.common.usecase.GetAccountStatus
+import com.artemchep.keyguard.common.usecase.GetSyncStatus
 import com.artemchep.keyguard.common.usecase.GetAllowScreenshots
 import com.artemchep.keyguard.common.usecase.GetNavLabel
 import com.artemchep.keyguard.common.usecase.PutAllowScreenshots
@@ -377,9 +377,9 @@ private fun homeTestModule(
             override fun invoke(): StateFlow<Boolean> = flow
         }
     }
-    single<GetAccountStatus> {
-        object : GetAccountStatus {
-            override fun invoke(): Flow<DAccountStatus> = flowOf(DAccountStatus())
+    single<GetSyncStatus> {
+        object : GetSyncStatus {
+            override fun invoke(): Flow<DSyncStatus> = flowOf(DSyncStatus())
         }
     }
     single<GetAllowScreenshots> {

@@ -1232,6 +1232,18 @@
     <string name="syncstatus_status_pending">Pending</string>
     <string name="syncstatus_status_syncing">Syncing</string>
     <string name="syncstatus_status_failed">Sync failed</string>
+    <string name="syncstatus_status_signed_out">Signed out</string>
+    <string name="syncstatus_last_synced">Last synced <xliff:g id="time" example="2m ago">%1$s</xliff:g></string>
+    <string name="syncstatus_never_synced">Not synced yet</string>
+    <string name="syncstatus_sync_now">Sync now</string>
+    <string name="syncstatus_upload_progress"><xliff:g id="uploaded" example="3">%1$d</xliff:g> of <xliff:g id="total" example="8">%2$d</xliff:g> uploaded</string>
+    <string name="syncstatus_needs_attention">Needs attention</string>
+    <string name="syncstatus_issue_sign_in_title">Sign in to <xliff:g id="account" example="me@example.com">%1$s</xliff:g></string>
+    <string name="syncstatus_issue_sign_in_text">The session expired. Sign in to resume the sync.</string>
+    <string name="syncstatus_issue_sync_failed_title">Couldn’t sync <xliff:g id="account" example="me@example.com">%1$s</xliff:g></string>
+    <string name="syncstatus_issue_sync_failed_text">Keyguard retries on its own.</string>
+    <string name="syncstatus_action_review">Review</string>
+    <string name="syncstatus_action_allow">Allow</string>
 
     <string name="additem_header_new_title">New item</string>
     <string name="additem_header_edit_title">Edit item</string>

@@ -50,7 +50,7 @@ class CipherBlobTest {
 
     @Test
     fun `every captured document is written back byte for byte`() {
-        assertEquals(7, BitwardenV2TestVectors.SEALED_DOCUMENTS.size)
+        assertEquals(8, BitwardenV2TestVectors.SEALED_DOCUMENTS.size)
         BitwardenV2TestVectors.SEALED_DOCUMENTS.forEach { sealed ->
             val cbor = capturedCbor(sealed.type)
             assertContentEquals(cbor, CborCodec.encode(CborCodec.decode(cbor)), sealed.type)
@@ -251,11 +251,50 @@ class CipherBlobTest {
     }
 
     @Test
+    fun `reads a captured passport`() {
+        val cipher = read("passport")
+        assertEquals(BitwardenCipher.Type.Passport, cipher.type)
+        assertEquals("Fixture passport", cipher.name)
+        assertEquals("Fixture passport notes", cipher.notes)
+        assertEquals(
+            BitwardenCipher.Passport(
+                surname = "Holder",
+                givenName = "Fixture",
+                dateOfBirth = "1988-07-09",
+                sex = "X",
+                birthPlace = "Fixture City",
+                nationality = "Dutch",
+                issuingCountry = "NL",
+                passportNumber = "0F1234567",
+                passportType = "P",
+                nationalIdentificationNumber = "000123456",
+                issuingAuthority = "Fixture Passport Office",
+                issueDate = "2022-06-07",
+                expirationDate = "2032-06-07",
+            ),
+            cipher.passport,
+        )
+        assertEquals(emptyList(), cipher.fields)
+        assertEquals(emptyList(), cipher.passwordHistory)
+        // The stale type members are gone, what is outside of the document stays.
+        assertNull(cipher.card)
+        assertEquals("key", cipher.keyBase64)
+    }
+
+    @Test
     fun `builds the documents it reads`() {
         // Every member of these types has a model, so what is built from an
         // item that was read is the document itself: the same members with
         // the same values in the same order.
-        listOf("secureNote", "card", "identity", "sshKey", "bankAccount", "driversLicense").forEach { type ->
+        listOf(
+            "secureNote",
+            "card",
+            "identity",
+            "sshKey",
+            "bankAccount",
+            "driversLicense",
+            "passport",
+        ).forEach { type ->
             val document = captured(type)
             assertEquals(document, CipherBlob.build(CipherBlob.read(document, metadata)), type)
         }
@@ -357,6 +396,23 @@ class CipherBlobTest {
         val changed = CipherBlob.read(written, metadata)
         assertEquals("Renamed", changed.name)
         assertEquals(cipher.driversLicense, changed.driversLicense)
+    }
+
+    @Test
+    fun `a change keeps the passport members that have no model`() {
+        val document = captured("passport").plusTypeData("future" to CborValue.Text("kept"))
+        val cipher = CipherBlob.read(document, metadata)
+        val projected = CipherBlob.build(cipher)
+        val fresh = CipherBlob.build(cipher.copy(name = "Renamed"))
+        val written = CipherBlob.carryOver(document, projected, fresh)
+
+        // The type data did not change: it is the very value of the document.
+        assertEquals(document.typeData(), written.typeData())
+        assertEquals(CborValue.Text("kept"), written.typeData()["future"])
+        assertEquals(CborValue.Text("Renamed"), written.content()["name"])
+        val changed = CipherBlob.read(written, metadata)
+        assertEquals("Renamed", changed.name)
+        assertEquals(cipher.passport, changed.passport)
     }
 
     @Test
@@ -567,6 +623,42 @@ class CipherBlobTest {
     }
 
     @Test
+    fun `builds a passport as text`() {
+        fun built(cipher: BitwardenCipher) = CipherBlob.read(CipherBlob.build(cipher), metadata)
+
+        // Every value is text: a date is kept as it is written, a missing value is null.
+        val passport = metadata.copy(
+            name = "Passport",
+            type = BitwardenCipher.Type.Passport,
+            card = null,
+            passport = BitwardenCipher.Passport(
+                surname = "Holder",
+                givenName = "Fixture",
+                dateOfBirth = "1988-07-09",
+                sex = "X",
+                birthPlace = "Fixture City",
+                nationality = "Dutch",
+                issuingCountry = "NL",
+                passportNumber = "0F1234567",
+                passportType = "P",
+                nationalIdentificationNumber = "000123456",
+                issuingAuthority = "Fixture Passport Office",
+                issueDate = "07/06/2022",
+                expirationDate = "2032-06-07",
+            ),
+        )
+        assertEquals(BitwardenCipher.Type.Passport, built(passport).type)
+        assertEquals(passport.passport, built(passport).passport)
+        assertEquals(passport.passport, built(built(passport)).passport)
+        val partial = passport.copy(passport = BitwardenCipher.Passport(passportNumber = "0F1234567"))
+        assertEquals(partial.passport, built(partial).passport)
+        assertEquals(
+            BitwardenCipher.Passport(),
+            built(passport.copy(passport = null)).passport,
+        )
+    }
+
+    @Test
     fun `an empty list is left out and a missing value is null`() {
         val built = CipherBlob.build(
             metadata.copy(name = "Login", type = BitwardenCipher.Type.Login, card = null),
@@ -585,8 +677,6 @@ class CipherBlobTest {
         assertEquals("Name", CipherBlob.read(document("1", "secureNote"), metadata).name)
         assertFailsWith<IllegalArgumentException> { CipherBlob.read(document("2", "secureNote"), metadata) }
         assertFailsWith<IllegalArgumentException> { CipherBlob.read(document("1", "starship"), metadata) }
-        // An item type the official clients have and this app does not.
-        assertFailsWith<IllegalArgumentException> { CipherBlob.read(document("1", "passport"), metadata) }
     }
 
     @Test
@@ -707,6 +797,7 @@ class CipherBlobTest {
             "sshKey",
             "bankAccount",
             "driversLicense",
+            "passport",
         )
     }
 }

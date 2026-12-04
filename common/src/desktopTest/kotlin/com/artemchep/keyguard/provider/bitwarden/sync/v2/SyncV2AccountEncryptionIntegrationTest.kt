@@ -47,7 +47,7 @@ private val CIPHER_KEY = ByteArray(64) { index -> (index + 7).toByte() }
  * Syncs an account of Bitwarden account encryption v2 against the fake server. The account
  * is a captured v2 test account: an XAES-256-GCM user key and a state signed with ML-DSA-44.
  */
-@Suppress("TooManyFunctions")
+@Suppress("TooManyFunctions", "LargeClass")
 class SyncV2AccountEncryptionIntegrationTest {
     @Test
     fun `a v2 account syncs its sealed items its folders and the items of an organization`() = runTest {
@@ -528,6 +528,147 @@ class SyncV2AccountEncryptionIntegrationTest {
     }
 
     @Test
+    fun `a sealed passport syncs and an organizing push keeps its document`() = runTest {
+        val server = UploadTestServer()
+        server.cipherPutAppliesRequestBody = true
+        val fixture = V2Fixture(server)
+        // A sealed document with a member this app has no model for.
+        val document = CipherBlob.build(PASSPORT).with("content") { content ->
+            content.with("typeData") { typeData ->
+                typeData.plus("future" to CborValue.Text("kept"))
+            }
+        }
+        server.seedCipher(
+            fixture.sealedCipherEntity(id = "cipher-passport", document = document)
+                .copy(type = CipherTypeEntity.Passport),
+        )
+        fixture.sync()
+
+        fixture.assertSyncSucceeded()
+        val synced = fixture.savedCipher("cipher-passport")
+        assertNull(synced.service.error)
+        assertEquals(BitwardenCipher.Type.Passport, synced.type)
+        assertEquals("Sealed passport", synced.name)
+        assertEquals(PASSPORT.passport, synced.passport)
+
+        // The user marks the item as a favorite.
+        fixture.insertLocal(synced.copy(favorite = true, revisionDate = T3))
+        server.requests.clear()
+        fixture.sync()
+
+        fixture.assertSyncSucceeded()
+        val request = server.requests.single { it.method == HttpMethod.Put }
+        assertEquals("/api/ciphers/cipher-passport", request.path)
+        val body = UploadTestServer.json.decodeFromString<CipherRequest>(request.body)
+        assertEquals(CipherTypeEntity.Passport, body.type)
+        assertTrue(body.favorite)
+        // The content is in the document only, and the document did not change.
+        assertNull(body.name)
+        assertNull(body.passport)
+        assertEquals(document, fixture.openSealedData(requireNotNull(body.data)))
+
+        val saved = fixture.savedCipher("cipher-passport")
+        assertNull(saved.service.error)
+        assertTrue(saved.favorite)
+        assertEquals(PASSPORT.passport, saved.passport)
+    }
+
+    @Test
+    fun `a new passport of a v2 account is created as a sealed document`() = runTest {
+        val server = UploadTestServer()
+        val fixture = V2Fixture(server)
+        // A copy of a passport: an item that the server does not have yet.
+        fixture.insertLocal(
+            PASSPORT.copy(
+                cipherId = "cipher-local",
+                keyBase64 = fixture.base64Service.encodeToString(CIPHER_KEY),
+                revisionDate = T2,
+            ),
+        )
+
+        fixture.sync()
+
+        fixture.assertSyncSucceeded()
+        val request = server.requests.single { it.method == HttpMethod.Post && it.path == "/api/ciphers/" }
+        val body = UploadTestServer.json.decodeFromString<CipherRequest>(request.body)
+        assertEquals(CipherTypeEntity.Passport, body.type)
+        // The content is in the document only.
+        assertNull(body.name)
+        assertNull(body.passport)
+        val typeData = fixture.openSealedData(requireNotNull(body.data))
+            .member("content")
+            .member("typeData")
+        assertEquals(CborValue.Text("passport"), typeData["type"])
+        with(TEST_PASSPORT) {
+            listOf(
+                "surname" to surname,
+                "givenName" to givenName,
+                "dateOfBirth" to dateOfBirth,
+                "sex" to sex,
+                "birthPlace" to birthPlace,
+                "nationality" to nationality,
+                "issuingCountry" to issuingCountry,
+                "passportNumber" to passportNumber,
+                "passportType" to passportType,
+                "nationalIdentificationNumber" to nationalIdentificationNumber,
+                "issuingAuthority" to issuingAuthority,
+                "issueDate" to issueDate,
+                "expirationDate" to expirationDate,
+            )
+        }.forEach { (name, value) ->
+            assertEquals(CborValue.Text(requireNotNull(value)), typeData[name], name)
+        }
+
+        val saved = fixture.savedCipher("cipher-created-1")
+        assertEquals("cipher-local", saved.cipherId)
+        assertNull(saved.service.error)
+        assertEquals(BitwardenCipher.Type.Passport, saved.type)
+        assertEquals(TEST_PASSPORT, saved.passport)
+    }
+
+    @Test
+    fun `a new partial passport of a v2 account writes its missing members as null`() = runTest {
+        val server = UploadTestServer()
+        val fixture = V2Fixture(server)
+        val partial = BitwardenCipher.Passport(passportNumber = "P0246813")
+        fixture.insertLocal(
+            PASSPORT.copy(
+                cipherId = "cipher-local",
+                keyBase64 = fixture.base64Service.encodeToString(CIPHER_KEY),
+                revisionDate = T2,
+                passport = partial,
+            ),
+        )
+
+        fixture.sync()
+
+        fixture.assertSyncSucceeded()
+        val request = server.requests.single { it.method == HttpMethod.Post && it.path == "/api/ciphers/" }
+        val body = UploadTestServer.json.decodeFromString<CipherRequest>(request.body)
+        val typeData = fixture.openSealedData(requireNotNull(body.data))
+            .member("content")
+            .member("typeData")
+        assertEquals(CborValue.Text("P0246813"), typeData["passportNumber"])
+        listOf(
+            "surname",
+            "givenName",
+            "dateOfBirth",
+            "sex",
+            "birthPlace",
+            "nationality",
+            "issuingCountry",
+            "passportType",
+            "nationalIdentificationNumber",
+            "issuingAuthority",
+            "issueDate",
+            "expirationDate",
+        ).forEach { name ->
+            assertEquals(CborValue.Null, typeData[name], name)
+        }
+        assertEquals(partial, fixture.savedCipher("cipher-created-1").passport)
+    }
+
+    @Test
     fun `a sealed item that comes back without its document keeps the local content`() = runTest {
         // A server that lost the document sends the outer name it stores:
         // none, or an empty string as Vaultwarden keeps it.
@@ -758,6 +899,20 @@ class SyncV2AccountEncryptionIntegrationTest {
             reprompt = BitwardenCipher.RepromptType.None,
             type = BitwardenCipher.Type.DriversLicense,
             driversLicense = TEST_DRIVERS_LICENSE,
+        )
+
+        /** A decrypted passport as the app keeps it. */
+        val PASSPORT = BitwardenCipher(
+            accountId = ACCOUNT_ID,
+            cipherId = "cipher-local-ignored",
+            revisionDate = T1,
+            service = BitwardenService(version = BitwardenService.VERSION),
+            name = "Sealed passport",
+            notes = "notes",
+            favorite = false,
+            reprompt = BitwardenCipher.RepromptType.None,
+            type = BitwardenCipher.Type.Passport,
+            passport = TEST_PASSPORT,
         )
     }
 }

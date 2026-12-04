@@ -260,56 +260,7 @@ internal fun coldFieldValues(
         ?.takeIf { !source.reprompt && it.isNotBlank() }
         ?.let { put(VaultTextField.CardNumber, listOf(it)) }
 
-    bankAccountColdValues(source)
-        .takeIf(List<String>::isNotEmpty)
-        ?.let { put(VaultTextField.BankAccount, it) }
-
-    driversLicenseColdValues(source)
-        .takeIf(List<String>::isNotEmpty)
-        ?.let { put(VaultTextField.DriversLicense, it) }
-}
-
-/**
- * The searchable values of the bank account of [source]. The PIN is never
- * searchable, the concealed values are not while the item asks to confirm
- * the access.
- */
-private fun bankAccountColdValues(
-    source: DSecret,
-): List<String> {
-    val bankAccount = source.bankAccount
-        ?: return emptyList()
-    return listOfNotNull(
-        bankAccount.bankName,
-        bankAccount.nameOnAccount,
-        bankAccount.routingNumber,
-        bankAccount.branchNumber,
-        bankAccount.swiftCode.takeUnless { source.reprompt },
-        bankAccount.accountNumber.takeUnless { source.reprompt },
-        bankAccount.iban.takeUnless { source.reprompt },
-    ).filter(String::isNotBlank)
-}
-
-/**
- * The searchable values of the driver's license of [source]. The dates are
- * never searchable, the license number is not while the item asks to confirm
- * the access.
- */
-private fun driversLicenseColdValues(
-    source: DSecret,
-): List<String> {
-    val driversLicense = source.driversLicense
-        ?: return emptyList()
-    return listOfNotNull(
-        driversLicense.firstName,
-        driversLicense.middleName,
-        driversLicense.lastName,
-        driversLicense.issuingCountry,
-        driversLicense.issuingState,
-        driversLicense.issuingAuthority,
-        driversLicense.licenseClass,
-        driversLicense.licenseNumber.takeUnless { source.reprompt },
-    ).filter(String::isNotBlank)
+    putAll(recordColdFieldValues(source))
 }
 
 internal fun searchFingerprint(
@@ -390,26 +341,7 @@ internal fun searchFingerprint(
         add(sshKey.publicKey.orEmpty())
         add(sshKey.fingerprint.orEmpty())
     }
-    source.bankAccount?.let { bankAccount ->
-        add(bankAccount.bankName.orEmpty())
-        add(bankAccount.nameOnAccount.orEmpty())
-        add(bankAccount.routingNumber.orEmpty())
-        add(bankAccount.branchNumber.orEmpty())
-        add(bankAccount.swiftCode.orEmpty())
-        add(bankAccount.accountNumber.orEmpty())
-        add(bankAccount.iban.orEmpty())
-        add(bankAccount.bankContactPhone.orEmpty())
-    }
-    source.driversLicense?.let { driversLicense ->
-        add(driversLicense.firstName.orEmpty())
-        add(driversLicense.middleName.orEmpty())
-        add(driversLicense.lastName.orEmpty())
-        add(driversLicense.issuingCountry.orEmpty())
-        add(driversLicense.issuingState.orEmpty())
-        add(driversLicense.issuingAuthority.orEmpty())
-        add(driversLicense.licenseClass.orEmpty())
-        add(driversLicense.licenseNumber.orEmpty())
-    }
+    recordSearchParts(source).forEach(::add)
     source.gpgKey?.let { gpgKey ->
         add(gpgKey.privateKeyArmored.orEmpty())
         add(gpgKey.publicKeyArmored.orEmpty())

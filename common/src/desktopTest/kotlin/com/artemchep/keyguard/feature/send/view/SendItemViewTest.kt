@@ -120,6 +120,18 @@ class SendItemViewTest {
         ),
     )
 
+    private val passport = createSecret(
+        id = "cipher-passport",
+        type = DSecret.Type.Passport,
+    ).copy(
+        passport = DSecret.Passport(
+            givenName = "Fixture",
+            passportNumber = "0F1234567",
+            nationalIdentificationNumber = "000123456",
+            expirationDate = "2032-06-07",
+        ),
+    )
+
     /** An item of the vault that the copies link and refer to. */
     private val target = createSecret(
         id = "cipher-target",
@@ -340,6 +352,27 @@ class SendItemViewTest {
         assertEquals("Jane", values.getValue("item.content.driversLicense.firstName").value)
         assertEquals("2031-06-30", values.getValue("item.content.driversLicense.expirationDate").value)
         assertTrue(values.getValue("item.content.driversLicense.licenseNumber").visibility.concealed)
+    }
+
+    @Test
+    fun `a passport of a copy shows its fields`() = runTest {
+        val scope = newVaultListTestScope(
+            screenName = "send-item-passport",
+            screenScope = backgroundScope,
+            appScope = backgroundScope,
+            screenStateStore = InMemoryScreenStateStore(),
+            navigationController = RecordingNavigationController(backgroundScope),
+            showMessage = RecordingShowMessage(),
+            clipboardService = RecordingClipboardService(),
+        )
+
+        val items = scope.contentItems(passport)
+
+        val values = items.filterIsInstance<VaultViewItem.Value>().associateBy { it.id }
+        assertEquals("Fixture", values.getValue("item.content.passport.givenName").value)
+        assertEquals("2032-06-07", values.getValue("item.content.passport.expirationDate").value)
+        assertTrue(values.getValue("item.content.passport.passportNumber").visibility.concealed)
+        assertTrue(values.getValue("item.content.passport.nationalIdentificationNumber").visibility.concealed)
     }
 
     @Test

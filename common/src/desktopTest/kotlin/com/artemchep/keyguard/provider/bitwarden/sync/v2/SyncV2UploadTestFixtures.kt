@@ -98,6 +98,7 @@ import com.artemchep.keyguard.provider.bitwarden.entity.HibpBreachGroup
 import com.artemchep.keyguard.provider.bitwarden.entity.LinkedIdTypeEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.LoginEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.LoginUriEntity
+import com.artemchep.keyguard.provider.bitwarden.entity.PassportEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.PasswordHistoryEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.ProfileEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.SendEntity
@@ -114,6 +115,7 @@ import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherCreateRequ
 import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherDeleteRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.DriversLicenseRequest
+import com.artemchep.keyguard.provider.bitwarden.entity.request.PassportRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.SendRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.of
 import com.artemchep.keyguard.provider.bitwarden.upload.FailingPendingUploadCoordinator
@@ -814,6 +816,7 @@ internal class UploadTestServer(
         },
         bankAccount = request.bankAccount?.toEntity(),
         driversLicense = request.driversLicense?.toEntity(),
+        passport = request.passport?.toEntity(),
         fields = request.fields?.map { field ->
             FieldEntity(
                 type = field.type,
@@ -1036,6 +1039,23 @@ internal val TEST_DRIVERS_LICENSE = BitwardenCipher.DriversLicense(
     licenseClass = "B",
 )
 
+/** A passport with every member, numbers with leading zeros included. */
+internal val TEST_PASSPORT = BitwardenCipher.Passport(
+    surname = "Holder",
+    givenName = "Fixture",
+    dateOfBirth = "1988-07-09",
+    sex = "X",
+    birthPlace = "Fixture City",
+    nationality = "Dutch",
+    issuingCountry = "NL",
+    passportNumber = "0F1234567",
+    passportType = "P",
+    nationalIdentificationNumber = "000123456",
+    issuingAuthority = "Fixture Passport Office",
+    issueDate = "2022-06-07",
+    expirationDate = "2032-06-07",
+)
+
 internal fun testCipherEntity(
     id: String,
     attachments: List<AttachmentEntity> = emptyList(),
@@ -1087,6 +1107,7 @@ internal fun BitwardenCipher.toEncryptedCipherEntity(
         },
         bankAccount = encrypted.bankAccount?.let { BankAccountRequest.of(it).toEntity() },
         driversLicense = encrypted.driversLicense?.let { DriversLicenseRequest.of(it).toEntity() },
+        passport = encrypted.passport?.let { PassportRequest.of(it).toEntity() },
         fields = encrypted.fields.map { field ->
             FieldEntity(
                 type = FieldTypeEntity.of(field.type),
@@ -1545,6 +1566,23 @@ private fun DriversLicenseRequest.toEntity() = DriversLicenseEntity(
     expirationDate = expirationDate,
     issuingAuthority = issuingAuthority,
     licenseClass = licenseClass,
+)
+
+/** What the server answers for the passport of a cipher it was sent. */
+private fun PassportRequest.toEntity() = PassportEntity(
+    surname = surname,
+    givenName = givenName,
+    dateOfBirth = dateOfBirth,
+    sex = sex,
+    birthPlace = birthPlace,
+    nationality = nationality,
+    issuingCountry = issuingCountry,
+    passportNumber = passportNumber,
+    passportType = passportType,
+    nationalIdentificationNumber = nationalIdentificationNumber,
+    issuingAuthority = issuingAuthority,
+    issueDate = issueDate,
+    expirationDate = expirationDate,
 )
 
 /** The official server requires the name of an item that is not sealed. */

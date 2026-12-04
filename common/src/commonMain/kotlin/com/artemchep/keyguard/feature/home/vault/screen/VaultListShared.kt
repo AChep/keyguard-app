@@ -631,13 +631,17 @@ internal fun RememberStateFlowScope.buildVaultCreateActions(
         createTypeAction(
             type = DSecret.Type.Identity,
         ),
-        // Release builds edit the bank accounts and driver's licenses an
-        // account syncs but do not create them; debug builds can, to test them.
+        // Release builds edit the bank accounts, driver's licenses and
+        // passports an account syncs but do not create them; debug builds
+        // can, to test them.
         createTypeAction(
             type = DSecret.Type.BankAccount,
         ).takeUnless { isRelease },
         createTypeAction(
             type = DSecret.Type.DriversLicense,
+        ).takeUnless { isRelease },
+        createTypeAction(
+            type = DSecret.Type.Passport,
         ).takeUnless { isRelease },
         createTypeAction(
             type = DSecret.Type.SecureNote,

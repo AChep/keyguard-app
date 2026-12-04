@@ -8,8 +8,8 @@ platforms: all
 related: [totp, generator, item-extras]
 ---
 
-An item is an entry in your vault, such as a login or payment card. It has a
-type, built-in fields, and optional custom fields, tags and attachments.
+An item is a vault entry, such as a login or payment card. It has a type,
+built-in fields, and optional custom fields, tags and attachments.
 
 ## Item types
 
@@ -22,6 +22,7 @@ type, built-in fields, and optional custom fields, tags and attachments.
 | **SSH Key** | A key pair for the [SSH agent](/docs/ssh-agent/) |
 | **Bank account** | Bank details. Created in Bitwarden. |
 | **Driver's license** | License details. Created in Bitwarden. |
+| **Passport** | Passport details. Created in Bitwarden. |
 | **GPG Key** | An OpenPGP key. See [GPG keys](/docs/gpg-keys/). |
 | **Environment** | Variables for local tools. See [Environments](/docs/environments/). |
 
@@ -36,9 +37,9 @@ Any item can hold extra fields.
 | **Boolean** | A checkbox |
 | **Linked** | A reference to a built-in field, such as the login's username. Autofill can then fill that value under another field name. |
 
-Some field names have a special meaning. An item with Wi-Fi fields, for
-example, shows a QR code that another device scans to join the network. The
-names and formats are listed in [Custom field conventions](/docs/item-extras/).
+Some field names have a special meaning. An item with Wi-Fi fields shows a QR
+code that another device scans to join the network. The names and formats are
+listed in [Custom field conventions](/docs/item-extras/).
 
 ## Organizing
 

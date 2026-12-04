@@ -11,6 +11,7 @@ import com.artemchep.keyguard.provider.bitwarden.entity.CipherTypeEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.DriversLicenseEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.IdentityEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.LoginEntity
+import com.artemchep.keyguard.provider.bitwarden.entity.PassportEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.SecureNoteEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.SealedCipherDataEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.SecureNoteTypeEntity
@@ -57,6 +58,9 @@ fun BitwardenCipher.Companion.encrypted(
     val driversLicense = if (data != null && entity.type == CipherTypeEntity.DriversLicense) {
         data.toDriversLicenseEntity()
     } else legacy?.driversLicense
+    val passport = if (data != null && entity.type == CipherTypeEntity.Passport) {
+        data.toPassportEntity()
+    } else legacy?.passport
 
     val service = BitwardenService(
         remote = BitwardenService.Remote(
@@ -222,6 +226,24 @@ fun BitwardenCipher.Companion.encrypted(
                     licenseClass = licenseClass,
                 )
             },
+        passport = passport
+            ?.run {
+                BitwardenCipher.Passport(
+                    surname = surname,
+                    givenName = givenName,
+                    dateOfBirth = dateOfBirth,
+                    sex = sex,
+                    birthPlace = birthPlace,
+                    nationality = nationality,
+                    issuingCountry = issuingCountry,
+                    passportNumber = passportNumber,
+                    passportType = passportType,
+                    nationalIdentificationNumber = nationalIdentificationNumber,
+                    issuingAuthority = issuingAuthority,
+                    issueDate = issueDate,
+                    expirationDate = expirationDate,
+                )
+            },
         // other
         passwordHistory = passwordHistory
             .map {
@@ -324,4 +346,20 @@ private fun CipherDataEntity.toDriversLicenseEntity() = DriversLicenseEntity(
     expirationDate = expirationDate,
     issuingAuthority = issuingAuthority,
     licenseClass = licenseClass,
+)
+
+private fun CipherDataEntity.toPassportEntity() = PassportEntity(
+    surname = surname,
+    givenName = givenName,
+    dateOfBirth = dateOfBirth,
+    sex = sex,
+    birthPlace = birthPlace,
+    nationality = nationality,
+    issuingCountry = issuingCountry,
+    passportNumber = passportNumber,
+    passportType = passportType,
+    nationalIdentificationNumber = nationalIdentificationNumber,
+    issuingAuthority = issuingAuthority,
+    issueDate = issueDate,
+    expirationDate = expirationDate,
 )

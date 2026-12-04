@@ -184,48 +184,48 @@ internal fun defaultQuickSearchActionType(
 
 internal fun quickSearchPrimaryCopy(
     secret: DSecret,
-): QuickSearchCopyValue? = when {
-    !secret.login?.username.isNullOrEmpty() -> QuickSearchCopyValue(
-        value = secret.login!!.username!!,
-        type = CopyText.Type.USERNAME,
+): QuickSearchCopyValue? {
+    // The number of the card, bank account, driver's license or passport.
+    // The quick search can not ask to confirm the access, so an item that
+    // asks for it offers none.
+    val numberCopy = listOf(
+        QuickSearchCopyValue(secret.card?.number.orEmpty(), CopyText.Type.CARD_NUMBER),
+        QuickSearchCopyValue(secret.bankAccount?.accountNumber.orEmpty(), CopyText.Type.VALUE),
+        QuickSearchCopyValue(secret.driversLicense?.licenseNumber.orEmpty(), CopyText.Type.LICENSE_NUMBER),
+        QuickSearchCopyValue(secret.passport?.passportNumber.orEmpty(), CopyText.Type.PASSPORT_NUMBER),
     )
+        .firstOrNull { it.value.isNotEmpty() }
+        ?.takeUnless { secret.reprompt }
+    return when {
+        !secret.login?.username.isNullOrEmpty() -> QuickSearchCopyValue(
+            value = secret.login!!.username!!,
+            type = CopyText.Type.USERNAME,
+        )
 
-    !secret.card?.number.isNullOrEmpty() && !secret.reprompt -> QuickSearchCopyValue(
-        value = secret.card!!.number!!,
-        type = CopyText.Type.CARD_NUMBER,
-    )
+        numberCopy != null -> numberCopy
 
-    !secret.bankAccount?.accountNumber.isNullOrEmpty() && !secret.reprompt -> QuickSearchCopyValue(
-        value = secret.bankAccount!!.accountNumber!!,
-        type = CopyText.Type.VALUE,
-    )
+        !secret.identity?.email.isNullOrEmpty() -> QuickSearchCopyValue(
+            value = secret.identity!!.email!!,
+            type = CopyText.Type.EMAIL,
+        )
 
-    !secret.driversLicense?.licenseNumber.isNullOrEmpty() && !secret.reprompt -> QuickSearchCopyValue(
-        value = secret.driversLicense!!.licenseNumber!!,
-        type = CopyText.Type.LICENSE_NUMBER,
-    )
+        !secret.identity?.phone.isNullOrEmpty() -> QuickSearchCopyValue(
+            value = secret.identity!!.phone!!,
+            type = CopyText.Type.PHONE_NUMBER,
+        )
 
-    !secret.identity?.email.isNullOrEmpty() -> QuickSearchCopyValue(
-        value = secret.identity!!.email!!,
-        type = CopyText.Type.EMAIL,
-    )
+        !secret.sshKey?.publicKey.isNullOrEmpty() -> QuickSearchCopyValue(
+            value = secret.sshKey!!.publicKey!!,
+            type = CopyText.Type.PUBLIC_KEY,
+        )
 
-    !secret.identity?.phone.isNullOrEmpty() -> QuickSearchCopyValue(
-        value = secret.identity!!.phone!!,
-        type = CopyText.Type.PHONE_NUMBER,
-    )
+        secret.notes.isNotBlank() && !secret.reprompt -> QuickSearchCopyValue(
+            value = secret.notes,
+            type = CopyText.Type.VALUE,
+        )
 
-    !secret.sshKey?.publicKey.isNullOrEmpty() -> QuickSearchCopyValue(
-        value = secret.sshKey!!.publicKey!!,
-        type = CopyText.Type.PUBLIC_KEY,
-    )
-
-    secret.notes.isNotBlank() && !secret.reprompt -> QuickSearchCopyValue(
-        value = secret.notes,
-        type = CopyText.Type.VALUE,
-    )
-
-    else -> null
+        else -> null
+    }
 }
 
 internal fun quickSearchSecretCopy(

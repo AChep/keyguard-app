@@ -537,6 +537,7 @@ private fun ImportCountLine.Kind.snapshotKind(): String = when (this) {
     ImportCountLine.Kind.Identity -> "identity"
     ImportCountLine.Kind.BankAccount -> "bankAccount"
     ImportCountLine.Kind.DriversLicense -> "driversLicense"
+    ImportCountLine.Kind.Passport -> "passport"
     ImportCountLine.Kind.Note -> "note"
     ImportCountLine.Kind.SshKey -> "sshKey"
     ImportCountLine.Kind.GpgKey -> "gpgKey"

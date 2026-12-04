@@ -173,6 +173,48 @@ class VaultSearchDocumentCacheTest {
         }
     }
 
+    @Test
+    fun `search fingerprint changes when an indexed passport field changes`() {
+        val passport =
+            DSecret.Passport(
+                surname = "Holder",
+                givenName = "Fixture",
+                sex = "X",
+                birthPlace = "Fixture City",
+                nationality = "Dutch",
+                issuingCountry = "NL",
+                passportNumber = "0F1234567",
+                passportType = "P",
+                nationalIdentificationNumber = "000123456",
+                issuingAuthority = "Fixture Passport Office",
+            )
+        val secret =
+            createSecret(
+                id = "passport",
+                type = DSecret.Type.Passport,
+            ).copy(passport = passport)
+        val fingerprint = searchFingerprint(secret)
+
+        listOf(
+            passport.copy(surname = "Sample"),
+            passport.copy(givenName = "Sample"),
+            passport.copy(sex = "F"),
+            passport.copy(birthPlace = "Sample Town"),
+            passport.copy(nationality = "Belgian"),
+            passport.copy(issuingCountry = "BE"),
+            passport.copy(passportNumber = "P0246813"),
+            passport.copy(passportType = "D"),
+            passport.copy(nationalIdentificationNumber = "000654321"),
+            passport.copy(issuingAuthority = "Sample Passport Office"),
+        ).forEach { changed ->
+            assertNotEquals(
+                fingerprint,
+                searchFingerprint(secret.copy(passport = changed)),
+                changed.toString(),
+            )
+        }
+    }
+
     private fun reconcile(
         previous: CachedCorpusState = CachedCorpusState(),
         items: List<DSecret>,

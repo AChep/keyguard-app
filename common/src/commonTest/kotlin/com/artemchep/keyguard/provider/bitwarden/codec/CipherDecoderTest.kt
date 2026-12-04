@@ -382,21 +382,9 @@ class CipherDecoderTest {
 
     @Test
     fun `decrypts a captured driver's license`() {
-        val entity = json.decodeFromString<CipherEntity>(DRIVERS_LICENSE_CIPHER_JSON)
-
-        val cipher = decode(entity)
-        val base64Service = Base64ServiceImpl()
-        val codec = EncStringCodec(
-            cipherEncryptor = NativeCipherEncryptor(
-                cryptoGenerator = NativeCryptoGenerator(),
-                base64Service = base64Service,
-            ),
-            base64Service = base64Service,
-        )
-        val key = BitwardenSymmetricKey.of(base64Service.decode(DRIVERS_LICENSE_CIPHER_KEY))
-        val decrypted = cipher.decrypt(
-            item = FieldDecryptor(codec, key),
-            global = FieldDecryptor(codec, key),
+        val decrypted = decryptCaptured(
+            cipherJson = DRIVERS_LICENSE_CIPHER_JSON,
+            cipherKey = DRIVERS_LICENSE_CIPHER_KEY,
         )
 
         assertEquals(BitwardenCipher.Type.DriversLicense, decrypted.type)
@@ -501,6 +489,122 @@ class CipherDecoderTest {
 
         assertEquals(BitwardenCipher.DriversLicense(licenseNumber = "0012345"), cipher.driversLicense)
     }
+
+    @Test
+    fun `decrypts a captured passport`() {
+        val decrypted = decryptCaptured(
+            cipherJson = PASSPORT_CIPHER_JSON,
+            cipherKey = PASSPORT_CIPHER_KEY,
+        )
+
+        assertEquals(BitwardenCipher.Type.Passport, decrypted.type)
+        assertEquals("Fixture passport", decrypted.name)
+        assertEquals("Fixture passport notes", decrypted.notes)
+        assertEquals(
+            BitwardenCipher.Passport(
+                surname = "Holder",
+                givenName = "Fixture",
+                dateOfBirth = "1988-07-09",
+                sex = "X",
+                birthPlace = "Fixture City",
+                nationality = "Dutch",
+                issuingCountry = "NL",
+                passportNumber = "0F1234567",
+                passportType = "P",
+                nationalIdentificationNumber = "000123456",
+                issuingAuthority = "Fixture Passport Office",
+                issueDate = "2022-06-07",
+                expirationDate = "2032-06-07",
+            ),
+            decrypted.passport,
+        )
+    }
+
+    @Test
+    fun `legacy passport members decode as text`() {
+        val entity = cipherEntityFromJson(
+            type = CipherTypeEntity.Passport,
+            extraJson = """,
+                "name": "Passport Cipher",
+                "passport": {
+                  "surname": "Holder",
+                  "givenName": "Fixture",
+                  "dateOfBirth": "1988-07-09",
+                  "sex": "X",
+                  "birthPlace": "Fixture City",
+                  "nationality": "Dutch",
+                  "issuingCountry": "NL",
+                  "passportNumber": "0F1234567",
+                  "passportType": "P",
+                  "nationalIdentificationNumber": "000123456",
+                  "issuingAuthority": "Fixture Passport Office",
+                  "issueDate": "07/06/2022",
+                  "expirationDate": "2032-06-07"
+                }
+            """,
+        )
+
+        val cipher = decode(entity)
+
+        assertEquals(BitwardenCipher.Type.Passport, cipher.type)
+        assertEquals("Passport Cipher", cipher.name)
+        assertEquals(PASSPORT, cipher.passport)
+    }
+
+    @Test
+    fun `passport data response maps pascal-case payload`() {
+        val entity = cipherEntityFromJson(
+            type = CipherTypeEntity.Passport,
+            extraJson = """,
+                "Name": "Legacy Cipher",
+                "Passport": {
+                  "Surname": "Legacy"
+                },
+                "Data": {
+                  "Name": "Passport Cipher",
+                  "Surname": "Holder",
+                  "GivenName": "Fixture",
+                  "DateOfBirth": "1988-07-09",
+                  "Sex": "X",
+                  "BirthPlace": "Fixture City",
+                  "Nationality": "Dutch",
+                  "PassportNumber": "0F1234567",
+                  "PassportType": "P",
+                  "IssuingCountry": "NL",
+                  "IssuingAuthority": "Fixture Passport Office",
+                  "IssueDate": "07/06/2022",
+                  "ExpirationDate": "2032-06-07",
+                  "NationalIdentificationNumber": "000123456"
+                }
+            """,
+        )
+
+        val cipher = decode(entity)
+
+        assertEquals(BitwardenCipher.Type.Passport, cipher.type)
+        assertEquals("Passport Cipher", cipher.name)
+        assertEquals(PASSPORT, cipher.passport)
+        // The passport number of a passport belongs to it only.
+        assertNull(cipher.identity)
+        assertNull(cipher.driversLicense)
+    }
+
+    @Test
+    fun `passport data response leaves out missing members`() {
+        val entity = cipherEntityFromJson(
+            type = CipherTypeEntity.Passport,
+            extraJson = """,
+                "Data": {
+                  "Name": "Passport Cipher",
+                  "PassportNumber": "0F1234567"
+                }
+            """,
+        )
+
+        val cipher = decode(entity)
+
+        assertEquals(BitwardenCipher.Passport(passportNumber = "0F1234567"), cipher.passport)
+    }
 }
 
 /** A driver's license with every member, a non-ISO date and a number with leading zeros included. */
@@ -561,6 +665,67 @@ private val DRIVERS_LICENSE_CIPHER_JSON = """
     }
 """.trimIndent()
 
+/** A passport with every member, a non-ISO date and numbers with leading zeros included. */
+private val PASSPORT = BitwardenCipher.Passport(
+    surname = "Holder",
+    givenName = "Fixture",
+    dateOfBirth = "1988-07-09",
+    sex = "X",
+    birthPlace = "Fixture City",
+    nationality = "Dutch",
+    issuingCountry = "NL",
+    passportNumber = "0F1234567",
+    passportType = "P",
+    nationalIdentificationNumber = "000123456",
+    issuingAuthority = "Fixture Passport Office",
+    issueDate = "07/06/2022",
+    expirationDate = "2032-06-07",
+)
+
+/*
+ * A passport of send-v1@keyguard.test, an account that is not v2, captured from the pinned Lite
+ * server like the driver's license above.
+ */
+
+/** The cipher key of [PASSPORT_CIPHER_JSON], unwrapped from its `key` by the user key. */
+private const val PASSPORT_CIPHER_KEY =
+    "EBXZ1G3PlqPuYvh3bsXwFASDnGmmodNSkAchYoNXrOmRsarlcMI7aBtcip2p3SvvYKdLfeaSfesKCD4xN3mj4A=="
+
+/**
+ * The passport as the server syncs it, without its wrapped `key` and its `data`, which repeats
+ * the members.
+ */
+private val PASSPORT_CIPHER_JSON = """
+    {
+      "id": "fe0b473e-8570-44cf-82da-b5050099b0dd",
+      "organizationId": null,
+      "folderId": null,
+      "type": 8,
+      "name": "2.bC62WKhUVA9FkD1ohOk0pA==|4IGNF0ZIvfxz7PoKtfb3T0Uhv6q1w7OAg0priIKNSBo=|umRv7eH43Oplh2+Zvk0xGfYVFHfOxeS79X0wfmQh8BM=",
+      "notes": "2.5XhdaB/F6xcsr4P4UGJxPw==|MKMJrYMnozYzwAls0AYtjR6XCI1RTFEwlYNak9ybRKk=|Bc6GYMdYnRB0+/da+IQwJWU4Dy5zT9C+JBAm2xzUrw0=",
+      "passport": {
+        "surname": "2.cU2xBUqFXprVCQJCBkhbyw==|myL+Zd1pUPUd3fM8q1t9eA==|DWvcJl5AkjsN5ubK5y7tSqcUyZbv5SKhExVHFHq47Qs=",
+        "givenName": "2.QIpaeOlC5aI6+k7dm3dARw==|Aa7WhPZOmyll/6+qUJf2ug==|hVjS91SEVJ7uZcbZBwKhlmMRQ7Njv19gS9XNyLSLIoE=",
+        "dateOfBirth": "2.H7gxHakr++25H5CSgT0VZg==|5ucNGecjL1kqiv4FaVjSdQ==|eJzSr7mzrQCcEnFF8/vHo9u7xH68zHkHKL2fI6JFs2k=",
+        "sex": "2.tscxR+6fg39jicisbO1/eQ==|wsqec8lmNNag+O1UDTz+fA==|BqsPvAe5/MIq+MNj/sYYnFs0HVEm8g4BvIliHM9xTcM=",
+        "birthPlace": "2.YiCri7z6z5GnIbDRMWeo3g==|iQtsUnTB2v9Ptt0dylO//A==|w+ZtoNp6ke5bV8XKBtFp7HTgGHeTBWLcbBZRFBGCUhc=",
+        "nationality": "2.VJeeBY1k/vGlgcZWW/Pmow==|w3GA42XGA6UNPFz8t/w8Nw==|ITU1DN3KM/SErU3vxxT80jUydWTSzl1/9GQa6/NWPFQ=",
+        "passportNumber": "2.thD1M54JCn+hEOJivxB7uw==|LYXWY8tpkwF/ESi1VvWGjg==|mGOySYPhwoav/zDBB8Eobnp9OHHdgyJ0ecrMYIcVtjg=",
+        "passportType": "2.XHo3L8HzO4HEw5q5O6HIXw==|ZvfdvsJgrXkN+90tvm9hcw==|2jp1WVScEOGl4IfWD9eHM6aBEeacDeTYlUm8x79pQ54=",
+        "issuingCountry": "2.SehzHYKU1XMMEqZ3hMI8Fw==|jMZ/7u1YGwPHjn+h9E4mGQ==|Ocl7mBe1+M24/0amwdTC5nwPrVAaXObDbMaREZ7NdNA=",
+        "issuingAuthority": "2.63SjlvUFh9QnLYc3vqj1cg==|vBvtylBLHx+nxc6Bo1XIPnIC5CMgrQaWgSWiYpPgqZs=|KwUkUUdvfWRWozeRe/ai+Yob6X8sA7N2kMXfRlCOuME=",
+        "issueDate": "2.qDIERlOhL9hkqmE1uRyjqw==|TvUhihUsq8OKT4skucpO3Q==|QZ9eC49c6B3umpzvqJKWbfyOyowXmZuC91d1X5RCwHM=",
+        "expirationDate": "2.1EkK7xhXdYXCb1oFDnsKIA==|g6H7ffS3hrDN8CpzczR3aA==|rjN8Pefz4YjCW5SbzUg5BXsz4AJw0JkZtAwAGeIP46Y=",
+        "nationalIdentificationNumber": "2.n3k7FpynYKXxkrZKYAD0ng==|5TGLNOzus/oh1OK5XOnicw==|/YGl+LGQ4M4C1+DcgKVOlSNQheLkTgRA8lQP5YkUSI0="
+      },
+      "fields": [],
+      "favorite": false,
+      "reprompt": 0,
+      "revisionDate": "2026-11-17T09:19:34.2803684Z",
+      "creationDate": "2026-11-17T09:19:34.2803684Z"
+    }
+""".trimIndent()
+
 /** A bank account with every member, numbers with leading zeros included. */
 private val BANK_ACCOUNT = BitwardenCipher.BankAccount(
     bankName = "Fixture Savings Bank",
@@ -584,6 +749,27 @@ private fun decode(entity: CipherEntity): BitwardenCipher =
         folderId = entity.folderId,
         entity = entity,
     )
+
+/** Decodes the captured [cipherJson] and decrypts it with its unwrapped [cipherKey]. */
+private fun decryptCaptured(
+    cipherJson: String,
+    cipherKey: String,
+): BitwardenCipher {
+    val cipher = decode(json.decodeFromString<CipherEntity>(cipherJson))
+    val base64Service = Base64ServiceImpl()
+    val codec = EncStringCodec(
+        cipherEncryptor = NativeCipherEncryptor(
+            cryptoGenerator = NativeCryptoGenerator(),
+            base64Service = base64Service,
+        ),
+        base64Service = base64Service,
+    )
+    val key = BitwardenSymmetricKey.of(base64Service.decode(cipherKey))
+    return cipher.decrypt(
+        item = FieldDecryptor(codec, key),
+        global = FieldDecryptor(codec, key),
+    )
+}
 
 private fun cipherEntity(
     type: CipherTypeEntity,

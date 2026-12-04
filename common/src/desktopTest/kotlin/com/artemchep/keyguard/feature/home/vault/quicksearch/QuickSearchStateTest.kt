@@ -297,6 +297,43 @@ class QuickSearchStateTest {
     }
 
     @Test
+    fun `passport copies the passport number`() {
+        val secret = createSecret(
+            type = DSecret.Type.Passport,
+        ).copy(
+            passport = DSecret.Passport(
+                givenName = "Fixture",
+                passportNumber = "0F1234567",
+                nationalIdentificationNumber = "000123456",
+            ),
+        )
+
+        assertEquals(
+            QuickSearchCopyValue(
+                value = "0F1234567",
+                type = CopyText.Type.PASSPORT_NUMBER,
+            ),
+            quickSearchPrimaryCopy(secret),
+        )
+        assertEquals(listOf(QuickSearchActionType.CopyPrimary), quickSearchActionTypes(secret))
+    }
+
+    @Test
+    fun `re-prompt passport offers no copy of the passport number`() {
+        val secret = createSecret(
+            type = DSecret.Type.Passport,
+        ).copy(
+            passport = DSecret.Passport(
+                passportNumber = "0F1234567",
+            ),
+            reprompt = true,
+        )
+
+        assertNull(quickSearchPrimaryCopy(secret))
+        assertEquals(emptyList(), quickSearchActionTypes(secret))
+    }
+
+    @Test
     fun `action types for secure note include value copy only`() {
         val secret = createSecret(
             type = DSecret.Type.SecureNote,

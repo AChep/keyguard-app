@@ -207,6 +207,48 @@ class KdbxExportServiceImplTest {
     }
 
     @Test
+    fun `export keeps every member of a passport`() = runTest {
+        val passport = BitwardenCipher.Passport(
+            surname = "Holder",
+            givenName = "Fixture",
+            dateOfBirth = "1988-07-09",
+            sex = "X",
+            birthPlace = "Fixture City",
+            nationality = "Dutch",
+            issuingCountry = "NL",
+            passportNumber = "0F1234567",
+            passportType = "P",
+            nationalIdentificationNumber = "000123456",
+            issuingAuthority = "Fixture Passport Office",
+            issueDate = "07.06.2022",
+            expirationDate = "2032-06-07",
+        )
+        val cipher = testBitwardenCipher(cipherId = NOTE_CIPHER_ID, name = "Passport").copy(
+            type = BitwardenCipher.Type.Passport,
+            secureNote = null,
+            passport = passport,
+        )
+
+        val database = export(ciphers = listOf(cipher))
+
+        val entry = database.content.group.entries.single()
+        assertIs<EntryValue.Encrypted>(entry.fields["passport_passportNumber"])
+        assertIs<EntryValue.Encrypted>(entry.fields["passport_nationalIdentificationNumber"])
+        val decoded = createTestCipherCodec().decode(
+            accountId = "account",
+            folderId = null,
+            cipherId = NOTE_CIPHER_ID,
+            remote = entry,
+            local = null,
+            revisionDate = REVISION_DATE,
+            binaries = database.binaries,
+        )
+        assertEquals(BitwardenCipher.Type.Passport, decoded.type)
+        assertEquals(passport, decoded.passport)
+        assertTrue(decoded.fields.isEmpty())
+    }
+
+    @Test
     fun `export keeps the UUIDs of KeePass entries and groups`() = runTest {
         val folder = testBitwardenFolder(folderId = WORK_FOLDER_ID, name = "Work").copy(
             service = keePassService(uuid = KEEPASS_GROUP_UUID),

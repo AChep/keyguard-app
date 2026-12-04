@@ -185,7 +185,8 @@ data class CipherDataEntity(
     val bankContactPhone: String? = null,
 
     // Driver's license: the names and the license number are the identity's
-    // members above.
+    // members above. The passport shares the dates, the issuing country and
+    // the issuing authority below.
     @JsonNames("dateOfBirth")
     @SerialName("DateOfBirth")
     val dateOfBirth: String? = null,
@@ -207,6 +208,29 @@ data class CipherDataEntity(
     @JsonNames("licenseClass")
     @SerialName("LicenseClass")
     val licenseClass: String? = null,
+
+    // Passport: the passport number is the identity's member above.
+    @JsonNames("surname")
+    @SerialName("Surname")
+    val surname: String? = null,
+    @JsonNames("givenName")
+    @SerialName("GivenName")
+    val givenName: String? = null,
+    @JsonNames("sex")
+    @SerialName("Sex")
+    val sex: String? = null,
+    @JsonNames("birthPlace")
+    @SerialName("BirthPlace")
+    val birthPlace: String? = null,
+    @JsonNames("nationality")
+    @SerialName("Nationality")
+    val nationality: String? = null,
+    @JsonNames("passportType")
+    @SerialName("PassportType")
+    val passportType: String? = null,
+    @JsonNames("nationalIdentificationNumber")
+    @SerialName("NationalIdentificationNumber")
+    val nationalIdentificationNumber: String? = null,
 ) : CipherData
 
 /**

@@ -121,4 +121,33 @@ class VaultSearchPresentationTest {
         assertEquals("Jane", snippet("Jane"))
         assertEquals("CA", snippet("CA"))
     }
+
+    @Test
+    fun `passport snippet masks the passport and national ID numbers`() {
+        val source =
+            createSecret(
+                id = "passport-id",
+                type = DSecret.Type.Passport,
+            ).copy(
+                passport =
+                    DSecret.Passport(
+                        givenName = "Fixture",
+                        passportNumber = "0F1234567",
+                        nationalIdentificationNumber = "000123456",
+                        issuingCountry = "NL",
+                    ),
+            )
+
+        fun snippet(value: String) =
+            snippetForField(
+                field = VaultTextField.Passport,
+                source = source,
+                value = value,
+            )
+
+        assertEquals(HIDDEN_FIELD_MASK, snippet("0F1234567"))
+        assertEquals(HIDDEN_FIELD_MASK, snippet("000123456"))
+        assertEquals("Fixture", snippet("Fixture"))
+        assertEquals("NL", snippet("NL"))
+    }
 }

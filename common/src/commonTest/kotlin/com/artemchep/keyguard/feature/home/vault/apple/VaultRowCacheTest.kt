@@ -237,19 +237,7 @@ class VaultRowCacheTest {
                     passwordRevisionDate = Instant.fromEpochMilliseconds(4_000_000L),
                 ),
             ),
-            "card.brand" to base.copy(card = DSecret.Card(brand = "Visa")),
-            "card.number" to base.copy(card = DSecret.Card(number = "4111111111111111")),
-            "identity.firstName" to base.copy(identity = DSecret.Identity(firstName = "John")),
-            "sshKey.fingerprint" to base.copy(sshKey = DSecret.SshKey(fingerprint = "SHA256:abc")),
-            "bankAccount.bankName" to base.copy(bankAccount = DSecret.BankAccount(bankName = "Fixture Savings Bank")),
-            "driversLicense.firstName" to base.copy(driversLicense = DSecret.DriversLicense(firstName = "Jane")),
-            "driversLicense.lastName" to base.copy(driversLicense = DSecret.DriversLicense(lastName = "Doe")),
-            "driversLicense.issuingState" to base.copy(driversLicense = DSecret.DriversLicense(issuingState = "CA")),
-            "gpgKey.fingerprint" to base.copy(gpgKey = DSecret.GpgKey(fingerprint = "ABCD1234")),
-            "environment" to base.copy(
-                environment = environment(EnvironmentValueSource.Literal("value")),
-            ),
-        )
+        ) + typeFieldMutations(base)
         for ((label, mutated) in mutations) {
             assertNotEquals(
                 baseFingerprint,
@@ -258,6 +246,27 @@ class VaultRowCacheTest {
             )
         }
     }
+
+    /** A change of each fingerprinted field of the item types, by its input name. */
+    private fun typeFieldMutations(
+        base: DSecret,
+    ): List<Pair<String, DSecret>> = listOf(
+        "card.brand" to base.copy(card = DSecret.Card(brand = "Visa")),
+        "card.number" to base.copy(card = DSecret.Card(number = "4111111111111111")),
+        "identity.firstName" to base.copy(identity = DSecret.Identity(firstName = "John")),
+        "sshKey.fingerprint" to base.copy(sshKey = DSecret.SshKey(fingerprint = "SHA256:abc")),
+        "bankAccount.bankName" to base.copy(bankAccount = DSecret.BankAccount(bankName = "Fixture Savings Bank")),
+        "driversLicense.firstName" to base.copy(driversLicense = DSecret.DriversLicense(firstName = "Jane")),
+        "driversLicense.lastName" to base.copy(driversLicense = DSecret.DriversLicense(lastName = "Doe")),
+        "driversLicense.issuingState" to base.copy(driversLicense = DSecret.DriversLicense(issuingState = "CA")),
+        "passport.givenName" to base.copy(passport = DSecret.Passport(givenName = "Fixture")),
+        "passport.surname" to base.copy(passport = DSecret.Passport(surname = "Holder")),
+        "passport.issuingCountry" to base.copy(passport = DSecret.Passport(issuingCountry = "NL")),
+        "gpgKey.fingerprint" to base.copy(gpgKey = DSecret.GpgKey(fingerprint = "ABCD1234")),
+        "environment" to base.copy(
+            environment = environment(EnvironmentValueSource.Literal("value")),
+        ),
+    )
 
     private fun environment(
         source: EnvironmentValueSource,

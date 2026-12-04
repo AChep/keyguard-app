@@ -127,15 +127,16 @@ one-time share. Capture each account with:
   --ca $PWD/server/bw/lite/.session/tls/server.pem --out /tmp/item-send-v1.json"
 ```
 
-## Testing bank accounts and driver's licenses
+## Testing bank accounts, driver's licenses and passports
 
-Bank accounts (cipher type 6) and driver's licenses (7) need the server flag. Start with
-`--env Features__FlagValues__pm-32009-new-item-types=true`. If the web vault's **New** menu has no
-**Bank account**, the pinned image predates it: update the pin, see [Image pins](#image-pins).
-Keyguard edits both types but doesn't create them; debug builds also offer them under
+Bank accounts (cipher type 6), driver's licenses (7) and passports (8) need the server flag. Start
+with `--env Features__FlagValues__pm-32009-new-item-types=true`. If the web vault's **New** menu
+has no **Bank account**, the pinned image predates it: update the pin, see [Image pins](#image-pins).
+Keyguard edits these types but doesn't create them; debug builds also offer them under
 **New item**. In a v2 account and in one that is not v2,
 check that editing, copying to another account, favorite, folder, archive, trash, restore and a
-backup restore keep every field. For a license, also check that its dates stay `YYYY-MM-DD`.
+backup restore keep every field. For a license or a passport, also check that its dates stay
+`YYYY-MM-DD`.
 
 ### Test fixtures
 
@@ -181,6 +182,20 @@ Capture `send-v2@keyguard.test` with the command above, and update the `driversL
 ```
 
 Update `CipherDecoderTest.kt` from the JSON: the type 7 cipher and its `key`.
+
+The passport tests use a passport captured the same way. Create it in `send-v2@keyguard.test` and
+in `send-v1@keyguard.test`, with these values exactly:
+
+- Passport `Fixture passport`, notes `Fixture passport notes`.
+- First name `Fixture`, last name `Holder`, sex `X`.
+- Birth date `1988-07-09`, birth place `Fixture City`, nationality `Dutch`.
+- Passport number `0F1234567`, passport type `P`, national identification number `000123456`.
+- Issuing country `NL`, issuing authority `Fixture Passport Office`.
+- Issue date `2022-06-07`, expiration date `2032-06-07`.
+
+Capture both accounts with the commands above. Update the `passport` entry of
+`BitwardenV2TestVectors.kt` from `send-v2@keyguard.test`, and the type 8 cipher and its `key` in
+`CipherDecoderTest.kt` from `send-v1@keyguard.test`.
 
 ## Image pins
 

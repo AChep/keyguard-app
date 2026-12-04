@@ -79,6 +79,62 @@ class CipherExpiringCheckTest {
     }
 
     @Test
+    fun `a passport that expires within 3 months is expiring at the end of its date`() {
+        val expiring = check(passport("2027-01-20"), now)
+
+        assertEquals(endOf(LocalDate(2027, 1, 20)), expiring)
+        assertEquals(LocalDate(2027, 1, 20), expiring?.toLocalDateTime(timeZone)?.date)
+    }
+
+    @Test
+    fun `a passport that expired is expiring`() {
+        assertEquals(endOf(LocalDate(2025, 3, 1)), check(passport("2025-03-01"), now))
+    }
+
+    @Test
+    fun `a passport is still valid on its expiration date`() {
+        val expiring = check(passport(" 2026-11-15 "), now)
+
+        assertEquals(endOf(LocalDate(2026, 11, 15)), expiring)
+        assertTrue(expiring!! > now)
+    }
+
+    @Test
+    fun `a passport that expires in more than 3 months is not expiring`() {
+        assertNull(check(passport("2032-06-07"), now))
+    }
+
+    @Test
+    fun `a passport with a date in another format is not expiring`() {
+        assertNull(check(passport("20/01/2027"), now))
+    }
+
+    @Test
+    fun `a passport without a date is not expiring`() {
+        assertNull(check(passport(""), now))
+        assertNull(check(passport(null), now))
+        val noPassport = createSecret(
+            id = "passport",
+            type = DSecret.Type.Passport,
+        )
+        assertNull(check(noPassport, now))
+    }
+
+    @Test
+    fun `the expiration date of a passport is read only from a passport item`() {
+        // A license item never reads a passport, and the other way around.
+        val license = license(null).copy(
+            passport = DSecret.Passport(expirationDate = "2026-12-01"),
+        )
+        val passport = passport(null).copy(
+            driversLicense = DSecret.DriversLicense(expirationDate = "2026-12-01"),
+        )
+
+        assertNull(check(license, now))
+        assertNull(check(passport, now))
+    }
+
+    @Test
     fun `a card that expires this month is expiring at the start of the next month`() {
         val card = createSecret(
             id = "card",
@@ -116,6 +172,18 @@ class CipherExpiringCheckTest {
     ).copy(
         driversLicense = DSecret.DriversLicense(
             licenseNumber = "L0246813",
+            expirationDate = expirationDate,
+        ),
+    )
+
+    private fun passport(
+        expirationDate: String?,
+    ) = createSecret(
+        id = "passport",
+        type = DSecret.Type.Passport,
+    ).copy(
+        passport = DSecret.Passport(
+            passportNumber = "0F1234567",
             expirationDate = expirationDate,
         ),
     )

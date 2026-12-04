@@ -44,6 +44,7 @@ internal object CipherBlob {
     private const val TYPE_SSH_KEY = "sshKey"
     private const val TYPE_BANK_ACCOUNT = "bankAccount"
     private const val TYPE_DRIVERS_LICENSE = "driversLicense"
+    private const val TYPE_PASSPORT = "passport"
 
     private val TYPE = CborValue.Text("type")
 
@@ -72,6 +73,7 @@ internal object CipherBlob {
             sshKey = null,
             bankAccount = null,
             driversLicense = null,
+            passport = null,
         )
         // The type inside the document is authenticated, the one of the item is not.
         return when (val type = typeData.text("type")) {
@@ -99,11 +101,7 @@ internal object CipherBlob {
 
             TYPE_SSH_KEY -> common.copy(
                 type = BitwardenCipher.Type.SshKey,
-                sshKey = BitwardenCipher.SshKey(
-                    privateKey = typeData.text("privateKey"),
-                    publicKey = typeData.text("publicKey"),
-                    fingerprint = typeData.text("fingerprint"),
-                ),
+                sshKey = readSshKey(typeData),
             )
 
             TYPE_BANK_ACCOUNT -> common.copy(
@@ -114,6 +112,11 @@ internal object CipherBlob {
             TYPE_DRIVERS_LICENSE -> common.copy(
                 type = BitwardenCipher.Type.DriversLicense,
                 driversLicense = readDriversLicense(typeData),
+            )
+
+            TYPE_PASSPORT -> common.copy(
+                type = BitwardenCipher.Type.Passport,
+                passport = readPassport(typeData),
             )
 
             else -> throw IllegalArgumentException("The item is of the unsupported type '$type'.")
@@ -313,6 +316,12 @@ internal object CipherBlob {
         bankContactPhone = bankAccount.textOrNull("bankContactPhone"),
     )
 
+    private fun readSshKey(sshKey: CborValue.Map) = BitwardenCipher.SshKey(
+        privateKey = sshKey.text("privateKey"),
+        publicKey = sshKey.text("publicKey"),
+        fingerprint = sshKey.text("fingerprint"),
+    )
+
     private fun readDriversLicense(driversLicense: CborValue.Map) = BitwardenCipher.DriversLicense(
         firstName = driversLicense.textOrNull("firstName"),
         middleName = driversLicense.textOrNull("middleName"),
@@ -325,6 +334,22 @@ internal object CipherBlob {
         expirationDate = driversLicense.textOrNull("expirationDate"),
         issuingAuthority = driversLicense.textOrNull("issuingAuthority"),
         licenseClass = driversLicense.textOrNull("licenseClass"),
+    )
+
+    private fun readPassport(passport: CborValue.Map) = BitwardenCipher.Passport(
+        surname = passport.textOrNull("surname"),
+        givenName = passport.textOrNull("givenName"),
+        dateOfBirth = passport.textOrNull("dateOfBirth"),
+        sex = passport.textOrNull("sex"),
+        birthPlace = passport.textOrNull("birthPlace"),
+        nationality = passport.textOrNull("nationality"),
+        issuingCountry = passport.textOrNull("issuingCountry"),
+        passportNumber = passport.textOrNull("passportNumber"),
+        passportType = passport.textOrNull("passportType"),
+        nationalIdentificationNumber = passport.textOrNull("nationalIdentificationNumber"),
+        issuingAuthority = passport.textOrNull("issuingAuthority"),
+        issueDate = passport.textOrNull("issueDate"),
+        expirationDate = passport.textOrNull("expirationDate"),
     )
 
     //
@@ -364,6 +389,10 @@ internal object CipherBlob {
 
             CipherTypeEntity.DriversLicense -> buildDriversLicense(
                 cipher.driversLicense ?: BitwardenCipher.DriversLicense(),
+            )
+
+            CipherTypeEntity.Passport -> buildPassport(
+                cipher.passport ?: BitwardenCipher.Passport(),
             )
 
             CipherTypeEntity.Unknown -> throw IllegalArgumentException(
@@ -467,6 +496,23 @@ internal object CipherBlob {
         "expirationDate" to text(driversLicense.expirationDate),
         "issuingAuthority" to text(driversLicense.issuingAuthority),
         "licenseClass" to text(driversLicense.licenseClass),
+    )
+
+    private fun buildPassport(passport: BitwardenCipher.Passport) = CborValue.map(
+        "type" to CborValue.Text(TYPE_PASSPORT),
+        "surname" to text(passport.surname),
+        "givenName" to text(passport.givenName),
+        "dateOfBirth" to text(passport.dateOfBirth),
+        "sex" to text(passport.sex),
+        "birthPlace" to text(passport.birthPlace),
+        "nationality" to text(passport.nationality),
+        "issuingCountry" to text(passport.issuingCountry),
+        "passportNumber" to text(passport.passportNumber),
+        "passportType" to text(passport.passportType),
+        "nationalIdentificationNumber" to text(passport.nationalIdentificationNumber),
+        "issuingAuthority" to text(passport.issuingAuthority),
+        "issueDate" to text(passport.issueDate),
+        "expirationDate" to text(passport.expirationDate),
     )
 
     private fun buildField(field: BitwardenCipher.Field) = CborValue.map(

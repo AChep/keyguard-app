@@ -5,6 +5,7 @@ import com.artemchep.keyguard.common.service.credentialexchange.model.CxfCredent
 import com.artemchep.keyguard.common.service.credentialexchange.model.CxfCredentialType
 import com.artemchep.keyguard.common.service.credentialexchange.model.CxfEditableField
 import com.artemchep.keyguard.common.service.imports.mapping.importedExpiryOrNull
+import com.artemchep.keyguard.common.util.toIsoLocalDateOrNull
 
 /**
  * The separator the three street-address lines are packed into one `string`
@@ -74,6 +75,17 @@ internal fun yearMonthOrNull(
         value = value,
     )
 }
+
+/**
+ * A `date` field of the value, or `null` when it is not a valid
+ * `YYYY-MM-DD`.
+ */
+internal fun dateOrNull(
+    value: String?,
+): CxfEditableField? = editableFieldOrNull(
+    value?.toIsoLocalDateOrNull()?.toString(),
+    CxfEditableField.FIELD_TYPE_DATE,
+)
 
 /**
  * Maps a Keyguard identity into person-name + address + custom-fields

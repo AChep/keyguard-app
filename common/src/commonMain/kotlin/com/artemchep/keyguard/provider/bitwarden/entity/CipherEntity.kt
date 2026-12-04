@@ -71,6 +71,9 @@ data class CipherEntity(
     @JsonNames("driversLicense")
     @SerialName("DriversLicense")
     val driversLicense: DriversLicenseEntity? = null,
+    @JsonNames("passport")
+    @SerialName("Passport")
+    val passport: PassportEntity? = null,
     @JsonNames("fields")
     @SerialName("Fields")
     val fields: List<FieldEntity>? = null,

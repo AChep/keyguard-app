@@ -27,7 +27,8 @@ class CipherExpiringCheckImpl : CipherExpiringCheck {
             DSecret.Type.SecureNote -> null
             DSecret.Type.SshKey -> null
             DSecret.Type.BankAccount -> null
-            DSecret.Type.DriversLicense -> expiringDriversLicense(secret, soon)
+            DSecret.Type.DriversLicense -> expiringIsoDate(secret.driversLicense?.expirationDate, soon)
+            DSecret.Type.Passport -> expiringIsoDate(secret.passport?.expirationDate, soon)
             DSecret.Type.GpgKey -> null
             DSecret.Type.Environment -> null
             DSecret.Type.None -> null
@@ -61,19 +62,22 @@ class CipherExpiringCheckImpl : CipherExpiringCheck {
         return cardInstant.takeIf { it <= now }
     }
 
-    private fun expiringDriversLicense(secret: DSecret, now: Instant): Instant? {
-        // Bitwarden writes the date as YYYY-MM-DD; a license with a date in
+    /**
+     * The end of the [expirationDate] of a document, such as a driver's
+     * license or a passport, or `null` if that is after [now].
+     */
+    private fun expiringIsoDate(expirationDate: String?, now: Instant): Instant? {
+        // Bitwarden writes the date as YYYY-MM-DD; a document with a date in
         // any other format is reported as not expiring.
-        val expirationDate = secret.driversLicense
-            ?.expirationDate
+        val date = expirationDate
             ?.toIsoLocalDateOrNull()
             ?: return null
-        val licenseInstant = expirationDate
-            // The expiration date is inclusive, so the license expires
+        val expirationInstant = date
+            // The expiration date is inclusive, so the document expires
             // at the end of that day; the banner then shows that date.
             .plus(1, DateTimeUnit.DAY)
             .atStartOfDayIn(timeZone)
             .minus(1.milliseconds)
-        return licenseInstant.takeIf { it <= now }
+        return expirationInstant.takeIf { it <= now }
     }
 }

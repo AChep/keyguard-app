@@ -133,6 +133,9 @@ internal val vaultRowFingerprintInputs: List<Pair<String, (DSecret) -> Any?>> = 
     "driversLicense.firstName" to { it.driversLicense?.firstName },
     "driversLicense.lastName" to { it.driversLicense?.lastName },
     "driversLicense.issuingState" to { it.driversLicense?.issuingState },
+    "passport.givenName" to { it.passport?.givenName },
+    "passport.surname" to { it.passport?.surname },
+    "passport.issuingCountry" to { it.passport?.issuingCountry },
     "gpgKey.fingerprint" to { it.gpgKey?.fingerprint },
     // The payload redacts its toString(), which would hide
     // every change of it, so its stored form is used.

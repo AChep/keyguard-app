@@ -3,7 +3,6 @@ package com.artemchep.keyguard.common.service.credentialexchange.impl
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.service.credentialexchange.model.CxfCredential
 import com.artemchep.keyguard.common.service.credentialexchange.model.CxfEditableField
-import com.artemchep.keyguard.common.util.toIsoLocalDateOrNull
 
 /**
  * Maps a Keyguard driver's license into a drivers-license credential, or
@@ -49,14 +48,3 @@ internal fun mapDriversLicense(
     )
     return credential.takeUnless { it == CxfCredential.DriversLicense() }
 }
-
-/**
- * A `date` field of the value, or `null` when it is not a valid
- * `YYYY-MM-DD`.
- */
-private fun dateOrNull(
-    value: String?,
-): CxfEditableField? = editableFieldOrNull(
-    value?.toIsoLocalDateOrNull()?.toString(),
-    CxfEditableField.FIELD_TYPE_DATE,
-)

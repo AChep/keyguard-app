@@ -288,6 +288,14 @@
         <item quantity="many"><xliff:g id="number">%1$d</xliff:g> driver's licenses</item>
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> driver's licenses</item>
     </plurals>
+    <plurals name="import_review_passports_note">
+        <item quantity="zero"><xliff:g id="number" example="0">%1$d</xliff:g> passports</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> passport</item>
+        <item quantity="two"><xliff:g id="number" example="2">%1$d</xliff:g> passports</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> passports</item>
+        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> passports</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> passports</item>
+    </plurals>
     <plurals name="import_review_notes_note">
         <item quantity="zero"><xliff:g id="number" example="0">%1$d</xliff:g> notes</item>
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> note</item>

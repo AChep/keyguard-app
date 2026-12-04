@@ -147,8 +147,53 @@ class BitwardenResponseEntityCompatibilityTest {
     }
 
     @Test
-    fun `cipher decodes the types after a driver's license as unknown`() {
-        listOf(8, 999).forEach { type ->
+    fun `cipher decodes a passport with camel and pascal keys`() {
+        val camel = json.decodeFromString<CipherEntity>(
+            """
+            {
+              "id": "cipher-passport",
+              "type": 8,
+              "revisionDate": "2024-01-01T00:00:00Z",
+              "passport": {
+                "surname": "Holder",
+                "passportNumber": "0F1234567",
+                "nationalIdentificationNumber": "000123456",
+                "expirationDate": "2032-06-07"
+              }
+            }
+            """.trimIndent(),
+        )
+        val pascal = json.decodeFromString<CipherEntity>(
+            """
+            {
+              "Id": "cipher-passport",
+              "Type": 8,
+              "RevisionDate": "2024-01-01T00:00:00Z",
+              "Passport": {
+                "Surname": "Holder",
+                "PassportNumber": "0F1234567",
+                "NationalIdentificationNumber": "000123456",
+                "ExpirationDate": "2032-06-07"
+              }
+            }
+            """.trimIndent(),
+        )
+
+        val expected = PassportEntity(
+            surname = "Holder",
+            passportNumber = "0F1234567",
+            nationalIdentificationNumber = "000123456",
+            expirationDate = "2032-06-07",
+        )
+        assertEquals(CipherTypeEntity.Passport, camel.type)
+        assertEquals(expected, camel.passport)
+        assertEquals(CipherTypeEntity.Passport, pascal.type)
+        assertEquals(expected, pascal.passport)
+    }
+
+    @Test
+    fun `cipher decodes the types after a passport as unknown`() {
+        listOf(9, 999).forEach { type ->
             val entity = json.decodeFromString<CipherEntity>(
                 """
                 {

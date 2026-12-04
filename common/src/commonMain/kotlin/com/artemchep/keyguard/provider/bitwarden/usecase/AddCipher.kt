@@ -446,6 +446,7 @@ private suspend fun BitwardenCipher.Companion.of(
     var sshKey: BitwardenCipher.SshKey? = null
     var bankAccount: BitwardenCipher.BankAccount? = null
     var driversLicense: BitwardenCipher.DriversLicense? = null
+    var passport: BitwardenCipher.Passport? = null
     var gpgKey: BitwardenCipher.GpgKey? = null
     when (type) {
         BitwardenCipher.Type.Login -> {
@@ -504,6 +505,12 @@ private suspend fun BitwardenCipher.Companion.of(
 
         BitwardenCipher.Type.DriversLicense -> {
             driversLicense = BitwardenCipher.DriversLicense.of(
+                request = request,
+            )
+        }
+
+        BitwardenCipher.Type.Passport -> {
+            passport = BitwardenCipher.Passport.of(
                 request = request,
             )
         }
@@ -786,6 +793,7 @@ private suspend fun BitwardenCipher.Companion.of(
         sshKey = sshKey,
         bankAccount = bankAccount,
         driversLicense = driversLicense,
+        passport = passport,
         gpgKey = gpgKey,
         environment = environment,
         // other
@@ -1024,6 +1032,24 @@ private suspend fun BitwardenCipher.DriversLicense.Companion.of(
     expirationDate = request.driversLicense.expirationDate,
     issuingAuthority = request.driversLicense.issuingAuthority,
     licenseClass = request.driversLicense.licenseClass,
+)
+
+private suspend fun BitwardenCipher.Passport.Companion.of(
+    request: CreateRequest,
+): BitwardenCipher.Passport = BitwardenCipher.Passport(
+    surname = request.passport.surname,
+    givenName = request.passport.givenName,
+    dateOfBirth = request.passport.dateOfBirth,
+    sex = request.passport.sex,
+    birthPlace = request.passport.birthPlace,
+    nationality = request.passport.nationality,
+    issuingCountry = request.passport.issuingCountry,
+    passportNumber = request.passport.passportNumber,
+    passportType = request.passport.passportType,
+    nationalIdentificationNumber = request.passport.nationalIdentificationNumber,
+    issuingAuthority = request.passport.issuingAuthority,
+    issueDate = request.passport.issueDate,
+    expirationDate = request.passport.expirationDate,
 )
 
 private suspend fun BitwardenCipher.Identity.Companion.of(

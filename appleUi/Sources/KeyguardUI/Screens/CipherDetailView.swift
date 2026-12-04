@@ -110,6 +110,7 @@ struct CipherDetailView: View {
         case "SshKey": return "terminal"
         case "BankAccount": return "building.columns"
         case "DriversLicense": return "car"
+        case "Passport": return "globe"
         case "GpgKey": return "key.horizontal"
         case "Environment": return "terminal"
         default: return "key"

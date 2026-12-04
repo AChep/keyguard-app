@@ -41,6 +41,9 @@ class FingerprintCompletenessTest {
         "driversLicense.firstName",
         "driversLicense.lastName",
         "driversLicense.issuingState",
+        "passport.givenName",
+        "passport.surname",
+        "passport.issuingCountry",
         "gpgKey.fingerprint",
         "environment",
     )
@@ -81,6 +84,11 @@ class FingerprintCompletenessTest {
             "driversLicense.firstName",
             "driversLicense.lastName",
             "driversLicense.issuingState",
+        ),
+        "passport" to listOf(
+            "passport.givenName",
+            "passport.surname",
+            "passport.issuingCountry",
         ),
         "gpgKey" to listOf("gpgKey.fingerprint"),
         "environment" to listOf("environment"),

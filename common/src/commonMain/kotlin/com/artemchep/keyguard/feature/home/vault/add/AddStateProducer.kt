@@ -52,6 +52,7 @@ import com.artemchep.keyguard.common.model.create.address3
 import com.artemchep.keyguard.common.model.create.bankAccount
 import com.artemchep.keyguard.common.model.create.bankContactPhone
 import com.artemchep.keyguard.common.model.create.bankName
+import com.artemchep.keyguard.common.model.create.birthPlace
 import com.artemchep.keyguard.common.model.create.bookmarks
 import com.artemchep.keyguard.common.model.create.brand
 import com.artemchep.keyguard.common.model.create.branchNumber
@@ -71,6 +72,7 @@ import com.artemchep.keyguard.common.model.create.expirationDate
 import com.artemchep.keyguard.common.model.create.firstName
 import com.artemchep.keyguard.common.model.create.fromMonth
 import com.artemchep.keyguard.common.model.create.fromYear
+import com.artemchep.keyguard.common.model.create.givenName
 import com.artemchep.keyguard.common.model.create.gpgKey
 import com.artemchep.keyguard.common.model.create.iban
 import com.artemchep.keyguard.common.model.create.identity
@@ -83,16 +85,22 @@ import com.artemchep.keyguard.common.model.create.licenseClass
 import com.artemchep.keyguard.common.model.create.licenseNumber
 import com.artemchep.keyguard.common.model.create.middleName
 import com.artemchep.keyguard.common.model.create.nameOnAccount
+import com.artemchep.keyguard.common.model.create.nationalIdentificationNumber
+import com.artemchep.keyguard.common.model.create.nationality
 import com.artemchep.keyguard.common.model.create.note
 import com.artemchep.keyguard.common.model.create.number
+import com.artemchep.keyguard.common.model.create.passport
 import com.artemchep.keyguard.common.model.create.passportNumber
+import com.artemchep.keyguard.common.model.create.passportType
 import com.artemchep.keyguard.common.model.create.phone
 import com.artemchep.keyguard.common.model.create.pin
 import com.artemchep.keyguard.common.model.create.postalCode
 import com.artemchep.keyguard.common.model.create.routingNumber
+import com.artemchep.keyguard.common.model.create.sex
 import com.artemchep.keyguard.common.model.create.sshKey
 import com.artemchep.keyguard.common.model.create.ssn
 import com.artemchep.keyguard.common.model.create.state
+import com.artemchep.keyguard.common.model.create.surname
 import com.artemchep.keyguard.common.model.create.swiftCode
 import com.artemchep.keyguard.common.model.create.title
 import com.artemchep.keyguard.common.model.create.username
@@ -526,6 +534,10 @@ suspend fun RememberStateFlowScope.addCipherStateProducer(
         args = args,
         dateFormatter = dateFormatter,
     )
+    val passportItems = producePassportState(
+        args = args,
+        dateFormatter = dateFormatter,
+    )
     val noteHolder = produceNoteState(
         args = args,
         markdown = markdown,
@@ -823,6 +835,7 @@ suspend fun RememberStateFlowScope.addCipherStateProducer(
                 DSecret.Type.Identity -> flowOf(identityHolder.items)
                 DSecret.Type.BankAccount -> flowOf(bankAccountHolder.items)
                 DSecret.Type.DriversLicense -> flowOf(driversLicenseItems)
+                DSecret.Type.Passport -> flowOf(passportItems)
                 DSecret.Type.SecureNote -> flowOf(noteHolder.items)
 
                 DSecret.Type.GpgKey -> flowOf(noteHolder.items + gpgKeyHolder.items)
@@ -1067,6 +1080,7 @@ suspend fun RememberStateFlowScope.addCipherStateProducer(
                             DSecret.Type.GpgKey,
                             DSecret.Type.BankAccount,
                             DSecret.Type.DriversLicense,
+                            DSecret.Type.Passport,
                             -> listOf(
                                 plainTextType,
                                 concealedTextType,
@@ -4057,7 +4071,7 @@ internal suspend fun RememberStateFlowScope.produceDriversLicenseState(
         args = args,
         dateFormatter = dateFormatter,
         key = "dateOfBirth",
-        label = Res.string.drivers_license_date_of_birth,
+        label = Res.string.date_of_birth,
         lens = CreateRequest.driversLicense.dateOfBirth,
     ) { it.dateOfBirth }
     val issuing = createDriversLicenseIssuingItems(
@@ -4108,7 +4122,7 @@ private suspend fun RememberStateFlowScope.createDriversLicenseIssuingItems(
     val issuingCountry = createDriversLicenseTextItems(
         args = args,
         key = "issuingCountry",
-        label = Res.string.drivers_license_issuing_country,
+        label = Res.string.issuing_country,
         lens = CreateRequest.driversLicense.issuingCountry,
     ) { it.issuingCountry }
     val issuingState = createDriversLicenseTextItems(
@@ -4120,14 +4134,14 @@ private suspend fun RememberStateFlowScope.createDriversLicenseIssuingItems(
     val issuingAuthority = createDriversLicenseTextItems(
         args = args,
         key = "issuingAuthority",
-        label = Res.string.drivers_license_issuing_authority,
+        label = Res.string.issuing_authority,
         lens = CreateRequest.driversLicense.issuingAuthority,
     ) { it.issuingAuthority }
     val issueDate = createDriversLicenseDateItem(
         args = args,
         dateFormatter = dateFormatter,
         key = "issueDate",
-        label = Res.string.drivers_license_issue_date,
+        label = Res.string.issue_date,
         lens = CreateRequest.driversLicense.issueDate,
     ) { it.issueDate }
     val expirationDate = createDriversLicenseDateItem(
@@ -4188,6 +4202,197 @@ private suspend fun RememberStateFlowScope.createDriversLicenseDateItem(
     key = "$DRIVERS_LICENSE_PREFIX.$key",
     label = translate(label),
     initialValue = args.initialValue?.driversLicense?.let(getValue),
+    dateFormatter = dateFormatter,
+    populator = { value ->
+        lens.set(this, value)
+    },
+)
+
+private const val PASSPORT_PREFIX = "passport"
+
+/**
+ * The fields of a passport, in the order Bitwarden shows them.
+ */
+internal suspend fun RememberStateFlowScope.producePassportState(
+    args: AddRoute.Args,
+    dateFormatter: DateFormatter,
+): List<AddStateItem> {
+    val holder = createPassportHolderItems(
+        args = args,
+        dateFormatter = dateFormatter,
+    )
+    val document = createPassportDocumentItems(
+        args = args,
+    )
+    val issuing = createPassportIssuingItems(
+        args = args,
+        dateFormatter = dateFormatter,
+    )
+    return holder + document + issuing
+}
+
+/**
+ * Who the passport belongs to.
+ */
+private suspend fun RememberStateFlowScope.createPassportHolderItems(
+    args: AddRoute.Args,
+    dateFormatter: DateFormatter,
+): List<AddStateItem> {
+    val givenName = createPassportTextItems(
+        args = args,
+        key = "givenName",
+        label = Res.string.identity_first_name,
+        lens = CreateRequest.passport.givenName,
+    ) { it.givenName }
+    val surname = createPassportTextItems(
+        args = args,
+        key = "surname",
+        label = Res.string.identity_last_name,
+        lens = CreateRequest.passport.surname,
+    ) { it.surname }
+    val dateOfBirth = createPassportDateItem(
+        args = args,
+        dateFormatter = dateFormatter,
+        key = "dateOfBirth",
+        label = Res.string.date_of_birth,
+        lens = CreateRequest.passport.dateOfBirth,
+    ) { it.dateOfBirth }
+    val sex = createPassportTextItems(
+        args = args,
+        key = "sex",
+        label = Res.string.passport_sex,
+        lens = CreateRequest.passport.sex,
+    ) { it.sex }
+    val birthPlace = createPassportTextItems(
+        args = args,
+        key = "birthPlace",
+        label = Res.string.passport_birth_place,
+        lens = CreateRequest.passport.birthPlace,
+    ) { it.birthPlace }
+    val nationality = createPassportTextItems(
+        args = args,
+        key = "nationality",
+        label = Res.string.passport_nationality,
+        lens = CreateRequest.passport.nationality,
+    ) { it.nationality }
+    return givenName + surname + dateOfBirth + sex + birthPlace + nationality
+}
+
+/**
+ * The numbers and the type of the passport.
+ */
+private suspend fun RememberStateFlowScope.createPassportDocumentItems(
+    args: AddRoute.Args,
+): List<AddStateItem> {
+    val codeKeyboardOptions = KeyboardOptions(autoCorrectEnabled = false)
+    val passportNumber = createPassportTextItems(
+        args = args,
+        key = "passportNumber",
+        label = Res.string.passport_number,
+        lens = CreateRequest.passport.passportNumber,
+        keyboardOptions = codeKeyboardOptions,
+    ) { it.passportNumber }
+    val passportType = createPassportTextItems(
+        args = args,
+        key = "passportType",
+        label = Res.string.passport_type,
+        lens = CreateRequest.passport.passportType,
+        keyboardOptions = codeKeyboardOptions,
+    ) { it.passportType }
+    val nationalIdentificationNumber = createPassportTextItems(
+        args = args,
+        key = "nationalIdentificationNumber",
+        label = Res.string.passport_national_identification_number,
+        lens = CreateRequest.passport.nationalIdentificationNumber,
+        keyboardOptions = codeKeyboardOptions,
+    ) { it.nationalIdentificationNumber }
+    return passportNumber + passportType + nationalIdentificationNumber
+}
+
+/**
+ * Where and when the passport was issued, and when it expires.
+ */
+private suspend fun RememberStateFlowScope.createPassportIssuingItems(
+    args: AddRoute.Args,
+    dateFormatter: DateFormatter,
+): List<AddStateItem> {
+    val issuingCountry = createPassportTextItems(
+        args = args,
+        key = "issuingCountry",
+        label = Res.string.issuing_country,
+        lens = CreateRequest.passport.issuingCountry,
+    ) { it.issuingCountry }
+    val issuingAuthority = createPassportTextItems(
+        args = args,
+        key = "issuingAuthority",
+        label = Res.string.issuing_authority,
+        lens = CreateRequest.passport.issuingAuthority,
+    ) { it.issuingAuthority }
+    val issueDate = createPassportDateItem(
+        args = args,
+        dateFormatter = dateFormatter,
+        key = "issueDate",
+        label = Res.string.issue_date,
+        lens = CreateRequest.passport.issueDate,
+    ) { it.issueDate }
+    val expirationDate = createPassportDateItem(
+        args = args,
+        dateFormatter = dateFormatter,
+        key = "expirationDate",
+        label = Res.string.expiration_date,
+        lens = CreateRequest.passport.expirationDate,
+    ) { it.expirationDate }
+    return issuingCountry + issuingAuthority + issueDate + expirationDate
+}
+
+/**
+ * A text field of a passport, followed by the values of the other
+ * items when merging.
+ */
+private suspend fun RememberStateFlowScope.createPassportTextItems(
+    args: AddRoute.Args,
+    key: String,
+    label: StringResource,
+    lens: Lens<CreateRequest, String?>,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    getValue: (DSecret.Passport) -> String?,
+): List<AddStateItem> {
+    val field = createItem<CreateRequest>(
+        prefix = PASSPORT_PREFIX,
+        key = key,
+        label = translate(label),
+        initialValue = args.initialValue?.passport?.let(getValue),
+        singleLine = true,
+        keyboardOptions = keyboardOptions,
+        populator = {
+            lens.set(this, it.value.text)
+        },
+    )
+    val suggestions = createItem2Txt(
+        prefix = PASSPORT_PREFIX,
+        key = key,
+        args = args,
+        getSuggestion = { it.passport?.let(getValue) },
+        field = field,
+    )
+    return listOfNotNull(field, suggestions)
+}
+
+/**
+ * A date of a passport. Bitwarden keeps only a full `YYYY-MM-DD`
+ * date, so the picker writes that.
+ */
+private suspend fun RememberStateFlowScope.createPassportDateItem(
+    args: AddRoute.Args,
+    dateFormatter: DateFormatter,
+    key: String,
+    label: StringResource,
+    lens: Lens<CreateRequest, String?>,
+    getValue: (DSecret.Passport) -> String?,
+): AddStateItem.Date<CreateRequest> = AddStateItem.Date.produceItem(
+    key = "$PASSPORT_PREFIX.$key",
+    label = translate(label),
+    initialValue = args.initialValue?.passport?.let(getValue),
     dateFormatter = dateFormatter,
     populator = { value ->
         lens.set(this, value)

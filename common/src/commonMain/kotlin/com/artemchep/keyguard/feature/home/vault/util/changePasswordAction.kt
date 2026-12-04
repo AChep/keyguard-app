@@ -766,13 +766,37 @@ fun RememberStateFlowScope.cipherSendAction(
             Res.string.identity_middle_name to driversLicense.middleName,
             Res.string.identity_last_name to driversLicense.lastName,
             Res.string.license_number to driversLicense.licenseNumber,
-            Res.string.drivers_license_date_of_birth to driversLicense.dateOfBirth,
-            Res.string.drivers_license_issuing_country to driversLicense.issuingCountry,
+            Res.string.date_of_birth to driversLicense.dateOfBirth,
+            Res.string.issuing_country to driversLicense.issuingCountry,
             Res.string.drivers_license_issuing_state to driversLicense.issuingState,
-            Res.string.drivers_license_issuing_authority to driversLicense.issuingAuthority,
-            Res.string.drivers_license_issue_date to driversLicense.issueDate,
+            Res.string.issuing_authority to driversLicense.issuingAuthority,
+            Res.string.issue_date to driversLicense.issueDate,
             Res.string.expiration_date to driversLicense.expirationDate,
             Res.string.drivers_license_class to driversLicense.licenseClass,
+        ).forEach { (name, value) ->
+            createSendItemOrNull(
+                name = TextHolder.Res(name),
+                value = value,
+            ).let { yield(it) }
+        }
+    }
+
+    suspend fun SequenceScope<SendItem?>.yieldCipherPassportItems(passport: DSecret.Passport?) {
+        if (passport == null) return
+        listOf(
+            Res.string.identity_first_name to passport.givenName,
+            Res.string.identity_last_name to passport.surname,
+            Res.string.date_of_birth to passport.dateOfBirth,
+            Res.string.passport_sex to passport.sex,
+            Res.string.passport_birth_place to passport.birthPlace,
+            Res.string.passport_nationality to passport.nationality,
+            Res.string.passport_number to passport.passportNumber,
+            Res.string.passport_type to passport.passportType,
+            Res.string.passport_national_identification_number to passport.nationalIdentificationNumber,
+            Res.string.issuing_country to passport.issuingCountry,
+            Res.string.issuing_authority to passport.issuingAuthority,
+            Res.string.issue_date to passport.issueDate,
+            Res.string.expiration_date to passport.expirationDate,
         ).forEach { (name, value) ->
             createSendItemOrNull(
                 name = TextHolder.Res(name),
@@ -800,6 +824,7 @@ fun RememberStateFlowScope.cipherSendAction(
         yieldCipherSshKeyItems(cipher.sshKey)
         yieldCipherBankAccountItems(cipher.bankAccount)
         yieldCipherDriversLicenseItems(cipher.driversLicense)
+        yieldCipherPassportItems(cipher.passport)
         yieldCipherGpgKeyItems(cipher.gpgKey)
 
         // Urls

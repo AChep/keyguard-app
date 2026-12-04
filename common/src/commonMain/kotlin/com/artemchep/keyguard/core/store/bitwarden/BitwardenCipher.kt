@@ -82,6 +82,7 @@ data class BitwardenCipher(
     val sshKey: SshKey? = null,
     val bankAccount: BankAccount? = null,
     val driversLicense: DriversLicense? = null,
+    val passport: Passport? = null,
     val gpgKey: GpgKey? = null,
     val environment: Environment? = null,
     // other
@@ -102,6 +103,7 @@ data class BitwardenCipher(
         SshKey("SSH Key"),
         BankAccount("Bank Account"),
         DriversLicense("Drivers License"),
+        Passport("Passport"),
         GpgKey("GPG Key"),
         Environment("Environment"),
     }
@@ -459,6 +461,30 @@ data class BitwardenCipher(
         companion object
     }
 
+    /**
+     * A passport. Each member is free text: a date is `YYYY-MM-DD`, but is
+     * kept as it is written.
+     */
+    @optics
+    @Serializable
+    data class Passport(
+        val surname: String? = null,
+        val givenName: String? = null,
+        val dateOfBirth: String? = null,
+        val sex: String? = null,
+        val birthPlace: String? = null,
+        val nationality: String? = null,
+        val issuingCountry: String? = null,
+        val passportNumber: String? = null,
+        val passportType: String? = null,
+        val nationalIdentificationNumber: String? = null,
+        val issuingAuthority: String? = null,
+        val issueDate: String? = null,
+        val expirationDate: String? = null,
+    ) {
+        companion object
+    }
+
     @Serializable
     data class GpgKey(
         val privateKeyArmored: String? = null,
@@ -619,6 +645,27 @@ fun BitwardenCipher.Companion.getMergeRules() = kotlin.run {
                     DiffFinderNode.Leaf(BitwardenCipher.DriversLicense.expirationDate),
                     DiffFinderNode.Leaf(BitwardenCipher.DriversLicense.issuingAuthority),
                     DiffFinderNode.Leaf(BitwardenCipher.DriversLicense.licenseClass),
+                ),
+            ),
+            DiffFinderNode.Group(
+                lens = BitwardenCipher.passport,
+                identity = {
+                    BitwardenCipher.Passport()
+                },
+                children = listOf(
+                    DiffFinderNode.Leaf(BitwardenCipher.Passport.surname),
+                    DiffFinderNode.Leaf(BitwardenCipher.Passport.givenName),
+                    DiffFinderNode.Leaf(BitwardenCipher.Passport.dateOfBirth),
+                    DiffFinderNode.Leaf(BitwardenCipher.Passport.sex),
+                    DiffFinderNode.Leaf(BitwardenCipher.Passport.birthPlace),
+                    DiffFinderNode.Leaf(BitwardenCipher.Passport.nationality),
+                    DiffFinderNode.Leaf(BitwardenCipher.Passport.issuingCountry),
+                    DiffFinderNode.Leaf(BitwardenCipher.Passport.passportNumber),
+                    DiffFinderNode.Leaf(BitwardenCipher.Passport.passportType),
+                    DiffFinderNode.Leaf(BitwardenCipher.Passport.nationalIdentificationNumber),
+                    DiffFinderNode.Leaf(BitwardenCipher.Passport.issuingAuthority),
+                    DiffFinderNode.Leaf(BitwardenCipher.Passport.issueDate),
+                    DiffFinderNode.Leaf(BitwardenCipher.Passport.expirationDate),
                 ),
             ),
             DiffFinderNode.Leaf(BitwardenCipher.gpgKey),

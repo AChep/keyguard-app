@@ -373,6 +373,12 @@ private val vaultSearchQualifierDefinitionSpecs =
             coldTextField = VaultTextField.DriversLicense,
         ),
         VaultSearchQualifierDefinitionSpec(
+            canonicalName = "passport",
+            aliases = emptySet(),
+            semanticKind = VaultQueryClauseSemanticKind.Text,
+            coldTextField = VaultTextField.Passport,
+        ),
+        VaultSearchQualifierDefinitionSpec(
             canonicalName = "account",
             aliases = emptySet(),
             semanticKind = VaultQueryClauseSemanticKind.Facet,

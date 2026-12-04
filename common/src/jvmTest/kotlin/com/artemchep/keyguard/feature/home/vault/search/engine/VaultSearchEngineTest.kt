@@ -759,6 +759,104 @@ class VaultSearchEngineTest {
             assertEquals(listOf("license-id"), evaluateIds(index, "license:jane", listOf(item)))
         }
 
+    @Test
+    fun `passport qualifier matches the holder and issuer and masks the numbers`() =
+        runTest {
+            val secret = passportSecret(id = "passport-id")
+            val item = createItem(secret, text = "old text")
+            val index = builder.build(listOf(secret))
+
+            val nameOut =
+                evaluate(
+                    index = index,
+                    query = "passport:holder",
+                    candidates = listOf(item),
+                )
+            assertEquals(listOf("passport-id"), nameOut.map { it.id })
+            assertSearchContextBadge(
+                item = nameOut.single(),
+                field = VaultTextField.Passport,
+                text = "Holder",
+            )
+
+            assertEquals(listOf("passport-id"), evaluateIds(index, "passport:dutch", listOf(item)))
+            assertEquals(listOf("passport-id"), evaluateIds(index, "passport:office", listOf(item)))
+
+            val numberOut =
+                evaluate(
+                    index = index,
+                    query = "passport:0F1234",
+                    candidates = listOf(item),
+                )
+            assertEquals(listOf("passport-id"), numberOut.map { it.id })
+            assertSearchContextBadge(
+                item = numberOut.single(),
+                field = VaultTextField.Passport,
+                text = HIDDEN_FIELD_MASK,
+            )
+
+            val nationalIdOut =
+                evaluate(
+                    index = index,
+                    query = "passport:NID135",
+                    candidates = listOf(item),
+                )
+            assertEquals(listOf("passport-id"), nationalIdOut.map { it.id })
+            assertSearchContextBadge(
+                item = nationalIdOut.single(),
+                field = VaultTextField.Passport,
+                text = HIDDEN_FIELD_MASK,
+            )
+        }
+
+    @Test
+    fun `passport qualifier never matches the dates`() =
+        runTest {
+            val secret = passportSecret(id = "passport-id")
+            val item = createItem(secret, text = "old text")
+            val index = builder.build(listOf(secret))
+
+            assertEquals(emptyList(), evaluateIds(index, "passport:1988", listOf(item)))
+            assertEquals(emptyList(), evaluateIds(index, "1988", listOf(item)))
+            assertEquals(emptyList(), evaluateIds(index, "passport:2032", listOf(item)))
+        }
+
+    @Test
+    fun `passport qualifier skips the numbers of a re-prompt item`() =
+        runTest {
+            val secret = passportSecret(id = "passport-id").copy(reprompt = true)
+            val item = createItem(secret, text = "old text")
+            val index = builder.build(listOf(secret))
+
+            assertEquals(emptyList(), evaluateIds(index, "passport:0F1234", listOf(item)))
+            assertEquals(emptyList(), evaluateIds(index, "passport:NID135", listOf(item)))
+            assertEquals(listOf("passport-id"), evaluateIds(index, "passport:holder", listOf(item)))
+        }
+
+    private fun passportSecret(id: String) =
+        createSecret(
+            id = id,
+            name = "Travel",
+            type = DSecret.Type.Passport,
+        ).copy(
+            passport =
+                DSecret.Passport(
+                    surname = "Holder",
+                    givenName = "Fixture",
+                    dateOfBirth = "1988-07-09",
+                    sex = "X",
+                    birthPlace = "Fixture City",
+                    nationality = "Dutch",
+                    issuingCountry = "NL",
+                    passportNumber = "0F1234567",
+                    passportType = "P",
+                    nationalIdentificationNumber = "NID1357924",
+                    issuingAuthority = "Fixture Passport Office",
+                    issueDate = "2022-06-07",
+                    expirationDate = "2032-06-07",
+                ),
+        )
+
     private fun driversLicenseSecret(id: String) =
         createSecret(
             id = id,

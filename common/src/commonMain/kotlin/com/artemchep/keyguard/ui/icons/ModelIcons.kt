@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.Password
 import androidx.compose.material.icons.outlined.PermIdentity
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Print
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Scanner
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Settings
@@ -54,6 +55,7 @@ fun DSecret.Type.iconImageVector() = when (this) {
     DSecret.Type.SshKey -> Icons.Outlined.KeyguardSshKey
     DSecret.Type.BankAccount -> Icons.Outlined.AccountBalance
     DSecret.Type.DriversLicense -> Icons.Outlined.DirectionsCar
+    DSecret.Type.Passport -> Icons.Outlined.Public
     DSecret.Type.GpgKey -> Icons.Outlined.KeyguardGpgKey
     DSecret.Type.Environment -> Icons.Outlined.Code
     DSecret.Type.None -> Icons.Stub

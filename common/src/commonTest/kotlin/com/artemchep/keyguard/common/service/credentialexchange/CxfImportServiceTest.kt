@@ -122,20 +122,15 @@ class CxfImportServiceTest {
         assertEquals("1 Main St", identity.address1)
         assertEquals("Apt 2", identity.address2)
         assertEquals("US", identity.country)
-        assertEquals("P123456", identity.passportNumber)
-        assertEquals("078-05-1120", identity.ssn)
-        // The drivers-license is an item of its own.
+        // The identity-document identification number fills the ssn slot.
+        assertEquals("ID-9", identity.ssn)
+        // The drivers-license and the passport are items of their own.
         assertNull(identity.licenseNumber)
+        assertNull(identity.passportNumber)
         // Consumed from the custom-fields credential.
         assertEquals("alice@example.com", identity.email)
         assertEquals("acme", identity.username)
-        // The identity-document identification number lost the ssn slot to
-        // the passport and is preserved as an extra field.
-        assertTrue(
-            request.fields.any {
-                it.name == "Identification number" && it.value == "ID-9"
-            },
-        )
+        assertTrue(request.fields.isEmpty())
     }
 
     @Test
@@ -146,6 +141,24 @@ class CxfImportServiceTest {
         assertEquals(
             CreateRequest.DriversLicense(licenseNumber = "DL123456"),
             item.request.driversLicense,
+        )
+        // The custom fields went into the identity, the first request.
+        assertTrue(item.request.fields.isEmpty())
+        // The same item, so the same folder as the identity.
+        assertNull(item.folderKey)
+    }
+
+    @Test
+    fun `golden vector turns the passport into a passport beside the identity`() {
+        val plan = parseGolden()
+        val item = plan.items.single { it.request.type == DSecret.Type.Passport }
+        assertEquals("Example Identity", item.request.title)
+        assertEquals(
+            CreateRequest.Passport(
+                passportNumber = "P123456",
+                nationalIdentificationNumber = "078-05-1120",
+            ),
+            item.request.passport,
         )
         // The custom fields went into the identity, the first request.
         assertTrue(item.request.fields.isEmpty())
@@ -170,8 +183,8 @@ class CxfImportServiceTest {
         assertEquals(2, plan.skips[ImportSkipReason.UnknownCredential])
         assertEquals(0, plan.skips[ImportSkipReason.Item])
         assertEquals(0, plan.skips[ImportSkipReason.Passkey])
-        // login + card + identity + driver's license + ssh + note.
-        assertEquals(6, plan.items.size)
+        // login + card + identity + driver's license + passport + ssh + note.
+        assertEquals(7, plan.items.size)
     }
 
     @Test

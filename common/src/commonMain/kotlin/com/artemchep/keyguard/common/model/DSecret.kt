@@ -65,6 +65,7 @@ data class DSecret(
     val sshKey: SshKey? = null,
     val bankAccount: BankAccount? = null,
     val driversLicense: DriversLicense? = null,
+    val passport: Passport? = null,
     val gpgKey: GpgKey? = null,
     val environment: EnvironmentPayload? = null,
 ) : HasAccountId, HasCipherId {
@@ -203,6 +204,7 @@ data class DSecret(
         SshKey,
         BankAccount,
         DriversLicense,
+        Passport,
         GpgKey,
         Environment,
     }
@@ -496,6 +498,29 @@ data class DSecret(
         companion object
     }
 
+    /**
+     * A passport. Each member is free text: a date is `YYYY-MM-DD`, but is
+     * kept as it is written.
+     */
+    @optics
+    data class Passport(
+        val surname: String? = null,
+        val givenName: String? = null,
+        val dateOfBirth: String? = null,
+        val sex: String? = null,
+        val birthPlace: String? = null,
+        val nationality: String? = null,
+        val issuingCountry: String? = null,
+        val passportNumber: String? = null,
+        val passportType: String? = null,
+        val nationalIdentificationNumber: String? = null,
+        val issuingAuthority: String? = null,
+        val issueDate: String? = null,
+        val expirationDate: String? = null,
+    ) {
+        companion object
+    }
+
     @optics
     data class GpgKey(
         val privateKeyArmored: String? = null,
@@ -531,6 +556,7 @@ fun DSecret.Type.titleH() = when (this) {
     DSecret.Type.SshKey -> Res.string.cipher_type_ssh_key
     DSecret.Type.BankAccount -> Res.string.cipher_type_bank_account
     DSecret.Type.DriversLicense -> Res.string.cipher_type_drivers_license
+    DSecret.Type.Passport -> Res.string.cipher_type_passport
     DSecret.Type.GpgKey -> Res.string.cipher_type_gpg_key
     DSecret.Type.Environment -> Res.string.cipher_type_environment
     DSecret.Type.None -> Res.string.cipher_type_unknown

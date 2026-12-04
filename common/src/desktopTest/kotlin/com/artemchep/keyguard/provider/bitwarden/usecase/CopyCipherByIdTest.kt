@@ -34,6 +34,7 @@ import com.artemchep.keyguard.feature.environments.EnvironmentVariable
 import com.artemchep.keyguard.feature.environments.editableDefinition
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.TEST_BANK_ACCOUNT
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.TEST_DRIVERS_LICENSE
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.TEST_PASSPORT
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestCryptoGenerator
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestMarkBackupAsDirty
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestVaultDatabaseManager
@@ -215,6 +216,26 @@ class CopyCipherByIdTest {
                 assertEquals(BitwardenCipher.Type.DriversLicense, copy.type)
                 assertEquals(TEST_DRIVERS_LICENSE, copy.driversLicense)
                 assertEquals(driversLicense, fixture.get(driversLicense.cipherId))
+            }
+        }
+    }
+
+    @Test
+    fun `a copy of a passport keeps every passport member`() = runTest {
+        listOf("source", "destination").forEach { accountId ->
+            Fixture().use { fixture ->
+                val passport = cipher("passport").copy(
+                    type = BitwardenCipher.Type.Passport,
+                    passport = TEST_PASSPORT,
+                )
+                fixture.insert(passport)
+
+                fixture.copy(setOf(passport.cipherId), accountId)
+                val copy = fixture.copies().single()
+                assertEquals(accountId, copy.accountId)
+                assertEquals(BitwardenCipher.Type.Passport, copy.type)
+                assertEquals(TEST_PASSPORT, copy.passport)
+                assertEquals(passport, fixture.get(passport.cipherId))
             }
         }
     }

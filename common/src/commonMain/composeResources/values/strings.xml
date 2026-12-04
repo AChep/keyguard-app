@@ -143,17 +143,27 @@
     <string name="bank_account_type_money_market">Money market</string>
     <!-- A type of a bank account -->
     <string name="bank_account_type_other">Other</string>
-    <string name="drivers_license_date_of_birth">Date of birth</string>
-    <!-- The country that issued a driver's license -->
-    <string name="drivers_license_issuing_country">Issuing country</string>
+    <string name="date_of_birth">Date of birth</string>
+    <!-- The country that issued a document, such as a driver's license or a passport -->
+    <string name="issuing_country">Issuing country</string>
     <!-- The state or province that issued a driver's license -->
     <string name="drivers_license_issuing_state">Issuing state / province</string>
-    <!-- The date a driver's license was issued -->
-    <string name="drivers_license_issue_date">Issue date</string>
-    <!-- The office or agency that issued a driver's license -->
-    <string name="drivers_license_issuing_authority">Issuing authority</string>
+    <!-- The date a document, such as a driver's license or a passport, was issued -->
+    <string name="issue_date">Issue date</string>
+    <!-- The office or agency that issued a document, such as a driver's license or a passport -->
+    <string name="issuing_authority">Issuing authority</string>
     <!-- The class of a driver's license: the kinds of vehicles it allows to drive -->
     <string name="drivers_license_class">License class</string>
+    <!-- The sex of a passport holder, as the passport writes it -->
+    <string name="passport_sex">Sex</string>
+    <!-- The place a passport holder was born -->
+    <string name="passport_birth_place">Place of birth</string>
+    <!-- The nationality of a passport holder -->
+    <string name="passport_nationality">Nationality</string>
+    <!-- The type of a passport, as the passport writes it, such as P for a personal passport -->
+    <string name="passport_type">Passport type</string>
+    <!-- The national identification number of a passport holder -->
+    <string name="passport_national_identification_number">National ID number</string>
     <string name="valid_from">Valid from</string>
     <string name="expiry_date">Expiry date</string>
     <string name="company">Company</string>
@@ -1467,6 +1477,7 @@
     <string name="cipher_type_gpg_key">GPG Key</string>
     <string name="cipher_type_bank_account">Bank account</string>
     <string name="cipher_type_drivers_license">Driver's license</string>
+    <string name="cipher_type_passport">Passport</string>
     <string name="cipher_type_passkey">Passkey</string>
     <string name="cipher_type_environment">Environment</string>
     <string name="cipher_type_unknown" translatable="false">Unknown</string>

@@ -55,8 +55,8 @@ import kotlin.time.Instant
 
 /**
  * What the content rows of an item need, see [cipherContentItems]: the
- * login, card, identity, bank account, driver's license, SSH and GPG keys,
- * environment, websites, custom fields, linked items and notes. The vault shows the rows of its items with
+ * login, card, identity, bank account, driver's license, passport, SSH and
+ * GPG keys, environment, websites, custom fields, linked items and notes. The vault shows the rows of its items with
  * everything on; a copy of an item that is not in the vault, such as the
  * one of an item send, has no [vault], so its rows can only be read.
  */

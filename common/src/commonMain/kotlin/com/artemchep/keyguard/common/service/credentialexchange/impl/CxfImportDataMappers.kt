@@ -134,7 +134,6 @@ internal fun mapImportDriversLicense(
 internal data class CxfIdentityCredentials(
     val personName: CxfCredential.PersonName? = null,
     val address: CxfCredential.Address? = null,
-    val passport: CxfCredential.Passport? = null,
     val identityDocument: CxfCredential.IdentityDocument? = null,
 ) {
     val isEmpty: Boolean
@@ -171,7 +170,6 @@ internal fun mapImportIdentity(
     val slots = IdentitySlots()
     slots.applyPersonName(credentials.personName)
     slots.applyAddress(credentials.address)
-    slots.applyPassport(credentials.passport)
     slots.applyIdentityDocument(credentials.identityDocument)
     val remaining = slots.consumeCustomFields(customFields)
     return ImportedIdentity(
@@ -244,22 +242,6 @@ private class IdentitySlots {
         postalCode = fill(postalCode, "Postal code", address.postalCode)
         country = fill(country, "Country", address.country)
         phone = fill(phone, "Phone", address.tel)
-    }
-
-    fun applyPassport(passport: CxfCredential.Passport?) {
-        passport ?: return
-        fillFullName(passport.fullName, "Passport full name")
-        passportNumber = fill(passportNumber, "Passport number", passport.passportNumber)
-        ssn = fill(ssn, "National identification number", passport.nationalIdentificationNumber)
-        country = fill(country, "Passport issuing country", passport.issuingCountry)
-        overflow(passport.nationality, "Nationality")
-        overflow(passport.birthDate, "Birth date")
-        overflow(passport.birthPlace, "Birth place")
-        overflow(passport.sex, "Sex")
-        overflow(passport.issueDate, "Passport issue date")
-        overflow(passport.expiryDate, "Passport expiry date")
-        overflow(passport.issuingAuthority, "Passport issuing authority")
-        overflow(passport.passportType, "Passport type")
     }
 
     fun applyIdentityDocument(document: CxfCredential.IdentityDocument?) {
@@ -467,7 +449,7 @@ private fun buildPkcs8Pem(
  * The first and last name of a full name: the first word is the first name
  * and the rest the last name, both trimmed; a blank one is `null`.
  */
-private fun splitFullName(
+internal fun splitFullName(
     value: String,
 ): Pair<String?, String?> {
     val parts = value.trim().split(' ', limit = 2)

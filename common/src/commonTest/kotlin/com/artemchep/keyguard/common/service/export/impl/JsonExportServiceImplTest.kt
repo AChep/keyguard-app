@@ -380,6 +380,55 @@ class JsonExportServiceImplTest {
     }
 
     @Test
+    fun `exports a passport as type 8 with every member`() {
+        val cipher = createSecret(
+            id = "cipher",
+            type = DSecret.Type.Passport,
+        ).copy(
+            passport = DSecret.Passport(
+                surname = "Holder",
+                givenName = "Fixture",
+                dateOfBirth = "1988-07-09",
+                sex = "X",
+                birthPlace = "Fixture City",
+                nationality = "Dutch",
+                issuingCountry = "NL",
+                passportNumber = "0F1234567",
+                passportType = "P",
+                nationalIdentificationNumber = "000123456",
+                issuingAuthority = "Fixture Passport Office",
+                issueDate = "07.06.2022",
+                expirationDate = "2032-06-07",
+            ),
+        )
+
+        val item = exportedItem(cipher)
+        assertEquals(8, item.getValue("type").jsonPrimitive.content.toInt())
+        val passport = item.getValue("passport").jsonObject
+        assertEquals(
+            mapOf(
+                "surname" to "Holder",
+                "givenName" to "Fixture",
+                "dateOfBirth" to "1988-07-09",
+                "sex" to "X",
+                "birthPlace" to "Fixture City",
+                "nationality" to "Dutch",
+                "issuingCountry" to "NL",
+                "passportNumber" to "0F1234567",
+                "passportType" to "P",
+                "nationalIdentificationNumber" to "000123456",
+                "issuingAuthority" to "Fixture Passport Office",
+                "issueDate" to "07.06.2022",
+                "expirationDate" to "2032-06-07",
+            ),
+            passport.mapValues { (_, value) -> value.jsonPrimitive.content },
+        )
+        assertEquals(false, "secureNote" in item)
+        assertEquals(false, "identity" in item)
+        assertEquals(false, "driversLicense" in item)
+    }
+
+    @Test
     fun `exports null fields when there are no user fields or links`() {
         assertEquals(
             JsonNull,

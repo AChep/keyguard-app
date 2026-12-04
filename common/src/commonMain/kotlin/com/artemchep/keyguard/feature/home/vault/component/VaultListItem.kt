@@ -43,6 +43,7 @@ import androidx.compose.material.icons.outlined.Password
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material.icons.outlined.PhoneIphone
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material.icons.outlined.Title
@@ -712,6 +713,7 @@ internal fun resolveSearchContextBadgeIcon(field: VaultTextField?): ImageVector 
         VaultTextField.CardNumber -> Icons.Outlined.CreditCard
         VaultTextField.BankAccount -> Icons.Outlined.AccountBalance
         VaultTextField.DriversLicense -> Icons.Outlined.DirectionsCar
+        VaultTextField.Passport -> Icons.Outlined.Public
         else -> Icons.Outlined.Info
     }
 

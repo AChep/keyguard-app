@@ -994,6 +994,9 @@ suspend fun <
         DSecret.Type.DriversLicense to createTypeFilterAction(
             type = DSecret.Type.DriversLicense,
         ),
+        DSecret.Type.Passport to createTypeFilterAction(
+            type = DSecret.Type.Passport,
+        ),
         DSecret.Type.GpgKey to createTypeFilterAction(
             type = DSecret.Type.GpgKey,
         ),

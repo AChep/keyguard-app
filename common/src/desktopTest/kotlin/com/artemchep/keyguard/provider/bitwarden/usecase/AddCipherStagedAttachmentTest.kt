@@ -47,6 +47,7 @@ import com.artemchep.keyguard.feature.confirmation.organization.FolderInfo
 import com.artemchep.keyguard.platform.leParseUri
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.TEST_BANK_ACCOUNT
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.TEST_DRIVERS_LICENSE
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.TEST_PASSPORT
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestCryptoGenerator
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestMarkBackupAsDirty
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestPasswordStrength
@@ -305,6 +306,58 @@ class AddCipherStagedAttachmentTest {
             assertEquals("New", created.name)
             assertEquals(BitwardenCipher.Type.DriversLicense, created.type)
             assertEquals(TEST_DRIVERS_LICENSE, created.driversLicense)
+        }
+    }
+
+    @Test
+    fun `a passport is saved from the request on edit and on create`() = runTest {
+        Fixture().use { fixture ->
+            val passport = BitwardenCipher(
+                accountId = "account",
+                cipherId = "passport",
+                revisionDate = Instant.fromEpochSeconds(500L),
+                service = BitwardenService(),
+                name = "Passport",
+                notes = null,
+                favorite = false,
+                reprompt = BitwardenCipher.RepromptType.None,
+                type = BitwardenCipher.Type.Passport,
+                passport = BitwardenCipher.Passport(passportNumber = "P0246813"),
+            )
+            fixture.insert(passport)
+            val passportRequest = request().copy(
+                type = DSecret.Type.Passport,
+                passport = with(TEST_PASSPORT) {
+                    CreateRequest.Passport(
+                        surname = surname,
+                        givenName = givenName,
+                        dateOfBirth = dateOfBirth,
+                        sex = sex,
+                        birthPlace = birthPlace,
+                        nationality = nationality,
+                        issuingCountry = issuingCountry,
+                        passportNumber = passportNumber,
+                        passportType = passportType,
+                        nationalIdentificationNumber = nationalIdentificationNumber,
+                        issuingAuthority = issuingAuthority,
+                        issueDate = issueDate,
+                        expirationDate = expirationDate,
+                    )
+                },
+            )
+
+            fixture.save(mapOf(passport.cipherId to passportRequest.copy(title = "Edited")))
+            val edited = fixture.rows().single().data_
+            assertEquals(passport.cipherId, edited.cipherId)
+            assertEquals("Edited", edited.name)
+            assertEquals(BitwardenCipher.Type.Passport, edited.type)
+            assertEquals(TEST_PASSPORT, edited.passport)
+
+            fixture.create(passportRequest.copy(title = "New"))
+            val created = fixture.rows().single { it.cipherId != passport.cipherId }.data_
+            assertEquals("New", created.name)
+            assertEquals(BitwardenCipher.Type.Passport, created.type)
+            assertEquals(TEST_PASSPORT, created.passport)
         }
     }
 

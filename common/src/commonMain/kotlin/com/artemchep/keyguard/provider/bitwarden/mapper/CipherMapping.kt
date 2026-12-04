@@ -78,6 +78,7 @@ suspend fun BitwardenCipher.toDomain(
         sshKey = sshKey?.toDomain(),
         bankAccount = bankAccount?.toDomain(),
         driversLicense = driversLicense?.toDomain(),
+        passport = passport?.toDomain(),
         gpgKey = gpgKey?.toDomain(),
         environment = environment?.toDomain(),
         // other
@@ -100,6 +101,7 @@ fun BitwardenCipher.Type.toDomain(): DSecret.Type = when (this) {
     BitwardenCipher.Type.SshKey -> DSecret.Type.SshKey
     BitwardenCipher.Type.BankAccount -> DSecret.Type.BankAccount
     BitwardenCipher.Type.DriversLicense -> DSecret.Type.DriversLicense
+    BitwardenCipher.Type.Passport -> DSecret.Type.Passport
     BitwardenCipher.Type.GpgKey -> DSecret.Type.GpgKey
     BitwardenCipher.Type.Environment -> DSecret.Type.Environment
 }
@@ -161,6 +163,7 @@ internal fun DSecret.Type.toBitwardenTypeOrNull(): BitwardenCipher.Type? = when 
     DSecret.Type.SshKey -> BitwardenCipher.Type.SshKey
     DSecret.Type.BankAccount -> BitwardenCipher.Type.BankAccount
     DSecret.Type.DriversLicense -> BitwardenCipher.Type.DriversLicense
+    DSecret.Type.Passport -> BitwardenCipher.Type.Passport
     DSecret.Type.GpgKey -> BitwardenCipher.Type.GpgKey
     DSecret.Type.Environment -> BitwardenCipher.Type.Environment
     DSecret.Type.None -> null
@@ -460,6 +463,22 @@ fun BitwardenCipher.DriversLicense.toDomain() = DSecret.DriversLicense(
     expirationDate = expirationDate.oh(),
     issuingAuthority = issuingAuthority.oh(),
     licenseClass = licenseClass.oh(),
+)
+
+fun BitwardenCipher.Passport.toDomain() = DSecret.Passport(
+    surname = surname.oh(),
+    givenName = givenName.oh(),
+    dateOfBirth = dateOfBirth.oh(),
+    sex = sex.oh(),
+    birthPlace = birthPlace.oh(),
+    nationality = nationality.oh(),
+    issuingCountry = issuingCountry.oh(),
+    passportNumber = passportNumber.oh(),
+    passportType = passportType.oh(),
+    nationalIdentificationNumber = nationalIdentificationNumber.oh(),
+    issuingAuthority = issuingAuthority.oh(),
+    issueDate = issueDate.oh(),
+    expirationDate = expirationDate.oh(),
 )
 
 fun BitwardenCipher.GpgKey.toDomain() = DSecret.GpgKey(

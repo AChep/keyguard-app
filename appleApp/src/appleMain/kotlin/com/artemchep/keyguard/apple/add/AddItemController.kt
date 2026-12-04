@@ -243,6 +243,7 @@ internal class AddItemController(
             "Identity" -> DSecret.Type.Identity
             "BankAccount" -> DSecret.Type.BankAccount
             "DriversLicense" -> DSecret.Type.DriversLicense
+            "Passport" -> DSecret.Type.Passport
             "SshKey" -> DSecret.Type.SshKey
             "GpgKey" -> DSecret.Type.GpgKey
             else -> DSecret.Type.Login

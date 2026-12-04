@@ -70,6 +70,21 @@ object KeePassFieldKey {
     const val DRIVERS_LICENSE_ISSUING_AUTHORITY = "driversLicense_issuingAuthority"
     const val DRIVERS_LICENSE_LICENSE_CLASS = "driversLicense_licenseClass"
 
+    // Passport
+    const val PASSPORT_SURNAME = "passport_surname"
+    const val PASSPORT_GIVEN_NAME = "passport_givenName"
+    const val PASSPORT_DATE_OF_BIRTH = "passport_dateOfBirth"
+    const val PASSPORT_SEX = "passport_sex"
+    const val PASSPORT_BIRTH_PLACE = "passport_birthPlace"
+    const val PASSPORT_NATIONALITY = "passport_nationality"
+    const val PASSPORT_ISSUING_COUNTRY = "passport_issuingCountry"
+    const val PASSPORT_PASSPORT_NUMBER = "passport_passportNumber"
+    const val PASSPORT_PASSPORT_TYPE = "passport_passportType"
+    const val PASSPORT_NATIONAL_IDENTIFICATION_NUMBER = "passport_nationalIdentificationNumber"
+    const val PASSPORT_ISSUING_AUTHORITY = "passport_issuingAuthority"
+    const val PASSPORT_ISSUE_DATE = "passport_issueDate"
+    const val PASSPORT_EXPIRATION_DATE = "passport_expirationDate"
+
     // GPG Key
     const val GPG_PRIVATE_KEY_ARMORED = "gpg_privateKeyArmored"
     const val GPG_PUBLIC_KEY_ARMORED = "gpg_publicKeyArmored"

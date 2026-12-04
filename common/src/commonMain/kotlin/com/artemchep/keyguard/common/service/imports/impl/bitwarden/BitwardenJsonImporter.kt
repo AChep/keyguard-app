@@ -12,6 +12,7 @@ import com.artemchep.keyguard.common.service.export.entity.ItemBankAccountExport
 import com.artemchep.keyguard.common.service.export.entity.ItemCardExportEntity
 import com.artemchep.keyguard.common.service.export.entity.ItemDriversLicenseExportEntity
 import com.artemchep.keyguard.common.service.export.entity.ItemIdentityExportEntity
+import com.artemchep.keyguard.common.service.export.entity.ItemPassportExportEntity
 import com.artemchep.keyguard.common.service.export.entity.ItemSshKeyExportEntity
 import com.artemchep.keyguard.common.service.imports.ImportError
 import com.artemchep.keyguard.common.service.imports.ImportFormat
@@ -58,6 +59,7 @@ private const val TYPE_IDENTITY = 4
 private const val TYPE_SSH_KEY = 5
 private const val TYPE_BANK_ACCOUNT = 6
 private const val TYPE_DRIVERS_LICENSE = 7
+private const val TYPE_PASSPORT = 8
 
 private const val REPROMPT_PASSWORD = 1
 
@@ -292,9 +294,7 @@ internal class BitwardenJsonImporter(
             ?.size
             ?.let { plan.skip(ImportSkipReason.PasswordHistory, title, count = it) }
 
-        val credentials = transport.credentials
-            ?: loginCredentials
-            ?: passkeys(item, now, plan)
+        val credentials = transport.credentials ?: loginCredentials ?: passkeys(item, now, plan)
         val sshKey = plan.importedBitwardenSshKey(item.sshKey, title, keyguard.type, transport, sshKeyImportService)
         plan.item(
             meta = item.importedMeta(
@@ -318,6 +318,7 @@ internal class BitwardenJsonImporter(
                 identity = item.identity?.toCreateRequest() ?: CreateRequest.Identity(),
                 bankAccount = item.bankAccount?.toCreateRequest() ?: CreateRequest.BankAccount(),
                 driversLicense = item.driversLicense?.toCreateRequest() ?: CreateRequest.DriversLicense(),
+                passport = item.passport?.toCreateRequest() ?: CreateRequest.Passport(),
                 sshKey = sshKey.sshKey,
                 gpgKey = keyguard.gpgKey,
                 environment = keyguard.environment,
@@ -412,6 +413,7 @@ private fun itemTypeOrNull(
     TYPE_SSH_KEY -> BitwardenCipher.Type.SshKey
     TYPE_BANK_ACCOUNT -> BitwardenCipher.Type.BankAccount
     TYPE_DRIVERS_LICENSE -> BitwardenCipher.Type.DriversLicense
+    TYPE_PASSPORT -> BitwardenCipher.Type.Passport
     else -> null
 }
 
@@ -464,6 +466,7 @@ private data class BitwardenJsonItem(
     val identity: ItemIdentityExportEntity? = null,
     val bankAccount: ItemBankAccountExportEntity? = null,
     val driversLicense: ItemDriversLicenseExportEntity? = null,
+    val passport: ItemPassportExportEntity? = null,
     val sshKey: ItemSshKeyExportEntity? = null,
     val passwordHistory: List<JsonElement>? = null,
     val attachments: List<BitwardenJsonAttachment>? = null,

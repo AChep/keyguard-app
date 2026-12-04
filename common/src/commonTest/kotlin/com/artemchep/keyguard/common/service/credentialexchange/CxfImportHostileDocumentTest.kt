@@ -152,7 +152,7 @@ class CxfImportHostileDocumentTest {
                 }
             """.trimIndent(),
             expected = "P123456",
-            read = { request -> request.identity.passportNumber },
+            read = { request -> request.passport.passportNumber },
         ),
         SalvageCase(
             name = "an unusable ssh key date does not cost the key",

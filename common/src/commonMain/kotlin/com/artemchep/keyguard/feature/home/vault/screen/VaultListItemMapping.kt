@@ -274,6 +274,15 @@ internal fun DSecret.buildVaultItemCopyActions(
         ),
     )
 
+    DSecret.Type.Passport -> listOfNotNull(
+        copy.FlatItemAction(
+            id = "vaultList.item.copyPassportNumber",
+            title = Res.string.copy_passport_number.wrap(),
+            value = passport?.passportNumber.takeUnless { reprompt },
+            hidden = concealFields,
+        ),
+    )
+
     else -> emptyList()
 }
 
@@ -303,9 +312,11 @@ private fun DSecret.vaultItemText(): String = when (type) {
     DSecret.Type.SshKey -> sshKey?.fingerprint.orEmpty()
     DSecret.Type.BankAccount -> bankAccount?.bankName.orEmpty()
     DSecret.Type.DriversLicense -> driversLicense?.let(::driversLicenseText).orEmpty()
+    DSecret.Type.Passport -> passport?.let(::passportText).orEmpty()
     DSecret.Type.GpgKey -> gpgKey?.fingerprint.orEmpty()
-    DSecret.Type.Environment -> ""
-    DSecret.Type.None -> ""
+    DSecret.Type.Environment,
+    DSecret.Type.None,
+    -> ""
 }
 
 /**
@@ -314,18 +325,45 @@ private fun DSecret.vaultItemText(): String = when (type) {
  */
 private fun driversLicenseText(
     driversLicense: DSecret.DriversLicense,
-): String {
-    val name = listOfNotNull(
+): String = holderAndIssuerText(
+    names = listOf(
         driversLicense.firstName,
         driversLicense.lastName,
-    )
+    ),
+    issuer = driversLicense.issuingState,
+)
+
+/**
+ * The subtitle of a passport: the given name and surname, then the
+ * issuing country, such as "Fixture Holder, NL".
+ */
+private fun passportText(
+    passport: DSecret.Passport,
+): String = holderAndIssuerText(
+    names = listOf(
+        passport.givenName,
+        passport.surname,
+    ),
+    issuer = passport.issuingCountry,
+)
+
+/**
+ * The [names] of the holder of a document joined by a space, then its
+ * [issuer]; blank parts are left out.
+ */
+private fun holderAndIssuerText(
+    names: List<String?>,
+    issuer: String?,
+): String {
+    val name = names
+        .filterNotNull()
         .map(String::trim)
         .filter(String::isNotEmpty)
         .joinToString(separator = " ")
-    val state = driversLicense.issuingState
+    val issuerText = issuer
         ?.trim()
         .orEmpty()
-    return listOf(name, state)
+    return listOf(name, issuerText)
         .filter(String::isNotEmpty)
         .joinToString(separator = ", ")
 }

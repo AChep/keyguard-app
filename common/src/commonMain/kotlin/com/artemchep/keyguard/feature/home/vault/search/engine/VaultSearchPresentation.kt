@@ -56,7 +56,7 @@ internal fun snippetForField(
 /**
  * Whether the [value] of the [field] is a secret of [source], which a
  * snippet never shows: a private key, a bank account number, SWIFT code or
- * IBAN, a license number.
+ * IBAN, a license number, a passport or national ID number.
  */
 private fun isConcealedValue(
     field: VaultTextField,
@@ -73,6 +73,12 @@ private fun isConcealedValue(
     }
 
     VaultTextField.DriversLicense -> value == source.driversLicense?.licenseNumber
+    VaultTextField.Passport -> {
+        val passport = source.passport
+        value == passport?.passportNumber ||
+                value == passport?.nationalIdentificationNumber
+    }
+
     else -> false
 }
 

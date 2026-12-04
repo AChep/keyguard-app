@@ -60,7 +60,7 @@ locked, Android sees only a cached list of accounts that holds no credentials.
 ## What transfers
 
 Both directions carry passwords, passkeys, one-time passwords, cards,
-identities, driver's licenses, notes, SSH keys and custom fields. Items keep their folder,
+identities, driver's licenses, passports, notes, SSH keys and custom fields. Items keep their folder,
 favorite status, tags, and website and app matching. Export sends a bank
 account as custom fields.
 

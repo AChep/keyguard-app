@@ -40,9 +40,10 @@ class CxfConformanceCredentialTypesTest {
         // passkey + basic-auth + totp items.
         assertEquals(3, byType[DSecret.Type.Login]?.size)
         assertEquals(1, byType[DSecret.Type.Card]?.size)
-        // person-name + address + passport + identity-document, one item each.
-        assertEquals(4, byType[DSecret.Type.Identity]?.size)
+        // person-name + address + identity-document, one item each.
+        assertEquals(3, byType[DSecret.Type.Identity]?.size)
         assertEquals(1, byType[DSecret.Type.DriversLicense]?.size)
+        assertEquals(1, byType[DSecret.Type.Passport]?.size)
         // The note item and the standalone custom-fields item.
         assertEquals(2, byType[DSecret.Type.SecureNote]?.size)
         assertEquals(1, byType[DSecret.Type.SshKey]?.size)
@@ -152,25 +153,29 @@ class CxfConformanceCredentialTypesTest {
     }
 
     @Test
-    fun `passport imports its full member set with overflow fields`() {
+    fun `passport imports its full member set as a passport`() {
         val request = parseAllTypes().requestTitled("Passport")
-        val identity = request.identity
-        assertEquals("Pat", identity.firstName)
-        assertEquals("Example", identity.lastName)
-        assertEquals("P123456", identity.passportNumber)
-        assertEquals("078-05-1120", identity.ssn)
-        assertEquals("US", identity.country)
-        assertFieldNames(
-            request,
-            "Nationality",
-            "Birth date",
-            "Birth place",
-            "Sex",
-            "Passport issue date",
-            "Passport expiry date",
-            "Passport issuing authority",
-            "Passport type",
+        assertEquals(DSecret.Type.Passport, request.type)
+        assertEquals(
+            CreateRequest.Passport(
+                surname = "Example",
+                givenName = "Pat",
+                dateOfBirth = "1990-01-02",
+                sex = "X",
+                birthPlace = "Springfield",
+                nationality = "American",
+                issuingCountry = "US",
+                passportNumber = "P123456",
+                passportType = "P",
+                nationalIdentificationNumber = "078-05-1120",
+                issuingAuthority = "Department of State",
+                issueDate = "2020-01-02",
+                expirationDate = "2030-01-02",
+            ),
+            request.passport,
         )
+        assertEquals(CreateRequest.Identity(), request.identity)
+        assertFieldNames(request)
     }
 
     @Test

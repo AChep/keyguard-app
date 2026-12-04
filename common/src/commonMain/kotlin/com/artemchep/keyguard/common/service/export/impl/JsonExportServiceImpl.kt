@@ -18,6 +18,7 @@ import com.artemchep.keyguard.common.service.export.entity.ItemLoginExportEntity
 import com.artemchep.keyguard.common.service.export.entity.ItemLoginFido2CredentialsExportEntity
 import com.artemchep.keyguard.common.service.export.entity.ItemLoginPasswordHistoryExportEntity
 import com.artemchep.keyguard.common.service.export.entity.ItemLoginUriExportEntity
+import com.artemchep.keyguard.common.service.export.entity.ItemPassportExportEntity
 import com.artemchep.keyguard.common.service.export.entity.ItemSshKeyExportEntity
 import com.artemchep.keyguard.common.service.export.entity.OrganizationExportEntity
 import com.artemchep.keyguard.common.service.export.entity.RootExportEntity
@@ -377,6 +378,26 @@ class JsonExportServiceImpl(
             )
             val value = json.encodeToJsonElement(entity)
             put("driversLicense", value)
+        }
+
+        if (passport != null) {
+            val entity = ItemPassportExportEntity(
+                surname = passport.surname,
+                givenName = passport.givenName,
+                dateOfBirth = passport.dateOfBirth,
+                sex = passport.sex,
+                birthPlace = passport.birthPlace,
+                nationality = passport.nationality,
+                issuingCountry = passport.issuingCountry,
+                passportNumber = passport.passportNumber,
+                passportType = passport.passportType,
+                nationalIdentificationNumber = passport.nationalIdentificationNumber,
+                issuingAuthority = passport.issuingAuthority,
+                issueDate = passport.issueDate,
+                expirationDate = passport.expirationDate,
+            )
+            val value = json.encodeToJsonElement(entity)
+            put("passport", value)
         }
 
         // secure note

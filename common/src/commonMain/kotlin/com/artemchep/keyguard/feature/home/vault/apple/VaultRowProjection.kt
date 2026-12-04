@@ -18,6 +18,7 @@ internal fun appleCipherTypeSymbol(typeName: String?): String = when (typeName) 
     "SshKey" -> "terminal"
     "BankAccount" -> "building.columns"
     "DriversLicense" -> "car"
+    "Passport" -> "globe"
     else -> "key"
 }
 
@@ -44,6 +45,7 @@ fun appleVaultTextFieldSymbol(field: VaultTextField): String = when (field) {
     VaultTextField.CardNumber -> "creditcard"
     VaultTextField.BankAccount -> "building.columns"
     VaultTextField.DriversLicense -> "car"
+    VaultTextField.Passport -> "globe"
 }
 
 internal fun applePasskeyTapKind(mode: AppMode): Int = when (mode) {

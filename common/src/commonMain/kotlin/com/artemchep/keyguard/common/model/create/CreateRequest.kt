@@ -37,6 +37,7 @@ data class CreateRequest(
     val sshKey: SshKey = SshKey(),
     val bankAccount: BankAccount = BankAccount(),
     val driversLicense: DriversLicense = DriversLicense(),
+    val passport: Passport = Passport(),
     val gpgKey: GpgKey = GpgKey(),
     /** Written as its document, so an import keeps the keys this version does not read. */
     val environment: EnvironmentPayload.Decoded? = null,
@@ -212,6 +213,25 @@ data class CreateRequest(
         val expirationDate: String? = null,
         val issuingAuthority: String? = null,
         val licenseClass: String? = null,
+    ) {
+        companion object;
+    }
+
+    @optics
+    data class Passport(
+        val surname: String? = null,
+        val givenName: String? = null,
+        val dateOfBirth: String? = null,
+        val sex: String? = null,
+        val birthPlace: String? = null,
+        val nationality: String? = null,
+        val issuingCountry: String? = null,
+        val passportNumber: String? = null,
+        val passportType: String? = null,
+        val nationalIdentificationNumber: String? = null,
+        val issuingAuthority: String? = null,
+        val issueDate: String? = null,
+        val expirationDate: String? = null,
     ) {
         companion object;
     }

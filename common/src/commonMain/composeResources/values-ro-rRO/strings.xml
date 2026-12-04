@@ -70,6 +70,10 @@
     <string name="file_status_downloading_failed">Descărcarea a eșuat</string>
     <string name="file_status_download_failed_auto_resuming">Descărcarea a eșuat, se reia automat</string>
     <string name="file_status_downloaded">Descărcat</string>
+    <string name="file_status_available_offline">Available offline</string>
+    <string name="file_status_saving_offline">Saving for offline use</string>
+    <string name="file_status_saving_offline_failed">Couldn't save for offline use</string>
+    <string name="file_status_waiting_for_unmetered_network">Waiting for an unmetered network</string>
     <string name="email">E-mail</string>
     <string name="email_verified">Verificat</string>
     <string name="email_not_verified">Neverificat</string>
@@ -110,6 +114,56 @@
     <string name="card_expiry_month">Luna expirării cardului</string>
     <string name="card_expiry_year">Anul expirării cardului</string>
     <string name="cardholder_name">Numele titularului</string>
+    <string name="bank_account_bank_name">Bank name</string>
+    <string name="bank_account_name_on_account">Name on account</string>
+    <string name="bank_account_type">Account type</string>
+    <string name="bank_account_number">Account number</string>
+    <!-- The number that identifies a bank, such as the ABA routing number in the US -->
+    <string name="bank_account_routing_number">Routing number</string>
+    <string name="bank_account_branch_number">Branch number</string>
+    <!-- Personal identification number of a bank account -->
+    <string name="bank_account_pin">PIN</string>
+    <!-- The SWIFT (BIC) code of a bank -->
+    <string name="bank_account_swift_code">SWIFT code</string>
+    <!-- International Bank Account Number -->
+    <string name="bank_account_iban">IBAN</string>
+    <!-- The phone number to contact the bank -->
+    <string name="bank_account_phone">Bank phone</string>
+    <!-- A type of a bank account -->
+    <string name="bank_account_type_checking">Checking</string>
+    <!-- A type of a bank account -->
+    <string name="bank_account_type_savings">Savings</string>
+    <!-- A type of a bank account -->
+    <string name="bank_account_type_certificate_of_deposit">Certificate of deposit</string>
+    <!-- A type of a bank account -->
+    <string name="bank_account_type_line_of_credit">Line of credit</string>
+    <!-- A type of a bank account -->
+    <string name="bank_account_type_investment_brokerage">Investment or brokerage</string>
+    <!-- A type of a bank account -->
+    <string name="bank_account_type_money_market">Money market</string>
+    <!-- A type of a bank account -->
+    <string name="bank_account_type_other">Other</string>
+    <string name="date_of_birth">Date of birth</string>
+    <!-- The country that issued a document, such as a driver's license or a passport -->
+    <string name="issuing_country">Issuing country</string>
+    <!-- The state or province that issued a driver's license -->
+    <string name="drivers_license_issuing_state">Issuing state / province</string>
+    <!-- The date a document, such as a driver's license or a passport, was issued -->
+    <string name="issue_date">Issue date</string>
+    <!-- The office or agency that issued a document, such as a driver's license or a passport -->
+    <string name="issuing_authority">Issuing authority</string>
+    <!-- The class of a driver's license: the kinds of vehicles it allows to drive -->
+    <string name="drivers_license_class">License class</string>
+    <!-- The sex of a passport holder, as the passport writes it -->
+    <string name="passport_sex">Sex</string>
+    <!-- The place a passport holder was born -->
+    <string name="passport_birth_place">Place of birth</string>
+    <!-- The nationality of a passport holder -->
+    <string name="passport_nationality">Nationality</string>
+    <!-- The type of a passport, as the passport writes it, such as P for a personal passport -->
+    <string name="passport_type">Passport type</string>
+    <!-- The national identification number of a passport holder -->
+    <string name="passport_national_identification_number">National ID number</string>
     <string name="valid_from">Valabil de la</string>
     <string name="expiry_date">Data expirării</string>
     <string name="company">Companie</string>
@@ -152,6 +206,7 @@
     <string name="expiring_soon">Expiră în curând</string>
     <string name="item_incomplete_title">Date incomplete</string>
     <string name="item_incomplete_text">Acestui element îi lipsesc unele informații importante.</string>
+    <string name="item_content_missing_text">The server sent this item without its content. Keyguard keeps the copy it has.</string>
     <string name="item_totp_unsupported_title">Unsupported one-time password</string>
     <string name="item_totp_unsupported_text">Keyguard can't generate codes from this one-time password. The value is kept as is.</string>
     <string name="item_totp_unsupported_badge">Unsupported</string>
@@ -265,6 +320,7 @@
     <string name="destination_email">Adresa de e-mail de destinație</string>
     <string name="domain">Domeniu</string>
     <string name="add_to_home_screen">Adaugă pe ecranul de pornire</string>
+    <string name="favorite">Favorite</string>
     <string name="edit">Editează</string>
     <string name="delete">Șterge</string>
     <string name="remove">Elimină</string>
@@ -506,6 +562,8 @@
     <string name="file_action_open_in_file_manager_title">Deschide în managerul de fișiere</string>
     <string name="file_action_delete_local_title">Șterge fișierul local</string>
     <string name="file_action_delete_local_many_title">Șterge fișierele locale</string>
+    <string name="file_action_make_available_offline_title">Make available offline</string>
+    <string name="file_action_remove_offline_copy_title">Remove offline copy</string>
     <string name="file_action_view_cipher_title">Vezi elementul părinte</string>
     <string name="file_action_reveal_title">Afișează</string>
     <string name="attachment_preview_error_unsupported_file">Acest tip de fișier nu poate fi previzualizat.</string>
@@ -518,7 +576,6 @@
     <string name="attachment_preview_error_gpg_key">This file is not an OpenPGP key.</string>
     <string name="attachment_preview_error_gzip_invalid">This Gzip file is damaged.</string>
     <string name="attachment_preview_error_gzip_size_limit">The decompressed file is larger than the <xliff:g id="size_limit" example="8.0 MiB">%1$s</xliff:g> preview limit.</string>
-    <string name="attachment_preview_action_copy_all">Copiază tot</string>
     <string name="attachment_preview_action_wrap_lines">Încadrează liniile</string>
     <string name="attachment_preview_action_source">Sursă</string>
     <string name="attachment_preview_action_rendered_preview">Previzualizare</string>
@@ -537,6 +594,26 @@
     <string name="attachment_preview_json_error_too_deep">This JSON has too many nested levels for the tree preview. Showing source.</string>
     <string name="attachment_preview_json_error_too_many_nodes">This JSON has too many values for the tree preview. Showing source.</string>
     <string name="attachment_preview_json_error_duplicate_keys">This JSON has duplicate property names. Showing source to preserve every value.</string>
+    <string name="attachment_preview_pem_certificate">Certificate</string>
+    <string name="attachment_preview_pem_block_title"><xliff:g id="kind" example="Certificate">%1$s</xliff:g> · <xliff:g id="detail" example="example.com">%2$s</xliff:g></string>
+    <string name="attachment_preview_pem_ca">Certificate authority</string>
+    <string name="attachment_preview_pem_version">Version</string>
+    <string name="attachment_preview_pem_version_value">v<xliff:g id="version" example="3">%1$d</xliff:g></string>
+    <string name="attachment_preview_pem_signature_algorithm">Signature algorithm</string>
+    <string name="attachment_preview_pem_public_key_fingerprint_sha256">Public key SHA-256</string>
+    <string name="attachment_preview_pem_format">Format</string>
+    <string name="attachment_preview_pem_size">Size</string>
+    <string name="attachment_preview_pem_comment">Comment</string>
+    <string name="attachment_preview_pem_encrypted">Encrypted</string>
+    <string name="attachment_preview_pem_encrypted_with_algorithm">Encrypted (<xliff:g id="algorithm" example="AES-256-CBC">%1$s</xliff:g>)</string>
+    <string name="attachment_preview_pem_unencrypted">Unencrypted</string>
+    <string name="attachment_preview_pem_status_expired_text">This certificate has expired.</string>
+    <string name="attachment_preview_pem_status_not_yet_valid_title">Not yet valid</string>
+    <string name="attachment_preview_pem_status_not_yet_valid_text">This certificate is not valid yet.</string>
+    <string name="attachment_preview_pem_status_unencrypted_private_key_title">Unencrypted private key</string>
+    <string name="attachment_preview_pem_status_unencrypted_private_key_text">This block contains a private key without passphrase protection.</string>
+    <string name="attachment_preview_pem_block_malformed_title">Unreadable block</string>
+    <string name="attachment_preview_pem_block_malformed_text">This PEM block could not be parsed.</string>
     <string name="vault_action_always_show_keyboard_title">Afișează mereu tastatura</string>
     <string name="vault_action_remember_sorting_title">Reține metoda de sortare</string>
     <string name="vault_action_sync_vault_title">Sincronizează seiful</string>
@@ -718,10 +795,13 @@
     <string name="ssh_bookmark_connect">Connect</string>
     <string name="selection_n_selected"><xliff:g id="size" example="15">%1$d</xliff:g> selectate</string>
     <string name="selection_clear_action">Anulează selecția</string>
+    <string name="selection_deselect_action">Deselect</string>
     <string name="selection_select_all_action">Selectează tot</string>
     <string name="selection_actions_title">Acțiuni pentru selecție</string>
     <string name="copy">Copiază</string>
     <string name="copy_value">Copiază valoarea</string>
+    <string name="copy_all">Copy all</string>
+    <string name="copy_json">Copy JSON</string>
     <string name="copy_url">Copiază URL</string>
     <string name="copy_uri">Copiază URI</string>
     <string name="copy_send">Copiază partajarea</string>
@@ -736,6 +816,9 @@
     <string name="copy_license_number">Copiază numărul de permis</string>
     <string name="copy_card_number">Copiază numărul cardului</string>
     <string name="copy_cardholder_name">Copiază numele titularului</string>
+    <string name="copy_account_number">Copy account number</string>
+    <string name="copy_routing_number">Copy routing number</string>
+    <string name="copy_iban">Copy IBAN</string>
     <string name="copy_expiration_year">Copiază anul de expirare</string>
     <string name="copy_expiration_month">Copiază luna de expirare</string>
     <string name="copy_cvv_code">Copiază codul de securitate</string>
@@ -843,6 +926,12 @@
     <string name="error_invalid_email">E-mail nevalid</string>
     <string name="error_invalid_url">URL nevalid</string>
     <string name="error_invalid_uri">URI nevalid</string>
+    <string name="error_invalid_host">Invalid host</string>
+    <string name="error_invalid_port">Must be a number from 1 to 65535</string>
+    <string name="error_must_be_n_chars_or_fewer">Must be <xliff:g id="length" example="255">%1$d</xliff:g> characters or fewer</string>
+    <string name="error_network_proxy_password_without_username">Enter a username to use a password</string>
+    <!-- SOCKS5 sends the username and password as Latin-1 (ISO-8859-1): letters such as é work, Cyrillic or emoji do not. -->
+    <string name="error_network_proxy_socks5_not_latin1">Use only Latin-1 characters</string>
     <string name="error_invalid_key">Cheie nevalidă</string>
     <string name="error_invalid_card_number">Număr de card nevalid</string>
     <string name="error_webdav_url_required">Adresa URL WebDAV este obligatorie</string>
@@ -858,6 +947,15 @@
     <string name="error_s3_access_key_id_invalid">Introdu un ID valid pentru cheia de acces</string>
     <string name="error_s3_secret_access_key_required">Cheia de acces secretă este obligatorie</string>
     <string name="error_s3_conditional_writes_unsupported">Serverul S3 ignoră scrierile condiționate</string>
+    <string name="error_backup_storage_full">The backup location is out of space. Free up space, or choose another location.</string>
+    <string name="error_google_drive_reauthorize">Access to Google Drive has expired or was removed. Sign in to Google Drive again.</string>
+    <string name="error_google_drive_reauthorize_keepass">Access to Google Drive has expired or was removed. Add the database again to reconnect.</string>
+    <string name="error_google_drive_unavailable">This build of Keyguard does not support Google Drive</string>
+    <string name="error_google_drive_scope_denied">Keyguard needs access to the files it creates in Google Drive. Sign in again and allow it.</string>
+    <string name="error_google_drive_sign_in_failed">Google sign-in could not be completed. Try again.</string>
+    <string name="error_google_drive_backup_folder_missing">The backup folder is gone from Google Drive, or is in its trash. Restore it, or choose another folder.</string>
+    <string name="error_google_drive_picker_failed">Google Drive could not show its file picker. Try again.</string>
+    <string name="error_google_drive_file_trashed">The database is in the Google Drive trash. Restore it in Google Drive to use it again.</string>
     <string name="error_incorrect_password">Parolă incorectă</string>
     <string name="error_not_found">Nu s-a găsit</string>
     <string name="error_file_must_be_n_or_smaller">Fișierul trebuie să aibă cel mult <xliff:g id="size" example="500MB">%1$s</xliff:g></string>
@@ -1128,6 +1226,18 @@
     <string name="syncstatus_status_pending">În așteptare</string>
     <string name="syncstatus_status_syncing">Se sincronizează</string>
     <string name="syncstatus_status_failed">Sincronizare eșuată</string>
+    <string name="syncstatus_status_signed_out">Signed out</string>
+    <string name="syncstatus_last_synced">Last synced <xliff:g id="time" example="2m ago">%1$s</xliff:g></string>
+    <string name="syncstatus_never_synced">Not synced yet</string>
+    <string name="syncstatus_sync_now">Sync now</string>
+    <string name="syncstatus_upload_progress"><xliff:g id="uploaded" example="3">%1$d</xliff:g> of <xliff:g id="total" example="8">%2$d</xliff:g> uploaded</string>
+    <string name="syncstatus_needs_attention">Needs attention</string>
+    <string name="syncstatus_issue_sign_in_title">Sign in to <xliff:g id="account" example="me@example.com">%1$s</xliff:g></string>
+    <string name="syncstatus_issue_sign_in_text">The session expired. Sign in to resume the sync.</string>
+    <string name="syncstatus_issue_sync_failed_title">Couldn’t sync <xliff:g id="account" example="me@example.com">%1$s</xliff:g></string>
+    <string name="syncstatus_issue_sync_failed_text">Keyguard retries on its own.</string>
+    <string name="syncstatus_action_review">Review</string>
+    <string name="syncstatus_action_allow">Allow</string>
     <string name="additem_header_new_title">Element nou</string>
     <string name="additem_header_edit_title">Editează elementul</string>
     <string name="additem_header_merge_title">Combină elementele</string>
@@ -1200,6 +1310,8 @@
     <string name="addaccount_server_discovery_other_domain_warning">Serverul nu aparține domeniului <xliff:g id="domain" example="example.com">%1$s</xliff:g>. Verifică adresa înainte de a te conecta.</string>
     <string name="addaccount_server_discovery_not_found">Nu s-a găsit niciun server pentru <xliff:g id="domain" example="example.com">%1$s</xliff:g></string>
     <string name="addaccount_server_discovery_failed">Nu s-a putut căuta serverul pentru <xliff:g id="domain" example="example.com">%1$s</xliff:g></string>
+    <!-- The DNS lookup would go around the network proxy set in Settings > Other. -->
+    <string name="addaccount_server_discovery_unavailable_network_proxy">Auto-discovery is unavailable while a network proxy is set. Enter the server manually.</string>
     <string name="addaccount_mutual_tls_section">TLS cu autentificare reciprocă</string>
     <string name="addaccount_mutual_tls_file_label">Certificat de client</string>
     <string name="addaccount_mutual_tls_note">Certificat folosit pentru autentificarea clientului.</string>
@@ -1271,6 +1383,11 @@
     <string name="lock_reason_manually">Blocat manual</string>
     <string name="send_type_text">Text</string>
     <string name="send_type_file">Fișier</string>
+    <string name="send_type_item">Item</string>
+    <string name="send_item_content_unsupported">Keyguard can't show the content of this item</string>
+    <string name="send_item_source_missing">The original item is not in your vault.</string>
+    <string name="send_item_changed_note">The item changed after it was sent. Recipients see the earlier version.</string>
+    <string name="send_item_open_action">Open item</string>
     <string name="send_auth_title">Cine poate vizualiza</string>
     <string name="send_auth_type_none">Oricine are linkul</string>
     <string name="send_auth_type_password">Oricine are linkul + parola</string>
@@ -1281,6 +1398,9 @@
     <string name="cipher_type_note">Notă</string>
     <string name="cipher_type_ssh_key">Cheie SSH</string>
     <string name="cipher_type_gpg_key">Cheie GPG</string>
+    <string name="cipher_type_bank_account">Bank account</string>
+    <string name="cipher_type_drivers_license">Driver's license</string>
+    <string name="cipher_type_passport">Passport</string>
     <string name="cipher_type_passkey">Cheie de acces</string>
     <string name="cipher_type_environment">Mediu</string>
     <string name="field_type_text">Text</string>
@@ -1827,6 +1947,7 @@
     <string name="settingssearch_license_keywords">licență drept de acces cod</string>
     <string name="settingssearch_search_placeholder">Caută setări...</string>
     <string name="settings_appearance_header_title">Aspect vizual</string>
+    <string name="settings_behavior_header_title">Behavior</string>
     <string name="settings_autofill_header_title">Autocompletare (Autofill)</string>
     <string name="settings_dev_header_title">Setări dezvoltator</string>
     <string name="settings_experimental_header_title">Setări experimentale</string>
@@ -1865,8 +1986,6 @@
     <string name="menu_bar_lock_action">Blochează</string>
     <string name="menu_bar_lock_vault_hint">Blochează seiful acum</string>
     <string name="menu_bar_open_main_window_action">Deschide fereastra principală</string>
-    <string name="pref_section_premium_title">Premium</string>
-    <string name="pref_section_options_title">Opțiuni</string>
     <string name="pref_item_accounts_title">Conturi</string>
     <string name="pref_item_accounts_text">Adaugă &amp; vizualizează conturi</string>
     <string name="pref_item_autofill_title">Completare automată</string>
@@ -1887,6 +2006,9 @@
     <string name="pref_item_notifications_text">Alerte</string>
     <string name="pref_item_appearance_title">Aspect</string>
     <string name="pref_item_appearance_text">Limbă, temă și animații</string>
+    <string name="pref_item_behavior_title">Behavior</string>
+    <string name="pref_item_behavior_desktop_text">Startup, window, and shortcuts</string>
+    <string name="pref_item_behavior_mobile_text">Links and screen</string>
     <string name="pref_item_appearance_restart_note">Se aplică după repornirea Keyguard.</string>
     <string name="pref_item_dev_title">Dezvoltare</string>
     <string name="pref_item_dev_text">Setări de testare pentru dezvoltare</string>
@@ -2099,6 +2221,28 @@
     <string name="pref_item_features_overview_title">Prezentarea funcțiilor</string>
     <string name="pref_item_url_override_title">Suprascrieri de URL-uri</string>
     <string name="pref_item_webdav_transactions_title">Preferă tranzacțiile WebDAV</string>
+    <string name="pref_item_attachments_offline_all_title">Make all attachments available offline</string>
+    <string name="pref_item_attachments_offline_all_text">Keep an encrypted copy of synced attachments on this device, including new ones</string>
+    <string name="pref_item_attachments_offline_max_size_title">Maximum attachment size</string>
+    <string name="pref_item_attachments_offline_max_size_no_limit_text">No limit</string>
+    <!-- A title of the setting: over which networks the app downloads the offline copies of all attachments. "Unmetered" networks are the ones the system does not report as metered, e.g. not mobile data. -->
+    <string name="pref_item_attachments_offline_network_title">Download over</string>
+    <string name="pref_item_attachments_offline_network_any_text">Any network</string>
+    <string name="pref_item_attachments_offline_network_unmetered_text">Unmetered networks only</string>
+    <!-- Routes the app's network traffic through a proxy. -->
+    <string name="pref_item_network_proxy_title">Network proxy</string>
+    <string name="pref_item_network_proxy_mode_system">System</string>
+    <string name="pref_item_network_proxy_mode_system_note">Use the proxy settings of the device.</string>
+    <string name="pref_item_network_proxy_mode_none">No proxy</string>
+    <string name="pref_item_network_proxy_mode_none_note">Connect directly, ignoring the proxy settings of the device.</string>
+    <string name="pref_item_network_proxy_mode_http">HTTP</string>
+    <string name="pref_item_network_proxy_mode_http_note">Tunnel connections through an HTTP proxy.</string>
+    <string name="pref_item_network_proxy_mode_socks5">SOCKS5</string>
+    <string name="pref_item_network_proxy_mode_socks5_note">Send connections and host names through a SOCKS5 proxy.</string>
+    <string name="pref_item_network_proxy_host_label">Host</string>
+    <string name="pref_item_network_proxy_port_label">Port</string>
+    <!-- The page of a two-factor method can not use the network proxy, for example a SOCKS5 proxy with a password. -->
+    <string name="network_proxy_webview_unsupported">This page can't load through the network proxy. Change the proxy in Settings &gt; Other, or use another method.</string>
     <string name="pref_item_autotype_speed_title">Viteza tastării automate</string>
     <string name="pref_item_autotype_speed_fast">Rapidă</string>
     <string name="pref_item_autotype_speed_normal">Normală</string>
@@ -2399,7 +2543,26 @@
     <string name="s3_settings_path_style_title">URL-uri cu bucketul în cale</string>
     <string name="s3_settings_path_style_text">Include bucketul în calea URL-ului în loc de numele gazdei. Majoritatea serverelor găzduite de tine au nevoie de această opțiune.</string>
     <string name="s3_picker_header_title">Explorează bucketul S3</string>
+    <string name="google_drive_settings_header_title">Google Drive</string>
+    <string name="google_drive_settings_note">Keyguard can only see the files and folders it created in your Google Drive, and the files you chose for it.</string>
+    <string name="google_drive_settings_sign_in">Sign in to Google Drive</string>
+    <string name="google_drive_settings_switch_account">Switch account</string>
+    <string name="google_drive_settings_folder_note">Keyguard creates the folder at the top of My Drive if it does not exist.</string>
+    <string name="google_drive_settings_folder_required">Enter a folder name.</string>
+    <string name="google_drive_settings_folder_default_backups">Keyguard backups</string>
+    <string name="google_drive_settings_folder_default_databases">Keyguard</string>
+    <string name="google_drive_settings_folders_title">Folders created by Keyguard</string>
+    <string name="google_drive_settings_folders_empty">Keyguard has not created any folders yet.</string>
+    <string name="google_drive_settings_databases_title">Databases Keyguard can open</string>
+    <string name="google_drive_settings_databases_empty">There are no databases here yet. Choose one from Google Drive, or create one.</string>
+    <string name="google_drive_settings_pick_file">Choose from Google Drive</string>
+    <string name="google_drive_settings_pick_file_text">Open a database that another app created</string>
+    <string name="google_drive_settings_picker_waiting">Continue in the browser</string>
+    <string name="google_drive_picker_title">Choose a KeePass database</string>
+    <string name="google_drive_picker_loading">Opening Google Drive…</string>
+    <string name="google_drive_picker_failed">Google Drive could not show its file picker. Return to Keyguard and try again.</string>
     <string name="s3_location_summary">%1$s pe %2$s</string>
+    <string name="google_drive_location_summary">%1$s in the Google Drive of %2$s</string>
     <!-- Title of the 'Localization contributors' screen -->
     <string name="localization_contributors_title">Contribuitori la traduceri</string>
     <string name="localization_contributors_search_placeholder">Caută contribuitori</string>
@@ -2593,6 +2756,7 @@
     <string name="pref_item_automatic_backups_local_folder_title">Dosar local</string>
     <string name="pref_item_automatic_backups_webdav_server_title">Server WebDAV</string>
     <string name="pref_item_automatic_backups_s3_title">Stocare compatibilă cu S3</string>
+    <string name="pref_item_automatic_backups_google_drive_title">Google Drive</string>
     <string name="pref_item_automatic_backups_not_configured">Neconfigurat</string>
     <string name="pref_item_automatic_backups_choose_folder_action">Alege dosarul…</string>
     <string name="pref_item_automatic_backups_save_verify_action">Salvează și verifică</string>
@@ -3092,11 +3256,19 @@
     <string name="browser_extension_unverified_host_text">Keyguard refused the browser connector: it isn’t the one bundled with the app. Open the Keyguard app to repair it.</string>
     <string name="browser_extension_too_many_sessions_title">Too many browsers connected</string>
     <string name="browser_extension_too_many_sessions_text">Close Keyguard in another browser, then try again.</string>
+    <string name="browser_extension_wasm_unavailable_title">WebAssembly is blocked</string>
+    <string name="browser_extension_wasm_unavailable_text">Keyguard needs WebAssembly for encryption. Allow it for this extension in the browser’s settings, then restart the browser.</string>
+    <string name="browser_extension_websocket_unavailable_title">Can’t reach Keyguard</string>
+    <string name="browser_extension_websocket_unavailable_text">Open the Keyguard desktop app and turn on Connect over WebSocket in Settings → Autofill → Browser extension.</string>
     <string name="browser_extension_not_paired_title">Pair with Keyguard</string>
     <string name="browser_extension_not_paired_text">Pair this browser with the Keyguard desktop app to fill logins.</string>
     <string name="browser_extension_pair_button">Pair</string>
     <string name="browser_extension_pairing_code_title">Compare the code</string>
     <string name="browser_extension_pairing_code_text">Keyguard shows a pairing request. Confirm it only if it shows the same code.</string>
+    <string name="browser_extension_pairing_code_websocket_text">Keyguard shows a pairing request. Does it show the same code?</string>
+    <string name="browser_extension_pairing_code_match_button">Keyguard shows this code</string>
+    <string name="browser_extension_pairing_code_mismatch_button">It doesn’t match</string>
+    <string name="browser_extension_error_pairing_mismatch">The codes didn’t match. This browser isn’t paired.</string>
     <string name="browser_extension_key_mismatch_title">Keyguard’s key changed</string>
     <string name="browser_extension_key_mismatch_text">The app that answered isn’t the one this browser paired with. If you didn’t reinstall Keyguard or remove this browser from it, someone may be intercepting the connection.</string>
     <string name="browser_extension_pair_again_button">Pair again</string>
@@ -3138,12 +3310,29 @@
     <string name="browser_extension_options_submit_text">Selects the form’s sign-in or next button after a login fill.</string>
     <string name="browser_extension_options_save_text">Offers to save a login after you sign in or sign up.</string>
     <string name="browser_extension_options_passkeys_text">Keyguard answers passkey requests of websites.</string>
+    <!-- Browser extension options: how the extension reaches the Keyguard app, a choice between the browser connector and WebSocket -->
+    <string name="browser_extension_options_connection_title">Connection</string>
+    <string name="browser_extension_options_connection_native">Browser connector</string>
+    <string name="browser_extension_options_connection_native_text">Recommended. Uses the browser’s native messaging, and Keyguard verifies the connector.</string>
+    <string name="browser_extension_options_connection_websocket">WebSocket</string>
+    <string name="browser_extension_options_websocket_text">For browsers that can’t start the connector, such as Snap browsers. Less secure: any app on this computer can ask to pair. Turn it on in Keyguard too.</string>
     <!-- Browser extension options: where the sites of "Never for this site" are kept -->
     <string name="browser_extension_options_never_save_text">Never for this site adds the site to Blocked URIs in the Keyguard app: Settings → Autofill → Block autofill.</string>
     <string name="browser_extension_options_browser_saving_title">Turn off browser password saving</string>
     <string name="browser_extension_options_browser_saving_text">Stops the browser from offering to save passwords, so only Keyguard asks.</string>
     <string name="browser_extension_options_browser_saving_other_extension">Another extension manages this setting.</string>
     <string name="browser_extension_options_browser_saving_not_controllable">The browser or a policy manages this setting.</string>
+    <!-- Browser extension: the access to websites that the browser grants the extension; without it the extension doesn't run on a website -->
+    <string name="browser_extension_site_access_title">Website access</string>
+    <string name="browser_extension_site_access_all_text">Keyguard works on every website.</string>
+    <string name="browser_extension_site_access_missing_text">Keyguard works only on websites you allowed. Other websites get no inline menu or save prompts.</string>
+    <string name="browser_extension_site_access_popup_text">No access to this website</string>
+    <!-- Browser extension popup: the hint of "No access to this website", why the access matters -->
+    <string name="browser_extension_site_access_popup_hint">Keyguard needs access to a website to show its inline menu in login fields and to offer to save new logins. Your browser hasn’t granted it access to this website. Filling from this popup still works.</string>
+    <string name="browser_extension_site_access_allow_all_button">Allow on all websites</string>
+    <string name="browser_extension_site_access_allow_site_button">Only this website</string>
+    <!-- Browser extension options: how to allow one website instead of all -->
+    <string name="browser_extension_site_access_guide">To allow a single website, open it and pick Keyguard in the browser’s extensions menu.</string>
     <string name="browser_extension_error_no_form">Keyguard found no login form on this page.</string>
     <string name="browser_extension_error_nothing_to_fill">This login has nothing to fill into this form.</string>
     <string name="browser_extension_error_no_otp_field">Keyguard found no one-time code field on this page.</string>
@@ -3178,6 +3367,10 @@
     <string name="browser_extension_approval_pair_code_note">Approve only if the browser shows the same code.</string>
     <string name="browser_extension_approval_pair_name_label">Browser name</string>
     <string name="browser_extension_approval_unverified">Unverified connector: Keyguard couldn’t check the program that connected.</string>
+    <!-- Browser extension: the prompt line for an extension that connected over WebSocket, without the browser connector -->
+    <string name="browser_extension_approval_websocket">Connected over WebSocket. Keyguard can’t verify the browser.</string>
+    <!-- Browser extension: Firefox gives each extension a random origin over WebSocket, which names no extension -->
+    <string name="browser_extension_approval_unidentified_extension">Keyguard can’t identify the extension.</string>
     <string name="browser_extension_approval_origin">Extension: <xliff:g id="origin" example="chrome-extension://abcdefghijklmnop/">%1$s</xliff:g></string>
     <string name="browser_extension_approval_fill_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wants to fill a login on <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_totp_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wants a one-time password for <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
@@ -3194,9 +3387,20 @@
     <string name="browser_extension_enable">Enable browser extension</string>
     <string name="browser_extension_enable_text">Fill logins, one-time passwords and passkeys in your browser.</string>
     <string name="browser_extension_status_connector_failed">A browser connector failed. See Browser connectors.</string>
+    <string name="browser_extension_websocket_title">Connect over WebSocket</string>
+    <string name="browser_extension_websocket_text">Lets the extension connect without the browser connector. Any app on this computer can then ask to pair.</string>
+    <string name="browser_extension_websocket_listening">Listening on port <xliff:g id="port" example="27584">%1$s</xliff:g></string>
+    <string name="browser_extension_websocket_port_in_use">Another app uses port <xliff:g id="port" example="27584">%1$s</xliff:g></string>
+    <string name="browser_extension_websocket_failed">Can’t listen on port <xliff:g id="port" example="27584">%1$s</xliff:g></string>
+    <string name="browser_extension_websocket_pair_title">Pair over WebSocket</string>
+    <string name="browser_extension_websocket_pair_stop_title">Stop pairing over WebSocket</string>
+    <!-- Browser extension: the time left to pair over WebSocket, such as 4:59 or 42 (seconds) -->
+    <string name="browser_extension_websocket_pair_open_text">Pairing is open. Time left: <xliff:g id="time" example="4:59">%1$s</xliff:g></string>
     <string name="browser_extension_connectors_title">Browser connectors</string>
     <string name="browser_extension_connectors_note">Keyguard installs a connector for each browser it finds. Turn a browser off to remove its connector.</string>
     <string name="browser_extension_connectors_flatpak_note">Browsers installed as Snap aren’t supported. Inside Flatpak, Keyguard installs a connector for each browser whose native messaging folder it can see.</string>
+    <string name="browser_extension_connectors_windows_note">On Windows, browsers share their connectors, so one switch covers all of them.</string>
+    <string name="browser_extension_connector_all_browsers">All browsers</string>
     <string name="browser_extension_connector_installed">Installed</string>
     <string name="browser_extension_connector_not_installed">Not installed</string>
     <string name="browser_extension_connector_needs_repair">Needs repair</string>

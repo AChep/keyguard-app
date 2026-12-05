@@ -72,8 +72,9 @@ pub(crate) const PROTOCOL_VERSION: u32 = 1;
 /// `room-forward` is the binary relay-forward frame that names its room.
 pub(crate) const FEATURES: &[&str] = &["room-forward"];
 
-/// [`FEATURES`] of a relay with storage: `mailbox` is the HTTP mailbox API.
-pub(crate) const FEATURES_WITH_MAILBOX: &[&str] = &["room-forward", "mailbox"];
+/// [`FEATURES`] of a relay with storage: `mailbox` is the HTTP mailbox API, and
+/// `mailbox-queue` its `queue` kind with the batch list and delete.
+pub(crate) const FEATURES_WITH_MAILBOX: &[&str] = &["room-forward", "mailbox", "mailbox-queue"];
 
 /// `code` of the `err` frame and `error` of an HTTP error. `Unauthorized`,
 /// `FrameTooBig` and `BadFrame` close the connection.
@@ -99,6 +100,8 @@ pub(crate) enum ErrorCode {
     StorageFull,
     StorageUnavailable,
     Timeout,
+    /// A queue slot holds as many items or bytes as it may.
+    SlotFull,
 }
 
 impl ErrorCode {
@@ -134,6 +137,7 @@ impl ErrorCode {
             Self::StorageFull => "storage_full",
             Self::StorageUnavailable => "storage_unavailable",
             Self::Timeout => "timeout",
+            Self::SlotFull => "slot_full",
         }
     }
 
@@ -154,7 +158,8 @@ impl ErrorCode {
             | Self::ItemExists
             | Self::StorageFull
             | Self::StorageUnavailable
-            | Self::Timeout => None,
+            | Self::Timeout
+            | Self::SlotFull => None,
         }
     }
 }
@@ -282,6 +287,8 @@ pub(crate) struct Limits {
     /// Frames from its rooms that may wait for a connection that doesn't read, before
     /// the relay closes it.
     pub(crate) queued_frames: usize,
+    /// Bytes of those frames that may wait, before the relay closes it.
+    pub(crate) queued_bytes: usize,
     /// A connection that sends nothing for this long is closed.
     pub(crate) idle_seconds: u64,
     /// The largest mailbox state item, in bytes. Only with storage.
@@ -293,6 +300,21 @@ pub(crate) struct Limits {
     /// The longest lifetime of a mailbox item. Only with storage.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) mailbox_ttl_seconds: Option<u64>,
+    /// The largest mailbox queue item, in bytes. Only with storage.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) mailbox_queue_bytes: Option<u64>,
+    /// The most items of a queue slot. Only with storage.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) mailbox_queue_items: Option<usize>,
+    /// The most bytes of a queue slot. Only with storage.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) mailbox_queue_slot_bytes: Option<u64>,
+    /// The most slots of a batch list. Only with storage.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) mailbox_batch_slots: Option<usize>,
+    /// The most items of a batch delete. Only with storage.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) mailbox_batch_items: Option<usize>,
 }
 
 /// Frames the relay sends. `room` is a room id in hex.
@@ -300,10 +322,13 @@ pub(crate) struct Limits {
 #[serde(tag = "t", rename_all = "lowercase")]
 pub(crate) enum ServerFrame<'a> {
     /// The first frame on an authorized connection. `peer` is the id the relay assigned
-    /// the connection, in every room it joins.
+    /// the connection, in every room it joins. `ticket`, only with storage, is the one
+    /// `joined` gives: queue requests take it while the connection is in no room.
     Welcome {
         v: u32,
         peer: &'a str,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        ticket: Option<&'a str>,
         features: &'a [&'a str],
         limits: Limits,
     },
@@ -465,16 +490,23 @@ mod tests {
             rooms_per_connection: 16,
             peers_per_room: 4,
             queued_frames: 128,
+            queued_bytes: 1_048_576,
             idle_seconds: 60,
             mailbox_state_bytes: None,
             mailbox_blob_bytes: None,
             mailbox_ttl_seconds: None,
+            mailbox_queue_bytes: None,
+            mailbox_queue_items: None,
+            mailbox_queue_slot_bytes: None,
+            mailbox_batch_slots: None,
+            mailbox_batch_items: None,
         };
         let peer = encode_hex(&[0xab; PEER_ID_LEN]);
         let welcome = |features, limits| {
             let frame = ServerFrame::Welcome {
                 v: PROTOCOL_VERSION,
                 peer: &peer,
+                ticket: None,
                 features,
                 limits,
             };
@@ -497,6 +529,7 @@ mod tests {
                     "roomsPerConnection": 16,
                     "peersPerRoom": 4,
                     "queuedFrames": 128,
+                    "queuedBytes": 1_048_576,
                     "idleSeconds": 60,
                 },
             })
@@ -512,11 +545,56 @@ mod tests {
         );
         assert_eq!(
             with_mailbox["features"],
-            serde_json::json!(["room-forward", "mailbox"])
+            serde_json::json!(["room-forward", "mailbox", "mailbox-queue"])
         );
         assert_eq!(with_mailbox["limits"]["mailboxStateBytes"], 1_048_576);
         assert_eq!(with_mailbox["limits"]["mailboxBlobBytes"], 17_825_792);
         assert_eq!(with_mailbox["limits"]["mailboxTtlSeconds"], 604_800);
+    }
+
+    #[test]
+    fn welcome_with_storage_carries_the_ticket_and_the_queue_caps() {
+        let limits = Limits {
+            max_message_bytes: 65_536,
+            messages_per_second: 50,
+            bytes_per_second: 2_097_152,
+            rooms_per_connection: 16,
+            peers_per_room: 4,
+            queued_frames: 128,
+            queued_bytes: 1_048_576,
+            idle_seconds: 60,
+            mailbox_state_bytes: Some(1_048_576),
+            mailbox_blob_bytes: Some(17_825_792),
+            mailbox_ttl_seconds: Some(604_800),
+            mailbox_queue_bytes: Some(262_144),
+            mailbox_queue_items: Some(64),
+            mailbox_queue_slot_bytes: Some(4_194_304),
+            mailbox_batch_slots: Some(128),
+            mailbox_batch_items: Some(256),
+        };
+        let peer = encode_hex(&[0xab; PEER_ID_LEN]);
+        let ticket = encode_hex(&[0xcd; 16]);
+        let frame = ServerFrame::Welcome {
+            v: PROTOCOL_VERSION,
+            peer: &peer,
+            ticket: Some(&ticket),
+            features: FEATURES_WITH_MAILBOX,
+            limits,
+        };
+        let Message::Text(text) = frame.to_message() else {
+            panic!("welcome is a text frame");
+        };
+        let welcome = serde_json::from_str::<serde_json::Value>(&text).unwrap();
+        assert_eq!(welcome["ticket"], "cd".repeat(16));
+        assert_eq!(
+            welcome["features"],
+            serde_json::json!(["room-forward", "mailbox", "mailbox-queue"])
+        );
+        assert_eq!(welcome["limits"]["mailboxQueueBytes"], 262_144);
+        assert_eq!(welcome["limits"]["mailboxQueueItems"], 64);
+        assert_eq!(welcome["limits"]["mailboxQueueSlotBytes"], 4_194_304);
+        assert_eq!(welcome["limits"]["mailboxBatchSlots"], 128);
+        assert_eq!(welcome["limits"]["mailboxBatchItems"], 256);
     }
 
     #[test]

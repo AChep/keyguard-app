@@ -10,6 +10,8 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
@@ -55,17 +57,12 @@ class IceServersProvider(
 
     private val mutex = Mutex()
 
-    private var cached: List<IceServer> = emptyList()
+    /** Protects the cache and its lifetime without waiting for an HTTP request. */
+    private val lock = SynchronizedObject()
 
-    /** When the relay issued [cached], and for how long, by [nowMs]. */
-    private var issuedAt: Long = 0L
-    private var ttlMs: Long = 0L
-
-    /** When [cached] must be fetched again. */
-    private var refreshAt: Long? = null
-
-    /** Whether a fetch with a ticket was tried since [cached] was fetched without TURN. */
-    private var ticketTried = false
+    private var cached: Cached? = null
+    /** Set by [close]: the provider forgets its servers and fetches no more. */
+    private var closed = false
 
     /**
      * Returns the ICE servers, from the cache while their credentials are fresh, with when
@@ -75,26 +72,50 @@ class IceServersProvider(
     suspend fun grant(ticket: String? = null): IceServersGrant = mutex.withLock {
         val now = nowMs()
         val sent = ticket?.takeIf { endpoint.iceServersAtRelay }
-        val fresh = refreshAt?.let { now < it } == true
-        // Servers without TURN, fetched without a ticket: a ticket may get TURN.
-        val upgradable = sent != null && !ticketTried && cached.none { it.isTurn() }
-        if (!fresh || upgradable) {
-            val response = fetch(sent)
-            ticketTried = sent != null
-            if (response != null) {
-                cached = response.servers
-                issuedAt = now
-                ttlMs = response.ttlSeconds.coerceAtMost(MAX_TTL_SECONDS) * MILLIS_PER_SECOND
-                refreshAt = now + ttlMs / 2
-            } else if (!fresh) {
-                cached = emptyList()
-                issuedAt = now
-                ttlMs = 0L
-                refreshAt = now + RETRY_AFTER_FAILURE_MS
+        val fresh = synchronized(lock) {
+            if (closed) return@withLock emptyGrant(now)
+            cached?.takeIf { now < it.refreshAt }?.also {
+                // A ticket may get TURN if the last fetch was made without one.
+                if (sent == null || it.ticketTried || it.grant.hasTurn) return@withLock it.grant
             }
         }
-        IceServersGrant(cached, issuedAtMs = issuedAt, ttlMs = ttlMs, nowMs = nowMs)
+        val response = fetch(sent)
+        val next = when {
+            response != null -> {
+                val ttlMs = response.ttlSeconds.coerceAtMost(MAX_TTL_SECONDS) * MILLIS_PER_SECOND
+                val grant = IceServersGrant(response.servers, issuedAtMs = now, ttlMs = ttlMs, nowMs = nowMs)
+                Cached(grant, refreshAt = now + ttlMs / 2, ticketTried = sent != null)
+            }
+
+            fresh != null -> fresh.copy(ticketTried = true)
+            else -> Cached(emptyGrant(now), refreshAt = now + RETRY_AFTER_FAILURE_MS, ticketTried = sent != null)
+        }
+        synchronized(lock) {
+            if (closed) return@withLock emptyGrant(now)
+            cached = next
+            next.grant
+        }
     }
+
+    /**
+     * Forgets the servers and their credentials; [grant] fetches nothing more and returns
+     * no servers. Only an owner of its own closes it, see [KeyguardIceServers.close].
+     */
+    internal fun close() {
+        synchronized(lock) {
+            closed = true
+            cached = null
+        }
+    }
+
+    private fun emptyGrant(now: Long): IceServersGrant =
+        IceServersGrant(emptyList(), issuedAtMs = now, ttlMs = 0L, nowMs = nowMs)
+
+    private data class Cached(
+        val grant: IceServersGrant,
+        val refreshAt: Long,
+        val ticketTried: Boolean,
+    )
 
     private class Fetched(val servers: List<IceServer>, val ttlSeconds: Long)
 

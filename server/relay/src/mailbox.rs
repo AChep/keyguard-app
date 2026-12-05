@@ -1,9 +1,12 @@
 //! `/v1/mailbox/{state,blob}`: sealed items that devices leave on the relay for each
-//! other, with quotas per client and a background task for expiry and trimming.
+//! other, with quotas per client and a background task for expiry and trimming. The
+//! `queue` kind, in [`queue`], holds many small items per slot.
 //!
 //! An item id is a capability, so it travels in `X-Keyguard-Item`, never in the URL,
 //! and never reaches logs or metrics. Requests also need the live ticket of a joined
 //! WebSocket.
+
+mod queue;
 
 use std::future::poll_fn;
 use std::io::{self, SeekFrom};
@@ -26,8 +29,8 @@ use bytes::BytesMut;
 use hyper::body::{Body as _, Frame};
 use sha2::{Digest, Sha256};
 use tokio::fs::File;
-use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
-use tokio::sync::{mpsc, watch};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
+use tokio::sync::{Semaphore, mpsc, watch};
 use tokio::time::{self, Instant, MissedTickBehavior, timeout_at};
 
 use crate::config::MailboxConfig;
@@ -35,10 +38,10 @@ use crate::limits::{AuthOutcome, ByteAllowance, RequestAllowance};
 use crate::metrics::Counter;
 use crate::protocol::{ErrorCode, decode_hex, encode_hex};
 use crate::store::{
-    CommitError, Deleted, FileId, HEADER_LEN, Header, Kind, Lookup, Refusal, Store, TAG_LEN, Tag,
-    open_item,
+    CommitError, Deleted, FileId, HEADER_LEN, Header, Kind, Lookup, QueuePlace, Refusal, Store,
+    TAG_LEN, Tag, TempFile, open_item,
 };
-use crate::ticket::TICKET_LEN;
+use crate::ticket::{TICKET_LEN, Tickets};
 use crate::{AppState, ClientKey, auth, http_error, stopping, with_retry_after};
 
 /// Paths of the mailbox routes start with this.
@@ -64,20 +67,36 @@ const TOTAL_REQUESTS_PER_ADDRESS: u32 = 100;
 /// Bytes read from a file per body chunk.
 const READ_CHUNK: usize = 64 * 1024;
 
-/// Operations, which label metrics.
+/// The KiB of queue bodies that downloads in flight may hold in memory together: 64 MiB,
+/// 256 of the largest. A fetch past it gets `503 rate_limited`.
+const QUEUE_READ_KIB: usize = 64 * 1024;
+
+/// Operations, which label metrics. `List` lists a queue slot; `ListMany` and
+/// `DeleteMany` are the queue's batches.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Op {
     Put,
     Get,
     Head,
     Delete,
+    List,
+    ListMany,
+    DeleteMany,
 }
 
-pub(crate) const OPS: [&str; 4] = ["put", "get", "head", "delete"];
+pub(crate) const OPS: [&str; 7] = [
+    "put",
+    "get",
+    "head",
+    "delete",
+    "list",
+    "list_many",
+    "delete_many",
+];
 
 /// Results of a request, which label metrics: `ok`, the other answers without an error
 /// code, and the error codes.
-pub(crate) const RESULTS: [&str; 15] = [
+pub(crate) const RESULTS: [&str; 16] = [
     "ok",
     "not_modified",
     "partial_content",
@@ -93,6 +112,7 @@ pub(crate) const RESULTS: [&str; 15] = [
     "storage_full",
     "storage_unavailable",
     "timeout",
+    "slot_full",
 ];
 
 const OK: usize = 0;
@@ -114,6 +134,8 @@ pub(crate) struct Mailbox {
     pub(crate) requests: RequestAllowance,
     uploads: ByteAllowance,
     ttl_seconds: u64,
+    /// The bodies of queue downloads in flight, in KiB, which each sit in memory until sent.
+    queue_reads: Arc<Semaphore>,
     pub(crate) results: [[Counter; RESULTS.len()]; OPS.len()],
 }
 
@@ -131,6 +153,7 @@ impl Mailbox {
             ),
             uploads: ByteAllowance::new(config.upload_bytes_per_minute, now),
             ttl_seconds: config.ttl_seconds,
+            queue_reads: Arc::new(Semaphore::new(QUEUE_READ_KIB)),
             results: Default::default(),
         }
     }
@@ -202,6 +225,8 @@ impl Reply {
         match refusal {
             Refusal::Full => Self::error(StatusCode::INSUFFICIENT_STORAGE, ErrorCode::StorageFull)
                 .retry_after(FULL_RETRY_SECONDS),
+            Refusal::SlotFull => Self::error(StatusCode::INSUFFICIENT_STORAGE, ErrorCode::SlotFull)
+                .retry_after(FULL_RETRY_SECONDS),
             Refusal::Unavailable => Self::error(
                 StatusCode::SERVICE_UNAVAILABLE,
                 ErrorCode::StorageUnavailable,
@@ -224,7 +249,14 @@ pub(crate) async fn handle(
     let Some(mailbox) = &state.mailbox else {
         return Reply::not_found().response;
     };
-    let Some(kind) = uri.path().strip_prefix(PATH_PREFIX).and_then(Kind::parse) else {
+    let Some(path) = uri.path().strip_prefix(PATH_PREFIX) else {
+        return Reply::not_found().response;
+    };
+    if let Some(entry) = queue::route(path) {
+        let entry = entry.map(str::to_owned);
+        return queue::handle(&state, mailbox, key, method, &headers, &uri, entry, body).await;
+    }
+    let Some(kind) = Kind::parse(path) else {
         return Reply::not_found().response;
     };
     let op = match method {
@@ -232,17 +264,12 @@ pub(crate) async fn handle(
         Method::GET => Op::Get,
         Method::HEAD => Op::Head,
         Method::DELETE => Op::Delete,
-        _ => {
-            let mut response = http_error(StatusCode::METHOD_NOT_ALLOWED, ErrorCode::BadRequest);
-            response
-                .headers_mut()
-                .insert(ALLOW, HeaderValue::from_static("GET, HEAD, PUT, DELETE"));
-            return response;
-        }
+        _ => return method_not_allowed("GET, HEAD, PUT, DELETE"),
     };
     // For the whole request, so neither a slow client nor a disk that hangs holds it.
     let deadline = Instant::now() + state.config.timeouts.mailbox_body;
-    let reply = match admit(&state, key, &headers, &uri) {
+    let admitted = admit(&state, key, &headers, &uri, Tickets::is_live);
+    let reply = match admitted.map(|item| Sha256::digest(item).into()) {
         Ok(file) => {
             let work = async {
                 match op {
@@ -250,17 +277,32 @@ pub(crate) async fn handle(
                     Op::Get => get(mailbox, kind, file, &headers, false, deadline).await,
                     Op::Head => get(mailbox, kind, file, &headers, true, deadline).await,
                     Op::Delete => delete(mailbox, kind, file, &headers).await,
+                    Op::List | Op::ListMany | Op::DeleteMany => {
+                        unreachable!("only the queue lists, and batches")
+                    }
                 }
             };
             timeout_at(deadline, work)
                 .await
-                .unwrap_or_else(|_| match op {
-                    Op::Put => Reply::error(StatusCode::REQUEST_TIMEOUT, ErrorCode::Timeout),
-                    Op::Get | Op::Head | Op::Delete => Reply::refused(Refusal::Unavailable),
-                })
+                .unwrap_or_else(|_| timed_out(op))
         }
         Err(reply) => *reply,
     };
+    finish(mailbox, op, reply)
+}
+
+/// The answer to a request that ran out of time.
+fn timed_out(op: Op) -> Reply {
+    match op {
+        Op::Put => Reply::error(StatusCode::REQUEST_TIMEOUT, ErrorCode::Timeout),
+        Op::Get | Op::Head | Op::Delete | Op::List | Op::ListMany | Op::DeleteMany => {
+            Reply::refused(Refusal::Unavailable)
+        }
+    }
+}
+
+/// Counts the request and answers it.
+fn finish(mailbox: &Mailbox, op: Op, reply: Reply) -> Response {
     mailbox.results[op as usize][reply.result].inc();
     let mut response = reply.response;
     response
@@ -269,13 +311,37 @@ pub(crate) async fn handle(
     response
 }
 
-/// Checks the token, the ticket and the item id. Returns the item's file.
+/// `405` for a method the path doesn't take.
+fn method_not_allowed(allow: &'static str) -> Response {
+    let mut response = http_error(StatusCode::METHOD_NOT_ALLOWED, ErrorCode::BadRequest);
+    response
+        .headers_mut()
+        .insert(ALLOW, HeaderValue::from_static(allow));
+    response
+}
+
+/// Checks the token, the ticket by the rule `live`, and the item id. Returns the item
+/// id.
 fn admit(
     state: &AppState,
     key: IpAddr,
     headers: &HeaderMap,
     uri: &Uri,
-) -> Result<FileId, Box<Reply>> {
+    live: fn(&Tickets, &[u8; TICKET_LEN], Instant) -> bool,
+) -> Result<[u8; ITEM_ID_LEN], Box<Reply>> {
+    admit_ticket(state, key, headers, uri, live)?;
+    header_hex::<ITEM_ID_LEN>(headers, &ITEM).ok_or_else(|| Box::new(Reply::bad_request()))
+}
+
+/// Checks the token and the ticket by the rule `live`: [`admit`] for a request that names
+/// its items in its body.
+fn admit_ticket(
+    state: &AppState,
+    key: IpAddr,
+    headers: &HeaderMap,
+    uri: &Uri,
+    live: fn(&Tickets, &[u8; TICKET_LEN], Instant) -> bool,
+) -> Result<(), Box<Reply>> {
     // Before the body is read, so an unauthorized request can't hold the connection.
     let refused = match auth::check(state, key, headers, uri.query()) {
         AuthOutcome::Allowed => None,
@@ -289,15 +355,21 @@ fn admit(
         }));
     }
     let ticket = header_hex::<TICKET_LEN>(headers, &TICKET);
-    if !ticket.is_some_and(|ticket| state.tickets.is_live(&ticket, Instant::now())) {
+    if !ticket.is_some_and(|ticket| live(&state.tickets, &ticket, Instant::now())) {
         return Err(Box::new(Reply::error(
             StatusCode::FORBIDDEN,
             ErrorCode::TicketRequired,
         )));
     }
-    let item =
-        header_hex::<ITEM_ID_LEN>(headers, &ITEM).ok_or_else(|| Box::new(Reply::bad_request()))?;
-    Ok(Sha256::digest(item).into())
+    Ok(())
+}
+
+/// The `Content-Length` of an upload. `None` without one, or for a chunked body.
+fn content_length(headers: &HeaderMap) -> Option<u64> {
+    let len = headers
+        .get(CONTENT_LENGTH)
+        .and_then(|value| value.to_str().ok()?.parse::<u64>().ok());
+    len.filter(|_| !headers.contains_key(TRANSFER_ENCODING))
 }
 
 /// `PUT`: stores the body under the item id, in place of what was there.
@@ -309,10 +381,7 @@ async fn put(
     headers: &HeaderMap,
     body: Body,
 ) -> Reply {
-    let len = headers
-        .get(CONTENT_LENGTH)
-        .and_then(|value| value.to_str().ok()?.parse::<u64>().ok());
-    let Some(len) = len.filter(|_| !headers.contains_key(TRANSFER_ENCODING)) else {
+    let Some(len) = content_length(headers) else {
         return Reply::bad_request();
     };
     if len > kind.max_bytes() {
@@ -361,21 +430,8 @@ async fn put(
         Some(Err(error)) => return io_failed(store, error).await,
         None => return Reply::refused(Refusal::Unavailable),
     };
-    if let Err(failure) = upload(File::from_std(file), &header, body).await {
-        let store = Arc::clone(store);
-        let reply = blocking(move || {
-            // Deleted first, so a probe sees its space free.
-            temp.remove();
-            match failure {
-                Upload::Io(error) => {
-                    tracing::debug!(%error, "a mailbox upload failed to write");
-                    Reply::refused(store.on_io_error(&error))
-                }
-                Upload::Body => Reply::bad_request(),
-            }
-        })
-        .await;
-        return reply.unwrap_or_else(|| Reply::refused(Refusal::Unavailable));
+    if let Err(failure) = upload(File::from_std(file), header, None, body).await {
+        return upload_failed(store, temp, failure).await;
     }
     let committing = Arc::clone(store);
     let committed =
@@ -397,6 +453,24 @@ async fn put(
     }
 }
 
+/// The answer to an upload that failed to arrive or to write: its temp file goes.
+async fn upload_failed(store: &Arc<Store>, temp: TempFile, failure: Upload) -> Reply {
+    let store = Arc::clone(store);
+    let reply = blocking(move || {
+        // Deleted first, so a probe sees its space free.
+        temp.remove();
+        match failure {
+            Upload::Io(error) => {
+                tracing::debug!(%error, "a mailbox upload failed to write");
+                Reply::refused(store.on_io_error(&error))
+            }
+            Upload::Body => Reply::bad_request(),
+        }
+    })
+    .await;
+    reply.unwrap_or_else(|| Reply::refused(Refusal::Unavailable))
+}
+
 /// The answer to a failed create or rename of an upload.
 async fn io_failed(store: &Arc<Store>, error: io::Error) -> Reply {
     let store = Arc::clone(store);
@@ -413,21 +487,51 @@ enum Upload {
 
 /// Writes `header` and the body of `header.len` bytes to `file`, and syncs it.
 /// The file stages each write itself, so an upload holds about one body frame.
-async fn upload(mut file: File, header: &Header, mut body: Body) -> Result<(), Upload> {
-    file.write_all(&header.encode()).await.map_err(Upload::Io)?;
+///
+/// A queue item, with its `place`, is named by its body: its tag becomes the entry, the
+/// first bytes of the body's SHA-256, written over the header once the body is in. Its
+/// commit sets its times and syncs it. Returns the header as written.
+async fn upload(
+    mut file: File,
+    mut header: Header,
+    place: Option<QueuePlace>,
+    mut body: Body,
+) -> Result<Header, Upload> {
+    let encode = |header: &Header| match &place {
+        Some(place) => header.encode_queue(place).to_vec(),
+        None => header.encode().to_vec(),
+    };
+    file.write_all(&encode(&header)).await.map_err(Upload::Io)?;
+    let mut hash = place.map(|_| Sha256::new());
     let mut left = header.len;
     while let Some(frame) = poll_fn(|cx| Pin::new(&mut body).poll_frame(cx)).await {
         let Ok(data) = frame.map_err(|_| Upload::Body)?.into_data() else {
             continue;
         };
         left = left.checked_sub(data.len() as u64).ok_or(Upload::Body)?;
+        if let Some(hash) = &mut hash {
+            hash.update(&data);
+        }
         file.write_all(&data).await.map_err(Upload::Io)?;
     }
     if left != 0 {
         return Err(Upload::Body);
     }
+    if let Some(hash) = hash {
+        let digest: [u8; 32] = hash.finalize().into();
+        header.tag = *digest
+            .first_chunk::<TAG_LEN>()
+            .expect("a digest is longer than an entry");
+        file.flush().await.map_err(Upload::Io)?;
+        file.seek(SeekFrom::Start(0)).await.map_err(Upload::Io)?;
+        file.write_all(&encode(&header)).await.map_err(Upload::Io)?;
+    }
     file.flush().await.map_err(Upload::Io)?;
-    file.sync_all().await.map_err(Upload::Io)
+    // A queue item gets its times, and is synced, when it is published.
+    if place.is_none() {
+        file.sync_all().await.map_err(Upload::Io)?;
+    }
+    Ok(header)
 }
 
 /// `GET` and `HEAD`: the item, `304` while the client has its tag, or the body from the
@@ -442,15 +546,9 @@ async fn get(
 ) -> Reply {
     let store = &mailbox.store;
     let now = store.now();
-    let header = match store.lookup(&file, kind, now) {
-        Lookup::Found(header) => header,
-        Lookup::Missing => return Reply::not_found(),
-        Lookup::Expired => {
-            let store = Arc::clone(store);
-            tokio::task::spawn_blocking(move || store.expire(&file));
-            return Reply::not_found();
-        }
-        Lookup::Unavailable => return Reply::refused(Refusal::Unavailable),
+    let header = match look_up(store, file, kind, now) {
+        Ok(header) => header,
+        Err(reply) => return *reply,
     };
     let cached = headers
         .get(IF_NONE_MATCH)
@@ -472,7 +570,7 @@ async fn get(
     // The file may have been replaced since the lookup: answer with what it holds.
     let path = store.item_path(&file);
     let (header, mut file) = match blocking(move || open_item(&path)).await {
-        Some(Ok(Some((on_disk, file)))) if on_disk.kind == kind && !on_disk.is_expired(now) => {
+        Some(Ok(Some((on_disk, _, file)))) if on_disk.kind == kind && !on_disk.is_expired(now) => {
             (on_disk, File::from_std(file))
         }
         Some(Ok(_)) => return Reply::not_found(),
@@ -522,6 +620,20 @@ async fn get(
     Reply {
         result: PARTIAL_CONTENT,
         response,
+    }
+}
+
+/// The header of the live item of `kind` in `file`. An expired one is deleted.
+fn look_up(store: &Arc<Store>, file: FileId, kind: Kind, now: u64) -> Result<Header, Box<Reply>> {
+    match store.lookup(&file, kind, now) {
+        Lookup::Found(header) => Ok(header),
+        Lookup::Missing => Err(Box::new(Reply::not_found())),
+        Lookup::Expired => {
+            let store = Arc::clone(store);
+            tokio::task::spawn_blocking(move || store.expire(&file));
+            Err(Box::new(Reply::not_found()))
+        }
+        Lookup::Unavailable => Err(Box::new(Reply::refused(Refusal::Unavailable))),
     }
 }
 
@@ -633,7 +745,7 @@ fn ttl_of(headers: &HeaderMap, max: u64) -> Option<u64> {
 /// The first `len` bytes of `file`, read in chunks as the client takes them. A task owns
 /// the file and closes it at `deadline`, even while the client reads nothing, so a
 /// deleted item can't keep its disk space. A body cut short ends the connection.
-fn file_body(file: File, len: u64, deadline: Instant) -> Body {
+fn file_body(file: impl AsyncRead + Unpin + Send + 'static, len: u64, deadline: Instant) -> Body {
     let (chunks, received) = mpsc::channel(1);
     tokio::spawn(async move {
         let mut file = file.take(len);
@@ -690,6 +802,7 @@ mod tests {
             ErrorCode::StorageFull,
             ErrorCode::StorageUnavailable,
             ErrorCode::Timeout,
+            ErrorCode::SlotFull,
         ] {
             assert_eq!(RESULTS[result_of(code)], code.as_str());
         }

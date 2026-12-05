@@ -18,6 +18,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
+@Suppress("TooManyFunctions") // One test per stream behavior and the helpers that connect them.
 class RelayForwardTransportTest {
     private class Side(
         val client: TestRelayClient,
@@ -67,6 +68,20 @@ class RelayForwardTransportTest {
     }
 
     @Test
+    fun `a second stream can send while the first holds its credit idle`() = realTime {
+        val relay = TestRelay(limits = RelayLimits(queuedBytes = 1024L * 1024L))
+        withHub(relay = relay) { a, b, _ ->
+            assertEquals(12, a.client.forwardCredit?.total)
+            val (_, first) = connect(a, b)
+            withTimeout(TIMEOUT) { first.write(message(1, 10)) }
+            // The first stream stays open and unread.
+            val (reader, writer) = connect(a, b)
+            withTimeout(TIMEOUT) { writer.write(message(2, 10)) }
+            assertContentEquals(message(2, 10), withTimeout(TIMEOUT) { reader.read() })
+        }
+    }
+
+    @Test
     fun `the streams of a connection never hold more credit than its queue allows`() = realTime {
         // 16 queued frames: 12 for the streams, 4 for the other frames.
         val relay = TestRelay(limits = RelayLimits(queuedFrames = 16))
@@ -79,15 +94,17 @@ class RelayForwardTransportTest {
                 while (withTimeoutOrNull(QUIET_MS) { sb.write(message(count, 10)) } != null) count += 1
                 sa to count
             }
-            assertEquals(12, written.sumOf { it.second })
+            assertEquals(List(4) { 3 }, written.map { it.second })
 
-            // As A reads, the credit spreads to every stream: none is stuck.
-            val (sa, sb) = streams.first()
-            repeat(written.first().second) { assertContentEquals(message(it, 10), withTimeout(TIMEOUT) { sa.read() }) }
+            // As A reads, each stream can use another window.
+            for ((reader, count) in written) {
+                repeat(count) { assertContentEquals(message(it, 10), withTimeout(TIMEOUT) { reader.read() }) }
+            }
             for ((other, theirs) in streams.drop(1)) {
                 launch { repeat(3) { i -> theirs.write(message(100 + i, 10)) } }
                 repeat(3) { i -> assertContentEquals(message(100 + i, 10), withTimeout(TIMEOUT) { other.read() }) }
             }
+            val (sa, sb) = streams.first()
             sa.close()
             sb.close()
         }

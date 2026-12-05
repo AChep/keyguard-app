@@ -2,12 +2,12 @@
 
 use std::collections::HashMap;
 use std::net::IpAddr;
+use std::sync::atomic::{AtomicU8, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
 use axum::extract::ws::Message;
-use tokio::sync::Notify;
-use tokio::sync::mpsc::{self, error::TrySendError};
+use tokio::sync::{mpsc, watch};
 use tokio::time::Instant;
 
 use crate::limits::{Counts, EgressBudget, KEYS_PER_NETWORK, network_of};
@@ -20,28 +20,195 @@ use crate::protocol::{
 /// consumer.
 pub(crate) const QUEUE_CAPACITY: usize = 128;
 
+/// While the relay-wide budget is spent, the bytes any queue may still hold: two frames
+/// of the largest size, so a receiver that keeps up is never the one shed.
+pub(crate) const QUEUE_FLOOR_BYTES: usize = 2 * crate::MAX_FRAME_BYTES;
+
+/// Why a connection's queue overflowed, which closes it as a slow consumer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+pub(crate) enum Overflow {
+    /// [`QUEUE_CAPACITY`] frames wait.
+    Frames = 1,
+    /// The connection's bytes (`RELAY_QUEUED_BYTES`) wait.
+    Bytes = 2,
+    /// The relay's bytes (`RELAY_QUEUED_BYTES_TOTAL`) wait, and this queue holds more
+    /// than its fair part of them.
+    Relay = 3,
+}
+
+impl Overflow {
+    pub(crate) const LABELS: [&str; 3] = ["frames", "bytes", "relay"];
+
+    fn of(value: u8) -> Option<Self> {
+        match value {
+            1 => Some(Self::Frames),
+            2 => Some(Self::Bytes),
+            3 => Some(Self::Relay),
+            _ => None,
+        }
+    }
+
+    /// Index into [`Self::LABELS`].
+    pub(crate) fn index(self) -> usize {
+        self as usize - 1
+    }
+}
+
+/// The bytes queued for all connections, against `RELAY_QUEUED_BYTES_TOTAL`.
+pub(crate) struct QueueBudget {
+    limit: usize,
+    bytes: AtomicUsize,
+    /// Queues that hold at least one byte.
+    busy: AtomicUsize,
+}
+
+impl QueueBudget {
+    pub(crate) fn new(limit: usize) -> Arc<Self> {
+        Arc::new(Self {
+            limit,
+            bytes: AtomicUsize::new(0),
+            busy: AtomicUsize::new(0),
+        })
+    }
+
+    /// Bytes queued now.
+    pub(crate) fn bytes(&self) -> usize {
+        self.bytes.load(Ordering::Relaxed)
+    }
+
+    /// Whether a queue that holds `held` bytes may take `len` more. Past the relay's
+    /// limit, only queues within their fair part may grow: the limit split between the
+    /// queues that hold anything, but never less than [`QUEUE_FLOOR_BYTES`].
+    fn admits(&self, held: usize, len: usize) -> bool {
+        if self.bytes().saturating_add(len) <= self.limit {
+            return true;
+        }
+        let busy = self.busy.load(Ordering::Relaxed) + usize::from(held == 0);
+        let fair = (self.limit / busy.max(1)).max(QUEUE_FLOOR_BYTES);
+        held.saturating_add(len) <= fair
+    }
+}
+
+/// What a connection's queue holds, shared by its [`Outbox`] and its queued frames.
+struct QueueState {
+    budget: Arc<QueueBudget>,
+    /// `RELAY_QUEUED_BYTES`.
+    limit: usize,
+    bytes: AtomicUsize,
+    /// The first [`Overflow`], or 0. An overflowed queue takes no more frames.
+    overflow: AtomicU8,
+    overflowed: watch::Sender<bool>,
+}
+
+impl QueueState {
+    fn overflow(&self, reason: Overflow) {
+        if self
+            .overflow
+            .compare_exchange(0, reason as u8, Ordering::Relaxed, Ordering::Relaxed)
+            .is_ok()
+        {
+            self.overflowed.send_replace(true);
+        }
+    }
+}
+
+/// The bytes of one queued frame, counted for its connection and the relay until it is
+/// sent or discarded.
+pub(crate) struct Charge {
+    queue: Arc<QueueState>,
+    len: usize,
+}
+
+impl Charge {
+    fn new(queue: &Arc<QueueState>, len: usize) -> Self {
+        if queue.bytes.fetch_add(len, Ordering::Relaxed) == 0 {
+            queue.budget.busy.fetch_add(1, Ordering::Relaxed);
+        }
+        queue.budget.bytes.fetch_add(len, Ordering::Relaxed);
+        Self {
+            queue: Arc::clone(queue),
+            len,
+        }
+    }
+}
+
+impl Drop for Charge {
+    fn drop(&mut self) {
+        let budget = &self.queue.budget;
+        budget.bytes.fetch_sub(self.len, Ordering::Relaxed);
+        if self.queue.bytes.fetch_sub(self.len, Ordering::Relaxed) == self.len {
+            budget.busy.fetch_sub(1, Ordering::Relaxed);
+        }
+    }
+}
+
 /// A frame queued for a connection by one of its seats.
 pub(crate) struct Queued {
     pub(crate) room: RoomId,
     /// [`Seat::id`] of the seat it was queued for.
     pub(crate) seat: u64,
     pub(crate) message: Message,
+    /// Held until the frame is sent or discarded.
+    charge: Charge,
+}
+
+impl Queued {
+    /// The frame, and what keeps its bytes counted until it is sent.
+    pub(crate) fn into_parts(self) -> (Message, Charge) {
+        (self.message, self.charge)
+    }
 }
 
 /// The sending side of a connection's queue, which all its seats share.
 #[derive(Clone)]
 pub(crate) struct Outbox {
     tx: mpsc::Sender<Queued>,
-    /// Signalled when the queue is full; the connection then closes as a slow consumer.
-    overflow: Arc<Notify>,
+    queue: Arc<QueueState>,
+}
+
+/// Tells a connection that its queue overflowed.
+#[derive(Clone)]
+pub(crate) struct OverflowWatch {
+    rx: watch::Receiver<bool>,
+    queue: Arc<QueueState>,
+}
+
+impl OverflowWatch {
+    /// Waits until the queue overflows. Cancel-safe.
+    pub(crate) async fn wait(&mut self) {
+        if self.rx.wait_for(|overflowed| *overflowed).await.is_err() {
+            std::future::pending::<()>().await;
+        }
+    }
+
+    /// Why the queue overflowed, once it has.
+    pub(crate) fn reason(&self) -> Option<Overflow> {
+        Overflow::of(self.queue.overflow.load(Ordering::Relaxed))
+    }
 }
 
 impl Outbox {
-    /// A queue for one connection. `overflow` is signalled when it is full.
-    pub(crate) fn new(overflow: Arc<Notify>) -> (Self, mpsc::Receiver<Queued>) {
+    /// A queue for one connection that holds at most `limit` bytes, and its share of
+    /// `budget`.
+    pub(crate) fn new(
+        budget: &Arc<QueueBudget>,
+        limit: usize,
+    ) -> (Self, mpsc::Receiver<Queued>, OverflowWatch) {
         let (tx, rx) = mpsc::channel(QUEUE_CAPACITY);
-        let outbox = Self { tx, overflow };
-        (outbox, rx)
+        let (overflowed, watch_rx) = watch::channel(false);
+        let queue = Arc::new(QueueState {
+            budget: Arc::clone(budget),
+            limit,
+            bytes: AtomicUsize::new(0),
+            overflow: AtomicU8::new(0),
+            overflowed,
+        });
+        let watch = OverflowWatch {
+            rx: watch_rx,
+            queue: Arc::clone(&queue),
+        };
+        (Self { tx, queue }, rx, watch)
     }
 }
 
@@ -55,14 +222,30 @@ struct Member {
 }
 
 impl Member {
+    /// Queues `message` for the member's connection, unless its queue overflowed. Runs
+    /// under the rooms lock, so pushes don't race each other; sends only free room.
     fn push(&self, room: &RoomId, message: Message) {
+        let queue = &self.outbox.queue;
+        if queue.overflow.load(Ordering::Relaxed) != 0 {
+            return;
+        }
+        let len = message_len(&message);
+        let held = queue.bytes.load(Ordering::Relaxed);
+        if held.saturating_add(len) > queue.limit {
+            return queue.overflow(Overflow::Bytes);
+        }
+        if !queue.budget.admits(held, len) {
+            return queue.overflow(Overflow::Relay);
+        }
         let queued = Queued {
             room: *room,
             seat: self.seat,
             message,
+            charge: Charge::new(queue, len),
         };
-        if let Err(TrySendError::Full(_)) = self.outbox.tx.try_send(queued) {
-            self.outbox.overflow.notify_one();
+        if self.outbox.tx.try_send(queued).is_err() {
+            // Full; or closed, when the connection is gone and overflowing changes nothing.
+            queue.overflow(Overflow::Frames);
         }
     }
 }
@@ -356,7 +539,8 @@ mod tests {
 
     /// A connection's outbox and its queue.
     fn connection() -> (Outbox, mpsc::Receiver<Queued>) {
-        Outbox::new(Arc::new(Notify::new()))
+        let (outbox, rx, _) = Outbox::new(&QueueBudget::new(usize::MAX), usize::MAX);
+        (outbox, rx)
     }
 
     /// Joins as peer `peer` from the client key `203.0.113.<peer>`.
@@ -402,6 +586,118 @@ mod tests {
         let received: Vec<usize> = connections.iter().map(|(_, rx)| rx.len()).collect();
         // Presence frames, then the copies: none for 1, two for 2 and one for 3.
         assert_eq!(received, [2, 1 + 2, 1]);
+    }
+
+    /// A frame of `len` bytes.
+    fn frame(len: usize) -> Message {
+        Message::Binary(Bytes::from(vec![0; len]))
+    }
+
+    /// Room 1 with a sender (peer 1) and receivers 2, 3 … on `outboxes`. The egress budget
+    /// never runs out.
+    fn room_with(rooms: &Arc<Rooms>, outboxes: &[&Outbox]) -> (Seat, Vec<Seat>) {
+        let (sender_box, _) = connection();
+        let (sender, _) = join(rooms, 1, 1, &sender_box).unwrap();
+        let receivers = outboxes
+            .iter()
+            .enumerate()
+            .map(|(n, outbox)| join(rooms, 1, n as u8 + 2, outbox).unwrap().0)
+            .collect();
+        (sender, receivers)
+    }
+
+    fn send_to(sender: &Seat, peer: u8, len: usize) {
+        let ip: IpAddr = "203.0.113.1".parse().unwrap();
+        sender
+            .deliver(ip, Target::Peer([peer; PEER_ID_LEN]), &frame(len))
+            .unwrap();
+    }
+
+    #[test]
+    fn a_queue_counts_its_bytes_until_they_are_sent_or_discarded() {
+        let rooms = Arc::new(Rooms::new(1, 4, 16, 1 << 40, Instant::now()));
+        let budget = QueueBudget::new(usize::MAX);
+        let (outbox, mut rx, _) = Outbox::new(&budget, usize::MAX);
+        let (sender, _receivers) = room_with(&rooms, &[&outbox]);
+        send_to(&sender, 2, 1_000);
+        send_to(&sender, 2, 500);
+        assert_eq!(budget.bytes(), 1_500);
+        assert_eq!(budget.busy.load(Ordering::Relaxed), 1);
+
+        // Discarded, a frame counts no more; taken off the queue, until it is sent.
+        drop(rx.try_recv().unwrap());
+        assert_eq!(budget.bytes(), 500);
+        let (_, charge) = rx.try_recv().unwrap().into_parts();
+        assert_eq!(budget.bytes(), 500);
+        drop(charge);
+        assert_eq!(budget.bytes(), 0);
+        assert_eq!(budget.busy.load(Ordering::Relaxed), 0);
+
+        // Frames still queued when the connection goes count no more.
+        send_to(&sender, 2, 700);
+        drop(rx);
+        assert_eq!(budget.bytes(), 0);
+        assert_eq!(budget.busy.load(Ordering::Relaxed), 0);
+    }
+
+    #[test]
+    fn a_queue_past_its_bytes_overflows_and_takes_nothing_more() {
+        let rooms = Arc::new(Rooms::new(1, 4, 16, 1 << 40, Instant::now()));
+        let budget = QueueBudget::new(usize::MAX);
+        let (outbox, rx, watch) = Outbox::new(&budget, 1_500);
+        let (sender, _receivers) = room_with(&rooms, &[&outbox]);
+        send_to(&sender, 2, 1_000);
+        assert_eq!(watch.reason(), None);
+        send_to(&sender, 2, 1_000);
+        assert_eq!(watch.reason(), Some(Overflow::Bytes));
+        assert_eq!(budget.bytes(), 1_000);
+        // Not even a frame that would fit.
+        send_to(&sender, 2, 1);
+        assert_eq!(rx.len(), 1);
+    }
+
+    #[test]
+    fn a_queue_past_its_frames_overflows() {
+        let rooms = Arc::new(Rooms::new(1, 4, 16, 1 << 40, Instant::now()));
+        let budget = QueueBudget::new(usize::MAX);
+        let (outbox, rx, watch) = Outbox::new(&budget, usize::MAX);
+        let (sender, _receivers) = room_with(&rooms, &[&outbox]);
+        for _ in 0..QUEUE_CAPACITY {
+            send_to(&sender, 2, 1);
+        }
+        assert_eq!(watch.reason(), None);
+        send_to(&sender, 2, 1);
+        assert_eq!(watch.reason(), Some(Overflow::Frames));
+        assert_eq!(rx.len(), QUEUE_CAPACITY);
+        // The frame that didn't fit counts no more.
+        assert_eq!(budget.bytes(), QUEUE_CAPACITY);
+    }
+
+    #[test]
+    fn past_the_relay_budget_the_fullest_queues_overflow_first() {
+        let rooms = Arc::new(Rooms::new(1, 4, 16, 1 << 40, Instant::now()));
+        let budget = QueueBudget::new(4 * QUEUE_FLOOR_BYTES);
+        let (stuck, _stuck_rx, stuck_watch) = Outbox::new(&budget, usize::MAX);
+        let (reading, reading_rx, reading_watch) = Outbox::new(&budget, usize::MAX);
+        let (sender, _receivers) = room_with(&rooms, &[&stuck, &reading]);
+        // The presence of the reader, queued for the stuck receiver.
+        let presence = budget.bytes();
+        assert!(presence < QUEUE_FLOOR_BYTES / 2);
+        let chunk = QUEUE_FLOOR_BYTES / 2;
+        // Within the relay's limit, one queue takes all of it.
+        for _ in 0..7 {
+            send_to(&sender, 2, chunk);
+        }
+        assert_eq!(stuck_watch.reason(), None);
+        // Past it, a queue may hold its fair part: half the limit, with two queues.
+        send_to(&sender, 3, chunk);
+        assert_eq!(reading_watch.reason(), None);
+        send_to(&sender, 2, chunk);
+        assert_eq!(stuck_watch.reason(), Some(Overflow::Relay));
+        // The receiver that reads keeps getting frames within its part.
+        send_to(&sender, 3, chunk);
+        assert_eq!(reading_watch.reason(), None);
+        assert_eq!(reading_rx.len(), 2);
     }
 
     #[test]

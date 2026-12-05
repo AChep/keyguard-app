@@ -69,12 +69,23 @@ class RelayEndpoint(
     /** The URL of the items of [kind] the relay keeps, `http(s)://…/v1/mailbox/{kind}`; they get the [token]. */
     fun mailboxUrl(kind: MailboxKind): String = "$mailboxBaseUrl/${kind.wireName}"
 
+    /**
+     * The URL of the queue slots the relay keeps, `http(s)://…/v1/mailbox/queue`, or of the
+     * item [entry] of a slot, `…/queue/<entry>`; they get the [token]. The slot goes in a
+     * header, see [RelayMailboxQueue].
+     */
+    fun mailboxQueueUrl(entry: String? = null): String {
+        val base = "$mailboxBaseUrl/$QUEUE_KIND"
+        return if (entry != null) "$base/$entry" else base
+    }
+
     override fun toString(): String = "RelayEndpoint($webSocketUrl)"
 
     companion object {
         private const val WS_PATH = "/v1/ws"
         private const val ICE_PATH = "/v1/ice-servers"
         private const val MAILBOX_PATH = "/v1/mailbox"
+        private const val QUEUE_KIND = "queue"
 
         private val SCHEMES = setOf("http", "https", "ws", "wss")
 
@@ -176,6 +187,20 @@ class RelayRoom private constructor(
         /** The room where the two devices of an enrollment meet, from the code's [psk]. */
         fun forInvite(psk: ByteArray, cryptoGenerator: CryptoGenerator): RelayRoom =
             create(psk, INVITE_ROOM_LABEL, cryptoGenerator)
+
+        /**
+         * The room a caller worked out itself: its id is the 32 bytes of [name], and
+         * [signalingKey], 64 bytes, seals the signaling in it. It has no mailbox. Both are
+         * copied.
+         */
+        fun of(name: ByteArray, signalingKey: ByteArray): RelayRoom {
+            require(name.size == RelayCodec.ROOM_ID_BYTES) { "The room name is not ${RelayCodec.ROOM_ID_BYTES} bytes" }
+            require(signalingKey.size == SIGNALING_KEY_SIZE) { "The signaling key is not $SIGNALING_KEY_SIZE bytes" }
+            return RelayRoom(
+                id = P2pEncoding.hex(name),
+                signalingKey = SymmetricCryptoKey2(signalingKey.copyOf()),
+            )
+        }
 
         private fun create(
             secret: ByteArray,

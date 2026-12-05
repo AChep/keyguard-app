@@ -14,6 +14,7 @@ use crate::AppState;
 use crate::limits::{ConnectionRefused, RequestRefused};
 use crate::mailbox::{Mailbox, OPS, RESULTS};
 use crate::protocol::ErrorCode;
+use crate::room::Overflow;
 use crate::store::{Eviction, Kind};
 
 /// A process-lifetime counter, independent of the limiter's expiring buckets.
@@ -102,6 +103,7 @@ pub(crate) struct Metrics {
     pub(crate) network_room_limits: Counter,
     pub(crate) idle_closes: Counter,
     pub(crate) slow_consumer_closes: Counter,
+    pub(crate) queue_overflows: [Counter; Overflow::LABELS.len()],
     pub(crate) shutdown_closes: Counter,
     pub(crate) send_errors: Counter,
     pub(crate) send_timeouts: Counter,
@@ -146,6 +148,11 @@ impl Metrics {
                 "http_connections",
                 "Current public HTTP connections, excluding upgraded WebSockets.",
                 state.http_connections.len(),
+            ),
+            (
+                "queued_bytes",
+                "Bytes of frames queued for connections, against RELAY_QUEUED_BYTES_TOTAL.",
+                state.queue_budget.bytes(),
             ),
         ] {
             single(&mut out, name, help, "gauge", value);
@@ -268,6 +275,13 @@ impl Metrics {
                 ("slow_consumer", &self.slow_consumer_closes),
                 ("shutdown", &self.shutdown_closes),
             ],
+        );
+        counters_by(
+            &mut out,
+            "websocket_queue_overflows_total",
+            "Slow consumer closes by what overflowed: the frame count, the connection's bytes, or its fair part of the relay's bytes.",
+            "reason",
+            Overflow::LABELS.into_iter().zip(&self.queue_overflows),
         );
         counters_by(
             &mut out,

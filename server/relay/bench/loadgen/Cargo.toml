@@ -1,0 +1,45 @@
+# A load generator for the relay. Its own workspace and lockfile, so none of its
+# dependencies reach the relay's.
+[workspace]
+resolver = "3"
+members = ["."]
+
+[package]
+name = "keyguard-relay-loadgen"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.94.0"
+description = "Load generator and resource sampler for the Keyguard relay."
+publish = false
+
+[dependencies]
+anyhow = "1.0.104"
+base64 = "0.22.1"
+bytes = "1.12.1"
+clap = { version = "4.6.7", features = ["derive", "env"] }
+futures-util = { version = "0.3.34", default-features = false, features = ["sink", "std"] }
+hdrhistogram = { version = "7.5.4", default-features = false }
+http-body-util = "0.1.5"
+hyper = { version = "1.12.0", features = ["client", "http1"] }
+hyper-util = { version = "0.1.21", features = ["client-legacy", "http1", "tokio"] }
+rand = "0.9.5"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+sha2 = "0.10.9"
+tokio = { version = "1.54.1", features = ["fs", "io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tokio-tungstenite = "0.29.0"
+
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+correctness = { level = "deny", priority = -1 }
+suspicious = { level = "warn", priority = -1 }
+complexity = { level = "warn", priority = -1 }
+perf = { level = "warn", priority = -1 }
+style = { level = "warn", priority = -1 }
+
+[profile.release]
+opt-level = 3
+codegen-units = 4
+debug = "line-tables-only"

@@ -30,8 +30,8 @@ class TransportException(message: String, cause: Throwable? = null) : Exception(
  * The receive credit of the relay-forwarded streams of one relay connection, shared by
  * every room on it: how many `DATA` frames their peers may send to this device before it
  * reads them. While this device does not read, the relay queues those frames for the
- * connection, and closes it once [RelayLimits.queuedFrames] wait; [total] stays under that,
- * with a quarter left for the other frames of the connection.
+ * connection, and closes it once [RelayLimits.queuedFrames], or [RelayLimits.queuedBytes],
+ * wait; [total] stays under both, with a quarter left for the other frames of the connection.
  *
  * Each stream aims to hold an equal [share], and takes credit only from what is free: all
  * the streams of the connection together never hold more than [total]. A stream that
@@ -43,12 +43,24 @@ class RelayForwardCredit(
     val total: Int,
 ) {
     companion object {
+        private const val MIN_STREAM_SHARES = 4
+
         /** A quarter of the queue is left for the other frames. */
         private const val RESERVE_DIVISOR = 4
 
-        /** The credit of a connection to a relay with [limits]. */
-        fun of(limits: RelayLimits): RelayForwardCredit =
-            RelayForwardCredit((limits.queuedFrames - limits.queuedFrames / RESERVE_DIVISOR).coerceAtLeast(1))
+        /**
+         * The credit of a connection to a relay with [limits]: within its queue of frames
+         * and, if it counts them, of bytes, each frame as large as the relay allows.
+         */
+        fun of(limits: RelayLimits): RelayForwardCredit {
+            val byFrames = limits.queuedFrames - limits.queuedFrames / RESERVE_DIVISOR
+            val byBytes = limits.queuedBytes
+                ?.let { bytes -> (bytes - bytes / RESERVE_DIVISOR) / limits.maxMessageBytes }
+                ?.coerceAtMost(Int.MAX_VALUE.toLong())
+                ?.toInt()
+                ?: byFrames
+            return RelayForwardCredit(minOf(byFrames, byBytes).coerceAtLeast(1))
+        }
     }
 
     private val lock = SynchronizedObject()
@@ -69,9 +81,13 @@ class RelayForwardCredit(
         }
     }
 
-    /** The credit each stream aims to hold: an equal part of [total], at most [RelayForwardTransport.MAX_WINDOW]. */
+    /**
+     * The credit each stream aims to hold. Share [total] among at least four streams so
+     * idle streams leave room for new ones, with a minimum of one and a maximum of
+     * [RelayForwardTransport.MAX_WINDOW].
+     */
     fun share(): Int = synchronized(lock) {
-        (total / streams.coerceAtLeast(1)).coerceIn(1, RelayForwardTransport.MAX_WINDOW)
+        (total / streams.coerceAtLeast(MIN_STREAM_SHARES)).coerceIn(1, RelayForwardTransport.MAX_WINDOW)
     }
 
     /** Takes up to [wanted] of the free credit; returns how much it took. */

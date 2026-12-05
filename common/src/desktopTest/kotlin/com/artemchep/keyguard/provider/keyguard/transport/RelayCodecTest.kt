@@ -60,10 +60,15 @@ class RelayCodecTest {
         assertTrue(assertIs<RelayServerFrame.Welcome>(welcome).isCompatible)
         // Missing limits take the relay's defaults; a larger message size is capped.
         assertEquals(
-            RelayServerFrame.Welcome(1, peerA, setOf("room-forward"), RelayLimits(queuedFrames = 64)),
+            RelayServerFrame.Welcome(
+                1,
+                peerA,
+                setOf("room-forward"),
+                RelayLimits(queuedFrames = 64, queuedBytes = 1_048_576),
+            ),
             RelayCodec.decodeText(
                 """{"t":"welcome","v":1,"peer":"$peerA","features":["room-forward"],""" +
-                    """"limits":{"queuedFrames":64,"maxMessageBytes":1048576}}""",
+                    """"limits":{"queuedFrames":64,"queuedBytes":1048576,"maxMessageBytes":1048576}}""",
             ),
         )
         // Another version, or no forwarding: decoded, and not compatible.
@@ -81,6 +86,7 @@ class RelayCodecTest {
             """{"t":"welcome","v":1,"peer":"short"}""",
             """{"t":"welcome","v":1,"peer":"$peerA","features":[1]}""",
             """{"t":"welcome","v":1,"peer":"$peerA","limits":{"queuedFrames":0}}""",
+            """{"t":"welcome","v":1,"peer":"$peerA","limits":{"queuedBytes":0}}""",
             """{"t":"welcome","v":1,"peer":"$peerA","limits":{"idleSeconds":-1}}""",
             """{"t":"welcome","v":1,"peer":"$peerA","limits":{"idleSeconds":1.5}}""",
         ).forEach { text -> assertNull(RelayCodec.decodeText(text), text) }
@@ -115,6 +121,78 @@ class RelayCodecTest {
         assertNull(zero.limits.mailbox)
         assertEquals(64, zero.limits.queuedFrames)
         assertTrue(zero.isCompatible)
+    }
+
+    @Test
+    fun `a relay that keeps queue slots names its ticket and their limits in its welcome`() {
+        val ticket = "00112233445566778899aabbccddeeff"
+        fun welcome(fields: String) = assertIs<RelayServerFrame.Welcome>(
+            RelayCodec.decodeText("""{"t":"welcome","v":1,"peer":"$peerA"$fields}"""),
+        )
+        // An older relay, or one without storage: neither a ticket nor queue slots.
+        val older = welcome(""","features":["room-forward","mailbox"],"limits":{}""")
+        assertNull(older.ticket)
+        assertNull(older.limits.mailboxQueue)
+        // Without the feature, the limits of the slots are ignored.
+        val unlisted = welcome(""","features":["room-forward"],"limits":{"mailboxQueueItems":3}""")
+        assertNull(unlisted.limits.mailboxQueue)
+
+        val queue = welcome(
+            ""","ticket":"$ticket","features":["room-forward","mailbox","mailbox-queue"],""" +
+                """"limits":{"mailboxQueueBytes":262144,"mailboxQueueItems":64,"mailboxQueueSlotBytes":4194304}""",
+        )
+        assertEquals(ticket, queue.ticket)
+        assertEquals(RelayMailboxQueueLimits(batch = RelayMailboxQueueBatchLimits()), queue.limits.mailboxQueue)
+        assertEquals(RelayMailboxLimits(), queue.limits.mailbox)
+        assertTrue(queue.isCompatible)
+        // The protocol limits fill in what the relay leaves out, and cap what it names.
+        assertEquals(
+            RelayMailboxQueueLimits(
+                itemBytes = 1024,
+                items = 64,
+                slotBytes = 4_194_304,
+                batch = RelayMailboxQueueBatchLimits(),
+            ),
+            welcome(""","features":["room-forward","mailbox-queue"],"limits":{"mailboxQueueBytes":1024}""")
+                .limits.mailboxQueue,
+        )
+        assertEquals(
+            RelayMailboxQueueLimits(batch = RelayMailboxQueueBatchLimits()),
+            welcome(
+                ""","features":["room-forward","mailbox-queue"],""" +
+                    """"limits":{"mailboxQueueBytes":9999999,"mailboxQueueItems":999,""" +
+                    """"mailboxQueueSlotBytes":99999999}""",
+            ).limits.mailboxQueue,
+        )
+        // Batches come with the queue, capped at the protocol's.
+        assertEquals(
+            RelayMailboxQueueBatchLimits(),
+            welcome(
+                ""","features":["room-forward","mailbox-queue"],""" +
+                    """"limits":{"mailboxBatchSlots":128,"mailboxBatchItems":999}""",
+            ).limits.mailboxQueue?.batch,
+        )
+        assertEquals(
+            RelayMailboxQueueBatchLimits(slots = 16, items = 256),
+            welcome(
+                ""","features":["room-forward","mailbox-queue"],""" +
+                    """"limits":{"mailboxBatchSlots":16}""",
+            ).limits.mailboxQueue?.batch,
+        )
+        assertNull(
+            welcome(
+                ""","features":["room-forward","mailbox-queue"],""" +
+                    """"limits":{"mailboxBatchItems":0}""",
+            ).limits.mailboxQueue?.batch,
+        )
+        // A limit that is not positive leaves the relay without slots, but the welcome stands.
+        assertNull(
+            welcome(""","features":["room-forward","mailbox-queue"],"limits":{"mailboxQueueItems":0}""")
+                .limits.mailboxQueue,
+        )
+        // A malformed ticket is none, and the welcome stands.
+        assertNull(welcome(""","ticket":"${ticket.uppercase()}","features":["room-forward"]""").ticket)
+        assertNull(welcome(""","ticket":"short","features":["room-forward"]""").ticket)
     }
 
     @Test

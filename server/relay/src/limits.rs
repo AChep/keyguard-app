@@ -684,20 +684,32 @@ impl RequestAllowance {
     /// global allowance, and a spent global or network allowance creates no new address
     /// state.
     pub(crate) fn try_take(&self, key: IpAddr, now: Instant) -> Result<(), RequestRefused> {
+        self.try_take_n(key, 1, now)
+    }
+
+    /// [`Self::try_take`] for `units` requests at once, such as a batch that does the work
+    /// of several.
+    pub(crate) fn try_take_n(
+        &self,
+        key: IpAddr,
+        units: u32,
+        now: Instant,
+    ) -> Result<(), RequestRefused> {
+        let units = f64::from(units);
         let mut guard = lock(&self.inner);
         let RequestAllowanceState { buckets, total } = &mut *guard;
-        if total.available(now) < 1.0 {
+        if total.available(now) < units {
             return Err(RequestRefused::Total);
         }
         let spend = buckets
-            .check(key, now, |bucket| bucket.available(now) >= 1.0)
+            .check(key, now, |bucket| bucket.available(now) >= units)
             .map_err(|short| match short {
                 Short::Untracked => RequestRefused::Addresses,
                 Short::Network(_) => RequestRefused::PerNetwork,
                 Short::Key(_) => RequestRefused::PerAddress,
             })?;
-        spend.take(1.0);
-        total.take(1.0);
+        spend.take(units);
+        total.take(units);
         Ok(())
     }
 }
@@ -995,6 +1007,24 @@ mod tests {
         assert_eq!(
             allowance.try_take(key, start + Duration::from_secs(31)),
             Ok(())
+        );
+    }
+
+    #[test]
+    fn a_batch_takes_several_requests_at_once_or_none() {
+        let start = Instant::now();
+        let allowance = RequestAllowance::per_minute(4, 100, start);
+        let key: IpAddr = "203.0.113.1".parse().unwrap();
+        assert_eq!(allowance.try_take_n(key, 3, start), Ok(()));
+        // One left: a batch of two takes nothing.
+        assert_eq!(
+            allowance.try_take_n(key, 2, start),
+            Err(RequestRefused::PerAddress)
+        );
+        assert_eq!(allowance.try_take(key, start), Ok(()));
+        assert_eq!(
+            allowance.try_take(key, start),
+            Err(RequestRefused::PerAddress)
         );
     }
 

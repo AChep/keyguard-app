@@ -8,7 +8,8 @@ use std::str::FromStr;
 use std::sync::Arc;
 use std::time::Duration;
 
-use crate::{MAILBOX_MAX_BLOB_BYTES, MAX_FRAME_BYTES};
+use crate::room::QUEUE_FLOOR_BYTES;
+use crate::{MAILBOX_MAX_BLOB_BYTES, MAILBOX_MIN_REQUESTS_PER_MINUTE, MAX_FRAME_BYTES};
 
 /// Relay configuration. Every field but `timeouts` maps to one environment variable.
 #[derive(Clone)]
@@ -43,6 +44,12 @@ pub struct Config {
     /// Bytes per second the relay forwards in `msg` and binary frames, across all
     /// connections (`RELAY_EGRESS_BYTES_PER_SEC`).
     pub egress_bytes_per_sec: u64,
+    /// Bytes queued for one connection before it is closed as a slow consumer
+    /// (`RELAY_QUEUED_BYTES`).
+    pub queued_bytes: usize,
+    /// Bytes queued for all connections together (`RELAY_QUEUED_BYTES_TOTAL`). Past it,
+    /// the connections that hold the most are closed first.
+    pub queued_bytes_total: usize,
     /// A socket that sends nothing, not even a pong, for this long is closed (`RELAY_IDLE_SECS`).
     pub idle_timeout: Duration,
     /// Maximum number of rooms on the relay (`RELAY_MAX_ROOMS`).
@@ -93,6 +100,8 @@ pub struct Timeouts {
     /// Time to receive the body of a mailbox upload once its header is in, and to send
     /// the body of a download.
     pub mailbox_body: Duration,
+    /// How long a ticket stays live after its connection's last frame.
+    pub ticket_active: Duration,
 }
 
 impl Default for Timeouts {
@@ -103,6 +112,7 @@ impl Default for Timeouts {
             send: Duration::from_secs(10),
             write_stall: Duration::from_secs(30),
             mailbox_body: Duration::from_secs(120),
+            ticket_active: crate::ticket::TICKET_ACTIVE,
         }
     }
 }
@@ -129,6 +139,14 @@ pub struct MailboxConfig {
     pub requests_per_minute: u32,
     /// Uploaded bytes per minute per client key (`RELAY_MAILBOX_UPLOAD_BYTES_PER_MINUTE`).
     pub upload_bytes_per_minute: u64,
+    /// The share of the byte and item limits that queue items may hold together, in
+    /// percent (`RELAY_MAILBOX_QUEUE_PERCENT`).
+    pub queue_percent: u64,
+    /// The shortest lifetime the relay cuts a queue item's to as the queue's share fills,
+    /// in seconds (`RELAY_MAILBOX_QUEUE_MIN_TTL_SECONDS`). Queue items may also live this
+    /// long when `ttl_seconds` is shorter. Devices that leave lost items again within it
+    /// never lose them to a full share.
+    pub queue_min_ttl_seconds: u64,
     /// Not configurable: tests replace the clock and the disk, and shorten the intervals.
     #[doc(hidden)]
     pub hooks: MailboxHooks,
@@ -147,6 +165,9 @@ impl MailboxConfig {
             items_per_ip: 1_024,
             requests_per_minute: 120,
             upload_bytes_per_minute: 64 << 20,
+            queue_percent: 50,
+            // Native accounts leave what the relay lost again about daily.
+            queue_min_ttl_seconds: 172_800,
             hooks: MailboxHooks::default(),
         }
     }
@@ -158,6 +179,10 @@ pub type Clock = Arc<dyn Fn() -> u64 + Send + Sync>;
 /// Free bytes on the volume of the data directory.
 pub type FreeSpace = Arc<dyn Fn() -> io::Result<u64> + Send + Sync>;
 
+/// Free inodes on the volume of the data directory; `None` on a volume that doesn't
+/// count them.
+pub type FreeInodes = Arc<dyn Fn() -> io::Result<Option<u64>> + Send + Sync>;
+
 /// Stand-ins and intervals for relay storage.
 #[doc(hidden)]
 #[derive(Clone)]
@@ -166,6 +191,8 @@ pub struct MailboxHooks {
     pub clock: Option<Clock>,
     /// Replaces `statvfs` on the data directory.
     pub free_space: Option<FreeSpace>,
+    /// Replaces the inode count of `statvfs` on the data directory.
+    pub free_inodes: Option<FreeInodes>,
     /// How often expired items are deleted.
     pub sweep_every: Duration,
     /// How often free space is checked.
@@ -179,6 +206,7 @@ impl Default for MailboxHooks {
         Self {
             clock: None,
             free_space: None,
+            free_inodes: None,
             sweep_every: Duration::from_secs(60),
             probe_every: Duration::from_secs(30),
             retry_every: Duration::from_secs(60),
@@ -214,6 +242,8 @@ impl Default for Config {
             ice_requests_per_sec: 20,
             ice_total_per_sec: 500,
             egress_bytes_per_sec: 52_428_800,
+            queued_bytes: 1 << 20,
+            queued_bytes_total: 128 << 20,
             idle_timeout: Duration::from_secs(60),
             max_rooms: 10_000,
             max_rooms_per_conn: 16,
@@ -324,6 +354,21 @@ impl Config {
                 .collect::<Result<_, _>>()?,
             None => Vec::new(),
         };
+        // Two frames of the largest size, as a queue may always hold past the relay's limit.
+        let queued_bytes = number(
+            &get,
+            "RELAY_QUEUED_BYTES",
+            defaults.queued_bytes,
+            QUEUE_FLOOR_BYTES,
+            1 << 30,
+        )?;
+        let queued_bytes_total = number(
+            &get,
+            "RELAY_QUEUED_BYTES_TOTAL",
+            defaults.queued_bytes_total.max(queued_bytes),
+            queued_bytes,
+            1 << 40,
+        )?;
         let mailbox = mailbox(&get)?;
         if mailbox.is_some() && bytes_per_sec < MIN_BYTES_PER_SEC_WITH_STORAGE {
             return Err(ConfigError::new(
@@ -390,6 +435,8 @@ impl Config {
                 MAX_FRAME_BYTES as u64,
                 1 << 40,
             )?,
+            queued_bytes,
+            queued_bytes_total,
             idle_timeout: Duration::from_secs(idle_secs),
             max_rooms: number(&get, "RELAY_MAX_ROOMS", defaults.max_rooms, 1, 10_000_000)?,
             max_rooms_per_conn: number(
@@ -501,7 +548,7 @@ fn mailbox(get: &impl Fn(&str) -> Option<String>) -> Result<Option<MailboxConfig
         get,
         "RELAY_MAILBOX_REQUESTS_PER_MINUTE",
         defaults.requests_per_minute,
-        1,
+        MAILBOX_MIN_REQUESTS_PER_MINUTE,
         100_000,
     )?;
     let upload_bytes_per_minute = number(
@@ -510,6 +557,21 @@ fn mailbox(get: &impl Fn(&str) -> Option<String>) -> Result<Option<MailboxConfig
         defaults.upload_bytes_per_minute,
         min_bytes,
         1 << 40,
+    )?;
+    // Queue items are never trimmed: the rest stays for the kinds that are.
+    let queue_percent = number(
+        get,
+        "RELAY_MAILBOX_QUEUE_PERCENT",
+        defaults.queue_percent,
+        1,
+        90,
+    )?;
+    let queue_min_ttl_seconds = number(
+        get,
+        "RELAY_MAILBOX_QUEUE_MIN_TTL_SECONDS",
+        defaults.queue_min_ttl_seconds,
+        3_600,
+        2_592_000,
     )?;
     let Some(dir) = get("RELAY_MAILBOX_DIR") else {
         return Ok(None);
@@ -531,6 +593,8 @@ fn mailbox(get: &impl Fn(&str) -> Option<String>) -> Result<Option<MailboxConfig
         items_per_ip,
         requests_per_minute,
         upload_bytes_per_minute,
+        queue_percent,
+        queue_min_ttl_seconds,
         hooks: MailboxHooks::default(),
     }))
 }
@@ -800,6 +864,8 @@ mod tests {
         assert_eq!(config.ice_requests_per_sec, 20);
         assert_eq!(config.ice_total_per_sec, 500);
         assert_eq!(config.egress_bytes_per_sec, 52_428_800);
+        assert_eq!(config.queued_bytes, 1_048_576);
+        assert_eq!(config.queued_bytes_total, 134_217_728);
         assert_eq!(config.idle_timeout, Duration::from_secs(60));
         assert_eq!(config.max_rooms, 10_000);
         assert_eq!(config.max_rooms_per_conn, 16);
@@ -842,6 +908,26 @@ mod tests {
     }
 
     #[test]
+    fn the_mailbox_request_allowance_must_fit_the_largest_batch() {
+        let minimum = MAILBOX_MIN_REQUESTS_PER_MINUTE.to_string();
+        let config = parse(&[
+            ("RELAY_MAILBOX_DIR", "/data"),
+            ("RELAY_MAILBOX_REQUESTS_PER_MINUTE", &minimum),
+        ])
+        .unwrap();
+        assert_eq!(
+            config.mailbox.unwrap().requests_per_minute,
+            MAILBOX_MIN_REQUESTS_PER_MINUTE
+        );
+
+        let below_minimum = (MAILBOX_MIN_REQUESTS_PER_MINUTE - 1).to_string();
+        let error = parse(&[("RELAY_MAILBOX_REQUESTS_PER_MINUTE", &below_minimum)])
+            .err()
+            .unwrap();
+        assert_eq!(error.variable(), "RELAY_MAILBOX_REQUESTS_PER_MINUTE");
+    }
+
+    #[test]
     fn reads_every_variable() {
         let config = parse(&[
             ("RELAY_BIND", "127.0.0.1:9000"),
@@ -857,6 +943,8 @@ mod tests {
             ("RELAY_ICE_REQUESTS_PER_SEC", "3"),
             ("RELAY_ICE_TOTAL_PER_SEC", "50"),
             ("RELAY_EGRESS_BYTES_PER_SEC", "1048576"),
+            ("RELAY_QUEUED_BYTES", "262144"),
+            ("RELAY_QUEUED_BYTES_TOTAL", "67108864"),
             ("RELAY_IDLE_SECS", "30"),
             ("RELAY_MAX_ROOMS", "7"),
             ("RELAY_MAX_ROOMS_PER_CONN", "256"),
@@ -896,6 +984,8 @@ mod tests {
         assert_eq!(config.ice_requests_per_sec, 3);
         assert_eq!(config.ice_total_per_sec, 50);
         assert_eq!(config.egress_bytes_per_sec, 1_048_576);
+        assert_eq!(config.queued_bytes, 262_144);
+        assert_eq!(config.queued_bytes_total, 67_108_864);
         assert_eq!(config.idle_timeout, Duration::from_secs(30));
         assert_eq!(config.max_rooms, 7);
         assert_eq!(config.max_rooms_per_conn, 256);
@@ -938,6 +1028,70 @@ mod tests {
         assert!(config.metrics_bind.is_none());
         assert!(config.turn.is_none());
         assert!(config.mailbox.is_none());
+    }
+
+    #[test]
+    fn the_queue_share_is_a_percent_from_1_to_90() {
+        let percent = |value: &str| {
+            parse(&[
+                ("RELAY_MAILBOX_DIR", "/data"),
+                ("RELAY_MAILBOX_QUEUE_PERCENT", value),
+            ])
+            .map(|config| config.mailbox.unwrap().queue_percent)
+        };
+        assert_eq!(
+            parse(&[("RELAY_MAILBOX_DIR", "/data")])
+                .unwrap()
+                .mailbox
+                .unwrap()
+                .queue_percent,
+            50
+        );
+        assert_eq!(percent("1"), Ok(1));
+        assert_eq!(percent("90"), Ok(90));
+        for bad in ["0", "91", "50%", "half"] {
+            let error = percent(bad).unwrap_err();
+            assert_eq!(error.variable(), "RELAY_MAILBOX_QUEUE_PERCENT", "{bad}");
+        }
+        // Checked even while storage is off.
+        let error = parse(&[("RELAY_MAILBOX_QUEUE_PERCENT", "0")])
+            .err()
+            .unwrap();
+        assert_eq!(error.variable(), "RELAY_MAILBOX_QUEUE_PERCENT");
+    }
+
+    #[test]
+    fn the_queue_floor_is_an_hour_to_30_days() {
+        let floor = |value: &str| {
+            parse(&[
+                ("RELAY_MAILBOX_DIR", "/data"),
+                ("RELAY_MAILBOX_QUEUE_MIN_TTL_SECONDS", value),
+            ])
+            .map(|config| config.mailbox.unwrap().queue_min_ttl_seconds)
+        };
+        assert_eq!(
+            parse(&[("RELAY_MAILBOX_DIR", "/data")])
+                .unwrap()
+                .mailbox
+                .unwrap()
+                .queue_min_ttl_seconds,
+            172_800
+        );
+        assert_eq!(floor("3600"), Ok(3_600));
+        assert_eq!(floor("2592000"), Ok(2_592_000));
+        for bad in ["3599", "2592001", "2d"] {
+            let error = floor(bad).unwrap_err();
+            assert_eq!(
+                error.variable(),
+                "RELAY_MAILBOX_QUEUE_MIN_TTL_SECONDS",
+                "{bad}"
+            );
+        }
+        // Checked even while storage is off.
+        let error = parse(&[("RELAY_MAILBOX_QUEUE_MIN_TTL_SECONDS", "0")])
+            .err()
+            .unwrap();
+        assert_eq!(error.variable(), "RELAY_MAILBOX_QUEUE_MIN_TTL_SECONDS");
     }
 
     fn turn_secret_cases() -> Vec<(String, bool)> {
@@ -1159,6 +1313,16 @@ mod tests {
             (
                 &[("RELAY_EGRESS_BYTES_PER_SEC", "65535")],
                 "RELAY_EGRESS_BYTES_PER_SEC",
+            ),
+            // Below two frames of the largest size.
+            (&[("RELAY_QUEUED_BYTES", "131071")], "RELAY_QUEUED_BYTES"),
+            // Below one connection's queue.
+            (
+                &[
+                    ("RELAY_QUEUED_BYTES", "4194304"),
+                    ("RELAY_QUEUED_BYTES_TOTAL", "4194303"),
+                ],
+                "RELAY_QUEUED_BYTES_TOTAL",
             ),
             (&[("RELAY_IDLE_SECS", "0")], "RELAY_IDLE_SECS"),
             (&[("RELAY_MAX_ROOMS", "0")], "RELAY_MAX_ROOMS"),

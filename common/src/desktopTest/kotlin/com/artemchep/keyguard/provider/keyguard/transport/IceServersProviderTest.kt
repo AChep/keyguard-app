@@ -11,7 +11,11 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -77,6 +81,37 @@ class IceServersProviderTest {
         now += 1L
         provider.grant()
         assertEquals(2, server.calls)
+    }
+
+    @Test
+    fun `closing during a refresh clears the cache and discards the reply`() = runBlocking<Unit> {
+        val fetching = CompletableDeferred<Unit>()
+        val finish = CompletableDeferred<Unit>()
+        var calls = 0
+        var now = 0L
+        HttpClient(
+            MockEngine {
+                calls += 1
+                if (calls == 2) {
+                    fetching.complete(Unit)
+                    finish.await()
+                }
+                respond(response, HttpStatusCode.OK)
+            },
+        ).use { httpClient ->
+            val provider = IceServersProvider(httpClient, endpoint) { now }
+            assertTrue(provider.grant().hasTurn)
+            now += 1_800_000L
+            withTimeout(10_000L) {
+                val refresh = async { provider.grant() }
+                fetching.await()
+                provider.close()
+                finish.complete(Unit)
+                assertTrue(refresh.await().servers.isEmpty())
+            }
+            assertTrue(provider.grant().servers.isEmpty())
+            assertEquals(2, calls)
+        }
     }
 
     @Test

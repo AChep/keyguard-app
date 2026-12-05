@@ -55,7 +55,7 @@ use crate::limits::{
 use crate::mailbox::Mailbox;
 use crate::metrics::Endpoint;
 use crate::protocol::{ErrorCode, MAX_CLIENT_FRAME_HEADER};
-use crate::room::Rooms;
+use crate::room::{QueueBudget, Rooms};
 use crate::ticket::Tickets;
 
 /// The largest WebSocket message a client may send, in bytes. Part of the protocol, not a
@@ -68,6 +68,29 @@ pub const MAILBOX_MAX_STATE_BYTES: u64 = 1_048_576;
 /// The largest mailbox blob item, in bytes: a 16 MiB blob, sealed and padded. Part of
 /// the protocol, not a setting.
 pub const MAILBOX_MAX_BLOB_BYTES: u64 = 17_825_792;
+/// The largest mailbox queue item, in bytes. Part of the protocol, not a setting.
+pub const MAILBOX_MAX_QUEUE_BYTES: u64 = 262_144;
+/// The most items a queue slot holds. Part of the protocol, not a setting.
+pub const MAILBOX_QUEUE_SLOT_ITEMS: usize = 64;
+/// The most bytes a queue slot holds. Part of the protocol, not a setting.
+pub const MAILBOX_QUEUE_SLOT_BYTES: u64 = 4_194_304;
+/// The most slots one batch list names. Part of the protocol, not a setting.
+pub const MAILBOX_BATCH_SLOTS: usize = 128;
+/// The most items one batch delete names. Part of the protocol, not a setting.
+pub const MAILBOX_BATCH_ITEMS: usize = 256;
+/// The largest body of a batch request, in bytes. Part of the protocol, not a setting.
+pub const MAILBOX_BATCH_BODY_BYTES: u64 = 65_536;
+
+/// The slots a batch list can name per mailbox request unit.
+pub(crate) const MAILBOX_BATCH_SLOTS_PER_UNIT: usize = 32;
+/// The items a batch delete can name per mailbox request unit.
+pub(crate) const MAILBOX_BATCH_ITEMS_PER_UNIT: usize = 64;
+/// Enough request units in one burst for either maximum-sized batch.
+pub(crate) const MAILBOX_MIN_REQUESTS_PER_MINUTE: u32 = {
+    let list = MAILBOX_BATCH_SLOTS.div_ceil(MAILBOX_BATCH_SLOTS_PER_UNIT) as u32;
+    let delete = MAILBOX_BATCH_ITEMS.div_ceil(MAILBOX_BATCH_ITEMS_PER_UNIT) as u32;
+    if list > delete { list } else { delete }
+};
 
 /// The ICE endpoint reads a ticket at most. Mailbox uploads check their own size.
 pub(crate) const MAX_BODY_BYTES: usize = 4096;
@@ -79,6 +102,8 @@ pub(crate) struct AppState {
     pub(crate) started: Instant,
     pub(crate) metrics: metrics::Metrics,
     pub(crate) rooms: Arc<Rooms>,
+    /// Bytes queued for all connections (`RELAY_QUEUED_BYTES_TOTAL`).
+    pub(crate) queue_budget: Arc<QueueBudget>,
     /// WebSockets, including upgrades still pending.
     pub(crate) connections: Arc<ConnectionLimiter>,
     /// HTTP connections, until they become WebSockets.
@@ -134,6 +159,7 @@ pub async fn serve<F>(
     let state = Arc::new(AppState {
         started: now,
         metrics: metrics::Metrics::default(),
+        queue_budget: QueueBudget::new(config.queued_bytes_total),
         rooms: Arc::new(Rooms::new(
             config.max_rooms,
             config.max_room_peers,
@@ -166,7 +192,7 @@ pub async fn serve<F>(
             now,
         ),
         turn_users: TurnUsers::new(),
-        tickets: Arc::new(Tickets::new(now)),
+        tickets: Arc::new(Tickets::new(now, config.timeouts.ticket_active)),
         auth_guard: AuthGuard::new(now),
         mailbox,
         next_connection_id: AtomicU64::new(0),

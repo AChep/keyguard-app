@@ -70,6 +70,12 @@ internal fun interface RelayDialer {
  *
  * The reader waits for the collectors of each room, so a room that is not collected holds
  * up the other rooms of its WebSocket until it stops.
+ *
+ * A [hold] keeps a WebSocket open with no room: the first one, or a new one if there is
+ * none. Rooms opened later join it, as they join any WebSocket with room for them. The
+ * pings keep its ticket alive at the relay, which takes a ticket of a connection that sent
+ * a frame within five minutes. With no room, a reconnect waits out the backoff until a
+ * connection gets its first pong.
  */
 internal class RelayHub(
     private val dialer: RelayDialer,
@@ -151,6 +157,38 @@ internal class RelayHub(
         )
     }
 
+    /** Returns a connection held with no room; it connects once it runs. */
+    fun hold(): KeyguardRelayHold {
+        val holder = RelayHolder()
+        return KeyguardRelayHold(
+            state = holder.state,
+            run = { keep(holder) },
+        )
+    }
+
+    /**
+     * Keeps the WebSocket of [holder] open until cancelled.
+     *
+     * @throws IllegalStateException if its run runs already: the cancel of one would end
+     * the other's hold.
+     */
+    private suspend fun keep(holder: RelayHolder): Nothing {
+        synchronized(lock) {
+            check(!holder.running) { "The hold runs already" }
+            holder.running = true
+            (sockets.firstOrNull() ?: newSocket()).hold(holder)
+        }
+        try {
+            awaitCancellation()
+        } finally {
+            synchronized(lock) {
+                sockets.firstOrNull { holder in it.holders }?.release(holder)
+                holder.stateSink.value = RelayHoldState.Disconnected(null)
+                holder.running = false
+            }
+        }
+    }
+
     /** Keeps [client] in its room until cancelled. */
     private suspend fun keep(client: RelayRoomClient): Nothing {
         synchronized(lock) {
@@ -170,12 +208,14 @@ internal class RelayHub(
 
     /** Puts [client] on a socket that has room for it, opening one if none has; under [lock]. */
     private fun place(client: RelayRoomClient) {
-        val socket = sockets.firstOrNull { it.accepts(client.room) }
-            ?: Socket().also { socket ->
-                sockets += socket
-                socket.job = scope.launch { socket.run() }
-            }
+        val socket = sockets.firstOrNull { it.accepts(client.room) } ?: newSocket()
         socket.add(client)
+    }
+
+    /** Opens a socket; under [lock]. */
+    private fun newSocket(): Socket = Socket().also { socket ->
+        sockets += socket
+        socket.job = scope.launch { socket.run() }
     }
 
     private fun closeError(reason: CloseReason?): RelayError = when (reason?.code) {
@@ -186,10 +226,17 @@ internal class RelayHub(
         else -> RelayError.Network
     }
 
-    /** One WebSocket, reconnected while it has rooms; its state is under [lock]. */
+    /** One WebSocket, reconnected while it has rooms or holds; its state is under [lock]. */
+    @Suppress("TooManyFunctions") // Its rooms, its holds and its connections.
     private inner class Socket {
         /** The rooms of this socket, by room id. */
         val clients = mutableMapOf<String, RelayRoomClient>()
+
+        /** The holds that keep this socket open with no room. */
+        val holders = mutableSetOf<RelayHolder>()
+
+        /** The state of the open connection, once welcomed, for its [holders]. */
+        private var opened: RelayHoldState.Open? = null
 
         /** The rooms the relay lets one connection join. */
         var capacity = MAX_ROOMS_PER_SOCKET
@@ -222,10 +269,38 @@ internal class RelayHub(
         fun remove(client: RelayRoomClient) {
             clients.remove(client.room)
             link?.leave(client.room)
-            if (clients.isEmpty()) {
+            closeIfIdle()
+        }
+
+        fun hold(holder: RelayHolder) {
+            holders += holder
+            holder.stateSink.value = opened ?: RelayHoldState.Connecting
+            // A hold does not wait out the backoff of a failed connection.
+            if (link == null) wake.trySend(Unit)
+        }
+
+        fun release(holder: RelayHolder) {
+            holders -= holder
+            closeIfIdle()
+        }
+
+        /** Closes the socket once neither a room nor a hold keeps it. */
+        private fun closeIfIdle() {
+            if (clients.isEmpty() && holders.isEmpty()) {
                 sockets -= this
                 job?.cancel()
             }
+        }
+
+        /** Tells the [holders] of the connection in [state]. */
+        fun announce(state: RelayHoldState.Open?) {
+            opened = state
+            if (state != null) holders.forEach { it.stateSink.value = state }
+        }
+
+        /** A connection with holds proved it works: the next one need not wait. */
+        fun answered() {
+            if (holders.isNotEmpty()) backoff.reset()
         }
 
         /** Takes the rooms per connection of [limits]; the rooms over it move to other sockets. */
@@ -242,6 +317,7 @@ internal class RelayHub(
                 val error = connectOnce()
                 synchronized(lock) {
                     clients.values.forEach { it.disconnect(RelayState.Disconnected(error)) }
+                    holders.forEach { it.stateSink.value = RelayHoldState.Disconnected(error) }
                 }
                 withTimeoutOrNull(backoff.nextDelayMs()) { wake.receive() }
             }
@@ -252,6 +328,7 @@ internal class RelayHub(
             wake.tryReceive()
             synchronized(lock) {
                 clients.values.forEach { it.stateSink.value = RelayState.Connecting }
+                holders.forEach { it.stateSink.value = RelayHoldState.Connecting }
             }
             // ktor may end a broken session with a CancellationException of its own.
             return runCatchingUnlessCancelled {
@@ -295,6 +372,7 @@ internal class RelayHub(
                     synchronized(lock) {
                         adopt(limits)
                         this@Socket.link = link
+                        announce(RelayHoldState.Open(welcome.peer, welcome.ticket, limits))
                         clients.values.forEach(link::join)
                     }
                     try {
@@ -302,6 +380,7 @@ internal class RelayHub(
                     } finally {
                         synchronized(lock) {
                             this@Socket.link = null
+                            announce(null)
                             clients.values.forEach { it.outbox = null }
                         }
                         coroutineContext.cancelChildren()
@@ -481,9 +560,9 @@ internal class RelayHub(
                     ?.deliver(frame.message)
 
                 is RelayServerFrame.Err -> onError(frame.error, frame.room)
+                RelayServerFrame.Pong -> synchronized(lock) { socket.answered() }
                 // Only the first frame is a welcome.
                 is RelayServerFrame.Welcome,
-                RelayServerFrame.Pong,
                 null,
                 -> Unit
             }
@@ -545,6 +624,16 @@ internal class RelayHub(
             }
         }
     }
+}
+
+/** A hold of a [RelayHub]: a connection kept open with no room. Its state is written under the hub's lock. */
+internal class RelayHolder {
+    val stateSink = MutableStateFlow<RelayHoldState>(RelayHoldState.Disconnected(null))
+
+    /** Whether its run runs; one at a time, under the hub's lock. */
+    var running = false
+
+    val state: StateFlow<RelayHoldState> = stateSink.asStateFlow()
 }
 
 /** The outgoing queue of one connection, shared by its rooms. */

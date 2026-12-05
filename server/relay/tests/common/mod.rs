@@ -260,26 +260,7 @@ impl Relay {
             .await
             .unwrap()
             .unwrap();
-        let text = String::from_utf8(raw).unwrap();
-        let (head, body) = text.split_once("\r\n\r\n").unwrap();
-        let mut lines = head.split("\r\n");
-        let status = lines
-            .next()
-            .unwrap()
-            .split(' ')
-            .nth(1)
-            .unwrap()
-            .parse()
-            .unwrap();
-        let headers = lines
-            .filter_map(|line| line.split_once(':'))
-            .map(|(name, value)| (name.trim().to_ascii_lowercase(), value.trim().to_owned()))
-            .collect();
-        HttpResponse {
-            status,
-            headers,
-            body: body.to_owned(),
-        }
+        HttpResponse::parse(raw)
     }
 
     /// `POST /v1/ice-servers`.
@@ -371,6 +352,30 @@ pub struct HttpResponse {
 }
 
 impl HttpResponse {
+    /// A whole HTTP/1.1 answer, as read from a connection the relay closed.
+    pub fn parse(raw: Vec<u8>) -> Self {
+        let text = String::from_utf8(raw).unwrap();
+        let (head, body) = text.split_once("\r\n\r\n").unwrap();
+        let mut lines = head.split("\r\n");
+        let status = lines
+            .next()
+            .unwrap()
+            .split(' ')
+            .nth(1)
+            .unwrap()
+            .parse()
+            .unwrap();
+        let headers = lines
+            .filter_map(|line| line.split_once(':'))
+            .map(|(name, value)| (name.trim().to_ascii_lowercase(), value.trim().to_owned()))
+            .collect();
+        Self {
+            status,
+            headers,
+            body: body.to_owned(),
+        }
+    }
+
     pub fn metric(&self, name: &str) -> f64 {
         self.body
             .lines()

@@ -13,7 +13,6 @@ use axum::extract::ws::{CloseFrame, Message, Utf8Bytes, WebSocket, WebSocketUpgr
 use axum::http::{HeaderMap, Uri};
 use axum::response::Response;
 use bytes::BytesMut;
-use tokio::sync::Notify;
 use tokio::sync::mpsc;
 use tokio::time::{self, Instant, MissedTickBehavior};
 
@@ -24,11 +23,12 @@ use crate::protocol::{
     FORWARD_PEER_OFFSET, FORWARD_TAG, Limits, PEER_ID_LEN, PROTOCOL_VERSION, PeerId, ROOM_ID_LEN,
     RoomId, ServerFrame, Target, encode_hex, message_len,
 };
-use crate::room::{JoinError, Outbox, QUEUE_CAPACITY, Queued, Seat};
+use crate::room::{JoinError, Outbox, OverflowWatch, QUEUE_CAPACITY, Queued, Seat};
 use crate::ticket::{Activity, LiveTicket, Ticket};
 use crate::{
-    AppState, ClientKey, MAILBOX_MAX_BLOB_BYTES, MAILBOX_MAX_STATE_BYTES, MAX_FRAME_BYTES, auth,
-    http_error, stopping,
+    AppState, ClientKey, MAILBOX_BATCH_ITEMS, MAILBOX_BATCH_SLOTS, MAILBOX_MAX_BLOB_BYTES,
+    MAILBOX_MAX_QUEUE_BYTES, MAILBOX_MAX_STATE_BYTES, MAILBOX_QUEUE_SLOT_BYTES,
+    MAILBOX_QUEUE_SLOT_ITEMS, MAX_FRAME_BYTES, auth, http_error, stopping,
 };
 
 /// Upper bound of the server's WebSocket ping interval.
@@ -63,8 +63,10 @@ pub(crate) async fn upgrade(
     // Messages up to twice the limit are read and answered with `frame_too_big`;
     // anything larger drops the connection inside the WebSocket codec.
     let hard_limit = MAX_FRAME_BYTES * 2;
-    // Keep the initial allocation small; larger frames grow the decoder buffer.
-    ws.read_buffer_size(16 * 1024)
+    // Keep the initial allocation small: every connection holds it, and larger frames
+    // grow the decoder buffer. 4 KiB instead of 16 KiB saves about 14 KiB per idle
+    // connection, with no measurable cost for 16 KiB frames (bench/README.md).
+    ws.read_buffer_size(4 * 1024)
         .max_message_size(hard_limit)
         .max_frame_size(hard_limit)
         // Automatic control replies must not accumulate outside the outgoing queue.
@@ -80,6 +82,18 @@ enum Flow {
     Close(u16, &'static str),
     /// Stop without a close frame: the socket is gone or already closing.
     Disconnect,
+}
+
+/// Stops a pending send as soon as the connection's queue overflows.
+async fn send_until_overflow<T>(
+    send: impl Future<Output = T>,
+    overflow: &mut OverflowWatch,
+) -> Option<T> {
+    tokio::select! {
+        biased;
+        () = overflow.wait() => None,
+        result = send => Some(result),
+    }
 }
 
 /// The connection's rooms, while it is in at least one. Dropping it, however the
@@ -166,14 +180,20 @@ struct Connection {
     outbox: Outbox,
     /// Frames from the rooms, including some queued before a leave, which are discarded.
     inbox: mpsc::Receiver<Queued>,
-    /// Signalled when the queue is full.
-    overflow: Arc<Notify>,
+    /// Fires when the queue overflows.
+    overflow: OverflowWatch,
     budget: ConnectionBudget,
     heartbeat: Heartbeat,
     /// One ticket per connection, live only while it is in at least one room.
     ticket: Ticket,
+    /// With storage, the ticket stays open for queue requests while the connection is,
+    /// in a room or not.
+    open_ticket: Option<LiveTicket>,
     /// When the client last sent an admitted frame.
     activity: Activity,
+    /// When the client last sent an admitted frame or a reply to a heartbeat, which keeps
+    /// the ticket open for queue requests.
+    open_activity: Activity,
     /// A frame that waits for the connection's budget. The socket isn't read meanwhile.
     held: Option<Held>,
     /// A frame that waits for the egress budget. The socket isn't read meanwhile.
@@ -186,8 +206,7 @@ struct Connection {
 impl Connection {
     fn new(socket: WebSocket, state: Arc<AppState>, key: IpAddr, permit: ConnectionPermit) -> Self {
         let id = state.next_connection_id.fetch_add(1, Ordering::Relaxed);
-        let overflow = Arc::new(Notify::new());
-        let (outbox, inbox) = Outbox::new(Arc::clone(&overflow));
+        let (outbox, inbox, overflow) = Outbox::new(&state.queue_budget, state.config.queued_bytes);
         // `rand::random` draws from a CSPRNG, so a peer can't guess another's id.
         let peer: PeerId = rand::random();
         Self {
@@ -205,8 +224,10 @@ impl Connection {
                 Instant::now(),
             ),
             ticket: rand::random(),
+            open_ticket: None,
             heartbeat: Heartbeat::default(),
             activity: Activity::default(),
+            open_activity: Activity::default(),
             held: None,
             waiting: None,
             joined: None,
@@ -249,11 +270,10 @@ impl Connection {
         let idle_timer = time::sleep_until(last_seen + idle);
         // Moved to the time of a frame that waits for a budget.
         let retry_timer = time::sleep_until(last_seen);
-        let overflow = Arc::clone(&self.overflow);
-        let overflowed = overflow.notified();
+        let mut overflow = self.overflow.clone();
         let mut shutdown = self.state.shutdown.clone();
         let stopping = stopping(&mut shutdown);
-        tokio::pin!(idle_timer, retry_timer, overflowed, stopping);
+        tokio::pin!(idle_timer, retry_timer, stopping);
         loop {
             let retry_at = self
                 .waiting
@@ -297,10 +317,7 @@ impl Connection {
                         Flow::Close(close_code::NORMAL, "idle")
                     }
                 },
-                () = &mut overflowed => {
-                    self.state.metrics.slow_consumer_closes.inc();
-                    Flow::Close(close_code::AGAIN, "slow_consumer")
-                },
+                () = overflow.wait() => self.shed(),
                 () = &mut stopping => {
                     self.state.metrics.shutdown_closes.inc();
                     Flow::Close(close_code::AWAY, "shutdown")
@@ -330,14 +347,30 @@ impl Connection {
             rooms_per_connection: config.max_rooms_per_conn,
             peers_per_room: config.max_room_peers,
             queued_frames: QUEUE_CAPACITY,
+            queued_bytes: config.queued_bytes,
             idle_seconds: config.idle_timeout.as_secs(),
             mailbox_state_bytes: mailbox.map(|_| MAILBOX_MAX_STATE_BYTES),
             mailbox_blob_bytes: mailbox.map(|_| MAILBOX_MAX_BLOB_BYTES),
             mailbox_ttl_seconds: mailbox.map(|mailbox| mailbox.ttl_seconds),
+            mailbox_queue_bytes: mailbox.map(|_| MAILBOX_MAX_QUEUE_BYTES),
+            mailbox_queue_items: mailbox.map(|_| MAILBOX_QUEUE_SLOT_ITEMS),
+            mailbox_queue_slot_bytes: mailbox.map(|_| MAILBOX_QUEUE_SLOT_BYTES),
+            mailbox_batch_slots: mailbox.map(|_| MAILBOX_BATCH_SLOTS),
+            mailbox_batch_items: mailbox.map(|_| MAILBOX_BATCH_ITEMS),
         };
+        // Open before the client reads it. Opening the connection counts as activity.
+        let ticket = mailbox.map(|_| {
+            let tickets = &self.state.tickets;
+            let now = tickets.now_ms(Instant::now());
+            self.activity.store(now, Ordering::Relaxed);
+            self.open_activity.store(now, Ordering::Relaxed);
+            self.open_ticket = Some(tickets.open(self.ticket, Arc::clone(&self.open_activity)));
+            encode_hex(&self.ticket)
+        });
         let welcome = ServerFrame::Welcome {
             v: PROTOCOL_VERSION,
             peer: &self.peer_hex,
+            ticket: ticket.as_deref(),
             features: if mailbox.is_some() {
                 FEATURES_WITH_MAILBOX
             } else {
@@ -349,9 +382,23 @@ impl Connection {
     }
 
     async fn send(&mut self, message: Message) -> Flow {
+        let closing = matches!(message, Message::Close(_));
         let timeout = self.state.config.timeouts.send;
         let size = MessageSize::of(&message);
-        match time::timeout(timeout, self.socket.send(message)).await {
+        let send = time::timeout(timeout, self.socket.send(message));
+        let result = if closing {
+            send.await
+        } else {
+            match send_until_overflow(send, &mut self.overflow).await {
+                Some(result) => result,
+                None => {
+                    self.shed();
+                    // The send may have stopped mid-frame. Drop the socket.
+                    return Flow::Disconnect;
+                }
+            }
+        };
+        match result {
             Ok(Ok(())) => {
                 self.state.metrics.sent(size);
                 Flow::Continue
@@ -376,8 +423,9 @@ impl Connection {
             reason: Utf8Bytes::from(reason),
         };
         if let Flow::Continue = self.send(Message::Close(Some(frame))).await {
-            // Other peers see the leave now, not after the wait.
+            // Other peers see the leave now, not after the wait, and the ticket ends.
             self.joined = None;
+            self.open_ticket = None;
             // Frames before the answer are dropped; the stream ends with it.
             let answered = async { while let Some(Ok(_)) = self.socket.recv().await {} };
             _ = time::timeout(CLOSE_GRACE, answered).await;
@@ -411,6 +459,10 @@ impl Connection {
             // Classify only on receipt: a held frame is always admitted on retry.
             Message::Pong(ref data) if self.heartbeat.accept(data) => {
                 self.state.metrics.heartbeat_replies.inc();
+                // A device in no room may only answer heartbeats, and still collect its
+                // queue. A room's ticket takes a frame.
+                let now = self.state.tickets.now_ms(Instant::now());
+                self.open_activity.store(now, Ordering::Relaxed);
                 Flow::Continue
             }
             // The codec answers close and ends the stream on the next read.
@@ -437,8 +489,9 @@ impl Connection {
             });
             return Flow::Continue;
         }
-        self.activity
-            .store(self.state.tickets.now_ms(now), Ordering::Relaxed);
+        let now = self.state.tickets.now_ms(now);
+        self.activity.store(now, Ordering::Relaxed);
+        self.open_activity.store(now, Ordering::Relaxed);
         match message {
             Message::Text(text) => self.on_text(text).await,
             Message::Binary(data) => self.on_binary(data).await,
@@ -577,15 +630,29 @@ impl Connection {
     /// Sends a frame from one of the connection's rooms, unless it was queued for a seat
     /// the connection has left since.
     async fn on_queued(&mut self, queued: Queued) -> Flow {
-        if self
+        if !self
             .joined
             .as_ref()
             .is_some_and(|joined| joined.holds(&queued))
         {
-            self.send(queued.message).await
-        } else {
-            Flow::Continue
+            return Flow::Continue;
         }
+        // The frame counts until it is sent.
+        let (message, _charge) = queued.into_parts();
+        self.send(message).await
+    }
+
+    /// Drops the frames of an overflowed queue at once, so they hold no memory while the
+    /// connection closes, and closes it as a slow consumer.
+    fn shed(&mut self) -> Flow {
+        self.inbox.close();
+        while self.inbox.try_recv().is_ok() {}
+        let metrics = &self.state.metrics;
+        metrics.slow_consumer_closes.inc();
+        if let Some(reason) = self.overflow.reason() {
+            metrics.queue_overflows[reason.index()].inc();
+        }
+        Flow::Close(close_code::AGAIN, "slow_consumer")
     }
 
     /// Delivers a frame the client just sent to `target` in `room`, waiting up to
@@ -645,14 +712,39 @@ mod tests {
     use super::*;
     use crate::room::Rooms;
     use crate::ticket::Tickets;
+    use futures_util::FutureExt;
+
+    #[tokio::test]
+    async fn an_overflow_interrupts_a_pending_send() {
+        let rooms = Arc::new(Rooms::new(4, 4, 16, 1 << 20, Instant::now()));
+        let budget = crate::room::QueueBudget::new(usize::MAX);
+        let (outbox, mut inbox, mut overflow) = Outbox::new(&budget, 1024);
+        let (other, _other_inbox, _) = Outbox::new(&budget, 1024);
+        let room = [1; ROOM_ID_LEN];
+        let key = "203.0.113.1".parse().unwrap();
+        let peer = [1; PEER_ID_LEN];
+        let (_seat, _) = rooms.join(room, peer, key, &outbox).unwrap();
+        let (sender, _) = rooms.join(room, [2; PEER_ID_LEN], key, &other).unwrap();
+        // A presence frame already waits in the outbox while a reply is blocked.
+        assert!(!inbox.is_empty());
+        let pending = send_until_overflow(std::future::pending::<()>(), &mut overflow);
+        tokio::pin!(pending);
+        assert!(pending.as_mut().now_or_never().is_none());
+
+        let frame = Message::Binary(vec![0; 1024].into());
+        sender.deliver(key, Target::Peer(peer), &frame).unwrap();
+        assert_eq!(pending.as_mut().now_or_never(), Some(None));
+        assert!(inbox.try_recv().is_ok());
+    }
 
     #[test]
     fn frames_queued_before_a_leave_are_discarded() {
         let now = Instant::now();
         let rooms = Arc::new(Rooms::new(4, 4, 16, 1 << 20, now));
-        let tickets = Arc::new(Tickets::new(now));
-        let (outbox, mut inbox) = Outbox::new(Arc::new(Notify::new()));
-        let (other, _other_inbox) = Outbox::new(Arc::new(Notify::new()));
+        let tickets = Arc::new(Tickets::new(now, crate::ticket::TICKET_ACTIVE));
+        let budget = crate::room::QueueBudget::new(usize::MAX);
+        let (outbox, mut inbox, _) = Outbox::new(&budget, usize::MAX);
+        let (other, _other_inbox, _) = Outbox::new(&budget, usize::MAX);
         let (room, peer) = ([1; ROOM_ID_LEN], [1; PEER_ID_LEN]);
         let key: IpAddr = "203.0.113.1".parse().unwrap();
         let (seat, _) = rooms.join(room, peer, key, &outbox).unwrap();

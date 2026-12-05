@@ -21,6 +21,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.awt.ComposeDialog
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalDensity
@@ -932,13 +934,16 @@ internal fun ApplicationScope.KeyguardWindowScaffold(
 internal fun ApplicationScope.KeyguardPopupScaffold(
     content: @Composable () -> Unit,
 ) {
+    // An opaque window would show its own background around the
+    // surface, so there the surface fills the whole window. The
+    // border stays, to mark the window's edge without a shadow.
+    val transparent = (LocalComposeWindow.current as? ComposeDialog)?.isTransparent == true
     val containerColor = LocalBackgroundManager.current.colorHighest
     val containerColorAnimatedState = animateColorAsState(containerColor)
     val contentColor = contentColorFor(containerColor)
     Surface(
-        modifier = Modifier
-            .padding(16.dp),
-        shape = RoundedCornerShape(16.dp),
+        modifier = if (transparent) Modifier.padding(16.dp) else Modifier,
+        shape = if (transparent) RoundedCornerShape(16.dp) else RectangleShape,
         color = containerColorAnimatedState.value,
         border = BorderStroke(
             width = 1.dp,
@@ -946,7 +951,7 @@ internal fun ApplicationScope.KeyguardPopupScaffold(
                 .combineAlpha(0.12f)
                 .compositeOver(containerColorAnimatedState.value),
         ),
-        shadowElevation = 8.dp,
+        shadowElevation = if (transparent) 8.dp else 0.dp,
         contentColor = contentColor,
     ) {
         CompositionLocalProvider(

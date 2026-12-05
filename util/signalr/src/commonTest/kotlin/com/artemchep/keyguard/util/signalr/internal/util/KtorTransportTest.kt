@@ -5,6 +5,8 @@ import com.artemchep.keyguard.util.signalr.internal.FakeWebSocketSession
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.plugins.HttpRequestRetry
+import io.ktor.client.plugins.retry
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpProtocolVersion
@@ -20,6 +22,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -109,6 +112,86 @@ class KtorTransportTest {
     }
 
     @Test
+    fun `websocket upgrade exception is retried by the client by default`() = runTest {
+        var requestCount = 0
+        val client = retryingHttpClient(
+            MockEngine {
+                requestCount += 1
+                throw IOException("Connection reset")
+            },
+        )
+
+        try {
+            val exception = assertFailsWith<IOException> {
+                client.connectTransport(
+                    url = "https://example.com/hub",
+                    headers = emptyMap(),
+                )
+            }
+
+            assertEquals("Connection reset", exception.message)
+            assertEquals(6, requestCount)
+        } finally {
+            client.close()
+        }
+    }
+
+    @Test
+    fun `websocket upgrade exception is not retried when the request turns retries off`() = runTest {
+        var requestCount = 0
+        val client = retryingHttpClient(
+            MockEngine {
+                requestCount += 1
+                throw IOException("Connection reset")
+            },
+        )
+
+        try {
+            val exception = assertFailsWith<IOException> {
+                client.connectTransport(
+                    url = "https://example.com/hub",
+                    headers = emptyMap(),
+                    webSocketSessionConnector = noRetryWebSocketSessionConnector(),
+                )
+            }
+
+            assertEquals("Connection reset", exception.message)
+            assertEquals(1, requestCount)
+        } finally {
+            client.close()
+        }
+    }
+
+    @Test
+    fun `websocket upgrade server error is not retried when the request turns retries off`() = runTest {
+        var requestCount = 0
+        val client = retryingHttpClient(
+            MockEngine {
+                requestCount += 1
+                respond(
+                    content = "Service Unavailable",
+                    status = HttpStatusCode.ServiceUnavailable,
+                )
+            },
+        )
+
+        try {
+            val exception = assertFailsWith<HubConnectionHttpException> {
+                client.connectTransport(
+                    url = "https://example.com/hub",
+                    headers = emptyMap(),
+                    webSocketSessionConnector = noRetryWebSocketSessionConnector(),
+                )
+            }
+
+            assertEquals(HttpStatusCode.ServiceUnavailable, exception.statusCode)
+            assertEquals(1, requestCount)
+        } finally {
+            client.close()
+        }
+    }
+
+    @Test
     fun `cancelling websocket upgrade cancels request`() = runTest {
         val upgradeStarted = CompletableDeferred<Unit>()
         val upgradeCancelled = CompletableDeferred<Unit>()
@@ -151,6 +234,26 @@ class KtorTransportTest {
             releaseUpgrade.complete(Unit)
             client.close()
         }
+    }
+}
+
+/**
+ * Retries a failed request at once, as the app's shared
+ * client does after a delay.
+ */
+private fun retryingHttpClient(
+    engine: MockEngine,
+) = HttpClient(engine) {
+    install(WebSockets)
+    install(HttpRequestRetry) {
+        retryOnExceptionOrServerErrors(maxRetries = 5)
+        delayMillis { 0L }
+    }
+}
+
+private fun noRetryWebSocketSessionConnector() = defaultWebSocketSessionConnector {
+    retry {
+        noRetry()
     }
 }
 

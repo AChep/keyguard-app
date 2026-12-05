@@ -5,9 +5,11 @@ import com.artemchep.keyguard.util.signalr.internal.protocols.MessagePackHubProt
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -130,4 +132,45 @@ class HubConnectionConfigTest {
         }
     }
 
+    @Test
+    fun `connection applies websocket request config last to upgrade request`() = runTest {
+        val engine = MockEngine {
+            respond(
+                content = "Unauthorized",
+                status = HttpStatusCode.Unauthorized,
+            )
+        }
+        val client = HttpClient(engine) {
+            install(WebSockets)
+        }
+
+        try {
+            val events = hubConnection(
+                url = "https://example.com/hub",
+                httpClient = client,
+            ) {
+                skipNegotiate = true
+                headers = mapOf("X-Test" to "library")
+                webSocketRequest = {
+                    headers["X-Test"] = "caller"
+                }
+            }
+                .events()
+                .toList()
+
+            val disconnected = events
+                .filterIsInstance<HubConnectionEvent.StateChanged>()
+                .last()
+            assertEquals(HubConnectionState.DISCONNECTED, disconnected.state)
+            val reason = assertIs<HubConnectionCloseReason.Failed>(disconnected.reason)
+            val cause = assertIs<HubConnectionHttpException>(reason.cause)
+            assertEquals(HttpStatusCode.Unauthorized, cause.statusCode)
+
+            val request = engine.requestHistory.single()
+            assertEquals("wss://example.com/hub", request.url.toString())
+            assertEquals(listOf("caller"), request.headers.getAll("X-Test"))
+        } finally {
+            client.close()
+        }
+    }
 }

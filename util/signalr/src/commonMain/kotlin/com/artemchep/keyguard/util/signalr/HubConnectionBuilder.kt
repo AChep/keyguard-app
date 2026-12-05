@@ -4,6 +4,7 @@ import com.artemchep.keyguard.util.signalr.internal.DefaultHubConnection
 import com.artemchep.keyguard.util.signalr.internal.HubConnectionOptions
 import com.artemchep.keyguard.util.signalr.logger.Logger
 import io.ktor.client.HttpClient
+import io.ktor.client.request.HttpRequestBuilder
 import kotlinx.serialization.json.Json
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -48,4 +49,12 @@ class HubConnectionConfig {
 
     var closeTimeout: Duration = 5.seconds
     var eventBufferCapacity: Int = DEFAULT_EVENT_BUFFER_CAPACITY
+
+    /**
+     * Applied to the WebSocket upgrade request after the library's own
+     * settings, like the `request` block of Ktor's `HttpClient.webSocket`.
+     * For example, `retry { noRetry() }` turns off the client's
+     * `HttpRequestRetry` when the caller owns reconnects.
+     */
+    var webSocketRequest: HttpRequestBuilder.() -> Unit = {}
 }

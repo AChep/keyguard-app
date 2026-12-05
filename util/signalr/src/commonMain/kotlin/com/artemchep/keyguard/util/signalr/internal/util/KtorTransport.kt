@@ -10,6 +10,7 @@ import io.ktor.client.plugins.plugin
 import io.ktor.client.plugins.timeout
 import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
 import io.ktor.client.plugins.websocket.WebSockets
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.headers
 import io.ktor.client.request.prepareRequest
 import io.ktor.http.HttpStatusCode
@@ -31,16 +32,24 @@ internal typealias WebSocketSessionConnector = suspend (
     headers: Map<String, String>,
 ) -> WebSocketSession
 
-internal val DefaultWebSocketSessionConnector: WebSocketSessionConnector = { httpClient, url, headers ->
+/**
+ * Opens a WebSocket session with the [HttpClient]. The [configureRequest]
+ * block runs on the upgrade request after the library's own settings.
+ */
+internal fun defaultWebSocketSessionConnector(
+    configureRequest: HttpRequestBuilder.() -> Unit = {},
+): WebSocketSessionConnector = { httpClient, url, headers ->
     httpClient.openWebSocketSession(
         urlString = url,
         headers = headers,
+        configureRequest = configureRequest,
     )
 }
 
 private suspend fun HttpClient.openWebSocketSession(
     urlString: String,
     headers: Map<String, String>,
+    configureRequest: HttpRequestBuilder.() -> Unit,
 ): WebSocketSession {
     plugin(WebSockets)
     val sessionDeferred = CompletableDeferred<DefaultClientWebSocketSession>()
@@ -56,6 +65,7 @@ private suspend fun HttpClient.openWebSocketSession(
         timeout {
             requestTimeoutMillis = Long.MAX_VALUE
         }
+        configureRequest()
     }
 
     val upgradeJob = launch {
@@ -97,7 +107,7 @@ private suspend fun HttpClient.openWebSocketSession(
 internal suspend fun HttpClient.connectTransport(
     url: String,
     headers: Map<String, String>,
-    webSocketSessionConnector: WebSocketSessionConnector = DefaultWebSocketSessionConnector,
+    webSocketSessionConnector: WebSocketSessionConnector = defaultWebSocketSessionConnector(),
 ): Transport {
     val session = webSocketSessionConnector(this, autoFixWebSocketUrl(url), headers)
     session.ensureActive()

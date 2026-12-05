@@ -7,8 +7,8 @@ import kotlin.test.assertEquals
 
 class GetHttpCodeTest {
     @Test
-    fun `reads SignalR status through reconnect wrapper`() {
-        val exception = ReconnectFatalException(
+    fun `reads SignalR status through a wrapper`() {
+        val exception = RuntimeException(
             HubConnectionHttpException(
                 statusCode = HttpStatusCode.Unauthorized,
                 message = "Unauthorized",

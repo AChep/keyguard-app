@@ -2,38 +2,51 @@ package com.artemchep.keyguard.provider.bitwarden.usecase
 
 import com.artemchep.keyguard.provider.bitwarden.transport.BitwardenHttpClientProvider
 import com.artemchep.keyguard.common.io.IO
+import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.io.ioUnit
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.MasterKey
-import com.artemchep.keyguard.common.service.connectivity.ConnectivityService
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.service.directorywatcher.FileWatchEvent
 import com.artemchep.keyguard.common.service.directorywatcher.FileWatcherService
 import com.artemchep.keyguard.common.service.file.FileAccessToken
 import com.artemchep.keyguard.common.service.id.IdRepository
-import com.artemchep.keyguard.common.service.logging.LogRepositoryBridge
+import com.artemchep.keyguard.common.service.logging.LogLevel
 import com.artemchep.keyguard.common.service.text.impl.Base64ServiceImpl
 import com.artemchep.keyguard.common.usecase.DeviceIdUseCase
 import com.artemchep.keyguard.common.usecase.QueueSyncAll
 import com.artemchep.keyguard.common.usecase.QueueSyncById
+import com.artemchep.keyguard.core.store.bitwarden.BitwardenToken
 import com.artemchep.keyguard.core.store.bitwarden.FileLocation
 import com.artemchep.keyguard.core.store.bitwarden.KeePassToken
 import com.artemchep.keyguard.core.store.bitwarden.ServiceToken
 import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.platform.LocalPath
 import com.artemchep.keyguard.provider.bitwarden.repository.ServiceTokenRepository
+import com.artemchep.keyguard.provider.bitwarden.usecase.notifications.NotificationsHubTokenProvider
+import com.artemchep.keyguard.provider.bitwarden.usecase.notifications.TestConnectivityService
+import com.artemchep.keyguard.provider.bitwarden.usecase.notifications.TestHubConnector
+import com.artemchep.keyguard.provider.bitwarden.usecase.notifications.TestHubSession
+import com.artemchep.keyguard.provider.bitwarden.usecase.notifications.testPolicy
+import com.artemchep.keyguard.provider.bitwarden.usecase.notifications.withAccessToken
+import com.artemchep.keyguard.test.LogEntry
+import com.artemchep.keyguard.test.RecordingLogRepository
+import com.artemchep.keyguard.test.createBitwardenToken
+import com.artemchep.keyguard.util.signalr.HubConnectionHttpException
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respondOk
+import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.test.TestScope
@@ -45,6 +58,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class NotificationsImplTest {
@@ -165,6 +181,121 @@ class NotificationsImplTest {
         }
     }
 
+    @Test
+    fun `a bitwarden token change keeps the hub connection`() = runTest {
+        withWorker {
+            tokenRepository.set(listOf(createBitwardenToken(accessToken = "first")))
+            runCurrent()
+            assertEquals(1, hubConnector.sessions.size)
+
+            tokenRepository.set(listOf(createBitwardenToken(accessToken = "second")))
+            runCurrent()
+            advanceTimeBy(10.minutes)
+            runCurrent()
+            assertEquals(1, hubConnector.sessions.size)
+            assertFalse(hubConnector.sessions.single().closed)
+        }
+    }
+
+    @Test
+    fun `a bitwarden server change reconnects the hub`() = runTest {
+        withWorker {
+            tokenRepository.set(listOf(createBitwardenToken()))
+            runCurrent()
+            val original = hubConnector.sessions.single()
+
+            val movedUrl = "https://moved.example.com"
+            tokenRepository.set(listOf(createBitwardenToken(baseUrl = movedUrl)))
+            runCurrent()
+            assertTrue(original.closed)
+            assertEquals(2, hubConnector.sessions.size)
+            val moved = hubConnector.sessions.last()
+            assertEquals(movedUrl, moved.user.env.baseUrl)
+            assertFalse(moved.closed)
+        }
+    }
+
+    @Test
+    fun `a bitwarden hub that answers 401 forever refreshes once and logs one warning`() = runTest {
+        withWorker(
+            hubSession = {
+                throw HubConnectionHttpException(HttpStatusCode.Unauthorized, "Unauthorized")
+            },
+        ) {
+            tokenRepository.set(listOf(createBitwardenToken()))
+            advanceTimeBy(1.hours)
+            runCurrent()
+
+            // The token write of the refresh does not restart
+            // the job, so the backoff keeps growing.
+            assertEquals(1, forcedRefreshes.size)
+            val account = tokenRepository.getById(AccountId("account-1")).bind()
+            assertEquals(forcedRefreshes.single(), account)
+            assertEquals(6, hubConnector.sessions.size)
+            assertEquals(
+                listOf(
+                    LogEntry(
+                        tag = "Notifications",
+                        message = "Hub unavailable (Unauthorized, HTTP 401), retrying in 1s",
+                        level = LogLevel.WARNING,
+                    ),
+                ),
+                logRepository.entries,
+            )
+        }
+    }
+
+    @Test
+    fun `a bitwarden hub that reconnects after failing logs the failure and the reconnect`() = runTest {
+        withWorker(
+            hubSession = {
+                if (index < 2) {
+                    throw HubConnectionHttpException(HttpStatusCode.Forbidden, "Forbidden")
+                }
+                connected()
+                awaitCancellation()
+            },
+        ) {
+            tokenRepository.set(listOf(createBitwardenToken()))
+            advanceTimeBy(5.minutes + 10.minutes)
+            runCurrent()
+
+            assertEquals(3, hubConnector.sessions.size)
+            val forbidden = "Hub unavailable (Rejected, HTTP 403), retrying in 5m: HubConnectionHttpException"
+            assertEquals(
+                listOf(
+                    LogLevel.WARNING to forbidden,
+                    LogLevel.INFO to "Hub reconnected",
+                ),
+                logRepository.entries.map { it.level to it.message },
+            )
+        }
+    }
+
+    @Test
+    fun `bitwarden hub messages and reconnects queue a sync`() = runTest {
+        withWorker(
+            hubSession = {
+                connected()
+                if (index == 0) {
+                    message("cipher changed")
+                    delay(2.minutes)
+                } else {
+                    awaitCancellation()
+                }
+            },
+        ) {
+            tokenRepository.set(listOf(createBitwardenToken()))
+            runCurrent()
+            assertEquals(listOf(AccountId("account-1")), queueSyncById.accounts)
+
+            advanceTimeBy(2.minutes + 1.seconds)
+            runCurrent()
+            assertEquals(2, hubConnector.sessions.size)
+            assertEquals(List(2) { AccountId("account-1") }, queueSyncById.accounts)
+        }
+    }
+
     private fun keepassToken(
         uri: String = "file:///tmp/account-1.kdbx",
         accessToken: String? = null,
@@ -186,30 +317,53 @@ class NotificationsImplTest {
 
 private class NotificationsFixture(
     scope: TestScope,
+    hubSession: suspend TestHubSession.() -> Unit,
 ) {
     val tokenRepository = TestServiceTokenRepository()
+    val logRepository = RecordingLogRepository()
     val fileWatcherService = TestFileWatcherService()
     val queueSyncById = RecordingQueueSyncById()
+    val hubConnector = TestHubConnector(scope.testScheduler, hubSession)
+
+    /** Each forced refresh writes a new access token to the account row. */
+    val forcedRefreshes = mutableListOf<BitwardenToken>()
     val httpClient = HttpClient(MockEngine { respondOk() })
     val workerJob: Job = NotificationsImpl(
         tokenRepository = tokenRepository,
-        logRepository = LogRepositoryBridge(emptyList()),
+        logRepository = logRepository,
         deviceIdUseCase = DeviceIdUseCase(NoopIdRepository),
         base64Service = Base64ServiceImpl(),
-        connectivityService = NoopConnectivityService,
+        connectivityService = TestConnectivityService(),
         fileWatcherService = fileWatcherService,
         json = Json.Default,
         httpClientProvider = BitwardenHttpClientProvider { httpClient },
         db = UnusedVaultDatabaseManager,
         queueSyncById = queueSyncById,
         queueSyncAll = NoopQueueSyncAll,
+        hubConnector = hubConnector,
+        hubTokenProvider = NotificationsHubTokenProvider { user, force ->
+            if (force) {
+                val refreshed = user.withAccessToken("refreshed-${forcedRefreshes.size + 1}")
+                forcedRefreshes += refreshed
+                tokenRepository.put(refreshed).bind()
+                refreshed
+            } else {
+                user
+            }
+        },
+        hubPolicyFactory = ::testPolicy,
+        hubTimeSource = scope.testScheduler.timeSource,
     ).launch(scope.backgroundScope)
 }
 
 private suspend fun TestScope.withWorker(
+    hubSession: suspend TestHubSession.() -> Unit = {
+        connected()
+        awaitCancellation()
+    },
     block: suspend NotificationsFixture.() -> Unit,
 ) {
-    val fixture = NotificationsFixture(this)
+    val fixture = NotificationsFixture(this, hubSession)
     try {
         fixture.block()
     } finally {
@@ -270,12 +424,6 @@ private class TestFileWatcherService : FileWatcherService {
             check(events.trySend(FileWatchEvent(LocalPath("/tmp/account-1.kdbx"), kind, null)).isSuccess)
         }
     }
-}
-
-private object NoopConnectivityService : ConnectivityService {
-    override val availableFlow: Flow<Unit> = emptyFlow()
-
-    override fun isInternetAvailable(): Boolean = true
 }
 
 private class RecordingQueueSyncById : QueueSyncById {

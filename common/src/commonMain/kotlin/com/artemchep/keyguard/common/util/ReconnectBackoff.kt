@@ -50,8 +50,6 @@ internal class ReconnectBackoff(
     }
 }
 
-internal class ReconnectFatalException(e: Throwable) : RuntimeException(e)
-
 internal suspend inline fun ReconnectBackoff.withRunForever(
     crossinline block: suspend ReconnectBackoff.() -> Unit,
 ) {
@@ -61,7 +59,7 @@ internal suspend inline fun ReconnectBackoff.withRunForever(
         runCatching {
             block()
         }.onFailure { e ->
-            if (e is CancellationException || e is ReconnectFatalException) {
+            if (e is CancellationException) {
                 throw e
             } else e.throwIfFatal()
 

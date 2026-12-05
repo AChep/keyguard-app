@@ -16,9 +16,6 @@ import com.artemchep.keyguard.common.usecase.DeviceIdUseCase
 import com.artemchep.keyguard.common.usecase.QueueSyncAll
 import com.artemchep.keyguard.common.usecase.QueueSyncById
 import com.artemchep.keyguard.common.util.ReconnectBackoff
-import com.artemchep.keyguard.common.util.ReconnectFatalException
-import com.artemchep.keyguard.common.util.canRetry
-import com.artemchep.keyguard.common.util.getHttpCode
 import com.artemchep.keyguard.common.util.withRunForever
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenToken
 import com.artemchep.keyguard.core.store.bitwarden.FileLocation
@@ -29,8 +26,14 @@ import com.artemchep.keyguard.provider.bitwarden.api.NotificationsHubMessageActi
 import com.artemchep.keyguard.provider.bitwarden.api.notificationsHub
 import com.artemchep.keyguard.provider.bitwarden.api.resolveNotificationsHubMessageAction
 import com.artemchep.keyguard.provider.bitwarden.repository.ServiceTokenRepository
-import com.artemchep.keyguard.provider.bitwarden.usecase.util.withRefreshableAccessToken
 import com.artemchep.keyguard.provider.bitwarden.transport.BitwardenHttpClientProvider
+import com.artemchep.keyguard.provider.bitwarden.usecase.notifications.NotificationsHubConnector
+import com.artemchep.keyguard.provider.bitwarden.usecase.notifications.NotificationsHubPolicy
+import com.artemchep.keyguard.provider.bitwarden.usecase.notifications.NotificationsHubStatusLogger
+import com.artemchep.keyguard.provider.bitwarden.usecase.notifications.NotificationsHubSupervisor
+import com.artemchep.keyguard.provider.bitwarden.usecase.notifications.NotificationsHubTokenProvider
+import com.artemchep.keyguard.provider.bitwarden.usecase.notifications.NotificationsHubTokenProviderImpl
+import com.artemchep.keyguard.provider.bitwarden.usecase.util.getAndUpdateUserTokenWithLock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -42,28 +45,52 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
+import kotlin.time.TimeSource
 
 /**
  * @author Artem Chepurnyi
  */
-class NotificationsImpl(
+class NotificationsImpl internal constructor(
     private val tokenRepository: ServiceTokenRepository,
     private val logRepository: LogRepository,
     private val deviceIdUseCase: DeviceIdUseCase,
-    private val base64Service: Base64Service,
+    base64Service: Base64Service,
     private val connectivityService: ConnectivityService,
     private val fileWatcherService: FileWatcherService,
-    private val json: Json,
-    private val httpClientProvider: BitwardenHttpClientProvider,
-    private val db: VaultDatabaseManager,
+    json: Json,
+    httpClientProvider: BitwardenHttpClientProvider,
+    db: VaultDatabaseManager,
     private val queueSyncById: QueueSyncById,
     private val queueSyncAll: QueueSyncAll,
+    private val hubConnector: NotificationsHubConnector = NotificationsHubConnector { user, onConnected, onMessage ->
+        notificationsHub(
+            user = user,
+            httpClient = httpClientProvider.client(user.env.back()),
+            onConnected = onConnected,
+            onMessage = onMessage,
+            onHeartbeat = {},
+        )
+    },
+    private val hubTokenProvider: NotificationsHubTokenProvider = NotificationsHubTokenProviderImpl(
+        refresh = { user ->
+            getAndUpdateUserTokenWithLock(
+                base64Service = base64Service,
+                httpClient = httpClientProvider.client(user.env.back()),
+                json = json,
+                db = db,
+                user = user,
+            )
+        },
+    ),
+    private val hubPolicyFactory: () -> NotificationsHubPolicy = { NotificationsHubPolicy() },
+    private val hubTimeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
 ) : NotificationsWorker {
     companion object {
         private const val TAG = "Notifications"
@@ -98,14 +125,15 @@ class NotificationsImpl(
                         .remove(account.id)
                         ?.cancel()
 
+                    val key = account.toConnectionKey()
                     val existingEntry = activeEntries[account.id]
-                    if (existingEntry?.key == account) {
+                    if (existingEntry?.key == key) {
                         return@forEach
                     }
 
                     existingEntry?.job?.let(jobsToCancel::add)
                     activeEntries[account.id] = ActiveAccountEntry(
-                        key = account,
+                        key = key,
                         job = launchJob(account),
                     )
                 }
@@ -155,100 +183,74 @@ class NotificationsImpl(
     override fun launch(scope: CoroutineScope): Job = scope.launch {
         val subScope = this + SupervisorJob(parent = coroutineContext[Job])
 
+        // Each get() call starts its own database subscription,
+        // share one between the reconciliation and all the jobs.
+        val tokens = tokenRepository.get()
+
         fun launchJob(
             user: BitwardenToken,
         ): Job = subScope.launch {
             val accountScope = this
+            val accountId = AccountId(user.id)
 
-            fun launchSyncById(latestUser: BitwardenToken) {
-                val accountId = AccountId(latestUser.id)
+            fun launchSyncById() {
                 queueSyncById(accountId)
                     .launchIn(accountScope)
             }
 
-            val result = runCatching {
-                withRefreshableAccessToken(
-                    base64Service = base64Service,
-                    httpClient = httpClientProvider.client(user.env.back()),
-                    json = json,
-                    db = db,
-                    user = user,
-                ) { latestUser ->
-                    if (latestUser != user) {
-                        // We give a chance for the database to update itself and
-                        // emit the updated user once again. This delay should be
-                        // large enough for the change to loop around and cancel
-                        // this task. This delay should be small enough for a chance
-                        // that there's no database update happening internally.
-                        delay(1500L)
-                    }
-
-                    val currentDeviceId = runCatching {
-                        deviceIdUseCase().bind()
-                    }.getOrNull()
-                    val reconnectBackoff = ReconnectBackoff()
-                    reconnectBackoff.withRunForever {
-                        // We must have internet access to connect to the
-                        // notifications service.
-                        connectivityService.awaitAvailable()
-
-                        try {
-                            notificationsHub(
-                                user = latestUser,
-                                httpClient = httpClientProvider.client(latestUser.env.back()),
-                                onConnected = {
-                                    // After a successful re-connect we want to immediately
-                                    // sync the account. We do not know what has happened in-between
-                                    // the syncs.
-                                    if (attempt > 0) {
-                                        launchSyncById(latestUser)
-                                    }
-
-                                    this.reset()
-                                },
-                                onMessage = {
-                                    val action = resolveNotificationsHubMessageAction(
-                                        message = it,
-                                        currentDeviceId = currentDeviceId,
-                                    )
-                                    when (action) {
-                                        NotificationsHubMessageAction.SYNC -> {
-                                            this.reset()
-                                            launchSyncById(latestUser)
-                                        }
-
-                                        NotificationsHubMessageAction.LOG_OUT -> {
-                                            this.reset()
-                                            logRepository.post(
-                                                tag = TAG,
-                                                message = "Received log out notification.",
-                                            )
-                                            launchSyncById(latestUser)
-                                        }
-
-                                        NotificationsHubMessageAction.IGNORE -> {
-                                            this.reset()
-                                        }
-                                    }
-                                },
-                                onHeartbeat = {
-                                    this.reset()
-                                },
-                            )
-                        } catch (e: Exception) {
-                            val canReconnect = kotlin.run {
-                                val statusCode = e.getHttpCode()
-                                statusCode.canRetry()
-                            }
-                            if (!canReconnect) {
-                                throw ReconnectFatalException(e)
-                            }
-
-                            throw e
-                        }
-                    }
+            val currentDeviceId = runCatching {
+                deviceIdUseCase().bind()
+            }.getOrNull()
+            val account = tokens
+                .map { accounts ->
+                    accounts.firstOrNull { it.id == user.id } as? BitwardenToken
                 }
+            val supervisor = NotificationsHubSupervisor(
+                account = account,
+                connectivity = connectivityService,
+                tokenProvider = hubTokenProvider,
+                connector = hubConnector,
+                policy = hubPolicyFactory(),
+                onReconnected = {
+                    // After a successful re-connect we want to immediately
+                    // sync the account. We do not know what has happened in-between
+                    // the syncs.
+                    launchSyncById()
+                },
+                onMessage = {
+                    val action = resolveNotificationsHubMessageAction(
+                        message = it,
+                        currentDeviceId = currentDeviceId,
+                    )
+                    when (action) {
+                        NotificationsHubMessageAction.SYNC -> {
+                            launchSyncById()
+                        }
+
+                        NotificationsHubMessageAction.LOG_OUT -> {
+                            logRepository.post(
+                                tag = TAG,
+                                message = "Received log out notification.",
+                            )
+                            launchSyncById()
+                        }
+
+                        NotificationsHubMessageAction.IGNORE -> Unit
+                    }
+                },
+                timeSource = hubTimeSource,
+            )
+            val statusLogger = NotificationsHubStatusLogger(
+                logRepository = logRepository,
+                tag = TAG,
+            )
+            val statusJob = supervisor.status
+                .onEach(statusLogger::log)
+                .launchIn(accountScope)
+            val result = runCatching {
+                supervisor.run()
             }
+            statusJob.cancel()
             result.onFailure {
                 if (it is CancellationException) {
                     return@onFailure
@@ -300,8 +302,7 @@ class NotificationsImpl(
 
         // Connect to each account's notifications service. Try to
         // keep the not-changed accounts active.
-        tokenRepository
-            .get()
+        tokens
             .onEach { accountsController.reconcile(it) }
             .catch { e ->
                 if (e is CancellationException) {
@@ -321,4 +322,14 @@ class NotificationsImpl(
             .attempt() // ignore crashes
             .launchIn(this)
     }
+}
+
+/**
+ * The parts of an account that its notifications job depends on. A
+ * Bitwarden job reads the latest token on its own, so a token refresh
+ * must not restart it.
+ */
+private fun ServiceToken.toConnectionKey(): ServiceToken = when (this) {
+    is BitwardenToken -> copy(token = null)
+    is KeePassToken -> this
 }

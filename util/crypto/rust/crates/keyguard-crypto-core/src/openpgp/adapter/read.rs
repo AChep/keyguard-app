@@ -186,13 +186,18 @@ fn public_key_info(info: PublicKeyInfo) -> OpenPgpPublicKeyInfo {
         revoked: info.revoked,
         can_sign: info.can_sign,
         can_encrypt: info.can_encrypt,
+        primary_can_sign: info.primary_can_sign,
+        primary_can_encrypt: info.primary_can_encrypt,
         public_key_armored: info.public_key_armored,
         subkeys: info.subkeys.into_iter().map(public_subkey_info).collect(),
         user_id_details: info.user_id_details.into_iter().map(user_id_info).collect(),
+        user_id_history: info.user_id_history.into_iter().map(user_id_info).collect(),
+        can_modify_user_ids: info.can_modify_user_ids,
         component_fingerprints: info.component_fingerprints,
         revocation_authority_fingerprints: info.revocation_authority_fingerprints,
         authenticated: info.authenticated,
         renewal: renewal_capability(info.renewal) as i32,
+        weak_self_signature_algorithms: info.weak_self_signature_algorithms,
     }
 }
 
@@ -209,6 +214,7 @@ fn public_subkey_info(info: PublicSubkeyInfo) -> OpenPgpPublicSubKeyInfo {
         created_at_epoch_seconds: info.created_at_epoch_seconds,
         expires_at_epoch_seconds: info.expires_at_epoch_seconds,
         authenticated: info.authenticated,
+        weak_self_signature_algorithms: info.weak_self_signature_algorithms,
     }
 }
 
@@ -216,6 +222,11 @@ fn user_id_info(info: UserIdInfo) -> OpenPgpUserIdInfo {
     OpenPgpUserIdInfo {
         identity_id: info.identity_id,
         user_id: info.user_id,
+        primary: info.primary,
+        revoked: info.revoked,
+        can_revoke: info.can_revoke,
+        can_replace: info.can_replace,
+        can_make_primary: info.can_make_primary,
     }
 }
 

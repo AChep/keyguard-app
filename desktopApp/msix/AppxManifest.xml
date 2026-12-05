@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  MSIX manifest template. The placeholders wrapped in "at" signs are replaced by the
+  `prepare*Msix*` Gradle tasks in desktopApp/build.gradle.kts, see the
+  desktopApp/msix/README.md for the list of the properties.
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+  xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
+  xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+  xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:desktop4="http://schemas.microsoft.com/appx/manifest/desktop/windows10/4"
+  xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap3 uap5 uap10 com desktop desktop4 desktop6 rescap">
+
+  <Identity
+    Name="@IDENTITY_NAME@"
+    Publisher="@PUBLISHER@"
+    Version="@VERSION@"
+    ProcessorArchitecture="@PROCESSOR_ARCHITECTURE@" />
+
+  <Properties>
+    <DisplayName>Keyguard App</DisplayName>
+    <PublisherDisplayName>@PUBLISHER_DISPLAY_NAME@</PublisherDisplayName>
+    <Description>Secure password manager that's also nice to use</Description>
+    <Logo>Assets\StoreLogo.png</Logo>
+    <!--
+      Keep the vault in %LOCALAPPDATA%\ArtemChepurnyi\keyguard, shared with
+      the MSI install and kept on uninstall, instead of the package-private
+      LocalCache directory. Requires the 'unvirtualizedResources' capability
+      and Windows 10 version 1903 or later.
+    -->
+    <desktop6:FileSystemWriteVirtualization>disabled</desktop6:FileSystemWriteVirtualization>
+    <desktop6:RegistryWriteVirtualization>disabled</desktop6:RegistryWriteVirtualization>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.18362.0" MaxVersionTested="10.0.22621.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+
+  <Applications>
+    <Application Id="Keyguard" Executable="Keyguard.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="Keyguard"
+        Description="Secure password manager that's also nice to use"
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
+      </uap:VisualElements>
+      <Extensions>
+        <!-- Opt in through StartupTask; login launches must not activate a running window. -->
+        <uap5:Extension Category="windows.startupTask" Executable="Keyguard.exe"
+          EntryPoint="Windows.FullTrustApplication" uap10:Parameters="--launch-at-login">
+          <uap5:StartupTask TaskId="KeyguardStartup" Enabled="false" DisplayName="Keyguard" />
+        </uap5:Extension>
+        <com:Extension Category="windows.comServer">
+          <com:ComServer>
+            <com:ExeServer Executable="Keyguard.exe" Arguments="--windows-passkey-provider" DisplayName="Keyguard">
+              <com:Class Id="@PASSKEY_CLSID@" DisplayName="Keyguard passkeys" />
+            </com:ExeServer>
+          </com:ComServer>
+        </com:Extension>
+        <!--
+          Browsers may start a program inside the package only through an
+          alias. `keyguard browsers` points the native messaging manifests at
+          %LOCALAPPDATA%\Microsoft\WindowsApps\keyguard-browser-host.exe.
+        -->
+        <uap3:Extension Category="windows.appExecutionAlias" Executable="app\resources\keyguard-browser-host.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap3:AppExecutionAlias>
+            <desktop:ExecutionAlias Alias="keyguard-browser-host.exe" />
+          </uap3:AppExecutionAlias>
+        </uap3:Extension>
+      </Extensions>
+    </Application>
+    <!-- Each application can declare one alias extension, so the CLI has its own entry. -->
+    <Application Id="KeyguardCli" Executable="app\resources\keyguard.exe" EntryPoint="Windows.FullTrustApplication"
+      desktop4:Subsystem="console" desktop4:SupportsMultipleInstances="true">
+      <uap:VisualElements AppListEntry="none" DisplayName="Keyguard CLI"
+        Description="Keyguard command-line tool" BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" />
+      <Extensions>
+        <uap5:Extension Category="windows.appExecutionAlias">
+          <uap5:AppExecutionAlias desktop4:Subsystem="console">
+            <uap5:ExecutionAlias Alias="keyguard.exe" />
+          </uap5:AppExecutionAlias>
+        </uap5:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <!-- Linked devices sync: the relay and other devices, also on the local network. -->
+    <Capability Name="internetClientServer" />
+    <Capability Name="privateNetworkClientServer" />
+    <rescap:Capability Name="runFullTrust" />
+    <rescap:Capability Name="unvirtualizedResources" />
+  </Capabilities>
+</Package>

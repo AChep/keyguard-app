@@ -4,6 +4,8 @@ import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.service.credentialexchange.model.CxfCredential
 import com.artemchep.keyguard.common.service.credentialexchange.model.CxfCredentialType
 import com.artemchep.keyguard.common.service.credentialexchange.model.CxfEditableField
+import com.artemchep.keyguard.common.service.imports.mapping.importedExpiryOrNull
+import com.artemchep.keyguard.common.util.toIsoLocalDateOrNull
 
 /**
  * The separator the three street-address lines are packed into one `string`
@@ -25,10 +27,6 @@ private const val ADDRESS_LINE_SEPARATOR = "\n"
 
 private const val YEAR_PAD = 4
 private const val MONTH_PAD = 2
-private const val MONTH_MIN = 1
-private const val MONTH_MAX = 12
-private const val TWO_DIGIT_YEAR_MAX = 99
-private const val TWO_DIGIT_YEAR_BASE = 2000
 
 /**
  * Maps a Keyguard card into a credit-card credential, or `null` when there is
@@ -58,26 +56,36 @@ internal fun yearMonthOrNull(
     month: String?,
     year: String?,
 ): CxfEditableField? {
-    val monthValue = month?.trim()?.toIntOrNull()
-        ?.takeIf { it in MONTH_MIN..MONTH_MAX }
-    val yearValue = year?.trim()?.toIntOrNull()
-        ?.takeIf { it >= 0 }
-        ?.let { value ->
-            if (value <= TWO_DIGIT_YEAR_MAX) value + TWO_DIGIT_YEAR_BASE else value
-        }
-    if (monthValue == null || yearValue == null) {
+    val expiry = importedExpiryOrNull(
+        month = month?.trim()?.toIntOrNull(),
+        year = year?.trim()?.toIntOrNull()?.takeIf { it >= 0 },
+    )
+    val yearValue = expiry?.year
+    val monthValue = expiry?.month
+    if (yearValue == null || monthValue == null) {
         return null
     }
     val value = buildString {
-        append(yearValue.toString().padStart(YEAR_PAD, '0'))
+        append(yearValue.padStart(YEAR_PAD, '0'))
         append('-')
-        append(monthValue.toString().padStart(MONTH_PAD, '0'))
+        append(monthValue.padStart(MONTH_PAD, '0'))
     }
     return CxfEditableField(
         fieldType = CxfEditableField.FIELD_TYPE_YEAR_MONTH,
         value = value,
     )
 }
+
+/**
+ * A `date` field of the value, or `null` when it is not a valid
+ * `YYYY-MM-DD`.
+ */
+internal fun dateOrNull(
+    value: String?,
+): CxfEditableField? = editableFieldOrNull(
+    value?.toIsoLocalDateOrNull()?.toString(),
+    CxfEditableField.FIELD_TYPE_DATE,
+)
 
 /**
  * Maps a Keyguard identity into person-name + address + custom-fields
@@ -175,6 +183,63 @@ private fun buildIdentityCustomFields(
 }
 
 /**
+ * Maps a Keyguard bank account into a custom-fields credential, as CXF has no
+ * bank-account credential, or `null` when nothing in it is set. One field per
+ * member that is set, an empty one included, in Bitwarden's order. The account
+ * number, PIN, SWIFT code and IBAN are concealed, as on Bitwarden; every value
+ * is a string, as a number may start with zeros.
+ */
+internal fun mapBankAccount(
+    bankAccount: DSecret.BankAccount,
+): CxfCredential.CustomFields? {
+    fun field(
+        value: String?,
+        label: String,
+        fieldType: String = CxfEditableField.FIELD_TYPE_STRING,
+    ) = editableFieldOrNull(value, fieldType, label, keepBlank = true)
+    val concealed = CxfEditableField.FIELD_TYPE_CONCEALED_STRING
+
+    val fields = listOfNotNull(
+        field(bankAccount.bankName, CxfBankAccountLabels.BANK_NAME),
+        field(bankAccount.nameOnAccount, CxfBankAccountLabels.NAME_ON_ACCOUNT),
+        field(bankAccount.accountType, CxfBankAccountLabels.ACCOUNT_TYPE),
+        field(bankAccount.accountNumber, CxfBankAccountLabels.ACCOUNT_NUMBER, concealed),
+        field(bankAccount.routingNumber, CxfBankAccountLabels.ROUTING_NUMBER),
+        field(bankAccount.branchNumber, CxfBankAccountLabels.BRANCH_NUMBER),
+        field(bankAccount.pin, CxfBankAccountLabels.PIN, concealed),
+        field(bankAccount.swiftCode, CxfBankAccountLabels.SWIFT_CODE, concealed),
+        field(bankAccount.iban, CxfBankAccountLabels.IBAN, concealed),
+        field(bankAccount.bankContactPhone, CxfBankAccountLabels.BANK_CONTACT_PHONE),
+    )
+    if (fields.isEmpty()) {
+        return null
+    }
+    return CxfCredential.CustomFields(
+        fields = fields,
+        label = CxfBankAccountLabels.CREDENTIAL,
+    )
+}
+
+/**
+ * The labels of the custom fields a bank account is exported as: Bitwarden's
+ * names of its members. Stable English, like [CxfIdentityOverflowLabels], as
+ * they are part of the document rather than of Keyguard's interface.
+ */
+private object CxfBankAccountLabels {
+    const val CREDENTIAL = "Bank account"
+    const val BANK_NAME = "Bank name"
+    const val NAME_ON_ACCOUNT = "Name on account"
+    const val ACCOUNT_TYPE = "Account type"
+    const val ACCOUNT_NUMBER = "Account number"
+    const val ROUTING_NUMBER = "Routing number"
+    const val BRANCH_NUMBER = "Branch number"
+    const val PIN = "PIN"
+    const val SWIFT_CODE = "SWIFT code"
+    const val IBAN = "IBAN"
+    const val BANK_CONTACT_PHONE = "Bank contact phone"
+}
+
+/**
  * Maps free-form notes into a note credential,
  * or `null` when blank.
  */
@@ -219,12 +284,13 @@ internal fun mapCustomFields(
     )
 }
 
-private fun editableFieldOrNull(
+internal fun editableFieldOrNull(
     value: String?,
     fieldType: String,
     label: String? = null,
+    keepBlank: Boolean = false,
 ): CxfEditableField? = value
-    ?.takeIf { it.isNotBlank() }
+    ?.takeIf { keepBlank || it.isNotBlank() }
     ?.let {
         CxfEditableField(
             fieldType = fieldType,

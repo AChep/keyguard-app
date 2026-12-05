@@ -56,6 +56,9 @@ internal fun hotFieldValues(
         source.identity?.phone
             ?.takeIf { it.isNotBlank() }
             ?.let(::add)
+        source.bankAccount?.bankContactPhone
+            ?.takeIf { it.isNotBlank() }
+            ?.let(::add)
     }
         .takeIf(List<String>::isNotEmpty)
         ?.let { values ->
@@ -161,7 +164,8 @@ internal fun searchableCustomFieldNames(
     source: DSecret,
 ): List<String> = source.fields
     .mapNotNull(::searchableCustomFieldName)
-    .orEmpty()
+    .orEmpty() + (source.environment as? com.artemchep.keyguard.feature.environments.EnvironmentPayload.Decoded)
+    ?.definition?.variables.orEmpty().map { it.name }.filter(String::isNotBlank)
 
 internal fun searchableCustomFieldValue(
     field: DSecret.Field,
@@ -255,6 +259,8 @@ internal fun coldFieldValues(
     source.card?.number
         ?.takeIf { !source.reprompt && it.isNotBlank() }
         ?.let { put(VaultTextField.CardNumber, listOf(it)) }
+
+    putAll(recordColdFieldValues(source))
 }
 
 internal fun searchFingerprint(
@@ -335,6 +341,7 @@ internal fun searchFingerprint(
         add(sshKey.publicKey.orEmpty())
         add(sshKey.fingerprint.orEmpty())
     }
+    recordSearchParts(source).forEach(::add)
     source.gpgKey?.let { gpgKey ->
         add(gpgKey.privateKeyArmored.orEmpty())
         add(gpgKey.publicKeyArmored.orEmpty())

@@ -11,7 +11,7 @@ import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherDeleteRequ
 import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherMoveRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherRestoreRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherUnarchiveRequest
-import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherWithIdRequest
+import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherRequest
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -221,7 +221,7 @@ class ServerEnvApiCipherBulkTest {
     private val RecordedRequest.json: JsonObject
         get() = apiJson.parseToJsonElement(body).jsonObject
 
-    private fun createCipherRequest() = CipherWithIdRequest(
+    private fun createCipherRequest() = CipherRequest(
         id = "cipher-share",
         key = null,
         type = CipherTypeEntity.SecureNote,

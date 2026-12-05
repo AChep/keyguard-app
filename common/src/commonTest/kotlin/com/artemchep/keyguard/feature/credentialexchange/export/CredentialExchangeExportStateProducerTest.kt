@@ -29,6 +29,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
@@ -221,7 +222,7 @@ class CredentialExchangeExportStateProducerTest {
     }
 
     @Test
-    fun `every account failing is an error, not an empty review`() {
+    fun `every account failing is an error not an empty review`() {
         // An empty list next to a Cancel button would report an internal failure
         // to the requesting app as the user declining.
         val recorder = CompleteRecorder()
@@ -306,6 +307,25 @@ class CredentialExchangeExportStateProducerTest {
     }
 
     @Test
+    fun `a vault containing only environments with references still shows its warning`() {
+        val recorder = CompleteRecorder()
+        val skips = cxfExportSkips(CxfExportSkipReason.EnvironmentReference to 1).titled("Production")
+        val accounts = profileAccountsWith(
+            CountingFailureExportService(setOf("acc-1", "acc-2"), skips = skips),
+        )
+        val stage = Step.Review(accounts).render(recorder).stage()
+        val review = assertIs<CredentialExchangeExportState.Stage.Review>(stage)
+        assertTrue(review.items.isEmpty())
+        assertNull(review.onConfirm)
+        val note = review.skipped.single()
+        assertEquals("EnvironmentReference", note.id)
+        assertEquals(2, note.count)
+        assertEquals(listOf("Production"), note.titles.map { it.text })
+        assertNotNull(note.onToggle)
+        assertTrue(recorder.results.isEmpty())
+    }
+
+    @Test
     fun `a partly failing vault still offers the transfer`() {
         // One account lost, one intact: the review must render, warn, and let
         // the user send what survived.
@@ -370,7 +390,7 @@ class CredentialExchangeExportStateProducerTest {
     }
 
     @Test
-    fun `an unknown account is unavailable, not an empty review`() {
+    fun `an unknown account is unavailable not an empty review`() {
         // An empty review would read "There are no credentials to transfer", which is
         // the right sentence for a real account that happens to be empty and the
         // wrong one for an account that is gone.
@@ -385,7 +405,7 @@ class CredentialExchangeExportStateProducerTest {
     }
 
     @Test
-    fun `the unavailable stage reports a cancellation, never a failure`() {
+    fun `the unavailable stage reports a cancellation never a failure`() {
         // The distinction the stage exists for: nothing malfunctioned, so the
         // requesting app must hear the user's own withdrawal rather than an error.
         val recorder = CompleteRecorder()
@@ -401,7 +421,7 @@ class CredentialExchangeExportStateProducerTest {
     }
 
     @Test
-    fun `the un-verified gate renders the verification stage, not a spinner`() {
+    fun `the un-verified gate renders the verification stage not a spinner`() {
         // The stage carries the verification form itself, so it can never be a
         // `Loadable.Loading` — a spinner cannot collect a password, and the screen
         // would have no way forward and no way to answer the requesting app.

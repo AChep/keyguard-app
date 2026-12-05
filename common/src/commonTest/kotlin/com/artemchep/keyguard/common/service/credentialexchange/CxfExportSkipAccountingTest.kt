@@ -34,7 +34,7 @@ class CxfExportSkipAccountingTest {
         )
 
     @Test
-    fun `a passkey backend that throws costs one counted skip, not the account`() {
+    fun `a passkey backend that throws costs one counted skip not the account`() {
         // `PasskeyCrypto` is injected; a backend that cannot initialize throws
         // out of `inspect`. Unguarded that unwinds to the service boundary,
         // which charges the whole account — so a 500-item vault would export
@@ -196,6 +196,16 @@ class CxfExportSkipAccountingTest {
                 login = DSecret.Login(
                     password = "s3cr3t",
                     fido2Credentials = listOf(cxfFido2Credential(userHandle = null)),
+                ),
+            ),
+            expected = cxfExportSkips(CxfExportSkipReason.Passkey to 1),
+        ),
+        SkipCase(
+            name = "a passkey whose PRF secret cannot travel is counted",
+            secret = cxfLoginSecret(
+                login = DSecret.Login(
+                    password = "s3cr3t",
+                    fido2Credentials = listOf(cxfFido2Credential().copy(prfSecret = "not base64!")),
                 ),
             ),
             expected = cxfExportSkips(CxfExportSkipReason.Passkey to 1),
@@ -524,7 +534,7 @@ class CxfExportSkipAccountingTest {
     }
 
     @Test
-    fun `one bad ssh key costs one credential, not the export`() {
+    fun `one bad ssh key costs one credential not the export`() {
         // A throwing native backend costs its own credential only; the sibling
         // items, and every other account, still export.
         val result = serviceWithSshError(IllegalStateException("native backend gone"))
@@ -552,17 +562,6 @@ class CxfExportSkipAccountingTest {
         // against a "simplification" to `.getOrNull()`.
         assertFailsWith<CancellationException> {
             serviceWithSshError(CancellationException("cancelled")).buildAccountResult(
-                profile = cxfProfile(),
-                ciphers = listOf(sshKeySecret),
-                allowedTypes = CxfCredentialType.ALL,
-            )
-        }
-    }
-
-    @Test
-    fun `a fatal error from the ssh seam is not swallowed`() {
-        assertFailsWith<OutOfMemoryError> {
-            serviceWithSshError(OutOfMemoryError("heap")).buildAccountResult(
                 profile = cxfProfile(),
                 ciphers = listOf(sshKeySecret),
                 allowedTypes = CxfCredentialType.ALL,

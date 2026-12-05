@@ -1,11 +1,13 @@
 //! Unix domain socket serving for the Keyguard GPG agent.
 
-use crate::assuan;
 use crate::ipc::client::IpcClient;
 use anyhow::{Context, Result};
+use common_gpg_agent_rust::messages::CallerIdentity;
+use keyguard_agent_identity::caller_guard::CallerGuard;
 use keyguard_agent_identity::socket_lifecycle::{
     current_uid, entry_identity, wait_for_shutdown_request, SocketLifecycle,
 };
+use keyguard_gpg_agent_assuan as assuan;
 use std::ffi::OsString;
 use std::fs;
 use std::future::Future;
@@ -15,7 +17,7 @@ use std::os::unix::ffi::OsStringExt;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use tokio::net::UnixListener;
+use tokio::net::{UnixListener, UnixStream};
 use tokio::sync::{oneshot, Semaphore};
 use tokio::task::{JoinError, JoinSet};
 use tracing::{info, warn};
@@ -49,7 +51,9 @@ struct ResolvedSocketPath {
 
 pub async fn serve<F>(
     ipc_client: IpcClient,
+    gnupg_version: String,
     socket_path: &Path,
+    lifecycle_lock_directory: Option<&Path>,
     parent_stdin_closed: oneshot::Receiver<()>,
     on_ready: F,
 ) -> Result<()>
@@ -62,7 +66,12 @@ where
     ensure_socket_parent_dir(bind_path)?;
 
     let uid = current_uid();
-    let lifecycle_lock = LIFECYCLE.acquire_lifecycle_lock(bind_path, uid)?;
+    let lifecycle_lock = match lifecycle_lock_directory {
+        Some(directory) => {
+            LIFECYCLE.acquire_lifecycle_lock_in_directory(bind_path, uid, directory)?
+        }
+        None => LIFECYCLE.acquire_lifecycle_lock(bind_path, uid)?,
+    };
     LIFECYCLE
         .prepare_socket_path_for_bind(bind_path, uid)
         .await?;
@@ -99,7 +108,10 @@ where
     let outcome = accept_until(
         listener,
         ipc_client,
-        socket_path.to_string_lossy().into_owned(),
+        Arc::new(assuan::AgentInfo::new(
+            socket_path.to_string_lossy().into_owned(),
+            gnupg_version,
+        )),
         wait_for_shutdown_request(parent_stdin_closed),
         default_max_connections(),
     )
@@ -211,12 +223,14 @@ fn read_assuan_socket_redirect(socket_path: &Path) -> Result<Option<PathBuf>> {
         );
     }
 
-    parse_assuan_redirection(&contents).map(Some).with_context(|| {
-        format!(
-            "malformed Assuan socket redirect at {}",
-            socket_path.display()
-        )
-    })
+    parse_assuan_redirection(&contents)
+        .map(Some)
+        .with_context(|| {
+            format!(
+                "malformed Assuan socket redirect at {}",
+                socket_path.display()
+            )
+        })
 }
 
 fn parse_assuan_redirection(contents: &[u8]) -> Result<PathBuf> {
@@ -251,12 +265,35 @@ fn parse_assuan_redirection(contents: &[u8]) -> Result<PathBuf> {
 async fn accept_until<F, R>(
     listener: UnixListener,
     ipc_client: IpcClient,
-    socket_name: String,
+    info: Arc<assuan::AgentInfo>,
     shutdown: F,
     max_connections: usize,
 ) -> Result<R>
 where
     F: Future<Output = R>,
+{
+    accept_until_with(
+        listener,
+        ipc_client,
+        info,
+        shutdown,
+        max_connections,
+        keyguard_agent_proto_adapter::caller_from_unix_stream,
+    )
+    .await
+}
+
+async fn accept_until_with<F, R, I>(
+    listener: UnixListener,
+    ipc_client: IpcClient,
+    info: Arc<assuan::AgentInfo>,
+    shutdown: F,
+    max_connections: usize,
+    identify: I,
+) -> Result<R>
+where
+    F: Future<Output = R>,
+    I: Fn(&UnixStream) -> (Option<CallerIdentity>, CallerGuard) + Clone + Send + 'static,
 {
     if max_connections == 0 {
         anyhow::bail!("maximum GPG agent connections must be greater than zero");
@@ -301,51 +338,21 @@ where
             }
         };
 
-        #[cfg(target_os = "macos")]
-        let (caller, macos_guard) =
-            match crate::caller_identity::caller_context_from_unix_stream(&stream) {
-                Some(context) => (Some(context.caller), context.macos_guard),
-                None => (None, None),
-            };
-        #[cfg(target_os = "linux")]
-        let (caller, linux_guard) =
-            match crate::caller_identity::caller_context_from_unix_stream(&stream) {
-                Some(context) => (Some(context.caller), context.linux_guard),
-                None => (None, None),
-            };
-        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-        let caller = crate::caller_identity::caller_from_unix_stream(&stream);
+        let identify = identify.clone();
         let ipc_client = ipc_client.clone();
-        let socket_name = socket_name.clone();
+        let info = Arc::clone(&info);
         tasks.spawn(async move {
-            // Keep the permit for the full Assuan session.
-            let _permit = permit;
-            #[cfg(target_os = "macos")]
-            {
-                assuan::serve_connection_with_macos_guard(
-                    stream,
-                    ipc_client,
-                    caller,
-                    macos_guard,
-                    socket_name,
-                )
-                .await
-            }
-            #[cfg(target_os = "linux")]
-            {
-                assuan::serve_connection_with_linux_guard(
-                    stream,
-                    ipc_client,
-                    caller,
-                    linux_guard,
-                    socket_name,
-                )
-                .await
-            }
-            #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-            {
-                assuan::serve_connection(stream, ipc_client, caller, socket_name).await
-            }
+            // Identity collection reads /proc or validates code signatures. Keep it
+            // off the listener and workers. The stream and permit stay with the
+            // blocking work until it returns, even if shutdown aborts this task.
+            // The permit is then kept for the full Assuan session.
+            let (stream, caller, caller_guard, _permit) = tokio::task::spawn_blocking(move || {
+                let (caller, guard) = identify(&stream);
+                (stream, caller, guard, permit)
+            })
+            .await
+            .context("GPG caller identity collection did not complete")?;
+            assuan::serve_connection(stream, ipc_client, caller, caller_guard, info).await
         });
     };
 
@@ -543,13 +550,19 @@ fn validate_external_socket_parent(parent: &Path, uid: libc::uid_t) -> Result<()
 #[cfg(test)]
 mod tests {
     use super::*;
+    use common_gpg_agent_rust::messages::{ipc_request, ipc_response};
     use keyguard_agent_identity::socket_lifecycle::lifecycle_lock_path;
+    use keyguard_gpg_agent_assuan::ipc::{BoxFuture, IpcTransport};
     use std::fs;
     use std::os::unix::ffi::OsStrExt;
     use std::os::unix::fs::{symlink, PermissionsExt};
     use std::os::unix::net::UnixListener as StdUnixListener;
-    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    use std::sync::{Condvar, Mutex};
+    use std::time::Duration;
     use tempfile::tempdir;
+    use tokio::io::AsyncReadExt;
+    use tokio::time::timeout;
 
     #[test]
     fn connection_cap_preserves_fd_reserve_and_never_reaches_zero() {
@@ -577,9 +590,8 @@ mod tests {
         let contents = assuan_redirect_contents(&bind_path);
         fs::write(&public_path, &contents).expect("write redirect");
 
-        let resolved =
-            resolve_assuan_socket_path_with(&public_path, test_current_dir(tmp.path()))
-                .expect("resolve redirect");
+        let resolved = resolve_assuan_socket_path_with(&public_path, test_current_dir(tmp.path()))
+            .expect("resolve redirect");
 
         assert_eq!(resolved.bind_path, bind_path);
         assert!(resolved.redirected);
@@ -630,9 +642,8 @@ mod tests {
         fs::write(&second_redirect, assuan_redirect_contents(&final_socket))
             .expect("write second redirect");
 
-        let resolved =
-            resolve_assuan_socket_path_with(&public_path, test_current_dir(tmp.path()))
-                .expect("resolve first redirect");
+        let resolved = resolve_assuan_socket_path_with(&public_path, test_current_dir(tmp.path()))
+            .expect("resolve first redirect");
 
         assert_eq!(resolved.bind_path, second_redirect);
         assert_ne!(resolved.bind_path, final_socket);
@@ -642,17 +653,15 @@ mod tests {
     fn missing_path_and_existing_socket_are_not_treated_as_redirects() {
         let tmp = tempdir().expect("tempdir");
         let missing_path = tmp.path().join("missing.sock");
-        let missing =
-            resolve_assuan_socket_path_with(&missing_path, test_current_dir(tmp.path()))
-                .expect("resolve missing socket");
+        let missing = resolve_assuan_socket_path_with(&missing_path, test_current_dir(tmp.path()))
+            .expect("resolve missing socket");
         assert_eq!(missing.bind_path, missing_path);
         assert!(!missing.redirected);
 
         let socket_path = tmp.path().join("existing.sock");
         let _listener = StdUnixListener::bind(&socket_path).expect("bind existing socket");
-        let socket =
-            resolve_assuan_socket_path_with(&socket_path, test_current_dir(tmp.path()))
-                .expect("resolve existing socket");
+        let socket = resolve_assuan_socket_path_with(&socket_path, test_current_dir(tmp.path()))
+            .expect("resolve existing socket");
         assert_eq!(socket.bind_path, socket_path);
         assert!(!socket.redirected);
     }
@@ -677,9 +686,8 @@ mod tests {
             let public_path = tmp.path().join(format!("S.gpg-agent-{index}"));
             fs::write(&public_path, contents).expect("write malformed redirect");
 
-            let error =
-                resolve_assuan_socket_path_with(&public_path, test_current_dir(tmp.path()))
-                    .expect_err("malformed redirect must fail");
+            let error = resolve_assuan_socket_path_with(&public_path, test_current_dir(tmp.path()))
+                .expect_err("malformed redirect must fail");
 
             assert!(
                 format!("{error:#}").contains("malformed Assuan socket redirect"),
@@ -702,9 +710,8 @@ mod tests {
         assert_eq!(contents.len(), ASSUAN_REDIRECTION_MAX_BYTES + 1);
         fs::write(&public_path, &contents).expect("write oversized redirect");
 
-        let error =
-            resolve_assuan_socket_path_with(&public_path, test_current_dir(tmp.path()))
-                .expect_err("oversized redirect must fail");
+        let error = resolve_assuan_socket_path_with(&public_path, test_current_dir(tmp.path()))
+            .expect_err("oversized redirect must fail");
 
         assert!(format!("{error:#}").contains("too large"));
         assert_eq!(fs::read(&public_path).expect("read redirect"), contents);
@@ -721,9 +728,8 @@ mod tests {
         let identity = LIFECYCLE
             .owned_socket_identity(&bind_path, current_uid())
             .expect("socket identity");
-        let resolved =
-            resolve_assuan_socket_path_with(&public_path, test_current_dir(tmp.path()))
-                .expect("resolve redirect");
+        let resolved = resolve_assuan_socket_path_with(&public_path, test_current_dir(tmp.path()))
+            .expect("resolve redirect");
 
         LIFECYCLE.cleanup_socket_file(&resolved.bind_path, identity, current_uid());
 
@@ -742,9 +748,8 @@ mod tests {
         let bind_path = tmp.path().join("S.gpg-agent.real");
         let redirect_contents = assuan_redirect_contents(&bind_path);
         fs::write(&public_path, &redirect_contents).expect("write redirect");
-        let resolved =
-            resolve_assuan_socket_path_with(&public_path, test_current_dir(tmp.path()))
-                .expect("resolve redirect");
+        let resolved = resolve_assuan_socket_path_with(&public_path, test_current_dir(tmp.path()))
+            .expect("resolve redirect");
 
         let actual_lock_path = lifecycle_lock_path(&resolved.bind_path, current_uid())
             .expect("derive actual socket lock path");
@@ -990,5 +995,106 @@ mod tests {
 
         assert!(dropped.load(Ordering::SeqCst));
         assert!(tasks.is_empty());
+    }
+
+    #[derive(Default)]
+    struct Gate {
+        open: Mutex<bool>,
+        opened: Condvar,
+    }
+
+    impl Gate {
+        fn wait(&self) {
+            let open = self.open.lock().unwrap();
+            let _open = self.opened.wait_while(open, |open| !*open).unwrap();
+        }
+
+        fn open(&self) {
+            *self.open.lock().unwrap() = true;
+            self.opened.notify_all();
+        }
+    }
+
+    /// Opens the gate when dropped. A Tokio test runtime waits for blocking
+    /// tasks on drop, so a failed assert must not leave them gated.
+    struct GateGuard(Arc<Gate>);
+
+    impl Drop for GateGuard {
+        fn drop(&mut self) {
+            self.0.open();
+        }
+    }
+
+    struct UnusedTransport;
+
+    impl IpcTransport for UnusedTransport {
+        fn round_trip(
+            &self,
+            _request: ipc_request::Request,
+        ) -> BoxFuture<'_, Result<ipc_response::Response>> {
+            Box::pin(async { anyhow::bail!("an unserved connection must not reach IPC") })
+        }
+    }
+
+    #[tokio::test]
+    async fn blocked_identity_collection_does_not_stall_accepts_or_shutdown() {
+        let tmp = tempdir().expect("tempdir");
+        let socket_path = tmp.path().join("S.gpg-agent");
+        let listener = UnixListener::bind(&socket_path).expect("bind socket");
+        let gate = Arc::new(Gate::default());
+        let gate_guard = GateGuard(Arc::clone(&gate));
+        let entered = Arc::new(AtomicUsize::new(0));
+        let identify = {
+            let entered = Arc::clone(&entered);
+            move |_: &UnixStream| {
+                entered.fetch_add(1, Ordering::SeqCst);
+                gate.wait();
+                (None, CallerGuard::default())
+            }
+        };
+
+        let mut clients = Vec::new();
+        for _ in 0..2 {
+            clients.push(UnixStream::connect(&socket_path).await.expect("connect"));
+        }
+
+        let (shutdown_tx, shutdown_rx) = oneshot::channel();
+        let listener_task = tokio::spawn(accept_until_with(
+            listener,
+            IpcClient::new(UnusedTransport),
+            Arc::new(assuan::AgentInfo::new("test".into(), "2.5.24".into())),
+            async move {
+                let _ = shutdown_rx.await;
+            },
+            2,
+            identify,
+        ));
+
+        // Both collections are blocked at once, so they are not serialized.
+        timeout(Duration::from_secs(1), async {
+            while entered.load(Ordering::SeqCst) < 2 {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .expect("both identity collections must start");
+        shutdown_tx.send(()).unwrap();
+        timeout(Duration::from_secs(1), listener_task)
+            .await
+            .expect("shutdown must not wait for blocked identity collection")
+            .unwrap()
+            .unwrap();
+
+        // The orphaned collections finish and drop their streams without the
+        // Assuan greeting.
+        drop(gate_guard);
+        for client in &mut clients {
+            let mut byte = [0u8; 1];
+            let read = timeout(Duration::from_secs(1), client.read(&mut byte))
+                .await
+                .expect("orphaned collection must drop its stream")
+                .unwrap();
+            assert_eq!(read, 0);
+        }
     }
 }

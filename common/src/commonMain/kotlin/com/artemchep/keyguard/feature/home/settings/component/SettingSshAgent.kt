@@ -1,8 +1,6 @@
 package com.artemchep.keyguard.feature.home.settings.component
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.artemchep.keyguard.common.io.launchIn
@@ -15,25 +13,20 @@ import com.artemchep.keyguard.feature.home.settings.LocalSettingPaneComponents
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.Platform
 import com.artemchep.keyguard.platform.util.hasWatch
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
-import com.artemchep.keyguard.ui.DisabledEmphasisAlpha
+import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.icons.KeyguardSshKey
-import com.artemchep.keyguard.ui.theme.combineAlpha
-import com.artemchep.keyguard.ui.theme.info
-import com.artemchep.keyguard.ui.theme.ok
-import org.jetbrains.compose.resources.stringResource
 import kotlinx.coroutines.flow.combine
-import org.kodein.di.DirectDI
-import org.kodein.di.instance
+import org.jetbrains.compose.resources.stringResource
+import org.koin.core.scope.Scope
 
 fun settingSshAgentProvider(
-    directDI: DirectDI,
+    koinScope: Scope,
 ) = settingSshAgentProvider(
-    getSshAgent = directDI.instance(),
-    getSshAgentStatus = directDI.instance(),
-    putSshAgent = directDI.instance(),
-    windowCoroutineScope = directDI.instance(),
+    getSshAgent = koinScope.get(),
+    getSshAgentStatus = koinScope.get(),
+    putSshAgent = koinScope.get(),
+    windowCoroutineScope = koinScope.get(),
 )
 
 fun settingSshAgentProvider(
@@ -92,32 +85,12 @@ private fun SettingSshAgent(
         icon = Icons.Outlined.KeyguardSshKey,
         title = {
             Text(
-                text = stringResource(Res.string.pref_item_ssh_agent_title),
+                text = stringResource(Res.string.agent_title, stringResource(Res.string.protocol_ssh)),
             )
         },
         text = {
-            val statusColor = when (status) {
-                AgentStatus.Unsupported,
-                AgentStatus.Stopped,
-                    -> LocalContentColor.current
-                    .combineAlpha(DisabledEmphasisAlpha)
-
-                AgentStatus.Starting -> MaterialTheme.colorScheme.info
-                AgentStatus.Ready -> MaterialTheme.colorScheme.ok
-                AgentStatus.Failed -> MaterialTheme.colorScheme.error
-            }
-            val statusText = stringResource(
-                when (status) {
-                    AgentStatus.Unsupported -> Res.string.pref_item_ssh_agent_status_unsupported
-                    AgentStatus.Stopped -> Res.string.pref_item_ssh_agent_status_stopped
-                    AgentStatus.Starting -> Res.string.pref_item_ssh_agent_status_starting
-                    AgentStatus.Ready -> Res.string.pref_item_ssh_agent_status_ready
-                    AgentStatus.Failed -> Res.string.pref_item_ssh_agent_status_failed
-                },
-            )
-            Text(
-                color = statusColor,
-                text = statusText,
+            AgentStatusText(
+                status = status,
             )
         },
         checked = checked,

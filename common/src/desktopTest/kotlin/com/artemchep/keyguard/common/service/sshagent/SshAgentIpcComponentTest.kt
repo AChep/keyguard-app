@@ -1,13 +1,25 @@
 package com.artemchep.keyguard.common.service.sshagent
 
+import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.model.MasterSession
 import com.artemchep.keyguard.common.model.SshAgentFilter
-import com.artemchep.keyguard.common.service.agent.TestOnlyUnverifiedAgentIpcApi
-import com.artemchep.keyguard.common.service.agent.TestOnlyUnverifiedAgentIpcPeer
-import com.artemchep.keyguard.common.service.logging.LogLevel
-import com.artemchep.keyguard.common.service.logging.LogRepository
+import com.artemchep.keyguard.common.service.agent.AgentIpcMessages
+import com.artemchep.keyguard.common.service.agent.agentIpcLocation
+import com.artemchep.keyguard.common.service.agent.openAgentIpcTestChannel
+import com.artemchep.keyguard.common.service.logging.LogRepositoryBridge
+import com.artemchep.keyguard.common.service.vault.testDomainSessionAccess
 import com.artemchep.keyguard.common.usecase.GetSshAgentFilter
 import com.artemchep.keyguard.common.usecase.GetVaultSession
+import com.artemchep.keyguard.util.agentipc.AgentIpcExpectedPeer
+import com.artemchep.keyguard.util.agentipc.AgentIpcOwnProcessTestApi
+import java.io.IOException
+import java.nio.ByteBuffer
+import java.nio.channels.ByteChannel
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -16,43 +28,23 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.decodeFromByteArray
 import kotlinx.serialization.encodeToByteArray
 import kotlinx.serialization.protobuf.ProtoBuf
-import java.net.StandardProtocolFamily
-import java.net.UnixDomainSocketAddress
-import java.nio.ByteBuffer
-import java.nio.channels.SocketChannel
-import java.nio.file.Files
-import java.nio.file.Path
-import java.io.IOException
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 /**
- * Component tests for [SshAgentIpcServer] using a real Unix domain socket.
+ * Component tests for [SshAgentIpcServer] using the platform IPC transport.
  *
- * These tests start the IPC server on a temporary socket file, connect as
+ * These tests start the IPC server on a Unix socket or Windows named pipe, connect as
  * a client, and exchange actual length-prefixed protobuf messages to verify
  * the full I/O path works end-to-end.
  */
 @OptIn(
     ExperimentalSerializationApi::class,
-    TestOnlyUnverifiedAgentIpcApi::class,
+    AgentIpcOwnProcessTestApi::class,
 )
 class SshAgentIpcComponentTest {
     private val protoBuf = ProtoBuf
     private val authToken = ByteArray(32) { it.toByte() }
 
-    private val logRepository = object : LogRepository {
-        override suspend fun add(
-            tag: String,
-            message: String,
-            level: LogLevel,
-        ) {
-            // Do nothing
-        }
-    }
+    private val logRepository = LogRepositoryBridge(emptyList())
 
     private val lockedVaultSession = object : GetVaultSession {
         override val valueOrNull: MasterSession? = null
@@ -63,47 +55,16 @@ class SshAgentIpcComponentTest {
         override fun invoke(): Flow<SshAgentFilter> = flowOf(SshAgentFilter())
     }
 
-    // ================================================================
-    // Unix socket integration
-    // ================================================================
-
     @Test
-    fun `server accepts connection and authenticates over unix socket`() = runBlocking {
-        withTempSocket { socketPath ->
-            val ready = CompletableDeferred<Unit>()
-            val serverScope = CoroutineScope(Dispatchers.IO + Job())
-
-            val server = SshAgentIpcServer(
-                logRepository = logRepository,
-                getVaultSession = lockedVaultSession,
-                getSshAgentFilter = sshAgentFilter,
-                authToken = authToken,
-                scope = serverScope,
-                testOnlyUnverifiedPeer = TestOnlyUnverifiedAgentIpcPeer,
-            )
-
-            // Start server in background.
-            val serverJob = serverScope.launch {
-                server.start(socketPath, onReady = ready)
-            }
-
-            // Wait for server to be ready.
-            awaitServerReady(ready, "authentication test")
-
-            // Connect client.
-            val client = withContext(Dispatchers.IO) {
-                SocketChannel.open(StandardProtocolFamily.UNIX).also {
-                    it.connect(UnixDomainSocketAddress.of(socketPath))
-                }
-            }
-
-            try {
+    fun `server accepts connection and authenticates over platform IPC`() = runBlocking {
+        withTestServer { endpoint ->
+            connect(endpoint).use { client ->
                 // Send authenticate request.
                 val authRequest = SshAgentMessages.IpcRequest(
                     id = 1L,
-                    authenticate = SshAgentMessages.AuthenticateRequest(
+                    authenticate = AgentIpcMessages.AuthenticateRequest(
                         token = authToken.copyOf(),
-                        protocolRevision = SshAgentMessages.PROTOCOL_REVISION,
+                        protocolRevision = AgentIpcMessages.PROTOCOL_REVISION,
                     ),
                 )
                 sendMessage(client, authRequest)
@@ -112,51 +73,22 @@ class SshAgentIpcComponentTest {
                 assertEquals(1L, authResponse.id)
                 assertNotNull(authResponse.authenticate)
                 assertTrue(authResponse.authenticate!!.success)
-            } finally {
-                client.close()
-                server.stop()
-                serverScope.cancel()
-                awaitServerStopped(serverJob)
             }
         }
     }
 
     @Test
-    fun `server returns empty list keys when locked cache is empty over unix socket`() = runBlocking {
-        withTempSocket { socketPath ->
-            val ready = CompletableDeferred<Unit>()
-            val serverScope = CoroutineScope(Dispatchers.IO + Job())
-
-            val server = SshAgentIpcServer(
-                logRepository = logRepository,
-                getVaultSession = lockedVaultSession,
-                getSshAgentFilter = sshAgentFilter,
-                authToken = authToken,
-                scope = serverScope,
-                testOnlyUnverifiedPeer = TestOnlyUnverifiedAgentIpcPeer,
-            )
-
-            val serverJob = serverScope.launch {
-                server.start(socketPath, onReady = ready)
-            }
-
-            awaitServerReady(ready, "list keys test")
-
-            val client = withContext(Dispatchers.IO) {
-                SocketChannel.open(StandardProtocolFamily.UNIX).also {
-                    it.connect(UnixDomainSocketAddress.of(socketPath))
-                }
-            }
-
-            try {
+    fun `server returns empty list keys when locked cache is empty over platform IPC`() = runBlocking {
+        withTestServer { endpoint ->
+            connect(endpoint).use { client ->
                 // Authenticate first.
                 sendMessage(
                     client,
                     SshAgentMessages.IpcRequest(
                         id = 1L,
-                        authenticate = SshAgentMessages.AuthenticateRequest(
+                        authenticate = AgentIpcMessages.AuthenticateRequest(
                             token = authToken.copyOf(),
-                            protocolRevision = SshAgentMessages.PROTOCOL_REVISION,
+                            protocolRevision = AgentIpcMessages.PROTOCOL_REVISION,
                         ),
                     ),
                 )
@@ -176,52 +108,23 @@ class SshAgentIpcComponentTest {
                 assertEquals(2L, listResponse.id)
                 assertNull(listResponse.error)
                 assertEquals(emptyList(), listResponse.listKeys?.keys)
-            } finally {
-                client.close()
-                server.stop()
-                serverScope.cancel()
-                awaitServerStopped(serverJob)
             }
         }
     }
 
     @Test
-    fun `server rejects bad token over unix socket`() = runBlocking {
-        withTempSocket { socketPath ->
-            val ready = CompletableDeferred<Unit>()
-            val serverScope = CoroutineScope(Dispatchers.IO + Job())
-
-            val server = SshAgentIpcServer(
-                logRepository = logRepository,
-                getVaultSession = lockedVaultSession,
-                getSshAgentFilter = sshAgentFilter,
-                authToken = authToken,
-                scope = serverScope,
-                testOnlyUnverifiedPeer = TestOnlyUnverifiedAgentIpcPeer,
-            )
-
-            val serverJob = serverScope.launch {
-                server.start(socketPath, onReady = ready)
-            }
-
-            awaitServerReady(ready, "bad token test")
-
-            val client = withContext(Dispatchers.IO) {
-                SocketChannel.open(StandardProtocolFamily.UNIX).also {
-                    it.connect(UnixDomainSocketAddress.of(socketPath))
-                }
-            }
-
-            try {
+    fun `server rejects bad token over platform IPC`() = runBlocking {
+        withTestServer { endpoint ->
+            connect(endpoint).use { client ->
                 // Send authenticate with wrong token.
                 val badToken = ByteArray(32) { 0xFF.toByte() }
                 sendMessage(
                     client,
                     SshAgentMessages.IpcRequest(
                         id = 1L,
-                        authenticate = SshAgentMessages.AuthenticateRequest(
+                        authenticate = AgentIpcMessages.AuthenticateRequest(
                             token = badToken,
-                            protocolRevision = SshAgentMessages.PROTOCOL_REVISION,
+                            protocolRevision = AgentIpcMessages.PROTOCOL_REVISION,
                         ),
                     ),
                 )
@@ -230,43 +133,14 @@ class SshAgentIpcComponentTest {
                 assertEquals(1L, authResponse.id)
                 assertNotNull(authResponse.authenticate)
                 assertTrue(!authResponse.authenticate!!.success)
-            } finally {
-                client.close()
-                server.stop()
-                serverScope.cancel()
-                awaitServerStopped(serverJob)
             }
         }
     }
 
     @Test
-    fun `server rejects unauthenticated request over unix socket`() = runBlocking {
-        withTempSocket { socketPath ->
-            val ready = CompletableDeferred<Unit>()
-            val serverScope = CoroutineScope(Dispatchers.IO + Job())
-
-            val server = SshAgentIpcServer(
-                logRepository = logRepository,
-                getVaultSession = lockedVaultSession,
-                getSshAgentFilter = sshAgentFilter,
-                authToken = authToken,
-                scope = serverScope,
-                testOnlyUnverifiedPeer = TestOnlyUnverifiedAgentIpcPeer,
-            )
-
-            val serverJob = serverScope.launch {
-                server.start(socketPath, onReady = ready)
-            }
-
-            awaitServerReady(ready, "unauthenticated request test")
-
-            val client = withContext(Dispatchers.IO) {
-                SocketChannel.open(StandardProtocolFamily.UNIX).also {
-                    it.connect(UnixDomainSocketAddress.of(socketPath))
-                }
-            }
-
-            try {
+    fun `server rejects unauthenticated request over platform IPC`() = runBlocking {
+        withTestServer { endpoint ->
+            connect(endpoint).use { client ->
                 // Send list keys without authenticating first.
                 sendMessage(
                     client,
@@ -280,54 +154,25 @@ class SshAgentIpcComponentTest {
                 assertEquals(1L, response.id)
                 assertNotNull(response.error)
                 assertEquals(
-                    SshAgentMessages.ErrorCode.NOT_AUTHENTICATED,
+                    AgentIpcMessages.ErrorCode.NOT_AUTHENTICATED,
                     response.error!!.code,
                 )
-            } finally {
-                client.close()
-                server.stop()
-                serverScope.cancel()
-                awaitServerStopped(serverJob)
             }
         }
     }
 
     @Test
-    fun `server handles multiple sequential requests over unix socket`() = runBlocking {
-        withTempSocket { socketPath ->
-            val ready = CompletableDeferred<Unit>()
-            val serverScope = CoroutineScope(Dispatchers.IO + Job())
-
-            val server = SshAgentIpcServer(
-                logRepository = logRepository,
-                getVaultSession = lockedVaultSession,
-                getSshAgentFilter = sshAgentFilter,
-                authToken = authToken,
-                scope = serverScope,
-                testOnlyUnverifiedPeer = TestOnlyUnverifiedAgentIpcPeer,
-            )
-
-            val serverJob = serverScope.launch {
-                server.start(socketPath, onReady = ready)
-            }
-
-            awaitServerReady(ready, "sequential requests test")
-
-            val client = withContext(Dispatchers.IO) {
-                SocketChannel.open(StandardProtocolFamily.UNIX).also {
-                    it.connect(UnixDomainSocketAddress.of(socketPath))
-                }
-            }
-
-            try {
+    fun `server handles multiple sequential requests over platform IPC`() = runBlocking {
+        withTestServer { endpoint ->
+            connect(endpoint).use { client ->
                 // Authenticate.
                 sendMessage(
                     client,
                     SshAgentMessages.IpcRequest(
                         id = 1L,
-                        authenticate = SshAgentMessages.AuthenticateRequest(
+                        authenticate = AgentIpcMessages.AuthenticateRequest(
                             token = authToken.copyOf(),
-                            protocolRevision = SshAgentMessages.PROTOCOL_REVISION,
+                            protocolRevision = AgentIpcMessages.PROTOCOL_REVISION,
                         ),
                     ),
                 )
@@ -347,7 +192,7 @@ class SshAgentIpcComponentTest {
                 assertNull(r2.error)
                 assertEquals(emptyList(), r2.listKeys?.keys)
 
-                // Sign data (should get vault locked).
+                // Sign data (the empty locked catalog offers no key).
                 sendMessage(
                     client,
                     SshAgentMessages.IpcRequest(
@@ -361,53 +206,26 @@ class SshAgentIpcComponentTest {
                 )
                 val r3 = readResponseWithTimeout(client, "sign data response")
                 assertEquals(3L, r3.id)
-                assertEquals(SshAgentMessages.ErrorCode.VAULT_LOCKED, r3.error!!.code)
-            } finally {
-                client.close()
-                server.stop()
-                serverScope.cancel()
-                awaitServerStopped(serverJob)
+                assertEquals(AgentIpcMessages.ErrorCode.KEY_NOT_FOUND, r3.error!!.code)
             }
         }
     }
 
     @Test
     fun `server returns user denied for sign data when approval is denied`() = runBlocking {
-        withTempSocket { socketPath ->
-            val ready = CompletableDeferred<Unit>()
-            val serverScope = CoroutineScope(Dispatchers.IO + Job())
-
-            val server = SshAgentIpcServer(
-                logRepository = logRepository,
-                getVaultSession = lockedVaultSession,
-                getSshAgentFilter = sshAgentFilter,
-                authToken = authToken,
-                scope = serverScope,
-                testOnlyUnverifiedPeer = TestOnlyUnverifiedAgentIpcPeer,
-                onApprovalRequest = { false },
-            )
-
-            val serverJob = serverScope.launch {
-                server.start(socketPath, onReady = ready)
-            }
-
-            awaitServerReady(ready, "user denied sign data test")
-
-            val client = withContext(Dispatchers.IO) {
-                SocketChannel.open(StandardProtocolFamily.UNIX).also {
-                    it.connect(UnixDomainSocketAddress.of(socketPath))
-                }
-            }
-
-            try {
+        withTestServer(
+            sshAgentPublicKeyRepository = signingCatalog,
+            onApprovalRequest = { false },
+        ) { endpoint ->
+            connect(endpoint).use { client ->
                 // Authenticate.
                 sendMessage(
                     client,
                     SshAgentMessages.IpcRequest(
                         id = 1L,
-                        authenticate = SshAgentMessages.AuthenticateRequest(
+                        authenticate = AgentIpcMessages.AuthenticateRequest(
                             token = authToken.copyOf(),
-                            protocolRevision = SshAgentMessages.PROTOCOL_REVISION,
+                            protocolRevision = AgentIpcMessages.PROTOCOL_REVISION,
                         ),
                     ),
                 )
@@ -428,134 +246,101 @@ class SshAgentIpcComponentTest {
                 )
                 val r2 = readResponseWithTimeout(client, "sign data response")
                 assertEquals(2L, r2.id)
-                assertEquals(SshAgentMessages.ErrorCode.USER_DENIED, r2.error!!.code)
-            } finally {
-                client.close()
-                server.stop()
-                serverScope.cancel()
-                awaitServerStopped(serverJob)
+                assertEquals(AgentIpcMessages.ErrorCode.USER_DENIED, r2.error!!.code)
             }
         }
     }
 
     @Test
     fun `server rejects connection when max concurrent limit is reached`() = runBlocking {
-        withTempSocket { socketPath ->
-            val ready = CompletableDeferred<Unit>()
-            val serverScope = CoroutineScope(Dispatchers.IO + Job())
-
-            val server = SshAgentIpcServer(
-                logRepository = logRepository,
-                getVaultSession = lockedVaultSession,
-                getSshAgentFilter = sshAgentFilter,
-                authToken = authToken,
-                scope = serverScope,
-                testOnlyUnverifiedPeer = TestOnlyUnverifiedAgentIpcPeer,
-                maxConcurrentConnections = 1,
-            )
-
-            val serverJob = serverScope.launch {
-                server.start(socketPath, onReady = ready)
-            }
-
-            awaitServerReady(ready, "max concurrent connections test")
-
-            val firstClient = withContext(Dispatchers.IO) {
-                SocketChannel.open(StandardProtocolFamily.UNIX).also {
-                    it.connect(UnixDomainSocketAddress.of(socketPath))
-                }
-            }
-
-            val secondClient = withContext(Dispatchers.IO) {
-                SocketChannel.open(StandardProtocolFamily.UNIX).also {
-                    it.connect(UnixDomainSocketAddress.of(socketPath))
-                }
-            }
-
-            try {
-                // Keep the first connection active and occupying the single slot.
+        withTestServer(maxConcurrentConnections = 1) { endpoint ->
+            connect(endpoint).use { firstClient ->
+                // Authenticate before opening the second client so the single slot is occupied.
                 sendMessage(
                     firstClient,
                     SshAgentMessages.IpcRequest(
                         id = 1L,
-                        authenticate = SshAgentMessages.AuthenticateRequest(
+                        authenticate = AgentIpcMessages.AuthenticateRequest(
                             token = authToken.copyOf(),
-                            protocolRevision = SshAgentMessages.PROTOCOL_REVISION,
+                            protocolRevision = AgentIpcMessages.PROTOCOL_REVISION,
                         ),
                     ),
                 )
                 val firstAuth = readResponseWithTimeout(firstClient, "first client authenticate response")
                 assertTrue(firstAuth.authenticate?.success == true)
 
-                val secondRejected = try {
-                    withTimeout(5_000L) {
-                        withContext(Dispatchers.IO) {
-                            secondClient.configureBlocking(true)
-                            val probe = ByteBuffer.allocate(1)
-                            secondClient.read(probe) < 0
+                connect(endpoint).use { secondClient ->
+                    val secondRejected = try {
+                        withTimeout(5_000L) {
+                            runInterruptible(Dispatchers.IO) {
+                                secondClient.read(ByteBuffer.allocate(1)) < 0
+                            }
                         }
+                    } catch (_: IOException) {
+                        true
+                    } catch (e: TimeoutCancellationException) {
+                        throw AssertionError(
+                            "Timed out waiting for second connection rejection within 5000 ms",
+                            e,
+                        )
                     }
-                } catch (_: IOException) {
-                    true
-                } catch (e: TimeoutCancellationException) {
-                    throw AssertionError(
-                        "Timed out waiting for second connection rejection within 5000 ms",
-                        e,
-                    )
+                    assertTrue(secondRejected, "Second connection should be rejected when at capacity")
                 }
+            }
+        }
+    }
 
-                assertTrue(secondRejected, "Second connection should be rejected when at capacity")
-            } finally {
-                secondClient.close()
-                firstClient.close()
-                server.stop()
+    /** A locked catalog that offers every requested key for signing. */
+    private val signingCatalog = object : SshAgentPublicKeyRepository by SshAgentPublicKeyRepositoryEmpty {
+        override fun getByPublicKey(publicKey: String): IO<List<SshAgentPublicKeyRow>> = {
+            listOf(
+                SshAgentPublicKeyRow(
+                    accountId = "account", cipherId = "cipher", canSign = true,
+                    publicKeyBlobSha256 = "cached-hash", publicKey = publicKey,
+                    keyType = "ssh-ed25519", fingerprint = "SHA256:cached", name = "Cached key",
+                ),
+            )
+        }
+    }
+
+    private suspend fun withTestServer(
+        maxConcurrentConnections: Int = 8,
+        sshAgentPublicKeyRepository: SshAgentPublicKeyRepository = SshAgentPublicKeyRepositoryEmpty,
+        onApprovalRequest: suspend (SshAgentApprovalPrompt) -> Boolean = { true },
+        block: suspend (String) -> Unit,
+    ) {
+        val serverScope = CoroutineScope(Dispatchers.IO + Job())
+        val server = SshAgentIpcServer(
+            logRepository = logRepository,
+            getVaultSession = lockedVaultSession,
+            sessionAccess = testDomainSessionAccess(),
+            getSshAgentFilter = sshAgentFilter,
+            sshAgentPublicKeyRepository = sshAgentPublicKeyRepository,
+            authToken = authToken,
+            scope = serverScope,
+            maxConcurrentConnections = maxConcurrentConnections,
+            onApprovalRequest = onApprovalRequest,
+        )
+        // Connectable once bound; the test process is the helper.
+        val endpoint = server.bind(agentIpcLocation("sshagent-test"))
+        val serverJob = serverScope.launch {
+            server.serve { AgentIpcExpectedPeer.currentProcessForTests() }
+        }
+        try {
+            block(endpoint)
+        } finally {
+            withContext(NonCancellable) {
+                server.close()
                 serverScope.cancel()
                 awaitServerStopped(serverJob)
             }
         }
     }
 
-    // ================================================================
-    // Helpers
-    // ================================================================
-
-    /**
-     * Creates a temporary directory and socket path, runs the block,
-     * and cleans up afterward.
-     */
-    private suspend fun withTempSocket(block: suspend (Path) -> Unit) {
-        val tempDir = withContext(Dispatchers.IO) {
-            Files.createTempDirectory("sshagent-test-")
-        }
-        val socketPath = tempDir.resolve("test-agent.sock")
-        try {
-            block(socketPath)
-        } finally {
-            withContext(Dispatchers.IO) {
-                Files.deleteIfExists(socketPath)
-                Files.deleteIfExists(tempDir)
-            }
-        }
-    }
-
-    private suspend fun awaitServerReady(
-        ready: CompletableDeferred<Unit>,
-        operation: String,
-    ) {
-        try {
-            withTimeout(5_000L) {
-                ready.await()
-            }
-        } catch (e: TimeoutCancellationException) {
-            throw AssertionError(
-                "Timed out waiting for server readiness in $operation within 5000 ms",
-                e,
-            )
-        }
-    }
+    private suspend fun connect(endpoint: String): ByteChannel = openAgentIpcTestChannel(endpoint)
 
     private suspend fun readResponseWithTimeout(
-        channel: SocketChannel,
+        channel: ByteChannel,
         operation: String,
     ): SshAgentMessages.IpcResponse {
         return try {
@@ -584,13 +369,13 @@ class SshAgentIpcComponentTest {
     }
 
     /**
-     * Sends a length-prefixed protobuf IpcRequest over a SocketChannel.
+     * Sends a length-prefixed protobuf IpcRequest over the platform channel.
      */
     private suspend fun sendMessage(
-        channel: SocketChannel,
+        channel: ByteChannel,
         request: SshAgentMessages.IpcRequest,
     ) {
-        withContext(Dispatchers.IO) {
+        runInterruptible(Dispatchers.IO) {
             val bytes = protoBuf.encodeToByteArray(request)
             val buf = ByteBuffer.allocate(4 + bytes.size)
             buf.putInt(bytes.size)
@@ -603,10 +388,10 @@ class SshAgentIpcComponentTest {
     }
 
     /**
-     * Reads a length-prefixed protobuf IpcResponse from a SocketChannel.
+     * Reads a length-prefixed protobuf IpcResponse from the platform channel.
      */
-    private suspend fun readResponse(channel: SocketChannel): SshAgentMessages.IpcResponse {
-        return withContext(Dispatchers.IO) {
+    private suspend fun readResponse(channel: ByteChannel): SshAgentMessages.IpcResponse {
+        return runInterruptible(Dispatchers.IO) {
             // Read 4-byte length prefix.
             val lenBuf = ByteBuffer.allocate(4)
             while (lenBuf.hasRemaining()) {

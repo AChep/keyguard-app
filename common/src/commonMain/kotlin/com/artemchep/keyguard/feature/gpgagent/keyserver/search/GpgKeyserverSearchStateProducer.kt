@@ -1,9 +1,9 @@
 package com.artemchep.keyguard.feature.gpgagent.keyserver.search
 
-import androidx.compose.runtime.Composable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.runtime.Composable
 import arrow.core.Either
 import com.artemchep.keyguard.common.io.attempt
 import com.artemchep.keyguard.common.io.bind
@@ -18,6 +18,7 @@ import com.artemchep.keyguard.common.service.crypto.GpgKeyMetadataResolver
 import com.artemchep.keyguard.common.service.crypto.resolveDownloadedGpgKeyMetadata
 import com.artemchep.keyguard.common.service.gpgagent.chunkedGpgFingerprint
 import com.artemchep.keyguard.common.service.gpgagent.normalizeGpgFingerprint
+import com.artemchep.keyguard.common.service.gpgagent.parseGpgFingerprintUriOrNull
 import com.artemchep.keyguard.common.usecase.CopyText
 import com.artemchep.keyguard.common.usecase.GetGpgKeyserverConfig
 import com.artemchep.keyguard.common.usecase.SearchGpgPublicKey
@@ -33,8 +34,8 @@ import com.artemchep.keyguard.feature.search.search.debounceSearch
 import com.artemchep.keyguard.feature.search.search.mapListShape
 import com.artemchep.keyguard.feature.search.search.searchFilter
 import com.artemchep.keyguard.feature.search.search.searchQueryHandle
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.icons.icon
@@ -43,16 +44,14 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
-import org.kodein.di.compose.localDI
-import org.kodein.di.direct
-import org.kodein.di.instance
+import org.koin.compose.currentKoinScope
 
 @Composable
-fun produceGpgKeyserverSearchState() = with(localDI().direct) {
+fun produceGpgKeyserverSearchState() = with(currentKoinScope()) {
     produceGpgKeyserverSearchState(
-        getGpgKeyserverConfig = instance(),
-        searchGpgPublicKey = instance(),
-        gpgKeyMetadataResolver = instance(),
+        getGpgKeyserverConfig = get(),
+        searchGpgPublicKey = get(),
+        gpgKeyMetadataResolver = get(),
     )
 }
 
@@ -87,7 +86,9 @@ fun produceGpgKeyserverSearchState(
     val contentFlow = queryHandle.querySink
         .debounceSearch { it.text }
         .mapLatest { cell ->
+            // A pasted fingerprint URI is a fingerprint search, like a scanned one.
             val query = cell.text.trim()
+                .let { it.parseGpgFingerprintUriOrNull() ?: it }
             val revision = query.hashCode()
             if (query.isEmpty()) {
                 val content = GpgKeyserverSearchState.Content(
@@ -122,6 +123,25 @@ fun produceGpgKeyserverSearchState(
             Loadable.Ok(result)
         }
 
+    fun onScanned(text: String) {
+        // Only a fingerprint URI becomes the query: any other QR code, bare
+        // hex included, may hold a secret, which the search would send to
+        // a keyserver.
+        val fingerprint = text.parseGpgFingerprintUriOrNull()
+        if (fingerprint == null) {
+            action {
+                message(
+                    ToastMessage(
+                        type = ToastMessage.Type.ERROR,
+                        title = translate(Res.string.gpg_keyserver_search_scan_no_fingerprint_title),
+                    ),
+                )
+            }
+            return
+        }
+        queryHandle.setText(fingerprint)
+    }
+
     combine(
         configFlow,
         queryFlow,
@@ -132,6 +152,7 @@ fun produceGpgKeyserverSearchState(
                 keyserverUrl = config.url,
                 filter = queryFlow,
                 content = content,
+                onScanned = ::onScanned,
             ),
         )
     }
@@ -160,13 +181,13 @@ private fun RememberStateFlowScope.toItem(
         dropdown = buildContextItems {
             section {
                 this += copyText.FlatItemAction(
-                    title = Res.string.copy_gpg_fingerprint.wrap(),
+                    title = Res.string.copy_fingerprint.wrap(),
                     value = fingerprint.takeIf { it.isNotBlank() },
                     type = CopyText.Type.FINGERPRINT,
                 )
                 this += FlatItemAction(
                     leading = icon(Icons.Outlined.ContentCopy),
-                    title = Res.string.copy_gpg_public_key.wrap(),
+                    title = Res.string.copy_public_key.wrap(),
                     type = FlatItemAction.Type.COPY,
                     onClick = onClick {
                         copyPublicKey(
@@ -286,5 +307,6 @@ private suspend fun resolvePublicKeyArmoredOrNull(
         ),
     )
         .bind()
+        // The client keeps only the keys with this primary fingerprint.
         .firstOrNull { it.publicKeyArmored?.isNotBlank() == true }
         ?.publicKeyArmored

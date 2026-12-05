@@ -1,5 +1,8 @@
 package com.artemchep.keyguard.core.store.bitwarden
 
+import com.artemchep.keyguard.feature.environments.EnvironmentDefinition
+import com.artemchep.keyguard.feature.environments.EnvironmentFormat
+import com.artemchep.keyguard.feature.environments.EnvironmentMerge
 import arrow.optics.Getter
 import arrow.optics.Lens
 import arrow.optics.optics
@@ -7,6 +10,7 @@ import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadata
 import com.artemchep.keyguard.common.service.patch.ModelDiffUtil.Companion.isSameDiffValueAs
 import com.artemchep.keyguard.common.service.patch.ModelDiffUtil.DiffApplierByListValue
+import com.artemchep.keyguard.common.service.patch.ModelDiffUtil.DiffApplierBySingleValue
 import com.artemchep.keyguard.common.service.patch.ModelDiffUtil.DiffFinder
 import com.artemchep.keyguard.common.service.patch.ModelDiffUtil.DiffFinderNode
 import com.artemchep.keyguard.common.service.text.Base64Service
@@ -76,7 +80,11 @@ data class BitwardenCipher(
     val card: Card? = null,
     val identity: Identity? = null,
     val sshKey: SshKey? = null,
+    val bankAccount: BankAccount? = null,
+    val driversLicense: DriversLicense? = null,
+    val passport: Passport? = null,
     val gpgKey: GpgKey? = null,
+    val environment: Environment? = null,
     // other
     val passwordHistory: List<PasswordHistory> = login?.passwordHistory.orEmpty(),
 ) : BitwardenService.Has<BitwardenCipher> {
@@ -93,7 +101,11 @@ data class BitwardenCipher(
         Card("Card"),
         Identity("Identity"),
         SshKey("SSH Key"),
+        BankAccount("Bank Account"),
+        DriversLicense("Drivers License"),
+        Passport("Passport"),
         GpgKey("GPG Key"),
+        Environment("Environment"),
     }
 
     @Serializable
@@ -218,6 +230,8 @@ data class BitwardenCipher(
         UNSECURE_WEBSITE,
         @SerialName("twoFaWebsite")
         TWO_FA_WEBSITE,
+        @SerialName("twoFaUnusable")
+        TWO_FA_UNUSABLE,
         @SerialName("passkeyWebsite")
         PASSKEY_WEBSITE,
         @SerialName("duplicate")
@@ -232,6 +246,8 @@ data class BitwardenCipher(
         EXPIRING,
         @SerialName("weakSshKey")
         WEAK_SSH_KEY,
+        @SerialName("sshCertificateUnusable")
+        SSH_CERTIFICATE_UNUSABLE,
         @SerialName("gpgKeyUnusable")
         GPG_KEY_UNUSABLE,
         @SerialName("weakGpgKey")
@@ -326,6 +342,10 @@ data class BitwardenCipher(
             val userDisplayName: String? = null,
             val discoverable: String,
             val creationDate: Instant,
+            /** The base64url secret of the WebAuthn PRF extension. */
+            val prfSecret: String? = null,
+            /** See [DSecret.Login.Fido2Credentials.prfSecretWithoutUv]. */
+            val prfSecretWithoutUv: String? = null,
         )
     }
 
@@ -384,6 +404,83 @@ data class BitwardenCipher(
         val privateKey: String? = null,
         val publicKey: String? = null,
         val fingerprint: String? = null,
+        /** An OpenSSH certificate line that certifies the [publicKey]. */
+        val certificate: String? = null,
+        /** The `ssh://` text fields of the item. */
+        val bookmarks: List<Bookmark> = emptyList(),
+    ) {
+        companion object;
+
+        @Serializable
+        data class Bookmark(
+            val name: String? = null,
+            val url: String,
+        )
+    }
+
+    /**
+     * A bank account. Each member is free text, numbers included: an
+     * account number may start with zeros.
+     */
+    @optics
+    @Serializable
+    data class BankAccount(
+        val bankName: String? = null,
+        val nameOnAccount: String? = null,
+        val accountType: String? = null,
+        val accountNumber: String? = null,
+        val routingNumber: String? = null,
+        val branchNumber: String? = null,
+        val pin: String? = null,
+        val swiftCode: String? = null,
+        val iban: String? = null,
+        val bankContactPhone: String? = null,
+    ) {
+        companion object
+    }
+
+    /**
+     * A driver's license. Each member is free text: a date is
+     * `YYYY-MM-DD`, but is kept as it is written.
+     */
+    @optics
+    @Serializable
+    data class DriversLicense(
+        val firstName: String? = null,
+        val middleName: String? = null,
+        val lastName: String? = null,
+        val dateOfBirth: String? = null,
+        val licenseNumber: String? = null,
+        val issuingCountry: String? = null,
+        val issuingState: String? = null,
+        val issueDate: String? = null,
+        val expirationDate: String? = null,
+        val issuingAuthority: String? = null,
+        val licenseClass: String? = null,
+    ) {
+        companion object
+    }
+
+    /**
+     * A passport. Each member is free text: a date is `YYYY-MM-DD`, but is
+     * kept as it is written.
+     */
+    @optics
+    @Serializable
+    data class Passport(
+        val surname: String? = null,
+        val givenName: String? = null,
+        val dateOfBirth: String? = null,
+        val sex: String? = null,
+        val birthPlace: String? = null,
+        val nationality: String? = null,
+        val issuingCountry: String? = null,
+        val passportNumber: String? = null,
+        val passportType: String? = null,
+        val nationalIdentificationNumber: String? = null,
+        val issuingAuthority: String? = null,
+        val issueDate: String? = null,
+        val expirationDate: String? = null,
     ) {
         companion object
     }
@@ -395,6 +492,23 @@ data class BitwardenCipher(
         val fingerprint: String? = null,
         val metadata: GpgAgentKeyMetadata? = null,
     ) {
+        companion object
+    }
+
+    /**
+     * Stored as it is synced, so that refactoring the
+     * environment model never changes the stored data.
+     */
+    @Serializable
+    data class Environment(
+        /**
+         * The `EnvironmentFormat` document, exactly as read or last edited, or `null`
+         * if nothing is stored: an empty environment.
+         */
+        val document: String? = null,
+    ) {
+        override fun toString(): String = "Environment([redacted])"
+
         companion object
     }
 }
@@ -496,9 +610,111 @@ fun BitwardenCipher.Companion.getMergeRules() = kotlin.run {
                 ),
             ),
             DiffFinderNode.Leaf(BitwardenCipher.sshKey),
+            DiffFinderNode.Group(
+                lens = BitwardenCipher.bankAccount,
+                identity = {
+                    BitwardenCipher.BankAccount()
+                },
+                children = listOf(
+                    DiffFinderNode.Leaf(BitwardenCipher.BankAccount.bankName),
+                    DiffFinderNode.Leaf(BitwardenCipher.BankAccount.nameOnAccount),
+                    DiffFinderNode.Leaf(BitwardenCipher.BankAccount.accountType),
+                    DiffFinderNode.Leaf(BitwardenCipher.BankAccount.accountNumber),
+                    DiffFinderNode.Leaf(BitwardenCipher.BankAccount.routingNumber),
+                    DiffFinderNode.Leaf(BitwardenCipher.BankAccount.branchNumber),
+                    DiffFinderNode.Leaf(BitwardenCipher.BankAccount.pin),
+                    DiffFinderNode.Leaf(BitwardenCipher.BankAccount.swiftCode),
+                    DiffFinderNode.Leaf(BitwardenCipher.BankAccount.iban),
+                    DiffFinderNode.Leaf(BitwardenCipher.BankAccount.bankContactPhone),
+                ),
+            ),
+            DiffFinderNode.Group(
+                lens = BitwardenCipher.driversLicense,
+                identity = {
+                    BitwardenCipher.DriversLicense()
+                },
+                children = listOf(
+                    DiffFinderNode.Leaf(BitwardenCipher.DriversLicense.firstName),
+                    DiffFinderNode.Leaf(BitwardenCipher.DriversLicense.middleName),
+                    DiffFinderNode.Leaf(BitwardenCipher.DriversLicense.lastName),
+                    DiffFinderNode.Leaf(BitwardenCipher.DriversLicense.dateOfBirth),
+                    DiffFinderNode.Leaf(BitwardenCipher.DriversLicense.licenseNumber),
+                    DiffFinderNode.Leaf(BitwardenCipher.DriversLicense.issuingCountry),
+                    DiffFinderNode.Leaf(BitwardenCipher.DriversLicense.issuingState),
+                    DiffFinderNode.Leaf(BitwardenCipher.DriversLicense.issueDate),
+                    DiffFinderNode.Leaf(BitwardenCipher.DriversLicense.expirationDate),
+                    DiffFinderNode.Leaf(BitwardenCipher.DriversLicense.issuingAuthority),
+                    DiffFinderNode.Leaf(BitwardenCipher.DriversLicense.licenseClass),
+                ),
+            ),
+            DiffFinderNode.Group(
+                lens = BitwardenCipher.passport,
+                identity = {
+                    BitwardenCipher.Passport()
+                },
+                children = listOf(
+                    DiffFinderNode.Leaf(BitwardenCipher.Passport.surname),
+                    DiffFinderNode.Leaf(BitwardenCipher.Passport.givenName),
+                    DiffFinderNode.Leaf(BitwardenCipher.Passport.dateOfBirth),
+                    DiffFinderNode.Leaf(BitwardenCipher.Passport.sex),
+                    DiffFinderNode.Leaf(BitwardenCipher.Passport.birthPlace),
+                    DiffFinderNode.Leaf(BitwardenCipher.Passport.nationality),
+                    DiffFinderNode.Leaf(BitwardenCipher.Passport.issuingCountry),
+                    DiffFinderNode.Leaf(BitwardenCipher.Passport.passportNumber),
+                    DiffFinderNode.Leaf(BitwardenCipher.Passport.passportType),
+                    DiffFinderNode.Leaf(BitwardenCipher.Passport.nationalIdentificationNumber),
+                    DiffFinderNode.Leaf(BitwardenCipher.Passport.issuingAuthority),
+                    DiffFinderNode.Leaf(BitwardenCipher.Passport.issueDate),
+                    DiffFinderNode.Leaf(BitwardenCipher.Passport.expirationDate),
+                ),
+            ),
             DiffFinderNode.Leaf(BitwardenCipher.gpgKey),
+            DiffFinderNode.Leaf(
+                lens = BitwardenCipher.environment,
+                finder = DiffApplierByEnvironment,
+            ),
         ),
     )
+}
+
+/**
+ * Keeps the changed environment if only one side changed it. If both did,
+ * merges them variable by variable, or keeps one complete environment if the
+ * variables conflict or a document is not read losslessly.
+ */
+private object DiffApplierByEnvironment : DiffFinder<BitwardenCipher.Environment?> {
+    private val environmentApplier = DiffApplierBySingleValue<BitwardenCipher.Environment?>()
+
+    override fun compare(
+        base: BitwardenCipher.Environment?,
+        a: BitwardenCipher.Environment?,
+        b: BitwardenCipher.Environment?,
+    ): BitwardenCipher.Environment? {
+        val bothChanged = !isSameDiffValueAs(a, base) && !isSameDiffValueAs(b, base) && !isSameDiffValueAs(a, b)
+        val merged = if (bothChanged) merge(base, a, b) else null
+        return merged ?: environmentApplier.compare(base, a, b)
+    }
+
+    private fun merge(
+        base: BitwardenCipher.Environment?,
+        local: BitwardenCipher.Environment?,
+        remote: BitwardenCipher.Environment?,
+    ): BitwardenCipher.Environment? {
+        val baseDefinition = base.losslessDefinition()
+        val localDefinition = local.losslessDefinition()
+        val remoteDefinition = remote.losslessDefinition()
+        if (baseDefinition == null || localDefinition == null || remoteDefinition == null) return null
+        return EnvironmentMerge.merge(baseDefinition, localDefinition, remoteDefinition)
+            ?.let { BitwardenCipher.Environment(document = EnvironmentFormat.encode(it)) }
+    }
+
+    private fun BitwardenCipher.Environment?.losslessDefinition() = when {
+        this == null -> null
+        document == null -> EnvironmentDefinition()
+        else -> EnvironmentFormat.decode(document)
+            ?.takeIf { it.lossless }
+            ?.definition
+    }
 }
 
 private object DiffApplierByLoginUriList : DiffFinder<List<BitwardenCipher.Login.Uri>> {

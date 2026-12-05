@@ -15,18 +15,21 @@ import com.artemchep.keyguard.common.usecase.DateFormatter
 import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.common.usecase.GetSshUsageHistory
 import com.artemchep.keyguard.common.usecase.RemoveSshUsageHistory
+import com.artemchep.keyguard.feature.agent.decodeAgentUsageHistoryCallerInfo
+import com.artemchep.keyguard.feature.agent.history.AgentHistoryDetails
+import com.artemchep.keyguard.feature.agent.history.navigateToAgentHistoryDetails
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
 import com.artemchep.keyguard.feature.confirmation.createConfirmationDialogIntent
 import com.artemchep.keyguard.feature.decorator.ItemDecoratorDate
 import com.artemchep.keyguard.feature.decorator.forEachWithDecorUniqueSectionsOnly
 import com.artemchep.keyguard.feature.localization.wrap
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
+import com.artemchep.keyguard.feature.navigation.state.TranslatorScope
 import com.artemchep.keyguard.feature.navigation.state.onClick
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
-import com.artemchep.keyguard.feature.navigation.state.TranslatorScope
 import com.artemchep.keyguard.feature.search.search.mapListShape
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.icons.icon
 import kotlinx.collections.immutable.persistentListOf
@@ -36,22 +39,20 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
-import org.kodein.di.compose.localDI
-import org.kodein.di.direct
-import org.kodein.di.instance
+import org.koin.compose.currentKoinScope
 
 @Composable
 fun produceSshAgentHistoryState(
     cipherId: String?,
-) = with(localDI().direct) {
+) = with(currentKoinScope()) {
     produceSshAgentHistoryState(
         cipherId = cipherId,
-        getSshUsageHistory = instance(),
-        removeSshUsageHistory = instance(),
-        getCiphers = instance(),
-        dateFormatter = instance(),
-        confirmationRouteFactory = instance(),
-        json = instance(),
+        getSshUsageHistory = get(),
+        removeSshUsageHistory = get(),
+        getCiphers = get(),
+        dateFormatter = get(),
+        confirmationRouteFactory = get(),
+        json = get(),
     )
 }
 
@@ -111,8 +112,14 @@ suspend fun RememberStateFlowScope.sshAgentHistoryStateProducer(
         val intent = createConfirmationDialogIntent(
             confirmationRouteFactory = confirmationRouteFactory,
             icon = icon(Icons.Outlined.Delete),
-            title = translate(Res.string.ssh_agent_history_clear_history_confirmation_title),
-            message = translate(Res.string.ssh_agent_history_clear_history_confirmation_text),
+            title = translate(
+                Res.string.agent_history_clear_history_confirmation_title,
+                translate(Res.string.protocol_ssh),
+            ),
+            message = translate(
+                Res.string.agent_history_clear_history_confirmation_text,
+                translate(Res.string.protocol_ssh),
+            ),
         ) {
             removeSshUsageHistory()
                 .launchIn(appScope)
@@ -129,7 +136,7 @@ suspend fun RememberStateFlowScope.sshAgentHistoryStateProducer(
                     FlatItemAction(
                         id = "sshAgentHistory.clearHistory",
                         leading = icon(Icons.Outlined.Delete),
-                        title = Res.string.ssh_agent_history_clear_history_title.wrap(),
+                        title = Res.string.agent_history_clear_history_title.wrap(),
                         danger = true,
                         onClick = onClick {
                             onDeleteAll()
@@ -163,6 +170,7 @@ suspend fun RememberStateFlowScope.sshAgentHistoryStateProducer(
                     ciphersById = ciphersById,
                     dateFormatter = dateFormatter,
                     json = json,
+                    onClick = { navigateToAgentHistoryDetails(it) },
                 )
             }
 
@@ -209,16 +217,17 @@ private suspend fun TranslatorScope.toItem(
     ciphersById: Map<String, DSecret>,
     dateFormatter: DateFormatter,
     json: Json,
+    onClick: (AgentHistoryDetails) -> Unit,
 ): SshAgentHistoryItem.Value {
     val cipher = event.cipherId?.let(ciphersById::get)
     val requestText = title(event.request)
     val responseText = title(event.response)
-    val callerInfo = buildSshUsageHistoryCallerInfo(
+    val callerInfo = decodeAgentUsageHistoryCallerInfo(
         caller = event.caller,
         json = json,
     )
     val callerText = callerInfo?.primaryLabel
-        ?: translate(Res.string.ssh_agent_history_unknown_caller)
+        ?: translate(Res.string.agent_history_unknown_caller)
 
     val fingerprintText = event.fingerprint
         ?.takeIf { it.isNotBlank() }
@@ -228,22 +237,28 @@ private suspend fun TranslatorScope.toItem(
         cipher != null -> cipher.name
         event.request == SshUsageHistoryRequestType.AGENT_LIST_KEYS -> null
 
-        else -> translate(Res.string.ssh_agent_history_unknown_key)
+        else -> translate(Res.string.agent_history_unknown_key)
     }
     val formattedDate = dateFormatter.formatDateTime(event.instant)
-    val details = buildList {
-        add(requestText)
-        callerInfo?.secondaryLabel
-            ?.let(::add)
-        keyText
-            ?.let(::add)
-        fingerprintText
-            ?.takeIf { it != keyText }
-            ?.let(::add)
-    }.joinToString(separator = " • ")
+    val details = buildSshUsageHistoryDescription(
+        request = requestText,
+        key = keyText,
+        fingerprint = fingerprintText,
+        caller = callerInfo?.secondaryLabel,
+    )
 
+    val id = "ssh_history.${event.id.orEmpty()}"
+    val historyDetails = sshAgentHistoryDetails(
+        id = id,
+        event = event,
+        cipher = cipher,
+        requestText = requestText,
+        responseText = responseText,
+        formattedDate = formattedDate,
+        json = json,
+    )
     return SshAgentHistoryItem.Value(
-        id = "ssh_history.${event.id.orEmpty()}",
+        id = id,
         caller = callerText,
         description = details,
         formattedDate = formattedDate,
@@ -251,12 +266,16 @@ private suspend fun TranslatorScope.toItem(
         request = event.request,
         response = event.response,
         createdAt = event.instant,
+        details = historyDetails,
+        onClick = {
+            onClick(historyDetails)
+        },
     )
 }
 
 private suspend fun TranslatorScope.title(request: SshUsageHistoryRequestType): String = when (request) {
     SshUsageHistoryRequestType.AGENT_LIST_KEYS ->
-        translate(Res.string.ssh_agent_history_request_list_keys)
+        translate(Res.string.agent_history_request_list_keys)
 
     SshUsageHistoryRequestType.AGENT_SIGN_DATA ->
         translate(Res.string.ssh_agent_history_request_sign_data)
@@ -267,19 +286,19 @@ private suspend fun TranslatorScope.title(request: SshUsageHistoryRequestType): 
 
 private suspend fun TranslatorScope.title(response: SshUsageHistoryResponseType): String = when (response) {
     SshUsageHistoryResponseType.SUCCESS ->
-        translate(Res.string.ssh_agent_history_response_success)
+        translate(Res.string.agent_history_response_success)
 
     SshUsageHistoryResponseType.USER_DENIED ->
-        translate(Res.string.ssh_agent_history_response_user_denied)
+        translate(Res.string.agent_history_response_user_denied)
 
     SshUsageHistoryResponseType.KEY_NOT_FOUND ->
-        translate(Res.string.ssh_agent_history_response_key_not_found)
+        translate(Res.string.agent_history_response_key_not_found)
 
     SshUsageHistoryResponseType.FAILURE ->
-        translate(Res.string.ssh_agent_history_response_failure)
+        translate(Res.string.agent_history_response_failure)
 
     SshUsageHistoryResponseType.VAULT_LOCKED ->
-        translate(Res.string.ssh_agent_history_response_vault_locked)
+        translate(Res.string.agent_history_response_vault_locked)
 
     SshUsageHistoryResponseType.UNKNOWN ->
         translate(Res.string.cipher_type_unknown)

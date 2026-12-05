@@ -4,7 +4,7 @@ import app.keemobile.kotpass.constants.CrsAlgorithm
 import app.keemobile.kotpass.cryptography.EncryptionSaltGenerator
 import app.keemobile.kotpass.errors.FormatError
 import app.keemobile.kotpass.io.encodeBase64
-import app.keemobile.kotpass.io.gzip
+import com.artemchep.keyguard.util.gzip.gzip
 import okio.Buffer
 import okio.ByteString.Companion.toByteString
 import kotlin.test.Test
@@ -82,6 +82,22 @@ class BinaryContentVisitorTest {
         val actual = visit(xml)
 
         assertContentEquals(content, actual)
+    }
+
+    @Test
+    fun preservesPaddingStateAcrossXmlChunks() {
+        val valid = document(
+            valueAttributes = "",
+            encodedValue = "YQ=<![CDATA[=]]>",
+        )
+        assertContentEquals("a".encodeToByteArray(), visit(valid))
+
+        listOf("YQ=<![CDATA[A]]>", "YQ==<![CDATA[=]]>").forEach { encoded ->
+            val invalid = document(valueAttributes = "", encodedValue = encoded)
+            assertFailsWith<FormatError.InvalidXml> {
+                visit(invalid)
+            }
+        }
     }
 
     @Test

@@ -1,7 +1,5 @@
 package com.artemchep.keyguard.provider.bitwarden.entity.request
 
-import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
-import com.artemchep.keyguard.common.service.text.Base64Service
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenSend
 
 sealed interface SendUpdate {
@@ -21,10 +19,10 @@ sealed interface SendUpdate {
     ) : SendUpdate
 }
 
-context(cryptoGenerator: CryptoGenerator, base64Service: Base64Service)
+/** @param passwordHash see [SendRequest.Companion.of]. */
 fun SendUpdate.Companion.of(
     model: BitwardenSend,
-    key: ByteArray,
+    passwordHash: String?,
 ) = when {
     model.service.remote != null -> {
         SendUpdate.Modify(
@@ -32,7 +30,7 @@ fun SendUpdate.Companion.of(
             sendId = model.service.remote.id,
             sendRequest = SendRequest.of(
                 model = model,
-                key = key,
+                passwordHash = passwordHash,
             ),
         )
     }
@@ -42,7 +40,7 @@ fun SendUpdate.Companion.of(
             source = model,
             sendRequest = SendRequest.of(
                 model = model,
-                key = key,
+                passwordHash = passwordHash,
             ),
         )
     }

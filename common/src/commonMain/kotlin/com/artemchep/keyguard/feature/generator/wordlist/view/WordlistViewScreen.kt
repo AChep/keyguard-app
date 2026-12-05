@@ -13,7 +13,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.OpenInBrowser
-import androidx.compose.material.pullrefresh.pullRefresh
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -43,7 +42,7 @@ import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.feature.EmptySearchView
 import com.artemchep.keyguard.feature.EmptyView
 import com.artemchep.keyguard.feature.ErrorView
-import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
+import com.artemchep.keyguard.feature.home.vault.component.FlatDropdownSimpleExpressive
 import com.artemchep.keyguard.feature.home.vault.component.SearchTextField
 import com.artemchep.keyguard.feature.home.vault.component.rememberSecretAccentColor
 import com.artemchep.keyguard.feature.navigation.LocalNavigationController
@@ -55,6 +54,7 @@ import com.artemchep.keyguard.feature.tfa.directory.produceTwoFaServiceListState
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.AvatarBuilder
+import com.artemchep.keyguard.ui.ContextItem
 import com.artemchep.keyguard.ui.DefaultFab
 import com.artemchep.keyguard.ui.DefaultProgressBar
 import com.artemchep.keyguard.ui.DefaultSelection
@@ -70,6 +70,7 @@ import com.artemchep.keyguard.ui.focus.FocusRequester2
 import com.artemchep.keyguard.ui.focus.focusRequester2
 import com.artemchep.keyguard.ui.icons.IconBox
 import com.artemchep.keyguard.ui.pulltosearch.PullToSearch
+import com.artemchep.keyguard.ui.pulltosearch.pullToSearch
 import com.artemchep.keyguard.ui.skeleton.SkeletonItem
 import com.artemchep.keyguard.ui.skeleton.skeletonItems
 import com.artemchep.keyguard.ui.toolbar.CustomToolbar
@@ -100,6 +101,12 @@ fun WordlistViewScreen(
         val filterFlow = loadableState.getOrNull()?.filter
         remember(filterFlow) {
             filterFlow ?: MutableStateFlow(null)
+        }.collectAsState()
+    }
+    val wordlistState = run {
+        val wordlistFlow = loadableState.getOrNull()?.wordlist
+        remember(wordlistFlow) {
+            wordlistFlow ?: MutableStateFlow(null)
         }.collectAsState()
     }
 
@@ -138,7 +145,7 @@ fun WordlistViewScreen(
     )
     ScaffoldLazyColumn(
         modifier = Modifier
-            .pullRefresh(pullRefreshState)
+            .pullToSearch(pullRefreshState)
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         expressive = true,
         topAppBarScrollBehavior = scrollBehavior,
@@ -146,12 +153,6 @@ fun WordlistViewScreen(
             CustomToolbar(
                 scrollBehavior = scrollBehavior,
             ) {
-                val wordlistState = run {
-                    val wordlistFlow = loadableState.getOrNull()?.wordlist
-                    remember(wordlistFlow) {
-                        wordlistFlow ?: MutableStateFlow(null)
-                    }.collectAsState()
-                }
                 Column {
                     val name = wordlistState.value?.wordlist?.name
                     CustomToolbarContent(
@@ -197,6 +198,25 @@ fun WordlistViewScreen(
                 }
             }
         },
+        floatingActionState = run {
+            val state = FabState(
+                onClick = wordlistState.value?.onAddWords,
+                model = null,
+            )
+            rememberUpdatedState(newValue = state)
+        },
+        floatingActionButton = {
+            DefaultFab(
+                icon = {
+                    IconBox(main = Icons.Outlined.Add)
+                },
+                text = {
+                    Text(
+                        text = stringResource(Res.string.add),
+                    )
+                },
+            )
+        },
         pullRefreshState = pullRefreshState,
         overlay = {
             val filterRevision = filterState.value?.revision
@@ -236,18 +256,30 @@ fun WordlistViewScreen(
                         val items = content.items
                         if (items.isEmpty()) {
                             item("empty") {
-                                NoItemsPlaceholder()
+                                val searching = filterState.value
+                                    ?.query
+                                    ?.text
+                                    .orEmpty()
+                                    .isNotBlank()
+                                NoItemsPlaceholder(
+                                    searching = searching,
+                                )
                             }
                         }
 
+                        val wordActions = loadableState.getOrNull()?.wordActions
                         items(
                             items = items,
                             key = { it.key },
                         ) { item ->
+                            val dropdown = remember(item.word, wordActions) {
+                                wordActions?.invoke(item.word).orEmpty()
+                            }
                             AppItem(
                                 modifier = Modifier
                                     .animateItem(),
                                 item = item,
+                                dropdown = dropdown,
                             )
                         }
                     },
@@ -260,23 +292,40 @@ fun WordlistViewScreen(
 @Composable
 private fun NoItemsPlaceholder(
     modifier: Modifier = Modifier,
+    searching: Boolean,
 ) {
-    EmptySearchView(
-        modifier = modifier,
-    )
+    if (searching) {
+        EmptySearchView(
+            modifier = modifier,
+        )
+    } else {
+        EmptyView(
+            modifier = modifier,
+            text = {
+                Text(
+                    text = stringResource(Res.string.wordlist_words_empty_label),
+                )
+            },
+        )
+    }
 }
 
 @Composable
 private fun AppItem(
     modifier: Modifier,
     item: WordlistViewState.Item,
+    dropdown: List<ContextItem>,
 ) {
-    FlatItemSimpleExpressive(
+    FlatDropdownSimpleExpressive(
         modifier = modifier,
         shapeState = item.shapeState,
-        title = {
-            Text(item.name)
+        content = {
+            FlatItemTextContent(
+                title = {
+                    Text(item.name)
+                },
+            )
         },
-        onClick = item.onClick,
+        dropdown = dropdown,
     )
 }

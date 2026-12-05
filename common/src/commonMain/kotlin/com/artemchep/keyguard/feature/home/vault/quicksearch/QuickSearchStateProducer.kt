@@ -4,11 +4,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.Key
 import arrow.core.identity
 import com.artemchep.keyguard.common.io.nullable
 import com.artemchep.keyguard.common.model.DOrganization
 import com.artemchep.keyguard.common.model.DSecret
+import com.artemchep.keyguard.common.model.GlobalShortcutKey
 import com.artemchep.keyguard.common.service.clipboard.ClipboardService
 import com.artemchep.keyguard.common.usecase.GetAccounts
 import com.artemchep.keyguard.common.usecase.GetAppIcons
@@ -58,6 +58,7 @@ import com.artemchep.keyguard.res.copy_password
 import com.artemchep.keyguard.res.copy_phone_number
 import com.artemchep.keyguard.res.copy_username
 import com.artemchep.keyguard.res.copy_value
+import com.artemchep.keyguard.res.quick_search_autotype
 import com.artemchep.keyguard.res.uri_action_launch_browser_title
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -71,29 +72,28 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.shareIn
-import org.kodein.di.compose.localDI
-import org.kodein.di.direct
-import org.kodein.di.instance
+import org.koin.compose.currentKoinScope
 
 @Composable
-internal fun quickSearchScreenState(): QuickSearchState = with(localDI().direct) {
+internal fun quickSearchScreenState(): QuickSearchState = with(currentKoinScope()) {
     quickSearchScreenState(
+        autotypeAvailable = LocalQuickSearchAutotype.current != null,
         highlightBackgroundColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
         highlightContentColor = MaterialTheme.colorScheme.onSurface,
-        getAccounts = instance(),
-        getProfiles = instance(),
-        getCiphers = instance(),
-        getOrganizations = instance(),
-        getVaultSearchIndex = instance(),
-        getVaultSearchQualifierCatalog = instance(),
-        searchTraceSink = instance(),
-        queryHighlighter = instance(),
-        getTotpCode = instance(),
-        getConcealFields = instance(),
-        getAppIcons = instance(),
-        getWebsiteIcons = instance(),
-        clipboardService = instance(),
-        bitwardenLoginRouteFactory = instance(),
+        getAccounts = get(),
+        getProfiles = get(),
+        getCiphers = get(),
+        getOrganizations = get(),
+        getVaultSearchIndex = get(),
+        getVaultSearchQualifierCatalog = get(),
+        searchTraceSink = get(),
+        queryHighlighter = get(),
+        getTotpCode = get(),
+        getConcealFields = get(),
+        getAppIcons = get(),
+        getWebsiteIcons = get(),
+        clipboardService = get(),
+        bitwardenLoginRouteFactory = get(),
     )
 }
 
@@ -115,10 +115,12 @@ internal fun quickSearchScreenState(
     getWebsiteIcons: GetWebsiteIcons,
     clipboardService: ClipboardService,
     bitwardenLoginRouteFactory: BitwardenLoginRouteFactory,
+    autotypeAvailable: Boolean,
 ): QuickSearchState = produceScreenState(
     key = QUICK_SEARCH_SCREEN_STATE_KEY,
     initial = QuickSearchState(),
     args = arrayOf(
+        autotypeAvailable,
         getAccounts,
         getCiphers,
         getTotpCode,
@@ -142,6 +144,7 @@ internal fun quickSearchScreenState(
         getWebsiteIcons = getWebsiteIcons,
         clipboardService = clipboardService,
         bitwardenLoginRouteFactory = bitwardenLoginRouteFactory,
+        autotypeAvailable = autotypeAvailable,
     )
 }
 
@@ -162,6 +165,7 @@ internal suspend fun RememberStateFlowScope.quickSearchScreenStateProducer(
     getWebsiteIcons: GetWebsiteIcons,
     clipboardService: ClipboardService,
     bitwardenLoginRouteFactory: BitwardenLoginRouteFactory,
+    autotypeAvailable: Boolean = false,
 ): Flow<QuickSearchState> {
     val copy = copier()
     val queryHandle = vaultSearchQueryHandle(
@@ -199,7 +203,7 @@ internal suspend fun RememberStateFlowScope.quickSearchScreenStateProducer(
 
     interceptKeyEvents(
         KeyShortcut(
-            key = Key.F,
+            key = GlobalShortcutKey.F,
             isCtrlPressed = true,
             isAltPressed = true,
         ) to flowOf(true)
@@ -382,6 +386,7 @@ internal suspend fun RememberStateFlowScope.quickSearchScreenStateProducer(
             reconciledSelectedItemId = reconciledSelectedItemId,
             selectedActionIndex = selectedActionIndex,
             results = content.results,
+            autotypeAvailable = autotypeAvailable,
         )
 
         QuickSearchState(
@@ -490,6 +495,7 @@ private suspend fun TranslatorScope.quickSearchSelectionState(
     reconciledSelectedItemId: String?,
     selectedActionIndex: Int?,
     results: List<VaultItem2.Item>,
+    autotypeAvailable: Boolean,
 ): QuickSearchSelectionState {
     val selectedItem = results.firstOrNull { it.id == reconciledSelectedItemId }
     val selectedResult = selectedItem?.let { item ->
@@ -499,7 +505,7 @@ private suspend fun TranslatorScope.quickSearchSelectionState(
         )
     }
     val actionTypes = selectedItem
-        ?.let { quickSearchActionTypes(it.source) }
+        ?.let { quickSearchActionTypes(it.source, autotypeAvailable) }
         .orEmpty()
     val reconciledSelectedActionIndex = selectedActionIndex
         ?.takeIf { reconciledSelectedItemId == selectedItemId }
@@ -545,6 +551,8 @@ private suspend fun TranslatorScope.quickSearchActionTitle(
     actionType: QuickSearchActionType,
     item: VaultItem2.Item?,
 ): String = when (actionType) {
+    QuickSearchActionType.Autotype -> translate(Res.string.quick_search_autotype)
+
     QuickSearchActionType.CopyPrimary -> quickSearchPrimaryCopy(item!!.source)?.type?.actionRes
         ?.let { translate(it) }
 

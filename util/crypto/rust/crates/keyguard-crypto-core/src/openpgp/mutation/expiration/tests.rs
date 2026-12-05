@@ -33,6 +33,7 @@ fn generated_test_certificate_with_kind(
     rsa_bits: u32,
 ) -> (SignedSecretKey, SignedPublicKey) {
     let generated = crate::openpgp::adapter::key::generate(OpenPgpKeyGenerateRequest {
+        version: 0,
         kind: kind as i32,
         user_id: user_id.to_owned(),
         rsa_bits,
@@ -44,6 +45,46 @@ fn generated_test_certificate_with_kind(
     let secret = parse_single_secret(&material.private_key_armored).expect("secret key");
     let public = parse_single_public(&material.public_key_armored).expect("public key");
     (secret, public)
+}
+
+#[test]
+fn secp256k1_high_s_certificate_renews_and_keeps_its_back_signature() {
+    use crate::openpgp::crypto::verifier::tests::{secp256k1_fixture, with_high_s_signing_subkey};
+    fn back_signature(binding: &Signature) -> &Signature {
+        binding
+            .config()
+            .into_iter()
+            .flat_map(|config| &config.hashed_subpackets)
+            .find_map(|subpacket| match &subpacket.data {
+                SubpacketData::EmbeddedSignature(signature) => Some(signature.as_ref()),
+                _ => None,
+            })
+            .expect("embedded back signature")
+    }
+
+    let secret = with_high_s_signing_subkey(
+        secp256k1_fixture(),
+        pgp::composed::KeyType::ECDSA(pgp::crypto::ecc_curve::ECCCurve::Secp256k1),
+        1_700_000_000,
+    );
+    let public = secret.to_public_key();
+    renew_test_primary(&secret, &public);
+
+    // The private document holds only the primary secret, so renewal cannot
+    // replace a back signature that it fails to verify.
+    let subkey = &public.public_subkeys[0];
+    let renewed = update_test_component(&secret, &public, fingerprint_hex(&subkey.key), Vec::new())
+        .expect("renew high-S signing subkey");
+    let renewed = parse_single_public(&renewed.key_material.public_key_armored)
+        .expect("reparse renewed certificate");
+    let [binding] = renewed.public_subkeys[0].signatures.as_slice() else {
+        panic!("renewal must replace the only binding");
+    };
+    assert_ne!(binding, &subkey.signatures[0]);
+    assert_eq!(
+        back_signature(binding),
+        back_signature(&subkey.signatures[0])
+    );
 }
 
 #[derive(Clone, Copy)]
@@ -141,11 +182,8 @@ fn assert_defective_back_signature_is_regenerated(defect: BackSignatureDefect) {
             .expect("back-signature issuer key ID"),
     );
     let defective_back_signature = {
-        let signer = OpenPgpSecretSigner::new(
-            SecretPacketRef::Subkey(signing_subkey),
-            signing_subkey as &dyn SigningKey,
-        )
-        .expect("acquire signing-subkey signer");
+        let signer = OpenPgpSecretSigner::for_packet(SecretPacketRef::Subkey(signing_subkey))
+            .expect("acquire signing-subkey signer");
         back_config
             .sign_primary_key_binding(
                 &signer.as_ref(),
@@ -176,11 +214,8 @@ fn assert_defective_back_signature_is_regenerated(defect: BackSignatureDefect) {
         .expect("embedded defective back signature"),
     );
     let defective_binding = {
-        let signer = OpenPgpSecretSigner::new(
-            SecretPacketRef::Primary(&secret.primary_key),
-            &secret.primary_key as &dyn SigningKey,
-        )
-        .expect("acquire primary-key signer");
+        let signer = OpenPgpSecretSigner::for_packet(SecretPacketRef::Primary(&secret.primary_key))
+            .expect("acquire primary-key signer");
         binding_config
             .sign_subkey_binding(
                 &signer.as_ref(),
@@ -199,17 +234,19 @@ fn assert_defective_back_signature_is_regenerated(defect: BackSignatureDefect) {
     let primary_fingerprint = fingerprint_hex(secret.primary_key.public_key());
     let signing_fingerprint = fingerprint_hex(&signing_public);
     let success = update_expiration_request(ExpirationUpdateInput {
-        private_key: secret
-            .to_armored_bytes(Default::default())
-            .expect("armored defective secret key"),
-        public_key: public
-            .to_armored_bytes(Default::default())
-            .expect("armored defective public key"),
-        expected_primary_fingerprint: primary_fingerprint,
+        documents: MutationDocuments {
+            private_key: secret
+                .to_armored_bytes(Default::default())
+                .expect("armored defective secret key"),
+            public_key: public
+                .to_armored_bytes(Default::default())
+                .expect("armored defective public key"),
+            expected_primary_fingerprint: primary_fingerprint,
+            candidate_revocation_keys: Vec::new(),
+            reference_time_epoch_seconds: RENEWAL_TIME,
+        },
         component_fingerprints: vec![signing_fingerprint.clone()],
         expires_at_epoch_seconds: Some(1_700_172_800),
-        candidate_revocation_keys: Vec::new(),
-        reference_time_epoch_seconds: RENEWAL_TIME,
     })
     .expect("renew signing subkey with defective back signature");
     let renewed_material = success.key_material;
@@ -715,13 +752,15 @@ fn renew_test_primary_material(
     let (private_key, public_key) = mutation_documents(secret, certificate);
     let fingerprint = fingerprint_hex(&certificate.primary_key);
     let success = update_expiration_request(ExpirationUpdateInput {
-        private_key,
-        public_key,
-        expected_primary_fingerprint: fingerprint.clone(),
+        documents: MutationDocuments {
+            private_key,
+            public_key,
+            expected_primary_fingerprint: fingerprint.clone(),
+            candidate_revocation_keys: Vec::new(),
+            reference_time_epoch_seconds: 1_700_000_130,
+        },
         component_fingerprints: vec![fingerprint],
         expires_at_epoch_seconds: None,
-        candidate_revocation_keys: Vec::new(),
-        reference_time_epoch_seconds: 1_700_000_130,
     })
     .expect("renew primary");
     (success.key_material, success.certificate_index)
@@ -751,13 +790,15 @@ fn update_test_component(
 ) -> Result<ExpirationUpdateSuccess, ExpirationUpdateFailure> {
     let (private_key, public_key) = mutation_documents(secret, certificate);
     update_expiration_request(ExpirationUpdateInput {
-        private_key,
-        public_key,
-        expected_primary_fingerprint: fingerprint_hex(&certificate.primary_key),
+        documents: MutationDocuments {
+            private_key,
+            public_key,
+            expected_primary_fingerprint: fingerprint_hex(&certificate.primary_key),
+            candidate_revocation_keys,
+            reference_time_epoch_seconds: 1_700_000_130,
+        },
         component_fingerprints: vec![component_fingerprint],
         expires_at_epoch_seconds: Some(1_700_172_800),
-        candidate_revocation_keys,
-        reference_time_epoch_seconds: 1_700_000_130,
     })
 }
 
@@ -921,13 +962,15 @@ fn renewal_retains_local_certification_only_in_private_output() {
     let (private_key, public_key) = mutation_documents(&target_secret, &target_public);
     let fingerprint = fingerprint_hex(&target_public.primary_key);
     let success = update_expiration_request(ExpirationUpdateInput {
-        private_key,
-        public_key,
-        expected_primary_fingerprint: fingerprint.clone(),
+        documents: MutationDocuments {
+            private_key,
+            public_key,
+            expected_primary_fingerprint: fingerprint.clone(),
+            candidate_revocation_keys: Vec::new(),
+            reference_time_epoch_seconds: RENEWAL_TIME,
+        },
         component_fingerprints: vec![fingerprint],
         expires_at_epoch_seconds: None,
-        candidate_revocation_keys: Vec::new(),
-        reference_time_epoch_seconds: RENEWAL_TIME,
     })
     .expect("renew certificate carrying a local certification");
     let material = success.key_material;
@@ -1169,27 +1212,23 @@ fn a_far_future_dated_identity_certification_causes_a_time_conflict() {
 }
 
 #[test]
-fn a_near_future_dated_identity_certification_is_safely_superseded() {
+fn a_near_future_dated_identity_certification_asks_the_caller_to_wait() {
     let (secret, mut certificate) =
         generated_test_certificate("Near Future <near-future@example.test>");
     let user_id = certificate.details.users[0].id.clone();
     certificate.details.users[0].signatures = vec![
         identity_certification(&secret, Tag::UserId, &user_id, 1_700_000_010, None),
-        identity_certification(&secret, Tag::UserId, &user_id, 1_700_000_200, None),
+        identity_certification(&secret, Tag::UserId, &user_id, 1_700_000_131, None),
     ];
 
+    // The renewal must be newer than the certification it supersedes and is
+    // never dated in the future.
     let fingerprint = fingerprint_hex(&certificate.primary_key);
-    let success = update_test_component(&secret, &certificate, fingerprint, Vec::new())
-        .expect("near-future certification can be safely superseded");
-    let renewed = parse_single_public(&success.key_material.public_key_armored)
-        .expect("reparse renewed certificate");
-    let times = renewed.details.users[0]
-        .signatures
-        .iter()
-        .filter_map(signature_creation_time)
-        .collect::<std::collections::BTreeSet<_>>();
+    let error = update_test_component(&secret, &certificate, fingerprint, Vec::new())
+        .err()
+        .expect("near-future certification needs a short wait");
 
-    assert_eq!(times, [1_700_000_200, 1_700_000_201].into_iter().collect(),);
+    assert_eq!(error, ExpirationUpdateFailure::RetryAt(1_700_000_132));
 }
 
 #[test]
@@ -1234,9 +1273,10 @@ fn a_far_future_dated_subkey_binding_causes_a_time_conflict() {
 }
 
 #[test]
-fn repeated_same_second_renewals_advance_the_replacement_by_one_second() {
+fn repeated_same_second_renewals_wait_for_the_clock() {
     const RENEWAL_TIME: u64 = 1_700_000_120;
     let generated = crate::openpgp::adapter::key::generate(OpenPgpKeyGenerateRequest {
+        version: 0,
         kind: OpenPgpKeyKind::LegacyEd25519X25519 as i32,
         user_id: "Same Second <same-second@example.test>".to_owned(),
         rsa_bits: 0,
@@ -1250,30 +1290,34 @@ fn repeated_same_second_renewals_advance_the_replacement_by_one_second() {
         public_key_armored: std::mem::take(&mut material.public_key_armored),
         fingerprint: std::mem::take(&mut material.fingerprint),
     };
-    let renew = |material: &KeyMaterial| {
+    let renew = |material: &KeyMaterial, reference_time_epoch_seconds| {
         update_expiration_request(ExpirationUpdateInput {
-            private_key: material.private_key_armored.clone(),
-            public_key: material.public_key_armored.clone(),
-            expected_primary_fingerprint: material.fingerprint.clone(),
+            documents: MutationDocuments {
+                private_key: material.private_key_armored.clone(),
+                public_key: material.public_key_armored.clone(),
+                expected_primary_fingerprint: material.fingerprint.clone(),
+                candidate_revocation_keys: Vec::new(),
+                reference_time_epoch_seconds,
+            },
             component_fingerprints: vec![material.fingerprint.clone()],
             expires_at_epoch_seconds: Some(1_800_000_000),
-            candidate_revocation_keys: Vec::new(),
-            reference_time_epoch_seconds: RENEWAL_TIME,
         })
     };
-    let first = renew(&material).expect("first renewal").key_material;
+    let first = renew(&material, RENEWAL_TIME)
+        .expect("first renewal")
+        .key_material;
     assert_eq!(primary_certification_time(&first), RENEWAL_TIME);
-    // Renewing again within the same second succeeds by dating the
-    // replacement one second after the statement it supersedes, instead of
-    // failing the way a strict `replacement > template` comparison did.
-    let second = renew(&first).expect("same-second renewal").key_material;
+    // A replacement must be newer than the statement it supersedes and is
+    // never dated in the future, so a same-second renewal asks the caller
+    // to wait one second.
+    assert_eq!(
+        renew(&first, RENEWAL_TIME).err(),
+        Some(ExpirationUpdateFailure::RetryAt(RENEWAL_TIME + 1)),
+    );
+    let second = renew(&first, RENEWAL_TIME + 1)
+        .expect("renewal after the wait")
+        .key_material;
     assert_eq!(primary_certification_time(&second), RENEWAL_TIME + 1);
-    // The bump has now put the certificate's own newest self-signature one
-    // second ahead of this frozen clock, and a future-dated signature is in
-    // no policy tier — so a third attempt in the *same* second is refused.
-    // A real caller's clock advances past it; this is the documented edge
-    // of the bump, not a retry loop.
-    assert!(renew(&second).is_err());
 }
 
 #[test]
@@ -1395,13 +1439,15 @@ fn renewal_preserves_but_never_recertifies_a_non_canonical_user_attribute() {
     let (private_key, public_key) = mutation_documents_from_packets(&secret, &document);
     let fingerprint = fingerprint_hex(&certificate.primary_key);
     let success = update_expiration_request(ExpirationUpdateInput {
-        private_key,
-        public_key,
-        expected_primary_fingerprint: fingerprint.clone(),
+        documents: MutationDocuments {
+            private_key,
+            public_key,
+            expected_primary_fingerprint: fingerprint.clone(),
+            candidate_revocation_keys: Vec::new(),
+            reference_time_epoch_seconds: RENEWAL_TIME,
+        },
         component_fingerprints: vec![fingerprint],
         expires_at_epoch_seconds: None,
-        candidate_revocation_keys: Vec::new(),
-        reference_time_epoch_seconds: RENEWAL_TIME,
     })
     .expect("renew certificate carrying a non-standard user attribute");
     let renewed_material = success.key_material;
@@ -1486,17 +1532,19 @@ fn renewal_survives_duplicate_primary_user_id_markers() {
     let public = secret.to_public_key();
     let fingerprint = fingerprint_hex(secret.primary_key.public_key());
     let success = update_expiration_request(ExpirationUpdateInput {
-        private_key: secret
-            .to_armored_bytes(Default::default())
-            .expect("armored secret key"),
-        public_key: public
-            .to_armored_bytes(Default::default())
-            .expect("armored public key"),
-        expected_primary_fingerprint: fingerprint.clone(),
+        documents: MutationDocuments {
+            private_key: secret
+                .to_armored_bytes(Default::default())
+                .expect("armored secret key"),
+            public_key: public
+                .to_armored_bytes(Default::default())
+                .expect("armored public key"),
+            expected_primary_fingerprint: fingerprint.clone(),
+            candidate_revocation_keys: Vec::new(),
+            reference_time_epoch_seconds: RENEWAL_TIME,
+        },
         component_fingerprints: vec![fingerprint],
         expires_at_epoch_seconds: None,
-        candidate_revocation_keys: Vec::new(),
-        reference_time_epoch_seconds: RENEWAL_TIME,
     })
     .expect("renew certificate with duplicate primary markers");
 
@@ -1577,17 +1625,19 @@ fn renewal_drops_a_stale_back_signature_from_the_unhashed_area() {
     let public = secret.to_public_key();
     let signing_fingerprint = fingerprint_hex(&signing_public);
     let success = update_expiration_request(ExpirationUpdateInput {
-        private_key: secret
-            .to_armored_bytes(Default::default())
-            .expect("armored secret key"),
-        public_key: public
-            .to_armored_bytes(Default::default())
-            .expect("armored public key"),
-        expected_primary_fingerprint: fingerprint_hex(secret.primary_key.public_key()),
+        documents: MutationDocuments {
+            private_key: secret
+                .to_armored_bytes(Default::default())
+                .expect("armored secret key"),
+            public_key: public
+                .to_armored_bytes(Default::default())
+                .expect("armored public key"),
+            expected_primary_fingerprint: fingerprint_hex(secret.primary_key.public_key()),
+            candidate_revocation_keys: Vec::new(),
+            reference_time_epoch_seconds: RENEWAL_TIME,
+        },
         component_fingerprints: vec![signing_fingerprint.clone()],
         expires_at_epoch_seconds: Some(1_700_172_800),
-        candidate_revocation_keys: Vec::new(),
-        reference_time_epoch_seconds: RENEWAL_TIME,
     })
     .expect("renew signing subkey");
     let renewed =
@@ -1715,13 +1765,15 @@ fn renewal_normalizes_new_issuer_hints_without_rewriting_history() {
     drop(preflight);
 
     let success = update_expiration_request(ExpirationUpdateInput {
-        private_key,
-        public_key,
-        expected_primary_fingerprint: primary_fingerprint.clone(),
+        documents: MutationDocuments {
+            private_key,
+            public_key,
+            expected_primary_fingerprint: primary_fingerprint.clone(),
+            candidate_revocation_keys: Vec::new(),
+            reference_time_epoch_seconds: RENEWAL_TIME,
+        },
         component_fingerprints: vec![primary_fingerprint],
         expires_at_epoch_seconds: Some(1_700_172_800),
-        candidate_revocation_keys: Vec::new(),
-        reference_time_epoch_seconds: RENEWAL_TIME,
     })
     .expect("renew certificate with conflicting issuer hints");
     let renewed =
@@ -2342,6 +2394,7 @@ fn user_attribute_renewal_uses_older_live_certification_over_newer_expired_one()
 #[test]
 fn mutation_selection_uses_last_hashed_creation_time_and_resolves_equivalent_ties() {
     let generated = crate::openpgp::adapter::key::generate(OpenPgpKeyGenerateRequest {
+        version: 0,
         kind: OpenPgpKeyKind::LegacyEd25519X25519 as i32,
         user_id: "Creation Time <creation-time@example.test>".to_owned(),
         rsa_bits: 0,
@@ -2453,13 +2506,15 @@ fn renewal_uses_an_older_non_revocable_surviving_certification() {
     let (private_key, public_key) = mutation_documents(&secret, &surviving);
     let fingerprint = fingerprint_hex(&surviving.primary_key);
     let renewed = update_expiration_request(ExpirationUpdateInput {
-        private_key,
-        public_key,
-        expected_primary_fingerprint: fingerprint.clone(),
+        documents: MutationDocuments {
+            private_key,
+            public_key,
+            expected_primary_fingerprint: fingerprint.clone(),
+            candidate_revocation_keys: Vec::new(),
+            reference_time_epoch_seconds: REFERENCE_TIME,
+        },
         component_fingerprints: vec![fingerprint],
         expires_at_epoch_seconds: None,
-        candidate_revocation_keys: Vec::new(),
-        reference_time_epoch_seconds: REFERENCE_TIME,
     })
     .expect("renew from the surviving certification");
     let renewed = parse_single_public(&renewed.key_material.public_key_armored)
@@ -2480,6 +2535,7 @@ fn renewal_uses_an_older_non_revocable_surviving_certification() {
 #[test]
 fn mutation_selection_uses_cryptographic_material_for_tied_policies() {
     let generated = crate::openpgp::adapter::key::generate(OpenPgpKeyGenerateRequest {
+        version: 0,
         kind: OpenPgpKeyKind::LegacyEd25519X25519 as i32,
         user_id: "Policy Conflict <policy-conflict@example.test>".to_owned(),
         rsa_bits: 0,
@@ -2507,6 +2563,7 @@ fn mutation_selection_uses_cryptographic_material_for_tied_policies() {
 #[test]
 fn mutation_preserves_packet_inventory_that_composed_reserialization_would_drop() {
     let generated = crate::openpgp::adapter::key::generate(OpenPgpKeyGenerateRequest {
+        version: 0,
         kind: OpenPgpKeyKind::LegacyEd25519X25519 as i32,
         user_id: "Packet Guard <packet-guard@example.test>".to_owned(),
         rsa_bits: 0,
@@ -2553,13 +2610,15 @@ fn mutation_preserves_packet_inventory_that_composed_reserialization_would_drop(
         .copied()
         .collect::<Vec<_>>();
     let success = update_expiration_request(ExpirationUpdateInput {
-        private_key: with_marker,
-        public_key: public_with_marker,
-        expected_primary_fingerprint: material.fingerprint.clone(),
+        documents: MutationDocuments {
+            private_key: with_marker,
+            public_key: public_with_marker,
+            expected_primary_fingerprint: material.fingerprint.clone(),
+            candidate_revocation_keys: Vec::new(),
+            reference_time_epoch_seconds: 1_700_000_120,
+        },
         component_fingerprints: vec![material.fingerprint.clone()],
         expires_at_epoch_seconds: Some(1_700_172_800),
-        candidate_revocation_keys: Vec::new(),
-        reference_time_epoch_seconds: 1_700_000_120,
     })
     .expect("packet-surgical mutation succeeds");
     let renewed = success.key_material;
@@ -2610,6 +2669,7 @@ fn mutation_preserves_packet_inventory_that_composed_reserialization_would_drop(
 fn v4_primary_renewal_without_direct_key_does_not_create_direct_key() {
     const RENEWAL_TIME: u64 = 1_700_000_120;
     let generated = crate::openpgp::adapter::key::generate(OpenPgpKeyGenerateRequest {
+        version: 0,
         kind: OpenPgpKeyKind::LegacyEd25519X25519 as i32,
         user_id: "Direct Insert <direct-insert@example.test>".to_owned(),
         rsa_bits: 0,
@@ -2639,13 +2699,15 @@ fn v4_primary_renewal_without_direct_key_does_not_create_direct_key() {
     assert!(without_direct.details.direct_signatures.is_empty());
 
     let success = update_expiration_request(ExpirationUpdateInput {
-        private_key,
-        public_key,
-        expected_primary_fingerprint: material.fingerprint.clone(),
+        documents: MutationDocuments {
+            private_key,
+            public_key,
+            expected_primary_fingerprint: material.fingerprint.clone(),
+            candidate_revocation_keys: Vec::new(),
+            reference_time_epoch_seconds: RENEWAL_TIME,
+        },
         component_fingerprints: vec![material.fingerprint.clone()],
         expires_at_epoch_seconds: Some(1_700_172_800),
-        candidate_revocation_keys: Vec::new(),
-        reference_time_epoch_seconds: RENEWAL_TIME,
     })
     .expect("primary renewal should use the existing identity certification");
     let renewed_material = success.key_material;
@@ -3056,6 +3118,7 @@ fn expiration_postflight_rejects_revocation_authority_drift() {
 #[test]
 fn generated_v4_certificate_renews_primary_without_changing_identity() {
     let generated = crate::openpgp::adapter::key::generate(OpenPgpKeyGenerateRequest {
+        version: 0,
         kind: OpenPgpKeyKind::LegacyEd25519X25519 as i32,
         user_id: "OpenPGP Mutation <openpgp-mutation@example.test>".to_owned(),
         rsa_bits: 0,
@@ -3066,13 +3129,15 @@ fn generated_v4_certificate_renews_primary_without_changing_identity() {
     let material = OpenPgpKeyMaterial::decode(generated.as_slice()).expect("key material");
     let expected_fingerprint = material.fingerprint.clone();
     let success = update_expiration_request(ExpirationUpdateInput {
-        private_key: material.private_key_armored.clone(),
-        public_key: material.public_key_armored.clone(),
-        expected_primary_fingerprint: expected_fingerprint.clone(),
+        documents: MutationDocuments {
+            private_key: material.private_key_armored.clone(),
+            public_key: material.public_key_armored.clone(),
+            expected_primary_fingerprint: expected_fingerprint.clone(),
+            candidate_revocation_keys: Vec::new(),
+            reference_time_epoch_seconds: 1_700_000_120,
+        },
         component_fingerprints: vec![expected_fingerprint.clone()],
         expires_at_epoch_seconds: Some(1_700_172_800),
-        candidate_revocation_keys: Vec::new(),
-        reference_time_epoch_seconds: 1_700_000_120,
     })
     .expect("renewal succeeds");
     let renewed = success.key_material;
@@ -3135,6 +3200,7 @@ fn renewed_subkey_replaces_effective_binding_in_its_original_packet_position() {
     const EXPIRES_AT: u64 = 1_700_172_800;
 
     let generated = crate::openpgp::adapter::key::generate(OpenPgpKeyGenerateRequest {
+        version: 0,
         kind: OpenPgpKeyKind::LegacyEd25519X25519 as i32,
         user_id: "Historical Binding <historical-binding@example.test>".to_owned(),
         rsa_bits: 0,
@@ -3164,13 +3230,15 @@ fn renewed_subkey_replaces_effective_binding_in_its_original_packet_position() {
     assert!(historical_time < RENEWAL_TIME);
 
     let success = update_expiration_request(ExpirationUpdateInput {
-        private_key: material.private_key_armored.clone(),
-        public_key: material.public_key_armored.clone(),
-        expected_primary_fingerprint: material.fingerprint.clone(),
+        documents: MutationDocuments {
+            private_key: material.private_key_armored.clone(),
+            public_key: material.public_key_armored.clone(),
+            expected_primary_fingerprint: material.fingerprint.clone(),
+            candidate_revocation_keys: Vec::new(),
+            reference_time_epoch_seconds: RENEWAL_TIME,
+        },
         component_fingerprints: vec![subkey_fingerprint.clone()],
         expires_at_epoch_seconds: Some(EXPIRES_AT),
-        candidate_revocation_keys: Vec::new(),
-        reference_time_epoch_seconds: RENEWAL_TIME,
     })
     .expect("renew subkey expiration");
     let renewed_material = success.key_material;
@@ -3235,6 +3303,7 @@ fn renewed_subkey_replaces_effective_binding_in_its_original_packet_position() {
 #[test]
 fn generated_rsa_certificate_renews_through_aws_lc_signer() {
     let generated = crate::openpgp::adapter::key::generate(OpenPgpKeyGenerateRequest {
+        version: 0,
         kind: OpenPgpKeyKind::Rsa as i32,
         user_id: "OpenPGP RSA <openpgp-rsa@example.test>".to_owned(),
         rsa_bits: 3_072,
@@ -3245,13 +3314,15 @@ fn generated_rsa_certificate_renews_through_aws_lc_signer() {
     let material = OpenPgpKeyMaterial::decode(generated.as_slice()).expect("key material");
     let expected_fingerprint = material.fingerprint.clone();
     let success = update_expiration_request(ExpirationUpdateInput {
-        private_key: material.private_key_armored.clone(),
-        public_key: material.public_key_armored.clone(),
-        expected_primary_fingerprint: expected_fingerprint.clone(),
+        documents: MutationDocuments {
+            private_key: material.private_key_armored.clone(),
+            public_key: material.public_key_armored.clone(),
+            expected_primary_fingerprint: expected_fingerprint.clone(),
+            candidate_revocation_keys: Vec::new(),
+            reference_time_epoch_seconds: 1_700_000_120,
+        },
         component_fingerprints: vec![expected_fingerprint.clone()],
         expires_at_epoch_seconds: Some(1_700_172_800),
-        candidate_revocation_keys: Vec::new(),
-        reference_time_epoch_seconds: 1_700_000_120,
     })
     .expect("RSA renewal succeeds");
     assert_eq!(success.key_material.fingerprint, expected_fingerprint);
@@ -3355,17 +3426,19 @@ fn renew_subkey(
 ) -> Result<SignedPublicKey, ExpirationUpdateFailure> {
     let public = secret.to_public_key();
     let success = update_expiration_request(ExpirationUpdateInput {
-        private_key: secret
-            .to_armored_bytes(Default::default())
-            .expect("armored secret key"),
-        public_key: public
-            .to_armored_bytes(Default::default())
-            .expect("armored public key"),
-        expected_primary_fingerprint: fingerprint_hex(secret.primary_key.public_key()),
+        documents: MutationDocuments {
+            private_key: secret
+                .to_armored_bytes(Default::default())
+                .expect("armored secret key"),
+            public_key: public
+                .to_armored_bytes(Default::default())
+                .expect("armored public key"),
+            expected_primary_fingerprint: fingerprint_hex(secret.primary_key.public_key()),
+            candidate_revocation_keys: Vec::new(),
+            reference_time_epoch_seconds: SUBKEY_RENEWAL_TIME,
+        },
         component_fingerprints: vec![fingerprint.to_owned()],
         expires_at_epoch_seconds: Some(1_700_172_800),
-        candidate_revocation_keys: Vec::new(),
-        reference_time_epoch_seconds: SUBKEY_RENEWAL_TIME,
     })?;
     let material = success.key_material;
     parse_single_public(&material.public_key_armored)

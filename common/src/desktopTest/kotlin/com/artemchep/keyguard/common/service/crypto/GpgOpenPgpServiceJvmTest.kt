@@ -9,6 +9,7 @@ import com.artemchep.keyguard.crypto.armored
 import com.artemchep.keyguard.crypto.extractPrivateKeyEmptyPassphrase
 import com.artemchep.keyguard.crypto.fingerprintHex
 import com.artemchep.keyguard.nativecrypto.NativeCryptoException
+import com.artemchep.keyguard.nativecrypto.NativeCryptoErrorCode
 import com.artemchep.keyguard.nativecrypto.NativeCryptoOpenPgp
 import com.artemchep.keyguard.util.io.toSource
 import com.artemchep.keyguard.common.service.gpgagent.authorizedAgentKeys
@@ -33,6 +34,7 @@ import org.bouncycastle.openpgp.PGPUtil
 import org.bouncycastle.openpgp.jcajce.JcaPGPObjectFactory
 import org.bouncycastle.openpgp.operator.jcajce.JcaKeyFingerprintCalculator
 import org.bouncycastle.openpgp.operator.jcajce.JcaPGPContentSignerBuilder
+import org.bouncycastle.openpgp.operator.jcajce.JcaPGPContentVerifierBuilderProvider
 import org.bouncycastle.openpgp.operator.jcajce.JcePGPDataEncryptorBuilder
 import org.bouncycastle.openpgp.operator.jcajce.JcePublicKeyKeyEncryptionMethodGenerator
 import java.io.ByteArrayInputStream
@@ -58,11 +60,11 @@ class GpgOpenPgpServiceJvmTest {
     private val service = NativeGpgOpenPgpService()
 
     private val privateKey = GpgOpenPgpPrivateKey(
-        armored = CV25519_SECRET_KEY,
+        armored = GpgTestKeyFixtures.CV25519,
         preferredFingerprint = "D0BBCFBB250D3BB0658E5384F83D947D29EFECF7",
     )
     private val publicKey by lazy {
-        GpgOpenPgpPublicKey(publicKeyArmoredOf(CV25519_SECRET_KEY))
+        GpgOpenPgpPublicKey(publicKeyArmoredOf(GpgTestKeyFixtures.CV25519))
     }
 
     @BeforeTest
@@ -179,6 +181,51 @@ class GpgOpenPgpServiceJvmTest {
         )
 
         assertEquals(GpgOpenPgpVerificationStatus.INVALID, verification.status)
+    }
+
+    @Test
+    fun `empty files encrypt decrypt and verify optional signatures in both encodings`() {
+        for (armored in listOf(false, true)) {
+            val encrypted = Buffer()
+            service.encryptFile(GpgOpenPgpEncryptFileRequest(
+                candidateRevocationKeys = emptyList(),
+                input = byteArrayOf().toSource(),
+                output = encrypted,
+                publicKeys = listOf(publicKey),
+                fileName = GpgOpenPgpLiteralFileName.fromUntrusted("empty"),
+                armored = armored,
+                signingPrivateKey = privateKey,
+            ))
+            val decrypted = Buffer()
+            val result = service.decryptFile(GpgOpenPgpReadFileRequest(
+                input = encrypted.readByteArray().toSource(),
+                output = decrypted,
+                privateKeys = listOf(privateKey),
+                publicKeys = listOf(publicKey),
+            ))
+            assertContentEquals(byteArrayOf(), decrypted.readByteArray())
+            assertEquals(GpgOpenPgpVerificationStatus.VALID, result.verification?.status)
+        }
+    }
+
+    @Test
+    fun `empty files support binary and armored detached signatures`() {
+        for (armored in listOf(false, true)) {
+            val signature = Buffer()
+            service.signFile(GpgOpenPgpSignFileRequest(
+                candidateRevocationKeys = emptyList(),
+                input = byteArrayOf().toSource(),
+                signatureOutput = signature,
+                privateKey = privateKey,
+                armored = armored,
+            ))
+            val result = service.verifyFile(GpgOpenPgpVerifyFileRequest(
+                input = byteArrayOf().toSource(),
+                signatureInput = signature.readByteArray().toSource(),
+                publicKeys = listOf(publicKey),
+            ))
+            assertEquals(GpgOpenPgpVerificationStatus.VALID, result.status)
+        }
     }
 
     @Test
@@ -407,13 +454,68 @@ class GpgOpenPgpServiceJvmTest {
         assertTrue(GpgOpenPgpVerificationWarning.WEAK_DIGEST !in verification.warnings)
     }
 
+    @Test
+    fun `signed-only ECDSA digest policy failure discards staged plaintext`() {
+        val secretRing = PGPSecretKeyRingCollection(
+            PGPUtil.getDecoderStream(ByteArrayInputStream(GpgTestKeyFixtures.ECDSA.encodeToByteArray())),
+            JcaKeyFingerprintCalculator(),
+        ).keyRings.next()
+        val signer = secretRing.secretKey
+        val publicKey = GpgOpenPgpPublicKey(publicKeyArmoredOf(GpgTestKeyFixtures.ECDSA))
+        val content = ByteArray(140_000) { (it % 251).toByte() }
+
+        for (hashAlgorithm in listOf(HashAlgorithmTags.SHA224, HashAlgorithmTags.SHA256)) {
+            val generator = PGPSignatureGenerator(
+                JcaPGPContentSignerBuilder(signer.publicKey.algorithm, hashAlgorithm)
+                    .setProvider(BouncyCastleProvider.PROVIDER_NAME),
+                signer.publicKey,
+            )
+            generator.init(PGPSignature.BINARY_DOCUMENT, signer.extractPrivateKeyEmptyPassphrase())
+            val message = ByteArrayOutputStream()
+            generator.generateOnePassVersion(false).encode(message)
+            PGPLiteralDataGenerator().open(
+                message,
+                PGPLiteralData.BINARY,
+                "digest-policy.bin",
+                content.size.toLong(),
+                Date(),
+            ).use { literal -> literal.write(content) }
+            generator.update(content)
+            val signature = generator.generate()
+            signature.encode(message)
+            signature.init(
+                JcaPGPContentVerifierBuilderProvider().setProvider(BouncyCastleProvider.PROVIDER_NAME),
+                signer.publicKey,
+            )
+            signature.update(content)
+            assertTrue(signature.verify(), "fixture must be mathematically valid")
+
+            val output = Buffer()
+            val request = GpgOpenPgpReadFileRequest(
+                input = message.toByteArray().toSource(),
+                output = output,
+                publicKeys = listOf(publicKey),
+                allowSignedOnly = true,
+            )
+            if (hashAlgorithm == HashAlgorithmTags.SHA224) {
+                val failure = assertFailsWith<NativeCryptoException> { service.decryptFile(request) }
+                assertEquals(NativeCryptoErrorCode.INVALID_ARGUMENT, failure.code)
+                assertContentEquals(byteArrayOf(), output.readByteArray())
+            } else {
+                val result = service.decryptFile(request)
+                assertEquals(GpgOpenPgpVerificationStatus.VALID, result.verification?.status)
+                assertContentEquals(content, output.readByteArray())
+            }
+        }
+    }
+
     /** Produces an armored detached signature over [text] bound to [hashAlgorithm]. */
     private fun detachedSignatureWithHash(
         text: String,
         hashAlgorithm: Int,
     ): String {
         val secretRing = PGPSecretKeyRingCollection(
-            PGPUtil.getDecoderStream(ByteArrayInputStream(CV25519_SECRET_KEY.encodeToByteArray())),
+            PGPUtil.getDecoderStream(ByteArrayInputStream(GpgTestKeyFixtures.CV25519.encodeToByteArray())),
             JcaKeyFingerprintCalculator(),
         ).keyRings.next()
         // The CV25519 fixture signs with its Ed25519 primary; the X25519 subkey is
@@ -746,32 +848,38 @@ class GpgOpenPgpServiceJvmTest {
         if (!GpgCliTestSupport.isGpgAvailable()) {
             return
         }
-        val home = createTempDirectory("keyguard-gpg-decrypt")
-        if (!tryImportPrivateKey(home)) {
-            return
+        val home = GpgCliTestSupport.createHome("keyguard-gpg-decrypt")
+        try {
+            importPrivateKey(home)
+            val encryptedFile = home.resolve("message.asc")
+            val encrypted = service.encryptText(
+                GpgOpenPgpEncryptTextRequest(
+                    candidateRevocationKeys = emptyList(),
+                    text = "gpg decrypt interop",
+                    publicKeys = listOf(publicKey),
+                ),
+            )
+            encryptedFile.writeText(encrypted)
+
+            val result = GpgCliTestSupport.runGpg(
+                home,
+                "--batch",
+                "--yes",
+                "--pinentry-mode",
+                "loopback",
+                "--decrypt",
+                encryptedFile.toString(),
+            )
+
+            assertGpgSuccess(result)
+            assertEquals("gpg decrypt interop", result.stdout.trimEnd())
+        } finally {
+            try {
+                GpgCliTestSupport.killAgent(home)
+            } finally {
+                home.toFile().deleteRecursively()
+            }
         }
-        val encryptedFile = home.resolve("message.asc")
-        val encrypted = service.encryptText(
-            GpgOpenPgpEncryptTextRequest(
-                candidateRevocationKeys = emptyList(),
-                text = "gpg decrypt interop",
-                publicKeys = listOf(publicKey),
-            ),
-        )
-        encryptedFile.writeText(encrypted)
-
-        val result = GpgCliTestSupport.runGpg(
-            home,
-            "--batch",
-            "--yes",
-            "--pinentry-mode",
-            "loopback",
-            "--decrypt",
-            encryptedFile.toString(),
-        )
-
-        assertEquals(0, result.exitCode, result.stderr)
-        assertEquals("gpg decrypt interop", result.stdout.trimEnd())
     }
 
     @Test
@@ -860,7 +968,7 @@ class GpgOpenPgpServiceJvmTest {
     }
 
     @Test
-    fun `verify clear-signed file skips an unknown armor header`() {
+    fun `verify clear-signed file rejects an unknown armor header without releasing plaintext`() {
         val text = "charset header body"
         val signed = service.clearSignText(
             GpgOpenPgpSignTextRequest(
@@ -869,22 +977,23 @@ class GpgOpenPgpServiceJvmTest {
                 privateKey = privateKey,
             ),
         )
-        // Armor headers other than Hash are not part of the signed data, so a producer
-        // that emits one (gpg has historically emitted Charset) must not make an
-        // otherwise sound signature unverifiable. Unknown headers are skipped.
+        // Reject unsigned assertions in the cleartext header section, even when
+        // the signature over the body is valid.
         val declared = signed.replace("Hash: SHA256", "Hash: SHA256\nCharset: ISO-8859-1")
 
         val body = Buffer()
-        val result = service.verifyClearSignedFile(
-            GpgOpenPgpReadFileRequest(
-                input = declared.encodeToByteArray().toSource(),
-                output = body,
-                publicKeys = listOf(publicKey),
-            ),
-        )
+        val failure = assertFailsWith<NativeCryptoException> {
+            service.verifyClearSignedFile(
+                GpgOpenPgpReadFileRequest(
+                    input = declared.encodeToByteArray().toSource(),
+                    output = body,
+                    publicKeys = listOf(publicKey),
+                ),
+            )
+        }
 
-        assertEquals(GpgOpenPgpVerificationStatus.VALID, result.verification.status)
-        assertEquals(text, body.readByteArray().decodeToString().trimEnd('\r', '\n'))
+        assertEquals(NativeCryptoErrorCode.INVALID_ARGUMENT, failure.code)
+        assertEquals(0L, body.size)
     }
 
     @Test
@@ -1165,7 +1274,7 @@ class GpgOpenPgpServiceJvmTest {
     @Test
     fun `revoked primary invalidates an otherwise usable encryption subkey`() {
         val secretCollection = PGPSecretKeyRingCollection(
-            PGPUtil.getDecoderStream(ByteArrayInputStream(CV25519_SECRET_KEY.encodeToByteArray())),
+            PGPUtil.getDecoderStream(ByteArrayInputStream(GpgTestKeyFixtures.CV25519.encodeToByteArray())),
             JcaKeyFingerprintCalculator(),
         )
         val secretRing = secretCollection.keyRings.next()
@@ -1298,29 +1407,20 @@ class GpgOpenPgpServiceJvmTest {
         return result.exitCode == 0
     }
 
-    private fun tryImportPrivateKey(home: Path): Boolean {
+    private fun importPrivateKey(home: Path) {
         val privateKeyFile = home.resolve("private.asc")
         privateKeyFile.writeText(privateKey.armored)
         val result = GpgCliTestSupport.runGpg(home, "--batch", "--import", privateKeyFile.toString())
-        return result.exitCode == 0
+        assertGpgSuccess(result)
     }
 
-    private fun publicKeyArmoredOf(
-        secretArmored: String,
-    ): String {
-        val secretCollection = PGPSecretKeyRingCollection(
-            PGPUtil.getDecoderStream(ByteArrayInputStream(secretArmored.encodeToByteArray())),
-            JcaKeyFingerprintCalculator(),
-        )
-        val secretRing = secretCollection.keyRings.next()
-        val publicRing = PGPPublicKeyRing(
-            secretRing.publicKeys.asSequence().toList(),
-        )
-        val out = ByteArrayOutputStream()
-        ArmoredOutputStream(out).use { armoredOut ->
-            publicRing.encode(armoredOut)
+    private fun assertGpgSuccess(result: GpgCliTestSupport.GpgResult) {
+        val diagnostic = if (result.exitCode == 0) {
+            result.stderr
+        } else {
+            result.stderr + "\n" + GpgCliTestSupport.runGpg(null, "--version").stdout
         }
-        return out.toString(Charsets.UTF_8)
+        assertEquals(0, result.exitCode, diagnostic)
     }
 
     companion object {
@@ -1336,27 +1436,5 @@ class GpgOpenPgpServiceJvmTest {
             append("trailing whitespace here   ")
         }
         private val MARKER_LINES_RECOVERED_TEXT = MARKER_LINES_TEXT.trimEnd(' ', '\t')
-
-        // Real, unprotected (empty-passphrase) Ed25519 cert primary with a
-        // CV25519 (algorithm 18, ECDH) encryption subkey. User-id:
-        // "Keyguard Test CV25519 <cv25519@test.invalid>".
-        private val CV25519_SECRET_KEY = """
-            -----BEGIN PGP PRIVATE KEY BLOCK-----
-
-            lFgEaj9rzxYJKwYBBAHaRw8BAQdAbF/WEPrIP6KKXMDvdC38qJefWOzgPjl1oRjO
-            Zq0b1Q4AAP416BYYjfvazxmhBWie0YPQHmRv5DtZABE+5Eo8vsGC8BB2tCxLZXln
-            dWFyZCBUZXN0IENWMjU1MTkgPGN2MjU1MTlAdGVzdC5pbnZhbGlkPoivBBMWCgBX
-            FiEE0LvPuyUNO7BljlOE+D2UfSnv7PcFAmo/a88bFIAAAAAABAAObWFudTIsMi41
-            KzEuMTIsMCwzAhsDBQsJCAcCAiICBhUKCQgLAgQWAgMBAh4HAheAAAoJEPg9lH0p
-            7+z3szkA/iTKzuwQ/a33NXIiGaEluTQsPTfvLZFPHzsSrHRUPtAxAP4me3t1tgkV
-            BrbfFEx8MwS2TpYJ+TseDv+Pf+vwp/doBJxdBGo/a+wSCisGAQQBl1UBBQEBB0Bc
-            0xWVtzx07/KrLcmPAncTB+02SZ5KSLrZ4UXO8bp9dgMBCAcAAP934N+JD9z0Gkm1
-            ZSVtLdTx8gIrDriwen2vkSJLUzL+UBCqiJQEGBYKADwWIQTQu8+7JQ07sGWOU4T4
-            PZR9Ke/s9wUCaj9r7BsUgAAAAAAEAA5tYW51MiwyLjUrMS4xMiwwLDMCGwwACgkQ
-            +D2UfSnv7PculAD/T22Upu3v6Pbqn5DBsKxu7yiu4LFs1jjnbbp7LLpDFL0BALpz
-            Bc+fU17BLteMYYp5rXgKCOm+qy1Z70+LJ8ljtz4I
-            =s3tp
-            -----END PGP PRIVATE KEY BLOCK-----
-        """.trimIndent()
     }
 }

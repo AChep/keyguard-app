@@ -1,5 +1,21 @@
 package com.artemchep.keyguard.feature.auth
 
+import app.cash.sqldelight.coroutines.asFlow
+import app.cash.sqldelight.coroutines.mapToOneOrNull
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.Dispatchers
+import kotlin.time.Clock
+import com.artemchep.keyguard.provider.bitwarden.transport.MutualTlsService
+import com.artemchep.keyguard.provider.bitwarden.transport.describeFlow
+import com.artemchep.keyguard.provider.bitwarden.ServerEnv
+import com.artemchep.keyguard.provider.bitwarden.isCustom
+import com.artemchep.keyguard.feature.auth.certificate.AccountClientCertificateRoute
+import com.artemchep.keyguard.feature.auth.certificate.ClientCertificateStatus
+import com.artemchep.keyguard.feature.auth.certificate.status
+import com.artemchep.keyguard.res.client_certificate
+import com.artemchep.keyguard.res.client_certificate_not_configured
+import com.artemchep.keyguard.res.addaccount_mutual_tls_status_failed
+import androidx.compose.material.icons.outlined.Security
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
@@ -15,14 +31,12 @@ import androidx.compose.material.icons.outlined.Domain
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,6 +58,7 @@ import com.artemchep.keyguard.common.model.PutProfileHiddenRequest
 import com.artemchep.keyguard.common.model.ToastMessage
 import com.artemchep.keyguard.common.model.firstOrNull
 import com.artemchep.keyguard.common.service.clipboard.ClipboardService
+import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.usecase.CopyText
 import com.artemchep.keyguard.common.usecase.DateFormatter
 import com.artemchep.keyguard.common.usecase.GetAccounts
@@ -64,19 +79,18 @@ import com.artemchep.keyguard.common.usecase.PutProfileHidden
 import com.artemchep.keyguard.common.usecase.QueueSyncById
 import com.artemchep.keyguard.common.usecase.RemoveAccountById
 import com.artemchep.keyguard.common.usecase.SupervisorRead
-import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenToken
 import com.artemchep.keyguard.feature.auth.bitwarden.BitwardenLoginRoute
 import com.artemchep.keyguard.feature.auth.bitwarden.BitwardenLoginRouteFactory
+import com.artemchep.keyguard.feature.auth.bitwarden.sso.BitwardenSsoRoute
 import com.artemchep.keyguard.feature.colorpicker.ColorPickerRoute
 import com.artemchep.keyguard.feature.colorpicker.createColorPickerDialogIntent
-import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRoute
+import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
 import com.artemchep.keyguard.feature.confirmation.createConfirmationDialogIntent
 import com.artemchep.keyguard.feature.crashlytics.crashlyticsTap
 import com.artemchep.keyguard.feature.emailleak.EmailLeakRoute
 import com.artemchep.keyguard.feature.equivalentdomains.EquivalentDomainsRoute
-import com.artemchep.keyguard.feature.credentialexchange.imports.CredentialExchangeImportRoute
 import com.artemchep.keyguard.feature.export.ExportRoute
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.feature.home.vault.VaultRoute
@@ -92,6 +106,7 @@ import com.artemchep.keyguard.feature.home.vault.model.transformShapes
 import com.artemchep.keyguard.feature.home.vault.organizations.OrganizationsRoute
 import com.artemchep.keyguard.feature.home.vault.organizations.OrganizationsRouteFactory
 import com.artemchep.keyguard.feature.home.vault.util.emitWithSection
+import com.artemchep.keyguard.feature.imports.ImportRoute
 import com.artemchep.keyguard.feature.largetype.LargeTypeRoute
 import com.artemchep.keyguard.feature.localization.wrap
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
@@ -106,11 +121,11 @@ import com.artemchep.keyguard.feature.watchtower.WatchtowerRoute
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.util.hasBrowser
 import com.artemchep.keyguard.platform.util.hasWatch
-import com.artemchep.keyguard.provider.bitwarden.ServerEnv
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.AnimatedTotalCounterBadge
 import com.artemchep.keyguard.ui.FlatItemAction
+import com.artemchep.keyguard.ui.SwitchExpressive
 import com.artemchep.keyguard.ui.autoclose.launchAutoPopSelfHandler
 import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.icons.ChevronIcon
@@ -129,46 +144,48 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.toList
-import org.kodein.di.compose.localDI
-import org.kodein.di.direct
-import org.kodein.di.instance
+import org.koin.compose.currentKoinScope
+import com.artemchep.keyguard.ui.theme.toColor
 
 @Composable
 fun accountState(
     accountId: AccountId,
-): AccountViewState = with(localDI().direct) {
+): AccountViewState = with(currentKoinScope()) {
     accountState(
-        queueSyncById = instance(),
-        syncSupervisor = instance(),
-        getGravatarUrl = instance(),
-        clipboardService = instance(),
-        dateFormatter = instance(),
-        removeAccountById = instance(),
-        getFingerprint = instance(),
-        putAccountNameById = instance(),
-        putAccountColorById = instance(),
-        putAccountMasterPasswordHintById = instance(),
-        putProfileHidden = instance(),
-        getAccounts = instance(),
-        getProfiles = instance(),
-        getCiphers = instance(),
-        getSends = instance(),
-        getEquivalentDomains = instance(),
-        getFolders = instance(),
-        getCollections = instance(),
-        getOrganizations = instance(),
-        getMetas = instance(),
-        bitwardenLoginRouteFactory = instance(),
-        confirmationRouteFactory = instance(),
-        vaultRouteFactory = instance(),
-        sendRouteFactory = instance(),
-        collectionsRouteFactory = instance(),
-        foldersRouteFactory = instance(),
-        organizationsRouteFactory = instance(),
-        db = instance(),
+        queueSyncById = get(),
+        syncSupervisor = get(),
+        getGravatarUrl = get(),
+        clipboardService = get(),
+        dateFormatter = get(),
+        removeAccountById = get(),
+        getFingerprint = get(),
+        putAccountNameById = get(),
+        putAccountColorById = get(),
+        putAccountMasterPasswordHintById = get(),
+        putProfileHidden = get(),
+        getAccounts = get(),
+        getProfiles = get(),
+        getCiphers = get(),
+        getSends = get(),
+        getEquivalentDomains = get(),
+        getFolders = get(),
+        getCollections = get(),
+        getOrganizations = get(),
+        getMetas = get(),
+        bitwardenLoginRouteFactory = get(),
+        confirmationRouteFactory = get(),
+        vaultRouteFactory = get(),
+        sendRouteFactory = get(),
+        collectionsRouteFactory = get(),
+        foldersRouteFactory = get(),
+        organizationsRouteFactory = get(),
+        mutualTlsService = get(),
+        db = get(),
         accountId = accountId,
     )
 }
@@ -211,6 +228,7 @@ fun accountState(
     collectionsRouteFactory: CollectionsRouteFactory,
     foldersRouteFactory: FoldersRouteFactory,
     organizationsRouteFactory: OrganizationsRouteFactory,
+    mutualTlsService: MutualTlsService,
     db: VaultDatabaseManager,
     accountId: AccountId,
 ): AccountViewState = produceScreenState(
@@ -248,6 +266,7 @@ fun accountState(
         collectionsRouteFactory = collectionsRouteFactory,
         foldersRouteFactory = foldersRouteFactory,
         organizationsRouteFactory = organizationsRouteFactory,
+        mutualTlsService = mutualTlsService,
         db = db,
         accountId = accountId,
     )
@@ -281,6 +300,7 @@ suspend fun RememberStateFlowScope.accountStateProducer(
     collectionsRouteFactory: CollectionsRouteFactory,
     foldersRouteFactory: FoldersRouteFactory,
     organizationsRouteFactory: OrganizationsRouteFactory,
+    mutualTlsService: MutualTlsService,
     db: VaultDatabaseManager,
     accountId: AccountId,
 ): Flow<AccountViewState> {
@@ -288,9 +308,21 @@ suspend fun RememberStateFlowScope.accountStateProducer(
         accountId: AccountId,
         email: String,
         env: ServerEnv,
+        sso: BitwardenToken.Sso?,
     ) {
-        val route = registerRouteResultReceiver(
-            route = bitwardenLoginRouteFactory.create(
+        // Without a browser, an SSO account logs in
+        // again with its master password.
+        val loginRoute = if (sso != null && CurrentPlatform.hasBrowser()) {
+            BitwardenSsoRoute(
+                args = BitwardenSsoRoute.Args(
+                    accountId = accountId.id,
+                    env = env,
+                    email = email,
+                    organizationIdentifier = sso.organizationIdentifier,
+                ),
+            )
+        } else {
+            bitwardenLoginRouteFactory.create(
                 args = BitwardenLoginRoute.Args(
                     accountId = accountId.id,
                     email = email,
@@ -298,7 +330,10 @@ suspend fun RememberStateFlowScope.accountStateProducer(
                     env = env,
                     envEditable = false,
                 ),
-            ),
+            )
+        }
+        val route = registerRouteResultReceiver(
+            route = loginRoute,
         ) {
             navigate(NavigationIntent.Pop)
         }
@@ -424,54 +459,69 @@ suspend fun RememberStateFlowScope.accountStateProducer(
     fun <T : Any> Flow<T>.prepare() = this
         .distinctUntilChanged()
 
-    val primaryActionFlow = metaFlow.prepare()
-        .map { meta ->
-            val requiresAuthentication = meta?.lastSyncResult is DMeta.LastSyncResult.Failure
-            // TODO:
-//                    &&
-//                    meta.lastSyncResult.requiresAuthentication
-            val primaryActionOrNull = if (requiresAuthentication) {
-                val token = db.get()
-                    .effectMap {
-                        val info = it
-                            .accountQueries
-                            .getByAccountId(accountId.id)
-                            .executeAsOne()
-                            .data_
-                        info as BitwardenToken
-                    }
-                    .attempt()
-                    .bind()
-                token.fold(
-                    ifLeft = {
-                        null
-                    },
-                    ifRight = { t ->
-                        val email = t.user.email
-                        val env = t.env.back()
-                        AccountViewState.Content.Data.PrimaryAction(
-                            text = translate(Res.string.account_action_sign_in_title),
-                            icon = Icons.AutoMirrored.Outlined.Login,
-                            onClick = ::doReLogin
-                                .partially1(accountId)
-                                .partially1(email)
-                                .partially1(env),
-                        )
-                    },
-                )
-            } else {
-                null
-            }
-            primaryActionOrNull
+    val tokenFlow = db.get().bind().accountQueries.getByAccountId(accountId.id).asFlow()
+        .mapToOneOrNull(Dispatchers.IO)
+        .map { it?.data_ as? BitwardenToken }
+    val primaryActionFlow = combine(metaFlow.prepare(), tokenFlow) { meta, token ->
+        val requiresAuthentication = meta?.lastSyncResult is DMeta.LastSyncResult.Failure
+        if (requiresAuthentication && token != null) {
+            AccountViewState.Content.Data.PrimaryAction(
+                text = translate(Res.string.account_action_sign_in_title),
+                icon = Icons.AutoMirrored.Outlined.Login,
+                onClick = ::doReLogin
+                    .partially1(accountId)
+                    .partially1(token.user.email)
+                    .partially1(token.env.back())
+                    .partially1(token.sso),
+            )
+        } else null
+    }
+    val certificateFlow = tokenFlow
+        .map { it?.env }
+        .distinctUntilChanged()
+        .flatMapLatest { env ->
+            val shown = env?.takeIf { it.back().isCustom() && !CurrentPlatform.hasWatch() }
+                ?: return@flatMapLatest flowOf(null)
+            // A certificate of the system's store can change while the account stays the same.
+            mutualTlsService.describeFlow(shown.mutualTls).map { metadata -> shown to metadata }
+        }
+        .map { described ->
+            val (env, metadata) = described
+                ?: return@map null
+            val status = metadata?.status(Clock.System.now())
+            VaultViewItem.Action(
+                id = "client_certificate",
+                title = translate(Res.string.client_certificate),
+                text = when {
+                    metadata != null -> metadata.displayName
+                    env.mutualTls is ServerEnv.MutualTls.SystemStore ->
+                        translate(Res.string.client_certificate_system_missing)
+
+                    env.mutualTls != null -> translate(Res.string.addaccount_mutual_tls_status_failed)
+                    else -> translate(Res.string.client_certificate_not_configured)
+                },
+                badge = when (status) {
+                    ClientCertificateStatus.EXPIRING_SOON -> Res.string.expiring_soon to 0.5f
+                    ClientCertificateStatus.EXPIRED -> Res.string.expired to 0f
+                    else -> null
+                }?.let { (res, score) ->
+                    VaultViewItem.Action.Badge(text = translate(res), score = score)
+                },
+                leading = { Icon(Icons.Outlined.Security, null) },
+                trailing = { ChevronIcon() },
+                onClick = { navigate(NavigationIntent.NavigateToRoute(AccountClientCertificateRoute(accountId.id))) },
+            )
         }
     val itemsFlow = combine(
         metaFlow.prepare(),
         accountFlow.prepare(),
         profileFlow.prepare(),
         countersFlow.prepare(),
-    ) { meta, account, profile, counters ->
+        certificateFlow,
+    ) { meta, account, profile, counters, certificate ->
         val items = buildItemsFlow(
             accountId = accountId,
+            certificate = certificate,
             scope = this,
             confirmationRouteFactory = confirmationRouteFactory,
             vaultRouteFactory = vaultRouteFactory,
@@ -532,6 +582,7 @@ suspend fun RememberStateFlowScope.accountStateProducer(
                     .partially1(profileOrNull.profileId)
                 this += FlatItemAction(
                     id = "account.hideProfile",
+                    selected = hidden,
                     leading = {
                         Icon(
                             Icons.Outlined.VisibilityOff,
@@ -539,7 +590,7 @@ suspend fun RememberStateFlowScope.accountStateProducer(
                         )
                     },
                     trailing = {
-                        Switch(
+                        SwitchExpressive(
                             checked = hidden,
                             onCheckedChange = onCheckedChange,
                         )
@@ -547,6 +598,22 @@ suspend fun RememberStateFlowScope.accountStateProducer(
                     title = Res.string.account_action_hide_title.wrap(),
                     text = Res.string.account_action_hide_text.wrap(),
                     onClick = onCheckedChange.partially1(!hidden),
+                )
+            }
+            section {
+                if (accountOrNull == null) {
+                    return@section
+                }
+                // The profile ID is assigned on the first sync, hide
+                // the action until then.
+                val profileId = profileOrNull?.profileId
+                    ?: return@section
+
+                this += copyText.FlatItemAction(
+                    id = "account.copyId",
+                    title = Res.string.copy_id.wrap(),
+                    value = profileId,
+                    type = CopyText.Type.ID,
                 )
             }
             section {
@@ -615,6 +682,7 @@ suspend fun RememberStateFlowScope.accountStateProducer(
 
 @OptIn(ExperimentalMaterial3Api::class)
 private fun buildItemsFlow(
+    certificate: VaultViewItem.Action?,
     accountId: AccountId,
     scope: RememberStateFlowScope,
     confirmationRouteFactory: ConfirmationRouteFactory,
@@ -743,7 +811,7 @@ private fun buildItemsFlow(
                 }
             }
             section {
-                this += CredentialExchangeImportRoute.actionOrNull(
+                this += ImportRoute.actionOrNull(
                     translator = scope,
                     accountId = accountId,
                     navigate = scope::navigate,
@@ -944,6 +1012,7 @@ private fun buildItemsFlow(
             )
         },
     ) {
+        if (certificate != null) emit(certificate)
         if (profile == null) return@emitWithSection
         emitFingerprint(
             scope = scope,
@@ -1011,7 +1080,11 @@ private fun buildItemsFlow(
 
     val serverVersion = profile?.serverVersion
     if (!serverVersion.isNullOrBlank()) {
-        val versionText = scope.translate(Res.string.database_version, serverVersion)
+        val versionRes = when (account?.type) {
+            AccountType.KEEPASS -> Res.string.database_version
+            AccountType.BITWARDEN, null -> Res.string.server_version
+        }
+        val versionText = scope.translate(versionRes, serverVersion)
         val versionItem = VaultViewItem.Label(
             id = "version_server",
             text = AnnotatedString(versionText),
@@ -1084,7 +1157,7 @@ private suspend fun FlowCollector<VaultViewItem>.emitName(
                 profile.accentColor.dark
             } else {
                 profile.accentColor.light
-            }
+            }.toColor()
             Box(
                 Modifier
                     .background(accentColor, CircleShape)
@@ -1099,7 +1172,7 @@ private suspend fun FlowCollector<VaultViewItem>.emitName(
             profile.accentColor.dark
         } else {
             profile.accentColor.light
-        }
+        }.toColor()
         Box(
             modifier = Modifier
                 .size(24.dp)

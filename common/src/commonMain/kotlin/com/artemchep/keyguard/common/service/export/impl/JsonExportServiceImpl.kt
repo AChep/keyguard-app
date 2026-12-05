@@ -6,27 +6,32 @@ import com.artemchep.keyguard.common.model.DCollection
 import com.artemchep.keyguard.common.model.DFolder
 import com.artemchep.keyguard.common.model.DOrganization
 import com.artemchep.keyguard.common.model.DSecret
-import com.artemchep.keyguard.common.service.cipherlink.CipherLinkFields
 import com.artemchep.keyguard.common.service.export.JsonExportService
 import com.artemchep.keyguard.common.service.export.entity.CollectionExportEntity
-import com.artemchep.keyguard.common.service.export.entity.ItemFieldExportEntity
+import com.artemchep.keyguard.common.service.export.entity.ItemBankAccountExportEntity
 import com.artemchep.keyguard.common.service.export.entity.FolderExportEntity
 import com.artemchep.keyguard.common.service.export.entity.ItemCardExportEntity
+import com.artemchep.keyguard.common.service.export.entity.ItemDriversLicenseExportEntity
+import com.artemchep.keyguard.common.service.export.entity.ItemFieldExportEntity
 import com.artemchep.keyguard.common.service.export.entity.ItemIdentityExportEntity
 import com.artemchep.keyguard.common.service.export.entity.ItemLoginExportEntity
 import com.artemchep.keyguard.common.service.export.entity.ItemLoginFido2CredentialsExportEntity
 import com.artemchep.keyguard.common.service.export.entity.ItemLoginPasswordHistoryExportEntity
 import com.artemchep.keyguard.common.service.export.entity.ItemLoginUriExportEntity
+import com.artemchep.keyguard.common.service.export.entity.ItemPassportExportEntity
 import com.artemchep.keyguard.common.service.export.entity.ItemSshKeyExportEntity
 import com.artemchep.keyguard.common.service.export.entity.OrganizationExportEntity
 import com.artemchep.keyguard.common.service.export.entity.RootExportEntity
-import com.artemchep.keyguard.common.service.gpgagent.GpgAgentFields
 import com.artemchep.keyguard.common.util.int
+import com.artemchep.keyguard.provider.bitwarden.codec.transport.BitwardenTransportFields
 import com.artemchep.keyguard.provider.bitwarden.entity.CipherTypeEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.FieldTypeEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.LinkedIdTypeEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.UriMatchTypeEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.of
+import com.artemchep.keyguard.provider.bitwarden.mapper.toBitwardenField
+import com.artemchep.keyguard.provider.bitwarden.mapper.toBitwardenTypeOrNull
+import com.artemchep.keyguard.provider.bitwarden.mapper.toTransportPayload
 import kotlin.time.Instant
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
@@ -37,18 +42,10 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
-import org.kodein.di.DirectDI
-import org.kodein.di.instance
 
 class JsonExportServiceImpl(
     private val json: Json,
 ) : JsonExportService {
-    constructor(
-        directDI: DirectDI,
-    ) : this(
-        json = directDI.instance(),
-    )
-
     override fun export(
         organizations: List<DOrganization>,
         collections: List<DCollection>,
@@ -193,47 +190,25 @@ class JsonExportServiceImpl(
 
         run {
             val key = "fields"
-            val gpgFields = when (type) {
-                DSecret.Type.GpgKey,
-                DSecret.Type.SecureNote,
-                -> gpgKey?.toExportFields().orEmpty()
-
-                else -> emptyList()
-            }
-            val list = buildList {
-                addAll(gpgFields)
-                fields
-                    .filterNot { field ->
-                        gpgFields.isNotEmpty() &&
-                                field.name in GPG_FIELD_NAMES
-                    }
-                    .forEach { field ->
-                        val type = FieldTypeEntity.of(field.type)
-                        val linkedId = field.linkedId?.let(LinkedIdTypeEntity::of)
-                        add(
-                            ItemFieldExportEntity(
-                                type = type,
-                                name = field.name,
-                                value = field.value,
-                                linkedId = linkedId,
-                            ),
-                        )
-                    }
-                // The export schema has no place for the links, so they are
-                // written out as custom fields after the GPG and user fields.
-                CipherLinkFields
-                    .format(links.map(DSecret.Link::remoteCipherId))
-                    .forEach { (name, value) ->
-                        add(
-                            ItemFieldExportEntity(
-                                type = FieldTypeEntity.of(DSecret.Field.Type.Text),
-                                name = name,
-                                value = value,
-                                linkedId = null,
-                            ),
-                        )
-                    }
-            }
+            // The export schema has no place for Keyguard's own data, so it is
+            // written out as the custom fields Keyguard syncs it as. The GPG key
+            // keeps the form the export has always written it in.
+            val list = BitwardenTransportFields
+                .encode(
+                    type = type.toBitwardenTypeOrNull(),
+                    fields = fields.map(DSecret.Field::toBitwardenField),
+                    payload = toTransportPayload(),
+                    chunkedGpgKey = false,
+                )
+                .fields
+                .map { field ->
+                    ItemFieldExportEntity(
+                        type = FieldTypeEntity.of(field.type),
+                        name = field.name,
+                        value = field.value,
+                        linkedId = field.linkedId?.let(LinkedIdTypeEntity::of),
+                    )
+                }
             if (list.isNotEmpty()) {
                 putJsonArray(
                     key = key,
@@ -306,7 +281,7 @@ class JsonExportServiceImpl(
                 username = login.username,
                 password = login.password,
                 passwordRevisionDate = login.passwordRevisionDate,
-                totp = login.totp?.raw,
+                totp = login.totpRaw,
                 fido2Credentials = credentialsEntity,
             )
             val value = json.encodeToJsonElement(entity)
@@ -360,31 +335,6 @@ class JsonExportServiceImpl(
             put("identity", value)
         }
 
-        if (identity != null) {
-            val entity = ItemIdentityExportEntity(
-                title = identity.title,
-                firstName = identity.firstName,
-                middleName = identity.middleName,
-                lastName = identity.lastName,
-                address1 = identity.address1,
-                address2 = identity.address2,
-                address3 = identity.address3,
-                city = identity.city,
-                state = identity.state,
-                postalCode = identity.postalCode,
-                country = identity.country,
-                company = identity.company,
-                email = identity.email,
-                phone = identity.phone,
-                ssn = identity.ssn,
-                username = identity.username,
-                passportNumber = identity.passportNumber,
-                licenseNumber = identity.licenseNumber,
-            )
-            val value = json.encodeToJsonElement(entity)
-            put("identity", value)
-        }
-
         if (sshKey != null) {
             val entity = ItemSshKeyExportEntity(
                 privateKey = sshKey.privateKey,
@@ -395,53 +345,67 @@ class JsonExportServiceImpl(
             put("sshKey", value)
         }
 
+        if (bankAccount != null) {
+            val entity = ItemBankAccountExportEntity(
+                bankName = bankAccount.bankName,
+                nameOnAccount = bankAccount.nameOnAccount,
+                accountType = bankAccount.accountType,
+                accountNumber = bankAccount.accountNumber,
+                routingNumber = bankAccount.routingNumber,
+                branchNumber = bankAccount.branchNumber,
+                pin = bankAccount.pin,
+                swiftCode = bankAccount.swiftCode,
+                iban = bankAccount.iban,
+                bankContactPhone = bankAccount.bankContactPhone,
+            )
+            val value = json.encodeToJsonElement(entity)
+            put("bankAccount", value)
+        }
+
+        if (driversLicense != null) {
+            val entity = ItemDriversLicenseExportEntity(
+                firstName = driversLicense.firstName,
+                middleName = driversLicense.middleName,
+                lastName = driversLicense.lastName,
+                dateOfBirth = driversLicense.dateOfBirth,
+                licenseNumber = driversLicense.licenseNumber,
+                issuingCountry = driversLicense.issuingCountry,
+                issuingState = driversLicense.issuingState,
+                issueDate = driversLicense.issueDate,
+                expirationDate = driversLicense.expirationDate,
+                issuingAuthority = driversLicense.issuingAuthority,
+                licenseClass = driversLicense.licenseClass,
+            )
+            val value = json.encodeToJsonElement(entity)
+            put("driversLicense", value)
+        }
+
+        if (passport != null) {
+            val entity = ItemPassportExportEntity(
+                surname = passport.surname,
+                givenName = passport.givenName,
+                dateOfBirth = passport.dateOfBirth,
+                sex = passport.sex,
+                birthPlace = passport.birthPlace,
+                nationality = passport.nationality,
+                issuingCountry = passport.issuingCountry,
+                passportNumber = passport.passportNumber,
+                passportType = passport.passportType,
+                nationalIdentificationNumber = passport.nationalIdentificationNumber,
+                issuingAuthority = passport.issuingAuthority,
+                issueDate = passport.issueDate,
+                expirationDate = passport.expirationDate,
+            )
+            val value = json.encodeToJsonElement(entity)
+            put("passport", value)
+        }
+
         // secure note
-        if (type == DSecret.Type.SecureNote) {
+        if (type == DSecret.Type.SecureNote || type == DSecret.Type.Environment) {
             val value = buildJsonObject {
                 put("type", 0)
             }
             put("secureNote", value)
         }
     }
-}
-
-private val GPG_FIELD_NAMES = setOf(
-    GpgAgentFields.PRIVATE_KEY_ARMORED,
-    GpgAgentFields.PUBLIC_KEY_ARMORED,
-    GpgAgentFields.FINGERPRINT,
-)
-
-private fun DSecret.GpgKey.toExportFields(): List<ItemFieldExportEntity> = buildList {
-    addGpgField(
-        name = GpgAgentFields.PRIVATE_KEY_ARMORED,
-        value = privateKeyArmored,
-        type = FieldTypeEntity.Hidden,
-    )
-    addGpgField(
-        name = GpgAgentFields.PUBLIC_KEY_ARMORED,
-        value = publicKeyArmored,
-        type = FieldTypeEntity.Text,
-    )
-    addGpgField(
-        name = GpgAgentFields.FINGERPRINT,
-        value = fingerprint,
-        type = FieldTypeEntity.Text,
-    )
-}
-
-private fun MutableList<ItemFieldExportEntity>.addGpgField(
-    name: String,
-    value: String?,
-    type: FieldTypeEntity,
-) {
-    val v = value?.takeIf { it.isNotBlank() }
-        ?: return
-    add(
-        ItemFieldExportEntity(
-            type = type,
-            name = name,
-            value = v,
-            linkedId = null,
-        ),
-    )
 }

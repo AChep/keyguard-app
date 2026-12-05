@@ -3,14 +3,15 @@ package com.artemchep.keyguard.provider.bitwarden.usecase
 import com.artemchep.keyguard.common.model.Argon2Mode
 import com.artemchep.keyguard.common.model.CryptoHashAlgorithm
 import com.artemchep.keyguard.common.model.create.CreateRequest
-import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
-import com.artemchep.keyguard.common.service.text.Base64Service
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.platform.leParseUri
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.test.IdentityBase64Service
+import com.artemchep.keyguard.test.TestCryptoGenerator
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class AddCipherAttachmentMappingTest {
     @Test
@@ -65,15 +66,34 @@ class AddCipherAttachmentMappingTest {
         assertEquals("generated-attachment-key", attachment.keyBase64)
         assertNull(attachment.pendingUpload)
     }
+
+    @Test
+    fun `staged attachment points at its staged file`() {
+        val file = PendingUploadFile(
+            path = "/tmp/attachment-3.bin",
+            plainSize = 123L,
+            encryptedSize = 321L,
+        )
+        val requestAttachment = CreateRequest.Attachment.Staged(
+            id = "attachment-3",
+            name = "report.pdf",
+            keyBase64 = "attachment-key",
+            file = file,
+        )
+
+        val attachment = requestAttachment.toBitwardenLocalAttachment()
+
+        assertEquals("attachment-3", attachment.id)
+        assertEquals("report.pdf", attachment.fileName)
+        assertEquals(123L, attachment.size)
+        assertEquals("attachment-key", attachment.keyBase64)
+        assertEquals(file, attachment.pendingUpload)
+        // Never read, but the edit screen parses it.
+        assertTrue(attachment.url.startsWith("file:"), attachment.url)
+    }
 }
 
-private object IdentityBase64Service : Base64Service {
-    override fun encode(bytes: ByteArray): ByteArray = bytes
-
-    override fun decode(bytes: ByteArray): ByteArray = bytes
-}
-
-private class FakeCryptoGenerator : CryptoGenerator {
+private class FakeCryptoGenerator : TestCryptoGenerator() {
     override fun hkdf(
         seed: ByteArray,
         salt: ByteArray?,
@@ -97,7 +117,7 @@ private class FakeCryptoGenerator : CryptoGenerator {
         parallelism: Int,
     ): ByteArray = byteArrayOf()
 
-    override fun seed(length: Int): ByteArray = "generated-attachment-key".toByteArray()
+    override fun seed(length: Int): ByteArray = "generated-attachment-key".encodeToByteArray()
 
     override fun hmac(
         key: ByteArray,

@@ -4,12 +4,12 @@ import androidx.compose.ui.graphics.Color
 import com.artemchep.keyguard.feature.home.vault.VaultRoute
 import com.artemchep.keyguard.feature.home.vault.model.VaultItem2
 import com.artemchep.keyguard.feature.home.vault.search.createItem
-import com.artemchep.keyguard.feature.home.vault.search.createSecret
 import com.artemchep.keyguard.feature.home.vault.search.query.VaultSearchQualifierCatalog
 import com.artemchep.keyguard.feature.home.vault.search.query.compiler.CompiledHotTextClause
 import com.artemchep.keyguard.feature.home.vault.search.query.compiler.CompiledQueryPlan
 import com.artemchep.keyguard.feature.home.vault.search.query.compiler.VaultTextField
 import com.artemchep.keyguard.feature.home.vault.search.query.model.ParsedQuery
+import com.artemchep.keyguard.test.createSecret
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -140,6 +140,18 @@ private class RecordingVaultSearchIndex : VaultSearchIndex {
         searchBy: VaultRoute.Args.SearchBy,
         qualifierCatalog: VaultSearchQualifierCatalog,
     ): CompiledQueryPlan? = null
+
+    override suspend fun match(
+        plan: CompiledQueryPlan?,
+        candidates: List<VaultItem2.Item>,
+    ): List<VaultSearchMatch> = candidates.map { item ->
+        VaultSearchMatch(
+            item = item,
+            score = 0.0,
+            titleTerms = emptySet(),
+            context = null,
+        )
+    }
 
     override suspend fun evaluate(
         plan: CompiledQueryPlan?,

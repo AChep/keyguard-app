@@ -12,7 +12,9 @@ class NativeCryptoSmokeTest {
         NativeCrypto.ensureReady()
 
         assertEquals(NativeCrypto.EXPECTED_ABI_VERSION, NativeCrypto.abiVersion)
-        assertTrue(NativeCrypto.capabilities.containsAll(NativeCryptoCapability.entries))
+        assertTrue(NativeCrypto.capabilities.containsAll(NativeCryptoCapability.entries.filter {
+            it.bit and NativeCryptoPlatform.requiredCapabilitiesMask != 0L
+        }))
         assertContentEquals(
             expected = hex("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"),
             actual = NativeCrypto.primitives.sha256("abc".encodeToByteArray()),
@@ -379,15 +381,14 @@ class NativeCryptoSmokeTest {
         var rsaSignature: ByteArray? = null
         try {
             assertEquals(1024, NativeCrypto.ssh.privateKeyRsaBits(rsa.privateKey))
-            val privateKeyPem = NativeCrypto.ssh.formatPrivateKey(rsa.type, rsa.privateKey)
-            val publicKeyOpenSsh = NativeCrypto.ssh.describe(
+            val description = NativeCrypto.ssh.describe(
                 type = rsa.type,
                 privateKey = rsa.privateKey,
                 publicKey = rsa.publicKey,
-            ).publicKeyOpenSsh
+            )
             val signed = NativeCrypto.ssh.sign(
-                privateKeyPem = privateKeyPem,
-                publicKeyOpenSsh = publicKeyOpenSsh,
+                privateKeyPem = description.privateKeyPem,
+                publicKeyOpenSsh = description.publicKeyOpenSsh,
                 data = message,
                 flags = 0x06,
             )
@@ -489,8 +490,54 @@ class NativeCryptoSmokeTest {
         assertEquals(NativeCryptoErrorCode.INVALID_ARGUMENT, error.code)
     }
 
+    @Test
+    fun describesAnSshCertificateThroughTheRealNativeLibrary() {
+        val certificate = NativeCrypto.ssh.describeCertificate(
+            certificateOpenSsh = ED25519_USER_FOREVER_CERTIFICATE,
+            publicKeyOpenSsh = ED25519_PUBLIC_KEY,
+        )
+        assertEquals(NativeSshCertificateType.USER, certificate.type)
+        assertEquals("keyguard-ed25519-user-forever", certificate.keyId)
+        assertEquals(0uL, certificate.serial)
+        assertEquals(listOf("test-user"), certificate.principals)
+        assertEquals(0L, certificate.validAfter)
+        assertEquals(Long.MAX_VALUE, certificate.validBefore)
+        assertEquals("SHA256:jTLGWbD4UG+AGexRMvU0a1/TJtuiUI597k4ZJzE4/8U", certificate.caFingerprint)
+        assertEquals(emptyList(), certificate.criticalOptions)
+        assertEquals(
+            NativeSshCertificateOption(name = "permit-pty", value = ""),
+            certificate.extensions.first { it.name == "permit-pty" },
+        )
+        assertTrue(certificate.publicKeyMatches)
+
+        val unmatched = NativeCrypto.ssh.describeCertificate(ED25519_USER_FOREVER_CERTIFICATE)
+        assertEquals(false, unmatched.publicKeyMatches)
+
+        val error = assertFailsWith<NativeCryptoException> {
+            NativeCrypto.ssh.describeCertificate(ED25519_PUBLIC_KEY)
+        }
+        assertEquals(NativeCryptoErrorCode.INVALID_ARGUMENT, error.code)
+    }
+
     private fun hex(value: String): ByteArray = value
         .chunked(2)
         .map { byte -> byte.toInt(16).toByte() }
         .toByteArray()
+
+    private companion object {
+        // thirdParty/rust/ssh-key-0.6.7-keyguard/tests/examples/id_ed25519.pub
+        const val ED25519_PUBLIC_KEY =
+            "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILM+rvN+ot98qgEN796jTiQfZfG1KaT0PtFDJ/XFSqti user@example.com"
+
+        // thirdParty/rust/ssh-key-0.6.7-keyguard/tests/examples/ed25519-user-forever-cert.pub
+        const val ED25519_USER_FOREVER_CERTIFICATE =
+            "ssh-ed25519-cert-v01@openssh.com " +
+                "AAAAIHNzaC1lZDI1NTE5LWNlcnQtdjAxQG9wZW5zc2guY29tAAAAIPOmlVBAtxvSFYDdF0F9PH+bk1thCIzQJ/ZvnZEh8jXO" +
+                "AAAAILM+rvN+ot98qgEN796jTiQfZfG1KaT0PtFDJ/XFSqtiAAAAAAAAAAAAAAABAAAAHWtleWd1YXJkLWVkMjU1MTktdXNl" +
+                "ci1mb3JldmVyAAAADQAAAAl0ZXN0LXVzZXIAAAAAAAAAAP//////////AAAAAAAAAIIAAAAVcGVybWl0LVgxMS1mb3J3YXJk" +
+                "aW5nAAAAAAAAABdwZXJtaXQtYWdlbnQtZm9yd2FyZGluZwAAAAAAAAAWcGVybWl0LXBvcnQtZm9yd2FyZGluZwAAAAAAAAAK" +
+                "cGVybWl0LXB0eQAAAAAAAAAOcGVybWl0LXVzZXItcmMAAAAAAAAAAAAAADMAAAALc3NoLWVkMjU1MTkAAAAgyUI7e+fYO3X2" +
+                "o0IqysZWRq2W3MXBibcnLGXK0gPfN6EAAABTAAAAC3NzaC1lZDI1NTE5AAAAQKLSdyH9xzhS4RQ1Q4fHQQHmEQMlotDcSQZR" +
+                "SqaJ6HMZnBB9wto14acydCKZms9/HDRTZ3kUp/6e36idXYKGqQY= user@example.com"
+    }
 }

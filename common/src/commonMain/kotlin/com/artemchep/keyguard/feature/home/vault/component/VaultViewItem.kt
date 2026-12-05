@@ -35,6 +35,7 @@ private val commonVaultViewItemRenderers = VaultViewItemRenderers(
     planeta = { modifier, item -> VaultViewPlanetaItem(modifier, item) },
     label = { modifier, item -> VaultViewLabelItem(modifier, item) },
     spacer = { modifier, item -> VaultViewSpacerItem(modifier, item) },
+    divider = { modifier, item -> VaultViewDividerItem(modifier, item) },
     note = { modifier, item -> VaultViewNoteItem(modifier, item) },
     totp = { modifier, item -> VaultViewTotpItem(modifier, item) },
     passkey = { modifier, item -> VaultViewPasskeyItem(modifier, item) },

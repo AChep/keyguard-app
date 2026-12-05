@@ -515,6 +515,16 @@
     "name": "American Kennel Club"
   },
   {
+    "domain": "alaskaair.com",
+    "additional-domains": [
+      "hawaiianairlines.com"
+    ],
+    "tfa": [
+      "sms"
+    ],
+    "name": "Atmos Rewards"
+  },
+  {
     "domain": "alchemer.com",
     "tfa": [
       "totp",
@@ -779,6 +789,13 @@
     "name": "AnyDesk"
   },
   {
+    "domain": "ao.com",
+    "tfa": [
+      "sms"
+    ],
+    "name": "ao.com"
+  },
+  {
     "domain": "aok.de",
     "tfa": [
       "sms"
@@ -902,9 +919,10 @@
   {
     "domain": "appwrite.io",
     "tfa": [
+      "email",
       "totp"
     ],
-    "documentation": "https://appwrite.io/docs/advanced/security/2fa",
+    "documentation": "https://appwrite.io/docs/advanced/security/mfa",
     "name": "Appwrite"
   },
   {
@@ -1315,6 +1333,16 @@
       "email"
     ],
     "name": "Axos"
+  },
+  {
+    "domain": "axs.com",
+    "tfa": [
+      "sms",
+      "call",
+      "email"
+    ],
+    "documentation": "https://support.axs.com/hc/articles/360017633759",
+    "name": "AXS"
   },
   {
     "domain": "azure.microsoft.com",
@@ -2774,11 +2802,9 @@
   {
     "domain": "canva.com",
     "tfa": [
-      "sms",
       "totp"
     ],
     "documentation": "https://www.canva.com/help/login-verification/",
-    "notes": "SMS 2FA only available to users from Australia, Philippines, UK, and USA.",
     "name": "Canva"
   },
   {
@@ -3368,6 +3394,17 @@
     ],
     "documentation": "https://docs.oracle.com/en/cloud/paas/identity-cloud/uaids/configure-authentication-factors.html",
     "name": "Oracle Cloud Infrastructure"
+  },
+  {
+    "domain": "cloud.qdrant.io",
+    "additional-domains": [
+      "login.cloud.qdrant.io"
+    ],
+    "tfa": [
+      "totp"
+    ],
+    "documentation": "https://qdrant.tech/documentation/cloud-user-profile/#security",
+    "name": "Qdrant Cloud"
   },
   {
     "domain": "cloud66.com",
@@ -5297,6 +5334,18 @@
     "name": "Dropbox"
   },
   {
+    "domain": "drs.ct.gov",
+    "url": "https://drs.ct.gov/eservices/",
+    "tfa": [
+      "sms",
+      "email",
+      "totp",
+      "u2f"
+    ],
+    "documentation": "https://portal.ct.gov/drs/myconnect/myconnect-2/faq",
+    "name": "Connecticut DRS myconneCT"
+  },
+  {
     "domain": "druide.com",
     "tfa": [
       "totp"
@@ -6442,15 +6491,6 @@
     "name": "Google Fit"
   },
   {
-    "domain": "fitbit.com",
-    "url": "https://www.fitbit.com/",
-    "tfa": [
-      "sms"
-    ],
-    "documentation": "https://help.fitbit.com/articles/en_US/Help_article/2197",
-    "name": "Fitbit"
-  },
-  {
     "domain": "fiverr.com",
     "tfa": [
       "sms",
@@ -6729,6 +6769,14 @@
     "name": "California Franchise Tax Board"
   },
   {
+    "domain": "g2a.com",
+    "tfa": [
+      "totp"
+    ],
+    "documentation": "https://supporthub.g2a.com/marketplace/en/g2a-account/how-can-i-activate-an-additional-login-verification-on-my-g2a-account",
+    "name": "G2A"
+  },
+  {
     "domain": "gaijin.net",
     "tfa": [
       "sms",
@@ -6934,6 +6982,15 @@
     ],
     "documentation": "https://getscreen.me/en/docs/dashboard#account-authentication",
     "name": "Getscreen.me"
+  },
+  {
+    "domain": "gigaone.pl",
+    "url": "https://www.gigaone.pl/",
+    "tfa": [
+      "totp"
+    ],
+    "documentation": "https://www.gigaone.pl/wsparcie-techniczne/2fa",
+    "name": "Gigaone"
   },
   {
     "domain": "gitguardian.com",
@@ -7483,6 +7540,25 @@
     ],
     "documentation": "https://help.headway.co/hc/articles/4428388155028#h_01J6CN885B50GFFC3QCXY51QT7",
     "name": "Headway"
+  },
+  {
+    "domain": "healthapp.google",
+    "additional-domains": [
+      "fitbit.com"
+    ],
+    "tfa": [
+      "sms",
+      "call",
+      "totp",
+      "custom-software",
+      "u2f"
+    ],
+    "custom-software": [
+      "Google Prompts",
+      "Google Smart Lock"
+    ],
+    "documentation": "https://safety.google/authentication/",
+    "name": "Google Health"
   },
   {
     "domain": "healthcare.gov",
@@ -8940,6 +9016,17 @@
     "name": "Kagi"
   },
   {
+    "domain": "kahoot.com",
+    "additional-domains": [
+      "kahoot.it"
+    ],
+    "tfa": [
+      "totp"
+    ],
+    "documentation": "https://support.kahoot.com/hc/articles/43448661146771",
+    "name": "Kahoot!"
+  },
+  {
     "domain": "kajabi.com",
     "tfa": [
       "totp"
@@ -9037,12 +9124,9 @@
     "domain": "kickstarter.com",
     "url": "https://www.kickstarter.com",
     "tfa": [
-      "sms",
-      "call",
       "totp"
     ],
     "documentation": "https://help.kickstarter.com/hc/en-us/articles/115005127094",
-    "notes": "Software 2FA requires setting up SMS 2FA as a fallback.",
     "name": "Kickstarter"
   },
   {
@@ -9350,6 +9434,23 @@
       "email"
     ],
     "name": "Leboncoin"
+  },
+  {
+    "domain": "leetcode.com",
+    "additional-domains": [
+      "leetcode.cn"
+    ],
+    "tfa": [
+      "email",
+      "sms",
+      "totp",
+      "u2f",
+      "custom-software"
+    ],
+    "custom-software": [
+      "LeetCode App"
+    ],
+    "name": "LeetCode"
   },
   {
     "domain": "lego.com",
@@ -9774,6 +9875,7 @@
   {
     "domain": "m365.cloud.microsoft",
     "additional-domains": [
+      "copilot.microsoft.com",
       "login.microsoftonline.com",
       "office.microsoft.com",
       "microsoft365.com",
@@ -9792,7 +9894,7 @@
       "Microsoft Authenticator"
     ],
     "documentation": "https://support.microsoft.com/account-billing/c7910146-672f-01e9-50a0-93b4585e7eb4",
-    "name": "Microsoft 365 Copilot"
+    "name": "Microsoft Copilot"
   },
   {
     "domain": "macquarie.com.au",
@@ -10952,6 +11054,19 @@
     "name": "myPrimobox"
   },
   {
+    "domain": "myringgo.co.uk",
+    "additional-domains": [
+      "ringgo.co.uk",
+      "myringgo.com"
+    ],
+    "tfa": [
+      "sms",
+      "email"
+    ],
+    "documentation": "https://www.ringgo.co.uk/multi-factor-authentication-mfa",
+    "name": "RingGo"
+  },
+  {
     "domain": "mytax.illinois.gov",
     "tfa": [
       "email",
@@ -11703,7 +11818,6 @@
   {
     "domain": "npmjs.com",
     "tfa": [
-      "totp",
       "u2f"
     ],
     "documentation": "https://docs.npmjs.com/configuring-two-factor-authentication",
@@ -11751,15 +11865,6 @@
     ],
     "documentation": "https://support.nulab.com/hc/en-us/articles/7732936736537",
     "name": "Nulab"
-  },
-  {
-    "domain": "nutmeg.com",
-    "url": "https://www.nutmeg.com/",
-    "tfa": [
-      "totp"
-    ],
-    "documentation": "https://support.nutmeg.com/?article=115000495111-How-to-set-up-and-manage-2-step-verification",
-    "name": "Nutmeg"
   },
   {
     "domain": "nyu.edu",
@@ -12344,6 +12449,17 @@
     "name": "Panorama9"
   },
   {
+    "domain": "panther.com",
+    "additional-domains": [
+      "runpanther.io"
+    ],
+    "tfa": [
+      "totp"
+    ],
+    "documentation": "https://help.panther.com/articles/7050426254",
+    "name": "Panther"
+  },
+  {
     "domain": "parallels.com",
     "tfa": [
       "email",
@@ -12583,10 +12699,15 @@
       "paypal-search.com"
     ],
     "tfa": [
+      "sms",
       "totp",
-      "u2f"
+      "u2f",
+      "custom-software"
     ],
-    "notes": "2FA can only be setup on the website. A backup 2FA method is needed to setup security key.",
+    "custom-software": [
+      "PayPal App"
+    ],
+    "notes": "2FA can only be setup on the website. A backup 2FA method is needed to setup security key. SMS method cannot be disabled.",
     "documentation": "https://www.paypal.com/us/cshelp/article/help167",
     "name": "PayPal"
   },
@@ -12698,6 +12819,18 @@
     "name": "Personal Capital"
   },
   {
+    "domain": "personalinvesting.jpmorgan.com",
+    "additional-domains": [
+      "nutmeg.com"
+    ],
+    "tfa": [
+      "sms",
+      "totp"
+    ],
+    "documentation": "https://support.personalinvesting.jpmorgan.com/?article=115000495111-How-to-set-up-and-manage-2-step-verification",
+    "name": "J.P. Morgan Personal Investing"
+  },
+  {
     "domain": "personalsavings.americanexpress.com",
     "tfa": [
       "email",
@@ -12706,6 +12839,19 @@
     ],
     "documentation": "https://www.americanexpress.com/en-us/banking/online-savings/login-security-and-help/",
     "name": "American Express Savings"
+  },
+  {
+    "domain": "personifyhealth.com",
+    "additional-domains": [
+      "healthcomp.com"
+    ],
+    "tfa": [
+      "sms",
+      "email"
+    ],
+    "documentation": "https://personifyhealth.zendesk.com/hc/articles/28007677707675",
+    "notes": "SMS 2FA is only available for US and Canada phone numbers.",
+    "name": "Personify Health"
   },
   {
     "domain": "pge.com",
@@ -12742,6 +12888,13 @@
       "email"
     ],
     "name": "Philips Hue"
+  },
+  {
+    "domain": "photon.codes",
+    "tfa": [
+      "totp"
+    ],
+    "name": "Photon"
   },
   {
     "domain": "phrase.com",
@@ -13846,13 +13999,10 @@
   },
   {
     "domain": "recurly.com",
-    "url": "https://www.recurly.com/",
     "tfa": [
       "sms",
-      "custom-software"
-    ],
-    "custom-software": [
-      "Authy"
+      "email",
+      "totp"
     ],
     "documentation": "https://docs.recurly.com/docs/two-factor-authentication",
     "name": "Recurly"
@@ -14318,13 +14468,6 @@
     "name": "RuneScape"
   },
   {
-    "domain": "runpanther.io",
-    "tfa": [
-      "totp"
-    ],
-    "name": "Panther"
-  },
-  {
     "domain": "runsignup.com",
     "tfa": [
       "totp"
@@ -14735,15 +14878,6 @@
     "name": "SelfWealth"
   },
   {
-    "domain": "sellix.io",
-    "tfa": [
-      "email",
-      "totp"
-    ],
-    "documentation": "https://help.sellix.io/en/articles/4502811",
-    "name": "Sellix"
-  },
-  {
     "domain": "semaphoreci.com",
     "tfa": [
       "totp"
@@ -14825,6 +14959,13 @@
     ],
     "documentation": "https://store.serif.com/help/two-step-verification/",
     "name": "Affinity"
+  },
+  {
+    "domain": "serpapi.com",
+    "tfa": [
+      "totp"
+    ],
+    "name": "SerpApi"
   },
   {
     "domain": "server.nitrado.net",
@@ -15778,6 +15919,13 @@
     "name": "Stash"
   },
   {
+    "domain": "statamic.com",
+    "tfa": [
+      "totp"
+    ],
+    "name": "Statamic"
+  },
+  {
     "domain": "statefarm.com",
     "tfa": [
       "sms",
@@ -15872,13 +16020,9 @@
     "tfa": [
       "sms",
       "totp",
-      "u2f",
-      "custom-hardware"
+      "u2f"
     ],
-    "custom-hardware": [
-      "Built-in Authenticator (Biometrics)"
-    ],
-    "documentation": "https://support.stripe.com/questions/how-do-i-enable-two-step-verification",
+    "documentation": "https://support.stripe.com/questions/enable-two-step-authentication",
     "name": "Stripe"
   },
   {
@@ -16552,9 +16696,10 @@
   {
     "domain": "tfl.gov.uk",
     "tfa": [
-      "sms"
+      "sms",
+      "totp"
     ],
-    "documentation": "https://tfl.gov.uk/corporate/privacy-and-cookies/protecting-your-account",
+    "documentation": "https://tfl.gov.uk/help-and-contact/protecting-your-account",
     "name": "Transport for London"
   },
   {
@@ -16671,6 +16816,15 @@
       "totp"
     ],
     "name": "TicketSource"
+  },
+  {
+    "domain": "ticktick.com",
+    "tfa": [
+      "email",
+      "totp"
+    ],
+    "documentation": "https://help.ticktick.com/articles/7307588296744370176",
+    "name": "TickTick"
   },
   {
     "domain": "tiktok.com",
@@ -18001,9 +18155,10 @@
     "domain": "usps.com",
     "tfa": [
       "sms",
-      "email"
+      "email",
+      "totp"
     ],
-    "documentation": "https://reg.usps.com/entreg/AccountRecoveryHelpAction_input",
+    "documentation": "https://faq.usps.com/s/article/Multifactor-Authentication-MFA",
     "name": "US Postal Service"
   },
   {
@@ -18383,16 +18538,6 @@
     ],
     "documentation": "https://www.virginplus.ca/en/support/myaccount-mfa.html",
     "name": "Virgin Plus"
-  },
-  {
-    "domain": "virginpulse.com",
-    "tfa": [
-      "sms",
-      "email"
-    ],
-    "documentation": "https://virginpulse.zendesk.com/hc/en-us/articles/6667851174171",
-    "notes": "SMS 2FA is only available for US and Canada phone numbers.",
-    "name": "Virgin Pulse"
   },
   {
     "domain": "virustotal.com",
@@ -18881,6 +19026,15 @@
     "name": "WeTransfer"
   },
   {
+    "domain": "wetravel.com",
+    "tfa": [
+      "sms",
+      "totp"
+    ],
+    "documentation": "https://help.wetravel.com/articles/3601445",
+    "name": "WeTravel"
+  },
+  {
     "domain": "whalefin.com",
     "tfa": [
       "totp"
@@ -18958,12 +19112,14 @@
   },
   {
     "domain": "wikipedia.org",
+    "additional-domains": [
+      "wikimedia.org"
+    ],
     "tfa": [
       "totp",
       "u2f"
     ],
     "documentation": "https://meta.wikimedia.org/wiki/Help:Two-factor_authentication",
-    "notes": "Currently limited to administrators (and users with admin-like permissions like interface editors), bureaucrats, checkusers, oversighters, stewards, edit filter managers and the OATH-testers global group.",
     "name": "Wikipedia"
   },
   {

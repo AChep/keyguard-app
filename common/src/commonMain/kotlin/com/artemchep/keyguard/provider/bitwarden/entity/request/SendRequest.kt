@@ -1,9 +1,6 @@
 package com.artemchep.keyguard.provider.bitwarden.entity.request
 
-import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
-import com.artemchep.keyguard.common.service.text.Base64Service
 import com.artemchep.keyguard.common.util.to6DigitsNanosOfSecond
-import com.artemchep.keyguard.core.store.bitwarden.BitwardenOptionalStringNullable
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenSend
 import com.artemchep.keyguard.provider.bitwarden.entity.SendAuthTypeEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.SendTypeEntity
@@ -71,10 +68,15 @@ data class SendFileRequest(
     companion object
 }
 
-context(cryptoGenerator: CryptoGenerator, base64Service: Base64Service)
+/**
+ * The request for the encrypted [model].
+ *
+ * @param passwordHash the hash of the new password of the send, see
+ *   `newPasswordHash`, or `null` to keep the password it has.
+ */
 fun SendRequest.Companion.of(
     model: BitwardenSend,
-    key: ByteArray,
+    passwordHash: String?,
 ) = kotlin.run {
     val type = SendTypeEntity.of(model.type)
     val text = model.text
@@ -99,12 +101,8 @@ fun SendRequest.Companion.of(
             model = model,
         )
     } else null
-    val newPassword = if (authType == BitwardenSend.AuthType.Password) {
-        getNewPass(
-            model = model,
-            key = key,
-        ) // note that it returns `null` if the password has not been changed
-    } else null
+    val newPassword = passwordHash
+        .takeIf { authType == BitwardenSend.AuthType.Password }
 
     val keyBase64 = requireNotNull(model.keyBase64) { "Send request must have a cipher key!" }
     SendRequest(
@@ -133,32 +131,6 @@ private fun getNewEmails(
 ) = model.emails
     .takeUnless { it.isEmpty() }
     ?.joinToString(",")
-
-context(cryptoGenerator: CryptoGenerator, base64Service: Base64Service)
-private fun getNewPass(
-    model: BitwardenSend,
-    key: ByteArray,
-) = when (val pwd = model.changes?.passwordBase64) {
-    is BitwardenOptionalStringNullable.Some -> run {
-        pwd.value
-        // Bitwarden doesn't allow us to remove the password
-        // within the PUT request.
-            ?: return@run null
-        val password = base64Service.decode(pwd.value)
-        // Send the hash code of that password, instead of
-        // sending the actual password.
-        val passwordHash = cryptoGenerator.pbkdf2(
-            seed = password,
-            salt = key,
-            iterations = 100_000,
-        )
-        base64Service.encodeToString(passwordHash)
-    }
-
-    is BitwardenOptionalStringNullable.None,
-    null,
-        -> null
-}
 
 fun SendTextRequest.Companion.of(
     model: BitwardenSend.Text,

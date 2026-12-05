@@ -3,24 +3,19 @@ package com.artemchep.keyguard.common.usecase.impl
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.model.AddWordlistRequest
+import com.artemchep.keyguard.common.service.file.FileService
+import com.artemchep.keyguard.common.service.file.deleteDroppedCopy
 import com.artemchep.keyguard.common.service.wordlist.repo.GeneratorWordlistRepository
 import com.artemchep.keyguard.common.usecase.AddWordlist
 import com.artemchep.keyguard.common.usecase.ReadWordlistFromFile
 import com.artemchep.keyguard.common.usecase.ReadWordlistFromUrl
-import org.kodein.di.DirectDI
-import org.kodein.di.instance
 
 class AddWordlistImpl(
     private val generatorWordlistRepository: GeneratorWordlistRepository,
     private val readWordlistFromFile: ReadWordlistFromFile,
     private val readWordlistFromUrl: ReadWordlistFromUrl,
+    private val fileService: FileService,
 ) : AddWordlist {
-    constructor(directDI: DirectDI) : this(
-        generatorWordlistRepository = directDI.instance(),
-        readWordlistFromFile = directDI.instance(),
-        readWordlistFromUrl = directDI.instance(),
-    )
-
     override fun invoke(
         model: AddWordlistRequest,
     ) = ioEffect {
@@ -40,7 +35,7 @@ class AddWordlistImpl(
 
             is AddWordlistRequest.Wordlist.FromList -> model.wordlist.list
         }
-        val invalidWordlist = wordlist.any { it.length > 512 }
+        val invalidWordlist = wordlist.any { ReadWordlistUtil.wordErrorOrNull(it) != null }
         if (invalidWordlist) {
             throw IllegalStateException("Failed to parse the wordlist!")
         }
@@ -50,5 +45,10 @@ class AddWordlistImpl(
                 wordlist = wordlist,
             )
             .bind()
+        // A dropped file may arrive as a managed copy that only this
+        // import needs. A failed import keeps it, so it can be retried.
+        if (model.wordlist is AddWordlistRequest.Wordlist.FromFile) {
+            fileService.deleteDroppedCopy(model.wordlist.uri)
+        }
     }
 }

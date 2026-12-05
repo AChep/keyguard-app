@@ -3,6 +3,7 @@ package com.artemchep.keyguard.feature.home.vault.quicksearch
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import com.artemchep.keyguard.common.model.GlobalShortcutKey
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.platform.Platform
 import kotlin.test.Test
@@ -11,6 +12,61 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class QuickSearchInteractionTest {
+    @Test
+    fun `account chooser keeps its own focus and activation keys`() {
+        val state = QuickSearchState(emptyState = QuickSearchEmptyState.AddAccount())
+        listOf(Key.Tab, Key.Enter, Key.NumPadEnter, Key.DirectionDown).forEach { key ->
+            assertNull(quickSearchKeyEventAction(QuickSearchKeyInput(key, KeyEventType.KeyDown), state))
+        }
+    }
+
+    @Test
+    fun `modified Escape leaves the query alone`() {
+        val state = createQuickSearchState(query = "bank")
+        val escape = QuickSearchKeyInput(Key.Escape, KeyEventType.KeyDown)
+        listOf(
+            escape.copy(isShiftPressed = true),
+            escape.copy(isAltPressed = true),
+            escape.copy(isCtrlPressed = true),
+            escape.copy(isMetaPressed = true),
+        ).forEach { assertNull(quickSearchKeyEventAction(it, state)) }
+    }
+
+    @Test
+    fun `autotype chord needs the modifier and key up does not repeat it`() {
+        val action = QuickSearchAction(
+            type = QuickSearchActionType.Autotype,
+            title = "Auto-type login",
+            shortcut = quickSearchShortcut(QuickSearchActionType.Autotype),
+        )
+        val state = QuickSearchState(actions = listOf(action), defaultAction = QuickSearchActionType.CopyPrimary)
+        for (platform in listOf(Platform.Desktop.Windows, Platform.Desktop.MacOS.Jvm(majorVersion = 26))) {
+            val input = QuickSearchKeyInput(
+                key = Key.T,
+                type = KeyEventType.KeyDown,
+                isCtrlPressed = platform is Platform.Desktop.Windows,
+                isMetaPressed = platform is Platform.Desktop.MacOS,
+            )
+            assertEquals(
+                QuickSearchKeyEventAction.PerformShortcutAction(QuickSearchActionType.Autotype),
+                quickSearchKeyEventAction(input, state, platform),
+            )
+            // A plain T belongs to the search query.
+            assertNull(
+                quickSearchKeyEventAction(
+                    input.copy(isCtrlPressed = false, isMetaPressed = false),
+                    state,
+                    platform,
+                ),
+            )
+            assertEquals(
+                QuickSearchKeyEventAction.PerformDefaultAction,
+                quickSearchKeyEventAction(input.copy(key = Key.Enter), state, platform),
+            )
+            assertNull(quickSearchKeyEventAction(input.copy(type = KeyEventType.KeyUp), state, platform))
+        }
+    }
+
     @Test
     fun `shortcut action takes precedence over other key handling`() {
         val state = createQuickSearchState(
@@ -170,10 +226,10 @@ class QuickSearchInteractionTest {
         assertTrue(
             macInput.matches(
                 shortcut = com.artemchep.keyguard.feature.navigation.keyboard.KeyShortcut(
-                    key = Key.Delete,
+                    key = GlobalShortcutKey.Delete,
                     isCtrlPressed = true,
                 ),
-                platform = Platform.Desktop.MacOS,
+                platform = Platform.Desktop.MacOS.Jvm(majorVersion = 26),
             ),
         )
         assertTrue(

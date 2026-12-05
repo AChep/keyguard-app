@@ -4,6 +4,7 @@
 //! secret-key selection and signature configuration.
 
 use super::*;
+use crate::openpgp::crypto::signer::{issuer_key_id_subpackets, signature_config};
 
 /// Signs bounded content with a policy-valid primary key or signing subkey.
 pub(in crate::openpgp) fn sign_request(request: SignInput) -> Result<Vec<u8>, OpenPgpWriteError> {
@@ -140,35 +141,18 @@ pub(super) fn detached_signature_hasher(
     signature_time: Timestamp,
     signature_type: SignatureType,
 ) -> Result<(SignatureHasher, HashAlgorithm, SignatureVersion), OpenPgpWriteError> {
-    if is_rsa_private_algorithm(packet.algorithm()) {
-        let adapter = AwsLcRsaSecretKey::new(packet)?;
-        signature_hasher_with_key(&adapter, signature_time, signature_type)
-    } else {
-        match packet {
-            SecretPacketRef::Primary(key) => {
-                signature_hasher_with_key(key, signature_time, signature_type)
-            }
-            SecretPacketRef::Subkey(key) => {
-                signature_hasher_with_key(key, signature_time, signature_type)
-            }
-        }
-    }
+    let signer = OpenPgpSecretSigner::for_packet(packet)?;
+    signature_hasher_with_key(&signer.as_ref(), signature_time, signature_type)
 }
 
 pub(super) fn sign_hasher_with_packet(
     hasher: SignatureHasher,
     packet: SecretPacketRef<'_>,
 ) -> Result<pgp::packet::Signature, OpenPgpWriteError> {
-    if is_rsa_private_algorithm(packet.algorithm()) {
-        let adapter = AwsLcRsaSecretKey::new(packet)?;
-        hasher.sign(&adapter, &Password::empty())
-    } else {
-        match packet {
-            SecretPacketRef::Primary(key) => hasher.sign(key, &Password::empty()),
-            SecretPacketRef::Subkey(key) => hasher.sign(key, &Password::empty()),
-        }
-    }
-    .map_err(|_| OpenPgpWriteError::CryptoFailure)
+    let signer = OpenPgpSecretSigner::for_packet(packet)?;
+    hasher
+        .sign(&signer.as_ref(), &Password::empty())
+        .map_err(|_| OpenPgpWriteError::CryptoFailure)
 }
 
 pub(super) fn signature_hasher_with_key(
@@ -572,14 +556,7 @@ pub(super) fn signing_subpackets(
         Subpacket::regular(SubpacketData::IssuerFingerprint(key.fingerprint()))
             .map_err(pgp_internal)?,
     ];
-    let unhashed = if key.version() <= KeyVersion::V4 {
-        vec![
-            Subpacket::regular(SubpacketData::IssuerKeyId(key.legacy_key_id()))
-                .map_err(pgp_internal)?,
-        ]
-    } else {
-        Vec::new()
-    };
+    let unhashed = issuer_key_id_subpackets(key)?;
     Ok(SubpacketConfig::UserDefined { hashed, unhashed })
 }
 
@@ -590,10 +567,5 @@ pub(super) fn data_signature_config(
     let hash_algorithm =
         select_signature_hash(key.algorithm(), key.hash_alg(), HashAlgorithm::Sha256)
             .ok_or(OpenPgpWriteError::CryptoFailure)?;
-    match key.version() {
-        KeyVersion::V4 => Ok(SignatureConfig::v4(typ, key.algorithm(), hash_algorithm)),
-        KeyVersion::V6 => SignatureConfig::v6(AwsLcRng, typ, key.algorithm(), hash_algorithm)
-            .map_err(|_| OpenPgpWriteError::CryptoFailure),
-        _ => Err(OpenPgpWriteError::InvalidArgument),
-    }
+    signature_config(key, typ, hash_algorithm)
 }

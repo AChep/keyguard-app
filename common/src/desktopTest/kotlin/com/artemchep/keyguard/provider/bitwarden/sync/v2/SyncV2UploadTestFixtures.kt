@@ -7,25 +7,25 @@ import com.artemchep.keyguard.common.io.io
 import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.AccountTask
-import com.artemchep.keyguard.common.model.Argon2Mode
-import com.artemchep.keyguard.common.model.CryptoHashAlgorithm
 import com.artemchep.keyguard.common.model.GpgUsageHistoryRequestType
 import com.artemchep.keyguard.common.model.GpgUsageHistoryResponseType
 import com.artemchep.keyguard.common.model.GpgKeyserverVerificationStatus
 import com.artemchep.keyguard.common.model.MasterKey
 import com.artemchep.keyguard.common.model.PasswordStrength
+import com.artemchep.keyguard.common.model.CliAgentUsageHistoryClient
+import com.artemchep.keyguard.common.model.CliAgentUsageHistoryRequestType
+import com.artemchep.keyguard.common.model.CliAgentUsageHistoryResponseType
 import com.artemchep.keyguard.common.model.SshUsageHistoryRequestType
 import com.artemchep.keyguard.common.model.SshUsageHistoryResponseType
+import com.artemchep.keyguard.common.service.attachment.offline.AttachmentOfflineKeptBy
 import com.artemchep.keyguard.common.service.crypto.CipherEncryptor
-import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.backup.BackupStatus
 import com.artemchep.keyguard.common.service.database.EnumCodeToLongAdapter
+import com.artemchep.keyguard.common.service.database.EnumCodeToStringAdapter
 import com.artemchep.keyguard.common.service.database.InstantToLongAdapter
 import com.artemchep.keyguard.common.service.database.ObjectToStringAdapter
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.service.file.FileService
-import com.artemchep.keyguard.common.service.logging.LogLevel
-import com.artemchep.keyguard.common.service.logging.LogRepository
 import com.artemchep.keyguard.common.service.text.Base64Service
 import com.artemchep.keyguard.common.usecase.GetPasswordStrength
 import com.artemchep.keyguard.common.usecase.MarkBackupAsDirty
@@ -44,6 +44,7 @@ import com.artemchep.keyguard.core.store.bitwarden.BitwardenToken
 import com.artemchep.keyguard.core.store.bitwarden.ServiceToken
 import com.artemchep.keyguard.crypto.CipherEncryptorImpl
 import com.artemchep.keyguard.crypto.CryptoGeneratorJvm
+import com.artemchep.keyguard.data.AttachmentOffline
 import com.artemchep.keyguard.data.BarcodeUsageHistory
 import com.artemchep.keyguard.data.CipherFilter
 import com.artemchep.keyguard.data.CipherUsageHistory
@@ -53,6 +54,7 @@ import com.artemchep.keyguard.data.GeneratorHistory
 import com.artemchep.keyguard.data.GeneratorWordlist
 import com.artemchep.keyguard.data.GeneratorWordlistWord
 import com.artemchep.keyguard.data.PrivilegedApp
+import com.artemchep.keyguard.data.CliAgentUsageHistory
 import com.artemchep.keyguard.data.SshUsageHistory
 import com.artemchep.keyguard.data.GpgKeyserverState
 import com.artemchep.keyguard.data.GpgUsageHistory
@@ -73,21 +75,23 @@ import com.artemchep.keyguard.data.pwnage.PasswordBreach
 import com.artemchep.keyguard.provider.bitwarden.ServerEnv
 import com.artemchep.keyguard.provider.bitwarden.api.builder.api
 import com.artemchep.keyguard.provider.bitwarden.api.builder.routeAttribute
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrCta
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrImpl
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrKey
-import com.artemchep.keyguard.provider.bitwarden.crypto.CryptoKey
-import com.artemchep.keyguard.provider.bitwarden.crypto.SymmetricCryptoKey2
-import com.artemchep.keyguard.provider.bitwarden.crypto.appendProfileToken2
-import com.artemchep.keyguard.provider.bitwarden.crypto.decodeSymmetricOrThrow
-import com.artemchep.keyguard.provider.bitwarden.crypto.transform
+import com.artemchep.keyguard.common.service.crypto.AsymmetricCryptoKey
+import com.artemchep.keyguard.common.service.crypto.SymmetricCryptoKey2
+import com.artemchep.keyguard.provider.bitwarden.codec.encrypt
+import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenAccountCrypto
+import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenKeyring
+import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenSymmetricKey
+import com.artemchep.keyguard.provider.bitwarden.crypto.EncStringCodec
 import com.artemchep.keyguard.provider.bitwarden.entity.AttachmentEntity
+import com.artemchep.keyguard.provider.bitwarden.entity.BankAccountEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.CipherAttachmentUploadEntity
+import com.artemchep.keyguard.provider.bitwarden.entity.CipherDataSerializer
 import com.artemchep.keyguard.provider.bitwarden.entity.CipherEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.CipherListEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.CipherTypeEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.CollectionEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.ConnectTokenResponse
+import com.artemchep.keyguard.provider.bitwarden.entity.DriversLicenseEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.FieldEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.FieldTypeEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.FolderEntity
@@ -95,6 +99,7 @@ import com.artemchep.keyguard.provider.bitwarden.entity.HibpBreachGroup
 import com.artemchep.keyguard.provider.bitwarden.entity.LinkedIdTypeEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.LoginEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.LoginUriEntity
+import com.artemchep.keyguard.provider.bitwarden.entity.PassportEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.PasswordHistoryEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.ProfileEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.SendEntity
@@ -105,15 +110,20 @@ import com.artemchep.keyguard.provider.bitwarden.entity.SendTypeEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.SyncEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.UriMatchTypeEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.of
+import com.artemchep.keyguard.provider.bitwarden.entity.request.BankAccountRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherAttachmentCreateRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherCreateRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherDeleteRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherUnarchiveRequest
+import com.artemchep.keyguard.provider.bitwarden.entity.request.DriversLicenseRequest
+import com.artemchep.keyguard.provider.bitwarden.entity.request.PassportRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.SendRequest
+import com.artemchep.keyguard.provider.bitwarden.entity.request.of
 import com.artemchep.keyguard.provider.bitwarden.upload.FailingPendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.test.TestCryptoGenerator
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -131,23 +141,60 @@ import io.ktor.utils.io.ByteChannel
 import io.ktor.utils.io.readRemaining
 import java.io.File
 import java.nio.file.Files
+import java.util.Properties
 import kotlinx.io.Sink
 import kotlinx.io.Source
 import kotlinx.io.readByteArray
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.time.Instant
 
 internal const val ACCOUNT_ID = "account-1"
 
-internal class UploadTestServer {
+/** Which server's cipher responses [UploadTestServer] imitates. */
+internal enum class CipherResponseShape {
+    /**
+     * The official server: the write responses and `GET /ciphers/{id}`
+     * leave `collectionIds` out; `/sync` includes it.
+     */
+    Bitwarden,
+
+    /**
+     * Vaultwarden: the write responses and `GET /ciphers/{id}` list only
+     * the collections the user can write to; `/sync` lists all of them.
+     */
+    Vaultwarden,
+}
+
+/** A cipher as a write endpoint or `GET /ciphers/{id}` returns it. */
+private fun CipherEntity.asCipherResponse(
+    shape: CipherResponseShape,
+    readOnlyCollectionIds: Set<String>,
+): CipherEntity =
+    when (shape) {
+        CipherResponseShape.Bitwarden -> copy(collectionIds = null)
+        CipherResponseShape.Vaultwarden ->
+            copy(collectionIds = collectionIds.orEmpty() - readOnlyCollectionIds)
+    }
+
+/** A cipher as `/sync` returns it. */
+private fun CipherEntity.asCipherSyncResponse(): CipherEntity =
+    copy(collectionIds = collectionIds.orEmpty())
+
+internal class UploadTestServer(
+    var cipherResponseShape: CipherResponseShape = CipherResponseShape.Bitwarden,
+) {
     val env = ServerEnv(baseUrl = BASE_URL)
     val token = "access-token"
     val requests = mutableListOf<RecordedRequest>()
     val folders = linkedMapOf<String, FolderEntity>()
     val ciphers = linkedMapOf<String, CipherEntity>()
     val collections = linkedMapOf<String, CollectionEntity>()
+
+    /** The collections the user can only read. */
+    val readOnlyCollectionIds = mutableSetOf<String>()
     val sends = linkedMapOf<String, SendEntity>()
     val uploadedCipherAttachmentBodies = linkedMapOf<String, String>()
     val uploadedSendFileBodies = linkedMapOf<String, String>()
@@ -239,7 +286,9 @@ internal class UploadTestServer {
             fileUploadTypeCode = SendFileUploadType.Direct.code,
             objectType = "attachment-fileUpload",
             url = "/ciphers/$cipherId/attachment/$attachmentId/data",
-            cipherResponse = requireNotNull(ciphers[cipherId]),
+            cipherResponse =
+                requireNotNull(ciphers[cipherId])
+                    .asCipherResponse(cipherResponseShape, readOnlyCollectionIds),
         )
 
     private fun MockRequestHandleScope.handle(request: RecordedRequest) = when {
@@ -264,7 +313,7 @@ internal class UploadTestServer {
                         SyncEntity(
                             profile = profile,
                             folders = folders.values.toList(),
-                            ciphers = ciphers.values.toList(),
+                            ciphers = ciphers.values.map { it.asCipherSyncResponse() },
                             collections = collections.values.toList(),
                             sends = sends.values.toList(),
                         ),
@@ -339,25 +388,34 @@ internal class UploadTestServer {
         request.method == HttpMethod.Post &&
             request.path == "/api/ciphers/" -> {
             val body = json.decodeFromString<CipherRequest>(request.body)
-            val cipherId = "cipher-created-${nextCipherIndex++}"
-            val cipher =
-                nextCipherCreateResponse
-                    ?.also { nextCipherCreateResponse = null }
-                    ?: cipherEntityFromRequest(cipherId, body)
-            ciphers[cipherId] = cipher
-            respondJson(cipher)
+            if (body.lacksRequiredName()) {
+                respondApiError(HttpStatusCode.BadRequest, "The Name field is required.")
+            } else {
+                val cipherId = "cipher-created-${nextCipherIndex++}"
+                val cipher =
+                    nextCipherCreateResponse
+                        ?.also { nextCipherCreateResponse = null }
+                        ?: cipherEntityFromRequest(cipherId, body)
+                ciphers[cipherId] = cipher
+                respondJson(cipher.asCipherResponse(cipherResponseShape, readOnlyCollectionIds))
+            }
         }
 
         request.method == HttpMethod.Post &&
             request.path == "/api/ciphers/create" -> {
             val body = json.decodeFromString<CipherCreateRequest>(request.body)
-            val cipherId = "cipher-created-${nextCipherIndex++}"
-            val cipher =
-                nextCipherCreateResponse
-                    ?.also { nextCipherCreateResponse = null }
-                    ?: cipherEntityFromRequest(cipherId, body.cipher)
-            ciphers[cipherId] = cipher
-            respondJson(cipher)
+            if (body.cipher.lacksRequiredName()) {
+                respondApiError(HttpStatusCode.BadRequest, "The Name field is required.")
+            } else {
+                val cipherId = "cipher-created-${nextCipherIndex++}"
+                val cipher =
+                    nextCipherCreateResponse
+                        ?.also { nextCipherCreateResponse = null }
+                        ?: cipherEntityFromRequest(cipherId, body.cipher)
+                            .copy(collectionIds = body.collectionIds.toList())
+                ciphers[cipherId] = cipher
+                respondJson(cipher.asCipherResponse(cipherResponseShape, readOnlyCollectionIds))
+            }
         }
 
         request.method == HttpMethod.Post &&
@@ -462,7 +520,7 @@ internal class UploadTestServer {
                 deletedDate = null,
             )
             ciphers[cipherId] = restored
-            respondJson(restored)
+            respondJson(restored.asCipherResponse(cipherResponseShape, readOnlyCollectionIds))
         }
 
         request.method == HttpMethod.Put &&
@@ -493,8 +551,11 @@ internal class UploadTestServer {
 
         request.method == HttpMethod.Put &&
             request.path.startsWith("/api/ciphers/") -> {
+            val body = json.decodeFromString<CipherRequest>(request.body)
             val failure = nextCipherPutFailure
-            if (failure != null) {
+            if (body.lacksRequiredName()) {
+                respondApiError(HttpStatusCode.BadRequest, "The Name field is required.")
+            } else if (failure != null) {
                 nextCipherPutFailure = null
                 respondText(
                     content = """{"error":{"description":"cipher update failed"}}""",
@@ -507,7 +568,6 @@ internal class UploadTestServer {
                     nextCipherPutResponse
                         ?.also { nextCipherPutResponse = null }
                         ?: if (cipherPutAppliesRequestBody) {
-                        val body = json.decodeFromString<CipherRequest>(request.body)
                         cipherEntityFromRequest(cipherId, body)
                     } else {
                         requireNotNull(ciphers[cipherId]).copy(
@@ -516,7 +576,7 @@ internal class UploadTestServer {
                         )
                     }
                 ciphers[cipherId] = updated
-                respondJson(updated)
+                respondJson(updated.asCipherResponse(cipherResponseShape, readOnlyCollectionIds))
             }
         }
 
@@ -581,13 +641,14 @@ internal class UploadTestServer {
                     contentType = ContentType.Application.Json,
                 )
             } else {
-                val cipher =
+                val stored =
                     nextCipherGetResponse
                         ?.also {
                             nextCipherGetResponse = null
                             ciphers[cipherId] = it
                         }
                         ?: requireNotNull(ciphers[cipherId])
+                val cipher = stored.asCipherResponse(cipherResponseShape, readOnlyCollectionIds)
                 if (corruptNextCipherGetResponse) {
                     corruptNextCipherGetResponse = false
                     respondJson(cipher.copy(name = "not an encrypted cipher name"))
@@ -777,6 +838,9 @@ internal class UploadTestServer {
                 totp = login.totp,
             )
         },
+        bankAccount = request.bankAccount?.toEntity(),
+        driversLicense = request.driversLicense?.toEntity(),
+        passport = request.passport?.toEntity(),
         fields = request.fields?.map { field ->
             FieldEntity(
                 type = field.type,
@@ -795,6 +859,8 @@ internal class UploadTestServer {
         collectionIds = emptyList(),
         archivedDate = request.archivedDate,
         reprompt = request.reprompt,
+        // The server returns the sealed document of an item as it got it.
+        data = request.data?.let(::cipherDataOf),
     )
 
     private inline fun <reified T : Any> MockRequestHandleScope.respondJson(body: T) =
@@ -968,6 +1034,52 @@ internal fun testCipher(
     secureNote = BitwardenCipher.SecureNote(),
 )
 
+/** A bank account with every member, numbers with leading zeros included. */
+internal val TEST_BANK_ACCOUNT = BitwardenCipher.BankAccount(
+    bankName = "Fixture Savings Bank",
+    nameOnAccount = "Fixture Holder",
+    accountType = "checking",
+    accountNumber = "0001234567",
+    routingNumber = "110000000",
+    branchNumber = "0007",
+    pin = "0042",
+    swiftCode = "FIXTGB2LXXX",
+    iban = "GB82WEST12345698765432",
+    bankContactPhone = "+1 555 0199",
+)
+
+/** A driver's license with every member, a number with leading zeros included. */
+internal val TEST_DRIVERS_LICENSE = BitwardenCipher.DriversLicense(
+    firstName = "Fixture",
+    middleName = "Middle",
+    lastName = "Holder",
+    dateOfBirth = "1990-02-03",
+    licenseNumber = "0012345",
+    issuingCountry = "NL",
+    issuingState = "Noord-Holland",
+    issueDate = "2021-04-05",
+    expirationDate = "2031-04-05",
+    issuingAuthority = "Fixture Licensing Office",
+    licenseClass = "B",
+)
+
+/** A passport with every member, numbers with leading zeros included. */
+internal val TEST_PASSPORT = BitwardenCipher.Passport(
+    surname = "Holder",
+    givenName = "Fixture",
+    dateOfBirth = "1988-07-09",
+    sex = "X",
+    birthPlace = "Fixture City",
+    nationality = "Dutch",
+    issuingCountry = "NL",
+    passportNumber = "0F1234567",
+    passportType = "P",
+    nationalIdentificationNumber = "000123456",
+    issuingAuthority = "Fixture Passport Office",
+    issueDate = "2022-06-07",
+    expirationDate = "2032-06-07",
+)
+
 internal fun testCipherEntity(
     id: String,
     attachments: List<AttachmentEntity> = emptyList(),
@@ -981,41 +1093,16 @@ internal fun testCipherEntity(
 )
 
 internal fun BitwardenCipher.toEncryptedCipherEntity(
-    crypto: BitwardenCrImpl,
+    crypto: BitwardenAccountCrypto,
     base64Service: Base64Service,
 ): CipherEntity {
-    val globalCrypto =
-        crypto.cta(
-            env =
-                BitwardenCrCta.BitwardenCrCtaEnv(
-                    key =
-                        if (organizationId != null) {
-                            BitwardenCrKey.OrganizationToken(organizationId)
-                        } else {
-                            BitwardenCrKey.UserToken
-                        },
-                ),
-            mode = BitwardenCrCta.Mode.ENCRYPT,
-        )
-    val itemKey = keyBase64?.let(base64Service::decode)
-    val itemCrypto =
-        if (itemKey != null) {
-            crypto.cta(
-                env =
-                    BitwardenCrCta.BitwardenCrCtaEnv(
-                        key =
-                            BitwardenCrKey.CryptoKey(
-                                symmetricCryptoKey = CryptoKey.decodeSymmetricOrThrow(itemKey),
-                            ),
-                    ),
-                mode = BitwardenCrCta.Mode.ENCRYPT,
-            )
-        } else {
-            globalCrypto
-        }
-    val encrypted = transform(
-        itemCrypto = itemCrypto,
-        globalCrypto = globalCrypto,
+    val ownerKey = crypto.keyring.keyFor(organizationId)
+    val itemKey = keyBase64
+        ?.let { BitwardenSymmetricKey.of(base64Service.decode(it)) }
+        ?: ownerKey
+    val encrypted = encrypt(
+        item = crypto.encryptor(itemKey),
+        global = crypto.encryptor(ownerKey),
     )
     return CipherEntity(
         id = requireNotNull(encrypted.service.remote?.id),
@@ -1042,6 +1129,9 @@ internal fun BitwardenCipher.toEncryptedCipherEntity(
                 totp = login.totp,
             )
         },
+        bankAccount = encrypted.bankAccount?.let { BankAccountRequest.of(it).toEntity() },
+        driversLicense = encrypted.driversLicense?.let { DriversLicenseRequest.of(it).toEntity() },
+        passport = encrypted.passport?.let { PassportRequest.of(it).toEntity() },
         fields = encrypted.fields.map { field ->
             FieldEntity(
                 type = FieldTypeEntity.of(field.type),
@@ -1207,13 +1297,31 @@ internal fun SendEntity.toLocalSend(localId: String) = BitwardenSend(
 internal fun createUploadTestDatabase(
     cipherDataAdapter: ColumnAdapter<BitwardenCipher, String>? = null,
 ): Database {
-    val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+    val driver = JdbcSqliteDriver(
+        url = JdbcSqliteDriver.IN_MEMORY,
+        properties = Properties().apply {
+            setProperty("foreign_keys", "true")
+        },
+    )
     Database.Schema.create(driver)
     return createUploadTestDatabase(
         driver = driver,
         cipherDataAdapter = cipherDataAdapter,
     )
 }
+
+private val attachmentOfflineTestAdapter = AttachmentOffline.Adapter(
+    keptByAdapter = EnumCodeToStringAdapter(AttachmentOfflineKeptBy::of) { it.code },
+    createdAtAdapter = InstantToLongAdapter,
+    cachedAtAdapter = InstantToLongAdapter,
+)
+
+private val cliAgentUsageHistoryTestAdapter = CliAgentUsageHistory.Adapter(
+    clientAdapter = EnumCodeToLongAdapter(CliAgentUsageHistoryClient::of) { it.code },
+    requestAdapter = EnumCodeToLongAdapter(CliAgentUsageHistoryRequestType::of) { it.code },
+    responseAdapter = EnumCodeToLongAdapter(CliAgentUsageHistoryResponseType::of) { it.code },
+    createdAtAdapter = InstantToLongAdapter,
+)
 
 internal fun createUploadTestDatabase(
     driver: JdbcSqliteDriver,
@@ -1234,6 +1342,7 @@ internal fun createUploadTestDatabase(
             responseAdapter = EnumCodeToLongAdapter(GpgUsageHistoryResponseType::of) { it.code },
             createdAtAdapter = InstantToLongAdapter,
         ),
+        cliAgentUsageHistoryAdapter = cliAgentUsageHistoryTestAdapter,
         gpgKeyserverStateAdapter = GpgKeyserverState.Adapter(
             verificationStatusAdapter = EnumCodeToLongAdapter(GpgKeyserverVerificationStatus::of) { it.code },
             publicationStatusAdapter = EnumCodeToLongAdapter(GpgKeyserverVerificationStatus::of) { it.code },
@@ -1274,7 +1383,23 @@ internal fun createUploadTestDatabase(
         privilegedAppAdapter = PrivilegedApp.Adapter(
             createdAtAdapter = InstantToLongAdapter,
         ),
+        attachmentOfflineAdapter = attachmentOfflineTestAdapter,
     )
+}
+
+internal fun Database.insertUploadTestAccount(accountId: String = ACCOUNT_ID) {
+    val account = BitwardenToken(
+        id = accountId,
+        key = BitwardenToken.Key(
+            masterKeyBase64 = "",
+            passwordKeyBase64 = "",
+            encryptionKeyBase64 = "",
+            macKeyBase64 = "",
+        ),
+        user = BitwardenToken.User(email = "user@example.com"),
+        env = BitwardenToken.Environment(),
+    )
+    accountQueries.insert(accountId = account.id, data = account)
 }
 
 internal fun parseCipherAttachmentPath(path: String): Pair<String, String> {
@@ -1295,19 +1420,26 @@ internal fun parseSendFilePath(path: String): Pair<String, String> {
 internal fun createUploadTestCrypto(
     cryptoGenerator: CryptoGeneratorJvm,
     base64Service: Base64ServiceJvm,
-) = BitwardenCrImpl(
-    cipherEncryptor = CipherEncryptorImpl(
-        cryptoGenerator = cryptoGenerator,
+    organizationKeys: Map<String, ByteArray> = emptyMap(),
+) = BitwardenAccountCrypto(
+    codec = EncStringCodec(
+        cipherEncryptor = CipherEncryptorImpl(
+            cryptoGenerator = cryptoGenerator,
+            base64Service = base64Service,
+        ),
         base64Service = base64Service,
     ),
-    cryptoGenerator = cryptoGenerator,
-    base64Service = base64Service,
-).apply {
-    appendProfileToken2(
-        keyData = ByteArray(64) { index -> (index + 11).toByte() },
-        privateKey = ByteArray(1),
-    )
-}
+    keyring = BitwardenKeyring(
+        userKey = BitwardenSymmetricKey.of(ByteArray(64) { index -> (index + 11).toByte() }),
+        privateKey = AsymmetricCryptoKey(ByteArray(1)),
+        organizationKeys = organizationKeys.mapValues { (_, key) -> BitwardenSymmetricKey.of(key) },
+        securityVersion = null,
+    ),
+)
+
+/** Reads the data of a cipher as the official server sends it: one string of JSON. */
+internal fun cipherDataOf(data: String) =
+    UploadTestServer.json.decodeFromJsonElement(CipherDataSerializer, JsonPrimitive(data))
 
 internal fun createUploadTestUserAndProfile(
     server: UploadTestServer,
@@ -1403,14 +1535,6 @@ internal object UploadTestPasswordStrength : GetPasswordStrength {
     )
 }
 
-internal object UploadTestLogRepository : LogRepository {
-    override suspend fun add(
-        tag: String,
-        message: String,
-        level: LogLevel,
-    ) = Unit
-}
-
 internal object UploadTestUnusedFileService : FileService {
     override fun exists(uri: String): Boolean = error("Not used by this test")
 
@@ -1429,49 +1553,8 @@ internal object UploadTestMarkBackupAsDirty : MarkBackupAsDirty {
     )
 }
 
-internal object UploadTestBase64Service : Base64Service {
-    override fun encode(bytes: ByteArray): ByteArray = bytes
-
-    override fun decode(bytes: ByteArray): ByteArray = bytes
-}
-
-internal object UploadTestCryptoGenerator : CryptoGenerator {
-    override fun hkdf(
-        seed: ByteArray,
-        salt: ByteArray?,
-        info: ByteArray?,
-        length: Int,
-    ): ByteArray = error("unused")
-
-    override fun pbkdf2(
-        seed: ByteArray,
-        salt: ByteArray,
-        iterations: Int,
-        length: Int,
-    ): ByteArray = error("unused")
-
-    override fun argon2(
-        mode: Argon2Mode,
-        seed: ByteArray,
-        salt: ByteArray,
-        iterations: Int,
-        memoryKb: Int,
-        parallelism: Int,
-    ): ByteArray = error("unused")
-
+internal object UploadTestCryptoGenerator : TestCryptoGenerator() {
     override fun seed(length: Int): ByteArray = "generated-key".encodeToByteArray()
-
-    override fun hmac(
-        key: ByteArray,
-        data: ByteArray,
-        algorithm: CryptoHashAlgorithm,
-    ): ByteArray = error("unused")
-
-    override fun hashSha1(data: ByteArray): ByteArray = error("unused")
-
-    override fun hashSha256(data: ByteArray): ByteArray = error("unused")
-
-    override fun hashMd5(data: ByteArray): ByteArray = error("unused")
 
     override fun uuid(): String = "generated-uuid"
 
@@ -1479,3 +1562,53 @@ internal object UploadTestCryptoGenerator : CryptoGenerator {
 
     override fun random(range: IntRange): Int = range.first
 }
+
+/** What the server answers for the bank account of a cipher it was sent. */
+private fun BankAccountRequest.toEntity() = BankAccountEntity(
+    bankName = bankName,
+    nameOnAccount = nameOnAccount,
+    accountType = accountType,
+    accountNumber = accountNumber,
+    routingNumber = routingNumber,
+    branchNumber = branchNumber,
+    pin = pin,
+    swiftCode = swiftCode,
+    iban = iban,
+    bankContactPhone = bankContactPhone,
+)
+
+/** What the server answers for the driver's license of a cipher it was sent. */
+private fun DriversLicenseRequest.toEntity() = DriversLicenseEntity(
+    firstName = firstName,
+    middleName = middleName,
+    lastName = lastName,
+    dateOfBirth = dateOfBirth,
+    licenseNumber = licenseNumber,
+    issuingCountry = issuingCountry,
+    issuingState = issuingState,
+    issueDate = issueDate,
+    expirationDate = expirationDate,
+    issuingAuthority = issuingAuthority,
+    licenseClass = licenseClass,
+)
+
+/** What the server answers for the passport of a cipher it was sent. */
+private fun PassportRequest.toEntity() = PassportEntity(
+    surname = surname,
+    givenName = givenName,
+    dateOfBirth = dateOfBirth,
+    sex = sex,
+    birthPlace = birthPlace,
+    nationality = nationality,
+    issuingCountry = issuingCountry,
+    passportNumber = passportNumber,
+    passportType = passportType,
+    nationalIdentificationNumber = nationalIdentificationNumber,
+    issuingAuthority = issuingAuthority,
+    issueDate = issueDate,
+    expirationDate = expirationDate,
+)
+
+/** The official server requires the name of an item that is not sealed. */
+private fun CipherRequest.lacksRequiredName(): Boolean =
+    data == null && name.isNullOrBlank()

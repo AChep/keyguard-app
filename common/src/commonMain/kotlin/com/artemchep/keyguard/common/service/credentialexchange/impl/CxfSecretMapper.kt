@@ -1,5 +1,9 @@
 package com.artemchep.keyguard.common.service.credentialexchange.impl
 
+import com.artemchep.keyguard.common.service.environment.environmentReferencedCipherIds
+import com.artemchep.keyguard.common.service.sshagent.bookmarks.toField
+import com.artemchep.keyguard.feature.environments.EnvironmentPayload
+import com.artemchep.keyguard.provider.bitwarden.mapper.toTransportFields
 import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.common.model.DFolder
 import com.artemchep.keyguard.common.model.DProfile
@@ -14,10 +18,10 @@ import com.artemchep.keyguard.common.service.credentialexchange.model.CxfAccount
 import com.artemchep.keyguard.common.service.credentialexchange.model.CxfCredential
 import com.artemchep.keyguard.common.service.credentialexchange.model.CxfCredentialType
 import com.artemchep.keyguard.common.service.credentialexchange.model.CxfItem
-import com.artemchep.keyguard.common.service.crypto.PasskeyCrypto
+import com.artemchep.keyguard.util.webauthn.crypto.PasskeyCrypto
 import com.artemchep.keyguard.common.service.crypto.SshKeyPkcs8Exporter
-import com.artemchep.keyguard.common.service.webauthn.PasskeyBase64
-import com.artemchep.keyguard.crypto.NativePasskeyCrypto
+import com.artemchep.keyguard.util.webauthn.PasskeyBase64
+import com.artemchep.keyguard.util.webauthn.crypto.NativePasskeyCrypto
 import com.artemchep.keyguard.nativecrypto.NativeCryptoSsh
 
 /**
@@ -102,8 +106,8 @@ internal class CxfSecretMapper(
     /**
      * Maps a single vault item. Every item that is neither trashed nor archived
      * and yields at least one credential (after the [allowedTypes] filter) is
-     * exported. The returned [CxfItemResult.item] is `null` when the item is
-     * trashed, archived, or empty.
+     * exported, unless its environment cannot be transferred atomically. The
+     * returned [CxfItemResult.item] is `null` for omitted items.
      */
     fun buildItem(
         secret: DSecret,
@@ -112,14 +116,30 @@ internal class CxfSecretMapper(
         if (secret.deletedDate != null) {
             return CxfItemResult(item = null)
         }
-        val collected = collectCredentials(
-            secret = secret,
-            allowedTypes = allowedTypes,
-        )
-        return if (secret.archived) {
-            archivedResult(collected)
+        return if (secret.environment is EnvironmentPayload.Unsupported) {
+            // CXF cannot retain every raw field kind/null/linked id in a damaged
+            // transport envelope. Omit the whole atomic item and report the loss.
+            val reason = if (secret.archived) CxfExportSkipReason.Archived else CxfExportSkipReason.Item
+            CxfItemResult(item = null, skips = cxfExportSkips(reason to 1))
+        } else if (secret.environmentReferencedCipherIds().isNotEmpty()) {
+            // Provider ids in references cannot be restored from CXF's local
+            // item ids. Withhold the whole environment, including its notes.
+            // If transport fields were not requested, probe the other content
+            // without encoding the unsafe payload; fully filtered items stay silent.
+            val wouldTransfer = isAllowed(allowedTypes, CxfCredentialType.CustomFields) ||
+                collectCredentials(secret.copy(environment = null), allowedTypes).credentials.isNotEmpty()
+            val reason = if (secret.archived) {
+                CxfExportSkipReason.Archived
+            } else {
+                CxfExportSkipReason.EnvironmentReference
+            }
+            CxfItemResult(
+                item = null,
+                skips = if (wouldTransfer) cxfExportSkips(reason to 1) else cxfExportSkips(),
+            )
         } else {
-            exportedResult(secret, allowedTypes, collected)
+            val collected = collectCredentials(secret = secret, allowedTypes = allowedTypes)
+            if (secret.archived) archivedResult(collected) else exportedResult(secret, allowedTypes, collected)
         }
     }
 
@@ -230,17 +250,24 @@ internal class CxfSecretMapper(
         secret.identity?.let { identity ->
             credentials += mapIdentityCredentials(identity, allowedTypes)
         }
+        credentials += mapDocumentCredentials(secret, allowedTypes)
         if (isAllowed(allowedTypes, CxfCredentialType.Note)) {
             mapNote(secret.notes)?.let(credentials::add)
         }
         if (isAllowed(allowedTypes, CxfCredentialType.CustomFields)) {
-            mapCustomFields(secret.fields)?.let(credentials::add)
+            val environmentFields = secret.environment?.toTransportFields().orEmpty()
+            // CXF has no bookmarks, so they go out as the text fields they sync as.
+            val bookmarkFields = secret.sshKey?.bookmarks.orEmpty().map { it.toField() }
+            mapCustomFields(environmentFields + secret.fields + bookmarkFields)?.let(credentials::add)
         }
         val sshKey = secret.sshKey
         if (sshKey != null && isAllowed(allowedTypes, CxfCredentialType.SshKey)) {
             val credential = mapSshKey(sshKey)
             if (credential != null) {
                 credentials += credential
+                if (!sshKey.certificate.isNullOrBlank()) {
+                    skips += CxfExportSkipReason.SshCertificate
+                }
             } else {
                 skips += CxfExportSkipReason.SshKey
             }
@@ -290,7 +317,8 @@ internal class CxfSecretMapper(
     /**
      * Maps a single FIDO2 credential to a passkey, or returns `null` (a counted
      * skip) when the credential id, key, rp id or user handle is missing, blank
-     * or undecodable, or when the passkey uses a non-zero signature counter.
+     * or undecodable, when its PRF secrets cannot travel, or when the passkey
+     * uses a non-zero signature counter.
      */
     fun mapPasskey(
         credential: DSecret.Login.Fido2Credentials,
@@ -311,7 +339,9 @@ internal class CxfSecretMapper(
     private fun mapDecodedPasskey(
         credential: DSecret.Login.Fido2Credentials,
     ): CxfCredential.Passkey? {
+        val prf = mapPasskeyExtensions(credential)
         val decoded = decodePasskeyMembers(credential, passkeyCrypto)
+            ?.takeUnless { prf == CxfPasskeyPrf.Unusable }
             ?: return null
         return CxfCredential.Passkey(
             credentialId = decoded.credentialId,
@@ -320,6 +350,7 @@ internal class CxfSecretMapper(
             userDisplayName = pickNonBlank(credential.userDisplayName, credential.userName),
             userHandle = decoded.userHandle,
             key = decoded.key,
+            fido2Extensions = prf.valueOrNull(),
         )
     }
 
@@ -375,7 +406,8 @@ internal class CxfSecretMapper(
         /**
          * Credential- and member-level reasons only —
          * [CxfExportSkipReason.Passkey], [CxfExportSkipReason.Otp],
-         * [CxfExportSkipReason.SshKey], [CxfExportSkipReason.GpgKey],
+         * [CxfExportSkipReason.SshKey], [CxfExportSkipReason.SshCertificate],
+         * [CxfExportSkipReason.GpgKey],
          * [CxfExportSkipReason.Attachment] and
          * [CxfExportSkipReason.PasswordHistory]. Never
          * [CxfExportSkipReason.Item], and never a whole-account or
@@ -422,6 +454,26 @@ private fun gpgKeyLossCount(
     val holdsKeyMaterial = !gpgKey?.privateKeyArmored.isNullOrBlank() ||
         !gpgKey?.publicKeyArmored.isNullOrBlank()
     return if (holdsKeyMaterial) 1 else 0
+}
+
+/**
+ * Maps the bank account, driver's license and passport of an item, in that
+ * order, each gated by [allowedTypes] and only emitted when non-empty. A bank
+ * account goes out as custom fields, as CXF has no bank-account credential.
+ */
+private fun mapDocumentCredentials(
+    secret: DSecret,
+    allowedTypes: Set<CxfCredentialType>,
+): List<CxfCredential> = buildList {
+    if (secret.bankAccount != null && isAllowed(allowedTypes, CxfCredentialType.CustomFields)) {
+        mapBankAccount(secret.bankAccount)?.let(::add)
+    }
+    if (secret.driversLicense != null && isAllowed(allowedTypes, CxfCredentialType.DriversLicense)) {
+        mapDriversLicense(secret.driversLicense)?.let(::add)
+    }
+    if (secret.passport != null && isAllowed(allowedTypes, CxfCredentialType.Passport)) {
+        mapPassport(secret.passport)?.let(::add)
+    }
 }
 
 private fun KeyPair.Type.toCxfSshKeyType(): String = when (this) {

@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.feature.emailleak
 
+import com.artemchep.keyguard.feature.favicon.RemoteIconUrl
 import androidx.compose.runtime.Composable
 import com.artemchep.keyguard.common.io.attempt
 import com.artemchep.keyguard.common.io.bind
@@ -15,18 +16,16 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import org.kodein.di.compose.localDI
-import org.kodein.di.direct
-import org.kodein.di.instance
+import org.koin.compose.currentKoinScope
 
 @Composable
 fun produceEmailLeakState(
     args: EmailLeakRoute.Args,
-) = with(localDI().direct) {
+) = with(currentKoinScope()) {
     produceEmailLeakState(
         args = args,
-        checkUsernameLeak = instance(),
-        dateFormatter = instance(),
+        checkUsernameLeak = get(),
+        dateFormatter = get(),
     )
 }
 
@@ -64,7 +63,7 @@ suspend fun RememberStateFlowScope.emailLeakStateProducer(
                     EmailLeakState.Breach(
                         title = leak.title,
                         domain = leak.website,
-                        icon = leak.icon,
+                        icon = leak.icon?.let(::RemoteIconUrl),
                         count = leak.count,
                         description = leak.description,
                         occurredAt = leak.occurredAt

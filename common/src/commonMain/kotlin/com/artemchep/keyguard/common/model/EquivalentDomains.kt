@@ -14,8 +14,6 @@ import kotlinx.atomicfu.locks.synchronized
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import org.kodein.di.DirectDI
-import org.kodein.di.instance
 
 data class EquivalentDomains(
     val domains: Map<String, List<String>>,
@@ -36,13 +34,6 @@ class EquivalentDomainsBuilderFactory(
 
     private val ref = atomic<EquivalentDomainsBuilder?>(null)
     private val refLock = SynchronizedObject()
-
-    constructor(
-        directDI: DirectDI,
-    ) : this(
-        logRepository = directDI.instance(),
-        getEquivalentDomains = directDI.instance(),
-    )
 
     fun build(
     ): EquivalentDomainsBuilder {
@@ -97,6 +88,21 @@ class EquivalentDomainsBuilder(
 
     private var state = persistentMapOf<String, IO<EquivalentDomains>>()
 
+    private val allAccounts = sharedAllEquivalentDomains
+        .effectMap { allEquivalentDomains ->
+            logRepository.postDebug(TAG) {
+                "Building optimized equivalent domains for all accounts."
+            }
+            equivalentDomainsOfAllAccounts(allEquivalentDomains)
+        }
+        .shared("AllAccountsEquivalentDomains")
+
+    /**
+     * The equivalent domains of all the accounts at once, see [equivalentDomainsOfAllAccounts]:
+     * for a check that belongs to no account, such as whether to offer to save a login.
+     */
+    suspend fun getAndCacheAll(): EquivalentDomains = allAccounts.bind()
+
     suspend fun getAndCache(
         accountId: String,
     ): EquivalentDomains {
@@ -142,4 +148,24 @@ class EquivalentDomainsBuilder(
             task
         }.bind()
     }
+}
+
+/**
+ * The equivalent domains of all the accounts in one: a domain is equivalent to every domain
+ * that a group of any account lists with it. The excluded groups are left out.
+ */
+fun equivalentDomainsOfAllAccounts(
+    groups: Collection<DEquivalentDomains>,
+): EquivalentDomains {
+    val domains = mutableMapOf<String, MutableSet<String>>()
+    groups
+        .filter { !it.excluded }
+        .forEach { group ->
+            group.domains.forEach { domain ->
+                domains.getOrPut(domain) { linkedSetOf() } += group.domains
+            }
+        }
+    return EquivalentDomains(
+        domains = domains.mapValues { (_, equivalents) -> equivalents.toList() },
+    )
 }

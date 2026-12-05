@@ -130,6 +130,50 @@ EXTRA_APPS = [
             ]
         }
     },
+    # Via (Chinese version)
+    # https://github.com/tuyafeng/Via
+    # Certificate verified from https://res.viayoo.com/v1/via-release-cn.apk (7.3.3)
+    {
+        "type": "android",
+        "info": {
+            "package_name": "mark.via",
+            "signatures": [
+                {
+                    "build": "release",
+                    "cert_fingerprint_sha256": "3D:F7:F8:9D:3B:8D:13:15:F0:57:10:C9:14:FC:CB:CF:3A:4E:24:98:0A:FD:DC:CB:8D:CE:BD:E9:08:36:A3:90"
+                }
+            ]
+        }
+    },
+    # Via (Global version)
+    # https://github.com/tuyafeng/Via
+    # Certificate verified from https://res.viayoo.com/v1/via-release.apk (7.3.3)
+    {
+        "type": "android",
+        "info": {
+            "package_name": "mark.via.gp",
+            "signatures": [
+                {
+                    "build": "release",
+                    "cert_fingerprint_sha256": "3D:F7:F8:9D:3B:8D:13:15:F0:57:10:C9:14:FC:CB:CF:3A:4E:24:98:0A:FD:DC:CB:8D:CE:BD:E9:08:36:A3:90"
+                }
+            ]
+        }
+    },
+    # Ecosia
+    # https://play.google.com/store/apps/details?id=com.ecosia.android
+    {
+        "type": "android",
+        "info": {
+            "package_name": "com.ecosia.android",
+            "signatures": [
+                {
+                    "build": "release",
+                    "cert_fingerprint_sha256": "F5:22:D5:DF:0A:B5:92:16:8B:DE:E6:15:14:13:FD:98:02:27:22:F7:F2:F8:5E:FE:72:B8:1E:28:DD:EC:76:5C"
+                }
+            ]
+        }
+    },
 ]
 
 response = requests.get(

@@ -5,8 +5,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AccountBox
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AlternateEmail
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Domain
@@ -23,7 +23,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.unit.dp
 import arrow.core.Either
 import arrow.core.compose
@@ -31,7 +30,6 @@ import arrow.core.getOrElse
 import arrow.core.partially1
 import arrow.core.right
 import com.artemchep.keyguard.AppMode
-import com.artemchep.keyguard.Emails
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.attempt
 import com.artemchep.keyguard.common.io.bind
@@ -47,36 +45,46 @@ import com.artemchep.keyguard.common.model.DGeneratorWordlist
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.GeneratedGpgKey
 import com.artemchep.keyguard.common.model.GetPasswordResult
+import com.artemchep.keyguard.common.model.GlobalShortcutKey
 import com.artemchep.keyguard.common.model.GpgKeyConfig
+import com.artemchep.keyguard.common.model.GpgKeyVersion
+import com.artemchep.keyguard.common.service.crypto.gpgKeyIdFromFingerprintOrNull
 import com.artemchep.keyguard.common.model.GpgKeyExpiry
 import com.artemchep.keyguard.common.model.KeyPair
 import com.artemchep.keyguard.common.model.KeyPairConfig
 import com.artemchep.keyguard.common.model.Loadable
+import com.artemchep.keyguard.common.model.GeneratorInputError
+import com.artemchep.keyguard.common.model.GPG_KEY_NAME_RESERVED_CHARS
 import com.artemchep.keyguard.common.model.PasswordGeneratorConfigBuilder2
 import com.artemchep.keyguard.common.model.build
 import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.common.model.isExpensive
+import com.artemchep.keyguard.common.model.isValid
+import com.artemchep.keyguard.common.model.validateDomain
+import com.artemchep.keyguard.common.model.validateEmail
+import com.artemchep.keyguard.common.model.validateName
 import com.artemchep.keyguard.common.service.clipboard.ClipboardService
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
-import com.artemchep.keyguard.common.usecase.GpgKeyExport
-import com.artemchep.keyguard.common.usecase.GpgKeyPrivateExport
-import com.artemchep.keyguard.common.usecase.GpgKeyPublicExport
-import com.artemchep.keyguard.common.usecase.KeyPairExport
 import com.artemchep.keyguard.common.service.crypto.KeyPairGenerator
-import com.artemchep.keyguard.common.usecase.KeyPrivateExport
-import com.artemchep.keyguard.common.usecase.KeyPublicExport
+import com.artemchep.keyguard.common.service.relays.EmailRelayRegistry
 import com.artemchep.keyguard.common.service.relays.api.EmailRelay
 import com.artemchep.keyguard.common.service.tld.TldService
 import com.artemchep.keyguard.common.usecase.AddGeneratorHistory
 import com.artemchep.keyguard.common.usecase.CopyText
 import com.artemchep.keyguard.common.usecase.DateFormatter
 import com.artemchep.keyguard.common.usecase.GetCanWrite
-import com.artemchep.keyguard.common.usecase.GetWordlists
 import com.artemchep.keyguard.common.usecase.GetEmailRelays
 import com.artemchep.keyguard.common.usecase.GetPassword
 import com.artemchep.keyguard.common.usecase.GetPasswordStrength
 import com.artemchep.keyguard.common.usecase.GetProfiles
 import com.artemchep.keyguard.common.usecase.GetWordlistPrimitive
+import com.artemchep.keyguard.common.usecase.GetWordlists
+import com.artemchep.keyguard.common.usecase.GpgKeyExport
+import com.artemchep.keyguard.common.usecase.GpgKeyPrivateExport
+import com.artemchep.keyguard.common.usecase.GpgKeyPublicExport
+import com.artemchep.keyguard.common.usecase.KeyPairExport
+import com.artemchep.keyguard.common.usecase.KeyPrivateExport
+import com.artemchep.keyguard.common.usecase.KeyPublicExport
 import com.artemchep.keyguard.common.usecase.NumberFormatter
 import com.artemchep.keyguard.common.util.flow.EventFlow
 import com.artemchep.keyguard.common.util.flow.combineToList
@@ -84,8 +92,6 @@ import com.artemchep.keyguard.feature.auth.common.IntFieldModel
 import com.artemchep.keyguard.feature.auth.common.SwitchFieldModel
 import com.artemchep.keyguard.feature.auth.common.textFieldHandle
 import com.artemchep.keyguard.feature.auth.common.toModel
-import com.artemchep.keyguard.feature.auth.common.util.REGEX_DOMAIN
-import com.artemchep.keyguard.feature.auth.common.util.REGEX_EMAIL
 import com.artemchep.keyguard.feature.auth.common.util.ValidationUri
 import com.artemchep.keyguard.feature.auth.common.util.validateUri
 import com.artemchep.keyguard.feature.crashlytics.crashlyticsTap
@@ -103,6 +109,7 @@ import com.artemchep.keyguard.feature.gpgkey.gpgKeyExpirationDateRange
 import com.artemchep.keyguard.feature.gpgkey.normalizeGpgKeyCustomExpiryDate
 import com.artemchep.keyguard.feature.gpgkey.shortDescription
 import com.artemchep.keyguard.feature.gpgkey.titleResource
+import com.artemchep.keyguard.feature.gpgkey.userids.buildGpgUserId
 import com.artemchep.keyguard.feature.home.vault.add.AddRoute
 import com.artemchep.keyguard.feature.home.vault.add.LeAddRoute
 import com.artemchep.keyguard.feature.localization.TextHolder
@@ -115,25 +122,28 @@ import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
 import com.artemchep.keyguard.feature.navigation.state.translate
 import com.artemchep.keyguard.generatorTarget
+import com.artemchep.keyguard.isPublicEmailDomain
 import com.artemchep.keyguard.platform.util.isRelease
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.ContextItem
 import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.FlatItemLayout
 import com.artemchep.keyguard.ui.PLACEHOLDER_EMAIL
 import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.icons.ChevronIcon
+import com.artemchep.keyguard.ui.icons.KeyguardGpgKey
 import com.artemchep.keyguard.ui.icons.KeyguardIcons
 import com.artemchep.keyguard.ui.icons.KeyguardWordlist
-import com.artemchep.keyguard.ui.icons.icon
-import com.artemchep.keyguard.ui.icons.iconSmall
 import com.artemchep.keyguard.ui.icons.custom.FormatLetterCaseLower
 import com.artemchep.keyguard.ui.icons.custom.FormatLetterCaseUpper
 import com.artemchep.keyguard.ui.icons.custom.Numeric
 import com.artemchep.keyguard.ui.icons.custom.Symbol
+import com.artemchep.keyguard.ui.icons.icon
+import com.artemchep.keyguard.ui.icons.iconSmall
 import com.artemchep.keyguard.ui.theme.isDark
 import io.ktor.http.URLBuilder
+import kotlin.time.Clock
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -162,28 +172,28 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Clock
-import com.artemchep.keyguard.platform.leAllInstances
-import org.kodein.di.compose.localDI
-import org.kodein.di.direct
-import org.kodein.di.instance
-import org.kodein.di.instanceOrNull
+import org.koin.compose.currentKoinScope
+import com.artemchep.keyguard.ui.theme.toColor
 
 private const val TIP_VISIBLE = true
 
-private const val PASSWORD_LENGTH_DEFAULT = 16L
-private const val PASSWORD_LENGTH_MIN = 4
-private const val PASSWORD_LENGTH_MAX = 128
-private const val PASSWORD_INCLUDE_UPPERCASE_CHARS_DEFAULT = true
-private const val PASSWORD_INCLUDE_UPPERCASE_CHARS_MIN_DEFAULT = 1L
-private const val PASSWORD_INCLUDE_LOWERCASE_CHARS_DEFAULT = true
-private const val PASSWORD_INCLUDE_LOWERCASE_CHARS_MIN_DEFAULT = 1L
-private const val PASSWORD_INCLUDE_NUMBERS_DEFAULT = true
-private const val PASSWORD_INCLUDE_NUMBERS_MIN_DEFAULT = 1L
-private const val PASSWORD_INCLUDE_SYMBOLS_DEFAULT = true
-private const val PASSWORD_INCLUDE_SYMBOLS_MIN_DEFAULT = 1L
-private const val PASSWORD_EXCLUDE_SIMILAR_CHARS = true
-private const val PASSWORD_EXCLUDE_AMBIGUOUS_CHARS = true
+private const val PASSWORD_LENGTH_DEFAULT = GeneratorPersistedKeys.Password.LENGTH_DEFAULT
+private const val PASSWORD_LENGTH_MIN = GeneratorPersistedKeys.Password.LENGTH_MIN
+private const val PASSWORD_LENGTH_MAX = GeneratorPersistedKeys.Password.LENGTH_MAX
+private const val PASSWORD_INCLUDE_UPPERCASE_CHARS_DEFAULT =
+    GeneratorPersistedKeys.Password.INCLUDE_UPPERCASE_CHARS_DEFAULT
+private const val PASSWORD_INCLUDE_UPPERCASE_CHARS_MIN_DEFAULT =
+    GeneratorPersistedKeys.Password.INCLUDE_UPPERCASE_CHARS_MIN_DEFAULT
+private const val PASSWORD_INCLUDE_LOWERCASE_CHARS_DEFAULT =
+    GeneratorPersistedKeys.Password.INCLUDE_LOWERCASE_CHARS_DEFAULT
+private const val PASSWORD_INCLUDE_LOWERCASE_CHARS_MIN_DEFAULT =
+    GeneratorPersistedKeys.Password.INCLUDE_LOWERCASE_CHARS_MIN_DEFAULT
+private const val PASSWORD_INCLUDE_NUMBERS_DEFAULT = GeneratorPersistedKeys.Password.INCLUDE_NUMBERS_DEFAULT
+private const val PASSWORD_INCLUDE_NUMBERS_MIN_DEFAULT = GeneratorPersistedKeys.Password.INCLUDE_NUMBERS_MIN_DEFAULT
+private const val PASSWORD_INCLUDE_SYMBOLS_DEFAULT = GeneratorPersistedKeys.Password.INCLUDE_SYMBOLS_DEFAULT
+private const val PASSWORD_INCLUDE_SYMBOLS_MIN_DEFAULT = GeneratorPersistedKeys.Password.INCLUDE_SYMBOLS_MIN_DEFAULT
+private const val PASSWORD_EXCLUDE_SIMILAR_CHARS = GeneratorPersistedKeys.Password.EXCLUDE_SIMILAR_CHARS_DEFAULT
+private const val PASSWORD_EXCLUDE_AMBIGUOUS_CHARS = GeneratorPersistedKeys.Password.EXCLUDE_AMBIGUOUS_CHARS_DEFAULT
 
 private const val PASSPHRASE_LENGTH_DEFAULT = 5L
 private const val PASSPHRASE_LENGTH_MIN = 1
@@ -230,37 +240,37 @@ fun produceGeneratorState(
     mode: AppMode,
     args: GeneratorRoute.Args,
     key: String? = null,
-) = with(localDI().direct) {
+) = with(currentKoinScope()) {
     produceGeneratorState(
         mode = mode,
         args = args,
         key = key,
-        addGeneratorHistory = instanceOrNull(),
-        getPassword = instance(),
-        getPasswordStrength = instance(),
-        getProfiles = instanceOrNull(),
-        getEmailRelays = instanceOrNull(),
-        getWordlists = instanceOrNull(),
-        getWordlistPrimitive = instanceOrNull(),
-        cryptoGenerator = instance(),
-        keyPairExport = instance(),
-        publicKeyExport = instance(),
-        privateKeyExport = instance(),
-        gpgKeyExport = instance(),
-        gpgPublicKeyExport = instance(),
-        gpgPrivateKeyExport = instance(),
-        numberFormatter = instance(),
-        dateFormatter = instance(),
-        getCanWrite = instance(),
-        tldService = instance(),
-        clipboardService = instance(),
-        emailRelays = leAllInstances(),
+        addGeneratorHistory = getOrNull(),
+        getPassword = get(),
+        getPasswordStrength = get(),
+        getProfiles = getOrNull(),
+        getEmailRelays = getOrNull(),
+        getWordlists = getOrNull(),
+        getWordlistPrimitive = getOrNull(),
+        cryptoGenerator = get(),
+        keyPairExport = get(),
+        publicKeyExport = get(),
+        privateKeyExport = get(),
+        gpgKeyExport = get(),
+        gpgPublicKeyExport = get(),
+        gpgPrivateKeyExport = get(),
+        numberFormatter = get(),
+        dateFormatter = get(),
+        getCanWrite = get(),
+        tldService = get(),
+        clipboardService = get(),
+        emailRelays = get<EmailRelayRegistry>().values,
     )
 }
 
 const val GENERATOR_KEY_ARG_URIS = "args:context"
 
-private const val PREFIX_PASSWORD = "password"
+private const val PREFIX_PASSWORD = GeneratorPersistedKeys.Password.PREFIX
 private const val PREFIX_PASSPHRASE = "passphrase"
 private const val PREFIX_USERNAME = "username"
 private const val PREFIX_EMAIL_CATCH_ALL = "email_catch_all"
@@ -473,16 +483,17 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
                 ?.takeUnless { domain ->
                     // Catch-all email can not be setup for a
                     // public email server.
-                    domain in Emails
+                    isPublicEmailDomain(domain)
                 }
         }
         .shared("getUserDomainDefaultIo")
 
     val storage = kotlin.run {
         val disk = loadDiskHandle(
-            key = key?.let { "$it:" }.orEmpty()
-                    + args.storageKey?.let { "$it:" }.orEmpty()
-                    + "generator",
+            key = GeneratorPersistedKeys.storage(
+                key = key,
+                storageKey = args.storageKey,
+            ),
             global = true,
         )
         PersistedStorage.InDisk(disk)
@@ -584,7 +595,7 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
                                 wordlist.accentColor.dark
                             } else {
                                 wordlist.accentColor.light
-                            }
+                            }.toColor()
                             Box(
                                 modifier = Modifier
                                     .size(24.dp)
@@ -630,47 +641,47 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
 
     // password
     val passwordLengthSink = mutablePersistedFlow(
-        key = "$PREFIX_PASSWORD.length",
+        key = GeneratorPersistedKeys.Password.LENGTH,
         storage = storage,
     ) { PASSWORD_LENGTH_DEFAULT }
     val passwordIncludeUppercaseCharactersSink = mutablePersistedFlow(
-        key = "$PREFIX_PASSWORD.include_uppercase_chars",
+        key = GeneratorPersistedKeys.Password.INCLUDE_UPPERCASE_CHARS,
         storage = storage,
     ) { PASSWORD_INCLUDE_UPPERCASE_CHARS_DEFAULT }
     val passwordIncludeUppercaseCharactersMinSink = mutablePersistedFlow(
-        key = "$PREFIX_PASSWORD.include_uppercase_chars.min",
+        key = GeneratorPersistedKeys.Password.INCLUDE_UPPERCASE_CHARS_MIN,
         storage = storage,
     ) { PASSWORD_INCLUDE_UPPERCASE_CHARS_MIN_DEFAULT }
     val passwordIncludeLowercaseCharactersSink = mutablePersistedFlow(
-        key = "$PREFIX_PASSWORD.include_lowercase_chars",
+        key = GeneratorPersistedKeys.Password.INCLUDE_LOWERCASE_CHARS,
         storage = storage,
     ) { PASSWORD_INCLUDE_LOWERCASE_CHARS_DEFAULT }
     val passwordIncludeLowercaseCharactersMinSink = mutablePersistedFlow(
-        key = "$PREFIX_PASSWORD.include_lowercase_chars.min",
+        key = GeneratorPersistedKeys.Password.INCLUDE_LOWERCASE_CHARS_MIN,
         storage = storage,
     ) { PASSWORD_INCLUDE_LOWERCASE_CHARS_MIN_DEFAULT }
     val passwordIncludeNumbersSink = mutablePersistedFlow(
-        key = "$PREFIX_PASSWORD.include_numbers",
+        key = GeneratorPersistedKeys.Password.INCLUDE_NUMBERS,
         storage = storage,
     ) { PASSWORD_INCLUDE_NUMBERS_DEFAULT }
     val passwordIncludeNumbersMinSink = mutablePersistedFlow(
-        key = "$PREFIX_PASSWORD.include_numbers.min",
+        key = GeneratorPersistedKeys.Password.INCLUDE_NUMBERS_MIN,
         storage = storage,
     ) { PASSWORD_INCLUDE_NUMBERS_MIN_DEFAULT }
     val passwordIncludeSymbolsSink = mutablePersistedFlow(
-        "$PREFIX_PASSWORD.include_symbols",
+        GeneratorPersistedKeys.Password.INCLUDE_SYMBOLS,
         storage = storage,
     ) { PASSWORD_INCLUDE_SYMBOLS_DEFAULT }
     val passwordIncludeSymbolsMinSink = mutablePersistedFlow(
-        key = "$PREFIX_PASSWORD.include_symbols.min",
+        key = GeneratorPersistedKeys.Password.INCLUDE_SYMBOLS_MIN,
         storage = storage,
     ) { PASSWORD_INCLUDE_SYMBOLS_MIN_DEFAULT }
     val passwordExcludeSimilarCharactersSink = mutablePersistedFlow(
-        "$PREFIX_PASSWORD.exclude_similar_chars",
+        GeneratorPersistedKeys.Password.EXCLUDE_SIMILAR_CHARS,
         storage = storage,
     ) { PASSWORD_EXCLUDE_SIMILAR_CHARS }
     val passwordExcludeAmbiguousCharactersSink = mutablePersistedFlow(
-        "$PREFIX_PASSWORD.exclude_ambiguous_chars",
+        GeneratorPersistedKeys.Password.EXCLUDE_AMBIGUOUS_CHARS,
         storage = storage,
     ) { PASSWORD_EXCLUDE_AMBIGUOUS_CHARS }
     // passphrase
@@ -770,7 +781,7 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
         emailSubdomainAddressingEmailHandle.setText(
             getUserEmailDefaultIo.attempt().bind().getOrNull().orEmpty()
                 .takeIf { email ->
-                    email.substringAfterLast('@', "") !in Emails
+                    !isPublicEmailDomain(email.substringAfterLast('@', ""))
                 }
                 .orEmpty(),
         )
@@ -789,6 +800,10 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
         key = "$PREFIX_GPG_KEY.type",
         storage = storage,
     ) { GpgKeyConfig.Type.default.key }
+    val gpgKeyVersionSink = mutablePersistedFlow(
+        key = "$PREFIX_GPG_KEY.version",
+        storage = storage,
+    ) { GpgKeyVersion.default.key }
     val gpgKeyRsaLengthSink = mutablePersistedFlow(
         key = "$PREFIX_GPG_KEY.rsa.length",
         storage = storage,
@@ -954,6 +969,36 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
         return GeneratorState.Filter.Item.Enum.Model(
             value = GpgKeyConfig.Type.getOrDefault(keyType).title,
             dropdown = dropdown,
+        )
+    }
+
+    suspend fun gpgKeyVersionFilterItem(
+        version: GpgKeyVersion,
+    ): GeneratorState.Filter.Item.Enum.Model {
+        suspend fun title(value: GpgKeyVersion) = translate(
+            when (value) {
+                GpgKeyVersion.V4 -> Res.string.gpg_key_version_v4
+                GpgKeyVersion.V6 -> Res.string.gpg_key_version_v6
+            },
+        )
+        return GeneratorState.Filter.Item.Enum.Model(
+            value = title(version),
+            dropdown = buildContextItems {
+                section {
+                    GpgKeyVersion.entries.forEach { value ->
+                        this += FlatItemAction(
+                            id = "generator.gpgKeyVersion.${value.key}",
+                            title = TextHolder.Value(title(value)),
+                            text = when (value) {
+                                GpgKeyVersion.V4 -> Res.string.gpg_key_version_v4_note
+                                GpgKeyVersion.V6 -> Res.string.gpg_key_version_v6_note
+                            }.wrap(),
+                            selected = value == version,
+                            onClick = { gpgKeyVersionSink.value = value.key },
+                        )
+                    }
+                }
+            },
         )
     }
 
@@ -1309,6 +1354,29 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
         navigate(intent)
     }
 
+    suspend fun translateInputError(
+        error: GeneratorInputError?,
+    ): String? = when (error) {
+        null -> null
+        GeneratorInputError.EMPTY ->
+            translate(Res.string.error_must_not_be_empty)
+
+        GeneratorInputError.PUBLIC_DOMAIN ->
+            translate(Res.string.error_must_be_custom_domain)
+
+        GeneratorInputError.INVALID_DOMAIN ->
+            translate(Res.string.error_invalid_domain)
+
+        GeneratorInputError.INVALID_EMAIL ->
+            translate(Res.string.error_invalid_email)
+
+        GeneratorInputError.RESERVED_CHARS ->
+            translate(
+                Res.string.error_must_not_contain_chars,
+                GPG_KEY_NAME_RESERVED_CHARS.toList().joinToString(separator = " "),
+            )
+    }
+
     suspend fun createFilter(
         config: PasswordGeneratorConfigBuilder2.EmailCatchAll,
     ): GeneratorState.Filter {
@@ -1319,18 +1387,7 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
                 icon = Icons.Outlined.Domain,
                 model = emailCatchAllDomainHandle.toModel(
                     hint = "example.com",
-                    error = when {
-                        config.domain.isEmpty() ->
-                            translate(Res.string.error_must_not_be_empty)
-
-                        config.domain in Emails ->
-                            translate(Res.string.error_must_be_custom_domain)
-
-                        !REGEX_DOMAIN.matches(config.domain.trim()) ->
-                            translate(Res.string.error_invalid_domain)
-
-                        else -> null
-                    },
+                    error = translateInputError(config.validateDomain()),
                 ),
             ),
         )
@@ -1371,15 +1428,7 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
                 icon = Icons.Outlined.Email,
                 model = emailPlusAddressingEmailHandle.toModel(
                     hint = PLACEHOLDER_EMAIL,
-                    error = when {
-                        config.email.isEmpty() ->
-                            translate(Res.string.error_must_not_be_empty)
-
-                        !REGEX_EMAIL.matches(config.email.trim()) ->
-                            translate(Res.string.error_invalid_email)
-
-                        else -> null
-                    },
+                    error = translateInputError(config.validateEmail()),
                 ),
             ),
         )
@@ -1420,18 +1469,7 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
                 icon = Icons.Outlined.Email,
                 model = emailSubdomainAddressingEmailHandle.toModel(
                     hint = PLACEHOLDER_EMAIL,
-                    error = when {
-                        config.email.isEmpty() ->
-                            translate(Res.string.error_must_not_be_empty)
-
-                        config.email.substringAfterLast('@', "") in Emails ->
-                            translate(Res.string.error_must_be_custom_domain)
-
-                        !REGEX_EMAIL.matches(config.email.trim()) ->
-                            translate(Res.string.error_invalid_email)
-
-                        else -> null
-                    },
+                    error = translateInputError(config.validateEmail()),
                 ),
             ),
         )
@@ -1532,7 +1570,7 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
         onHide = ::hideTip,
     )
     val gpgKeyRsaFilterTip = GeneratorState.Filter.Tip(
-        text = translate(Res.string.generator_key_rsa_note),
+        text = translate(Res.string.generator_gpg_key_rsa_note),
         onHide = ::hideTip,
         onLearnMore = {
             val url = "https://en.wikipedia.org/wiki/RSA_(cryptosystem)"
@@ -1544,11 +1582,6 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
     suspend fun createFilter(
         config: PasswordGeneratorConfigBuilder2.GpgKey,
     ): GeneratorState.Filter {
-        val userId = config.config.userId
-        val rawName = userId.substringBefore('<').trim()
-        val rawEmail = userId.substringAfter('<', "")
-            .substringBefore('>', "")
-            .trim()
         val tip = when (config.config) {
             is GpgKeyConfig.Modern -> gpgKeyModernFilterTip
             is GpgKeyConfig.Rsa -> gpgKeyRsaFilterTip
@@ -1557,12 +1590,18 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
         val items = mutableListOf<GeneratorState.Filter.Item>(
             GeneratorState.Filter.Item.Enum(
                 key = "$PREFIX_GPG_KEY.type",
-                icon = Icons.Outlined.Key,
+                icon = Icons.Outlined.KeyguardGpgKey,
                 title = translate(Res.string.key_type),
                 model = gpgKeyTypeFilterItem(
                     keyType = config.config.type.key,
                     onSelect = gpgKeyTypeSink::value::set,
                 ),
+            ),
+            GeneratorState.Filter.Item.Enum(
+                key = "$PREFIX_GPG_KEY.version",
+                icon = Icons.Outlined.KeyguardGpgKey,
+                title = translate(Res.string.gpg_key_version_title),
+                model = gpgKeyVersionFilterItem(config.config.version),
             ),
             GeneratorState.Filter.Item.Enum(
                 key = "$PREFIX_GPG_KEY.expiry",
@@ -1578,12 +1617,7 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
                 title = translate(Res.string.generator_gpg_key_name_title),
                 icon = Icons.Outlined.AccountBox,
                 model = gpgKeyNameHandle.toModel(
-                    error = when {
-                        rawName.isEmpty() ->
-                            translate(Res.string.error_must_not_be_empty)
-
-                        else -> null
-                    },
+                    error = translateInputError(config.validateName()),
                 ),
             ),
             GeneratorState.Filter.Item.Text(
@@ -1592,12 +1626,7 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
                 icon = Icons.Outlined.Email,
                 model = gpgKeyEmailHandle.toModel(
                     hint = PLACEHOLDER_EMAIL,
-                    error = when {
-                        rawEmail.isNotEmpty() && !REGEX_EMAIL.matches(rawEmail) ->
-                            translate(Res.string.error_invalid_email)
-
-                        else -> null
-                    },
+                    error = translateInputError(config.validateEmail()),
                 ),
             ),
         )
@@ -1689,7 +1718,7 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
         val name = gpgKey.userId
             .substringBefore('<')
             .trim()
-            .ifBlank { gpgKey.fingerprint.takeLast(16) }
+            .ifBlank { gpgKey.fingerprint.gpgKeyIdFromFingerprintOrNull() ?: gpgKey.fingerprint }
         val route = LeAddRoute(
             args = AddRoute.Args(
                 type = type,
@@ -1705,19 +1734,6 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
     val refreshValue: () -> Unit = {
         val eventId = cryptoGenerator.uuid()
         refreshValueSink.emit(eventId)
-    }
-
-    fun buildGpgUserId(
-        name: String,
-        email: String,
-    ): String {
-        val nameNormalized = name.trim()
-        val emailNormalized = email.trim()
-        return if (emailNormalized.isNotEmpty()) {
-            "$nameNormalized <$emailNormalized>"
-        } else {
-            nameNormalized
-        }
     }
 
     val configBuilderFlow = typeFlow
@@ -1890,7 +1906,10 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
                     }
 
                 is GeneratorType2.GpgKey -> gpgKeyTypeSink
-                    .flatMapLatest { gpgKeyType ->
+                    .combine(gpgKeyVersionSink) { type, version ->
+                        type to GpgKeyVersion.getOrDefault(version)
+                    }
+                    .flatMapLatest { (gpgKeyType, version) ->
                         when (GpgKeyConfig.Type.getOrDefault(gpgKeyType)) {
                             GpgKeyConfig.Type.MODERN -> combine(
                                 gpgKeyNameHandle.sink,
@@ -1905,11 +1924,14 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
                                 PasswordGeneratorConfigBuilder2.GpgKey(
                                     config = GpgKeyConfig.Modern(
                                         userId = userId,
+                                        version = version,
                                         expiry = gpgKeyExpiry(
                                             rawOption = rawExpiryOption,
                                             rawCustomDate = rawCustomExpiryDate,
                                         ),
                                     ),
+                                    name = name.text,
+                                    email = email.text,
                                 )
                             }
 
@@ -1928,12 +1950,15 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
                                 PasswordGeneratorConfigBuilder2.GpgKey(
                                     config = GpgKeyConfig.Rsa(
                                         userId = userId,
+                                        version = version,
                                         length = length,
                                         expiry = gpgKeyExpiry(
                                             rawOption = rawExpiryOption,
                                             rawCustomDate = rawCustomExpiryDate,
                                         ),
                                     ),
+                                    name = name.text,
+                                    email = email.text,
                                 )
                             }
                         }
@@ -1964,11 +1989,27 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
         .map { (configBuilder, type) ->
             val config = configBuilder.build()
             val factory = getPassword(generatorContext, config)
+                // Do not generate a value while the screen
+                // shows a validation error.
+                .takeIf { configBuilder.isValid() }
             Triple(config, factory, type)
         }
         .flatMapLatest { (config, factory, type) ->
             val generateOnInit = !config.isExpensive()
             flow {
+                if (factory == null) {
+                    val data = ValueGenerationEvent.Data(
+                        result = null.right(),
+                        type = type,
+                    )
+                    val event = ValueGenerationEvent(
+                        id = "",
+                        data = Loadable.Ok(data),
+                    )
+                    emit(event)
+                    return@flow
+                }
+
                 kotlin.run {
                     val result = GetPasswordResult.Value("")
                         .right()
@@ -2192,6 +2233,7 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
                             section {
                                 if (canWrite && hasAccounts && type.gpgKey) {
                                     this += FlatItemAction(
+                                        id = "generator.value.createItemWithGpgKey",
                                         leading = icon(Icons.Outlined.Add),
                                         title = Res.string.generator_create_item_with_gpg_key_title.wrap(),
                                         onClick = ::createGpgKeyWithKey.partially1(gpgKey),
@@ -2500,7 +2542,7 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
     interceptKeyEvents(
         // Ctrl+C: Copy the current value
         KeyShortcut(
-            key = Key.C,
+            key = GlobalShortcutKey.C,
             isCtrlPressed = true,
         ) to passwordTextFlow
             .map { passwordEvent ->
@@ -2529,7 +2571,7 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
             },
         // Ctrl+R: Re-generate the value
         KeyShortcut(
-            key = Key.R,
+            key = GlobalShortcutKey.R,
             isCtrlPressed = true,
         ) to flowOf(refreshValue::invoke),
     )
@@ -2567,7 +2609,7 @@ private fun RememberStateFlowScope.flowOfGeneratorType(
                     emailRelay.accentColor.dark
                 } else {
                     emailRelay.accentColor.light
-                }
+                }.toColor()
                 Box(
                     modifier = Modifier
                         .size(24.dp)
@@ -2589,7 +2631,7 @@ private fun RememberStateFlowScope.flowOfGeneratorType(
             type is GeneratorType2.PinCode -> Icons.Outlined.Numbers
             type.password -> Icons.Outlined.Password
             type.sshKey -> Icons.Outlined.Terminal
-            type.gpgKey -> Icons.Outlined.Key
+            type.gpgKey -> Icons.Outlined.KeyguardGpgKey
             type is GeneratorType2.Username -> Icons.Outlined.AlternateEmail
             else -> Icons.Outlined.Mail
         }

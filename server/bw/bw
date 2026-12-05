@@ -1,0 +1,156 @@
+#!/usr/bin/env bash
+# Bitwarden test servers for Keyguard, and account commands that run the CLI in
+# integration/bitwardenE2eTest against any of them.
+#
+# BW_DRY_RUN=1 prints the Gradle command line of an account command, one
+# argument per line, instead of running it.
+set -euo pipefail
+
+script_dir="$(cd "$(dirname "$0")" && pwd)"
+repo_root="$(cd "$script_dir/../.." && pwd)"
+prog=server/bw/bw
+# The label of the Vaultwarden containers, see vaultwarden/server.
+label=com.artemchep.keyguard.bw
+
+usage() {
+  cat <<USAGE
+Usage: $prog <server> <command> [options]
+       $prog <account command> [options]
+
+Servers:
+  vaultwarden  Vaultwarden, API only, in RAM. Fast; the E2E tests use it.
+               Commands: run, start, stop, status, logs. See vaultwarden/README.md.
+  lite         Bitwarden Lite: the official server and web vault.
+               Commands: start, stop, status, logs, desktop. See lite/README.md.
+
+Account commands, run through Gradle:
+  register --email E --password P [--name N] [--argon2] [--pbkdf2-iterations N]
+  seed     --email E --password P [--folders N] [--logins N] [--notes N]
+           [--attachment] [--send text|file]
+  totp     --email E --password P
+  org      --email E --password P --name N [--member EMAIL]
+  send     --email E --password P --text T [--password-protect P]
+  attach   --email E --password P --cipher ID --file PATH
+  code     --secret S
+
+  All except code take --server URL. It defaults to the only running
+  Vaultwarden server. All take --json to print only the JSON result.
+
+  help    Show this help.
+USAGE
+}
+
+fail() {
+  echo "$prog: $1" >&2
+  exit 1
+}
+
+fail_usage() {
+  echo "$prog: $1" >&2
+  echo "Run '$prog help' for usage." >&2
+  exit 2
+}
+
+# Prints the port of the only running Vaultwarden server.
+running_port() {
+  command -v docker >/dev/null 2>&1 || fail "docker is not installed"
+  local ports
+  ports="$(docker ps --filter "label=$label" --filter status=running --format "{{.Label \"$label\"}}")"
+  case "$(printf '%s' "$ports" | grep -c .)" in
+    0) fail "no Vaultwarden server running; start one with '$prog vaultwarden start' or pass --server URL" ;;
+    1) echo "$ports" ;;
+    *) fail_usage "several servers are running; pass --server URL" ;;
+  esac
+}
+
+# Quotes one argument for Gradle's --args, which Gradle splits with plexus-utils
+# CommandLineUtils: quotes group, spaces split and nothing escapes. Each `"`
+# becomes `'"'` between double-quoted segments.
+quote_gradle_arg() {
+  local s="$1" out='"'
+  while :; do
+    case "$s" in
+      *'"'*)
+        out="$out${s%%'"'*}\"'\"'\""
+        s="${s#*'"'}"
+        ;;
+      *)
+        out="$out$s\""
+        break
+        ;;
+    esac
+  done
+  printf '%s' "$out"
+}
+
+cmd_account() {
+  local command="$1"
+  shift
+
+  local json=false has_server=false arg
+  for arg in "$@"; do
+    case "$arg" in
+      --json) json=true ;;
+      --server) has_server=true ;;
+      -h | --help)
+        usage
+        exit 0
+        ;;
+    esac
+  done
+
+  local cli_args=("$command")
+  if [ "$command" != code ] && [ "$has_server" = false ]; then
+    cli_args+=(--server "http://127.0.0.1:$(running_port)")
+  fi
+
+  # Gradle runs the CLI in another directory, so make --file absolute.
+  local prev=''
+  for arg in "$@"; do
+    [ -n "$arg" ] || fail_usage "empty arguments are not supported"
+    if [ "$prev" = --file ]; then
+      case "$arg" in
+        /*) ;;
+        *) arg="$PWD/$arg" ;;
+      esac
+    fi
+    cli_args+=("$arg")
+    prev="$arg"
+  done
+
+  local args='' quoted
+  for arg in "${cli_args[@]}"; do
+    quoted="$(quote_gradle_arg "$arg")"
+    args="${args:+$args }$quoted"
+  done
+
+  local gradle=(
+    "$repo_root/gradlew" -q --console=plain --configure-on-demand -p "$repo_root"
+    :integration:bitwardenE2eTest:bw "--args=$args"
+  )
+  if [ "${BW_DRY_RUN:-}" = 1 ]; then
+    printf '%s\n' "${gradle[@]}"
+    return
+  fi
+  if [ "$json" = true ]; then
+    # Gradle may print configuration notes first; the JSON is the last line.
+    "${gradle[@]}" | tail -n 1
+  else
+    echo "Running through Gradle; the first run compiles Keyguard (minutes)." >&2
+    exec "${gradle[@]}"
+  fi
+}
+
+[ $# -gt 0 ] || {
+  usage >&2
+  exit 2
+}
+command="$1"
+shift
+case "$command" in
+  vaultwarden) exec "$script_dir/vaultwarden/server" "$@" ;;
+  lite) exec "$script_dir/lite/server" "$@" ;;
+  register | seed | totp | org | send | attach | code) cmd_account "$command" "$@" ;;
+  help | -h | --help) usage ;;
+  *) fail_usage "unknown command: $command" ;;
+esac

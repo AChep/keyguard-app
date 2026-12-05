@@ -4,18 +4,17 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccountBox
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Password
+import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -30,8 +29,10 @@ import arrow.core.partially2
 import arrow.core.widen
 import arrow.optics.Lens
 import com.artemchep.keyguard.common.io.effectTap
+import com.artemchep.keyguard.common.io.finally
 import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.io.launchIn
+import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.common.model.DProfile
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.GeneratedGpgKey
@@ -42,81 +43,117 @@ import com.artemchep.keyguard.common.model.ToastMessage
 import com.artemchep.keyguard.common.model.TotpToken
 import com.artemchep.keyguard.common.model.UsernameVariation2
 import com.artemchep.keyguard.common.model.buildDocs
-import com.artemchep.keyguard.common.model.map
 import com.artemchep.keyguard.common.model.create.CreateRequest
+import com.artemchep.keyguard.common.model.create.accountNumber
+import com.artemchep.keyguard.common.model.create.accountType
 import com.artemchep.keyguard.common.model.create.address1
 import com.artemchep.keyguard.common.model.create.address2
 import com.artemchep.keyguard.common.model.create.address3
+import com.artemchep.keyguard.common.model.create.bankAccount
+import com.artemchep.keyguard.common.model.create.bankContactPhone
+import com.artemchep.keyguard.common.model.create.bankName
+import com.artemchep.keyguard.common.model.create.birthPlace
+import com.artemchep.keyguard.common.model.create.bookmarks
 import com.artemchep.keyguard.common.model.create.brand
+import com.artemchep.keyguard.common.model.create.branchNumber
 import com.artemchep.keyguard.common.model.create.card
 import com.artemchep.keyguard.common.model.create.cardholderName
+import com.artemchep.keyguard.common.model.create.certificate
 import com.artemchep.keyguard.common.model.create.city
 import com.artemchep.keyguard.common.model.create.code
 import com.artemchep.keyguard.common.model.create.company
 import com.artemchep.keyguard.common.model.create.country
+import com.artemchep.keyguard.common.model.create.dateOfBirth
+import com.artemchep.keyguard.common.model.create.driversLicense
 import com.artemchep.keyguard.common.model.create.email
 import com.artemchep.keyguard.common.model.create.expMonth
 import com.artemchep.keyguard.common.model.create.expYear
+import com.artemchep.keyguard.common.model.create.expirationDate
 import com.artemchep.keyguard.common.model.create.firstName
 import com.artemchep.keyguard.common.model.create.fromMonth
 import com.artemchep.keyguard.common.model.create.fromYear
+import com.artemchep.keyguard.common.model.create.givenName
 import com.artemchep.keyguard.common.model.create.gpgKey
+import com.artemchep.keyguard.common.model.create.iban
 import com.artemchep.keyguard.common.model.create.identity
+import com.artemchep.keyguard.common.model.create.issueDate
+import com.artemchep.keyguard.common.model.create.issuingAuthority
+import com.artemchep.keyguard.common.model.create.issuingCountry
+import com.artemchep.keyguard.common.model.create.issuingState
 import com.artemchep.keyguard.common.model.create.lastName
+import com.artemchep.keyguard.common.model.create.licenseClass
 import com.artemchep.keyguard.common.model.create.licenseNumber
 import com.artemchep.keyguard.common.model.create.middleName
+import com.artemchep.keyguard.common.model.create.nameOnAccount
+import com.artemchep.keyguard.common.model.create.nationalIdentificationNumber
+import com.artemchep.keyguard.common.model.create.nationality
 import com.artemchep.keyguard.common.model.create.note
 import com.artemchep.keyguard.common.model.create.number
+import com.artemchep.keyguard.common.model.create.passport
 import com.artemchep.keyguard.common.model.create.passportNumber
+import com.artemchep.keyguard.common.model.create.passportType
 import com.artemchep.keyguard.common.model.create.phone
+import com.artemchep.keyguard.common.model.create.pin
 import com.artemchep.keyguard.common.model.create.postalCode
+import com.artemchep.keyguard.common.model.create.routingNumber
+import com.artemchep.keyguard.common.model.create.sex
 import com.artemchep.keyguard.common.model.create.sshKey
 import com.artemchep.keyguard.common.model.create.ssn
 import com.artemchep.keyguard.common.model.create.state
+import com.artemchep.keyguard.common.model.create.surname
+import com.artemchep.keyguard.common.model.create.swiftCode
 import com.artemchep.keyguard.common.model.create.title
 import com.artemchep.keyguard.common.model.create.username
 import com.artemchep.keyguard.common.model.creditCards
 import com.artemchep.keyguard.common.model.fileName
 import com.artemchep.keyguard.common.model.fileSize
+import com.artemchep.keyguard.common.model.map
 import com.artemchep.keyguard.common.model.titleH
 import com.artemchep.keyguard.common.service.cipherlink.canonicalizeCipherLinkIds
+import com.artemchep.keyguard.common.service.clipboard.ClipboardService
 import com.artemchep.keyguard.common.service.crypto.GpgKeyEditorImportError
 import com.artemchep.keyguard.common.service.crypto.GpgKeyEditorImportReconciler
 import com.artemchep.keyguard.common.service.crypto.GpgKeyEditorImportResult
-import com.artemchep.keyguard.common.service.crypto.GpgKeyImportError
-import com.artemchep.keyguard.common.service.crypto.GpgKeyImportRequest
-import com.artemchep.keyguard.common.service.crypto.GpgKeyImportResult
-import com.artemchep.keyguard.common.service.crypto.GpgKeyImportService
-import com.artemchep.keyguard.common.service.crypto.GpgKeyImportServiceUnsupported
 import com.artemchep.keyguard.common.service.crypto.GpgKeyExpirationChange
 import com.artemchep.keyguard.common.service.crypto.GpgKeyExpirationError
 import com.artemchep.keyguard.common.service.crypto.GpgKeyExpirationResult
 import com.artemchep.keyguard.common.service.crypto.GpgKeyExpirationService
 import com.artemchep.keyguard.common.service.crypto.GpgKeyExpirationServiceUnsupported
+import com.artemchep.keyguard.common.service.crypto.GpgKeyImportError
+import com.artemchep.keyguard.common.service.crypto.GpgKeyImportRequest
+import com.artemchep.keyguard.common.service.crypto.GpgKeyImportResult
+import com.artemchep.keyguard.common.service.crypto.GpgKeyImportService
+import com.artemchep.keyguard.common.service.crypto.GpgKeyImportServiceUnsupported
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyInfo
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParser
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParserUnsupported
-import com.artemchep.keyguard.common.service.crypto.GpgUserIdReplacementError
-import com.artemchep.keyguard.common.service.crypto.GpgUserIdReplacementResult
+import com.artemchep.keyguard.common.service.crypto.GpgUserIdUpdateService
+import com.artemchep.keyguard.common.service.crypto.GpgUserIdUpdateServiceUnsupported
 import com.artemchep.keyguard.common.service.crypto.GpgUserIdReplacementService
 import com.artemchep.keyguard.common.service.crypto.GpgUserIdReplacementServiceUnsupported
-import com.artemchep.keyguard.common.service.crypto.GpgUserIdRevocationError
-import com.artemchep.keyguard.common.service.crypto.GpgUserIdRevocationResult
 import com.artemchep.keyguard.common.service.crypto.GpgUserIdRevocationService
 import com.artemchep.keyguard.common.service.crypto.GpgUserIdRevocationServiceUnsupported
-import com.artemchep.keyguard.common.service.crypto.parsePrimaryKeyInfo
-import com.artemchep.keyguard.common.service.crypto.toGpgRevocationKeyCandidates
+import com.artemchep.keyguard.common.service.crypto.SSH_CERTIFICATE_FILE_SUFFIX
+import com.artemchep.keyguard.common.service.crypto.SshCertificateParser
 import com.artemchep.keyguard.common.service.crypto.SshKeyImportError
 import com.artemchep.keyguard.common.service.crypto.SshKeyImportRequest
 import com.artemchep.keyguard.common.service.crypto.SshKeyImportResult
 import com.artemchep.keyguard.common.service.crypto.SshKeyImportService
-import com.artemchep.keyguard.common.service.clipboard.ClipboardService
-import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadata
-import com.artemchep.keyguard.common.service.gpgagent.isCanonical
+import com.artemchep.keyguard.common.service.crypto.isSshCertificateFile
+import com.artemchep.keyguard.common.service.crypto.parsePrimaryKeyInfo
+import com.artemchep.keyguard.common.service.crypto.problemAt
+import com.artemchep.keyguard.common.service.crypto.toGpgRevocationKeyCandidates
+import com.artemchep.keyguard.common.service.file.FileService
+import com.artemchep.keyguard.common.service.file.deleteDroppedCopy
+import com.artemchep.keyguard.common.service.file.useDroppedCopy
 import com.artemchep.keyguard.common.service.googleauthenticator.OtpMigrationService
+import com.artemchep.keyguard.common.service.gpgagent.isCanonical
 import com.artemchep.keyguard.common.service.logging.LogRepository
+import com.artemchep.keyguard.common.service.sshagent.bookmarks.SSH_BOOKMARK_FIELD_NAME
+import com.artemchep.keyguard.common.service.sshagent.bookmarks.normalizeSshBookmarkValue
+import com.artemchep.keyguard.common.service.sshagent.bookmarks.parseSshBookmark
 import com.artemchep.keyguard.common.service.text.TextService
-import com.artemchep.keyguard.common.service.text.readFromFileAsText
+import com.artemchep.keyguard.common.service.text.readFromFileAsBytes
 import com.artemchep.keyguard.common.usecase.AddCipher
 import com.artemchep.keyguard.common.usecase.CipherUnsecureUrlCheck
 import com.artemchep.keyguard.common.usecase.CopyText
@@ -134,19 +171,18 @@ import com.artemchep.keyguard.common.usecase.GetProfiles
 import com.artemchep.keyguard.common.usecase.GetTotpCode
 import com.artemchep.keyguard.common.usecase.GetWebsiteIcons
 import com.artemchep.keyguard.common.usecase.ShowMessage
-import com.artemchep.keyguard.common.util.StringComparatorIgnoreCase
 import com.artemchep.keyguard.common.util.flow.EventFlow
 import com.artemchep.keyguard.common.util.flow.combineToList
 import com.artemchep.keyguard.common.util.flow.foldAsList
 import com.artemchep.keyguard.common.util.flow.persistingStateIn
 import com.artemchep.keyguard.common.util.validLuhn
+import com.artemchep.keyguard.common.util.useAndClear
 import com.artemchep.keyguard.feature.add.AddStateItem
-import com.artemchep.keyguard.feature.add.AddStateOwnership
-import com.artemchep.keyguard.feature.add.AddStateOwnershipElementHolder
 import com.artemchep.keyguard.feature.add.LocalStateItem
 import com.artemchep.keyguard.feature.add.OwnershipState
-import com.artemchep.keyguard.feature.add.accountFlow
 import com.artemchep.keyguard.feature.add.ownershipHandle
+import com.artemchep.keyguard.feature.add.ownershipPickerFlow
+import com.artemchep.keyguard.feature.add.produceItem
 import com.artemchep.keyguard.feature.apppicker.AppPickerResult
 import com.artemchep.keyguard.feature.apppicker.AppPickerRoute
 import com.artemchep.keyguard.feature.auth.common.SwitchFieldModel
@@ -156,38 +192,37 @@ import com.artemchep.keyguard.feature.auth.common.util.ValidationUri
 import com.artemchep.keyguard.feature.auth.common.util.format
 import com.artemchep.keyguard.feature.auth.common.util.validateUri
 import com.artemchep.keyguard.feature.auth.common.util.validatedTitle
-import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRoute
-import com.artemchep.keyguard.feature.confirmation.ConfirmationResult
+import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
+import com.artemchep.keyguard.feature.confirmation.awaitConfirmationDialog
 import com.artemchep.keyguard.feature.confirmation.createConfirmationDialogIntent
 import com.artemchep.keyguard.feature.confirmation.organization.FolderInfo
-import com.artemchep.keyguard.feature.confirmation.organization.OrganizationConfirmationResult
-import com.artemchep.keyguard.feature.confirmation.organization.OrganizationConfirmationRoute
 import com.artemchep.keyguard.feature.datepicker.DatePickerResult
 import com.artemchep.keyguard.feature.datepicker.DatePickerRoute
+import com.artemchep.keyguard.feature.filepicker.FileDrop
 import com.artemchep.keyguard.feature.filepicker.FilePickerIntent
 import com.artemchep.keyguard.feature.filepicker.FilePickerResult
+import com.artemchep.keyguard.feature.filepicker.droppedFileCopies
 import com.artemchep.keyguard.feature.filepicker.humanReadableByteCountSI
 import com.artemchep.keyguard.feature.gpgkey.expiration.createLocalizedGpgKeyExpirationFailureToast
 import com.artemchep.keyguard.feature.gpgkey.expiration.requestGpgKeyExpirationChange
-import com.artemchep.keyguard.feature.gpgkey.replacement.createLocalizedGpgUserIdReplacementFailureToast
-import com.artemchep.keyguard.feature.gpgkey.replacement.requestGpgUserIdReplacementValue
-import com.artemchep.keyguard.feature.gpgkey.revocation.createLocalizedGpgUserIdRevocationFailureToast
-import com.artemchep.keyguard.feature.gpgkey.selection.GpgUserIdSelectionIdentity
-import com.artemchep.keyguard.feature.gpgkey.selection.GpgUserIdSelectionRoute
-import com.artemchep.keyguard.feature.gpgkey.selection.requestGpgUserIdSelection
+import com.artemchep.keyguard.feature.gpgkey.userids.GpgUserIdsState
+import com.artemchep.keyguard.feature.gpgkey.userids.GpgUserIdsStateProducer
+import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.feature.home.vault.add.attachment.SkeletonAttachment
 import com.artemchep.keyguard.feature.home.vault.add.attachment.SkeletonAttachmentItemFactory
 import com.artemchep.keyguard.feature.home.vault.add.attachment.handleVaultAttachmentSelection
-import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.feature.home.vault.component.obscurePassword
 import com.artemchep.keyguard.feature.home.vault.link.CipherLinkPickerResult
 import com.artemchep.keyguard.feature.home.vault.link.CipherLinkPickerRoute
 import com.artemchep.keyguard.feature.home.vault.link.CipherLinkTarget
 import com.artemchep.keyguard.feature.home.vault.link.cipherLinkTargetsByRemoteId
 import com.artemchep.keyguard.feature.home.vault.model.VaultItemPresentation
-import com.artemchep.keyguard.feature.home.vault.screen.toVaultItemPresentation
 import com.artemchep.keyguard.feature.home.vault.screen.VaultViewRoute
+import com.artemchep.keyguard.feature.home.vault.screen.content.bankAccountTypeTitle
+import com.artemchep.keyguard.feature.home.vault.screen.content.bankAccountTypes
+import com.artemchep.keyguard.feature.home.vault.screen.toVaultItemPresentation
+import com.artemchep.keyguard.feature.home.vault.util.formatSshCertificateProblem
 import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.feature.localization.wrap
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
@@ -196,21 +231,28 @@ import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.TranslatorScope
 import com.artemchep.keyguard.feature.navigation.state.onClick
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
+import com.artemchep.keyguard.feature.navigation.state.translate
+import com.artemchep.keyguard.feature.tags.TagsFieldModel
+import com.artemchep.keyguard.feature.tags.tagUsage
+import com.artemchep.keyguard.feature.tags.tagsFieldFlow
 import com.artemchep.keyguard.platform.LeSerializable
 import com.artemchep.keyguard.platform.leParseUri
 import com.artemchep.keyguard.platform.parcelize.LeParcelable
 import com.artemchep.keyguard.platform.parcelize.LeParcelize
 import com.artemchep.keyguard.provider.bitwarden.usecase.autofill
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
-import org.jetbrains.compose.resources.StringResource
+import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.SimpleNote
+import com.artemchep.keyguard.ui.SwitchExpressive
 import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.icons.ChevronIcon
 import com.artemchep.keyguard.ui.icons.IconBox
 import com.artemchep.keyguard.ui.icons.Stub
 import com.artemchep.keyguard.ui.icons.icon
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlin.uuid.Uuid
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -218,7 +260,6 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -229,6 +270,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -241,13 +283,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.SerialName
-import org.kodein.di.compose.localDI
-import org.kodein.di.direct
-import org.kodein.di.instance
-import org.kodein.di.instanceOrNull
-import kotlin.time.Clock
-import kotlin.time.Instant
-import kotlin.uuid.Uuid
+import org.jetbrains.compose.resources.StringResource
+import org.koin.compose.currentKoinScope
 
 private const val SHARING_STOP_TIMEOUT_MS = 5_000L
 
@@ -255,37 +292,40 @@ private const val SHARING_STOP_TIMEOUT_MS = 5_000L
 @Composable
 fun produceAddScreenState(
     args: AddRoute.Args,
-) = with(localDI().direct) {
+) = with(currentKoinScope()) {
     produceAddScreenState(
         args = args,
-        getAccounts = instance(),
-        getProfiles = instance(),
-        getOrganizations = instance(),
-        getCollections = instance(),
-        getFolders = instance(),
-        getCiphers = instance(),
-        getAppIcons = instance(),
-        getWebsiteIcons = instance(),
-        getTotpCode = instance(),
-        getGravatarUrl = instance(),
-        getMarkdown = instance(),
-        textService = instance(),
-        dateFormatter = instance(),
-        sshKeyImportService = instance(),
-        gpgKeyImportService = instanceOrNull() ?: GpgKeyImportServiceUnsupported,
-        gpgKeyEditorImportReconciler = instance(),
-        gpgPublicKeyParser = instanceOrNull() ?: GpgPublicKeyParserUnsupported,
-        gpgKeyExpirationService = instanceOrNull() ?: GpgKeyExpirationServiceUnsupported,
-        gpgUserIdReplacementService = instanceOrNull() ?: GpgUserIdReplacementServiceUnsupported,
-        gpgUserIdRevocationService = instanceOrNull() ?: GpgUserIdRevocationServiceUnsupported,
-        logRepository = instance(),
-        clipboardService = instance(),
-        otpMigrationService = instance(),
-        getAutofillDefaultMatchDetection = instance(),
-        cipherUnsecureUrlCheck = instance(),
-        showMessage = instance(),
-        addCipher = instance(),
-        confirmationRouteFactory = instance(),
+        getAccounts = get(),
+        getProfiles = get(),
+        getOrganizations = get(),
+        getCollections = get(),
+        getFolders = get(),
+        getCiphers = get(),
+        getAppIcons = get(),
+        getWebsiteIcons = get(),
+        getTotpCode = get(),
+        getGravatarUrl = get(),
+        getMarkdown = get(),
+        textService = get(),
+        fileService = get(),
+        dateFormatter = get(),
+        sshKeyImportService = get(),
+        sshCertificateParser = get(),
+        gpgKeyImportService = getOrNull() ?: GpgKeyImportServiceUnsupported,
+        gpgKeyEditorImportReconciler = get(),
+        gpgPublicKeyParser = getOrNull() ?: GpgPublicKeyParserUnsupported,
+        gpgKeyExpirationService = getOrNull() ?: GpgKeyExpirationServiceUnsupported,
+        gpgUserIdReplacementService = getOrNull() ?: GpgUserIdReplacementServiceUnsupported,
+        gpgUserIdUpdateService = getOrNull() ?: GpgUserIdUpdateServiceUnsupported,
+        gpgUserIdRevocationService = getOrNull() ?: GpgUserIdRevocationServiceUnsupported,
+        logRepository = get(),
+        clipboardService = get(),
+        otpMigrationService = get(),
+        getAutofillDefaultMatchDetection = get(),
+        cipherUnsecureUrlCheck = get(),
+        showMessage = get(),
+        addCipher = get(),
+        confirmationRouteFactory = get(),
     )
 }
 
@@ -313,13 +353,16 @@ fun produceAddScreenState(
     getGravatarUrl: GetGravatarUrl,
     getMarkdown: GetMarkdown,
     textService: TextService,
+    fileService: FileService,
     dateFormatter: DateFormatter,
     sshKeyImportService: SshKeyImportService,
+    sshCertificateParser: SshCertificateParser,
     gpgKeyImportService: GpgKeyImportService,
     gpgKeyEditorImportReconciler: GpgKeyEditorImportReconciler,
     gpgPublicKeyParser: GpgPublicKeyParser,
     gpgKeyExpirationService: GpgKeyExpirationService,
     gpgUserIdReplacementService: GpgUserIdReplacementService,
+    gpgUserIdUpdateService: GpgUserIdUpdateService,
     gpgUserIdRevocationService: GpgUserIdRevocationService,
     logRepository: LogRepository,
     clipboardService: ClipboardService,
@@ -358,13 +401,16 @@ fun produceAddScreenState(
         getGravatarUrl = getGravatarUrl,
         getMarkdown = getMarkdown,
         textService = textService,
+        fileService = fileService,
         dateFormatter = dateFormatter,
         sshKeyImportService = sshKeyImportService,
+        sshCertificateParser = sshCertificateParser,
         gpgKeyImportService = gpgKeyImportService,
         gpgKeyEditorImportReconciler = gpgKeyEditorImportReconciler,
         gpgPublicKeyParser = gpgPublicKeyParser,
         gpgKeyExpirationService = gpgKeyExpirationService,
         gpgUserIdReplacementService = gpgUserIdReplacementService,
+        gpgUserIdUpdateService = gpgUserIdUpdateService,
         gpgUserIdRevocationService = gpgUserIdRevocationService,
         logRepository = logRepository,
         clipboardService = clipboardService,
@@ -391,13 +437,16 @@ suspend fun RememberStateFlowScope.addCipherStateProducer(
     getGravatarUrl: GetGravatarUrl,
     getMarkdown: GetMarkdown,
     textService: TextService,
+    fileService: FileService,
     dateFormatter: DateFormatter,
     sshKeyImportService: SshKeyImportService,
+    sshCertificateParser: SshCertificateParser,
     gpgKeyImportService: GpgKeyImportService,
     gpgKeyEditorImportReconciler: GpgKeyEditorImportReconciler,
     gpgPublicKeyParser: GpgPublicKeyParser,
     gpgKeyExpirationService: GpgKeyExpirationService,
     gpgUserIdReplacementService: GpgUserIdReplacementService,
+    gpgUserIdUpdateService: GpgUserIdUpdateService,
     gpgUserIdRevocationService: GpgUserIdRevocationService,
     logRepository: LogRepository,
     clipboardService: ClipboardService,
@@ -478,6 +527,17 @@ suspend fun RememberStateFlowScope.addCipherStateProducer(
     val identityHolder = produceIdentityState(
         args = args,
     )
+    val bankAccountHolder = produceBankAccountState(
+        args = args,
+    )
+    val driversLicenseItems = produceDriversLicenseState(
+        args = args,
+        dateFormatter = dateFormatter,
+    )
+    val passportItems = producePassportState(
+        args = args,
+        dateFormatter = dateFormatter,
+    )
     val noteHolder = produceNoteState(
         args = args,
         markdown = markdown,
@@ -485,7 +545,10 @@ suspend fun RememberStateFlowScope.addCipherStateProducer(
     val sshKeyHolder = produceSshKeyState(
         args = args,
         textService = textService,
+        fileService = fileService,
         sshKeyImportService = sshKeyImportService,
+        sshCertificateParser = sshCertificateParser,
+        dateFormatter = dateFormatter,
         showMessage = showMessage,
         filePickerIntentSink = filePickerEvents,
         confirmationRouteFactory = confirmationRouteFactory,
@@ -494,12 +557,14 @@ suspend fun RememberStateFlowScope.addCipherStateProducer(
         args = args,
         getCiphers = getCiphers,
         textService = textService,
+        fileService = fileService,
         dateFormatter = dateFormatter,
         gpgKeyImportService = gpgKeyImportService,
         gpgKeyEditorImportReconciler = gpgKeyEditorImportReconciler,
         gpgPublicKeyParser = gpgPublicKeyParser,
         gpgKeyExpirationService = gpgKeyExpirationService,
         gpgUserIdReplacementService = gpgUserIdReplacementService,
+        gpgUserIdUpdateService = gpgUserIdUpdateService,
         gpgUserIdRevocationService = gpgUserIdRevocationService,
         showMessage = showMessage,
         filePickerIntentSink = filePickerEvents,
@@ -597,7 +662,44 @@ suspend fun RememberStateFlowScope.addCipherStateProducer(
         },
     )
 
+    // The bookmarks of an SSH key get a section
+    // of their own, like the URIs of a login.
+    val sshBookmarksFlow = foo3(
+        logRepository = logRepository,
+        scope = "ssh_bookmark",
+        initial = args.initialValue?.sshKey?.bookmarks.orEmpty(),
+        initialType = { "ssh_bookmark" },
+        confirmationRouteFactory = confirmationRouteFactory,
+        factories = listOf(
+            AddStateItemSshBookmarkFactory(),
+        ),
+        afterList = {
+            val header = AddStateItem.Section(
+                id = "ssh_bookmark.section",
+                text = translate(Res.string.ssh_bookmarks),
+            )
+            add(0, header)
+        },
+        extra = {
+            typeBasedAddItem(
+                translator = this@addCipherStateProducer,
+                scope = "ssh_bookmark",
+                typesFlow = flowOf(
+                    listOf(
+                        Foo2Type(
+                            type = "ssh_bookmark",
+                            name = translate(Res.string.ssh_bookmark),
+                        ),
+                    ),
+                ),
+            )
+        },
+    )
+
     val attachmentsFileDragFlow = MutableStateFlow<AddState.FileDrag?>(null)
+    // A dropped copy goes once its attachment is removed or the screen
+    // closes; a save stages the attachments it uploads and deletes them.
+    val attachmentCopies = droppedFileCopies(fileService)
     val attachmentsFactories = kotlin.run {
         val attachmentFactory = SkeletonAttachmentItemFactory()
         listOf(
@@ -658,6 +760,7 @@ suspend fun RememberStateFlowScope.addCipherStateProducer(
                 info: FilePickerResult,
                 accountType: AccountType?,
             ) {
+                var added = false
                 handleVaultAttachmentSelection(
                     result = info,
                     accountType = accountType,
@@ -669,21 +772,27 @@ suspend fun RememberStateFlowScope.addCipherStateProducer(
                     },
                     showMessage = showMessage::copy,
                     addAttachment = { attachment ->
+                        added = true
                         add(
                             type = "attachment",
                             arg = attachment,
                         )
                     },
                 )
+                if (!added) {
+                    attachmentCopies.discard(info.uri.toString())
+                }
             }
 
             accountTypeFlow.map { accountType ->
                 attachmentsFileDragFlow.value = AddState.FileDrag(
                     anchorItemId = "attachment.add",
                     text = translate(Res.string.additem_attachments_drop_here),
-                    onFileDrop = { info ->
+                    onFilesDrop = { infos ->
                         screenScope.launch {
-                            addAttachmentFile(info, accountType)
+                            infos.forEach { info ->
+                                addAttachmentFile(info, accountType)
+                            }
                         }
                     },
                 )
@@ -724,12 +833,18 @@ suspend fun RememberStateFlowScope.addCipherStateProducer(
 
                 DSecret.Type.Card -> flowOf(cardHolder.items)
                 DSecret.Type.Identity -> flowOf(identityHolder.items)
+                DSecret.Type.BankAccount -> flowOf(bankAccountHolder.items)
+                DSecret.Type.DriversLicense -> flowOf(driversLicenseItems)
+                DSecret.Type.Passport -> flowOf(passportItems)
                 DSecret.Type.SecureNote -> flowOf(noteHolder.items)
 
                 DSecret.Type.GpgKey -> flowOf(noteHolder.items + gpgKeyHolder.items)
 
-                DSecret.Type.SshKey -> flowOf(sshKeyHolder.items)
-                DSecret.Type.None -> flowOf(emptyList())
+                DSecret.Type.SshKey -> sshBookmarksFlow
+                    .map { sshBookmarks ->
+                        sshKeyHolder.items + sshBookmarks
+                    }
+                DSecret.Type.None, DSecret.Type.Environment -> flowOf(emptyList())
             }
         }
     val noteItem = AddStateItem.Note(
@@ -825,7 +940,7 @@ suspend fun RememberStateFlowScope.addCipherStateProducer(
                                 text = item.text?.let(TextHolder::Value),
                                 leading = icon(Icons.Outlined.Password),
                                 trailing = {
-                                    Switch(
+                                    SwitchExpressive(
                                         checked = model.checked,
                                         onCheckedChange = model.onChange,
                                     )
@@ -963,53 +1078,51 @@ suspend fun RememberStateFlowScope.addCipherStateProducer(
                             DSecret.Type.SshKey,
                             DSecret.Type.SecureNote,
                             DSecret.Type.GpgKey,
+                            DSecret.Type.BankAccount,
+                            DSecret.Type.DriversLicense,
+                            DSecret.Type.Passport,
                             -> listOf(
                                 plainTextType,
                                 concealedTextType,
                                 booleanType,
                             )
 
-                            DSecret.Type.None, -> emptyList()
+                            DSecret.Type.None, DSecret.Type.Environment -> emptyList()
                         }
                     },
             )
         },
     )
 
-    val tagsFactories = kotlin.run {
-        val plainTextFactory = AddStateItemTagTextFactory()
+    val tagsItem = AddStateItem.Tags<CreateRequest>(
+        id = "tag",
+        state = LocalStateItem(
+            flow = tagsFieldFlow(
+                key = "tag",
+                initial = args.initialValue?.tags.orEmpty(),
+                catalogFlow = getCiphers()
+                    .map(::tagUsage)
+                    .distinctUntilChanged()
+                    .flowOn(Dispatchers.Default),
+            )
+                .persistingStateIn(
+                    scope = screenScope,
+                    started = SharingStarted.WhileSubscribed(1000L),
+                    initialValue = TagsFieldModel.empty,
+                ),
+            populator = { field ->
+                copy(tags = field.value.toPersistentList())
+            },
+        ),
+    )
+    val tagsFlow = flowOf(
         listOf(
-            plainTextFactory,
-        )
-    }
-    val tagsFlow = foo3(
-        logRepository = logRepository,
-        scope = "tag",
-        initial = args.initialValue?.tags.orEmpty(),
-        initialType = { tag -> "tag.text" },
-        confirmationRouteFactory = confirmationRouteFactory,
-        factories = tagsFactories,
-        afterList = {
-            val header = AddStateItem.Section(
+            AddStateItem.Section(
                 id = "tag.section",
                 text = translate(Res.string.tags),
-            )
-            add(0, header)
-        },
-        extra = {
-            typeBasedAddItem(
-                translator = this@addCipherStateProducer,
-                scope = "tag",
-                typesFlow = flowOf(
-                    listOf(
-                        Foo2Type(
-                            type = "tag.text",
-                            name = translate(Res.string.tag),
-                        ),
-                    ),
-                ),
-            )
-        },
+            ),
+            tagsItem,
+        ),
     )
 
     val titleItem = AddStateItem.Title<CreateRequest>(
@@ -1170,6 +1283,13 @@ suspend fun RememberStateFlowScope.addCipherStateProducer(
             ) { y, x -> x(y) }
         }
         .distinctUntilChanged()
+        .onEach { request ->
+            val uris = request.attachments
+                .mapNotNullTo(mutableSetOf()) { attachment ->
+                    (attachment as? CreateRequest.Attachment.Local)?.uri?.toString()
+                }
+            attachmentCopies.sync(uris)
+        }
     val f = combine(
         actions,
         favouriteFlow,
@@ -1194,6 +1314,8 @@ suspend fun RememberStateFlowScope.addCipherStateProducer(
                 val cipherIdToRequestMap = mapOf(
                     args.initialValue?.id?.takeIf { args.ownershipRo } to request,
                 )
+                // The save reads the attachments after the screen may have closed.
+                val releaseFiles = attachmentCopies.lease()
                 addCipher(cipherIdToRequestMap)
                     .effectTap {
                         val intent = kotlin.run {
@@ -1214,6 +1336,9 @@ suspend fun RememberStateFlowScope.addCipherStateProducer(
                         }
                         navigate(intent)
                     }
+                    .finally {
+                        releaseFiles()
+                    }
                     .launchIn(appScope)
             },
         )
@@ -1221,7 +1346,10 @@ suspend fun RememberStateFlowScope.addCipherStateProducer(
     }.combine(gpgKeyHolder.saveEnabled) { state, saveEnabled ->
         state.map { value ->
             value.copy(
-                onSave = value.onSave.takeIf { saveEnabled },
+                onSave = value.onSave.takeIf {
+                    saveEnabled && args.initialValue?.type?.hasGenericEditor() != false &&
+                        args.type?.hasGenericEditor() != false
+                },
             )
         }
     }.combine(attachmentsFileDragFlow) { state, fileDrag ->
@@ -1471,6 +1599,110 @@ class AddStateItemUriFactory(
     }
 }
 
+/**
+ * A bookmark of an SSH key, edited like a URI. Keeps the name
+ * of its field; a new one gets [SSH_BOOKMARK_FIELD_NAME].
+ */
+class AddStateItemSshBookmarkFactory : Foo2Factory<AddStateItem.Url<*>, DSecret.SshKey.Bookmark> {
+    override val type: String = "ssh_bookmark"
+
+    override fun RememberStateFlowScope.release(key: String) {
+        clearPersistedFlow("$key.value")
+    }
+
+    override fun RememberStateFlowScope.add(
+        key: String,
+        initial: DSecret.SshKey.Bookmark?,
+    ): AddStateItem.Url<CreateRequest> {
+        val valueHandle = textFieldHandle(
+            key = "$key.value",
+            initial = initial?.url.orEmpty(),
+        )
+        val labelFlow = ioEffect {
+            translate(Res.string.ssh_bookmark)
+        }.asFlow()
+        val placeholderFlow = ioEffect {
+            translate(Res.string.ssh_bookmark_placeholder)
+        }.asFlow()
+        val stateFlow = combine(
+            valueHandle.sink,
+            labelFlow,
+            placeholderFlow,
+        ) { cell, label, placeholder ->
+            val text = TextFieldModel(
+                text = cell.text,
+                textRevision = cell.revision,
+                vl = createSshBookmarkWarning(cell.text),
+                onChange = valueHandle::onChange,
+                onSetText = valueHandle::setText,
+            )
+            AddStateItem.Url.State(
+                text = text,
+                label = label,
+                placeholder = placeholder,
+            )
+        }
+            .persistingStateIn(
+                scope = screenScope,
+                started = SharingStarted.WhileSubscribed(),
+                initialValue = AddStateItem.Url.State(
+                    text = TextFieldModel.empty,
+                ),
+            )
+        return AddStateItem.Url<CreateRequest>(
+            id = key,
+            leading = {
+                IconBox(
+                    main = Icons.Outlined.Terminal,
+                )
+            },
+            state = LocalStateItem(
+                flow = stateFlow,
+                populator = { state ->
+                    val bookmark = createSshBookmark(
+                        text = state.text.text,
+                        initial = initial,
+                    ) ?: return@LocalStateItem this
+                    CreateRequest.sshKey.bookmarks.modify(this) { bookmarks ->
+                        bookmarks.add(bookmark)
+                    }
+                },
+            ),
+        )
+    }
+}
+
+/** A warning if the [text] is not a bookmark that the SSH configuration can hold. */
+private suspend fun TranslatorScope.createSshBookmarkWarning(
+    text: String,
+): TextFieldModel.Vl? {
+    val value = normalizeSshBookmarkValue(text)
+    if (value.isEmpty() || parseSshBookmark(value) != null) {
+        return null
+    }
+    return TextFieldModel.Vl(
+        type = TextFieldModel.Vl.Type.WARNING,
+        text = translate(Res.string.ssh_bookmark_invalid),
+    )
+}
+
+/** The bookmark, or `null` if the [text] is blank. */
+private fun createSshBookmark(
+    text: String,
+    initial: DSecret.SshKey.Bookmark?,
+): DSecret.SshKey.Bookmark? {
+    val url = normalizeSshBookmarkValue(text)
+    if (url.isEmpty()) {
+        return null
+    }
+    return DSecret.SshKey.Bookmark(
+        name = initial?.name
+            ?.takeIf { it.isNotBlank() }
+            ?: SSH_BOOKMARK_FIELD_NAME,
+        url = url,
+    )
+}
+
 internal fun createUriWithPreservedSignatures(
     uri: String,
     match: DSecret.Uri.MatchType?,
@@ -1618,6 +1850,8 @@ class AddStateItemPasskeyFactory(
         val userDisplayName: String? = null,
         val discoverable: Boolean,
         val creationDate: Instant,
+        val prfSecret: String? = null,
+        val prfSecretWithoutUv: String? = null,
     )
 
     private fun PasskeyData.toDomainOrNull(): DSecret.Login.Fido2Credentials? {
@@ -1635,6 +1869,8 @@ class AddStateItemPasskeyFactory(
             userDisplayName = userDisplayName,
             discoverable = discoverable,
             creationDate = creationDate,
+            prfSecret = prfSecret,
+            prfSecretWithoutUv = prfSecretWithoutUv,
         )
     }
 
@@ -1673,6 +1909,8 @@ class AddStateItemPasskeyFactory(
                     userDisplayName = it.userDisplayName,
                     discoverable = it.discoverable,
                     creationDate = it.creationDate,
+                    prfSecret = it.prfSecret,
+                    prfSecretWithoutUv = it.prfSecretWithoutUv,
                 )
             }
             PasskeyHolder(data = data)
@@ -1705,79 +1943,6 @@ class AddStateItemPasskeyFactory(
                     copy(fido2Credentials = newFido2Credentials)
                 },
             ),
-        )
-    }
-}
-
-abstract class AddStateItemTagFactory : Foo2Factory<AddStateItem.Tag<*>, String> {
-    fun foo(
-        key: String,
-        flow: StateFlow<AddStateItem.Tag.State>,
-    ) = AddStateItem.Tag<CreateRequest>(
-        id = key,
-        state = LocalStateItem(
-            flow = flow,
-            populator = { state ->
-                val tag = when (state) {
-                    is AddStateItem.Tag.State.Text -> {
-                        state.text.text
-                    }
-                }
-                val newTags = tags.add(tag)
-                copy(tags = newTags)
-            },
-        ),
-    )
-}
-
-class AddStateItemTagTextFactory(
-) : AddStateItemTagFactory() {
-    override val type: String = "tag.text"
-
-    override fun RememberStateFlowScope.release(key: String) {
-        clearPersistedFlow("$key.text")
-    }
-
-    override fun RememberStateFlowScope.add(
-        key: String,
-        initial: String?,
-    ): AddStateItem.Tag<CreateRequest> {
-        val textHandle = textFieldHandle(
-            key = "$key.text",
-            initial = initial.orEmpty(),
-        )
-        val textHintFlow = ioEffect {
-            translate(Res.string.tag_value)
-        }.asFlow()
-        val textFlow = combine(
-            textHandle.sink,
-            textHintFlow,
-        ) { textCell, textHint ->
-            TextFieldModel(
-                text = textCell.text,
-                textRevision = textCell.revision,
-                hint = textHint,
-                onChange = textHandle::onChange,
-                onSetText = textHandle::setText,
-            )
-        }
-
-        val stateFlow = textFlow
-            .map { textField ->
-                AddStateItem.Tag.State.Text(
-                    text = textField,
-                )
-            }
-            .persistingStateIn(
-                scope = screenScope,
-                started = SharingStarted.WhileSubscribed(1000L),
-                initialValue = AddStateItem.Tag.State.Text(
-                    text = TextFieldModel.empty,
-                ),
-            )
-        return foo(
-            key = key,
-            flow = stateFlow,
         )
     }
 }
@@ -2537,212 +2702,36 @@ private suspend fun RememberStateFlowScope.produceOwnershipFlow(
         },
     )
 
-    val accountFlow = ownershipHandle.accountFlow(readOnly = ro)
-
-    val organizationFlow = combine(
-        ownershipHandle.stateSink
-            .map { it.organizationId }
-            .distinctUntilChanged(),
-        getOrganizations(),
-    ) { organizationId, organizations ->
-        if (organizationId == null) {
-            val item = AddStateOwnership.Element.Item(
-                key = "organization.empty",
-                title = translate(Res.string.organization_none),
-                stub = true,
-            )
-            val el = AddStateOwnership.Element(
-                readOnly = ro,
-                items = listOf(item),
-            )
-            return@combine AddStateOwnershipElementHolder(
-                value = null,
-                element = el,
-            )
-        }
-        val organizationOrNull = organizations
-            .firstOrNull { it.id == organizationId }
-        val el = AddStateOwnership.Element(
-            readOnly = ro,
-            items = listOfNotNull(organizationOrNull)
-                .map { organization ->
-                    val key = "organization.${organization.id}"
-                    AddStateOwnership.Element.Item(
-                        key = key,
-                        title = organization.name,
-                    )
-                },
-        )
-        AddStateOwnershipElementHolder(
-            value = organizationId,
-            element = el,
-        )
-    }
-
-    val collectionFlow = combine(
-        ownershipHandle.stateSink
-            .map { it.collectionIds }
-            .distinctUntilChanged(),
-        getCollections(),
-    ) { collectionIds, collections ->
-        if (collectionIds.isEmpty()) {
-            return@combine AddStateOwnershipElementHolder(
-                value = emptySet(),
-                element = null,
-            )
-        }
-
-        val selectedCollections = collections
-            .sortedWith(StringComparatorIgnoreCase { it.name })
-            .filter { it.id in collectionIds }
-        val el = AddStateOwnership.Element(
-            readOnly = ro,
-            items = selectedCollections
-                .map { collection ->
-                    val key = "collection.${collection.id}"
-                    AddStateOwnership.Element.Item(
-                        key = key,
-                        title = collection.name,
-                    )
-                },
-        )
-        AddStateOwnershipElementHolder(
-            value = collectionIds,
-            element = el,
-        )
-    }
-
-    val folderFlow = combine(
-        ownershipHandle.stateSink
-            .map { it.folder }
-            .distinctUntilChanged(),
-        getFolders(),
-    ) { selectedFolder, folders ->
-        when (selectedFolder) {
-            is FolderInfo.None -> {
-                val item = AddStateOwnership.Element.Item(
-                    key = "folder.empty",
-                    title = translate(Res.string.folder_none),
-                    stub = true,
+    return ownershipPickerFlow(
+        ownershipFlow = ownershipHandle.stateSink
+            .map { data ->
+                CreateRequest.Ownership2(
+                    accountId = data.accountId,
+                    folder = data.folder,
+                    organizationId = data.organizationId,
+                    collectionIds = data.collectionIds,
                 )
-                val el = AddStateOwnership.Element(
-                    readOnly = false,
-                    items = listOf(item),
-                )
-                return@combine AddStateOwnershipElementHolder(
-                    value = selectedFolder,
-                    element = el,
-                )
-            }
-
-            is FolderInfo.New -> {
-                val item = AddStateOwnership.Element.Item(
-                    key = "folder.new",
-                    title = selectedFolder.name,
-                    stub = true,
-                )
-                val el = AddStateOwnership.Element(
-                    readOnly = false,
-                    items = listOf(item),
-                )
-                return@combine AddStateOwnershipElementHolder(
-                    value = selectedFolder,
-                    element = el,
-                )
-            }
-
-            is FolderInfo.Id -> {
-                val selectedFolderOrNull = folders
-                    .firstOrNull { it.id == selectedFolder.id }
-
-                // This might happen if the folder associated with the cipher was deleted.
-                // In that case the cipher continues to have the folder-id set, but we
-                // surface. The possible issue here is that if the "folders" are not complete
-                // yet, then the cipher will be shown as "No folder" for small period of time.
-                val el = if (selectedFolderOrNull == null) {
-                    val item = AddStateOwnership.Element.Item(
-                        key = "folder.empty",
-                        title = translate(Res.string.folder_none),
-                        stub = true,
-                    )
-                    AddStateOwnership.Element(
-                        readOnly = false,
-                        items = listOf(item),
-                    )
-                } else {
-                    AddStateOwnership.Element(
-                        readOnly = false,
-                        items = listOfNotNull(selectedFolderOrNull)
-                            .map { folder ->
-                                val key = "folder.${folder.id}"
-                                AddStateOwnership.Element.Item(
-                                    key = key,
-                                    title = folder.name,
-                                )
-                            },
-                    )
-                }
-                AddStateOwnershipElementHolder(
-                    value = selectedFolder,
-                    element = el,
-                )
-            }
-        }
-    }
-
-    return combine(
-        accountFlow,
-        organizationFlow,
-        collectionFlow,
-        folderFlow,
-    ) { account, organization, collection, folder ->
-        val flags = if (ro) {
-            OrganizationConfirmationRoute.Args.RO_ACCOUNT or
-                    OrganizationConfirmationRoute.Args.RO_ORGANIZATION or
-                    OrganizationConfirmationRoute.Args.RO_COLLECTION
-        } else {
-            0
-        }
-        val data = AddState.Ownership.Data(
-            accountId = account.value,
-            folderId = folder.value,
-            organizationId = organization.value,
-            collectionIds = collection.value,
-        )
-        val ui = AddStateOwnership(
-            account = account.element,
-            organization = organization.element.takeIf { account.value != null },
-            collection = collection.element.takeIf { account.value != null },
-            folder = folder.element,
-            onClick = onClick {
-                val route = registerRouteResultReceiver(
-                    route = OrganizationConfirmationRoute(
-                        args = OrganizationConfirmationRoute.Args(
-                            decor = OrganizationConfirmationRoute.Args.Decor(
-                                title = translate(Res.string.save_to),
-                                icon = Icons.Outlined.AccountBox,
-                            ),
-                            flags = flags,
-                            accountId = account.value,
-                            organizationId = organization.value,
-                            folderId = folder.value,
-                            collectionsIds = collection.value,
-                        ),
-                    ),
-                ) { result ->
-                    if (result is OrganizationConfirmationResult.Confirm) {
-                        val newState = AddItemOwnershipData(
-                            accountId = result.accountId,
-                            organizationId = result.organizationId,
-                            collectionIds = result.collectionsIds,
-                            folder = result.folderId,
-                        )
-                        ownershipHandle.stateSink.value = newState
-                    }
-                }
-                val intent = NavigationIntent.NavigateToRoute(route)
-                navigate(intent)
             },
+        profilesFlow = ownershipHandle.profilesFlow,
+        organizationsFlow = getOrganizations(),
+        collectionsFlow = getCollections(),
+        foldersFlow = getFolders(),
+        readOnly = ro,
+        onChange = { result ->
+            val newState = AddItemOwnershipData(
+                accountId = result.accountId,
+                organizationId = result.organizationId,
+                collectionIds = result.collectionsIds,
+                folder = result.folderId,
+            )
+            ownershipHandle.stateSink.value = newState
+        },
+    ) { ownership, ui ->
+        val data = AddState.Ownership.Data(
+            accountId = ownership.accountId,
+            folderId = ownership.folder,
+            organizationId = ownership.organizationId,
+            collectionIds = ownership.collectionIds,
         )
         AddState.Ownership(
             data = data,
@@ -2787,6 +2776,11 @@ data class TmpIdentity(
     val username: AddStateItem.Text<CreateRequest>,
     val passportNumber: AddStateItem.Text<CreateRequest>,
     val licenseNumber: AddStateItem.Text<CreateRequest>,
+    val items: List<AddStateItem>,
+)
+
+data class TmpBankAccount(
+    val accountType: AddStateItem.Enum<CreateRequest>,
     val items: List<AddStateItem>,
 )
 
@@ -2957,35 +2951,29 @@ private suspend fun RememberStateFlowScope.produceLoginState(
     val totpState = kotlin.run {
         val handle = textFieldHandle(
             key = "totp",
-            initial = args.initialValue?.login?.totp?.raw.orEmpty(),
+            initial = args.initialValue?.login?.totpRaw.orEmpty(),
         )
+        val unsupportedText = translate(Res.string.item_totp_unsupported_text)
         val totpFlow = handle.sink
             .map { it.text }
             .debounce(80L)
-            .map { raw ->
-                val token = if (raw.isBlank()) {
-                    null
-                } else {
-                    TotpToken.parse(raw).getOrNull()
-                }
-                token
-            }
+            .map(TotpFieldParse::of)
             .onStart {
-                val initialState = null
+                val initialState = TotpFieldParse(raw = null)
                 emit(initialState)
             }
         val flow = combine(
-            handle.sink
-                .map { cell ->
-                    TextFieldModel(
-                        text = cell.text,
-                        textRevision = cell.revision,
-                        onChange = handle::onChange,
-                        onSetText = handle::setText,
-                    )
-                },
+            handle.sink,
             totpFlow,
-        ) { value, totp ->
+        ) { cell, totpParse ->
+            val value = TextFieldModel(
+                text = cell.text,
+                textRevision = cell.revision,
+                error = unsupportedText.takeIf { totpParse.isUnsupported(cell.text) },
+                onChange = handle::onChange,
+                onSetText = handle::setText,
+            )
+            val totp = totpParse.token
             AddStateItem.Totp.State(
                 value = value,
                 copyText = copyText,
@@ -3027,7 +3015,7 @@ private suspend fun RememberStateFlowScope.produceLoginState(
         prefix = prefix,
         key = "totp",
         args = args,
-        getSuggestion = { it.login?.totp?.raw },
+        getSuggestion = { it.login?.totpRaw },
         selectedFlow = totp.state.flow.map { it.value.text },
         concealed = true,
         onClick = {
@@ -3868,6 +3856,549 @@ private suspend fun RememberStateFlowScope.produceIdentityState(
     )
 }
 
+private const val BANK_ACCOUNT_PREFIX = "bankAccount"
+
+internal suspend fun RememberStateFlowScope.produceBankAccountState(
+    args: AddRoute.Args,
+): TmpBankAccount {
+    val bankName = createBankAccountTextItems(
+        args = args,
+        key = "bankName",
+        label = Res.string.bank_account_bank_name,
+        lens = CreateRequest.bankAccount.bankName,
+    ) { it.bankName }
+    val nameOnAccount = createBankAccountTextItems(
+        args = args,
+        key = "nameOnAccount",
+        label = Res.string.bank_account_name_on_account,
+        lens = CreateRequest.bankAccount.nameOnAccount,
+    ) { it.nameOnAccount }
+    val accountType = createBankAccountTypeItem(
+        args = args,
+    )
+    val numbers = createBankAccountNumberItems(
+        args = args,
+    )
+    return TmpBankAccount(
+        accountType = accountType,
+        items = bankName + nameOnAccount + accountType + numbers,
+    )
+}
+
+/**
+ * The numbers and codes of a bank account. They stay text, so
+ * leading zeros survive.
+ */
+private suspend fun RememberStateFlowScope.createBankAccountNumberItems(
+    args: AddRoute.Args,
+): List<AddStateItem> {
+    val numberKeyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Number)
+    val codeKeyboardOptions = KeyboardOptions(autoCorrectEnabled = false)
+    val accountNumber = createBankAccountTextItems(
+        args = args,
+        key = "accountNumber",
+        label = Res.string.bank_account_number,
+        lens = CreateRequest.bankAccount.accountNumber,
+        keyboardOptions = numberKeyboardOptions,
+    ) { it.accountNumber }
+    val routingNumber = createBankAccountTextItems(
+        args = args,
+        key = "routingNumber",
+        label = Res.string.bank_account_routing_number,
+        lens = CreateRequest.bankAccount.routingNumber,
+        keyboardOptions = numberKeyboardOptions,
+    ) { it.routingNumber }
+    val branchNumber = createBankAccountTextItems(
+        args = args,
+        key = "branchNumber",
+        label = Res.string.bank_account_branch_number,
+        lens = CreateRequest.bankAccount.branchNumber,
+        keyboardOptions = numberKeyboardOptions,
+    ) { it.branchNumber }
+    val pin = createBankAccountTextItems(
+        args = args,
+        key = "pin",
+        label = Res.string.bank_account_pin,
+        lens = CreateRequest.bankAccount.pin,
+        keyboardOptions = numberKeyboardOptions,
+    ) { it.pin }
+    val swiftCode = createBankAccountTextItems(
+        args = args,
+        key = "swiftCode",
+        label = Res.string.bank_account_swift_code,
+        lens = CreateRequest.bankAccount.swiftCode,
+        keyboardOptions = codeKeyboardOptions,
+    ) { it.swiftCode }
+    val iban = createBankAccountTextItems(
+        args = args,
+        key = "iban",
+        label = Res.string.bank_account_iban,
+        lens = CreateRequest.bankAccount.iban,
+        keyboardOptions = codeKeyboardOptions,
+    ) { it.iban }
+    val bankContactPhone = createBankAccountTextItems(
+        args = args,
+        key = "bankContactPhone",
+        label = Res.string.bank_account_phone,
+        lens = CreateRequest.bankAccount.bankContactPhone,
+        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Phone),
+    ) { it.bankContactPhone }
+    return accountNumber + routingNumber + branchNumber + pin + swiftCode + iban + bankContactPhone
+}
+
+/**
+ * A text field of a bank account, followed by the values of the
+ * other items when merging.
+ */
+private suspend fun RememberStateFlowScope.createBankAccountTextItems(
+    args: AddRoute.Args,
+    key: String,
+    label: StringResource,
+    lens: Lens<CreateRequest, String?>,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    getValue: (DSecret.BankAccount) -> String?,
+): List<AddStateItem> {
+    val field = createItem<CreateRequest>(
+        prefix = BANK_ACCOUNT_PREFIX,
+        key = key,
+        label = translate(label),
+        initialValue = args.initialValue?.bankAccount?.let(getValue),
+        singleLine = true,
+        keyboardOptions = keyboardOptions,
+        populator = {
+            lens.set(this, it.value.text)
+        },
+    )
+    val suggestions = createItem2Txt(
+        prefix = BANK_ACCOUNT_PREFIX,
+        key = key,
+        args = args,
+        getSuggestion = { it.bankAccount?.let(getValue) },
+        field = field,
+    )
+    return listOfNotNull(field, suggestions)
+}
+
+/**
+ * The account type of a bank account: none, one of the types
+ * Bitwarden offers, or the text already on the item, which stays
+ * an option.
+ */
+private suspend fun RememberStateFlowScope.createBankAccountTypeItem(
+    args: AddRoute.Args,
+): AddStateItem.Enum<CreateRequest> {
+    val id = "$BANK_ACCOUNT_PREFIX.accountType"
+    // Blank text stands for no account type.
+    val initialValue = args.initialValue?.bankAccount?.accountType.orEmpty()
+    val sink = mutablePersistedFlow(id) {
+        initialValue
+    }
+    val options = buildList {
+        add("")
+        addAll(bankAccountTypes)
+        if (initialValue.isNotBlank() && initialValue !in bankAccountTypes) {
+            add(initialValue)
+        }
+    }
+    val state = LocalStateItem<AddStateItem.Enum.State, CreateRequest>(
+        flow = sink
+            .map { value ->
+                val dropdown = buildContextItems {
+                    section {
+                        this += options.map { option ->
+                            FlatItemAction(
+                                id = "$id.$option",
+                                title = option
+                                    .takeIf { it.isNotBlank() }
+                                    ?.let(::bankAccountTypeTitle)
+                                    ?: Res.string.none.wrap(),
+                                selected = option == value,
+                                onClick = sink::value::set
+                                    .partially1(option),
+                            )
+                        }
+                    }
+                }
+                AddStateItem.Enum.State(
+                    data = value,
+                    value = value
+                        .takeIf { it.isNotBlank() }
+                        ?.let { translate(bankAccountTypeTitle(it)) }
+                        .orEmpty(),
+                    dropdown = dropdown,
+                )
+            }
+            .persistingStateIn(
+                scope = screenScope,
+                started = SharingStarted.WhileSubscribed(),
+                initialValue = AddStateItem.Enum.State(),
+            ),
+        populator = { state ->
+            val accountType = (state.data as? String)
+                ?.takeIf { it.isNotBlank() }
+            CreateRequest.bankAccount.accountType.set(this, accountType)
+        },
+    )
+    return AddStateItem.Enum(
+        id = id,
+        label = translate(Res.string.bank_account_type),
+        state = state,
+    )
+}
+
+private const val DRIVERS_LICENSE_PREFIX = "driversLicense"
+
+/**
+ * The fields of a driver's license, in the order Bitwarden shows
+ * them.
+ */
+internal suspend fun RememberStateFlowScope.produceDriversLicenseState(
+    args: AddRoute.Args,
+    dateFormatter: DateFormatter,
+): List<AddStateItem> {
+    val codeKeyboardOptions = KeyboardOptions(autoCorrectEnabled = false)
+    val names = createDriversLicenseNameItems(
+        args = args,
+    )
+    val licenseNumber = createDriversLicenseTextItems(
+        args = args,
+        key = "licenseNumber",
+        label = Res.string.license_number,
+        lens = CreateRequest.driversLicense.licenseNumber,
+        keyboardOptions = codeKeyboardOptions,
+    ) { it.licenseNumber }
+    val dateOfBirth = createDriversLicenseDateItem(
+        args = args,
+        dateFormatter = dateFormatter,
+        key = "dateOfBirth",
+        label = Res.string.date_of_birth,
+        lens = CreateRequest.driversLicense.dateOfBirth,
+    ) { it.dateOfBirth }
+    val issuing = createDriversLicenseIssuingItems(
+        args = args,
+        dateFormatter = dateFormatter,
+    )
+    val licenseClass = createDriversLicenseTextItems(
+        args = args,
+        key = "licenseClass",
+        label = Res.string.drivers_license_class,
+        lens = CreateRequest.driversLicense.licenseClass,
+        keyboardOptions = codeKeyboardOptions,
+    ) { it.licenseClass }
+    return names + licenseNumber + dateOfBirth + issuing + licenseClass
+}
+
+private suspend fun RememberStateFlowScope.createDriversLicenseNameItems(
+    args: AddRoute.Args,
+): List<AddStateItem> {
+    val firstName = createDriversLicenseTextItems(
+        args = args,
+        key = "firstName",
+        label = Res.string.identity_first_name,
+        lens = CreateRequest.driversLicense.firstName,
+    ) { it.firstName }
+    val middleName = createDriversLicenseTextItems(
+        args = args,
+        key = "middleName",
+        label = Res.string.identity_middle_name,
+        lens = CreateRequest.driversLicense.middleName,
+    ) { it.middleName }
+    val lastName = createDriversLicenseTextItems(
+        args = args,
+        key = "lastName",
+        label = Res.string.identity_last_name,
+        lens = CreateRequest.driversLicense.lastName,
+    ) { it.lastName }
+    return firstName + middleName + lastName
+}
+
+/**
+ * Where and when the license was issued, and when it expires.
+ */
+private suspend fun RememberStateFlowScope.createDriversLicenseIssuingItems(
+    args: AddRoute.Args,
+    dateFormatter: DateFormatter,
+): List<AddStateItem> {
+    val issuingCountry = createDriversLicenseTextItems(
+        args = args,
+        key = "issuingCountry",
+        label = Res.string.issuing_country,
+        lens = CreateRequest.driversLicense.issuingCountry,
+    ) { it.issuingCountry }
+    val issuingState = createDriversLicenseTextItems(
+        args = args,
+        key = "issuingState",
+        label = Res.string.drivers_license_issuing_state,
+        lens = CreateRequest.driversLicense.issuingState,
+    ) { it.issuingState }
+    val issuingAuthority = createDriversLicenseTextItems(
+        args = args,
+        key = "issuingAuthority",
+        label = Res.string.issuing_authority,
+        lens = CreateRequest.driversLicense.issuingAuthority,
+    ) { it.issuingAuthority }
+    val issueDate = createDriversLicenseDateItem(
+        args = args,
+        dateFormatter = dateFormatter,
+        key = "issueDate",
+        label = Res.string.issue_date,
+        lens = CreateRequest.driversLicense.issueDate,
+    ) { it.issueDate }
+    val expirationDate = createDriversLicenseDateItem(
+        args = args,
+        dateFormatter = dateFormatter,
+        key = "expirationDate",
+        label = Res.string.expiration_date,
+        lens = CreateRequest.driversLicense.expirationDate,
+    ) { it.expirationDate }
+    return issuingCountry + issuingState + issuingAuthority + issueDate + expirationDate
+}
+
+/**
+ * A text field of a driver's license, followed by the values of the
+ * other items when merging.
+ */
+private suspend fun RememberStateFlowScope.createDriversLicenseTextItems(
+    args: AddRoute.Args,
+    key: String,
+    label: StringResource,
+    lens: Lens<CreateRequest, String?>,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    getValue: (DSecret.DriversLicense) -> String?,
+): List<AddStateItem> {
+    val field = createItem<CreateRequest>(
+        prefix = DRIVERS_LICENSE_PREFIX,
+        key = key,
+        label = translate(label),
+        initialValue = args.initialValue?.driversLicense?.let(getValue),
+        singleLine = true,
+        keyboardOptions = keyboardOptions,
+        populator = {
+            lens.set(this, it.value.text)
+        },
+    )
+    val suggestions = createItem2Txt(
+        prefix = DRIVERS_LICENSE_PREFIX,
+        key = key,
+        args = args,
+        getSuggestion = { it.driversLicense?.let(getValue) },
+        field = field,
+    )
+    return listOfNotNull(field, suggestions)
+}
+
+/**
+ * A date of a driver's license. Bitwarden keeps only a full
+ * `YYYY-MM-DD` date, so the picker writes that.
+ */
+private suspend fun RememberStateFlowScope.createDriversLicenseDateItem(
+    args: AddRoute.Args,
+    dateFormatter: DateFormatter,
+    key: String,
+    label: StringResource,
+    lens: Lens<CreateRequest, String?>,
+    getValue: (DSecret.DriversLicense) -> String?,
+): AddStateItem.Date<CreateRequest> = AddStateItem.Date.produceItem(
+    key = "$DRIVERS_LICENSE_PREFIX.$key",
+    label = translate(label),
+    initialValue = args.initialValue?.driversLicense?.let(getValue),
+    dateFormatter = dateFormatter,
+    populator = { value ->
+        lens.set(this, value)
+    },
+)
+
+private const val PASSPORT_PREFIX = "passport"
+
+/**
+ * The fields of a passport, in the order Bitwarden shows them.
+ */
+internal suspend fun RememberStateFlowScope.producePassportState(
+    args: AddRoute.Args,
+    dateFormatter: DateFormatter,
+): List<AddStateItem> {
+    val holder = createPassportHolderItems(
+        args = args,
+        dateFormatter = dateFormatter,
+    )
+    val document = createPassportDocumentItems(
+        args = args,
+    )
+    val issuing = createPassportIssuingItems(
+        args = args,
+        dateFormatter = dateFormatter,
+    )
+    return holder + document + issuing
+}
+
+/**
+ * Who the passport belongs to.
+ */
+private suspend fun RememberStateFlowScope.createPassportHolderItems(
+    args: AddRoute.Args,
+    dateFormatter: DateFormatter,
+): List<AddStateItem> {
+    val givenName = createPassportTextItems(
+        args = args,
+        key = "givenName",
+        label = Res.string.identity_first_name,
+        lens = CreateRequest.passport.givenName,
+    ) { it.givenName }
+    val surname = createPassportTextItems(
+        args = args,
+        key = "surname",
+        label = Res.string.identity_last_name,
+        lens = CreateRequest.passport.surname,
+    ) { it.surname }
+    val dateOfBirth = createPassportDateItem(
+        args = args,
+        dateFormatter = dateFormatter,
+        key = "dateOfBirth",
+        label = Res.string.date_of_birth,
+        lens = CreateRequest.passport.dateOfBirth,
+    ) { it.dateOfBirth }
+    val sex = createPassportTextItems(
+        args = args,
+        key = "sex",
+        label = Res.string.passport_sex,
+        lens = CreateRequest.passport.sex,
+    ) { it.sex }
+    val birthPlace = createPassportTextItems(
+        args = args,
+        key = "birthPlace",
+        label = Res.string.passport_birth_place,
+        lens = CreateRequest.passport.birthPlace,
+    ) { it.birthPlace }
+    val nationality = createPassportTextItems(
+        args = args,
+        key = "nationality",
+        label = Res.string.passport_nationality,
+        lens = CreateRequest.passport.nationality,
+    ) { it.nationality }
+    return givenName + surname + dateOfBirth + sex + birthPlace + nationality
+}
+
+/**
+ * The numbers and the type of the passport.
+ */
+private suspend fun RememberStateFlowScope.createPassportDocumentItems(
+    args: AddRoute.Args,
+): List<AddStateItem> {
+    val codeKeyboardOptions = KeyboardOptions(autoCorrectEnabled = false)
+    val passportNumber = createPassportTextItems(
+        args = args,
+        key = "passportNumber",
+        label = Res.string.passport_number,
+        lens = CreateRequest.passport.passportNumber,
+        keyboardOptions = codeKeyboardOptions,
+    ) { it.passportNumber }
+    val passportType = createPassportTextItems(
+        args = args,
+        key = "passportType",
+        label = Res.string.passport_type,
+        lens = CreateRequest.passport.passportType,
+        keyboardOptions = codeKeyboardOptions,
+    ) { it.passportType }
+    val nationalIdentificationNumber = createPassportTextItems(
+        args = args,
+        key = "nationalIdentificationNumber",
+        label = Res.string.passport_national_identification_number,
+        lens = CreateRequest.passport.nationalIdentificationNumber,
+        keyboardOptions = codeKeyboardOptions,
+    ) { it.nationalIdentificationNumber }
+    return passportNumber + passportType + nationalIdentificationNumber
+}
+
+/**
+ * Where and when the passport was issued, and when it expires.
+ */
+private suspend fun RememberStateFlowScope.createPassportIssuingItems(
+    args: AddRoute.Args,
+    dateFormatter: DateFormatter,
+): List<AddStateItem> {
+    val issuingCountry = createPassportTextItems(
+        args = args,
+        key = "issuingCountry",
+        label = Res.string.issuing_country,
+        lens = CreateRequest.passport.issuingCountry,
+    ) { it.issuingCountry }
+    val issuingAuthority = createPassportTextItems(
+        args = args,
+        key = "issuingAuthority",
+        label = Res.string.issuing_authority,
+        lens = CreateRequest.passport.issuingAuthority,
+    ) { it.issuingAuthority }
+    val issueDate = createPassportDateItem(
+        args = args,
+        dateFormatter = dateFormatter,
+        key = "issueDate",
+        label = Res.string.issue_date,
+        lens = CreateRequest.passport.issueDate,
+    ) { it.issueDate }
+    val expirationDate = createPassportDateItem(
+        args = args,
+        dateFormatter = dateFormatter,
+        key = "expirationDate",
+        label = Res.string.expiration_date,
+        lens = CreateRequest.passport.expirationDate,
+    ) { it.expirationDate }
+    return issuingCountry + issuingAuthority + issueDate + expirationDate
+}
+
+/**
+ * A text field of a passport, followed by the values of the other
+ * items when merging.
+ */
+private suspend fun RememberStateFlowScope.createPassportTextItems(
+    args: AddRoute.Args,
+    key: String,
+    label: StringResource,
+    lens: Lens<CreateRequest, String?>,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    getValue: (DSecret.Passport) -> String?,
+): List<AddStateItem> {
+    val field = createItem<CreateRequest>(
+        prefix = PASSPORT_PREFIX,
+        key = key,
+        label = translate(label),
+        initialValue = args.initialValue?.passport?.let(getValue),
+        singleLine = true,
+        keyboardOptions = keyboardOptions,
+        populator = {
+            lens.set(this, it.value.text)
+        },
+    )
+    val suggestions = createItem2Txt(
+        prefix = PASSPORT_PREFIX,
+        key = key,
+        args = args,
+        getSuggestion = { it.passport?.let(getValue) },
+        field = field,
+    )
+    return listOfNotNull(field, suggestions)
+}
+
+/**
+ * A date of a passport. Bitwarden keeps only a full `YYYY-MM-DD`
+ * date, so the picker writes that.
+ */
+private suspend fun RememberStateFlowScope.createPassportDateItem(
+    args: AddRoute.Args,
+    dateFormatter: DateFormatter,
+    key: String,
+    label: StringResource,
+    lens: Lens<CreateRequest, String?>,
+    getValue: (DSecret.Passport) -> String?,
+): AddStateItem.Date<CreateRequest> = AddStateItem.Date.produceItem(
+    key = "$PASSPORT_PREFIX.$key",
+    label = translate(label),
+    initialValue = args.initialValue?.passport?.let(getValue),
+    dateFormatter = dateFormatter,
+    populator = { value ->
+        lens.set(this, value)
+    },
+)
+
 private suspend fun RememberStateFlowScope.produceNoteState(
     args: AddRoute.Args,
     markdown: Boolean,
@@ -3949,8 +4480,8 @@ data class KeyPairDecor2Brr(
 data class GpgKeyDecor2Brr(
     val gpgKey: GeneratedGpgKey? = null,
     val expiration: SupportingRow? = null,
-    val identityReplacement: SupportingRow? = null,
-    val identityRevocation: SupportingRow? = null,
+    val identityManagement: SupportingRow? = null,
+    val userIds: GpgUserIdsState? = null,
     val enabled: Boolean = true,
     val onChange: (GeneratedGpgKey) -> Unit,
     val onImport: () -> Unit,
@@ -3965,12 +4496,21 @@ data class GpgKeyDecor2Brr(
 private suspend fun RememberStateFlowScope.produceSshKeyState(
     args: AddRoute.Args,
     textService: TextService,
+    fileService: FileService,
     sshKeyImportService: SshKeyImportService,
+    sshCertificateParser: SshCertificateParser,
+    dateFormatter: DateFormatter,
     showMessage: ShowMessage,
     filePickerIntentSink: EventFlow<FilePickerIntent<*>>,
     confirmationRouteFactory: ConfirmationRouteFactory,
 ): TmpSshKey {
     val prefix = "sshKey"
+
+    // Importing a -cert.pub file through the key fills the certificate.
+    val certificateHandle = textFieldHandle(
+        key = "$prefix.certificate",
+        initial = args.initialValue?.sshKey?.certificate.orEmpty(),
+    )
 
     val sshKey = kotlin.run {
         val id = "$prefix.sshKey"
@@ -3993,7 +4533,7 @@ private suspend fun RememberStateFlowScope.produceSshKeyState(
 
         suspend fun importKey(
             fileName: String?,
-            content: String,
+            content: ByteArray,
             passphrase: String?,
             // callbacks
             onNeedsPassphrase: suspend (SshKeyImportResult.NeedsPassphrase) -> Unit,
@@ -4009,7 +4549,7 @@ private suspend fun RememberStateFlowScope.produceSshKeyState(
             is SshKeyImportResult.Success -> {
                 val msg = ToastMessage(
                     type = ToastMessage.Type.SUCCESS,
-                    title = translate(Res.string.ssh_key_import_success_title),
+                    title = translate(Res.string.key_import_success_title, translate(Res.string.protocol_ssh)),
                 )
                 showMessage.copy(msg)
                 // success!
@@ -4031,12 +4571,12 @@ private suspend fun RememberStateFlowScope.produceSshKeyState(
         suspend fun onImportKeyWithPassphrase(
             result: SshKeyImportResult.NeedsPassphrase,
             fileName: String?,
-            content: String,
+            content: ByteArray,
         ) {
-            val passphraseTitle = translate(Res.string.ssh_key_import_passphrase_title)
-            val passphraseHint = translate(Res.string.ssh_key_import_passphrase_hint)
+            val passphraseTitle = translate(Res.string.key_import_passphrase_title)
+            val passphraseHint = translate(Res.string.key_import_passphrase_hint, translate(Res.string.protocol_ssh))
 
-            val intent = createConfirmationDialogIntent(
+            val passphrase = awaitConfirmationDialog(
                 confirmationRouteFactory = confirmationRouteFactory,
                 item = ConfirmationRoute.Args.Item.StringItem(
                     key = "$id.passphrase",
@@ -4045,43 +4585,46 @@ private suspend fun RememberStateFlowScope.produceSshKeyState(
                     type = ConfirmationRoute.Args.Item.StringItem.Type.Password,
                     canBeEmpty = false,
                 ),
-                title = translate(Res.string.ssh_key_import_passphrase_dialog_title),
+                title = passphraseHint,
                 message = translate(
                     Res.string.ssh_key_import_passphrase_dialog_message,
                     result.formatLabel,
                 ),
-            ) { passphrase ->
-                appScope.launch {
-                    importKey(
-                        content = content,
-                        fileName = fileName,
-                        passphrase = passphrase,
-                        // callbacks
-                        onNeedsPassphrase = {
-                            // show error message
-                            val msg = createLocalizedSshKeyImportPassphraseErrorToast()
-                            showMessage.copy(msg)
-                        },
-                    )
-                }
-            }
-            navigate(intent)
+            ) ?: return
+            importKey(
+                content = content,
+                fileName = fileName,
+                passphrase = passphrase,
+                onNeedsPassphrase = {
+                    val msg = createLocalizedSshKeyImportPassphraseErrorToast()
+                    showMessage.copy(msg)
+                },
+            )
         }
 
+        // A dropped key arrives as a copy only this import needs.
         suspend fun onImportKey(
             info: FilePickerResult,
-        ) {
+        ) = fileService.useDroppedCopy(info.uri.toString()) {
             handleSshKeyFileImport(
                 info = info,
-                readText = textService::readFromFileAsText,
+                readBytes = textService::readFromFileAsBytes,
                 importSshKey = sshKeyImportService::import,
                 onSuccess = { keyPair ->
                     val msg = ToastMessage(
                         type = ToastMessage.Type.SUCCESS,
-                        title = translate(Res.string.ssh_key_import_success_title),
+                        title = translate(Res.string.key_import_success_title, translate(Res.string.protocol_ssh)),
                     )
                     showMessage.copy(msg)
                     sink.value = keyPair.toDecor()
+                },
+                onCertificate = { certificate ->
+                    val msg = ToastMessage(
+                        type = ToastMessage.Type.SUCCESS,
+                        title = translate(Res.string.ssh_certificate_import_success_title),
+                    )
+                    showMessage.copy(msg)
+                    certificateHandle.setText(certificate)
                 },
                 onNeedsPassphrase = { result, fileName, content ->
                     onImportKeyWithPassphrase(
@@ -4138,17 +4681,19 @@ private suspend fun RememberStateFlowScope.produceSshKeyState(
                     ),
                 ),
             populator = { state ->
-                val sshKey = CreateRequest.SshKey(
-                    privateKey = state.keyPair?.privateKey,
-                    publicKey = state.keyPair?.publicKey,
-                    fingerprint = state.keyPair?.fingerprint,
-                )
-                CreateRequest.sshKey.set(this, sshKey)
+                // The certificate has a field of its own.
+                CreateRequest.sshKey.modify(this) { sshKey ->
+                    sshKey.copy(
+                        privateKey = state.keyPair?.privateKey,
+                        publicKey = state.keyPair?.publicKey,
+                        fingerprint = state.keyPair?.fingerprint,
+                    )
+                }
             },
         )
         AddStateItem.SshKey(
             id = id,
-            fileDrop = AddStateItem.FileDrop(
+            fileDrop = FileDrop(
                 text = translate(Res.string.ssh_key_import_drop_here),
                 onFileDrop = { info ->
                     appScope.launch {
@@ -4157,6 +4702,75 @@ private suspend fun RememberStateFlowScope.produceSshKeyState(
                 },
             ),
             state = stateItem,
+        )
+    }
+    val certificate = kotlin.run {
+        val label = translate(Res.string.ssh_certificate)
+        val publicKeyFlow = sshKey.state.flow
+            .map { it.keyPair?.publicKey }
+            .distinctUntilChanged()
+        val vlFlow = combine(
+            certificateHandle.sink
+                .map { it.text }
+                .debounce(80L)
+                .distinctUntilChanged(),
+            publicKeyFlow,
+        ) { text, publicKey ->
+            if (text.isBlank()) return@combine null
+            val problem = sshCertificateParser.parse(
+                certificate = text,
+                publicKey = publicKey,
+            ).problemAt(
+                epochSeconds = Clock.System.now().epochSeconds,
+                // The key may be added after its certificate.
+                hasPublicKey = !publicKey.isNullOrBlank(),
+            )
+                ?: return@combine null
+            TextFieldModel.Vl(
+                type = TextFieldModel.Vl.Type.WARNING,
+                text = formatSshCertificateProblem(
+                    problem = problem,
+                    dateFormatter = dateFormatter,
+                ),
+            )
+        }
+            .flowOn(Dispatchers.Default)
+            .onStart { emit(null) }
+        val stateFlow = combine(
+            certificateHandle.sink,
+            vlFlow,
+        ) { cell, vl ->
+            AddStateItem.Text.State(
+                value = TextFieldModel(
+                    text = cell.text,
+                    textRevision = cell.revision,
+                    vl = vl,
+                    onChange = certificateHandle::onChange,
+                    onSetText = certificateHandle::setText,
+                ),
+                label = label,
+            )
+        }
+            .persistingStateIn(
+                scope = screenScope,
+                started = SharingStarted.WhileSubscribed(),
+                initialValue = AddStateItem.Text.State(
+                    value = TextFieldModel.empty,
+                    label = label,
+                ),
+            )
+        AddStateItem.Text<CreateRequest>(
+            id = certificateHandle.id,
+            note = translate(Res.string.ssh_certificate_note, SSH_CERTIFICATE_FILE_SUFFIX),
+            state = LocalStateItem<AddStateItem.Text.State, CreateRequest>(
+                flow = stateFlow,
+                populator = { state ->
+                    val certificate = state.value.text
+                        .trim()
+                        .takeIf { it.isNotEmpty() }
+                    CreateRequest.sshKey.certificate.set(this, certificate)
+                },
+            ),
         )
     }
 //    val sshKeySuggestions = createItem2(
@@ -4173,6 +4787,7 @@ private suspend fun RememberStateFlowScope.produceSshKeyState(
         sshKey = sshKey,
         items = listOfNotNull<AddStateItem>(
             sshKey,
+            certificate,
 //            sshKeySuggestions,
         ),
     )
@@ -4182,12 +4797,14 @@ private suspend fun RememberStateFlowScope.produceGpgKeyState(
     args: AddRoute.Args,
     getCiphers: GetCiphers,
     textService: TextService,
+    fileService: FileService,
     dateFormatter: DateFormatter,
     gpgKeyImportService: GpgKeyImportService,
     gpgKeyEditorImportReconciler: GpgKeyEditorImportReconciler,
     gpgPublicKeyParser: GpgPublicKeyParser,
     gpgKeyExpirationService: GpgKeyExpirationService,
     gpgUserIdReplacementService: GpgUserIdReplacementService,
+    gpgUserIdUpdateService: GpgUserIdUpdateService,
     gpgUserIdRevocationService: GpgUserIdRevocationService,
     showMessage: ShowMessage,
     filePickerIntentSink: EventFlow<FilePickerIntent<*>>,
@@ -4247,12 +4864,13 @@ private suspend fun RememberStateFlowScope.produceGpgKeyState(
             },
             expirationService = gpgKeyExpirationService,
             userIdReplacementService = gpgUserIdReplacementService,
+            userIdUpdateService = gpgUserIdUpdateService,
             userIdRevocationService = gpgUserIdRevocationService,
         )
 
         suspend fun showImportConflict() {
             val msg = createGpgKeyImportToast(
-                title = translate(Res.string.gpg_key_import_failed_title),
+                title = translate(Res.string.key_import_failed_title, translate(Res.string.protocol_gpg)),
                 text = translate(Res.string.gpg_key_import_error_key_changed),
             )
             showMessage.copy(msg)
@@ -4284,7 +4902,7 @@ private suspend fun RememberStateFlowScope.produceGpgKeyState(
                     showMessage.copy(
                         ToastMessage(
                             type = ToastMessage.Type.SUCCESS,
-                            title = translate(Res.string.gpg_key_import_success_title),
+                            title = translate(Res.string.key_import_success_title, translate(Res.string.protocol_gpg)),
                         ),
                     )
                 }
@@ -4297,88 +4915,68 @@ private suspend fun RememberStateFlowScope.produceGpgKeyState(
             gpgKeyImportService.import(request)
         }
 
-        suspend fun importKey(
-            content: String,
-            fileName: String?,
-            passphrase: String?,
-            snapshot: GpgKeyMutationGuard.Snapshot,
-            onNeedsPassphrase: suspend (GpgKeyImportResult.NeedsPassphrase) -> Unit,
-        ) {
-            when (
-                val result = importGpgKey(
-                    GpgKeyImportRequest(
-                        content = content,
-                        fileName = fileName,
-                        passphrase = passphrase,
-                    ),
-                )
-            ) {
-                is GpgKeyImportResult.Success -> {
-                    publishImportedKey(snapshot, result.gpgKey)
-                }
-
-                is GpgKeyImportResult.NeedsPassphrase -> {
-                    onNeedsPassphrase(result)
-                }
-
-                is GpgKeyImportResult.Error -> {
-                    val msg = createLocalizedGpgKeyImportErrorToast(result.reason)
-                    showMessage.copy(msg)
-                }
-            }
-        }
-
         suspend fun onImportKeyWithPassphrase(
             result: GpgKeyImportResult.NeedsPassphrase,
             fileName: String?,
-            content: String,
+            content: ByteArray,
             snapshot: GpgKeyMutationGuard.Snapshot,
         ) {
-            if (!keyMutations.isCurrent(snapshot)) {
-                showImportConflict()
-                return
-            }
-            val passphraseTitle = translate(Res.string.gpg_key_import_passphrase_title)
-            val passphraseHint = translate(Res.string.gpg_key_import_passphrase_hint)
+            suspend fun isCurrent(): Boolean = keyMutations.isCurrent(snapshot)
+                .also { current -> if (!current) showImportConflict() }
 
-            val intent = createConfirmationDialogIntent(
-                confirmationRouteFactory = confirmationRouteFactory,
-                item = ConfirmationRoute.Args.Item.StringItem(
-                    key = "$id.passphrase",
-                    title = passphraseTitle,
-                    hint = passphraseHint,
-                    type = ConfirmationRoute.Args.Item.StringItem.Type.Password,
-                    canBeEmpty = false,
-                ),
-                title = translate(Res.string.gpg_key_import_passphrase_dialog_title),
-                message = translate(
-                    Res.string.gpg_key_import_passphrase_dialog_message,
-                    result.formatLabel,
-                ),
-            ) { passphrase ->
-                screenScope.launch {
-                    importKey(
-                        content = content,
-                        fileName = fileName,
-                        passphrase = passphrase,
-                        snapshot = snapshot,
-                        onNeedsPassphrase = {
-                            val msg = createLocalizedGpgKeyImportPassphraseErrorToast()
-                            showMessage.copy(msg)
-                        },
+            importGpgKeyWithPassphrases(
+                initial = result,
+                importGpgKey = { passphrases ->
+                    importGpgKey(
+                        GpgKeyImportRequest(
+                            content = content,
+                            fileName = fileName,
+                            passphrases = passphrases,
+                        ),
                     )
-                }
-            }
-            navigate(intent)
+                },
+                promptPassphrase = { formatLabel, invalid ->
+                    if (isCurrent()) {
+                        awaitGpgKeyPassphrase(
+                            confirmationRouteFactory = confirmationRouteFactory,
+                            key = "$id.passphrase",
+                            formatLabel = formatLabel,
+                            invalid = invalid,
+                        )
+                    } else {
+                        null
+                    }
+                },
+                promptComponentPassphrases = { components, invalidFingerprints ->
+                    if (isCurrent()) {
+                        awaitGpgKeyComponentPassphrases(
+                            confirmationRouteFactory = confirmationRouteFactory,
+                            keyPrefix = "$id.passphrase",
+                            components = components,
+                            invalidFingerprints = invalidFingerprints,
+                        )
+                    } else {
+                        null
+                    }
+                },
+                onSuccess = { importedGpgKey ->
+                    publishImportedKey(snapshot, importedGpgKey)
+                },
+                onError = { reason ->
+                    val msg = createLocalizedGpgKeyImportErrorToast(reason)
+                    showMessage.copy(msg)
+                },
+            )
         }
 
+        // A dropped key arrives as a copy only this import needs.
         suspend fun onImportKey(
             info: FilePickerResult,
-        ) {
+        ) = fileService.useDroppedCopy(info.uri.toString()) {
             val snapshot = keyMutations.snapshot()
             handleGpgKeyFileImport(
                 info = info,
-                readText = textService::readFromFileAsText,
+                readBytes = textService::readFromFileAsBytes,
                 importGpgKey = ::importGpgKey,
                 onSuccess = { importedGpgKey ->
                     publishImportedKey(snapshot, importedGpgKey)
@@ -4456,100 +5054,6 @@ private suspend fun RememberStateFlowScope.produceGpgKeyState(
             }
         }
 
-        suspend fun showIdentityReplacementError(
-            reason: GpgUserIdReplacementError? = null,
-        ) = showMessage.copy(
-            createLocalizedGpgUserIdReplacementFailureToast(reason),
-        )
-
-        suspend fun replaceIdentity(
-            snapshot: GpgKeyMutationGuard.Snapshot,
-            oldIdentityId: String,
-            newUserId: String,
-        ) {
-            when (
-                val outcome = keyMutationCoordinator.replaceUserId(
-                    snapshot = snapshot,
-                    oldIdentityId = oldIdentityId,
-                    newUserId = newUserId,
-                )
-            ) {
-                DraftGpgKeyMutationOutcome.Busy -> Unit
-                DraftGpgKeyMutationOutcome.Conflict ->
-                    showIdentityReplacementError(GpgUserIdReplacementError.TargetNotFound)
-
-                DraftGpgKeyMutationOutcome.Unsupported ->
-                    showIdentityReplacementError(GpgUserIdReplacementError.UnsupportedPlatform)
-
-                DraftGpgKeyMutationOutcome.Failed -> showIdentityReplacementError()
-
-                is DraftGpgKeyMutationOutcome.Complete -> when (val result = outcome.result) {
-                    is GpgUserIdReplacementResult.Success -> showMessage.copy(
-                        ToastMessage(
-                            type = ToastMessage.Type.SUCCESS,
-                            title = translate(Res.string.gpg_user_id_replacement_success_title),
-                            text = translate(
-                                if (result.changed) {
-                                    Res.string.gpg_user_id_replacement_success_message
-                                } else {
-                                    Res.string.gpg_user_id_replacement_already_done_message
-                                },
-                            ),
-                        ),
-                    )
-
-                    is GpgUserIdReplacementResult.Error ->
-                        showIdentityReplacementError(result.reason)
-                }
-            }
-        }
-
-        suspend fun showIdentityRevocationError(
-            reason: GpgUserIdRevocationError? = null,
-        ) = showMessage.copy(
-            createLocalizedGpgUserIdRevocationFailureToast(reason),
-        )
-
-        suspend fun revokeIdentity(
-            snapshot: GpgKeyMutationGuard.Snapshot,
-            identityId: String,
-        ) {
-            when (
-                val outcome = keyMutationCoordinator.revokeUserId(
-                    snapshot = snapshot,
-                    identityId = identityId,
-                )
-            ) {
-                DraftGpgKeyMutationOutcome.Busy -> Unit
-                DraftGpgKeyMutationOutcome.Conflict ->
-                    showIdentityRevocationError(GpgUserIdRevocationError.TargetNotFound)
-
-                DraftGpgKeyMutationOutcome.Unsupported ->
-                    showIdentityRevocationError(GpgUserIdRevocationError.UnsupportedPlatform)
-
-                DraftGpgKeyMutationOutcome.Failed -> showIdentityRevocationError()
-
-                is DraftGpgKeyMutationOutcome.Complete -> when (val result = outcome.result) {
-                    is GpgUserIdRevocationResult.Success -> showMessage.copy(
-                        ToastMessage(
-                            type = ToastMessage.Type.SUCCESS,
-                            title = translate(Res.string.gpg_user_id_revocation_success_title),
-                            text = translate(
-                                if (result.changed) {
-                                    Res.string.gpg_user_id_revocation_success_message
-                                } else {
-                                    Res.string.gpg_user_id_revocation_already_done_message
-                                },
-                            ),
-                        ),
-                    )
-
-                    is GpgUserIdRevocationResult.Error ->
-                        showIdentityRevocationError(result.reason)
-                }
-            }
-        }
-
         suspend fun formatExpiration(
             expiresAt: Instant?,
         ): String = expiresAt
@@ -4575,86 +5079,6 @@ private suspend fun RememberStateFlowScope.produceGpgKeyState(
             ) { change ->
                 screenScope.launch {
                     updateExpiration(snapshot, change)
-                }
-            }
-        }
-
-        fun GpgPublicKeyInfo.selectionIdentities(): List<GpgUserIdSelectionIdentity> =
-            userIdDetails
-                .distinctBy { identity -> identity.identityId }
-                .map { identity ->
-                    GpgUserIdSelectionIdentity(
-                        identityId = identity.identityId,
-                        userId = identity.userId,
-                    )
-                }
-
-        suspend fun requestIdentityReplacement(
-            expectedKey: GeneratedGpgKey,
-            keyInfo: GpgPublicKeyInfo,
-        ) {
-            if (keyMutationCoordinator.inProgress.value) {
-                return
-            }
-            val snapshot = keyMutations.snapshot()
-            if (snapshot.key != expectedKey) {
-                showIdentityReplacementError(GpgUserIdReplacementError.TargetNotFound)
-                return
-            }
-            val identities = keyInfo.selectionIdentities()
-            requestGpgUserIdSelection(
-                activeIdentities = identities,
-                mode = GpgUserIdSelectionRoute.Args.Mode.Replacement,
-            ) { oldIdentityId ->
-                screenScope.launch {
-                    if (!keyMutations.isCurrent(snapshot)) {
-                        showIdentityReplacementError(GpgUserIdReplacementError.TargetNotFound)
-                        return@launch
-                    }
-                    val oldUserId = identities
-                        .firstOrNull { identity -> identity.identityId == oldIdentityId }
-                        ?.userId
-                    if (oldUserId == null) {
-                        showIdentityReplacementError(GpgUserIdReplacementError.TargetNotFound)
-                        return@launch
-                    }
-                    requestGpgUserIdReplacementValue(
-                        oldUserId = oldUserId,
-                        activeUserIds = identities.map { identity -> identity.userId },
-                    ) { newUserId ->
-                        screenScope.launch {
-                            replaceIdentity(
-                                snapshot = snapshot,
-                                oldIdentityId = oldIdentityId,
-                                newUserId = newUserId,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        suspend fun requestIdentityRevocation(
-            expectedKey: GeneratedGpgKey,
-            keyInfo: GpgPublicKeyInfo,
-        ) {
-            if (keyMutationCoordinator.inProgress.value) {
-                return
-            }
-            val snapshot = keyMutations.snapshot()
-            if (snapshot.key != expectedKey) {
-                showIdentityRevocationError(GpgUserIdRevocationError.TargetNotFound)
-                return
-            }
-            requestGpgUserIdSelection(
-                activeIdentities = keyInfo.selectionIdentities(),
-                mode = GpgUserIdSelectionRoute.Args.Mode.Revocation,
-            ) { identityId ->
-                screenScope.launch {
-                    revokeIdentity(
-                        snapshot = snapshot,
-                        identityId = identityId,
-                    )
                 }
             }
         }
@@ -4717,70 +5141,35 @@ private suspend fun RememberStateFlowScope.produceGpgKeyState(
             }
         }
 
-        suspend fun createIdentityMutationDecor(
-            value: GeneratedGpgKey,
-            keyInfo: Loadable<GpgPublicKeyInfo?>,
-            updateInProgress: Boolean,
-            serviceSupported: Boolean,
-            unavailableRes: StringResource,
-            privateKeyRequiredRes: StringResource,
-            identityRestriction: (GpgPublicKeyInfo) -> StringResource?,
-            request: suspend (GeneratedGpgKey, GpgPublicKeyInfo) -> Unit,
-        ): GpgKeyDecor2Brr.SupportingRow? {
-            if (value.publicKeyArmored.isBlank() || keyInfo is Loadable.Loading) {
-                return null
-            }
-            val loadedKeyInfo = (keyInfo as Loadable.Ok).value
-            val supportingText = when {
-                loadedKeyInfo == null -> translate(
-                    if (gpgPublicKeyParser.isSupported) {
-                        Res.string.gpg_key_expiry_key_unreadable
-                    } else {
-                        unavailableRes
-                    },
-                )
-
-                value.privateKeyArmored.isBlank() -> translate(privateKeyRequiredRes)
-                !serviceSupported -> translate(unavailableRes)
-                loadedKeyInfo.revoked ->
-                    translate(Res.string.gpg_user_id_mutation_key_revoked_message)
-
-                else -> identityRestriction(loadedKeyInfo)?.let { translate(it) }
-            }
-            val canMutate = loadedKeyInfo != null &&
-                value.privateKeyArmored.isNotBlank() &&
-                serviceSupported &&
-                !loadedKeyInfo.revoked &&
-                identityRestriction(loadedKeyInfo) == null &&
-                !updateInProgress
-            return GpgKeyDecor2Brr.SupportingRow(
-                text = supportingText,
-                onClick = if (canMutate) {
-                    {
-                        screenScope.launch {
-                            request(value, loadedKeyInfo)
-                        }
-                    }
-                } else {
-                    null
-                },
-            )
-        }
+        val userIds = GpgUserIdsStateProducer(
+            scope = screenScope,
+            mutations = keyMutations,
+            coordinator = keyMutationCoordinator,
+            translator = this,
+            formatDateTime = dateFormatter::formatDateTimeWithSeconds,
+        )
 
         val parsedKeyFlow = sink.withLatestAsyncDecoration { value ->
-            value.publicKeyArmored
+            // The secret certificate retains local-only identity history that an
+            // ordinary public export intentionally withholds.
+            value.privateKeyArmored.ifBlank { value.publicKeyArmored }
                 .takeIf { it.isNotBlank() }
-                ?.let { publicKeyArmored ->
+                ?.let { keyMaterial ->
                     withContext(Dispatchers.Default) {
                         gpgPublicKeyParser.parsePrimaryKeyInfo(
-                            armored = publicKeyArmored,
+                            armored = keyMaterial,
                             fingerprint = value.fingerprint,
                         )
                     }
                 }
         }
         val stateItem = LocalStateItem<GpgKeyDecor2Brr, CreateRequest>(
-            flow = combine(parsedKeyFlow, keyMutationCoordinator.inProgress) { (value, keyInfo), updateInProgress ->
+            flow = combine(
+                parsedKeyFlow,
+                keyMutationCoordinator.inProgress,
+                userIds.editor,
+            ) { (value, keyInfo), updateInProgress, editor ->
+                val info = (keyInfo as? Loadable.Ok)?.value
                 GpgKeyDecor2Brr(
                     gpgKey = value,
                     expiration = createExpirationDecor(
@@ -4788,40 +5177,22 @@ private suspend fun RememberStateFlowScope.produceGpgKeyState(
                         keyInfo = keyInfo,
                         updateInProgress = updateInProgress,
                     ),
-                    identityReplacement = createIdentityMutationDecor(
-                        value = value,
-                        keyInfo = keyInfo,
-                        updateInProgress = updateInProgress,
-                        serviceSupported = gpgUserIdReplacementService.isSupported,
-                        unavailableRes = Res.string.gpg_user_id_replacement_unavailable,
-                        privateKeyRequiredRes =
-                            Res.string.gpg_user_id_replacement_private_key_required,
-                        identityRestriction = { info ->
-                            Res.string.gpg_user_id_replacement_no_identity_message
-                                .takeIf { info.userIdDetails.isEmpty() }
-                        },
-                        request = ::requestIdentityReplacement,
-                    ),
-                    identityRevocation = createIdentityMutationDecor(
-                        value = value,
-                        keyInfo = keyInfo,
-                        updateInProgress = updateInProgress,
-                        serviceSupported = gpgUserIdRevocationService.isSupported,
-                        unavailableRes = Res.string.gpg_user_id_revocation_unavailable,
-                        privateKeyRequiredRes =
-                            Res.string.gpg_user_id_revocation_private_key_required,
-                        identityRestriction = { info ->
-                            when {
-                                info.userIdDetails.isEmpty() ->
-                                    Res.string.gpg_user_id_revocation_no_identity_message
-
-                                info.userIdDetails.size == 1 ->
-                                    Res.string.gpg_user_id_revocation_last_identity_message
-
-                                else -> null
-                            }
-                        },
-                        request = ::requestIdentityRevocation,
+                    identityManagement = if (value.publicKeyArmored.isNotBlank()) {
+                        GpgKeyDecor2Brr.SupportingRow(
+                            value = info?.userIdDetails?.firstOrNull { it.primary }?.userId,
+                            text = info?.let {
+                                val count = it.userIdDetails.size
+                                translate(Res.plurals.gpg_user_ids_count_plural, count, count)
+                            },
+                            onClick = (userIds::open).takeUnless { updateInProgress },
+                        )
+                    } else null,
+                    userIds = userIds.state(
+                        key = value,
+                        info = info,
+                        loading = keyInfo == Loadable.Loading,
+                        busy = updateInProgress,
+                        editor = editor,
                     ),
                     enabled = !updateInProgress,
                     onChange = {
@@ -4854,12 +5225,16 @@ private suspend fun RememberStateFlowScope.produceGpgKeyState(
         )
         AddStateItem.GpgKey(
             id = id,
-            fileDrop = AddStateItem.FileDrop(
+            fileDrop = FileDrop(
                 text = translate(Res.string.gpg_key_import_drop_here),
                 onFileDrop = { info ->
                     if (!keyMutationCoordinator.inProgress.value) {
                         screenScope.launch {
                             onImportKey(info)
+                        }
+                    } else {
+                        appScope.launch {
+                            fileService.deleteDroppedCopy(info.uri.toString())
                         }
                     }
                 },
@@ -4882,27 +5257,27 @@ suspend fun TranslatorScope.createLocalizedGpgKeyImportErrorToast(
     reason: GpgKeyImportError,
 ): ToastMessage = when (reason) {
     GpgKeyImportError.Empty -> createGpgKeyImportToast(
-        title = translate(Res.string.gpg_key_import_failed_title),
+        title = translate(Res.string.key_import_failed_title, translate(Res.string.protocol_gpg)),
         text = translate(Res.string.gpg_key_import_error_empty),
     )
     GpgKeyImportError.UnsupportedFormat -> createGpgKeyImportToast(
-        title = translate(Res.string.gpg_key_import_failed_title),
+        title = translate(Res.string.key_import_failed_title, translate(Res.string.protocol_gpg)),
         text = translate(Res.string.gpg_key_import_error_unsupported_format),
     )
     GpgKeyImportError.UnsupportedPlatform -> createGpgKeyImportToast(
-        title = translate(Res.string.gpg_key_import_failed_title),
+        title = translate(Res.string.key_import_failed_title, translate(Res.string.protocol_gpg)),
         text = translate(Res.string.gpg_key_import_error_unsupported_platform),
     )
     GpgKeyImportError.InvalidPassphrase -> createGpgKeyImportToast(
-        title = translate(Res.string.gpg_key_import_failed_title),
-        text = translate(Res.string.gpg_key_import_error_invalid_passphrase),
+        title = translate(Res.string.key_import_failed_title, translate(Res.string.protocol_gpg)),
+        text = translate(Res.string.key_import_error_invalid_passphrase, translate(Res.string.protocol_gpg)),
     )
     GpgKeyImportError.MalformedKey -> createGpgKeyImportToast(
-        title = translate(Res.string.gpg_key_import_failed_title),
-        text = translate(Res.string.gpg_key_import_error_malformed_key),
+        title = translate(Res.string.key_import_failed_title, translate(Res.string.protocol_gpg)),
+        text = translate(Res.string.key_import_error_malformed_key, translate(Res.string.protocol_gpg)),
     )
     GpgKeyImportError.MultipleKeys -> createGpgKeyImportToast(
-        title = translate(Res.string.gpg_key_import_failed_title),
+        title = translate(Res.string.key_import_failed_title, translate(Res.string.protocol_gpg)),
         text = translate(Res.string.gpg_key_import_error_multiple_keys),
     )
 }
@@ -4910,8 +5285,8 @@ suspend fun TranslatorScope.createLocalizedGpgKeyImportErrorToast(
 private suspend fun TranslatorScope.createLocalizedGpgKeyEditorImportErrorToast(
     reason: GpgKeyEditorImportError,
 ): ToastMessage = createGpgKeyImportToast(
-    title = translate(Res.string.gpg_key_import_failed_title),
-    text = translate(gpgKeyEditorImportFailureMessage(reason)),
+    title = translate(Res.string.key_import_failed_title, translate(Res.string.protocol_gpg)),
+    text = translate(gpgKeyEditorImportFailureMessage(reason), translate(Res.string.protocol_gpg)),
 )
 
 /**
@@ -4927,7 +5302,7 @@ internal fun gpgKeyEditorImportFailureMessage(
         Res.string.gpg_key_import_error_existing_malformed
 
     GpgKeyEditorImportError.IncomingMaterialInvalid ->
-        Res.string.gpg_key_import_error_malformed_key
+        Res.string.key_import_error_malformed_key
 
     GpgKeyEditorImportError.UnsupportedMaterial ->
         Res.string.gpg_key_import_error_unsupported_format
@@ -4948,13 +5323,8 @@ internal fun gpgKeyEditorImportFailureMessage(
 }
 
 suspend fun TranslatorScope.createLocalizedGpgKeyImportReadErrorToast(): ToastMessage = createGpgKeyImportToast(
-    title = translate(Res.string.gpg_key_import_failed_title),
-    text = translate(Res.string.gpg_key_import_error_read),
-)
-
-suspend fun TranslatorScope.createLocalizedGpgKeyImportPassphraseErrorToast(): ToastMessage = createGpgKeyImportToast(
-    title = translate(Res.string.gpg_key_import_failed_title),
-    text = translate(Res.string.gpg_key_import_error_passphrase_required),
+    title = translate(Res.string.key_import_failed_title, translate(Res.string.protocol_gpg)),
+    text = translate(Res.string.key_import_error_read),
 )
 
 private fun createGpgKeyImportToast(
@@ -4966,28 +5336,36 @@ private fun createGpgKeyImportToast(
     text = text,
 )
 
-internal suspend fun handleGpgKeyFileImport(
+/** Owns the file bytes until [block], including any passphrase prompt/retry, has completed. */
+private suspend fun withKeyFileBytes(
     info: FilePickerResult,
-    readText: suspend (String) -> String,
-    importGpgKey: suspend (GpgKeyImportRequest) -> GpgKeyImportResult,
-    onSuccess: suspend (GeneratedGpgKey) -> Unit,
-    onNeedsPassphrase: suspend (GpgKeyImportResult.NeedsPassphrase, String?, String) -> Unit,
-    onImportError: suspend (GpgKeyImportError) -> Unit,
+    readBytes: suspend (String) -> ByteArray,
     onReadError: suspend () -> Unit,
+    block: suspend (ByteArray) -> Unit,
 ) {
-    val content = kotlin.runCatching {
-        readText(info.uri.toString())
+    val content = runCatchingNonFatal {
+        readBytes(info.uri.toString())
     }.getOrElse {
         onReadError()
         return
     }
-    val fileName = info.name
+    content.useAndClear { block(it) }
+}
+
+internal suspend fun handleGpgKeyFileImport(
+    info: FilePickerResult,
+    readBytes: suspend (String) -> ByteArray,
+    importGpgKey: suspend (GpgKeyImportRequest) -> GpgKeyImportResult,
+    onSuccess: suspend (GeneratedGpgKey) -> Unit,
+    onNeedsPassphrase: suspend (GpgKeyImportResult.NeedsPassphrase, String?, ByteArray) -> Unit,
+    onImportError: suspend (GpgKeyImportError) -> Unit,
+    onReadError: suspend () -> Unit,
+) = withKeyFileBytes(info, readBytes, onReadError) { content ->
     when (
         val result = importGpgKey(
             GpgKeyImportRequest(
                 content = content,
-                fileName = fileName,
-                passphrase = null,
+                fileName = info.name,
             ),
         )
     ) {
@@ -4996,7 +5374,7 @@ internal suspend fun handleGpgKeyFileImport(
         }
 
         is GpgKeyImportResult.NeedsPassphrase -> {
-            onNeedsPassphrase(result, fileName, content)
+            onNeedsPassphrase(result, info.name, content)
         }
 
         is GpgKeyImportResult.Error -> {
@@ -5009,31 +5387,31 @@ suspend fun TranslatorScope.createLocalizedSshKeyImportErrorToast(
     reason: SshKeyImportError,
 ): ToastMessage = when (reason) {
     SshKeyImportError.UnsupportedFormat -> createSshKeyImportToast(
-        title = translate(Res.string.ssh_key_import_failed_title),
+        title = translate(Res.string.key_import_failed_title, translate(Res.string.protocol_ssh)),
         text = translate(Res.string.ssh_key_import_error_unsupported_format),
     )
     SshKeyImportError.UnsupportedAlgorithm -> createSshKeyImportToast(
-        title = translate(Res.string.ssh_key_import_failed_title),
+        title = translate(Res.string.key_import_failed_title, translate(Res.string.protocol_ssh)),
         text = translate(Res.string.ssh_key_import_error_unsupported_algorithm),
     )
     SshKeyImportError.InvalidPassphrase -> createSshKeyImportToast(
-        title = translate(Res.string.ssh_key_import_failed_title),
-        text = translate(Res.string.ssh_key_import_error_invalid_passphrase),
+        title = translate(Res.string.key_import_failed_title, translate(Res.string.protocol_ssh)),
+        text = translate(Res.string.key_import_error_invalid_passphrase, translate(Res.string.protocol_ssh)),
     )
     SshKeyImportError.MalformedKey -> createSshKeyImportToast(
-        title = translate(Res.string.ssh_key_import_failed_title),
-        text = translate(Res.string.ssh_key_import_error_malformed_key),
+        title = translate(Res.string.key_import_failed_title, translate(Res.string.protocol_ssh)),
+        text = translate(Res.string.key_import_error_malformed_key, translate(Res.string.protocol_ssh)),
     )
 }
 
 suspend fun TranslatorScope.createLocalizedSshKeyImportReadErrorToast(): ToastMessage = createSshKeyImportToast(
-    title = translate(Res.string.ssh_key_import_failed_title),
-    text = translate(Res.string.ssh_key_import_error_read),
+    title = translate(Res.string.key_import_failed_title, translate(Res.string.protocol_ssh)),
+    text = translate(Res.string.key_import_error_read),
 )
 
 suspend fun TranslatorScope.createLocalizedSshKeyImportPassphraseErrorToast(): ToastMessage = createSshKeyImportToast(
-    title = translate(Res.string.ssh_key_import_failed_title),
-    text = translate(Res.string.ssh_key_import_error_passphrase_required),
+    title = translate(Res.string.key_import_failed_title, translate(Res.string.protocol_ssh)),
+    text = translate(Res.string.key_import_error_passphrase_required, translate(Res.string.protocol_ssh)),
 )
 
 private fun createSshKeyImportToast(
@@ -5047,25 +5425,24 @@ private fun createSshKeyImportToast(
 
 internal suspend fun handleSshKeyFileImport(
     info: FilePickerResult,
-    readText: suspend (String) -> String,
+    readBytes: suspend (String) -> ByteArray,
     importSshKey: suspend (SshKeyImportRequest) -> SshKeyImportResult,
     onSuccess: suspend (KeyPair) -> Unit,
-    onNeedsPassphrase: suspend (SshKeyImportResult.NeedsPassphrase, String?, String) -> Unit,
+    onNeedsPassphrase: suspend (SshKeyImportResult.NeedsPassphrase, String?, ByteArray) -> Unit,
     onImportError: suspend (SshKeyImportError) -> Unit,
     onReadError: suspend () -> Unit,
-) {
-    val content = kotlin.runCatching {
-        readText(info.uri.toString())
-    }.getOrElse {
-        onReadError()
-        return
+    onCertificate: suspend (String) -> Unit,
+) = withKeyFileBytes(info, readBytes, onReadError) { content ->
+    if (isSshCertificateFile(content)) {
+        // A certificate is public, so its text needs no clearing.
+        onCertificate(content.decodeToString().trim())
+        return@withKeyFileBytes
     }
-    val fileName = info.name
     when (
         val result = importSshKey(
             SshKeyImportRequest(
                 content = content,
-                fileName = fileName,
+                fileName = info.name,
                 passphrase = null,
             ),
         )
@@ -5075,7 +5452,7 @@ internal suspend fun handleSshKeyFileImport(
         }
 
         is SshKeyImportResult.NeedsPassphrase -> {
-            onNeedsPassphrase(result, fileName, content)
+            onNeedsPassphrase(result, info.name, content)
         }
 
         is SshKeyImportResult.Error -> {
@@ -5261,4 +5638,26 @@ private suspend fun RememberStateFlowScope.createItem2(
             flow = flow,
         ),
     )
+}
+
+private data class TotpFieldParse(
+    val raw: String?,
+    val token: TotpToken? = null,
+) {
+    companion object {
+        fun of(raw: String) = TotpFieldParse(
+            raw = raw,
+            token = raw
+                .takeIf { it.isNotBlank() }
+                ?.let { TotpToken.parse(it).getOrNull() },
+        )
+    }
+
+    /**
+     * Only reports the [text] that was parsed, so a pending
+     * edit does not flash the error.
+     */
+    fun isUnsupported(text: String) = token == null &&
+            !raw.isNullOrBlank() &&
+            raw == text
 }

@@ -2,32 +2,25 @@ package com.artemchep.keyguard.crypto
 
 import com.artemchep.keyguard.common.model.GeneratedGpgKey
 import com.artemchep.keyguard.common.model.GpgKeyConfig
+import com.artemchep.keyguard.common.model.GpgKeyVersion
 import com.artemchep.keyguard.common.service.crypto.GPG_KEY_EXPIRATION_MAX_INSTANT
 import com.artemchep.keyguard.common.service.crypto.GpgKeyGenerator
 import com.artemchep.keyguard.common.service.crypto.GpgKeyMetadataResolver
 import com.artemchep.keyguard.common.service.crypto.resolve
+import java.util.Date
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
 import org.bouncycastle.bcpg.PublicKeyPacket
 import org.bouncycastle.bcpg.SignatureSubpacketTags
 import org.bouncycastle.openpgp.api.SignatureParameters
 import org.bouncycastle.openpgp.api.jcajce.JcaOpenPGPKeyGenerator
-import org.kodein.di.DirectDI
-import org.kodein.di.instance
-import java.util.Date
-import kotlinx.datetime.TimeZone
-import kotlin.time.Clock
-import kotlin.time.Instant
 
 class BcGpgKeyGeneratorTestOracle(
     private val metadataResolver: GpgKeyMetadataResolver = NativeGpgKeyMetadataResolver,
     private val now: () -> Instant = { Clock.System.now() },
     private val timeZone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) : GpgKeyGenerator {
-    constructor(
-        directDI: DirectDI,
-    ) : this(
-        metadataResolver = directDI.instance(),
-    )
-
     override fun generate(
         config: GpgKeyConfig,
     ): GeneratedGpgKey {
@@ -54,7 +47,7 @@ class BcGpgKeyGeneratorTestOracle(
         }
         val expirySignatureParameters = expirationSignatureParameters(expirationSeconds)
         val generator = JcaOpenPGPKeyGenerator(
-            PublicKeyPacket.VERSION_4,
+            if (config.version == GpgKeyVersion.V6) PublicKeyPacket.VERSION_6 else PublicKeyPacket.VERSION_4,
             creationTime,
             provider,
         )
@@ -70,16 +63,25 @@ class BcGpgKeyGeneratorTestOracle(
             // subkey. BC attaches the correct key-flags subpackets to each.
             is GpgKeyConfig.Modern -> generator
                 .withPrimaryKey(
-                    { it.generateLegacyEd25519KeyPair() },
+                    {
+                        if (config.version == GpgKeyVersion.V6) it.generateEd25519KeyPair()
+                        else it.generateLegacyEd25519KeyPair()
+                    },
                     expirySignatureParameters,
                 )
                 .addSigningSubkey(
-                    { it.generateLegacyEd25519KeyPair() },
+                    {
+                        if (config.version == GpgKeyVersion.V6) it.generateEd25519KeyPair()
+                        else it.generateLegacyEd25519KeyPair()
+                    },
                     expirySignatureParameters,
                     null,
                 )
                 .addEncryptionSubkey(
-                    { it.generateLegacyX25519KeyPair() },
+                    {
+                        if (config.version == GpgKeyVersion.V6) it.generateX25519KeyPair()
+                        else it.generateLegacyX25519KeyPair()
+                    },
                     expirySignatureParameters,
                 )
                 .addUserId(userId, expirySignatureParameters)

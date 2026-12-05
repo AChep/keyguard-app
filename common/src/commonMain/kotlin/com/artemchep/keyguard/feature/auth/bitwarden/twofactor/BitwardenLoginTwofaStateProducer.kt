@@ -1,18 +1,20 @@
 package com.artemchep.keyguard.feature.auth.bitwarden.twofactor
 
+import com.artemchep.keyguard.provider.bitwarden.transport.webClientCertificate
 import androidx.compose.runtime.Composable
 import arrow.core.Either
 import arrow.core.right
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.effectTap
+import com.artemchep.keyguard.common.io.handleErrorTap
 import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.model.ToastMessage
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.deeplink.DeeplinkService
 import com.artemchep.keyguard.common.service.text.Base64Service
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
-import com.artemchep.keyguard.feature.auth.common.textFieldHandle
 import com.artemchep.keyguard.feature.auth.common.Validated
+import com.artemchep.keyguard.feature.auth.common.textFieldHandle
 import com.artemchep.keyguard.feature.loading.LoadingTask
 import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
@@ -24,14 +26,16 @@ import com.artemchep.keyguard.provider.bitwarden.api.builder.buildWebVaultUrl
 import com.artemchep.keyguard.provider.bitwarden.model.TwoFactorProvider
 import com.artemchep.keyguard.provider.bitwarden.model.TwoFactorProviderArgument
 import com.artemchep.keyguard.provider.bitwarden.model.TwoFactorProviderType
-import com.artemchep.keyguard.provider.bitwarden.usecase.internal.AddAccount
-import com.artemchep.keyguard.provider.bitwarden.usecase.internal.RequestEmailTfa
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
 import io.ktor.http.URLBuilder
 import io.ktor.http.URLParserException
 import io.ktor.http.Url
 import io.ktor.http.appendPathSegments
+import kotlin.collections.get
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Instant
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -45,30 +49,21 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
-import kotlin.time.Clock
-import kotlin.time.Instant
+import kotlinx.coroutines.job
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
-import org.kodein.di.compose.localDI
-import org.kodein.di.direct
-import org.kodein.di.instance
-import kotlin.collections.get
-import kotlin.time.Duration
+import org.koin.compose.currentKoinScope
 
 @Composable
 fun produceLoginTwofaScreenState(
     args: BitwardenLoginTwofaRoute.Args,
     transmitter: RouteResultTransmitter<Unit>,
     defaultRememberMe: Boolean = false,
-) = with(localDI().direct) {
+) = with(currentKoinScope()) {
     produceLoginTwofaScreenState(
-        cryptoGenerator = instance(),
-        base64Service = instance(),
-        deeplinkService = instance(),
-        json = instance(),
-        addAccount = instance(),
-        requestEmailTfa = instance(),
+        cryptoGenerator = get(),
+        base64Service = get(),
+        deeplinkService = get(),
+        json = get(),
         args = args,
         transmitter = transmitter,
         defaultRememberMe = defaultRememberMe,
@@ -81,8 +76,6 @@ fun produceLoginTwofaScreenState(
     base64Service: Base64Service,
     deeplinkService: DeeplinkService,
     json: Json,
-    addAccount: AddAccount,
-    requestEmailTfa: RequestEmailTfa,
     args: BitwardenLoginTwofaRoute.Args,
     transmitter: RouteResultTransmitter<Unit>,
     defaultRememberMe: Boolean = false,
@@ -93,8 +86,6 @@ fun produceLoginTwofaScreenState(
         state = BitwardenLoginTwofaState.Skeleton,
     ),
     args = arrayOf(
-        addAccount,
-        requestEmailTfa,
         args,
         transmitter,
     ),
@@ -104,8 +95,6 @@ fun produceLoginTwofaScreenState(
         base64Service = base64Service,
         deeplinkService = deeplinkService,
         json = json,
-        addAccount = addAccount,
-        requestEmailTfa = requestEmailTfa,
         args = args,
         transmitter = transmitter,
         defaultRememberMe = defaultRememberMe,
@@ -117,12 +106,13 @@ suspend fun RememberStateFlowScope.bitwardenLoginTwofaStateProducer(
     base64Service: Base64Service,
     deeplinkService: DeeplinkService,
     json: Json,
-    addAccount: AddAccount,
-    requestEmailTfa: RequestEmailTfa,
     args: BitwardenLoginTwofaRoute.Args,
     transmitter: RouteResultTransmitter<Unit>,
     defaultRememberMe: Boolean = false,
 ): Flow<TwoFactorState> {
+    screenScope.coroutineContext.job.invokeOnCompletion {
+        args.continuation.onDismiss()
+    }
     val actionExecutor = screenExecutor()
 
     val providersComparator = compareBy<TwoFactorProvider>(
@@ -178,7 +168,6 @@ suspend fun RememberStateFlowScope.bitwardenLoginTwofaStateProducer(
                     TwoFactorProviderType.Authenticator ->
                         createStateFlowForAuthenticator(
                             actionExecutor = actionExecutor,
-                            addAccount = addAccount,
                             args = args,
                             provider = providerArgs as TwoFactorProviderArgument.Authenticator,
                             transmitter = transmitter,
@@ -188,7 +177,6 @@ suspend fun RememberStateFlowScope.bitwardenLoginTwofaStateProducer(
                     TwoFactorProviderType.YubiKey ->
                         createStateFlowForYubiKey(
                             actionExecutor = actionExecutor,
-                            addAccount = addAccount,
                             args = args,
                             provider = providerArgs as TwoFactorProviderArgument.YubiKey,
                             transmitter = transmitter,
@@ -199,8 +187,6 @@ suspend fun RememberStateFlowScope.bitwardenLoginTwofaStateProducer(
                         createStateFlowForEmail(
                             cryptoGenerator = cryptoGenerator,
                             actionExecutor = actionExecutor,
-                            addAccount = addAccount,
-                            requestEmailTfa = requestEmailTfa,
                             args = args,
                             provider = providerArgs as TwoFactorProviderArgument.Email,
                             transmitter = transmitter,
@@ -211,8 +197,6 @@ suspend fun RememberStateFlowScope.bitwardenLoginTwofaStateProducer(
                         createStateFlowForEmailNewDevice(
                             cryptoGenerator = cryptoGenerator,
                             actionExecutor = actionExecutor,
-                            addAccount = addAccount,
-                            requestEmailTfa = requestEmailTfa,
                             args = args,
                             provider = providerArgs as TwoFactorProviderArgument.EmailNewDevice,
                             transmitter = transmitter,
@@ -221,7 +205,6 @@ suspend fun RememberStateFlowScope.bitwardenLoginTwofaStateProducer(
                     TwoFactorProviderType.Duo ->
                         createStateFlowForDuo(
                             actionExecutor = actionExecutor,
-                            addAccount = addAccount,
                             args = args,
                             provider = providerArgs as TwoFactorProviderArgument.Duo,
                             transmitter = transmitter,
@@ -231,7 +214,6 @@ suspend fun RememberStateFlowScope.bitwardenLoginTwofaStateProducer(
                     TwoFactorProviderType.OrganizationDuo ->
                         createStateFlowForOrganizationDuo(
                             actionExecutor = actionExecutor,
-                            addAccount = addAccount,
                             args = args,
                             provider = providerArgs as TwoFactorProviderArgument.OrganizationDuo,
                             transmitter = transmitter,
@@ -240,12 +222,9 @@ suspend fun RememberStateFlowScope.bitwardenLoginTwofaStateProducer(
 
                     TwoFactorProviderType.Fido2WebAuthn ->
                         createStateFlowForFido2WebAuthn(
-                            cryptoGenerator = cryptoGenerator,
                             base64Service = base64Service,
                             deeplinkService = deeplinkService,
                             json = json,
-                            actionExecutor = actionExecutor,
-                            addAccount = addAccount,
                             args = args,
                             provider = providerArgs as TwoFactorProviderArgument.Fido2WebAuthn,
                             transmitter = transmitter,
@@ -307,7 +286,6 @@ private fun RememberStateFlowScope.createStateFlowForUnsupported(
 
 private fun RememberStateFlowScope.createStateFlowForAuthenticator(
     actionExecutor: LoadingTask,
-    addAccount: AddAccount,
     args: BitwardenLoginTwofaRoute.Args,
     provider: TwoFactorProviderArgument.Authenticator,
     transmitter: RouteResultTransmitter<Unit>,
@@ -343,17 +321,12 @@ private fun RememberStateFlowScope.createStateFlowForAuthenticator(
             onClick = if (canLogin) {
                 // lambda
                 {
-                    val io = addAccount(
-                        args.accountId,
-                        args.env,
+                    val io = args.continuation.authenticate(
                         ServerTwoFactorToken(
                             token = codeValidated.model,
                             provider = TwoFactorProviderType.Authenticator,
                             remember = rememberMe.checked,
                         ),
-                        args.clientSecret,
-                        args.email,
-                        args.password,
                     ).effectTap {
                         transmitter(Unit)
                     }
@@ -377,7 +350,6 @@ private fun RememberStateFlowScope.createStateFlowForAuthenticator(
 
 private fun RememberStateFlowScope.createStateFlowForYubiKey(
     actionExecutor: LoadingTask,
-    addAccount: AddAccount,
     args: BitwardenLoginTwofaRoute.Args,
     provider: TwoFactorProviderArgument.YubiKey,
     transmitter: RouteResultTransmitter<Unit>,
@@ -389,17 +361,12 @@ private fun RememberStateFlowScope.createStateFlowForYubiKey(
         token: String,
         remember: Boolean,
     ) {
-        val io = addAccount(
-            args.accountId,
-            args.env,
+        val io = args.continuation.authenticate(
             ServerTwoFactorToken(
                 token = token,
                 provider = TwoFactorProviderType.YubiKey,
                 remember = remember,
             ),
-            args.clientSecret,
-            args.email,
-            args.password,
         ).effectTap {
             transmitter(Unit)
         }
@@ -446,8 +413,6 @@ private fun RememberStateFlowScope.createStateFlowForYubiKey(
 private fun RememberStateFlowScope.createStateFlowForEmail(
     cryptoGenerator: CryptoGenerator,
     actionExecutor: LoadingTask,
-    addAccount: AddAccount,
-    requestEmailTfa: RequestEmailTfa,
     args: BitwardenLoginTwofaRoute.Args,
     provider: TwoFactorProviderArgument.Email,
     transmitter: RouteResultTransmitter<Unit>,
@@ -463,11 +428,7 @@ private fun RememberStateFlowScope.createStateFlowForEmail(
     val onResendFlow = createResendFlow(
         cryptoGenerator = cryptoGenerator,
         prefix = "email.send_email",
-        io = requestEmailTfa(
-            args.env,
-            args.email,
-            args.password,
-        ).effectTap {
+        io = args.continuation.resendEmail().effectTap {
             val model = ToastMessage(
                 title = translate(Res.string.requested_verification_email),
             )
@@ -499,17 +460,12 @@ private fun RememberStateFlowScope.createStateFlowForEmail(
             onClick = if (canLogin) {
                 // lambda
                 {
-                    val io = addAccount(
-                        args.accountId,
-                        args.env,
+                    val io = args.continuation.authenticate(
                         ServerTwoFactorToken(
                             token = codeValidated.model,
                             provider = TwoFactorProviderType.Email,
                             remember = rememberMe.checked,
                         ),
-                        args.clientSecret,
-                        args.email,
-                        args.password,
                     ).effectTap {
                         transmitter(Unit)
                     }
@@ -536,8 +492,6 @@ private fun RememberStateFlowScope.createStateFlowForEmail(
 private fun RememberStateFlowScope.createStateFlowForEmailNewDevice(
     cryptoGenerator: CryptoGenerator,
     actionExecutor: LoadingTask,
-    addAccount: AddAccount,
-    requestEmailTfa: RequestEmailTfa,
     args: BitwardenLoginTwofaRoute.Args,
     provider: TwoFactorProviderArgument.EmailNewDevice,
     transmitter: RouteResultTransmitter<Unit>,
@@ -550,11 +504,7 @@ private fun RememberStateFlowScope.createStateFlowForEmailNewDevice(
     val onResendFlow = createResendFlow(
         cryptoGenerator = cryptoGenerator,
         prefix = "email_new_device.send_email",
-        io = requestEmailTfa(
-            args.env,
-            args.email,
-            args.password,
-        ).effectTap {
+        io = args.continuation.resendEmail().effectTap {
             val model = ToastMessage(
                 title = translate(Res.string.requested_verification_email),
             )
@@ -579,17 +529,12 @@ private fun RememberStateFlowScope.createStateFlowForEmailNewDevice(
             onClick = if (canLogin) {
                 // lambda
                 {
-                    val io = addAccount(
-                        args.accountId,
-                        args.env,
+                    val io = args.continuation.authenticate(
                         ServerTwoFactorToken(
                             token = codeValidated.model,
                             provider = TwoFactorProviderType.EmailNewDevice,
                             remember = false,
                         ),
-                        args.clientSecret,
-                        args.email,
-                        args.password,
                     ).effectTap {
                         transmitter(Unit)
                     }
@@ -614,14 +559,12 @@ private fun RememberStateFlowScope.createStateFlowForEmailNewDevice(
 
 private fun RememberStateFlowScope.createStateFlowForDuo(
     actionExecutor: LoadingTask,
-    addAccount: AddAccount,
     args: BitwardenLoginTwofaRoute.Args,
     provider: TwoFactorProviderArgument.Duo,
     transmitter: RouteResultTransmitter<Unit>,
     defaultRememberMe: Boolean,
 ): Flow<BitwardenLoginTwofaState> = createStateFlowForDuo(
     actionExecutor = actionExecutor,
-    addAccount = addAccount,
     args = args,
     providerHost = provider.host,
     providerSignature = provider.signature,
@@ -632,14 +575,12 @@ private fun RememberStateFlowScope.createStateFlowForDuo(
 
 private fun RememberStateFlowScope.createStateFlowForOrganizationDuo(
     actionExecutor: LoadingTask,
-    addAccount: AddAccount,
     args: BitwardenLoginTwofaRoute.Args,
     provider: TwoFactorProviderArgument.OrganizationDuo,
     transmitter: RouteResultTransmitter<Unit>,
     defaultRememberMe: Boolean,
 ): Flow<BitwardenLoginTwofaState> = createStateFlowForDuo(
     actionExecutor = actionExecutor,
-    addAccount = addAccount,
     args = args,
     providerHost = provider.host,
     providerSignature = provider.signature,
@@ -650,7 +591,6 @@ private fun RememberStateFlowScope.createStateFlowForOrganizationDuo(
 
 private fun RememberStateFlowScope.createStateFlowForDuo(
     actionExecutor: LoadingTask,
-    addAccount: AddAccount,
     args: BitwardenLoginTwofaRoute.Args,
     providerHost: String?,
     providerSignature: String?,
@@ -669,6 +609,7 @@ private fun RememberStateFlowScope.createStateFlowForDuo(
         }.build()
     }
 
+    val clientCertificate = args.env.webClientCertificate()
     val rememberMeSink = mutablePersistedFlow("remember_me") { defaultRememberMe }
 
     fun onComplete(
@@ -684,17 +625,12 @@ private fun RememberStateFlowScope.createStateFlowForDuo(
                 message(msg)
             },
             ifRight = { token ->
-                val io = addAccount(
-                    args.accountId,
-                    args.env,
+                val io = args.continuation.authenticate(
                     ServerTwoFactorToken(
                         token = token,
                         provider = providerType,
                         remember = rememberMeSink.value,
                     ),
-                    args.clientSecret,
-                    args.email,
-                    args.password,
                 ).effectTap {
                     transmitter(Unit)
                 }
@@ -718,127 +654,7 @@ private fun RememberStateFlowScope.createStateFlowForDuo(
             authUrl = authUrl.toString(),
             error = null,
             rememberMe = rememberMe,
-            onComplete = ::onComplete
-                .takeIf { canLogin },
-        )
-    }
-}
-
-private suspend fun RememberStateFlowScope.createStateFlowForFido2WebAuthn(
-    cryptoGenerator: CryptoGenerator,
-    base64Service: Base64Service,
-    deeplinkService: DeeplinkService,
-    json: Json,
-    actionExecutor: LoadingTask,
-    addAccount: AddAccount,
-    args: BitwardenLoginTwofaRoute.Args,
-    provider: TwoFactorProviderArgument.Fido2WebAuthn,
-    transmitter: RouteResultTransmitter<Unit>,
-    defaultRememberMe: Boolean,
-): Flow<BitwardenLoginTwofaState> {
-    val errorSink = mutablePersistedFlow("fido2webauthn.error") { "" }
-
-    val callbackUrl = "keyguard://webauthn-callback"
-    val callbackUrls = setOf(
-        callbackUrl,
-        // Bitwarden hardcoded a callback URL internally, so we have to
-        // check for that schema too, to support older installations.
-        // https://github.com/bitwarden/clients/pull/6469
-        "bitwarden://webauthn-callback",
-    )
-    val authUrl = run {
-        val url = args.env.buildWebVaultUrl()
-        val data = buildJsonObject {
-            val responseData = provider.json
-                ?.let { json.encodeToString(it) }
-            if (responseData != null) {
-                put("data", responseData)
-            }
-            put("callbackUri", callbackUrl)
-            put("headerText", translate(Res.string.fido2webauthn_web_title))
-            put("btnText", translate(Res.string.fido2webauthn_action_go_title))
-            put("btnReturnText", translate(Res.string.fido2webauthn_action_return_title))
-        }
-            .let { json.encodeToString(it) }
-            .let { base64Service.encodeToString(it) }
-        URLBuilder(Url(url)).apply {
-            appendPathSegments("webauthn-mobile-connector.html")
-            parameters.apply {
-                append("data", data)
-                append("parent", callbackUrl)
-                append("v", "2")
-            }
-        }.build()
-    }
-
-    val rememberMeSink = mutablePersistedFlow("remember_me") { defaultRememberMe }
-
-    fun onComplete(
-        result: Either<Throwable, String>,
-    ) {
-        result.fold(
-            ifLeft = { e ->
-                val text = e.message
-                val msg = ToastMessage(
-                    type = ToastMessage.Type.ERROR,
-                    title = text.orEmpty(),
-                )
-                message(msg)
-            },
-            ifRight = { token ->
-                val io = addAccount(
-                    args.accountId,
-                    args.env,
-                    ServerTwoFactorToken(
-                        token = token,
-                        provider = TwoFactorProviderType.Fido2WebAuthn,
-                        remember = rememberMeSink.value,
-                    ),
-                    args.clientSecret,
-                    args.email,
-                    args.password,
-                ).effectTap {
-                    transmitter(Unit)
-                }
-                actionExecutor.execute(io)
-            },
-        )
-    }
-
-    fun onBrowser(
-    ) {
-        val intent = NavigationIntent.NavigateToBrowser(authUrl.toString())
-        navigate(intent)
-    }
-
-    return combine(
-        deeplinkService
-            .getFlow("webauthn-callback")
-            .onEach { data ->
-                if (data != null) {
-                    val result = data.right()
-                    onComplete(result)
-                }
-            },
-        errorSink
-            .map { error -> error.takeIf { it.isNotBlank() } },
-        actionExecutor.isExecutingFlow,
-        rememberMeSink
-            .map { checked ->
-                BitwardenLoginTwofaState.Fido2WebAuthn.RememberMe(
-                    checked = checked,
-                    onChange = rememberMeSink::value::set,
-                )
-            },
-    ) { _, error, isLoading, rememberMe ->
-        val canLogin = !isLoading
-        BitwardenLoginTwofaState.Fido2WebAuthn(
-            authUrl = authUrl.toString(),
-            callbackUrls = callbackUrls,
-            error = error,
-            rememberMe = rememberMe,
-            onBrowser = ::onBrowser
-                .takeIf { canLogin },
+            clientCertificate = clientCertificate,
             onComplete = ::onComplete
                 .takeIf { canLogin },
         )
@@ -872,8 +688,14 @@ private fun RememberStateFlowScope.createResendFlow(
                 .effectTap {
                     canResendAtSink.value = Clock.System.now() + resendDelay
                     // Remember the key only after the request succeeds, so a
-                    // failed request can be attempted again after resubscribing.
+                    // failed request is repeated when the screen is recreated
+                    // from its persisted state.
                     currentSink.value = key
+                }
+                .handleErrorTap {
+                    // Let the user retry right away. The error itself
+                    // is reported by the screen scope.
+                    canResendAtSink.value = Clock.System.now()
                 }
                 .launchIn(this)
         }

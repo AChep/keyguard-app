@@ -1,12 +1,16 @@
 package com.artemchep.keyguard.common.service.backup
 
+import com.artemchep.keyguard.common.exception.Readable
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.throwIfFatalOrCancellation
 import com.artemchep.keyguard.common.model.MasterSession
 import com.artemchep.keyguard.common.service.logging.LogRepository
+import com.artemchep.keyguard.common.service.session.BackupConfigSessionAccess
+import com.artemchep.keyguard.common.service.session.BackupRunnerSessionAccess
 import com.artemchep.keyguard.common.service.session.VaultSessionLocker
 import com.artemchep.keyguard.common.service.vault.SessionReadRepository
 import com.artemchep.keyguard.common.usecase.GetVaultSession
+import com.artemchep.keyguard.feature.localization.TextHolder
 import kotlin.time.Clock
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
@@ -16,9 +20,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import org.kodein.di.DirectDI
-import org.kodein.di.direct
-import org.kodein.di.instance
+import org.jetbrains.compose.resources.getString
 
 /**
  * Coordinates backup requests, records run status,
@@ -26,6 +28,8 @@ import org.kodein.di.instance
  */
 class BackupRunService(
     private val getVaultSession: GetVaultSession,
+    private val backupConfigSessionAccess: BackupConfigSessionAccess,
+    private val backupRunnerSessionAccess: BackupRunnerSessionAccess,
     private val sessionReadRepository: SessionReadRepository,
     private val vaultSessionLocker: VaultSessionLocker,
     private val diagnostics: BackupDiagnostics,
@@ -33,19 +37,11 @@ class BackupRunService(
     companion object {
         const val TRIGGER_MANUAL = "manual"
         const val TRIGGER_AUTOMATIC = "automatic"
+        const val TRIGGER_ENCRYPTION_UPGRADE = "encryption_upgrade"
 
         private const val REASON_BACKUP_NOT_CONFIGURED = "backup_not_configured"
         private const val REASON_VAULT_LOCKED = "vault_locked"
     }
-
-    constructor(
-        directDI: DirectDI,
-    ) : this(
-        getVaultSession = directDI.instance(),
-        sessionReadRepository = directDI.instance(),
-        vaultSessionLocker = directDI.instance(),
-        diagnostics = BackupDiagnostics(logRepository = directDI.instance<LogRepository>()),
-    )
 
     private val mutex = Mutex()
 
@@ -57,6 +53,19 @@ class BackupRunService(
         requireDirty = false,
         keepSessionAlive = true,
         progressReporter = progressReporter,
+    )
+
+    /**
+     * Upgrades the repository's encryption, then backs up into it so the
+     * status reports a snapshot in the new format.
+     */
+    suspend fun upgradeEncryption(): BackupStatus = run(
+        trigger = TRIGGER_ENCRYPTION_UPGRADE,
+        sessionPolicy = SessionPolicy.AnyUnlocked,
+        requireDirty = false,
+        keepSessionAlive = true,
+        progressReporter = BackupProgressReporter.NoOp,
+        upgradeEncryption = true,
     )
 
     suspend fun runAutomatic(
@@ -75,10 +84,12 @@ class BackupRunService(
         requireDirty: Boolean,
         keepSessionAlive: Boolean,
         progressReporter: BackupProgressReporter,
+        upgradeEncryption: Boolean = false,
     ): BackupStatus = mutex.withLock {
         val startedAt = Clock.System.now()
         val session = sessionPolicy.getSession()
-        if (session == null) {
+        val backupConfigRepository = session?.let(backupConfigSessionAccess::invoke)
+        if (session == null || backupConfigRepository == null) {
             val status = BackupStatus(
                 lastStartedAt = startedAt,
                 lastFinishedAt = Clock.System.now(),
@@ -91,7 +102,6 @@ class BackupRunService(
             return@withLock status
         }
 
-        val backupConfigRepository: BackupConfigRepository = session.di.direct.instance()
         val runStartedStatus = backupConfigRepository
             .getStatus()
             .first()
@@ -133,15 +143,24 @@ class BackupRunService(
                 return@withLock backupConfigRepository.getStatus().first()
             }
 
+            // Set once the upgrade is done, so a failure in the backup
+            // that follows still records the new encryption.
+            var upgraded = false
             try {
                 val result = runWithSessionKeepAlive(
                     keepSessionAlive = keepSessionAlive,
                 ) {
-                    val backupRunner: BackupRunner = session.di.direct.instance()
-                    backupRunner.run(
-                        config = config,
-                        progress = progress,
-                    )
+                    val backupRunner = backupRunnerSessionAccess(session)
+                        ?: return@runWithSessionKeepAlive BackupRunResult(
+                            snapshotId = null,
+                            skipped = true,
+                            reason = REASON_VAULT_LOCKED,
+                        )
+                    if (upgradeEncryption) {
+                        backupRunner.upgradeEncryption(config, progress)
+                        upgraded = true
+                    }
+                    backupRunner.run(config = config, progress = progress)
                 }
                 val status = result.toStatus(
                     startedAt = startedAt,
@@ -171,7 +190,12 @@ class BackupRunService(
                 val status = BackupStatus(
                     lastStartedAt = startedAt,
                     lastFinishedAt = Clock.System.now(),
-                    lastErrorMessage = e.message ?: e::class.simpleName,
+                    lastErrorMessage = e.toStatusMessage(),
+                    repositoryEncryption = when {
+                        e is BackupEncryptionUpgradePendingException -> BackupRepositoryEncryption.UpgradePending
+                        upgraded -> BackupRepositoryEncryption.Age
+                        else -> null
+                    },
                 )
                 backupConfigRepository.setStatus(status).bind()
                 backupConfigRepository.getStatus().first()
@@ -220,4 +244,11 @@ class BackupRunService(
         AnyUnlocked,
         AuthenticatedInMemory,
     }
+}
+
+/** A [Readable] error is recorded in the user's language. */
+private suspend fun Throwable.toStatusMessage(): String? = when (val title = (this as? Readable)?.title) {
+    is TextHolder.Res -> getString(title.data)
+    is TextHolder.Value -> title.data
+    null -> message ?: this::class.simpleName
 }

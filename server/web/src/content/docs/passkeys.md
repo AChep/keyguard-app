@@ -1,153 +1,82 @@
 ---
 title: Passkeys
-description: What passkeys are, how WebAuthn registration and sign-in work under the hood, and why passkeys resist phishing and breaches that defeat passwords.
-category: reference
-order: 7
+description: "How passkeys work, why they resist phishing, and how Keyguard stores and signs with them."
+section: autofill
+type: concept
+order: 20
+platforms: [android, wear-os, linux, macos, windows]
+related: [passkey-provider, browser-extension, credential-exchange, troubleshoot-autofill]
 ---
 
-A **passkey** lets you sign in to a website or app without a password. Under the
-hood it is a [public key credential](https://www.w3.org/TR/webauthn-2/#sctn-intro)
-defined by **WebAuthn** — the W3C
-[Web Authentication](https://www.w3.org/TR/webauthn-2/) standard, built on FIDO2.
-"Passkey" is just the consumer-friendly name for a *discoverable* WebAuthn
-credential: one your authenticator can find and offer on its own, so you don't
-even type a username.
+A passkey signs you in to a website or app without a password. It's a
+discoverable credential from [Web Authentication](https://www.w3.org/TR/webauthn-2/)
+(WebAuthn), the W3C standard built on FIDO2: the authenticator finds it for the
+site, so you don't enter a username.
 
-The short version: instead of a secret you and the server both know, a passkey
-is a **cryptographic key pair**. The private key never leaves your authenticator
-(here, your Keyguard vault); the website only ever sees the public half.
+## How passkeys work
 
-## A key pair, not a shared secret
+Each passkey is a key pair created for one site, called the relying party. The
+site keeps the public key. The private key stays with the authenticator, here
+your Keyguard vault.
 
-A password is a *shared secret*. You send it to the server, the server stores a
-(hopefully hashed) copy, and anyone who learns it can sign in as you — from
-anywhere.
+At registration, the site sends a random challenge and its relying party ID
+(RP ID), which comes from its domain. The authenticator creates a key pair
+scoped to that RP ID. The site stores the public key and a credential ID.
 
-A passkey replaces that with asymmetric cryptography. Each passkey is a
-[credential key pair](https://www.w3.org/TR/webauthn-2/#sctn-terminology): a
-**private key** that stays with the authenticator and a **public key** the
-authenticator hands to the website. Authentication is a challenge the private key
-signs and the public key verifies — the secret half is never transmitted and
-never stored by the server.
+At sign-in, the site sends a fresh challenge. The authenticator finds the
+passkey for the RP ID, confirms that you're present, and signs the challenge
+together with the page's origin. The site checks the signature with the stored
+public key.
 
-## Creating a passkey (registration)
+## Attack resistance
 
-When you register, the website — the
-[Relying Party](https://www.w3.org/TR/webauthn-2/#sctn-terminology) — runs the
-[registration ceremony](https://www.w3.org/TR/webauthn-2/#sctn-registering-a-new-credential):
+| Attack | Why a passkey resists it |
+| --- | --- |
+| Server breach | The site stores only public keys, which can't sign in. |
+| Phishing | The signature covers the page's origin. A look-alike domain has a different RP ID, so the authenticator doesn't offer the real site's passkey there. |
+| Credential stuffing | Each site gets its own key pair. Nothing is reused. |
+| Replay | Each sign-in signs a fresh challenge, so a captured response fails the next time. |
 
-1. The site asks the browser to create a credential, passing a random
-   **challenge** and its **RP ID** (an identifier derived from its own domain).
-2. The authenticator generates a brand-new key pair **scoped to that RP ID**,
-   keeps the private key, and returns the **public key** plus a **credential
-   ID** (and, optionally, an [attestation](https://www.w3.org/TR/webauthn-2/#sctn-attestation)
-   statement about itself).
-3. The server stores the public key and credential ID against your account.
+## What Keyguard stores
 
-Because the key pair is generated per site, every passkey you create is unique —
-there is nothing shared between sites to leak or reuse.
+For each passkey, Keyguard stores the private key and its algorithm, credential
+ID, RP ID, user handle, username, display name, creation date and signature
+counter. Every new
+passkey created by Keyguard also has a PRF secret. The site keeps only
+the public key and the credential ID.
 
-## Signing in (authentication)
+A passkey is part of a login item. It's encrypted with the rest of your vault
+and syncs with that item's account. Bitwarden accounts store it in Bitwarden's
+passkey format, and the PRF secret in a hidden custom field. KeePass databases
+store it in the fields that KeePassXC uses.
 
-Later sign-ins run the
-[authentication ceremony](https://www.w3.org/TR/webauthn-2/#sctn-verifying-assertion):
+## How Keyguard handles passkeys
 
-1. The site sends a fresh, single-use **challenge** and its RP ID.
-2. The authenticator finds the credential scoped to that RP ID, confirms you are
-   present (and, usually, verifies you — see below), and signs the
-   [authenticator data](https://www.w3.org/TR/webauthn-2/#sctn-authenticator-data)
-   together with a hash of the client data (which includes the challenge and the
-   page's origin) using the **private key**.
-3. The server verifies that signature with the **public key** it stored at
-   registration. A valid signature proves you hold the private key — without it
-   ever leaving your device.
-
-## What's stored where
-
-| Keyguard | The website's server |
-| :-------------------------------------- | :------------------- |
-| Private key                             | Public key           |
-| Credential ID, RP ID, user handle       | Credential ID, link to your account |
-|                                         | (Optional) attestation metadata |
-
-The asymmetry is the whole point: the half that can *prove* identity stays with
-you; the half the server keeps can only *verify*.
-
-## Why passkeys beat passwords
-
-### Nothing reusable to steal from the server
-
-The Relying Party stores only public keys
-([Security Considerations](https://www.w3.org/TR/webauthn-2/#sctn-security-considerations)).
-A breach of its database leaks public keys, which are useless for signing in —
-an attacker still has no private key. Compare a password database, where even
-salted hashes can be cracked offline or replayed elsewhere.
-
-### Phishing resistance
-
-This is the property passwords can never have. The browser binds each request to
-the page's real **origin**, and the authenticator scopes each credential to an
-**RP ID** derived from that origin; the signature then covers both. As the spec
-puts it, "the full origin of the requester is included, and signed over … in all
-assertions produced by WebAuthn credentials."
-
-So a look-alike phishing domain (`exarnple.com`) has a different origin and RP ID
-than the real one. The authenticator won't even surface the real site's passkey
-there, and any assertion it could be tricked into making would fail verification.
-A password, by contrast, has no idea what site it's being typed into.
-
-### One unique key per site
-
-Each registration mints a fresh key pair, so there is no credential shared across
-services. Password reuse and credential-stuffing attacks simply don't apply.
-
-### Local user verification and presence
-
-Using a passkey requires a
-[test of user presence](https://www.w3.org/TR/webauthn-2/#sctn-authenticator-data)
-(an authorization gesture) and usually **user verification** — a biometric or PIN
-checked **locally** by the authenticator. Biometrics never leave the device, and
-local verification can rate-limit guessing. Practically, signing in proves
-*something you have* (the private key) and *something you are / know* (the
-unlock), without sending either to the server.
-
-### Replay and clone resistance
-
-Every sign-in uses a fresh, single-use challenge, so a captured assertion can't
-be replayed. The authenticator also keeps a per-credential
-[signature counter](https://www.w3.org/TR/webauthn-2/#sctn-sign-counter) included
-in each assertion; if a server ever sees it move backwards, that's a signal the
-authenticator may have been **cloned**.
-
-### Optional attestation
-
-At registration an authenticator can present
-[attestation](https://www.w3.org/TR/webauthn-2/#sctn-attestation) — a signed
-statement about its make, model, and security properties — so a Relying Party
-that needs to can judge where a credential came from.
-
-## Passkeys in Keyguard
-
-Keyguard stores passkeys as part of your vault items, **end-to-end encrypted**
-like everything else. That makes them *synced* (multi-device) passkeys: they sync
-across your devices and are covered by your [backups](/docs/backups/), rather than
-being locked to a single piece of hardware.
-
-- On **Android**, Keyguard registers as a system **credential provider**, so apps
-  and browsers can create and use passkeys through it. See the
-  [autofill & passkeys guide](/docs/autofill/) for setup.
-- On **Wear OS**, you can sign in with passkeys already in your vault.
-- You can **view** a passkey's details and **export** it to a file. On Android,
-  passkeys can also move to or from another app through
-  [credential exchange](/docs/credential-exchange/).
-- [Watchtower](/docs/watchtower/) flags inactive passkeys and points out sites
-  that support passkeys where you haven't created one yet.
-
-## Further reading
-
-- [Web Authentication: An API for accessing Public Key Credentials — Level 2](https://www.w3.org/TR/webauthn-2/)
-  — the W3C Recommendation this page is based on.
-- [Web Authentication — Level 3](https://www.w3.org/TR/webauthn-3/) — the
-  evolving draft.
-- [FIDO Alliance: Passkeys](https://fidoalliance.org/passkeys/) — background on
-  the term and the industry effort behind it.
+- **Algorithm.** Keyguard creates and signs only with ES256 keys (ECDSA on the
+  P-256 curve). If a site doesn't accept ES256, Keyguard shows "This site does
+  not support the passkey algorithm provided by Keyguard."
+- **Attestation.** Keyguard uses "none" attestation: it sends no attestation
+  statement.
+- **Signature counter.** WebAuthn defines a
+  [signature counter](https://www.w3.org/TR/webauthn-2/#sctn-sign-counter) to
+  reveal cloned authenticators. Keyguard creates passkeys with a counter of
+  zero and never increments it. Copies of a vault on several devices can't keep
+  one counter in step.
+- **Backup eligibility.** Keyguard marks its passkeys as backup eligible, which
+  tells the site that a passkey can sync between devices.
+- **PRF.** Keyguard supports the
+  [PRF extension](https://www.w3.org/TR/webauthn-3/#prf-extension), which lets a
+  site derive encryption keys from a passkey. Every new passkey created by
+  Keyguard supports PRF and returns PRF responses only when requested, including
+  after registration. On Windows, sites receive PRF results only on recent
+  Windows 11 updates.
+- **Use in apps and browsers.** Keyguard can answer passkey requests from the
+  system. See [Use Keyguard as a passkey provider](/docs/passkey-provider/).
+  In desktop browsers, the [browser extension](/docs/browser-extension/#use-passkeys)
+  answers them.
+- **Transfer.** [Export your vault](/docs/export/) and
+  [Credential Exchange](/docs/credential-exchange/) both carry passkeys and
+  their PRF secrets with their items.
+- **Watchtower.** The **Available Passkeys** check in
+  [Watchtower](/docs/watchtower/) lists logins for sites that support passkeys
+  but have none.

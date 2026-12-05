@@ -2,9 +2,6 @@ package com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.ops
 
 import com.artemchep.keyguard.common.io.throwIfFatalOrCancellation
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCr
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrCta
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrKey
 import kotlin.time.Instant
 
 internal class DecodeVaultException(message: String, e: Throwable) : RuntimeException(message, e)
@@ -22,6 +19,7 @@ internal fun createDecodingFailedService(
     remoteId: String,
     revisionDate: Instant,
     deletedDate: Instant?,
+    code: Int = BitwardenService.Error.CODE_DECODING_FAILED,
 ): BitwardenService {
     val errorRevisionDate =
         revisionDate
@@ -36,7 +34,7 @@ internal fun createDecodingFailedService(
             ),
         error =
             BitwardenService.Error(
-                code = BitwardenService.Error.CODE_DECODING_FAILED,
+                code = code,
                 revisionDate = now,
             ),
         deleted = false,
@@ -54,21 +52,3 @@ internal suspend inline fun <T> decodeRemoteOrFallback(
         e.throwIfFatalOrCancellation()
         fallback(e)
     }
-
-internal fun syncKeyForOrganization(organizationId: String?): BitwardenCrKey =
-    organizationId
-        ?.let(BitwardenCrKey::OrganizationToken)
-        ?: BitwardenCrKey.UserToken
-
-internal fun buildSyncCodec(
-    crypto: BitwardenCr,
-    mode: BitwardenCrCta.Mode,
-    key: BitwardenCrKey,
-): BitwardenCrCta =
-    crypto.cta(
-        env =
-            BitwardenCrCta.BitwardenCrCtaEnv(
-                key = key,
-            ),
-        mode = mode,
-    )

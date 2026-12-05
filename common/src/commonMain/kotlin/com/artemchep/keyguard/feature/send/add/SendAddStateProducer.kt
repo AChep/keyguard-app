@@ -7,7 +7,6 @@ import androidx.compose.material.icons.outlined.AccessTime
 import androidx.compose.material.icons.outlined.AccountBox
 import androidx.compose.material.icons.outlined.AutoDelete
 import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.input.KeyboardType
 import arrow.core.flatten
@@ -15,6 +14,7 @@ import arrow.core.partially1
 import arrow.core.partially2
 import arrow.optics.Lens
 import com.artemchep.keyguard.common.io.effectTap
+import com.artemchep.keyguard.common.io.finally
 import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.DSend
@@ -38,6 +38,7 @@ import com.artemchep.keyguard.common.model.firstOrNull
 import com.artemchep.keyguard.common.model.requiresPremium
 import com.artemchep.keyguard.common.model.titleH
 import com.artemchep.keyguard.common.service.clipboard.ClipboardService
+import com.artemchep.keyguard.common.service.file.FileService
 import com.artemchep.keyguard.common.usecase.AddSend
 import com.artemchep.keyguard.common.usecase.DateFormatter
 import com.artemchep.keyguard.common.usecase.GetAccounts
@@ -58,9 +59,9 @@ import com.artemchep.keyguard.feature.add.AddStateItem
 import com.artemchep.keyguard.feature.add.AddStateOwnership
 import com.artemchep.keyguard.feature.add.LocalStateItem
 import com.artemchep.keyguard.feature.add.OwnershipState
+import com.artemchep.keyguard.feature.add.accountFlow
 import com.artemchep.keyguard.feature.add.attachment.AttachmentItemStateConfig
 import com.artemchep.keyguard.feature.add.attachment.createAttachmentStateItem
-import com.artemchep.keyguard.feature.add.accountFlow
 import com.artemchep.keyguard.feature.add.ownershipHandle
 import com.artemchep.keyguard.feature.add.produceItemFlow
 import com.artemchep.keyguard.feature.auth.common.SwitchFieldModel
@@ -73,8 +74,11 @@ import com.artemchep.keyguard.feature.auth.common.util.validatedInteger
 import com.artemchep.keyguard.feature.auth.common.util.validatedTitle
 import com.artemchep.keyguard.feature.confirmation.organization.OrganizationConfirmationResult
 import com.artemchep.keyguard.feature.confirmation.organization.OrganizationConfirmationRoute
+import com.artemchep.keyguard.feature.filepicker.DroppedFileCopies
+import com.artemchep.keyguard.feature.filepicker.FileDrop
 import com.artemchep.keyguard.feature.filepicker.FilePickerIntent
 import com.artemchep.keyguard.feature.filepicker.FilePickerResult
+import com.artemchep.keyguard.feature.filepicker.droppedFileCopies
 import com.artemchep.keyguard.feature.filepicker.humanReadableByteCountBin
 import com.artemchep.keyguard.feature.filepicker.humanReadableByteCountSI
 import com.artemchep.keyguard.feature.fileupload.BITWARDEN_FILE_UPLOAD_MAX_BYTES
@@ -93,13 +97,16 @@ import com.artemchep.keyguard.feature.send.canUseAccountForSendType
 import com.artemchep.keyguard.feature.send.view.SendViewRouteFactory
 import com.artemchep.keyguard.platform.parcelize.LeParcelable
 import com.artemchep.keyguard.platform.parcelize.LeParcelize
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.SimpleNote
+import com.artemchep.keyguard.ui.SwitchExpressive
 import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.format
 import com.artemchep.keyguard.ui.icons.icon
+import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.Flow
@@ -112,16 +119,12 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlin.time.Clock
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
-import org.kodein.di.compose.localDI
-import org.kodein.di.direct
-import org.kodein.di.instance
-import kotlin.time.Duration
+import org.koin.compose.currentKoinScope
 
 @kotlinx.serialization.Serializable
 @LeParcelize
@@ -147,6 +150,19 @@ data class TmpOptions(
     val emails: AddStateItem.Text<CreateSendRequest>,
     val items: Flow<List<AddStateItem>>,
 )
+
+internal fun canSaveSend(
+    output: CreateSendRequest,
+    initialValue: DSend?,
+): Boolean {
+    // Ownership is restricted to eligible Bitwarden profiles. A KDBX-only vault
+    // has no destination, even when the text was prefilled from an existing item.
+    if (output.ownership?.accountId.isNullOrBlank()) return false
+    return when (output.type) {
+        DSend.Type.File -> canSaveFileSend(output, initialValue)
+        else -> true
+    }
+}
 
 internal fun canSaveFileSend(
     output: CreateSendRequest,
@@ -225,23 +241,24 @@ internal fun CreateSendRequest.withSendFile(
 @Composable
 fun produceSendAddScreenState(
     args: SendAddRoute.Args,
-) = with(localDI().direct) {
+) = with(currentKoinScope()) {
     produceSendAddScreenState(
         args = args,
-        getAccounts = instance(),
-        getProfiles = instance(),
-        getOrganizations = instance(),
-        getCollections = instance(),
-        getFolders = instance(),
-        getCiphers = instance(),
-        getSends = instance(),
-        getTotpCode = instance(),
-        getGravatarUrl = instance(),
-        getMarkdown = instance(),
-        clipboardService = instance(),
-        dateFormatter = instance(),
-        addSend = instance(),
-        sendViewRouteFactory = instance(),
+        getAccounts = get(),
+        getProfiles = get(),
+        getOrganizations = get(),
+        getCollections = get(),
+        getFolders = get(),
+        getCiphers = get(),
+        getSends = get(),
+        getTotpCode = get(),
+        getGravatarUrl = get(),
+        getMarkdown = get(),
+        clipboardService = get(),
+        dateFormatter = get(),
+        addSend = get(),
+        sendViewRouteFactory = get(),
+        fileService = get(),
     )
 }
 
@@ -262,6 +279,7 @@ fun produceSendAddScreenState(
     dateFormatter: DateFormatter,
     addSend: AddSend,
     sendViewRouteFactory: SendViewRouteFactory,
+    fileService: FileService,
 ): Loadable<SendAddState> = produceScreenState(
     key = "send_add",
     initial = Loadable.Loading,
@@ -291,6 +309,7 @@ fun produceSendAddScreenState(
         dateFormatter = dateFormatter,
         addSend = addSend,
         sendViewRouteFactory = sendViewRouteFactory,
+        fileService = fileService,
     )
 }
 
@@ -310,6 +329,7 @@ suspend fun RememberStateFlowScope.sendAddStateProducer(
     dateFormatter: DateFormatter,
     addSend: AddSend,
     sendViewRouteFactory: SendViewRouteFactory,
+    fileService: FileService,
 ): Flow<Loadable<SendAddState>> {
     val markdown = getMarkdown().first()
     val filePickerEvents = EventFlow<FilePickerIntent<*>>()
@@ -347,9 +367,13 @@ suspend fun RememberStateFlowScope.sendAddStateProducer(
     val textHolder = produceTextState(
         args = args,
     )
+    // A dropped copy goes once the send no longer holds it or the screen
+    // closes; a save stages the file it uploads and deletes it.
+    val droppedFiles = droppedFileCopies(fileService)
     val fileHolder = produceFileState(
         args = args,
         filePickerIntentSink = filePickerEvents,
+        droppedFiles = droppedFiles,
     )
     val optionsHolder = produceOptionsState(
         args = args,
@@ -367,7 +391,9 @@ suspend fun RememberStateFlowScope.sendAddStateProducer(
             when (type) {
                 DSend.Type.Text -> flowOf(textHolder.items)
                 DSend.Type.File -> flowOf(fileHolder.items)
-                DSend.Type.None -> flowOf(emptyList())
+                DSend.Type.Item,
+                DSend.Type.None,
+                -> flowOf(emptyList())
             }
         }
     val optionsFlow = optionsHolder.items
@@ -452,7 +478,7 @@ suspend fun RememberStateFlowScope.sendAddStateProducer(
                                 title = TextHolder.Value(item.title),
                                 text = item.text?.let(TextHolder::Value),
                                 trailing = {
-                                    Switch(
+                                    SwitchExpressive(
                                         checked = model.checked,
                                         onCheckedChange = model.onChange,
                                     )
@@ -539,14 +565,10 @@ suspend fun RememberStateFlowScope.sendAddStateProducer(
         outputFlow,
         itemFlows,
     ) { actions, ownership, output, ddd ->
-        val canSave = when (output.type) {
-            DSend.Type.File -> canSaveFileSend(
-                output = output,
-                initialValue = args.initialValue,
-            )
-
-            else -> true
-        }
+        val canSave = canSaveSend(
+            output = output,
+            initialValue = args.initialValue,
+        )
         val state = SendAddState(
             title = title,
             ownership = ownership,
@@ -559,6 +581,8 @@ suspend fun RememberStateFlowScope.sendAddStateProducer(
                     val sendIdToRequestMap = mapOf(
                         args.initialValue?.id?.takeIf { args.ownershipRo } to request,
                     )
+                    // The save reads the file after the screen may have closed.
+                    val releaseFiles = droppedFiles.lease()
                     addSend(sendIdToRequestMap)
                         .effectTap {
                             val intent = kotlin.run {
@@ -578,6 +602,9 @@ suspend fun RememberStateFlowScope.sendAddStateProducer(
                                 )
                             }
                             navigate(intent)
+                        }
+                        .finally {
+                            releaseFiles()
                         }
                         .launchIn(appScope)
                 }
@@ -758,6 +785,7 @@ private suspend fun RememberStateFlowScope.produceTextState(
 private suspend fun RememberStateFlowScope.produceFileState(
     args: SendAddRoute.Args,
     filePickerIntentSink: EventFlow<FilePickerIntent<*>>,
+    droppedFiles: DroppedFileCopies,
 ): TmpFile {
     val prefix = "file"
     val attachmentKey = "$prefix.attachment"
@@ -812,6 +840,12 @@ private suspend fun RememberStateFlowScope.produceFileState(
     val sizeSink = mutablePersistedFlow<Long?>("$prefix.size") {
         selectedFile.size
     }
+    fun syncDroppedFile() {
+        droppedFiles.sync(setOfNotNull(uriSink.value))
+    }
+    syncDroppedFile()
+    // A file that was too large never made it into the send.
+    args.selectedFile?.let { droppedFiles.discard(it.uri.toString()) }
     val upperSizeLimitError = translate(
         Res.string.error_file_must_be_n_or_smaller,
         humanReadableByteCountSI(BITWARDEN_FILE_UPLOAD_MAX_BYTES),
@@ -821,6 +855,7 @@ private suspend fun RememberStateFlowScope.produceFileState(
         uriSink.value = null
         nameHandle.setText("")
         sizeSink.value = null
+        syncDroppedFile()
     }
 
     fun applySelectedFile(
@@ -832,7 +867,10 @@ private suspend fun RememberStateFlowScope.produceFileState(
             nameHandle = nameHandle,
             sizeSink = sizeSink,
         )
-        if (!applied) {
+        if (applied) {
+            syncDroppedFile()
+        } else {
+            droppedFiles.discard(result.uri.toString())
             message(
                 ToastMessage(
                     type = ToastMessage.Type.ERROR,
@@ -897,7 +935,7 @@ private suspend fun RememberStateFlowScope.produceFileState(
                 )
             }
         },
-        fileDrop = AddStateItem.FileDrop(
+        fileDrop = FileDrop(
             text = translate(Res.string.addsend_drop_file_to_replace),
             onFileDrop = ::applySelectedFile,
         ),

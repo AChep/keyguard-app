@@ -17,6 +17,10 @@
         "name": "Arabic"
       },
       {
+        "id": "bn",
+        "name": "Bengali"
+      },
+      {
         "id": "ca",
         "name": "Catalan"
       },
@@ -55,6 +59,14 @@
       {
         "id": "de",
         "name": "German"
+      },
+      {
+        "id": "el",
+        "name": "Greek"
+      },
+      {
+        "id": "he",
+        "name": "Hebrew"
       },
       {
         "id": "hu",
@@ -121,11 +133,11 @@
         "name": "Vietnamese"
       }
     ],
-    "translated": 71161,
-    "target": 76062,
+    "translated": 347433,
+    "target": 401645,
     "approved": 1050,
     "voted": 0,
-    "positiveVotes": 63,
+    "positiveVotes": 90,
     "negativeVotes": 2,
     "winning": 558
   },
@@ -175,6 +187,28 @@
   },
   {
     "user": {
+      "id": "12491732",
+      "username": "gerrydoro",
+      "fullName": "Gerardo Doro (gerrydoro)",
+      "avatarUrl": "https://crowdin-static.cf-downloads.crowdin.com/avatar/12491732/medium/c6c02d0ad84db4bae5970a6a251e8053_default.png",
+      "joined": "2026-10-10 12:16:25"
+    },
+    "languages": [
+      {
+        "id": "it",
+        "name": "Italian"
+      }
+    ],
+    "translated": 99,
+    "target": 119,
+    "approved": 0,
+    "voted": 0,
+    "positiveVotes": 0,
+    "negativeVotes": 0,
+    "winning": 0
+  },
+  {
+    "user": {
       "id": "12607851",
       "username": "Havokdan",
       "fullName": "Daniel Neves (Havokdan)",
@@ -187,8 +221,8 @@
         "name": "Portuguese, Brazilian"
       }
     ],
-    "translated": 5108,
-    "target": 5715,
+    "translated": 6701,
+    "target": 7517,
     "approved": 0,
     "voted": 0,
     "positiveVotes": 0,
@@ -341,8 +375,8 @@
         "name": "Korean"
       }
     ],
-    "translated": 6706,
-    "target": 5801,
+    "translated": 9993,
+    "target": 8675,
     "approved": 0,
     "voted": 1,
     "positiveVotes": 0,
@@ -407,8 +441,8 @@
         "name": "Arabic"
       }
     ],
-    "translated": 556,
-    "target": 540,
+    "translated": 4971,
+    "target": 4859,
     "approved": 0,
     "voted": 0,
     "positiveVotes": 0,
@@ -521,8 +555,8 @@
     "target": 5469,
     "approved": 0,
     "voted": 0,
-    "positiveVotes": 22,
-    "negativeVotes": 3,
+    "positiveVotes": 24,
+    "negativeVotes": 24,
     "winning": 0
   },
   {
@@ -637,6 +671,28 @@
   },
   {
     "user": {
+      "id": "14597016",
+      "username": "Amberyl",
+      "fullName": "Amber (Amberyl)",
+      "avatarUrl": "https://crowdin-static.cf-downloads.crowdin.com/avatar/14597016/medium/c27464fb5cc1a48b31332dda2e928fc5.png",
+      "joined": "2026-09-17 04:39:25"
+    },
+    "languages": [
+      {
+        "id": "nl",
+        "name": "Dutch"
+      }
+    ],
+    "translated": 617,
+    "target": 628,
+    "approved": 0,
+    "voted": 0,
+    "positiveVotes": 0,
+    "negativeVotes": 0,
+    "winning": 0
+  },
+  {
+    "user": {
       "id": "14724984",
       "username": "Anmoti",
       "fullName": "anmoti (Anmoti)",
@@ -676,7 +732,7 @@
     "approved": 0,
     "voted": 14,
     "positiveVotes": 2,
-    "negativeVotes": 0,
+    "negativeVotes": 5,
     "winning": 0
   },
   {
@@ -727,10 +783,10 @@
         "name": "Chinese Simplified"
       }
     ],
-    "translated": 6366,
-    "target": 10636,
+    "translated": 10424,
+    "target": 17096,
     "approved": 0,
-    "voted": 17,
+    "voted": 153,
     "positiveVotes": 13,
     "negativeVotes": 0,
     "winning": 0
@@ -907,8 +963,8 @@
     "target": 1320,
     "approved": 0,
     "voted": 4,
-    "positiveVotes": 7,
-    "negativeVotes": 0,
+    "positiveVotes": 8,
+    "negativeVotes": 3,
     "winning": 0
   },
   {
@@ -947,13 +1003,13 @@
         "name": "Turkish"
       }
     ],
-    "translated": 7117,
-    "target": 6663,
-    "approved": 7348,
+    "translated": 14545,
+    "target": 13185,
+    "approved": 14747,
     "voted": 0,
     "positiveVotes": 0,
     "negativeVotes": 0,
-    "winning": 7082
+    "winning": 14518
   },
   {
     "user": {
@@ -1290,7 +1346,7 @@
     "approved": 0,
     "voted": 0,
     "positiveVotes": 10,
-    "negativeVotes": 0,
+    "negativeVotes": 1,
     "winning": 0
   },
   {
@@ -1313,7 +1369,7 @@
     "voted": 1,
     "positiveVotes": 0,
     "negativeVotes": 0,
-    "winning": 233
+    "winning": 202
   },
   {
     "user": {
@@ -1342,7 +1398,7 @@
       "id": "16247856",
       "username": "lucasmz.dev",
       "fullName": "Lucas (lucasmz.dev)",
-      "avatarUrl": "https://crowdin-static.cf-downloads.crowdin.com/avatar/16247856/medium/91482f0aaca365225b9cce1b2666483e.jpg",
+      "avatarUrl": "https://crowdin-static.cf-downloads.crowdin.com/avatar/16247856/medium/370aa233aca4339cfbeb7ddf5940186c.png",
       "joined": "2024-03-31 23:41:48"
     },
     "languages": [
@@ -1527,12 +1583,12 @@
         "name": "Chinese Simplified"
       }
     ],
-    "translated": 278,
-    "target": 497,
+    "translated": 2790,
+    "target": 4456,
     "approved": 0,
-    "voted": 0,
+    "voted": 3,
     "positiveVotes": 0,
-    "negativeVotes": 3,
+    "negativeVotes": 72,
     "winning": 0
   },
   {
@@ -1623,7 +1679,7 @@
     "target": 271,
     "approved": 0,
     "voted": 0,
-    "positiveVotes": 0,
+    "positiveVotes": 19,
     "negativeVotes": 0,
     "winning": 0
   },
@@ -1849,6 +1905,28 @@
   },
   {
     "user": {
+      "id": "17286384",
+      "username": "Hakuin123",
+      "fullName": "\u767d\u9690Hakuin (Hakuin123)",
+      "avatarUrl": "https://crowdin-static.cf-downloads.crowdin.com/avatar/17286384/medium/019a85995a579462f1d6846efe1753f5.jpg",
+      "joined": "2025-08-23 05:22:52"
+    },
+    "languages": [
+      {
+        "id": "zh-CN",
+        "name": "Chinese Simplified"
+      }
+    ],
+    "translated": 206,
+    "target": 375,
+    "approved": 0,
+    "voted": 1,
+    "positiveVotes": 0,
+    "negativeVotes": 1,
+    "winning": 0
+  },
+  {
+    "user": {
       "id": "17299188",
       "username": "mkulik91",
       "fullName": "mkulik91",
@@ -1949,12 +2027,12 @@
         "name": "Chinese Simplified"
       }
     ],
-    "translated": 1376,
-    "target": 2076,
+    "translated": 4621,
+    "target": 7619,
     "approved": 0,
     "voted": 6,
     "positiveVotes": 0,
-    "negativeVotes": 0,
+    "negativeVotes": 21,
     "winning": 0
   },
   {
@@ -1973,6 +2051,94 @@
     ],
     "translated": 263,
     "target": 390,
+    "approved": 0,
+    "voted": 0,
+    "positiveVotes": 0,
+    "negativeVotes": 1,
+    "winning": 0
+  },
+  {
+    "user": {
+      "id": "17898117",
+      "username": "Le_crowdim",
+      "fullName": "Le_crowdim",
+      "avatarUrl": "https://crowdin-static.cf-downloads.crowdin.com/avatar/17898117/medium/56c72032deede0f05e8aa3912d247340.png",
+      "joined": "2026-09-14 11:49:18"
+    },
+    "languages": [
+      {
+        "id": "fr",
+        "name": "French"
+      }
+    ],
+    "translated": 5631,
+    "target": 6819,
+    "approved": 0,
+    "voted": 0,
+    "positiveVotes": 0,
+    "negativeVotes": 0,
+    "winning": 0
+  },
+  {
+    "user": {
+      "id": "17922929",
+      "username": "nassaf1",
+      "fullName": "Nesma Assaf (nassaf1)",
+      "avatarUrl": "https://crowdin-static.cf-downloads.crowdin.com/avatar/17922929/medium/5cc44e3282451a428fb127e5759f2079.png",
+      "joined": "2026-10-02 09:09:25"
+    },
+    "languages": [
+      {
+        "id": "ar",
+        "name": "Arabic"
+      }
+    ],
+    "translated": 1070,
+    "target": 1087,
+    "approved": 0,
+    "voted": 0,
+    "positiveVotes": 0,
+    "negativeVotes": 0,
+    "winning": 0
+  },
+  {
+    "user": {
+      "id": "17939841",
+      "username": "kelsuita",
+      "fullName": "\u66dc\u6822 (kelsuita)",
+      "avatarUrl": "https://crowdin-static.cf-downloads.crowdin.com/avatar/17939841/medium/c822504d3ad26e33d83168a9a3a40442.jpeg",
+      "joined": "2026-10-14 10:00:52"
+    },
+    "languages": [
+      {
+        "id": "zh-CN",
+        "name": "Chinese Simplified"
+      }
+    ],
+    "translated": 275,
+    "target": 459,
+    "approved": 0,
+    "voted": 0,
+    "positiveVotes": 1,
+    "negativeVotes": 6,
+    "winning": 0
+  },
+  {
+    "user": {
+      "id": "17951817",
+      "username": "chelpercarton",
+      "fullName": "PakiPack (chelpercarton)",
+      "avatarUrl": "https://crowdin-static.cf-downloads.crowdin.com/avatar/17951817/medium/849acbfac10fcf9d08fc3b2be03f6802.png",
+      "joined": "2026-10-24 12:06:23"
+    },
+    "languages": [
+      {
+        "id": "ru",
+        "name": "Russian"
+      }
+    ],
+    "translated": 82,
+    "target": 81,
     "approved": 0,
     "voted": 0,
     "positiveVotes": 0,
@@ -2037,8 +2203,8 @@
         "name": "Portuguese"
       }
     ],
-    "translated": 10605,
-    "target": 11924,
+    "translated": 14527,
+    "target": 16646,
     "approved": 0,
     "voted": 0,
     "positiveVotes": 0,

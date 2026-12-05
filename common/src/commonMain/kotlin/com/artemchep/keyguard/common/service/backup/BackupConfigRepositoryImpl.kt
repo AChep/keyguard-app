@@ -7,6 +7,8 @@ import com.artemchep.keyguard.common.service.keyvalue.KeyValuePreference
 import com.artemchep.keyguard.common.service.keyvalue.KeyValueStore
 import com.artemchep.keyguard.common.service.keyvalue.VaultSettingsKeyValueStore
 import com.artemchep.keyguard.common.service.keyvalue.getSerializable
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -14,10 +16,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
-import org.kodein.di.DirectDI
-import org.kodein.di.instance
-import kotlin.time.Clock
-import kotlin.time.Instant
 
 class BackupConfigRepositoryImpl(
     store: KeyValueStore,
@@ -27,13 +25,6 @@ class BackupConfigRepositoryImpl(
         private const val KEY_CONFIG = "backup.config"
         private const val KEY_STATUS = "backup.status"
     }
-
-    constructor(
-        directDI: DirectDI,
-    ) : this(
-        store = directDI.instance<VaultSettingsKeyValueStore>(),
-        json = directDI.instance(),
-    )
 
     private val config: KeyValuePreference<BackupConfig> = store.getSerializable(
         json = json,
@@ -61,8 +52,30 @@ class BackupConfigRepositoryImpl(
             this@BackupConfigRepositoryImpl.config
                 .setAndCommit(config)
                 .bind()
+            // A different store or password is a different repository, or
+            // the same one opened differently: its encryption is unknown.
+            val repositoryChanged = config.store != previousConfig.store ||
+                config.password != previousConfig.password
+            if (repositoryChanged) {
+                val current = persistedStatus()
+                if (current.repositoryEncryption != null) {
+                    persistStatus(current.copy(repositoryEncryption = null))
+                }
+            }
             if (config.canRun() && config != previousConfig) {
                 markDirtyLocked(Clock.System.now())
+            }
+        }
+    }
+
+    override fun refreshLocalAccess(
+        expected: BackupStoreConfig.Local,
+        updated: BackupStoreConfig.Local,
+    ): IO<Unit> = ioEffect {
+        mutex.withLock {
+            val current = config.first()
+            if (current.store == expected) {
+                config.setAndCommit(current.copy(store = updated)).bind()
             }
         }
     }
@@ -158,6 +171,9 @@ class BackupConfigRepositoryImpl(
         lastChangedAt = current.lastChangedAt,
         lastSuccessfulBackupAt = current.lastSuccessfulBackupAt,
         lastSuccessfulBackupChangeGeneration = current.lastSuccessfulBackupChangeGeneration,
+        // A fact about the repository, not the attempt: a run that did not
+        // open it keeps what an earlier run saw.
+        repositoryEncryption = repositoryEncryption ?: current.repositoryEncryption,
         currentRun = null,
     )
 }

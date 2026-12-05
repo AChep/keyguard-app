@@ -9,94 +9,140 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import coil3.SingletonImageLoader
 import com.artemchep.bindin.bindBlock
+import com.artemchep.keyguard.android.AndroidCapabilityWorkers
+import com.artemchep.keyguard.android.AndroidCredentialCapabilitiesModule
 import com.artemchep.keyguard.android.BaseApp
 import com.artemchep.keyguard.android.CredentialProviderPlatformConfig
+import com.artemchep.keyguard.android.LegacyAndroidCapabilitiesModule
+import com.artemchep.keyguard.android.PasskeysModule
 import com.artemchep.keyguard.android.PhoneCredentialProviderPlatformConfig
-import com.artemchep.keyguard.android.coil3.AppIconFetcher
-import com.artemchep.keyguard.android.coil3.AppIconKeyer
 import com.artemchep.keyguard.android.downloader.worker.AttachmentDownloadAllWorker
+import com.artemchep.keyguard.android.installVaultKeepAlive
+import com.artemchep.keyguard.android.installVaultLock
+import com.artemchep.keyguard.android.installVaultPersistedSession
+import com.artemchep.keyguard.android.installWorkers
+import com.artemchep.keyguard.android.ipc.AndroidIpcModule
 import com.artemchep.keyguard.android.ipc.installAndroidIpcProviders
-import com.artemchep.keyguard.android.worker.BackupWorker
-import com.artemchep.keyguard.android.passkeysModule
 import com.artemchep.keyguard.android.util.ShortcutIds
 import com.artemchep.keyguard.android.util.ShortcutInfo
+import com.artemchep.keyguard.android.worker.BackupWorker
 import com.artemchep.keyguard.billing.BillingManager
 import com.artemchep.keyguard.billing.BillingManagerImpl
-import com.artemchep.keyguard.common.AppWorker
-import com.artemchep.keyguard.common.di.imageLoaderModule
-import com.artemchep.keyguard.common.di.setFromDi
+import com.artemchep.keyguard.common.di.ImageLoadingModule
+import com.artemchep.keyguard.common.service.googledrive.GoogleTokenSource
+import com.artemchep.keyguard.feature.p2pwebrtc.WebRtcTransportFactory
+import com.artemchep.keyguard.provider.bitwarden.transport.MutualTlsSystemIdentities
+import com.artemchep.keyguard.provider.bitwarden.transport.MutualTlsSystemStore
+import com.artemchep.keyguard.provider.bitwarden.transport.MutualTlsSystemStoreAndroid
+import com.artemchep.keyguard.provider.keyguard.transport.KeyguardTransportFactory
+import com.artemchep.keyguard.common.di.setFromKoin
 import com.artemchep.keyguard.common.io.*
-import com.artemchep.keyguard.common.model.LockReason
-import com.artemchep.keyguard.common.model.Screen
+import com.artemchep.keyguard.common.model.MasterSession
+import com.artemchep.keyguard.common.service.androidipc.AndroidIpcRegistrationService
+import com.artemchep.keyguard.common.service.androidipc.AndroidIpcRegistrationServiceNone
 import com.artemchep.keyguard.common.service.backup.AutomaticBackupPolicy
 import com.artemchep.keyguard.common.service.backup.automaticBackupScheduleStateFlow
 import com.artemchep.keyguard.common.service.download.DownloadRepository
-import com.artemchep.keyguard.common.service.logging.LogRepository
-import com.artemchep.keyguard.common.service.power.PowerService
+import com.artemchep.keyguard.common.service.filter.GetCipherFilters
+import com.artemchep.keyguard.common.service.flavor.AppDistribution
+import com.artemchep.keyguard.common.service.flavor.FlavorConfig
+import com.artemchep.keyguard.common.service.vault.SessionReadRepository
 import com.artemchep.keyguard.common.usecase.*
 import com.artemchep.keyguard.common.usecase.impl.CleanUpAttachmentImpl
-import com.artemchep.keyguard.core.session.diFingerprintRepositoryModule
-import com.artemchep.keyguard.common.model.MasterSession
-import com.artemchep.keyguard.common.service.vault.KeyReadWriteRepository
-import com.artemchep.keyguard.common.model.PersistedSession
-import com.artemchep.keyguard.common.service.vault.SessionReadRepository
-import com.artemchep.keyguard.common.service.flavor.FlavorConfig
-import com.artemchep.keyguard.common.service.filter.GetCipherFilters
-import com.artemchep.keyguard.common.service.session.VaultSessionLocker
-import com.artemchep.keyguard.common.worker.Wrker
+import com.artemchep.keyguard.common.worker.WorkerRegistry
+import com.artemchep.keyguard.core.session.AndroidLocaleModule
+import com.artemchep.keyguard.core.session.PlatformApplicationModule
+import com.artemchep.keyguard.core.session.usecase.PlatformVaultModule
+import com.artemchep.keyguard.di.GlobalModuleCommon
+import com.artemchep.keyguard.di.VaultModuleCommon
+import com.artemchep.keyguard.di.resolve
 import com.artemchep.keyguard.feature.auth.companion.CompanionAuthBridgeAndroid
-import com.artemchep.keyguard.feature.favicon.Favicon
-import com.artemchep.keyguard.feature.localization.TextHolder
-import com.artemchep.keyguard.platform.lifecycle.toCommon
-import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.feature.navigation.NavigationModule
+import com.artemchep.keyguard.feature.qr.ScanQrRouteFactory
+import com.artemchep.keyguard.feature.qr.ScanQrRouteFactoryAndroid
+import com.artemchep.keyguard.feature.passkeys.PasskeyHybridRouteFactory
+import com.artemchep.keyguard.feature.passkeyhybrid.AndroidPasskeyHybridRouteFactory
 import com.artemchep.keyguard.res.*
-import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.*
-import kotlin.time.Clock
-import org.kodein.di.*
-import org.kodein.di.android.x.androidXModule
+import com.artemchep.keyguard.res.Res
 import java.util.*
 import kotlin.time.ExperimentalTime
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
+import org.koin.dsl.binds
+import org.koin.dsl.koinApplication
+import org.koin.dsl.module
 
-class Main : BaseApp(), DIAware {
-    override val di by DI.lazy {
-        import(androidXModule(this@Main))
-        import(diFingerprintRepositoryModule())
-
+internal fun createPhoneKoinApplication(
+    application: () -> android.app.Application,
+    sdkInt: Int = Build.VERSION.SDK_INT,
+): org.koin.core.KoinApplication {
+    val applicationModule = PhoneApplicationModule(application)
+    val images = ImageLoadingModule()
+    // Both branches spell out the full module list on purpose. The Koin compiler
+    // validates only literal modules(...) calls, so a shared list, spread, or helper
+    // would drop this graph from compile-time checking.
+    return if (sdkInt >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
         @SuppressLint("NewApi")
-        fun importPasskeysModule() {
-            import(passkeysModule())
-            bindSingleton<CredentialProviderPlatformConfig> {
-                PhoneCredentialProviderPlatformConfig
-            }
+        koinApplication {
+            allowOverride(false)
+            modules(
+                GlobalModuleCommon().module,
+                VaultModuleCommon().module,
+                PlatformVaultModule().module,
+                PlatformApplicationModule().module,
+                AndroidLocaleModule().module,
+                NavigationModule().module,
+                AndroidIpcModule().module,
+                applicationModule.module,
+                images.module,
+                PasskeysModule().module,
+                AndroidCredentialCapabilitiesModule(PhoneCredentialProviderPlatformConfig).module,
+            )
         }
+    } else {
+        koinApplication {
+            allowOverride(false)
+            modules(
+                GlobalModuleCommon().module,
+                VaultModuleCommon().module,
+                PlatformVaultModule().module,
+                PlatformApplicationModule().module,
+                AndroidLocaleModule().module,
+                NavigationModule().module,
+                AndroidIpcModule().module,
+                applicationModule.module,
+                images.module,
+                LegacyAndroidCapabilitiesModule().module,
+            )
+        }
+    }
+}
 
-        if (Build.VERSION.SDK_INT >= 34) {
-            importPasskeysModule()
-        }
-        val imageLoaderModule = kotlin.run {
-            val packageManager = packageManager
-            imageLoaderModule { directDI ->
-                val appIconFetcher = AppIconFetcher.Factory(
-                    googlePlayParser = directDI.instance(),
-                    packageManager = packageManager,
-                    getWebsiteIcons = directDI.instance(),
-                )
-                add(appIconFetcher)
-                add(AppIconKeyer())
-            }
-        }
-        import(imageLoaderModule)
-        bindSingleton<BillingManager> {
-            BillingManagerImpl(
-                context = this@Main,
-            )
-        }
-        bindSingleton {
-            FlavorConfig(
-                isFreeAsBeer = BuildConfig.FLAVOR == "none",
-            )
-        }
+private class PhoneApplicationModule(
+    application: () -> android.app.Application,
+) {
+    val module = module {
+        single<android.app.Application> { application() }
+        single<android.content.Context> { get<android.app.Application>() }
+        single<BillingManager> { BillingManagerImpl(application()) }
+        single { FlavorConfig(isFreeAsBeer = BuildConfig.FLAVOR == "none") }
+        // Google Play services on the playStore flavor, the browser on none.
+        single<GoogleTokenSource> { createGoogleTokenSource(get<android.content.Context>()) }
+        single { AppDistribution(isStore = BuildConfig.FLAVOR == "playStore", storeUrl = URL_PLAY_STORE) }
+        factory<ScanQrRouteFactory> { ScanQrRouteFactoryAndroid }
+        factory<PasskeyHybridRouteFactory> { AndroidPasskeyHybridRouteFactory }
+        single { WorkerRegistry(get<AndroidCapabilityWorkers>().values + get<WatchtowerSyncer>()) }
+        // Linked devices sync over WebRTC, falling back to the relay.
+        single<KeyguardTransportFactory> { KeyguardTransportFactory.preferring(WebRtcTransportFactory()) }
+        // A watch has no certificate chooser, so only the phone binds the store.
+        single { MutualTlsSystemStoreAndroid(context = application()) } binds
+            arrayOf(MutualTlsSystemStore::class, MutualTlsSystemIdentities::class)
+    }
+}
+
+class Main : BaseApp() {
+    override val koinApplication by lazy {
+        createPhoneKoinApplication(application = { this })
     }
 
     // See:
@@ -117,43 +163,30 @@ class Main : BaseApp(), DIAware {
     override fun onCreate() {
         // Construct the image loader singleton to match what
         // we have set in the application's DI.
-        SingletonImageLoader.setFromDi(di)
+        SingletonImageLoader.setFromKoin(koin)
 
         super.onCreate()
         installAndroidIpcProviders()
 
-        val logRepository: LogRepository by instance()
-        val getVaultSession: GetVaultSession by instance()
-        val putVaultSession: PutVaultSession by instance()
-        val getVaultPersist: GetVaultPersist by instance()
-        val keyReadWriteRepository: KeyReadWriteRepository by instance()
-        val clearVaultSession: ClearVaultSession by instance()
-        val downloadRepository: DownloadRepository by instance()
-        val cleanUpAttachment: CleanUpAttachment by instance()
-        val sessionReadRepository: SessionReadRepository by instance()
-        val appWorker: AppWorker by instance(tag = AppWorker.Feature.SYNC)
-        val companionAuthBridge: CompanionAuthBridgeAndroid = di.direct.instance()
-//        val cleanUpDownload: CleanUpDownloadImpl by instance()
+        val getVaultSession: GetVaultSession by lazy { koin.get() }
+        val downloadRepository: DownloadRepository by lazy { koin.get() }
+        val cleanUpAttachment: CleanUpAttachment by lazy { koin.get() }
+        val sessionReadRepository: SessionReadRepository by lazy { koin.get() }
+        val companionAuthBridge: CompanionAuthBridgeAndroid = koin.get()
+
+        installWorkers()
+        installVaultPersistedSession()
+        installVaultKeepAlive()
+        installVaultLock()
 
         val processLifecycleOwner = ProcessLifecycleOwner.get()
-        val processLifecycle = processLifecycleOwner.lifecycle
-        val processLifecycleFlow = processLifecycle
-            .currentStateFlow
-            // Convert to platform agnostic
-            // lifecycle state.
-            .map { state ->
-                state.toCommon()
-            }
-        processLifecycleOwner.lifecycleScope.launch {
-            appWorker.launch(this, processLifecycleFlow)
-        }
         processLifecycleOwner.lifecycleScope.launch(Dispatchers.Default) {
             companionAuthBridge.sweepExpiredArtifacts()
         }
 
         AttachmentDownloadAllWorker.enqueue(this)
         processLifecycleOwner.lifecycleScope.launch {
-            automaticBackupScheduleStateFlow(sessionReadRepository)
+            automaticBackupScheduleStateFlow(sessionReadRepository, koin.get())
                 .collectLatest { state ->
                     if (!state.shouldRun) {
                         BackupWorker.cancel(this@Main)
@@ -179,126 +212,14 @@ class Main : BaseApp(), DIAware {
             }
         }
 
-        val workers by allInstances<Wrker>()
-        workers.forEach {
-            ProcessLifecycleOwner.get().bindBlock {
-                coroutineScope {
-                    it.start(this, processLifecycleFlow)
-                }
-            }
-        }
-
-        // favicon
-        ProcessLifecycleOwner.get().bindBlock {
-            getVaultSession()
-                .map { session ->
-                    val key = session as? MasterSession.Key
-                    key?.di?.direct?.instance<GetAccounts>()
-                }
-                .collectLatest { getAccounts ->
-                    if (getAccounts != null) {
-                        coroutineScope {
-                            Favicon.launch(this, getAccounts)
-                        }
-                    }
-                }
-        }
-
-        // persist
-        ProcessLifecycleOwner.get().bindBlock {
-            combine(
-                getVaultSession(),
-                getVaultPersist(),
-            ) { session, persist ->
-                val persistedMasterKey = if (persist && session is MasterSession.Key) {
-                    session.masterKey
-                } else {
-                    null
-                }
-                persistedMasterKey
-            }
-                .onEach { masterKey ->
-                    val persistedSession = if (masterKey != null) {
-                        PersistedSession(
-                            masterKey = masterKey,
-                            createdAt = Clock.System.now(),
-                            persistedAt = Clock.System.now(),
-                        )
-                    } else {
-                        null
-                    }
-                    keyReadWriteRepository.put(persistedSession)
-                        .attempt()
-                        .bind()
-                }
-                .collect()
-        }
-
-        // timeout
-        val vaultSessionLocker: VaultSessionLocker by instance()
-        ProcessLifecycleOwner.get().bindBlock {
-            vaultSessionLocker.keepAlive()
-        }
-
-        // screen lock
-        val getVaultLockAfterScreenOff: GetVaultLockAfterScreenOff by instance()
-        val powerService: PowerService by instance()
-        ProcessLifecycleOwner.get().lifecycleScope.launch {
-            val screenFlow = powerService
-                .getScreenState()
-                .map { screen ->
-                    val instant = Clock.System.now()
-                    instant to screen
-                }
-                .shareIn(this, SharingStarted.Eagerly, replay = 1)
-            getVaultLockAfterScreenOff()
-                .flatMapLatest { screenLock ->
-                    if (screenLock) {
-                        getVaultSession()
-                    } else {
-                        val emptyVaultSession = MasterSession.Empty()
-                        flowOf(emptyVaultSession)
-                    }
-                }
-                .map { session ->
-                    when (session) {
-                        is MasterSession.Key -> true
-                        is MasterSession.Empty -> false
-                    }
-                }
-                .distinctUntilChanged()
-                .map { sessionExists ->
-                    val instant = Clock.System.now()
-                    instant to sessionExists
-                }
-                .flatMapLatest { (sessionTimestamp, sessionExists) ->
-                    if (sessionExists) {
-                        return@flatMapLatest screenFlow
-                            .mapNotNull { (screenTimestamp, screen) ->
-                                screen
-                                    .takeIf { screenTimestamp > sessionTimestamp }
-                            }
-                    }
-
-                    emptyFlow()
-                }
-                .filter { it is Screen.Off }
-                .onEach {
-                    val lockReason = TextHolder.Res(Res.string.lock_reason_screen_off)
-                    clearVaultSession(LockReason.TIMEOUT, lockReason)
-                        .attempt()
-                        .launchIn(this)
-                }
-                .launchIn(this)
-        }
-
         // shortcuts
         ProcessLifecycleOwner.get().lifecycleScope.launch {
             getVaultSession()
                 .flatMapLatest { session ->
                     when (session) {
                         is MasterSession.Key -> {
-                            val getCipherFilters: GetCipherFilters = session.di.direct.instance()
+                            val getCipherFilters = session.session.resolve { get<GetCipherFilters>() }
+                                ?: return@flatMapLatest emptyFlow()
                             getCipherFilters()
                         }
 

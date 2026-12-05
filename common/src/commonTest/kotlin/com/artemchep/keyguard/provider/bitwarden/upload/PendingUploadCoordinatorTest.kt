@@ -1,13 +1,21 @@
 package com.artemchep.keyguard.provider.bitwarden.upload
 
 import com.artemchep.keyguard.provider.bitwarden.upload.impl.PendingUploadCoordinatorImpl
+import com.artemchep.keyguard.util.io.toSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.Source
 
 class PendingUploadCoordinatorTest {
     @Test
@@ -22,7 +30,7 @@ class PendingUploadCoordinatorTest {
                 attachmentId = "attachment-1",
             ),
             sourceUri = "file:///tmp/report.pdf",
-            fileKey = "cipher-key".toByteArray(),
+            fileKey = "cipher-key".encodeToByteArray(),
         )
         coordinator.stage(
             target = PendingUploadTarget.SendFile(
@@ -30,7 +38,7 @@ class PendingUploadCoordinatorTest {
                 sendId = "send-1",
             ),
             sourceUri = "file:///tmp/send.pdf",
-            fileKey = "send-key".toByteArray(),
+            fileKey = "send-key".encodeToByteArray(),
         )
 
         assertEquals(
@@ -39,14 +47,43 @@ class PendingUploadCoordinatorTest {
                     accountId = "account-1",
                     namespace = "cipher_attachment_uploads",
                     fileId = "cipher-1.attachment-1",
-                    sourceUri = "file:///tmp/report.pdf",
+                    input = "file:///tmp/report.pdf",
                     fileKey = "cipher-key",
                 ),
                 StageCall(
                     accountId = "account-2",
                     namespace = "send_uploads",
                     fileId = "send-1",
-                    sourceUri = "file:///tmp/send.pdf",
+                    input = "file:///tmp/send.pdf",
+                    fileKey = "send-key",
+                ),
+            ),
+            encryptedService.stageCalls,
+        )
+    }
+
+    @Test
+    fun `stage passes a borrowed source through to the low level encrypted service`() = runTest {
+        val encryptedService = FakeEncryptedFilePendingUploadService()
+        val coordinator = PendingUploadCoordinatorImpl(encryptedService)
+        val source = "plain".toSource()
+
+        coordinator.stage(
+            target = PendingUploadTarget.SendFile(
+                accountId = "account-2",
+                sendId = "send-1",
+            ),
+            source = source,
+            fileKey = "send-key".encodeToByteArray(),
+        )
+
+        assertEquals(
+            listOf(
+                StageCall(
+                    accountId = "account-2",
+                    namespace = "send_uploads",
+                    fileId = "send-1",
+                    input = source,
                     fileKey = "send-key",
                 ),
             ),
@@ -71,6 +108,25 @@ class PendingUploadCoordinatorTest {
         }
 
         assertEquals("boom", error.message)
+        assertEquals(listOf(createdPendingUpload), encryptedService.deletedUploads)
+    }
+
+    @Test
+    fun `persist rolls back newly created staged files when persistence is cancelled`() = runTest {
+        val encryptedService = FakeEncryptedFilePendingUploadService()
+        val coordinator = PendingUploadCoordinatorImpl(encryptedService)
+        val createdPendingUpload = pendingUploadFile("/tmp/new-upload.bin")
+
+        val job = launch {
+            coordinator.persist(
+                createdPendingUploads = listOf(createdPendingUpload),
+            ) {
+                awaitCancellation()
+            }
+        }
+        runCurrent()
+        job.cancelAndJoin()
+
         assertEquals(listOf(createdPendingUpload), encryptedService.deletedUploads)
     }
 
@@ -187,7 +243,24 @@ private class FakeEncryptedFilePendingUploadService(
             accountId = accountId,
             namespace = namespace,
             fileId = fileId,
-            sourceUri = sourceUri,
+            input = sourceUri,
+            fileKey = fileKey.decodeToString(),
+        )
+        return pendingUploadFile("/tmp/$fileId.bin")
+    }
+
+    override suspend fun stage(
+        accountId: String,
+        namespace: String,
+        fileId: String,
+        source: Source,
+        fileKey: ByteArray,
+    ): PendingUploadFile {
+        stageCalls += StageCall(
+            accountId = accountId,
+            namespace = namespace,
+            fileId = fileId,
+            input = source,
             fileKey = fileKey.decodeToString(),
         )
         return pendingUploadFile("/tmp/$fileId.bin")
@@ -196,6 +269,8 @@ private class FakeEncryptedFilePendingUploadService(
     override suspend fun delete(
         pendingUpload: PendingUploadFile,
     ) {
+        // Like the real service, which switches to the IO dispatcher first.
+        currentCoroutineContext().ensureActive()
         deletedUploads += pendingUpload
         uploadedPaths -= pendingUpload.path
         if (pendingUpload.path in deleteFailures) {
@@ -228,10 +303,11 @@ private class FakeEncryptedFilePendingUploadService(
     }
 }
 
+/** [input] is the source URI string or the borrowed [kotlinx.io.Source] instance. */
 private data class StageCall(
     val accountId: String,
     val namespace: String,
     val fileId: String,
-    val sourceUri: String,
+    val input: Any,
     val fileKey: String,
 )

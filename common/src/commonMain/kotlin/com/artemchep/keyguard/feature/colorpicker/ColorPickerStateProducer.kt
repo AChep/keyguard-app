@@ -1,16 +1,18 @@
 package com.artemchep.keyguard.feature.colorpicker
 
 import androidx.compose.runtime.Composable
+import com.artemchep.keyguard.common.model.ArgbColor
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.util.hue
 import com.artemchep.keyguard.feature.navigation.RouteResultTransmitter
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.navigatePopSelf
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
-import com.artemchep.keyguard.ui.icons.generateAccentColors
+import com.artemchep.keyguard.common.model.generateAccentColors
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlin.math.roundToInt
 
 @Composable
 fun produceColorPickerState(
@@ -36,10 +38,7 @@ suspend fun RememberStateFlowScope.colorPickerStateProducer(
     val indexSink = mutablePersistedFlow("index") {
         val color = args.color
             ?: return@mutablePersistedFlow -1
-        val hue = color.hue()
-        val index = hue / 360f * length
-        index.toInt()
-            .rem(length)
+        colorPickerSelectedIndex(color, length)
     }
 
     val hues = 0 until length
@@ -63,7 +62,7 @@ suspend fun RememberStateFlowScope.colorPickerStateProducer(
     return indexSink
         .map { index ->
             val content = ColorPickerState.Content(
-                index = index.takeIf { it >= 0 },
+                index = index.takeIf { it in items.indices },
                 items = items,
             )
             val state = ColorPickerState(
@@ -72,16 +71,20 @@ suspend fun RememberStateFlowScope.colorPickerStateProducer(
                     transmitter(ColorPickerResult.Deny)
                     navigatePopSelf()
                 },
-                onConfirm = {
-                    val item = items.getOrNull(index)
-                        ?: return@ColorPickerState
-                    val result = ColorPickerResult.Confirm(
-                        color = item.color.dark,
-                    )
-                    transmitter(result)
-                    navigatePopSelf()
+                onConfirm = items.getOrNull(index)?.let { item ->
+                    {
+                        transmitter(ColorPickerResult.Confirm(color = item.color.dark))
+                        navigatePopSelf()
+                    }
                 },
             )
             Loadable.Ok(state)
         }
 }
+
+// RGB persistence slightly shifts hues around palette boundaries. Choose the
+// nearest swatch so opening and confirming the picker does not change the color.
+internal fun colorPickerSelectedIndex(color: ArgbColor, length: Int): Int =
+    (color.hue() / FULL_HUE_ROTATION * length).roundToInt().mod(length)
+
+private const val FULL_HUE_ROTATION = 360f

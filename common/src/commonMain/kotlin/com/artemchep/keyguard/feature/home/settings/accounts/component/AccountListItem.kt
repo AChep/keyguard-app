@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.Warning
@@ -82,47 +83,10 @@ fun AccountListItemText(
             maxLines = 1,
         )
 
-    val backgroundColor = when {
-        item.isSelected -> MaterialTheme.colorScheme.primaryContainer
-        item.isOpened -> MaterialTheme.colorScheme.selectedContainer
-        else -> run {
-            if (LocalHasDetailPane.current) {
-                val nextEntry = navigationNextEntryOrNull()
-                val nextRoute = nextEntry?.route as? AccountViewRoute
-
-                val selected = nextRoute?.accountId?.id == item.id
-                if (selected) {
-                    return@run MaterialTheme.colorScheme.selectedContainer
-                }
-            }
-
-            Color.Unspecified
-        }
-    }
     FlatItemLayout(
-        backgroundColor = backgroundColor,
+        backgroundColor = accountItemBackgroundColor(item),
         leading = {
-            val accent = rememberSecretAccentColor(
-                accentLight = item.accentLight,
-                accentDark = item.accentDark,
-            )
-            AvatarBuilder(
-                icon = item.icon,
-                accent = accent,
-                active = true,
-                badge = {
-                    if (item.hidden) {
-                        AvatarBadgeIcon(
-                            imageVector = Icons.Outlined.VisibilityOff,
-                        )
-                    }
-                    if (item.premium) {
-                        AvatarBadgeIcon(
-                            imageVector = Icons.Outlined.KeyguardPremium,
-                        )
-                    }
-                },
-            )
+            AccountItemAvatar(item)
         },
         actions = item.actions,
         content = {
@@ -242,4 +206,66 @@ fun VaultListItemTextIcon(
             )
         }
     }
+}
+
+/**
+ * The background of an account row: selected, opened, or
+ * shown in the detail pane.
+ */
+@Composable
+fun accountItemBackgroundColor(
+    item: AccountItem.Item,
+): Color = when {
+    item.isSelected -> MaterialTheme.colorScheme.primaryContainer
+    item.isOpened -> MaterialTheme.colorScheme.selectedContainer
+    else -> run {
+        if (LocalHasDetailPane.current) {
+            val nextEntry = navigationNextEntryOrNull()
+            val nextRoute = nextEntry?.route as? AccountViewRoute
+
+            val selected = nextRoute?.accountId?.id == item.id
+            if (selected) {
+                return@run MaterialTheme.colorScheme.selectedContainer
+            }
+        }
+
+        Color.Unspecified
+    }
+}
+
+/**
+ * The avatar of an account with its badges. A [checked] avatar
+ * gets a check badge, in place of a check box.
+ */
+@Composable
+fun AccountItemAvatar(
+    item: AccountItem.Item,
+    checked: Boolean = false,
+) {
+    val accent = rememberSecretAccentColor(
+        accentLight = item.accentLight,
+        accentDark = item.accentDark,
+    )
+    AvatarBuilder(
+        icon = item.icon,
+        accent = accent,
+        active = true,
+        badge = {
+            if (checked) {
+                AvatarBadgeIcon(
+                    imageVector = Icons.Filled.Check,
+                )
+            }
+            if (item.hidden) {
+                AvatarBadgeIcon(
+                    imageVector = Icons.Outlined.VisibilityOff,
+                )
+            }
+            if (item.premium) {
+                AvatarBadgeIcon(
+                    imageVector = Icons.Outlined.KeyguardPremium,
+                )
+            }
+        },
+    )
 }

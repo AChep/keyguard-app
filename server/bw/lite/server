@@ -1,0 +1,171 @@
+#!/usr/bin/env bash
+# Bitwarden Lite, the official Bitwarden server and web vault, in Docker for
+# testing Keyguard. Run it as `server/bw/bw lite <command>`. Settings come from
+# lite.env next to this script. Accounts live until `stop`.
+set -euo pipefail
+umask 077
+
+script_dir="$(cd "$(dirname "$0")" && pwd)"
+repo_root="$(cd "$script_dir/../../.." && pwd)"
+session_dir="$script_dir/.session"
+certificate="$session_dir/tls/server.pem"
+prog="server/bw/bw lite"
+web_url=https://localhost:8001
+keyguard_url=https://127.0.0.1:8001
+mail_url=http://127.0.0.1:8026
+
+usage() {
+  cat <<USAGE
+Usage: $prog <command> [options]
+
+Runs Bitwarden Lite, the official server and web vault, with SQLite and a
+Mailpit mail catcher. Accounts are kept until stop.
+
+Commands:
+  start [--env KEY=VALUE]  Start the server, or restart it with new settings.
+                           --env overrides lite.env for this start. Repeatable.
+  stop                     Delete the server and every account on it.
+  status                   Show the containers and check that the API answers.
+  logs [-f]                Print the server and mail logs.
+  desktop                  Run this worktree's Keyguard Desktop, trusting the
+                           server's certificate.
+  help                     Show this help.
+
+Web vault:       $web_url
+Keyguard server: $keyguard_url
+Mailpit:         $mail_url
+USAGE
+}
+
+fail() {
+  echo "$prog: $1" >&2
+  exit 1
+}
+
+fail_usage() {
+  echo "$prog: $1" >&2
+  echo "Run '$prog help' for usage." >&2
+  exit 2
+}
+
+need_tool() {
+  command -v "$1" >/dev/null 2>&1 || fail "$1 is not installed"
+}
+
+compose() {
+  docker compose --project-directory "$script_dir" -f "$script_dir/compose.yaml" "$@"
+}
+
+need_docker() {
+  need_tool docker
+  docker compose version >/dev/null 2>&1 || fail "Docker Compose v2 is not installed"
+  docker info >/dev/null 2>&1 || fail "Docker is not running"
+}
+
+# Creates the installation, the TLS certificate and the overrides of this start.
+prepare_session() {
+  mkdir -p "$session_dir/tls"
+  if [ ! -f "$session_dir/session.env" ]; then
+    local installation_id
+    installation_id="$(openssl rand -hex 16 | sed -E 's/(.{8})(.{4})(.{4})(.{4})(.{12})/\1-\2-\3-\4-\5/')"
+    {
+      echo "BW_INSTALLATION_ID=$installation_id"
+      echo "BW_INSTALLATION_KEY=$(openssl rand -hex 32)"
+      # The server writes its files as this user, so they stay readable here.
+      echo "PUID=$(id -u)"
+      echo "PGID=$(id -g)"
+    } >"$session_dir/session.env"
+  fi
+  printf '%s\n' ${overrides[@]+"${overrides[@]}"} >"$session_dir/overrides.env"
+  if [ ! -f "$certificate" ]; then
+    openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 365 \
+      -subj '/CN=Keyguard Bitwarden Lite localhost' \
+      -addext 'subjectAltName=DNS:localhost,IP:127.0.0.1' \
+      -addext 'basicConstraints=critical,CA:false' \
+      -addext 'keyUsage=critical,digitalSignature,keyEncipherment' \
+      -addext 'extendedKeyUsage=serverAuth' \
+      -keyout "$session_dir/tls/server-key.pem" -out "$certificate" \
+      2>"$session_dir/tls/openssl.log" || fail "could not create the certificate, see $session_dir/tls/openssl.log"
+  fi
+}
+
+# Whether the API and Identity answer. The /alive endpoint answers before they do.
+probe() {
+  [ -f "$certificate" ] &&
+    curl -fsS -o /dev/null --max-time 3 --cacert "$certificate" "$web_url/api/config" &&
+    curl -fsS -o /dev/null --max-time 3 --cacert "$certificate" \
+      "$web_url/identity/.well-known/openid-configuration"
+}
+
+cmd_start() {
+  overrides=()
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --env)
+        [ $# -ge 2 ] || fail_usage "--env needs a value"
+        case "$2" in
+          [A-Za-z_]*=*) ;;
+          *) fail_usage "--env needs KEY=VALUE: $2" ;;
+        esac
+        overrides+=("$2")
+        shift 2
+        ;;
+      *) fail_usage "unknown option: $1" ;;
+    esac
+  done
+  need_docker
+  need_tool curl
+  need_tool openssl
+  prepare_session
+  compose up -d
+
+  echo "Waiting for the API and Identity..."
+  local deadline=$((SECONDS + 180))
+  until probe 2>/dev/null; do
+    if [ "$SECONDS" -ge "$deadline" ]; then
+      compose logs --tail 40 bitwarden >&2 || true
+      fail "the server did not answer within 180 s; see '$prog logs'"
+    fi
+    sleep 2
+  done
+  echo "Web vault:       $web_url"
+  echo "Keyguard server: $keyguard_url"
+  echo "Mailpit:         $mail_url"
+  echo "Certificate (accept it for localhost in the browser):"
+  openssl x509 -in "$certificate" -noout -fingerprint -sha256
+}
+
+command="${1:-help}"
+[ $# -eq 0 ] || shift
+case "$command" in
+  start) cmd_start "$@" ;;
+  stop)
+    [ $# -eq 0 ] || fail_usage "stop takes no options"
+    need_docker
+    compose down --volumes --remove-orphans
+    rm -rf "$session_dir"
+    echo "Deleted the server and its accounts."
+    ;;
+  status)
+    [ $# -eq 0 ] || fail_usage "status takes no options"
+    need_docker
+    need_tool curl
+    compose ps -a
+    probe || fail "the server does not answer"
+    echo "Ready: $web_url"
+    ;;
+  logs)
+    [ $# -eq 0 ] || { [ $# -eq 1 ] && [ "$1" = -f ]; } || fail_usage "logs takes only -f"
+    need_docker
+    compose logs --tail 100 "$@"
+    ;;
+  desktop)
+    [ $# -eq 0 ] || fail_usage "desktop takes no options"
+    need_tool curl
+    probe || fail "the server does not answer; start it with '$prog start'"
+    cd "$repo_root"
+    exec ./gradlew --no-configuration-cache --init-script "$script_dir/desktop.gradle" :desktopApp:run
+    ;;
+  help | -h | --help) usage ;;
+  *) fail_usage "unknown command: $command" ;;
+esac

@@ -1,0 +1,306 @@
+package com.artemchep.keyguard.buildplugins.resources
+
+import groovy.json.JsonGenerator
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.FileTree
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.tasks.InputFiles
+import org.gradle.api.tasks.Internal
+import org.gradle.api.tasks.OutputFile
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
+
+abstract class GenerateAppleStringsTask : DefaultTask() {
+    @get:Internal
+    abstract val composeResourcesDir: DirectoryProperty
+
+    /** Only the string resources, so drawable/font/file changes keep the task up to date. */
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    val stringResources: FileTree
+        get() = composeResourcesDir.asFileTree.matching {
+            include("values*/strings.xml", "values*/plurals.xml")
+        }
+
+    @get:OutputFile
+    abstract val catalogFile: RegularFileProperty
+
+    @get:OutputFile
+    abstract val swiftFile: RegularFileProperty
+
+    @TaskAction
+    fun generate() {
+        val resources = readStringResources(composeResourcesDir.get().asFile) { appleLocale(it) }
+        // key -> (appleLocale -> converted value)
+        val strings = resources.strings.mapValues { (_, translations) ->
+            translations.mapValues { (_, value) -> convertValue(value) }
+        }
+        // key -> (appleLocale -> (cldrCategory -> variant value with %arg))
+        val plurals = resources.plurals.mapValues { (_, translations) ->
+            translations.mapValues { (_, variants) ->
+                variants.mapValues { (_, value) -> convertPluralVariant(value) }
+            }
+        }
+        // key -> arg types derived from the base (English) value
+        val stringArgs = resources.strings.mapNotNull { (key, translations) ->
+            translations[BASE_STRINGS_LOCALE]?.let { key to extractArgTypes(it) }
+        }.toMap()
+
+        // Bundle selects one localization table; absent keys in that table may
+        // resolve to their identifiers rather than the development language.
+        // Fill whole missing entries (including plurals) without changing Crowdin
+        // sources or mixing English plural categories into translated entries.
+        writeCatalog(
+            withBaseFallback(strings, resources.locales),
+            withBaseFallback(plurals, resources.locales),
+        )
+        writeSwift(strings.keys, stringArgs, plurals.keys)
+
+        logger.lifecycle(
+            "Generated Apple string catalog: ${strings.size} strings + ${plurals.size} plurals " +
+                "across ${resources.locales.size} locales.",
+        )
+    }
+
+    // region value conversion
+
+    /** Map Android format specifiers to Apple ones. */
+    private fun convertValue(value: String): String = ANDROID_FORMAT_SPECIFIER.replace(value) { match ->
+        val (position, type) = match.destructured
+        val prefix = if (position.isEmpty()) "%" else "%$position\$"
+        when (type) {
+            "s" -> "$prefix@"
+            "d" -> "${prefix}lld"
+            else -> match.value // %% and %f are the same on Apple
+        }
+    }
+
+    private fun convertPluralVariant(value: String): String = ANDROID_FORMAT_SPECIFIER.replace(value) { match ->
+        when (match.groupValues[2]) {
+            "s", "d" -> "%arg"
+            else -> match.value
+        }
+    }
+
+    private fun extractArgTypes(value: String): List<ArgType> {
+        val specifiers = ANDROID_FORMAT_SPECIFIER.findAll(value)
+            .map { it.destructured }
+            .filter { (_, type) -> type != "%" }
+            .toList()
+        val positional = specifiers
+            .filter { (position, _) -> position.isNotEmpty() }
+            .associate { (position, type) -> position.toInt() to ArgType.of(type) }
+        if (positional.isEmpty()) {
+            return specifiers.map { (_, type) -> ArgType.of(type) }
+        }
+        return (1..positional.keys.max()).map { positional[it] ?: ArgType.STRING }
+    }
+
+    // endregion
+
+    // region catalog (.xcstrings) writer
+
+    private fun writeCatalog(
+        strings: Map<String, Map<String, String>>,
+        plurals: Map<String, Map<String, Map<String, String>>>,
+    ) {
+        // Stable, alphabetical key order for clean diffs.
+        val entries = sortedMapOf<String, Any>()
+        strings.forEach { (key, localizations) ->
+            entries[key] = catalogEntry(localizations.mapValues { (_, value) -> stringUnit(value) })
+        }
+        plurals.forEach { (key, localizations) ->
+            entries[key] = catalogEntry(localizations.mapValues { (_, variants) -> pluralUnit(variants) })
+        }
+        val catalog = mapOf(
+            "sourceLanguage" to BASE_STRINGS_LOCALE,
+            "strings" to entries,
+            "version" to "1.0",
+        )
+        catalogFile.writeIfChanged(
+            buildString {
+                appendJson(catalog)
+                append('\n')
+            },
+        )
+    }
+
+    private fun catalogEntry(localizations: Map<String, Any>) = mapOf(
+        "extractionState" to "manual",
+        "localizations" to localizations,
+    )
+
+    private fun stringUnit(value: String) = mapOf(
+        "stringUnit" to mapOf(
+            "state" to "translated",
+            "value" to value,
+        ),
+    )
+
+    private fun pluralUnit(variants: Map<String, String>): Map<String, Any> {
+        val other = variants["other"]
+        val keptVariants = variants.filter { (category, value) ->
+            category == "other" || value != other
+        }
+        return stringUnit("%#@arg1@") + mapOf(
+            "substitutions" to mapOf(
+                "arg1" to mapOf(
+                    "argNum" to 1,
+                    "formatSpecifier" to "lld",
+                    "variations" to mapOf(
+                        "plural" to keptVariants.mapValues { (_, value) -> stringUnit(value) },
+                    ),
+                ),
+            ),
+        )
+    }
+
+    /** Writes JSON in Xcode's own `.xcstrings` style: 2-space indent, `"key" : value`. */
+    private fun StringBuilder.appendJson(value: Any, indent: String = "") {
+        if (value !is Map<*, *>) {
+            append(JSON.toJson(value))
+            return
+        }
+        append("{\n")
+        value.entries.forEachIndexed { index, (key, child) ->
+            if (index > 0) append(",\n")
+            append(indent).append("  ").append(JSON.toJson(key)).append(" : ")
+            appendJson(child!!, "$indent  ")
+        }
+        append('\n').append(indent).append('}')
+    }
+
+    // endregion
+
+    // region Swift writer
+
+    private fun writeSwift(
+        stringKeys: Collection<String>,
+        stringArgs: Map<String, List<ArgType>>,
+        pluralKeys: Collection<String>,
+    ) {
+        val used = HashSet<String>()
+        val text = buildString {
+            appendLine("import Foundation")
+            appendLine()
+            appendLine("public enum L10n {")
+            for (key in stringKeys) {
+                val name = swiftIdentifier(key, used)
+                val args = stringArgs[key].orEmpty()
+                val localized = "String(localized: \"$key\", bundle: $SWIFT_BUNDLE)"
+                appendLine("    /// $key")
+                if (args.isEmpty()) {
+                    appendLine("    public static var $name: String {")
+                    appendLine("        $localized")
+                } else {
+                    val params = args.withIndex().joinToString { (i, type) -> "_ a${i + 1}: ${type.swiftType}" }
+                    val passed = args.indices.joinToString { "a${it + 1}" }
+                    appendLine("    public static func $name($params) -> String {")
+                    appendLine("        String(format: $localized, $passed)")
+                }
+                appendLine("    }")
+            }
+            for (key in pluralKeys) {
+                val name = swiftIdentifier(key, used)
+                appendLine("    /// $key (plural)")
+                appendLine("    public static func $name(_ count: Int) -> String {")
+                // Plural rules must follow the selected app language, which can
+                // differ from the system locale used by localizedStringWithFormat.
+                appendLine("        String(")
+                appendLine("            format: NSLocalizedString(\"$key\", bundle: $SWIFT_BUNDLE, comment: \"\"),")
+                appendLine("            locale: AppLocalization.shared.locale,")
+                appendLine("            count")
+                appendLine("        )")
+                appendLine("    }")
+            }
+            appendLine("}")
+        }
+        swiftFile.writeIfChanged(text)
+    }
+
+    private fun swiftIdentifier(key: String, used: MutableSet<String>): String {
+        val camel = key.split('_')
+            .filter(String::isNotEmpty)
+            .mapIndexed { index, part -> if (index == 0) part else part.replaceFirstChar(Char::uppercaseChar) }
+            .joinToString("")
+            .ifEmpty { "_" }
+        val base = if (camel.first().isDigit()) "_$camel" else camel
+
+        var unique = base
+        var suffix = 2
+        while (!used.add(unique)) unique = "$base${suffix++}"
+        // Keywords never end in a digit, so only an unsuffixed name needs escaping.
+        return if (unique in SWIFT_KEYWORDS) "`$unique`" else unique
+    }
+
+    // endregion
+
+    /** Skips identical content, so Xcode doesn't rebuild the committed outputs. */
+    private fun RegularFileProperty.writeIfChanged(text: String) {
+        val file = get().asFile
+        if (file.isFile && file.readText() == text) return
+        file.parentFile.mkdirs()
+        file.writeText(text)
+    }
+
+    private enum class ArgType(val swiftType: String) {
+        STRING("String"),
+        INT("Int"),
+        DOUBLE("Double"),
+        ;
+
+        companion object {
+            fun of(specifier: String): ArgType = when (specifier) {
+                "d" -> INT
+                "f" -> DOUBLE
+                else -> STRING
+            }
+        }
+    }
+
+    companion object {
+        private const val SWIFT_BUNDLE = "AppLocalization.shared.bundle"
+
+        private val JSON = JsonGenerator.Options().disableUnicodeEscaping().build()
+
+        private fun appleLocale(dirName: String): String? {
+            if (dirName == "values") return BASE_STRINGS_LOCALE
+            val directory = parseLocaleDirectory(dirName) ?: return null
+            val region = directory.region
+
+            val mapped = when (directory.language) {
+                "iw" -> "he" // legacy Hebrew code
+                "in" -> "id" // legacy Indonesian code
+                "ji" -> "yi" // legacy Yiddish code
+                "no" -> "nb" // Norwegian -> Bokmål on Apple
+                else -> directory.language
+            }
+
+            if (mapped == "zh") {
+                directory.script?.let { return "zh-$it" }
+                return if (region in setOf("TW", "HK", "MO")) "zh-Hant" else "zh-Hans"
+            }
+
+            // Only keep the region where it disambiguates a language we actually ship
+            // in more than one variant; otherwise the bare language code is cleaner.
+            return if (region != null && mapped in REGIONAL_LANGUAGES) "$mapped-$region" else mapped
+        }
+
+        private val REGIONAL_LANGUAGES = setOf("en", "pt")
+
+        private val SWIFT_KEYWORDS = setOf(
+            "associatedtype", "class", "deinit", "enum", "extension", "fileprivate", "func",
+            "import", "init", "inout", "internal", "let", "open", "operator", "private",
+            "protocol", "public", "rethrows", "static", "struct", "subscript", "typealias",
+            "var", "break", "case", "continue", "default", "defer", "do", "else", "fallthrough",
+            "for", "guard", "if", "in", "repeat", "return", "switch", "where", "while", "as",
+            "catch", "false", "is", "nil", "super", "self", "Self", "throw", "throws", "true",
+            "try", "Any", "Protocol", "Type", "associativity", "convenience", "dynamic",
+            "didSet", "final", "get", "infix", "indirect", "lazy", "left", "mutating", "none",
+            "nonmutating", "optional", "override", "postfix", "precedence", "prefix", "required",
+            "right", "set", "unowned", "weak", "willSet",
+        )
+    }
+}

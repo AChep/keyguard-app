@@ -23,27 +23,26 @@ import com.artemchep.keyguard.feature.home.navigation.normalizeHomeNavigationCon
 import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.icons.KeyguardCipherFilter
+import com.artemchep.keyguard.ui.icons.imageVector
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import org.kodein.di.compose.localDI
-import org.kodein.di.direct
-import org.kodein.di.instance
+import org.koin.compose.currentKoinScope
 
 @Composable
 fun produceNavigationItemsSettingsState(): Loadable<NavigationItemsSettingsState> =
-    with(localDI().direct) {
+    with(currentKoinScope()) {
         produceNavigationItemsSettingsState(
-            getNavItemsConfig = instance(),
-            getPersistedNavItemsConfig = instance(),
-            putNavItemsConfig = instance(),
-            getCipherFilters = instance(),
-            confirmationRouteFactory = instance(),
+            getNavItemsConfig = get(),
+            getPersistedNavItemsConfig = get(),
+            putNavItemsConfig = get(),
+            getCipherFilters = get(),
+            confirmationRouteFactory = get(),
         )
     }
 
@@ -227,7 +226,7 @@ suspend fun RememberStateFlowScope.navigationItemsSettingsStateProducer(
                     ref = ref,
                     title = metadata.title,
                     text = metadata.text,
-                    icon = filter.icon ?: metadata.icon,
+                    icon = filter.icon?.imageVector() ?: metadata.icon,
                     onAdd = {
                         updateConfig(persistedConfig) { currentConfig ->
                             currentConfig.copy(
@@ -311,7 +310,7 @@ private fun metadataOf(
                     Res.string.navigation_items_missing_filter_text
                 },
             ),
-            icon = filter?.icon ?: Icons.Outlined.KeyguardCipherFilter,
+            icon = filter?.icon?.imageVector() ?: Icons.Outlined.KeyguardCipherFilter,
             subIcon = if (filter?.icon != null) {
                 Icons.Outlined.KeyguardCipherFilter
             } else null,

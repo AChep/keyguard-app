@@ -23,11 +23,12 @@ import com.artemchep.keyguard.common.io.map
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.PasswordStrength
 import com.artemchep.keyguard.common.model.alertScore
-import com.artemchep.keyguard.common.model.formatLocalized
+import com.artemchep.keyguard.common.model.formatH
 import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.common.usecase.GetPasswordStrength
 import com.artemchep.keyguard.feature.crashlytics.crashlyticsTap
 import kotlinx.coroutines.Dispatchers
+import org.jetbrains.compose.resources.stringResource
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -39,7 +40,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
-import org.kodein.di.compose.rememberInstance
+import org.koin.compose.koinInject
 
 private data class PasswordStrengthBadgeState(
     val password: String,
@@ -107,7 +108,7 @@ fun PasswordStrengthBadge(
 private fun producePasswordStrengthBadgeState(
     password: String,
 ): State<PasswordStrengthBadgeState> {
-    val getPasswordStrength: GetPasswordStrength by rememberInstance()
+    val getPasswordStrength: GetPasswordStrength = koinInject()
 
     val sink = remember {
         MutableStateFlow(password)
@@ -160,3 +161,6 @@ private fun producePasswordStrengthBadgeState(
 
     return state
 }
+
+@Composable
+fun PasswordStrength.Score.formatLocalized() = stringResource(formatH())

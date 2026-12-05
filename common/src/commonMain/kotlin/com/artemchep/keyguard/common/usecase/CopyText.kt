@@ -1,6 +1,5 @@
 package com.artemchep.keyguard.common.usecase
 
-import androidx.compose.runtime.State
 import com.artemchep.keyguard.common.model.ToastMessage
 import com.artemchep.keyguard.common.service.clipboard.ClipboardEvent
 import com.artemchep.keyguard.common.service.clipboard.ClipboardEventBus
@@ -21,7 +20,7 @@ class CopyText(
     private val translator: TranslatorScope,
     private val onMessage: (ToastMessage) -> Unit,
     private val clipboardEventBus: ClipboardEventBus? = null,
-    private val windowIdState: State<WindowId>? = null,
+    private val windowId: (() -> WindowId)? = null,
 ) {
     enum class Type(
        val res: StringResource,
@@ -31,9 +30,10 @@ class CopyText(
         URL(Res.string.copied_url, Res.string.copy_url),
         URI(Res.string.copied_uri, Res.string.copy_uri),
         PACKAGE_NAME(Res.string.copied_package_name, Res.string.copy_package_name),
-        PRIVATE_KEY(Res.string.copied_key, Res.string.copy_ssh_unencrypted_private_key),
-        PUBLIC_KEY(Res.string.copied_key, Res.string.copy_ssh_public_key),
-        FINGERPRINT(Res.string.copied_fingerprint, Res.string.copy_ssh_fingerprint),
+        ID(Res.string.copied_id, Res.string.copy_id),
+        PRIVATE_KEY(Res.string.copied_key, Res.string.copy_unencrypted_private_key),
+        PUBLIC_KEY(Res.string.copied_key, Res.string.copy_public_key),
+        FINGERPRINT(Res.string.copied_fingerprint, Res.string.copy_fingerprint),
         PASSWORD(Res.string.copied_password, Res.string.copy_password),
         USERNAME(Res.string.copied_username, Res.string.copy_username),
         EMAIL(Res.string.copied_email, Res.string.copy_email),
@@ -54,7 +54,7 @@ class CopyText(
         hidden: Boolean,
         type: Type = Type.VALUE,
     ) {
-        val windowId = windowIdState?.value
+        val windowId = this.windowId?.invoke()
 
         clipboardService.setPrimaryClip(text, concealed = hidden)
         if (!clipboardService.hasCopyNotification()) {

@@ -15,7 +15,7 @@ import org.jetbrains.compose.resources.stringResource
 fun SshSettingsScreen() {
     val items = rememberSettingsSshItems()
     SettingPaneContent(
-        title = stringResource(Res.string.settings_ssh_agent_header_title),
+        title = stringResource(Res.string.agent_title, stringResource(Res.string.protocol_ssh)),
         items = items,
     )
 }
@@ -42,9 +42,17 @@ fun rememberSettingsSshItems(
                 key = "ssh_agent.settings",
                 list = persistentListOf(
                     SettingPaneItem.Item(Setting.SSH_AGENT_APPROVAL_WINDOW),
+                    SettingPaneItem.Item(Setting.SSH_AGENT_APPROVAL_TIMEOUT),
                     SettingPaneItem.Item(Setting.SSH_AGENT_APPROVAL_CACHE_POLICY),
                     SettingPaneItem.Item(Setting.SSH_AGENT_DISPLAY_KEY_NAMES),
+                    SettingPaneItem.Item(Setting.SSH_AGENT_BOOKMARKS_CONFIG),
                     SettingPaneItem.Item(Setting.SSH_AGENT_FILTERS),
+                ),
+            ),
+            SettingPaneItem.Group(
+                key = "ssh_agent.launch_at_login",
+                list = persistentListOf(
+                    SettingPaneItem.Item(Setting.LAUNCH_AT_LOGIN),
                 ),
             ),
             SettingPaneItem.Group(

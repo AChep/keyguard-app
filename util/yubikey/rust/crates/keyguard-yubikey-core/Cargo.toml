@@ -1,0 +1,20 @@
+[package]
+name = "keyguard-yubikey-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+
+[dependencies]
+keyguard-ffi.workspace = true
+zeroize.workspace = true
+
+[target.'cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))'.dependencies]
+hidapi = { workspace = true, features = ["linux-native-basic-udev", "windows-native"] }
+
+# Narrower than the workspace lints, which also require documentation.
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+undocumented_unsafe_blocks = "deny"

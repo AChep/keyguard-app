@@ -22,13 +22,14 @@ import kotlinx.io.Sink
 fun <T> writeFileAtomically(
     destination: LocalPath,
     options: AtomicWriteOptions,
+    checkCancellation: () -> Unit = {},
     write: (Sink) -> T,
 ): AtomicWriteResult<T> =
     openAtomicFileTransaction(
         destination = destination,
         options = options,
     ).use { transaction ->
-        transaction.writeAndCommit(write)
+        transaction.writeAndCommit(checkCancellation = checkCancellation, write = write)
     }
 
 /**
@@ -41,18 +42,45 @@ fun <T> writeFileAtomically(
 fun <T> writeFileAtomically(
     destination: AtomicFileDestination,
     options: AtomicWriteOptions,
+    checkCancellation: () -> Unit = {},
     write: (Sink) -> T,
-): AtomicWriteResult<T> {
+): AtomicWriteResult<T> =
+    destination.useTransaction(options) { transaction ->
+        transaction.writeAndCommit(checkCancellation = checkCancellation, write = write)
+    }
+
+/**
+ * Suspending counterpart of [writeFileAtomically] for an
+ * [AtomicFileDestination].
+ *
+ * [checkCancellation] has no default, so the caller has to pass a check
+ * of its own job, for example `currentCoroutineContext().job::ensureActive`.
+ * Otherwise a cancellation after [write] returns still publishes the file.
+ */
+@OptIn(InternalKeyguardIoApi::class)
+suspend fun <T> writeFileAtomicallySuspending(
+    destination: AtomicFileDestination,
+    options: AtomicWriteOptions,
+    checkCancellation: () -> Unit,
+    write: suspend (Sink) -> T,
+): AtomicWriteResult<T> =
+    destination.useTransaction(options) { transaction ->
+        transaction.writeAndCommitSuspending(checkCancellation = checkCancellation, write = write)
+    }
+
+@OptIn(InternalKeyguardIoApi::class)
+private inline fun <R> AtomicFileDestination.useTransaction(
+    options: AtomicWriteOptions,
+    block: (AtomicFileTransaction) -> R,
+): R {
     require(options.existingParentLinks == ExistingParentLinkPolicy.Reject) {
         "AtomicFileDestination requires ExistingParentLinkPolicy.Reject"
     }
-    return openAtomicDirectory(destination.root).use { directory ->
+    return openAtomicDirectory(root).use { directory ->
         directory.openAtomicFileTransaction(
-            relativeDestination = destination.relativePath,
+            relativeDestination = relativePath,
             options = options,
-        ).use { transaction ->
-            transaction.writeAndCommit(write)
-        }
+        ).use(block)
     }
 }
 
@@ -68,6 +96,7 @@ fun <T> writePrivatelyAtomically(
     destination: AtomicFileDestination,
     parentDirectories: ParentDirectoryPolicy,
     synchronization: SynchronizationPolicy,
+    checkCancellation: () -> Unit = {},
     write: (Sink) -> T,
 ): AtomicWriteResult<T> = writeFileAtomically(
     destination = destination,
@@ -81,5 +110,6 @@ fun <T> writePrivatelyAtomically(
         existingParentLinks = ExistingParentLinkPolicy.Reject,
         synchronization = synchronization,
     ),
+    checkCancellation = checkCancellation,
     write = write,
 )

@@ -2,17 +2,21 @@ package com.artemchep.keyguard.feature.gpgkey.expiration
 
 import androidx.compose.runtime.Composable
 import com.artemchep.keyguard.common.service.crypto.GpgKeyExpirationChange
+import com.artemchep.keyguard.common.service.crypto.gpgShortKeyId
 import com.artemchep.keyguard.common.usecase.DateFormatter
 import com.artemchep.keyguard.feature.datedaypicker.DateDayPickerRoute
 import com.artemchep.keyguard.feature.datedaypicker.createDateDayPickerDialogIntent
 import com.artemchep.keyguard.feature.gpgkey.GpgKeyExpiryPreset
 import com.artemchep.keyguard.feature.gpgkey.titleResource
+import com.artemchep.keyguard.feature.gpgkey.translateGpgSubKeyWeakSelfSignature
 import com.artemchep.keyguard.feature.navigation.RouteResultTransmitter
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.navigatePopSelf
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.datetime.DateTimeUnit
@@ -20,21 +24,17 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
-import org.kodein.di.compose.localDI
-import org.kodein.di.direct
-import org.kodein.di.instance
-import kotlin.time.Clock
-import kotlin.time.Instant
+import org.koin.compose.currentKoinScope
 
 @Composable
 fun gpgKeyExpirationState(
     args: GpgKeyExpirationRoute.Args,
     transmitter: RouteResultTransmitter<GpgKeyExpirationChange>,
-): GpgKeyExpirationState = with(localDI().direct) {
+): GpgKeyExpirationState = with(currentKoinScope()) {
     gpgKeyExpirationState(
         args = args,
         transmitter = transmitter,
-        dateFormatter = instance(),
+        dateFormatter = get(),
     )
 }
 
@@ -113,7 +113,7 @@ internal suspend fun RememberStateFlowScope.gpgKeyExpirationStateProducer(
             val hint = if (subKey.authenticated) {
                 ""
             } else {
-                "\n" + translate(Res.string.gpg_key_expiry_subkey_weak_self_signature)
+                "\n" + translateGpgSubKeyWeakSelfSignature(subKey.weakSelfSignatureAlgorithms)
             }
             put(
                 subKey.fingerprint,
@@ -127,7 +127,7 @@ internal suspend fun RememberStateFlowScope.gpgKeyExpirationStateProducer(
                 subKey.fingerprint,
                 translate(
                     Res.string.gpg_key_expiry_subkey,
-                    subKey.keyId.takeLast(8),
+                    subKey.keyId.gpgShortKeyId(),
                 ),
             )
         }

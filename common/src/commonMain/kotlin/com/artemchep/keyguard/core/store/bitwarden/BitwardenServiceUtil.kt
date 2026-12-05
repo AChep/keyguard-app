@@ -20,5 +20,6 @@ fun BitwardenService.Error.message() = message
         ?.description
     ?: when (code) {
         BitwardenService.Error.CODE_DECODING_FAILED -> "Failed to decode cipher text"
+        BitwardenService.Error.CODE_CONTENT_MISSING -> "The server sent the item without its content"
         else -> "Unknown error"
     }

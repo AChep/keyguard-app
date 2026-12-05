@@ -4,23 +4,21 @@ package keyguard.nativecrypto.v1;
 
 message NativeRequest {
   uint32 protocol_version = 1;
-  reserved 47;
-  reserved "ssh_key_export_pkcs8";
+  reserved 14, 19, 22, 31, 47, 56;
+  reserved "random_int", "random_ints", "twofish_cbc_pkcs7", "ssh_private_key_format";
+  reserved "ssh_key_export_pkcs8", "open_pgp_certificate_material_reconcile";
 
   oneof operation {
     HkdfSha256Request hkdf_sha256 = 10;
     Pbkdf2Sha256Request pbkdf2_sha256 = 11;
     Argon2Request argon2 = 12;
     RandomBytesRequest random_bytes = 13;
-    RandomIntRequest random_int = 14;
     HmacRequest hmac = 15;
     DigestRequest digest = 16;
     AesEcbNoPaddingEncryptRequest aes_ecb_no_padding_encrypt = 17;
     AesCbcPkcs7Request aes_cbc_pkcs7 = 18;
-    RandomIntsRequest random_ints = 19;
     AesEcbNoPaddingTransformRequest aes_ecb_no_padding_transform = 20;
     StreamCipherXorAtOffsetRequest stream_cipher_xor_at_offset = 21;
-    TwofishCbcPkcs7Request twofish_cbc_pkcs7 = 22;
     RsaOaepEncryptRequest rsa_oaep_encrypt = 23;
     RsaOaepDecryptRequest rsa_oaep_decrypt = 24;
     RsaPkcs8ToSpkiRequest rsa_pkcs8_to_spki = 25;
@@ -29,7 +27,6 @@ message NativeRequest {
     SshKeyParseRequest ssh_key_parse = 28;
     SshKeyDescribeRequest ssh_key_describe = 29;
     SshPrivateKeyRsaBitsRequest ssh_private_key_rsa_bits = 30;
-    SshPrivateKeyFormatRequest ssh_private_key_format = 31;
     SshAgentSignRequest ssh_agent_sign = 32;
     SshPrivateKeyImportRequest ssh_private_key_import = 33;
     OpenPgpPublicKeyParseRequest open_pgp_public_key_parse = 34;
@@ -52,17 +49,90 @@ message NativeRequest {
     SshPublicKeyDecodeRequest ssh_public_key_decode = 52;
     OpenPgpUserIdRevocationRequest open_pgp_user_id_revocation = 54;
     OpenPgpUserIdReplacementRequest open_pgp_user_id_replacement = 55;
-    OpenPgpCertificateMaterialReconcileRequest open_pgp_certificate_material_reconcile = 56;
     OpenPgpCertificateMaterialReconcileV2Request open_pgp_certificate_material_reconcile_v2 = 57;
     OpenPgpUserIdCertificationEvaluateRequest open_pgp_user_id_certification_evaluate = 58;
+    OpenPgpStreamDrainRequest open_pgp_stream_drain = 59;
+    OpenPgpUserIdUpdateRequest open_pgp_user_id_update = 60;
+    SshCertificateDescribeRequest ssh_certificate_describe = 61;
+    Pkcs12Request pkcs12 = 62;
+    HybridHandshakeRequest hybrid_handshake = 63;
+    HybridTrafficRequest hybrid_traffic = 64;
+    CtapPrfKeyGenerateRequest ctap_prf_key_generate = 65;
+    CtapPrfSaltsOpenRequest ctap_prf_salts_open = 66;
+    CtapPrfOutputSealRequest ctap_prf_output_seal = 67;
+    Ed25519KeyGenerateRequest ed25519_key_generate = 68;
+    Ed25519SignRequest ed25519_sign = 69;
+    Ed25519VerifyRequest ed25519_verify = 70;
+    NoiseKeyPairRequest noise_key_pair = 71;
+    NoiseHandshakeWriteRequest noise_handshake_write = 72;
+    NoiseHandshakeReadRequest noise_handshake_read = 73;
+    NoiseHandshakeStatusRequest noise_handshake_status = 74;
+    NoiseIntoTransportRequest noise_into_transport = 75;
+    NoiseTransportWriteRequest noise_transport_write = 76;
+    NoiseTransportReadRequest noise_transport_read = 77;
+    X25519AgreeRequest x25519_agree = 78;
+    MlKemKeyGenerateRequest ml_kem_key_generate = 79;
+    MlKemEncapsulateRequest ml_kem_encapsulate = 80;
+    MlKemDecapsulateRequest ml_kem_decapsulate = 81;
+    PemInspectRequest pem_inspect = 82;
+    XChaCha20Poly1305Request xchacha20_poly1305 = 83;
+    BitwardenEncStringOpenRequest bitwarden_enc_string_open = 84;
+    BitwardenEncStringSealRequest bitwarden_enc_string_seal = 85;
+    BitwardenDataEnvelopeOpenRequest bitwarden_data_envelope_open = 86;
+    BitwardenDataEnvelopeSealRequest bitwarden_data_envelope_seal = 87;
+    BitwardenKeyInspectRequest bitwarden_key_inspect = 88;
+    BitwardenAccountStateVerifyRequest bitwarden_account_state_verify = 89;
   }
+}
+
+// FIDO CTAP 2.2 section 11.5: QR Noise responder handshake.
+// Returns message2 (81 bytes), receive key (32), send key (32).
+message HybridHandshakeRequest {
+  bytes psk = 1;
+  bytes peer_identity = 2;
+  bytes message = 3;
+}
+
+// Encrypts or decrypts one padded hybrid frame using a per-direction counter.
+message HybridTrafficRequest {
+  CipherDirection direction = 1;
+  bytes key = 2;
+  uint32 counter = 3;
+  bytes data = 4;
+}
+
+// CTAP PIN/UV protocols 1 and 2, used only for hmac-secret key agreement.
+// Returns private scalar (32) || public point (65).
+message CtapPrfKeyGenerateRequest {}
+
+// Authenticates and decrypts salts; returns HMAC key (32) || AES key (32) || salts.
+message CtapPrfSaltsOpenRequest {
+  uint32 protocol = 1;
+  bytes private_key = 2;
+  bytes peer_public_key = 3;
+  bytes salt_enc = 4;
+  bytes salt_auth = 5;
+}
+
+// Encrypts PRF results for the platform.
+message CtapPrfOutputSealRequest {
+  uint32 protocol = 1;
+  bytes shared_secret = 2;
+  bytes results = 3;
+}
+
+// Ends a decryption session's input and returns one bounded output chunk.
+// Repeat until bytes_value is empty, then stream_finish returns final metadata.
+message OpenPgpStreamDrainRequest {
+  uint64 handle = 1;
 }
 
 message NativeStreamOpenRequest {
   uint32 protocol_version = 1;
+  reserved 10;
+  reserved "hmac_sha256";
 
   oneof operation {
-    HmacSha256StreamOpenRequest hmac_sha256 = 10;
     DigestStreamOpenRequest digest = 11;
     HmacStreamOpenRequest hmac = 12;
     AesCbcPkcs7StreamOpenRequest aes_cbc_pkcs7 = 13;
@@ -75,11 +145,8 @@ message NativeStreamOpenRequest {
     AesCbcPkcs7HmacSha256DecryptStreamOpenRequest aes_cbc_pkcs7_hmac_sha256_decrypt = 20;
     OpenPgpClearSignStreamOpenRequest open_pgp_clear_sign = 21;
     OpenPgpClearVerifyStreamOpenRequest open_pgp_clear_verify = 22;
+    NoiseHandshakeStreamOpenRequest noise_handshake = 23;
   }
-}
-
-message HmacSha256StreamOpenRequest {
-  bytes key = 1;
 }
 
 message DigestStreamOpenRequest {
@@ -154,20 +221,6 @@ message Argon2Request {
 
 message RandomBytesRequest {
   uint32 length = 1;
-}
-
-message RandomIntRequest {
-  // False returns an arbitrary signed 32-bit value. True returns [0, bound).
-  bool bounded = 1;
-  uint32 exclusive_upper_bound = 2;
-}
-
-message RandomIntsRequest {
-  // False returns arbitrary signed 32-bit values. True returns values in [0, bound).
-  bool bounded = 1;
-  uint32 exclusive_upper_bound = 2;
-  // Batched calls are limited to 1024 values.
-  uint32 count = 3;
 }
 
 enum HashAlgorithm {
@@ -252,13 +305,6 @@ message StreamCipherXorAtOffsetRequest {
   bytes data = 5;
 }
 
-message TwofishCbcPkcs7Request {
-  CipherDirection direction = 1;
-  bytes key = 2;
-  bytes iv = 3;
-  bytes data = 4;
-}
-
 enum RsaOaepHash {
   RSA_OAEP_HASH_UNSPECIFIED = 0;
   RSA_OAEP_HASH_SHA1 = 1;
@@ -316,11 +362,6 @@ message SshPrivateKeyRsaBitsRequest {
   bytes private_key = 1;
 }
 
-message SshPrivateKeyFormatRequest {
-  SshKeyType type = 1;
-  bytes private_key = 2;
-}
-
 message SshAgentSignRequest {
   string private_key_pem = 1;
   // Required to complete legacy n/e/d-only RSA keys.
@@ -346,11 +387,341 @@ message SshPublicKeyDecodeRequest {
   string public_key_openssh = 1;
 }
 
+message SshCertificateDescribeRequest {
+  // An OpenSSH certificate line ("<type>-cert-v01@openssh.com <base64> [comment]").
+  string certificate_openssh = 1;
+  // The item's OpenSSH public key. When present, the result reports whether
+  // the certificate certifies this key.
+  optional string public_key_openssh = 2;
+}
+
 message SshPrivateKeyImportRequest {
-  string content = 1;
+  // Raw file bytes preserve non-UTF-8 PPK comments. UTF-8 text is wire-compatible.
+  bytes content = 1;
   // UTF-8 bytes are used instead of a protobuf string so both native and
   // Kotlin callers can erase the owned passphrase buffer after the call.
   optional bytes passphrase_utf8 = 2;
+}
+
+// RFC 8032 Ed25519. A private key is the 32-byte seed; a public key is the
+// 32-byte encoded point.
+message Ed25519KeyGenerateRequest {}
+
+// Domain payload returned inside NativeResponse.bytes_value.
+message Ed25519KeyGenerateResult {
+  bytes private_key = 1;
+  bytes public_key = 2;
+}
+
+message Ed25519SignRequest {
+  bytes private_key = 1;
+  bytes data = 2;
+}
+
+// Domain payload returned inside NativeResponse.bytes_value.
+message Ed25519SignResult {
+  bytes signature = 1;
+}
+
+// Verification is strict: small-order public keys and non-canonical
+// signatures are invalid. A signature that is not 64 bytes is invalid; a
+// public key that is not 32 bytes is an invalid argument.
+message Ed25519VerifyRequest {
+  bytes public_key = 1;
+  bytes data = 2;
+  bytes signature = 3;
+}
+
+// Domain payload returned inside NativeResponse.bytes_value.
+message Ed25519VerifyResult {
+  bool valid = 1;
+}
+
+// Noise handshakes and transports of device-to-device sync and of the browser
+// extension. Every pattern uses Curve25519, ChaCha20-Poly1305 and SHA-256;
+// KK_HFS adds ML-KEM-1024, which snow names Kyber1024. A handshake is a stream
+// session:
+// stream_open starts it, the requests below that take its handle drive it,
+// and stream_close releases it and wipes its keys.
+enum NoisePattern {
+  NOISE_PATTERN_UNSPECIFIED = 0;
+  // Noise_XXpsk3_25519_ChaChaPoly_SHA256: pairing. Each side learns the
+  // other's static key, and a pre-shared key authenticates the exchange.
+  NOISE_PATTERN_XX_PSK3 = 1;
+  // Noise_KKhfs_25519+Kyber1024_ChaChaPoly_SHA256: sessions between paired
+  // devices. Each side pins the other's static key, and an ephemeral
+  // ML-KEM-1024 exchange joins the Diffie-Hellman ones, so a recorded session
+  // stays sealed against a quantum computer.
+  NOISE_PATTERN_KK_HFS = 2;
+  // Noise_XX_25519_ChaChaPoly_SHA256: the browser extension. Each side learns
+  // the other's static key; the caller checks it against the one it pinned.
+  NOISE_PATTERN_XX = 3;
+}
+
+// Generates a Curve25519 static key pair, or derives the public key of a
+// 32-byte private_key.
+message NoiseKeyPairRequest {
+  bytes private_key = 1;
+}
+
+// Domain payload returned inside NativeResponse.bytes_value.
+message NoiseKeyPairResult {
+  bytes private_key = 1;
+  bytes public_key = 2;
+}
+
+// XX_PSK3 takes a 32-byte psk and no remote_public_key. KK_HFS takes the pinned
+// 32-byte remote_public_key and no psk. XX takes neither. Both sides pass the
+// same prologue, at most 65535 bytes.
+message NoiseHandshakeStreamOpenRequest {
+  NoisePattern pattern = 1;
+  bool initiator = 2;
+  bytes local_private_key = 3;
+  bytes remote_public_key = 4;
+  bytes psk = 5;
+  bytes prologue = 6;
+}
+
+// Writes the next handshake message; bytes_value holds it. The payload is at
+// most 65439 bytes.
+message NoiseHandshakeWriteRequest {
+  uint64 handle = 1;
+  bytes payload = 2;
+}
+
+// Reads the next handshake message, at most 65535 bytes; bytes_value holds
+// its payload.
+message NoiseHandshakeReadRequest {
+  uint64 handle = 1;
+  bytes message = 2;
+}
+
+message NoiseHandshakeStatusRequest {
+  uint64 handle = 1;
+}
+
+// Domain payload returned inside NativeResponse.bytes_value. The remote static
+// key is empty while unknown, and the handshake hash until the handshake is
+// finished.
+message NoiseHandshakeStatusResult {
+  bool finished = 1;
+  bytes remote_static_key = 2;
+  bytes handshake_hash = 3;
+}
+
+// Turns a finished handshake into a transport; uint64_value holds the
+// transport's handle. The handshake handle is spent whatever the outcome.
+message NoiseIntoTransportRequest {
+  uint64 handle = 1;
+}
+
+// Encrypts one transport message; bytes_value holds it. The payload is at most
+// 65519 bytes.
+message NoiseTransportWriteRequest {
+  uint64 handle = 1;
+  bytes payload = 2;
+}
+
+// Decrypts the next transport message, at most 65535 bytes; bytes_value holds
+// its payload. Messages must arrive in the order they were written.
+message NoiseTransportReadRequest {
+  uint64 handle = 1;
+  bytes message = 2;
+}
+
+// RFC 7748 X25519. private_key is a raw 32-byte scalar, as in a Noise key
+// pair; public_key is a 32-byte u-coordinate. A key of another size is an
+// invalid argument. A low-order public_key, whose shared secret is all zeros,
+// fails authentication.
+message X25519AgreeRequest {
+  bytes private_key = 1;
+  bytes public_key = 2;
+}
+
+// Domain payload returned inside NativeResponse.bytes_value.
+message X25519AgreeResult {
+  bytes shared_secret = 1;
+}
+
+// FIPS 203 ML-KEM-1024. A private key is the 3168-byte decapsulation key, a
+// public key the 1568-byte encapsulation key.
+message MlKemKeyGenerateRequest {}
+
+// Domain payload returned inside NativeResponse.bytes_value.
+message MlKemKeyGenerateResult {
+  bytes private_key = 1;
+  bytes public_key = 2;
+}
+
+// A public_key of the wrong size, or one that fails the FIPS 203 modulus
+// check, is an invalid argument.
+message MlKemEncapsulateRequest {
+  bytes public_key = 1;
+}
+
+// Domain payload returned inside NativeResponse.bytes_value: the 1568-byte
+// ciphertext and the 32-byte shared secret.
+message MlKemEncapsulateResult {
+  bytes ciphertext = 1;
+  bytes shared_secret = 2;
+}
+
+// A private_key or ciphertext of the wrong size, or a private key that fails
+// the FIPS 203 hash check, is an invalid argument. A forged ciphertext yields
+// a pseudorandom shared secret, as ML-KEM rejects it implicitly.
+message MlKemDecapsulateRequest {
+  bytes private_key = 1;
+  bytes ciphertext = 2;
+}
+
+// Domain payload returned inside NativeResponse.bytes_value.
+message MlKemDecapsulateResult {
+  bytes shared_secret = 1;
+}
+
+// XChaCha20-Poly1305 (draft-irtf-cfrg-xchacha-03): a 32-byte key and a
+// 24-byte nonce. ENCRYPT returns ciphertext || 16-byte tag in bytes_value,
+// DECRYPT the plaintext. A plaintext of more than 1 MiB, or associated_data of
+// more than 64 KiB, is a resource limit. A key or nonce of the wrong size is an
+// invalid argument; a ciphertext that does not open, a short one included,
+// fails authentication.
+message XChaCha20Poly1305Request {
+  CipherDirection direction = 1;
+  bytes key = 2;
+  bytes nonce = 3;
+  bytes associated_data = 4;
+  bytes data = 5;
+}
+
+// Bitwarden account encryption v2: COSE messages under typed symmetric keys.
+//
+// Every symmetric key below is a Bitwarden encoded key, which tells its kind
+// by its length: the 64 raw bytes of an AES-256-CBC-HMAC key (encryption key,
+// then MAC key), or a COSE_Key padded to at least 65 bytes with bytes that
+// each hold the padding length. The native core owns that padding: it never
+// returns and never accepts an unpadded COSE_Key.
+//
+// The core builds and checks every COSE header and the Enc_structure itself;
+// callers never supply associated data. A key or message of the wrong shape
+// is an invalid argument, a message under another key or with a failed tag
+// fails authentication, and a key that lacks the operation it is asked for
+// is no usable key.
+enum BitwardenContentFormat {
+  BITWARDEN_CONTENT_FORMAT_UNSPECIFIED = 0;
+  // UTF-8 text, padded to the next multiple of 32 bytes inside the message.
+  BITWARDEN_CONTENT_FORMAT_UTF8 = 1;
+  BITWARDEN_CONTENT_FORMAT_PKCS8_PRIVATE_KEY = 2;
+  BITWARDEN_CONTENT_FORMAT_SPKI_PUBLIC_KEY = 3;
+  // An encoded symmetric key. On the wire a 64-byte key is the legacy-key
+  // content type and a COSE_Key is the COSE_Key content format, unpadded.
+  BITWARDEN_CONTENT_FORMAT_SYMMETRIC_KEY = 4;
+  BITWARDEN_CONTENT_FORMAT_OCTET_STREAM = 5;
+  BITWARDEN_CONTENT_FORMAT_CBOR = 6;
+}
+
+// Opens the COSE_Encrypt0 of a type 7 EncString. An XAES-256-GCM or an
+// XChaCha20-Poly1305 key opens a message of its own algorithm; a 64-byte key
+// opens the AES-256-CBC-HMAC-SHA256 AEAD profile, whose key ID is derived
+// from the key.
+message BitwardenEncStringOpenRequest {
+  bytes key = 1;
+  bytes cose_encrypt0 = 2;
+}
+
+// Domain payload returned inside NativeResponse.bytes_value.
+message BitwardenEncStringOpenResult {
+  bytes plaintext = 1;
+  BitwardenContentFormat content_format = 2;
+}
+
+// Seals the COSE_Encrypt0 of a type 7 EncString under a fresh nonce. Only an
+// XAES-256-GCM key that allows encryption seals. A plaintext of the UTF8
+// format must be UTF-8, and one of the SYMMETRIC_KEY format an encoded key.
+message BitwardenEncStringSealRequest {
+  bytes key = 1;
+  bytes plaintext = 2;
+  BitwardenContentFormat content_format = 3;
+}
+
+// Domain payload returned inside NativeResponse.bytes_value.
+message BitwardenEncStringSealResult {
+  bytes cose_encrypt0 = 1;
+}
+
+// What a DataEnvelope holds. The value is authenticated with the envelope,
+// so an envelope sealed for one use does not open as another.
+enum BitwardenDataEnvelopeNamespace {
+  BITWARDEN_DATA_ENVELOPE_NAMESPACE_UNSPECIFIED = 0;
+  BITWARDEN_DATA_ENVELOPE_NAMESPACE_VAULT_ITEM = 1;
+}
+
+// Opens a DataEnvelope with its content-encryption key, an AES-256-GCM,
+// XChaCha20-Poly1305 or XAES-256-GCM COSE key, and removes the padding of the
+// CBOR document inside.
+message BitwardenDataEnvelopeOpenRequest {
+  bytes content_encryption_key = 1;
+  bytes cose_encrypt0 = 2;
+  BitwardenDataEnvelopeNamespace expected_namespace = 3;
+}
+
+// Domain payload returned inside NativeResponse.bytes_value.
+message BitwardenDataEnvelopeOpenResult {
+  bytes cbor = 1;
+}
+
+// Seals a CBOR document into a DataEnvelope under a fresh AES-256-GCM
+// content-encryption key, which the caller wraps with the key of its item.
+message BitwardenDataEnvelopeSealRequest {
+  bytes cbor = 1;
+  BitwardenDataEnvelopeNamespace namespace = 2;
+}
+
+// Domain payload returned inside NativeResponse.bytes_value.
+message BitwardenDataEnvelopeSealResult {
+  bytes cose_encrypt0 = 1;
+  bytes content_encryption_key = 2;
+}
+
+enum BitwardenKeyAlgorithm {
+  BITWARDEN_KEY_ALGORITHM_UNSPECIFIED = 0;
+  // A 64-byte key: AES-256-CBC with HMAC-SHA256.
+  BITWARDEN_KEY_ALGORITHM_AES_256_CBC_HMAC_SHA256 = 1;
+  BITWARDEN_KEY_ALGORITHM_XAES_256_GCM = 2;
+  BITWARDEN_KEY_ALGORITHM_XCHACHA20_POLY1305 = 3;
+  BITWARDEN_KEY_ALGORITHM_AES_256_GCM = 4;
+}
+
+// Validates an encoded symmetric key and names its algorithm.
+message BitwardenKeyInspectRequest {
+  bytes key = 1;
+}
+
+// Domain payload returned inside NativeResponse.bytes_value.
+message BitwardenKeyInspectResult {
+  BitwardenKeyAlgorithm algorithm = 1;
+  // Whether the key seals type 7 EncStrings.
+  bool can_seal_enc_string = 2;
+}
+
+// Verifies the signed state of a v2 account at
+// unlock. The user key must be an XAES-256-GCM key. It opens the signing key,
+// an Ed25519 or ML-DSA-44 COSE key, whose verifying half then checks the
+// signed public key and the signed security state, each a COSE_Sign1 in its
+// own signing namespace. The signing key never leaves the core. A state that
+// does not verify fails authentication.
+message BitwardenAccountStateVerifyRequest {
+  bytes user_key = 1;
+  // The COSE_Encrypt0 of the wrapped signing key, a type 7 EncString.
+  bytes wrapped_signing_key = 2;
+  bytes signed_public_key = 3;
+  bytes signed_security_state = 4;
+}
+
+// Domain payload returned inside NativeResponse.bytes_value.
+message BitwardenAccountStateVerifyResult {
+  // The SubjectPublicKeyInfo DER the account signed.
+  bytes public_key_spki = 1;
+  uint64 security_version = 2;
 }
 
 enum PasskeyAlgorithm {
@@ -426,11 +797,6 @@ message SshKeyDescription {
 }
 
 // Domain payload returned inside NativeResponse.bytes_value.
-message SshFormattedPrivateKey {
-  string value = 1;
-}
-
-// Domain payload returned inside NativeResponse.bytes_value.
 message SshSignature {
   string algorithm = 1;
   bytes signature = 2;
@@ -441,6 +807,37 @@ message SshPublicKeyDecodeResult {
   SshKeyType type = 1;
   // X.509 SubjectPublicKeyInfo DER encoding of the public key.
   bytes spki_der = 2;
+}
+
+enum SshCertificateType {
+  SSH_CERTIFICATE_TYPE_UNSPECIFIED = 0;
+  SSH_CERTIFICATE_TYPE_USER = 1;
+  SSH_CERTIFICATE_TYPE_HOST = 2;
+}
+
+message SshCertificateOption {
+  string name = 1;
+  // Empty for flag options, such as the permit-pty extension.
+  string value = 2;
+}
+
+// Domain payload returned inside NativeResponse.bytes_value. The CA signature
+// is not verified: the SSH server decides whether it trusts the certificate.
+message SshCertificateDescription {
+  SshCertificateType type = 1;
+  string key_id = 2;
+  uint64 serial = 3;
+  repeated string principals = 4;
+  // Unix seconds. A certificate that never expires reports the int64 maximum
+  // as valid_before, so that signed 64-bit callers can compare it directly.
+  int64 valid_after = 5;
+  int64 valid_before = 6;
+  // The CA key fingerprint as `ssh-keygen -l -E sha256` prints it.
+  string ca_fingerprint = 7;
+  repeated SshCertificateOption critical_options = 8;
+  repeated SshCertificateOption extensions = 9;
+  // Whether the certificate certifies the request's public key.
+  bool public_key_matches = 10;
 }
 
 enum SshPrivateKeyImportErrorReason {
@@ -582,6 +979,9 @@ message OpenPgpPublicSubKeyInfo {
   // hash algorithm below policy: the subkey authorizes nothing, but renewal can
   // reissue its binding with a modern hash.
   bool authenticated = 11;
+  // Distinct digest names from verified renewal-only binding signatures.
+  // Display metadata only; these signatures never authenticate the component.
+  repeated string weak_self_signature_algorithms = 12;
 }
 
 message OpenPgpPublicKeyInfo {
@@ -595,7 +995,9 @@ message OpenPgpPublicKeyInfo {
   optional uint64 created_at_epoch_seconds = 8;
   optional uint64 expires_at_epoch_seconds = 9;
   bool revoked = 10;
+  // Certificate-wide: true when the primary key or any usable subkey can sign.
   bool can_sign = 11;
+  // Certificate-wide: true when the primary key or any usable subkey can encrypt.
   bool can_encrypt = 12;
   string public_key_armored = 13;
   repeated OpenPgpPublicSubKeyInfo subkeys = 14;
@@ -615,11 +1017,25 @@ message OpenPgpPublicKeyInfo {
   // key is revoked). Subkeys carry no such field: an unauthenticated subkey is
   // only reported when it is template-renewable, so the state cannot arise.
   OpenPgpRenewalAuthorization renewal = 19;
+  // Distinct digest names from verified renewal-only direct signatures and
+  // identity certifications. Empty when no such metadata is available.
+  repeated string weak_self_signature_algorithms = 20;
+  repeated OpenPgpUserIdInfo user_id_history = 21;
+  bool can_modify_user_ids = 22;
+  // The primary key's own capabilities, unlike the certificate-wide
+  // `can_sign` and `can_encrypt`.
+  bool primary_can_sign = 23;
+  bool primary_can_encrypt = 24;
 }
 
 message OpenPgpUserIdInfo {
   string identity_id = 1;
   string user_id = 2;
+  bool primary = 3;
+  bool revoked = 4;
+  bool can_revoke = 5;
+  bool can_replace = 6;
+  bool can_make_primary = 7;
 }
 
 message OpenPgpPublicKeyParseSuccess {
@@ -777,6 +1193,14 @@ enum OpenPgpKeyKind {
   OPEN_PGP_KEY_KIND_UNSPECIFIED = 0;
   OPEN_PGP_KEY_KIND_LEGACY_ED25519_X25519 = 1;
   OPEN_PGP_KEY_KIND_RSA = 2;
+  OPEN_PGP_KEY_KIND_ED25519_X25519 = 3;
+}
+
+enum OpenPgpKeyVersion {
+  // Older callers omit the version and continue to generate V4 certificates.
+  OPEN_PGP_KEY_VERSION_UNSPECIFIED = 0;
+  OPEN_PGP_KEY_VERSION_V4 = 4;
+  OPEN_PGP_KEY_VERSION_V6 = 6;
 }
 
 message OpenPgpKeyGenerateRequest {
@@ -785,8 +1209,9 @@ message OpenPgpKeyGenerateRequest {
   // Required for RSA (3072 or 4096) and ignored for the modern layout.
   uint32 rsa_bits = 3;
   uint64 creation_time_epoch_seconds = 4;
-  // OpenPGP v4 stores this as an unsigned duration from creation time.
+  // Both supported versions store an unsigned duration from creation time.
   optional uint32 expiration_seconds = 5;
+  OpenPgpKeyVersion version = 6;
 }
 
 message OpenPgpKeyMaterial {
@@ -797,9 +1222,12 @@ message OpenPgpKeyMaterial {
 
 message OpenPgpKeyImportRequest {
   bytes key_data = 1;
-  // UTF-8 bytes allow both sides to erase the owned passphrase copy.
-  optional bytes passphrase_utf8 = 2;
+  reserved 2;
+  reserved "passphrase_utf8";
   optional uint64 reference_time_epoch_seconds = 3;
+  // Tried in order on every encrypted component. UTF-8 bytes allow both sides to
+  // erase owned copies. At most 16 entries.
+  repeated bytes passphrases_utf8 = 4;
 }
 
 enum OpenPgpKeyImportErrorReason {
@@ -816,6 +1244,11 @@ message OpenPgpKeyImportSuccess {
 
 message OpenPgpKeyImportNeedsPassphrase {
   string format_label = 1;
+  // Uppercase hex fingerprints of encrypted components that no passphrase unlocked,
+  // in packet order (primary first).
+  repeated string locked_fingerprints = 2;
+  // Indexes into passphrases_utf8 that unlocked at least one component.
+  repeated uint32 unlocking_passphrase_indexes = 3;
 }
 
 message OpenPgpKeyImportError {
@@ -931,6 +1364,9 @@ message OpenPgpDecryptStreamOpenRequest {
   // Allows unencrypted inline-signed messages. Unsigned literal packets remain
   // invalid input.
   optional bool allow_signed_only = 4;
+  // Private directory for encrypted temporary staging of large legacy messages.
+  // Absent preserves the bounded in-memory legacy decryption path.
+  optional string staging_directory = 5;
 }
 
 // Header of the literal data packet. OpenPGP signatures cover only the
@@ -1044,6 +1480,8 @@ message OpenPgpExpirationUpdateSuccess {
 
 message OpenPgpExpirationUpdateError {
   OpenPgpExpirationUpdateErrorReason reason = 1;
+  // Present only for a retryable TIME_CONFLICT; no native waiting or signing occurred.
+  optional uint64 retry_at_epoch_seconds = 2;
 }
 
 message OpenPgpExpirationUpdateResult {
@@ -1051,14 +1489,6 @@ message OpenPgpExpirationUpdateResult {
     OpenPgpExpirationUpdateSuccess success = 1;
     OpenPgpExpirationUpdateError error = 2;
   }
-}
-
-message OpenPgpCertificateMaterialReconcileRequest {
-  string expected_primary_fingerprint = 1;
-  optional bytes existing_public_certificate = 2;
-  optional bytes incoming_public_certificate = 3;
-  optional bytes existing_secret_certificate = 4;
-  optional bytes incoming_secret_certificate = 5;
 }
 
 enum OpenPgpCertificateMaterialInputErrorReason {
@@ -1083,16 +1513,6 @@ enum OpenPgpCertificateMaterialPairErrorReason {
   OPEN_PGP_CERTIFICATE_MATERIAL_PAIR_ERROR_REASON_CONFLICTING_SECRET_MATERIAL = 7;
 }
 
-message OpenPgpCertificateMaterialReconcileSuccess {
-  bytes public_certificate = 1;
-  optional bytes private_certificate = 2;
-  string primary_fingerprint = 3;
-  bool existing_public_contributed = 4;
-  bool incoming_public_contributed = 5;
-  bool existing_secret_contributed = 6;
-  bool incoming_secret_contributed = 7;
-}
-
 message OpenPgpCertificateMaterialReconcileError {
   OpenPgpCertificateMaterialInputErrorReason existing_public_input_error = 1;
   OpenPgpCertificateMaterialInputErrorReason incoming_public_input_error = 2;
@@ -1101,15 +1521,8 @@ message OpenPgpCertificateMaterialReconcileError {
   OpenPgpCertificateMaterialPairErrorReason pair_error = 5;
 }
 
-message OpenPgpCertificateMaterialReconcileResult {
-  oneof result {
-    OpenPgpCertificateMaterialReconcileSuccess success = 1;
-    OpenPgpCertificateMaterialReconcileError error = 2;
-  }
-}
-
 // V2 separates packet-preserving local state from ordinary transferable
-// OpenPGP objects. V1 remains wire-compatible but exposes only local state.
+// OpenPGP objects.
 message OpenPgpCertificateMaterialReconcileV2Request {
   string expected_primary_fingerprint = 1;
   optional bytes existing_public_certificate = 2;
@@ -1164,31 +1577,6 @@ message OpenPgpUserIdRevocationRequest {
   uint64 reference_time_epoch_seconds = 6;
 }
 
-enum OpenPgpUserIdRevocationErrorReason {
-  OPEN_PGP_USER_ID_REVOCATION_ERROR_REASON_UNSPECIFIED = 0;
-  OPEN_PGP_USER_ID_REVOCATION_ERROR_REASON_EMPTY_PRIVATE_KEY = 1;
-  OPEN_PGP_USER_ID_REVOCATION_ERROR_REASON_MALFORMED_KEY = 2;
-  OPEN_PGP_USER_ID_REVOCATION_ERROR_REASON_FINGERPRINT_MISMATCH = 3;
-  OPEN_PGP_USER_ID_REVOCATION_ERROR_REASON_TARGET_NOT_FOUND = 4;
-  OPEN_PGP_USER_ID_REVOCATION_ERROR_REASON_LAST_USER_ID = 5;
-  OPEN_PGP_USER_ID_REVOCATION_ERROR_REASON_UNSUPPORTED_KEY_VERSION = 6;
-  OPEN_PGP_USER_ID_REVOCATION_ERROR_REASON_PROTECTED_SECRET_KEY = 7;
-  OPEN_PGP_USER_ID_REVOCATION_ERROR_REASON_MISSING_SELF_SIGNATURE = 8;
-  OPEN_PGP_USER_ID_REVOCATION_ERROR_REASON_NON_REVOCABLE = 9;
-  OPEN_PGP_USER_ID_REVOCATION_ERROR_REASON_TIME_CONFLICT = 10;
-  OPEN_PGP_USER_ID_REVOCATION_ERROR_REASON_SIGNATURE_VERIFICATION_FAILED = 11;
-  // Reserved wire value. The mutation pipeline derives its metadata directly
-  // from the certificate it just produced, so this reason is no longer
-  // produced; the value stays allocated for older clients.
-  OPEN_PGP_USER_ID_REVOCATION_ERROR_REASON_METADATA_RESOLUTION_FAILED = 12;
-  OPEN_PGP_USER_ID_REVOCATION_ERROR_REASON_INTERNAL_FAILURE = 13;
-  OPEN_PGP_USER_ID_REVOCATION_ERROR_REASON_CERTIFICATE_REVOKED = 14;
-  OPEN_PGP_USER_ID_REVOCATION_ERROR_REASON_UNRESOLVED_REVOCATION_AUTHORITY = 15;
-  // No signature hash satisfies both the caller's template and the signing
-  // key's algorithm-specific digest-size floor.
-  OPEN_PGP_USER_ID_REVOCATION_ERROR_REASON_UNSUPPORTED_SIGNING_HASH = 16;
-}
-
 message OpenPgpUserIdRevocationSuccess {
   OpenPgpKeyMaterial key_material = 1;
   reserved 2;
@@ -1201,14 +1589,10 @@ message OpenPgpUserIdRevocationSuccess {
   optional OpenPgpCertificateIndexV2 certificate_index = 6;
 }
 
-message OpenPgpUserIdRevocationError {
-  OpenPgpUserIdRevocationErrorReason reason = 1;
-}
-
 message OpenPgpUserIdRevocationResult {
   oneof result {
     OpenPgpUserIdRevocationSuccess success = 1;
-    OpenPgpUserIdRevocationError error = 2;
+    OpenPgpUserIdMutationError error = 2;
   }
 }
 
@@ -1222,38 +1606,39 @@ message OpenPgpUserIdReplacementRequest {
   uint64 reference_time_epoch_seconds = 7;
 }
 
-enum OpenPgpUserIdReplacementErrorReason {
-  OPEN_PGP_USER_ID_REPLACEMENT_ERROR_REASON_UNSPECIFIED = 0;
-  OPEN_PGP_USER_ID_REPLACEMENT_ERROR_REASON_EMPTY_PRIVATE_KEY = 1;
-  OPEN_PGP_USER_ID_REPLACEMENT_ERROR_REASON_MALFORMED_KEY = 2;
-  OPEN_PGP_USER_ID_REPLACEMENT_ERROR_REASON_FINGERPRINT_MISMATCH = 3;
-  OPEN_PGP_USER_ID_REPLACEMENT_ERROR_REASON_TARGET_NOT_FOUND = 4;
-  OPEN_PGP_USER_ID_REPLACEMENT_ERROR_REASON_TARGET_INACTIVE = 5;
-  OPEN_PGP_USER_ID_REPLACEMENT_ERROR_REASON_INVALID_NEW_USER_ID = 6;
-  OPEN_PGP_USER_ID_REPLACEMENT_ERROR_REASON_SAME_IDENTITY = 7;
-  OPEN_PGP_USER_ID_REPLACEMENT_ERROR_REASON_DUPLICATE_IDENTITY = 8;
-  OPEN_PGP_USER_ID_REPLACEMENT_ERROR_REASON_PREVIOUSLY_REVOKED_IDENTITY = 9;
-  OPEN_PGP_USER_ID_REPLACEMENT_ERROR_REASON_AMBIGUOUS_PRIMARY = 10;
-  OPEN_PGP_USER_ID_REPLACEMENT_ERROR_REASON_UNSUPPORTED_KEY_VERSION = 11;
-  OPEN_PGP_USER_ID_REPLACEMENT_ERROR_REASON_PROTECTED_SECRET_KEY = 12;
-  OPEN_PGP_USER_ID_REPLACEMENT_ERROR_REASON_MISSING_SELF_SIGNATURE = 13;
-  OPEN_PGP_USER_ID_REPLACEMENT_ERROR_REASON_NON_REVOCABLE = 14;
-  OPEN_PGP_USER_ID_REPLACEMENT_ERROR_REASON_UNSUPPORTED_TEMPLATE = 15;
-  OPEN_PGP_USER_ID_REPLACEMENT_ERROR_REASON_TIME_CONFLICT = 16;
-  OPEN_PGP_USER_ID_REPLACEMENT_ERROR_REASON_SIGNATURE_VERIFICATION_FAILED = 17;
+enum OpenPgpUserIdMutationErrorReason {
+  OPEN_PGP_USER_ID_MUTATION_ERROR_REASON_UNSPECIFIED = 0;
+  OPEN_PGP_USER_ID_MUTATION_ERROR_REASON_EMPTY_PRIVATE_KEY = 1;
+  OPEN_PGP_USER_ID_MUTATION_ERROR_REASON_MALFORMED_KEY = 2;
+  OPEN_PGP_USER_ID_MUTATION_ERROR_REASON_FINGERPRINT_MISMATCH = 3;
+  OPEN_PGP_USER_ID_MUTATION_ERROR_REASON_TARGET_NOT_FOUND = 4;
+  OPEN_PGP_USER_ID_MUTATION_ERROR_REASON_TARGET_INACTIVE = 5;
+  OPEN_PGP_USER_ID_MUTATION_ERROR_REASON_INVALID_NEW_USER_ID = 6;
+  OPEN_PGP_USER_ID_MUTATION_ERROR_REASON_SAME_IDENTITY = 7;
+  OPEN_PGP_USER_ID_MUTATION_ERROR_REASON_DUPLICATE_IDENTITY = 8;
+  OPEN_PGP_USER_ID_MUTATION_ERROR_REASON_PREVIOUSLY_REVOKED_IDENTITY = 9;
+  OPEN_PGP_USER_ID_MUTATION_ERROR_REASON_AMBIGUOUS_PRIMARY = 10;
+  OPEN_PGP_USER_ID_MUTATION_ERROR_REASON_UNSUPPORTED_KEY_VERSION = 11;
+  OPEN_PGP_USER_ID_MUTATION_ERROR_REASON_PROTECTED_SECRET_KEY = 12;
+  OPEN_PGP_USER_ID_MUTATION_ERROR_REASON_MISSING_SELF_SIGNATURE = 13;
+  OPEN_PGP_USER_ID_MUTATION_ERROR_REASON_NON_REVOCABLE = 14;
+  OPEN_PGP_USER_ID_MUTATION_ERROR_REASON_UNSUPPORTED_TEMPLATE = 15;
+  OPEN_PGP_USER_ID_MUTATION_ERROR_REASON_TIME_CONFLICT = 16;
+  OPEN_PGP_USER_ID_MUTATION_ERROR_REASON_SIGNATURE_VERIFICATION_FAILED = 17;
   // Reserved wire value. The mutation pipeline derives its metadata directly
   // from the certificate it just produced, so this reason is no longer
   // produced; the value stays allocated for older clients.
-  OPEN_PGP_USER_ID_REPLACEMENT_ERROR_REASON_METADATA_RESOLUTION_FAILED = 18;
-  OPEN_PGP_USER_ID_REPLACEMENT_ERROR_REASON_INTERNAL_FAILURE = 19;
-  OPEN_PGP_USER_ID_REPLACEMENT_ERROR_REASON_CERTIFICATE_REVOKED = 20;
-  OPEN_PGP_USER_ID_REPLACEMENT_ERROR_REASON_UNRESOLVED_REVOCATION_AUTHORITY = 21;
+  OPEN_PGP_USER_ID_MUTATION_ERROR_REASON_METADATA_RESOLUTION_FAILED = 18;
+  OPEN_PGP_USER_ID_MUTATION_ERROR_REASON_INTERNAL_FAILURE = 19;
+  OPEN_PGP_USER_ID_MUTATION_ERROR_REASON_CERTIFICATE_REVOKED = 20;
+  OPEN_PGP_USER_ID_MUTATION_ERROR_REASON_UNRESOLVED_REVOCATION_AUTHORITY = 21;
   // No signature hash satisfies both the caller's template and the signing
   // key's algorithm-specific digest-size floor.
-  OPEN_PGP_USER_ID_REPLACEMENT_ERROR_REASON_UNSUPPORTED_SIGNING_HASH = 22;
+  OPEN_PGP_USER_ID_MUTATION_ERROR_REASON_UNSUPPORTED_SIGNING_HASH = 22;
   // Authenticated certificate statements do not resolve to one effective
   // policy. Advancing the signature clock cannot resolve this conflict.
-  OPEN_PGP_USER_ID_REPLACEMENT_ERROR_REASON_POLICY_CONFLICT = 23;
+  OPEN_PGP_USER_ID_MUTATION_ERROR_REASON_POLICY_CONFLICT = 23;
+  OPEN_PGP_USER_ID_MUTATION_ERROR_REASON_LAST_USER_ID = 24;
 }
 
 message OpenPgpUserIdReplacementSuccess {
@@ -1271,14 +1656,16 @@ message OpenPgpUserIdReplacementSuccess {
   optional OpenPgpCertificateIndexV2 certificate_index = 9;
 }
 
-message OpenPgpUserIdReplacementError {
-  OpenPgpUserIdReplacementErrorReason reason = 1;
+message OpenPgpUserIdMutationError {
+  OpenPgpUserIdMutationErrorReason reason = 1;
+  // Present only for a retryable TIME_CONFLICT; no native waiting or signing occurred.
+  optional uint64 retry_at_epoch_seconds = 2;
 }
 
 message OpenPgpUserIdReplacementResult {
   oneof result {
     OpenPgpUserIdReplacementSuccess success = 1;
-    OpenPgpUserIdReplacementError error = 2;
+    OpenPgpUserIdMutationError error = 2;
   }
 }
 
@@ -1356,6 +1743,8 @@ enum NativeErrorCode {
   NATIVE_ERROR_CODE_INTERNAL = 9;
   NATIVE_ERROR_CODE_UNSUPPORTED_KEY_VERSION = 10;
   NATIVE_ERROR_CODE_NO_USABLE_KEY = 11;
+  // The backend does not advertise the capability required for this operation.
+  NATIVE_ERROR_CODE_UNSUPPORTED_OPERATION = 12;
 }
 
 message NativeStatus {
@@ -1363,3 +1752,142 @@ message NativeStatus {
   // Stable, non-secret operation identifier; empty before operation decoding.
   string operation = 2;
 }
+
+// Identity additions and primary selection share the mutation error vocabulary.
+message OpenPgpUserIdUpdateRequest {
+  bytes private_key = 1;
+  bytes public_key = 2;
+  string expected_primary_fingerprint = 3;
+  repeated bytes candidate_revocation_keys = 4;
+  uint64 reference_time_epoch_seconds = 5;
+  oneof change {
+    string new_user_id = 6;
+    string primary_identity_id = 7;
+  }
+}
+message OpenPgpUserIdUpdateSuccess {
+  OpenPgpKeyMaterial key_material = 1;
+  OpenPgpCertificateIndexV2 certificate_index = 2;
+  bool changed = 3;
+}
+message OpenPgpUserIdUpdateResult {
+  oneof result {
+    OpenPgpUserIdUpdateSuccess success = 1;
+    OpenPgpUserIdMutationError error = 2;
+  }
+}
+
+// Imports or describes a single TLS client identity. Passwords are never returned.
+message Pkcs12Request {
+  bytes data = 1;
+  optional bytes password_utf8 = 2;
+  bool normalize = 3;
+  // Used only for a transient Apple import wrapper; omitted for account storage.
+  optional bytes output_password_utf8 = 4;
+  bool export_private_key = 5;
+}
+
+message Pkcs12Result {
+  // 0 = success, 1 = password required, 2 = incorrect password, 3 = invalid bundle.
+  uint32 status = 1;
+  bytes normalized_pkcs12 = 2;
+  string display_name = 3;
+  string issuer = 4;
+  int64 expires_at = 5;
+  bytes private_key_der = 6;
+  // RFC 2253 distinguished names; issuer is field 4.
+  string subject = 7;
+  string issuer_common_name = 8;
+  int64 not_before = 9;
+  bytes serial_number = 10;
+  bytes sha256_fingerprint = 11;
+  // For example `RSA 2048`, `EC P-256` or `Ed25519`; empty when unknown.
+  string key_type = 12;
+}
+
+// Inspects RFC 7468 / RFC 1421 PEM blocks for public metadata without requiring
+// passphrases or returning secret key material.
+message PemInspectRequest {
+  bytes data = 1;
+  // Maximum number of blocks to inspect; 0 uses the backend default.
+  uint32 max_blocks = 2;
+}
+
+message PemInspectResult {
+  repeated PemBlock blocks = 1;
+  // Number of additional complete framed PEM blocks skipped after the block cap
+  // (their bodies are not decoded or validated).
+  uint32 skipped_blocks = 2;
+}
+
+enum PemKeyFormat {
+  PEM_KEY_FORMAT_UNSPECIFIED = 0;
+  PEM_KEY_FORMAT_PKCS8 = 1;
+  PEM_KEY_FORMAT_PKCS1 = 2;
+  PEM_KEY_FORMAT_SEC1 = 3;
+  PEM_KEY_FORMAT_SPKI = 4;
+  PEM_KEY_FORMAT_OPENSSH = 5;
+}
+
+message PemBlock {
+  // PEM encapsulation label as written in the header, e.g. `CERTIFICATE` or `PRIVATE KEY`.
+  string label = 1;
+  // Length in bytes of the decoded block body.
+  uint32 byte_length = 2;
+
+  oneof payload {
+    PemCertificate certificate = 10;
+    PemPublicKey public_key = 11;
+    PemPrivateKey private_key = 12;
+    PemOpaque opaque = 13;
+    PemMalformed malformed = 14;
+  }
+}
+
+message PemCertificate {
+  // RFC 2253 distinguished names.
+  string subject = 1;
+  string subject_common_name = 2;
+  string issuer = 3;
+  string issuer_common_name = 4;
+  // Validity window in Unix seconds.
+  int64 not_before = 5;
+  int64 not_after = 6;
+  // Big-endian serial number magnitude.
+  bytes serial_number = 7;
+  // SHA-256 digest of the DER-encoded certificate.
+  bytes sha256_fingerprint = 8;
+  // For example `RSA 2048`, `EC P-256`, or `Ed25519`; empty when unknown.
+  string key_type = 9;
+  // Signature algorithm short name; empty when unknown.
+  string signature_algorithm = 10;
+  // 1-based X.509 version (1, 2, or 3); 0 when unknown.
+  uint32 version = 11;
+  bool is_ca = 12;
+}
+
+message PemPublicKey {
+  PemKeyFormat format = 1;
+  // For example `RSA 2048`, `EC P-256`, or `Ed25519`; empty when unknown.
+  string key_type = 2;
+  // SHA-256 digest of the canonical SubjectPublicKeyInfo (SPKI) DER encoding.
+  bytes sha256_fingerprint = 3;
+}
+
+message PemPrivateKey {
+  PemKeyFormat format = 1;
+  bool encrypted = 2;
+  // For example `RSA 2048`, `EC P-256`, or `Ed25519`; empty when encrypted or unknown.
+  string key_type = 3;
+  // Cipher / scheme description for encrypted keys, e.g. `AES-256-CBC` or `PBES2, AES-256-CBC`; empty if unknown.
+  string encryption_algorithm = 4;
+  // SHA-256 digest of the corresponding public key when derivable without decrypting:
+  // canonical SPKI DER for X.509-family keys, or OpenSSH wire public key for `OPENSSH`.
+  bytes public_sha256_fingerprint = 5;
+  // Optional key comment (e.g. from OpenSSH private keys).
+  string comment = 6;
+}
+
+message PemOpaque {}
+
+message PemMalformed {}

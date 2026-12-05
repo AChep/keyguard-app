@@ -4,12 +4,12 @@ import com.artemchep.keyguard.common.exception.UnsupportedMasterKdfVersionExcept
 import com.artemchep.keyguard.common.io.bindBlocking
 import com.artemchep.keyguard.common.model.Argon2Mode
 import com.artemchep.keyguard.common.model.CryptoHashAlgorithm
+import com.artemchep.keyguard.common.model.MasterKdf
 import com.artemchep.keyguard.common.model.MasterKdfVersion
 import com.artemchep.keyguard.common.model.MasterPassword
 import com.artemchep.keyguard.common.model.MasterPasswordHash
-import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
-import com.artemchep.keyguard.common.service.logging.LogLevel
-import com.artemchep.keyguard.common.service.logging.LogRepository
+import com.artemchep.keyguard.common.service.logging.LogRepositoryBridge
+import com.artemchep.keyguard.test.TestCryptoGenerator
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -19,14 +19,14 @@ class GenerateMasterKeyUseCaseImplTest {
     fun `v0 master key uses PBKDF2 10000 iterations`() {
         val cryptoGenerator = RecordingCryptoGenerator()
         val useCase = GenerateMasterKeyUseCaseImpl(
-            logRepository = NoOpLogRepository,
+            logRepository = LogRepositoryBridge(emptyList()),
             cryptoGenerator = cryptoGenerator,
         )
 
         useCase(
             password = MasterPassword.of("password"),
             salt = MasterPasswordHash(
-                version = MasterKdfVersion.V0,
+                kdf = MasterKdf.Pbkdf2Legacy,
                 byteArray = byteArrayOf(1, 2, 3, 4),
             ),
         ).bindBlocking()
@@ -40,14 +40,14 @@ class GenerateMasterKeyUseCaseImplTest {
     fun `master key output keeps v0 version`() {
         val cryptoGenerator = RecordingCryptoGenerator()
         val useCase = GenerateMasterKeyUseCaseImpl(
-            logRepository = NoOpLogRepository,
+            logRepository = LogRepositoryBridge(emptyList()),
             cryptoGenerator = cryptoGenerator,
         )
 
         val key = useCase(
             password = MasterPassword.of("password"),
             salt = MasterPasswordHash(
-                version = MasterKdfVersion.V0,
+                kdf = MasterKdf.Pbkdf2Legacy,
                 byteArray = byteArrayOf(9, 8, 7),
             ),
         ).bindBlocking()
@@ -59,14 +59,14 @@ class GenerateMasterKeyUseCaseImplTest {
     fun `v1 master key uses Argon2 path`() {
         val cryptoGenerator = RecordingCryptoGenerator()
         val useCase = GenerateMasterKeyUseCaseImpl(
-            logRepository = NoOpLogRepository,
+            logRepository = LogRepositoryBridge(emptyList()),
             cryptoGenerator = cryptoGenerator,
         )
 
         val key = useCase(
             password = MasterPassword.of("password"),
             salt = MasterPasswordHash(
-                version = MasterKdfVersion.V1,
+                kdf = MasterKdf.Argon2id.V1,
                 byteArray = byteArrayOf(5, 6, 7, 8),
             ),
         ).bindBlocking()
@@ -86,10 +86,41 @@ class GenerateMasterKeyUseCaseImplTest {
     }
 
     @Test
+    fun `custom master key uses its Argon2id parameters`() {
+        val cryptoGenerator = RecordingCryptoGenerator()
+        val useCase = GenerateMasterKeyUseCaseImpl(
+            logRepository = LogRepositoryBridge(emptyList()),
+            cryptoGenerator = cryptoGenerator,
+        )
+
+        val key = useCase(
+            password = MasterPassword.of("password"),
+            salt = MasterPasswordHash(
+                kdf = MasterKdf.Argon2id(
+                    iterations = 4,
+                    memoryKib = 32768,
+                    parallelism = 8,
+                ),
+                byteArray = byteArrayOf(5, 6, 7, 8),
+            ),
+        ).bindBlocking()
+
+        assertEquals(
+            Argon2Call(
+                mode = Argon2Mode.ARGON2_ID,
+                iterations = 4,
+                memoryKb = 32768,
+                parallelism = 8,
+            ),
+            cryptoGenerator.argon2Calls.single(),
+        )
+    }
+
+    @Test
     fun `unsupported key version fails with typed exception`() {
         val cryptoGenerator = RecordingCryptoGenerator()
         val useCase = GenerateMasterKeyUseCaseImpl(
-            logRepository = NoOpLogRepository,
+            logRepository = LogRepositoryBridge(emptyList()),
             cryptoGenerator = cryptoGenerator,
         )
 
@@ -97,20 +128,12 @@ class GenerateMasterKeyUseCaseImplTest {
             useCase(
                 password = MasterPassword.of("password"),
                 salt = MasterPasswordHash(
-                    version = MasterKdfVersion.fromRaw(999),
+                    kdf = MasterKdf.Unsupported(MasterKdfVersion.fromRaw(999)),
                     byteArray = byteArrayOf(5, 6, 7, 8),
                 ),
             ).bindBlocking()
         }
     }
-}
-
-internal object NoOpLogRepository : LogRepository {
-    override suspend fun add(
-        tag: String,
-        message: String,
-        level: LogLevel,
-    ) = Unit
 }
 
 internal data class Pbkdf2Call(
@@ -125,7 +148,7 @@ internal data class Argon2Call(
     val parallelism: Int,
 )
 
-internal class RecordingCryptoGenerator : CryptoGenerator {
+internal open class RecordingCryptoGenerator : TestCryptoGenerator() {
     val pbkdf2Calls = mutableListOf<Pbkdf2Call>()
     val argon2Calls = mutableListOf<Argon2Call>()
 

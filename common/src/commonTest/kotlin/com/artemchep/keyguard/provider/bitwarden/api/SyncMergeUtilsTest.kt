@@ -30,7 +30,7 @@ class SyncMergeUtilsTest {
     }
 
     @Test
-    fun `merge keeps local attachment order, rename, deletion and pending uploads`() = runTest {
+    fun `merge keeps local attachment order rename deletion and pending uploads`() = runTest {
         val baseRemote = createCipher(
             attachments = listOf(
                 remoteAttachment(id = "remote-a", fileName = "a.txt"),

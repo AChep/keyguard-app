@@ -1,16 +1,26 @@
 package com.artemchep.keyguard.feature.navigation
 
+import com.artemchep.keyguard.common.model.CliAgentUsageHistoryClient
 import com.artemchep.keyguard.common.model.DFilter
 import com.artemchep.keyguard.common.model.DSendFilter
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/**
- * A data-only, serializable identity for a [Route] — the "what + args" of a
- * navigation destination, decoupled from its `@Composable` rendering.
- */
 @Serializable
 sealed interface RouteDescriptor {
+    @Serializable
+    @SerialName("environments")
+    data object Environments : RouteDescriptor
+
+    @Serializable
+    @SerialName("account.client_certificate")
+    data class AccountClientCertificate(val accountId: String) : RouteDescriptor
+
+    /** Creates an environment, or edits the one with the [environmentId]. */
+    @Serializable
+    @SerialName("environments.edit")
+    data class EnvironmentEdit(val environmentId: String? = null) : RouteDescriptor
+
     @Serializable
     @SerialName("vault.cipher.view")
     data class VaultCipherView(
@@ -62,6 +72,24 @@ sealed interface RouteDescriptor {
         val itemId: String,
     ) : RouteDescriptor
 
+    /** The SSH agent's signing history, of one cipher or (`null`) of all. */
+    @Serializable
+    @SerialName("sshagent.history")
+    data class SshAgentHistory(
+        val cipherId: String? = null,
+    ) : RouteDescriptor
+
+    /**
+     * The CLI agent's request log, of one environment or (`null`) of
+     * the requests of one [client].
+     */
+    @Serializable
+    @SerialName("cliagent.history")
+    data class CliAgentHistory(
+        val client: CliAgentUsageHistoryClient? = null,
+        val cipherId: String? = null,
+    ) : RouteDescriptor
+
     // Intentionally carries no password, attempt, or result data.
     @Serializable
     @SerialName("vault.cipher.password_memory")
@@ -108,7 +136,14 @@ sealed interface RouteDescriptor {
     data class Folders(
         val filter: DFilter? = null,
         val empty: Boolean = false,
-    ) : RouteDescriptor
+        val parent: Parent? = null,
+    ) : RouteDescriptor {
+        @Serializable
+        data class Parent(
+            val accountId: String,
+            val folderId: String,
+        )
+    }
 
     @Serializable
     @SerialName("vault.duplicates")
@@ -121,6 +156,14 @@ sealed interface RouteDescriptor {
     data class Export(
         val title: String? = null,
         val filter: DFilter? = null,
+    ) : RouteDescriptor
+
+    /** Imports items from another password manager into the account. */
+    @Serializable
+    @SerialName("vault.import")
+    data class Import(
+        val accountId: String,
+        val configuredBackup: Boolean = false,
     ) : RouteDescriptor
 
     @Serializable
@@ -142,7 +185,7 @@ sealed interface RouteDescriptor {
 
     @Serializable
     @SerialName("watchtower.alerts")
-    data object WatchtowerAlerts : RouteDescriptor
+    data class WatchtowerAlerts(val filter: DFilter? = null) : RouteDescriptor
 
     @Serializable
     @SerialName("vault.cipher_filters")
@@ -173,6 +216,10 @@ sealed interface RouteDescriptor {
     data object Feedback : RouteDescriptor
 
     @Serializable
+    @SerialName("settings.subscriptions")
+    data object Subscriptions : RouteDescriptor
+
+    @Serializable
     @SerialName("directory.two_fa")
     data object TwoFaServices : RouteDescriptor
 
@@ -188,10 +235,26 @@ sealed interface RouteDescriptor {
     @SerialName("directory.delete_me")
     data object JustDeleteMeServices : RouteDescriptor
 
+    /** Links this app with the apps on the user's other devices. */
+    @Serializable
+    @SerialName("settings.app_link")
+    data object AppLink : RouteDescriptor
+
     /**
-     * Fallback for a route that has not been
-     * given a stable descriptor yet.
+     * Pairs this app with the app on another device, and [scan]s the code of the other one
+     * or shows one.
      */
+    @Serializable
+    @SerialName("settings.app_link.pair")
+    data class AppLinkPair(
+        val scan: Boolean = false,
+    ) : RouteDescriptor
+
+    /** How this device reaches its linked apps: the relay and the local network. */
+    @Serializable
+    @SerialName("settings.app_link.connection")
+    data object AppLinkConnection : RouteDescriptor
+
     @Serializable
     @SerialName("unmapped")
     data class Unmapped(

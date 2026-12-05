@@ -5,6 +5,8 @@ import androidx.compose.runtime.remember
 import com.artemchep.keyguard.feature.home.settings.Setting
 import com.artemchep.keyguard.feature.home.settings.SettingPaneContent
 import com.artemchep.keyguard.feature.home.settings.SettingPaneItem
+import com.artemchep.keyguard.platform.CurrentPlatform
+import com.artemchep.keyguard.platform.Platform
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
 import kotlinx.collections.immutable.ImmutableList
@@ -24,13 +26,19 @@ fun AutofillSettingsScreen() {
 fun rememberSettingsAutofillItems(
 ): ImmutableList<SettingPaneItem> {
     return remember {
-        persistentListOf(
-            SettingPaneItem.Group(
-                key = "credential",
-                list = persistentListOf(
-                    SettingPaneItem.Item(Setting.CREDENTIAL_PROVIDER),
-                ),
+        val credential = SettingPaneItem.Group(
+            key = "credential",
+            list = persistentListOf(
+                SettingPaneItem.Item(Setting.CREDENTIAL_PROVIDER),
             ),
+        )
+        // Desktop fills through the browser extension, plus the passkey
+        // provider on Windows; the other options configure Android services.
+        if (CurrentPlatform is Platform.Desktop) {
+            return@remember desktopAutofillItems(credential)
+        }
+        persistentListOf(
+            credential,
             SettingPaneItem.Group(
                 key = "autofill",
                 list = persistentListOf(
@@ -73,3 +81,27 @@ fun rememberSettingsAutofillItems(
         )
     }
 }
+
+private fun desktopAutofillItems(
+    credential: SettingPaneItem.Group,
+): ImmutableList<SettingPaneItem> = persistentListOf(
+    credential,
+    SettingPaneItem.Group(
+        key = "browser_extension",
+        list = persistentListOf(
+            SettingPaneItem.Item(Setting.BROWSER_EXTENSION_SETTINGS),
+        ),
+    ),
+    SettingPaneItem.Group(
+        key = "general",
+        list = persistentListOf(
+            SettingPaneItem.Item(Setting.AUTOFILL_DEFAULT_MATCH_DETECTION),
+        ),
+    ),
+    SettingPaneItem.Group(
+        key = "other",
+        list = persistentListOf(
+            SettingPaneItem.Item(Setting.AUTOFILL_BLOCK_URI),
+        ),
+    ),
+)

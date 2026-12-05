@@ -22,7 +22,7 @@
 //! stay outside this dependency path.
 
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     io::{self, Cursor, Read},
     sync::{
         atomic::{AtomicUsize, Ordering},
@@ -54,13 +54,14 @@ use crate::openpgp::{
         raw_packet_is_exportable,
     },
     crypto::{
-        algorithm_name, keygrip, leading_mpi_bits, secret::SecretChunks,
-        verification::signature_verification_compatible,
+        algorithm_name, keygrip, leading_mpi_bits,
+        secret::SecretChunks,
+        verification::{signature_matches_signer, signature_verification_compatible},
     },
     format::{fingerprint_hex, hex_upper, normalize_fingerprint},
     packet::{
         MARKER_TAG, PADDING_TAG, PUBLIC_KEY_TAG, PUBLIC_SUBKEY_TAG, RawPacketError,
-        RawPacketStream, SECRET_KEY_TAG, SECRET_SUBKEY_TAG, SIGNATURE_TAG,
+        RawPacketStream, SECRET_KEY_TAG, SECRET_SUBKEY_TAG, SIGNATURE_TAG, USER_ID_TAG,
         armor::{RawPackets, key_block_include_checksum},
         dearmor_bounded, serialize_params, take_mpi,
     },
@@ -69,8 +70,8 @@ use crate::openpgp::{
         PublicComponent, RenewalAuthorization, RevocationStatus, SignatureIssuerMetadata,
         ValidatedCertificate, all_components, can_certify, can_encrypt, can_sign,
         certificate_components, certificate_index, component_expiration, data_signature_acceptable,
-        is_legacy_weak_hash, key_signature_verification_acceptable, reference_time,
-        revocation_key_id, signature_creation_time, signature_expired,
+        is_legacy_weak_hash, key_signature_verification_acceptable, legacy_hash_display_name,
+        reference_time, revocation_key_id, signature_creation_time, signature_expired,
         trusted_authority_certifies_identity, validate_certificate,
         validate_certificate_with_policy_time,
     },
@@ -87,16 +88,6 @@ pub(crate) use model::{
     UserIdCertificationEvaluateInput, UserIdCertificationEvaluateResult, UserIdInfo, Verification,
     VerificationStatus, VerificationWarning, VerifyInput, VerifyKind,
 };
-
-#[cfg(test)]
-use crate::openpgp::policy::{
-    PolicyContext, PolicySelection, authenticated_key_flags, select_newest_policy_signature,
-    select_primary_user_id, signature_expired_at,
-};
-#[cfg(test)]
-use pgp::composed::{Deserializable, DetachedSignature};
-#[cfg(test)]
-use std::io::{BufRead, BufReader};
 
 pub(crate) const METADATA_POLICY_REVISION: u32 = 2;
 const STREAM_CHANNEL_DEPTH: usize = 1;
@@ -188,14 +179,6 @@ impl DataSignatureVerificationTime {
             } else {
                 reference_time
             },
-        }
-    }
-
-    #[cfg(test)]
-    fn exact(reference_time: u64) -> Self {
-        Self {
-            reference_time,
-            latest_acceptable_creation_time: reference_time,
         }
     }
 
@@ -558,19 +541,9 @@ pub(crate) fn parse_public_key(
         return Ok(PublicKeyParseOutcome::Failure(PublicKeyParseFailure::Empty));
     }
     let reference_time = reference_time(request.reference_time_epoch_seconds);
-    let (contains_secret_key_material, certificate_boundaries) =
+    let stream =
         match RawPacketStream::parse_transferable_keyring(&key_data, MAX_PACKETS_PER_REQUEST) {
-            Ok(stream) => (
-                stream
-                    .packets()
-                    .iter()
-                    .any(|packet| matches!(packet.tag(), SECRET_KEY_TAG | SECRET_SUBKEY_TAG)),
-                stream
-                    .packets()
-                    .iter()
-                    .filter(|packet| matches!(packet.tag(), SECRET_KEY_TAG | PUBLIC_KEY_TAG))
-                    .count(),
-            ),
+            Ok(stream) => stream,
             Err(RawPacketError::Malformed) => {
                 return Ok(PublicKeyParseOutcome::Failure(
                     PublicKeyParseFailure::Malformed,
@@ -578,7 +551,16 @@ pub(crate) fn parse_public_key(
             }
             Err(RawPacketError::ResourceLimit) => return Err(OpenPgpReadError::ResourceLimit),
         };
-    let projected_key_data = if contains_secret_key_material {
+    let contains_secret_key_material = stream
+        .packets()
+        .iter()
+        .any(|packet| matches!(packet.tag(), SECRET_KEY_TAG | SECRET_SUBKEY_TAG));
+    let certificate_boundaries = stream
+        .packets()
+        .iter()
+        .filter(|packet| matches!(packet.tag(), SECRET_KEY_TAG | PUBLIC_KEY_TAG))
+        .count();
+    let stream = if contains_secret_key_material {
         // A multi-key secret export (e.g. `gpg --export-secret-keys` of a full
         // keyring) is well-formed OpenPGP that this single-key operation
         // cannot accept; name the real problem instead of calling the
@@ -588,8 +570,9 @@ pub(crate) fn parse_public_key(
                 PublicKeyParseFailure::MultipleCertificates,
             ));
         }
-        match project_secret_certificate(&key_data) {
-            Ok((public_projection, _secret_overlay)) => Some(public_projection),
+        drop(stream);
+        let public_projection = match project_secret_certificate(&key_data) {
+            Ok((public_projection, _secret_overlay)) => public_projection,
             Err(
                 MutationMaterialError::MalformedKey
                 | MutationMaterialError::FingerprintMismatch
@@ -621,23 +604,22 @@ pub(crate) fn parse_public_key(
                 );
                 return Err(OpenPgpReadError::Internal);
             }
-        }
+        };
+        RawPacketStream::parse_transferable_keyring(&public_projection, MAX_PACKETS_PER_REQUEST)
+            .map_err(ParseFailure::from)
     } else {
-        None
+        Ok(stream)
     };
-    let public_key_data = projected_key_data.as_deref().unwrap_or(&key_data);
-    let packet_view = if projected_key_data.is_some() {
+    let packet_view = if contains_secret_key_material {
         PublicPacketView::TransferableSecretProjection
     } else {
         PublicPacketView::OriginalCertificate
     };
     let mut budget = OpenPgpReadBudget::default();
     let (parsed, mut skipped_certificates, only_unsupported_skips) =
-        match parse_public_certificates_preserving_packets(
-            public_key_data,
-            packet_view,
-            &mut budget,
-        ) {
+        match stream.and_then(|stream| {
+            parse_public_certificates_preserving_packets(stream, packet_view, &mut budget)
+        }) {
             Ok(parsed) => parsed,
             Err(ParseFailure::UnsupportedKeyVersion) => {
                 return Ok(PublicKeyParseOutcome::Failure(
@@ -1463,7 +1445,7 @@ impl ClearVerificationSession {
         while index < data.len() {
             if self.state == ClearVerifyState::SignatureArmor {
                 self.push_signature(&data[index..])?;
-                return Ok(output.to_vec());
+                return Ok(std::mem::take(&mut *output));
             }
             let byte = data[index];
             if self.previous_input_was_cr {
@@ -1489,7 +1471,7 @@ impl ClearVerificationSession {
                 }
             }
         }
-        Ok(output.to_vec())
+        Ok(std::mem::take(&mut *output))
     }
 
     /// Verifies the retained canonical text against the trailing signature
@@ -1565,12 +1547,11 @@ impl ClearVerificationSession {
         Ok(())
     }
 
-    /// Consumes one syntactically safe cleartext armor header.
+    /// Consumes one well-formed legacy `Hash` header.
     ///
-    /// `Hash` is security-relevant parser input and remains restricted to the
-    /// standard digest text names. Other headers are ignored for compatibility
-    /// with historical producers, but only after their framing is unambiguous
-    /// and seven-bit clean.
+    /// RFC 9580 §7.1 requires rejecting all other headers before the cleartext
+    /// body to avoid presenting unsigned assertions alongside a valid signature.
+    /// Hash names are validated but ignored when selecting the signature digest.
     fn accept_armor_header(&mut self) -> Result<(), OpenPgpReadError> {
         let header =
             std::str::from_utf8(&self.line).map_err(|_| OpenPgpReadError::InvalidArgument)?;
@@ -1586,19 +1567,7 @@ impl ClearVerificationSession {
             return Ok(());
         }
 
-        let (key, value) = header
-            .split_once(": ")
-            .ok_or(OpenPgpReadError::InvalidArgument)?;
-        let safe_key = !key.is_empty()
-            && !key.eq_ignore_ascii_case("Hash")
-            && key
-                .bytes()
-                .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-');
-        let safe_value = !value.is_empty() && value.bytes().all(|byte| matches!(byte, b' '..=b'~'));
-        if !safe_key || !safe_value {
-            return Err(OpenPgpReadError::InvalidArgument);
-        }
-        Ok(())
+        Err(OpenPgpReadError::InvalidArgument)
     }
 
     fn accept_body_line(
@@ -1709,44 +1678,6 @@ fn openpgp_packet_input<'a>(
     }
 }
 
-#[cfg(test)]
-fn preflight_openpgp_packets(
-    data: &[u8],
-    budget: &mut OpenPgpReadBudget,
-) -> Result<(), ParseFailure> {
-    let input = openpgp_packet_input(data, None)?;
-    preflight_packet_reader(BufReader::new(Cursor::new(input.as_slice())), budget)
-}
-
-#[cfg(test)]
-fn preflight_packet_reader<R: BufRead>(
-    reader: R,
-    budget: &mut OpenPgpReadBudget,
-) -> Result<(), ParseFailure> {
-    let mut packets = PacketParser::new(reader);
-    while let Some(packet) = packets.next_ref() {
-        let mut body = packet.map_err(|_| ParseFailure::Malformed)?;
-        budget.charge_packets(1)?;
-        if body
-            .packet_header()
-            .packet_length()
-            .maybe_len()
-            .is_some_and(|length| length as usize > MAX_PACKET_BODY_BYTES)
-        {
-            return Err(ParseFailure::ResourceLimit);
-        }
-        let read = io::copy(
-            &mut body.by_ref().take((MAX_PACKET_BODY_BYTES + 1) as u64),
-            &mut io::sink(),
-        )
-        .map_err(|_| ParseFailure::Malformed)?;
-        if read > MAX_PACKET_BODY_BYTES as u64 {
-            return Err(ParseFailure::ResourceLimit);
-        }
-    }
-    Ok(())
-}
-
 /// Parses one document into per-certificate packet sets, pairing each with a
 /// selected original-framing public view.
 ///
@@ -1755,12 +1686,10 @@ fn preflight_packet_reader<R: BufRead>(
 /// a secret-key projection retains the ordinary transferable filter. Both are
 /// re-armored from the packet bytes this function was handed.
 fn parse_public_certificates_preserving_packets(
-    data: &[u8],
+    stream: RawPacketStream,
     packet_view: PublicPacketView,
     budget: &mut OpenPgpReadBudget,
 ) -> Result<(Vec<ParsedPublicCertificate>, usize, bool), ParseFailure> {
-    let stream = RawPacketStream::parse_transferable_keyring(data, MAX_PACKETS_PER_REQUEST)
-        .map_err(ParseFailure::from)?;
     charge_stream(&stream, budget)?;
     let document =
         parse_public_certificate_packet_sets_with_budget(&stream, budget.signature_rehoming_mut())
@@ -1906,13 +1835,6 @@ fn map_certificate_merge_error(error: CertificateMergeError) -> OpenPgpReadError
         | CertificateMergeError::ComponentCollision => OpenPgpReadError::InvalidArgument,
         CertificateMergeError::Internal => OpenPgpReadError::Internal,
     }
-}
-
-#[cfg(test)]
-fn decode_openpgp_packets(data: &[u8]) -> Result<Vec<u8>, ParseFailure> {
-    RawPacketStream::parse(data, MAX_PACKETS_PER_REQUEST)
-        .map(|stream| stream.bytes().to_vec())
-        .map_err(ParseFailure::from)
 }
 
 fn split_secret_keyring_packets(data: &[u8]) -> Result<Vec<Vec<u8>>, ParseFailure> {
@@ -2180,10 +2102,17 @@ fn public_key_info(
                 created_at_epoch_seconds: Some(u64::from(subkey.key.created_at().as_secs())),
                 expires_at_epoch_seconds: component_expiration(subkey),
                 authenticated: subkey.authenticated,
+                weak_self_signature_algorithms: weak_self_signature_algorithms(
+                    subkey
+                        .verified_templates
+                        .iter()
+                        .map(|template| template.template_signature()),
+                ),
             }
         })
         .collect::<Vec<_>>();
     let primary_can_sign = primary_available && policy.primary_component().signing_usable();
+    let primary_can_encrypt = primary_available && policy.primary_component().encryption_usable();
     let certificate_can_encrypt = primary_available
         && (can_encrypt(primary.key.algorithm(), primary.key_flags.as_ref())
             || policy
@@ -2194,21 +2123,48 @@ fn public_key_info(
     } else {
         armor_public_key_packets(original_packets, include_armor_checksum)?
     };
-    let user_id_details = policy
-        .authenticated_user_ids()
-        .filter_map(|validated| {
-            let user = certificate.details.users.get(validated.index())?;
-            let value = user.id.as_str()?;
-            Some(UserIdInfo {
-                identity_id: identity_id(13, validated.packet_body()),
-                user_id: value.to_owned(),
-            })
-        })
-        .collect();
-    let user_ids = policy
+    let can_modify_user_ids = policy.authorize_user_id_addition().is_ok();
+    let primary_index = policy.primary_user_id().map(|id| id.index());
+    let mut user_id_details = Vec::new();
+    let mut user_id_history = Vec::new();
+    for (index, user) in certificate.details.users.iter().enumerate() {
+        let Some(value) = user.id.as_str() else {
+            continue;
+        };
+        let Some(identity) = policy.user_id_at(index) else {
+            continue;
+        };
+        // Retained identities are displayable only with verified self-certification
+        // evidence. A raw, unattested User ID packet is never presented as an owner.
+        if identity.revocation_exportability_template().is_none() {
+            continue;
+        }
+        let active = identity.authenticated();
+        let info = UserIdInfo {
+            identity_id: identity_id(USER_ID_TAG, user.id.id()),
+            user_id: value.to_owned(),
+            primary: primary_index == Some(index),
+            revoked: identity.revocation_status.is_revoked(),
+            can_replace: policy.authorize_user_id_replacement(index).is_ok(),
+            can_revoke: policy.can_revoke_user_id(index),
+            can_make_primary: policy.authorize_user_id_primary_selection(index).is_ok(),
+        };
+        if active {
+            user_id_details.push(info);
+        } else {
+            user_id_history.push(info);
+        }
+    }
+    let mut user_ids = policy
         .authenticated_user_ids()
         .map(|validated| String::from_utf8_lossy(validated.packet_body()).into_owned())
         .collect::<Vec<_>>();
+    // Existing consumers use the first identity as the certificate's display name.
+    // Preserve packet order among the remaining identities without rewriting packets.
+    if let Some(primary) = policy.primary_user_id() {
+        let primary = String::from_utf8_lossy(primary.packet_body());
+        user_ids.sort_by_key(|id| id != primary.as_ref());
+    }
     Some(PublicKeyInfo {
         fingerprint: fingerprint_hex(primary.key),
         keygrip: keygrip(primary.key.public_params()),
@@ -2222,9 +2178,13 @@ fn public_key_info(
         revoked: primary.revoked,
         can_sign: primary_can_sign || subkeys.iter().any(|subkey| subkey.can_sign),
         can_encrypt: certificate_can_encrypt,
+        primary_can_sign,
+        primary_can_encrypt,
         public_key_armored,
         subkeys,
         user_id_details,
+        user_id_history,
+        can_modify_user_ids,
         component_fingerprints: certificate_components(certificate)
             .map(|component| component.fingerprint_hex())
             .collect(),
@@ -2234,7 +2194,23 @@ fn public_key_info(
         // primary a renewal repairs, `None` is the primary a renewal cannot
         // touch. Reading only `authenticated` cannot tell the two apart.
         renewal: renewal_capability(policy.authorize_primary_renewal()),
+        weak_self_signature_algorithms: weak_self_signature_algorithms(
+            policy
+                .primary_renewal_templates()
+                .map(|template| template.template_signature()),
+        ),
     })
+}
+
+fn weak_self_signature_algorithms<'a>(
+    signatures: impl Iterator<Item = &'a Signature>,
+) -> Vec<String> {
+    signatures
+        .filter_map(|signature| legacy_hash_display_name(signature.config()?.hash_alg))
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .map(str::to_owned)
+        .collect()
 }
 
 fn armor_public_key_packets(packets: &[u8], include_checksum: bool) -> Option<String> {
@@ -2322,13 +2298,6 @@ fn parse_detached_signature_packet(packet: &[u8]) -> Option<Signature> {
         && config.pub_alg.can_sign()
         && config.hash_alg.digest_size().is_some())
     .then_some(signature)
-}
-
-#[cfg(test)]
-fn find_subslice(input: &[u8], needle: &[u8]) -> Option<usize> {
-    input
-        .windows(needle.len())
-        .position(|window| window == needle)
 }
 
 fn prepare_verification(
@@ -2500,7 +2469,13 @@ fn verify_prepared(
                 })
                 .collect::<Vec<_>>();
             let mut buffer = [0u8; VERIFY_BUFFER_BYTES];
-            let mut text_canonicalizer = StreamingTextCanonicalizer::default();
+            // Binary signatures hash the raw bytes. Normalize only when a
+            // usable hasher signs canonical text.
+            let mut text_canonicalizer = hashers
+                .iter()
+                .flatten()
+                .any(|hasher| hasher.text_mode)
+                .then(StreamingTextCanonicalizer::default);
             loop {
                 let count = input
                     .read(&mut buffer)
@@ -2509,16 +2484,21 @@ fn verify_prepared(
                     break;
                 }
                 let input = &buffer[..count];
-                let normalized_text = text_canonicalizer.update(input)?;
+                let normalized_text: &[u8] = match text_canonicalizer.as_mut() {
+                    Some(canonicalizer) => canonicalizer.update(input)?,
+                    None => &[],
+                };
                 for hasher in hashers.iter_mut().flatten() {
                     hasher.update(input, normalized_text);
                 }
             }
-            let normalized_text_tail = text_canonicalizer.finish();
-            if !normalized_text_tail.is_empty() {
-                for hasher in hashers.iter_mut().flatten() {
-                    if hasher.text_mode {
-                        hasher.hasher.update(normalized_text_tail);
+            if let Some(canonicalizer) = text_canonicalizer.as_mut() {
+                let normalized_text_tail = canonicalizer.finish();
+                if !normalized_text_tail.is_empty() {
+                    for hasher in hashers.iter_mut().flatten() {
+                        if hasher.text_mode {
+                            hasher.hasher.update(normalized_text_tail);
+                        }
                     }
                 }
             }
@@ -2558,27 +2538,6 @@ fn verify_prepared(
             aggregate_verification_results(results)
         }
     }
-}
-
-/// Applies the OpenPGP certificate, revocation, expiry, cross-certification,
-/// and warning policy to message signatures whose data cryptography is
-/// evaluated by the caller.
-#[cfg(test)]
-pub(super) fn evaluate_preverified_signatures(
-    signatures: &[Signature],
-    certificates: &[SignedPublicKey],
-    verification_time: DataSignatureVerificationTime,
-    authenticated_recipient: Option<&Fingerprint>,
-    verify: impl FnMut(usize, &PublicComponent) -> bool,
-) -> Result<Verification, OpenPgpReadError> {
-    let authenticated_recipients = vec![authenticated_recipient.cloned(); signatures.len()];
-    evaluate_preverified_signatures_with_recipients(
-        signatures,
-        certificates,
-        verification_time,
-        &authenticated_recipients,
-        verify,
-    )
 }
 
 /// Applies a distinct authenticated recipient identity to each signature.
@@ -2632,7 +2591,11 @@ fn evaluate_preverified_signatures_with_context(
                     .iter()
                     .filter(|signer| !signer.policy_conflict)
                 {
-                    if verify(candidate.signature_index, &signer.component) {
+                    // Inline callbacks perform the public-key operation only;
+                    // apply the same signer compatibility gate as verify_digest.
+                    if signature_matches_signer(&candidate.signature, &signer.component)
+                        && verify(candidate.signature_index, &signer.component)
+                    {
                         results[candidate.signature_index] =
                             candidate.result(signer, VerificationStatus::Valid);
                         break;

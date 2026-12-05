@@ -18,10 +18,8 @@ import com.artemchep.keyguard.provider.bitwarden.entity.ProfileRequestEntity
 import com.artemchep.keyguard.provider.bitwarden.repository.BitwardenProfileRepository
 import com.artemchep.keyguard.provider.bitwarden.repository.ServiceTokenRepository
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.withRefreshableAccessToken
-import io.ktor.client.HttpClient
+import com.artemchep.keyguard.provider.bitwarden.transport.BitwardenHttpClientProvider
 import kotlinx.serialization.json.Json
-import org.kodein.di.DirectDI
-import org.kodein.di.instance
 
 /**
  * @author Artem Chepurnyi
@@ -59,14 +57,6 @@ class PutAccountMasterPasswordHintByIdImpl internal constructor(
         },
     )
 
-    constructor(directDI: DirectDI) : this(
-        logRepository = directDI.instance(),
-        tokenRepository = directDI.instance(),
-        profileRepository = directDI.instance(),
-        putBitwardenAccountMasterPasswordHintById = directDI.instance(),
-        putKeePassAccountMasterPasswordHintById = directDI.instance(),
-    )
-
     override fun invoke(
         request: Map<AccountId, String?>,
     ): IO<Unit> = putAccountMasterPasswordHintById(request)
@@ -76,17 +66,9 @@ internal class PutBitwardenAccountMasterPasswordHintByIdImpl(
     private val profileRepository: BitwardenProfileRepository,
     private val base64Service: Base64Service,
     private val json: Json,
-    private val httpClient: HttpClient,
+    private val httpClientProvider: BitwardenHttpClientProvider,
     private val db: VaultDatabaseManager,
 ) {
-    constructor(directDI: DirectDI) : this(
-        profileRepository = directDI.instance(),
-        base64Service = directDI.instance(),
-        json = directDI.instance(),
-        httpClient = directDI.instance(),
-        db = directDI.instance(),
-    )
-
     operator fun invoke(
         passwordHint: String?,
         token: BitwardenToken,
@@ -99,7 +81,7 @@ internal class PutBitwardenAccountMasterPasswordHintByIdImpl(
         )
         withRefreshableAccessToken(
             base64Service = base64Service,
-            httpClient = httpClient,
+            httpClient = httpClientProvider.client(token.env.back()),
             json = json,
             db = db,
             user = token,
@@ -107,7 +89,7 @@ internal class PutBitwardenAccountMasterPasswordHintByIdImpl(
             val serverEnv = latestUser.env.back()
             val accessToken = requireNotNull(latestUser.token).accessToken
             serverEnv.api.accounts.profile(
-                httpClient = httpClient,
+                httpClient = httpClientProvider.client(serverEnv),
                 env = serverEnv,
                 token = accessToken,
                 model = request,

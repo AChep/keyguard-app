@@ -21,21 +21,20 @@ import com.artemchep.keyguard.feature.sshagent.filter.SshAgentFiltersRoute
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.Platform
 import com.artemchep.keyguard.platform.util.hasWatch
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.icons.ChevronIcon
 import com.artemchep.keyguard.ui.icons.KeyguardCipherFilter
 import com.artemchep.keyguard.ui.theme.combineAlpha
 import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.stringResource
-import org.kodein.di.DirectDI
-import org.kodein.di.instance
+import org.koin.core.scope.Scope
 
 fun settingSshAgentFiltersProvider(
-    directDI: DirectDI,
+    koinScope: Scope,
 ) = settingSshAgentFiltersProvider(
-    getSshAgentFilter = directDI.instance(),
+    getSshAgentFilter = koinScope.get(),
 )
 
 fun settingSshAgentFiltersProvider(
@@ -90,7 +89,7 @@ private fun SettingSshAgentFilters(
         icon = Icons.Outlined.KeyguardCipherFilter,
         title = {
             Text(
-                text = stringResource(Res.string.pref_item_ssh_agent_filters_title),
+                text = stringResource(Res.string.agent_filters_title, stringResource(Res.string.protocol_ssh)),
             )
         },
         text = {
@@ -98,9 +97,9 @@ private fun SettingSshAgentFilters(
                 Text(
                     text = stringResource(
                         if (active) {
-                            Res.string.pref_item_ssh_agent_filters_summary_active
+                            Res.string.pref_item_agent_filters_summary_active
                         } else {
-                            Res.string.pref_item_ssh_agent_filters_summary_all
+                            Res.string.pref_item_agent_filters_summary_all
                         },
                     ),
                 )
@@ -112,7 +111,10 @@ private fun SettingSshAgentFilters(
                     color = LocalContentColor.current
                         .combineAlpha(MediumEmphasisAlpha),
                     style = MaterialTheme.typography.bodySmall,
-                    text = stringResource(Res.string.pref_item_ssh_agent_filters_text),
+                    text = stringResource(
+                        Res.string.pref_item_agent_filters_text,
+                        stringResource(Res.string.protocol_ssh),
+                    ),
                 )
             }
         },

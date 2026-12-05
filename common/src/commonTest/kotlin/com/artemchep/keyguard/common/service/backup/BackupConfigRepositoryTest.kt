@@ -22,6 +22,24 @@ class BackupConfigRepositoryTest {
     }
 
     @Test
+    fun `bookmark refresh preserves dirty state and cannot overwrite a changed destination`() = runTest {
+        val repository = BackupConfigRepositoryImpl(JsonKeyValueStore(), json)
+        val original = BackupStoreConfig.Local(
+            "/folder",
+            com.artemchep.keyguard.common.service.file.FileAccessToken("old"),
+        )
+        val refreshed = original.copy(accessToken = com.artemchep.keyguard.common.service.file.FileAccessToken("new"))
+        repository.setConfig(BackupConfig(enabled = true, store = original)).bind()
+        val status = repository.getStatus().first()
+        repository.refreshLocalAccess(original, refreshed).bind()
+        assertEquals(refreshed, repository.getConfig().first().store)
+        assertEquals(status, repository.getStatus().first())
+        repository.setConfig(BackupConfig()).bind()
+        repository.refreshLocalAccess(refreshed, original).bind()
+        assertEquals(BackupConfig(), repository.getConfig().first())
+    }
+
+    @Test
     fun `set status clears in-memory current run`() = runTest {
         val repository = BackupConfigRepositoryImpl(
             store = JsonKeyValueStore(),
@@ -198,6 +216,61 @@ class BackupConfigRepositoryTest {
         assertEquals(1L, status.lastSuccessfulBackupChangeGeneration)
         assertEquals(finishedAt, status.lastSuccessfulBackupAt)
         assertTrue(status.isDirty)
+    }
+
+    @Test
+    fun `repository encryption survives runs that did not open the repository`() = runTest {
+        val repository = BackupConfigRepositoryImpl(JsonKeyValueStore(), json)
+        repository.setStatus(BackupStatus(repositoryEncryption = BackupRepositoryEncryption.ZipAes)).bind()
+
+        repository.setStatus(BackupStatus(lastErrorMessage = "network")).bind()
+        assertEquals(BackupRepositoryEncryption.ZipAes, repository.getStatus().first().repositoryEncryption)
+
+        repository.setStatus(BackupStatus(repositoryEncryption = BackupRepositoryEncryption.Age)).bind()
+        assertEquals(BackupRepositoryEncryption.Age, repository.getStatus().first().repositoryEncryption)
+    }
+
+    @Test
+    fun `changing the store or password forgets the repository encryption`() = runTest {
+        val repository = BackupConfigRepositoryImpl(JsonKeyValueStore(), json)
+        val config = BackupConfig(
+            enabled = true,
+            store = BackupStoreConfig.Local("/folder"),
+            password = com.artemchep.keyguard.common.model.Password("password"),
+        )
+        repository.setConfig(config).bind()
+        suspend fun recordAndChange(updated: BackupConfig): BackupRepositoryEncryption? {
+            repository.setStatus(BackupStatus(repositoryEncryption = BackupRepositoryEncryption.ZipAes)).bind()
+            repository.setConfig(updated).bind()
+            return repository.getStatus().first().repositoryEncryption
+        }
+
+        assertEquals(
+            BackupRepositoryEncryption.ZipAes,
+            recordAndChange(config.copy(includeAttachments = false)),
+        )
+        assertEquals(
+            null,
+            recordAndChange(config.copy(password = com.artemchep.keyguard.common.model.Password("other"))),
+        )
+        assertEquals(
+            null,
+            recordAndChange(config.copy(store = BackupStoreConfig.Local("/other"))),
+        )
+    }
+
+    @Test
+    fun `encryption upgrade is offered only for legacy or interrupted repositories`() {
+        val config = BackupConfig(password = com.artemchep.keyguard.common.model.Password("password"))
+        fun offered(encryption: BackupRepositoryEncryption?, config: BackupConfig) =
+            BackupStatus(repositoryEncryption = encryption).canUpgradeEncryption(config)
+
+        assertTrue(offered(BackupRepositoryEncryption.ZipAes, config))
+        assertTrue(offered(BackupRepositoryEncryption.UpgradePending, config))
+        assertFalse(offered(BackupRepositoryEncryption.Age, config))
+        assertFalse(offered(BackupRepositoryEncryption.None, config))
+        assertFalse(offered(null, config))
+        assertFalse(offered(BackupRepositoryEncryption.ZipAes, config.copy(password = null)))
     }
 
     @Test

@@ -5,88 +5,78 @@ import com.artemchep.keyguard.util.io.atomic.AtomicPathComponent
 import com.artemchep.keyguard.util.io.atomic.AtomicRelativePath
 import com.artemchep.keyguard.util.io.resolve
 import com.artemchep.keyguard.util.io.toKotlinxIoPath
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
+import kotlinx.io.IOException
 import kotlinx.io.buffered
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.writeString
-import platform.Foundation.NSApplicationSupportDirectory
+import platform.Foundation.NSBundle
 import platform.Foundation.NSFileManager
-import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSUUID
-import platform.Foundation.NSUserDomainMask
 
-/**
- * App Group container shared by the main app and the AutoFill
- * credential-provider extension. Resolving the vault data dir from here
- * is the single high-leverage change that lets both see the same storage
- * (see IMPL.md G4).
- */
-private const val APP_GROUP_IDENTIFIER = "group.com.artemchep.keyguard"
+private val storage = AppleStorageResolver(
+    groupIdentifier = { NSBundle.mainBundle.objectForInfoDictionaryKey("KeyguardAppGroupIdentifier") as? String },
+    groupContainer = { NSFileManager.defaultManager.containerURLForSecurityApplicationGroupIdentifier(it)?.path },
+    probe = ::probeDirectory,
+)
 
-/**
- * The Keyguard vault data directory. Prefers the **App Group container** so the
- * main app and AutoFill extension share one vault; falls back to Application
- * Support when the App-Group entitlement is not granted (e.g. an unsigned / ad-hoc
- * build with no provisioning), so the app keeps working without a Developer Team.
- */
-fun appleKeyguardDataDirectory(): LocalPath =
-    appleKeyguardAtomicDataDirectory().path
+/** Resolves one root per process. Failed attempts may be retried before starting the core. */
+fun prepareAppleStorage(): String? = try {
+    storage.resolve()
+    null
+} catch (error: AppleStorageException) {
+    error.message
+}
 
-/**
- * Existing Apple-managed container plus Keyguard's strict descendant.
- */
-fun appleKeyguardAtomicDataDirectory(): AtomicDirectoryDestination {
-    val root = writableAppGroupContainerPath ?: run {
-        val base = NSSearchPathForDirectoriesInDomains(
-            directory = NSApplicationSupportDirectory,
-            domainMask = NSUserDomainMask,
-            expandTilde = true,
-        ).firstOrNull() as? String ?: error("Application Support directory is not available.")
-        base
+internal fun appleKeyguardDataDirectory(): LocalPath = appleKeyguardAtomicDataDirectory().path
+
+/** Existing Apple-managed container plus Keyguard's strict descendant. Inject [AppleStorageDirectories] instead. */
+internal fun appleKeyguardAtomicDataDirectory(): AtomicDirectoryDestination = AtomicDirectoryDestination(
+    root = LocalPath(storage.resolve()),
+    relativePath = AtomicRelativePath.fromComponents(AtomicPathComponent.parse("Keyguard")),
+)
+
+/** The same preflighted App Group root used by the app, extensions, and agents. */
+fun appleAppGroupContainerPath(): String = storage.resolve()
+
+internal class AppleStorageException(messageKey: String, cause: Throwable? = null) : Exception(messageKey, cause)
+
+internal class AppleStorageResolver(
+    private val groupIdentifier: () -> String?,
+    private val groupContainer: (String) -> String?,
+    private val probe: (String) -> Unit,
+) {
+    private val lock = SynchronizedObject()
+    private var root: String? = null
+
+    fun resolve(): String = synchronized(lock) {
+        root ?: resolveRoot().also { root = it }
     }
-    return AtomicDirectoryDestination(
-        root = LocalPath(root),
-        relativePath = AtomicRelativePath.fromComponents(
-            AtomicPathComponent.parse("Keyguard"),
-        ),
-    )
-}
 
-/**
- * The App Group container path, or null when the entitlement isn't present.
- */
-fun appleAppGroupContainerPath(): String? = writableAppGroupContainerPath
-
-private val writableAppGroupContainerPath: String? by lazy {
-    resolveWritableAppGroupContainerPath()
-}
-
-private fun appGroupContainerPath(): String? =
-    NSFileManager.defaultManager
-        .containerURLForSecurityApplicationGroupIdentifier(APP_GROUP_IDENTIFIER)
-        ?.path
-
-private fun resolveWritableAppGroupContainerPath(): String? {
-    val path = appGroupContainerPath() ?: return null
-    val baseDir = LocalPath(path)
-    // Probe only the existing platform container. Atomic writers must own
-    // creation and synchronization of every Keyguard descendant.
-    val writable = canWriteDirectory(baseDir)
-    return path.takeIf { writable }
-}
-
-private fun canWriteDirectory(directory: LocalPath): Boolean {
-    val probe = directory.resolve(".write-probe-${NSUUID().UUIDString}")
-    val canWrite = runCatching {
-        SystemFileSystem.createDirectories(directory.toKotlinxIoPath())
-        SystemFileSystem.sink(probe.toKotlinxIoPath())
-            .buffered()
-            .use { sink ->
-                sink.writeString("ok")
-            }
-        true
-    }.getOrDefault(false)
-    runCatching {
-        SystemFileSystem.delete(probe.toKotlinxIoPath())
+    // Each failure maps to a distinct startup message.
+    @Suppress("ThrowsCount")
+    private fun resolveRoot(): String {
+        val identifier = groupIdentifier()
+            ?.takeIf { it.isNotBlank() && !it.startsWith("$") }
+            ?: throw AppleStorageException("storage_missing_configuration")
+        val path = groupContainer(identifier)
+            ?: throw AppleStorageException("storage_unavailable")
+        try {
+            probe(path)
+        } catch (error: IOException) {
+            throw AppleStorageException("storage_unwritable", error)
+        }
+        return path
     }
-    return canWrite
+}
+
+private fun probeDirectory(path: String) {
+    val probe = LocalPath(path).resolve(".write-probe-${NSUUID().UUIDString}").toKotlinxIoPath()
+    try {
+        // Never create an App Group root ourselves. Apple owns its location and lifecycle.
+        SystemFileSystem.sink(probe).buffered().use { it.writeString("ok") }
+    } finally {
+        SystemFileSystem.delete(probe, mustExist = false)
+    }
 }

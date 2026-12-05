@@ -27,8 +27,8 @@ import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.common.util.StringComparatorIgnoreCase
 import com.artemchep.keyguard.common.util.contains
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
-import com.artemchep.keyguard.feature.auth.common.textFieldHandle
 import com.artemchep.keyguard.feature.auth.common.Validated
+import com.artemchep.keyguard.feature.auth.common.textFieldHandle
 import com.artemchep.keyguard.feature.auth.common.util.validatedTitle
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.feature.navigation.RouteResultTransmitter
@@ -37,13 +37,13 @@ import com.artemchep.keyguard.feature.navigation.state.navigatePopSelf
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
 import com.artemchep.keyguard.platform.parcelize.LeParcelable
 import com.artemchep.keyguard.platform.parcelize.LeParcelize
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
-import com.artemchep.keyguard.ui.icons.AccentColors
+import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.common.model.AccentColors
 import com.artemchep.keyguard.ui.icons.icon
 import com.artemchep.keyguard.ui.theme.isDark
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
@@ -51,24 +51,23 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.update
-import org.kodein.di.compose.localDI
-import org.kodein.di.direct
-import org.kodein.di.instance
+import org.koin.compose.currentKoinScope
+import com.artemchep.keyguard.ui.theme.toColor
 
 @Composable
 fun organizationConfirmationState(
     args: OrganizationConfirmationRoute.Args,
     transmitter: RouteResultTransmitter<OrganizationConfirmationResult>,
-): OrganizationConfirmationState = with(localDI().direct) {
+): OrganizationConfirmationState = with(currentKoinScope()) {
     organizationConfirmationState(
         args = args,
         transmitter = transmitter,
-        getAccounts = instance(),
-        getProfiles = instance(),
-        getOrganizations = instance(),
-        getCollections = instance(),
-        getFolders = instance(),
-        windowCoroutineScope = instance(),
+        getAccounts = get(),
+        getProfiles = get(),
+        getOrganizations = get(),
+        getCollections = get(),
+        getFolders = get(),
+        windowCoroutineScope = get(),
     )
 }
 
@@ -288,10 +287,10 @@ suspend fun RememberStateFlowScope.organizationConfirmationStateProducer(
                 )
             } + accounts
             .mapNotNull { account ->
-                // KeePass doesn't have a concept of organizations,
-                // therefore we do not want to show any if such account
-                // is selected.
-                if (account.accountType == AccountType.KEEPASS) {
+                // Only Bitwarden has a concept of organizations,
+                // therefore we do not want to show any if another
+                // account is selected.
+                if (account.accountType != AccountType.BITWARDEN) {
                     return@mapNotNull null
                 }
 
@@ -536,7 +535,7 @@ suspend fun RememberStateFlowScope.organizationConfirmationStateProducer(
                             account.accentColors.dark
                         } else {
                             account.accentColors.light
-                        }
+                        }.toColor()
                         Box(
                             modifier = Modifier
                                 .size(24.dp)
@@ -733,20 +732,23 @@ suspend fun RememberStateFlowScope.organizationConfirmationStateProducer(
             selectionFlow,
             folderValidatedFlow,
         ) { selection, folderNameValidated ->
+            val warnings = args.accountChangeWarnings.filter { it.appliesTo(selection.accountId) }
+            // An organization requires at least one collection; a personal vault requires none.
+            val validOrganization = (selection.organizationId != null) == selection.collectionsIds.isNotEmpty()
+            val validFolder = when (selection.folderType) {
+                FolderInfoType.None -> true
+                FolderInfoType.New -> folderNameValidated is Validated.Success
+                FolderInfoType.Id -> selection.folderId != null
+            }
+            val validSelection = validOrganization && validFolder && warnings.none { it.blocksConfirmation }
             val onConfirm = if (
-            // Account must be not empty
-                selection.accountId != null &&
-                // If you save to an organization, you must pick at least one
-                // collection... otherwise the collection ids must be empty.
-                (selection.organizationId != null) == selection.collectionsIds.isNotEmpty() &&
-                (selection.folderType != FolderInfoType.New || folderNameValidated is Validated.Success)
+                selection.accountId != null && validSelection
             ) {
                 val folder = when (selection.folderType) {
                     FolderInfoType.None -> FolderInfo.None
                     FolderInfoType.New -> FolderInfo.New(name = folderNameValidated.model)
                     FolderInfoType.Id -> {
-                        val id = selection.folderId
-                            ?: return@combine null // must not be null
+                        val id = requireNotNull(selection.folderId)
                         FolderInfo.Id(id)
                     }
                 }
@@ -765,11 +767,12 @@ suspend fun RememberStateFlowScope.organizationConfirmationStateProducer(
             } else {
                 null
             }
-            onConfirm
+            warnings to onConfirm
         },
-    ) { content, onConfirm ->
+    ) { content, (warnings, onConfirm) ->
         OrganizationConfirmationState(
             content = Loadable.Ok(content),
+            warnings = warnings,
             onDeny = {
                 transmitter(OrganizationConfirmationResult.Deny)
                 navigatePopSelf()

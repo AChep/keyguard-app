@@ -23,6 +23,7 @@ fun VaultViewLinkItem(
         CompactVaultItem(
             modifier = modifier,
             item = presentation,
+            elevation = item.elevation,
             shapeState = item.shapeState,
             trailing = {
                 ChevronIcon()
@@ -34,6 +35,7 @@ fun VaultViewLinkItem(
 
     FlatItemLayoutExpressive(
         modifier = modifier,
+        elevation = item.elevation,
         shapeState = item.shapeState,
         leading = {
             IconBox(main = Icons.Outlined.ErrorOutline)

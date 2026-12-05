@@ -5,7 +5,8 @@ all-features = true
 version = 2
 yanked = "deny"
 ignore = [
-    { id = "RUSTSEC-2023-0071", reason = "rPGP RSA is dependency-reachable, but its private RSA backend stays disabled and private operations use the reviewed AWS-LC boundary" },
+    { id = "RUSTSEC-2023-0071", reason = "Private RSA exponentiation uses AWS-LC with supplied OpenPGP factors; rPGP/RustCrypto secret-integer parsing and preparation remain reachable (see native-crypto-exceptions.toml)" },
+    { id = "RUSTSEC-2026-0387", reason = "No crypto-bigint 0.5 release is fixed; rPGP and the RustCrypto 0.13 curves need it until they move to 0.7.6 (see native-crypto-exceptions.toml)" },
 ]
 
 [licenses]
@@ -48,6 +49,8 @@ deny = [
     { crate = "ssh-encoding", wrappers = ["ssh-cipher", "ssh-key"], reason = "The reviewed ssh-encoding fork is consumed only by the reviewed SSH crates" },
     { crate = "aws-lc-rs", wrappers = ["keyguard-crypto-core"], reason = "The safe core is the only high-level AWS-LC consumer" },
     { crate = "aws-lc-sys", wrappers = ["aws-lc-rs", "keyguard-crypto-sensitive"], reason = "Low-level AWS-LC access is limited to the reviewed high-level and sensitive boundaries" },
+    { crate = "snow", wrappers = ["keyguard-crypto-core"], reason = "The Noise state machine runs only inside the production core, over its reviewed primitives" },
+    { crate = "coset", wrappers = ["keyguard-crypto-core"], reason = "COSE framing of Bitwarden account encryption runs only inside the production core, over its reviewed primitives" },
 ]
 
 # Exact resolved feature sets lock the security-relevant consumer graph. The
@@ -58,6 +61,18 @@ crate = "pgp"
 allow = []
 exact = true
 reason = "rPGP defaults and optional private-key backends must stay disabled"
+
+[[bans.features]]
+crate = "snow"
+allow = ["hfs"]
+exact = true
+reason = "snow's own primitives and its std feature (which enables ring) must stay disabled; the core supplies the primitives, ML-KEM for hfs included"
+
+[[bans.features]]
+crate = "coset"
+allow = []
+exact = true
+reason = "COSE framing needs no optional feature of coset"
 
 [[bans.features]]
 crate = "rsa"
@@ -91,9 +106,9 @@ reason = "Keep the reviewed SSH cipher fork on the import-only cipher matrix"
 
 [[bans.features]]
 crate = "ssh-key"
-allow = ["alloc", "keyguard-decryption", "std"]
+allow = ["alloc", "ecdsa", "keyguard-decryption", "std"]
 exact = true
-reason = "Use only the reviewed Keyguard decryption path; upstream crypto and RSA features stay disabled"
+reason = "Use reviewed decryption and ECDSA certificate-key decoding; upstream crypto and RSA features stay disabled"
 
 [[bans.features]]
 crate = "ssh-encoding"
@@ -109,9 +124,9 @@ reason = "Keep AWS-LC on the explicitly selected non-FIPS backend without defaul
 
 [[bans.features]]
 crate = "aws-lc-sys"
-allow = []
+allow = ["all-bindings", "bindgen"]
 exact = true
-reason = "No optional low-level AWS-LC build feature is approved"
+reason = "PKCS#12 uses full bindings; mobile targets generate them with bindgen. Other optional build features remain disabled"
 
 [sources]
 unknown-registry = "deny"

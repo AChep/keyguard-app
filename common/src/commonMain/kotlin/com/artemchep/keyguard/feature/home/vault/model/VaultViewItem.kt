@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.feature.home.vault.model
 
+import com.artemchep.keyguard.feature.dragout.model.DragOutSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
@@ -110,6 +111,7 @@ sealed interface VaultViewItem {
     data class Link(
         override val id: String,
         val presentation: VaultItemPresentation?,
+        val elevation: Dp = 0.dp,
         val shapeState: Int = ShapeState.ALL,
         val onClick: (() -> Unit)? = null,
     ) : VaultViewItem, Groupable<Link> {
@@ -133,10 +135,20 @@ sealed interface VaultViewItem {
         val badge: Badge? = null,
         val badge2: List<StateFlow<Badge?>> = emptyList(),
         /**
+         * A short outlined label shown next to
+         * the value.
+         */
+        val label: String? = null,
+        /**
          * List of the callable actions appended
          * to the item.
          */
         val dropdown: List<ContextItem> = emptyList(),
+        /**
+         * The item and the field the value is read from,
+         * `null` for the own values of an item.
+         */
+        val reference: Reference? = null,
     ) : VaultViewItem, Groupable<Value> {
         companion object;
 
@@ -148,6 +160,14 @@ sealed interface VaultViewItem {
         data class Badge(
             val text: String,
             val score: Float,
+        )
+
+        data class Reference(
+            /** The referenced item, `null` if it is not available. */
+            val item: VaultItemPresentation?,
+            val field: String,
+            /** Opens the referenced item, `null` if it is not available. */
+            val onClick: (() -> Unit)? = null,
         )
 
         override fun withShape(shape: Int) = copy(shapeState = shape)
@@ -237,6 +257,9 @@ sealed interface VaultViewItem {
         companion object;
 
         sealed interface Content {
+            /** The text of the note. */
+            val text: String
+
             companion object {
                 fun of(
                     parser: MarkdownParser,
@@ -247,7 +270,10 @@ sealed interface VaultViewItem {
                         kotlin.runCatching {
                             val data = text.trimIndent()
                             val document = parser.parse(data)
-                            Markdown(document)
+                            Markdown(
+                                document = document,
+                                text = text,
+                            )
                         }.getOrNull()
                     } else {
                         null
@@ -256,10 +282,12 @@ sealed interface VaultViewItem {
 
             data class Markdown(
                 val document: MarkdownDocument,
+                /** The text the [document] was parsed from. */
+                override val text: String,
             ) : Content
 
             data class Text(
-                val text: String,
+                override val text: String,
             ) : Content
         }
     }
@@ -267,6 +295,13 @@ sealed interface VaultViewItem {
     data class Spacer(
         override val id: String,
         val height: Dp,
+    ) : VaultViewItem {
+        companion object
+    }
+
+    /** A line that sets the rows before it apart from the rows after it. */
+    data class Divider(
+        override val id: String,
     ) : VaultViewItem {
         companion object
     }
@@ -340,6 +375,9 @@ sealed interface VaultViewItem {
          */
         val dropdown: List<ContextItem> = emptyList(),
         val overrides: List<Override> = emptyList(),
+        val colorize: Boolean = false,
+        val iconSource: VaultUriIcon? = null,
+        val drag: DragOutSource? = null,
     ) : VaultViewItem, Groupable<Uri> {
         companion object;
 
@@ -444,6 +482,7 @@ sealed interface VaultViewItem {
         override val id: String,
         val shapeState: Int = ShapeState.ALL,
         val item: AttachmentItem,
+        val drag: DragOutSource? = null,
     ) : VaultViewItem, Groupable<Attachment> {
         companion object;
 

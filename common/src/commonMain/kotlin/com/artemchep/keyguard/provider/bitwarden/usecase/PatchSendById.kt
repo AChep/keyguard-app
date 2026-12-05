@@ -8,8 +8,6 @@ import com.artemchep.keyguard.common.usecase.PatchSendById
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenOptionalStringNullable
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenSend
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifySendById
-import org.kodein.di.DirectDI
-import org.kodein.di.instance
 
 /**
  * @author Artem Chepurnyi
@@ -22,11 +20,6 @@ class PatchSendByIdImpl(
         private const val TAG = "PatchSendById.bitwarden"
     }
 
-    constructor(directDI: DirectDI) : this(
-        modifySendById = directDI.instance(),
-        base64Service = directDI.instance(),
-    )
-
     override fun invoke(
         patch: PatchSendRequest,
     ) = performPatchSend(
@@ -38,6 +31,11 @@ class PatchSendByIdImpl(
     ) = modifySendById(
         sendIds = patch.patch.keys,
     ) { model ->
+        // Keyguard shows item sends, but does not change them. An
+        // unchanged send is not written.
+        if (model.data_.type == BitwardenSend.Type.Item) {
+            return@modifySendById model
+        }
         val p = patch.patch.getValue(model.sendId)
 
         val data = model.data_

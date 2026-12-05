@@ -4,11 +4,13 @@
 //! protocol requests by delegating to the Keyguard desktop app via IPC.
 
 use anyhow::Result;
+use keyguard_agent_identity::caller_guard::CallerGuard;
 use keyguard_agent_identity::AuthorizationContextFingerprint;
 use ssh_agent_lib::agent::Session;
 use ssh_agent_lib::error::AgentError;
 use ssh_agent_lib::proto::Extension;
 use ssh_agent_lib::proto::Identity;
+use ssh_agent_lib::proto::PublicCredential;
 use ssh_agent_lib::proto::SignRequest;
 use ssh_encoding::Encode;
 use ssh_key::{Algorithm, Signature};
@@ -52,84 +54,64 @@ pub struct KeyguardAgent<K: KeyProvider> {
     key_provider: K,
     caller: Option<CallerIdentity>,
     session_bindings: SessionBindingState,
-    #[cfg(target_os = "macos")]
-    macos_caller_guard: Option<keyguard_agent_identity::macos::MacosPeerIdentity>,
-    #[cfg(target_os = "linux")]
-    linux_caller_guard:
-        Option<std::sync::Arc<keyguard_agent_identity::linux_identity::LinuxProcessIdentity>>,
+    caller_guard: std::sync::Arc<CallerGuard>,
+    #[cfg(windows)]
+    windows_caller_guard: Option<std::sync::Arc<crate::windows_identity::WindowsCallerIdentity>>,
 }
 
 impl<K: KeyProvider> KeyguardAgent<K> {
     #[cfg(test)]
     pub fn new(key_provider: K) -> Self {
-        Self {
-            key_provider,
-            caller: None,
-            session_bindings: SessionBindingState::default(),
-            #[cfg(target_os = "macos")]
-            macos_caller_guard: None,
-            #[cfg(target_os = "linux")]
-            linux_caller_guard: None,
-        }
+        Self::with_caller(key_provider, None)
     }
 
-    #[cfg(any(test, not(any(target_os = "linux", target_os = "macos", windows))))]
+    #[cfg(test)]
     pub fn with_caller(key_provider: K, caller: Option<CallerIdentity>) -> Self {
-        Self {
-            key_provider,
-            caller,
-            session_bindings: SessionBindingState::default(),
-            #[cfg(target_os = "macos")]
-            macos_caller_guard: None,
-            #[cfg(target_os = "linux")]
-            linux_caller_guard: None,
-        }
+        Self::with_caller_guard(key_provider, caller, CallerGuard::default())
     }
 
-    #[cfg(target_os = "macos")]
-    fn with_macos_caller(
+    fn with_caller_guard(
         key_provider: K,
-        context: Option<crate::caller_identity::UnixCallerContext>,
+        caller: Option<CallerIdentity>,
+        caller_guard: CallerGuard,
     ) -> Self {
-        let (caller, macos_caller_guard) = match context {
-            Some(context) => (Some(context.caller), context.macos_guard),
-            None => (None, None),
-        };
         Self {
             key_provider,
             caller,
             session_bindings: SessionBindingState::default(),
-            macos_caller_guard,
-        }
-    }
-
-    #[cfg(target_os = "linux")]
-    fn with_linux_caller(
-        key_provider: K,
-        context: Option<crate::caller_identity::UnixCallerContext>,
-    ) -> Self {
-        let (caller, linux_caller_guard) = match context {
-            Some(context) => (
-                Some(context.caller),
-                context.linux_guard.map(std::sync::Arc::new),
-            ),
-            None => (None, None),
-        };
-        Self {
-            key_provider,
-            caller,
-            session_bindings: SessionBindingState::default(),
-            linux_caller_guard,
+            caller_guard: std::sync::Arc::new(caller_guard),
+            #[cfg(windows)]
+            windows_caller_guard: None,
         }
     }
 
     #[cfg(windows)]
-    fn with_windows_caller(key_provider: K, caller: Option<CallerIdentity>) -> Self {
+    fn with_windows_caller(
+        key_provider: K,
+        caller: Option<CallerIdentity>,
+        guard: Option<crate::windows_identity::WindowsCallerIdentity>,
+    ) -> Self {
         Self {
-            key_provider,
-            caller,
-            session_bindings: SessionBindingState::default(),
+            windows_caller_guard: guard.map(std::sync::Arc::new),
+            ..Self::with_caller_guard(key_provider, caller, CallerGuard::default())
         }
+    }
+
+    /// Refuses the operation when the accepted caller changed. On Windows,
+    /// also refreshes the best-effort pipe-opener evidence.
+    async fn ensure_caller_valid(&mut self) -> Result<(), AgentError> {
+        if let Err(error) = self.caller_guard.revalidate_async().await {
+            warn!(%error, "Caller identity changed; refusing agent operation");
+            return Err(AgentError::Failure);
+        }
+        #[cfg(windows)]
+        if let (Some(guard), Some(caller)) = (&self.windows_caller_guard, &mut self.caller) {
+            guard.update_caller(caller).map_err(|error| {
+                warn!(%error, "Windows pipe opener changed; refusing agent operation");
+                AgentError::Failure
+            })?;
+        }
+        Ok(())
     }
 
     /// Returns the verified session-binding context for this connection.
@@ -159,30 +141,6 @@ impl<K: KeyProvider> KeyguardAgent<K> {
             }
         }
         Some(caller)
-    }
-
-    #[cfg(target_os = "macos")]
-    fn ensure_macos_caller_valid(&self) -> Result<(), AgentError> {
-        let Some(guard) = self.macos_caller_guard.as_ref() else {
-            return Ok(());
-        };
-        if let Err(error) = guard.revalidate() {
-            warn!(%error, "macOS caller identity changed; refusing agent operation");
-            return Err(AgentError::Failure);
-        }
-        Ok(())
-    }
-
-    #[cfg(target_os = "linux")]
-    fn ensure_linux_caller_valid(&self) -> Result<(), AgentError> {
-        let Some(guard) = self.linux_caller_guard.as_ref() else {
-            return Ok(());
-        };
-        if let Err(error) = guard.revalidate() {
-            warn!(%error, "Linux caller process changed; refusing agent operation");
-            return Err(AgentError::Failure);
-        }
-        Ok(())
     }
 
     fn bind_session(&mut self, details: &[u8]) -> Result<(), SessionBindError> {
@@ -223,10 +181,7 @@ impl<K: KeyProvider> Session for KeyguardAgent<K> {
     async fn request_identities(&mut self) -> Result<Vec<Identity>, AgentError> {
         debug!("Handling RequestIdentities");
 
-        #[cfg(target_os = "macos")]
-        self.ensure_macos_caller_valid()?;
-        #[cfg(target_os = "linux")]
-        self.ensure_linux_caller_valid()?;
+        self.ensure_caller_valid().await?;
 
         let keys_response = self
             .key_provider
@@ -240,10 +195,10 @@ impl<K: KeyProvider> Session for KeyguardAgent<K> {
 
         let mut identities = Vec::new();
         for key in &keys_response.keys {
-            match parse_openssh_pubkey(&key.public_key) {
-                Ok(pubkey) => {
+            match parse_openssh_credential(&key.public_key) {
+                Ok(credential) => {
                     identities.push(Identity {
-                        pubkey: pubkey.key_data().clone(),
+                        credential,
                         comment: key.name.clone(),
                     });
                 }
@@ -266,10 +221,7 @@ impl<K: KeyProvider> Session for KeyguardAgent<K> {
             return Err(AgentError::Failure);
         }
 
-        #[cfg(target_os = "macos")]
-        self.ensure_macos_caller_valid()?;
-        #[cfg(target_os = "linux")]
-        self.ensure_linux_caller_valid()?;
+        self.ensure_caller_valid().await?;
 
         // Find the matching key by comparing the public key data.
         let keys_response = self
@@ -281,14 +233,12 @@ impl<K: KeyProvider> Session for KeyguardAgent<K> {
                 AgentError::Failure
             })?;
 
-        let matching_key =
-            keys_response
-                .keys
-                .iter()
-                .find(|key| match parse_openssh_pubkey(&key.public_key) {
-                    Ok(pubkey) => *pubkey.key_data() == request.pubkey,
-                    Err(_) => false,
-                });
+        // A certificate matches only itself; Keyguard signs with the key it
+        // certifies. OpenSSH 10.3+ sends the certificate, older clients the key.
+        let matching_key = keys_response.keys.iter().find(|key| {
+            parse_openssh_credential(&key.public_key)
+                .is_ok_and(|credential| credentials_match(&credential, &request.credential))
+        });
 
         let Some(key) = matching_key else {
             warn!("No matching key found for sign request");
@@ -298,11 +248,8 @@ impl<K: KeyProvider> Session for KeyguardAgent<K> {
         debug!("Requesting signature from Keyguard");
 
         // Request signing from Keyguard (may prompt user for approval).
+        self.ensure_caller_valid().await?;
         let sign_caller = self.caller_for_sign();
-        #[cfg(target_os = "macos")]
-        self.ensure_macos_caller_valid()?;
-        #[cfg(target_os = "linux")]
-        self.ensure_linux_caller_valid()?;
         let sign_response = self
             .key_provider
             .sign_data(&key.public_key, &request.data, request.flags, sign_caller)
@@ -345,7 +292,9 @@ impl<K: KeyProvider> Session for KeyguardAgent<K> {
                     Err(AgentError::ExtensionFailure)
                 }
             },
-            _ => Err(AgentError::ExtensionFailure),
+            // RFC 9987 section 5.8 reserves extension failure for supported
+            // extensions; an unsupported name receives generic failure.
+            _ => Err(AgentError::Failure),
         }
     }
 }
@@ -353,6 +302,34 @@ impl<K: KeyProvider> Session for KeyguardAgent<K> {
 /// Parses an OpenSSH public key string (authorized_keys format).
 pub(crate) fn parse_openssh_pubkey(pubkey_str: &str) -> Result<ssh_key::PublicKey, ssh_key::Error> {
     ssh_key::PublicKey::from_openssh(pubkey_str)
+}
+
+/// Parses an OpenSSH public key or certificate line into an agent identity.
+pub(crate) fn parse_openssh_credential(value: &str) -> Result<PublicCredential, ssh_key::Error> {
+    let algorithm = value.split_whitespace().next().unwrap_or_default();
+    // Told apart as ssh-agent-lib tells apart the credential of a sign request.
+    if Algorithm::new_certificate(algorithm).is_ok() {
+        let certificate = ssh_key::Certificate::from_openssh(value)?;
+        Ok(PublicCredential::Cert(Box::new(certificate)))
+    } else {
+        let public_key = parse_openssh_pubkey(value)?;
+        Ok(PublicCredential::Key(public_key.key_data().clone()))
+    }
+}
+
+/// Compares the wire encodings: a listed certificate keeps the comment of its
+/// OpenSSH line, which a sign request never carries.
+fn credentials_match(listed: &PublicCredential, requested: &PublicCredential) -> bool {
+    match (listed, requested) {
+        (PublicCredential::Key(listed), PublicCredential::Key(requested)) => listed == requested,
+        (PublicCredential::Cert(listed), PublicCredential::Cert(requested)) => {
+            matches!(
+                (listed.to_bytes(), requested.to_bytes()),
+                (Ok(listed), Ok(requested)) if listed == requested
+            )
+        }
+        _ => false,
+    }
 }
 
 /// SSH agent session factory that captures per-connection socket metadata.
@@ -372,24 +349,8 @@ impl<K: KeyProvider> ssh_agent_lib::agent::Agent<tokio::net::UnixListener>
     for KeyguardAgentFactory<K>
 {
     fn new_session(&mut self, socket: &tokio::net::UnixStream) -> impl Session {
-        #[cfg(target_os = "macos")]
-        {
-            let context = crate::caller_identity::caller_context_from_unix_stream(socket);
-            KeyguardAgent::with_macos_caller(self.key_provider.clone(), context)
-        }
-
-        #[cfg(target_os = "linux")]
-        {
-            let context = crate::caller_identity::caller_context_from_unix_stream(socket);
-            KeyguardAgent::with_linux_caller(self.key_provider.clone(), context)
-        }
-
-        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-        let caller = crate::caller_identity::caller_from_unix_stream(socket);
-        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-        {
-            KeyguardAgent::with_caller(self.key_provider.clone(), caller)
-        }
+        let (caller, guard) = keyguard_agent_proto_adapter::caller_from_unix_stream(socket);
+        KeyguardAgent::with_caller_guard(self.key_provider.clone(), caller, guard)
     }
 }
 
@@ -404,10 +365,13 @@ where
 {
     fn new_session(
         &mut self,
-        _socket: &tokio::net::windows::named_pipe::NamedPipeServer,
+        socket: &tokio::net::windows::named_pipe::NamedPipeServer,
     ) -> impl Session {
         let caller = windows_connection_caller();
-        KeyguardAgent::with_windows_caller(self.key_provider.clone(), caller)
+        let guard = crate::windows_identity::WindowsCallerIdentity::from_pipe(socket)
+            .map_err(|error| debug!(%error, "Windows caller unavailable; using connection scope"))
+            .ok();
+        KeyguardAgent::with_windows_caller(self.key_provider.clone(), caller, guard)
     }
 }
 
@@ -415,10 +379,8 @@ where
 fn windows_connection_caller() -> Option<CallerIdentity> {
     use keyguard_agent_identity::ConnectionFingerprint;
 
-    // GetNamedPipeClientProcessId is intentionally not queried here: a client
-    // can transfer the handle and spoof/recycle that PID. Windows identity is
-    // unknown until a future design binds actual client I/O to an impersonation
-    // token, so both authorization and presentation stay connection-only.
+    // Always retain the independent connection scope, including when process
+    // discovery is unavailable or the user explicitly chooses Per connection.
     let mut caller = unverified_windows_caller();
     match ConnectionFingerprint::generate() {
         Ok(connection) => {

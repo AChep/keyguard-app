@@ -3,6 +3,10 @@ package com.artemchep.keyguard.common.service.credentialexchange
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.create.CreateRequest
 import com.artemchep.keyguard.common.service.credentialexchange.impl.CxfImportServiceImpl
+import com.artemchep.keyguard.common.service.imports.ImportPlan
+import com.artemchep.keyguard.common.service.imports.ImportSkipReason
+import com.artemchep.keyguard.test.FakeSshKeyImportService
+import com.artemchep.keyguard.test.fakeSshKeyPair
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -23,10 +27,10 @@ class CxfConformanceCredentialTypesTest {
         sshKeyImportService = FakeSshKeyImportService(),
     )
 
-    private fun parseAllTypes(): CxfImportPlan =
+    private fun parseAllTypes(): ImportPlan =
         service.parseSuccessPlan(payload = ALL_TYPES_IMPORT_JSON, now = now)
 
-    private fun CxfImportPlan.requestTitled(title: String): CreateRequest =
+    private fun ImportPlan.requestTitled(title: String): CreateRequest =
         items.single { it.request.title == title }.request
 
     @Test
@@ -36,9 +40,10 @@ class CxfConformanceCredentialTypesTest {
         // passkey + basic-auth + totp items.
         assertEquals(3, byType[DSecret.Type.Login]?.size)
         assertEquals(1, byType[DSecret.Type.Card]?.size)
-        // person-name + address + passport + drivers-license +
-        // identity-document, one item each.
-        assertEquals(5, byType[DSecret.Type.Identity]?.size)
+        // person-name + address + identity-document, one item each.
+        assertEquals(3, byType[DSecret.Type.Identity]?.size)
+        assertEquals(1, byType[DSecret.Type.DriversLicense]?.size)
+        assertEquals(1, byType[DSecret.Type.Passport]?.size)
         // The note item and the standalone custom-fields item.
         assertEquals(2, byType[DSecret.Type.SecureNote]?.size)
         assertEquals(1, byType[DSecret.Type.SshKey]?.size)
@@ -48,14 +53,14 @@ class CxfConformanceCredentialTypesTest {
     @Test
     fun `the five unmodeled spec types are counted as unknown credentials`() {
         val plan = parseAllTypes()
-        assertEquals(5, plan.skips[CxfImportSkipReason.UnknownCredential])
+        assertEquals(5, plan.skips[ImportSkipReason.UnknownCredential])
         // Each unmodeled credential was its item's only credential, so the
         // credential reason already explains the emptied item.
-        assertEquals(0, plan.skips[CxfImportSkipReason.Item])
-        assertEquals(0, plan.skips[CxfImportSkipReason.Passkey])
-        assertEquals(0, plan.skips[CxfImportSkipReason.Otp])
-        assertEquals(0, plan.skips[CxfImportSkipReason.SshKey])
-        assertEquals(0, plan.skips[CxfImportSkipReason.DuplicateCredential])
+        assertEquals(0, plan.skips[ImportSkipReason.Item])
+        assertEquals(0, plan.skips[ImportSkipReason.Passkey])
+        assertEquals(0, plan.skips[ImportSkipReason.Otp])
+        assertEquals(0, plan.skips[ImportSkipReason.SshKey])
+        assertEquals(0, plan.skips[ImportSkipReason.DuplicateCredential])
     }
 
     @Test
@@ -148,44 +153,52 @@ class CxfConformanceCredentialTypesTest {
     }
 
     @Test
-    fun `passport imports its full member set with overflow fields`() {
+    fun `passport imports its full member set as a passport`() {
         val request = parseAllTypes().requestTitled("Passport")
-        val identity = request.identity
-        assertEquals("Pat", identity.firstName)
-        assertEquals("Example", identity.lastName)
-        assertEquals("P123456", identity.passportNumber)
-        assertEquals("078-05-1120", identity.ssn)
-        assertEquals("US", identity.country)
-        assertFieldNames(
-            request,
-            "Nationality",
-            "Birth date",
-            "Birth place",
-            "Sex",
-            "Passport issue date",
-            "Passport expiry date",
-            "Passport issuing authority",
-            "Passport type",
+        assertEquals(DSecret.Type.Passport, request.type)
+        assertEquals(
+            CreateRequest.Passport(
+                surname = "Example",
+                givenName = "Pat",
+                dateOfBirth = "1990-01-02",
+                sex = "X",
+                birthPlace = "Springfield",
+                nationality = "American",
+                issuingCountry = "US",
+                passportNumber = "P123456",
+                passportType = "P",
+                nationalIdentificationNumber = "078-05-1120",
+                issuingAuthority = "Department of State",
+                issueDate = "2020-01-02",
+                expirationDate = "2030-01-02",
+            ),
+            request.passport,
         )
+        assertEquals(CreateRequest.Identity(), request.identity)
+        assertFieldNames(request)
     }
 
     @Test
-    fun `drivers-license imports its full member set with overflow fields`() {
+    fun `drivers-license imports its full member set as a driver's license`() {
         val request = parseAllTypes().requestTitled("Drivers License")
-        val identity = request.identity
-        assertEquals("Dana", identity.firstName)
-        assertEquals("Example", identity.lastName)
-        assertEquals("DL123456", identity.licenseNumber)
-        assertEquals("OR", identity.state)
-        assertEquals("US", identity.country)
-        assertFieldNames(
-            request,
-            "Birth date",
-            "License issue date",
-            "License expiry date",
-            "License issuing authority",
-            "License class",
+        assertEquals(DSecret.Type.DriversLicense, request.type)
+        assertEquals(
+            CreateRequest.DriversLicense(
+                firstName = "Dana",
+                lastName = "Example",
+                dateOfBirth = "1990-01-02",
+                licenseNumber = "DL123456",
+                issuingCountry = "US",
+                issuingState = "OR",
+                issueDate = "2020-01-02",
+                expirationDate = "2030-01-02",
+                issuingAuthority = "DMV",
+                licenseClass = "C",
+            ),
+            request.driversLicense,
         )
+        assertEquals(CreateRequest.Identity(), request.identity)
+        assertFieldNames(request)
     }
 
     @Test
@@ -255,8 +268,8 @@ class CxfConformanceCredentialTypesTest {
             """,
         )
         val plan = service.parseSuccessPlan(payload = payload, now = now)
-        assertEquals(1, plan.skips[CxfImportSkipReason.UnknownCredential])
-        assertEquals(0, plan.skips[CxfImportSkipReason.Item])
+        assertEquals(1, plan.skips[ImportSkipReason.UnknownCredential])
+        assertEquals(0, plan.skips[ImportSkipReason.Item])
         assertEquals("alice", plan.items.single().request.login.username)
     }
 
@@ -275,8 +288,8 @@ class CxfConformanceCredentialTypesTest {
         // §2.1.1: an unusable value in a required member drops the enclosing
         // structure — the credential, and with it the now-empty item. Both are
         // gone, but the loss is reported once: the credential reason explains it.
-        assertEquals(1, plan.skips[CxfImportSkipReason.UnknownCredential])
-        assertEquals(0, plan.skips[CxfImportSkipReason.Item])
+        assertEquals(1, plan.skips[ImportSkipReason.UnknownCredential])
+        assertEquals(0, plan.skips[ImportSkipReason.Item])
         assertTrue(plan.items.isEmpty())
     }
 
@@ -301,9 +314,9 @@ class CxfConformanceCredentialTypesTest {
             """,
         )
         val plan = service.parseSuccessPlan(payload = payload, now = now)
-        assertEquals(1, plan.skips[CxfImportSkipReason.UnknownCredential])
-        assertEquals(0, plan.skips[CxfImportSkipReason.Item])
-        assertEquals(0, plan.skips[CxfImportSkipReason.Passkey])
+        assertEquals(1, plan.skips[ImportSkipReason.UnknownCredential])
+        assertEquals(0, plan.skips[ImportSkipReason.Item])
+        assertEquals(0, plan.skips[ImportSkipReason.Passkey])
     }
 
     private fun assertFieldNames(

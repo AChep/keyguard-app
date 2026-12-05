@@ -13,7 +13,9 @@ import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.model.DGlobalUrlBlock
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.MatchDetection
+import com.artemchep.keyguard.common.model.UrlBlockScope
 import com.artemchep.keyguard.common.model.buildDocs
+import com.artemchep.keyguard.common.model.isUrlBlockUriValid
 import com.artemchep.keyguard.common.model.titleH
 import com.artemchep.keyguard.common.usecase.AddUrlBlock
 import com.artemchep.keyguard.common.usecase.GetUrlBlocks
@@ -21,9 +23,9 @@ import com.artemchep.keyguard.common.usecase.RemoveUrlBlockById
 import com.artemchep.keyguard.common.util.flow.persistingStateIn
 import com.artemchep.keyguard.feature.attachments.SelectableItemState
 import com.artemchep.keyguard.feature.attachments.SelectableItemStateRaw
-import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
 import com.artemchep.keyguard.feature.confirmation.ConfirmationResult
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRoute
+import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
 import com.artemchep.keyguard.feature.confirmation.createConfirmationDialogIntent
 import com.artemchep.keyguard.feature.confirmation.registerRouteResultReceiver
 import com.artemchep.keyguard.feature.crashlytics.crashlyticsAttempt
@@ -36,28 +38,29 @@ import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.onClick
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
 import com.artemchep.keyguard.feature.search.search.mapListShape
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.Selection
 import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.icons.icon
+import com.artemchep.keyguard.ui.selection.SelectionItem
+import com.artemchep.keyguard.ui.selection.deselect
+import com.artemchep.keyguard.ui.selection.removeMissingSelection
 import com.artemchep.keyguard.ui.selection.selectionHandle
+import kotlin.collections.map
+import kotlin.time.Clock
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
-import kotlin.time.Clock
-import org.kodein.di.compose.localDI
-import org.kodein.di.direct
-import org.kodein.di.instance
-import kotlin.collections.map
+import org.jetbrains.compose.resources.StringResource
+import org.koin.compose.currentKoinScope
+import com.artemchep.keyguard.ui.theme.toColor
 
 private class UrlBlockListUiException(
     msg: String,
@@ -66,12 +69,12 @@ private class UrlBlockListUiException(
 
 @Composable
 fun produceUrlBlockListState(
-) = with(localDI().direct) {
+) = with(currentKoinScope()) {
     produceUrlBlockListState(
-        confirmationRouteFactory = instance(),
-        addUrlBlock = instance(),
-        removeUrlBlockById = instance(),
-        getUrlBlocks = instance(),
+        confirmationRouteFactory = get(),
+        addUrlBlock = get(),
+        removeUrlBlockById = get(),
+        getUrlBlocks = get(),
     )
 }
 
@@ -168,6 +171,22 @@ suspend fun RememberStateFlowScope.urlBlockListStateProducer(
             ),
         )
 
+        val scopeKey = "scope"
+        val scopeEl = UrlBlockScope.entries
+            .map { scope ->
+                val scopeTitle = translate(scope.titleRes())
+                ConfirmationRoute.Args.Item.EnumItem.Item(
+                    key = scope.name,
+                    title = scopeTitle,
+                )
+            }
+        val scopeItem = ConfirmationRoute.Args.Item.EnumItem(
+            key = scopeKey,
+            value = (entity?.scope ?: UrlBlockScope.ALL).name,
+            title = translate(Res.string.urlblock_scope_title),
+            items = scopeEl,
+        )
+
         val items2 = listOf(
             nameItem,
             descriptionItem,
@@ -175,6 +194,7 @@ suspend fun RememberStateFlowScope.urlBlockListStateProducer(
             exposedItem,
             uriItem,
             modeItem,
+            scopeItem,
         )
         val route = confirmationRouteFactory.registerRouteResultReceiver(
             args = ConfirmationRoute.Args(
@@ -188,6 +208,23 @@ suspend fun RememberStateFlowScope.urlBlockListStateProducer(
                 ),
                 title = translate(Res.string.urlblock_header_title),
                 items = items2,
+                validate = { data ->
+                    val uri = data[uriKey] as? String
+                    val mode = (data[modeKey] as? String)?.let { value ->
+                        MatchDetection.entries.firstOrNull { it.name == value }
+                    }
+                    if (uri != null && mode != null && !isUrlBlockUriValid(uri, mode)) {
+                        mapOf(
+                            uriKey to if (uri.isBlank()) {
+                                Res.string.error_must_not_be_blank.wrap()
+                            } else {
+                                Res.string.error_invalid_regex.wrap()
+                            },
+                        )
+                    } else {
+                        emptyMap()
+                    }
+                },
             ),
         ) { result ->
             if (result is ConfirmationResult.Confirm) {
@@ -203,6 +240,9 @@ suspend fun RememberStateFlowScope.urlBlockListStateProducer(
                     ?: return@registerRouteResultReceiver
                 val mode = (result.data[modeKey] as? String)?.let(MatchDetection::valueOf)
                     ?: return@registerRouteResultReceiver
+                val scope = (result.data[scopeKey] as? String)?.let(UrlBlockScope::valueOf)
+                    ?: return@registerRouteResultReceiver
+                if (!isUrlBlockUriValid(uri, mode)) return@registerRouteResultReceiver
                 val createdAt = Clock.System.now()
                 val model = DGlobalUrlBlock(
                     id = entity?.id,
@@ -213,6 +253,7 @@ suspend fun RememberStateFlowScope.urlBlockListStateProducer(
                     createdDate = createdAt,
                     enabled = enabled,
                     exposed = exposed,
+                    scope = scope,
                 )
                 addUrlBlock(model)
                     .launchIn(appScope)
@@ -260,23 +301,10 @@ suspend fun RememberStateFlowScope.urlBlockListStateProducer(
     }
 
     val itemsRawFlow = getUrlBlocks()
-    // Automatically de-select items
-    // that do not exist.
-    combine(
-        itemsRawFlow,
-        selectionHandle.idsFlow,
-    ) { items, selectedItemIds ->
-        val newSelectedItemIds = selectedItemIds
-            .asSequence()
-            .filter { id ->
-                items.any { it.id == id }
-            }
-            .toSet()
-        newSelectedItemIds.takeIf { it.size < selectedItemIds.size }
-    }
-        .filterNotNull()
-        .onEach { ids -> selectionHandle.setSelection(ids) }
-        .launchIn(screenScope)
+    selectionHandle.removeMissingSelection(
+        scope = screenScope,
+        itemsFlow = itemsRawFlow,
+    ) { it.id }
     val selectionFlow = combine(
         itemsRawFlow,
         selectionHandle.idsFlow,
@@ -319,6 +347,29 @@ suspend fun RememberStateFlowScope.urlBlockListStateProducer(
                     null
                 },
                 onClear = selectionHandle::clearSelection,
+                items = {
+                    selectedItems
+                        .map {
+                            // A name and a description are optional, but
+                            // the URI is not: fall back to it.
+                            val title = it.name.ifBlank { it.uri }
+                            // The URI tells apart rules that share a name.
+                            val text = if (title != it.uri) {
+                                it.uri
+                            } else {
+                                it.description
+                            }
+                            SelectionItem(
+                                key = it.id.orEmpty(),
+                                title = title,
+                                text = text,
+                                icon = VaultItemIcon.TextIcon.short(title),
+                                accent = it.accentColor,
+                            )
+                        }
+                        .toPersistentList()
+                },
+                onDeselect = selectionHandle::deselect,
             )
         }
     val itemsFlow = itemsRawFlow
@@ -399,15 +450,22 @@ suspend fun RememberStateFlowScope.urlBlockListStateProducer(
                             selectableFlow.stateIn(this)
                         }
                     val mode = translate(it.mode.matchType.titleH())
+                    // A full block is the default, so only a narrower scope is shown.
+                    val scope = if (it.scope != UrlBlockScope.ALL) {
+                        translate(it.scope.titleRes())
+                    } else {
+                        null
+                    }
                     UrlBlockListState.Item(
                         key = it.id.orEmpty(),
                         title = it.name,
                         text = it.description,
                         uri = it.uri.let(::AnnotatedString),
                         mode = mode.let(::AnnotatedString),
+                        scope = scope?.let(::AnnotatedString),
                         icon = icon,
-                        accentLight = it.accentColor.light,
-                        accentDark = it.accentColor.dark,
+                        accentLight = it.accentColor.light.toColor(),
+                        accentDark = it.accentColor.dark.toColor(),
                         active = it.enabled,
                         dropdown = dropdown,
                         selectableState = selectableStateFlow,
@@ -448,4 +506,9 @@ suspend fun RememberStateFlowScope.urlBlockListStateProducer(
             )
             Loadable.Ok(state)
         }
+}
+
+private fun UrlBlockScope.titleRes(): StringResource = when (this) {
+    UrlBlockScope.ALL -> Res.string.urlblock_scope_all
+    UrlBlockScope.SAVE -> Res.string.urlblock_scope_save
 }

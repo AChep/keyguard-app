@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.gpge2e
 
+import com.artemchep.keyguard.common.service.agent.CallerIdentity
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpPublicKey
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadataKey
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentMessages
@@ -11,6 +12,8 @@ class TestGpgAgentRequestProcessor(
 ) : GpgAgentRequestProcessor {
 
     private val crypto = NativeGpgAgentCrypto
+
+    private val verbose = System.getProperty("keyguard.gpgE2e.verbose") == "true"
 
     // Mirrors production, where every vault GPG key's public part is a
     // candidate designated-revoker key.
@@ -37,7 +40,7 @@ class TestGpgAgentRequestProcessor(
     }
 
     override suspend fun listKeys(
-        caller: GpgAgentMessages.CallerIdentity?,
+        caller: CallerIdentity?,
     ): GpgAgentRequestProcessor.ListKeysResult {
         val gpgKeys = keys.flatMap { key ->
             key.metadataKeys.map { metadataKey ->
@@ -71,8 +74,10 @@ class TestGpgAgentRequestProcessor(
             )
             GpgAgentRequestProcessor.GpgAgentOperationResult.Success(response = response)
         } catch (e: Exception) {
+            val message = "sign failed: ${e.message}\n${e.stackTraceToString()}"
+            if (verbose) System.err.println("GPG E2E ${match.key.name}: $message")
             GpgAgentRequestProcessor.GpgAgentOperationResult.Failure(
-                message = "sign failed: ${e.message}\n${e.stackTraceToString()}",
+                message = message,
             )
         }
     }
@@ -91,8 +96,10 @@ class TestGpgAgentRequestProcessor(
             )
             GpgAgentRequestProcessor.GpgAgentOperationResult.Success(response = response)
         } catch (e: Exception) {
+            val message = "decrypt failed: ${e.message}\n${e.stackTraceToString()}"
+            if (verbose) System.err.println("GPG E2E ${match.key.name}: $message")
             GpgAgentRequestProcessor.GpgAgentOperationResult.Failure(
-                message = "decrypt failed: ${e.message}\n${e.stackTraceToString()}",
+                message = message,
             )
         }
     }

@@ -1,13 +1,12 @@
 package com.artemchep.keyguard.common.service.export.impl
 
+import com.artemchep.keyguard.util.age.AgePassword
+import com.artemchep.keyguard.common.service.archive.writeAgeArchive
 import arrow.core.left
 import arrow.core.right
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.throwIfFatalOrCancellation
-import com.artemchep.keyguard.common.model.DCollection
 import com.artemchep.keyguard.common.model.DFilter
-import com.artemchep.keyguard.common.model.DFolder
-import com.artemchep.keyguard.common.model.DOrganization
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.DownloadAttachmentRequest
 import com.artemchep.keyguard.common.model.fileName
@@ -19,20 +18,29 @@ import com.artemchep.keyguard.common.service.download.DownloadProgress
 import com.artemchep.keyguard.common.service.download.DownloadWriter
 import com.artemchep.keyguard.common.service.download.awaitCompleteResult
 import com.artemchep.keyguard.common.service.export.ExportManager
+import com.artemchep.keyguard.common.service.export.ExportVaultData
 import com.artemchep.keyguard.common.service.export.ExportVaultDataService
+import com.artemchep.keyguard.common.service.export.KdbxAttachmentLoader
+import com.artemchep.keyguard.common.service.export.KdbxExportService
+import com.artemchep.keyguard.common.service.export.model.ExportFormat
 import com.artemchep.keyguard.common.service.export.model.ExportRequest
 import com.artemchep.keyguard.common.service.session.VaultSessionLocker
-import com.artemchep.keyguard.common.service.zip.ZipConfig
-import com.artemchep.keyguard.common.service.zip.ZipEntry
-import com.artemchep.keyguard.common.service.zip.ZipService
 import com.artemchep.keyguard.common.usecase.DateFormatter
 import com.artemchep.keyguard.common.usecase.DownloadAttachmentMetadata
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.common.util.flow.EventFlow
 import com.artemchep.keyguard.util.io.toSource
+import com.artemchep.keyguard.util.zip.ZipConfig
+import com.artemchep.keyguard.util.zip.ZipEntry
+import com.artemchep.keyguard.util.zip.ZipService
+import kotlin.concurrent.atomics.AtomicLong
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.time.Clock
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
@@ -40,35 +48,20 @@ import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.plus
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
-import org.kodein.di.DirectDI
-import org.kodein.di.instance
-import kotlin.concurrent.Volatile
-import kotlin.concurrent.atomics.AtomicLong
-import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.time.Clock
+import kotlinx.io.Sink
 
 open class ExportManagerBase(
-    private val directDI: DirectDI,
     private val windowCoroutineScope: WindowCoroutineScope,
     private val cryptoGenerator: CryptoGenerator,
     private val exportVaultDataService: ExportVaultDataService,
+    private val kdbxExportService: KdbxExportService,
     private val dirsService: DirsService,
     private val zipService: ZipService,
     private val dateFormatter: DateFormatter,
@@ -85,25 +78,6 @@ open class ExportManagerBase(
 
     private val sink =
         MutableStateFlow(persistentMapOf<String, PoolEntry>())
-
-    private val mutex = Mutex()
-
-    constructor(
-        directDI: DirectDI,
-        onLaunch: ExportManager.(String) -> Unit,
-    ) : this(
-        directDI = directDI,
-        windowCoroutineScope = directDI.instance(),
-        cryptoGenerator = directDI.instance(),
-        exportVaultDataService = directDI.instance(),
-        dirsService = directDI.instance(),
-        zipService = directDI.instance(),
-        dateFormatter = directDI.instance(),
-        downloadSourceLoader = directDI.instance(),
-        downloadAttachmentMetadata = directDI.instance(),
-        vaultSessionLocker = directDI.instance(),
-        onLaunch = onLaunch,
-    )
 
     override fun getProgressFlowByExportId(
         exportId: String,
@@ -126,6 +100,7 @@ open class ExportManagerBase(
             filter = request.filter,
             password = request.password,
             exportAttachments = request.attachments,
+            format = request.format,
         )
         onLaunch(entry.id)
         return ExportManager.QueueResult(
@@ -134,91 +109,51 @@ open class ExportManagerBase(
         )
     }
 
+    @Suppress("TooGenericExceptionCaught")
     private suspend fun invoke2(
         filter: DFilter,
         password: String,
         exportAttachments: Boolean,
+        format: ExportFormat,
     ) = kotlin.run {
         val id = cryptoGenerator.uuid()
 
-        val sharedScope = windowCoroutineScope + SupervisorJob()
-        val sharedFlow = flow {
-            val internalFlow = channelFlow<DownloadProgress> {
-                val result = try {
-                    invoke(
-                        filter = filter,
-                        password = password,
-                        exportAttachments = exportAttachments,
-                    )
-                } catch (e: Exception) {
-                    e.throwIfFatalOrCancellation()
-
-                    val result = e.left()
-                    DownloadProgress.Complete(
-                        result = result,
-                    )
-                }
-                send(result)
-            }
-
-            try {
-                emitAll(internalFlow)
-            } finally {
-                // Remove the export job
-                withContext(NonCancellable) {
-                    mutex.withLock {
-                        sink.update { state ->
-                            state.remove(id)
-                        }
-                    }
-                }
-            }
-        }
-            .onStart {
-                val event = DownloadProgress.Loading()
-                emit(event)
-            }
-            .shareIn(sharedScope, SharingStarted.Eagerly, replay = 1)
-
-        val finalFlow = channelFlow<DownloadProgress> {
-            val job = sharedScope.launch {
-                // Keep the session alive while the vault is
-                // being exported.
-                launch {
-                    vaultSessionLocker.keepAlive()
-                }
-
-                try {
-                    sharedFlow
-                        .onEach { status -> send(status) }
-                        .collect()
-                } finally {
-                    // The scope is dead, but the flow is still alive, therefore
-                    // someone has canceled the scope.
-                    if (!this@channelFlow.isClosedForSend) {
-                        val event = DownloadProgress.Complete(
-                            result = RuntimeException("Canceled").left(),
-                        )
-                        trySend(event)
-                    }
-                }
-            }
-
-            job.join()
-        }
-            .transformWhile { progress ->
-                emit(progress) // always emit progress
-                progress is DownloadProgress.Loading
-            }
-
+        val sharedScope = CoroutineScope(
+            windowCoroutineScope.coroutineContext +
+                SupervisorJob(windowCoroutineScope.coroutineContext[Job]) +
+                Dispatchers.Default,
+        )
+        val progress = MutableStateFlow<DownloadProgress>(DownloadProgress.Loading())
         val entry = PoolEntry(
             id = id,
             scope = sharedScope,
-            flow = finalFlow,
+            flow = progress.transformWhile { status ->
+                emit(status)
+                status is DownloadProgress.Loading
+            },
         )
-        mutex.withLock {
-            sink.update { state ->
-                state.put(id, entry)
+        // Register before starting, and retain the terminal value for late subscribers.
+        sink.update { it.put(id, entry) }
+        // UNDISPATCHED enters try/finally even if the window scope is already cancelled,
+        // so cancellation completes progress and removes the registered entry.
+        sharedScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                coroutineScope {
+                    val keepAlive = launch { vaultSessionLocker.keepAlive() }
+                    try {
+                        channelFlow {
+                            send(invoke(filter, password, exportAttachments, format))
+                        }.collect { progress.value = it }
+                    } finally {
+                        keepAlive.cancel()
+                    }
+                }
+            } catch (e: Throwable) {
+                progress.value = DownloadProgress.Complete(e.left())
+                e.throwIfFatalOrCancellation()
+            } finally {
+                sink.update { it.remove(id) }
+                sharedScope.cancel()
             }
         }
         entry
@@ -228,11 +163,9 @@ open class ExportManagerBase(
         filter: DFilter,
         password: String,
         exportAttachments: Boolean,
+        format: ExportFormat,
     ): DownloadProgress.Complete {
         val data = exportVaultDataService.create(filter)
-        // Map vault data to the JSON export
-        // in the target type.
-        val json = exportVaultDataService.exportJson(data)
 
         // Obtain a list of attachments to
         // download.
@@ -245,7 +178,7 @@ open class ExportManagerBase(
         val fileName = kotlin.run {
             val now = Clock.System.now()
             val dt = dateFormatter.formatDateTimeMachine(now)
-            "keyguard_export_$dt.zip"
+            "keyguard_export_$dt.${format.extension}"
         }
         val fileUri = coroutineScope {
             val eventFlow = EventFlow<Unit>()
@@ -267,31 +200,26 @@ open class ExportManagerBase(
                     .collect()
             }
 
+            val onDownloadUpdated: () -> Unit = { eventFlow.emit(Unit) }
             val uri = dirsService.saveToDownloads(fileName) { os ->
-                val entriesAttachments = attachments?.attachments.orEmpty()
-                    .map { entry ->
-                        createDownloadFileZipEntry(
-                            entry = entry,
-                            onDownloadUpdated = { eventFlow.emit(Unit) },
-                        )
-                    }
-                val entries = listOf(
-                    ZipEntry(
-                        name = "vault.json",
-                        data = ZipEntry.Data.In {
-                            json.toSource()
-                        },
-                    ),
-                ) + entriesAttachments
-                zipService.zip(
-                    outputStream = os,
-                    config = ZipConfig(
-                        encryption = ZipConfig.Encryption(
-                            password = password,
-                        ),
-                    ),
-                    entries = entries,
-                )
+                when (format) {
+                    ExportFormat.Zip, ExportFormat.ZipAge -> writeZip(
+                        useAge = format == ExportFormat.ZipAge,
+                        sink = os,
+                        data = data,
+                        password = password,
+                        attachments = attachments,
+                        onDownloadUpdated = onDownloadUpdated,
+                    )
+
+                    ExportFormat.Kdbx -> writeKdbx(
+                        sink = os,
+                        data = data,
+                        password = password,
+                        attachments = attachments,
+                        onDownloadUpdated = onDownloadUpdated,
+                    )
+                }
             }.bind()
             monitorJob.cancelAndJoin()
 
@@ -302,56 +230,139 @@ open class ExportManagerBase(
         return DownloadProgress.Complete(fileUri.right())
     }
 
-    @OptIn(ExperimentalAtomicApi::class)
+    private suspend fun writeZip(
+        useAge: Boolean,
+        sink: Sink,
+        data: ExportVaultData,
+        password: String,
+        attachments: AttachmentList?,
+        onDownloadUpdated: () -> Unit,
+    ) {
+        // Map vault data to the JSON export
+        // in the target type.
+        val json = exportVaultDataService.exportJson(data)
+
+        val entriesAttachments = attachments?.attachments.orEmpty()
+            .map { entry ->
+                createDownloadFileZipEntry(
+                    entry = entry,
+                    onDownloadUpdated = onDownloadUpdated,
+                )
+            }
+        val entries = listOf(
+            ZipEntry(
+                name = "vault.json",
+                data = ZipEntry.Data.In {
+                    json.toSource()
+                },
+            ),
+        ) + entriesAttachments
+        if (useAge) {
+            writeAgeArchive(sink, AgePassword(password), entries)
+            return
+        }
+        zipService.zip(
+            outputStream = sink,
+            config = ZipConfig(
+                encryption = ZipConfig.Encryption(
+                    password = password,
+                ),
+            ),
+            entries = entries,
+        )
+    }
+
+    private suspend fun writeKdbx(
+        sink: Sink,
+        data: ExportVaultData,
+        password: String,
+        attachments: AttachmentList?,
+        onDownloadUpdated: () -> Unit,
+    ) {
+        val loadAttachment = attachments
+            ?.let { list ->
+                val entries = list.attachments
+                    .associateBy { it.cipher.id to it.attachment.id }
+                KdbxAttachmentLoader { cipher, attachment, output ->
+                    val entry = entries.getValue(cipher.id to attachment.id)
+                    downloadAttachment(
+                        entry = entry,
+                        sink = output,
+                        onDownloadUpdated = onDownloadUpdated,
+                    )
+                }
+            }
+        kdbxExportService.export(
+            sink = sink,
+            password = password,
+            data = data,
+            loadAttachment = loadAttachment,
+        )
+    }
+
     private fun createDownloadFileZipEntry(
         entry: AttachmentWithLiveProgress,
         onDownloadUpdated: () -> Unit,
     ): ZipEntry {
-        val cipher = entry.cipher
         val attachment = entry.attachment
-        val data = ZipEntry.Data.Out {
-            val writer = DownloadWriter.SinkWriter(it)
-            val request = DownloadAttachmentRequest.ByLocalCipherAttachment(
-                localCipherId = cipher.id,
-                remoteCipherId = cipher.service.remote?.id,
-                attachmentId = attachment.id,
-            )
-            val meta = downloadAttachmentMetadata(request)
-                .bind()
-
-            val fileLoaderFlow = downloadSourceLoader.fileLoader(
-                request = meta,
-                writer = writer,
-            )
-            val result = fileLoaderFlow
-                .onEach { progress ->
-                    val downloaded = when (progress) {
-                        is DownloadProgress.Loading -> {
-                            progress.downloaded
-                        }
-
-                        DownloadProgress.None,
-                        is DownloadProgress.Complete -> null
-                    }
-                    if (downloaded != null) {
-                        entry.downloaded.store(downloaded)
-                        onDownloadUpdated()
-                    }
-                }
-                .awaitCompleteResult()
-            result.fold(
-                ifLeft = { error ->
-                    throw error
-                },
-                ifRight = {
-                    entry.downloaded.store(entry.total)
-                    onDownloadUpdated()
-                },
+        val data = ZipEntry.Data.Out { sink ->
+            downloadAttachment(
+                entry = entry,
+                sink = sink,
+                onDownloadUpdated = onDownloadUpdated,
             )
         }
         return ZipEntry(
             name = "attachments/${attachment.id}/${attachment.fileName()}",
             data = data,
+        )
+    }
+
+    @OptIn(ExperimentalAtomicApi::class)
+    private suspend fun downloadAttachment(
+        entry: AttachmentWithLiveProgress,
+        sink: Sink,
+        onDownloadUpdated: () -> Unit,
+    ) {
+        val cipher = entry.cipher
+        val attachment = entry.attachment
+        val writer = DownloadWriter.SinkWriter(sink)
+        val request = DownloadAttachmentRequest.ByLocalCipherAttachment(
+            localCipherId = cipher.id,
+            remoteCipherId = cipher.service.remote?.id,
+            attachmentId = attachment.id,
+        )
+        val meta = downloadAttachmentMetadata(request)
+            .bind()
+
+        val fileLoaderFlow = downloadSourceLoader.fileLoader(
+            request = meta,
+            writer = writer,
+        )
+        val result = fileLoaderFlow
+            .onEach { progress ->
+                val downloaded = when (progress) {
+                    is DownloadProgress.Loading -> {
+                        progress.downloaded
+                    }
+
+                    DownloadProgress.None,
+                    is DownloadProgress.Complete -> null
+                }
+                if (downloaded != null) {
+                    entry.downloaded.store(downloaded)
+                    onDownloadUpdated()
+                }
+            }
+            .awaitCompleteResult()
+        result.fold(
+            ifLeft = { error ->
+                throw error
+            },
+            ifRight = {
+                entry.downloaded.store(entry.total)
+                onDownloadUpdated()
+            },
         )
     }
 

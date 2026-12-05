@@ -1,5 +1,6 @@
 #![allow(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
+use super::decryption::*;
 use super::*;
 use crate::openpgp::adapter::OpenPgpSession;
 use crate::openpgp::adapter::key::wire_key_material;
@@ -18,6 +19,8 @@ use crate::openpgp::adapter::write::{
     encode_decrypt_final, encode_encrypt_final, encrypt as encrypt_request, encrypt_stream_input,
     sign as sign_request,
 };
+use crate::openpgp::crypto::secret::is_rsa_private_algorithm;
+use crate::openpgp::policy::ValidatedCertificate;
 use crate::openpgp::{
     adapter::key::{generate as generate_key_request, import as import_key_request},
     certificate::filtered_tsk_fixture,
@@ -32,10 +35,12 @@ use crate::openpgp::{
     },
 };
 use crate::primitives::PrimitiveError;
+use flate2::write::{DeflateEncoder, ZlibEncoder};
 use pgp::composed::{
     EncryptionCaps, KeyType, MessageBuilder, SecretKeyParamsBuilder, SubkeyParamsBuilder,
 };
 use pgp::crypto::ecc_curve::ECCCurve;
+use pgp::packet::PacketHeader;
 use pgp::packet::{
     Features, KeyFlags, PubKeyInner, PublicSubkey, SecretKey, SecretSubkey, SignatureVersion,
 };
@@ -46,8 +51,10 @@ use pgp::types::{
 };
 use prost::Message as _;
 
+mod inline_compatibility;
+
 const TEST_TIME: u64 = 1_700_000_000;
-static STREAM_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+pub(super) static STREAM_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 type EncryptedMessageArmorCase = (&'static str, Vec<u8>, Vec<u8>, OpenPgpProtectionMode, bool);
 
 fn open_detached_sign_session(
@@ -173,6 +180,7 @@ fn for_odd_chunks(data: &[u8], sizes: &[usize], mut operation: impl FnMut(&[u8])
 fn generated_modern_material() -> OpenPgpKeyMaterial {
     OpenPgpKeyMaterial::decode(
         generate_key_request(OpenPgpKeyGenerateRequest {
+            version: 0,
             kind: OpenPgpKeyKind::LegacyEd25519X25519 as i32,
             user_id: "Alice Example <alice@example.test>".to_owned(),
             rsa_bits: 0,
@@ -250,6 +258,7 @@ fn generated_rsa_material() -> OpenPgpKeyMaterial {
         .get_or_init(|| {
             OpenPgpKeyMaterial::decode(
                 generate_key_request(OpenPgpKeyGenerateRequest {
+                    version: 0,
                     kind: OpenPgpKeyKind::Rsa as i32,
                     user_id: "RSA Example <rsa@example.test>".to_owned(),
                     rsa_bits: 3072,
@@ -659,6 +668,7 @@ fn buffered_public_decryption_error(encrypted: Vec<u8>, private_key: Vec<u8>) ->
 
 fn streaming_public_decryption_error(encrypted: &[u8], private_key: Vec<u8>) -> PrimitiveError {
     let mut session = OpenPgpSession::decrypt(OpenPgpDecryptStreamOpenRequest {
+        staging_directory: None,
         private_keys: vec![private_key],
         verification_public_keys: Vec::new(),
         reference_time_epoch_seconds: Some(TEST_TIME),
@@ -964,6 +974,7 @@ fn hidden_recipient_reaches_candidate_65_buffered_and_streaming() {
     );
 
     let mut session = open_decryption_session(OpenPgpDecryptStreamOpenRequest {
+        staging_directory: None,
         private_keys: vec![private_key],
         verification_public_keys: Vec::new(),
         reference_time_epoch_seconds: Some(TEST_TIME),
@@ -1408,6 +1419,7 @@ fn assert_buffered_and_streaming_decryption_warnings(
     assert_eq!(buffered.warnings, expected);
 
     let mut session = open_decryption_session(OpenPgpDecryptStreamOpenRequest {
+        staging_directory: None,
         private_keys,
         verification_public_keys: Vec::new(),
         reference_time_epoch_seconds: Some(TEST_TIME + 1),
@@ -1558,6 +1570,7 @@ fn mixed_usable_and_unusable_recipients_fail_buffered_and_streaming_selection() 
     let usable = generated_modern_material();
     let expired = OpenPgpKeyMaterial::decode(
         generate_key_request(OpenPgpKeyGenerateRequest {
+            version: 0,
             kind: OpenPgpKeyKind::LegacyEd25519X25519 as i32,
             user_id: "Expired Recipient <expired-recipient@example.test>".to_owned(),
             rsa_bits: 0,
@@ -1602,6 +1615,7 @@ fn all_unusable_recipients_fail_buffered_and_streaming_selection() {
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     let expired = OpenPgpKeyMaterial::decode(
         generate_key_request(OpenPgpKeyGenerateRequest {
+            version: 0,
             kind: OpenPgpKeyKind::LegacyEd25519X25519 as i32,
             user_id: "Expired Recipient <expired-recipient@example.test>".to_owned(),
             rsa_bits: 0,
@@ -3051,6 +3065,7 @@ fn decrypt_crc_test_message_streaming(
     private_key: &[u8],
 ) -> (Vec<u8>, OpenPgpDecryptFinal) {
     let mut session = open_decryption_session(OpenPgpDecryptStreamOpenRequest {
+        staging_directory: None,
         private_keys: vec![private_key.to_vec()],
         verification_public_keys: Vec::new(),
         reference_time_epoch_seconds: Some(1_800_000_000),
@@ -3083,6 +3098,7 @@ fn decrypt_crc_test_message_streaming(
 
 fn crc_test_streaming_is_rejected(armored: &[u8], private_key: &[u8]) -> bool {
     let mut session = open_decryption_session(OpenPgpDecryptStreamOpenRequest {
+        staging_directory: None,
         private_keys: vec![private_key.to_vec()],
         verification_public_keys: Vec::new(),
         reference_time_epoch_seconds: Some(1_800_000_000),
@@ -3163,6 +3179,7 @@ fn decrypt_envelope_streaming(
     chunk_size: usize,
 ) -> Result<Vec<u8>, OpenPgpWriteError> {
     let mut session = open_decryption_session(OpenPgpDecryptStreamOpenRequest {
+        staging_directory: None,
         private_keys: vec![private_key.to_vec()],
         verification_public_keys: Vec::new(),
         reference_time_epoch_seconds: Some(1_800_000_000),
@@ -3304,6 +3321,7 @@ fn decrypt_recipient_bound_case(
     }
 
     let mut session = open_decryption_session(OpenPgpDecryptStreamOpenRequest {
+        staging_directory: None,
         private_keys: vec![private_key.to_vec()],
         verification_public_keys: vec![verification_public_key.to_vec()],
         reference_time_epoch_seconds: Some(reference_time),
@@ -4021,7 +4039,7 @@ fn import_secret(secret: &SignedSecretKey) -> OpenPgpKeyImportResult {
     OpenPgpKeyImportResult::decode(
         import_key_request(OpenPgpKeyImportRequest {
             key_data,
-            passphrase_utf8: None,
+            passphrases_utf8: Vec::new(),
             reference_time_epoch_seconds: Some(TEST_TIME),
         })
         .expect("import request")
@@ -4043,7 +4061,7 @@ fn import_key_data(key_data: Vec<u8>) -> OpenPgpKeyImportResult {
     OpenPgpKeyImportResult::decode(
         import_key_request(OpenPgpKeyImportRequest {
             key_data,
-            passphrase_utf8: None,
+            passphrases_utf8: Vec::new(),
             reference_time_epoch_seconds: Some(TEST_TIME),
         })
         .expect("import request")
@@ -4226,7 +4244,7 @@ fn generated_certificate_imports_and_signs() {
     let imported = OpenPgpKeyImportResult::decode(
         import_key_request(OpenPgpKeyImportRequest {
             key_data: material.private_key_armored.clone(),
-            passphrase_utf8: None,
+            passphrases_utf8: Vec::new(),
             reference_time_epoch_seconds: Some(TEST_TIME),
         })
         .expect("import request")
@@ -4277,7 +4295,7 @@ fn imported_key_armor_omits_v6_checksums_and_retains_v4_checksums() {
     let v6_material = OpenPgpKeyImportResult::decode(
         import_key_request(OpenPgpKeyImportRequest {
             key_data: v6_input,
-            passphrase_utf8: None,
+            passphrases_utf8: Vec::new(),
             reference_time_epoch_seconds: Some(TEST_TIME + 1),
         })
         .expect("import v6 key")
@@ -4297,7 +4315,7 @@ fn imported_key_armor_omits_v6_checksums_and_retains_v4_checksums() {
     let v4_material = OpenPgpKeyImportResult::decode(
         import_key_request(OpenPgpKeyImportRequest {
             key_data: v4.private_key_armored.clone(),
-            passphrase_utf8: None,
+            passphrases_utf8: Vec::new(),
             reference_time_epoch_seconds: Some(TEST_TIME + 1),
         })
         .expect("import v4 key")
@@ -5245,6 +5263,7 @@ fn import_preserves_unknown_noncritical_packets_but_rejects_unknown_critical_pac
 fn import_accepts_expired_transferable_secret_key() {
     let material = OpenPgpKeyMaterial::decode(
         generate_key_request(OpenPgpKeyGenerateRequest {
+            version: 0,
             kind: OpenPgpKeyKind::LegacyEd25519X25519 as i32,
             user_id: "Expired Example <expired@example.test>".to_owned(),
             rsa_bits: 0,
@@ -5683,6 +5702,7 @@ fn inline_verification_rejects_mathematically_valid_non_document_signature() {
     );
 
     let mut session = open_decryption_session(OpenPgpDecryptStreamOpenRequest {
+        staging_directory: None,
         private_keys: Vec::new(),
         verification_public_keys: vec![material.public_key_armored.clone()],
         reference_time_epoch_seconds: Some(TEST_TIME + 2),
@@ -6290,6 +6310,40 @@ fn rsa_generation_signing_and_decryption_use_the_sensitive_adapter() {
 }
 
 #[test]
+fn rsa_signed_encryption_uses_the_sensitive_adapter() {
+    let _stream_guard = STREAM_TEST_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let material = generated_rsa_material();
+    let content = b"AWS-LC RSA signed encryption";
+    // Encryption always signs at the current time.
+    let operation_time = u64::from(Timestamp::now().as_secs());
+    for streaming in [false, true] {
+        let encrypted = signed_encryption_output(
+            &material.private_key_armored,
+            std::slice::from_ref(&material.public_key_armored),
+            &[],
+            content,
+            operation_time,
+            streaming,
+        );
+        let (plaintext, verification) = decrypt_recipient_bound_case(
+            &encrypted,
+            &material.private_key_armored,
+            &material.public_key_armored,
+            operation_time + 1,
+            streaming,
+        );
+        assert_eq!(plaintext, content, "streaming={streaming}");
+        assert_eq!(
+            verification.status,
+            OpenPgpVerificationStatus::Valid as i32,
+            "streaming={streaming}",
+        );
+    }
+}
+
+#[test]
 fn import_reports_passphrase_and_public_only_outcomes() {
     let material = generated_modern_material();
     let (mut protected, _) =
@@ -6310,11 +6364,11 @@ fn import_reports_passphrase_and_public_only_outcomes() {
         .to_armored_bytes(ArmorOptions::default())
         .expect("armor protected key");
 
-    let import = |key_data: Vec<u8>, passphrase_utf8: Option<Vec<u8>>| {
+    let import = |key_data: Vec<u8>, passphrases_utf8: Vec<Vec<u8>>| {
         OpenPgpKeyImportResult::decode(
             import_key_request(OpenPgpKeyImportRequest {
                 key_data,
-                passphrase_utf8,
+                passphrases_utf8,
                 reference_time_epoch_seconds: Some(TEST_TIME),
             })
             .expect("import request")
@@ -6323,22 +6377,126 @@ fn import_reports_passphrase_and_public_only_outcomes() {
         .expect("decode import result")
     };
     assert!(matches!(
-        import(protected.clone(), None).result,
+        import(protected.clone(), Vec::new()).result,
         Some(open_pgp_key_import_result::Result::NeedsPassphrase(_))
     ));
     assert!(matches!(
-        import(protected.clone(), Some(b"wrong".to_vec())).result,
+        import(protected.clone(), vec![b"wrong".to_vec()]).result,
         Some(open_pgp_key_import_result::Result::Error(error))
             if error.reason == OpenPgpKeyImportErrorReason::InvalidPassphrase as i32
     ));
     assert!(matches!(
-        import(protected, Some(b"correct horse battery staple".to_vec())).result,
+        import(protected, vec![b"correct horse battery staple".to_vec()]).result,
         Some(open_pgp_key_import_result::Result::Success(_))
     ));
     assert!(matches!(
-        import(material.public_key_armored.clone(), None).result,
+        import(material.public_key_armored.clone(), Vec::new()).result,
         Some(open_pgp_key_import_result::Result::Error(error))
             if error.reason == OpenPgpKeyImportErrorReason::UnsupportedFormat as i32
+    ));
+}
+
+#[test]
+fn import_unlocks_components_protected_with_different_passphrases() {
+    let material = generated_modern_material();
+    let (mut protected, _) =
+        SignedSecretKey::from_reader_single(Cursor::new(material.private_key_armored.clone()))
+            .expect("parse generated secret key");
+    protected
+        .primary_key
+        .set_password(AwsLcRng, &Password::from("primary passphrase"))
+        .expect("protect primary key");
+    assert!(!protected.secret_subkeys.is_empty());
+    for subkey in &mut protected.secret_subkeys {
+        subkey
+            .key
+            .set_password(AwsLcRng, &Password::from("subkey passphrase"))
+            .expect("protect secret subkey");
+    }
+    let primary_fingerprint = format!("{:X}", protected.primary_key.fingerprint());
+    let subkey_fingerprints = protected
+        .secret_subkeys
+        .iter()
+        .map(|subkey| format!("{:X}", subkey.key.fingerprint()))
+        .collect::<Vec<_>>();
+    let protected = protected
+        .to_armored_bytes(ArmorOptions::default())
+        .expect("armor protected key");
+
+    let primary: &[u8] = b"primary passphrase";
+    let subkey: &[u8] = b"subkey passphrase";
+    let wrong: &[u8] = b"wrong";
+    let import = |passphrases: &[&[u8]]| {
+        import_key_request(OpenPgpKeyImportRequest {
+            key_data: protected.clone(),
+            passphrases_utf8: passphrases.iter().map(|value| value.to_vec()).collect(),
+            reference_time_epoch_seconds: Some(TEST_TIME),
+        })
+        .map(|encoded| {
+            OpenPgpKeyImportResult::decode(encoded.as_slice())
+                .expect("decode import result")
+                .result
+        })
+    };
+    let needs_passphrase =
+        |passphrases: &[&[u8]]| match import(passphrases).expect("import request") {
+            Some(open_pgp_key_import_result::Result::NeedsPassphrase(needs)) => (
+                needs.locked_fingerprints.clone(),
+                needs.unlocking_passphrase_indexes.clone(),
+            ),
+            result => panic!("expected NeedsPassphrase, got {result:?}"),
+        };
+    let success = |passphrases: &[&[u8]]| match import(passphrases).expect("import request") {
+        Some(open_pgp_key_import_result::Result::Success(success)) => {
+            success.key_material.expect("imported key material")
+        }
+        result => panic!("expected Success, got {result:?}"),
+    };
+
+    let mut all_fingerprints = vec![primary_fingerprint.clone()];
+    all_fingerprints.extend(subkey_fingerprints.iter().cloned());
+    assert_eq!(needs_passphrase(&[]), (all_fingerprints, Vec::new()));
+    assert_eq!(
+        needs_passphrase(&[primary]),
+        (subkey_fingerprints.clone(), vec![0]),
+    );
+    assert_eq!(
+        needs_passphrase(&[subkey]),
+        (vec![primary_fingerprint.clone()], vec![0]),
+    );
+    assert_eq!(
+        needs_passphrase(&[wrong, subkey]),
+        (vec![primary_fingerprint], vec![1]),
+    );
+    assert!(matches!(
+        import(&[wrong]).expect("import request"),
+        Some(open_pgp_key_import_result::Result::Error(error))
+            if error.reason == OpenPgpKeyImportErrorReason::InvalidPassphrase as i32
+    ));
+
+    let unlocked = success(&[primary, subkey]);
+    assert_eq!(unlocked.fingerprint, material.fingerprint);
+    let (unlocked_key, _) =
+        SignedSecretKey::from_reader_single(Cursor::new(unlocked.private_key_armored.as_slice()))
+            .expect("parse unlocked secret key");
+    assert!(!unlocked_key.primary_key.secret_params().is_encrypted());
+    assert!(
+        unlocked_key
+            .secret_subkeys
+            .iter()
+            .all(|subkey| !subkey.key.secret_params().is_encrypted())
+    );
+    assert_eq!(success(&[subkey, primary]), unlocked);
+    assert_eq!(success(&[wrong, primary, subkey]), unlocked);
+
+    let too_many = vec![primary; 17];
+    assert!(matches!(
+        import(&too_many),
+        Err(OpenPgpWriteError::InvalidArgument)
+    ));
+    assert!(matches!(
+        import(&[primary, &[0xff]]),
+        Err(OpenPgpWriteError::InvalidArgument)
     ));
 }
 
@@ -6830,7 +6988,7 @@ fn import_accepts_bc_legacy_malleable_cfb_and_removes_password() {
         OpenPgpKeyImportResult::decode(
             import_key_request(OpenPgpKeyImportRequest {
                 key_data: protected.clone(),
-                passphrase_utf8: Some(password.to_vec()),
+                passphrases_utf8: vec![password.to_vec()],
                 reference_time_epoch_seconds: Some(TEST_TIME),
             })
             .expect("typed import result")
@@ -7067,6 +7225,7 @@ fn restored_authorities_allow_signing_and_encryption_only_while_restoration_is_l
 fn expired_primary_blocks_signing_and_recipient_selection() {
     let material = OpenPgpKeyMaterial::decode(
         generate_key_request(OpenPgpKeyGenerateRequest {
+            version: 0,
             kind: OpenPgpKeyKind::LegacyEd25519X25519 as i32,
             user_id: "Expired Example <expired@example.test>".to_owned(),
             rsa_bits: 0,
@@ -7149,7 +7308,7 @@ fn legacy_recipients_are_strict_but_legacy_decrypt_candidates_are_skipped() {
     let legacy_import = OpenPgpKeyImportResult::decode(
         import_key_request(OpenPgpKeyImportRequest {
             key_data: legacy_secret_bytes.clone(),
-            passphrase_utf8: None,
+            passphrases_utf8: Vec::new(),
             reference_time_epoch_seconds: Some(TEST_TIME),
         })
         .expect("legacy import returns typed result")
@@ -7238,7 +7397,7 @@ fn legacy_v2_secret_packet_is_unsupported_but_truncation_is_malformed() {
         OpenPgpKeyImportResult::decode(
             import_key_request(OpenPgpKeyImportRequest {
                 key_data,
-                passphrase_utf8: None,
+                passphrases_utf8: Vec::new(),
                 reference_time_epoch_seconds: Some(TEST_TIME),
             })
             .expect("import returns a typed result")
@@ -8852,6 +9011,7 @@ fn allow_signed_only_rejects_unsigned_literal_messages_without_streaming_plainte
         );
 
         let mut session = open_decryption_session(OpenPgpDecryptStreamOpenRequest {
+            staging_directory: None,
             private_keys: Vec::new(),
             verification_public_keys: Vec::new(),
             reference_time_epoch_seconds: Some(TEST_TIME + 6),
@@ -8943,6 +9103,7 @@ fn signed_only_messages_require_valid_verification_and_preserve_literal_metadata
         );
 
         let mut session = open_decryption_session(OpenPgpDecryptStreamOpenRequest {
+            staging_directory: None,
             private_keys: Vec::new(),
             verification_public_keys: Vec::new(),
             reference_time_epoch_seconds: Some(TEST_TIME + 6),
@@ -9103,6 +9264,7 @@ fn decryption_results_identify_the_successful_private_component() {
     );
 
     let mut streaming = open_decryption_session(OpenPgpDecryptStreamOpenRequest {
+        staging_directory: None,
         private_keys: vec![
             recipient.private_key_armored.clone(),
             unrelated.private_key_armored.clone(),
@@ -9159,6 +9321,7 @@ fn streaming_encryption_without_compression_preserves_metadata() {
     encrypted.extend_from_slice(&final_output.data);
 
     let mut decryption = open_decryption_session(OpenPgpDecryptStreamOpenRequest {
+        staging_directory: None,
         private_keys: vec![material.private_key_armored.clone()],
         verification_public_keys: Vec::new(),
         reference_time_epoch_seconds: Some(TEST_TIME + 7),
@@ -9470,6 +9633,152 @@ fn signed_encryption_uses_an_independent_nonzero_signature_time() {
 }
 
 #[test]
+fn streaming_seipd_v1_roundtrips_above_control_envelope_limit() {
+    let _stream_guard = STREAM_TEST_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let public_key = include_bytes!("../../../../tests/fixtures/openpgp/mdc-public.asc");
+    let private_key = include_bytes!("../../../../tests/fixtures/openpgp/mdc-secret.asc");
+    let directory = tempfile::tempdir().unwrap();
+    for (mib, compressed, armored) in [
+        (15, false, false),
+        (16, false, false),
+        (17, false, false),
+        (17, false, true),
+        (17, true, false),
+        (17, true, true),
+    ] {
+        let size = mib * 1024 * 1024;
+        let plaintext: Vec<u8> = (0..size).map(|i| (i % 251) as u8).collect();
+        let mut encryption = open_encryption_session(OpenPgpEncryptStreamOpenRequest {
+            public_keys: vec![public_key.to_vec()],
+            file_name: "large-mdc.bin".to_owned(),
+            reference_time_epoch_seconds: Some(1_800_000_000),
+            enable_compression: Some(compressed),
+            armored,
+            signing_private_key: None,
+            preferred_signing_fingerprint: String::new(),
+            literal_time_epoch_seconds: None,
+            candidate_revocation_keys: Vec::new(),
+        })
+        .unwrap();
+        let mut encrypted = Vec::new();
+        for chunk in plaintext.chunks(OPENPGP_PARTIAL_PACKET_BYTES) {
+            encrypted.extend(encryption.update(chunk).unwrap());
+        }
+        let final_output = encryption.finish().unwrap();
+        assert_eq!(final_output.protection_mode, ProtectionMode::SeipdV1Mdc);
+        encrypted.extend_from_slice(&final_output.data);
+        // Independent rPGP control proves that the same ciphertext is valid.
+        let (key, _) = SignedSecretKey::from_armor_single(Cursor::new(private_key)).unwrap();
+        let mut oracle = Message::from_reader(Cursor::new(&encrypted))
+            .unwrap()
+            .0
+            .decrypt(&Password::empty(), &key)
+            .unwrap()
+            .decompress()
+            .unwrap();
+        let mut expected = Vec::new();
+        oracle.read_to_end(&mut expected).unwrap();
+        assert!(expected == plaintext);
+
+        let mut session = open_decryption_session(OpenPgpDecryptStreamOpenRequest {
+            staging_directory: Some(directory.path().to_str().unwrap().to_owned()),
+            private_keys: vec![private_key.to_vec()],
+            verification_public_keys: Vec::new(),
+            reference_time_epoch_seconds: Some(1_800_000_000),
+            allow_signed_only: None,
+        })
+        .unwrap();
+        let mut actual = Vec::new();
+        for chunk in encrypted.chunks(OPENPGP_PARTIAL_PACKET_BYTES) {
+            let output = session.update(chunk).expect("valid large MDC update");
+            assert!(
+                output.is_empty(),
+                "MDC output before end-of-input authentication"
+            );
+        }
+        loop {
+            let chunk = session.drain().expect("drain authenticated MDC plaintext");
+            if chunk.is_empty() {
+                break;
+            }
+            assert!(chunk.len() <= OPENPGP_PARTIAL_PACKET_BYTES);
+            actual.extend(chunk);
+        }
+        actual.extend_from_slice(&session.finish().expect("valid large MDC finish").data);
+        assert!(actual == plaintext, "roundtrip failed for {size} bytes");
+        if mib == 17 && !compressed && !armored {
+            for mutation in 0..3 {
+                let mut damaged = encrypted.clone();
+                match mutation {
+                    0 => {
+                        *damaged.last_mut().unwrap() ^= 1;
+                    }
+                    1 => {
+                        damaged.pop();
+                    }
+                    _ => {
+                        damaged.extend_from_slice(&[0xcb, 0]);
+                    } // forbidden outer literal packet
+                }
+                let mut session = open_decryption_session(OpenPgpDecryptStreamOpenRequest {
+                    staging_directory: Some(directory.path().to_str().unwrap().to_owned()),
+                    private_keys: vec![private_key.to_vec()],
+                    reference_time_epoch_seconds: Some(1_800_000_000),
+                    verification_public_keys: Vec::new(),
+                    allow_signed_only: None,
+                })
+                .unwrap();
+                let mut error = None;
+                for chunk in damaged.chunks(OPENPGP_PARTIAL_PACKET_BYTES) {
+                    match session.update(chunk) {
+                        Ok(output) => assert!(output.is_empty()),
+                        Err(e) => {
+                            error = Some(e);
+                            break;
+                        }
+                    }
+                }
+                if error.is_none() {
+                    error = Some(
+                        session
+                            .drain()
+                            .expect_err("damaged MDC must not emit plaintext"),
+                    );
+                }
+                assert_eq!(error, Some(OpenPgpWriteError::AuthenticationFailed));
+            }
+            // Cancellation while collecting ciphertext and while replay is blocked
+            // must close the worker and its anonymous encrypted scratch file.
+            for cancel_after_authentication in [false, true] {
+                let mut session = open_decryption_session(OpenPgpDecryptStreamOpenRequest {
+                    staging_directory: Some(directory.path().to_str().unwrap().to_owned()),
+                    private_keys: vec![private_key.to_vec()],
+                    reference_time_epoch_seconds: Some(1_800_000_000),
+                    verification_public_keys: Vec::new(),
+                    allow_signed_only: None,
+                })
+                .unwrap();
+                let input = if cancel_after_authentication {
+                    encrypted.as_slice()
+                } else {
+                    &encrypted[..encrypted.len() - 1024]
+                };
+                for chunk in input.chunks(OPENPGP_PARTIAL_PACKET_BYTES) {
+                    assert!(session.update(chunk).unwrap().is_empty());
+                }
+                if cancel_after_authentication {
+                    assert!(!session.drain().unwrap().is_empty());
+                }
+                drop(session);
+            }
+        }
+        assert_eq!(std::fs::read_dir(directory.path()).unwrap().count(), 0);
+    }
+}
+
+#[test]
 fn streaming_seipd_v1_withholds_plaintext_until_mdc_authentication() {
     let _stream_guard = STREAM_TEST_LOCK
         .lock()
@@ -9513,6 +9822,7 @@ fn streaming_seipd_v1_withholds_plaintext_until_mdc_authentication() {
 
     let decrypt = |ciphertext: &[u8]| {
         let mut session = open_decryption_session(OpenPgpDecryptStreamOpenRequest {
+            staging_directory: None,
             private_keys: vec![private_key.clone()],
             verification_public_keys: Vec::new(),
             reference_time_epoch_seconds: Some(1_800_000_000),
@@ -9599,6 +9909,7 @@ fn streaming_dual_mode_seipd_v2_armor_roundtrip_preserves_large_compressible_pla
     );
 
     let mut decryption = open_decryption_session(OpenPgpDecryptStreamOpenRequest {
+        staging_directory: None,
         private_keys: vec![material.private_key_armored.clone()],
         verification_public_keys: vec![signer.public_key_armored.clone()],
         reference_time_epoch_seconds: Some(1_800_000_000),
@@ -9864,6 +10175,7 @@ fn streaming_aead_releases_authenticated_chunks_but_rejects_truncated_final_tag(
     encrypted.extend_from_slice(&encrypted_final.data);
     let truncated = &encrypted[..encrypted.len() - 1];
     let mut decryption = open_decryption_session(OpenPgpDecryptStreamOpenRequest {
+        staging_directory: None,
         private_keys: vec![material.private_key_armored.clone()],
         verification_public_keys: Vec::new(),
         reference_time_epoch_seconds: Some(TEST_TIME + 4),
@@ -9882,4 +10194,402 @@ fn streaming_aead_releases_authenticated_chunks_but_rejects_truncated_final_tag(
         decryption.finish().expect_err("missing OCB tag must fail"),
         OpenPgpWriteError::AuthenticationFailed
     );
+}
+
+const AEAD_TAG_BYTES: usize = 16;
+
+fn recipient_allows_seipd_v2(policy: &ValidatedCertificate<'_>) -> bool {
+    policy.primary_available() && component_allows_seipd_v2(&policy.primary)
+}
+
+fn build_composed_message(
+    content: &[u8],
+    file_name: &[u8],
+    literal_time: Timestamp,
+    signature_time: Option<Timestamp>,
+    signer: Option<SecretPacketRef<'_>>,
+    intended_recipients: &[Fingerprint],
+    compression_algorithm: Option<CompressionAlgorithm>,
+) -> Result<Zeroizing<Vec<u8>>, OpenPgpWriteError> {
+    let inline_signature = signer
+        .map(|packet| {
+            let signature_time = signature_time.ok_or(OpenPgpWriteError::Internal)?;
+            create_inline_signature(packet, content, signature_time, intended_recipients)
+        })
+        .transpose()?;
+    let literal_body_len = literal_packet_body_len(content, file_name)?;
+    let literal_header = PacketHeader::new_fixed(Tag::LiteralData, literal_body_len);
+    let mut inner_len = literal_header
+        .write_len()
+        .checked_add(literal_body_len as usize)
+        .ok_or(OpenPgpWriteError::ResourceLimit)?;
+    if let Some((one_pass, signature)) = &inline_signature {
+        inner_len = inner_len
+            .checked_add(one_pass.write_len_with_header())
+            .and_then(|length| length.checked_add(signature.write_len_with_header()))
+            .ok_or(OpenPgpWriteError::ResourceLimit)?;
+    }
+    let mut inner = Zeroizing::new(Vec::new());
+    inner
+        .try_reserve_exact(inner_len)
+        .map_err(|_| OpenPgpWriteError::ResourceLimit)?;
+    let allocation = inner.as_ptr();
+    let capacity = inner.capacity();
+    if let Some((one_pass, _)) = &inline_signature {
+        one_pass
+            .to_writer_with_header(&mut FixedCapacityWriter(&mut inner))
+            .map_err(|_| OpenPgpWriteError::Internal)?;
+    }
+    write_literal_packet(
+        &mut FixedCapacityWriter(&mut inner),
+        content,
+        file_name,
+        literal_time,
+    )?;
+    if let Some((_, signature)) = inline_signature {
+        signature
+            .to_writer_with_header(&mut FixedCapacityWriter(&mut inner))
+            .map_err(|_| OpenPgpWriteError::Internal)?;
+    }
+    if inner.len() != inner_len || inner.capacity() != capacity || inner.as_ptr() != allocation {
+        return Err(OpenPgpWriteError::Internal);
+    }
+    let Some(compression_algorithm) = compression_algorithm else {
+        return Ok(inner);
+    };
+
+    let compressed = compress_composed_message(inner.as_slice(), compression_algorithm)?;
+    let body_len = compressed
+        .len()
+        .checked_add(1)
+        .and_then(|value| u32::try_from(value).ok())
+        .ok_or(OpenPgpWriteError::ResourceLimit)?;
+    let header = PacketHeader::new_fixed(Tag::CompressedData, body_len);
+    let output_len = header
+        .write_len()
+        .checked_add(usize::try_from(body_len).map_err(|_| OpenPgpWriteError::ResourceLimit)?)
+        .ok_or(OpenPgpWriteError::ResourceLimit)?;
+    let mut output = Zeroizing::new(Vec::new());
+    output
+        .try_reserve_exact(output_len)
+        .map_err(|_| OpenPgpWriteError::ResourceLimit)?;
+    let mut writer = FixedCapacityWriter(&mut output);
+    header
+        .to_writer(&mut writer)
+        .map_err(|_| OpenPgpWriteError::Internal)?;
+    writer
+        .write_all(&[u8::from(compression_algorithm)])
+        .and_then(|()| writer.write_all(&compressed))
+        .map_err(|_| OpenPgpWriteError::Internal)?;
+    if output.len() != output_len {
+        return Err(OpenPgpWriteError::Internal);
+    }
+    Ok(output)
+}
+
+fn compress_composed_message(
+    input: &[u8],
+    algorithm: CompressionAlgorithm,
+) -> Result<Zeroizing<Vec<u8>>, OpenPgpWriteError> {
+    match algorithm {
+        CompressionAlgorithm::ZIP => finish_compression(
+            DeflateEncoder::new(SecretVec::default(), Compression::default()),
+            input,
+        ),
+        CompressionAlgorithm::ZLIB => finish_compression(
+            ZlibEncoder::new(SecretVec::default(), Compression::default()),
+            input,
+        ),
+        _ => Err(OpenPgpWriteError::InvalidArgument),
+    }
+}
+
+fn finish_compression<W>(
+    mut encoder: W,
+    input: &[u8],
+) -> Result<Zeroizing<Vec<u8>>, OpenPgpWriteError>
+where
+    W: Write + CompressionWriter,
+{
+    encoder
+        .write_all(input)
+        .map_err(|_| OpenPgpWriteError::Internal)?;
+    encoder
+        .finish()
+        .map_err(|_| OpenPgpWriteError::Internal)?
+        .into_zeroizing()
+        .map_err(|_| OpenPgpWriteError::ResourceLimit)
+}
+
+trait CompressionWriter {
+    fn finish(self) -> std::io::Result<SecretVec>;
+}
+
+impl CompressionWriter for DeflateEncoder<SecretVec> {
+    fn finish(self) -> std::io::Result<SecretVec> {
+        DeflateEncoder::finish(self)
+    }
+}
+
+impl CompressionWriter for ZlibEncoder<SecretVec> {
+    fn finish(self) -> std::io::Result<SecretVec> {
+        ZlibEncoder::finish(self)
+    }
+}
+
+fn literal_packet_body_len(content: &[u8], file_name: &[u8]) -> Result<u32, OpenPgpWriteError> {
+    1_usize
+        .checked_add(1)
+        .and_then(|value| value.checked_add(file_name.len()))
+        .and_then(|value| value.checked_add(4))
+        .and_then(|value| value.checked_add(content.len()))
+        .and_then(|value| u32::try_from(value).ok())
+        .ok_or(OpenPgpWriteError::ResourceLimit)
+}
+
+fn write_literal_packet(
+    output: &mut impl Write,
+    content: &[u8],
+    file_name: &[u8],
+    literal_time: Timestamp,
+) -> Result<(), OpenPgpWriteError> {
+    let file_name_len =
+        u8::try_from(file_name.len()).map_err(|_| OpenPgpWriteError::InvalidArgument)?;
+    let body_len = literal_packet_body_len(content, file_name)?;
+    PacketHeader::new_fixed(Tag::LiteralData, body_len)
+        .to_writer(output)
+        .map_err(|_| OpenPgpWriteError::Internal)?;
+    output
+        .write_all(&[b'b', file_name_len])
+        .and_then(|()| output.write_all(file_name))
+        .and_then(|()| output.write_all(&literal_time.as_secs().to_be_bytes()))
+        .and_then(|()| output.write_all(content))
+        .map_err(|_| OpenPgpWriteError::Internal)
+}
+
+fn create_inline_signature(
+    packet: SecretPacketRef<'_>,
+    content: &[u8],
+    signature_time: Timestamp,
+    intended_recipients: &[Fingerprint],
+) -> Result<(OnePassSignature, pgp::packet::Signature), OpenPgpWriteError> {
+    if is_rsa_private_algorithm(packet.algorithm()) {
+        let adapter = AwsLcRsaSecretKey::new(packet)?;
+        create_inline_signature_with_key(&adapter, content, signature_time, intended_recipients)
+    } else {
+        match packet {
+            SecretPacketRef::Primary(key) => {
+                create_inline_signature_with_key(key, content, signature_time, intended_recipients)
+            }
+            SecretPacketRef::Subkey(key) => {
+                create_inline_signature_with_key(key, content, signature_time, intended_recipients)
+            }
+        }
+    }
+}
+
+fn create_inline_signature_with_key<K>(
+    key: &K,
+    content: &[u8],
+    signature_time: Timestamp,
+    intended_recipients: &[Fingerprint],
+) -> Result<(OnePassSignature, pgp::packet::Signature), OpenPgpWriteError>
+where
+    K: SigningKey,
+{
+    let (config, one_pass) = inline_signature_setup(key, signature_time, intended_recipients)?;
+    let signature = config
+        .sign(key, &Password::empty(), Cursor::new(content))
+        .map_err(|_| OpenPgpWriteError::CryptoFailure)?;
+    Ok((one_pass, signature))
+}
+
+fn encrypt_composed_message(
+    plaintext: &[u8],
+    recipients: &[PublicComponent],
+    mode: ProtectionMode,
+    symmetric_algorithm: SymmetricKeyAlgorithm,
+) -> Result<Vec<u8>, OpenPgpWriteError> {
+    let mut rng = AwsLcRng;
+    let session_key = symmetric_algorithm.new_session_key(rng);
+    let mut output = Vec::new();
+    for recipient in recipients {
+        encrypt_session_key_for_recipient(
+            &mut rng,
+            &session_key,
+            recipient,
+            mode,
+            symmetric_algorithm,
+        )
+        .and_then(|packet| packet.to_writer_with_header(&mut output))
+        .map_err(|_| OpenPgpWriteError::CryptoFailure)?;
+    }
+    match mode {
+        ProtectionMode::SeipdV1Mdc => {
+            write_seipd_v1(
+                &mut output,
+                plaintext,
+                &session_key,
+                &mut rng,
+                symmetric_algorithm,
+            )?;
+        }
+        ProtectionMode::SeipdV2Aead => {
+            write_seipd_v2(
+                &mut output,
+                plaintext,
+                &session_key,
+                &mut rng,
+                symmetric_algorithm,
+            )?;
+        }
+        ProtectionMode::GnupgOcb => {
+            write_gnupg_ocb(&mut output, plaintext, &session_key, &mut rng)?;
+        }
+    }
+    Ok(output)
+}
+
+fn write_seipd_v1(
+    output: &mut Vec<u8>,
+    plaintext: &[u8],
+    session_key: &RawSessionKey,
+    rng: &mut AwsLcRng,
+    symmetric_algorithm: SymmetricKeyAlgorithm,
+) -> Result<(), OpenPgpWriteError> {
+    let encrypted_len = symmetric_algorithm
+        .encrypted_protected_len(plaintext.len())
+        .checked_add(1)
+        .and_then(|value| u32::try_from(value).ok())
+        .ok_or(OpenPgpWriteError::ResourceLimit)?;
+    PacketHeader::new_fixed(Tag::SymEncryptedProtectedData, encrypted_len)
+        .to_writer(output)
+        .map_err(|_| OpenPgpWriteError::Internal)?;
+    output.push(1);
+    symmetric_algorithm
+        .stream_encryptor(rng, session_key.as_ref(), Cursor::new(plaintext))
+        .and_then(|mut encryptor| encryptor.read_to_end(output).map_err(Into::into))
+        .map_err(|_| OpenPgpWriteError::CryptoFailure)?;
+    Ok(())
+}
+
+fn write_seipd_v2(
+    output: &mut Vec<u8>,
+    plaintext: &[u8],
+    session_key: &RawSessionKey,
+    rng: &mut AwsLcRng,
+    symmetric_algorithm: SymmetricKeyAlgorithm,
+) -> Result<(), OpenPgpWriteError> {
+    SymEncryptedProtectedData::encrypt_seipdv2(
+        rng,
+        symmetric_algorithm,
+        AeadAlgorithm::Ocb,
+        ChunkSize::C64KiB,
+        session_key.as_ref(),
+        plaintext,
+    )
+    .and_then(|packet| packet.to_writer_with_header(output))
+    .map_err(|_| OpenPgpWriteError::CryptoFailure)
+}
+
+fn write_gnupg_ocb(
+    output: &mut Vec<u8>,
+    plaintext: &[u8],
+    session_key: &RawSessionKey,
+    rng: &mut AwsLcRng,
+) -> Result<(), OpenPgpWriteError> {
+    let chunks = plaintext.len().div_ceil(GNUPG_AEAD_CHUNK_BYTES);
+    let body_len = 4_usize
+        .checked_add(15)
+        .and_then(|value| value.checked_add(plaintext.len()))
+        .and_then(|value| value.checked_add(chunks.checked_mul(AEAD_TAG_BYTES)?))
+        .and_then(|value| value.checked_add(AEAD_TAG_BYTES))
+        .and_then(|value| u32::try_from(value).ok())
+        .ok_or(OpenPgpWriteError::ResourceLimit)?;
+    PacketHeader::new_fixed(Tag::GnupgAeadData, body_len)
+        .to_writer(output)
+        .map_err(|_| OpenPgpWriteError::Internal)?;
+    output.extend_from_slice(&[
+        1,
+        u8::from(SymmetricKeyAlgorithm::AES256),
+        u8::from(AeadAlgorithm::Ocb),
+        GNUPG_AEAD_CHUNK_OCTET,
+    ]);
+    let mut iv = [0_u8; 15];
+    rng.try_fill_bytes(&mut iv)
+        .map_err(|_| OpenPgpWriteError::CryptoFailure)?;
+    output.extend_from_slice(&iv);
+
+    // The patched OCB implementation erases both AES-256's expanded key and
+    // all OCB L-table state on Drop. Keep this explicit type shape auditable.
+    let cipher = Aes256Ocb::new_from_slice(session_key.as_ref())
+        .map_err(|_| OpenPgpWriteError::CryptoFailure)?;
+    let mut index = 0_u64;
+    let mut written = 0_u64;
+    for chunk in plaintext.chunks(GNUPG_AEAD_CHUNK_BYTES) {
+        let nonce = gnupg_ocb_nonce(&iv, index);
+        let associated_data = gnupg_ocb_associated_data(index);
+        let mut encrypted = chunk.to_vec();
+        let tag = cipher
+            .encrypt_in_place_detached(
+                Nonce::<U15>::from_slice(&nonce),
+                &associated_data,
+                &mut encrypted,
+            )
+            .map_err(|_| OpenPgpWriteError::CryptoFailure)?;
+        output.extend_from_slice(&encrypted);
+        output.extend_from_slice(&tag);
+        encrypted.zeroize();
+        written = written
+            .checked_add(chunk.len() as u64)
+            .ok_or(OpenPgpWriteError::ResourceLimit)?;
+        index = index
+            .checked_add(1)
+            .ok_or(OpenPgpWriteError::ResourceLimit)?;
+    }
+    let nonce = gnupg_ocb_nonce(&iv, index);
+    let mut final_associated_data = gnupg_ocb_associated_data(index).to_vec();
+    final_associated_data.extend_from_slice(&written.to_be_bytes());
+    let mut empty = Vec::new();
+    let final_tag = cipher
+        .encrypt_in_place_detached(
+            Nonce::<U15>::from_slice(&nonce),
+            &final_associated_data,
+            &mut empty,
+        )
+        .map_err(|_| OpenPgpWriteError::CryptoFailure)?;
+    output.extend_from_slice(&final_tag);
+    final_associated_data.zeroize();
+    iv.zeroize();
+    Ok(())
+}
+
+#[derive(Default)]
+struct SecretVec(SecretChunks);
+
+impl SecretVec {
+    fn into_zeroizing(self) -> Result<Zeroizing<Vec<u8>>, ()> {
+        self.0.into_zeroizing()
+    }
+}
+
+impl Write for SecretVec {
+    fn write(&mut self, buffer: &[u8]) -> std::io::Result<usize> {
+        if buffer.is_empty() {
+            return Ok(0);
+        }
+        let mut chunk = Zeroizing::new(Vec::new());
+        chunk
+            .try_reserve_exact(buffer.len())
+            .map_err(|_| std::io::Error::other("compressed secret output allocation failed"))?;
+        chunk.extend_from_slice(buffer);
+        self.0
+            .push(chunk, usize::MAX)
+            .map_err(|()| std::io::Error::other("compressed secret output allocation failed"))?;
+        Ok(buffer.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
 }

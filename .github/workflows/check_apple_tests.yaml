@@ -1,0 +1,184 @@
+name: "✔️ Check Apple Tests"
+
+on:
+  workflow_dispatch:
+    inputs:
+      cache-write-only:
+        description: 'Cache write only'
+        required: false
+        default: false
+        type: boolean
+  # Skip changes that only Android and desktop JVM targets compile, and
+  # changes that no test reads.
+  push:
+    branches:
+      - master
+    paths:
+      - '**'
+      - '!**/*.md'
+      - '!**/src/android*/**'
+      - '!**/src/desktop*/**'
+      - '!**/src/jvm*/**'
+      - '!.github/**'
+      - '!.vscode/**'
+      - '!androidApp/**'
+      - '!androidBenchmark/**'
+      - '!androidLibAutofill/**'
+      - '!androidGpgAgent/**'
+      - '!androidSshAgent/**'
+      - '!androidTest/**'
+      - '!artwork/**'
+      - '!cla/**'
+      - '!common/src/commonMain/composeResources/files/*.json'
+      - '!config/detekt/**'
+      - '!desktopApp/**'
+      - '!desktopBrowserHost/**'
+      - '!desktopLibJvm/**'
+      - '!desktopLibNative/**'
+      - '!detektRules/**'
+      - '!feature/android-ipc-android/**'
+      - '!feature/qr-scanner-android/**'
+      - '!integration/**'
+      - '!listing/**'
+      - '!screenshots/**'
+      - '!scripts/**'
+      - '!server/**'
+      - '!wearApp/**'
+      - '!wiki/**'
+      - '.github/actions/setup_gradle/**'
+      - '.github/actions/setup_rust/**'
+      - '.github/actions/setup_xcode/**'
+      - '.github/workflows/check_apple_tests.yaml'
+  pull_request:
+    branches:
+      - master
+    paths:
+      - '**'
+      - '!**/*.md'
+      - '!**/src/android*/**'
+      - '!**/src/desktop*/**'
+      - '!**/src/jvm*/**'
+      - '!.github/**'
+      - '!.vscode/**'
+      - '!androidApp/**'
+      - '!androidBenchmark/**'
+      - '!androidLibAutofill/**'
+      - '!androidGpgAgent/**'
+      - '!androidSshAgent/**'
+      - '!androidTest/**'
+      - '!artwork/**'
+      - '!cla/**'
+      - '!common/src/commonMain/composeResources/files/*.json'
+      - '!config/detekt/**'
+      - '!desktopApp/**'
+      - '!desktopBrowserHost/**'
+      - '!desktopLibJvm/**'
+      - '!desktopLibNative/**'
+      - '!detektRules/**'
+      - '!feature/android-ipc-android/**'
+      - '!feature/qr-scanner-android/**'
+      - '!integration/**'
+      - '!listing/**'
+      - '!screenshots/**'
+      - '!scripts/**'
+      - '!server/**'
+      - '!wearApp/**'
+      - '!wiki/**'
+      - '.github/actions/setup_gradle/**'
+      - '.github/actions/setup_rust/**'
+      - '.github/actions/setup_xcode/**'
+      - '.github/workflows/check_apple_tests.yaml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check-apple-localizations:
+    name: Check Compiled Apple Localizations
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup_gradle
+        with:
+          cache-write-only: ${{ inputs.cache-write-only || false }}
+      - name: Generate Apple catalogs
+        run: xcode/scripts/generate-strings.sh
+      - name: Compile and verify the generated Apple catalog
+        env:
+          UNLOCALIZED_RESOURCES_FOLDER_PATH: apple-localizations
+        run: |
+          export BUILT_PRODUCTS_DIR="$RUNNER_TEMP"
+          mkdir -p "$BUILT_PRODUCTS_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
+          xcrun xcstringstool compile \
+            --output-directory "$BUILT_PRODUCTS_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH" \
+            appleUi/Sources/KeyguardUI/Resources/Localizable.xcstrings
+          python3 xcode/scripts/verify-apple-strings.py
+      - name: Compile the generated Info.plist catalog
+        run: |
+          mkdir -p "$RUNNER_TEMP/info-plist-localizations"
+          xcrun xcstringstool compile \
+            --output-directory "$RUNNER_TEMP/info-plist-localizations" \
+            iosApp/Resources/InfoPlist.xcstrings
+      - name: Verify iOS privacy source manifests
+        run: python3 xcode/scripts/verify-ios-privacy.py
+      - name: Test native startup package evidence checks
+        run: python3 -m unittest discover -s xcode/scripts -p 'test_verify_macos_startup_package.py'
+
+  check-apple-billing:
+    name: Check Apple Billing
+    # Kotlin/Native platform libraries need the Xcode 26.4+ SDK; macos-15 tops out at Xcode 26.3.
+    runs-on: macos-26
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup_gradle
+        with:
+          cache-write-only: ${{ inputs.cache-write-only || false }}
+      # Select it before Gradle, so KeyguardShared and the Swift tests share one SDK.
+      - uses: ./.github/actions/setup_xcode
+      - uses: ./.github/actions/setup_rust
+        with:
+          targets: "aarch64-apple-darwin,aarch64-apple-ios,aarch64-apple-ios-sim"
+      - name: Prepare SQLCipher integration tests
+        run: bash xcode/scripts/prepare-sqlcipher-tests.sh
+      - name: Build Apple billing and license tests
+        run: >-
+          ./gradlew --max-workers=1 :appleApp:macosArm64Test :appleApp:assembleKeyguardSharedDebugXCFramework
+          -PsqlCipherXcframeworkDir="$PWD/build/sqlcipher-tests/SQLCipher.xcframework"
+          :common:macosArm64SqlCipherTest
+          :util:s3:macosArm64Test
+      - name: Generate Xcode projects
+        run: |
+          brew install xcodegen
+          xcode/scripts/generate-projects.sh
+      - name: Run StoreKit regression tests
+        run: xcode/scripts/test-apple-billing.sh -resultBundlePath apple-billing-tests.xcresult
+      - name: Run Swift startup and native activation regressions
+        run: swift test --package-path appleUi --filter 'NativeWindowActivationTests|AppStartupRecoveryTests'
+      - name: Run required macOS startup GUI regressions
+        run: sh xcode/scripts/test-macos-startup.sh -resultBundlePath apple-startup-tests.xcresult
+      - name: Upload Apple billing test reports
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: apple-billing-test-reports
+          path: |
+            apple-billing-tests.xcresult
+            apple-startup-tests.xcresult
+            appleApp/build/test-results/**
+            appleApp/build/reports/tests/**
+            common/build/test-results/macosArm64SqlCipherTest/**
+            common/build/reports/tests/macosArm64SqlCipherTest/**
+            util/s3/build/test-results/macosArm64Test/**
+            util/s3/build/reports/tests/macosArm64Test/**
+          if-no-files-found: ignore
+          retention-days: 21

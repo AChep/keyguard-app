@@ -8,21 +8,22 @@ import com.artemchep.keyguard.common.model.AttachmentPreviewLimits
 import com.artemchep.keyguard.common.model.AttachmentPreviewPayload
 import com.artemchep.keyguard.common.model.AttachmentPreviewPolicy
 import com.artemchep.keyguard.common.model.AttachmentPreviewRequest
-import com.artemchep.keyguard.common.service.clipboard.ClipboardService
+import com.artemchep.keyguard.common.service.crypto.PemBlock
+import com.artemchep.keyguard.common.service.crypto.PemParseResult
 import com.artemchep.keyguard.common.service.download.DownloadManager
 import com.artemchep.keyguard.common.service.download.DownloadProgress
 import com.artemchep.keyguard.common.service.download.DownloadQueueRequest
 import com.artemchep.keyguard.common.usecase.CanPreviewAttachment
-import com.artemchep.keyguard.common.usecase.CopyText
 import com.artemchep.keyguard.common.usecase.GetAttachmentPreview
 import com.artemchep.keyguard.common.usecase.impl.CanPreviewAttachmentImpl
-import com.artemchep.keyguard.feature.navigation.state.TranslatorScope
+import com.artemchep.keyguard.test.testCopyText
+import com.artemchep.keyguard.util.gzip.gzip
+import dev.snipme.highlights.model.SyntaxLanguage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
-import org.jetbrains.compose.resources.PluralStringResource
-import org.jetbrains.compose.resources.StringResource
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
@@ -63,7 +64,7 @@ class AttachmentPreviewStateProducerTest {
         val content = decodeTextPreview(
             fileName = "notes.txt",
             bytes = "hello".encodeToByteArray(),
-            copyText = createCopyText(),
+            copyText = testCopyText(),
         )
 
         val text = assertIs<AttachmentPreviewContent.Text>(content)
@@ -77,7 +78,7 @@ class AttachmentPreviewStateProducerTest {
         val content = decodeTextPreview(
             fileName = "README.md",
             bytes = "# Hello".encodeToByteArray(),
-            copyText = createCopyText(),
+            copyText = testCopyText(),
         )
 
         val markdown = assertIs<AttachmentPreviewContent.Markdown>(content)
@@ -87,11 +88,66 @@ class AttachmentPreviewStateProducerTest {
     }
 
     @Test
+    fun `csv files decode as table content`() {
+        val source = "name,url\nGitHub,https://github.com"
+        val content = decodeTextPreview(
+            fileName = "logins.csv",
+            bytes = source.encodeToByteArray(),
+            copyText = testCopyText(),
+        )
+
+        val table = assertIs<AttachmentPreviewContent.Table>(content)
+        assertEquals(source, table.text)
+        assertEquals(
+            listOf(
+                listOf("name", "url"),
+                listOf("GitHub", "https://github.com"),
+            ),
+            table.table.rows,
+        )
+    }
+
+    @Test
+    fun `csv files detect the semicolon delimiter`() {
+        val content = decodeTextPreview(
+            fileName = "prices.csv",
+            bytes = "item;price\ntea;1,50".encodeToByteArray(),
+            copyText = testCopyText(),
+        )
+
+        val table = assertIs<AttachmentPreviewContent.Table>(content)
+        assertEquals(listOf("tea", "1,50"), table.table.rows[1])
+    }
+
+    @Test
+    fun `tsv files split on tabs`() {
+        val content = decodeTextPreview(
+            fileName = "data.tsv",
+            bytes = "a,b\tc\n1\t2".encodeToByteArray(),
+            copyText = testCopyText(),
+        )
+
+        val table = assertIs<AttachmentPreviewContent.Table>(content)
+        assertEquals(listOf("a,b", "c"), table.table.rows[0])
+    }
+
+    @Test
+    fun `malformed csv files fall back to text content`() {
+        val content = decodeTextPreview(
+            fileName = "broken.csv",
+            bytes = "name,notes\nGitHub,\"unterminated".encodeToByteArray(),
+            copyText = testCopyText(),
+        )
+
+        assertIs<AttachmentPreviewContent.Text>(content)
+    }
+
+    @Test
     fun `text decode rejects nul bytes`() {
         val content = decodeTextPreview(
             fileName = "notes.txt",
             bytes = byteArrayOf('a'.code.toByte(), 0, 'b'.code.toByte()),
-            copyText = createCopyText(),
+            copyText = testCopyText(),
         )
 
         val error = assertIs<AttachmentPreviewContent.Error>(content)
@@ -107,7 +163,7 @@ class AttachmentPreviewStateProducerTest {
                 0xBB.toByte(),
                 0xBF.toByte(),
             ) + "hello".encodeToByteArray(),
-            copyText = createCopyText(),
+            copyText = testCopyText(),
         )
 
         val text = assertIs<AttachmentPreviewContent.Text>(content)
@@ -128,7 +184,7 @@ class AttachmentPreviewStateProducerTest {
             ),
             Triple(
                 args.copy(
-                    fileName = "archive.zip",
+                    fileName = "archive.7z",
                     encryptedSize = 1L,
                 ),
                 CanPreviewAttachmentImpl(),
@@ -153,7 +209,9 @@ class AttachmentPreviewStateProducerTest {
                 canPreviewAttachment = canPreviewAttachment,
                 getAttachmentPreview = getAttachmentPreview,
                 downloadManager = downloadManager,
-                copyText = createCopyText(),
+                copyText = testCopyText(),
+                gpgKeyDecoder = testGpgKeyDecoder(),
+                pemDecoder = testPemDecoder(),
             )
 
             val error = assertIs<AttachmentPreviewContent.Error>(state.content)
@@ -173,7 +231,9 @@ class AttachmentPreviewStateProducerTest {
             canPreviewAttachment = CanPreviewAttachmentImpl(),
             getAttachmentPreview = getAttachmentPreview,
             downloadManager = downloadManager,
-            copyText = createCopyText(),
+            copyText = testCopyText(),
+            gpgKeyDecoder = testGpgKeyDecoder(),
+            pemDecoder = testPemDecoder(),
         )
 
         val text = assertIs<AttachmentPreviewContent.Text>(state.content)
@@ -183,31 +243,121 @@ class AttachmentPreviewStateProducerTest {
         assertEquals(123L, getAttachmentPreview.lastRequest?.encryptedSize)
     }
 
-    private fun createCopyText(): CopyText = CopyText(
-        clipboardService = object : ClipboardService {
-            override fun setPrimaryClip(
-                value: String,
-                concealed: Boolean,
-            ) = Unit
+    @Test
+    fun `gzip files decode as the file they wrap`() = runTest {
+        val state = createGzipPreviewState(
+            fileName = "Main.kt.gz",
+            bytes = "fun main() = Unit".encodeToByteArray().gzip(),
+        )
 
-            override fun clearPrimaryClip() = Unit
+        val text = assertIs<AttachmentPreviewContent.Text>(state.content)
+        assertEquals("fun main() = Unit", text.text)
+        assertEquals(SyntaxLanguage.KOTLIN, text.syntaxLanguage)
+        assertEquals("Main.kt.gz", state.fileName)
+    }
 
-            override fun hasCopyNotification(): Boolean = true
-        },
-        translator = object : TranslatorScope {
-            override suspend fun translate(res: StringResource): String = res.toString()
+    @Test
+    fun `gzip tsv files split on tabs`() = runTest {
+        val state = createGzipPreviewState(
+            fileName = "data.tsv.gz",
+            bytes = "a,b\tc\n1\t2".encodeToByteArray().gzip(),
+        )
 
-            override suspend fun translate(res: StringResource, vararg args: Any): String =
-                res.toString()
+        val table = assertIs<AttachmentPreviewContent.Table>(state.content)
+        assertEquals(listOf("a,b", "c"), table.table.rows[0])
+    }
 
-            override suspend fun translate(
-                res: PluralStringResource,
-                quantity: Int,
-                vararg args: Any,
-            ): String = res.toString()
-        },
-        onMessage = {},
+    @Test
+    fun `damaged gzip files return gzip error`() = runTest {
+        val state = createGzipPreviewState(
+            fileName = "app.log.gz",
+            bytes = "not gzip".encodeToByteArray(),
+        )
+
+        val error = assertIs<AttachmentPreviewContent.Error>(state.content)
+        assertEquals(AttachmentPreviewError.GzipInvalid, error.type)
+    }
+
+    @Test
+    fun `gzip files over the decompressed limit return gzip too large error`() = runTest {
+        val size = AttachmentPreviewLimits.MAX_ENTRY_PREVIEW_BYTES.toInt() + 1
+        val state = createGzipPreviewState(
+            fileName = "app.log.gz",
+            bytes = ByteArray(size) { 'a'.code.toByte() }.gzip(),
+        )
+
+        val error = assertIs<AttachmentPreviewContent.Error>(state.content)
+        assertEquals(AttachmentPreviewError.GzipTooLarge, error.type)
+    }
+
+    @Test
+    fun `gzip files of an unsupported type are not inflated`() = runTest {
+        val state = createGzipPreviewState(
+            fileName = "backup.tar.gz",
+            bytes = "not gzip".encodeToByteArray(),
+            canPreviewAttachment = StaticCanPreviewAttachment(AttachmentPreviewPolicy.Previewable),
+        )
+
+        val error = assertIs<AttachmentPreviewContent.Error>(state.content)
+        assertEquals(AttachmentPreviewError.UnsupportedFileType, error.type)
+    }
+
+    @Test
+    fun `gzip files leave the payload bytes as they are`() = runTest {
+        val bytes = "hello".encodeToByteArray().gzip()
+        val original = bytes.copyOf()
+        createGzipPreviewState(
+            fileName = "app.log.gz",
+            bytes = bytes,
+        )
+
+        assertContentEquals(original, bytes)
+    }
+
+    private suspend fun createGzipPreviewState(
+        fileName: String,
+        bytes: ByteArray,
+        canPreviewAttachment: CanPreviewAttachment = CanPreviewAttachmentImpl(),
+        pemDecoder: AttachmentPreviewPemDecoder = testPemDecoder(),
+    ) = createAttachmentPreviewState(
+        args = args.copy(fileName = fileName),
+        canPreviewAttachment = canPreviewAttachment,
+        getAttachmentPreview = CountingGetAttachmentPreview(bytes),
+        downloadManager = FakeDownloadManager(status = DownloadProgress.None),
+        copyText = testCopyText(),
+        gpgKeyDecoder = testGpgKeyDecoder(),
+        pemDecoder = pemDecoder,
     )
+
+    @Test
+    fun `gzip JSON produces a tree while preserving source`() = runTest {
+        val source = "{\"enabled\":true}"
+        val state = createGzipPreviewState("config.json.gz", source.encodeToByteArray().gzip())
+        val content = assertIs<AttachmentPreviewContent.Json>(state.content)
+        assertEquals(source, content.text)
+        assertEquals(null, content.preview.error)
+        assertEquals(SyntaxLanguage.DEFAULT, content.syntaxLanguage)
+    }
+
+    @Test
+    fun `gzip PEM files inflate and decode as pem content`() = runTest {
+        val source = "-----BEGIN CERTIFICATE-----\nAQID\n-----END CERTIFICATE-----\n"
+        val decoder = testPemDecoder(
+            parser = testPemParser(
+                PemParseResult.Success(
+                    blocks = listOf(PemBlock.Opaque(label = "CERTIFICATE", byteLength = 3)),
+                ),
+            ),
+        )
+        val state = createGzipPreviewState(
+            fileName = "bundle.pem.gz",
+            bytes = source.encodeToByteArray().gzip(),
+            pemDecoder = decoder,
+        )
+        val content = assertIs<AttachmentPreviewContent.Pem>(state.content)
+        assertEquals(source, content.source?.text)
+        assertEquals("bundle.pem.gz", state.fileName)
+    }
 }
 
 private class StaticCanPreviewAttachment(
@@ -253,7 +403,9 @@ private class FakeDownloadManager(
     ) = error("Unexpected remove.")
 }
 
-private class CountingGetAttachmentPreview : GetAttachmentPreview {
+private class CountingGetAttachmentPreview(
+    private val bytes: ByteArray = "ok".encodeToByteArray(),
+) : GetAttachmentPreview {
     var calls = 0
         private set
     var lastRequest: AttachmentPreviewRequest? = null
@@ -267,7 +419,7 @@ private class CountingGetAttachmentPreview : GetAttachmentPreview {
         AttachmentPreviewPayload(
             fileName = request.fileName,
             encryptedSize = request.encryptedSize ?: 1L,
-            bytes = "ok".encodeToByteArray(),
+            bytes = bytes,
         )
     }
 }

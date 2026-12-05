@@ -3,37 +3,34 @@ package com.artemchep.keyguard.common.service.relays.repo
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.effectMap
 import com.artemchep.keyguard.common.model.DGeneratorEmailRelay
+import com.artemchep.keyguard.common.service.appsync.AppSyncRecorder
+import com.artemchep.keyguard.common.service.appsync.recordPut
+import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.service.state.impl.toJson
 import com.artemchep.keyguard.common.service.state.impl.toMap
 import com.artemchep.keyguard.common.util.sqldelight.flatMapQueryToList
-import com.artemchep.keyguard.common.service.database.DatabaseDispatcher
-import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
-import com.artemchep.keyguard.data.GeneratorEmailRelayQueries
+import com.artemchep.keyguard.data.Database
+import com.artemchep.keyguard.feature.p2psync.model.EntryKind
 import kotlinx.collections.immutable.toPersistentMap
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
-import org.kodein.di.DirectDI
-import org.kodein.di.instance
 
+/**
+ * The email forwarders. Every write records the change for linked apps, in the same
+ * transaction, see [AppSyncRecorder].
+ */
 class GeneratorEmailRelayRepositoryImpl(
     private val databaseManager: VaultDatabaseManager,
     private val json: Json,
     private val dispatcher: CoroutineDispatcher,
+    private val recorder: AppSyncRecorder = AppSyncRecorder.None,
 ) : GeneratorEmailRelayRepository {
-    constructor(
-        directDI: DirectDI,
-    ) : this(
-        databaseManager = directDI.instance(),
-        json = directDI.instance(),
-        dispatcher = directDI.instance(tag = DatabaseDispatcher),
-    )
-
     override fun get(): Flow<List<DGeneratorEmailRelay>> =
-        daoEffect { dao ->
-            dao.get(1000)
+        databaseEffect { db ->
+            db.generatorEmailRelayQueries.get(1000)
         }
             .flatMapQueryToList(dispatcher)
             .map { entities ->
@@ -63,49 +60,57 @@ class GeneratorEmailRelayRepositoryImpl(
             }
 
     override fun put(model: DGeneratorEmailRelay): IO<Unit> =
-        daoEffect { dao ->
+        databaseEffect { db ->
+            val dao = db.generatorEmailRelayQueries
             val data = json.encodeToString(model.data.toJson())
-            val id = model.id?.toLongOrNull()
-            if (id != null) {
-                dao.update(
-                    id = id,
-                    name = model.name,
-                    type = model.type,
-                    data = data,
-                    createdAt = model.createdDate,
-                )
-            } else {
-                dao.insert(
-                    name = model.name,
-                    type = model.type,
-                    data = data,
-                    createdAt = model.createdDate,
-                )
-            }
+            recorder.recordPut(
+                database = db,
+                kind = EntryKind.EMAIL_FORWARDER,
+                find = { model.id?.toLongOrNull()?.let { id -> dao.getById(id).executeAsOneOrNull() } },
+                syncIdOf = { it.syncId },
+                update = { existing ->
+                    dao.update(
+                        id = existing.id,
+                        name = model.name,
+                        type = model.type,
+                        data = data,
+                        createdAt = model.createdDate,
+                    )
+                },
+                insert = { syncId ->
+                    dao.insert(
+                        name = model.name,
+                        type = model.type,
+                        data = data,
+                        createdAt = model.createdDate,
+                        syncId = syncId,
+                    )
+                },
+            )
         }
 
     override fun removeAll(): IO<Unit> =
-        daoEffect { dao ->
-            dao.deleteAll()
-        }
-
-    override fun removeByIds(ids: Set<String>): IO<Unit> =
-        daoEffect { dao ->
-            dao.transaction {
-                ids.forEach {
-                    val id = it.toLongOrNull()
-                        ?: return@forEach
-                    dao.deleteByIds(id)
-                }
+        databaseEffect { db ->
+            val dao = db.generatorEmailRelayQueries
+            recorder.record(db, EntryKind.EMAIL_FORWARDER, ids = { dao.getSyncIds().executeAsList() }) {
+                dao.deleteAll()
             }
         }
 
-    private inline fun <T> daoEffect(
-        crossinline block: suspend (GeneratorEmailRelayQueries) -> T,
+    override fun removeByIds(ids: Set<String>): IO<Unit> =
+        databaseEffect { db ->
+            val dao = db.generatorEmailRelayQueries
+            val localIds = ids.mapNotNull { it.toLongOrNull() }
+            recorder.record(db, EntryKind.EMAIL_FORWARDER, ids = { dao.getSyncIdsByIds(localIds).executeAsList() }) {
+                dao.deleteByIds(localIds)
+            }
+        }
+
+    private inline fun <T> databaseEffect(
+        crossinline block: suspend (Database) -> T,
     ): IO<T> = databaseManager
         .get()
         .effectMap(dispatcher) { db ->
-            val dao = db.generatorEmailRelayQueries
-            block(dao)
+            block(db)
         }
 }

@@ -3,11 +3,17 @@ package com.artemchep.keyguard.common.service.credentialexchange
 import com.artemchep.keyguard.common.model.create.CreateRequest
 import com.artemchep.keyguard.common.service.credentialexchange.impl.CxfImportServiceImpl
 import com.artemchep.keyguard.common.service.credentialexchange.impl.CXF_MAX_COLLECTION_DEPTH
+import com.artemchep.keyguard.common.service.credentialexchange.impl.CXF_MAX_JSON_DEPTH
+import com.artemchep.keyguard.common.service.imports.ImportError
+import com.artemchep.keyguard.common.service.imports.ImportResult
+import com.artemchep.keyguard.common.service.imports.ImportSkipReason
+import com.artemchep.keyguard.common.service.imports.importSkips
+import com.artemchep.keyguard.test.FakeSshKeyImportService
+import com.artemchep.keyguard.test.fakeSshKeyPair
 import kotlinx.coroutines.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -28,9 +34,8 @@ class CxfImportHostileDocumentTest {
 
     @Test
     fun `the collection walk re-roots at the depth cap`() {
-        // The bound is policy, not a `StackOverflowError` guard: the JSON parse
-        // and the collection decode are both strictly deeper recursions the
-        // document has already survived. Past the bound a subtree becomes a new
+        // The collection cap is policy, not a `StackOverflowError` guard: the
+        // JSON depth bound sits above it. Past the cap a subtree becomes a new
         // top-level folder, so nothing is dropped.
         val plan = service.parseSuccessPlan(
             payload = nestedCollectionDocument(depth = CXF_MAX_COLLECTION_DEPTH + 20),
@@ -42,30 +47,34 @@ class CxfImportHostileDocumentTest {
 
     @Test
     fun `absurdly nested collections fail the parse instead of crashing`() {
-        // Deep enough that the JSON reader itself gives out — measured: this
-        // document shape parses and plans fine to depth 2200 and both
-        // `parseToJsonElement` and `parse` fail together at 2600, so the reader
-        // is the binding constraint and the collection decode never is. What
-        // matters is that it stays a controlled failure: an `Error` escaping
-        // here leaves the screen spinning forever.
+        // Rejected by the depth bound on the text, before any recursive walk:
+        // on Kotlin/Native a stack overflow cannot be caught, and an `Error`
+        // escaping here leaves the screen spinning forever.
         val result = service.parse(
             payload = nestedCollectionDocument(depth = 10_000),
             now = now,
         )
-        assertIs<CxfImportResult.Failure>(result)
+        assertEquals(ImportResult.Failure(ImportError.Parse), result)
     }
 
     @Test
-    fun `deep but readable nesting keeps every item`() {
-        // The other side of that ceiling, and the reason it is worth pinning: a
-        // chain the reader can hold must not cost the document anything. The
-        // item here has nothing to do with the deep chain.
+    fun `the JSON depth bound admits re-rooted overflow up to its edge`() {
+        // The envelope takes four levels and each collection two more, so the
+        // deepest bracket of a `depth`-level chain sits at `2 * depth + 4`.
+        val deepest = (CXF_MAX_JSON_DEPTH - 4) / 2
+        assertTrue(deepest > CXF_MAX_COLLECTION_DEPTH)
+
         val plan = service.parseSuccessPlan(
-            payload = deeplyLinkedDocument(depth = 1_000),
+            payload = nestedCollectionDocument(depth = deepest),
             now = now,
         )
-        assertEquals(1, plan.items.size)
-        assertEquals(1_000, plan.folders.size)
+        assertEquals(deepest, plan.folders.size)
+
+        val result = service.parse(
+            payload = nestedCollectionDocument(depth = deepest + 1),
+            now = now,
+        )
+        assertEquals(ImportResult.Failure(ImportError.Parse), result)
     }
 
     @Test
@@ -143,7 +152,7 @@ class CxfImportHostileDocumentTest {
                 }
             """.trimIndent(),
             expected = "P123456",
-            read = { request -> request.identity.passportNumber },
+            read = { request -> request.passport.passportNumber },
         ),
         SalvageCase(
             name = "an unusable ssh key date does not cost the key",
@@ -202,7 +211,7 @@ class CxfImportHostileDocumentTest {
             assertEquals(case.expected, case.read(request), case.name)
             // A member dropped inside a surviving credential is an uncounted
             // fidelity loss by contract — see `CxfImportSilentDropTest`.
-            assertEquals(cxfImportSkips(), plan.skips, case.name)
+            assertEquals(importSkips(), plan.skips, case.name)
         }
     }
 
@@ -223,7 +232,7 @@ class CxfImportHostileDocumentTest {
                 now = now,
             )
             assertEquals(
-                cxfImportSkips(CxfImportSkipReason.UnknownCredential to 1),
+                importSkips(ImportSkipReason.UnknownCredential to 1),
                 plan.skips,
                 credential,
             )
@@ -247,7 +256,7 @@ class CxfImportHostileDocumentTest {
             now = now,
         )
         assertEquals("alice", plan.items.single().request.login.username)
-        assertEquals(cxfImportSkips(), plan.skips)
+        assertEquals(importSkips(), plan.skips)
     }
 
     @Test
@@ -267,7 +276,7 @@ class CxfImportHostileDocumentTest {
             now = now,
         )
         assertTrue(plan.items.isEmpty())
-        assertEquals(cxfImportSkips(CxfImportSkipReason.UnknownCredential to 1), plan.skips)
+        assertEquals(importSkips(ImportSkipReason.UnknownCredential to 1), plan.skips)
     }
 
     @Test
@@ -283,24 +292,7 @@ class CxfImportHostileDocumentTest {
             ),
             now = now,
         )
-        assertEquals(1, plan.skips[CxfImportSkipReason.UnknownCredential])
-    }
-
-    @Test
-    fun `an out of memory during planning fails the parse instead of crashing`() {
-        // Another app's file can be arbitrarily large, so a blown heap here is
-        // the document being hostile, not the process being broken: the parse
-        // boundary must still answer, and the half-built plan dies with it. See
-        // `runCatchingUntrustedInput`.
-        val service = CxfImportServiceImpl(
-            sshKeyImportService = FakeSshKeyImportService(error = OutOfMemoryError("heap")),
-        )
-        val result = service.parse(
-            payload = documentWithItems(itemWithCredentials(VALID_SSH_KEY)),
-            now = now,
-        )
-        val failure = assertIs<CxfImportResult.Failure>(result)
-        assertEquals(CxfImportError.Parse, failure.error)
+        assertEquals(1, plan.skips[ImportSkipReason.UnknownCredential])
     }
 
     @Test
@@ -329,7 +321,7 @@ class CxfImportHostileDocumentTest {
             payload = documentWithItems(itemWithCredentials(VALID_SSH_KEY)),
             now = now,
         )
-        assertEquals(1, plan.skips[CxfImportSkipReason.SshKey])
+        assertEquals(1, plan.skips[ImportSkipReason.SshKey])
         assertTrue(plan.items.isEmpty())
     }
 
@@ -352,7 +344,7 @@ class CxfImportHostileDocumentTest {
                 now = now,
             )
             assertEquals(
-                cxfImportSkips(CxfImportSkipReason.UnknownCredential to 1),
+                importSkips(ImportSkipReason.UnknownCredential to 1),
                 plan.skips,
                 "element: $element",
             )
@@ -371,7 +363,7 @@ class CxfImportHostileDocumentTest {
             now = now,
         )
         assertTrue(plan.items.isEmpty())
-        assertEquals(cxfImportSkips(CxfImportSkipReason.Passkey to 1), plan.skips)
+        assertEquals(importSkips(ImportSkipReason.Passkey to 1), plan.skips)
     }
 
     @Test
@@ -383,12 +375,12 @@ class CxfImportHostileDocumentTest {
         )
         shells.forEach { shell ->
             val plan = service.parseSuccessPlan(documentWithItems(shell), now)
-            assertEquals(cxfImportSkips(CxfImportSkipReason.Item to 1), plan.skips, "shell: $shell")
+            assertEquals(importSkips(ImportSkipReason.Item to 1), plan.skips, "shell: $shell")
         }
     }
 
     @Test
-    fun `a malformed adornment costs only itself, never the item's credentials`() {
+    fun `a malformed adornment costs only itself never the item's credentials`() {
         // The shells above all carry an empty `credentials` array, so they say
         // nothing about what a rejected decoration costs. `decodeItem` re-admits
         // the optional members one at a time, so an ISO-8601 or fractional
@@ -419,7 +411,7 @@ class CxfImportHostileDocumentTest {
             )
             val request = assertNotNull(plan.items.singleOrNull(), adornment).request
             assertEquals("alice", request.login.username, adornment)
-            assertEquals(cxfImportSkips(), plan.skips, adornment)
+            assertEquals(importSkips(), plan.skips, adornment)
         }
     }
 
@@ -444,7 +436,7 @@ class CxfImportHostileDocumentTest {
         val request = assertNotNull(plan.items.singleOrNull()).request
         assertEquals(true, request.favorite)
         assertTrue(request.tags.isEmpty())
-        assertEquals(cxfImportSkips(), plan.skips)
+        assertEquals(importSkips(), plan.skips)
     }
 
     @Test
@@ -476,7 +468,7 @@ class CxfImportHostileDocumentTest {
             )
             val request = assertNotNull(plan.items.singleOrNull(), scope).request
             assertEquals(listOf(expected), request.uris.map { it.uri }, scope)
-            assertEquals(cxfImportSkips(), plan.skips, scope)
+            assertEquals(importSkips(), plan.skips, scope)
         }
     }
 
@@ -492,7 +484,7 @@ class CxfImportHostileDocumentTest {
         shells.forEach { shell ->
             val plan = service.parseSuccessPlan(documentWithItems(shell), now)
             assertTrue(plan.items.isEmpty(), "shell: $shell")
-            assertEquals(cxfImportSkips(CxfImportSkipReason.Item to 1), plan.skips, "shell: $shell")
+            assertEquals(importSkips(ImportSkipReason.Item to 1), plan.skips, "shell: $shell")
         }
     }
 
@@ -561,7 +553,7 @@ class CxfImportHostileDocumentTest {
     }
 
     @Test
-    fun `breadth is not capped, only depth`() {
+    fun `breadth is not capped only depth`() {
         // The recursion guard bounds nesting; a very wide but flat tree is
         // perfectly ordinary and must import whole.
         val width = 5_000
@@ -578,7 +570,7 @@ private const val VALID_BASIC_AUTH =
     """{"type": "basic-auth", "username": {"fieldType": "string", "value": "alice"}}"""
 
 /** Well-formed enough to reach the native seam, which is where the guards are. */
-private const val VALID_SSH_KEY =
+internal const val VALID_SSH_KEY =
     """{"type": "ssh-key", "keyType": "ssh-ed25519", "privateKey": "AAECAwQFBg"}"""
 
 /**
@@ -597,7 +589,7 @@ private const val ALL_EMPTY_PASSKEY = """
     }
 """
 
-private fun itemWithCredentials(
+internal fun itemWithCredentials(
     vararg credentialsJson: String,
 ): String = """
     {

@@ -36,7 +36,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Email
@@ -77,6 +76,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
@@ -95,7 +95,9 @@ import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.feature.auth.common.VisibilityState
 import com.artemchep.keyguard.feature.auth.common.VisibilityToggle
 import com.artemchep.keyguard.feature.home.vault.component.surfaceShape
+import com.artemchep.keyguard.feature.navigation.keyboard.toKeyPress
 import com.artemchep.keyguard.platform.CurrentPlatform
+import com.artemchep.keyguard.platform.LocalWindowId
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.platform.input.IncognitoInput
@@ -129,6 +131,16 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlin.math.max
 import kotlin.math.roundToInt
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import com.artemchep.keyguard.common.service.keyboard.KeyboardShortcutsService
+import org.koin.compose.koinInject
 
 const val PLACEHOLDER_EMAIL = "username@example.com"
 
@@ -169,54 +181,6 @@ fun UrlFlatTextField(
         keyboardOptions = keyboardOptions.copy(
             autoCorrectEnabled = false,
             keyboardType = KeyboardType.Uri,
-        ),
-        keyboardActions = keyboardActions,
-        singleLine = true,
-        maxLines = 1,
-        clearButton = clearButton,
-        leading = leading,
-        trailing = trailing,
-        content = content,
-    )
-}
-
-@Composable
-fun TagFlatTextField(
-    modifier: Modifier = Modifier,
-    testTag: String? = null,
-    label: String? = null,
-    placeholder: String? = null,
-    value: TextFieldModel,
-    shapeState: Int = ShapeState.ALL,
-    expressive: Boolean = LocalExpressive.current,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
-    clearButton: Boolean = defaultClearButton(),
-    leading: (@Composable RowScope.() -> Unit)? = if (defaultLeading()) {
-        // composable
-        {
-            IconBox(
-                main = Icons.AutoMirrored.Outlined.Label,
-            )
-        }
-    } else {
-        null
-    },
-    trailing: (@Composable RowScope.() -> Unit)? = null,
-    content: (@Composable ColumnScope.() -> Unit)? = null,
-) {
-    FlatTextField(
-        modifier = modifier,
-        testTag = testTag,
-        label = label
-            ?: stringResource(Res.string.tag),
-        placeholder = placeholder,
-        value = value,
-        shapeState = shapeState,
-        expressive = expressive,
-        keyboardOptions = keyboardOptions.copy(
-            autoCorrectEnabled = false,
-            keyboardType = KeyboardType.Text,
         ),
         keyboardActions = keyboardActions,
         singleLine = true,
@@ -576,7 +540,7 @@ fun FakeFlatTextField(
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Clear,
-                                contentDescription = null,
+                                contentDescription = stringResource(Res.string.text_clear_action),
                             )
                         }
                     }
@@ -787,7 +751,8 @@ fun FlatTextField(
                         }
                     }
                 }
-                if (trailing != null) {
+                val keyboardHint = keyboardOptions.hasKeyboardHint()
+                if (trailing != null || keyboardHint) {
                     Spacer(
                         modifier = Modifier
                             .width(8.dp),
@@ -799,7 +764,12 @@ fun FlatTextField(
                             },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        trailing()
+                        if (keyboardHint) {
+                            PasswordKeyboardHint(
+                                focused = hasFocus,
+                            )
+                        }
+                        trailing?.invoke(this)
                     }
                 }
                 val isNotEmpty = fieldBuffer.value.text.isNotEmpty()
@@ -833,7 +803,7 @@ fun FlatTextField(
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Clear,
-                                contentDescription = null,
+                                contentDescription = stringResource(Res.string.text_clear_action),
                             )
                         }
                     }
@@ -1143,6 +1113,9 @@ fun PlainTextField(
     val mergedTextStyle = textStyle.merge(TextStyle(color = textColor))
     val cursorBrushColor =
         if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+    val keyboardShortcutsService =
+        if (LocalInspectionMode.current) null else koinInject<KeyboardShortcutsService>()
+    val windowId = LocalWindowId.current
 
     IncognitoInputIf(
         enabled = incognito || keyboardOptions.isPasswordInput(),
@@ -1157,6 +1130,14 @@ fun PlainTextField(
                         Modifier
                     },
                 )
+                // The text field consumes Copy even with nothing selected,
+                // which would swallow the app's copy shortcuts.
+                .onPreviewKeyEvent { event ->
+                    value.selection.collapsed &&
+                        event.isCopyKeyDown() &&
+                        event.toKeyPress()
+                            ?.let { keyboardShortcutsService?.handle(windowId, it) } == true
+                }
                 .defaultMinSize(
                     minWidth = TextFieldDefaults.MinWidth,
                 )
@@ -1197,6 +1178,11 @@ private fun IncognitoInputIf(
         content()
     }
 }
+
+private fun KeyEvent.isCopyKeyDown() =
+    type == KeyEventType.KeyDown &&
+        key == Key.C &&
+        (isCtrlPressed || isMetaPressed)
 
 private fun KeyboardOptions.isPasswordInput(): Boolean =
     keyboardType == KeyboardType.Password ||
@@ -1337,6 +1323,7 @@ fun BiFlatTextField(
     expressive: Boolean = LocalExpressive.current,
     valueVisualTransformation: VisualTransformation = VisualTransformation.None,
     valueIncognito: Boolean = false,
+    leading: (@Composable RowScope.() -> Unit)? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val labelInteractionSource = remember { MutableInteractionSource() }
@@ -1394,6 +1381,7 @@ fun BiFlatTextField(
                 incognito = valueIncognito,
             )
         },
+        leading = leading,
         trailing = trailing,
     )
 }
@@ -1499,6 +1487,7 @@ fun BiFlatContainer(
     expressive: Boolean = LocalExpressive.current,
     label: @Composable ColumnScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,
+    leading: (@Composable RowScope.() -> Unit)? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     FlatTextFieldSurface(
@@ -1511,13 +1500,21 @@ fun BiFlatContainer(
         Row(
             modifier = contentModifier
                 .padding(
-                    start = 16.dp,
+                    // A leading icon button brings its own padding.
+                    start = if (leading != null) 4.dp else 16.dp,
                     end = 8.dp,
                     top = 8.dp,
                     bottom = 8.dp,
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (leading != null) {
+                leading()
+                Spacer(
+                    modifier = Modifier
+                        .width(4.dp),
+                )
+            }
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -1568,7 +1565,7 @@ fun BiFlatContainer(
 }
 
 @Composable
-private fun FlatTextFieldSurface(
+internal fun FlatTextFieldSurface(
     modifier: Modifier = Modifier,
     isError: Boolean,
     isFocused: Boolean,
@@ -1713,3 +1710,8 @@ fun FlatTextFieldBadge(
 private fun defaultLeading(): Boolean = !CurrentPlatform.hasWatch()
 
 private fun defaultClearButton(): Boolean = !CurrentPlatform.hasWatch()
+
+// Caps Lock and the keyboard language do not change PIN digits.
+private fun KeyboardOptions.hasKeyboardHint(): Boolean =
+    keyboardType == KeyboardType.Password &&
+        !CurrentPlatform.hasWatch()

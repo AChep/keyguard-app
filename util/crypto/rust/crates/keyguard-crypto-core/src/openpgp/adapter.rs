@@ -26,8 +26,8 @@ pub(in crate::openpgp) mod write;
 
 pub(crate) use agent::{decrypt as agent_decrypt, sign as agent_sign};
 pub(crate) use mutation::{
-    reconcile_certificate_material, reconcile_certificate_material_v2, replace_user_id,
-    revoke_user_id, update_expiration,
+    reconcile_certificate_material_v2, replace_user_id, revoke_user_id, update_expiration,
+    update_user_id,
 };
 pub(crate) use read::{
     evaluate_user_id_certifications, parse_public_key, resolve_metadata, verify,
@@ -151,6 +151,13 @@ impl OpenPgpSession {
             Self::ClearSign(session) => session.update(data).map_err(write_error),
             Self::Encrypt(session) => session.update(data).map_err(write_error),
             Self::Decrypt(session) => session.update(data).map_err(write_error),
+        }
+    }
+
+    pub(crate) fn drain(&mut self) -> Result<Vec<u8>, PrimitiveError> {
+        match self {
+            Self::Decrypt(session) => session.drain().map_err(write_error),
+            _ => Err(PrimitiveError::InvalidArgument),
         }
     }
 

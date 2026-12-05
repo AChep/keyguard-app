@@ -20,6 +20,8 @@
 //! into a [`CanonicalCertificate`]. Policy evaluation happens afterwards, on
 //! the retained view in the [`CanonicalCertificate`].
 
+use crate::openpgp::crypto::verifier::OpenPgpVerifier;
+
 use std::{
     borrow::Cow,
     collections::{BTreeMap, BTreeSet},
@@ -28,8 +30,6 @@ use std::{
     sync::Arc,
 };
 
-#[cfg(test)]
-use pgp::packet::Subpacket;
 use pgp::{
     composed::{Deserializable, SignedPublicKey},
     packet::{
@@ -44,6 +44,9 @@ use thiserror::Error;
 use crate::{
     MAX_CONTROL_ENVELOPE_BYTES,
     openpgp::{
+        crypto::key_signature::{
+            direct_key_signature_digest, signature_key_hash_data, verify_key_signature_digest,
+        },
         crypto::verification::{
             cryptographic_signature_material_cmp, key_signature_verification_acceptable,
             signature_algorithm_acceptable, signature_config_is_non_exportable,
@@ -62,29 +65,24 @@ use crate::{
 
 use super::PublicComponent;
 
+mod budget;
 mod canonicalization;
 mod export;
 mod parsing;
 
+pub(crate) use budget::{ExportClassificationBudget, SignatureRehomingBudget};
 pub(crate) use canonicalization::{
     merge_public_certificate_packet_sets, normalize_expected_fingerprint,
     parse_public_certificate_packet_set_with_budget,
 };
-#[cfg(test)]
-pub(crate) use export::export_public_certificate_preserving_framing;
 pub(crate) use export::{local_public_certificate_preserving_framing, raw_packet_is_exportable};
 pub(crate) use parsing::{
     parse_public_certificate_packet_sets_with_budget, parse_single_certificate_packet_set,
 };
 
 #[cfg(test)]
-pub(crate) use parsing::parse_public_certificate_packet_sets;
-
-#[cfg(test)]
 pub(crate) use canonicalization::{
     canonicalize_public_certificate, canonicalize_public_certificate_material,
-    merge_public_certificate_documents, merge_public_certificate_material_documents,
-    merge_public_certificate_material_documents_deterministic,
 };
 
 const MAX_MERGE_PACKETS: usize = MAX_CERTIFICATE_PACKETS;
@@ -485,11 +483,6 @@ impl AttachedPackets {
         self.packets.iter()
     }
 
-    #[cfg(test)]
-    fn is_empty(&self) -> bool {
-        self.packets.is_empty()
-    }
-
     /// Inserts or merges one packet and reports whether the retained evidence
     /// changed.
     ///
@@ -652,26 +645,6 @@ impl AttachedPackets {
     }
 }
 
-/// Returns whether the packet is a certification the issuer marked local.
-///
-/// Only the hashed area is honored: an unhashed `ExportableCertification`
-/// subpacket is attacker-modifiable, and treating it as authoritative would
-/// let an intermediary suppress certifications. RFC 9580 sections 5.2.1 and
-/// 5.2.3.19 limit this instruction to certification signature types 0x10
-/// through 0x13; Direct Key, binding, and revocation signatures are distinct
-/// types and remain exportable. If signed values conflict, the last hashed
-/// occurrence wins per RFC 9580 section 5.2.3.9.
-#[cfg(test)]
-fn is_non_exportable_signature(packet: &CanonicalPacket) -> bool {
-    if packet.tag != SIGNATURE_TAG {
-        return false;
-    }
-    let Ok(signature) = parse_signature_packet(packet) else {
-        return false;
-    };
-    signature_is_non_exportable(&signature)
-}
-
 fn signature_is_non_exportable(signature: &Signature) -> bool {
     matches!(
         signature.typ(),
@@ -747,30 +720,7 @@ fn is_exportable_direct_self_signature_parsed(
     if !signature_matches_signer(&signature, primary) {
         return Ok(false);
     }
-    budget.verify(|| signature.verify_key(primary).is_ok())
-}
-
-#[cfg(test)]
-fn is_exportable_identity_self_signature(
-    packet: &CanonicalPacket,
-    identity: &CanonicalPacket,
-    primary: &PublicKey,
-    authenticated_sensitive_declarations: &BTreeSet<CanonicalPacket>,
-    budget: &mut ExportClassificationBudget,
-) -> Result<bool, CertificateMergeError> {
-    if packet.tag != SIGNATURE_TAG {
-        return Ok(false);
-    }
-    let signature = parse_signature_packet(packet)?;
-    let key = attached_packet_key_from_signature(packet, &signature)?;
-    is_exportable_identity_self_signature_parsed(
-        &key,
-        &signature,
-        identity,
-        primary,
-        authenticated_sensitive_declarations,
-        budget,
-    )
+    budget.verify(|| signature.verify_key(&OpenPgpVerifier(primary)).is_ok())
 }
 
 fn is_exportable_identity_self_signature_entry(
@@ -839,32 +789,13 @@ fn is_exportable_identity_self_signature_parsed(
     }
     budget.verify(|| {
         signature
-            .verify_certification(primary, tag, &RawIdentityBody(&identity.body))
+            .verify_certification(
+                &OpenPgpVerifier(primary),
+                tag,
+                &RawIdentityBody(&identity.body),
+            )
             .is_ok()
     })
-}
-
-#[cfg(test)]
-fn is_exportable_subkey_binding_signature(
-    packet: &CanonicalPacket,
-    subkey: &PublicSubkey,
-    primary: &PublicKey,
-    authenticated_sensitive_declarations: &BTreeSet<CanonicalPacket>,
-    budget: &mut ExportClassificationBudget,
-) -> Result<bool, CertificateMergeError> {
-    if packet.tag != SIGNATURE_TAG {
-        return Ok(false);
-    }
-    let signature = parse_signature_packet(packet)?;
-    let key = attached_packet_key_from_signature(packet, &signature)?;
-    is_exportable_subkey_binding_signature_parsed(
-        &key,
-        &signature,
-        subkey,
-        primary,
-        authenticated_sensitive_declarations,
-        budget,
-    )
 }
 
 fn is_exportable_subkey_binding_signature_entry(
@@ -908,7 +839,11 @@ fn is_exportable_subkey_binding_signature_parsed(
     if !signature_matches_signer(&signature, primary) {
         return Ok(false);
     }
-    if !budget.verify(|| signature.verify_subkey_binding(primary, subkey).is_ok())? {
+    if !budget.verify(|| {
+        signature
+            .verify_subkey_binding(&OpenPgpVerifier(primary), subkey)
+            .is_ok()
+    })? {
         return Ok(false);
     }
     if !subkey_binding_requires_cross_certification(&signature, subkey) {
@@ -978,7 +913,11 @@ fn has_valid_embedded_primary_key_binding(
         if !signature_matches_signer(&embedded, subkey) {
             continue;
         }
-        if budget.verify(|| embedded.verify_primary_key_binding(subkey, primary).is_ok())? {
+        if budget.verify(|| {
+            embedded
+                .verify_primary_key_binding(&OpenPgpVerifier(subkey), primary)
+                .is_ok()
+        })? {
             return Ok(true);
         }
     }
@@ -1064,7 +1003,7 @@ fn verify_key_ignoring_unhashed_issuer_hints(signature: &Signature, primary: &Pu
     key_signature_verification_acceptable(primary)
         && signature_ignoring_unhashed_issuer_hints(signature).is_some_and(|candidate| {
             signature_verification_compatible(&candidate, primary)
-                && candidate.verify_key(primary).is_ok()
+                && candidate.verify_key(&OpenPgpVerifier(primary)).is_ok()
         })
 }
 
@@ -1114,22 +1053,13 @@ fn component_verifies_key_revocation(
 ) -> Result<bool, CertificateMergeError> {
     if !key_signature_verification_acceptable(candidate)
         || signature.typ() != Some(SignatureType::KeyRevocation)
+        || !signature_matches_signer(signature, candidate)
     {
         return Ok(false);
     }
-    let Some(signature) = signature_ignoring_unhashed_issuer_hints(signature) else {
-        return Ok(false);
-    };
-    if !signature_matches_signer(&signature, candidate)
-        || signature
-            .config()
-            .is_none_or(|config| config.pub_alg != candidate.algorithm())
-    {
-        return Ok(false);
-    }
-    budget.verify(|| match candidate {
-        PublicComponent::Primary(key) => signature.verify_key_third_party(primary, key).is_ok(),
-        PublicComponent::Subkey(key) => signature.verify_key_third_party(primary, key).is_ok(),
+    budget.verify(|| {
+        direct_key_signature_digest(signature, primary)
+            .is_some_and(|digest| verify_key_signature_digest(signature, candidate, &digest))
     })
 }
 
@@ -1239,17 +1169,6 @@ fn rebuild_signature_body_with_prefix(
         .map_err(|_| CertificateMergeError::Internal)
 }
 
-#[cfg(test)]
-fn rebuild_signature_body(
-    signature: &Signature,
-    config: pgp::packet::SignatureConfig,
-) -> Result<Vec<u8>, CertificateMergeError> {
-    let signed_hash_value = signature
-        .signed_hash_value()
-        .ok_or(CertificateMergeError::Malformed)?;
-    rebuild_signature_body_with_prefix(signature, config, signed_hash_value)
-}
-
 /// Chooses one complete wire variant of an otherwise equivalent signature.
 ///
 /// Unhashed subpackets are advisory and are not protected by the signature.
@@ -1294,132 +1213,6 @@ struct PendingSignature {
     packet: CanonicalPacket,
     signature: Arc<Signature>,
     syntactic_placement: Option<SignaturePlacement>,
-}
-
-#[derive(Debug, Default)]
-pub(crate) struct SignatureRehomingBudget {
-    verifications: usize,
-    request_verifications: usize,
-    active_certificate: Option<FingerprintKey>,
-    inactive_certificate_verifications: BTreeMap<FingerprintKey, usize>,
-    #[cfg(test)]
-    request_limit: Option<usize>,
-}
-
-/// Request-scoped accounting for cryptographic work performed solely to
-/// classify ordinary transferable output.
-///
-/// This budget is deliberately independent from the policy budget:
-/// structural parsing may derive an export view, but must not consume the
-/// caller's later policy-verification allowance.
-#[derive(Debug, Default)]
-pub(crate) struct ExportClassificationBudget {
-    verifications: usize,
-    request_verifications: usize,
-    active_certificate: Option<FingerprintKey>,
-    inactive_certificate_verifications: BTreeMap<FingerprintKey, usize>,
-    #[cfg(test)]
-    request_limit: Option<usize>,
-}
-
-impl ExportClassificationBudget {
-    #[cfg(test)]
-    pub(crate) fn with_request_limit(request_limit: usize) -> Self {
-        Self {
-            request_limit: Some(request_limit),
-            ..Self::default()
-        }
-    }
-
-    fn request_limit(&self) -> usize {
-        #[cfg(test)]
-        if let Some(request_limit) = self.request_limit {
-            return request_limit;
-        }
-        MAX_EXPORT_CLASSIFICATION_VERIFICATIONS_PER_REQUEST
-    }
-
-    fn begin_certificate(&mut self, fingerprint: &FingerprintKey) {
-        if self.active_certificate.as_ref() == Some(fingerprint) {
-            return;
-        }
-        if let Some(active) = self.active_certificate.take() {
-            self.inactive_certificate_verifications
-                .insert(active, self.verifications);
-        }
-        self.verifications = self
-            .inactive_certificate_verifications
-            .remove(fingerprint)
-            .unwrap_or_default();
-        self.active_certificate = Some(fingerprint.clone());
-    }
-
-    fn verify(&mut self, verify: impl FnOnce() -> bool) -> Result<bool, CertificateMergeError> {
-        let request_limit = self.request_limit();
-        let request_verifications = self
-            .request_verifications
-            .checked_add(1)
-            .filter(|count| *count <= request_limit)
-            .ok_or(CertificateMergeError::ResourceLimit)?;
-        let verifications = self
-            .verifications
-            .checked_add(1)
-            .filter(|count| *count <= MAX_EXPORT_CLASSIFICATION_VERIFICATIONS)
-            .ok_or(CertificateMergeError::ResourceLimit)?;
-        self.request_verifications = request_verifications;
-        self.verifications = verifications;
-        Ok(verify())
-    }
-}
-
-impl SignatureRehomingBudget {
-    #[cfg(test)]
-    pub(crate) fn with_request_limit(request_limit: usize) -> Self {
-        Self {
-            request_limit: Some(request_limit),
-            ..Self::default()
-        }
-    }
-
-    fn request_limit(&self) -> usize {
-        #[cfg(test)]
-        if let Some(request_limit) = self.request_limit {
-            return request_limit;
-        }
-        MAX_SIGNATURE_REHOMING_VERIFICATIONS_PER_REQUEST
-    }
-
-    fn begin_certificate(&mut self, fingerprint: &FingerprintKey) {
-        if self.active_certificate.as_ref() == Some(fingerprint) {
-            return;
-        }
-        if let Some(active) = self.active_certificate.take() {
-            self.inactive_certificate_verifications
-                .insert(active, self.verifications);
-        }
-        self.verifications = self
-            .inactive_certificate_verifications
-            .remove(fingerprint)
-            .unwrap_or_default();
-        self.active_certificate = Some(fingerprint.clone());
-    }
-
-    fn verify(&mut self, verify: impl FnOnce() -> bool) -> Result<bool, CertificateMergeError> {
-        let request_limit = self.request_limit();
-        let request_verifications = self
-            .request_verifications
-            .checked_add(1)
-            .filter(|count| *count <= request_limit)
-            .ok_or(CertificateMergeError::ResourceLimit)?;
-        let verifications = self
-            .verifications
-            .checked_add(1)
-            .filter(|count| *count <= MAX_SIGNATURE_REHOMING_VERIFICATIONS)
-            .ok_or(CertificateMergeError::ResourceLimit)?;
-        self.request_verifications = request_verifications;
-        self.verifications = verifications;
-        Ok(verify())
-    }
 }
 
 impl CertificateComponent {
@@ -1576,27 +1369,6 @@ fn signature_count(packets: &AttachedPackets) -> usize {
         .count()
 }
 
-fn signature_key_hash_data<K>(key: &K) -> Option<Vec<u8>>
-where
-    K: KeyDetails + Serialize,
-{
-    let key_len = key.write_len();
-    let mut result = Vec::with_capacity(key_len.saturating_add(5));
-    match key.version() {
-        KeyVersion::V2 | KeyVersion::V3 | KeyVersion::V4 => {
-            result.push(0x99);
-            result.extend_from_slice(&u16::try_from(key_len).ok()?.to_be_bytes());
-        }
-        KeyVersion::V6 => {
-            result.push(0x9b);
-            result.extend_from_slice(&u32::try_from(key_len).ok()?.to_be_bytes());
-        }
-        KeyVersion::V5 | KeyVersion::Other(_) => return None,
-    }
-    key.to_writer(&mut result).ok()?;
-    Some(result)
-}
-
 fn parse_primary_key(packet: &CanonicalPacket) -> Result<PublicKey, CertificateMergeError> {
     ensure_supported_key_version(&packet.body)?;
     parse_fixed_packet_body(Tag::PublicKey, packet.body.as_slice(), |header, reader| {
@@ -1623,14 +1395,6 @@ fn ensure_supported_key_version(body: &[u8]) -> Result<(), CertificateMergeError
         }
         Some(KeyVersion::Other(_)) | None => Err(CertificateMergeError::Malformed),
     }
-}
-
-#[cfg(test)]
-fn parse_user_id(packet: &CanonicalPacket) -> Result<pgp::packet::UserId, CertificateMergeError> {
-    parse_fixed_packet_body(Tag::UserId, packet.body.as_slice(), |header, reader| {
-        pgp::packet::UserId::try_from_reader(header, reader)
-    })
-    .map_err(CertificateMergeError::from)
 }
 
 #[cfg(test)]

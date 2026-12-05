@@ -22,25 +22,12 @@
         android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"
         tools:node="remove" />
     <uses-permission
-        android:name="android.permission.CAMERA"
-        tools:node="remove" />
-    <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         tools:node="remove" />
     <uses-permission
         android:name="android.permission.NFC"
         tools:node="remove" />
 
-    <uses-feature
-        android:name="android.hardware.camera"
-        tools:node="remove" />
-    <uses-feature
-        android:name="android.hardware.camera.any"
-        tools:node="remove" />
-    <uses-feature
-        android:name="android.hardware.camera.autofocus"
-        android:required="false"
-        tools:node="remove" />
     <uses-feature
         android:name="android.hardware.usb.host"
         tools:node="remove" />
@@ -64,9 +51,11 @@
         android:supportsRtl="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:localeConfig="@xml/locale_config"
         android:networkSecurityConfig="@xml/network_configuration"
         android:roundIcon="@mipmap/ic_launcher"
-        android:theme="@style/WearTheme.Keyguard">
+        android:theme="@style/WearTheme.Keyguard"
+        tools:targetApi="tiramisu">
         <activity
             android:name="com.artemchep.keyguard.android.MainActivity"
             android:taskAffinity=""
@@ -93,6 +82,10 @@
             tools:node="remove" />
         <activity
             android:name="com.artemchep.keyguard.android.AutofillFakeAuthActivity"
+            android:taskAffinity=""
+            tools:node="remove" />
+        <activity
+            android:name="com.artemchep.keyguard.android.AutofillVerifyActivity"
             android:taskAffinity=""
             tools:node="remove" />
         <activity
@@ -143,7 +136,7 @@
             android:windowSoftInputMode="adjustResize"
             tools:ignore="NewApi" />
         <activity
-            android:name="com.artemchep.keyguard.android.sshagent.SshRequestActivity"
+            android:name="com.artemchep.keyguard.android.agentbridge.AgentRequestActivity"
             android:taskAffinity=""
             tools:node="remove" />
 
@@ -160,14 +153,17 @@
             android:name="com.artemchep.keyguard.android.sshagent.SshAgentReceiver"
             tools:node="remove" />
         <receiver
-            android:name="com.artemchep.keyguard.android.sshagent.SshRequestNotificationActionReceiver"
+            android:name="com.artemchep.keyguard.android.gpgagent.GpgAgentReceiver"
+            tools:node="remove" />
+        <receiver
+            android:name="com.artemchep.keyguard.android.agentbridge.AgentRequestNotificationActionReceiver"
             tools:node="remove" />
 
         <service
             android:name="com.artemchep.keyguard.android.clipboard.KeyguardClipboardService"
             tools:node="remove" />
         <service
-            android:name="com.artemchep.keyguard.android.sshagent.SshAgentService"
+            android:name="com.artemchep.keyguard.android.agentbridge.AgentBridgeService"
             tools:node="remove" />
         <service
             android:name="com.artemchep.keyguard.android.autofill.KeyguardAutofillService"

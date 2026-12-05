@@ -101,4 +101,24 @@ val Emails = setOf(
     "live.ca",
     "aim.com",
     "bigpond.net.au",
+    "icloud.com",
+    "proton.me",
+    "protonmail.com",
+    "protonmail.ch",
+    "pm.me",
+    "tutanota.com",
+    "tutanota.de",
+    "tuta.com",
+    "tuta.io",
+    "fastmail.com",
+    "zoho.com",
+    "163.com",
+    "126.com",
+    "hey.com",
 )
+
+/**
+ * Returns `true` if the domain belongs to a public email
+ * provider, ignoring case and surrounding whitespace.
+ */
+fun isPublicEmailDomain(domain: String): Boolean = domain.trim().lowercase() in Emails

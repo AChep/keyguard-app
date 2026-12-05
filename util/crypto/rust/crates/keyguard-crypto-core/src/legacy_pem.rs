@@ -141,10 +141,7 @@ pub(crate) fn decrypt_legacy_openssl_pem(
     };
     let mut key = evp_bytes_to_key_md5(&password, salt, spec.algorithm.key_size())?;
     if spec.algorithm == LegacyAlgorithm::TripleDes2 {
-        let first_component = key[..8].to_vec();
-        key[16..24].copy_from_slice(&first_component);
-        let mut first_component = first_component;
-        first_component.zeroize();
+        key.copy_within(..8, 16);
     }
 
     match spec.algorithm {
@@ -160,6 +157,57 @@ pub(crate) fn decrypt_legacy_openssl_pem(
             decrypt_with::<TdesEde3>(spec.mode, &key, iv, ciphertext)
         }
     }
+}
+
+/// Validates legacy RFC 1421 encryption metadata (exact OpenSSL cipher/mode name,
+/// IV length, and padded-mode ciphertext alignment) without attempting decryption.
+pub(crate) fn validate_legacy_pem_metadata(
+    dek_algorithm: &str,
+    iv_len: usize,
+    ciphertext_len: usize,
+) -> bool {
+    if dek_algorithm.len() > MAX_ALGORITHM_NAME_BYTES
+        || ciphertext_len == 0
+        || ciphertext_len > MAX_CIPHERTEXT_BYTES
+    {
+        return false;
+    }
+    let Some((block_size, mode)) = exact_legacy_pem_cipher(dek_algorithm) else {
+        return false;
+    };
+    if mode.uses_iv() {
+        if iv_len != block_size {
+            return false;
+        }
+    } else if !(MIN_IV_BYTES..=MAX_IV_BYTES).contains(&iv_len) {
+        return false;
+    }
+    if mode.uses_padding() && !ciphertext_len.is_multiple_of(block_size) {
+        return false;
+    }
+    true
+}
+
+fn exact_legacy_pem_cipher(dek_algorithm: &str) -> Option<(usize, LegacyMode)> {
+    if dek_algorithm == "DES-EDE" || dek_algorithm == "DES-EDE3" {
+        return Some((8, LegacyMode::Ecb));
+    }
+    let (cipher, mode_str) = dek_algorithm.rsplit_once('-')?;
+    let mode = match mode_str {
+        "CBC" => LegacyMode::Cbc,
+        "CFB" => LegacyMode::Cfb,
+        "ECB" => LegacyMode::Ecb,
+        "OFB" => LegacyMode::Ofb,
+        _ => return None,
+    };
+    let block_size = match cipher {
+        "AES-128" | "AES-192" | "AES-256" | "CAMELLIA-128" | "CAMELLIA-192" | "CAMELLIA-256"
+        | "ARIA-128" | "ARIA-192" | "ARIA-256" | "SEED" => 16,
+        "DES" | "DES-EDE" | "DES-EDE3" | "DESX" | "BF" | "IDEA" | "CAST5" | "RC2" | "RC2-40"
+        | "RC2-64" => 8,
+        _ => return None,
+    };
+    Some((block_size, mode))
 }
 
 fn validate_bounds(

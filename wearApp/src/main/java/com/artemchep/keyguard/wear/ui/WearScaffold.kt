@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.wear.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
@@ -45,6 +44,7 @@ import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.SurfaceTransformation
+import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
@@ -60,6 +60,8 @@ import com.google.android.horologist.compose.layout.rememberResponsiveColumnPadd
 
 private val WearScaffoldHorizontalPadding = 6.dp
 private val WearScaffoldVerticalPadding = 56.dp
+
+internal const val WEAR_SCAFFOLD_HEADER_KEY = "header"
 
 /**
  * A simple vertically scrolling scaffold for form-like or static Wear screens.
@@ -223,6 +225,7 @@ fun WearScaffoldScreen(
         first = ColumnItemType.ListHeader,
         last = ColumnItemType.Button,
     ),
+    listState: TransformingLazyColumnState = rememberTransformingLazyColumnState(),
     content: TransformingLazyColumnScope.(TransformationSpec) -> Unit,
 ) {
     WearScaffoldScreen(
@@ -263,6 +266,7 @@ fun WearScaffoldScreen(
         expressive = expressive,
         containerColor = containerColor,
         contentPadding = contentPadding,
+        listState = listState,
         content = content,
     )
 }
@@ -325,9 +329,9 @@ fun WearScaffoldScreen(
         first = ColumnItemType.ListHeader,
         last = ColumnItemType.Button,
     ),
+    listState: TransformingLazyColumnState = rememberTransformingLazyColumnState(),
     content: TransformingLazyColumnScope.(TransformationSpec) -> Unit,
 ) {
-    val listState = rememberTransformingLazyColumnState()
     ProvideScaffoldLocalValues(
         expressive = expressive,
     ) {
@@ -431,7 +435,6 @@ fun BoxScope.WearScaffoldLoader(
     }
 }
 
-
 @Composable
 private fun ScreenScaffoldContentLazyColumn(
     state: TransformingLazyColumnState,
@@ -446,7 +449,7 @@ private fun ScreenScaffoldContentLazyColumn(
         state = state,
         contentPadding = contentPadding,
     ) {
-        if (header != null) item("header") {
+        if (header != null) item(WEAR_SCAFFOLD_HEADER_KEY) {
             header(transformationSpec)
         }
         content(transformationSpec)

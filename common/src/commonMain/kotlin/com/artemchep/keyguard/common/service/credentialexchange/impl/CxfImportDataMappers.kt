@@ -6,15 +6,22 @@ import com.artemchep.keyguard.common.model.KeyPair
 import com.artemchep.keyguard.common.model.create.CreateRequest
 import com.artemchep.keyguard.common.service.credentialexchange.model.CxfCredential
 import com.artemchep.keyguard.common.service.credentialexchange.model.CxfEditableField
-import com.artemchep.keyguard.common.service.crypto.SshKeyImportRequest
-import com.artemchep.keyguard.common.service.crypto.SshKeyImportResult
 import com.artemchep.keyguard.common.service.crypto.SshKeyImportService
+import com.artemchep.keyguard.common.service.imports.mapping.IMPORT_CARD_PIN_LABEL
+import com.artemchep.keyguard.common.service.imports.mapping.IMPORT_CARD_VALID_FROM_LABEL
+import com.artemchep.keyguard.common.service.imports.mapping.ImportedCard
+import com.artemchep.keyguard.common.service.imports.mapping.ImportedExpiry
+import com.artemchep.keyguard.common.service.imports.mapping.importedCard
+import com.artemchep.keyguard.common.service.imports.mapping.importedExpiryOrNull
+import com.artemchep.keyguard.common.service.imports.mapping.importedFieldOrNull
+import com.artemchep.keyguard.common.service.imports.mapping.importedSshKeyPairOrNull
+import com.artemchep.keyguard.common.service.imports.mapping.orNullIfBlank
+import com.artemchep.keyguard.common.service.imports.mapping.toImportedSshKey
+import com.artemchep.keyguard.common.util.useAndClear
 import com.artemchep.keyguard.nativecrypto.NativeCryptoSsh
 import kotlin.reflect.KMutableProperty0
 
 private const val YEAR_MONTH_PARTS = 2
-private const val MONTH_MIN = 1
-private const val MONTH_MAX = 12
 private const val PEM_LINE_LENGTH = 64
 private const val ADDRESS_LINE_1 = 0
 private const val ADDRESS_LINE_2 = 1
@@ -29,20 +36,6 @@ private const val ADDRESS_EXTRA_LINES = 2
 internal const val MAX_SSH_PRIVATE_KEY_B64_LENGTH = 64 * 1024
 
 /**
- * The label an imported `validFrom` travels under when the source carries no
- * label of its own. Not translated, for the same reason as
- * [DEFAULT_FIELD_LABEL].
- *
- * CXF v1.0 §3.3.4 gives a credit card a `validFrom` year-month and Keyguard's
- * vault has nowhere to keep it: [CreateRequest.Card] declares
- * `fromMonth`/`fromYear`, but `AddCipher` builds `BitwardenCipher.Card` from
- * six of its eight members and never reads those two, so a value written there
- * is dropped at the vault write. A labelled custom field is the only place it
- * survives — the same bargain the `pin` member makes.
- */
-internal const val CXF_CARD_VALID_FROM_LABEL = "Valid from"
-
-/**
  * Maps an imported credit card into a card request together with the extra
  * fields (the PIN and the validity start) that have no dedicated Keyguard slot.
  * The inverse of [mapCreditCard].
@@ -50,47 +43,40 @@ internal const val CXF_CARD_VALID_FROM_LABEL = "Valid from"
 internal fun mapImportCreditCard(
     card: CxfCredential.CreditCard,
 ): ImportedCard {
-    val expiry = mapImportYearMonth(card.expiryDate)
-    val request = CreateRequest.Card(
-        cardholderName = card.fullName?.blankAsNull(),
-        brand = card.cardType?.blankAsNull(),
-        number = card.number?.blankAsNull(),
-        expMonth = expiry?.month,
-        expYear = expiry?.year,
-        code = card.verificationNumber?.blankAsNull(),
+    val imported = importedCard(
+        cardholderName = card.fullName?.value.orNullIfBlank(),
+        brand = card.cardType?.value.orNullIfBlank(),
+        number = card.number?.value.orNullIfBlank(),
+        code = card.verificationNumber?.value.orNullIfBlank(),
+        expiry = mapImportYearMonth(card.expiryDate),
     )
+    // CXF v1.0 §3.3.4 gives a card a `validFrom` year-month, which the vault
+    // keeps only as a custom field, the same bargain the `pin` member makes.
     // The validity travels verbatim, like the pin: a conforming producer already
     // wrote the spec's `YYYY-MM`, and one that wrote something else is still
     // better read as text than dropped.
-    val fields = listOfNotNull(
-        card.pin?.toFieldOrNull(fallbackLabel = "PIN"),
-        card.validFrom?.toFieldOrNull(fallbackLabel = CXF_CARD_VALID_FROM_LABEL),
-    )
-    return ImportedCard(
-        card = request,
-        fields = fields,
+    return imported.copy(
+        fields = imported.fields + listOfNotNull(
+            card.pin?.toFieldOrNull(fallbackLabel = IMPORT_CARD_PIN_LABEL),
+            card.validFrom?.toFieldOrNull(fallbackLabel = IMPORT_CARD_VALID_FROM_LABEL),
+        ),
     )
 }
 
-internal data class ImportedCard(
-    val card: CreateRequest.Card,
-    val fields: List<DSecret.Field>,
-) {
-    /**
-     * Whether importing this card would create a cipher with nothing in it.
-     *
-     * Compared against what the vault actually *persists*: `AddCipher` drops
-     * `fromMonth`/`fromYear` on the floor, so a request differing only in those
-     * two would materialise a wholly blank Card cipher — and, because
-     * `CxfImportServiceImpl.parseItems` reads `requests.isEmpty()`, would also
-     * hide the item from the `CxfImportSkipReason.Item` counter. Nothing on the
-     * import path fills them any more (see [CXF_CARD_VALID_FROM_LABEL]); the
-     * gate is written this way so that re-adding such a write cannot silently
-     * bring the phantom cipher back.
-     */
-    val isEmpty: Boolean
-        get() = card.asVaultPersisted() == CreateRequest.Card() && fields.isEmpty()
-}
+/**
+ * Whether importing this card would create a cipher with nothing in it.
+ *
+ * Compared against what the vault actually *persists*: `AddCipher` drops
+ * `fromMonth`/`fromYear` on the floor, so a request differing only in those
+ * two would materialise a wholly blank Card cipher — and, because
+ * `CxfImportServiceImpl.parseItems` reads `requests.isEmpty()`, would also
+ * hide the item from the `ImportSkipReason.Item` counter. Nothing on the
+ * import path fills them any more (see [IMPORT_CARD_VALID_FROM_LABEL]); the
+ * gate is written this way so that re-adding such a write cannot silently
+ * bring the phantom cipher back.
+ */
+internal val ImportedCard.isEmpty: Boolean
+    get() = card.asVaultPersisted() == CreateRequest.Card() && fields.isEmpty()
 
 /**
  * The card as the vault will store it: the two members `AddCipher` never reads
@@ -102,40 +88,52 @@ private fun CreateRequest.Card.asVaultPersisted(): CreateRequest.Card = copy(
     fromYear = null,
 )
 
-private data class ImportedYearMonth(
-    val year: String,
-    val month: String,
-)
-
 /**
- * Splits a `YYYY-MM` year-month value into its parts, or returns `null` when
- * malformed. The inverse of [yearMonthOrNull].
+ * Reads a `YYYY-MM` year-month value, or returns `null` when malformed. The
+ * inverse of [yearMonthOrNull].
  */
 private fun mapImportYearMonth(
     field: CxfEditableField?,
-): ImportedYearMonth? {
+): ImportedExpiry? {
     val parts = field?.value
         ?.trim()
         ?.split('-')
         ?.takeIf { it.size == YEAR_MONTH_PARTS }
         ?: return null
-    val year = parts[0].toIntOrNull()?.takeIf { it >= 0 }
-    val month = parts[1].toIntOrNull()?.takeIf { it in MONTH_MIN..MONTH_MAX }
-    return if (year != null && month != null) {
-        ImportedYearMonth(
-            year = year.toString(),
-            month = month.toString(),
-        )
-    } else {
-        null
-    }
+    return importedExpiryOrNull(
+        month = parts[1].toIntOrNull(),
+        year = parts[0].toIntOrNull(),
+    )
+}
+
+/**
+ * Maps an imported drivers-license credential into a driver's license. The
+ * inverse of [mapDriversLicense].
+ *
+ * The full name splits as [splitFullName] splits it. The dates are kept as
+ * they are written.
+ */
+internal fun mapImportDriversLicense(
+    license: CxfCredential.DriversLicense,
+): CreateRequest.DriversLicense {
+    val name = license.fullName?.value?.let(::splitFullName)
+    return CreateRequest.DriversLicense(
+        firstName = name?.first,
+        lastName = name?.second,
+        dateOfBirth = license.birthDate?.value.orNullIfBlank(),
+        licenseNumber = license.licenseNumber?.value.orNullIfBlank(),
+        issuingCountry = license.country?.value.orNullIfBlank(),
+        issuingState = license.territory?.value.orNullIfBlank(),
+        issueDate = license.issueDate?.value.orNullIfBlank(),
+        expirationDate = license.expiryDate?.value.orNullIfBlank(),
+        issuingAuthority = license.issuingAuthority?.value.orNullIfBlank(),
+        licenseClass = license.licenseClass?.value.orNullIfBlank(),
+    )
 }
 
 internal data class CxfIdentityCredentials(
     val personName: CxfCredential.PersonName? = null,
     val address: CxfCredential.Address? = null,
-    val passport: CxfCredential.Passport? = null,
-    val driversLicense: CxfCredential.DriversLicense? = null,
     val identityDocument: CxfCredential.IdentityDocument? = null,
 ) {
     val isEmpty: Boolean
@@ -172,8 +170,6 @@ internal fun mapImportIdentity(
     val slots = IdentitySlots()
     slots.applyPersonName(credentials.personName)
     slots.applyAddress(credentials.address)
-    slots.applyPassport(credentials.passport)
-    slots.applyDriversLicense(credentials.driversLicense)
     slots.applyIdentityDocument(credentials.identityDocument)
     val remaining = slots.consumeCustomFields(customFields)
     return ImportedIdentity(
@@ -246,35 +242,6 @@ private class IdentitySlots {
         postalCode = fill(postalCode, "Postal code", address.postalCode)
         country = fill(country, "Country", address.country)
         phone = fill(phone, "Phone", address.tel)
-    }
-
-    fun applyPassport(passport: CxfCredential.Passport?) {
-        passport ?: return
-        fillFullName(passport.fullName, "Passport full name")
-        passportNumber = fill(passportNumber, "Passport number", passport.passportNumber)
-        ssn = fill(ssn, "National identification number", passport.nationalIdentificationNumber)
-        country = fill(country, "Passport issuing country", passport.issuingCountry)
-        overflow(passport.nationality, "Nationality")
-        overflow(passport.birthDate, "Birth date")
-        overflow(passport.birthPlace, "Birth place")
-        overflow(passport.sex, "Sex")
-        overflow(passport.issueDate, "Passport issue date")
-        overflow(passport.expiryDate, "Passport expiry date")
-        overflow(passport.issuingAuthority, "Passport issuing authority")
-        overflow(passport.passportType, "Passport type")
-    }
-
-    fun applyDriversLicense(license: CxfCredential.DriversLicense?) {
-        license ?: return
-        fillFullName(license.fullName, "License full name")
-        licenseNumber = fill(licenseNumber, "License number", license.licenseNumber)
-        state = fill(state, "License territory", license.territory)
-        country = fill(country, "License country", license.country)
-        overflow(license.birthDate, "Birth date")
-        overflow(license.issueDate, "License issue date")
-        overflow(license.expiryDate, "License expiry date")
-        overflow(license.issuingAuthority, "License issuing authority")
-        overflow(license.licenseClass, "License class")
     }
 
     fun applyIdentityDocument(document: CxfCredential.IdentityDocument?) {
@@ -350,12 +317,12 @@ private class IdentitySlots {
         fullName: CxfEditableField?,
         overflowLabel: String,
     ) {
-        val value = fullName?.blankAsNull()
+        val value = fullName?.value.orNullIfBlank()
             ?: return
         if (firstName == null && lastName == null) {
-            val parts = value.split(' ', limit = 2)
-            firstName = parts.getOrNull(0)
-            lastName = parts.getOrNull(1)
+            val (first, last) = splitFullName(value)
+            firstName = first
+            lastName = last
         } else {
             overflow(fullName, overflowLabel)
         }
@@ -369,16 +336,16 @@ private class IdentitySlots {
         current: String?,
         label: String,
         field: CxfEditableField? = null,
-        value: String? = field?.blankAsNull(),
+        value: String? = field?.value,
     ): String? {
-        val filler = value?.takeIf { it.isNotBlank() }
+        val filler = value.orNullIfBlank()
             ?: return current
         return if (current != null) {
-            extraFields += importedField(
+            importedFieldOrNull(
                 name = label,
                 value = filler,
                 type = field?.fieldTypeToFieldType() ?: DSecret.Field.Type.Text,
-            )
+            )?.let(extraFields::add)
             current
         } else {
             filler
@@ -414,30 +381,14 @@ internal fun mapImportSshKey(
                 ?.takeIf { it.type == declaredType }
         }
         ?: return null
-    val fields = buildList {
-        credential.keyComment
-            ?.takeIf { it.isNotBlank() }
-            ?.let { comment ->
-                add(
-                    importedField(
-                        name = "Key comment",
-                        value = comment,
-                        type = DSecret.Field.Type.Text,
-                    ),
-                )
-            }
-        credential.creationDate?.toFieldOrNull(fallbackLabel = "Creation date")?.let(::add)
-        credential.expiryDate?.toFieldOrNull(fallbackLabel = "Expiry date")?.let(::add)
-        credential.keyGenerationSource
-            ?.toFieldOrNull(fallbackLabel = "Key generation source")
-            ?.let(::add)
-    }
+    val fields = listOfNotNull(
+        importedFieldOrNull("Key comment", credential.keyComment),
+        credential.creationDate?.toFieldOrNull(fallbackLabel = "Creation date"),
+        credential.expiryDate?.toFieldOrNull(fallbackLabel = "Expiry date"),
+        credential.keyGenerationSource?.toFieldOrNull(fallbackLabel = "Key generation source"),
+    )
     return ImportedSshKey(
-        sshKey = CreateRequest.SshKey(
-            privateKey = keyPair.privateKey.ssh,
-            publicKey = keyPair.publicKey.ssh,
-            fingerprint = keyPair.publicKey.fingerprint,
-        ),
+        sshKey = keyPair.toImportedSshKey(),
         fields = fields,
     )
 }
@@ -475,29 +426,15 @@ private fun importSshKeyPair(
         .takeIf { it.length <= MAX_SSH_PRIVATE_KEY_B64_LENGTH }
         ?.let { encoded -> runCatchingNonFatal { cxfUrlSafeBase64.decode(encoded) }.getOrNull() }
         ?: return null
-    val pem = try {
-        buildPkcs8Pem(der)
-    } finally {
-        der.fill(0)
-    }
-    // The seam is not total: an oversized or otherwise rejected key raises
-    // rather than returning an error result, and this runs inside `parse`,
-    // whose contract is that only a malformed document fails it. Fatal
-    // failures are *not* absorbed here — they belong to the parse boundary
-    // above, which decides whether the whole document dies.
-    val result = runCatchingNonFatal {
-        sshKeyImportService.import(
-            SshKeyImportRequest(
-                content = pem,
-            ),
-        )
-    }.getOrNull()
-    return (result as? SshKeyImportResult.Success)?.keyPair
+    val pem = der.useAndClear(::buildPkcs8Pem)
+    // Fatal failures of the conversion seam are *not* absorbed — they belong
+    // to the parse boundary above, which decides whether the whole document dies.
+    return pem.useAndClear { importedSshKeyPairOrNull(it, sshKeyImportService) }
 }
 
 private fun buildPkcs8Pem(
     der: ByteArray,
-): String = buildString {
+): ByteArray = buildString {
     append("-----BEGIN PRIVATE KEY-----\n")
     cxfStandardBase64.encode(der)
         .chunked(PEM_LINE_LENGTH)
@@ -506,9 +443,20 @@ private fun buildPkcs8Pem(
             append('\n')
         }
     append("-----END PRIVATE KEY-----\n")
+}.encodeToByteArray()
+
+/**
+ * The first and last name of a full name: the first word is the first name
+ * and the rest the last name, both trimmed; a blank one is `null`.
+ */
+internal fun splitFullName(
+    value: String,
+): Pair<String?, String?> {
+    val parts = value.trim().split(' ', limit = 2)
+    return parts.getOrNull(0).orNullIfBlank() to parts.getOrNull(1)?.trim().orNullIfBlank()
 }
 
-private fun joinNonBlank(
+internal fun joinNonBlank(
     vararg values: String?,
 ): String? = values
     .mapNotNull { it?.takeIf { value -> value.isNotBlank() } }

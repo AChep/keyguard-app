@@ -1,0 +1,22 @@
+-- The attachments this device keeps available offline, each with the key
+-- of its encrypted copy on disk, one key per copy.
+CREATE TABLE attachmentOffline (
+  localCipherId TEXT NOT NULL,
+  attachmentId TEXT NOT NULL,
+  accountId TEXT NOT NULL,
+  pinId TEXT NOT NULL,
+  keptBy TEXT NOT NULL DEFAULT 'pinned',
+  fileId TEXT,
+  keyBase64 TEXT,
+  fingerprint TEXT,
+  plainSize INTEGER,
+  createdAt INTEGER NOT NULL,
+  cachedAt INTEGER,
+  errorCode INTEGER,
+  errorAttempt INTEGER,
+  errorMessage TEXT,
+  PRIMARY KEY (localCipherId, attachmentId),
+  FOREIGN KEY (localCipherId) REFERENCES cipher(cipherId) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_attachmentOffline_accountId ON attachmentOffline(accountId);

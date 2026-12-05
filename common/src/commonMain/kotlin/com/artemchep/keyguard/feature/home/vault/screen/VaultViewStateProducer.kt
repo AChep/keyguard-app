@@ -1,7 +1,18 @@
 package com.artemchep.keyguard.feature.home.vault.screen
 
-import kotlin.jvm.JvmName
-
+import com.artemchep.keyguard.feature.home.vault.screen.content.create
+import com.artemchep.keyguard.feature.home.vault.screen.content.createExpDate
+import com.artemchep.keyguard.feature.home.vault.screen.content.CipherContentContext
+import com.artemchep.keyguard.feature.home.vault.screen.content.CipherContentDisplay
+import com.artemchep.keyguard.feature.home.vault.screen.content.CipherContentSecrecy
+import com.artemchep.keyguard.feature.home.vault.screen.content.CipherContentServices
+import com.artemchep.keyguard.feature.home.vault.screen.content.CipherContentVaultContext
+import com.artemchep.keyguard.feature.home.vault.screen.content.EnvironmentMountsSection
+import com.artemchep.keyguard.feature.home.vault.screen.content.Holder
+import com.artemchep.keyguard.feature.home.vault.screen.content.cipherContentItems
+import com.artemchep.keyguard.feature.home.vault.screen.content.cipherTagItems
+import com.artemchep.keyguard.feature.home.vault.screen.content.cipherUriHoldersIo
+import com.artemchep.keyguard.feature.home.vault.screen.content.sshBookmarkConnectableUrlsIo
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +30,7 @@ import androidx.compose.material.icons.outlined.Android
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Directions
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.ErrorOutline
@@ -32,13 +44,11 @@ import androidx.compose.material.icons.outlined.Textsms
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -47,7 +57,6 @@ import androidx.compose.ui.unit.dp
 import arrow.core.Either
 import arrow.core.getOrElse
 import com.artemchep.keyguard.AppMode
-import com.artemchep.keyguard.common.service.download.DownloadInfoEntity
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.attempt
 import com.artemchep.keyguard.common.io.bind
@@ -56,6 +65,7 @@ import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.io.shared
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.AddCipherOpenedHistoryRequest
+import com.artemchep.keyguard.common.model.AttachmentsOfflineAll
 import com.artemchep.keyguard.common.model.BarcodeImageFormat
 import com.artemchep.keyguard.common.model.CheckPasswordLeakRequest
 import com.artemchep.keyguard.common.model.CipherFieldSwitchToggleRequest
@@ -64,13 +74,15 @@ import com.artemchep.keyguard.common.model.DAccount
 import com.artemchep.keyguard.common.model.DCollection
 import com.artemchep.keyguard.common.model.DFilter
 import com.artemchep.keyguard.common.model.DFolderTree
-import com.artemchep.keyguard.common.model.DGlobalUrlOverride
+import com.artemchep.keyguard.common.model.DGpgKeyserverState
 import com.artemchep.keyguard.common.model.DOrganization
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.DWatchtowerAlertType
 import com.artemchep.keyguard.common.model.DownloadAttachmentRequest
 import com.artemchep.keyguard.common.model.EquivalentDomainsBuilder
 import com.artemchep.keyguard.common.model.EquivalentDomainsBuilderFactory
+import com.artemchep.keyguard.common.model.GlobalShortcutKey
+import com.artemchep.keyguard.common.model.GpgKeyserverVerificationStatus
 import com.artemchep.keyguard.common.model.LinkInfo
 import com.artemchep.keyguard.common.model.LinkInfoAndroid
 import com.artemchep.keyguard.common.model.LinkInfoExecute
@@ -78,42 +90,69 @@ import com.artemchep.keyguard.common.model.LinkInfoLaunch
 import com.artemchep.keyguard.common.model.LinkInfoPlatform
 import com.artemchep.keyguard.common.model.RemoveAttachmentRequest
 import com.artemchep.keyguard.common.model.UsernameVariation2
-import com.artemchep.keyguard.common.model.UsernameVariationIcon
+import com.artemchep.keyguard.ui.UsernameVariationIcon
 import com.artemchep.keyguard.common.model.alertScore
 import com.artemchep.keyguard.common.model.canDelete
 import com.artemchep.keyguard.common.model.canEdit
 import com.artemchep.keyguard.common.model.firstOrNull
 import com.artemchep.keyguard.common.model.formatH
 import com.artemchep.keyguard.common.model.ignores
+import com.artemchep.keyguard.common.model.isWatchtowerEligible
 import com.artemchep.keyguard.common.model.titleH
 import com.artemchep.keyguard.common.service.app.parser.AndroidAppFDroidParser
 import com.artemchep.keyguard.common.service.app.parser.AndroidAppGooglePlayParser
 import com.artemchep.keyguard.common.service.app.parser.IosAppAppStoreParser
 import com.artemchep.keyguard.common.service.clipboard.ClipboardService
+import com.artemchep.keyguard.common.service.environment.EnvironmentMount
+import com.artemchep.keyguard.common.service.environment.EnvironmentMountStatus
+import com.artemchep.keyguard.common.service.environment.EnvironmentAccess
+import com.artemchep.keyguard.common.service.environment.EnvironmentMounts
+import com.artemchep.keyguard.common.service.environment.EnvironmentServiceException
+import com.artemchep.keyguard.common.service.environment.ensureElevatedAccess
+import com.artemchep.keyguard.common.service.environment.environmentReferenceLookup
+import com.artemchep.keyguard.common.service.environment.environmentReferenceTargets
+import com.artemchep.keyguard.feature.environments.EnvironmentFieldReference
+import com.artemchep.keyguard.feature.environments.EnvironmentPayload
+import com.artemchep.keyguard.feature.environments.EnvironmentReferenceResolution
+import com.artemchep.keyguard.feature.environments.mounts.createDisableEnvironmentMount
+import com.artemchep.keyguard.feature.environments.mounts.createEnvironmentMountDropdown
+import com.artemchep.keyguard.feature.environments.mounts.titleH
+import com.artemchep.keyguard.feature.environments.EnvironmentValueSource
+import com.artemchep.keyguard.feature.environments.editableDefinition
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
-import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyInfo
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParser
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParserUnsupported
-import com.artemchep.keyguard.common.service.crypto.GpgPublicSubKeyInfo
 import com.artemchep.keyguard.common.service.crypto.KeyPairGenerator
+import com.artemchep.keyguard.common.service.crypto.SshCertificate
+import com.artemchep.keyguard.common.service.crypto.SshCertificateParser
 import com.artemchep.keyguard.common.service.crypto.parsePrimaryKeyInfo
+import com.artemchep.keyguard.common.service.crypto.problemAt
+import com.artemchep.keyguard.common.service.download.DownloadInfoEntity
 import com.artemchep.keyguard.common.service.download.DownloadManager
+import com.artemchep.keyguard.common.service.dragout.dragOutFileName
 import com.artemchep.keyguard.common.service.execute.ExecuteCommand
 import com.artemchep.keyguard.common.service.extract.LinkInfoExtractor
+import com.artemchep.keyguard.common.service.extract.LinkInfoExtractorRegistry
 import com.artemchep.keyguard.common.service.extract.LinkInfoRegistry
-import com.artemchep.keyguard.common.service.gpgagent.GpgAgentOperation
-import com.artemchep.keyguard.common.service.gpgagent.GpgRenewalAuthorization
 import com.artemchep.keyguard.common.service.gpgagent.chunkedGpgFingerprint
 import com.artemchep.keyguard.common.service.gpgagent.getGpgAgentFingerprint
 import com.artemchep.keyguard.common.service.gpgagent.getGpgAgentPrivateKeyArmored
 import com.artemchep.keyguard.common.service.gpgagent.getGpgAgentPublicKeyArmored
 import com.artemchep.keyguard.common.service.gpgagent.normalizeGpgFingerprint
+import com.artemchep.keyguard.common.service.gpgagent.normalizeGpgKeygrip
 import com.artemchep.keyguard.common.service.gpgagent.parseGpgAgentMetadataOrNull
+import com.artemchep.keyguard.common.service.gpgagent.toGpgFingerprintUriOrNull
 import com.artemchep.keyguard.common.service.gpgkeyserver.isEligibleForGpgKeyserverRefresh
 import com.artemchep.keyguard.common.service.placeholder.Placeholder
+import com.artemchep.keyguard.common.service.placeholder.PlaceholderFactoryRegistry
 import com.artemchep.keyguard.common.service.placeholder.PlaceholderScope
 import com.artemchep.keyguard.common.service.placeholder.create
 import com.artemchep.keyguard.common.service.placeholder.placeholderFormat
+import com.artemchep.keyguard.common.service.sshagent.bookmarks.SshBookmark
+import com.artemchep.keyguard.common.service.sshagent.bookmarks.displayHostRange
+import com.artemchep.keyguard.common.service.sshagent.bookmarks.parseSshBookmark
+import com.artemchep.keyguard.common.service.sshagent.bookmarks.toDisplayString
+import com.artemchep.keyguard.common.service.sshagent.bookmarks.toSshCommand
 import com.artemchep.keyguard.common.service.tld.TldService
 import com.artemchep.keyguard.common.usecase.AddCipherOpenedHistory
 import com.artemchep.keyguard.common.usecase.ArchiveCipherById
@@ -131,6 +170,7 @@ import com.artemchep.keyguard.common.usecase.CopyCipherById
 import com.artemchep.keyguard.common.usecase.CopyText
 import com.artemchep.keyguard.common.usecase.DateFormatter
 import com.artemchep.keyguard.common.usecase.DownloadAttachment
+import com.artemchep.keyguard.common.usecase.PrepareAttachmentContent
 import com.artemchep.keyguard.common.usecase.FavouriteCipherById
 import com.artemchep.keyguard.common.usecase.GetAccounts
 import com.artemchep.keyguard.common.usecase.GetAppIcons
@@ -140,6 +180,8 @@ import com.artemchep.keyguard.common.usecase.GetCollections
 import com.artemchep.keyguard.common.usecase.GetConcealFields
 import com.artemchep.keyguard.common.usecase.GetFolderTreeById
 import com.artemchep.keyguard.common.usecase.GetFolders
+import com.artemchep.keyguard.common.usecase.GetGpgKeyserverConfig
+import com.artemchep.keyguard.common.usecase.GetGpgKeyserverState
 import com.artemchep.keyguard.common.usecase.GetGravatarUrl
 import com.artemchep.keyguard.common.usecase.GetJustDeleteMeByUrl
 import com.artemchep.keyguard.common.usecase.GetJustGetMyDataByUrl
@@ -152,6 +194,10 @@ import com.artemchep.keyguard.common.usecase.GetTwoFa
 import com.artemchep.keyguard.common.usecase.GetUrlOverrides
 import com.artemchep.keyguard.common.usecase.GetWatchtowerUnreadAlerts
 import com.artemchep.keyguard.common.usecase.GetWebsiteIcons
+import com.artemchep.keyguard.common.usecase.GpgKeyExport
+import com.artemchep.keyguard.common.usecase.GpgKeyPrivateExport
+import com.artemchep.keyguard.common.usecase.GpgKeyPublicExport
+import com.artemchep.keyguard.common.usecase.KeyCertificateExport
 import com.artemchep.keyguard.common.usecase.KeyPrivateExport
 import com.artemchep.keyguard.common.usecase.KeyPublicExport
 import com.artemchep.keyguard.common.usecase.MarkWatchtowerAlertAsRead
@@ -173,22 +219,38 @@ import com.artemchep.keyguard.common.usecase.impl.WatchtowerInactivePasskey
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerInactiveTfa
 import com.artemchep.keyguard.common.util.StringComparatorIgnoreCase
 import com.artemchep.keyguard.common.util.flow.persistingStateIn
+import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import com.artemchep.keyguard.core.store.bitwarden.canRetry
 import com.artemchep.keyguard.core.store.bitwarden.expired
 import com.artemchep.keyguard.core.store.bitwarden.message
+import com.artemchep.keyguard.feature.attachmentpreview.AttachmentPreviewRouteFactory
+import com.artemchep.keyguard.feature.attachments.model.AttachmentDragPreparer
+import com.artemchep.keyguard.feature.attachments.model.AttachmentOffline
+import com.artemchep.keyguard.feature.dragout.model.DragOutSource
+import com.artemchep.keyguard.feature.dragout.model.draggableUrl
+import com.artemchep.keyguard.feature.attachments.model.AttachmentItem
+import com.artemchep.keyguard.feature.attachments.util.attachmentOfflineAllFlow
 import com.artemchep.keyguard.feature.attachments.util.createAttachmentItem
 import com.artemchep.keyguard.feature.attachments.util.createPendingAttachmentItem
-import com.artemchep.keyguard.feature.attachmentpreview.AttachmentPreviewRouteFactory
 import com.artemchep.keyguard.feature.auth.common.util.REGEX_EMAIL
 import com.artemchep.keyguard.feature.barcodetype.BarcodeTypeRoute
 import com.artemchep.keyguard.feature.barcodetype.createBarcodeTypeHistoryKey
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
-import com.artemchep.keyguard.feature.confirmation.elevatedaccess.createElevatedAccessDialogIntent
+import com.artemchep.keyguard.feature.confirmation.elevatedaccess.createElevatedAccessVerify
+import com.artemchep.keyguard.feature.confirmation.elevatedaccess.runVerified
 import com.artemchep.keyguard.feature.crashlytics.crashlyticsTap
 import com.artemchep.keyguard.feature.emailleak.EmailLeakRoute
-import com.artemchep.keyguard.ui.icons.FaviconIcon
 import com.artemchep.keyguard.feature.favicon.FaviconUrl
+import com.artemchep.keyguard.feature.generator.gpgkey.GpgKeyActions
 import com.artemchep.keyguard.feature.generator.sshkey.SshKeyActions
+import com.artemchep.keyguard.feature.gpgkey.createGpgKeyCapabilitiesRow
+import com.artemchep.keyguard.feature.gpgkey.createGpgKeyDateRows
+import com.artemchep.keyguard.feature.gpgkey.createGpgKeyStatusInfoItem
+import com.artemchep.keyguard.feature.gpgkey.createGpgSubKeyItems
+import com.artemchep.keyguard.feature.gpgkey.displayUserIds
+import com.artemchep.keyguard.feature.gpgkey.formatGpgAlgorithm
+import com.artemchep.keyguard.feature.gpgkey.primaryUserId
+import com.artemchep.keyguard.feature.home.settings.component.cliPlatformClasses
 import com.artemchep.keyguard.feature.home.vault.VaultRouteFactory
 import com.artemchep.keyguard.feature.home.vault.add.AddRoute
 import com.artemchep.keyguard.feature.home.vault.add.LeAddRoute
@@ -200,6 +262,7 @@ import com.artemchep.keyguard.feature.home.vault.component.formatCardNumber
 import com.artemchep.keyguard.feature.home.vault.link.CipherRelations
 import com.artemchep.keyguard.feature.home.vault.link.resolveCipherRelations
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
+import com.artemchep.keyguard.feature.home.vault.model.VaultUriIcon
 import com.artemchep.keyguard.feature.home.vault.model.Visibility
 import com.artemchep.keyguard.feature.home.vault.model.transformShapes
 import com.artemchep.keyguard.feature.home.vault.search.sort.PasswordSort
@@ -221,8 +284,12 @@ import com.artemchep.keyguard.feature.home.vault.util.cipherUnarchiveAction
 import com.artemchep.keyguard.feature.home.vault.util.cipherUploadGpgPublicKeyAction
 import com.artemchep.keyguard.feature.home.vault.util.cipherVerifyGpgPublicKeyAction
 import com.artemchep.keyguard.feature.home.vault.util.cipherViewPasswordHistoryAction
+import com.artemchep.keyguard.feature.home.vault.util.cipherCreateEnvironmentMountAction
+import com.artemchep.keyguard.feature.home.vault.util.cipherViewCliAgentHistoryAction
 import com.artemchep.keyguard.feature.home.vault.util.cipherViewSshAgentHistoryAction
 import com.artemchep.keyguard.feature.home.vault.util.cipherWatchtowerAlerts
+import com.artemchep.keyguard.feature.home.vault.util.formatSshCertificateProblem
+import com.artemchep.keyguard.feature.home.vault.util.formatSshCertificateTime
 import com.artemchep.keyguard.feature.home.vault.watchtower
 import com.artemchep.keyguard.feature.justdeleteme.directory.JustDeleteMeServiceViewDialogRoute
 import com.artemchep.keyguard.feature.justgetdata.directory.JustGetMyDataViewDialogRoute
@@ -234,10 +301,12 @@ import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.keyboard.KeyShortcut
 import com.artemchep.keyguard.feature.navigation.keyboard.interceptKeyEvents
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
+import com.artemchep.keyguard.feature.navigation.state.TranslatorScope
 import com.artemchep.keyguard.feature.navigation.state.onClick
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
 import com.artemchep.keyguard.feature.passkeys.PasskeysCredentialViewRoute
 import com.artemchep.keyguard.feature.passkeys.PasskeysCredentialViewRouteFactory
+import com.artemchep.keyguard.feature.passkeys.passkeyPickAction
 import com.artemchep.keyguard.feature.passkeys.directory.PasskeysServiceViewDialogRoute
 import com.artemchep.keyguard.feature.passwordleak.PasswordLeakRoute
 import com.artemchep.keyguard.feature.passwordmemory.PasswordMemoryRoute
@@ -249,28 +318,34 @@ import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.Platform
 import com.artemchep.keyguard.platform.util.hasWatch
 import com.artemchep.keyguard.platform.util.isRelease
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.ContextItem
 import com.artemchep.keyguard.ui.ContextItemBuilder
+import com.artemchep.keyguard.ui.FingerprintPlaneta
 import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
+import com.artemchep.keyguard.ui.SwitchExpressive
 import com.artemchep.keyguard.ui.autoclose.launchAutoPopSelfHandler
 import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.colorizePassword
 import com.artemchep.keyguard.ui.icons.ChevronIcon
+import com.artemchep.keyguard.ui.icons.FaviconIcon
 import com.artemchep.keyguard.ui.icons.IconBox
 import com.artemchep.keyguard.ui.icons.IconBoxContainer
+import com.artemchep.keyguard.ui.icons.KeyguardTwoFa
 import com.artemchep.keyguard.ui.icons.icon
 import com.artemchep.keyguard.ui.icons.iconSmall
+import com.artemchep.keyguard.ui.markdown.MarkdownParser
 import com.artemchep.keyguard.ui.selection.SelectionHandle
 import com.artemchep.keyguard.ui.selection.selectionHandle
 import com.artemchep.keyguard.ui.text.annotate
 import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.theme.combineAlpha
 import com.artemchep.keyguard.ui.totp.formatCode2
-import com.artemchep.keyguard.ui.markdown.MarkdownParser
 import io.ktor.http.Url
+import kotlin.jvm.JvmName
+import kotlin.time.Clock
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -293,15 +368,10 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
-import kotlin.time.Clock
-import kotlin.time.Instant
+import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import com.artemchep.keyguard.platform.leAllInstances
-import com.artemchep.keyguard.ui.FingerprintPlaneta
-import org.kodein.di.compose.localDI
-import org.kodein.di.direct
-import org.kodein.di.instance
-import org.kodein.di.instanceOrNull
+import org.koin.compose.currentKoinScope
 
 typealias RevealConcealFlow = Flow<Unit>
 
@@ -312,81 +382,92 @@ fun vaultViewScreenState(
     disabledContentColor: Color,
     itemId: String,
     accountId: String,
-) = with(localDI().direct) {
+) = with(currentKoinScope()) {
     vaultViewScreenState(
-        getAccounts = instance(),
-        getCanWrite = instance(),
-        getCiphers = instance(),
-        getCollections = instance(),
-        getOrganizations = instance(),
-        getFolders = instance(),
-        getFolderTreeById = instance(),
-        getConcealFields = instance(),
-        getMarkdown = instance(),
-        getAppIcons = instance(),
-        getWebsiteIcons = instance(),
-        getPasskeys = instance(),
-        getTwoFa = instance(),
-        getTotpCode = instance(),
-        getPasswordStrength = instance(),
-        getUrlOverrides = instance(),
-        passkeyTargetCheck = instance(),
-        getWatchtowerUnreadAlerts = instance(),
-        markWatchtowerAlertAsRead = instance(),
-        cryptoGenerator = instance(),
-        keyPairGenerator = instance(),
-        gpgPublicKeyParser = instanceOrNull<GpgPublicKeyParser>()
+        getAccounts = get(),
+        getCanWrite = get(),
+        getCiphers = get(),
+        getCollections = get(),
+        getOrganizations = get(),
+        getFolders = get(),
+        getFolderTreeById = get(),
+        getConcealFields = get(),
+        getMarkdown = get(),
+        getAppIcons = get(),
+        getWebsiteIcons = get(),
+        getPasskeys = get(),
+        getTwoFa = get(),
+        getTotpCode = get(),
+        getPasswordStrength = get(),
+        getUrlOverrides = get(),
+        passkeyTargetCheck = get(),
+        getWatchtowerUnreadAlerts = get(),
+        markWatchtowerAlertAsRead = get(),
+        cryptoGenerator = get(),
+        keyPairGenerator = get(),
+        gpgPublicKeyParser = getOrNull<GpgPublicKeyParser>()
             ?: GpgPublicKeyParserUnsupported,
-        keyPrivateExport = instance(),
-        keyPublicExport = instance(),
-        cipherUnsecureUrlCheck = instance(),
-        cipherUnsecureUrlAutoFix = instance(),
-        cipherFieldSwitchToggle = instance(),
-        moveCipherToFolderById = instance(),
-        tldService = instance(),
-        equivalentDomainsBuilderFactory = instance(),
-        patchWatchtowerAlertCipher = instance(),
-        rePromptCipherById = instance(),
-        changeCipherNameById = instance(),
-        changeCipherPasswordById = instance(),
-        changeGpgKeyExpirationById = instance(),
-        checkPasswordLeak = instance(),
-        uploadGpgPublicKey = instance(),
-        refreshGpgPublicKeys = instance(),
-        verifyGpgPublicKey = instance(),
-        retryCipher = instance(),
-        executeCommand = instance(),
-        copyCipherById = instance(),
-        restoreCipherById = instance(),
-        trashCipherById = instance(),
-        unarchiveCipherById = instance(),
-        archiveCipherById = instance(),
-        removeCipherById = instance(),
-        favouriteCipherById = instance(),
-        downloadManager = instance(),
-        downloadAttachment = instance(),
-        removeAttachment = instance(),
-        canPreviewAttachment = instance(),
-        attachmentPreviewRouteFactory = instance(),
-        passkeysCredentialViewRouteFactory = instance(),
-        vaultViewRouteFactory = instance(),
-        vaultRouteFactory = instance(),
-        collectionsRouteFactory = instance(),
-        cipherExpiringCheck = instance(),
-        cipherIncompleteCheck = instance(),
-        clipboardService = instance(),
-        getGravatarUrl = instance(),
-        dateFormatter = instance(),
-        addCipherOpenedHistory = instance(),
-        getJustDeleteMeByUrl = instance(),
-        getJustGetMyDataByUrl = instance(),
-        windowCoroutineScope = instance(),
-        placeholderFactories = leAllInstances(),
-        linkInfoExtractors = leAllInstances(),
-        iosAppAppStoreParser = instance(),
-        androidAppGooglePlayParser = instance(),
-        androidAppFDroidParser = instance(),
-        confirmationRouteFactory = instance(),
+        keyPrivateExport = get(),
+        keyPublicExport = get(),
+        keyCertificateExport = get(),
+        sshCertificateParser = get(),
+        gpgKeyExport = get(),
+        gpgPublicKeyExport = get(),
+        gpgPrivateKeyExport = get(),
+        cipherUnsecureUrlCheck = get(),
+        cipherUnsecureUrlAutoFix = get(),
+        cipherFieldSwitchToggle = get(),
+        moveCipherToFolderById = get(),
+        tldService = get(),
+        equivalentDomainsBuilderFactory = get(),
+        patchWatchtowerAlertCipher = get(),
+        rePromptCipherById = get(),
+        changeCipherNameById = get(),
+        changeCipherPasswordById = get(),
+        changeGpgKeyExpirationById = get(),
+        checkPasswordLeak = get(),
+        uploadGpgPublicKey = get(),
+        getGpgKeyserverConfig = get(),
+        getGpgKeyserverState = get(),
+        refreshGpgPublicKeys = get(),
+        verifyGpgPublicKey = get(),
+        retryCipher = get(),
+        executeCommand = get(),
+        copyCipherById = get(),
+        restoreCipherById = get(),
+        trashCipherById = get(),
+        unarchiveCipherById = get(),
+        archiveCipherById = get(),
+        removeCipherById = get(),
+        favouriteCipherById = get(),
+        downloadManager = get(),
+        downloadAttachment = get(),
+        prepareAttachmentDrag = AttachmentDragPreparer(get()),
+        removeAttachment = get(),
+        attachmentOffline = AttachmentOffline(get(), get(), get(), get(), get()),
+        canPreviewAttachment = get(),
+        attachmentPreviewRouteFactory = get(),
+        passkeysCredentialViewRouteFactory = get(),
+        vaultViewRouteFactory = get(),
+        vaultRouteFactory = get(),
+        collectionsRouteFactory = get(),
+        cipherExpiringCheck = get(),
+        cipherIncompleteCheck = get(),
+        clipboardService = get(),
+        getGravatarUrl = get(),
+        dateFormatter = get(),
+        addCipherOpenedHistory = get(),
+        getJustDeleteMeByUrl = get(),
+        getJustGetMyDataByUrl = get(),
+        windowCoroutineScope = get(),
+        placeholderFactories = get<PlaceholderFactoryRegistry>().values,
+        linkInfoExtractors = get<LinkInfoExtractorRegistry>().values,
+        iosAppAppStoreParser = get(),
+        androidAppGooglePlayParser = get(),
+        androidAppFDroidParser = get(),
+        confirmationRouteFactory = get(),
+        environmentAccess = get(),
+        environmentMounts = get(),
         mode = mode,
         contentColor = contentColor,
         disabledContentColor = disabledContentColor,
@@ -395,25 +476,11 @@ fun vaultViewScreenState(
     )
 }
 
-private class Holder(
-    val uri: DSecret.Uri,
-    val info: List<LinkInfo>,
-    val overrides: List<Override> = emptyList(),
-) {
-    data class Override(
-        val override: DGlobalUrlOverride,
-        val contentOrException: Either<Throwable, Content>,
-    ) {
-        data class Content(
-            val uri: String,
-            val info: List<LinkInfo>,
-        )
-    }
-}
-
 private class CipherSauce(
     val cipher: DSecret,
     val cipherUrisIo: IO<List<Holder>>,
+    /** The SSH bookmarks that an app can open. */
+    val sshBookmarkConnectableUrlsIo: IO<Set<String>>,
     val canEdit: Boolean,
     val canDelete: Boolean,
 )
@@ -447,6 +514,11 @@ fun vaultViewScreenState(
     gpgPublicKeyParser: GpgPublicKeyParser,
     keyPrivateExport: KeyPrivateExport,
     keyPublicExport: KeyPublicExport,
+    keyCertificateExport: KeyCertificateExport,
+    sshCertificateParser: SshCertificateParser,
+    gpgKeyExport: GpgKeyExport,
+    gpgPublicKeyExport: GpgKeyPublicExport,
+    gpgPrivateKeyExport: GpgKeyPrivateExport,
     cipherUnsecureUrlCheck: CipherUnsecureUrlCheck,
     cipherUnsecureUrlAutoFix: CipherUnsecureUrlAutoFix,
     cipherFieldSwitchToggle: CipherFieldSwitchToggle,
@@ -460,6 +532,8 @@ fun vaultViewScreenState(
     changeGpgKeyExpirationById: ChangeGpgKeyExpirationById,
     checkPasswordLeak: CheckPasswordLeak,
     uploadGpgPublicKey: UploadGpgPublicKey,
+    getGpgKeyserverConfig: GetGpgKeyserverConfig,
+    getGpgKeyserverState: GetGpgKeyserverState,
     refreshGpgPublicKeys: RefreshGpgPublicKeys,
     verifyGpgPublicKey: VerifyGpgPublicKey,
     retryCipher: RetryCipher,
@@ -473,7 +547,9 @@ fun vaultViewScreenState(
     favouriteCipherById: FavouriteCipherById,
     downloadManager: DownloadManager,
     downloadAttachment: DownloadAttachment,
+    prepareAttachmentDrag: AttachmentDragPreparer,
     removeAttachment: RemoveAttachment,
+    attachmentOffline: AttachmentOffline,
     canPreviewAttachment: CanPreviewAttachment,
     attachmentPreviewRouteFactory: AttachmentPreviewRouteFactory,
     passkeysCredentialViewRouteFactory: PasskeysCredentialViewRouteFactory,
@@ -495,6 +571,8 @@ fun vaultViewScreenState(
     placeholderFactories: List<Placeholder.Factory>,
     linkInfoExtractors: List<LinkInfoExtractor<LinkInfo, LinkInfo>>,
     confirmationRouteFactory: ConfirmationRouteFactory,
+    environmentAccess: EnvironmentAccess,
+    environmentMounts: EnvironmentMounts,
     itemId: String,
     accountId: String,
 ) = produceScreenState(
@@ -549,6 +627,11 @@ fun vaultViewScreenState(
         gpgPublicKeyParser = gpgPublicKeyParser,
         keyPrivateExport = keyPrivateExport,
         keyPublicExport = keyPublicExport,
+        keyCertificateExport = keyCertificateExport,
+        sshCertificateParser = sshCertificateParser,
+        gpgKeyExport = gpgKeyExport,
+        gpgPublicKeyExport = gpgPublicKeyExport,
+        gpgPrivateKeyExport = gpgPrivateKeyExport,
         cipherUnsecureUrlCheck = cipherUnsecureUrlCheck,
         cipherUnsecureUrlAutoFix = cipherUnsecureUrlAutoFix,
         cipherFieldSwitchToggle = cipherFieldSwitchToggle,
@@ -562,6 +645,8 @@ fun vaultViewScreenState(
         changeGpgKeyExpirationById = changeGpgKeyExpirationById,
         checkPasswordLeak = checkPasswordLeak,
         uploadGpgPublicKey = uploadGpgPublicKey,
+        getGpgKeyserverConfig = getGpgKeyserverConfig,
+        getGpgKeyserverState = getGpgKeyserverState,
         refreshGpgPublicKeys = refreshGpgPublicKeys,
         verifyGpgPublicKey = verifyGpgPublicKey,
         retryCipher = retryCipher,
@@ -575,7 +660,9 @@ fun vaultViewScreenState(
         favouriteCipherById = favouriteCipherById,
         downloadManager = downloadManager,
         downloadAttachment = downloadAttachment,
+        prepareAttachmentDrag = prepareAttachmentDrag,
         removeAttachment = removeAttachment,
+        attachmentOffline = attachmentOffline,
         canPreviewAttachment = canPreviewAttachment,
         attachmentPreviewRouteFactory = attachmentPreviewRouteFactory,
         passkeysCredentialViewRouteFactory = passkeysCredentialViewRouteFactory,
@@ -597,6 +684,8 @@ fun vaultViewScreenState(
         placeholderFactories = placeholderFactories,
         linkInfoExtractors = linkInfoExtractors,
         confirmationRouteFactory = confirmationRouteFactory,
+        environmentAccess = environmentAccess,
+        environmentMounts = environmentMounts,
         itemId = itemId,
         accountId = accountId,
     )
@@ -630,6 +719,11 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
     gpgPublicKeyParser: GpgPublicKeyParser,
     keyPrivateExport: KeyPrivateExport,
     keyPublicExport: KeyPublicExport,
+    keyCertificateExport: KeyCertificateExport,
+    sshCertificateParser: SshCertificateParser,
+    gpgKeyExport: GpgKeyExport,
+    gpgPublicKeyExport: GpgKeyPublicExport,
+    gpgPrivateKeyExport: GpgKeyPrivateExport,
     cipherUnsecureUrlCheck: CipherUnsecureUrlCheck,
     cipherUnsecureUrlAutoFix: CipherUnsecureUrlAutoFix,
     cipherFieldSwitchToggle: CipherFieldSwitchToggle,
@@ -643,6 +737,8 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
     changeGpgKeyExpirationById: ChangeGpgKeyExpirationById,
     checkPasswordLeak: CheckPasswordLeak,
     uploadGpgPublicKey: UploadGpgPublicKey,
+    getGpgKeyserverConfig: GetGpgKeyserverConfig,
+    getGpgKeyserverState: GetGpgKeyserverState,
     refreshGpgPublicKeys: RefreshGpgPublicKeys,
     verifyGpgPublicKey: VerifyGpgPublicKey,
     retryCipher: RetryCipher,
@@ -656,7 +752,9 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
     favouriteCipherById: FavouriteCipherById,
     downloadManager: DownloadManager,
     downloadAttachment: DownloadAttachment,
+    prepareAttachmentDrag: AttachmentDragPreparer,
     removeAttachment: RemoveAttachment,
+    attachmentOffline: AttachmentOffline,
     canPreviewAttachment: CanPreviewAttachment,
     attachmentPreviewRouteFactory: AttachmentPreviewRouteFactory,
     passkeysCredentialViewRouteFactory: PasskeysCredentialViewRouteFactory,
@@ -678,6 +776,8 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
     placeholderFactories: List<Placeholder.Factory>,
     linkInfoExtractors: List<LinkInfoExtractor<LinkInfo, LinkInfo>>,
     confirmationRouteFactory: ConfirmationRouteFactory,
+    environmentAccess: EnvironmentAccess,
+    environmentMounts: EnvironmentMounts,
     itemId: String,
     accountId: String,
 ): Flow<VaultViewState> {
@@ -691,11 +791,35 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
         .launchIn(windowCoroutineScope)
 
     val copy = copier()
+    val contentServices = CipherContentServices(
+        cryptoGenerator = cryptoGenerator,
+        dateFormatter = dateFormatter,
+        getTotpCode = getTotpCode,
+        getPasswordStrength = getPasswordStrength,
+        getGravatarUrl = getGravatarUrl,
+        keyPairGenerator = keyPairGenerator,
+        sshCertificateParser = sshCertificateParser,
+        gpgPublicKeyParser = gpgPublicKeyParser,
+        cipherUnsecureUrlCheck = cipherUnsecureUrlCheck,
+        cipherUnsecureUrlAutoFix = cipherUnsecureUrlAutoFix,
+        cipherFieldSwitchToggle = cipherFieldSwitchToggle,
+        getJustDeleteMeByUrl = getJustDeleteMeByUrl,
+        getJustGetMyDataByUrl = getJustGetMyDataByUrl,
+        iosAppAppStoreParser = iosAppAppStoreParser,
+        androidAppGooglePlayParser = androidAppGooglePlayParser,
+        androidAppFDroidParser = androidAppFDroidParser,
+        executeCommand = executeCommand,
+        vaultViewRouteFactory = vaultViewRouteFactory,
+        vaultRouteFactory = vaultRouteFactory,
+        placeholderFactories = placeholderFactories,
+    )
 
     val equivalentDomainsBuilder = equivalentDomainsBuilderFactory.build()
     val selectionHandle = selectionHandle("selection")
-    val markdown = getMarkdown().first()
     val markdownParser = MarkdownParser()
+    // The items are built again on each change, the
+    // setting is read once for the screen.
+    val attachmentOfflineAll = attachmentOfflineAllFlow(attachmentOffline)
 
     val accountFlow = getAccounts()
         .map { accounts ->
@@ -733,7 +857,7 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
     val ciphersFlow = getCiphers()
         .map { secrets ->
             secrets
-                .filter { it.deletedDate == null }
+                .filter { it.isWatchtowerEligible }
         }
     val folderFlow = secretFlow
         .flatMapLatest { secret ->
@@ -769,96 +893,6 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
         }
         .distinctUntilChanged()
 
-    fun getCipherUrisIo(
-        now: Instant,
-        cipher: DSecret,
-        urlOverrides: List<DGlobalUrlOverride>,
-    ) = ioEffect {
-        val extractors = LinkInfoRegistry(linkInfoExtractors)
-
-        // Processes a single URI
-        suspend fun processUri(
-            uri: DSecret.Uri,
-        ) = when (uri.match) {
-            // Regular expressions may use the {} control
-            // symbols already. Since we do not want to break
-            // existing data we ignore the placeholders and overrides.
-            DSecret.Uri.MatchType.RegularExpression -> {
-                val extra = extractors.process(uri)
-                Holder(
-                    uri = uri,
-                    info = extra,
-                )
-            }
-
-            else -> {
-                val newUriPlaceholders = placeholderFactories
-                    .create(
-                        scope = PlaceholderScope(
-                            now = now,
-                            cipher = cipher,
-                        ),
-                    )
-                val newUriString = kotlin.runCatching {
-                    uri.uri.placeholderFormat(newUriPlaceholders)
-                }.getOrElse { uri.uri }
-                val newUri = uri.copy(uri = newUriString)
-
-                // Process URL overrides
-                val urlOverridePlaceholders by lazy {
-                    placeholderFactories
-                        .create(
-                            scope = PlaceholderScope(
-                                now = now,
-                                cipher = cipher,
-                                url = newUriString,
-                            ),
-                        )
-                }
-                val urlOverrideList = urlOverrides
-                    .filter { override ->
-                        override.enabled &&
-                                override.regex.matches(newUriString)
-                    }
-                    .map { override ->
-                        val contentOrException = Either.catch {
-                            val command = override.command
-                                .placeholderFormat(
-                                    placeholders = urlOverridePlaceholders,
-                                )
-                            val extra = extractors.process(
-                                DSecret.Uri(
-                                    uri = command,
-                                    match = DSecret.Uri.MatchType.Exact,
-                                ),
-                            )
-                            Holder.Override.Content(
-                                uri = command,
-                                info = extra,
-                            )
-                        }
-                        Holder.Override(
-                            override = override,
-                            contentOrException = contentOrException,
-                        )
-                    }
-
-                val extra = extractors.process(newUri)
-                Holder(
-                    uri = newUri,
-                    info = extra,
-                    overrides = urlOverrideList,
-                )
-            }
-        }
-
-        cipher
-            .uris
-            .map { uri ->
-                processUri(uri)
-            }
-    }
-
     val cipherExtraFlow = combine(
         secretFlow,
         collectionsFlow,
@@ -882,15 +916,22 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
         // Process URL placeholders and extract the link info.
         // We share the underlying job, so separate parts can
         // re-use the processing result.
-        val cipherUrisIo = getCipherUrisIo(
+        val cipherUrisIo = cipherUriHoldersIo(
+            linkInfoExtractors = linkInfoExtractors,
+            placeholderFactories = placeholderFactories,
             now = now,
             cipher = cipher,
             urlOverrides = urlOverrides,
         ).shared(tag = "Cipher URIs")
+        val sshBookmarkConnectableUrlsIo = sshBookmarkConnectableUrlsIo(
+            linkInfoExtractors = linkInfoExtractors,
+            cipher = cipher,
+        ).shared(tag = "Cipher SSH bookmarks")
 
         CipherSauce(
             cipher = cipher,
             cipherUrisIo = cipherUrisIo,
+            sshBookmarkConnectableUrlsIo = sshBookmarkConnectableUrlsIo,
             canEdit = canEdit,
             canDelete = canDelete,
         )
@@ -922,19 +963,10 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
         reprompt: Boolean = defaultReprompt,
         block: () -> Unit,
     ) {
-        if (reprompt) {
-            // Handle the re-prompt protection
-            if (!fff.value) {
-                val intent = createElevatedAccessDialogIntent {
-                    fff.value = true
-                    block()
-                }
-                navigate(intent)
-                return
-            }
-        }
-
-        block()
+        createElevatedAccessVerify(
+            required = reprompt,
+            granted = fff,
+        ).runVerified(block)
     }
 
     fun onLaunchEdit(
@@ -954,6 +986,39 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
         )
         val intent = NavigationIntent.NavigateToRoute(route)
         navigate(intent)
+    }
+
+    // The environment editor confirms the access itself, through the
+    // environment service. Hand it the access already confirmed on
+    // this screen, so that the user is not asked twice.
+    fun onLaunchEnvironmentEdit(
+        cipher: DSecret,
+    ) = action {
+        if (cipher.reprompt && fff.value) {
+            try {
+                environmentAccess.ensureElevatedAccess(cipher.id) { true }
+            } catch (_: EnvironmentServiceException) {
+                // The editor asks to confirm the access instead.
+            }
+        }
+        onLaunchEdit(cipher)
+    }
+
+    // Returns the action that opens the editor of the item.
+    fun createEditAction(
+        cipher: DSecret,
+    ): () -> Unit = if (cipher.type == DSecret.Type.Environment) {
+        // lambda
+        {
+            onLaunchEnvironmentEdit(cipher)
+        }
+    } else {
+        // lambda
+        {
+            executeWithRePrompt(cipher.reprompt) {
+                onLaunchEdit(cipher)
+            }
+        }
     }
 
     val visibilityGlobalSink = mutablePersistedFlow("reveal") {
@@ -994,31 +1059,28 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
     interceptKeyEvents(
         // Ctrl+C: Copy the primary field value
         KeyShortcut(
-            key = Key.C,
+            key = GlobalShortcutKey.C,
             isCtrlPressed = true,
         ) to secretFlow
             .map { cipher ->
-                val primaryFieldPair =
-                    pairUnlessEmpty(cipher?.login?.username, CopyText.Type.USERNAME)
-                        ?: pairUnlessEmpty(cipher?.card?.number, CopyText.Type.CARD_NUMBER)
-                        ?: pairUnlessEmpty(cipher?.identity?.email, CopyText.Type.EMAIL)
-                        ?: pairUnlessEmpty(cipher?.identity?.phone, CopyText.Type.PHONE_NUMBER)
-                        ?: pairUnlessEmpty(cipher?.sshKey?.publicKey, CopyText.Type.PUBLIC_KEY)
-                        ?: pairUnlessEmpty(cipher?.getGpgAgentPublicKeyArmored(), CopyText.Type.PUBLIC_KEY)
-                        ?: pairUnlessEmpty(cipher?.notes, CopyText.Type.VALUE)
-                if (primaryFieldPair == null) {
+                if (cipher == null) {
                     return@map null
                 }
+                val primaryCopy = vaultViewPrimaryCopy(cipher)
+                    ?: return@map null
 
+                val performCopy = {
+                    copy.copy(primaryCopy.value, primaryCopy.secret, primaryCopy.type)
+                }
+                val needsRePrompt = cipher.reprompt && primaryCopy.secret
                 // lambda
-                {
-                    val (value, type) = primaryFieldPair
-                    copy.copy(value, false, type)
+                shortcut@{
+                    executeWithRePrompt(needsRePrompt, performCopy)
                 }
             },
         // Ctrl+Shift+C: Copy the secret field value
         KeyShortcut(
-            key = Key.C,
+            key = GlobalShortcutKey.C,
             isCtrlPressed = true,
             isShiftPressed = true,
         ) to secretFlow
@@ -1026,6 +1088,9 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
                 val secretFieldPair =
                     pairUnlessEmpty(cipher?.login?.password, CopyText.Type.PASSWORD)
                         ?: pairUnlessEmpty(cipher?.card?.code, CopyText.Type.CARD_CVV)
+                        ?: pairUnlessEmpty(cipher?.bankAccount?.pin, CopyText.Type.VALUE)
+                        ?: pairUnlessEmpty(cipher?.driversLicense?.licenseNumber, CopyText.Type.LICENSE_NUMBER)
+                        ?: pairUnlessEmpty(cipher?.passport?.passportNumber, CopyText.Type.PASSPORT_NUMBER)
                         ?: pairUnlessEmpty(cipher?.sshKey?.privateKey, CopyText.Type.PRIVATE_KEY)
                         ?: pairUnlessEmpty(cipher?.getGpgAgentPrivateKeyArmored(), CopyText.Type.PRIVATE_KEY)
                 if (secretFieldPair == null) {
@@ -1044,7 +1109,7 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
             },
         // Ctrl+Alt+C: Copy the one time password value
         KeyShortcut(
-            key = Key.C,
+            key = GlobalShortcutKey.C,
             isCtrlPressed = true,
             isAltPressed = true,
         ) to secretFlow
@@ -1069,7 +1134,7 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
             },
         // Ctrl+Shift+F: Open website
         KeyShortcut(
-            key = Key.F,
+            key = GlobalShortcutKey.F,
             isCtrlPressed = true,
             isShiftPressed = true,
         ) to cipherExtraFlow
@@ -1132,7 +1197,7 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
             },
         // Ctrl+R: Reveal/conceal th secret values
         KeyShortcut(
-            key = Key.R,
+            key = GlobalShortcutKey.R,
             isCtrlPressed = true,
         ) to secretFlow
             .map { cipher ->
@@ -1152,7 +1217,7 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
             },
         // Ctrl+E: Edit an item
         KeyShortcut(
-            key = Key.E,
+            key = GlobalShortcutKey.E,
             isCtrlPressed = true,
         ) to cipherExtraFlow
             .map { cipherExtra ->
@@ -1160,17 +1225,11 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
                     return@map null
                 }
 
-                val cipher = cipherExtra.cipher
-                // lambda
-                shortcut@{
-                    executeWithRePrompt(cipher.reprompt) {
-                        onLaunchEdit(cipher)
-                    }
-                }
+                createEditAction(cipherExtra.cipher)
             },
         // Delete: Ask to move an item to trash
         KeyShortcut(
-            key = Key.Delete,
+            key = GlobalShortcutKey.Delete,
         ) to cipherExtraFlow
             .map { cipherExtra ->
                 if (cipherExtra == null || !cipherExtra.canDelete) {
@@ -1208,7 +1267,7 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
             },
         // Ctrl+Delete: Ask to delete an item
         KeyShortcut(
-            key = Key.Delete,
+            key = GlobalShortcutKey.Delete,
             isCtrlPressed = true,
         ) to cipherExtraFlow
             .map { cipherExtra ->
@@ -1234,6 +1293,69 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
             },
     )
 
+    val disableEnvironmentMount = createDisableEnvironmentMount(
+        environmentMounts = environmentMounts,
+        confirmationRouteFactory = confirmationRouteFactory,
+    )
+    // Only an environment shows its local .env files and the
+    // values of the items it references, so other items do
+    // not depend on them.
+    val isEnvironmentFlow = secretFlow
+        .map { cipher -> cipher?.type == DSecret.Type.Environment }
+        .distinctUntilChanged()
+    // The local .env files are device-local, so they
+    // change independently of the item itself.
+    val environmentMountsFlow = isEnvironmentFlow
+        .flatMapLatest { isEnvironment ->
+            if (!isEnvironment) {
+                val mounts = EnvironmentMountsSection(
+                    mounts = emptyList(),
+                    statuses = emptyMap(),
+                    onDisable = disableEnvironmentMount,
+                )
+                return@flatMapLatest flowOf(mounts)
+            }
+            environmentMounts.state
+                .map { state ->
+                    val mounts = state.mounts
+                        .filter { it.enabled && it.environmentId == itemId }
+                    val mountIds = mounts
+                        .mapTo(mutableSetOf()) { it.id }
+                    EnvironmentMountsSection(
+                        mounts = mounts,
+                        statuses = state.statuses
+                            .filterKeys { it in mountIds },
+                        onDisable = disableEnvironmentMount,
+                    )
+                }
+        }
+        .distinctUntilChanged()
+    // The values of the items an environment references
+    // depend on the collections of those items.
+    val environmentCollectionsFlow = isEnvironmentFlow
+        .flatMapLatest { isEnvironment ->
+            if (!isEnvironment) {
+                return@flatMapLatest flowOf(emptyList<DCollection>())
+            }
+            getCollections()
+        }
+    // The keyserver results are stored apart from the
+    // item, so they change independently of it.
+    val gpgKeyserverStateFlow = secretFlow
+        .map { cipher ->
+            cipher
+                ?.takeIf { it.type == DSecret.Type.GpgKey }
+                ?.getGpgAgentFingerprint()
+                ?.normalizeGpgFingerprint()
+                ?.takeIf { it.isNotEmpty() }
+        }
+        .distinctUntilChanged()
+        .flatMapLatest { fingerprint ->
+            if (fingerprint == null) {
+                return@flatMapLatest flowOf(null)
+            }
+            getGpgKeyserverState(fingerprint)
+        }
     return combine(
         accountFlow,
         cipherExtraFlow,
@@ -1245,6 +1367,10 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
         getAppIcons(),
         getWebsiteIcons(),
         getCanWrite(),
+        getMarkdown(),
+        environmentMountsFlow,
+        environmentCollectionsFlow,
+        gpgKeyserverStateFlow,
     ) { array ->
         val accountOrNull = array[0] as DAccount?
         val secretSauceOrNull = array[1] as CipherSauce?
@@ -1257,26 +1383,18 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
         val appIcons = array[7] as Boolean
         val websiteIcons = array[8] as Boolean
         val canAddSecret = array[9] as Boolean
+        val markdown = array[10] as Boolean
+        val mountsSection = array[11] as EnvironmentMountsSection
+        val allCollections = array[12] as List<DCollection>
+        val gpgKeyserverState = array[13] as DGpgKeyserverState?
 
         val content = when {
             accountOrNull == null || secretOrNull == null -> VaultViewState.Content.NotFound
             else -> {
-                val verify: ((() -> Unit) -> Unit)? = if (secretOrNull.reprompt) {
-                    // composable
-                    { block ->
-                        if (!fff.value) {
-                            val intent = createElevatedAccessDialogIntent {
-                                fff.value = true
-                                block()
-                            }
-                            navigate(intent)
-                        } else {
-                            block()
-                        }
-                    }
-                } else {
-                    null
-                }
+                val verify = createElevatedAccessVerify(
+                    required = secretOrNull.reprompt,
+                    granted = fff,
+                )
 
                 // Find ciphers that have some limitations
                 val hasCanNotWriteCiphers = collections.any { it.readOnly }
@@ -1287,6 +1405,53 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
 
                 val cipherUris = secretSauceOrNull
                     .cipherUrisIo.attempt().bind().getOrNull().orEmpty()
+                val contentContext = CipherContentContext(
+                    services = contentServices,
+                    copy = copy,
+                    sharingScope = screenScope, // FIXME: must not be a screen scope!!
+                    now = Clock.System.now(),
+                    account = accountOrNull,
+                    ciphers = ciphers,
+                    allCollections = allCollections,
+                    cipherUris = cipherUris,
+                    sshBookmarkConnectableUrlsIo = secretSauceOrNull.sshBookmarkConnectableUrlsIo,
+                    display = CipherContentDisplay(
+                        markdownParser = markdownParser,
+                        markdown = markdown,
+                        contentColor = contentColor,
+                        disabledContentColor = disabledContentColor,
+                        appIcons = appIcons,
+                        websiteIcons = websiteIcons,
+                        keyShortcuts = true,
+                        idPrefix = "",
+                    ),
+                    secrecy = CipherContentSecrecy(
+                        concealFields = concealFields || secretOrNull.reprompt,
+                        hasCanNotSeePassword = hasCanNotSeePassword,
+                        verify = verify,
+                        globalConfig = visibilityGlobalConfig,
+                        transformUserEvent = visibilityGlobalUserTransform,
+                    ),
+                    vault = CipherContentVaultContext(
+                        mode = mode,
+                        checkPasswordLeak = checkPasswordLeak,
+                        getTwoFa = getTwoFa,
+                        getPasskeys = getPasskeys,
+                        tldService = tldService,
+                        equivalentDomainsBuilder = equivalentDomainsBuilder,
+                        passkeyTargetCheck = passkeyTargetCheck,
+                        passkeysCredentialViewRouteFactory = passkeysCredentialViewRouteFactory,
+                        elevatedAccessGranted = fff,
+                        canEdit = canEdit,
+                        keyPublicExport = keyPublicExport,
+                        keyPrivateExport = keyPrivateExport,
+                        keyCertificateExport = keyCertificateExport,
+                        gpgPublicKeyExport = gpgPublicKeyExport,
+                        gpgPrivateKeyExport = gpgPrivateKeyExport,
+                        gpgKeyserverState = gpgKeyserverState,
+                        mountsSection = mountsSection,
+                    ),
+                )
                 val icon = secretOrNull.toVaultItemIcon(
                     appIcons = appIcons,
                     websiteIcons = websiteIcons,
@@ -1354,12 +1519,7 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
                         null
                     },
                     onEdit = if (canEdit) {
-                        // lambda
-                        {
-                            executeWithRePrompt(secretOrNull.reprompt) {
-                                onLaunchEdit(secretOrNull)
-                            }
-                        }
+                        createEditAction(secretOrNull)
                     } else {
                         null
                     },
@@ -1385,6 +1545,24 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
                         )
                             .takeIf { secretOrNull.type == DSecret.Type.SshKey }
                             ?.verify(verify),
+                        cipherViewCliAgentHistoryAction(
+                            cipher = secretOrNull,
+                        )
+                            .takeIf {
+                                secretOrNull.type == DSecret.Type.Environment &&
+                                    cliPlatformClasses.any { it.isInstance(CurrentPlatform) }
+                            }
+                            ?.verify(verify),
+                        cipherCreateEnvironmentMountAction(
+                            cipher = secretOrNull,
+                        )
+                            .takeIf {
+                                secretOrNull.type == DSecret.Type.Environment &&
+                                    environmentMounts.state.value.supported &&
+                                    // The native macOS app creates local .env
+                                    // files in its own environment editor.
+                                    CurrentPlatform !is Platform.Desktop.MacOS.Native
+                            },
                         cipherChangeNameAction(
                             confirmationRouteFactory = confirmationRouteFactory,
                             changeCipherNameById = changeCipherNameById,
@@ -1450,10 +1628,35 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
                         cipherUploadGpgPublicKeyAction(
                             confirmationRouteFactory = confirmationRouteFactory,
                             uploadGpgPublicKey = uploadGpgPublicKey,
+                            getGpgKeyserverConfig = getGpgKeyserverConfig,
+                            gpgPublicKeyParser = gpgPublicKeyParser,
                             cipher = secretOrNull,
                         )
                             .takeIf { secretOrNull.getGpgAgentPublicKeyArmored()?.isNotBlank() == true }
                             ?.verify(verify),
+                        kotlin.run {
+                            val publicKeyArmored = secretOrNull.getGpgAgentPublicKeyArmored()
+                                ?.takeIf { it.isNotBlank() }
+                                ?: return@run null
+                            val privateKeyArmored = secretOrNull.getGpgAgentPrivateKeyArmored()
+                                ?.takeIf { it.isNotBlank() }
+                                ?: return@run null
+                            GpgKeyActions.saveKeys(
+                                request = GpgKeyExport.Request(
+                                    fingerprint = secretOrNull.getGpgAgentFingerprint().orEmpty(),
+                                    publicKeyArmored = publicKeyArmored,
+                                    privateKeyArmored = privateKeyArmored,
+                                ),
+                                gpgKeyExport = gpgKeyExport,
+                            ).verify(verify)
+                        },
+                        // The remote ID is the same on every device.
+                        copy.FlatItemAction(
+                            id = "cipher.copyId",
+                            title = Res.string.copy_id.wrap(),
+                            value = secretOrNull.service.remote?.id ?: secretOrNull.id,
+                            type = CopyText.Type.ID,
+                        ),
                         cipherExportAction(
                             ciphers = listOf(secretOrNull),
                         ),
@@ -1490,66 +1693,24 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
                     ),
                     primaryAction = primaryAction,
                     items = oh(
-                        mode = mode,
-                        markdownParser = markdownParser,
-                        vaultViewRouteFactory = vaultViewRouteFactory,
-                        vaultRouteFactory = vaultRouteFactory,
-                        collectionsRouteFactory = collectionsRouteFactory,
-                        sharingScope = screenScope, // FIXME: must not be a screen scope!!
-                        selectionHandle = selectionHandle,
-                        canEdit = canEdit,
-                        contentColor = contentColor,
-                        disabledContentColor = disabledContentColor,
-                        hasCanNotSeePassword = hasCanNotSeePassword,
-                        downloadManager = downloadManager,
-                        downloadAttachment = downloadAttachment,
-                        removeAttachment = removeAttachment,
-                        canPreviewAttachment = canPreviewAttachment,
-                        attachmentPreviewRouteFactory = attachmentPreviewRouteFactory,
-                        getPasskeys = getPasskeys,
-                        getTwoFa = getTwoFa,
-                        getTotpCode = getTotpCode,
-                        getPasswordStrength = getPasswordStrength,
-                        passkeyTargetCheck = passkeyTargetCheck,
-                        passkeysCredentialViewRouteFactory = passkeysCredentialViewRouteFactory,
-                        cryptoGenerator = cryptoGenerator,
-                        keyPairGenerator = keyPairGenerator,
-                        gpgPublicKeyParser = gpgPublicKeyParser,
-                        keyPrivateExport = keyPrivateExport,
-                        keyPublicExport = keyPublicExport,
-                        cipherUnsecureUrlCheck = cipherUnsecureUrlCheck,
-                        cipherUnsecureUrlAutoFix = cipherUnsecureUrlAutoFix,
-                        cipherFieldSwitchToggle = cipherFieldSwitchToggle,
-                        checkPasswordLeak = checkPasswordLeak,
-                        retryCipher = retryCipher,
-                        executeCommand = executeCommand,
-                        markdown = markdown,
-                        concealFields = concealFields || secretOrNull.reprompt,
-                        appIcons = appIcons,
-                        websiteIcons = websiteIcons,
-                        getGravatarUrl = getGravatarUrl,
-                        copy = copy,
-                        dateFormatter = dateFormatter,
-                        linkInfoExtractors = linkInfoExtractors,
-                        visibilityGlobalConfig = visibilityGlobalConfig,
-                        visibilityGlobalUserTransform = visibilityGlobalUserTransform,
-                        account = accountOrNull,
+                        content = contentContext,
                         cipher = secretOrNull,
                         folder = folderOrNull,
                         organization = organizationOrNull,
-                        tldService = tldService,
-                        equivalentDomainsBuilder = equivalentDomainsBuilder,
-                        ciphers = ciphers,
                         collections = collections,
-                        cipherUris = cipherUris,
+                        collectionsRouteFactory = collectionsRouteFactory,
+                        selectionHandle = selectionHandle,
+                        downloadManager = downloadManager,
+                        downloadAttachment = downloadAttachment,
+                        prepareAttachmentDrag = prepareAttachmentDrag,
+                        removeAttachment = removeAttachment,
+                        attachmentOffline = attachmentOffline,
+                        attachmentOfflineAll = attachmentOfflineAll,
+                        canPreviewAttachment = canPreviewAttachment,
+                        attachmentPreviewRouteFactory = attachmentPreviewRouteFactory,
+                        retryCipher = retryCipher,
                         cipherExpiringCheck = cipherExpiringCheck,
                         cipherIncompleteCheck = cipherIncompleteCheck,
-                        getJustDeleteMeByUrl = getJustDeleteMeByUrl,
-                        getJustGetMyDataByUrl = getJustGetMyDataByUrl,
-                        iosAppAppStoreParser = iosAppAppStoreParser,
-                        androidAppGooglePlayParser = androidAppGooglePlayParser,
-                        androidAppFDroidParser = androidAppFDroidParser,
-                        verify = verify,
                     ).toList().transformShapes(),
                 )
             }
@@ -1560,73 +1721,27 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
     }
 }
 
+/** The rows of [cipher]: its alerts, content, attachments, places and dates. */
 private fun RememberStateFlowScope.oh(
-    mode: AppMode,
-    markdownParser: MarkdownParser,
-    vaultViewRouteFactory: VaultViewRouteFactory,
-    vaultRouteFactory: VaultRouteFactory,
-    collectionsRouteFactory: CollectionsRouteFactory,
-    sharingScope: CoroutineScope,
-    selectionHandle: SelectionHandle,
-    canEdit: Boolean,
-    contentColor: Color,
-    disabledContentColor: Color,
-    hasCanNotSeePassword: Boolean,
-    downloadManager: DownloadManager,
-    downloadAttachment: DownloadAttachment,
-    removeAttachment: RemoveAttachment,
-    canPreviewAttachment: CanPreviewAttachment,
-    attachmentPreviewRouteFactory: AttachmentPreviewRouteFactory,
-    getPasskeys: GetPasskeys,
-    getTwoFa: GetTwoFa,
-    getTotpCode: GetTotpCode,
-    getPasswordStrength: GetPasswordStrength,
-    passkeyTargetCheck: PasskeyTargetCheck,
-    passkeysCredentialViewRouteFactory: PasskeysCredentialViewRouteFactory,
-    cryptoGenerator: CryptoGenerator,
-    keyPairGenerator: KeyPairGenerator,
-    gpgPublicKeyParser: GpgPublicKeyParser,
-    keyPrivateExport: KeyPrivateExport,
-    keyPublicExport: KeyPublicExport,
-    cipherUnsecureUrlCheck: CipherUnsecureUrlCheck,
-    cipherUnsecureUrlAutoFix: CipherUnsecureUrlAutoFix,
-    cipherFieldSwitchToggle: CipherFieldSwitchToggle,
-    checkPasswordLeak: CheckPasswordLeak,
-    retryCipher: RetryCipher,
-    executeCommand: ExecuteCommand,
-    markdown: Boolean,
-    concealFields: Boolean,
-    appIcons: Boolean,
-    websiteIcons: Boolean,
-    getGravatarUrl: GetGravatarUrl,
-    copy: CopyText,
-    dateFormatter: DateFormatter,
-    linkInfoExtractors: List<LinkInfoExtractor<LinkInfo, LinkInfo>>,
-    visibilityGlobalConfig: Visibility.Global,
-    visibilityGlobalUserTransform: (Boolean, (Boolean) -> Unit) -> Unit,
-    account: DAccount,
+    content: CipherContentContext,
     cipher: DSecret,
     folder: DFolderTree?,
     organization: DOrganization?,
-    tldService: TldService,
-    equivalentDomainsBuilder: EquivalentDomainsBuilder,
-    ciphers: List<DSecret>,
     collections: List<DCollection>,
-    cipherUris: List<Holder>,
+    collectionsRouteFactory: CollectionsRouteFactory,
+    selectionHandle: SelectionHandle,
+    downloadManager: DownloadManager,
+    downloadAttachment: DownloadAttachment,
+    prepareAttachmentDrag: AttachmentDragPreparer,
+    removeAttachment: RemoveAttachment,
+    attachmentOffline: AttachmentOffline,
+    attachmentOfflineAll: Flow<AttachmentsOfflineAll>,
+    canPreviewAttachment: CanPreviewAttachment,
+    attachmentPreviewRouteFactory: AttachmentPreviewRouteFactory,
+    retryCipher: RetryCipher,
     cipherExpiringCheck: CipherExpiringCheck,
     cipherIncompleteCheck: CipherIncompleteCheck,
-    getJustDeleteMeByUrl: GetJustDeleteMeByUrl,
-    getJustGetMyDataByUrl: GetJustGetMyDataByUrl,
-    iosAppAppStoreParser: IosAppAppStoreParser,
-    androidAppGooglePlayParser: AndroidAppGooglePlayParser,
-    androidAppFDroidParser: AndroidAppFDroidParser,
-    verify: ((() -> Unit) -> Unit)?,
 ) = flow<VaultViewItem> {
-    val cipherRelations = resolveCipherRelations(
-        cipher = cipher,
-        ciphers = ciphers,
-    )
-
     val hasWiFi = kotlin.run {
         val ssid = cipher.login?.username
             ?: cipher.fields
@@ -1691,11 +1806,15 @@ private fun RememberStateFlowScope.oh(
 
     val cipherError = cipher.service.error
     if (cipherError != null && !cipherError.expired(cipher.revisionDate)) {
-        val time = dateFormatter.formatDateTime(cipherError.revisionDate)
+        val time = content.services.dateFormatter.formatDateTime(cipherError.revisionDate)
         val model = VaultViewItem.Error(
             id = "error",
             name = "Couldn't sync the item",
-            message = cipherError.message(),
+            message = if (cipherError.code == BitwardenService.Error.CODE_CONTENT_MISSING) {
+                translate(Res.string.item_content_missing_text)
+            } else {
+                cipherError.message()
+            },
             blob = cipherError.blob,
             timestamp = time,
             onRetry = if (cipherError.canRetry(cipher.revisionDate)) {
@@ -1711,7 +1830,7 @@ private fun RememberStateFlowScope.oh(
             onCopyBlob = if (cipherError.blob != null) {
                 // lambda
                 {
-                    copy.copy(
+                    content.copy.copy(
                         text = cipherError.blob,
                         hidden = false,
                     )
@@ -1738,7 +1857,7 @@ private fun RememberStateFlowScope.oh(
         emit(model)
     }
 
-    val now = Clock.System.now()
+    val now = content.now
     val expiring = cipherExpiringCheck.invoke(cipher, now)
     if (
         !cipher.ignores(DWatchtowerAlertType.EXPIRING) &&
@@ -1751,7 +1870,7 @@ private fun RememberStateFlowScope.oh(
             translate(Res.string.expiring_soon)
         }
 
-        val expiringDate = dateFormatter.formatDate(expiring)
+        val expiringDate = content.services.dateFormatter.formatDate(expiring)
         val expiringMessage = when (cipher.type) {
             DSecret.Type.Card -> listOf(
                 translate(Res.string.expiry_tips_card_line1, expiringDate),
@@ -1770,1094 +1889,13 @@ private fun RememberStateFlowScope.oh(
         emit(model)
     }
 
-    val gpgFingerprint = cipher.getGpgAgentFingerprint()
-        ?.normalizeGpgFingerprint()
-        ?.takeIf { it.isNotEmpty() }
-
-    createGpgKeyItems(
-        copy = copy,
-        cryptoGenerator = cryptoGenerator,
-        cipher = cipher,
-        accountId = account.id,
-        gpgFingerprint = gpgFingerprint,
-        now = now,
-        gpgPublicKeyParser = gpgPublicKeyParser,
-        dateFormatter = dateFormatter,
-        concealFields = concealFields,
-        hasCanNotSeePassword = hasCanNotSeePassword,
-        visibilityGlobalConfig = visibilityGlobalConfig,
-        visibilityGlobalUserTransform = visibilityGlobalUserTransform,
-        verify = verify,
-    ).forEach { item ->
-        emit(item)
-    }
-
-    val sshKey = cipher.sshKey
-    if (sshKey != null) {
-        val keyPair = kotlin.run {
-            if (sshKey.publicKey == null ||
-                sshKey.privateKey == null
-            ) {
-                return@run null
-            }
-
-            ioEffect(Dispatchers.Default) {
-                val gen = keyPairGenerator.parse(
-                    privateKey = sshKey.privateKey,
-                    publicKey = sshKey.publicKey,
-                )
-                keyPairGenerator.populate(gen)
-            }
-                .attempt()
-                .bind()
-                .getOrNull()
-        }
-        if (sshKey.publicKey != null) {
-            val publicKeyItem = create(
-                copy = copy,
-                cryptoGenerator = cryptoGenerator,
-                cipherLocalId = cipher.id,
-                id = "sshKey.publicKey",
-                accountId = account.id,
-                title = translate(Res.string.public_key),
-                value = sshKey.publicKey,
-                shortcut = KeyShortcut(
-                    Key.C,
-                    isCtrlPressed = true,
-                ),
-                maxLines = 4, // public key is too long to always show
-                monospace = true,
-                colorize = true,
-                elevated = true,
-                onBuildActions = {
-                    if (keyPair == null) {
-                        return@create
-                    }
-
-                    this += SshKeyActions.savePublicKey(
-                        keyPair = keyPair,
-                        publicKeyExport = keyPublicExport,
-                    )
-                },
-            )
-            emit(publicKeyItem)
-        }
-        if (sshKey.fingerprint != null) {
-            val fingerprintItem = create(
-                copy = copy,
-                cryptoGenerator = cryptoGenerator,
-                cipherLocalId = cipher.id,
-                id = "sshKey.fingerprint",
-                accountId = account.id,
-                trailing = {
-                    Box(
-                        modifier = Modifier
-                            .size(72.dp),
-                    ) {
-                        FingerprintPlaneta(
-                            fingerprint = sshKey.fingerprint,
-                            modifier = Modifier
-                                .wrapContentSize(unbounded = true)
-                                .size(96.dp),
-                        )
-                    }
-                },
-                title = translate(Res.string.fingerprint),
-                value = sshKey.fingerprint,
-                monospace = true,
-                colorize = true,
-                elevated = true,
-            )
-            emit(fingerprintItem)
-        }
-        if (sshKey.privateKey != null) {
-            val privateKeyItem = create(
-                copy = copy,
-                cryptoGenerator = cryptoGenerator,
-                cipherLocalId = cipher.id,
-                id = "sshKey.privateKey",
-                accountId = account.id,
-                title = translate(Res.string.private_key),
-                value = sshKey.privateKey,
-                shortcut = KeyShortcut(
-                    Key.C,
-                    isCtrlPressed = true,
-                    isShiftPressed = true,
-                ),
-                verify = verify.takeIf { concealFields },
-                // Private key might be too long to show if you
-                // select a 4096-bit RSA. There's no point in
-                // torturing the device rendering that string.
-                maxLines = 24,
-                monospace = true,
-                colorize = true,
-                elevated = true,
-                visibility = Visibility(
-                    concealed = concealFields,
-                    hidden = hasCanNotSeePassword,
-                    transformUserEvent = visibilityGlobalUserTransform,
-                    globalConfig = visibilityGlobalConfig,
-                ),
-                onBuildActions = {
-                    if (keyPair == null) {
-                        return@create
-                    }
-
-                    this += SshKeyActions.savePrivateKey(
-                        keyPair = keyPair,
-                        privateKeyExport = keyPrivateExport,
-                    )
-                },
-            )
-            emit(privateKeyItem)
-        }
-        if (keyPair != null) {
-            val keyLength = keyPairGenerator.getPrivateKeyLengthOrNull(keyPair)
-            val rows = mutableListOf<VaultViewItem.Table.Row>()
-            rows += VaultViewItem.Table.Row(
-                title = translate(Res.string.key_type),
-                value = keyPair.type.title,
-            )
-            if (keyLength != null) {
-                rows += VaultViewItem.Table.Row(
-                    title = translate(Res.string.length),
-                    value = translate(Res.string.generator_key_length_item, keyLength),
-                )
-            }
-            val typeItem = VaultViewItem.Table(
-                id = "sshKey.keyType",
-                elevation = 1.dp,
-                rows = rows,
-            )
-            emit(typeItem)
-        }
-    }
-
-    val cipherCard = cipher.card
-    if (cipherCard != null) {
-        val model = create(
-            copy = copy,
-            cryptoGenerator = cryptoGenerator,
-            cipherLocalId = cipher.id,
-            copyShortcut = KeyShortcut(
-                Key.C,
-                isCtrlPressed = true,
-            ),
-            id = "card",
-            verify = verify.takeIf { concealFields },
-            visibility = Visibility(
-                concealed = concealFields,
-                transformUserEvent = visibilityGlobalUserTransform,
-                globalConfig = visibilityGlobalConfig,
-            ),
-            name = cipher.name,
-            data = cipherCard,
-        )
-        emit(model)
-        val cipherCardFromYear = cipherCard.fromYear
-        val cipherCardFromMonth = cipherCard.fromMonth
-        if (cipherCardFromYear != null || cipherCardFromMonth != null) {
-            val item = createExpDate(
-                copy = copy,
-                id = "card.from_date",
-                title = translate(Res.string.card_valid_from),
-                year = cipherCardFromYear,
-                month = cipherCardFromMonth,
-                elevated = true,
-            )
-            emit(item)
-        }
-        val cipherCardExpYear = cipherCard.expYear
-        val cipherCardExpMonth = cipherCard.expMonth
-        if (cipherCardExpYear != null || cipherCardExpMonth != null) {
-            val item = createExpDate(
-                copy = copy,
-                id = "card.exp_date",
-                title = translate(Res.string.card_valid_to),
-                year = cipherCardExpYear,
-                month = cipherCardExpMonth,
-                elevated = true,
-            )
-            emit(item)
-        }
-        val cipherCardCode = cipherCard.code
-        if (cipherCardCode != null) {
-            val cvv = create(
-                copy = copy,
-                cryptoGenerator = cryptoGenerator,
-                cipherLocalId = cipher.id,
-                id = "card.cvv",
-                accountId = account.id,
-                title = translate(Res.string.vault_view_card_cvv_label),
-                value = cipherCardCode,
-                shortcut = KeyShortcut(
-                    Key.C,
-                    isCtrlPressed = true,
-                    isShiftPressed = true,
-                ),
-                verify = verify.takeIf { concealFields },
-                visibility = Visibility(
-                    concealed = concealFields,
-                    hidden = hasCanNotSeePassword,
-                    transformUserEvent = visibilityGlobalUserTransform,
-                    globalConfig = visibilityGlobalConfig,
-                ),
-                monospace = true,
-                elevated = true,
-            )
-            emit(cvv)
-        }
-    }
-    val cipherLogin = cipher.login
-    if (cipherLogin != null) {
-        val cipherLoginUsername = cipherLogin.username
-        if (cipherLoginUsername != null) {
-            val usernameVariation = if (hasWiFi) {
-                UsernameVariation2.Ssid
-            } else {
-                UsernameVariation2.of(
-                    getGravatarUrl,
-                    cipherLoginUsername,
-                )
-            }
-            val title = if (hasWiFi) {
-                translate(Res.string.ssid)
-            } else translate(Res.string.username)
-            val model = create(
-                copy = copy,
-                cryptoGenerator = cryptoGenerator,
-                cipherLocalId = cipher.id,
-                id = "login.username",
-                accountId = account.id,
-                title = title,
-                value = cipherLoginUsername,
-                shortcut = KeyShortcut(
-                    Key.C,
-                    isCtrlPressed = true,
-                ),
-                username = !hasWiFi,
-                elevated = true,
-                leading = {
-                    UsernameVariationIcon(usernameVariation = usernameVariation)
-                },
-            )
-            emit(model)
-        }
-        val cipherLoginPassword = cipherLogin.password
-        if (cipherLoginPassword != null) {
-            val scoreRaw =
-                getPasswordStrength(cipherLoginPassword).attempt().bind().getOrNull()?.score
-
-            val pwnage = checkPasswordLeak(CheckPasswordLeakRequest(cipherLoginPassword))
-                .attempt()
-                .asFlow()
-                .map {
-                    val occurrences = it.getOrElse { 0 }
-                    if (
-                        occurrences > 0 &&
-                        !cipher.ignores(DWatchtowerAlertType.PWNED_PASSWORD)
-                    )
-                        VaultViewItem.Value.Badge(
-                            text = translate(Res.string.password_pwned_label),
-                            score = 0f,
-                        )
-                    else null
-                }
-                .stateIn(sharingScope, SharingStarted.Eagerly, null)
-            val model = create(
-                copy = copy,
-                cryptoGenerator = cryptoGenerator,
-                cipherLocalId = cipher.id,
-                id = "login.password",
-                accountId = account.id,
-                title = translate(Res.string.password),
-                value = cipherLoginPassword,
-                shortcut = KeyShortcut(
-                    Key.C,
-                    isCtrlPressed = true,
-                    isShiftPressed = true,
-                ),
-                verify = verify.takeIf { concealFields },
-                visibility = Visibility(
-                    concealed = concealFields,
-                    hidden = hasCanNotSeePassword,
-                    transformUserEvent = visibilityGlobalUserTransform,
-                    globalConfig = visibilityGlobalConfig,
-                ),
-                password = true,
-                monospace = true,
-                colorize = true,
-                elevated = true,
-                badge = scoreRaw
-                    ?.takeUnless { hasCanNotSeePassword }
-                    ?.let {
-                        val text = translate(it.formatH())
-                        val score = it.alertScore()
-                        VaultViewItem.Value.Badge(
-                            text = text,
-                            score = score,
-                        )
-                    },
-                badge2 = listOf(pwnage),
-                leading = {
-                    IconBox(main = Icons.Outlined.Password)
-                },
-                onBuildTrailingActions = {
-                    this += PasswordMemoryRoute.testPasswordMemoryActionOrNull(
-                        password = cipherLoginPassword,
-                        navigate = ::navigate,
-                    )
-                },
-            )
-            emit(model)
-
-            val reusedPasswords by lazy {
-                ciphers
-                    .count {
-                        it.login?.password == cipherLoginPassword
-                    }
-            }
-            if (
-                !cipher.ignores(DWatchtowerAlertType.REUSED_PASSWORD) &&
-                reusedPasswords > 1
-            ) {
-                val reusedPasswordsModel = VaultViewItem.ReusedPassword(
-                    id = "login.password.reused",
-                    count = reusedPasswords,
-                    onClick = onClick {
-                        val intent = NavigationIntent.NavigateToRoute(
-                            vaultRouteFactory.watchtower(
-                                title = translate(Res.string.reused_passwords),
-                                subtitle = translate(Res.string.watchtower_header_title),
-                                filter = DFilter.ByPasswordValue(cipherLoginPassword),
-                                sort = PasswordSort,
-                            ),
-                        )
-                        navigate(intent)
-                    },
-                )
-                emit(reusedPasswordsModel)
-            }
-
-            val passwordDate = cipherLogin.passwordRevisionDate
-            if (passwordDate != null) {
-                // vault_view_password_revision_label
-                val b = VaultViewItem.Label(
-                    id = "login.password.revision",
-                    text = AnnotatedString(
-                        translate(
-                            Res.string.vault_view_password_revision_label,
-                            dateFormatter.formatDateTime(passwordDate),
-                        ),
-                    ),
-                )
-                emit(b)
-            }
-        }
-        val cipherLoginTotp = cipherLogin.totp
-        if (cipherLoginTotp != null) {
-            val sharing = SharingStarted.WhileSubscribed(1000L)
-            val localStateFlow = getTotpCode(cipherLoginTotp.token)
-                .map { result ->
-                    when (result) {
-                        is Either.Left -> result
-                        is Either.Right -> {
-                            val code = result.value
-                            // Format the totp code, so it's easier to
-                            // read for the user.
-                            val codes = code.formatCode2()
-                            val dropdown = buildContextItems {
-                                section {
-                                    this += copy.FlatItemAction(
-                                        id = "cipher.totp.copyCode",
-                                        title = Res.string.copy_otp_code.wrap(),
-                                        value = code.code,
-                                    )
-                                    this += copy.FlatItemAction(
-                                        id = "cipher.totp.copySecret",
-                                        leading = iconSmall(Icons.Outlined.ContentCopy, Icons.Outlined.Key),
-                                        title = Res.string.copy_otp_secret_code.wrap(),
-                                        value = cipherLoginTotp.token.raw,
-                                        hidden = true,
-                                    ).verify(verify)
-                                }
-                                section {
-                                    this += BarcodeTypeRoute.showInBarcodeTypeActionOrNull(
-                                        translator = this@oh,
-                                        data = cipherLoginTotp.token.raw,
-                                        text = translate(Res.string.barcodetype_copy_otp_secret_code_note),
-                                        disallowFormatSelection = true,
-                                        navigate = ::navigate,
-                                    )
-                                    this += createShareAction(
-                                        translator = this@oh,
-                                        text = code.code,
-                                        navigate = ::navigate,
-                                    )
-                                }
-                            }
-
-                            Either.Right(
-                                VaultViewItem.Totp.LocalState(
-                                    codes = codes,
-                                    dropdown = dropdown,
-                                ),
-                            )
-                        }
-                    }
-                }
-                .map { result ->
-                    result
-                        .getOrElse {
-                            VaultViewItem.Totp.LocalState(
-                                codes = persistentListOf(),
-                                dropdown = persistentListOf(),
-                            )
-                        }
-                }
-                .persistingStateIn(appScope, sharing)
-            val model = VaultViewItem.Totp(
-                id = "login.totp",
-                elevation = 1.dp,
-                title = translate(Res.string.one_time_password),
-                shortcut = KeyShortcut(
-                    Key.C,
-                    isCtrlPressed = true,
-                    isAltPressed = true,
-                ),
-                copy = copy,
-                totp = cipherLoginTotp.token,
-                localStateFlow = localStateFlow,
-            )
-            emit(model)
-        } else {
-            kotlin.run {
-                if (
-                    cipherLogin.fido2Credentials.isNotEmpty() &&
-                    cipherLogin.password.isNullOrEmpty() ||
-                    cipher.ignores(DWatchtowerAlertType.TWO_FA_WEBSITE)
-                ) {
-                    return@run
-                }
-
-                val tfa = getTwoFa()
-                    .crashlyticsTap()
-                    .attempt()
-                    .bind()
-                    .getOrNull()
-                    .orEmpty()
-
-                val isUnsecure = with(tldService) {
-                    val equivalentDomains = equivalentDomainsBuilder
-                        .getAndCache(cipher.accountId)
-                    WatchtowerInactiveTfa.match(
-                        cipher = cipher,
-                        tfaLibrary = tfa,
-                        equivalentDomains = equivalentDomains,
-                    ).firstOrNull()
-                }
-                if (isUnsecure != null) {
-                    val model = VaultViewItem.InactiveTotp(
-                        id = "error2",
-                        chevron = false,
-                        onClick = {
-                            val route = TwoFaServiceViewDialogRoute(
-                                args = TwoFaServiceViewDialogRoute.Args(isUnsecure),
-                            )
-                            val intent = NavigationIntent.NavigateToRoute(route)
-                            navigate(intent)
-                        },
-                    )
-                    emit(model)
-                }
-            }
-        }
-        if (
-            cipher.login.fido2Credentials.isEmpty() &&
-            !cipher.ignores(DWatchtowerAlertType.PASSKEY_WEBSITE)
-        ) {
-            val passkeyLibrary = getPasskeys()
-                .crashlyticsTap()
-                .attempt()
-                .bind()
-                .getOrNull()
-                .orEmpty()
-
-            val isUnsecure = with(tldService) {
-                val equivalentDomains = equivalentDomainsBuilder
-                    .getAndCache(cipher.accountId)
-                WatchtowerInactivePasskey.match(
-                    cipher = cipher,
-                    passkeyLibrary = passkeyLibrary,
-                    equivalentDomains = equivalentDomains,
-                ).firstOrNull()
-            }
-            if (isUnsecure != null) {
-                val model = VaultViewItem.InactivePasskey(
-                    id = "error2.passkeys",
-                    info = isUnsecure,
-                    onClick = {
-                        val route = PasskeysServiceViewDialogRoute(
-                            args = PasskeysServiceViewDialogRoute.Args(isUnsecure),
-                        )
-                        val intent = NavigationIntent.NavigateToRoute(route)
-                        navigate(intent)
-                    },
-                )
-                emit(model)
-            }
-        }
-        val fido2Credentials = cipherLogin.fido2Credentials
-        if (fido2Credentials.isNotEmpty()) {
-            val loginPasskeysItem = VaultViewItem.Section(
-                id = "login.passkey.header",
-                text = translate(Res.string.passkeys),
-            )
-            emit(loginPasskeysItem)
-            fido2Credentials.forEachIndexed { index, item ->
-                val onUse = when (mode) {
-                    is AppMode.PickPasskey -> {
-                        val matches = passkeyTargetCheck(item, mode.target)
-                            .attempt()
-                            .bind()
-                            .isRight { it }
-                        if (matches) {
-                            // lambda
-                            {
-                                mode.onComplete(item)
-                            }
-                        } else {
-                            null
-                        }
-                    }
-
-                    else -> null
-                }
-                val model = VaultViewItem.Passkey(
-                    id = "login.passkey.index$index",
-                    value = item.userDisplayName
-                        .takeIf { !it.isNullOrEmpty() },
-                    source = item,
-                    onUse = onUse,
-                    onClick = {
-                        val route = passkeysCredentialViewRouteFactory.create(
-                            args = PasskeysCredentialViewRoute.Args(
-                                cipherId = cipher.id,
-                                credentialId = item.credentialId,
-                                model = item,
-                            ),
-                        )
-                        val intent = NavigationIntent.NavigateToRoute(route)
-                        navigate(intent)
-                    },
-                )
-                emit(model)
-            }
-        }
-    }
-
-    val cipherIdentity = cipher.identity
-    if (cipherIdentity != null) {
-        val identityItem = kotlin.run {
-            val actions = mutableListOf<FlatItemAction>()
-            if (cipherIdentity.phone != null) {
-                actions += FlatItemAction(
-                    id = "cipher.identity.callPhone",
-                    icon = Icons.Outlined.Call,
-                    title = Res.string.vault_view_call_phone_action.wrap(),
-                    onClick = {
-                        val intent = NavigationIntent.NavigateToPhone(
-                            phoneNumber = cipherIdentity.phone,
-                        )
-                        navigate(intent)
-                    },
-                )
-                actions += FlatItemAction(
-                    id = "cipher.identity.textPhone",
-                    icon = Icons.Outlined.Textsms,
-                    title = Res.string.vault_view_text_phone_action.wrap(),
-                    onClick = {
-                        val intent = NavigationIntent.NavigateToSms(
-                            phoneNumber = cipherIdentity.phone,
-                        )
-                        navigate(intent)
-                    },
-                )
-            }
-            if (cipherIdentity.email != null) {
-                actions += FlatItemAction(
-                    id = "cipher.identity.email",
-                    icon = Icons.Outlined.Email,
-                    title = Res.string.vault_view_email_action.wrap(),
-                    onClick = {
-                        val intent = NavigationIntent.NavigateToEmail(
-                            email = cipherIdentity.email,
-                        )
-                        navigate(intent)
-                    },
-                )
-            }
-            if (
-                cipherIdentity.address1 != null ||
-                cipherIdentity.address2 != null ||
-                cipherIdentity.address3 != null ||
-                cipherIdentity.city != null ||
-                cipherIdentity.state != null ||
-                cipherIdentity.postalCode != null ||
-                cipherIdentity.country != null
-            ) {
-                actions += FlatItemAction(
-                    id = "cipher.identity.navigate",
-                    icon = Icons.Outlined.Directions,
-                    title = Res.string.vault_view_navigate_action.wrap(),
-                    onClick = {
-                        val intent = NavigationIntent.NavigateToMaps(
-                            address1 = cipherIdentity.address1,
-                            address2 = cipherIdentity.address2,
-                            address3 = cipherIdentity.address3,
-                            city = cipherIdentity.city,
-                            state = cipherIdentity.state,
-                            postalCode = cipherIdentity.postalCode,
-                            country = cipherIdentity.country,
-                        )
-                        navigate(intent)
-                    },
-                )
-            }
-
-            VaultViewItem.Identity(
-                id = "identity",
-                data = cipherIdentity,
-                actions = actions,
-            )
-        }
-        emit(identityItem)
-
-        suspend fun yieldContactField(
-            key: String,
-            value: String?,
-            title: String? = null,
-            username: Boolean = false,
-        ) {
-            if (value == null) {
-                return
-            }
-
-            val contactFieldItem = create(
-                copy = copy,
-                cryptoGenerator = cryptoGenerator,
-                cipherLocalId = cipher.id,
-                id = "identity.contact.$key",
-                accountId = account.id,
-                title = title,
-                value = value,
-                monospace = false,
-                elevated = true,
-                username = username,
-            )
-            emit(contactFieldItem)
-        }
-
-        if (
-            cipherIdentity.phone != null ||
-            cipherIdentity.email != null ||
-            cipherIdentity.username != null
-        ) {
-            val contactHeaderItem = VaultViewItem.Section(
-                id = "identity.contact.header",
-                text = translate(Res.string.contact_info),
-            )
-            emit(contactHeaderItem)
-        }
-
-        yieldContactField("phone", cipherIdentity.phone, translate(Res.string.phone_number))
-        yieldContactField("email", cipherIdentity.email, translate(Res.string.email))
-        yieldContactField(
-            "username",
-            value = cipherIdentity.username,
-            title = translate(Res.string.username),
-            username = true,
-        )
-
-        suspend fun yieldMiscField(
-            key: String,
-            value: String?,
-            title: String? = null,
-            conceal: Boolean = false,
-        ) {
-            if (value == null) {
-                return
-            }
-
-            val miscFieldItem = create(
-                copy = copy,
-                cryptoGenerator = cryptoGenerator,
-                cipherLocalId = cipher.id,
-                id = "identity.misc.$key",
-                accountId = account.id,
-                title = title,
-                value = value,
-                visibility = Visibility(
-                    concealed = conceal,
-                    transformUserEvent = visibilityGlobalUserTransform,
-                    globalConfig = visibilityGlobalConfig,
-                ),
-                monospace = false,
-                elevated = false,
-            )
-            emit(miscFieldItem)
-        }
-
-        if (
-            cipherIdentity.company != null ||
-            cipherIdentity.ssn != null ||
-            cipherIdentity.passportNumber != null ||
-            cipherIdentity.licenseNumber != null
-        ) {
-            val miscHeaderItem = VaultViewItem.Section(
-                id = "identity.misc.header",
-                text = translate(Res.string.misc),
-            )
-            emit(miscHeaderItem)
-        }
-
-        yieldMiscField("company", cipherIdentity.company, translate(Res.string.company))
-        yieldMiscField(
-            "ssn",
-            cipherIdentity.ssn,
-            title = translate(Res.string.ssn),
-            conceal = concealFields,
-        )
-        yieldMiscField(
-            "passportNumber",
-            cipherIdentity.passportNumber,
-            title = translate(Res.string.passport_number),
-            conceal = concealFields,
-        )
-        yieldMiscField(
-            "licenseNumber",
-            cipherIdentity.licenseNumber,
-            title = translate(Res.string.license_number),
-            conceal = concealFields,
-        )
-
-        suspend fun yieldAddressField(
-            key: String,
-            value: String?,
-            title: String? = null,
-        ) {
-            if (value == null) {
-                return
-            }
-
-            val addressFieldModel = create(
-                copy = copy,
-                cryptoGenerator = cryptoGenerator,
-                cipherLocalId = cipher.id,
-                id = "identity.address.$key",
-                accountId = account.id,
-                title = title,
-                value = value,
-                monospace = false,
-                elevated = false,
-            )
-            emit(addressFieldModel)
-        }
-
-        if (
-            cipherIdentity.address1 != null ||
-            cipherIdentity.address2 != null ||
-            cipherIdentity.address3 != null ||
-            cipherIdentity.city != null ||
-            cipherIdentity.state != null ||
-            cipherIdentity.postalCode != null ||
-            cipherIdentity.country != null
-        ) {
-            val addressSectionModel = VaultViewItem.Section(
-                id = "identity.address.header",
-                text = translate(Res.string.address),
-            )
-            emit(addressSectionModel)
-        }
-
-        yieldAddressField("address1", cipherIdentity.address1)
-        yieldAddressField("address2", cipherIdentity.address2)
-        yieldAddressField("address3", cipherIdentity.address3)
-        yieldAddressField("city", cipherIdentity.city, translate(Res.string.city))
-        yieldAddressField("state", cipherIdentity.state, translate(Res.string.state))
-        yieldAddressField(
-            "postalCode",
-            cipherIdentity.postalCode,
-            translate(Res.string.postal_code),
-        )
-        yieldAddressField("country", cipherIdentity.country, translate(Res.string.country))
-    }
-
-    if (cipher.type == DSecret.Type.SecureNote && cipher.notes.isNotEmpty()) {
-        val content = VaultViewItem.Note.Content.of(
-            parser = markdownParser,
-            markdown = markdown,
-            text = cipher.notes,
-        )
-        val note = VaultViewItem.Note(
-            id = "note.text",
-            content = content,
-            visibility = Visibility(
-                concealed = verify != null,
-                transformUserEvent = visibilityGlobalUserTransform,
-                globalConfig = visibilityGlobalConfig,
-            ),
-        )
-        emit(note)
-    }
-
-    val linkedApps = cipherUris
-        .filter { holder ->
-            holder
-                .info
-                .any { info ->
-                    info is LinkInfoPlatform.Android ||
-                            info is LinkInfoPlatform.IOS
-                }
-        }
-    if (linkedApps.isNotEmpty()) {
-        val sectionText = if (linkedApps.size > 1) {
-            translate(Res.string.linked_apps)
-        } else translate(Res.string.linked_app)
-        val section = VaultViewItem.Section(
-            id = "link.app",
-            text = sectionText,
-        )
-        emit(section)
-        // items
-        linkedApps
-            .mapIndexed { index, holder ->
-                val id = "link.app.$index"
-                val item = createUriItem(
-                    canEdit = canEdit,
-                    contentColor = contentColor,
-                    disabledContentColor = disabledContentColor,
-                    websiteIcons = websiteIcons,
-                    cipherUnsecureUrlCheck = cipherUnsecureUrlCheck,
-                    cipherUnsecureUrlAutoFix = cipherUnsecureUrlAutoFix,
-                    getJustDeleteMeByUrl = getJustDeleteMeByUrl,
-                    getJustGetMyDataByUrl = getJustGetMyDataByUrl,
-                    iosAppAppStoreParser = iosAppAppStoreParser,
-                    androidAppGooglePlayParser = androidAppGooglePlayParser,
-                    androidAppFDroidParser = androidAppFDroidParser,
-                    executeCommand = executeCommand,
-                    holder = holder,
-                    id = id,
-                    accountId = account.accountId(),
-                    cipher = cipher,
-                    copy = copy,
-                )
-                item
-            }
-            .forEach { item ->
-                emit(item)
-            }
-    }
-
-    val linkedWebsites = cipherUris
-        .filter { holder ->
-            holder
-                .info
-                .any { info ->
-                    info is LinkInfoPlatform.Web ||
-                            info is LinkInfoPlatform.Other
-                }
-        }
-    if (linkedWebsites.isNotEmpty()) {
-        val sectionText = if (linkedWebsites.size > 1) {
-            translate(Res.string.linked_uris)
-        } else translate(Res.string.linked_uri)
-        val section = VaultViewItem.Section(
-            id = "link.website",
-            text = sectionText,
-        )
-        emit(section)
-        // items
-        linkedWebsites
-            .mapIndexed { index, holder ->
-                val id = "link.website.$index"
-                val item = createUriItem(
-                    canEdit = canEdit,
-                    contentColor = contentColor,
-                    disabledContentColor = disabledContentColor,
-                    websiteIcons = websiteIcons,
-                    cipherUnsecureUrlCheck = cipherUnsecureUrlCheck,
-                    cipherUnsecureUrlAutoFix = cipherUnsecureUrlAutoFix,
-                    getJustDeleteMeByUrl = getJustDeleteMeByUrl,
-                    getJustGetMyDataByUrl = getJustGetMyDataByUrl,
-                    iosAppAppStoreParser = iosAppAppStoreParser,
-                    androidAppGooglePlayParser = androidAppGooglePlayParser,
-                    androidAppFDroidParser = androidAppFDroidParser,
-                    executeCommand = executeCommand,
-                    holder = holder,
-                    id = id,
-                    accountId = account.accountId(),
-                    cipher = cipher,
-                    copy = copy,
-                )
-                item
-            }
-            .forEach { item ->
-                emit(item)
-            }
-    }
-    if (cipher.fields.isNotEmpty()) {
-        val sectionText = if (cipher.fields.size > 1) {
-            translate(Res.string.custom_fields)
-        } else translate(Res.string.custom_field)
-        val section = VaultViewItem.Section(
-            id = "custom",
-            text = sectionText,
-        )
-        emit(section)
-        // items
-        cipher.fields.forEachIndexed { index, field ->
-            if (field.type == DSecret.Field.Type.Boolean) {
-                fun createAction(
-                    value: Boolean,
-                ) = FlatItemAction(
-                    id = "cipher.field.$index.toggleBoolean",
-                    title = TextHolder.Res(Res.string.custom_field_toggle_boolean_value),
-                    trailing = {
-                        Switch(
-                            checked = !value,
-                            onCheckedChange = null,
-                            enabled = canEdit,
-                        )
-                    },
-                    onClick = if (canEdit) {
-                        // lambda
-                        {
-                            val request = mapOf(
-                                cipher.id to listOf(
-                                    CipherFieldSwitchToggleRequest(
-                                        fieldIndex = index,
-                                        fieldName = field.name,
-                                        value = value,
-                                    ),
-                                ),
-                            )
-                            cipherFieldSwitchToggle(request)
-                                .launchIn(appScope)
-                        }
-                    } else {
-                        null
-                    },
-                )
-
-                val value = field.value?.toBooleanStrictOrNull() ?: false
-                val actions = listOf(
-                    createAction(!value),
-                )
-                val m = VaultViewItem.Switch(
-                    id = "custom.$index",
-                    title = field.name.orEmpty(),
-                    value = value,
-                    dropdown = actions,
-                )
-                emit(m)
-                return@forEachIndexed
-            }
-            if (field.type == DSecret.Field.Type.Linked) {
-                val t = annotate(
-                    when (field.linkedId) {
-                        DSecret.Field.LinkedId.Login_Username -> Res.string.field_linked_to_username
-                        DSecret.Field.LinkedId.Login_Password -> Res.string.field_linked_to_password
-                        DSecret.Field.LinkedId.Card_CardholderName -> Res.string.field_linked_to_card_cardholdername
-                        DSecret.Field.LinkedId.Card_ExpMonth -> Res.string.field_linked_to_card_expmonth
-                        DSecret.Field.LinkedId.Card_ExpYear -> Res.string.field_linked_to_card_expyear
-                        DSecret.Field.LinkedId.Card_Code -> Res.string.field_linked_to_card_code
-                        DSecret.Field.LinkedId.Card_Brand -> Res.string.field_linked_to_card_brand
-                        DSecret.Field.LinkedId.Card_Number -> Res.string.field_linked_to_card_number
-                        DSecret.Field.LinkedId.Identity_Title -> Res.string.field_linked_to_identity_title
-                        DSecret.Field.LinkedId.Identity_MiddleName -> Res.string.field_linked_to_identity_middlename
-                        DSecret.Field.LinkedId.Identity_Address1 -> Res.string.field_linked_to_identity_address1
-                        DSecret.Field.LinkedId.Identity_Address2 -> Res.string.field_linked_to_identity_address2
-                        DSecret.Field.LinkedId.Identity_Address3 -> Res.string.field_linked_to_identity_address3
-                        DSecret.Field.LinkedId.Identity_City -> Res.string.field_linked_to_identity_city
-                        DSecret.Field.LinkedId.Identity_State -> Res.string.field_linked_to_identity_state
-                        DSecret.Field.LinkedId.Identity_PostalCode -> Res.string.field_linked_to_identity_postalcode
-                        DSecret.Field.LinkedId.Identity_Country -> Res.string.field_linked_to_identity_country
-                        DSecret.Field.LinkedId.Identity_Company -> Res.string.field_linked_to_identity_company
-                        DSecret.Field.LinkedId.Identity_Email -> Res.string.field_linked_to_identity_email
-                        DSecret.Field.LinkedId.Identity_Phone -> Res.string.field_linked_to_identity_phone
-                        DSecret.Field.LinkedId.Identity_Ssn -> Res.string.field_linked_to_identity_ssn
-                        DSecret.Field.LinkedId.Identity_Username -> Res.string.field_linked_to_identity_username
-                        DSecret.Field.LinkedId.Identity_PassportNumber -> Res.string.field_linked_to_identity_passportnumber
-                        DSecret.Field.LinkedId.Identity_LicenseNumber -> Res.string.field_linked_to_identity_licensenumber
-                        DSecret.Field.LinkedId.Identity_FirstName -> Res.string.field_linked_to_identity_firstname
-                        DSecret.Field.LinkedId.Identity_LastName -> Res.string.field_linked_to_identity_lastname
-                        DSecret.Field.LinkedId.Identity_FullName -> Res.string.field_linked_to_identity_fullname
-                        null -> Res.string.field_linked_to_unknown_field
-                    },
-                    field.name.orEmpty() to SpanStyle(
-                        fontFamily = FontFamily.Monospace,
-                        color = contentColor,
-                    ),
-                )
-                val m = VaultViewItem.Label(
-                    id = "custom.$index",
-                    text = t,
-                )
-                emit(m)
-                return@forEachIndexed
-            }
-
-            val hidden = field.type == DSecret.Field.Type.Hidden
-            val concealed = hidden && concealFields
-            val m = create(
-                copy = copy,
-                cryptoGenerator = cryptoGenerator,
-                cipherLocalId = cipher.id,
-                id = "custom.$index",
-                accountId = account.id,
-                title = field.name.orEmpty(),
-                value = field.value.orEmpty(),
-                verify = verify.takeIf { concealed },
-                visibility = Visibility(
-                    concealed = concealed,
-                    transformUserEvent = visibilityGlobalUserTransform,
-                    globalConfig = visibilityGlobalConfig,
-                ),
-            )
-            emit(m)
-        }
-    }
     emitAll(
-        cipherRelationItems(
-            cipherRelations = cipherRelations,
-            vaultViewRouteFactory = vaultViewRouteFactory,
-            appIcons = appIcons,
-            websiteIcons = websiteIcons,
+        cipherContentItems(
+            context = content,
+            cipher = cipher,
+            hasWiFi = hasWiFi,
         ),
     )
-    if (cipher.type != DSecret.Type.SecureNote && cipher.notes.isNotEmpty()) {
-        val section = VaultViewItem.Section(
-            id = "note",
-            text = translate(Res.string.notes),
-        )
-        emit(section)
-        val content = VaultViewItem.Note.Content.of(
-            parser = markdownParser,
-            markdown = markdown,
-            text = cipher.notes,
-        )
-        val note = VaultViewItem.Note(
-            id = "note.text",
-            content = content,
-            visibility = Visibility(
-                concealed = verify != null,
-                transformUserEvent = visibilityGlobalUserTransform,
-                globalConfig = visibilityGlobalConfig,
-            ),
-        )
-        emit(note)
-    }
     if (cipher.attachments.isNotEmpty()) {
         val section = VaultViewItem.Section(
             id = "attachment",
@@ -2890,8 +1928,8 @@ private fun RememberStateFlowScope.oh(
                             attachmentId = attachment.id,
                         ),
                         selectionHandle = selectionHandle,
-                        vaultViewRouteFactory = vaultViewRouteFactory,
-                        sharingScope = sharingScope,
+                        vaultViewRouteFactory = content.services.vaultViewRouteFactory,
+                        sharingScope = content.sharingScope,
                         attachment = attachment,
                         launchViewCipherData = null,
                         downloadManager = downloadManager,
@@ -2899,11 +1937,49 @@ private fun RememberStateFlowScope.oh(
                         attachmentPreviewRouteFactory = attachmentPreviewRouteFactory,
                         downloadIo = downloadIo,
                         removeIo = removeIo,
-                        verify = verify,
+                        verify = content.secrecy.verify,
+                        offline = attachmentOffline,
+                        offlineAll = attachmentOfflineAll,
                     )
+                    val dragFileName = dragOutFileName(actualItem.name)
                     val wrapperItem = VaultViewItem.Attachment(
                         id = actualItem.key,
                         item = actualItem,
+                        drag = if (prepareAttachmentDrag.canPrepare(attachment.size)) DragOutSource(
+                            scope = content.sharingScope,
+                            label = dragFileName,
+                            // A re-prompt dialog cannot appear while a native drag is in flight.
+                            promisedFileName = dragFileName.takeIf { content.secrecy.verify == null },
+                            errorTitle = TextHolder.Res(Res.string.attachment_drag_error),
+                            registerCancellation = { cancel ->
+                                interceptKeyEvent(flowOf { event ->
+                                    if (event.key == GlobalShortcutKey.Escape) {
+                                        cancel()
+                                        true
+                                    } else false
+                                })
+                            },
+                            prepare = { onProgress ->
+                                // Native drags cannot wait through an authentication dialog.
+                                // Remember authorization, then let the user start a fresh gesture.
+                                var authorized = content.secrecy.verify == null
+                                content.secrecy.verify?.invoke { authorized = true }
+                                if (authorized) {
+                                    val status = actualItem.statusState.value
+                                    prepareAttachmentDrag(
+                                        PrepareAttachmentContent.Request(
+                                            attachment = DownloadAttachmentRequest.ByLocalCipherAttachment(
+                                                cipher, attachment,
+                                            ),
+                                            name = actualItem.name,
+                                            localUri = (status as? AttachmentItem.Status.Downloaded)?.localUrl,
+                                        ),
+                                        onProgress,
+                                    )
+                                } else null
+                            },
+                            onError = ::message,
+                        ) else null,
                     )
                     emit(wrapperItem)
                 }
@@ -2911,7 +1987,7 @@ private fun RememberStateFlowScope.oh(
                 is DSecret.Attachment.Local -> {
                     val actualItem = createPendingAttachmentItem(
                         selectionHandle = selectionHandle,
-                        sharingScope = sharingScope,
+                        sharingScope = content.sharingScope,
                         attachment = attachment,
                     )
                     val wrapperItem = VaultViewItem.Attachment(
@@ -2924,31 +2000,12 @@ private fun RememberStateFlowScope.oh(
         }
     }
 
-    if (cipher.tags.isNotEmpty()) {
-        val sectionText = if (cipher.tags.size > 1) {
-            translate(Res.string.tags)
-        } else translate(Res.string.tag)
-        val section = VaultViewItem.Section(
-            id = "tags",
-            text = sectionText,
-        )
-        emit(section)
-
-        val f = VaultViewItem.Tags(
-            id = "tag.0",
+    emitAll(
+        cipherTagItems(
+            context = content,
             tags = cipher.tags,
-            onClick = { tag ->
-                action {
-                    val route = vaultRouteFactory.by(
-                        tag = tag,
-                    )
-                    val intent = NavigationIntent.NavigateToRoute(route)
-                    navigate(intent)
-                }
-            },
-        )
-        emit(f)
-    }
+        ),
+    )
 
     if (folder != null) {
         val section = VaultViewItem.Section(
@@ -2964,7 +2021,7 @@ private fun RememberStateFlowScope.oh(
                     VaultViewItem.Folder.FolderNode(
                         name = it.name,
                         onClick = onClick {
-                            val route = vaultRouteFactory.by(
+                            val route = content.services.vaultRouteFactory.by(
                                 folder = it.folder,
                             )
                             val intent = NavigationIntent.NavigateToRoute(route)
@@ -2973,7 +2030,7 @@ private fun RememberStateFlowScope.oh(
                     )
                 },
             onClick = onClick {
-                val route = vaultRouteFactory.by(
+                val route = content.services.vaultRouteFactory.by(
                     folder = folder.folder,
                 )
                 val intent = NavigationIntent.NavigateToRoute(route)
@@ -2999,7 +2056,7 @@ private fun RememberStateFlowScope.oh(
                 id = "collection.${collection.id}",
                 title = collection.name,
                 onClick = onClick {
-                    val route = vaultRouteFactory.by(
+                    val route = content.services.vaultRouteFactory.by(
                         collection = collection,
                     )
                     val intent = NavigationIntent.NavigateToRoute(route)
@@ -3040,21 +2097,21 @@ private fun RememberStateFlowScope.oh(
     emit(s)
     val x = VaultViewItem.Label(
         id = "account",
-        text = if (account.username != null) {
+        text = if (content.account.username != null) {
             annotate(
                 Res.string.vault_view_saved_to_label,
-                account.username to SpanStyle(
-                    color = contentColor,
+                content.account.username to SpanStyle(
+                    color = content.display.contentColor,
                 ),
-                account.host to SpanStyle(
-                    color = contentColor,
+                content.account.host to SpanStyle(
+                    color = content.display.contentColor,
                 ),
             )
         } else {
             annotate(
                 Res.string.vault_view_saved_to_account_name_label,
-                account.host to SpanStyle(
-                    color = contentColor,
+                content.account.host to SpanStyle(
+                    color = content.display.contentColor,
                 ),
             )
         },
@@ -3067,7 +2124,7 @@ private fun RememberStateFlowScope.oh(
             text = AnnotatedString(
                 translate(
                     Res.string.vault_view_created_at_label,
-                    dateFormatter.formatDateTime(createdDate),
+                    content.services.dateFormatter.formatDateTime(createdDate),
                 ),
             ),
         )
@@ -3079,7 +2136,7 @@ private fun RememberStateFlowScope.oh(
         text = AnnotatedString(
             translate(
                 Res.string.vault_view_revision_label,
-                dateFormatter.formatDateTime(cipher.revisionDate),
+                content.services.dateFormatter.formatDateTime(cipher.revisionDate),
             ),
         ),
     )
@@ -3091,7 +2148,7 @@ private fun RememberStateFlowScope.oh(
             text = AnnotatedString(
                 translate(
                     Res.string.vault_view_archived_at_label,
-                    dateFormatter.formatDateTime(archivedDate),
+                    content.services.dateFormatter.formatDateTime(archivedDate),
                 ),
             ),
         )
@@ -3104,7 +2161,7 @@ private fun RememberStateFlowScope.oh(
             text = AnnotatedString(
                 translate(
                     Res.string.vault_view_deleted_at_label,
-                    dateFormatter.formatDateTime(deletedDate),
+                    content.services.dateFormatter.formatDateTime(deletedDate),
                 ),
             ),
         )
@@ -3125,35 +2182,35 @@ private fun RememberStateFlowScope.oh(
 
         // IDs
         val localId = create(
-            copy = copy,
-            cryptoGenerator = cryptoGenerator,
+            copy = content.copy,
+            cryptoGenerator = content.services.cryptoGenerator,
             cipherLocalId = cipher.id,
             id = "debug.local_id",
-            accountId = account.id,
+            accountId = content.account.id,
             title = "Local ID",
             value = cipher.id,
         )
         emit(localId)
         val remoteId = create(
-            copy = copy,
-            cryptoGenerator = cryptoGenerator,
+            copy = content.copy,
+            cryptoGenerator = content.services.cryptoGenerator,
             cipherLocalId = cipher.id,
             id = "debug.remote_id",
-            accountId = account.id,
+            accountId = content.account.id,
             title = "Remote ID",
             value = cipher.service.remote?.id.orEmpty(),
         )
         emit(remoteId)
         val remoteRevDate = create(
-            copy = copy,
-            cryptoGenerator = cryptoGenerator,
+            copy = content.copy,
+            cryptoGenerator = content.services.cryptoGenerator,
             cipherLocalId = cipher.id,
             id = "debug.remote_rev_date",
-            accountId = account.id,
+            accountId = content.account.id,
             title = "Remote revision date",
             value = cipher.service.remote?.revisionDate
                 ?.let { date ->
-                    dateFormatter.formatDateTime(date)
+                    content.services.dateFormatter.formatDateTime(date)
                 }
                 .orEmpty(),
         )
@@ -3161,1450 +2218,47 @@ private fun RememberStateFlowScope.oh(
     }
 }
 
-private fun RememberStateFlowScope.cipherRelationItems(
-    cipherRelations: CipherRelations,
-    vaultViewRouteFactory: VaultViewRouteFactory,
-    appIcons: Boolean,
-    websiteIcons: Boolean,
-) = flow<VaultViewItem> {
-    if (cipherRelations.outgoingTargets.isNotEmpty()) {
-        emit(
-            VaultViewItem.Section(
-                id = "cipher_links.outgoing",
-                text = translate(Res.string.cipher_links_outgoing_title),
-            ),
-        )
-        cipherRelations.outgoingTargets.forEachIndexed { index, target ->
-            val presentation = target
-                ?.toVaultItemPresentation(
-                    appIcons = appIcons,
-                    websiteIcons = websiteIcons,
-                )
-                ?: return@forEachIndexed
-            emit(
-                VaultViewItem.Link(
-                    id = "cipher_links.outgoing.$index",
-                    presentation = presentation,
-                    onClick = {
-                        val route = vaultViewRouteFactory.create(
-                            itemId = target.id,
-                            accountId = target.accountId,
-                        )
-                        navigate(NavigationIntent.NavigateToRoute(route))
-                    },
-                ),
-            )
-        }
-    }
-    if (cipherRelations.incomingSources.isNotEmpty()) {
-        emit(
-            VaultViewItem.Section(
-                id = "cipher_links.incoming",
-                text = translate(Res.string.cipher_links_incoming_title),
-            ),
-        )
-        cipherRelations.incomingSources.forEach { source ->
-            val presentation = source.toVaultItemPresentation(
-                appIcons = appIcons,
-                websiteIcons = websiteIcons,
-            )
-            emit(
-                VaultViewItem.Link(
-                    id = "cipher_links.incoming.${source.id}",
-                    presentation = presentation,
-                    onClick = {
-                        val route = vaultViewRouteFactory.create(
-                            itemId = source.id,
-                            accountId = source.accountId,
-                        )
-                        navigate(NavigationIntent.NavigateToRoute(route))
-                    },
-                ),
-            )
-        }
-    }
-}
+internal data class VaultViewPrimaryCopy(
+    val value: String,
+    val type: CopyText.Type,
+    /**
+     * `true` if the value is a secret: it gets copied as
+     * sensitive and is protected by the re-prompt.
+     */
+    val secret: Boolean,
+)
 
-private suspend fun RememberStateFlowScope.createUriItem(
-    canEdit: Boolean,
-    contentColor: Color,
-    disabledContentColor: Color,
-    websiteIcons: Boolean,
-    cipherUnsecureUrlCheck: CipherUnsecureUrlCheck,
-    cipherUnsecureUrlAutoFix: CipherUnsecureUrlAutoFix,
-    getJustDeleteMeByUrl: GetJustDeleteMeByUrl,
-    getJustGetMyDataByUrl: GetJustGetMyDataByUrl,
-    iosAppAppStoreParser: IosAppAppStoreParser,
-    androidAppGooglePlayParser: AndroidAppGooglePlayParser,
-    androidAppFDroidParser: AndroidAppFDroidParser,
-    executeCommand: ExecuteCommand,
-    holder: Holder,
-    id: String,
-    accountId: String,
+/**
+ * Picks the value that the Ctrl+C shortcut copies,
+ * or `null` if the cipher has none.
+ */
+internal fun vaultViewPrimaryCopy(
     cipher: DSecret,
-    copy: CopyText,
-): VaultViewItem.Uri {
-    val cipherId = cipher.id
-    val overrides = holder
-        .overrides
-        .map { data ->
-            val title = data.override.name
-            data.contentOrException.fold(
-                ifLeft = { e ->
-                    val parsedMessage = getErrorReadableMessage(
-                        e,
-                        translator = this,
-                    )
-                    val dropdown = buildContextItems {
-                        this += ContextItem.Custom {
-                            Column(
-                                modifier = Modifier
-                                    .padding(
-                                        horizontal = Dimens.horizontalPadding,
-                                        vertical = 8.dp,
-                                    ),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.ErrorOutline,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.error,
-                                )
-                                Spacer(
-                                    modifier = Modifier
-                                        .height(12.dp),
-                                )
-                                Text(
-                                    text = stringResource(Res.string.error_failed_format_placeholder),
-                                    style = MaterialTheme.typography.labelLarge,
-                                )
-                                Text(
-                                    text = parsedMessage.title,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = LocalContentColor.current
-                                        .combineAlpha(MediumEmphasisAlpha),
-                                )
-                            }
-                        }
-                    }
-                    VaultViewItem.Uri.Override(
-                        title = title,
-                        text = parsedMessage.title,
-                        error = true,
-                        dropdown = dropdown,
-                    )
-                },
-                ifRight = { content ->
-                    val text = content.uri
-                    val dropdown = createUriItemContextItems(
-                        canEdit = false,
-                        cipherUnsecureUrlCheck = cipherUnsecureUrlCheck,
-                        cipherUnsecureUrlAutoFix = cipherUnsecureUrlAutoFix,
-                        getJustDeleteMeByUrl = getJustDeleteMeByUrl,
-                        getJustGetMyDataByUrl = getJustGetMyDataByUrl,
-                        iosAppAppStoreParser = iosAppAppStoreParser,
-                        androidAppGooglePlayParser = androidAppGooglePlayParser,
-                        androidAppFDroidParser = androidAppFDroidParser,
-                        executeCommand = executeCommand,
-                        uri = content.uri,
-                        info = content.info,
-                        cipherId = cipherId,
-                        copy = copy,
-                    )
-                    VaultViewItem.Uri.Override(
-                        title = title,
-                        text = text,
-                        error = false,
-                        dropdown = dropdown,
-                    )
-                },
-            )
-        }
-
-    val uri = holder.uri
-
-    val matchTypeTitle = holder.uri.match
-        ?.titleH()
-        ?.let {
-            translate(it)
-        }
-
-    val dropdown = createUriItemContextItems(
-        canEdit = canEdit,
-        cipherUnsecureUrlCheck = cipherUnsecureUrlCheck,
-        cipherUnsecureUrlAutoFix = cipherUnsecureUrlAutoFix,
-        getJustDeleteMeByUrl = getJustDeleteMeByUrl,
-        getJustGetMyDataByUrl = getJustGetMyDataByUrl,
-        iosAppAppStoreParser = iosAppAppStoreParser,
-        androidAppGooglePlayParser = androidAppGooglePlayParser,
-        androidAppFDroidParser = androidAppFDroidParser,
-        executeCommand = executeCommand,
-        uri = holder.uri.uri,
-        info = holder.info,
-        cipherId = cipherId,
-        copy = copy,
-    )
-
-    val platformMarker = holder.info
-        .firstOrNull { it is LinkInfoPlatform } as LinkInfoPlatform?
-    when (platformMarker) {
-        is LinkInfoPlatform.Android -> {
-            val androidMarker = holder.info
-                .firstOrNull { it is LinkInfoAndroid } as LinkInfoAndroid?
-            when (androidMarker) {
-                is LinkInfoAndroid.Installed -> {
-                    return VaultViewItem.Uri(
-                        id = id,
-                        icon = {
-                            Image(
-                                modifier = Modifier
-                                    .size(24.dp)
-                                    .clip(CircleShape),
-                                painter = androidMarker.icon,
-                                contentDescription = null,
-                            )
-                        },
-                        title = AnnotatedString(androidMarker.label),
-                        matchTypeTitle = matchTypeTitle,
-                        dropdown = dropdown,
-                        overrides = overrides,
-                    )
-                }
-
-                else -> {
-                    return VaultViewItem.Uri(
-                        id = id,
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Outlined.Android,
-                                contentDescription = null,
-                            )
-                        },
-                        title = AnnotatedString(platformMarker.packageName),
-                        matchTypeTitle = matchTypeTitle,
-                        dropdown = dropdown,
-                        overrides = overrides,
-                    )
-                }
-            }
-        }
-
-        is LinkInfoPlatform.IOS -> {
-            return VaultViewItem.Uri(
-                id = id,
-                icon = {
-                    Icon(
-                        imageVector = Icons.Outlined.PhoneIphone,
-                        contentDescription = null,
-                    )
-                },
-                title = AnnotatedString(platformMarker.bundleId),
-                matchTypeTitle = matchTypeTitle,
-                dropdown = dropdown,
-                overrides = overrides,
-            )
-        }
-
-        is LinkInfoPlatform.Web -> {
-            val url = platformMarker.url.toString()
-
-            val isUnsecure = cipherUnsecureUrlCheck(holder.uri.uri) &&
-                    !cipher.ignores(DWatchtowerAlertType.UNSECURE_WEBSITE)
-            val faviconUrl = FaviconUrl(
-                serverId = accountId,
-                url = url,
-            ).takeIf { websiteIcons }
-            val warningTitle = translate(Res.string.uri_unsecure)
-                .takeIf { isUnsecure }
-            return VaultViewItem.Uri(
-                id = id,
-                icon = {
-                    FaviconIcon(
-                        modifier = Modifier
-                            .size(24.dp)
-                            .clip(CircleShape),
-                        imageModel = { faviconUrl },
-                    )
-                },
-                title = buildAnnotatedString {
-                    append(url)
-
-                    val host = platformMarker.url.host
-                    val hostIndex = url.indexOf(host)
-                    if (hostIndex != -1) {
-                        addStyle(
-                            style = SpanStyle(
-                                color = disabledContentColor,
-                            ),
-                            start = 0,
-                            end = hostIndex,
-                        )
-                        addStyle(
-                            style = SpanStyle(
-                                color = disabledContentColor,
-                            ),
-                            start = hostIndex + host.length,
-                            end = url.length,
-                        )
-                    }
-                },
-                warningTitle = warningTitle,
-                matchTypeTitle = matchTypeTitle,
-                dropdown = dropdown,
-                overrides = overrides,
-            )
-        }
-
-        else -> {
-            val canLuanch = holder.info
-                .firstNotNullOfOrNull { it as? LinkInfoLaunch.Allow }
-            val canExecute = holder.info
-                .firstNotNullOfOrNull { it as? LinkInfoExecute.Allow }
-            return VaultViewItem.Uri(
-                id = id,
-                icon = {
-                    if (canLuanch != null && canLuanch.apps.size == 1) {
-                        val icon = canLuanch.apps.first().icon
-                        if (icon != null) {
-                            IconBoxContainer(
-                                main = {
-                                    Image(
-                                        modifier = Modifier
-                                            .size(24.dp)
-                                            .clip(CircleShape),
-                                        painter = icon,
-                                        contentDescription = null,
-                                    )
-                                },
-                                secondary = {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Link,
-                                        contentDescription = null,
-                                    )
-                                },
-                            )
-                        } else if (canExecute != null) {
-                            Icon(
-                                imageVector = Icons.Outlined.Terminal,
-                                contentDescription = null,
-                            )
-                        } else {
-                            Icon(Icons.Outlined.Link, null)
-                        }
-                    } else if (canExecute != null) {
-                        Icon(
-                            imageVector = Icons.Outlined.Terminal,
-                            contentDescription = null,
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Outlined.Link,
-                            contentDescription = null,
-                        )
-                    }
-                },
-                title = when (uri.match) {
-                    DSecret.Uri.MatchType.RegularExpression -> {
-                        colorizePassword(uri.uri, contentColor)
-                    }
-
-                    else -> {
-                        kotlin.runCatching {
-                            val url = uri.uri
-                            val host = Url(url).host
-
-                            buildAnnotatedString {
-                                append(uri.uri)
-
-                                val hostIndex = url.indexOf(host)
-                                if (hostIndex != -1) {
-                                    addStyle(
-                                        style = SpanStyle(
-                                            color = disabledContentColor,
-                                        ),
-                                        start = 0,
-                                        end = hostIndex,
-                                    )
-                                    addStyle(
-                                        style = SpanStyle(
-                                            color = disabledContentColor,
-                                        ),
-                                        start = hostIndex + host.length,
-                                        end = url.length,
-                                    )
-                                }
-                            }
-                        }.getOrElse {
-                            AnnotatedString(uri.uri)
-                        }
-                    }
-                },
-                matchTypeTitle = matchTypeTitle,
-                dropdown = dropdown,
-                overrides = overrides,
-            )
-        }
-    }
-}
-
-private suspend fun RememberStateFlowScope.createUriItemContextItems(
-    canEdit: Boolean,
-    cipherUnsecureUrlCheck: CipherUnsecureUrlCheck,
-    cipherUnsecureUrlAutoFix: CipherUnsecureUrlAutoFix,
-    getJustDeleteMeByUrl: GetJustDeleteMeByUrl,
-    getJustGetMyDataByUrl: GetJustGetMyDataByUrl,
-    iosAppAppStoreParser: IosAppAppStoreParser,
-    androidAppGooglePlayParser: AndroidAppGooglePlayParser,
-    androidAppFDroidParser: AndroidAppFDroidParser,
-    executeCommand: ExecuteCommand,
-    uri: String,
-    info: List<LinkInfo>,
-    cipherId: String,
-    copy: CopyText,
-): List<ContextItem> {
-    val platformMarker = info
-        .firstOrNull { it is LinkInfoPlatform } as LinkInfoPlatform?
-    when (platformMarker) {
-        is LinkInfoPlatform.Android -> {
-            val androidMarker = info
-                .firstOrNull { it is LinkInfoAndroid } as LinkInfoAndroid?
-            when (androidMarker) {
-                is LinkInfoAndroid.Installed -> {
-                    val dropdown = buildContextItems {
-                        section {
-                            this += copy.FlatItemAction(
-                                id = "cipher.uri.android.copyPackageName",
-                                title = Res.string.copy_package_name.wrap(),
-                                value = platformMarker.packageName,
-                            )
-                        }
-                        section {
-                            this += FlatItemAction(
-                                id = "cipher.uri.android.launchApp",
-                                leading = {
-                                    Image(
-                                        modifier = Modifier
-                                            .size(24.dp)
-                                            .clip(CircleShape),
-                                        painter = androidMarker.icon,
-                                        contentDescription = null,
-                                    )
-                                },
-                                title = Res.string.uri_action_launch_app_title.wrap(),
-                                trailing = {
-                                    ChevronIcon()
-                                },
-                                onClick = {
-                                    val intent =
-                                        NavigationIntent.NavigateToApp(platformMarker.packageName)
-                                    navigate(intent)
-                                },
-                            )
-                            this += createUriContextAppStoreListingAndroid(
-                                androidAppGooglePlayParser = androidAppGooglePlayParser,
-                                androidAppFDroidParser = androidAppFDroidParser,
-                                platformMarker = platformMarker,
-                            )
-                        }
-                        section {
-                            this += BarcodeTypeRoute.showInBarcodeTypeActionOrNull(
-                                translator = this@createUriItemContextItems,
-                                data = platformMarker.playStoreUrl,
-                                disallowFormatSelection = true,
-                                navigate = ::navigate,
-                            )
-                            this += createShareAction(
-                                translator = this@createUriItemContextItems,
-                                text = platformMarker.playStoreUrl,
-                                navigate = ::navigate,
-                            )
-                        }
-                    }
-                    return dropdown
-                }
-
-                else -> {
-                    val dropdown = buildContextItems {
-                        section {
-                            this += copy.FlatItemAction(
-                                id = "cipher.uri.android.copyPackageName",
-                                title = Res.string.copy_package_name.wrap(),
-                                value = platformMarker.packageName,
-                            )
-                        }
-                        section {
-                            this += createUriContextAppStoreListingAndroid(
-                                androidAppGooglePlayParser = androidAppGooglePlayParser,
-                                androidAppFDroidParser = androidAppFDroidParser,
-                                platformMarker = platformMarker,
-                            )
-                        }
-                        section {
-                            this += BarcodeTypeRoute.showInBarcodeTypeActionOrNull(
-                                translator = this@createUriItemContextItems,
-                                data = platformMarker.playStoreUrl,
-                                disallowFormatSelection = true,
-                                navigate = ::navigate,
-                            )
-                            this += createShareAction(
-                                translator = this@createUriItemContextItems,
-                                text = platformMarker.playStoreUrl,
-                                navigate = ::navigate,
-                            )
-                        }
-                    }
-                    return dropdown
-                }
-            }
-        }
-
-        is LinkInfoPlatform.IOS -> {
-            val dropdown = buildContextItems {
-                section {
-                    this += copy.FlatItemAction(
-                        id = "cipher.uri.ios.copyBundleId",
-                        title = Res.string.copy_bundle_id.wrap(),
-                        value = platformMarker.bundleId,
-                    )
-                }
-                section {
-                    this += createUriContextAppStoreListingIOS(
-                        iosAppAppStoreParser = iosAppAppStoreParser,
-                        platformMarker = platformMarker,
-                    )
-                }
-            }
-            return dropdown
-        }
-
-        is LinkInfoPlatform.Web -> {
-            val url = platformMarker.url.toString()
-
-            val isJustDeleteMe = getJustDeleteMeByUrl(url)
-                .attempt()
-                .bind()
-                .getOrNull()
-            val isJustGetMyData = getJustGetMyDataByUrl(url)
-                .attempt()
-                .bind()
-                .getOrNull()
-
-            val isUnsecure = cipherUnsecureUrlCheck(uri)
-            val dropdown = buildContextItems {
-                section {
-                    this += copy.FlatItemAction(
-                        id = "cipher.uri.web.copyUrl",
-                        title = Res.string.copy_url.wrap(),
-                        value = url,
-                    )
-                }
-                section {
-                    this += FlatItemAction(
-                        id = "cipher.uri.web.launchBrowser",
-                        icon = Icons.AutoMirrored.Outlined.Launch,
-                        title = Res.string.uri_action_launch_browser_title.wrap(),
-                        text = TextHolder.Value(url),
-                        trailing = {
-                            ChevronIcon()
-                        },
-                        onClick = {
-                            val intent = NavigationIntent.NavigateToBrowser(url)
-                            navigate(intent)
-                        },
-                    )
-                    if (
-                        url.removeSuffix("/") !=
-                        platformMarker.frontPageUrl.toString().removeSuffix("/")
-                    ) {
-                        val launchUrl = platformMarker.frontPageUrl.toString()
-                        this += FlatItemAction(
-                            id = "cipher.uri.web.launchBrowserMainPage",
-                            icon = Icons.AutoMirrored.Outlined.Launch,
-                            title = Res.string.uri_action_launch_browser_main_page_title.wrap(),
-                            text = TextHolder.Value(launchUrl),
-                            trailing = {
-                                ChevronIcon()
-                            },
-                            onClick = {
-                                val intent = NavigationIntent.NavigateToBrowser(launchUrl)
-                                navigate(intent)
-                            },
-                        )
-                    }
-                }
-                if (isUnsecure && canEdit) {
-                    section {
-                        this += FlatItemAction(
-                            id = "cipher.uri.web.autofixUnsecure",
-                            icon = Icons.Outlined.AutoAwesome,
-                            title = Res.string.uri_action_autofix_unsecure_title.wrap(),
-                            text = Res.string.uri_action_autofix_unsecure_text.wrap(),
-                            onClick = {
-                                val ff = mapOf(
-                                    cipherId to setOf(uri),
-                                )
-                                cipherUnsecureUrlAutoFix(ff)
-                                    .launchIn(appScope)
-                            },
-                        )
-                    }
-                }
-                section {
-                    this += BarcodeTypeRoute.showInBarcodeTypeActionOrNull(
-                        translator = this@createUriItemContextItems,
-                        data = uri,
-                        disallowFormatSelection = true,
-                        navigate = ::navigate,
-                    )
-                    this += createShareAction(
-                        translator = this@createUriItemContextItems,
-                        text = uri,
-                        navigate = ::navigate,
-                    )
-                }
-                section {
-                    this += WebsiteLeakRoute.checkBreachesWebsiteActionOrNull(
-                        translator = this@createUriItemContextItems,
-                        host = platformMarker.url.host,
-                        navigate = ::navigate,
-                    )
-                    if (isJustGetMyData != null) {
-                        this += JustGetMyDataViewDialogRoute.actionOrNull(
-                            translator = this@createUriItemContextItems,
-                            justGetMyData = isJustGetMyData,
-                            navigate = ::navigate,
-                        )
-                    }
-                    if (isJustDeleteMe != null) {
-                        this += JustDeleteMeServiceViewDialogRoute.actionOrNull(
-                            translator = this@createUriItemContextItems,
-                            justDeleteMe = isJustDeleteMe,
-                            navigate = ::navigate,
-                        )
-                    }
-                }
-            }
-            return dropdown
-        }
-
-        else -> {
-            val canLuanch = info
-                .firstNotNullOfOrNull { it as? LinkInfoLaunch.Allow }
-            val canExecute = info
-                .firstNotNullOfOrNull { it as? LinkInfoExecute.Allow }
-            val dropdown = buildContextItems {
-                section {
-                    this += copy.FlatItemAction(
-                        id = "cipher.uri.other.copy",
-                        title = Res.string.copy.wrap(),
-                        value = uri,
-                    )
-                }
-                section {
-                    if (canExecute != null) {
-                        this += FlatItemAction(
-                            id = "cipher.uri.other.execute",
-                            icon = Icons.Outlined.Terminal,
-                            title = Res.string.execute_command.wrap(),
-                            trailing = {
-                                ChevronIcon()
-                            },
-                            onClick = {
-                                executeCommand(canExecute.command)
-                                    .launchIn(appScope)
-                            },
-                        )
-                    }
-                    if (canLuanch != null) {
-                        if (canLuanch.apps.size > 1) {
-                            this += FlatItemAction(
-                                id = "cipher.uri.other.launchInChooser",
-                                icon = Icons.AutoMirrored.Outlined.Launch,
-                                title = Res.string.uri_action_launch_in_smth_title.wrap(),
-                                trailing = {
-                                    ChevronIcon()
-                                },
-                                onClick = {
-                                    val intent = NavigationIntent.NavigateToBrowser(uri)
-                                    navigate(intent)
-                                },
-                            )
-                        } else {
-                            val icon = canLuanch.apps.first().icon
-                            this += FlatItemAction(
-                                id = "cipher.uri.other.launchInApp",
-                                leading = {
-                                    if (icon != null) {
-                                        Image(
-                                            modifier = Modifier
-                                                .size(24.dp)
-                                                .clip(CircleShape),
-                                            painter = icon,
-                                            contentDescription = null,
-                                        )
-                                    } else {
-                                        Icon(Icons.AutoMirrored.Outlined.Launch, null)
-                                    }
-                                },
-                                title = translate(
-                                    Res.string.uri_action_launch_in_app_title,
-                                    canLuanch.apps.first().label,
-                                ).let(TextHolder::Value),
-                                trailing = {
-                                    ChevronIcon()
-                                },
-                                onClick = {
-                                    val intent = NavigationIntent.NavigateToBrowser(uri)
-                                    navigate(intent)
-                                },
-                            )
-                        }
-                    }
-                }
-                section {
-                    this += LargeTypeRoute.showInLargeTypeActionOrNull(
-                        translator = this@createUriItemContextItems,
-                        text = uri,
-                        colorize = true,
-                        navigate = ::navigate,
-                    )
-                    this += LargeTypeRoute.showInLargeTypeActionAndLockOrNull(
-                        translator = this@createUriItemContextItems,
-                        text = uri,
-                        colorize = true,
-                        navigate = ::navigate,
-                    )
-                    this += BarcodeTypeRoute.showInBarcodeTypeActionOrNull(
-                        translator = this@createUriItemContextItems,
-                        data = uri,
-                        disallowFormatSelection = true,
-                        navigate = ::navigate,
-                    )
-                    this += createShareAction(
-                        translator = this@createUriItemContextItems,
-                        text = uri,
-                        navigate = ::navigate,
-                    )
-                }
-            }
-            return dropdown
-        }
-    }
-}
-
-private fun RememberStateFlowScope.createUriContextAppStoreListingAndroid(
-    androidAppGooglePlayParser: AndroidAppGooglePlayParser,
-    androidAppFDroidParser: AndroidAppFDroidParser,
-    platformMarker: LinkInfoPlatform.Android,
-): ContextItem {
-    val androidGooglePlayStoreListingFlow = flow {
-        val info = androidAppGooglePlayParser(platformMarker.packageName)
-            .attempt()
-            .bind()
-        emit(info)
-    }
-    val androidFDroidStoreListingFlow = flow {
-        val infoEither = androidAppFDroidParser(platformMarker.packageName)
-            .attempt()
-            .bind()
-        emit(infoEither)
-    }
-    val listings = listOf(
-        VaultViewItem.Uri.AppStoreListing(
-            store = "Google Play",
-            state = androidGooglePlayStoreListingFlow,
-            onClick = {
-                val intent =
-                    NavigationIntent.NavigateToBrowser(platformMarker.playStoreUrl)
-                navigate(intent)
-            },
-        ),
-        VaultViewItem.Uri.AppStoreListing(
-            store = "F-Droid",
-            state = androidFDroidStoreListingFlow,
-            onClick = {
-                val intent =
-                    NavigationIntent.NavigateToBrowser(platformMarker.fDroidUrl)
-                navigate(intent)
-            },
-        ),
-    )
-    return ContextItem.Custom {
-        UrlAppStoreListings(
-            modifier = Modifier
-                .fillMaxWidth(),
-            listings = listings,
-        )
-    }
-}
-
-private fun RememberStateFlowScope.createUriContextAppStoreListingIOS(
-    iosAppAppStoreParser: IosAppAppStoreParser,
-    platformMarker: LinkInfoPlatform.IOS,
-): ContextItem {
-    val iosAppStoreListingFlow = flow {
-        val info = iosAppAppStoreParser(platformMarker.bundleId)
-            .attempt()
-            .bind()
-        emit(info)
-    }
-    val listings = listOf(
-        VaultViewItem.Uri.AppStoreListing(
-            store = "App Store",
-            state = iosAppStoreListingFlow,
-            onClick = {
-                // Do nothing
-            },
-        ),
-    )
-    return ContextItem.Custom {
-        UrlAppStoreListings(
-            modifier = Modifier
-                .fillMaxWidth(),
-            listings = listings,
-        )
-    }
-}
-
-suspend fun RememberStateFlowScope.create(
-    copy: CopyText,
-    cryptoGenerator: CryptoGenerator,
-    cipherLocalId: String,
-    id: String,
-    accountId: AccountId,
-    title: String?,
-    value: String,
-    shortcut: KeyShortcut? = null,
-    visibility: Visibility = Visibility(),
-    badge: VaultViewItem.Value.Badge? = null,
-    badge2: List<StateFlow<VaultViewItem.Value.Badge?>> = emptyList(),
-    leading: (@Composable RowScope.() -> Unit)? = null,
-    trailing: (@Composable RowScope.() -> Unit)? = null,
-    verify: ((() -> Unit) -> Unit)? = null,
-    onBuildActions: (ContextItemBuilder.() -> Unit)? = null,
-    copyTitle: TextHolder = Res.string.copy.wrap(),
-    copyType: CopyText.Type = CopyText.Type.VALUE,
-    maxLines: Int = 64,
-    password: Boolean = false,
-    username: Boolean = false,
-    monospace: Boolean = false,
-    colorize: Boolean = false,
-    elevated: Boolean = false,
-    onBuildTrailingActions: (ContextItemBuilder.() -> Unit)? = null,
-): VaultViewItem {
-    val dropdown = if (!visibility.hidden) {
-        buildContextItems {
-            section {
-                this += copy.FlatItemAction(
-                    id = "cipher.value.$id.copy",
-                    title = copyTitle,
-                    value = value,
-                    shortcut = shortcut,
-                    hidden = visibility.concealed,
-                    type = copyType,
-                )
-            }
-            if (onBuildActions != null) {
-                section {
-                    onBuildActions()
-                }
-            }
-            section {
-                this += LargeTypeRoute.showInLargeTypeActionOrNull(
-                    translator = this@create,
-                    text = value,
-                    colorize = colorize,
-                    navigate = ::navigate,
-                )
-                this += LargeTypeRoute.showInLargeTypeActionAndLockOrNull(
-                    translator = this@create,
-                    text = value,
-                    colorize = colorize,
-                    navigate = ::navigate,
-                )
-                this += BarcodeTypeRoute.showInBarcodeTypeActionOrNull(
-                    translator = this@create,
-                    data = value,
-                    format = BarcodeImageFormat.QR_CODE,
-                    historyKey = createBarcodeTypeHistoryKey(
-                        cryptoGenerator = cryptoGenerator,
-                        cipherLocalId = cipherLocalId,
-                        value = value,
-                    ),
-                    navigate = ::navigate,
-                )
-                this += createShareAction(
-                    translator = this@create,
-                    text = value,
-                    navigate = ::navigate,
-                )
-                this += createSendActionOrNull(
-                    translator = this@create,
-                    text = value,
-                    navigate = ::navigate,
-                )
-            }
-            section {
-                val isEmail = REGEX_EMAIL.matches(value)
-                if (isEmail) {
-                    this += EmailLeakRoute.checkBreachesEmailActionOrNull(
-                        translator = this@create,
-                        accountId = accountId,
-                        email = value,
-                        navigate = ::navigate,
-                    )
-                } else if (username) {
-                    this += EmailLeakRoute.checkBreachesUsernameActionOrNull(
-                        translator = this@create,
-                        accountId = accountId,
-                        username = value,
-                        navigate = ::navigate,
-                    )
-                } else if (password) {
-                    this += PasswordLeakRoute.checkBreachesPasswordAction(
-                        translator = this@create,
-                        password = value,
-                        navigate = ::navigate,
-                    )
-                }
-            }
-            if (onBuildTrailingActions != null) {
-                section {
-                    onBuildTrailingActions()
-                }
-            }
-        }
-    } else {
-        emptyList()
-    }
-    return VaultViewItem.Value(
-        id = id,
-        elevation = if (elevated) 1.dp else 0.dp,
-        title = title,
-        value = value,
-        maxLines = maxLines,
-        visibility = visibility,
-        monospace = monospace,
-        colorize = colorize,
-        leading = leading,
-        trailing = trailing,
-        badge = badge,
-        badge2 = badge2,
-        dropdown = dropdown.verify(verify),
-    )
-}
-
-suspend fun RememberStateFlowScope.createExpDate(
-    copy: CopyText,
-    id: String,
-    title: String?,
-    month: String?,
-    year: String?,
-    elevated: Boolean = false,
-): VaultViewItem {
-    val monthFormatted = month ?: "mm"
-    val yearFormatted = year ?: "yyyy"
-    // Compose the value of a date, raw value
-    // doesn't contain the / symbol because it
-    // usually is inserted automatically.
-    val valueRaw = kotlin.run {
-        val monthCopy = monthFormatted.takeLast(2).padStart(2, '0')
-        val yearCopy = yearFormatted.takeLast(2)
-        "$monthCopy$yearCopy"
-    }
-    val valueFormatted = "$monthFormatted/$yearFormatted"
-
-    val dropdown = buildContextItems {
-        section {
-            this += copy.FlatItemAction(
-                id = "cipher.expDate.$id.copyRaw",
-                title = Res.string.copy.wrap(),
-                value = valueRaw,
-            )
-            this += copy.FlatItemAction(
-                id = "cipher.expDate.$id.copyMonth",
-                title = Res.string.copy_expiration_month.wrap(),
-                value = month,
-                type = CopyText.Type.CARD_EXP_MONTH,
-            )
-            this += copy.FlatItemAction(
-                id = "cipher.expDate.$id.copyYear",
-                title = Res.string.copy_expiration_year.wrap(),
-                value = year,
-                type = CopyText.Type.CARD_EXP_YEAR,
-            )
-        }
-    }
-    return VaultViewItem.Value(
-        id = id,
-        elevation = if (elevated) 1.dp else 0.dp,
-        title = title,
-        value = valueFormatted,
-        monospace = false,
-        colorize = false,
-        leading = null,
-        badge = null,
-        badge2 = emptyList(),
-        dropdown = dropdown,
-    )
-}
-
-private suspend fun RememberStateFlowScope.create(
-    copy: CopyText,
-    cryptoGenerator: CryptoGenerator,
-    cipherLocalId: String,
-    copyShortcut: KeyShortcut?,
-    id: String,
-    verify: ((() -> Unit) -> Unit)? = null,
-    visibility: Visibility,
-    name: String,
-    data: DSecret.Card,
-): VaultViewItem {
-    val dropdown = buildContextItems {
-        section {
-            this += copy.FlatItemAction(
-                id = "cipher.card.$id.copyNumber",
-                title = Res.string.copy_card_number.wrap(),
-                value = data.number,
-                shortcut = copyShortcut,
-                hidden = visibility.concealed,
-                type = CopyText.Type.CARD_NUMBER,
-            )?.verify(verify)
-            this += copy.FlatItemAction(
-                id = "cipher.card.$id.copyCardholderName",
-                title = Res.string.copy_cardholder_name.wrap(),
-                value = data.cardholderName,
-                type = CopyText.Type.CARD_CARDHOLDER_NAME,
-            )
-        }
-        section {
-            val cardNumber = data.number
-            if (cardNumber != null) {
-                val formattedCardNumber = formatCardNumber(cardNumber)
-                this += LargeTypeRoute.showInLargeTypeActionOrNull(
-                    translator = this@create,
-                    text = formattedCardNumber,
-                    split = true,
-                    navigate = ::navigate,
-                )?.verify(verify)
-                this += LargeTypeRoute.showInLargeTypeActionAndLockOrNull(
-                    translator = this@create,
-                    text = formattedCardNumber,
-                    split = true,
-                    navigate = ::navigate,
-                )?.verify(verify)
-                this += BarcodeTypeRoute.showInBarcodeTypeActionOrNull(
-                    translator = this@create,
-                    data = cardNumber,
-                    format = BarcodeImageFormat.QR_CODE,
-                    historyKey = createBarcodeTypeHistoryKey(
-                        cryptoGenerator = cryptoGenerator,
-                        cipherLocalId = cipherLocalId,
-                        value = cardNumber,
-                    ),
-                    navigate = ::navigate,
-                )?.verify(verify)
-                this += createShareAction(
-                    translator = this@create,
-                    text = cardNumber,
-                    navigate = ::navigate,
-                )?.verify(verify)
-                this += createSendActionOrNull(
-                    translator = this@create,
-                    name = name,
-                    text = cardNumber,
-                    navigate = ::navigate,
-                )?.verify(verify)
-            }
-        }
-    }
-    return VaultViewItem.Card(
-        id = id,
-        data = data,
-        dropdown = dropdown,
-        visibility = visibility,
-        elevation = 1.dp,
-    )
-}
-
-private suspend fun RememberStateFlowScope.createGpgKeyItems(
-    copy: CopyText,
-    cryptoGenerator: CryptoGenerator,
-    cipher: DSecret,
-    accountId: AccountId,
-    gpgFingerprint: String?,
-    now: Instant,
-    gpgPublicKeyParser: GpgPublicKeyParser,
-    dateFormatter: DateFormatter,
-    concealFields: Boolean,
-    hasCanNotSeePassword: Boolean,
-    visibilityGlobalConfig: Visibility.Global,
-    visibilityGlobalUserTransform: (Boolean, (Boolean) -> Unit) -> Unit,
-    verify: ((() -> Unit) -> Unit)?,
-): List<VaultViewItem> {
-    val gpgPublicKeyArmored = cipher.getGpgAgentPublicKeyArmored()
-        ?.takeIf { it.isNotBlank() }
-    val gpgPrivateKeyArmored = cipher.getGpgAgentPrivateKeyArmored()
-        ?.takeIf { it.isNotBlank() }
-    val gpgMetadataKeys = cipher.parseGpgAgentMetadataOrNull()
-        ?.certificates
-        .orEmpty()
-        .flatMap { it.components }
-    val parsedGpgKey = gpgPublicKeyArmored
-        ?.let { armored ->
-            ioEffect(Dispatchers.Default) {
-                gpgPublicKeyParser.parsePrimaryKeyInfo(
-                    armored = armored,
-                    fingerprint = gpgFingerprint,
-                )
-            }
-                .attempt()
-                .bind()
-                .getOrNull()
-        }
-    val hasGpgKey = gpgPublicKeyArmored != null ||
-            gpgPrivateKeyArmored != null ||
-            gpgFingerprint != null ||
-            gpgMetadataKeys.isNotEmpty()
-    if (!hasGpgKey) {
-        return emptyList()
-    }
-
-    val items = mutableListOf<VaultViewItem>()
-
-    val gpgRevoked = parsedGpgKey?.revoked == true
-    val gpgExpired = parsedGpgKey?.expiresAt?.let { it <= now } == true
-    // The vault view has no live policy evaluation, so both self-signature
-    // states are read off the parse result. `authenticated == false` alone does
-    // not say which one it is: a weak-hash key that a renewal repairs and a key
-    // with no verified self-signature at all are both unauthenticated. The
-    // renewal tier is what separates them, so the remediation advice matches.
-    val gpgWeakSelfSignature =
-        parsedGpgKey?.renewal == GpgRenewalAuthorization.TEMPLATE_ONLY
-    val gpgMissingSelfSignature = parsedGpgKey?.authenticated == false &&
-            !gpgWeakSelfSignature
-    when {
-        gpgRevoked -> {
-            items += VaultViewItem.Info(
-                id = "info.gpg.revoked",
-                name = translate(Res.string.revoked),
-                message = translate(Res.string.gpg_key_status_revoked_text),
-            )
-        }
-
-        gpgExpired -> {
-            items += VaultViewItem.Info(
-                id = "info.gpg.expired",
-                name = translate(Res.string.expired),
-                message = translate(Res.string.gpg_key_status_expired_text),
-            )
-        }
-
-        gpgWeakSelfSignature -> {
-            items += VaultViewItem.Info(
-                id = "info.gpg.weakSelfSignature",
-                name = translate(Res.string.gpg_key_status_weak_self_signature_title),
-                message = translate(Res.string.gpg_key_status_weak_self_signature_text),
-            )
-        }
-
-        gpgMissingSelfSignature -> {
-            items += VaultViewItem.Info(
-                id = "info.gpg.missingSelfSignature",
-                name = translate(Res.string.gpg_key_status_missing_self_signature_title),
-                message = translate(Res.string.gpg_key_status_missing_self_signature_text),
-            )
-        }
-    }
-
-    val gpgUserIds = parsedGpgKey
-        ?.userIds
-        .orEmpty()
-        .ifEmpty { parsedGpgKey?.emails.orEmpty() }
-        .map { it.trim() }
-        .filter { it.isNotEmpty() }
-        .distinct()
-
-    val effectiveGpgFingerprint = gpgFingerprint
-        ?: parsedGpgKey
-            ?.fingerprint
-            ?.normalizeGpgFingerprint()
-            ?.takeIf { it.isNotEmpty() }
-        ?: gpgMetadataKeys.firstNotNullOfOrNull { key ->
-            key.fingerprint
-                .normalizeGpgFingerprint()
-                .takeIf { it.isNotEmpty() }
-        }
-    if (effectiveGpgFingerprint != null) {
-        items += create(
-            copy = copy,
-            cryptoGenerator = cryptoGenerator,
-            cipherLocalId = cipher.id,
-            id = "gpg.fingerprint",
-            accountId = accountId,
-            title = translate(Res.string.fingerprint),
-            value = effectiveGpgFingerprint.chunkedGpgFingerprint(),
-            maxLines = 2,
-            monospace = true,
-            colorize = true,
-            elevated = true,
-        )
-    }
-
-    val gpgKeyId = parsedGpgKey
-        ?.keyId
-        ?.normalizeGpgFingerprint()
+): VaultViewPrimaryCopy? {
+    fun of(
+        value: String?,
+        type: CopyText.Type,
+        secret: Boolean = false,
+    ) = value
         ?.takeIf { it.isNotEmpty() }
-    if (gpgKeyId != null) {
-        items += create(
-            copy = copy,
-            cryptoGenerator = cryptoGenerator,
-            cipherLocalId = cipher.id,
-            id = "gpg.keyId",
-            accountId = accountId,
-            title = translate(Res.string.key_id),
-            value = gpgKeyId.chunkedGpgFingerprint(),
-            maxLines = 1,
-            monospace = true,
-            colorize = true,
-            elevated = true,
-        )
-    }
-
-    if (gpgPublicKeyArmored != null) {
-        items += create(
-            copy = copy,
-            cryptoGenerator = cryptoGenerator,
-            cipherLocalId = cipher.id,
-            id = "gpg.publicKeyArmored",
-            accountId = accountId,
-            title = translate(Res.string.public_key),
-            value = gpgPublicKeyArmored,
-            shortcut = KeyShortcut(
-                Key.C,
-                isCtrlPressed = true,
-            ),
-            copyTitle = Res.string.copy_gpg_public_key.wrap(),
-            copyType = CopyText.Type.PUBLIC_KEY,
-            maxLines = 4,
-            monospace = true,
-            elevated = true,
-        )
-    }
-    if (gpgPrivateKeyArmored != null) {
-        items += create(
-            copy = copy,
-            cryptoGenerator = cryptoGenerator,
-            cipherLocalId = cipher.id,
-            id = "gpg.privateKeyArmored",
-            accountId = accountId,
-            title = translate(Res.string.private_key),
-            value = gpgPrivateKeyArmored,
-            shortcut = KeyShortcut(
-                Key.C,
-                isCtrlPressed = true,
-                isShiftPressed = true,
-            ),
-            verify = verify.takeIf { concealFields },
-            copyTitle = Res.string.copy_gpg_unencrypted_private_key.wrap(),
-            copyType = CopyText.Type.PRIVATE_KEY,
-            maxLines = 4,
-            monospace = true,
-            elevated = true,
-            visibility = Visibility(
-                concealed = concealFields,
-                hidden = hasCanNotSeePassword,
-                transformUserEvent = visibilityGlobalUserTransform,
-                globalConfig = visibilityGlobalConfig,
-            ),
-        )
-    }
-
-    val signCapability = translate(Res.string.gpg_keys_capability_sign)
-    val encryptDecryptCapability = translate(Res.string.gpg_key_capability_encrypt_decrypt)
-    val gpgCapabilities = buildList {
-        if (
-            parsedGpgKey?.canSign == true ||
-            gpgMetadataKeys.any { GpgAgentOperation.SIGN in it.agentOperations }
-        ) {
-            this += signCapability
-        }
-        if (
-            parsedGpgKey?.canEncrypt == true ||
-            gpgMetadataKeys.any { GpgAgentOperation.DECRYPT in it.agentOperations }
-        ) {
-            this += encryptDecryptCapability
-        }
-    }.distinct()
-    val gpgAlgorithms = buildList {
-        parsedGpgKey
-            ?.formatGpgAlgorithm()
-            ?.let { this += it }
-        gpgMetadataKeys.forEach { key ->
-            key.algorithm
-                .takeIf { it.isNotBlank() }
-                ?.let { this += it }
-        }
-    }.distinct()
-    val gpgDetailRows = mutableListOf<VaultViewItem.Table.Row>()
-    if (gpgAlgorithms.isNotEmpty()) {
-        gpgDetailRows += VaultViewItem.Table.Row(
-            title = translate(Res.string.algorithm),
-            value = gpgAlgorithms.joinToString(separator = "\n"),
-        )
-    }
-    parsedGpgKey?.createdAt?.let { createdAt ->
-        gpgDetailRows += VaultViewItem.Table.Row(
-            title = translate(Res.string.created),
-            value = dateFormatter.formatDate(createdAt),
-        )
-    }
-    if (parsedGpgKey != null) {
-        val expiresAt = parsedGpgKey.expiresAt
-        gpgDetailRows += VaultViewItem.Table.Row(
-            title = translate(Res.string.expires),
-            value = expiresAt
-                ?.let(dateFormatter::formatDate)
-                ?: translate(Res.string.gpg_key_does_not_expire),
-        )
-    }
-    if (gpgCapabilities.isNotEmpty()) {
-        gpgDetailRows += VaultViewItem.Table.Row(
-            title = translate(Res.string.capabilities),
-            value = gpgCapabilities.joinToString(),
-        )
-    }
-    val gpgKeyMaterialText = when {
-        gpgPrivateKeyArmored != null && gpgPublicKeyArmored != null -> "sec/pub"
-        gpgPrivateKeyArmored != null -> "sec"
-        gpgPublicKeyArmored != null -> "pub"
-        else -> null
-    }
-    if (gpgKeyMaterialText != null) {
-        gpgDetailRows += VaultViewItem.Table.Row(
-            title = translate(Res.string.gpg_key_sec_pub),
-            value = gpgKeyMaterialText,
-        )
-    }
-    if (gpgDetailRows.isNotEmpty()) {
-        items += VaultViewItem.Table(
-            id = "gpg.details",
-            elevation = 1.dp,
-            rows = gpgDetailRows,
-        )
-    }
-
-    val gpgSubKeyItems = parsedGpgKey
-        ?.subKeys
-        .orEmpty()
-        .mapIndexedNotNull { index, subKey ->
-            val subKeyCapabilities = buildList {
-                if (subKey.canSign) {
-                    this += signCapability
-                }
-                if (subKey.canEncrypt) {
-                    this += encryptDecryptCapability
-                }
-            }.distinct()
-            val subKeyFingerprint = subKey.fingerprint
-                .normalizeGpgFingerprint()
-                .takeIf { it.isNotEmpty() }
-            val subKeyKeyId = subKey.keyId
-                .normalizeGpgFingerprint()
-                .takeIf { it.isNotEmpty() }
-            val rows = mutableListOf<VaultViewItem.Table.Row>()
-            if (subKeyFingerprint != null) {
-                rows += VaultViewItem.Table.Row(
-                    title = translate(Res.string.fingerprint),
-                    value = subKeyFingerprint.chunkedGpgFingerprint(),
-                )
-            }
-            if (subKeyKeyId != null && subKeyKeyId != subKeyFingerprint) {
-                rows += VaultViewItem.Table.Row(
-                    title = translate(Res.string.key_id),
-                    value = subKeyKeyId.chunkedGpgFingerprint(),
-                )
-            }
-            subKey.formatGpgAlgorithm()?.let { algorithm ->
-                rows += VaultViewItem.Table.Row(
-                    title = translate(Res.string.algorithm),
-                    value = algorithm,
-                )
-            }
-            if (subKeyCapabilities.isNotEmpty()) {
-                rows += VaultViewItem.Table.Row(
-                    title = translate(Res.string.capabilities),
-                    value = subKeyCapabilities.joinToString(),
-                )
-            }
-            if (subKey.revoked) {
-                rows += VaultViewItem.Table.Row(
-                    title = translate(Res.string.gpg_key_status),
-                    value = translate(Res.string.revoked),
-                )
-            }
-            subKey.expiresAt?.let { expiresAt ->
-                rows += VaultViewItem.Table.Row(
-                    title = translate(Res.string.expires),
-                    value = dateFormatter.formatDate(expiresAt),
-                )
-            }
-            if (rows.isEmpty()) {
-                return@mapIndexedNotNull null
-            }
-            VaultViewItem.Table(
-                id = "gpg.subKey.$index",
-                elevation = 1.dp,
-                title = translate(Res.string.gpg_key_subkey_n, index + 1),
-                rows = rows,
+        ?.let {
+            VaultViewPrimaryCopy(
+                value = it,
+                type = type,
+                secret = secret,
             )
         }
-    if (gpgSubKeyItems.isNotEmpty()) {
-        items += VaultViewItem.Section(
-            id = "gpg.subKeys.section",
-            text = translate(Res.string.subkeys),
-        )
-        items += gpgSubKeyItems
-    }
 
-    if (gpgUserIds.isNotEmpty()) {
-        items += VaultViewItem.Section(
-            id = "gpg.userIds.section",
-            text = translate(Res.string.gpg_key_user_ids),
-        )
-        items += create(
-            copy = copy,
-            cryptoGenerator = cryptoGenerator,
-            cipherLocalId = cipher.id,
-            id = "gpg.userIds",
-            accountId = accountId,
-            title = null,
-            value = gpgUserIds.joinToString(separator = "\n"),
-            maxLines = 4,
-            elevated = true,
-        )
-    }
-
-    return items
-}
-
-private fun GpgPublicKeyInfo.formatGpgAlgorithm(): String? {
-    val values = listOfNotNull(
-        algorithm.takeIf { it.isNotBlank() },
-        bitStrength?.let { "$it-bit" },
-    )
-    return values
-        .joinToString(separator = " ")
-        .takeIf { it.isNotBlank() }
-}
-
-private fun GpgPublicSubKeyInfo.formatGpgAlgorithm(): String? {
-    val values = listOfNotNull(
-        algorithm.takeIf { it.isNotBlank() },
-        bitStrength?.let { "$it-bit" },
-    )
-    return values
-        .joinToString(separator = " ")
-        .takeIf { it.isNotBlank() }
+    return of(cipher.login?.username, CopyText.Type.USERNAME)
+        ?: of(cipher.card?.number, CopyText.Type.CARD_NUMBER, secret = true)
+        ?: of(cipher.bankAccount?.accountNumber, CopyText.Type.VALUE, secret = true)
+        ?: of(cipher.driversLicense?.licenseNumber, CopyText.Type.LICENSE_NUMBER, secret = true)
+        ?: of(cipher.passport?.passportNumber, CopyText.Type.PASSPORT_NUMBER, secret = true)
+        ?: of(cipher.identity?.email, CopyText.Type.EMAIL)
+        ?: of(cipher.identity?.phone, CopyText.Type.PHONE_NUMBER)
+        ?: of(cipher.sshKey?.publicKey, CopyText.Type.PUBLIC_KEY)
+        ?: of(cipher.getGpgAgentPublicKeyArmored(), CopyText.Type.PUBLIC_KEY)
+        ?: of(cipher.notes, CopyText.Type.VALUE, secret = true)
 }
 
 @JvmName("verifyContextItemList")

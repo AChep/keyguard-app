@@ -12,13 +12,11 @@ import com.artemchep.keyguard.common.service.clipboard.ClipboardService
 import com.artemchep.keyguard.common.usecase.GetClipboardAutoClear
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.platform.CurrentPlatformImpl
+import kotlin.time.Duration
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import org.kodein.di.DirectDI
-import org.kodein.di.instance
-import kotlin.time.Duration
 
 class ClipboardServiceAndroid(
     private val application: Application,
@@ -26,36 +24,14 @@ class ClipboardServiceAndroid(
     private val windowCoroutineScope: WindowCoroutineScope,
     private val getClipboardAutoClear: GetClipboardAutoClear,
 ) : ClipboardService {
-    constructor(
-        directDI: DirectDI,
-    ) : this(
-        application = directDI.instance<Application>(),
-        clipboardManager = directDI.instance<Application>().getSystemService<ClipboardManager>()!!,
-        windowCoroutineScope = directDI.instance(),
-        getClipboardAutoClear = directDI.instance(),
-    )
 
     private val autoClearMutex = Mutex()
 
     override fun setPrimaryClip(value: String, concealed: Boolean) {
-        val clip =
-            ClipData.newPlainText(null, value) // When your app targets API level 33 or higher
-        clip.apply {
-            description.extras = PersistableBundle().apply {
-                // Do not show the plain value if it
-                // should be concealed.
-                val extraIsSensitiveKey =
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        ClipDescription.EXTRA_IS_SENSITIVE
-                    } else {
-                        // Some of the OS versions do still check for the
-                        // extra, namely:
-                        // https://github.com/AChep/keyguard-app/issues/1239
-                        "android.content.extra.IS_SENSITIVE"
-                    }
-                putBoolean(extraIsSensitiveKey, concealed)
-            }
-        }
+        val clip = createPlainTextClip(
+            value = value,
+            concealed = concealed,
+        )
         clipboardManager.setPrimaryClip(clip)
         scheduleAutoClear()
     }
@@ -116,15 +92,41 @@ class ClipboardServiceAndroid(
             !CurrentPlatformImpl.isChromebook
 }
 
+private fun createPlainTextClip(
+    value: String,
+    concealed: Boolean,
+): ClipData {
+    val clip = ClipData.newPlainText(null, value)
+    clip.description.extras = PersistableBundle().apply {
+        // Do not show the plain value if it
+        // should be concealed.
+        val extraIsSensitiveKey =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                ClipDescription.EXTRA_IS_SENSITIVE
+            } else {
+                // Some of the OS versions do still check for the
+                // extra, namely:
+                // https://github.com/AChep/keyguard-app/issues/1239
+                "android.content.extra.IS_SENSITIVE"
+            }
+        putBoolean(extraIsSensitiveKey, concealed)
+    }
+    return clip
+}
+
 internal fun clearPrimaryClip(
     clipboardManager: ClipboardManager,
 ) {
+    // Overwrite the value first: some OEM builds ignore the
+    // clear call and keep the copied secret.
+    // https://github.com/AChep/keyguard-app/issues/1700
+    val clip = createPlainTextClip(
+        value = "",
+        concealed = true,
+    )
+    clipboardManager.setPrimaryClip(clip)
+    // Then remove the blank entry, if the OS supports it.
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         clipboardManager.clearPrimaryClip()
-        return
     }
-
-    val clip =
-        ClipData.newPlainText(null, "")
-    clipboardManager.setPrimaryClip(clip)
 }

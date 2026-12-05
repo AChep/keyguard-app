@@ -2,12 +2,12 @@ package com.artemchep.keyguard.feature.send.add
 
 import com.artemchep.keyguard.common.model.DSend
 import com.artemchep.keyguard.common.model.create.CreateSendRequest
-import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import com.artemchep.keyguard.feature.auth.common.TextCell
 import com.artemchep.keyguard.feature.auth.common.TextFieldHandle
 import com.artemchep.keyguard.feature.filepicker.FilePickerResult
 import com.artemchep.keyguard.feature.fileupload.BITWARDEN_FILE_UPLOAD_MAX_BYTES
 import com.artemchep.keyguard.platform.leParseUri
+import com.artemchep.keyguard.test.createSend
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -17,6 +17,28 @@ import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class SendAddStateProducerTest {
+    @Test
+    fun `prefilled text send requires an eligible account`() {
+        val output = CreateSendRequest(
+            type = DSend.Type.Text,
+            title = "Login",
+            text = CreateSendRequest.Text(text = "username"),
+            now = TEST_INSTANT,
+        )
+        assertFalse(canSaveSend(output, initialValue = null))
+        assertFalse(canSaveSend(output.copy(ownership = CreateSendRequest.Ownership(null)), null))
+        assertFalse(canSaveSend(output.copy(ownership = CreateSendRequest.Ownership("")), null))
+        assertTrue(canSaveSend(output.copy(ownership = CreateSendRequest.Ownership("bitwarden")), null))
+    }
+
+    @Test
+    fun `existing file send still requires an eligible account`() {
+        val output = CreateSendRequest(type = DSend.Type.File, now = TEST_INSTANT)
+        val existing = createExistingFileSend()
+        assertFalse(canSaveSend(output, existing))
+        assertTrue(canSaveSend(output.copy(ownership = CreateSendRequest.Ownership("bitwarden")), existing))
+    }
+
     @Test
     fun `existing file send can still be saved without a local file`() {
         val canSave = canSaveFileSend(
@@ -251,25 +273,8 @@ class SendAddStateProducerTest {
 
 private val TEST_INSTANT = Instant.parse("2024-01-01T00:00:00Z")
 
-private fun createExistingFileSend() = DSend(
-    id = "send-1",
-    accountId = "account-1",
-    accessId = "access-1",
-    keyBase64 = "send-key",
-    revisionDate = TEST_INSTANT,
-    createdDate = TEST_INSTANT,
-    deletedDate = null,
-    expirationDate = null,
-    service = BitwardenService(),
-    authType = DSend.AuthType.None,
+private fun createExistingFileSend() = createSend(
     name = "Quarterly report",
-    notes = "",
-    accessCount = 0,
-    hasPassword = false,
-    synced = true,
-    disabled = false,
-    hideEmail = false,
-    emails = emptyList(),
     type = DSend.Type.File,
     text = null,
     file = DSend.File(

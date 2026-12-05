@@ -36,6 +36,12 @@ use crate::openpgp::crypto::verification::{
 };
 use crate::openpgp::key::generate_rsa_certificate_for_test;
 use crate::openpgp::packet::USER_ID_TAG;
+use crate::openpgp::policy::{
+    PolicyContext, PolicySelection, authenticated_key_flags, select_newest_policy_signature,
+    select_primary_user_id, signature_expired_at,
+};
+use pgp::composed::{Deserializable, DetachedSignature};
+use std::io::{BufRead, BufReader};
 const PUBLIC_KEY: &[u8] = include_bytes!("../../../../tests/fixtures/openpgp/cv25519-public.asc");
 const SECRET_KEY: &[u8] = include_bytes!("../../../../tests/fixtures/openpgp/cv25519-secret.asc");
 const DETACHED_BODY: &[u8] = include_bytes!("../../../../tests/fixtures/openpgp/detached-body.txt");
@@ -60,6 +66,42 @@ const PRIMARY_KEYGRIP: &str = "894264A490F8D55E3E28378A7E44373782806220";
 const SUBKEY_FINGERPRINT: &str = "93ABCF804D85EE79D6E1DB0E77648D3E5D4E7699";
 const SUBKEY_KEYGRIP: &str = "85C1DE785BEE9244BAFBA73A09E6085BA7A35C8E";
 const USER_ID: &str = "Keyguard Test CV25519 <cv25519@test.invalid>";
+
+#[test]
+fn secp256k1_high_s_message_and_certificate_verify_in_one_shot_and_streaming() {
+    let _guard = verifier_worker_test_guard();
+    use crate::openpgp::crypto::verifier::tests::{high_s_signature, secp256k1_fixture};
+    let secret = secp256k1_fixture();
+    let signature = high_s_signature(&detached_signature_signed_by(
+        &secret.primary_key,
+        HashAlgorithm::Sha256,
+        (REFERENCE_TIME - 1) as u32,
+        [],
+    ));
+    let mut request = detached_request(
+        DETACHED_BODY.to_vec(),
+        vec![
+            secret
+                .to_public_key()
+                .to_bytes()
+                .expect("serialize high-S certificate"),
+        ],
+    );
+    request.signature = serialized_detached_signature(signature);
+    for verify in [verification, |request| {
+        streamed_detached_verification(&request)
+    }] {
+        let valid = verify(request.clone());
+        assert_eq!(valid.status, OpenPgpVerificationStatus::Valid as i32);
+        assert!(valid.warnings.is_empty());
+        let mut tampered = request.clone();
+        tampered.content[0] ^= 1;
+        assert_eq!(
+            verify(tampered).status,
+            OpenPgpVerificationStatus::Invalid as i32
+        );
+    }
+}
 
 static VERIFIER_WORKER_TEST_LOCK: Mutex<()> = Mutex::new(());
 
@@ -1824,6 +1866,7 @@ fn detached_signature_for_content(
 fn historical_signing_certificate(creation_time: u64) -> SignedSecretKey {
     let material = OpenPgpKeyMaterial::decode(
         generate_key_request(OpenPgpKeyGenerateRequest {
+            version: 0,
             kind: OpenPgpKeyKind::LegacyEd25519X25519 as i32,
             user_id: "Historical Signer <historical@example.test>".to_owned(),
             rsa_bits: 0,
@@ -2164,6 +2207,10 @@ fn fixed_gnupg_public_certificate_has_exact_authenticated_dto_and_rearmor() {
     assert!(!key.revoked);
     assert!(key.can_sign);
     assert!(key.can_encrypt);
+    // The [SC] primary signs but only its [E] subkey encrypts; `can_encrypt`
+    // above is certificate-wide.
+    assert!(key.primary_can_sign);
+    assert!(!key.primary_can_encrypt);
     assert_eq!(
         key.public_key_armored.trim_end(),
         std::str::from_utf8(PUBLIC_KEY)
@@ -2415,6 +2462,9 @@ fn public_parse_preserves_local_only_evidence_but_secret_projection_withholds_it
         other => panic!("expected a successful secret parse, got {other:?}"),
     };
     assert_eq!(secret_key.user_ids, [USER_ID]);
+    assert_eq!(secret_key.user_id_details.len(), 1);
+    assert!(secret_key.user_id_details[0].primary);
+    assert!(secret_key.can_modify_user_ids);
     let secret_public = parse_public_certificates_fresh(secret_key.public_key_armored.as_bytes())
         .expect("reparse ordinary secret-key projection");
     assert_eq!(secret_public.len(), 1);
@@ -3434,6 +3484,185 @@ fn text_signature_canonicalization_handles_all_line_endings_across_stream_bounda
 }
 
 #[test]
+fn detached_binary_text_and_mixed_signatures_verify_across_read_boundaries() {
+    let _guard = verifier_worker_test_guard();
+    let (secret, _) = SignedSecretKey::from_reader_single(Cursor::new(SECRET_KEY))
+        .expect("fixed secret key must parse");
+    // The CR of a CRLF ends the first 8 KiB read, a lone CR ends the second,
+    // and a trailing CR ends the input.
+    let mut content = vec![b'a'; VERIFY_BUFFER_BYTES - 1];
+    content.extend_from_slice(b"\r\n");
+    content.resize(2 * VERIFY_BUFFER_BYTES - 1, b'b');
+    content.extend_from_slice(b"\rc\nlf\nend\r");
+    let mut canonical = vec![b'a'; VERIFY_BUFFER_BYTES - 1];
+    canonical.extend_from_slice(b"\r\n");
+    canonical.extend(std::iter::repeat_n(b'b', VERIFY_BUFFER_BYTES - 2));
+    canonical.extend_from_slice(b"\r\nc\r\nlf\r\nend\r\n");
+    assert_ne!(content, canonical);
+
+    let binary = detached_signature_for_content(
+        &secret,
+        &content,
+        (REFERENCE_TIME - 2) as u32,
+        0x4249_4e41_5259_4d49,
+    );
+    let text =
+        detached_text_signature_for_content(&secret, &canonical, (REFERENCE_TIME - 1) as u32);
+    let expired = detached_signature_with_policy_subpackets(
+        &secret,
+        HashAlgorithm::Sha256,
+        (REFERENCE_TIME - 1_000) as u32,
+        [Subpacket::regular(SubpacketData::SignatureExpirationTime(
+            pgp::types::Duration::from_secs(10),
+        ))
+        .expect("signature expiration subpacket")],
+    );
+
+    use OpenPgpVerificationStatus::{Invalid, Valid};
+    let cases = [
+        ("binary", vec![binary.clone()], vec![Valid]),
+        ("text", vec![text.clone()], vec![Valid]),
+        (
+            "binary, text",
+            vec![binary.clone(), text.clone()],
+            vec![Valid, Valid],
+        ),
+        (
+            "text, binary",
+            vec![text.clone(), binary.clone()],
+            vec![Valid, Valid],
+        ),
+        ("expired", vec![expired.clone()], vec![Invalid]),
+        (
+            "expired, binary",
+            vec![expired.clone(), binary],
+            vec![Invalid, Valid],
+        ),
+        ("expired, text", vec![expired, text], vec![Invalid, Valid]),
+    ];
+    for (case, signatures, expected) in cases {
+        let signature = serialized_detached_signatures(signatures);
+        let mut request = detached_request(content.clone(), vec![PUBLIC_KEY.to_vec()]);
+        request.signature = signature.clone();
+        let one_shot = verification(request);
+        let results = if one_shot.signatures.is_empty() {
+            std::slice::from_ref(&one_shot)
+        } else {
+            one_shot.signatures.as_slice()
+        };
+        assert_eq!(
+            results
+                .iter()
+                .map(|result| result.status)
+                .collect::<Vec<_>>(),
+            expected
+                .iter()
+                .map(|status| *status as i32)
+                .collect::<Vec<_>>(),
+            "case: {case}",
+        );
+        // The only invalid signature here is the expired one, which never
+        // gets a hasher.
+        for result in results {
+            assert_eq!(
+                result
+                    .warnings
+                    .contains(&(OpenPgpVerificationWarning::SignatureExpired as i32)),
+                result.status == Invalid as i32,
+                "case: {case}",
+            );
+        }
+
+        for chunk_size in [3, 8191, 8192, 8193, 64 * 1024] {
+            let mut stream = crate::openpgp::adapter::OpenPgpSession::detached_verify(
+                OpenPgpDetachedVerifyStreamOpenRequest {
+                    signature: signature.clone(),
+                    public_keys: vec![PUBLIC_KEY.to_vec()],
+                    reference_time_epoch_seconds: Some(REFERENCE_TIME),
+                },
+            )
+            .expect("open detached verification stream");
+            for chunk in content.chunks(chunk_size) {
+                stream.update(chunk).expect("stream body chunk");
+            }
+            let streamed = OpenPgpVerification::decode(
+                stream
+                    .finish()
+                    .expect("finish detached verification")
+                    .as_slice(),
+            )
+            .expect("decode streamed verification");
+            assert_eq!(streamed, one_shot, "case: {case}, chunk size: {chunk_size}");
+        }
+    }
+}
+
+#[test]
+fn verify_prepared_maps_read_errors_for_every_hasher_mix() {
+    struct FailingReader {
+        partial: Option<&'static [u8]>,
+    }
+
+    impl Read for FailingReader {
+        fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+            match self.partial.take() {
+                Some(partial) => {
+                    buffer[..partial.len()].copy_from_slice(partial);
+                    Ok(partial.len())
+                }
+                None => Err(io::Error::other("injected")),
+            }
+        }
+    }
+
+    let (secret, _) = SignedSecretKey::from_reader_single(Cursor::new(SECRET_KEY))
+        .expect("fixed secret key must parse");
+    let binary = detached_signature_for_content(
+        &secret,
+        b"partial\r",
+        (REFERENCE_TIME - 2) as u32,
+        0x5245_4144_4552_5231,
+    );
+    let text =
+        detached_text_signature_for_content(&secret, b"partial\r\n", (REFERENCE_TIME - 1) as u32);
+    let expired = detached_signature_with_policy_subpackets(
+        &secret,
+        HashAlgorithm::Sha256,
+        (REFERENCE_TIME - 1_000) as u32,
+        [Subpacket::regular(SubpacketData::SignatureExpirationTime(
+            pgp::types::Duration::from_secs(10),
+        ))
+        .expect("signature expiration subpacket")],
+    );
+    let cases = [
+        ("binary", DETACHED_SIGNATURE.to_vec()),
+        ("text", serialized_detached_signature(text.clone())),
+        ("mixed", serialized_detached_signatures([binary, text])),
+        ("expired", serialized_detached_signature(expired)),
+    ];
+    for (case, signature) in cases {
+        let prepared = prepare_detached_verification(DetachedVerifyInput {
+            signature,
+            public_keys: vec![PUBLIC_KEY.to_vec()],
+            reference_time_epoch_seconds: Some(REFERENCE_TIME),
+        })
+        .expect("prepare detached verification");
+        assert!(
+            matches!(prepared, PreparedVerification::Candidates { .. }),
+            "case: {case}",
+        );
+        let reader = FailingReader {
+            partial: Some(b"partial\r"),
+        };
+        assert_eq!(
+            verify_prepared(prepared, reader).err(),
+            Some(OpenPgpReadError::Internal),
+            "case: {case}",
+        );
+    }
+}
+
+#[test]
 fn preverified_signatures_use_later_valid_signature_and_first_invalid_fallback() {
     let (secret, _) = SignedSecretKey::from_reader_single(Cursor::new(SECRET_KEY))
         .expect("fixed secret key must parse");
@@ -3823,6 +4052,7 @@ fn legacy_sha1_data_signature_requires_a_pre_cutoff_custody_time() {
 
     let material = OpenPgpKeyMaterial::decode(
         generate_key_request(OpenPgpKeyGenerateRequest {
+            version: 0,
             kind: OpenPgpKeyKind::Rsa as i32,
             user_id: "Weak Data Signature <weak-data@example.test>".to_owned(),
             rsa_bits: 3_072,
@@ -3896,6 +4126,7 @@ fn backdated_data_signature_cannot_select_legacy_certificate_hash_policy() {
 
     let material = OpenPgpKeyMaterial::decode(
         generate_key_request(OpenPgpKeyGenerateRequest {
+            version: 0,
             kind: OpenPgpKeyKind::Rsa as i32,
             user_id: "Backdated Signer <backdated@example.test>".to_owned(),
             rsa_bits: 3_072,
@@ -4798,6 +5029,7 @@ fn signer_revocation_scope_and_creation_time_control_verification_status() {
 
 #[test]
 fn restored_keys_preserve_historical_revocation_intervals() {
+    let _guard = verifier_worker_test_guard();
     let secret = historical_signing_certificate(RENEWAL_TEST_CREATION_TIME);
     let signing_index = signing_subkey_index(&secret);
     let signing_subkey = &secret.secret_subkeys[signing_index].key;
@@ -4960,6 +5192,7 @@ fn restored_keys_preserve_historical_revocation_intervals() {
 
 #[test]
 fn signer_expiration_preserves_math_status_with_warning_across_verification_paths() {
+    let _guard = verifier_worker_test_guard();
     const KEY_CREATION_TIME: u64 = 1_700_000_000;
     const KEY_LIFETIME: u32 = 60;
     const LIVE_SIGNATURE_TIME: u32 = 1_700_000_020;
@@ -4968,6 +5201,7 @@ fn signer_expiration_preserves_math_status_with_warning_across_verification_path
 
     let material = OpenPgpKeyMaterial::decode(
         generate_key_request(OpenPgpKeyGenerateRequest {
+            version: 0,
             kind: OpenPgpKeyKind::LegacyEd25519X25519 as i32,
             user_id: "Expired Signer <expired@example.test>".to_owned(),
             rsa_bits: 0,
@@ -5512,6 +5746,7 @@ fn unsupported_detached_signature_forms_do_not_hide_a_valid_peer() {
 
 #[test]
 fn malformed_detached_signatures_never_report_success_without_a_valid_peer() {
+    let _guard = verifier_worker_test_guard();
     let malformed = malformed_v6_salt_signature_packet();
     let unknown_version = fixed_openpgp_packet(SIGNATURE_TAG, &[99]);
     let mut binary = malformed;
@@ -5686,7 +5921,7 @@ fn streaming_clear_verify_matches_one_shot_across_chunk_boundaries() {
             "-----BEGIN PGP SIGNATURE-----\t ",
         );
     let whitespace_markers_crlf = whitespace_markers.replace('\n', "\r\n");
-    let cases: [(Vec<u8>, &[u8]); 4] = [
+    let cases: [(Vec<u8>, &[u8]); 7] = [
         (
             CLEAR_SIGNED.to_vec(),
             b"OpenPGP clear text\n- dash-prefixed line\nfinal line",
@@ -5702,6 +5937,25 @@ fn streaming_clear_verify_matches_one_shot_across_chunk_boundaries() {
         (
             whitespace_markers_crlf.into_bytes(),
             b"OpenPGP clear text\r\n- dash-prefixed line\r\nfinal line",
+        ),
+        (
+            fixture.replace("Hash: SHA512\n", "").into_bytes(),
+            b"OpenPGP clear text\n- dash-prefixed line\nfinal line",
+        ),
+        (
+            fixture
+                .replace("Hash: SHA512", "Hash: SHA256\nHash: SHA512")
+                .into_bytes(),
+            b"OpenPGP clear text\n- dash-prefixed line\nfinal line",
+        ),
+        (
+            fixture
+                .replace(
+                    "-----BEGIN PGP SIGNATURE-----\n",
+                    "-----BEGIN PGP SIGNATURE-----\nComment: hello\nVersion: GnuPG\nX-Unknown: value\n",
+                )
+                .into_bytes(),
+            b"OpenPGP clear text\n- dash-prefixed line\nfinal line",
         ),
     ];
     for (document, expected_body) in cases {
@@ -5787,7 +6041,7 @@ fn clear_verify_session_accepts_a_missing_legacy_hash_header() {
 }
 
 #[test]
-fn clear_verify_session_skips_safe_non_hash_armor_headers() {
+fn clear_verify_rejects_non_hash_armor_headers_in_one_shot_and_streaming() {
     let fixture = std::str::from_utf8(CLEAR_SIGNED).expect("clear-sign fixture must be UTF-8");
     for header in [
         "Comment: hello",
@@ -5796,37 +6050,60 @@ fn clear_verify_session_skips_safe_non_hash_armor_headers() {
         "MessageID: 1234",
         "X-Unknown: value",
         "Hash-Extension: SHA512",
+        "NotDashEscaped: You need GnuPG to verify this message",
     ] {
-        let document = fixture.replace("Hash: SHA512", &format!("Hash: SHA512\n{header}"));
-        for chunk_size in [1, 7, document.len()] {
-            let mut budget = OpenPgpReadBudget::default();
-            let certificates = parse_public_key_documents(&[PUBLIC_KEY.to_vec()], &mut budget)
-                .expect("fixture public key must parse");
-            let mut session = ClearVerificationSession::with_certificates(
-                certificates,
-                budget,
-                DataSignatureVerificationTime::exact(REFERENCE_TIME),
-            );
-            let mut body = Vec::new();
-            for chunk in document.as_bytes().chunks(chunk_size) {
-                body.extend_from_slice(
-                    &session
-                        .update(chunk)
-                        .expect("safe unknown header must be skipped"),
+        for headers in [
+            format!("{header}\nHash: SHA512"),
+            format!("Hash: SHA512\n{header}"),
+            header.to_owned(),
+        ] {
+            for line_ending in ["\n", "\r\n", "\r"] {
+                let document = fixture
+                    .replace("Hash: SHA512", &headers)
+                    .replace('\n', line_ending);
+                assert_eq!(
+                    verify_request(OpenPgpVerifyRequest {
+                        kind: OpenPgpVerifyKind::ClearText as i32,
+                        content: document.as_bytes().to_vec(),
+                        signature: Vec::new(),
+                        public_keys: vec![PUBLIC_KEY.to_vec()],
+                        reference_time_epoch_seconds: Some(REFERENCE_TIME),
+                    })
+                    .err(),
+                    Some(OpenPgpReadError::InvalidArgument),
+                    "one-shot must reject headers: {headers:?} with line ending {line_ending:?}",
                 );
+                for chunk_size in [1, 7, document.len()] {
+                    let mut session = crate::openpgp::adapter::OpenPgpSession::clear_verify(
+                        OpenPgpClearVerifyStreamOpenRequest {
+                            public_keys: vec![PUBLIC_KEY.to_vec()],
+                            reference_time_epoch_seconds: Some(REFERENCE_TIME),
+                        },
+                    )
+                    .expect("open cleartext verification stream");
+                    let result = document
+                        .as_bytes()
+                        .chunks(chunk_size)
+                        .try_for_each(|chunk| {
+                            let body = session.update(chunk).map_err(read_adapter_error)?;
+                            assert!(
+                                body.is_empty(),
+                                "reject the header before emitting body bytes"
+                            );
+                            Ok(())
+                        });
+                    assert_eq!(
+                        result,
+                        Err(OpenPgpReadError::InvalidArgument),
+                        "stream must reject headers: {headers:?} with line ending {line_ending:?} and chunk size {chunk_size}",
+                    );
+                    assert_eq!(
+                        session.finish().map_err(read_adapter_error).err(),
+                        Some(OpenPgpReadError::InvalidArgument),
+                        "a rejected header must not allow verification to finish",
+                    );
+                }
             }
-            let result = session
-                .finish()
-                .expect("safe unknown header must not prevent verification");
-            assert_eq!(
-                body, b"OpenPGP clear text\n- dash-prefixed line\nfinal line",
-                "header must not enter the recovered body: {header:?} with chunk size {chunk_size}",
-            );
-            assert_eq!(
-                result.verification.status,
-                VerificationStatus::Valid,
-                "header must be skipped: {header:?} with chunk size {chunk_size}",
-            );
         }
     }
 }
@@ -5857,21 +6134,26 @@ fn clear_verify_session_rejects_malformed_unknown_armor_headers() {
 }
 
 #[test]
-fn clear_verify_session_treats_not_dash_escaped_marker_as_body_text() {
+fn clear_verify_session_treats_header_lines_as_body_text() {
     let fixture = std::str::from_utf8(CLEAR_SIGNED).expect("clear-sign fixture must be UTF-8");
-    let marker = "NotDashEscaped: You need GnuPG to verify this message";
-    let document = fixture.replace("OpenPGP clear text", marker);
-    let (body, result) = clear_verify_session_fresh(document.as_bytes())
-        .expect("the marker is ordinary text after the header separator");
-    assert_eq!(
-        body,
-        b"NotDashEscaped: You need GnuPG to verify this message\n- dash-prefixed line\nfinal line",
-    );
-    assert_eq!(
-        result.verification.expect("verification").status,
-        OpenPgpVerificationStatus::Invalid as i32,
-        "changing signed body text must invalidate the fixture signature",
-    );
+    for header in [
+        "Comment: hello",
+        "X-Unknown: value",
+        "NotDashEscaped: You need GnuPG to verify this message",
+    ] {
+        let document = fixture.replace("OpenPGP clear text", header);
+        let (body, result) = clear_verify_session_fresh(document.as_bytes())
+            .expect("the header line is ordinary text after the header separator");
+        assert_eq!(
+            body,
+            format!("{header}\n- dash-prefixed line\nfinal line").as_bytes(),
+        );
+        assert_eq!(
+            result.verification.expect("verification").status,
+            OpenPgpVerificationStatus::Invalid as i32,
+            "changing signed body text must invalidate the fixture signature",
+        );
+    }
 }
 
 #[test]
@@ -6218,6 +6500,7 @@ fn metadata_keeps_multiple_certificate_roots_separate() {
 #[test]
 fn metadata_indexes_each_certificate_in_a_secret_keyring() {
     let generated = generate_key_request(OpenPgpKeyGenerateRequest {
+        version: 0,
         kind: OpenPgpKeyKind::LegacyEd25519X25519 as i32,
         user_id: "Second Root <second-root@example.test>".to_owned(),
         rsa_bits: 0,
@@ -6374,6 +6657,7 @@ fn unresolved_designated_revocation_blocks_new_uses_until_resolved() {
 fn renewal_test_certificate(user_id: &str) -> (SignedSecretKey, SignedPublicKey) {
     let material = OpenPgpKeyMaterial::decode(
         generate_key_request(OpenPgpKeyGenerateRequest {
+            version: 0,
             kind: OpenPgpKeyKind::Rsa as i32,
             user_id: user_id.to_owned(),
             rsa_bits: 3_072,
@@ -6587,6 +6871,8 @@ fn parse_result_reports_weak_hash_subkeys_as_renewable_but_unauthenticated() {
     let key = &parsed.keys[0];
     assert!(key.authenticated);
 
+    assert!(key.weak_self_signature_algorithms.is_empty());
+
     let strong = key
         .subkeys
         .iter()
@@ -6594,6 +6880,7 @@ fn parse_result_reports_weak_hash_subkeys_as_renewable_but_unauthenticated() {
         .expect("strong subkey stays reported");
     assert!(strong.authenticated);
     assert!(strong.can_sign);
+    assert!(strong.weak_self_signature_algorithms.is_empty());
 
     let weak = key
         .subkeys
@@ -6604,6 +6891,7 @@ fn parse_result_reports_weak_hash_subkeys_as_renewable_but_unauthenticated() {
     assert!(!weak.can_sign);
     assert!(!weak.can_encrypt);
     assert!(!weak.revoked);
+    assert_eq!(weak.weak_self_signature_algorithms, ["SHA-1"]);
 
     // A subkey with no verified binding at all is still hidden.
     let mut orphaned = healthy;
@@ -6618,6 +6906,51 @@ fn parse_result_reports_weak_hash_subkeys_as_renewable_but_unauthenticated() {
             .iter()
             .any(|subkey| subkey.fingerprint == weak_fingerprint)
     );
+}
+
+#[test]
+fn parse_result_reports_distinct_weak_self_signature_digests() {
+    let (secret, healthy) = renewal_test_certificate("Weak Digests <weak-digests@example.test>");
+    let identity = &healthy.details.users[0].id;
+
+    for (hashes, expected) in [
+        (vec![HashAlgorithm::Sha1], vec!["SHA-1"]),
+        (vec![HashAlgorithm::Ripemd160], vec!["RIPEMD-160"]),
+        (
+            vec![
+                HashAlgorithm::Sha1,
+                HashAlgorithm::Ripemd160,
+                HashAlgorithm::Sha1,
+            ],
+            vec!["RIPEMD-160", "SHA-1"],
+        ),
+    ] {
+        let mut certificate = healthy.clone();
+        certificate.details.users[0].signatures = hashes
+            .iter()
+            .map(|hash| renewal_test_identity_certification(&secret, identity, *hash))
+            .collect();
+        certificate.public_subkeys[1].signatures = hashes
+            .iter()
+            .map(|hash| renewal_test_subkey_binding(&secret, 1, *hash))
+            .collect();
+        let parsed = match parse_result(&serialized_public_certificate(&certificate)).result {
+            Some(open_pgp_public_key_parse_result::Result::Success(success)) => success,
+            other => panic!("expected a successful parse, got {other:?}"),
+        };
+        let primary = &parsed.keys[0];
+        assert!(!primary.authenticated);
+        assert_eq!(primary.weak_self_signature_algorithms, expected);
+        let subkey = primary
+            .subkeys
+            .iter()
+            .find(|subkey| {
+                subkey.fingerprint == fingerprint_hex(&certificate.public_subkeys[1].key)
+            })
+            .expect("weak subkey remains available for renewal");
+        assert!(!subkey.authenticated);
+        assert_eq!(subkey.weak_self_signature_algorithms, expected);
+    }
 }
 
 #[test]
@@ -6638,6 +6971,7 @@ fn parse_result_reports_the_primary_renewal_tier_for_each_certificate_state() {
 
     let healthy_key = parsed_primary(&healthy);
     assert!(healthy_key.authenticated);
+    assert!(healthy_key.weak_self_signature_algorithms.is_empty());
     assert_eq!(
         healthy_key.renewal,
         OpenPgpRenewalAuthorization::Authenticated as i32,
@@ -6653,6 +6987,7 @@ fn parse_result_reports_the_primary_renewal_tier_for_each_certificate_state() {
     )];
     let weak_key = parsed_primary(&weak);
     assert!(!weak_key.authenticated);
+    assert_eq!(weak_key.weak_self_signature_algorithms, ["SHA-1"]);
     assert_eq!(
         weak_key.renewal,
         OpenPgpRenewalAuthorization::TemplateOnly as i32,
@@ -6689,6 +7024,7 @@ fn parse_result_reports_the_primary_renewal_tier_for_each_certificate_state() {
         other => panic!("expected a successful orphaned parse, got {other:?}"),
     };
     assert!(!orphaned_key.authenticated);
+    assert!(orphaned_key.weak_self_signature_algorithms.is_empty());
     assert!(orphaned_key.user_ids.is_empty());
     assert_eq!(
         decode_openpgp_packets(orphaned_key.public_key_armored.as_bytes())
@@ -6850,4 +7186,81 @@ fn channel_reader_preserves_arbitrary_chunk_boundaries() {
         .expect("channel reader must drain");
     worker.join().expect("sender must join");
     assert_eq!(output, b"abcdef");
+}
+
+impl DataSignatureVerificationTime {
+    fn exact(reference_time: u64) -> Self {
+        Self {
+            reference_time,
+            latest_acceptable_creation_time: reference_time,
+        }
+    }
+}
+
+fn preflight_openpgp_packets(
+    data: &[u8],
+    budget: &mut OpenPgpReadBudget,
+) -> Result<(), ParseFailure> {
+    let input = openpgp_packet_input(data, None)?;
+    preflight_packet_reader(BufReader::new(Cursor::new(input.as_slice())), budget)
+}
+
+fn preflight_packet_reader<R: BufRead>(
+    reader: R,
+    budget: &mut OpenPgpReadBudget,
+) -> Result<(), ParseFailure> {
+    let mut packets = PacketParser::new(reader);
+    while let Some(packet) = packets.next_ref() {
+        let mut body = packet.map_err(|_| ParseFailure::Malformed)?;
+        budget.charge_packets(1)?;
+        if body
+            .packet_header()
+            .packet_length()
+            .maybe_len()
+            .is_some_and(|length| length as usize > MAX_PACKET_BODY_BYTES)
+        {
+            return Err(ParseFailure::ResourceLimit);
+        }
+        let read = io::copy(
+            &mut body.by_ref().take((MAX_PACKET_BODY_BYTES + 1) as u64),
+            &mut io::sink(),
+        )
+        .map_err(|_| ParseFailure::Malformed)?;
+        if read > MAX_PACKET_BODY_BYTES as u64 {
+            return Err(ParseFailure::ResourceLimit);
+        }
+    }
+    Ok(())
+}
+
+fn decode_openpgp_packets(data: &[u8]) -> Result<Vec<u8>, ParseFailure> {
+    RawPacketStream::parse(data, MAX_PACKETS_PER_REQUEST)
+        .map(|stream| stream.bytes().to_vec())
+        .map_err(ParseFailure::from)
+}
+
+fn find_subslice(input: &[u8], needle: &[u8]) -> Option<usize> {
+    input
+        .windows(needle.len())
+        .position(|window| window == needle)
+}
+
+/// Applies the OpenPGP certificate, revocation, expiry, cross-certification,
+/// and warning policy to message signatures whose data cryptography is
+/// evaluated by the caller.
+fn evaluate_preverified_signatures(
+    signatures: &[Signature],
+    certificates: &[SignedPublicKey],
+    verification_time: DataSignatureVerificationTime,
+    authenticated_recipient: Option<&Fingerprint>,
+    verify: impl FnMut(usize, &PublicComponent) -> bool,
+) -> Result<Verification, OpenPgpReadError> {
+    let authenticated_recipients = vec![authenticated_recipient.cloned(); signatures.len()];
+    evaluate_preverified_signatures_with_recipients(
+        signatures,
+        certificates,
+        verification_time,
+        &authenticated_recipients,
+        verify,
+    )
 }

@@ -6,6 +6,8 @@ import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.DownloadForOffline
+import androidx.compose.material.icons.outlined.FileDownloadOff
 import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Refresh
@@ -13,16 +15,20 @@ import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.runtime.Composable
 import arrow.core.identity
 import arrow.core.partially1
-import com.artemchep.keyguard.common.service.download.DownloadRepository
-import com.artemchep.keyguard.common.service.download.DownloadInfoEntity
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.attempt
 import com.artemchep.keyguard.common.io.launchIn
+import com.artemchep.keyguard.common.model.CipherFilterContext
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.DownloadAttachmentRequest
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.RemoveAttachmentRequest
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentStatus
+import com.artemchep.keyguard.common.service.download.DownloadInfoEntity
 import com.artemchep.keyguard.common.service.download.DownloadManager
+import com.artemchep.keyguard.common.service.download.DownloadRepository
+import com.artemchep.keyguard.common.service.filter.AddCipherFilter
+import com.artemchep.keyguard.common.service.filter.GetCipherFilters
 import com.artemchep.keyguard.common.usecase.CanPreviewAttachment
 import com.artemchep.keyguard.common.usecase.DownloadAttachment
 import com.artemchep.keyguard.common.usecase.GetAccounts
@@ -35,9 +41,14 @@ import com.artemchep.keyguard.common.usecase.GetTags
 import com.artemchep.keyguard.common.usecase.RemoveAttachment
 import com.artemchep.keyguard.common.util.StringComparatorIgnoreCase
 import com.artemchep.keyguard.common.util.flow.foldAsList
-import com.artemchep.keyguard.feature.attachments.model.AttachmentItem
 import com.artemchep.keyguard.feature.attachmentpreview.AttachmentPreviewRouteFactory
+import com.artemchep.keyguard.feature.attachments.model.AttachmentItem
+import com.artemchep.keyguard.feature.attachments.model.AttachmentOffline
+import com.artemchep.keyguard.feature.attachments.model.AttachmentOfflineActions
+import com.artemchep.keyguard.feature.attachments.util.attachmentOfflineAllFlow
 import com.artemchep.keyguard.feature.attachments.util.createAttachmentItem
+import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
+import com.artemchep.keyguard.feature.confirmation.elevatedaccess.createElevatedAccessVerify
 import com.artemchep.keyguard.feature.decorator.ItemDecorator
 import com.artemchep.keyguard.feature.decorator.ItemDecoratorNone
 import com.artemchep.keyguard.feature.decorator.ItemDecoratorTitle
@@ -59,8 +70,8 @@ import com.artemchep.keyguard.feature.search.search.mapListShape
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.Platform
 import com.artemchep.keyguard.platform.recordException
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.ContextItem
 import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.Selection
@@ -68,6 +79,9 @@ import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.icons.ChevronIcon
 import com.artemchep.keyguard.ui.icons.icon
 import com.artemchep.keyguard.ui.icons.iconSmall
+import com.artemchep.keyguard.ui.selection.SelectionItem
+import com.artemchep.keyguard.ui.selection.deselect
+import com.artemchep.keyguard.ui.selection.removeMissingSelection
 import com.artemchep.keyguard.ui.selection.selectionHandle
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -84,31 +98,31 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
-import org.kodein.di.DirectDI
-import org.kodein.di.compose.localDI
-import org.kodein.di.direct
-import org.kodein.di.instance
+import org.koin.compose.currentKoinScope
 
 @Composable
-fun produceAttachmentsScreenState() = with(localDI().direct) {
+fun produceAttachmentsScreenState() = with(currentKoinScope()) {
     produceAttachmentsScreenState(
-        directDI = this,
-        getAccounts = instance(),
-        getProfiles = instance(),
-        getCiphers = instance(),
-        getFolders = instance(),
-        getTags = instance(),
-        getCollections = instance(),
-        getOrganizations = instance(),
-        downloadRepository = instance(),
-        downloadManager = instance(),
-        downloadAttachment = instance(),
-        removeAttachment = instance(),
-        canPreviewAttachment = instance(),
-        attachmentPreviewRouteFactory = instance(),
-        vaultViewRouteFactory = instance(),
+        filterContext = get(),
+        addCipherFilter = get(),
+        confirmationRouteFactory = get(),
+        getCipherFilters = get(),
+        getAccounts = get(),
+        getProfiles = get(),
+        getCiphers = get(),
+        getFolders = get(),
+        getTags = get(),
+        getCollections = get(),
+        getOrganizations = get(),
+        downloadRepository = get(),
+        downloadManager = get(),
+        downloadAttachment = get(),
+        removeAttachment = get(),
+        attachmentOffline = AttachmentOffline(get(), get(), get(), get(), get()),
+        canPreviewAttachment = get(),
+        attachmentPreviewRouteFactory = get(),
+        vaultViewRouteFactory = get(),
     )
 }
 
@@ -132,7 +146,10 @@ private data class FilteredList<T>(
 @OptIn(ExperimentalCoroutinesApi::class)
 @Composable
 fun produceAttachmentsScreenState(
-    directDI: DirectDI,
+    filterContext: CipherFilterContext,
+    addCipherFilter: AddCipherFilter,
+    confirmationRouteFactory: ConfirmationRouteFactory,
+    getCipherFilters: GetCipherFilters,
     getAccounts: GetAccounts,
     getProfiles: GetProfiles,
     getCiphers: GetCiphers,
@@ -144,6 +161,7 @@ fun produceAttachmentsScreenState(
     downloadManager: DownloadManager,
     downloadAttachment: DownloadAttachment,
     removeAttachment: RemoveAttachment,
+    attachmentOffline: AttachmentOffline,
     canPreviewAttachment: CanPreviewAttachment,
     attachmentPreviewRouteFactory: AttachmentPreviewRouteFactory,
     vaultViewRouteFactory: VaultViewRouteFactory,
@@ -155,7 +173,10 @@ fun produceAttachmentsScreenState(
     initial = Loadable.Loading,
 ) {
     attachmentsScreenStateProducer(
-        directDI = directDI,
+        filterContext = filterContext,
+        addCipherFilter = addCipherFilter,
+        confirmationRouteFactory = confirmationRouteFactory,
+        getCipherFilters = getCipherFilters,
         getAccounts = getAccounts,
         getProfiles = getProfiles,
         getCiphers = getCiphers,
@@ -167,6 +188,7 @@ fun produceAttachmentsScreenState(
         downloadManager = downloadManager,
         downloadAttachment = downloadAttachment,
         removeAttachment = removeAttachment,
+        attachmentOffline = attachmentOffline,
         canPreviewAttachment = canPreviewAttachment,
         attachmentPreviewRouteFactory = attachmentPreviewRouteFactory,
         vaultViewRouteFactory = vaultViewRouteFactory,
@@ -175,7 +197,10 @@ fun produceAttachmentsScreenState(
 
 @OptIn(ExperimentalCoroutinesApi::class)
 suspend fun RememberStateFlowScope.attachmentsScreenStateProducer(
-    directDI: DirectDI,
+    filterContext: CipherFilterContext,
+    addCipherFilter: AddCipherFilter,
+    confirmationRouteFactory: ConfirmationRouteFactory,
+    getCipherFilters: GetCipherFilters,
     getAccounts: GetAccounts,
     getProfiles: GetProfiles,
     getCiphers: GetCiphers,
@@ -187,15 +212,17 @@ suspend fun RememberStateFlowScope.attachmentsScreenStateProducer(
     downloadManager: DownloadManager,
     downloadAttachment: DownloadAttachment,
     removeAttachment: RemoveAttachment,
+    attachmentOffline: AttachmentOffline,
     canPreviewAttachment: CanPreviewAttachment,
     attachmentPreviewRouteFactory: AttachmentPreviewRouteFactory,
     vaultViewRouteFactory: VaultViewRouteFactory,
 ): Flow<Loadable<AttachmentsState>> {
     val selectionHandle = selectionHandle("selection")
 
-    val filterResult = createFilter(directDI)
+    val filterResult = createFilter(addCipherFilter, confirmationRouteFactory)
 
     val ciphersFlow = getCiphers()
+    val offlineAllFlow = attachmentOfflineAllFlow(attachmentOffline)
 
     val ciphersByAttachmentRefFlow = ciphersFlow
         .map { ciphers ->
@@ -267,6 +294,9 @@ suspend fun RememberStateFlowScope.attachmentsScreenStateProducer(
                                 )
                                 removeAttachment(listOf(request))
                             }
+                            val verify = createElevatedAccessVerify(
+                                required = cipher.reprompt,
+                            )
                             flow<ItemCipher> {
                                 coroutineScope {
                                     val actualItem = createAttachmentItem(
@@ -284,6 +314,9 @@ suspend fun RememberStateFlowScope.attachmentsScreenStateProducer(
                                         attachmentPreviewRouteFactory = attachmentPreviewRouteFactory,
                                         downloadIo = downloadIo,
                                         removeIo = removeIo,
+                                        verify = verify,
+                                        offline = attachmentOffline,
+                                        offlineAll = offlineAllFlow,
                                     )
                                     val wrapperItem = ItemCipher(
                                         item = actualItem,
@@ -305,33 +338,59 @@ suspend fun RememberStateFlowScope.attachmentsScreenStateProducer(
         }
         .shareInScreenScope()
 
-    // Automatically de-select items
-    // that do not exist.
-    combine(
-        itemsRawFlow,
-        selectionHandle.idsFlow,
-    ) { attachments, selectedAttachmentIds ->
-        val newSelectedAttachmentIds = selectedAttachmentIds
-            .asSequence()
-            .filter { attachmentId ->
-                attachments.any { it.attachment.id == attachmentId }
+    selectionHandle.removeMissingSelection(
+        scope = screenScope,
+        itemsFlow = itemsRawFlow,
+    ) { it.attachment.id }
+
+    val itemsFilteredFlow = itemsRawFlow
+        .map { attachments ->
+            FilteredList(
+                count = attachments.size,
+                list = attachments,
+            )
+        }
+        .combine(
+            flow = filterResult.filterFlow,
+        ) { state, filterConfig ->
+            // Fast path: if the there are no filters, then
+            // just return original list of items.
+            if (filterConfig.state.isEmpty()) {
+                return@combine state.copy(
+                    filterConfig = filterConfig,
+                )
             }
-            .toSet()
-        newSelectedAttachmentIds.takeIf { it.size < selectedAttachmentIds.size }
-    }
-        .filterNotNull()
-        .onEach { ids -> selectionHandle.setSelection(ids) }
-        .launchIn(screenScope)
+
+            val filteredAllItems = state
+                .list
+                .run {
+                    val ciphers = map { it.cipher }
+                    val predicate = filterConfig.filter.prepare(filterContext, ciphers)
+                    filter { predicate(it.cipher) }
+                }
+            state.copy(
+                list = filteredAllItems,
+                filterConfig = filterConfig,
+            )
+        }
+        .shareInScreenScope()
 
     val selectionFlow = combine(
         itemsRawFlow,
+        itemsFilteredFlow,
         selectionHandle.idsFlow,
-    ) { items, selectedCipherIds ->
+    ) { items, visibleItems, selectedCipherIds ->
         val selectedItems = items
             .filter { it.attachment.id in selectedCipherIds }
-        items to selectedItems
+        // Select all must only add the items that pass
+        // the active filter, the ones a user can see.
+        val visibleIds = visibleItems.list
+            .asSequence()
+            .map { it.attachment.id }
+            .toSet()
+        visibleIds to selectedItems
     }
-        .flatMapLatest { (allItems, selectedItems) ->
+        .flatMapLatest { (visibleIds, selectedItems) ->
             selectedItems
                 .map { item ->
                     item.item.statusState
@@ -343,9 +402,9 @@ suspend fun RememberStateFlowScope.attachmentsScreenStateProducer(
                         .distinctUntilChanged()
                 }
                 .foldAsList()
-                .map { allItems to it }
+                .map { visibleIds to it }
         }
-        .map { (allItems, selectedPairs) ->
+        .map { (visibleIds, selectedPairs) ->
             if (selectedPairs.isEmpty()) {
                 return@map null
             }
@@ -424,57 +483,37 @@ suspend fun RememberStateFlowScope.attachmentsScreenStateProducer(
                 )
             }
 
+            val selectedIds = selectedPairs
+                .asSequence()
+                .map { (i, _) -> i.attachment.id }
+                .toSet()
             Selection(
                 count = selectedPairs.size,
                 actions = actions.toPersistentList(),
-                onSelectAll = if (selectedPairs.size < allItems.size) {
-                    val allIds = allItems
-                        .asSequence()
-                        .map { it.attachment.id }
-                        .toSet()
+                onSelectAll = if (!selectedIds.containsAll(visibleIds)) {
                     selectionHandle::setSelection
-                        .partially1(allIds)
+                        .partially1(selectedIds + visibleIds)
                 } else {
                     null
                 },
                 onClear = selectionHandle::clearSelection,
+                items = {
+                    selectedPairs
+                        .map { (i, _) ->
+                            SelectionItem(
+                                key = i.attachment.id,
+                                title = i.item.name,
+                                text = i.item.size,
+                            )
+                        }
+                        .toPersistentList()
+                },
+                onDeselect = selectionHandle::deselect,
             )
         }
-
-    val itemsFilteredFlow = itemsRawFlow
-        .map { attachments ->
-            FilteredList(
-                count = attachments.size,
-                list = attachments,
-            )
-        }
-        .combine(
-            flow = filterResult.filterFlow,
-        ) { state, filterConfig ->
-            // Fast path: if the there are no filters, then
-            // just return original list of items.
-            if (filterConfig.state.isEmpty()) {
-                return@combine state.copy(
-                    filterConfig = filterConfig,
-                )
-            }
-
-            val filteredAllItems = state
-                .list
-                .run {
-                    val ciphers = map { it.cipher }
-                    val predicate = filterConfig.filter.prepare(directDI, ciphers)
-                    filter { predicate(it.cipher) }
-                }
-            state.copy(
-                list = filteredAllItems,
-                filterConfig = filterConfig,
-            )
-        }
-        .shareInScreenScope()
 
     val filterListFlow = createFilterItemsFlow(
-        directDI = directDI,
+        getCipherFilters = getCipherFilters,
         outputGetter = { it.cipher },
         outputFlow = itemsFilteredFlow
             .map { it.list },
@@ -611,6 +650,47 @@ sealed interface FooStatus {
     ) : FooStatus
 }
 
+private fun offlineActions(
+    offline: AttachmentOfflineActions,
+    perform: (IO<Unit>) -> Unit,
+): List<ContextItem> = buildContextItems {
+    // The setting keeps this attachment offline, so
+    // the user cannot pin or unpin it by hand.
+    if (!offline.byAll) {
+        this += when (offline.status) {
+            is OfflineAttachmentStatus.None -> FlatItemAction(
+                id = "attachment.makeAvailableOffline",
+                leading = icon(Icons.Outlined.DownloadForOffline),
+                title = Res.string.file_action_make_available_offline_title.wrap(),
+                onClick = {
+                    perform(offline.pin)
+                },
+            )
+
+            else -> FlatItemAction(
+                id = "attachment.removeOfflineCopy",
+                leading = icon(Icons.Outlined.FileDownloadOff),
+                title = Res.string.file_action_remove_offline_copy_title.wrap(),
+                onClick = {
+                    perform(offline.unpin)
+                },
+            )
+        }
+    }
+    // Keyguard stops trying by itself after a few
+    // attempts, the user can always try again.
+    if (offline.status is OfflineAttachmentStatus.Failed) {
+        this += FlatItemAction(
+            id = "attachment.retryOffline",
+            leading = icon(Icons.Outlined.Refresh),
+            title = Res.string.retry.wrap(),
+            onClick = {
+                perform(offline.retry)
+            },
+        )
+    }
+}
+
 data class LaunchViewCipherData(
     val accountId: String,
     val cipherId: String,
@@ -625,19 +705,20 @@ fun foo(
     previewRoute: Route? = null,
     downloadIo: IO<Unit>,
     removeIo: IO<Unit>,
+    // The offline copy of a synced attachment, `null` if
+    // the attachment can not have one.
+    offline: AttachmentOfflineActions? = null,
     navigate: (NavigationIntent) -> Unit,
 ): List<ContextItem> {
-    fun performDownload() {
-        downloadIo
+    fun perform(io: IO<Unit>) {
+        io
             .attempt()
             .launchIn(GlobalScope)
     }
 
-    fun performRemove() {
-        removeIo
-            .attempt()
-            .launchIn(GlobalScope)
-    }
+    fun performDownload() = perform(downloadIo)
+
+    fun performRemove() = perform(removeIo)
 
     return buildContextItems {
         section {
@@ -759,6 +840,14 @@ fun foo(
                         onClick = ::performRemove,
                     )
                 }
+            }
+        }
+        if (offline != null) {
+            section {
+                this += offlineActions(
+                    offline = offline,
+                    perform = ::perform,
+                )
             }
         }
         if (launchViewCipherData != null) {

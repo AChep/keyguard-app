@@ -21,26 +21,25 @@ import com.artemchep.keyguard.feature.localization.wrap
 import com.artemchep.keyguard.feature.navigation.state.onClick
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
 import com.artemchep.keyguard.feature.search.search.mapListShape
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.Selection
 import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.icons.icon
+import com.artemchep.keyguard.ui.selection.SelectionItem
+import com.artemchep.keyguard.ui.selection.deselect
+import com.artemchep.keyguard.ui.selection.removeMissingSelection
 import com.artemchep.keyguard.ui.selection.selectionHandle
+import kotlin.collections.map
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
-import org.kodein.di.compose.localDI
-import org.kodein.di.direct
-import org.kodein.di.instance
-import kotlin.collections.map
+import org.koin.compose.currentKoinScope
 
 private class PrivilegedAppListUiException(
     msg: String,
@@ -49,11 +48,11 @@ private class PrivilegedAppListUiException(
 
 @Composable
 fun producePrivilegedAppListState(
-) = with(localDI().direct) {
+) = with(currentKoinScope()) {
     producePrivilegedAppListState(
-        confirmationRouteFactory = instance(),
-        removePrivilegedAppById = instance(),
-        getPrivilegedApps = instance(),
+        confirmationRouteFactory = get(),
+        removePrivilegedAppById = get(),
+        getPrivilegedApps = get(),
     )
 }
 
@@ -167,23 +166,10 @@ fun producePrivilegedAppListState(
         }
 
     val itemsRawFlow = getPrivilegedApps()
-    // Automatically de-select items
-    // that do not exist.
-    combine(
-        itemsRawFlow,
-        selectionHandle.idsFlow,
-    ) { items, selectedItemIds ->
-        val newSelectedItemIds = selectedItemIds
-            .asSequence()
-            .filter { id ->
-                items.any { it.id == id }
-            }
-            .toSet()
-        newSelectedItemIds.takeIf { it.size < selectedItemIds.size }
-    }
-        .filterNotNull()
-        .onEach { ids -> selectionHandle.setSelection(ids) }
-        .launchIn(screenScope)
+    selectionHandle.removeMissingSelection(
+        scope = screenScope,
+        itemsFlow = itemsRawFlow,
+    ) { it.id }
     val selectionFlow = combine(
         itemsRawFlow,
         selectionHandle.idsFlow,
@@ -229,6 +215,18 @@ fun producePrivilegedAppListState(
                     null
                 },
                 onClear = selectionHandle::clearSelection,
+                items = {
+                    selectedItems
+                        .map {
+                            SelectionItem(
+                                key = it.id.orEmpty(),
+                                title = it.packageName,
+                                text = it.certFingerprintSha256,
+                            )
+                        }
+                        .toPersistentList()
+                },
+                onDeselect = selectionHandle::deselect,
             )
         }
     val itemsFlow = itemsRawFlow

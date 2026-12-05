@@ -1,7 +1,7 @@
 package com.artemchep.keyguard.feature.colorpicker
 
 import androidx.compose.runtime.Immutable
-import com.artemchep.keyguard.ui.icons.AccentColors
+import com.artemchep.keyguard.common.model.AccentColors
 import kotlinx.collections.immutable.ImmutableList
 
 @Immutable

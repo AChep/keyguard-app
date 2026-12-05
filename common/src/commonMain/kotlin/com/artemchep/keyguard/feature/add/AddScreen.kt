@@ -82,14 +82,15 @@ import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.GetPasswordResult
 import com.artemchep.keyguard.common.model.ShapeState
-import com.artemchep.keyguard.common.model.UsernameVariationIcon
+import com.artemchep.keyguard.ui.UsernameVariationIcon
 import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.common.model.titleH
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.feature.auth.common.VisibilityState
 import com.artemchep.keyguard.feature.auth.common.VisibilityToggle
-import com.artemchep.keyguard.feature.filepicker.FileDropOverlay
+import com.artemchep.keyguard.feature.filepicker.FileDrop
 import com.artemchep.keyguard.feature.filepicker.FileDropTargetBox
+import com.artemchep.keyguard.feature.gpgkey.userids.GpgUserIdsDialog
 import com.artemchep.keyguard.feature.home.vault.component.CompactVaultItem
 import com.artemchep.keyguard.feature.home.vault.component.FlatDropdownSimpleExpressive
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
@@ -130,13 +131,13 @@ import com.artemchep.keyguard.ui.PasswordFlatTextField
 import com.artemchep.keyguard.ui.PasswordPwnedBadge
 import com.artemchep.keyguard.ui.rememberFieldBuffer
 import com.artemchep.keyguard.ui.PasswordStrengthBadge
-import com.artemchep.keyguard.ui.TagFlatTextField
 import com.artemchep.keyguard.ui.UrlFlatTextField
 import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.focus.focusRequester2
 import com.artemchep.keyguard.ui.icons.IconBox
 import com.artemchep.keyguard.ui.icons.KeyguardAttachment
 import com.artemchep.keyguard.ui.icons.KeyguardCollection
+import com.artemchep.keyguard.ui.icons.KeyguardGpgKey
 import com.artemchep.keyguard.ui.icons.KeyguardOrganization
 import com.artemchep.keyguard.ui.icons.KeyguardTwoFa
 import com.artemchep.keyguard.ui.icons.KeyguardWebsite
@@ -146,6 +147,7 @@ import com.artemchep.keyguard.ui.markdown.MarkdownText
 import com.artemchep.keyguard.ui.shimmer.shimmer
 import com.artemchep.keyguard.ui.skeleton.SkeletonText
 import com.artemchep.keyguard.ui.skeleton.SkeletonTextField
+import com.artemchep.keyguard.ui.tags.TagsField
 import com.artemchep.keyguard.ui.text.annotatedResource
 import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.theme.combineAlpha
@@ -156,6 +158,7 @@ import com.artemchep.keyguard.ui.util.HorizontalDivider
 import org.jetbrains.compose.resources.stringResource
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toPersistentList
+import com.artemchep.keyguard.ui.theme.toColor
 
 private val paddingValues = PaddingValues(
     horizontal = 8.dp,
@@ -207,13 +210,15 @@ fun getAnyFieldShapeState(
         is AddStateItem.Password<*>,
             -> ::getAnyFieldShapeStateUsernamePasswordPredicate
         is AddStateItem.Totp<*> -> ::getAnyFieldShapeStateTotpPredicate
-        is AddStateItem.Text<*> -> ::getAnyFieldShapeStateTextPredicate
+        is AddStateItem.Text<*>,
+        is AddStateItem.Date<*>,
+            -> ::getAnyFieldShapeStateTextPredicate
         is AddStateItem.Passkey<*> -> ::getAnyFieldShapeStatePasskeyPredicate
         is AddStateItem.Attachment<*> -> ::getAnyFieldShapeStateAttachmentPredicate
         is AddStateItem.Url<*> -> ::getAnyFieldShapeStateUrlPredicate
         is AddStateItem.Link<*> -> ::getAnyFieldShapeStateLinkPredicate
         is AddStateItem.Field<*> -> ::getAnyFieldShapeStateFieldPredicate
-        is AddStateItem.Tag<*> -> ::getAnyFieldShapeStateTagPredicate
+        is AddStateItem.Tags<*> -> ::getAnyFieldShapeStateTagPredicate
         else -> ::getAnyFieldShapeStateOtherPredicate
     }
     return getShapeState(
@@ -241,7 +246,7 @@ private fun getAnyFieldShapeStateTotpPredicate(
 private fun getAnyFieldShapeStateTextPredicate(
     item: AddStateItem,
     index: Int,
-) = item is AddStateItem.Text<*>
+) = item is AddStateItem.Text<*> || item is AddStateItem.Date<*>
 
 private fun getAnyFieldShapeStatePasskeyPredicate(
     item: AddStateItem,
@@ -271,7 +276,7 @@ private fun getAnyFieldShapeStateFieldPredicate(
 private fun getAnyFieldShapeStateTagPredicate(
     item: AddStateItem,
     index: Int,
-) = item is AddStateItem.Tag<*>
+) = item is AddStateItem.Tags<*>
 
 private fun getAnyFieldShapeStateOtherPredicate(
     item: AddStateItem,
@@ -389,6 +394,14 @@ fun AnyField(
         )
     }
 
+    is AddStateItem.Date<*> -> {
+        DateField(
+            modifier = modifier,
+            item = item,
+            shapeState = shapeState,
+        )
+    }
+
     is AddStateItem.DateTime<*> -> {
         DateTimeField(
             modifier = modifier,
@@ -427,8 +440,8 @@ fun AnyField(
         )
     }
 
-    is AddStateItem.Tag<*> -> {
-        FieldTag(
+    is AddStateItem.Tags<*> -> {
+        FieldTags(
             modifier = modifier,
             item = item,
             shapeState = shapeState,
@@ -454,42 +467,21 @@ fun AnyField(
 private fun FileDropField(
     modifier: Modifier = Modifier,
     containerPadding: PaddingValues = PaddingValues(0.dp),
-    fileDrop: AddStateItem.FileDrop?,
+    fileDrop: FileDrop?,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    if (fileDrop == null) {
-        Box(
-            modifier = modifier,
-        ) {
-            Box(
-                modifier = Modifier
-                    .padding(containerPadding),
-                content = content,
-            )
-        }
-        return
-    }
-
     FileDropTargetBox(
         modifier = modifier,
-        enabled = true,
-        onFileDrop = fileDrop.onFileDrop,
-        content = {
-            Box(
-                modifier = Modifier
-                    .padding(containerPadding),
-                content = content,
-            )
-        },
-        overlay = {
-            FileDropOverlay(
-                modifier = Modifier
-                    .matchParentSize()
-                    .padding(containerPadding),
-                text = fileDrop.text,
-            )
-        },
-    )
+        text = fileDrop?.text.orEmpty(),
+        onFileDrop = fileDrop?.onFileDrop,
+        overlayPadding = containerPadding,
+    ) {
+        Box(
+            modifier = Modifier
+                .padding(containerPadding),
+            content = content,
+        )
+    }
 }
 
 context(addScope: AddScreenScope)
@@ -903,7 +895,10 @@ private fun SshKeyField(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.FileUpload,
-                        contentDescription = stringResource(Res.string.ssh_key_import_title),
+                        contentDescription = stringResource(
+                            Res.string.key_import_title,
+                            stringResource(Res.string.protocol_ssh),
+                        ),
                     )
                 }
             },
@@ -920,6 +915,7 @@ private fun GpgKeyField(
     shapeState: Int,
 ) {
     val state by item.state.flow.collectAsState()
+    GpgUserIdsDialog(state.userIds)
     FileDropField(
         modifier = modifier,
         containerPadding = defaultFlatItemPaddingValues(),
@@ -928,15 +924,13 @@ private fun GpgKeyField(
         val supportingRows = listOfNotNull(
             state.expiration
                 ?.let { row -> Res.string.gpg_key_expiry_title to row },
-            state.identityReplacement
-                ?.let { row -> Res.string.gpg_user_id_replacement_title to row },
-            state.identityRevocation
-                ?.let { row -> Res.string.gpg_user_id_revocation_title to row },
+            state.identityManagement
+                ?.let { row -> Res.string.gpg_key_user_ids to row },
         )
         Column {
             FlatItemLayoutExpressive(
                 backgroundColor = MaterialTheme.colorScheme.surfaceVariant,
-                leading = icon<RowScope>(Icons.Outlined.Key),
+                leading = icon<RowScope>(Icons.Outlined.KeyguardGpgKey),
                 shapeState = if (supportingRows.isNotEmpty()) {
                     shapeState and ShapeState.END.inv()
                 } else {
@@ -989,7 +983,10 @@ private fun GpgKeyField(
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.FileUpload,
-                            contentDescription = stringResource(Res.string.gpg_key_import_title),
+                            contentDescription = stringResource(
+                                Res.string.key_import_title,
+                                stringResource(Res.string.protocol_gpg),
+                            ),
                         )
                     }
                 },
@@ -1066,10 +1063,11 @@ private fun UrlTextField(
     UrlFlatTextField(
         modifier = modifier
             .padding(horizontal = Dimens.fieldHorizontalPadding),
-        label = stringResource(Res.string.uri),
+        label = state.label ?: stringResource(Res.string.uri),
+        placeholder = state.placeholder,
         shapeState = shapeState,
         value = field,
-        leading = {
+        leading = item.leading ?: {
             IconBox(
                 main = Icons.Outlined.KeyguardWebsite,
             )
@@ -1339,52 +1337,17 @@ private fun TextTextField(
 
 context(addScope: AddScreenScope)
 @Composable
-private fun FieldTag(
+private fun FieldTags(
     modifier: Modifier = Modifier,
-    item: AddStateItem.Tag<*>,
-    shapeState: Int,
-) = Column(modifier = modifier) {
-    val state by item.state.flow.collectAsState()
-    val actions = remember(
-        state.options,
-        item.options,
-    ) {
-        buildContextItems(
-            state.options,
-            item.options,
-        ) {
-            // Do nothing.
-        }
-    }
-    when (val s = state) {
-        is AddStateItem.Tag.State.Text -> {
-            FieldTextTag(
-                state = s,
-                actions = actions,
-                shapeState = shapeState,
-            )
-        }
-    }
-}
-
-context(addScope: AddScreenScope)
-@Composable
-private fun FieldTextTag(
-    modifier: Modifier = Modifier,
-    state: AddStateItem.Tag.State.Text,
-    actions: ImmutableList<ContextItem>,
+    item: AddStateItem.Tags<*>,
     shapeState: Int,
 ) {
-    TagFlatTextField(
+    val state by item.state.flow.collectAsState()
+    TagsField(
         modifier = modifier
             .padding(horizontal = Dimens.fieldHorizontalPadding),
+        value = state,
         shapeState = shapeState,
-        value = state.text,
-        trailing = {
-            OptionsButton(
-                actions = actions,
-            )
-        },
     )
 }
 
@@ -1723,6 +1686,29 @@ private fun DateMonthYearField(
 
 context(addScope: AddScreenScope)
 @Composable
+private fun DateField(
+    modifier: Modifier = Modifier,
+    item: AddStateItem.Date<*>,
+    shapeState: Int,
+) {
+    val state by item.state.flow.collectAsState()
+    FakeFlatTextField(
+        modifier = modifier
+            .padding(horizontal = Dimens.fieldHorizontalPadding),
+        label = item.label,
+        value = {
+            Text(
+                text = state.text,
+            )
+        },
+        onClick = state.onClick,
+        onClear = state.onClear,
+        shapeState = shapeState,
+    )
+}
+
+context(addScope: AddScreenScope)
+@Composable
 private fun DateTimeField(
     modifier: Modifier = Modifier,
     item: AddStateItem.DateTime<*>,
@@ -1913,8 +1899,26 @@ private fun AddItem(
 ) = Column(
     modifier = modifier,
 ) {
+    AddButton(
+        modifier = modifier,
+        text = item.text,
+        actions = item.actions,
+    )
+}
+
+/**
+ * A tonal button that adds an item: runs the only action
+ * right away, or shows a menu of the [actions].
+ */
+@Composable
+internal fun AddButton(
+    modifier: Modifier = Modifier,
+    text: String,
+    actions: List<ContextItem>,
+    enabled: Boolean = true,
+) {
     val dropdownShownState = remember { mutableStateOf(false) }
-    if (item.actions.isEmpty()) {
+    if (actions.isEmpty()) {
         dropdownShownState.value = false
     }
 
@@ -1930,9 +1934,10 @@ private fun AddItem(
         modifier = modifier
             .padding(top = 8.dp)
             .padding(horizontal = Dimens.buttonHorizontalPadding),
+        enabled = enabled,
         onClick = {
-            if (item.actions.size == 1) run {
-                val action = item.actions
+            if (actions.size == 1) run {
+                val action = actions
                     .firstNotNullOfOrNull { it as? FlatItemAction }
                 action?.onClick?.invoke()
                 return@Button
@@ -1954,14 +1959,14 @@ private fun AddItem(
                 .width(ButtonDefaults.IconSpacing),
         )
         Text(
-            text = item.text,
+            text = text,
         )
 
         KeyguardDropdownMenu(
             expanded = dropdownShownState.value,
             onDismissRequest = onDismissRequest,
         ) {
-            item.actions.forEachIndexed { index, action ->
+            actions.forEachIndexed { index, action ->
                 DropdownMenuItemFlat(
                     action = action,
                 )
@@ -2146,7 +2151,7 @@ fun ToolbarContent(
                             accentColors.dark
                         } else {
                             accentColors.light
-                        }
+                        }.toColor()
                         Box(
                             modifier = Modifier
                                 .size(24.dp)

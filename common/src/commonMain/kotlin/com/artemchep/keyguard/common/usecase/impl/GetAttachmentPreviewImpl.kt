@@ -12,21 +12,19 @@ import com.artemchep.keyguard.common.model.DownloadAttachmentRequest
 import com.artemchep.keyguard.common.model.DownloadAttachmentRequestData
 import com.artemchep.keyguard.common.service.crypto.FileEncryptionCodec
 import com.artemchep.keyguard.common.service.download.DownloadAttachmentSourceLoader
+import com.artemchep.keyguard.common.service.download.BitwardenAttachmentHttpClientProvider
 import com.artemchep.keyguard.common.service.download.DownloadWriter
 import com.artemchep.keyguard.common.service.download.awaitCompleteResult
 import com.artemchep.keyguard.common.service.download.util.downloadToByteArray
 import com.artemchep.keyguard.common.service.file.FileService
 import com.artemchep.keyguard.common.usecase.DownloadAttachmentMetadata
 import com.artemchep.keyguard.common.usecase.GetAttachmentPreview
-import io.ktor.client.HttpClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.io.Buffer
 import kotlinx.io.RawSink
 import kotlinx.io.buffered
 import kotlinx.io.readByteArray
-import org.kodein.di.DirectDI
-import org.kodein.di.instance
 
 private const val PREVIEW_BUFFER_SIZE = 8 * 1024
 
@@ -34,17 +32,9 @@ class GetAttachmentPreviewImpl(
     private val downloadAttachmentMetadata: DownloadAttachmentMetadata,
     private val fileEncryptionCodec: FileEncryptionCodec,
     private val fileService: FileService,
-    private val httpClient: HttpClient,
+    private val httpClientProvider: BitwardenAttachmentHttpClientProvider,
     private val downloadAttachmentSourceLoader: DownloadAttachmentSourceLoader,
 ) : GetAttachmentPreview {
-    constructor(directDI: DirectDI) : this(
-        downloadAttachmentMetadata = directDI.instance(),
-        fileEncryptionCodec = directDI.instance(),
-        fileService = directDI.instance(),
-        httpClient = directDI.instance(),
-        downloadAttachmentSourceLoader = directDI.instance(),
-    )
-
     override fun invoke(
         request: AttachmentPreviewRequest,
     ): IO<AttachmentPreviewPayload> = ioEffect(Dispatchers.IO) {
@@ -72,12 +62,16 @@ class GetAttachmentPreviewImpl(
                 ensureWithinLimit(size = it.size.toLong())
             }
 
-            is DownloadAttachmentRequestData.UrlSource -> downloadUrlToByteArray(source.url)
+            is DownloadAttachmentRequestData.UrlSource -> downloadUrlToByteArray(metadata.localCipherId, source.url)
 
             is DownloadAttachmentRequestData.KeePassSource -> {
                 source.expectedSize?.let(::ensureWithinLimit)
-                downloadKeePassToByteArray(metadata)
+                loadToByteArray(metadata)
             }
+
+            // The loader decrypts the copy with its key from the vault,
+            // so the metadata carries no key and the bytes are plaintext.
+            is DownloadAttachmentRequestData.OfflineCopySource -> loadToByteArray(metadata)
         }
         val plainBytes = metadata.encryptionKey
             ?.let { key ->
@@ -145,13 +139,16 @@ class GetAttachmentPreviewImpl(
     }
 
     private suspend fun downloadUrlToByteArray(
+        localCipherId: String,
         url: String,
     ): ByteArray = try {
-        httpClient.downloadToByteArray(
-            url = url,
-            bufferSize = PREVIEW_BUFFER_SIZE,
-            validateSize = ::ensureWithinLimit,
-        )
+        httpClientProvider(localCipherId, url).request(url) { httpClient, target ->
+            httpClient.downloadToByteArray(
+                url = target,
+                bufferSize = PREVIEW_BUFFER_SIZE,
+                validateSize = ::ensureWithinLimit,
+            )
+        }
     } catch (e: AttachmentPreviewException) {
         throw e
     } catch (e: Throwable) {
@@ -159,7 +156,11 @@ class GetAttachmentPreviewImpl(
         throw AttachmentPreviewException.NetworkFailed(e)
     }
 
-    private suspend fun downloadKeePassToByteArray(
+    /**
+     * Loads the attachment through the generic loader, which verifies it
+     * before writing. The limit applies to what the loader writes.
+     */
+    private suspend fun loadToByteArray(
         metadata: DownloadAttachmentRequestData,
     ): ByteArray {
         val output = Buffer()

@@ -1,12 +1,15 @@
 package com.artemchep.keyguard.common.service.backup
 
 import com.artemchep.keyguard.common.model.Password
+import com.artemchep.keyguard.crypto.PrivateTemporaryDirProvider
 import com.artemchep.keyguard.util.io.atomic.AchievedSyncLevel
 import com.artemchep.keyguard.util.io.atomic.AtomicCleanupIncompleteException
 import com.artemchep.keyguard.util.io.atomic.AtomicWriteReceipt
 import com.artemchep.keyguard.util.io.atomic.SyncLevel
 import com.artemchep.keyguard.util.io.atomic.SynchronizationPolicy
 import com.artemchep.keyguard.util.io.toLocalPath
+import com.artemchep.keyguard.util.zip.createZipService
+import com.artemchep.keyguard.util.zip.ZipEncryptionRequiredException
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.Buffer
 import kotlinx.io.RawSource
@@ -35,7 +38,30 @@ abstract class BackupRepositoryZipTestBase {
 
     protected val repository = BackupRepositoryZipImpl(
         json = json,
+        zipService = createZipService(),
+        temporaryDirProvider = PrivateTemporaryDirProvider.Default,
     )
+
+    /**
+     * The metadata the runner would pass to index calls: the repository's
+     * own, or a plain one for tests of the index layer alone.
+     */
+    protected suspend fun indexMetadata(
+        store: BackupObjectStore,
+        password: Password?,
+    ): BackupRepositoryMetadata = repository.readMetadata(store, password)
+        ?: BackupRepositoryMetadata(repoId = "index-test", createdAt = Instant.fromEpochMilliseconds(0L))
+
+    protected suspend fun BackupRepository.readIndexes(
+        store: BackupObjectStore,
+        password: Password?,
+    ): List<BackupIndex> = readIndexes(store, indexMetadata(store, password), password)
+
+    protected suspend fun BackupRepository.writeIndex(
+        store: BackupObjectStore,
+        password: Password?,
+        index: BackupIndex,
+    ) = writeIndex(store, indexMetadata(store, password), password, index)
 
     protected fun manifest(
         snapshotId: String,
@@ -317,7 +343,7 @@ class BackupRepositoryZipTest : BackupRepositoryZipTestBase() {
             repoIdProvider = { "repo-1" },
         )
 
-        val error = assertFailsWith<IllegalStateException> {
+        assertFailsWith<ZipEncryptionRequiredException> {
             repository.getOrCreateMetadata(
                 store = store,
                 password = Password("backup-password"),
@@ -325,9 +351,86 @@ class BackupRepositoryZipTest : BackupRepositoryZipTestBase() {
                 repoIdProvider = { "repo-2" },
             )
         }
+    }
+}
+
+@Suppress("FunctionNaming")
+class BackupRepositoryZipEncryptionTest : BackupRepositoryZipTestBase() {
+    @Test
+    fun `encrypted repository rejects a forged plaintext newest index`() = runTest {
+        for (hasAuthenticatedIndex in listOf(false, true)) {
+            val root = createTempDirectory("keyguard-backup-forged-index").toLocalPath()
+            val store = LocalFolderBackupObjectStore(root)
+            val password = Password("backup-password")
+            if (hasAuthenticatedIndex) {
+                repository.writeIndex(store, password, index("authentic", 1L, Instant.fromEpochMilliseconds(1L)))
+            }
+            repository.writeIndex(store, null, index("forged", 2L, Instant.fromEpochMilliseconds(2L)))
+
+            assertFailsWith<ZipEncryptionRequiredException> {
+                repository.readIndexes(store, password)
+            }
+        }
+    }
+
+    @Test
+    fun `encrypted repository can fall back to an authenticated index after corruption`() = runTest {
+        val root = createTempDirectory("keyguard-backup-authenticated-fallback").toLocalPath()
+        val store = LocalFolderBackupObjectStore(root)
+        val password = Password("backup-password")
+        val authenticated = index("authentic", 1L, Instant.fromEpochMilliseconds(1L))
+        repository.writeIndex(store, password, authenticated)
+        File(root.value).resolve("indexes/00000000000000000002-corrupt.zip")
+            .writeBytes("not-a-zip".encodeToByteArray())
+
+        assertEquals(listOf(authenticated), repository.readIndexes(store, password))
+    }
+
+    @Test
+    fun `encrypted repository must not reset when no index authenticates`() = runTest {
+        val root = createTempDirectory("keyguard-backup-no-authenticated-index").toLocalPath()
+        val store = LocalFolderBackupObjectStore(root)
+        val password = Password("backup-password")
+        assertEquals(emptyList(), repository.readIndexes(store, password))
+        repository.writeIndex(store, password, index("authentic", 1L, Instant.fromEpochMilliseconds(1L)))
+
+        assertFailsWith<IllegalStateException> {
+            repository.readIndexes(store, Password("wrong-password"))
+        }
+        File(root.value).resolve("indexes/00000000000000000001-authentic.zip")
+            .writeBytes("not-a-zip".encodeToByteArray())
+        assertFailsWith<IllegalStateException> {
+            repository.readIndexes(store, password)
+        }
+    }
+
+    @Test
+    fun `encrypted metadata claims do not authenticate a plaintext repo zip`() = runTest {
+        val root = createTempDirectory("keyguard-backup-forged-metadata").toLocalPath()
+        writeRepoMetadata(
+            File(root.value),
+            BackupRepositoryMetadata(repoId = "forged", createdAt = Instant.fromEpochMilliseconds(1L)),
+        )
+        assertFailsWith<ZipEncryptionRequiredException> {
+            repository.getOrCreateMetadata(
+                store = LocalFolderBackupObjectStore(root),
+                password = Password("backup-password"),
+                nowProvider = { Instant.fromEpochMilliseconds(2L) },
+                repoIdProvider = { "new" },
+            )
+        }
+    }
+
+    @Test
+    fun `plaintext blob does not validate with an object password`() = runTest {
+        val root = createTempDirectory("keyguard-backup-plain-blob").toLocalPath()
+        val store = LocalFolderBackupObjectStore(root)
+        val path = "blobs/forged.zip"
+        repository.writeBlob(store, null, path) { sink -> sink.write("forged".encodeToByteArray()) }
+
         assertEquals(
-            "Backup repository password mode cannot be changed after creation.",
-            error.message,
+            BackupBlobValidationResult.Invalid,
+            repository.validateBlob(store, Password("object-password"), path),
         )
     }
 }
@@ -727,9 +830,11 @@ private class TransientReadBackupObjectStore(
     }
 }
 
-private class MidstreamTransientBackupObjectStore(
+internal class MidstreamTransientBackupObjectStore(
     private val delegate: BackupObjectStore,
     private val transientKey: BackupObjectKey,
+    /** How many bytes the first read of [transientKey] hands out before it fails. */
+    private val failAfterBytes: Long = 32L,
 ) : BackupObjectStore by delegate {
     var reads = 0
 
@@ -746,15 +851,16 @@ private class MidstreamTransientBackupObjectStore(
             return source
         }
         return object : RawSource {
-            private var emittedPrefix = false
+            private var emitted = 0L
 
             override fun readAtMostTo(
                 sink: Buffer,
                 byteCount: Long,
             ): Long {
-                if (!emittedPrefix) {
-                    emittedPrefix = true
-                    return source.readAtMostTo(sink, minOf(byteCount, 32L))
+                if (emitted < failAfterBytes) {
+                    val read = source.readAtMostTo(sink, minOf(byteCount, failAfterBytes - emitted))
+                    emitted += maxOf(read, 0L)
+                    return read
                 }
                 throw BackupObjectStoreException.Transient(
                     operation = BackupObjectStoreOperation.Read,

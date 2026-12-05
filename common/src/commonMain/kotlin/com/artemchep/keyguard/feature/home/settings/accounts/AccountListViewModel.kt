@@ -43,15 +43,17 @@ import com.artemchep.keyguard.feature.navigation.state.onClick
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.util.hasWatch
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.BetaBadge
 import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.SyncSupervisorImpl
 import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.icons.KeyguardCipher
-import com.artemchep.keyguard.ui.icons.generateAccentColorsByAccountId
+import com.artemchep.keyguard.common.model.generateAccentColorsByAccountId
 import com.artemchep.keyguard.ui.icons.icon
+import com.artemchep.keyguard.ui.selection.SelectionItem
+import com.artemchep.keyguard.ui.selection.deselect
 import com.artemchep.keyguard.ui.selection.selectionHandle
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -62,27 +64,26 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
-import org.kodein.di.compose.localDI
-import org.kodein.di.direct
-import org.kodein.di.instance
+import org.koin.compose.currentKoinScope
+import com.artemchep.keyguard.ui.theme.toColor
 
 @Composable
 fun accountListScreenState(
     rootRouterName: String?,
-): AccountListStateWrapper = with(localDI().direct) {
+): AccountListStateWrapper = with(currentKoinScope()) {
     accountListScreenState(
         rootRouterName = rootRouterName,
-        queueSyncById = instance(),
-        syncSupervisor = instance(),
-        removeAccountById = instance(),
-        getAccounts = instance(),
-        getProfiles = instance(),
-        getAccountHasError = instance(),
-        getCanAddAccount = instance(),
-        vaultRouteFactory = instance(),
-        accountViewRouteFactory = instance(),
-        confirmationRouteFactory = instance(),
-        windowCoroutineScope = instance(),
+        queueSyncById = get(),
+        syncSupervisor = get(),
+        removeAccountById = get(),
+        getAccounts = get(),
+        getProfiles = get(),
+        getAccountHasError = get(),
+        getCanAddAccount = get(),
+        vaultRouteFactory = get(),
+        accountViewRouteFactory = get(),
+        confirmationRouteFactory = get(),
+        windowCoroutineScope = get(),
     )
 }
 
@@ -223,7 +224,8 @@ suspend fun RememberStateFlowScope.accountListScreenStateProducer(
             }
             .distinctUntilChanged(),
         selectedAccountsFlow,
-    ) { accountIds, selectedAccounts ->
+        getProfiles(),
+    ) { accountIds, selectedAccounts, profiles ->
         if (selectedAccounts.isEmpty()) {
             return@combine null
         }
@@ -271,6 +273,25 @@ suspend fun RememberStateFlowScope.accountListScreenStateProducer(
             onSync = ::onSync
                 .partially1(accountIds),
             onClear = selectionHandle::clearSelection,
+            items = {
+                selectedAccounts.values
+                    .map { account ->
+                        val profile = profiles.firstOrNull(account.id)
+                        val accent = profile?.accentColor
+                            ?: generateAccentColorsByAccountId(account.id.id)
+                        SelectionItem(
+                            key = account.id.id,
+                            title = profile?.displayName
+                                ?: account.username.orEmpty(),
+                            text = account.host,
+                            icon = VaultItemIcon.TextIcon.short(profile?.name.orEmpty()),
+                            accent = accent,
+                        )
+                    }
+                    .sortedWith(StringComparatorIgnoreCase { it.text })
+                    .toImmutableList()
+            },
+            onDeselect = selectionHandle::deselect,
         )
     }
 
@@ -313,8 +334,8 @@ suspend fun RememberStateFlowScope.accountListScreenStateProducer(
                     selecting = selectionMode,
                     actions = listOf(),
                     actionNeeded = false,
-                    accentLight = accent.light,
-                    accentDark = accent.dark,
+                    accentLight = accent.light.toColor(),
+                    accentDark = accent.dark.toColor(),
                     isOpened = false,
                     isSelected = selected,
                     onClick = {

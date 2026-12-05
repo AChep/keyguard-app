@@ -46,9 +46,8 @@ abstract class VerifyDetektMarkerCoverageTask : DefaultTask() {
     abstract val allowedPathPrefixes: SetProperty<String>
 
     /**
-     * Whether [analysedFiles] is expected to be non-empty. True for a module that registers a
-     * compilation, false for the repository-wide ownership check, which decides purely from
-     * [allowedPathPrefixes].
+     * Whether [analysedFiles] is expected to be non-empty. True for a module that runs the custom
+     * rules, false for any other module, where every file mentioning a marker fails the check.
      */
     @get:Input
     abstract val expectsAnalysedSources: Property<Boolean>
@@ -73,16 +72,14 @@ abstract class VerifyDetektMarkerCoverageTask : DefaultTask() {
         val root = rootDirectory.get().asFile.canonicalFile.toPath()
         val exempt = allowedPathPrefixes.get()
 
-        // Files that mention a marker and that this task is responsible for. Exemptions are
-        // applied first, because the root-level ownership check deliberately registers no
-        // analysed sources and instead exempts the modules that check themselves.
+        // Files that mention a marker and that this task is responsible for.
         val markerFiles = candidateFiles.files
             .asSequence()
             .map { it.canonicalFile }
             .mapNotNull { file ->
                 if (!file.isFile) return@mapNotNull null
                 val text = file.readText()
-                val found = needles.filter { it in text }
+                val found = needles.filter { containsDetektApiMarker(text, it) }
                 if (found.isEmpty()) null else MarkerFile(file, found)
             }
             .map { it to root.relativize(it.file.toPath()).toString().replace('\\', '/') }
@@ -123,3 +120,7 @@ abstract class VerifyDetektMarkerCoverageTask : DefaultTask() {
         val found: List<String>,
     )
 }
+
+/** Match whole API names, including references, without selecting helpers such as removeLastOrNull. */
+internal fun containsDetektApiMarker(text: String, marker: String): Boolean =
+    Regex("\\b${Regex.escape(marker)}\\b").containsMatchIn(text)

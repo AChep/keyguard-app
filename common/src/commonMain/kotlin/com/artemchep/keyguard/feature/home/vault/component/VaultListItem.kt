@@ -2,10 +2,12 @@ package com.artemchep.keyguard.feature.home.vault.component
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -27,8 +29,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.AlternateEmail
 import androidx.compose.material.icons.outlined.CreditCard
+import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Info
@@ -39,6 +43,7 @@ import androidx.compose.material.icons.outlined.Password
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material.icons.outlined.PhoneIphone
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material.icons.outlined.Title
@@ -71,8 +76,11 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -81,12 +89,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import arrow.core.partially1
+import com.artemchep.keyguard.common.model.ArgbColor
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.ShapeState
 import com.artemchep.keyguard.common.model.fileName
 import com.artemchep.keyguard.common.model.fileSize
 import com.artemchep.keyguard.feature.EmptyView
 import com.artemchep.keyguard.feature.attachments.SelectableItemState
+import com.artemchep.keyguard.ui.focus.focusOnDialogOpen
 import com.artemchep.keyguard.ui.icons.FaviconIcon
 import com.artemchep.keyguard.feature.filepicker.humanReadableByteCountSI
 import com.artemchep.keyguard.feature.home.vault.model.VaultItem2
@@ -104,6 +114,7 @@ import com.artemchep.keyguard.ui.ContextItem
 import com.artemchep.keyguard.ui.DisabledEmphasisAlpha
 import com.artemchep.keyguard.ui.DropdownMenuItemFlat
 import com.artemchep.keyguard.ui.DropdownScope
+import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.KeyguardDropdownMenu
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
@@ -113,6 +124,7 @@ import com.artemchep.keyguard.ui.icons.IconSmallBox
 import com.artemchep.keyguard.ui.icons.KeyguardAttachment
 import com.artemchep.keyguard.ui.icons.KeyguardCipher
 import com.artemchep.keyguard.ui.icons.KeyguardFavourite
+import com.artemchep.keyguard.ui.icons.KeyguardGpgKey
 import com.artemchep.keyguard.ui.icons.KeyguardNote
 import com.artemchep.keyguard.ui.icons.KeyguardPasskey
 import com.artemchep.keyguard.ui.icons.KeyguardSshKey
@@ -121,6 +133,7 @@ import com.artemchep.keyguard.ui.rightClickable
 import com.artemchep.keyguard.ui.surface.LocalSurfaceElevation
 import com.artemchep.keyguard.ui.surface.surfaceNextGroupColorToElevationColor
 import com.artemchep.keyguard.ui.theme.Dimens
+import com.artemchep.keyguard.ui.theme.toColor
 import com.artemchep.keyguard.ui.theme.LocalExpressive
 import com.artemchep.keyguard.ui.theme.combineAlpha
 import com.artemchep.keyguard.ui.theme.isDark
@@ -236,9 +249,12 @@ fun Section(
                 .combineAlpha(MediumEmphasisAlpha),
         )
     } else if (expressive) {
+        // The items around add 3 dp of their own outer padding,
+        // see FlatItemLayoutExpressive. Together the gap matches
+        // the horizontal gap between an item and the screen edge.
         Spacer(
             modifier = Modifier
-                .height(24.dp),
+                .height(Dimens.contentPadding - 3.dp),
         )
     } else {
         HorizontalDivider(
@@ -330,6 +346,7 @@ fun ColumnScope.VaultItemTextContent(
 fun CompactVaultItem(
     modifier: Modifier = Modifier,
     item: VaultItemPresentation,
+    elevation: Dp = 0.dp,
     shapeState: Int = ShapeState.ALL,
     padding: PaddingValues? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
@@ -338,6 +355,7 @@ fun CompactVaultItem(
 ) {
     FlatItemLayoutExpressive(
         modifier = modifier,
+        elevation = elevation,
         shapeState = shapeState,
         padding = padding,
         content = {
@@ -569,7 +587,7 @@ fun VaultListItemText(
                         item.feature.accentColors.dark
                     } else {
                         item.feature.accentColors.light
-                    }
+                    }.toColor()
                     val contentColor = if (backgroundColor.luminance() > 0.5f) {
                         Color.Black
                     } else {
@@ -690,9 +708,12 @@ internal fun resolveSearchContextBadgeIcon(field: VaultTextField?): ImageVector 
         VaultTextField.Note -> Icons.Outlined.KeyguardNote
         VaultTextField.Field -> Icons.Outlined.Info
         VaultTextField.Ssh -> Icons.Outlined.KeyguardSshKey
-        VaultTextField.Gpg -> Icons.Outlined.Key
+        VaultTextField.Gpg -> Icons.Outlined.KeyguardGpgKey
         VaultTextField.Password -> Icons.Outlined.Password
         VaultTextField.CardNumber -> Icons.Outlined.CreditCard
+        VaultTextField.BankAccount -> Icons.Outlined.AccountBalance
+        VaultTextField.DriversLicense -> Icons.Outlined.DirectionsCar
+        VaultTextField.Passport -> Icons.Outlined.Public
         else -> Icons.Outlined.Info
     }
 
@@ -848,6 +869,10 @@ fun FlatDropdownSimpleExpressive(
         ?: LocalContentColor.current,
     shapeState: Int = ShapeState.ALL,
     expressive: Boolean = LocalExpressive.current,
+    padding: PaddingValues? = null,
+    shape: Shape? = null,
+    contentPadding: PaddingValues? = null,
+    leadingSpacing: Dp = 16.dp,
     content: @Composable ColumnScope.() -> Unit,
     dropdown: List<ContextItem> = emptyList(),
     footer: (@Composable ColumnScope.() -> Unit)? = null,
@@ -856,6 +881,7 @@ fun FlatDropdownSimpleExpressive(
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     enabled: Boolean = dropdown.isNotEmpty() || onClick != null || onLongClick != null,
+    rowModifier: Modifier = Modifier,
 ) {
     FlatDropdownLayoutExpressive(
         modifier = modifier,
@@ -864,13 +890,35 @@ fun FlatDropdownSimpleExpressive(
         contentColor = contentColor,
         shapeState = shapeState,
         expressive = expressive,
+        padding = padding,
+        shape = shape,
+        contentPadding = contentPadding,
+        leadingSpacing = leadingSpacing,
         content = content,
         dropdown = if (dropdown.isNotEmpty()) {
             // composable
             {
+                // A menu opened from the keyboard focuses the selected
+                // option. A pointer opens it in touch mode.
+                val inputModeManager = LocalInputModeManager.current
+                val openedInKeyboard = remember {
+                    inputModeManager.inputMode == InputMode.Keyboard
+                }
+                val focused = if (openedInKeyboard) {
+                    dropdown.firstOrNull { action ->
+                        action is FlatItemAction && action.selected && action.onClick != null
+                    }
+                } else {
+                    null
+                }
                 dropdown.forEach { action ->
                     DropdownMenuItemFlat(
                         action = action,
+                        modifier = if (action === focused) {
+                            Modifier.focusOnDialogOpen()
+                        } else {
+                            Modifier
+                        },
                     )
                 }
             }
@@ -883,6 +931,7 @@ fun FlatDropdownSimpleExpressive(
         onClick = onClick,
         onLongClick = onLongClick,
         enabled = enabled,
+        rowModifier = rowModifier,
     )
 }
 
@@ -897,6 +946,10 @@ fun FlatDropdownLayoutExpressive(
         ?: LocalContentColor.current,
     shapeState: Int = ShapeState.ALL,
     expressive: Boolean = LocalExpressive.current,
+    padding: PaddingValues? = null,
+    shape: Shape? = null,
+    contentPadding: PaddingValues? = null,
+    leadingSpacing: Dp = 16.dp,
     content: @Composable ColumnScope.() -> Unit,
     dropdown: (@Composable DropdownScope.() -> Unit)? = null,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
@@ -905,6 +958,7 @@ fun FlatDropdownLayoutExpressive(
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     enabled: Boolean = dropdown != null || onClick != null || onLongClick != null,
+    rowModifier: Modifier = Modifier,
 ) {
     var isContentDropdownExpanded by remember { mutableStateOf(false) }
     FlatItemLayoutExpressive(
@@ -914,6 +968,10 @@ fun FlatDropdownLayoutExpressive(
         contentColor = contentColor,
         shapeState = shapeState,
         expressive = expressive,
+        padding = padding,
+        shape = shape,
+        contentPadding = contentPadding,
+        leadingSpacing = leadingSpacing,
         content = {
             content()
 
@@ -945,6 +1003,7 @@ fun FlatDropdownLayoutExpressive(
         },
         onLongClick = onLongClick,
         enabled = enabled,
+        rowModifier = rowModifier,
     )
 }
 
@@ -968,6 +1027,8 @@ fun FlatItemSimpleExpressive(
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     enabled: Boolean = onClick != null,
+    rowModifier: Modifier = Modifier,
+    interactionSource: MutableInteractionSource? = null,
 ) = FlatItemLayoutExpressive(
     modifier = modifier,
     elevation = elevation,
@@ -988,6 +1049,8 @@ fun FlatItemSimpleExpressive(
     onClick = onClick,
     onLongClick = onLongClick,
     enabled = enabled,
+    rowModifier = rowModifier,
+    interactionSource = interactionSource,
 )
 
 @Composable
@@ -1002,6 +1065,11 @@ fun FlatItemLayoutExpressive(
     shapeState: Int = ShapeState.ALL,
     expressive: Boolean = LocalExpressive.current,
     padding: PaddingValues? = null,
+    // Overrides the shape that the shape state picks.
+    shape: Shape? = null,
+    // Padding around the leading, content and trailing slots.
+    contentPadding: PaddingValues? = null,
+    leadingSpacing: Dp = 16.dp,
     content: @Composable ColumnScope.() -> Unit,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
     leading: (@Composable RowScope.() -> Unit)? = null,
@@ -1009,6 +1077,8 @@ fun FlatItemLayoutExpressive(
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     enabled: Boolean = onClick != null,
+    rowModifier: Modifier = Modifier,
+    interactionSource: MutableInteractionSource? = null,
 ) {
     val haptic by rememberUpdatedState(LocalHapticFeedback.current)
     val background = run {
@@ -1022,19 +1092,7 @@ fun FlatItemLayoutExpressive(
                 drawRect(color)
             }
     }
-    val clickable = run {
-        val onClickState = rememberUpdatedState(onClick)
-        Modifier
-            .combinedClickable(
-                enabled = onClick != null,
-                onLongClick = onLongClick,
-            ) {
-                onClickState.value?.invoke()
-            }
-            .rightClickable(onLongClick)
-    }
-
-    val shape: Shape = surfaceShape(
+    val surfaceShape: Shape = shape ?: surfaceShape(
         shapeState = shapeState,
         expressive = expressive,
     )
@@ -1066,17 +1124,24 @@ fun FlatItemLayoutExpressive(
                         )
                 },
             )
-            .clip(shape)
+            .clip(surfaceShape)
             .then(background),
     ) {
         Row(
-            modifier = Modifier
+            modifier = rowModifier
                 .fillMaxWidth()
-                .then(clickable)
+                .flatItemClickable(
+                    onClick = onClick,
+                    onLongClick = onLongClick,
+                    enabled = enabled,
+                    interactionSource = interactionSource,
+                )
                 .minimumInteractiveComponentSize()
                 .padding(
-                    horizontal = innerHorizontalPadding,
-                    vertical = innerVerticalPadding,
+                    contentPadding ?: PaddingValues(
+                        horizontal = innerHorizontalPadding,
+                        vertical = innerVerticalPadding,
+                    ),
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -1096,7 +1161,7 @@ fun FlatItemLayoutExpressive(
                     ) {
                         leading()
                     }
-                    Spacer(Modifier.width(16.dp))
+                    Spacer(Modifier.width(leadingSpacing))
                 }
                 Column(
                     modifier = Modifier
@@ -1114,6 +1179,36 @@ fun FlatItemLayoutExpressive(
             footer()
         }
     }
+}
+
+/**
+ * Clicks of a flat item. An item with nothing to click is not clickable,
+ * and is reported as disabled only if not [enabled].
+ */
+@Composable
+private fun Modifier.flatItemClickable(
+    onClick: (() -> Unit)?,
+    onLongClick: (() -> Unit)?,
+    enabled: Boolean,
+    interactionSource: MutableInteractionSource?,
+): Modifier {
+    val onClickState = rememberUpdatedState(onClick)
+    if (onClick == null && onLongClick == null) {
+        return this
+            .semantics(mergeDescendants = true) {
+                if (!enabled) disabled()
+            }
+    }
+    return this
+        .combinedClickable(
+            interactionSource = interactionSource,
+            indication = LocalIndication.current,
+            enabled = onClick != null,
+            onLongClick = onLongClick,
+        ) {
+            onClickState.value?.invoke()
+        }
+        .rightClickable(onLongClick)
 }
 
 @Composable
@@ -1204,6 +1299,15 @@ fun rememberSecretAccentColor(
     val accent = if (color.luminance() > 0.5f) accentDark else accentLight
     return accent.combineAlpha(alpha = color.alpha)
 }
+
+@Composable
+fun rememberSecretAccentColor(
+    accentLight: ArgbColor,
+    accentDark: ArgbColor,
+): Color = rememberSecretAccentColor(
+    accentLight = accentLight.toColor(),
+    accentDark = accentDark.toColor(),
+)
 
 @Composable
 fun surfaceShape(shapeState: Int, expressive: Boolean): Shape {
@@ -1349,19 +1453,40 @@ fun BoxScope.VaultItemIcon2(
         is VaultItemIcon.WebsiteIcon,
         is VaultItemIcon.AppIcon,
             -> {
-            FaviconIcon(
-                modifier = modifier
-                    .fillMaxSize()
-                    .padding(3.dp)
-                    .clip(CircleShape),
-                imageModel = {
-                    when (icon) {
-                        is VaultItemIcon.WebsiteIcon -> icon.data
-                        is VaultItemIcon.AppIcon -> icon.data
-                        else -> error("Unreachable statement")
-                    }
-                },
-            )
+            val fallback = when (icon) {
+                is VaultItemIcon.WebsiteIcon -> icon.fallback
+                is VaultItemIcon.AppIcon -> icon.fallback
+            }
+            var failed by remember(icon) {
+                mutableStateOf(false)
+            }
+            if (failed && fallback != null) {
+                VaultItemIcon2(
+                    icon = fallback,
+                    modifier = modifier,
+                    color = color,
+                )
+            } else {
+                FaviconIcon(
+                    modifier = modifier
+                        .fillMaxSize()
+                        .padding(3.dp)
+                        .clip(CircleShape),
+                    imageModel = {
+                        when (icon) {
+                            is VaultItemIcon.WebsiteIcon -> icon.data
+                            is VaultItemIcon.AppIcon -> icon.data
+                        }
+                    },
+                    onError = if (fallback != null) {
+                        {
+                            failed = true
+                        }
+                    } else {
+                        null
+                    },
+                )
+            }
         }
     }
 }

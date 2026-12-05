@@ -1,80 +1,64 @@
 package com.artemchep.keyguard.common.di
 
-import coil3.ComponentRegistry
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
-import coil3.key.Keyer
 import coil3.map.Mapper
 import coil3.network.ktor3.KtorNetworkFetcherFactory
 import coil3.request.Options
 import coil3.request.crossfade
-import com.artemchep.keyguard.feature.favicon.FaviconUrl
+import com.artemchep.keyguard.common.service.icon.IconResolver
+import com.artemchep.keyguard.common.service.icon.coil.installIconRequestComponents
 import com.artemchep.keyguard.feature.favicon.GravatarUrl
 import com.artemchep.keyguard.feature.favicon.PictureUrl
 import io.ktor.client.HttpClient
-import org.kodein.di.DI
-import org.kodein.di.DirectDI
-import org.kodein.di.bindMultiton
-import org.kodein.di.direct
-import org.kodein.di.instance
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
+import org.koin.core.Koin
+import org.koin.core.qualifier.named
+import org.koin.core.scope.Scope
+import org.koin.dsl.module
 
-fun imageLoaderModule(
-    builder: ComponentRegistry.Builder.(directDI: DirectDI) -> Unit,
-) = DI.Module(
-    name = "imageLoader",
-) {
-    bindMultiton<PlatformContext, ImageLoader> { context: PlatformContext ->
-        ImageLoader.Builder(context)
-            .components {
-                val ktorFetcherFactory = KtorNetworkFetcherFactory(
-                    httpClient = {
-                        di.direct.instance<HttpClient>()
-                    },
-                )
-                add(ktorFetcherFactory)
+/** Coil loaders are cached per platform context, matching their resource ownership. */
+class ImageLoaderFactory(private val create: (PlatformContext) -> ImageLoader) {
+    private val lock = SynchronizedObject()
+    private val loaders = mutableMapOf<PlatformContext, ImageLoader>()
 
-                // Extending the image pipeline
-                installFaviconUrlFetcherFactory(
-                    httpClient = {
-                        di.direct.instance<HttpClient>()
-                    },
-                )
-                add(FaviconUrlKeyer())
-                add(GravatarUrlMapper())
-                add(PictureUrlMapper())
+    fun get(context: PlatformContext): ImageLoader = synchronized(lock) {
+        loaders.getOrPut(context) { create(context) }
+    }
+}
 
-                // Platform specific
-                builder(directDI)
+class ImageLoadingModule {
+    val module = module {
+        single<ImageLoaderFactory> {
+            val scope = this
+            // Every plain URL the app loads points at a third party.
+            val httpClient = get<HttpClient>(named("icons"))
+            val iconResolver = get<IconResolver>()
+            ImageLoaderFactory { context ->
+                ImageLoader.Builder(context)
+                    .components {
+                        add(KtorNetworkFetcherFactory(httpClient = { httpClient }))
+                        installIconRequestComponents(iconResolver)
+                        add(GravatarUrlMapper())
+                        add(PictureUrlMapper())
+                    }
+                    .installPlatformDiskCache(scope)
+                    .crossfade(true)
+                    .build()
             }
-            .installPlatformDiskCache(directDI)
-            .crossfade(true)
-            .build()
+        }
     }
 }
 
-fun SingletonImageLoader.setFromDi(di: DI) {
-    setSafe { context ->
-        di.direct.instance<PlatformContext, ImageLoader>(arg = context)
-    }
+fun SingletonImageLoader.setFromKoin(koin: Koin) {
+    setSafe { context -> koin.get<ImageLoaderFactory>().get(context) }
 }
-
-internal expect fun ComponentRegistry.Builder.installFaviconUrlFetcherFactory(
-    httpClient: () -> HttpClient,
-)
 
 internal expect fun ImageLoader.Builder.installPlatformDiskCache(
-    directDI: DirectDI,
+    scope: Scope,
 ): ImageLoader.Builder
-
-class FaviconUrlKeyer : Keyer<FaviconUrl> {
-    override fun key(
-        data: FaviconUrl,
-        options: Options,
-    ): String? {
-        return data.serverId + "|" + data.url
-    }
-}
 
 internal class GravatarUrlMapper : Mapper<GravatarUrl, String> {
     override fun map(

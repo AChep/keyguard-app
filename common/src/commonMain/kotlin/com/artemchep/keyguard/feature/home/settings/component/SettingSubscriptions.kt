@@ -49,9 +49,11 @@ import com.artemchep.keyguard.feature.home.vault.component.Section
 import com.artemchep.keyguard.feature.home.vault.component.surfaceColorAtElevationSemi
 import com.artemchep.keyguard.feature.onboarding.OnboardingCard
 import com.artemchep.keyguard.feature.onboarding.onboardingItemsPremium
+import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.LocalLeContext
-import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.platform.util.hasWebPurchase
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.DefaultEmphasisAlpha
 import com.artemchep.keyguard.ui.FlatSimpleNote
 import com.artemchep.keyguard.ui.FlatTextFieldBadge
@@ -63,23 +65,28 @@ import com.artemchep.keyguard.ui.skeleton.SkeletonText
 import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.theme.combineAlpha
 import com.artemchep.keyguard.ui.theme.infoContainer
-import org.jetbrains.compose.resources.stringResource
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
-import org.kodein.di.DirectDI
-import org.kodein.di.instance
+import org.jetbrains.compose.resources.stringResource
+import org.koin.core.scope.Scope
 
 private const val SubscriptionsCountDefault = 2
 private const val ProductsCountDefault = 1
 
 fun settingSubscriptionsProvider(
-    directDI: DirectDI,
-) = settingSubscriptionsProvider(
-    getSubscriptions = directDI.instance(),
-    getProducts = directDI.instance(),
-)
+    koinScope: Scope,
+): SettingComponent = if (CurrentPlatform.hasWebPurchase()) {
+    settingSubscriptionsWebProvider(
+        getPurchased = koinScope.get(),
+    )
+} else {
+    settingSubscriptionsProvider(
+        getSubscriptions = koinScope.get(),
+        getProducts = koinScope.get(),
+    )
+}
 
 fun settingSubscriptionsProvider(
     getSubscriptions: GetSubscriptions,
@@ -122,38 +129,7 @@ private fun SettingSubscriptions(
     loadableProducts: Loadable<List<Product>?>,
 ) {
     LocalSettingPaneComponents.current.KgBlock {
-        Text(
-            stringResource(Res.string.pref_item_premium_membership_title),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier
-                .padding(horizontal = Dimens.textHorizontalPadding),
-        )
-        Text(
-            stringResource(Res.string.pref_item_premium_membership_text),
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier
-                .padding(top = 4.dp)
-                .padding(horizontal = Dimens.textHorizontalPadding),
-        )
-        Spacer(Modifier.height(8.dp))
-        Row(
-            modifier = Modifier
-                .padding(top = 8.dp, bottom = 16.dp)
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = Dimens.textHorizontalPadding),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            onboardingItemsPremium.forEach { item ->
-                OnboardingCard(
-                    modifier = Modifier
-                        .widthIn(max = 156.dp),
-                    contentModifier = Modifier,
-                    title = stringResource(item.title),
-                    text = stringResource(item.text),
-                    imageVector = item.icon,
-                )
-            }
-        }
+        SettingSubscriptionsHeader()
         Section(text = stringResource(Res.string.pref_item_premium_membership_section_subscriptions_title))
         loadableSubscriptions.fold(
             ifLoading = {
@@ -223,15 +199,50 @@ private fun SettingSubscriptions(
 }
 
 @Composable
+internal fun ColumnScope.SettingSubscriptionsHeader() {
+    Text(
+        stringResource(Res.string.pref_item_premium_membership_title),
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = Modifier
+            .padding(horizontal = Dimens.textHorizontalPadding),
+    )
+    Text(
+        stringResource(Res.string.pref_item_premium_membership_text),
+        style = MaterialTheme.typography.bodyMedium,
+        modifier = Modifier
+            .padding(top = 4.dp)
+            .padding(horizontal = Dimens.textHorizontalPadding),
+    )
+    Spacer(Modifier.height(8.dp))
+    Row(
+        modifier = Modifier
+            .padding(top = 8.dp, bottom = 16.dp)
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = Dimens.textHorizontalPadding),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        onboardingItemsPremium.forEach { item ->
+            OnboardingCard(
+                modifier = Modifier
+                    .widthIn(max = 156.dp),
+                contentModifier = Modifier,
+                title = stringResource(item.title),
+                text = stringResource(item.text),
+                imageVector = item.icon,
+            )
+        }
+    }
+}
+
+@Composable
 private fun SettingSubscriptionSkeletonItem(
     modifier: Modifier = Modifier,
 ) {
     SettingItemLayout(
         modifier = modifier,
         isActive = false,
-        onClick = {
-            // Do nothing
-        },
+        // A skeleton is not a Tab stop.
+        onClick = null,
         title = {
             SkeletonText(
                 modifier = Modifier
@@ -360,7 +371,7 @@ private fun SettingGroupLayout(
 private fun SettingItemLayout(
     modifier: Modifier = Modifier,
     isActive: Boolean,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     title: @Composable ColumnScope.() -> Unit,
     price: @Composable ColumnScope.() -> Unit,
     content: (@Composable FlowRowScope.() -> Unit)? = null,
@@ -399,9 +410,16 @@ private fun SettingItemLayout(
         val updatedOnClick by rememberUpdatedState(onClick)
         Column(
             modifier = Modifier
-                .clickable(role = Role.Button) {
-                    updatedOnClick()
-                }
+                .then(
+                    if (onClick != null) {
+                        Modifier
+                            .clickable(role = Role.Button) {
+                                updatedOnClick?.invoke()
+                            }
+                    } else {
+                        Modifier
+                    },
+                )
                 .padding(Dimens.contentPadding),
         ) {
             val localEmphasis = DefaultEmphasisAlpha

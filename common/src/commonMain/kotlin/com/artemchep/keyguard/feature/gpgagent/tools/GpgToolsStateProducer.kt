@@ -3,6 +3,7 @@ package com.artemchep.keyguard.feature.gpgagent.tools
 import androidx.compose.runtime.Composable
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.ToastMessage
+import com.artemchep.keyguard.common.service.agent.isEligibleForAgent
 import com.artemchep.keyguard.common.service.crypto.GpgKeyMetadataResolver
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpDecryptTextRequest
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpDecryptionWarning
@@ -37,16 +38,19 @@ import com.artemchep.keyguard.common.service.gpgagent.toGpgAgentSecretOrNull
 import com.artemchep.keyguard.common.usecase.CopyText
 import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.common.util.flow.EventFlow
-import com.artemchep.keyguard.feature.auth.common.Validated
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
+import com.artemchep.keyguard.feature.auth.common.Validated
 import com.artemchep.keyguard.feature.auth.common.textFieldHandle
 import com.artemchep.keyguard.feature.filepicker.FilePickerIntent
 import com.artemchep.keyguard.feature.filepicker.FilePickerResult
+import com.artemchep.keyguard.feature.filepicker.droppedFileCopies
 import com.artemchep.keyguard.feature.gpgagent.gpgKeyDescription
+import com.artemchep.keyguard.feature.gpgagent.tools.keypicker.GpgToolsKeyPickerRoute
 import com.artemchep.keyguard.feature.gpgagent.tools.publickey.GpgToolsPublicKeyRoute
 import com.artemchep.keyguard.feature.gpgagent.tools.publickey.createGpgToolsPublicKeyDialogIntent
 import com.artemchep.keyguard.feature.gpgagent.tools.result.GpgToolsResultRoute
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
+import com.artemchep.keyguard.feature.navigation.registerRouteResultReceiver
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
 import com.artemchep.keyguard.res.Res
@@ -71,9 +75,13 @@ import com.artemchep.keyguard.res.result
 import com.artemchep.keyguard.ui.SimpleNote
 import com.artemchep.keyguard.util.io.writeText
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -81,29 +89,31 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
-import org.kodein.di.compose.localDI
-import org.kodein.di.direct
-import org.kodein.di.instance
+import org.koin.compose.currentKoinScope
 
 @Composable
 fun produceGpgToolsState(
     operation: GpgToolsOperation,
-): Loadable<GpgToolsState> = with(localDI().direct) {
+    inputFile: FilePickerResult?,
+): Loadable<GpgToolsState> = with(currentKoinScope()) {
     produceGpgToolsState(
         operation = operation,
-        getCiphers = instance(),
-        fileService = instance(),
-        keyMetadataResolver = instance(),
-        openPgpService = instance(),
-        openPgpVerifier = instance(),
+        inputFile = inputFile,
+        getCiphers = get(),
+        fileService = get(),
+        keyMetadataResolver = get(),
+        openPgpService = get(),
+        openPgpVerifier = get(),
     )
 }
 
 @Composable
 fun produceGpgToolsState(
     operation: GpgToolsOperation,
+    inputFile: FilePickerResult?,
     getCiphers: GetCiphers,
     fileService: FileService,
     keyMetadataResolver: GpgKeyMetadataResolver,
@@ -114,6 +124,7 @@ fun produceGpgToolsState(
     initial = Loadable.Loading,
     args = arrayOf(
         operation,
+        inputFile,
         getCiphers,
         fileService,
         keyMetadataResolver,
@@ -121,14 +132,48 @@ fun produceGpgToolsState(
         openPgpVerifier,
     ),
 ) {
+    gpgToolsStateProducer(
+        operation = operation,
+        inputFile = inputFile,
+        getCiphers = getCiphers,
+        fileService = fileService,
+        keyMetadataResolver = keyMetadataResolver,
+        openPgpService = openPgpService,
+        openPgpVerifier = openPgpVerifier,
+    )
+}
+
+// Keep the state flows and their session-scoped callbacks in one lifecycle scope.
+@Suppress("CyclomaticComplexMethod", "LongMethod")
+suspend fun RememberStateFlowScope.gpgToolsStateProducer(
+    operation: GpgToolsOperation,
+    inputFile: FilePickerResult? = null,
+    getCiphers: GetCiphers,
+    fileService: FileService,
+    keyMetadataResolver: GpgKeyMetadataResolver,
+    openPgpService: GpgOpenPgpService,
+    openPgpVerifier: GpgOpenPgpVerifier,
+    outputCoordinator: GpgToolsOutputCoordinator? = null,
+    operationScope: CoroutineScope? = null,
+): Flow<Loadable<GpgToolsState>> {
     val copyText = copier()
     val filePickerIntentSink = EventFlow<FilePickerIntent<*>>()
     val sideEffects = GpgToolsState.SideEffects(
         filePickerIntentFlow = filePickerIntentSink,
     )
 
+    fun FilePickerResult.toFileRef() = GpgToolsState.FileRef(
+        uri = uri.toString(),
+        name = name,
+        size = size,
+    )
+
     val scopeSink = mutablePersistedFlow("scope") {
-        GpgToolsScope.TEXT.key
+        if (inputFile != null) {
+            GpgToolsScope.FILE.key
+        } else {
+            GpgToolsScope.TEXT.key
+        }
     }
     val scopeFlow = scopeSink
         .map { it.toGpgToolsScopeOrDefault() }
@@ -152,8 +197,18 @@ fun produceGpgToolsState(
     val detachedSignatureTextHandle = textFieldHandle("detached_signature_text")
     val customPublicKeysSink = MutableStateFlow<List<GpgToolsState.CustomPublicKeyItem>>(emptyList())
     var customPublicKeyCounter = 0
-    val inputFileSink = MutableStateFlow<GpgToolsState.FileRef?>(null)
+    val inputFileSink = MutableStateFlow<GpgToolsState.FileRef?>(inputFile?.toFileRef())
     val signatureFileSink = MutableStateFlow<GpgToolsState.FileRef?>(null)
+    // A dropped copy goes once its field no longer holds it.
+    val droppedFiles = droppedFileCopies(fileService)
+    fun syncDroppedFiles() {
+        val uris = setOfNotNull(
+            inputFileSink.value?.uri,
+            signatureFileSink.value?.uri,
+        )
+        droppedFiles.sync(uris)
+    }
+    syncDroppedFiles()
     val selectedPrivateKeyIdSink = mutablePersistedFlow<String?>("selected_private_key_id") {
         null
     }
@@ -174,28 +229,44 @@ fun produceGpgToolsState(
             return
         }
         busySink.value = true
-        action {
+        // A run reads its files after the screen may have closed.
+        val releaseFiles = droppedFiles.lease()
+        val work: suspend () -> Unit = {
             try {
-                block()
+                if (outputCoordinator != null) {
+                    outputCoordinator.run(block)
+                } else {
+                    block()
+                }
                 message(
                     ToastMessage(
                         type = ToastMessage.Type.SUCCESS,
                         title = translate(Res.string.gpg_tools_run_success),
                     ),
                 )
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Throwable) {
-                message(e)
+                val errorResource = e.gpgToolsInputErrorResource(operation)
+                if (errorResource != null) {
+                    message(ToastMessage(
+                        type = ToastMessage.Type.ERROR,
+                        title = translate(errorResource),
+                    ))
+                } else {
+                    message(e)
+                }
             } finally {
                 busySink.value = false
+                releaseFiles()
             }
         }
+        if (operationScope != null) {
+            operationScope.launch(start = CoroutineStart.UNDISPATCHED) { work() }
+        } else {
+            action { work() }
+        }
     }
-
-    fun FilePickerResult.toFileRef() = GpgToolsState.FileRef(
-        uri = uri.toString(),
-        name = name,
-        size = size,
-    )
 
     fun selectFile(target: MutableStateFlow<GpgToolsState.FileRef?>) {
         filePickerIntentSink.emit(
@@ -205,6 +276,7 @@ fun produceGpgToolsState(
             ) { result ->
                 if (result != null) {
                     target.value = result.toFileRef()
+                    syncDroppedFiles()
                 }
             },
         )
@@ -227,21 +299,62 @@ fun produceGpgToolsState(
         )
     }
 
+    suspend fun showResultDialog(
+        output: GpgToolsResultRoute.Args.Output? = null,
+        notes: List<SimpleNote> = emptyList(),
+        fileOutput: GpgToolsResultRoute.Args.FileOutput? = null,
+    ) {
+        if (output == null && fileOutput == null && notes.isEmpty()) {
+            return
+        }
+        val route = GpgToolsResultRoute(
+            args = GpgToolsResultRoute.Args(
+                title = translate(Res.string.result),
+                notes = notes,
+                output = output,
+                fileOutput = fileOutput,
+            ),
+        )
+        navigate(NavigationIntent.NavigateToRoute(route))
+    }
+
+    fun writeOutput(
+        fileName: String,
+        incognito: Boolean = false,
+        block: suspend (uri: String) -> List<SimpleNote>,
+    ) {
+        if (outputCoordinator != null) {
+            launchOperation {
+                var notes: List<SimpleNote> = emptyList()
+                val fileOutput = outputCoordinator.write(fileName, incognito) { uri ->
+                    notes = block(uri)
+                }
+                showResultDialog(notes = notes, fileOutput = fileOutput)
+            }
+        } else {
+            saveAs(fileName) { file ->
+                launchOperation {
+                    val notes = block(file.uri)
+                    showResultDialog(notes = notes)
+                }
+            }
+        }
+    }
+
     fun saveTextOutput(output: String) {
         if (output.isBlank()) {
             return
         }
-        saveAs(fileName = "gpg-output.txt") { file ->
-            launchOperation {
-                withContext(Dispatchers.Default) {
-                    val sink = fileService.writeToFile(file.uri)
-                    try {
-                        sink.writeText(output)
-                    } finally {
-                        sink.close()
-                    }
+        writeOutput(
+            fileName = "gpg-output.txt",
+            incognito = operation == GpgToolsOperation.DECRYPT,
+        ) { uri ->
+            withContext(Dispatchers.Default) {
+                fileService.writeToFile(uri).use { sink ->
+                    sink.writeText(output)
                 }
             }
+            emptyList()
         }
     }
 
@@ -281,23 +394,6 @@ fun produceGpgToolsState(
         )
     }
 
-    suspend fun showResultDialog(
-        output: GpgToolsResultRoute.Args.Output? = null,
-        notes: List<SimpleNote> = emptyList(),
-    ) {
-        if (output == null && notes.isEmpty()) {
-            return
-        }
-        val route = GpgToolsResultRoute(
-            args = GpgToolsResultRoute.Args(
-                title = translate(Res.string.result),
-                notes = notes,
-                output = output,
-            ),
-        )
-        navigate(NavigationIntent.NavigateToRoute(route))
-    }
-
     fun requireInputText(form: GpgToolsForm): String =
         form.textFields.inputText.text
             .takeIf { it.isNotBlank() }
@@ -334,15 +430,6 @@ fun produceGpgToolsState(
         val key = firstOrNull { it.id == selectedId && it.canSign }
             ?: throw IllegalStateException("Selected signing-capable GPG key is no longer available.")
         return key.toPrivateKey()
-    }
-
-    fun List<ResolvedGpgKey>.resolveDecryptKeys(): List<GpgOpenPgpPrivateKey> {
-        val keys = filter { it.canDecrypt }
-            .map { it.toPrivateKey() }
-        if (keys.isEmpty()) {
-            throw IllegalStateException("No decryption-capable private key is available.")
-        }
-        return keys
     }
 
     fun List<ResolvedGpgKey>.resolveVerificationPublicKeys(
@@ -490,20 +577,23 @@ fun produceGpgToolsState(
                     val privateKey = keys.resolveSigningKey(selection)
                     val candidateRevocationKeys = keys.resolveRevocationKeyCandidates(customPublicKeys)
                     val armored = form.controls.armor
-                    saveAs(fileName = input.signatureOutputName(armored)) { output ->
-                        launchOperation {
-                            withContext(Dispatchers.Default) {
-                                openPgpService.signFile(
-                                    GpgOpenPgpSignFileRequest(
-                                        input = fileService.readFromFile(input.uri),
-                                        signatureOutput = fileService.writeToFile(output.uri),
-                                        privateKey = privateKey,
-                                        candidateRevocationKeys = candidateRevocationKeys,
-                                        armored = armored,
-                                    ),
-                                )
+                    writeOutput(fileName = input.signatureOutputName(armored)) { outputUri ->
+                        withContext(Dispatchers.Default) {
+                            fileService.readFromFile(input.uri).use { inputSource ->
+                                fileService.writeToFile(outputUri).use { outputSink ->
+                                    openPgpService.signFile(
+                                        GpgOpenPgpSignFileRequest(
+                                            input = inputSource,
+                                            signatureOutput = outputSink,
+                                            privateKey = privateKey,
+                                            candidateRevocationKeys = candidateRevocationKeys,
+                                            armored = armored,
+                                        ),
+                                    )
+                                }
                             }
                         }
+                        emptyList()
                     }
                 }
 
@@ -513,24 +603,27 @@ fun produceGpgToolsState(
                     val signingPrivateKey = keys.resolveOptionalEncryptionSigningKey(selection)
                     val candidateRevocationKeys = keys.resolveRevocationKeyCandidates(customPublicKeys)
                     val armored = form.controls.armor
-                    saveAs(fileName = input.encryptedOutputName(armored)) { output ->
-                        launchOperation {
-                            withContext(Dispatchers.Default) {
-                                openPgpService.encryptFile(
-                                    GpgOpenPgpEncryptFileRequest(
-                                        input = fileService.readFromFile(input.uri),
-                                        output = fileService.writeToFile(output.uri),
-                                        publicKeys = publicKeys,
-                                        candidateRevocationKeys = candidateRevocationKeys,
-                                        fileName = GpgOpenPgpLiteralFileName.fromUntrusted(
-                                            input.name ?: "message",
+                    writeOutput(fileName = input.encryptedOutputName(armored)) { outputUri ->
+                        withContext(Dispatchers.Default) {
+                            fileService.readFromFile(input.uri).use { inputSource ->
+                                fileService.writeToFile(outputUri).use { outputSink ->
+                                    openPgpService.encryptFile(
+                                        GpgOpenPgpEncryptFileRequest(
+                                            input = inputSource,
+                                            output = outputSink,
+                                            publicKeys = publicKeys,
+                                            candidateRevocationKeys = candidateRevocationKeys,
+                                            fileName = GpgOpenPgpLiteralFileName.fromUntrusted(
+                                                input.name ?: "message",
+                                            ),
+                                            armored = armored,
+                                            signingPrivateKey = signingPrivateKey,
                                         ),
-                                        armored = armored,
-                                        signingPrivateKey = signingPrivateKey,
-                                    ),
-                                )
+                                    )
+                                }
                             }
                         }
+                        emptyList()
                     }
                 }
 
@@ -540,13 +633,17 @@ fun produceGpgToolsState(
                     val publicKeys = keys.resolveVerificationPublicKeys(customPublicKeys)
                     launchOperation {
                         val verification = withContext(Dispatchers.Default) {
-                            openPgpVerifier.verifyFile(
-                                GpgOpenPgpVerifyFileRequest(
-                                    input = fileService.readFromFile(input.uri),
-                                    signatureInput = fileService.readFromFile(signature.uri),
-                                    publicKeys = publicKeys,
-                                ),
-                            )
+                            fileService.readFromFile(input.uri).use { inputSource ->
+                                fileService.readFromFile(signature.uri).use { signatureSource ->
+                                    openPgpVerifier.verifyFile(
+                                        GpgOpenPgpVerifyFileRequest(
+                                            input = inputSource,
+                                            signatureInput = signatureSource,
+                                            publicKeys = publicKeys,
+                                        ),
+                                    )
+                                }
+                            }
                         }
                         showResultDialog(notes = toVerificationNotes(verification))
                     }
@@ -556,34 +653,38 @@ fun produceGpgToolsState(
                     val input = requireInputFile(form)
                     val privateKeys = keys.resolveDecryptKeys()
                     val publicKeys = keys.resolveVerificationPublicKeys(customPublicKeys)
-                    saveAs(fileName = input.decryptedOutputName()) { output ->
-                        launchOperation {
-                            val result = withContext(Dispatchers.Default) {
-                                openPgpService.readFile(
-                                    GpgOpenPgpReadFileRequest(
-                                        input = fileService.readFromFile(input.uri),
-                                        output = fileService.writeToFile(output.uri),
-                                        privateKeys = privateKeys,
-                                        publicKeys = publicKeys,
-                                    ),
-                                )
+                    writeOutput(
+                        fileName = input.decryptedOutputName(),
+                        incognito = true,
+                    ) { outputUri ->
+                        val result = withContext(Dispatchers.Default) {
+                            fileService.readFromFile(input.uri).use { inputSource ->
+                                fileService.writeToFile(outputUri).use { outputSink ->
+                                    openPgpService.readFile(
+                                        GpgOpenPgpReadFileRequest(
+                                            input = inputSource,
+                                            output = outputSink,
+                                            privateKeys = privateKeys,
+                                            publicKeys = publicKeys,
+                                        ),
+                                    )
+                                }
                             }
-                            val notes = when (result) {
-                                is GpgOpenPgpReadFileResult.Message -> toResultNotes(
-                                    verification = result.verification,
-                                    decryptionWarnings = result.warnings,
-                                )
-
-                                is GpgOpenPgpReadFileResult.ClearSigned ->
-                                    toVerificationNotes(result.verification)
-                            }
-                            showResultDialog(
-                                notes = notes,
+                        }
+                        when (result) {
+                            is GpgOpenPgpReadFileResult.Message -> toResultNotes(
+                                verification = result.verification,
+                                decryptionWarnings = result.warnings,
                             )
+
+                            is GpgOpenPgpReadFileResult.ClearSigned ->
+                                toVerificationNotes(result.verification)
                         }
                     }
                 }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Throwable) {
             message(e)
         }
@@ -594,6 +695,7 @@ fun produceGpgToolsState(
             withContext(Dispatchers.Default) {
                 val candidateRevocationKeys = ciphers.toGpgRevocationKeyCandidates()
                 ciphers
+                    .filter { it.isEligibleForAgent() }
                     .mapNotNull { it.toGpgAgentSecretOrNull() }
                     .map { secret ->
                         async {
@@ -610,6 +712,33 @@ fun produceGpgToolsState(
         }
         .distinctUntilChanged()
         .shareInScreenScope()
+
+    fun chooseKeys(
+        mode: GpgToolsKeyPickerRoute.Mode,
+        keys: List<GpgToolsState.KeyItem>,
+        selectedIds: Set<String>,
+    ) {
+        if (busySink.value) return
+        val route = registerRouteResultReceiver(
+            route = GpgToolsKeyPickerRoute(
+                args = GpgToolsKeyPickerRoute.Args(
+                    keys = keys,
+                    selectedIds = selectedIds,
+                    mode = mode,
+                ),
+            ),
+        ) { ids ->
+            // resolveSelection() drops ids that a vault update made unusable
+            // while the picker was open.
+            when (mode) {
+                GpgToolsKeyPickerRoute.Mode.Recipients -> selectedRecipientIdsSink.value = ids
+                GpgToolsKeyPickerRoute.Mode.Signing -> selectedPrivateKeyIdSink.value = ids.singleOrNull()
+                GpgToolsKeyPickerRoute.Mode.OptionalSigning ->
+                    selectedEncryptSigningKeyIdSink.value = ids.singleOrNull()
+            }
+        }
+        navigate(NavigationIntent.NavigateToRoute(route))
+    }
 
     val controlsFlow = combine(
         scopeFlow,
@@ -712,7 +841,7 @@ fun produceGpgToolsState(
     val signModes = GpgToolsSignMode.entries.toImmutableList()
     val verifyModes = GpgToolsVerifyMode.entries.toImmutableList()
 
-    combine(
+    return combine(
         formFlow,
         keysFlow,
         customPublicKeysSink,
@@ -758,6 +887,24 @@ fun produceGpgToolsState(
                     armorSink.value = it
                 }
             },
+            onChooseRecipients = {
+                chooseKeys(
+                    mode = GpgToolsKeyPickerRoute.Mode.Recipients,
+                    keys = keyItems.filter { it.publicKeyAvailable },
+                    selectedIds = selection.selectedRecipientIds,
+                )
+            },
+            onChooseSigningKey = {
+                val optional = operation == GpgToolsOperation.ENCRYPT
+                chooseKeys(
+                    mode = if (optional) GpgToolsKeyPickerRoute.Mode.OptionalSigning
+                    else GpgToolsKeyPickerRoute.Mode.Signing,
+                    keys = keyItems.filter { it.canSign },
+                    selectedIds = setOfNotNull(
+                        if (optional) selection.selectedEncryptSigningKeyId else selection.selectedPrivateKeyId,
+                    ),
+                )
+            },
             onSelectPrivateKey = {
                 selectedPrivateKeyIdSink.value = it
             },
@@ -776,32 +923,42 @@ fun produceGpgToolsState(
             onSelectInputFile = {
                 selectFile(inputFileSink)
             },
+            onDropInputFile = { file ->
+                inputFileSink.value = file.toFileRef()
+                syncDroppedFiles()
+            },
             onClearInputFile = {
                 inputFileSink.value = null
+                syncDroppedFiles()
             },
             onSelectSignatureFile = {
                 selectFile(signatureFileSink)
             },
+            onDropSignatureFile = { file ->
+                signatureFileSink.value = file.toFileRef()
+                syncDroppedFiles()
+            },
             onClearSignatureFile = {
                 signatureFileSink.value = null
+                syncDroppedFiles()
             },
             onAddPublicKey = {
                 val intent = createGpgToolsPublicKeyDialogIntent(
                     args = GpgToolsPublicKeyRoute.Args(
                         publicKey = "",
                     ),
-                ) { newValue ->
-                    if (newValue.isBlank()) {
-                        return@createGpgToolsPublicKeyDialogIntent
-                    }
-
-                    val nextId = customPublicKeyCounter + 1
-                    customPublicKeyCounter = nextId
+                ) { publicKeys ->
+                    // Stored keys are already trimmed, so a set difference dedups new input.
+                    val existingKeys = customPublicKeysSink.value.mapTo(HashSet()) { it.publicKey }
+                    val newItems = (publicKeys.map(String::trim).filter(String::isNotBlank).toSet() - existingKeys)
+                        .map { publicKey ->
+                            GpgToolsState.CustomPublicKeyItem(
+                                id = "custom_public_key_${++customPublicKeyCounter}",
+                                publicKey = publicKey,
+                            )
+                        }
                     customPublicKeysSink.update { items ->
-                        items + GpgToolsState.CustomPublicKeyItem(
-                            id = "custom_public_key_$nextId",
-                            publicKey = newValue,
-                        )
+                        items + newItems
                     }
                 }
                 navigate(intent)
@@ -865,14 +1022,13 @@ private data class GpgToolsForm(
     val busy: Boolean,
 )
 
-private data class ResolvedGpgKey(
+internal data class ResolvedGpgKey(
     val id: String,
     val title: String,
     val privateKeyArmored: String?,
     val publicKeyArmored: String?,
     val fingerprint: String?,
     val authorizedKeys: List<GpgAgentKeyMetadataKey>,
-    val routableKeys: List<GpgAgentKeyMetadataKey>,
 ) {
     private val hasPrivateKey: Boolean
         get() = privateKeyArmored?.isNotBlank() == true
@@ -881,7 +1037,10 @@ private data class ResolvedGpgKey(
         get() = hasPrivateKey && authorizedKeys.any(GpgAgentKeyMetadataKey::canSign)
 
     val canDecrypt: Boolean
-        get() = hasPrivateKey && routableKeys.any(GpgAgentKeyMetadataKey::canDecrypt)
+        // Message decryption matches recipients against the private key packets.
+        // Agent capabilities are narrower (for example, no native X25519), and
+        // current authorization must not prevent decrypting historical messages.
+        get() = hasPrivateKey
 
     fun toPrivateKey() = GpgOpenPgpPrivateKey(
         armored = privateKeyArmored
@@ -925,7 +1084,16 @@ private fun List<ResolvedGpgKey>.resolveSelection(
     )
 }
 
-private fun GpgAgentSecret.toResolvedGpgKey(): ResolvedGpgKey {
+internal fun List<ResolvedGpgKey>.resolveDecryptKeys(): List<GpgOpenPgpPrivateKey> {
+    val keys = filter { it.canDecrypt }
+        .map { it.toPrivateKey() }
+    if (keys.isEmpty()) {
+        throw IllegalStateException("No decryption-capable private key is available.")
+    }
+    return keys
+}
+
+internal fun GpgAgentSecret.toResolvedGpgKey(): ResolvedGpgKey {
     val authorizedKeys = authorizedAgentKeys
     val routableKeys = metadata.routableAgentKeys
         .filter { it.isUsableAgentKey }
@@ -944,7 +1112,6 @@ private fun GpgAgentSecret.toResolvedGpgKey(): ResolvedGpgKey {
         publicKeyArmored = publicKeyArmored,
         fingerprint = fingerprint,
         authorizedKeys = authorizedKeys,
-        routableKeys = routableKeys,
     )
 }
 

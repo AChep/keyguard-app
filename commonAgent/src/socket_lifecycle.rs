@@ -9,7 +9,8 @@
 //! `"GPG agent"`) so diagnostics stay agent-specific while the TOCTOU and
 //! symlink defenses exist in exactly one place. Lifecycle lock files live
 //! under the owner-only Keyguard directory `/tmp/keyguard-<uid>/agent-locks`,
-//! outside socket directories managed by GnuPG.
+//! outside socket directories managed by GnuPG. Sandboxed hosts can select an
+//! equivalent private lock directory within their application container.
 
 use anyhow::{Context, Result};
 use sha2::{Digest, Sha256};
@@ -19,7 +20,7 @@ use std::io::{self, ErrorKind};
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{DirBuilderExt, FileTypeExt, MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::os::unix::io::AsRawFd;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::time::Duration;
 use tokio::net::UnixStream;
 use tokio::sync::oneshot;
@@ -51,6 +52,15 @@ pub fn entry_identity(metadata: &fs::Metadata) -> EntryIdentity {
     }
 }
 
+/// A path to the file open as `fd`: its link in /proc leads to the file
+/// itself, wherever it is now. For a folder, the path of a file in it is
+/// this path joined with the file's name.
+#[cfg(any(target_os = "linux", target_os = "android"))]
+#[must_use]
+pub fn fd_path(fd: &impl AsRawFd) -> PathBuf {
+    PathBuf::from(format!("/proc/self/fd/{}", fd.as_raw_fd()))
+}
+
 /// Returns the real user ID of the current process.
 #[must_use]
 pub fn current_uid() -> libc::uid_t {
@@ -59,7 +69,9 @@ pub fn current_uid() -> libc::uid_t {
     unsafe { libc::getuid() }
 }
 
-fn current_euid() -> libc::uid_t {
+/// Returns the effective user ID of the current process.
+#[must_use]
+pub fn current_euid() -> libc::uid_t {
     // SAFETY: `geteuid` has no preconditions and only reads the effective user
     // ID maintained by the operating system for this process.
     unsafe { libc::geteuid() }
@@ -184,6 +196,59 @@ impl SocketLifecycle {
         self.acquire_lifecycle_lock_in(socket_path, uid, &lock_directory)
     }
 
+    /// Acquires a lifecycle lock in an explicitly selected private directory.
+    ///
+    /// Sandboxed hosts use a stable app-container directory instead of the
+    /// desktop default in `/tmp`. Its parent must already be an owner-only,
+    /// non-symlink directory. Shared ancestors are never created or chmodded.
+    /// The host must keep this directory outside locations that GnuPG removes.
+    ///
+    /// # Errors
+    ///
+    /// Rejects relative paths, parent traversal, unsafe or missing parents,
+    /// and all unsafe lock entries rejected by [`Self::acquire_lifecycle_lock`].
+    pub fn acquire_lifecycle_lock_in_directory(
+        &self,
+        socket_path: &Path,
+        uid: libc::uid_t,
+        lock_directory: &Path,
+    ) -> Result<SocketLifecycleLock> {
+        if !lock_directory.is_absolute()
+            || lock_directory.file_name().is_none()
+            || lock_directory
+                .components()
+                .any(|part| part == Component::ParentDir)
+        {
+            anyhow::bail!("explicit lifecycle lock directory must be an absolute path without parent traversal");
+        }
+        let parent = lock_directory
+            .parent()
+            .context("lifecycle lock directory has no parent")?;
+        let metadata = fs::symlink_metadata(parent)
+            .context("failed to inspect explicit lifecycle lock directory parent")?;
+        let identity = self.validate_owned_directory_metadata(
+            parent,
+            &metadata,
+            uid,
+            "lifecycle lock parent",
+        )?;
+        if metadata.mode() & 0o777 != 0o700 {
+            anyhow::bail!("explicit lifecycle lock directory parent must have mode 0700");
+        }
+        self.ensure_safe_managed_parent_dir(lock_directory, uid)?;
+        let final_metadata = fs::symlink_metadata(parent)?;
+        let final_identity = self.validate_owned_directory_metadata(
+            parent,
+            &final_metadata,
+            uid,
+            "lifecycle lock parent",
+        )?;
+        if final_identity != identity || final_metadata.mode() & 0o777 != 0o700 {
+            anyhow::bail!("explicit lifecycle lock directory parent changed during preparation");
+        }
+        self.acquire_lifecycle_lock_prepared(socket_path, uid, lock_directory)
+    }
+
     fn acquire_lifecycle_lock_in(
         &self,
         socket_path: &Path,
@@ -191,6 +256,15 @@ impl SocketLifecycle {
         lock_directory: &Path,
     ) -> Result<SocketLifecycleLock> {
         self.ensure_lifecycle_lock_directory(lock_directory, uid)?;
+        self.acquire_lifecycle_lock_prepared(socket_path, uid, lock_directory)
+    }
+
+    fn acquire_lifecycle_lock_prepared(
+        &self,
+        socket_path: &Path,
+        uid: libc::uid_t,
+        lock_directory: &Path,
+    ) -> Result<SocketLifecycleLock> {
         let lock_path = lifecycle_lock_path_in(socket_path, lock_directory)?;
         let mut create_options = fs::OpenOptions::new();
         create_options
@@ -603,6 +677,10 @@ impl SocketLifecycle {
     /// Restricts the freshly bound socket at `socket_path` to 0600 and
     /// verifies that its identity did not change while securing it.
     ///
+    /// The mode changes only through an entry that is verified as the bound
+    /// socket and is never a link, so whoever can write the socket's
+    /// directory can not redirect it to another file.
+    ///
     /// # Errors
     ///
     /// Fails when the permissions cannot be applied or the entry was swapped
@@ -613,20 +691,9 @@ impl SocketLifecycle {
         uid: libc::uid_t,
         bound_identity: EntryIdentity,
     ) -> Result<()> {
-        fs::set_permissions(socket_path, fs::Permissions::from_mode(0o600)).with_context(|| {
-            format!(
-                "failed to set permissions on {} socket: {}",
-                self.label,
-                socket_path.display()
-            )
-        })?;
-        let protected_identity = self.owned_socket_identity(socket_path, uid)?;
-        if protected_identity != bound_identity {
-            anyhow::bail!(
-                "{} socket changed while securing it: {}",
-                self.label,
-                socket_path.display()
-            );
+        self.restrict_bound_socket(socket_path, uid, bound_identity)?;
+        if self.owned_socket_identity(socket_path, uid)? != bound_identity {
+            return Err(self.socket_changed(socket_path));
         }
         let socket_mode = fs::symlink_metadata(socket_path)
             .with_context(|| {
@@ -647,6 +714,76 @@ impl SocketLifecycle {
             );
         }
         Ok(())
+    }
+
+    /// Sets mode 0600 on the entry at `socket_path` once it is the socket
+    /// with `bound_identity`. Linux pins the entry with `O_PATH`, without
+    /// following a link, and changes the mode of that inode.
+    #[cfg(any(target_os = "linux", target_os = "android"))]
+    fn restrict_bound_socket(
+        &self,
+        socket_path: &Path,
+        uid: libc::uid_t,
+        bound_identity: EntryIdentity,
+    ) -> Result<()> {
+        let failed = || self.permissions_failed(socket_path);
+        let socket = fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_PATH | libc::O_NOFOLLOW)
+            .open(socket_path)
+            .with_context(failed)?;
+        let metadata = socket.metadata().with_context(failed)?;
+        if self.validate_owned_socket_metadata(socket_path, &metadata, uid)? != bound_identity {
+            return Err(self.socket_changed(socket_path));
+        }
+        fs::set_permissions(fd_path(&socket), fs::Permissions::from_mode(0o600))
+            .with_context(failed)
+    }
+
+    /// Sets mode 0600 on the entry at `socket_path` once it is the socket
+    /// with `bound_identity`, without following a link.
+    #[cfg(not(any(target_os = "linux", target_os = "android")))]
+    fn restrict_bound_socket(
+        &self,
+        socket_path: &Path,
+        uid: libc::uid_t,
+        bound_identity: EntryIdentity,
+    ) -> Result<()> {
+        if self.owned_socket_identity(socket_path, uid)? != bound_identity {
+            return Err(self.socket_changed(socket_path));
+        }
+        let path = std::ffi::CString::new(socket_path.as_os_str().as_bytes())?;
+        // SAFETY: `path` is a NUL-terminated string that outlives the call,
+        // and AT_SYMLINK_NOFOLLOW changes a link itself, never its target.
+        let result = unsafe {
+            libc::fchmodat(
+                libc::AT_FDCWD,
+                path.as_ptr(),
+                0o600,
+                libc::AT_SYMLINK_NOFOLLOW,
+            )
+        };
+        if result != 0 {
+            return Err(io::Error::last_os_error())
+                .with_context(|| self.permissions_failed(socket_path));
+        }
+        Ok(())
+    }
+
+    fn socket_changed(&self, socket_path: &Path) -> anyhow::Error {
+        anyhow::anyhow!(
+            "{} socket changed while securing it: {}",
+            self.label,
+            socket_path.display()
+        )
+    }
+
+    fn permissions_failed(&self, socket_path: &Path) -> String {
+        format!(
+            "failed to set permissions on {} socket: {}",
+            self.label,
+            socket_path.display()
+        )
     }
 
     /// Creates a guard that removes the socket at `socket_path` on drop,
@@ -955,6 +1092,30 @@ mod tests {
         assert!(child.wait().expect("reap peer listener").success());
     }
 
+    fn reacquire_released_lifecycle_lock(
+        mut acquire: impl FnMut() -> Result<SocketLifecycleLock>,
+    ) -> SocketLifecycleLock {
+        // A subprocess spawned by another test can inherit the descriptor
+        // until exec. Wait for those copies to close after dropping our lock.
+        let deadline = Instant::now() + Duration::from_secs(1);
+        loop {
+            match acquire() {
+                Ok(lock) => return lock,
+                Err(error) => {
+                    assert!(
+                        error.to_string().contains("already using socket"),
+                        "unexpected error reacquiring released lifecycle lock: {error:#}"
+                    );
+                    assert!(
+                        Instant::now() < deadline,
+                        "released lifecycle lock remained held: {error:#}"
+                    );
+                }
+            }
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
+
     #[test]
     fn lifecycle_lock_blocks_second_process_and_persists_inode() {
         let tmp = tempdir().expect("tempdir");
@@ -1007,9 +1168,9 @@ mod tests {
         assert_eq!(entry_identity(&released_metadata), original_identity);
         assert_eq!(released_metadata.mode() & 0o7777, LIFECYCLE_LOCK_MODE);
 
-        let reacquired = LIFECYCLE
-            .acquire_lifecycle_lock_in(&socket_path, current_uid(), &lock_directory)
-            .expect("reacquire released lock");
+        let reacquired = reacquire_released_lifecycle_lock(|| {
+            LIFECYCLE.acquire_lifecycle_lock_in(&socket_path, current_uid(), &lock_directory)
+        });
         drop(reacquired);
         assert_eq!(
             entry_identity(&fs::symlink_metadata(&lock_path).expect("final lock metadata")),
@@ -1051,6 +1212,82 @@ mod tests {
             .expect("lock symlink metadata")
             .file_type()
             .is_symlink());
+    }
+
+    #[test]
+    fn explicit_lock_directory_preserves_ancestors_and_serializes_ownership() {
+        let tmp = tempdir().expect("tempdir");
+        let root = tmp.path().join("private-agent");
+        LIFECYCLE
+            .ensure_safe_managed_parent_dir(&root, current_uid())
+            .expect("private root");
+        let original_ancestor_mode = fs::metadata(tmp.path()).unwrap().mode();
+        let directory = root.join("locks");
+        let socket = root.join("agent.sock");
+        let lock = LIFECYCLE
+            .acquire_lifecycle_lock_in_directory(&socket, current_uid(), &directory)
+            .expect("explicit lock");
+        assert!(LIFECYCLE
+            .acquire_lifecycle_lock_in_directory(&socket, current_uid(), &directory)
+            .is_err());
+        let lock_path = lifecycle_lock_path_in(&socket, &directory).unwrap();
+        let identity = entry_identity(&fs::symlink_metadata(&lock_path).unwrap());
+        assert_eq!(fs::metadata(&directory).unwrap().mode() & 0o777, 0o700);
+        assert_eq!(fs::metadata(&lock_path).unwrap().mode() & 0o777, 0o600);
+        assert_eq!(
+            fs::metadata(tmp.path()).unwrap().mode(),
+            original_ancestor_mode
+        );
+        drop(lock);
+        let _next = reacquire_released_lifecycle_lock(|| {
+            LIFECYCLE.acquire_lifecycle_lock_in_directory(&socket, current_uid(), &directory)
+        });
+        assert_eq!(
+            entry_identity(&fs::symlink_metadata(lock_path).unwrap()),
+            identity
+        );
+    }
+
+    #[test]
+    fn explicit_lock_directory_rejects_unsafe_parent_without_chmod_or_creation() {
+        let tmp = tempdir().expect("tempdir");
+        let parent = tmp.path().join("shared");
+        fs::create_dir(&parent).unwrap();
+        fs::set_permissions(&parent, fs::Permissions::from_mode(0o755)).unwrap();
+        let directory = parent.join("locks");
+        let socket = parent.join("agent.sock");
+        assert!(LIFECYCLE
+            .acquire_lifecycle_lock_in_directory(&socket, current_uid(), &directory)
+            .is_err());
+        assert_eq!(fs::metadata(&parent).unwrap().mode() & 0o777, 0o755);
+        assert!(!directory.exists());
+
+        let link = tmp.path().join("linked-parent");
+        symlink(&parent, &link).unwrap();
+        assert!(LIFECYCLE
+            .acquire_lifecycle_lock_in_directory(&socket, current_uid(), &link.join("locks"))
+            .is_err());
+        let missing = tmp.path().join("missing").join("locks");
+        assert!(LIFECYCLE
+            .acquire_lifecycle_lock_in_directory(&socket, current_uid(), &missing)
+            .is_err());
+        assert!(!missing.parent().unwrap().exists());
+    }
+
+    #[test]
+    fn explicit_lock_directory_rejects_relative_paths_and_parent_traversal() {
+        let tmp = tempdir().expect("tempdir");
+        let socket = tmp.path().join("agent.sock");
+        for directory in [
+            PathBuf::from("locks"),
+            PathBuf::from("/"),
+            tmp.path().join("child/../locks"),
+        ] {
+            assert!(LIFECYCLE
+                .acquire_lifecycle_lock_in_directory(&socket, current_uid(), &directory)
+                .is_err());
+        }
+        assert!(!tmp.path().join("locks").exists());
     }
 
     #[test]
@@ -1542,6 +1779,28 @@ mod tests {
 
         assert!(error.to_string().contains("changed while securing it"));
         assert!(socket_path.exists());
+    }
+
+    #[test]
+    fn secure_bound_socket_never_changes_the_target_of_a_swapped_link() {
+        let tmp = tempdir().expect("tempdir");
+        let socket_path = tmp.path().join("agent.sock");
+        let _listener = StdUnixListener::bind(&socket_path).expect("bind socket");
+        let identity = LIFECYCLE
+            .owned_socket_identity(&socket_path, current_uid())
+            .expect("identity");
+        // Whoever can write the directory swaps the socket for a link to
+        // another file of the user.
+        let target = tmp.path().join("profile");
+        fs::write(&target, b"export A=1\n").expect("target");
+        fs::set_permissions(&target, fs::Permissions::from_mode(0o644)).expect("target mode");
+        fs::remove_file(&socket_path).expect("unlink socket");
+        symlink(&target, &socket_path).expect("link");
+
+        assert!(LIFECYCLE
+            .secure_bound_socket(&socket_path, current_uid(), identity)
+            .is_err());
+        assert_eq!(fs::metadata(&target).expect("target").mode() & 0o777, 0o644);
     }
 
     #[test]

@@ -4,30 +4,59 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Password
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
+import arrow.core.Either
+import arrow.core.right
 import com.artemchep.keyguard.common.model.DSecret
+import com.artemchep.keyguard.common.model.TotpCode
 import com.artemchep.keyguard.common.model.TotpToken
-import com.artemchep.keyguard.common.model.ToastMessage
-import com.artemchep.keyguard.common.service.clipboard.ClipboardService
 import com.artemchep.keyguard.common.usecase.CopyText
-import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
+import com.artemchep.keyguard.common.usecase.GetTotpCode
 import com.artemchep.keyguard.feature.attachments.SelectableItemState
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.feature.home.vault.model.VaultItem2
 import com.artemchep.keyguard.feature.home.vault.model.VaultItemIcon
-import com.artemchep.keyguard.feature.navigation.state.TranslatorScope
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.test.TEST_INSTANT
+import com.artemchep.keyguard.test.testCopyText
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertSame
-import kotlin.time.Instant
-import org.jetbrains.compose.resources.PluralStringResource
-import org.jetbrains.compose.resources.StringResource
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 class QuickSearchStateTest {
+    @Test
+    fun `autotype requires an installed executor and unprotected login fields`() {
+        val secret = createSecret(id = "login", login = DSecret.Login(username = "user", password = "password"))
+        assertFalse(QuickSearchActionType.Autotype in quickSearchActionTypes(secret))
+        assertTrue(
+            QuickSearchActionType.Autotype in quickSearchActionTypes(secret, autotypeAvailable = true),
+        )
+        assertFalse(QuickSearchActionType.Autotype in quickSearchActionTypes(
+            secret.copy(reprompt = true), autotypeAvailable = true,
+        ))
+        assertNull(quickSearchAutotypeLogin(secret.copy(login = DSecret.Login())))
+        assertEquals(QuickSearchActionType.CopyPrimary, defaultQuickSearchActionType(secret))
+    }
+
+    @Test
+    fun `autotype supports username only and password only logins`() {
+        val username = quickSearchAutotypeLogin(createSecret(id = "u", login = DSecret.Login(username = "user")))!!
+        assertEquals("user", username.username)
+        assertEquals("", username.password)
+        val password = quickSearchAutotypeLogin(createSecret(id = "p", login = DSecret.Login(password = "secret")))!!
+        assertEquals("", password.username)
+        assertEquals("secret", password.password)
+    }
+
     @Test
     fun `quick search content keeps explicit results`() {
         val first = createVaultItem(id = "first")
@@ -217,6 +246,94 @@ class QuickSearchStateTest {
     }
 
     @Test
+    fun `bank account copies the account number then the PIN`() {
+        val secret = createSecret(
+            type = DSecret.Type.BankAccount,
+        ).copy(
+            bankAccount = DSecret.BankAccount(
+                accountNumber = "000123456789",
+                pin = "1234",
+            ),
+        )
+
+        assertEquals("000123456789", quickSearchPrimaryCopy(secret)?.value)
+        assertEquals("1234", quickSearchSecretCopy(secret)?.value)
+    }
+
+    @Test
+    fun `driver's license copies the license number`() {
+        val secret = createSecret(
+            type = DSecret.Type.DriversLicense,
+        ).copy(
+            driversLicense = DSecret.DriversLicense(
+                firstName = "Jane",
+                licenseNumber = "L0246813",
+            ),
+        )
+
+        assertEquals(
+            QuickSearchCopyValue(
+                value = "L0246813",
+                type = CopyText.Type.LICENSE_NUMBER,
+            ),
+            quickSearchPrimaryCopy(secret),
+        )
+        assertEquals(listOf(QuickSearchActionType.CopyPrimary), quickSearchActionTypes(secret))
+    }
+
+    @Test
+    fun `re-prompt driver's license offers no copy of the license number`() {
+        val secret = createSecret(
+            type = DSecret.Type.DriversLicense,
+        ).copy(
+            driversLicense = DSecret.DriversLicense(
+                licenseNumber = "L0246813",
+            ),
+            reprompt = true,
+        )
+
+        assertNull(quickSearchPrimaryCopy(secret))
+        assertEquals(emptyList(), quickSearchActionTypes(secret))
+    }
+
+    @Test
+    fun `passport copies the passport number`() {
+        val secret = createSecret(
+            type = DSecret.Type.Passport,
+        ).copy(
+            passport = DSecret.Passport(
+                givenName = "Fixture",
+                passportNumber = "0F1234567",
+                nationalIdentificationNumber = "000123456",
+            ),
+        )
+
+        assertEquals(
+            QuickSearchCopyValue(
+                value = "0F1234567",
+                type = CopyText.Type.PASSPORT_NUMBER,
+            ),
+            quickSearchPrimaryCopy(secret),
+        )
+        assertEquals(listOf(QuickSearchActionType.CopyPrimary), quickSearchActionTypes(secret))
+    }
+
+    @Test
+    fun `re-prompt passport offers no copy of the passport number`() {
+        val secret = createSecret(
+            type = DSecret.Type.Passport,
+        ).copy(
+            passport = DSecret.Passport(
+                passportNumber = "0F1234567",
+            ),
+            reprompt = true,
+        )
+
+        assertNull(quickSearchPrimaryCopy(secret))
+        assertEquals(emptyList(), quickSearchActionTypes(secret))
+    }
+
+    @Test
     fun `action types for secure note include value copy only`() {
         val secret = createSecret(
             type = DSecret.Type.SecureNote,
@@ -251,7 +368,7 @@ internal fun createVaultItem(
     folderId = secret.folderId,
     icon = VaultItemIcon.VectorIcon(Icons.Outlined.Password),
     feature = VaultItem2.Item.Feature.None,
-    copyText = createCopyText(),
+    copyText = testCopyText(),
     token = secret.login?.totp?.token,
     passwords = persistentListOf(),
     passkeys = persistentListOf(),
@@ -276,6 +393,10 @@ internal fun createVaultItem(
     ),
 )
 
+/**
+ * A [com.artemchep.keyguard.test.createSecret] whose type-specific payload
+ * defaults to an empty one of the given [type].
+ */
 internal fun createSecret(
     id: String = "cipher",
     type: DSecret.Type = DSecret.Type.Login,
@@ -285,53 +406,17 @@ internal fun createSecret(
     sshKey: DSecret.SshKey? = if (type == DSecret.Type.SshKey) DSecret.SshKey() else null,
     notes: String = "",
     uris: List<DSecret.Uri> = emptyList(),
-): DSecret = DSecret(
+): DSecret = com.artemchep.keyguard.test.createSecret(
     id = id,
-    accountId = "account",
-    folderId = null,
-    organizationId = null,
-    collectionIds = emptySet(),
-    revisionDate = TEST_INSTANT,
-    createdDate = TEST_INSTANT,
-    archivedDate = null,
-    deletedDate = null,
-    service = BitwardenService(),
     name = "Example $id",
-    notes = notes,
-    favorite = false,
-    reprompt = false,
-    synced = true,
-    uris = uris,
+    accountId = "account",
     type = type,
+    notes = notes,
+    uris = uris,
     login = login,
     card = card,
     identity = identity,
     sshKey = sshKey,
-)
-
-internal fun createCopyText(
-    clipboardService: ClipboardService = object : ClipboardService {
-        override fun setPrimaryClip(value: String, concealed: Boolean) = Unit
-
-        override fun clearPrimaryClip() = Unit
-
-        override fun hasCopyNotification(): Boolean = true
-    },
-): CopyText = CopyText(
-    clipboardService = clipboardService,
-    translator = object : TranslatorScope {
-        override suspend fun translate(res: StringResource): String = res.toString()
-
-        override suspend fun translate(res: StringResource, vararg args: Any): String =
-            res.toString()
-
-        override suspend fun translate(
-            res: PluralStringResource,
-            quantity: Int,
-            vararg args: Any,
-        ): String = res.toString()
-    },
-    onMessage = { _: ToastMessage -> },
 )
 
 internal fun createTotp() = DSecret.Login.Totp(
@@ -345,4 +430,19 @@ internal fun createTotp() = DSecret.Login.Totp(
     ),
 )
 
-internal val TEST_INSTANT = Instant.parse("2024-01-01T00:00:00Z")
+internal data object EmptyGetTotpCode : GetTotpCode {
+    override fun invoke(p1: TotpToken): Flow<Either<Throwable, TotpCode>> = emptyFlow()
+}
+
+internal fun successTotpCode(code: String): GetTotpCode = object : GetTotpCode {
+    override fun invoke(p1: TotpToken): Flow<Either<Throwable, TotpCode>> = flowOf(
+        TotpCode(
+            code = code,
+            counter = TotpCode.TimeBasedCounter(
+                timestamp = TEST_INSTANT,
+                expiration = TEST_INSTANT + 30.seconds,
+                duration = 30.seconds,
+            ),
+        ).right(),
+    )
+}

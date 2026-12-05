@@ -8,11 +8,10 @@ import com.artemchep.keyguard.common.model.YUBIKEY_UNLOCK_HKDF_INFO
 import com.artemchep.keyguard.common.service.crypto.CipherEncryptor
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.vault.FingerprintReadWriteRepository
+import com.artemchep.keyguard.common.service.vault.updateIfMaster
 import com.artemchep.keyguard.common.usecase.EnableYubiKeyUnlock
 import com.artemchep.keyguard.common.usecase.GetVaultSession
-import com.artemchep.keyguard.provider.bitwarden.crypto.SymmetricCryptoKey2
-import org.kodein.di.DirectDI
-import org.kodein.di.instance
+import com.artemchep.keyguard.common.service.crypto.SymmetricCryptoKey2
 
 class EnableYubiKeyUnlockImpl(
     private val keyReadWriteRepository: FingerprintReadWriteRepository,
@@ -24,13 +23,6 @@ class EnableYubiKeyUnlockImpl(
         private const val HKDF_LENGTH = 64
         private const val HKDF_SALT_LENGTH = 32
     }
-
-    constructor(directDI: DirectDI) : this(
-        keyReadWriteRepository = directDI.instance(),
-        getVaultSession = directDI.instance(),
-        cryptoGenerator = directDI.instance(),
-        cipherEncryptor = directDI.instance(),
-    )
 
     override fun invoke(
         slot: Int,
@@ -68,7 +60,10 @@ class EnableYubiKeyUnlockImpl(
             hkdfSalt = hkdfSalt,
             encryptedMasterKey = encryptedMasterKey,
         )
-        keyReadWriteRepository.put(tokens.copy(yubiKey = yubiKey))
+        keyReadWriteRepository
+            .updateIfMaster(tokens.master) { latest ->
+                latest.copy(yubiKey = yubiKey)
+            }
             .bind()
     }
 }

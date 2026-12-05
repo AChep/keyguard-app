@@ -1,11 +1,15 @@
 package com.artemchep.keyguard.gpge2e
 
 import com.artemchep.keyguard.common.model.GpgKeyConfig
-import com.artemchep.keyguard.common.service.agent.AgentIpcEndpoint
+import com.artemchep.keyguard.common.service.crypto.GpgKeyImportComponent
+import com.artemchep.keyguard.common.service.crypto.GpgKeyImportError
+import com.artemchep.keyguard.common.service.crypto.GpgKeyImportResult
 import com.artemchep.keyguard.common.service.gpgagent.authorizedAgentKeys
 import com.artemchep.keyguard.common.service.gpgagent.isWindowsNamedPipePath
+import com.artemchep.keyguard.common.service.gpgagent.normalizeGpgFingerprint
 import com.artemchep.keyguard.crypto.NativeGpgKeyGenerator
 import com.artemchep.keyguard.crypto.NativeGpgKeyMetadataResolver
+import com.artemchep.keyguard.util.agentipc.AgentIpcLocation
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermission
@@ -17,6 +21,9 @@ import org.junit.BeforeClass
 import org.junit.Assume.assumeTrue
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class GpgAgentEndToEndTest {
@@ -44,6 +51,7 @@ class GpgAgentEndToEndTest {
 
         private lateinit var workRoot: Path
         private lateinit var serverHome: Path
+        private lateinit var splitPassphraseHome: Path
         private lateinit var clientHome: Path
         private lateinit var gpgAgentSocket: String
         private lateinit var launcher: KeyguardAgentLauncher
@@ -51,6 +59,8 @@ class GpgAgentEndToEndTest {
         private lateinit var generatedModern: TestGpgKey
         private lateinit var generatedRsaKeys: Map<GpgKeyConfig.RsaLength, TestGpgKey>
         private lateinit var generatedKeys: List<GeneratedKeyCase>
+        private lateinit var splitPassphrase: SplitPassphraseKey
+        private lateinit var splitPassphraseImported: TestGpgKey
         private lateinit var clientGpg: GpgCli
         private lateinit var binaryPath: Path
 
@@ -73,14 +83,21 @@ class GpgAgentEndToEndTest {
             restrict(workRoot)
 
             serverHome = workRoot.resolve("s")
+            splitPassphraseHome = workRoot.resolve("p")
             clientHome = workRoot.resolve("c")
 
             binaryPath = buildAndLocateBinary(repoRoot)
 
             // 1) Generate the test keys with a real gpg-agent in the server home.
-            keys = GpgKeyFactory.generate(serverHome)
+            keys = GpgKeyFactory.generate(serverHome, repoRoot)
             // Don't leave the server agent lingering.
             GpgCli(serverHome).gpgconf("--kill", "gpg-agent")
+
+            // 1a) Issue 1684: gpg exports a key whose primary key and subkey use different
+            // passphrases. Keyguard's importer must unlock both before the agent can use it.
+            splitPassphrase = GpgSplitPassphraseKeyFactory.generate(splitPassphraseHome)
+            GpgCli(splitPassphraseHome).gpgconf("--kill", "gpg-agent")
+            splitPassphraseImported = importSplitPassphraseKey(splitPassphrase)
 
             // 1b) Generate keys with Keyguard's OWN generator. These carry Kotlin-computed
             // keygrips in their metadata; the whole point is that gpg's keygrip lookup for
@@ -102,7 +119,7 @@ class GpgAgentEndToEndTest {
                 generatedRsaKeys.map { (length, key) ->
                     GeneratedKeyCase(key, "gen-rsa-${length.size}")
                 }
-            val allKeys = keys.all + generatedKeys.map { it.key }
+            val allKeys = keys.all + generatedKeys.map { it.key } + splitPassphraseImported
 
             // 2) Prepare the client home: it must use OUR socket, not its own agent.
             prepareClientHome(clientHome)
@@ -112,25 +129,20 @@ class GpgAgentEndToEndTest {
 
             // 3) Stand up the Kotlin IPC server + Rust binary at the same
             // endpoint that the real gpg client resolves for this GNUPGHOME.
-            val authToken = ByteArray(32).also { SecureRandom().nextBytes(it) }
-            val processor = TestGpgAgentRequestProcessor(keys = allKeys)
             launcher = KeyguardAgentLauncher(
                 binaryPath = binaryPath,
-                processor = processor,
-                authToken = authToken,
+                processor = TestGpgAgentRequestProcessor(keys = allKeys),
+                authToken = ByteArray(32).also { SecureRandom().nextBytes(it) },
+                gnupgVersion = clientGpg.gnupgVersion(),
             )
-            val ipcEndpoint = if (isWindows()) {
-                AgentIpcEndpoint.WindowsPipe("\\\\.\\pipe\\kg-gpge2e-$token-ipc")
+            val ipcLocation = if (isWindows()) {
+                AgentIpcLocation.WindowsPipe(prefix = "", exactName = "kg-gpge2e-$token-ipc")
             } else {
-                val ipcSocketPath = workRoot.resolve("ipc.sock")
-                AgentIpcEndpoint.UnixSocket(
-                    socketPath = ipcSocketPath,
-                    directory = workRoot,
-                )
+                AgentIpcLocation.UnixDirectory(parent = workRoot.toString(), exactName = "ipc")
             }
             gpgAgentSocket = gpgAgentSocketForClientHome(clientHome)
             prepareGpgAgentSocketDirectory(clientHome, gpgAgentSocket)
-            launcher.start(ipcEndpoint = ipcEndpoint, gpgSocket = gpgAgentSocket)
+            launcher.start(ipcLocation = ipcLocation, gpgSocket = gpgAgentSocket)
         }
 
         @JvmStatic
@@ -139,6 +151,9 @@ class GpgAgentEndToEndTest {
         fun teardown() {
             runCatching { if (::launcher.isInitialized) launcher.stop() }
             runCatching { if (::serverHome.isInitialized) GpgCli(serverHome).gpgconf("--kill", "gpg-agent") }
+            runCatching {
+                if (::splitPassphraseHome.isInitialized) GpgCli(splitPassphraseHome).gpgconf("--kill", "gpg-agent")
+            }
             runCatching { if (::clientHome.isInitialized) GpgCli(clientHome).gpgconf("--kill", "gpg-agent") }
             runCatching { if (::clientHome.isInitialized) GpgCli(clientHome).gpgconf("--remove-socketdir") }
             runCatching { if (::workRoot.isInitialized) workRoot.deleteRecursively() }
@@ -146,7 +161,11 @@ class GpgAgentEndToEndTest {
 
         private fun buildAndLocateBinary(repoRoot: Path): Path {
             val agentDir = repoRoot.resolve("desktopGpgAgent").resolve("src")
-            val build = ProcessBuilder("cargo", "build", "--release")
+            val targetDir = repoRoot.resolve("target")
+            val build = ProcessBuilder(
+                "cargo", "build", "--release",
+                "--target-dir", targetDir.toString(),
+            )
                 .directory(agentDir.toFile())
                 .redirectOutput(ProcessBuilder.Redirect.INHERIT)
                 .redirectError(ProcessBuilder.Redirect.INHERIT)
@@ -154,8 +173,7 @@ class GpgAgentEndToEndTest {
             require(build.waitFor() == 0) {
                 "cargo build --release failed for $agentDir"
             }
-            val binary = agentDir
-                .resolve("target")
+            val binary = targetDir
                 .resolve("release")
                 .resolve(executableName("keyguard-gpg-agent"))
             require(Files.isExecutable(binary)) {
@@ -166,19 +184,11 @@ class GpgAgentEndToEndTest {
 
         private fun keyguardGeneratedKey(config: GpgKeyConfig): TestGpgKey {
             val generated = NativeGpgKeyGenerator.generate(config)
-            val resolution = NativeGpgKeyMetadataResolver.resolve(
-                privateKeyArmored = generated.privateKeyArmored,
-                publicKeyArmored = generated.publicKeyArmored,
-                fingerprint = generated.fingerprint,
-            )
-                ?: error("Could not resolve agent metadata for the generated test key")
-            return TestGpgKey(
+            return keyguardTestKey(
                 name = config.userId,
                 privateKeyArmored = generated.privateKeyArmored,
                 publicKeyArmored = generated.publicKeyArmored,
-                primaryFingerprint = generated.fingerprint,
-                // The Kotlin-computed keygrips — gpg's keygrip lookup must match these.
-                metadataKeys = resolution.authorizedAgentKeys,
+                fingerprint = generated.fingerprint,
             )
         }
 
@@ -370,7 +380,7 @@ class GpgAgentEndToEndTest {
             )
             try {
                 defaultLauncher.start(
-                    ipcEndpoint = AgentIpcEndpoint.UnixSocket(caseRoot.resolve("ipc.sock"), caseRoot),
+                    ipcLocation = AgentIpcLocation.UnixDirectory(parent = caseRoot.toString(), exactName = "ipc"),
                     environmentOverrides = environment,
                 )
                 externalSocketDirectory = !socketDirectory.toRealPath().startsWith(home.toRealPath())
@@ -380,6 +390,8 @@ class GpgAgentEndToEndTest {
                     stdin = "Default path signing test\n".encodeToByteArray(),
                 )
                 assertTrue(signed.isSuccess, signed.toString())
+                // This launcher passes no client version, so the agent reports its fallback.
+                assertNoVersionWarning(signed.stderr)
                 val verified = gpg.run("--no-autostart", "--verify", stdin = signed.stdout.encodeToByteArray())
                 assertTrue(verified.isSuccess, verified.toString())
                 assertEquals("# persistent\nno-autostart\n", Files.readString(commonConfig))
@@ -422,6 +434,19 @@ class GpgAgentEndToEndTest {
     @Test
     fun `nistp256 sign and verify`() = signAndVerify(keys.nistp256, "nistp256")
 
+    @Test
+    fun `nistp384 sign and verify`() = signAndVerify(keys.nistp384, "nistp384")
+
+    @Test
+    fun `nistp521 sign and verify`() = signAndVerify(keys.nistp521, "nistp521")
+
+    @Test
+    fun `secp256k1 sign and verify`() = signAndVerify(keys.secp256k1, "secp256k1")
+
+    @Test
+    fun `secp256k1 high-S certificate sign and verify`() =
+        signAndVerify(keys.secp256k1HighS, "secp256k1-high-s")
+
     // ---- DECRYPT tests ---------------------------------------------------------------
 
     @Test
@@ -432,6 +457,12 @@ class GpgAgentEndToEndTest {
 
     @Test
     fun `nistp256 ecdh encrypt and decrypt`() = encryptAndDecrypt(keys.nistp256, "nistp256")
+
+    @Test
+    fun `nistp384 ecdh encrypt and decrypt`() = encryptAndDecrypt(keys.nistp384, "nistp384")
+
+    @Test
+    fun `nistp521 ecdh encrypt and decrypt`() = encryptAndDecrypt(keys.nistp521, "nistp521")
 
     // ---- Keyguard-GENERATED key tests ------------------------------------------------
 
@@ -468,7 +499,107 @@ class GpgAgentEndToEndTest {
         assertEquals(expectedLabels, generatedKeys.map { it.label }.toSet())
     }
 
+    // ---- Split passphrase import tests (issue 1684) ----------------------------------
+
+    @Test
+    fun `split passphrase key without passphrases reports both components locked`() {
+        val result = assertIs<GpgKeyImportResult.NeedsPassphrase>(splitPassphrase.import())
+
+        assertEquals(emptySet(), result.unlockingPassphraseIndexes)
+        assertLockedComponents(
+            expected = listOf(splitPassphrase.primary, splitPassphrase.subkey),
+            actual = result.lockedComponents,
+        )
+    }
+
+    @Test
+    fun `split passphrase key with the primary passphrase reports the subkey locked`() {
+        val result = assertIs<GpgKeyImportResult.NeedsPassphrase>(
+            splitPassphrase.import(splitPassphrase.primaryPassphrase),
+        )
+
+        assertEquals(setOf(0), result.unlockingPassphraseIndexes)
+        assertLockedComponents(
+            expected = listOf(splitPassphrase.subkey),
+            actual = result.lockedComponents,
+        )
+    }
+
+    @Test
+    fun `split passphrase key with the subkey passphrase reports the primary key locked`() {
+        val result = assertIs<GpgKeyImportResult.NeedsPassphrase>(
+            splitPassphrase.import(splitPassphrase.subkeyPassphrase),
+        )
+
+        assertEquals(setOf(0), result.unlockingPassphraseIndexes)
+        assertLockedComponents(
+            expected = listOf(splitPassphrase.primary),
+            actual = result.lockedComponents,
+        )
+    }
+
+    @Test
+    fun `split passphrase key with a wrong passphrase is invalid`() {
+        assertEquals(
+            GpgKeyImportResult.Error(GpgKeyImportError.InvalidPassphrase),
+            splitPassphrase.import("wrong-1684"),
+        )
+    }
+
+    @Test
+    fun `split passphrase key with both passphrases imports with gpg keygrips`() {
+        // Setup imported the key with both passphrases; it fails if the import does.
+        assertEquals(
+            splitPassphrase.primary.fingerprint.normalizeGpgFingerprint(),
+            splitPassphraseImported.primaryFingerprint.normalizeGpgFingerprint(),
+        )
+        // The agent finds a key by the keygrip gpg computes for its public part.
+        assertEquals(
+            splitPassphrase.components.map { it.keygrip.uppercase() }.toSet(),
+            splitPassphraseImported.metadataKeys.map { it.keygrip.trim().uppercase() }.toSet(),
+        )
+    }
+
+    @Test
+    fun `split passphrase key sign and verify`() =
+        signAndVerify(splitPassphraseImported, "split-passphrase")
+
+    @Test
+    fun `split passphrase key encrypt and decrypt`() =
+        encryptAndDecrypt(splitPassphraseImported, "split-passphrase")
+
+    private fun assertLockedComponents(
+        expected: List<SplitPassphraseKey.Component>,
+        actual: List<GpgKeyImportComponent>,
+    ) {
+        assertEquals(expected.size, actual.size, "Unexpected locked components: $actual")
+        expected.zip(actual).forEach { (gpgComponent, component) ->
+            val message = "gpg reports $gpgComponent, Keyguard reports $component"
+            assertEquals(
+                gpgComponent.fingerprint.normalizeGpgFingerprint(),
+                component.fingerprint.normalizeGpgFingerprint(),
+                message,
+            )
+            assertEquals(
+                gpgComponent.keyId.normalizeGpgFingerprint(),
+                component.keyId.normalizeGpgFingerprint(),
+                message,
+            )
+            assertEquals(gpgComponent == splitPassphrase.primary, component.primary, message)
+            assertEquals(gpgComponent.canSign, component.canSign, message)
+            assertEquals(gpgComponent.canEncrypt, component.canEncrypt, message)
+            assertNotNull(component.algorithm, message)
+        }
+    }
+
     // ---- Raw Assuan failure-path tests ----------------------------------------------
+
+    @Test
+    fun `assuan reports the selected GnuPG version`() {
+        val expected = clientGpg.gnupgVersion()
+        val transcript = assuanTranscript("GETINFO version\n", "RESET\n", "GETINFO version\n", "BYE\n")
+        assertEquals(2, transcript.count { it == "D $expected" }, transcript.joinToString("\n"))
+    }
 
     @Test
     fun `assuan keyinfo lists served keys`() {
@@ -666,6 +797,7 @@ class GpgAgentEndToEndTest {
             "clearsign for $algo failed (exit ${signResult.exitCode}):\n${signResult.stderr}",
         )
         val signed = signResult.stdout
+        assertNoVersionWarning(signResult.stderr)
         assertTrue(
             signed.contains("BEGIN PGP SIGNED MESSAGE"),
             "clearsign for $algo produced no signed message:\n$signed\n${signResult.stderr}",
@@ -718,6 +850,12 @@ class GpgAgentEndToEndTest {
             secret, decryptResult.stdout,
             "decrypt for $algo recovered the wrong plaintext:\n${decryptResult.stderr}",
         )
+        assertNoVersionWarning(decryptResult.stderr)
+    }
+
+    private fun assertNoVersionWarning(stderr: String) {
+        assertFalse(stderr.contains("server_version_mismatch"), stderr)
+        assertFalse(stderr.contains("server 'gpg-agent' is older"), stderr)
     }
 
     private fun assertPkdecryptFailure(
@@ -786,5 +924,49 @@ class GpgAgentEndToEndTest {
         }
 }
 
+private fun importSplitPassphraseKey(key: SplitPassphraseKey): TestGpgKey {
+    val result = key.import(key.primaryPassphrase, key.subkeyPassphrase)
+    val imported = (result as? GpgKeyImportResult.Success)?.gpgKey
+        ?: error("Expected the split passphrase key to import, got: $result")
+    return keyguardTestKey(
+        name = key.userId,
+        privateKeyArmored = imported.privateKeyArmored,
+        publicKeyArmored = imported.publicKeyArmored,
+        fingerprint = imported.fingerprint,
+    )
+}
+
+private fun keyguardTestKey(
+    name: String,
+    privateKeyArmored: String,
+    publicKeyArmored: String,
+    fingerprint: String,
+): TestGpgKey {
+    val resolution = NativeGpgKeyMetadataResolver.resolve(
+        privateKeyArmored = privateKeyArmored,
+        publicKeyArmored = publicKeyArmored,
+        fingerprint = fingerprint,
+    )
+        ?: error("Could not resolve agent metadata for the test key $name")
+    return TestGpgKey(
+        name = name,
+        privateKeyArmored = privateKeyArmored,
+        publicKeyArmored = publicKeyArmored,
+        primaryFingerprint = fingerprint,
+        // The Kotlin-computed keygrips — gpg's keygrip lookup must match these.
+        metadataKeys = resolution.authorizedAgentKeys,
+    )
+}
+
 private fun isWindows(): Boolean =
     System.getProperty("os.name").startsWith("Windows", ignoreCase = true)
+
+private fun GpgCli.gnupgVersion(): String {
+    val result = run("--no-options", "--batch", "--no-autostart", "--with-colons", "--list-config", "version")
+    assertEquals(0, result.exitCode, result.stderr)
+    val versions = result.stdout.lines()
+        .map { it.trim() }
+        .filter { it.startsWith("cfg:version:") }
+    assertEquals(1, versions.size, "gpg did not report a single version:\n${result.stdout}")
+    return versions.single().removePrefix("cfg:version:")
+}

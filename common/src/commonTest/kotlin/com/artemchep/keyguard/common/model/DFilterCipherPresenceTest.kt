@@ -1,16 +1,13 @@
 package com.artemchep.keyguard.common.model
 
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
-import com.artemchep.keyguard.feature.home.vault.search.TEST_INSTANT
-import com.artemchep.keyguard.feature.home.vault.search.createSecret
-import kotlinx.coroutines.test.runTest
-import org.kodein.di.DI
-import org.kodein.di.DirectDI
-import org.kodein.di.direct
+import com.artemchep.keyguard.test.TEST_INSTANT
+import com.artemchep.keyguard.test.createSecret
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlinx.coroutines.test.runTest
 
 class DFilterCipherPresenceTest {
     private val totp = DSecret.Login.Totp(
@@ -97,14 +94,14 @@ class DFilterCipherPresenceTest {
 
     private val presence = DFilterCipherPresence.of(ciphers) { it }
 
-    private val di: DirectDI = DI {}.direct
+    private val filterContext = testCipherFilterContext()
 
     private suspend fun assertEquivalent(
         primitive: DFilter.Primitive,
         ciphers: List<DSecret> = this.ciphers,
         presence: DFilterCipherPresence = this.presence,
     ) {
-        val predicate = primitive.prepare(di, ciphers)
+        val predicate = primitive.prepare(filterContext, ciphers)
         val expected = ciphers.any(predicate)
         val actual = primitive.existsIn(presence)
         assertEquals(
@@ -209,6 +206,7 @@ class DFilterCipherPresenceTest {
     fun `non-indexable primitives return null`() = runTest {
         assertNull(DFilter.ByPasswordValue(value = "x").existsIn(presence))
         assertNull(DFilter.ByWeakSshKeys.existsIn(presence))
+        assertNull(DFilter.ByUnusableSshCertificates.existsIn(presence))
         assertNull(DFilter.ByUnusableGpgKeys.existsIn(presence))
         assertNull(DFilter.ByWeakGpgKeys.existsIn(presence))
         assertNull(DFilter.ByGpgKeyPublishing.existsIn(presence))
@@ -219,6 +217,7 @@ class DFilterCipherPresenceTest {
         assertNull(DFilter.ByExpiring.existsIn(presence))
         assertNull(DFilter.ByUnsecureWebsites.existsIn(presence))
         assertNull(DFilter.ByTfaWebsites.existsIn(presence))
+        assertNull(DFilter.ByUnusableTfa.existsIn(presence))
         assertNull(DFilter.ByPasskeyWebsites.existsIn(presence))
         assertNull(DFilter.ByDuplicateWebsites.existsIn(presence))
         assertNull(DFilter.ByBroadWebsites.existsIn(presence))

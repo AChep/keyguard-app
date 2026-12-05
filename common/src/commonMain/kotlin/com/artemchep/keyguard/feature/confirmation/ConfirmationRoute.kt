@@ -2,12 +2,15 @@ package com.artemchep.keyguard.feature.confirmation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.artemchep.keyguard.feature.filepicker.FilePickerResult
+import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.feature.navigation.DialogRouteForResult
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.RouteResultTransmitter
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.platform.parcelize.LeParcelable
 import com.artemchep.keyguard.platform.parcelize.LeParcelize
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.serialization.Serializable
 
 class ConfirmationRoute(
@@ -20,6 +23,16 @@ class ConfirmationRoute(
         val message: String? = null,
         val items: List<Item<Any?>> = emptyList(),
         val docUrl: String? = null,
+        /**
+         * Cross-field errors keyed by string item key, evaluated on every form change. An
+         * error is a resource, or text formatted up front when the resource takes arguments.
+         */
+        val validate: ((Map<String, Any?>) -> Map<String, TextHolder>)? = null,
+        /**
+         * Keys of the items to hide, evaluated on every form change. A hidden item keeps
+         * its value for when it shows again, but is not validated or confirmed.
+         */
+        val hidden: ((Map<String, Any?>) -> Set<String>)? = null,
     ) {
         sealed interface Item<out T> {
             val key: String
@@ -48,6 +61,10 @@ class ConfirmationRoute(
                  * value, `false` otherwise.
                  */
                 val canBeEmpty: Boolean = true,
+                /** Keep this input only in the live form, never in restoration state or native snapshots. */
+                val ephemeral: Boolean = false,
+                /** `false` if the value may hold line breaks. */
+                val singleLine: Boolean = true,
             ) : Item<String> {
                 enum class Type {
                     Text,
@@ -64,6 +81,8 @@ class ConfirmationRoute(
                 override val key: String,
                 override val value: String = "",
                 override val enabled: Boolean = true,
+                /** A label above the options; `null` shows the options alone. */
+                val title: String? = null,
                 val items: List<Item>,
                 val docs: Map<String, Doc> = emptyMap(),
             ) : Item<String> {
@@ -85,6 +104,7 @@ class ConfirmationRoute(
                 override val value: File? = null,
                 override val enabled: Boolean = true,
                 val title: String,
+                val mimeTypes: List<String>,
             ) : Item<FileItem.File?> {
                 @LeParcelize
                 @Serializable
@@ -107,6 +127,12 @@ class ConfirmationRoute(
         )
     }
 }
+
+fun FilePickerResult.toConfirmationFile() = ConfirmationRoute.Args.Item.FileItem.File(
+    uri = uri.toString(),
+    name = name,
+    size = size,
+)
 
 fun RememberStateFlowScope.createConfirmationDialogIntent(
     confirmationRouteFactory: ConfirmationRouteFactory,
@@ -135,6 +161,7 @@ inline fun <reified T> RememberStateFlowScope.createConfirmationDialogIntent(
     noinline icon: (@Composable () -> Unit)? = null,
     title: String? = null,
     message: String? = null,
+    noinline validate: ((Map<String, Any?>) -> Map<String, TextHolder>)? = null,
     noinline onSuccess: (T) -> Unit,
 ): NavigationIntent {
     val route = confirmationRouteFactory.registerRouteResultReceiver(
@@ -143,6 +170,7 @@ inline fun <reified T> RememberStateFlowScope.createConfirmationDialogIntent(
             title = title,
             message = message,
             items = listOf(item),
+            validate = validate,
         ),
     ) { result ->
         if (result is ConfirmationResult.Confirm) {
@@ -154,4 +182,42 @@ inline fun <reified T> RememberStateFlowScope.createConfirmationDialogIntent(
         }
     }
     return NavigationIntent.NavigateToRoute(route)
+}
+
+/** Shows a confirmation dialog with the [args] and suspends until it closes. */
+suspend fun RememberStateFlowScope.awaitConfirmation(
+    confirmationRouteFactory: ConfirmationRouteFactory,
+    args: ConfirmationRoute.Args,
+): ConfirmationResult {
+    val deferred = CompletableDeferred<ConfirmationResult>()
+    val route = confirmationRouteFactory.registerRouteResultReceiver(
+        args = args,
+    ) { result ->
+        deferred.complete(result)
+    }
+    navigate(NavigationIntent.NavigateToRoute(route))
+    return deferred.await()
+}
+
+/**
+ * Shows a single-item confirmation dialog and suspends until it closes.
+ * Returns `null` if the dialog was denied or dismissed.
+ */
+suspend inline fun <reified T> RememberStateFlowScope.awaitConfirmationDialog(
+    confirmationRouteFactory: ConfirmationRouteFactory,
+    item: ConfirmationRoute.Args.Item<T>,
+    noinline icon: (@Composable () -> Unit)? = null,
+    title: String? = null,
+    message: String? = null,
+): T? {
+    val result = awaitConfirmation(
+        confirmationRouteFactory = confirmationRouteFactory,
+        args = ConfirmationRoute.Args(
+            icon = icon,
+            title = title,
+            message = message,
+            items = listOf(item),
+        ),
+    ) as? ConfirmationResult.Confirm
+    return result?.data?.get(item.key) as? T
 }

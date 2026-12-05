@@ -13,18 +13,115 @@
 #include <string.h>
 #include <math.h>
 
-typedef void (*kg_biometrics_callback_t)(bool success, const char *error);
+#include "main_thread.h"
+
+typedef void (*kg_biometrics_callback_t)(int32_t status, const char *error);
 typedef void (*kg_hotkey_callback_t)(int32_t hotkey_id);
+typedef void (*kg_power_callback_t)(int32_t event);
+
+// Mirrors `REGISTER_STATUS_INTERNAL_ERROR` in `ffi.rs`.
+static const int32_t KGNativeInternalError = -5;
+
+@interface KGPowerObserver : NSObject
+@property(nonatomic, assign) kg_power_callback_t callback;
+@property(nonatomic, strong) NSMutableArray<id> *tokens;
+@end
+
+@implementation KGPowerObserver
+@end
+
+static NSMutableDictionary<NSNumber *, KGPowerObserver *> *kg_power_registry(void) {
+    static NSMutableDictionary<NSNumber *, KGPowerObserver *> *registry;
+    static dispatch_once_t once_token;
+    dispatch_once(&once_token, ^{
+        registry = [[NSMutableDictionary alloc] init];
+    });
+    return registry;
+}
+
+static int32_t kg_power_next_id = 1;
+
+int32_t kg_register_native_power_events(kg_power_callback_t callback) {
+    if (callback == NULL) {
+        return KGNativeInternalError;
+    }
+    __block int32_t result = KGNativeInternalError;
+    kg_run_on_main(^{
+        KGPowerObserver *entry = [[KGPowerObserver alloc] init];
+        entry.callback = callback;
+        entry.tokens = [[NSMutableArray alloc] init];
+        NSNotificationCenter *center = NSWorkspace.sharedWorkspace.notificationCenter;
+        // Matches DesktopPowerEvent in the JVM bridge. Use synchronous
+        // delivery: the will-sleep notification must wait for the lock.
+        NSArray<NSNotificationName> *names = @[
+            NSWorkspaceScreensDidSleepNotification,
+            NSWorkspaceScreensDidWakeNotification,
+            NSWorkspaceWillSleepNotification,
+            NSWorkspaceDidWakeNotification,
+        ];
+        for (NSUInteger index = 0; index < names.count; index++) {
+            const int32_t event = (int32_t)index + 1;
+            id token = [center addObserverForName:names[index]
+                                          object:nil
+                                           queue:nil
+                                      usingBlock:^(NSNotification *_note) {
+                (void)_note;
+                kg_run_on_main(^{
+                    if (entry.callback != NULL) {
+                        entry.callback(event);
+                    }
+                });
+            }];
+            [entry.tokens addObject:token];
+        }
+        const int32_t registration_id = kg_power_next_id++;
+        kg_power_registry()[@(registration_id)] = entry;
+        result = registration_id;
+    });
+    return result;
+}
+
+bool kg_unregister_native_power_events(int32_t registration_id) {
+    __block bool result = false;
+    kg_run_on_main(^{
+        NSNumber *key = @(registration_id);
+        KGPowerObserver *entry = kg_power_registry()[key];
+        if (entry == nil) {
+            return;
+        }
+        entry.callback = NULL;
+        NSNotificationCenter *center = NSWorkspace.sharedWorkspace.notificationCenter;
+        for (id token in entry.tokens) {
+            [center removeObserver:token];
+        }
+        [entry.tokens removeAllObjects];
+        [kg_power_registry() removeObjectForKey:key];
+        result = true;
+    });
+    return result;
+}
 
 static NSString *const KGAccountName = @"com.artemchep.keyguard";
+
+// Mirrors `ChallengeStatus` in `biometrics.rs`.
+static const int32_t KGBiometricsStatusSuccess = 0;
+static const int32_t KGBiometricsStatusUserCanceled = 1;
+static const int32_t KGBiometricsStatusSecurityDeviceLocked = 3;
+static const int32_t KGBiometricsStatusUnavailable = 4;
+static const int32_t KGBiometricsStatusUserPrefersPassword = 5;
+static const int32_t KGBiometricsStatusUnknown = 6;
 static const OSType KGHotKeySignature = 'KGHK';
 static const int32_t KGHotKeyUnavailable = -4;
-static const int32_t KGHotKeyInternalError = -5;
 
 @interface KGHotKeyEntry : NSObject
 @property(nonatomic, assign) EventHotKeyRef ref;
 @property(nonatomic, assign) kg_hotkey_callback_t callback;
 @property(nonatomic, assign, getter=isPressed) BOOL pressed;
+@property(nonatomic, assign) uint32_t keyCode;
+@property(nonatomic, assign) uint32_t modifiers;
+// Zero for keys registered by a fixed key code.
+@property(nonatomic, assign) unichar character;
+@property(nonatomic, assign) uint32_t fallbackKeyCode;
 @end
 
 @implementation KGHotKeyEntry
@@ -86,11 +183,7 @@ int32_t kg_get_system_accent_color(void) {
         result = (int32_t)argb;
     };
 
-    if ([NSThread isMainThread]) {
-        block();
-    } else {
-        dispatch_sync(dispatch_get_main_queue(), block);
-    }
+    kg_run_on_main(block);
 
     return result;
 }
@@ -190,33 +283,182 @@ static bool kg_install_hotkey_handler(void) {
     return true;
 }
 
-static int32_t kg_register_global_hotkey_inner(
+static unichar kg_ascii_lowercase(unichar character) {
+    return character >= 'A' && character <= 'Z' ? (unichar) (character + ('a' - 'A')) : character;
+}
+
+// Letters and digits arrive as (character << 16) | fallback key code. Carbon
+// matches physical key codes, so find the key that types the character in the
+// current Latin layout; the recorder captured that key label. Like Chromium's
+// layout-aware global shortcuts. Only the main key block is searched, so a
+// digit never resolves to the keypad. The layout is NULL when unavailable.
+static uint32_t kg_hotkey_key_code_in_layout(
+        const UCKeyboardLayout *layout,
+        unichar character,
+        uint32_t fallback
+) {
+    if (layout == NULL) {
+        return fallback;
+    }
+
+    const unichar target = kg_ascii_lowercase(character);
+    for (UInt16 key_code = 0; key_code < kVK_F17; key_code++) {
+        UInt32 dead_key_state = 0;
+        UniChar chars[4];
+        UniCharCount length = 0;
+        const OSStatus status = UCKeyTranslate(
+                layout,
+                key_code,
+                kUCKeyActionDown,
+                0,
+                LMGetKbdType(),
+                kUCKeyTranslateNoDeadKeysMask,
+                &dead_key_state,
+                sizeof(chars) / sizeof(chars[0]),
+                &length,
+                chars
+        );
+        if (status == noErr && length == 1 && kg_ascii_lowercase(chars[0]) == target) {
+            return key_code;
+        }
+    }
+    return fallback;
+}
+
+// The returned layout is owned by the source and lives until it is released.
+static const UCKeyboardLayout *kg_hotkey_layout_of(TISInputSourceRef source) {
+    if (source == NULL) {
+        return NULL;
+    }
+
+    CFDataRef data = TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData);
+    return data == NULL ? NULL : (const UCKeyboardLayout *) CFDataGetBytePtr(data);
+}
+
+static uint32_t kg_hotkey_key_code_for_character(unichar character, uint32_t fallback) {
+    TISInputSourceRef source = TISCopyCurrentASCIICapableKeyboardLayoutInputSource();
+    const uint32_t result =
+            kg_hotkey_key_code_in_layout(kg_hotkey_layout_of(source), character, fallback);
+    if (source != NULL) {
+        CFRelease(source);
+    }
+    return result;
+}
+
+static OSStatus kg_register_event_hotkey(
+        int32_t hotkey_id,
         uint32_t key_code,
         uint32_t modifiers,
-        kg_hotkey_callback_t callback
+        EventHotKeyRef *hotkey_ref
 ) {
-    if (callback == NULL) {
-        return KGHotKeyInternalError;
-    }
-
-    if (!kg_install_hotkey_handler()) {
-        return KGHotKeyInternalError;
-    }
-
-    const int32_t hotkey_id = kg_hotkey_next_id++;
     const EventHotKeyID event_hotkey_id = {
             .signature = KGHotKeySignature,
             .id = (UInt32) hotkey_id,
     };
-    EventHotKeyRef hotkey_ref = NULL;
-    const OSStatus status = RegisterEventHotKey(
+    return RegisterEventHotKey(
             key_code,
             modifiers,
             event_hotkey_id,
             GetApplicationEventTarget(),
             0,
-            &hotkey_ref
+            hotkey_ref
     );
+}
+
+// Runs on the main thread. Moves character shortcuts to the keys that type
+// their characters in the newly selected layout.
+static void kg_hotkey_refresh_layout(void) {
+    TISInputSourceRef source = TISCopyCurrentASCIICapableKeyboardLayoutInputSource();
+    const UCKeyboardLayout *layout = kg_hotkey_layout_of(source);
+    [kg_hotkey_registry() enumerateKeysAndObjectsUsingBlock:^(
+            NSNumber *key,
+            KGHotKeyEntry *entry,
+            BOOL *stop
+    ) {
+        (void) stop;
+        if (entry.character == 0) {
+            return;
+        }
+        const uint32_t key_code =
+                kg_hotkey_key_code_in_layout(layout, entry.character, entry.fallbackKeyCode);
+        if (key_code == entry.keyCode) {
+            return;
+        }
+
+        // Register the new key first, so a failure keeps the old one working.
+        EventHotKeyRef hotkey_ref = NULL;
+        const OSStatus status =
+                kg_register_event_hotkey(key.intValue, key_code, entry.modifiers, &hotkey_ref);
+        if (status != noErr || hotkey_ref == NULL) {
+            NSLog(@"HotKey Layout: Failed to move hotkey: %d", (int) status);
+            return;
+        }
+        UnregisterEventHotKey(entry.ref);
+        entry.ref = hotkey_ref;
+        entry.keyCode = key_code;
+        entry.pressed = NO;
+    }];
+    if (source != NULL) {
+        CFRelease(source);
+    }
+}
+
+static void kg_on_input_source_changed(
+        CFNotificationCenterRef _center,
+        void *_observer,
+        CFNotificationName _name,
+        const void *_object,
+        CFDictionaryRef _user_info
+) {
+    (void) _center;
+    (void) _observer;
+    (void) _name;
+    (void) _object;
+    (void) _user_info;
+    kg_enqueue_on_main(^{
+        kg_hotkey_refresh_layout();
+    });
+}
+
+static void kg_observe_input_source_changes(void) {
+    static bool observing = false;
+    if (observing) {
+        return;
+    }
+
+    observing = true;
+    CFNotificationCenterAddObserver(
+            CFNotificationCenterGetDistributedCenter(),
+            NULL,
+            &kg_on_input_source_changed,
+            kTISNotifySelectedKeyboardInputSourceChanged,
+            NULL,
+            CFNotificationSuspensionBehaviorDeliverImmediately
+    );
+}
+
+static int32_t kg_register_global_hotkey_inner(
+        uint32_t native_key_code,
+        uint32_t modifiers,
+        kg_hotkey_callback_t callback
+) {
+    if (callback == NULL) {
+        return KGNativeInternalError;
+    }
+
+    if (!kg_install_hotkey_handler()) {
+        return KGNativeInternalError;
+    }
+
+    const unichar character = (unichar) (native_key_code >> 16);
+    const uint32_t fallback_key_code = native_key_code & 0xFFFF;
+    const uint32_t key_code = character == 0
+            ? fallback_key_code
+            : kg_hotkey_key_code_for_character(character, fallback_key_code);
+
+    const int32_t hotkey_id = kg_hotkey_next_id++;
+    EventHotKeyRef hotkey_ref = NULL;
+    const OSStatus status = kg_register_event_hotkey(hotkey_id, key_code, modifiers, &hotkey_ref);
     if (status != noErr || hotkey_ref == NULL) {
         NSLog(@"HotKey Register: Failed to register hotkey: %d", (int) status);
         return KGHotKeyUnavailable;
@@ -226,7 +468,14 @@ static int32_t kg_register_global_hotkey_inner(
     entry.ref = hotkey_ref;
     entry.callback = callback;
     entry.pressed = NO;
+    entry.keyCode = key_code;
+    entry.modifiers = modifiers;
+    entry.character = character;
+    entry.fallbackKeyCode = fallback_key_code;
     kg_hotkey_registry()[@(hotkey_id)] = entry;
+    if (character != 0) {
+        kg_observe_input_source_changes();
+    }
     return hotkey_id;
 }
 
@@ -252,7 +501,7 @@ int32_t kg_register_native_global_hotkey(
         uint32_t native_modifiers,
         kg_hotkey_callback_t callback
 ) {
-    __block int32_t result = KGHotKeyInternalError;
+    __block int32_t result = KGNativeInternalError;
     void (^block)(void) = ^{
         result = kg_register_global_hotkey_inner(
                 native_key_code,
@@ -261,11 +510,7 @@ int32_t kg_register_native_global_hotkey(
         );
     };
 
-    if ([NSThread isMainThread]) {
-        block();
-    } else {
-        dispatch_sync(dispatch_get_main_queue(), block);
-    }
+    kg_run_on_main(block);
 
     return result;
 }
@@ -276,31 +521,38 @@ bool kg_unregister_native_global_hotkey(int32_t hotkey_id) {
         result = kg_unregister_global_hotkey_inner(hotkey_id);
     };
 
-    if ([NSThread isMainThread]) {
-        block();
-    } else {
-        dispatch_sync(dispatch_get_main_queue(), block);
-    }
+    kg_run_on_main(block);
 
     return result;
-}
-
-bool kg_post_keyboard_event(uint16_t key_code, bool key_down, uint64_t flags) {
-    CGEventRef event = CGEventCreateKeyboardEvent(NULL, (CGKeyCode)key_code, key_down);
-    if (event == NULL) {
-        return false;
-    }
-
-    CGEventSetFlags(event, (CGEventFlags)flags);
-    CGEventPost(kCGHIDEventTap, event);
-    CFRelease(event);
-    return true;
 }
 
 bool kg_biometrics_is_supported(void) {
     LAContext *context = [[LAContext alloc] init];
     NSError *error = nil;
     return [context canEvaluatePolicy:LAPolicyDeviceOwnerAuthenticationWithBiometrics error:&error];
+}
+
+static int32_t kg_biometrics_status_from_error(NSError *error) {
+    if (error == nil || ![error.domain isEqualToString:LAErrorDomain]) {
+        return KGBiometricsStatusUnknown;
+    }
+
+    switch (error.code) {
+        case LAErrorUserCancel:
+        case LAErrorSystemCancel:
+        case LAErrorAppCancel:
+            return KGBiometricsStatusUserCanceled;
+        case LAErrorUserFallback:
+            return KGBiometricsStatusUserPrefersPassword;
+        case LAErrorBiometryLockout:
+            return KGBiometricsStatusSecurityDeviceLocked;
+        case LAErrorBiometryNotAvailable:
+        case LAErrorBiometryNotEnrolled:
+        case LAErrorPasscodeNotSet:
+            return KGBiometricsStatusUnavailable;
+        default:
+            return KGBiometricsStatusUnknown;
+    }
 }
 
 void kg_biometrics_verify(const char *title, kg_biometrics_callback_t callback) {
@@ -312,13 +564,14 @@ void kg_biometrics_verify(const char *title, kg_biometrics_callback_t callback) 
     NSError *error = nil;
     BOOL is_supported = [context canEvaluatePolicy:LAPolicyDeviceOwnerAuthenticationWithBiometrics error:&error];
     if (!is_supported) {
-        callback(false, NULL);
+        NSString *message = error.localizedDescription ?: @"Biometrics are unavailable";
+        callback(kg_biometrics_status_from_error(error), message.UTF8String);
         return;
     }
 
     NSString *localized_reason = kg_string_from_utf8(title);
     if (localized_reason == nil) {
-        callback(false, "Authentication failed");
+        callback(KGBiometricsStatusUnknown, "Authentication failed");
         return;
     }
 
@@ -326,12 +579,12 @@ void kg_biometrics_verify(const char *title, kg_biometrics_callback_t callback) 
             localizedReason:localized_reason
                       reply:^(BOOL success, NSError *reply_error) {
         if (success) {
-            callback(true, NULL);
+            callback(KGBiometricsStatusSuccess, NULL);
             return;
         }
 
         NSString *message = reply_error.localizedDescription ?: @"Authentication failed";
-        callback(false, message.UTF8String);
+        callback(kg_biometrics_status_from_error(reply_error), message.UTF8String);
     }];
 }
 

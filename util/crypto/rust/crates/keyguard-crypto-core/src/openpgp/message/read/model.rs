@@ -96,13 +96,18 @@ pub(crate) struct PublicKeyInfo {
     pub(crate) revoked: bool,
     pub(crate) can_sign: bool,
     pub(crate) can_encrypt: bool,
+    pub(crate) primary_can_sign: bool,
+    pub(crate) primary_can_encrypt: bool,
     pub(crate) public_key_armored: String,
     pub(crate) subkeys: Vec<PublicSubkeyInfo>,
     pub(crate) user_id_details: Vec<UserIdInfo>,
+    pub(crate) user_id_history: Vec<UserIdInfo>,
+    pub(crate) can_modify_user_ids: bool,
     pub(crate) component_fingerprints: Vec<String>,
     pub(crate) revocation_authority_fingerprints: Vec<String>,
     pub(crate) authenticated: bool,
     pub(crate) renewal: RenewalCapability,
+    pub(crate) weak_self_signature_algorithms: Vec<String>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -118,12 +123,18 @@ pub(crate) struct PublicSubkeyInfo {
     pub(crate) created_at_epoch_seconds: Option<u64>,
     pub(crate) expires_at_epoch_seconds: Option<u64>,
     pub(crate) authenticated: bool,
+    pub(crate) weak_self_signature_algorithms: Vec<String>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct UserIdInfo {
     pub(crate) identity_id: String,
     pub(crate) user_id: String,
+    pub(crate) primary: bool,
+    pub(crate) revoked: bool,
+    pub(crate) can_revoke: bool,
+    pub(crate) can_replace: bool,
+    pub(crate) can_make_primary: bool,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

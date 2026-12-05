@@ -10,6 +10,8 @@ class KeyguardRuleSetProvider : RuleSetProvider {
     override fun instance(): RuleSet = RuleSet(
         ruleSetId,
         listOf(
+            ::AndroidIncompatibleListOperation,
+            ::ComposeFreeSource,
             ::MutablePersistedFlowTypeSafety,
             ::MutablePersistedFlowDuplicateKey,
         ),

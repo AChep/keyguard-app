@@ -5,6 +5,9 @@ import com.artemchep.keyguard.common.model.SshUsageHistoryRequestType
 import com.artemchep.keyguard.common.model.SshUsageHistoryResponseType
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestVaultDatabaseManager
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.createUploadTestDatabase
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.insertUploadTestAccount
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.insertLocalCipher
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.testBitwardenCipher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -42,7 +45,7 @@ class SshUsageHistoryRepositoryImplTest {
 
     @Test
     fun `get by cipher id filters and sorts history`() = runTest {
-        val repository = createRepository()
+        val repository = createRepository(cipherIds = listOf("cipher-a", "cipher-b"))
 
         repository.put(
             model(
@@ -94,6 +97,18 @@ class SshUsageHistoryRepositoryImplTest {
     }
 
     @Test
+    fun `remove older than keeps the history created at or after the cutoff`() = runTest {
+        val repository = createRepository()
+
+        repository.put(model(sessionId = "old", instant = Instant.fromEpochMilliseconds(1)))()
+        repository.put(model(sessionId = "cutoff", instant = Instant.fromEpochMilliseconds(2)))()
+        repository.put(model(sessionId = "new", instant = Instant.fromEpochMilliseconds(3)))()
+        repository.removeOlderThan(Instant.fromEpochMilliseconds(2))()
+
+        assertEquals(listOf("new", "cutoff"), repository.getRecent().first().map { it.sessionId })
+    }
+
+    @Test
     fun `get recent assigns distinct ids to identical events`() = runTest {
         val repository = createRepository()
         val instant = Instant.fromEpochMilliseconds(1)
@@ -106,8 +121,14 @@ class SshUsageHistoryRepositoryImplTest {
         assertEquals(2, history.mapNotNull { it.id }.toSet().size)
     }
 
-    private fun createRepository(): SshUsageHistoryRepositoryImpl {
+    private fun createRepository(cipherIds: List<String> = emptyList()): SshUsageHistoryRepositoryImpl {
         val database = createUploadTestDatabase()
+        if (cipherIds.isNotEmpty()) {
+            database.insertUploadTestAccount()
+            cipherIds.forEach { cipherId ->
+                insertLocalCipher(database, testBitwardenCipher(cipherId = cipherId))
+            }
+        }
         return SshUsageHistoryRepositoryImpl(
             databaseManager = UploadTestVaultDatabaseManager(database),
             dispatcher = UnconfinedTestDispatcher(),

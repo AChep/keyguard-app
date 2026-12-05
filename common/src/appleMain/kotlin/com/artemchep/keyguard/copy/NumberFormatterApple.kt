@@ -1,11 +1,36 @@
 package com.artemchep.keyguard.copy
 
 import com.artemchep.keyguard.common.usecase.NumberFormatter
-import org.kodein.di.DirectDI
+import platform.Foundation.NSNumber
+import platform.Foundation.NSNumberFormatter
+import platform.Foundation.NSNumberFormatterDecimalStyle
 
-class NumberFormatterApple(
-) : NumberFormatter {
-    constructor(directDI: DirectDI) : this()
+/** Locale-aware number formatting with grouping separators, like the JVM implementation. */
+class NumberFormatterApple : NumberFormatter {
+    private val formatter = LocaleCache { locale ->
+        NSNumberFormatter().apply {
+            setLocale(locale)
+            setNumberStyle(NSNumberFormatterDecimalStyle)
+        }
+    }
 
-    override fun formatNumber(number: Int): String = number.toString()
+    private val compactFormatter = LocaleCache { locale ->
+        NSNumberFormatter().apply {
+            setLocale(locale)
+            setNumberStyle(NSNumberFormatterDecimalStyle)
+            setMinimumFractionDigits(0u)
+            setMaximumFractionDigits(1u)
+        }
+    }
+
+    override fun formatNumber(number: Int): String = formatter.get()
+        .stringFromNumber(NSNumber(int = number))
+        ?: number.toString()
+
+    override suspend fun formatCompactNumber(number: Long): String {
+        val format = compactFormatter.get()
+        return formatCompactNumber(number) {
+            format.stringFromNumber(NSNumber(double = it)) ?: it.toString()
+        }
+    }
 }

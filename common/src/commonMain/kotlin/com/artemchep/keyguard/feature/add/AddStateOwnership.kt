@@ -1,6 +1,6 @@
 package com.artemchep.keyguard.feature.add
 
-import com.artemchep.keyguard.ui.icons.AccentColors
+import com.artemchep.keyguard.common.model.AccentColors
 
 data class AddStateOwnership(
     val account: Element? = null,

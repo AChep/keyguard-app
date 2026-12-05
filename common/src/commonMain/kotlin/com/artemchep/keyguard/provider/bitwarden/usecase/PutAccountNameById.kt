@@ -1,19 +1,22 @@
 package com.artemchep.keyguard.provider.bitwarden.usecase
 
 import app.keemobile.kotpass.database.modifiers.modifyMeta
+import com.artemchep.keyguard.common.exception.KeePassDatabaseModifiedExternallyException
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.ioEffect
-import com.artemchep.keyguard.common.exception.KeePassDatabaseModifiedExternallyException
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.service.file.FileService
-import com.artemchep.keyguard.common.service.webdav.KtorWebDavClientFactory
+import com.artemchep.keyguard.common.service.googledrive.GoogleDriveClientFactory
 import com.artemchep.keyguard.common.service.keepass.getKeePassDatabaseMetadata
 import com.artemchep.keyguard.common.service.keepass.openKeePassDatabase
 import com.artemchep.keyguard.common.service.keepass.saveKeePassDatabase
 import com.artemchep.keyguard.common.service.logging.LogRepository
 import com.artemchep.keyguard.common.service.text.Base64Service
+import com.artemchep.keyguard.common.service.s3.S3ClientFactory
+import com.artemchep.keyguard.common.service.staging.StagingSpoolFactory
+import com.artemchep.keyguard.common.service.webdav.WebDavClientFactory
 import com.artemchep.keyguard.common.usecase.PutAccountNameById
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenProfile
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenToken
@@ -25,10 +28,8 @@ import com.artemchep.keyguard.provider.bitwarden.entity.ProfileRequestEntity
 import com.artemchep.keyguard.provider.bitwarden.repository.BitwardenProfileRepository
 import com.artemchep.keyguard.provider.bitwarden.repository.ServiceTokenRepository
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.withRefreshableAccessToken
-import io.ktor.client.HttpClient
+import com.artemchep.keyguard.provider.bitwarden.transport.BitwardenHttpClientProvider
 import kotlinx.serialization.json.Json
-import org.kodein.di.DirectDI
-import org.kodein.di.instance
 
 /**
  * @author Artem Chepurnyi
@@ -66,14 +67,6 @@ class PutAccountNameByIdImpl internal constructor(
         },
     )
 
-    constructor(directDI: DirectDI) : this(
-        logRepository = directDI.instance(),
-        tokenRepository = directDI.instance(),
-        profileRepository = directDI.instance(),
-        putBitwardenAccountNameById = directDI.instance(),
-        putKeePassAccountNameById = directDI.instance(),
-    )
-
     override fun invoke(
         request: Map<AccountId, String>,
     ): IO<Unit> = putAccountNameById(request)
@@ -83,17 +76,9 @@ internal class PutBitwardenAccountNameByIdImpl(
     private val profileRepository: BitwardenProfileRepository,
     private val base64Service: Base64Service,
     private val json: Json,
-    private val httpClient: HttpClient,
+    private val httpClientProvider: BitwardenHttpClientProvider,
     private val db: VaultDatabaseManager,
 ) {
-    constructor(directDI: DirectDI) : this(
-        profileRepository = directDI.instance(),
-        base64Service = directDI.instance(),
-        json = directDI.instance(),
-        httpClient = directDI.instance(),
-        db = directDI.instance(),
-    )
-
     operator fun invoke(
         accountName: String,
         token: BitwardenToken,
@@ -106,7 +91,7 @@ internal class PutBitwardenAccountNameByIdImpl(
         )
         withRefreshableAccessToken(
             base64Service = base64Service,
-            httpClient = httpClient,
+            httpClient = httpClientProvider.client(token.env.back()),
             json = json,
             db = db,
             user = token,
@@ -114,7 +99,7 @@ internal class PutBitwardenAccountNameByIdImpl(
             val serverEnv = latestUser.env.back()
             val accessToken = requireNotNull(latestUser.token).accessToken
             serverEnv.api.accounts.profile(
-                httpClient = httpClient,
+                httpClient = httpClientProvider.client(serverEnv),
                 env = serverEnv,
                 token = accessToken,
                 model = request,
@@ -138,15 +123,14 @@ internal interface PutKeePassAccountNameById {
 }
 
 internal class PutKeePassAccountNameByIdImpl(
-    directDI: DirectDI,
+    private val profileRepository: BitwardenProfileRepository,
+    private val base64Service: Base64Service,
+    private val fileService: FileService,
+    private val webDavClientFactory: WebDavClientFactory,
+    private val s3ClientFactory: S3ClientFactory,
+    private val googleDriveClientFactory: GoogleDriveClientFactory,
+    private val stagingSpoolFactory: StagingSpoolFactory,
 ) : PutKeePassAccountNameById {
-    private val profileRepository: BitwardenProfileRepository = directDI.instance()
-    private val base64Service: Base64Service = directDI.instance()
-    private val fileService: FileService = directDI.instance()
-    private val webDavClientFactory = KtorWebDavClientFactory(
-        httpClient = directDI.instance(),
-    )
-
     override operator fun invoke(
         accountName: String,
         token: KeePassToken,
@@ -156,12 +140,16 @@ internal class PutKeePassAccountNameByIdImpl(
             fileService = fileService,
             token = token,
             webDavClientFactory = webDavClientFactory,
+            s3ClientFactory = s3ClientFactory,
+            googleDriveClientFactory = googleDriveClientFactory,
         )
         val curDatabase = openKeePassDatabase(
             token = token,
             fileService = fileService,
             base64Service = base64Service,
             webDavClientFactory = webDavClientFactory,
+            s3ClientFactory = s3ClientFactory,
+            googleDriveClientFactory = googleDriveClientFactory,
         )
         val newDatabase = curDatabase.modifyMeta {
             copy(
@@ -172,6 +160,8 @@ internal class PutKeePassAccountNameByIdImpl(
             fileService = fileService,
             token = token,
             webDavClientFactory = webDavClientFactory,
+            s3ClientFactory = s3ClientFactory,
+            googleDriveClientFactory = googleDriveClientFactory,
         ).takeIf { candidate ->
             metadataBefore != null &&
                     candidate != null &&
@@ -192,7 +182,10 @@ internal class PutKeePassAccountNameByIdImpl(
             database = newDatabase,
             base64Service = base64Service,
             webDavClientFactory = webDavClientFactory,
+            s3ClientFactory = s3ClientFactory,
+            googleDriveClientFactory = googleDriveClientFactory,
             expectedMetadata = metadataAfter,
+            stagingSpoolFactory = stagingSpoolFactory,
         )
 
         val newProfile = BitwardenProfile.name.set(profile, accountName)

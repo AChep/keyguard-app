@@ -1,7 +1,7 @@
 package com.artemchep.keyguard.feature.loading
 
 import com.artemchep.keyguard.common.io.ioRaise
-import com.artemchep.keyguard.feature.navigation.state.TranslatorScope
+import com.artemchep.keyguard.test.TestTranslator
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -15,8 +15,6 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import org.jetbrains.compose.resources.PluralStringResource
-import org.jetbrains.compose.resources.StringResource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -83,7 +81,8 @@ class LoadingTaskTest {
 
     @Test
     fun `failure emits its tag and releases the claim`() = runTest {
-        val task = loadingTask(scope = this)
+        val failures = mutableListOf<LoadingTask.Failure>()
+        val task = loadingTask(scope = this, onFailure = { failures += it })
         val error = async {
             task.errorFlow.first()
         }
@@ -97,7 +96,9 @@ class LoadingTaskTest {
         )
         runCurrent()
 
-        assertEquals("save", error.await().tag)
+        val failure = error.await()
+        assertEquals("save", failure.tag)
+        assertEquals(listOf(failure), failures)
         assertFalse(task.isExecutingFlow.value)
         assertTrue(task.execute(io = { Unit }))
         advanceUntilIdle()
@@ -109,7 +110,7 @@ class LoadingTaskTest {
         val taskScope = CoroutineScope(
             StandardTestDispatcher(testScheduler) + owner,
         )
-        val task = loadingTask(scope = taskScope)
+        val task = loadingTask(scope = taskScope, onFailure = { error("Cancellation is not a failure") })
         var calls = 0
 
         assertTrue(task.execute(io = { calls += 1 }))
@@ -127,7 +128,7 @@ class LoadingTaskTest {
         val taskScope = CoroutineScope(
             StandardTestDispatcher(testScheduler) + owner,
         )
-        val task = loadingTask(scope = taskScope)
+        val task = loadingTask(scope = taskScope, onFailure = { error("Cancellation is not a failure") })
         var started = false
 
         assertTrue(
@@ -149,6 +150,7 @@ class LoadingTaskTest {
 
     private fun loadingTask(
         scope: CoroutineScope,
+        onFailure: (LoadingTask.Failure) -> Unit = {},
     ) = LoadingTask(
         translator = TestTranslator,
         scope = scope,
@@ -157,20 +159,6 @@ class LoadingTaskTest {
                 title = e.message.orEmpty(),
             )
         },
+        onFailure = onFailure,
     )
-}
-
-private object TestTranslator : TranslatorScope {
-    override suspend fun translate(res: StringResource): String = res.toString()
-
-    override suspend fun translate(
-        res: StringResource,
-        vararg args: Any,
-    ): String = res.toString()
-
-    override suspend fun translate(
-        res: PluralStringResource,
-        quantity: Int,
-        vararg args: Any,
-    ): String = res.toString()
 }

@@ -8,5 +8,5 @@ data class CipherBulkShareRequest(
     @SerialName("collectionIds")
     val collectionIds: List<String>,
     @SerialName("ciphers")
-    val ciphers: List<CipherWithIdRequest>,
+    val ciphers: List<CipherRequest>,
 )

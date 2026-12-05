@@ -17,9 +17,24 @@ Main modules for different platforms:
 - `androidApp/` native target for Android;
 - `wearApp/` native target for Wear OS;
 - `desktopApp/` JVM target for desktop platforms: Linux, Windows and macOS;
-- `iosApp/` native target for iOS (dev).
+- `iosApp/` native target for iOS;
+- `macosApp/` native target for macOS.
+
+Apple specific modules: `appleApp/` the Kotlin bridge both Apple apps run on, and the producer of `KeyguardShared.xcframework`; `appleUi/` is the shared SwiftUI layer and `appleAutofill/` the shared AutoFill extension sources; `xcode/` is the shared Xcode infrastructure.
+
+Browser specific modules: `browserExtension/` is the Chrome and Firefox extension (TypeScript + Svelte, built with pnpm); `desktopBrowserHost/` the Rust native messaging host that relays it to the desktop app; `feature/browser-extension/` the app side. `browserExtension/protocol/README.md` specifies the protocol, which the Rust, Kotlin and TypeScript code all follow.
+
+The shared-module split is incremental:
+- `standard/presentation/` contains full-app state producers without Compose dependencies;
+- `feature/*/` contain the optional features.
+
+New pure presentation modules must not depend on `common/` or application modules,
+even transitively. During migration, adapters in `common/` or optional UI modules connect
+pure producers to the existing screen lifecycle, persisted fields, navigation, and localized resources.
+Apply `keyguard.compose-free` to enforce this boundary.
 
 Utility modules each implement a library we wish existed; the modules are independent and granular.
+The exception is `util/ffi/`, the shared native-bridge leaf.
 
 Integration modules implement projects that are useful for testing Keyguard. For example,
 it's a good idea to put a test implementation of Android Credential provider app that we
@@ -43,10 +58,35 @@ Before starting the work, here's a minimal list to keep in mind:
 - **Docs.** The documentation at `server/web/` should stay up to date. Do not automatically add new sections or pages, unless specifically asked to do so. Only automatically fix the now outdated info.
 - **Delivery.** Changes in the build process usually affect CI/CD scripts.
 
+### Building
+
+Several builds often run on the same machine at once, so keep every build small and on shared settings:
+
+- **Scope.** Run the narrowest task that proves the change, e.g. `./gradlew :common:desktopTest --tests '...'`. Avoid root-level `build`, `check` and `assemble`.
+- **Settings.** Don't override memory or daemon settings: no `-Dorg.gradle.jvmargs`, `kotlin.daemon.jvmargs`, `kotlin.compiler.execution.strategy` or `org.gradle.daemon.registry.base`. Each override starts a daemon other builds can't reuse.
+- **Daemons.** Avoid stopping or killing Gradle or Kotlin daemons (`--stop`, `pkill java`). Other builds might run on them. The exception is a daemon the stall report lists as stuck: no build can use it, so kill it by PID. `--stop` does not reach it.
+- **Stalls.** Run long builds in the background. If one makes no progress for 10 minutes, run `python3 scripts/report_build_stall.py` and report its output instead of retrying.
+
+### Lint checks
+
+Run the checks relevant to the changed language, for each affected module:
+
+- **Kotlin:** `./gradlew :<module>:detekt` for static analysis, and `./gradlew :<module>:detektCustomRules` for Keyguard-specific rules;
+- **Rust:** Run `cargo fmt --all -- --check` and Clippy for the affected crate or workspace;
+- **Swift:** `xcode/scripts/lint-swift.sh` runs strict `swift format` checks; add `--fix` to format sources.
+- **TypeScript:** in `browserExtension/`, run `pnpm typecheck`, `pnpm lint`, `pnpm format:check` and `pnpm test`. `browserExtension/BUILDING.md` lists the setup they need.
+
+Run the checks relevant to the changed platform:
+
+- **Android:** `./gradlew lint` for Android Lint.
+
 ### Localization
 
 We only edit the base translations directly in the repo, as the localization of the app is managed
 by a Crowdin localization platform.
+
+The browser extension reuses the app's strings: add each key it uses to `browserExtension/strings.allowlist`.
+`pnpm generate:strings` exports them; the output is not committed.
 
 ### Documentation
 
@@ -55,6 +95,8 @@ We have a website at `server/web/` that hosts documentation relevant to a user o
 - Shorten or split dense sentences. Less is better.
 - Cut adverbs, or use a stronger verb.
 - Prefer simpler terms.
+
+Page types, sections, frontmatter and the full writing rules are in `server/web/CONTRIBUTING.md`; `pnpm lint:docs` checks them.
 
 ### High-level architecture
 
@@ -66,11 +108,14 @@ Platform entrypoints bootstrap DI and platform services:
 - Desktop app bootstrap: `desktopApp/src/jvmMain/kotlin/com/artemchep/keyguard/Main.kt`
 - there are also common shared DI entrypoints.
 
-Note that there are fundamentally two different layers of the dependencies. One is global and is available in every moment and the second is tied to the vault's lifecycle and only available when the vault is unlocked.
+We use Koin with the compiler plugin. Apply `keyguard.koin` to modules that own DI wiring, group definitions into explicit modules per domain, and prefer the compiler DSL for constructor injection. Keep domain and presentation constructors free of Koin; resolve dependencies at composition boundaries. Vault-scoped definitions live in a typed scope that is created on unlock and closed on lock.
+
+Keep module holders as `val module = module { ... }` referenced directly from `modules(...)`/`includes(...)`, avoid runtime module loading and blanket `@Provided`, and treat `KOIN-W003` at a production entry point as a failed build. Test fixtures that load caller-supplied override modules can't be verified and may report it. Only compiling an application root validates the full graph, Apple roots included.
 
 #### Navigation + screens
 
 - Navigation is route-driven (`Route`, `NavigationIntent`, `NavigationNode`) and hosts screen content in a stack-based router.
+- A router keeps its stacks in a `NavigationPile`. A pure reducer (`NavigationReducer.kt`) turns an intent into a new stack state, then the pile creates and destroys entries to match it.
 - Screen state is usually produced via `produceScreenState(...)`, which connects a feature state flow to navigation lifecycle and persisted screen state.
 - `RememberScreenStateFlow` and `RememberStateFlowScopeImpl` provide:
     - lifecycle-aware flow sharing,

@@ -68,9 +68,12 @@ import com.artemchep.keyguard.platform.leSystemBars
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.animation.animateFloatStateOneWayAsState
+import com.artemchep.keyguard.ui.focus.ScaffoldContentFocus
+import com.artemchep.keyguard.ui.focus.rememberFocusSlot
 import com.artemchep.keyguard.ui.scrollbar.ColumnScrollbar
 import com.artemchep.keyguard.ui.scrollbar.LazyColumnScrollbar
 import com.artemchep.keyguard.ui.selection.SelectionBar
+import com.artemchep.keyguard.ui.selection.SelectionItem
 import com.artemchep.keyguard.ui.surface.LocalSurfaceColor
 import com.artemchep.keyguard.ui.theme.Dimen
 import com.artemchep.keyguard.ui.theme.Dimens
@@ -80,6 +83,8 @@ import com.artemchep.keyguard.ui.theme.LocalExpressive
 import com.artemchep.keyguard.ui.theme.combineAlpha
 import org.jetbrains.compose.resources.stringResource
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.persistentSetOf
 import kotlin.math.log10
 
 val screenMaxWidth = 768.dp
@@ -107,8 +112,10 @@ fun ScaffoldLazyColumn(
     contentColor: Color = contentColorFor(containerColor),
     contentWindowInsets: WindowInsets = scaffoldContentWindowInsets,
     overlay: @Composable OverlayScope.() -> Unit = {},
+    listModifier: Modifier = Modifier,
     listVerticalArrangement: Arrangement.Vertical = Arrangement.Top,
     listState: LazyListState = rememberLazyListState(),
+    contentFocus: ScaffoldContentFocus? = null,
     listContent: LazyListScope.() -> Unit,
 ) {
     val density = LocalDensity.current
@@ -128,10 +135,10 @@ fun ScaffoldLazyColumn(
     ) {
         Scaffold(
             modifier = modifier,
-            topBar = topBar,
-            bottomBar = bottomBar,
+            topBar = rememberFocusSlot(contentFocus?.topBar, topBar),
+            bottomBar = rememberFocusSlot(contentFocus?.bottomBar, bottomBar),
             snackbarHost = snackbarHost,
-            floatingActionButton = {
+            floatingActionButton = rememberFocusSlot(contentFocus?.fabs) {
                 val expandedState = topAppBarScrollBehavior.rememberFabExpanded()
                 val scope = remember(
                     floatingActionState,
@@ -162,7 +169,7 @@ fun ScaffoldLazyColumn(
                 listState = listState,
             ) {
                 LazyColumn(
-                    modifier = Modifier
+                    modifier = listModifier
                         .fillMaxSize()
                         .graphicsLayer {
                             translationY = translationYAnimatedState.value
@@ -206,6 +213,7 @@ fun ScaffoldColumn(
     columnVerticalArrangement: Arrangement.Vertical = Arrangement.Top,
     columnHorizontalAlignment: Alignment.Horizontal = Alignment.Start,
     columnScrollState: ScrollState = rememberScrollState(),
+    contentFocus: ScaffoldContentFocus? = null,
     columnContent: @Composable ColumnScope.() -> Unit,
 ) {
     ProvideScaffoldLocalValues(
@@ -213,10 +221,10 @@ fun ScaffoldColumn(
     ) {
         Scaffold(
             modifier = modifier,
-            topBar = topBar,
-            bottomBar = bottomBar,
+            topBar = rememberFocusSlot(contentFocus?.topBar, topBar),
+            bottomBar = rememberFocusSlot(contentFocus?.bottomBar, bottomBar),
             snackbarHost = snackbarHost,
-            floatingActionButton = {
+            floatingActionButton = rememberFocusSlot(contentFocus?.fabs) {
                 val expandedState = topAppBarScrollBehavior.rememberFabExpanded()
                 val scope = remember(
                     floatingActionState,
@@ -354,6 +362,7 @@ class MutableFabScope(
 
 @Composable
 fun FabScope.DefaultFab(
+    modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.primaryContainer,
     contentColor: Color = contentColorFor(color),
     icon: @Composable () -> Unit,
@@ -402,6 +411,7 @@ fun FabScope.DefaultFab(
             label = "FabContentColor",
         )
         ExtendedFloatingActionButton(
+            modifier = modifier,
             expanded = expanded.value && enabled,
             icon = icon,
             text = text,
@@ -416,6 +426,7 @@ fun FabScope.DefaultFab(
 
 @Composable
 fun FabScope.SmallFab(
+    modifier: Modifier = Modifier,
     icon: @Composable () -> Unit,
     onClick: (() -> Unit)?,
 ) {
@@ -462,6 +473,7 @@ fun FabScope.SmallFab(
             label = "SmallFabContentColor",
         )
         SmallFloatingActionButton(
+            modifier = modifier,
             containerColor = containerColor,
             contentColor = contentColor,
             onClick = {
@@ -507,6 +519,11 @@ fun DefaultSelection(
                 )
             },
             onClear = selection.onClear,
+            items = selection.items,
+            // The bar keeps the last selection while it animates
+            // out; the popup must not act on it.
+            onDeselect = selection.onDeselect
+                .takeIf { state != null },
         )
     }
 }
@@ -516,7 +533,7 @@ interface OverlayScope {
     val contentPadding: State<PaddingValues>
 }
 
-private class MutableOverlayScope(
+internal class MutableOverlayScope(
     override val contentPadding: State<PaddingValues>,
 ) : OverlayScope
 
@@ -561,6 +578,15 @@ data class Selection(
     val actions: ImmutableList<ContextItem>,
     val onSelectAll: (() -> Unit)? = null,
     val onClear: (() -> Unit)? = null,
+    /** Item identities captured by these actions, when the producer exposes them. */
+    val selectedIds: ImmutableSet<String> = persistentSetOf(),
+    /**
+     * Builds the selected items for the selection popup. Called
+     * only while the popup is open.
+     */
+    val items: (() -> ImmutableList<SelectionItem>)? = null,
+    /** Deselects the item with the given [SelectionItem.key]. */
+    val onDeselect: ((String) -> Unit)? = null,
 )
 
 val scaffoldContentWindowInsets

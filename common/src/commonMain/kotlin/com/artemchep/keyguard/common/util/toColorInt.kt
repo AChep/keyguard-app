@@ -1,13 +1,11 @@
 package com.artemchep.keyguard.common.util
 
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
+import com.artemchep.keyguard.common.model.ArgbColor
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
-fun Color.toHex(): String {
-    val argb = toArgb()
+fun ArgbColor.toHex(): String {
     val red = argb.shr(16).and(0xFF)
     val green = argb.shr(8).and(0xFF)
     val blue = argb.and(0xFF)
@@ -29,7 +27,7 @@ fun String.toColorInt() = this
     .toLong(16)
     .toInt()
 
-fun Color.hue(): Float {
+fun ArgbColor.hue(): Float {
     val hsl = FloatArray(3)
     RGBToHSL(
         rf = red,

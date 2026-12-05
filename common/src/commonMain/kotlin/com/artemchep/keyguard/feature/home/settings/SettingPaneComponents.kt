@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.feature.home.settings
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -11,7 +12,6 @@ import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -25,8 +25,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import arrow.core.partially1
 import com.artemchep.keyguard.feature.home.vault.component.FlatDropdownSimpleExpressive
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
@@ -35,6 +41,7 @@ import com.artemchep.keyguard.feature.home.vault.component.surfaceShape
 import com.artemchep.keyguard.ui.AnimatedNewCounterBadge
 import com.artemchep.keyguard.ui.ContextItem
 import com.artemchep.keyguard.ui.FlatItemTextContent
+import com.artemchep.keyguard.ui.SwitchExpressive
 import com.artemchep.keyguard.ui.icons.IconBox
 import com.artemchep.keyguard.ui.icons.icon
 import com.artemchep.keyguard.ui.theme.Dimens
@@ -116,6 +123,7 @@ object SettingPaneComponentsDefault : SettingPaneComponents {
 
                     if (badge != null) {
                         BadgedBox(
+                            modifier = Modifier.zIndex(1f),
                             badge = {
                                 Badge(
                                     containerColor = MaterialTheme.colorScheme.badgeContainer,
@@ -212,8 +220,17 @@ object SettingPaneComponentsDefault : SettingPaneComponents {
         checked: Boolean,
         onCheckedChange: ((Boolean) -> Unit)?,
     ) {
+        // The row is the only focus target. The switch only
+        // draws the row's press, hover and focus states.
+        val interactionSource = remember { MutableInteractionSource() }
         FlatItemSimpleExpressive(
             shapeState = LocalSettingItemShape.current,
+            rowModifier = Modifier
+                .semantics {
+                    role = Role.Switch
+                    toggleableState = ToggleableState(checked)
+                },
+            interactionSource = interactionSource,
             leading = if (icon != null) {
                 icon<RowScope>(icon, subIcon)
             } else {
@@ -223,10 +240,11 @@ object SettingPaneComponentsDefault : SettingPaneComponents {
                 CompositionLocalProvider(
                     LocalMinimumInteractiveComponentSize provides Dp.Unspecified,
                 ) {
-                    Switch(
+                    SwitchExpressive(
                         checked = checked,
                         enabled = onCheckedChange != null,
-                        onCheckedChange = onCheckedChange,
+                        onCheckedChange = null,
+                        interactionSource = interactionSource,
                     )
                 }
             },

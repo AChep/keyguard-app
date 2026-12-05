@@ -10,15 +10,15 @@ import com.artemchep.keyguard.common.model.GetPasswordResult
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.common.service.clipboard.ClipboardService
+import com.artemchep.keyguard.common.usecase.CopyText
+import com.artemchep.keyguard.common.usecase.DateFormatter
+import com.artemchep.keyguard.common.usecase.GetGeneratorHistory
 import com.artemchep.keyguard.common.usecase.GpgKeyExport
 import com.artemchep.keyguard.common.usecase.GpgKeyPrivateExport
 import com.artemchep.keyguard.common.usecase.GpgKeyPublicExport
 import com.artemchep.keyguard.common.usecase.KeyPairExport
 import com.artemchep.keyguard.common.usecase.KeyPrivateExport
 import com.artemchep.keyguard.common.usecase.KeyPublicExport
-import com.artemchep.keyguard.common.usecase.CopyText
-import com.artemchep.keyguard.common.usecase.DateFormatter
-import com.artemchep.keyguard.common.usecase.GetGeneratorHistory
 import com.artemchep.keyguard.common.usecase.RemoveGeneratorHistory
 import com.artemchep.keyguard.common.usecase.RemoveGeneratorHistoryById
 import com.artemchep.keyguard.common.util.flow.persistingStateIn
@@ -40,12 +40,15 @@ import com.artemchep.keyguard.feature.navigation.state.onClick
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
 import com.artemchep.keyguard.feature.passwordleak.PasswordLeakRoute
 import com.artemchep.keyguard.feature.search.search.mapListShape
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.Selection
 import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.icons.icon
+import com.artemchep.keyguard.ui.selection.SelectionItem
+import com.artemchep.keyguard.ui.selection.deselect
+import com.artemchep.keyguard.ui.selection.removeMissingSelection
 import com.artemchep.keyguard.ui.selection.selectionHandle
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -57,21 +60,16 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
-import org.kodein.di.compose.localDI
-import org.kodein.di.direct
-import org.kodein.di.instance
-import org.kodein.di.instanceOrNull
+import org.koin.compose.currentKoinScope
 
 @Composable
-fun produceGeneratorHistoryState() = with(localDI().direct) {
-    val getGeneratorHistory = instanceOrNull<GetGeneratorHistory>()
+fun produceGeneratorHistoryState() = with(currentKoinScope()) {
+    val getGeneratorHistory = getOrNull<GetGeneratorHistory>()
     if (getGeneratorHistory == null) {
         val stubState = GeneratorHistoryState(
             selection = null,
@@ -83,17 +81,17 @@ fun produceGeneratorHistoryState() = with(localDI().direct) {
 
     produceGeneratorHistoryState(
         getGeneratorHistory = getGeneratorHistory,
-        removeGeneratorHistory = instance(),
-        removeGeneratorHistoryById = instance(),
-        keyPairExport = instance(),
-        publicKeyExport = instance(),
-        privateKeyExport = instance(),
-        gpgKeyExport = instance(),
-        gpgPublicKeyExport = instance(),
-        gpgPrivateKeyExport = instance(),
-        dateFormatter = instance(),
-        clipboardService = instance(),
-        confirmationRouteFactory = instance(),
+        removeGeneratorHistory = get(),
+        removeGeneratorHistoryById = get(),
+        keyPairExport = get(),
+        publicKeyExport = get(),
+        privateKeyExport = get(),
+        gpgKeyExport = get(),
+        gpgPublicKeyExport = get(),
+        gpgPrivateKeyExport = get(),
+        dateFormatter = get(),
+        clipboardService = get(),
+        confirmationRouteFactory = get(),
     )
 }
 
@@ -157,23 +155,10 @@ suspend fun RememberStateFlowScope.generatorHistoryStateProducer(
 
     val itemsRawFlow = getGeneratorHistory()
         .shareInScreenScope()
-    // Automatically de-select items
-    // that do not exist.
-    combine(
-        itemsRawFlow,
-        selectionHandle.idsFlow,
-    ) { items, selectedItemIds ->
-        val newSelectedItemIds = selectedItemIds
-            .asSequence()
-            .filter { itemId ->
-                items.any { it.id == itemId }
-            }
-            .toSet()
-        newSelectedItemIds.takeIf { it.size < selectedItemIds.size }
-    }
-        .filterNotNull()
-        .onEach { ids -> selectionHandle.setSelection(ids) }
-        .launchIn(screenScope)
+    selectionHandle.removeMissingSelection(
+        scope = screenScope,
+        itemsFlow = itemsRawFlow,
+    ) { it.id }
 
     suspend fun onDeleteByItems(
         items: List<DGeneratorHistory>,
@@ -253,6 +238,18 @@ suspend fun RememberStateFlowScope.generatorHistoryStateProducer(
                     null
                 },
                 onClear = selectionHandle::clearSelection,
+                items = {
+                    selectedItems
+                        .map {
+                            SelectionItem(
+                                key = it.id.orEmpty(),
+                                title = it.value.message(),
+                                text = dateFormatter.formatDateTime(it.createdDate),
+                            )
+                        }
+                        .toPersistentList()
+                },
+                onDeselect = selectionHandle::deselect,
             )
         }
 
@@ -301,7 +298,7 @@ suspend fun RememberStateFlowScope.generatorHistoryStateProducer(
                                         translate(Res.string.copy_value) to CopyText.Type.VALUE
 
                                     GeneratorHistoryItem.Value.Type.GPG_KEY ->
-                                        translate(Res.string.copy_gpg_fingerprint) to CopyText.Type.FINGERPRINT
+                                        translate(Res.string.copy_fingerprint) to CopyText.Type.FINGERPRINT
 
                                     null -> translate(Res.string.copy_value) to CopyText.Type.VALUE
                                 }

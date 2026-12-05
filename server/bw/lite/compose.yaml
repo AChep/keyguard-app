@@ -1,0 +1,34 @@
+name: keyguard-bw-lite
+
+services:
+  bitwarden:
+    # Pin the multi-architecture index so Apple Silicon runs natively.
+    image: ghcr.io/bitwarden/lite:2026.10.1@sha256:f2d693cc9ebf73f22c969dae3c36b3747b06edbd1fe2fca7291e5b61e309b960
+    depends_on:
+      - mailpit
+    ports:
+      - "127.0.0.1:8001:8443"
+    # Later files win: the session's installation and user, then the --env overrides.
+    env_file:
+      - lite.env
+      - path: .session/session.env
+        required: false
+      - path: .session/overrides.env
+        required: false
+    volumes:
+      - session:/etc/bitwarden
+      - ./.session/tls:/etc/bitwarden/tls:ro
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=768m
+      - /var/log/bitwarden:rw,nosuid,nodev,size=64m
+
+  mailpit:
+    image: axllent/mailpit:v1.27@sha256:e22dce5b36f93c77082e204a3942fb6b283b7896e057458400a4c88344c3df68
+    ports:
+      - "127.0.0.1:8026:8025"
+    environment:
+      MP_MAX_MESSAGES: "100"
+
+# Kept across starts; `stop` removes it.
+volumes:
+  session:

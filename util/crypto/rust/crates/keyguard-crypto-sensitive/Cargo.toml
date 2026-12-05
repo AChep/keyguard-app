@@ -19,5 +19,9 @@ num-bigint-dig.workspace = true
 num-integer.workspace = true
 zeroize.workspace = true
 
+# Full bindings are not pregenerated for every mobile ABI or Emscripten.
+[target.'cfg(any(target_os = "ios", target_os = "android", target_os = "emscripten"))'.dependencies]
+aws-lc-sys = { workspace = true, features = ["bindgen"] }
+
 [lints]
 workspace = true

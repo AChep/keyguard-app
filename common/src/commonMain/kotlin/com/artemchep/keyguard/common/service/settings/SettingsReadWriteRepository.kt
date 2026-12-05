@@ -1,11 +1,17 @@
 package com.artemchep.keyguard.common.service.settings
 
+import com.artemchep.keyguard.common.model.GlobalShortcutAction
+import com.artemchep.keyguard.common.model.GlobalShortcutConfig
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.model.AllowScreenshots
 import com.artemchep.keyguard.common.model.AppColors
 import com.artemchep.keyguard.common.model.AppFont
+import com.artemchep.keyguard.common.model.AppReleaseCache
 import com.artemchep.keyguard.common.model.AppTheme
+import com.artemchep.keyguard.common.model.AppUpdateLevel
 import com.artemchep.keyguard.common.model.AppVersionLog
+import com.artemchep.keyguard.common.model.AttachmentsOfflineNetwork
+import com.artemchep.keyguard.common.model.AutotypeSpeed
 import com.artemchep.keyguard.common.model.GpgAgentFilter
 import com.artemchep.keyguard.common.model.GpgKeyserverConfig
 import com.artemchep.keyguard.common.model.NavAnimation
@@ -13,6 +19,7 @@ import com.artemchep.keyguard.common.model.NavItemsConfig
 import com.artemchep.keyguard.common.model.SshAgentFilter
 import com.artemchep.keyguard.common.service.agent.AgentApprovalCachePolicy
 import com.artemchep.keyguard.common.service.keyvalue.backup.KeyValueBackupState
+import com.artemchep.keyguard.common.service.licensekey.model.LicenseEntitlement
 import kotlin.time.Duration
 import kotlin.time.Instant
 
@@ -27,6 +34,11 @@ interface SettingsReadWriteRepository : SettingsReadRepository {
     //
     // Actual settings
     //
+
+    fun setGlobalShortcut(
+        action: GlobalShortcutAction,
+        config: GlobalShortcutConfig,
+    ): IO<Unit>
 
     fun setAutofillDefaultMatchDetection(
         matchDetection: String,
@@ -136,6 +148,10 @@ interface SettingsReadWriteRepository : SettingsReadRepository {
         premium: Boolean,
     ): IO<Unit>
 
+    fun setCacheLicenseExpiry(
+        expiry: LicenseEntitlement.Expiry?,
+    ): IO<Unit>
+
     fun setCacheNavItemsConfig(
         config: NavItemsConfig?,
     ): IO<Unit>
@@ -152,11 +168,35 @@ interface SettingsReadWriteRepository : SettingsReadRepository {
         markdown: Boolean,
     ): IO<Unit>
 
+    fun setAutotypeSpeed(
+        speed: AutotypeSpeed,
+    ): IO<Unit>
+
+    fun setWebDavTransactions(
+        webDavTransactions: Boolean,
+    ): IO<Unit>
+
+    fun setAttachmentsOfflineAll(
+        attachmentsOfflineAll: Boolean,
+    ): IO<Unit>
+
+    fun setAttachmentsOfflineMaxSize(
+        maxSize: Long,
+    ): IO<Unit>
+
+    fun setAttachmentsOfflineNetwork(
+        network: AttachmentsOfflineNetwork,
+    ): IO<Unit>
+
     fun setSshAgent(
         sshAgent: Boolean,
     ): IO<Unit>
 
     fun setSshAgentApprovalWindow(
+        duration: Duration,
+    ): IO<Unit>
+
+    fun setSshAgentApprovalTimeout(
         duration: Duration,
     ): IO<Unit>
 
@@ -168,6 +208,10 @@ interface SettingsReadWriteRepository : SettingsReadRepository {
         displayKeyNames: Boolean,
     ): IO<Unit>
 
+    fun setSshAgentBookmarksConfig(
+        enabled: Boolean,
+    ): IO<Unit>
+
     fun setSshAgentFilter(
         filter: SshAgentFilter,
     ): IO<Unit>
@@ -176,12 +220,52 @@ interface SettingsReadWriteRepository : SettingsReadRepository {
         gpgAgent: Boolean,
     ): IO<Unit>
 
+    fun setBrowserExtensionEnabled(
+        enabled: Boolean,
+    ): IO<Unit>
+
+    fun setBrowserExtensionWebSocket(
+        enabled: Boolean,
+    ): IO<Unit>
+
+    fun setBrowserExtensionRemovedConnectors(
+        ids: Set<String>,
+    ): IO<Unit>
+
     fun setGpgAgentApprovalWindow(
+        duration: Duration,
+    ): IO<Unit>
+
+    fun setGpgAgentApprovalTimeout(
         duration: Duration,
     ): IO<Unit>
 
     fun setGpgAgentApprovalCachePolicy(
         policy: AgentApprovalCachePolicy,
+    ): IO<Unit>
+
+    fun setEnvironmentsMcpApprovalWindow(
+        duration: Duration,
+    ): IO<Unit>
+
+    fun setEnvironmentsMcpApprovalTimeout(
+        duration: Duration,
+    ): IO<Unit>
+
+    fun setCliApprovalWindow(
+        duration: Duration,
+    ): IO<Unit>
+
+    fun setCliApprovalTimeout(
+        duration: Duration,
+    ): IO<Unit>
+
+    fun setBrowserExtensionApprovalWindow(
+        duration: Duration,
+    ): IO<Unit>
+
+    fun setBrowserExtensionApprovalTimeout(
+        duration: Duration,
     ): IO<Unit>
 
     fun setGpgAgentDisplayKeyNames(
@@ -202,6 +286,30 @@ interface SettingsReadWriteRepository : SettingsReadRepository {
 
     fun setGpgKeyserverRefreshInterval(
         duration: Duration,
+    ): IO<Unit>
+
+    fun setAgentHistoryRetention(
+        duration: Duration,
+    ): IO<Unit>
+
+    fun setGeneratorHistoryRetention(
+        duration: Duration,
+    ): IO<Unit>
+
+    fun setAppUpdateLevel(
+        level: AppUpdateLevel,
+    ): IO<Unit>
+
+    fun setAppUpdateDelay(
+        duration: Duration,
+    ): IO<Unit>
+
+    fun setAppUpdateCache(
+        cache: AppReleaseCache?,
+    ): IO<Unit>
+
+    fun setAppUpdateNotifiedTag(
+        tag: String?,
     ): IO<Unit>
 
     fun setGpgKeyserverLastRefresh(
@@ -264,12 +372,20 @@ interface SettingsReadWriteRepository : SettingsReadRepository {
         useExternalBrowser: Boolean,
     ): IO<Unit>
 
+    fun setStartInBackground(
+        startInBackground: Boolean,
+    ): IO<Unit>
+
     fun setCloseToTray(
         closeToTray: Boolean,
     ): IO<Unit>
 
     fun setMinimizeOnCopy(
         minimizeOnCopy: Boolean,
+    ): IO<Unit>
+
+    fun setUiScale(
+        uiScale: Float,
     ): IO<Unit>
 
     fun setColors(

@@ -3,14 +3,13 @@ package com.artemchep.keyguard.common.usecase.impl
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.map
 import com.artemchep.keyguard.common.io.measure
+import com.artemchep.keyguard.common.model.FingerprintPassword
 import com.artemchep.keyguard.common.model.MasterKey
 import com.artemchep.keyguard.common.model.MasterPassword
 import com.artemchep.keyguard.common.model.MasterPasswordHash
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.logging.LogRepository
 import com.artemchep.keyguard.common.usecase.GenerateMasterKeyUseCase
-import org.kodein.di.DirectDI
-import org.kodein.di.instance
 
 class GenerateMasterKeyUseCaseImpl(
     private val logRepository: LogRepository,
@@ -24,11 +23,6 @@ class GenerateMasterKeyUseCaseImpl(
         cryptoGenerator = cryptoGenerator,
     )
 
-    constructor(directDI: DirectDI) : this(
-        logRepository = directDI.instance(),
-        cryptoGenerator = directDI.instance(),
-    )
-
     override fun invoke(
         password: MasterPassword,
         salt: MasterPasswordHash,
@@ -36,17 +30,18 @@ class GenerateMasterKeyUseCaseImpl(
         .hash(
             password = password.byteArray,
             salt = salt.byteArray,
-            version = salt.version,
+            kdf = salt.kdf,
         )
         .map { bytes ->
             MasterKey(
-                version = salt.version,
+                version = FingerprintPassword.Derived.versionOf(salt.kdf),
                 byteArray = bytes,
             )
         }
         .measure { ms, _ ->
-            val version = salt.version
-            val msg = "Generated a master key v${version.raw} in $ms"
+            val kdf = salt.kdf
+            val version = FingerprintPassword.Derived.versionOf(kdf)
+            val msg = "Generated a master key v${version.raw} ($kdf) in $ms"
             logRepository.add(TAG, msg)
         }
 }

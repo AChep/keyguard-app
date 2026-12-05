@@ -43,6 +43,7 @@ private fun wearVaultViewItemRenderers(
     },
     label = { modifier, item -> WearVaultViewLabelItem(modifier, item, transformation = transformation) },
     spacer = { modifier, item -> WearVaultViewSpacerItem(modifier, item, transformation = transformation) },
+    divider = { modifier, item -> WearVaultViewDividerItem(modifier, item) },
     note = { modifier, item -> WearVaultViewNoteItem(modifier, item, transformation = transformation) },
     totp = { modifier, item -> WearVaultViewTotpItem(modifier, item, transformation = transformation) },
     passkey = { modifier, item -> WearVaultViewPasskeyItem(modifier, item, transformation = transformation) },

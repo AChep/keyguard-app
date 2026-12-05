@@ -41,6 +41,7 @@ fun rememberSettingsUiItems(
                     SettingPaneItem.Item(Setting.FONT),
                     SettingPaneItem.Item(Setting.MARKDOWN),
                     SettingPaneItem.Item(Setting.NAV_ANIMATION),
+                    SettingPaneItem.Item(Setting.UI_SCALE),
                 ),
             ),
             SettingPaneItem.Group(
@@ -56,15 +57,6 @@ fun rememberSettingsUiItems(
                     SettingPaneItem.Item(Setting.APP_ICONS),
                     SettingPaneItem.Item(Setting.WEBSITE_ICONS),
                     SettingPaneItem.Item(Setting.GRAVATAR),
-                ),
-            ),
-            SettingPaneItem.Group(
-                key = "experience",
-                list = persistentListOf(
-                    SettingPaneItem.Item(Setting.USE_EXTERNAL_BROWSER),
-                    SettingPaneItem.Item(Setting.KEEP_SCREEN_ON),
-                    SettingPaneItem.Item(Setting.MINIMIZE_ON_COPY),
-                    SettingPaneItem.Item(Setting.CLOSE_TO_TRAY),
                 ),
             ),
             SettingPaneItem.Group(

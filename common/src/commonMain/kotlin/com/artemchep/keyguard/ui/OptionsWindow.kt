@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.feature.home.vault.component.Section
 import com.artemchep.keyguard.ui.theme.danger
@@ -36,11 +37,12 @@ import com.artemchep.keyguard.ui.theme.selectedContainer
 @Composable
 fun DropdownScope.DropdownMenuItemFlat(
     action: ContextItem,
+    modifier: Modifier = Modifier,
 ) {
     when (action) {
         is ContextItem.Section -> {
             Section(
-                modifier = Modifier
+                modifier = modifier
                     .fillMaxWidth(),
                 text = action.title,
             )
@@ -48,7 +50,7 @@ fun DropdownScope.DropdownMenuItemFlat(
 
         is ContextItem.Custom -> {
             Column(
-                modifier = Modifier
+                modifier = modifier
                     .widthIn(max = DropdownMinWidth),
             ) {
                 action.content()
@@ -56,7 +58,10 @@ fun DropdownScope.DropdownMenuItemFlat(
         }
 
         is FlatItemAction -> {
-            DropdownMenuItemFlat(action)
+            DropdownMenuItemFlat(
+                action = action,
+                modifier = modifier,
+            )
         }
     }
 }
@@ -64,9 +69,10 @@ fun DropdownScope.DropdownMenuItemFlat(
 @Composable
 fun DropdownScope.DropdownMenuItemFlat(
     action: FlatItemAction,
+    modifier: Modifier = Modifier,
 ) {
     DropdownMenuItemFlatLayout(
-        modifier = Modifier
+        modifier = modifier
             .padding(
                 horizontal = 8.dp,
                 vertical = 1.dp,
@@ -135,9 +141,11 @@ fun DropdownScope.DropdownMenuItemFlatLayout(
 @Composable
 fun OptionsButton(
     actions: List<ContextItem> = emptyList(),
+    modifier: Modifier = Modifier,
 ) {
     if (actions.isNotEmpty()) {
         OptionsButton(
+            modifier = modifier,
             enabled = actions.isNotEmpty(),
         ) {
             actions.forEachIndexed { index, action ->
@@ -151,7 +159,10 @@ fun OptionsButton(
 
 @Composable
 fun OptionsButton(
+    modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    icon: ImageVector = Icons.Outlined.MoreVert,
+    contentDescription: String? = null,
     content: @Composable DropdownScope.() -> Unit,
 ) {
     var isAutofillWindowShowing by remember {
@@ -166,14 +177,15 @@ fun OptionsButton(
 
     Box {
         IconButton(
+            modifier = modifier,
             enabled = enabled,
             onClick = {
                 isAutofillWindowShowing = !isAutofillWindowShowing
             },
         ) {
             Icon(
-                imageVector = Icons.Outlined.MoreVert,
-                contentDescription = null,
+                imageVector = icon,
+                contentDescription = contentDescription,
             )
         }
         // Inject the dropdown popup to the bottom of the

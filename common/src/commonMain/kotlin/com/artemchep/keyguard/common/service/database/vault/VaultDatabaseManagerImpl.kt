@@ -14,11 +14,15 @@ import com.artemchep.keyguard.common.model.GpgUsageHistoryRequestType
 import com.artemchep.keyguard.common.model.GpgUsageHistoryResponseType
 import com.artemchep.keyguard.common.model.GpgKeyserverVerificationStatus
 import com.artemchep.keyguard.common.model.MasterKey
+import com.artemchep.keyguard.common.model.CliAgentUsageHistoryClient
+import com.artemchep.keyguard.common.model.CliAgentUsageHistoryRequestType
+import com.artemchep.keyguard.common.model.CliAgentUsageHistoryResponseType
 import com.artemchep.keyguard.common.model.SshUsageHistoryRequestType
 import com.artemchep.keyguard.common.model.SshUsageHistoryResponseType
-import com.artemchep.keyguard.common.service.database.AfterVersionWithTransaction
+import com.artemchep.keyguard.common.service.attachment.offline.AttachmentOfflineKeptBy
 import com.artemchep.keyguard.common.service.database.DatabaseSqlManager
 import com.artemchep.keyguard.common.service.database.EnumCodeToLongAdapter
+import com.artemchep.keyguard.common.service.database.EnumCodeToStringAdapter
 import com.artemchep.keyguard.common.service.database.InstantToLongAdapter
 import com.artemchep.keyguard.common.service.database.ObjectToStringAdapter
 import com.artemchep.keyguard.common.service.logging.LogRepository
@@ -31,6 +35,7 @@ import com.artemchep.keyguard.core.store.bitwarden.BitwardenOrganization
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenProfile
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenSend
 import com.artemchep.keyguard.core.store.bitwarden.ServiceToken
+import com.artemchep.keyguard.data.AttachmentOffline
 import com.artemchep.keyguard.data.BarcodeUsageHistory
 import com.artemchep.keyguard.data.CipherFilter
 import com.artemchep.keyguard.data.CipherUsageHistory
@@ -41,6 +46,7 @@ import com.artemchep.keyguard.data.GeneratorWordlist
 import com.artemchep.keyguard.data.GeneratorEmailRelay
 import com.artemchep.keyguard.data.GeneratorHistory
 import com.artemchep.keyguard.data.PrivilegedApp
+import com.artemchep.keyguard.data.CliAgentUsageHistory
 import com.artemchep.keyguard.data.SshUsageHistory
 import com.artemchep.keyguard.data.UrlBlock
 import com.artemchep.keyguard.data.UrlOverride
@@ -109,6 +115,12 @@ class VaultDatabaseManagerImpl(
                         responseAdapter = EnumCodeToLongAdapter(GpgUsageHistoryResponseType::of) { it.code },
                         createdAtAdapter = InstantToLongAdapter,
                     ),
+                    cliAgentUsageHistoryAdapter = CliAgentUsageHistory.Adapter(
+                        clientAdapter = EnumCodeToLongAdapter(CliAgentUsageHistoryClient::of) { it.code },
+                        requestAdapter = EnumCodeToLongAdapter(CliAgentUsageHistoryRequestType::of) { it.code },
+                        responseAdapter = EnumCodeToLongAdapter(CliAgentUsageHistoryResponseType::of) { it.code },
+                        createdAtAdapter = InstantToLongAdapter,
+                    ),
                     gpgKeyserverStateAdapter = GpgKeyserverState.Adapter(
                         verificationStatusAdapter = EnumCodeToLongAdapter(
                             decoder = GpgKeyserverVerificationStatus::of,
@@ -155,10 +167,15 @@ class VaultDatabaseManagerImpl(
                     privilegedAppAdapter = PrivilegedApp.Adapter(
                         createdAtAdapter = InstantToLongAdapter,
                     ),
+                    attachmentOfflineAdapter = AttachmentOffline.Adapter(
+                        keptByAdapter = EnumCodeToStringAdapter(AttachmentOfflineKeptBy::of) { it.code },
+                        createdAtAdapter = InstantToLongAdapter,
+                        cachedAtAdapter = InstantToLongAdapter,
+                    ),
                 )
             }
             val callbacks = arrayOf(
-                AfterVersionWithTransaction(
+                AfterVersion(
                     afterVersion = 11,
                 ) { driver ->
                     val ciphers = driver.executeQuery(
@@ -183,7 +200,7 @@ class VaultDatabaseManagerImpl(
                         driver.execute(
                             identifier = null,
                             sql = sql,
-                            parameters = 0,
+                            parameters = 2,
                             binders = {
                                 val revisionDate = InstantToLongAdapter.encode(cipher.revisionDate)
                                 bindLong(0, revisionDate)

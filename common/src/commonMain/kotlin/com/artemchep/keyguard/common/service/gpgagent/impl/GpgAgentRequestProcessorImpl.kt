@@ -4,38 +4,36 @@ import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.throwIfFatalOrCancellation
 import com.artemchep.keyguard.common.model.AddGpgUsageHistoryRequest
-import com.artemchep.keyguard.common.model.GpgAgentFilter
 import com.artemchep.keyguard.common.model.GpgUsageHistoryRequestType
-import com.artemchep.keyguard.common.model.filterCiphers
 import com.artemchep.keyguard.common.model.GpgUsageHistoryResponseType
 import com.artemchep.keyguard.common.model.MasterSession
-import com.artemchep.keyguard.common.service.agent.AgentApprovalCacheIdentity
-import com.artemchep.keyguard.common.service.agent.AgentApprovalCachePolicy
-import com.artemchep.keyguard.common.service.agent.AgentApprovalWindowMemory
-import com.artemchep.keyguard.common.service.agent.flowBackedAgentApprovalCacheConfigProvider
-import com.artemchep.keyguard.common.service.agent.toApprovalCacheIdentity
+import com.artemchep.keyguard.common.model.filterCiphers
+import com.artemchep.keyguard.common.service.agent.AGENT_APPROVAL_PROMPT_TIMEOUT
+import com.artemchep.keyguard.common.service.agent.CallerIdentity
+import com.artemchep.keyguard.common.service.agent.isEligibleForAgent
 import com.artemchep.keyguard.common.service.crypto.GpgKeyMetadataResolver
 import com.artemchep.keyguard.common.service.crypto.GpgKeyMetadataResolverUnsupported
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpPublicKey
 import com.artemchep.keyguard.common.service.crypto.toGpgRevocationKeyCandidates
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentApprovalPrompt
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentCrypto
+import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyInfoRow
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadataKey
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyNotFoundException
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentMessages
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentOperation
-import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyInfoRow
-import com.artemchep.keyguard.common.service.gpgagent.GpgPublicKeyRepository
-import com.artemchep.keyguard.common.service.gpgagent.GpgPublicKeyRepositoryEmpty
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentRequestProcessor
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentRequestProcessor.GpgAgentOperationResult
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentSecret
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentUnsupportedAlgorithmException
-import com.artemchep.keyguard.common.service.gpgagent.authorizedAgentKeys
-import com.artemchep.keyguard.common.service.gpgagent.hasPrivateKey
+import com.artemchep.keyguard.common.service.gpgagent.GpgPublicKeyRepository
+import com.artemchep.keyguard.common.service.gpgagent.GpgPublicKeyRepositoryEmpty
+import com.artemchep.keyguard.common.service.gpgagent.agentKeysFor
 import com.artemchep.keyguard.common.service.gpgagent.normalizeGpgKeygrip
 import com.artemchep.keyguard.common.service.gpgagent.resolveAuthorizationOrClear
-import com.artemchep.keyguard.common.service.gpgagent.routableAgentKeys
+import com.artemchep.keyguard.common.service.gpgagent.selectGpgAgentKeySource
+import com.artemchep.keyguard.common.service.gpgagent.toGpgAgentKeyInfoRows
+import com.artemchep.keyguard.common.service.gpgagent.toGpgAgentKeys
 import com.artemchep.keyguard.common.service.gpgagent.toGpgAgentSecretOrNull
 import com.artemchep.keyguard.common.service.gpgagent.toGpgPublicKeyEntry
 import com.artemchep.keyguard.common.service.logging.LogLevel
@@ -43,6 +41,7 @@ import com.artemchep.keyguard.common.service.logging.LogRepository
 import com.artemchep.keyguard.common.service.pendinghistory.PendingUsageHistory
 import com.artemchep.keyguard.common.service.pendinghistory.PendingUsageHistoryQueue
 import com.artemchep.keyguard.common.service.pendinghistory.enqueueEvent
+import com.artemchep.keyguard.common.service.session.GpgAgentSessionAccess
 import com.artemchep.keyguard.common.usecase.AddGpgUsageHistory
 import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.common.usecase.GetGpgAgentApprovalCachePolicy
@@ -52,64 +51,51 @@ import com.artemchep.keyguard.common.usecase.GetGpgAgentFilter
 import com.artemchep.keyguard.common.usecase.GetVaultSession
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
-import org.kodein.di.direct
-import org.kodein.di.instance
-import org.kodein.di.instanceOrNull
+import kotlin.time.Clock
+import kotlin.time.Duration
 
 class GpgAgentRequestProcessorImpl(
     private val logRepository: LogRepository,
     private val crypto: GpgAgentCrypto,
     private val getVaultSession: GetVaultSession,
+    private val sessionAccess: GpgAgentSessionAccess,
     getGpgAgentApprovalWindow: GetGpgAgentApprovalWindow,
     getGpgAgentApprovalCachePolicy: GetGpgAgentApprovalCachePolicy =
         GetGpgAgentApprovalCachePolicyNoOp,
     private val getGpgAgentFilter: GetGpgAgentFilter,
     scope: CoroutineScope,
+    private val approvalWindowMemory: GpgAgentApprovalWindowMemory =
+        GpgAgentApprovalWindowMemory(
+            getGpgAgentApprovalWindow = getGpgAgentApprovalWindow,
+            getVaultSession = getVaultSession,
+            scope = scope,
+            getGpgAgentApprovalCachePolicy = getGpgAgentApprovalCachePolicy,
+        ),
     private val gpgPublicKeyRepository: GpgPublicKeyRepository = GpgPublicKeyRepositoryEmpty,
     private val pendingUsageHistoryQueue: PendingUsageHistoryQueue? = null,
     private val sessionId: String = "",
     private val json: Json = Json,
     private val onApprovalRequest: suspend (GpgAgentApprovalPrompt) -> Boolean = { true },
+    /** How long a request's approval prompts wait for the user. */
+    private val approvalTimeout: suspend () -> Duration = { AGENT_APPROVAL_PROMPT_TIMEOUT },
 ) : GpgAgentRequestProcessor {
     companion object {
         private const val TAG = "GpgAgentRequestProcessor"
-
-        internal const val APPROVAL_TIMEOUT_MS = 60_000L
     }
 
-    private val gpgAgentFilterState = getGpgAgentFilter()
-        .stateIn(scope, SharingStarted.Eagerly, GpgAgentFilter())
-
-    private val approvalCacheConfig = getGpgAgentApprovalCachePolicy.approvalCacheConfig
-        ?: flowBackedAgentApprovalCacheConfigProvider(
-            approvalWindow = getGpgAgentApprovalWindow(),
-            cachePolicy = getGpgAgentApprovalCachePolicy(),
-            scope = scope,
-        )
-
-    private val approvalWindowMemory =
-        AgentApprovalWindowMemory<GpgApprovalCacheKey, AgentApprovalCachePolicy>(
-            approvalCacheConfig = approvalCacheConfig,
-            getVaultSession = getVaultSession,
-            scope = scope,
-        )
-
     override suspend fun listKeys(
-        caller: GpgAgentMessages.CallerIdentity?,
+        caller: CallerIdentity?,
     ): GpgAgentRequestProcessor.ListKeysResult {
         // The catalog and the vault intentionally keep one entry per
         // (cipher, keygrip) pair, while KEYINFO lists each keygrip once —
-        // both listing paths collapse the cipher dimension here.
+        // both listing paths aggregate capabilities across copies here.
         val vault = getGpgKeysFromVault()
         if (vault == null) {
-            val keys = getCachedGpgKeys()
-                .map { it.toGpgKeyMessage() }
-                .distinctBy { it.keygrip }
+            val keys = getCachedGpgKeys().toGpgAgentKeys()
             recordPendingGpgUsage(
                 cipherId = null,
                 caller = caller,
@@ -128,11 +114,7 @@ class GpgAgentRequestProcessorImpl(
             )
         }
 
-        val keys = vault.gpgSecrets
-            .flatMap { secret ->
-                secret.toGpgKeyMessages()
-            }
-            .distinctBy { it.keygrip }
+        val keys = vault.keyInfoRows().toGpgAgentKeys()
         recordGpgUsage(
             vault = vault,
             cipherId = null,
@@ -156,17 +138,9 @@ class GpgAgentRequestProcessorImpl(
         keygrip = request.keygrip,
         caller = request.caller,
         logNoun = "signing",
-        findKey = { keygrip ->
-            findKeyByKeygrip(
-                keygrip = keygrip,
-                keys = { secret -> secret.authorizedAgentKeys },
-                predicate = { key -> key.canSign },
-            )
-        },
         crypto = { match ->
             crypto.signHash(
-                privateKeyArmored = match.secret.privateKeyArmored
-                    ?: throw GpgAgentKeyNotFoundException(),
+                privateKeyArmored = match.privateKeyArmored,
                 metadataKey = match.metadataKey,
                 hashAlgorithm = request.hashAlgorithm,
                 hash = request.hash,
@@ -183,17 +157,9 @@ class GpgAgentRequestProcessorImpl(
         keygrip = request.keygrip,
         caller = request.caller,
         logNoun = "decryption",
-        findKey = { keygrip ->
-            findKeyByKeygrip(
-                keygrip = keygrip,
-                keys = { secret -> secret.metadata.routableAgentKeys },
-                predicate = { key -> key.canDecrypt },
-            )
-        },
         crypto = { match ->
             crypto.pkdecrypt(
-                privateKeyArmored = match.secret.privateKeyArmored
-                    ?: throw GpgAgentKeyNotFoundException(),
+                privateKeyArmored = match.privateKeyArmored,
                 metadataKey = match.metadataKey,
                 ciphertext = request.ciphertext,
                 unwrapEcdh = request.unwrapEcdh,
@@ -204,36 +170,31 @@ class GpgAgentRequestProcessorImpl(
     /**
      * Shared skeleton for the two vault-backed key operations (sign / decrypt). The two
      * public entry points supply the operation-specific deltas — the operation enum, the
-     * usage-history request type, the key finder predicate, the crypto call and the log
-     * noun — while this function owns the identical approval / vault / usage-recording flow.
+     * usage-history request type, the crypto call and the log noun — while this function
+     * owns the identical approval / vault / usage-recording flow.
      */
     private suspend fun <T> runKeyOperation(
         operation: GpgAgentOperation,
         usageRequestType: GpgUsageHistoryRequestType,
         keygrip: String,
-        caller: GpgAgentMessages.CallerIdentity?,
+        caller: CallerIdentity?,
         logNoun: String,
-        findKey: GpgVaultContext.(String) -> GpgKeyMatch?,
         crypto: GpgVaultContext.(GpgKeyMatch) -> T,
     ): GpgAgentOperationResult<T> {
         val normalizedKeygrip = keygrip.normalizeGpgKeygrip()
-        var vault = getGpgKeysFromVault()
-        val wasVaultLocked = vault == null
+        // A locked vault can need a second prompt after it unlocks; both
+        // share this deadline, which the Termux helper's timeout covers.
+        val approvalExpiresAt = Clock.System.now() + approvalTimeout()
+        var session = getVaultSession.valueOrNull as? MasterSession.Key
+        val wasVaultLocked = session == null
         if (wasVaultLocked) {
             approvalWindowMemory.clearSession()
         }
 
-        var approvalAccess = vault?.approvalWindowSession
-            ?.access(
-                operation = operation,
-                keygrip = normalizedKeygrip,
-                caller = caller,
-            )
-        val approvalRemembered = approvalAccess?.isRemembered == true
         var approvalGranted = false
+        val cachedKey = if (wasVaultLocked) getCachedGpgKey(normalizedKeygrip, operation) else null
 
         if (wasVaultLocked) {
-            val cachedKey = getCachedGpgKey(normalizedKeygrip)
             val approved = requestApproval(
                 GpgAgentApprovalPrompt(
                     operation = operation,
@@ -243,6 +204,7 @@ class GpgAgentRequestProcessorImpl(
                     keygrip = normalizedKeygrip,
                     accountId = cachedKey?.accountId,
                     cipherId = cachedKey?.cipherId,
+                    expiresAt = approvalExpiresAt,
                 ),
             )
             if (!approved) {
@@ -259,38 +221,61 @@ class GpgAgentRequestProcessorImpl(
             }
             approvalGranted = true
 
-            vault = getGpgKeysFromVault()
-            if (vault == null) {
-                recordPendingGpgUsage(
-                    cipherId = cachedKey?.cipherId,
-                    caller = caller,
-                    request = usageRequestType,
-                    response = GpgUsageHistoryResponseType.VAULT_LOCKED,
-                    fingerprint = cachedKey?.fingerprint,
-                    keygrip = normalizedKeygrip,
-                )
-                return GpgAgentOperationResult.VaultLocked
-            }
-            approvalAccess = vault.approvalWindowSession.access(
-                operation = operation,
-                keygrip = normalizedKeygrip,
-                caller = caller,
-            )
+            session = getVaultSession.valueOrNull as? MasterSession.Key
         }
 
-        val match = vault.findKey(normalizedKeygrip)
+        // Cache access can suspend while settings are persisted. Resolve the
+        // keys afterward so even remembered approvals use current eligibility.
+        val approvalSession = session?.let { key ->
+            approvalWindowMemory.getOrGenerateSession(key)
+        }
+        var approvalAccess = approvalSession?.access(
+            operation = operation,
+            keygrip = normalizedKeygrip,
+            caller = caller,
+        )
+        val vault = getGpgKeysFromVault(session)
+        if (vault == null) {
+            recordPendingGpgUsage(
+                cipherId = cachedKey?.cipherId,
+                caller = caller,
+                request = usageRequestType,
+                response = GpgUsageHistoryResponseType.VAULT_LOCKED,
+                fingerprint = cachedKey?.fingerprint,
+                keygrip = normalizedKeygrip,
+            )
+            return GpgAgentOperationResult.VaultLocked
+        }
+
+        // Resolve live material only from one selected item. A locked-vault
+        // prompt named the catalog's choice, which can be outdated: the catalog
+        // is evaluated at sync time. Keep that item while it still works;
+        // otherwise use the live choice and ask again below, so the user
+        // approves the item that is actually used.
+        fun GpgAgentKeyInfoRow.findLiveKey() = vault
+            .restrictTo(accountId, cipherId)
+            .findKey(normalizedKeygrip, operation)
+
+        val pinnedMatch = cachedKey?.findLiveKey()
+        val sourceChanged = cachedKey != null && pinnedMatch == null
+        val match = pinnedMatch
+            ?: vault.selectSource(normalizedKeygrip, operation)?.findLiveKey()
             ?: run {
                 recordGpgUsage(
                     vault = vault,
-                    cipherId = null,
+                    cipherId = cachedKey?.cipherId,
                     caller = caller,
                     request = usageRequestType,
                     response = GpgUsageHistoryResponseType.KEY_NOT_FOUND,
-                    fingerprint = null,
+                    fingerprint = cachedKey?.fingerprint,
                     keygrip = normalizedKeygrip,
                 )
                 return GpgAgentOperationResult.KeyNotFound
             }
+
+        val fingerprint = match.metadataKey.fingerprint.ifBlank {
+            match.secret.fingerprint.orEmpty()
+        }
 
         // Record the GPG usage for this
         // specific key operation request.
@@ -302,24 +287,42 @@ class GpgAgentRequestProcessorImpl(
             caller = caller,
             request = usageRequestType,
             response = response,
-            fingerprint = match.metadataKey.fingerprint.ifBlank {
-                match.secret.fingerprint.orEmpty()
-            },
+            fingerprint = fingerprint,
             keygrip = normalizedKeygrip,
         )
 
-        if (!wasVaultLocked && !approvalRemembered) {
+        // Record the GPG usage when the vault is no
+        // longer available to store it.
+        suspend fun recordPendingVaultLockedForOperation() = recordPendingGpgUsage(
+            cipherId = match.secret.cipher.id,
+            caller = caller,
+            request = usageRequestType,
+            response = GpgUsageHistoryResponseType.VAULT_LOCKED,
+            fingerprint = fingerprint,
+            keygrip = normalizedKeygrip,
+        )
+
+        val requiresApproval = sourceChanged || (!wasVaultLocked && approvalAccess?.canReuseNow() != true)
+        if (requiresApproval) {
+            if (approvalAccess?.isRemembered == true) {
+                // Bind the new prompt to the current policy. Any wait here is
+                // followed by approval and another key/filter read below.
+                approvalAccess = approvalSession?.access(
+                    operation = operation,
+                    keygrip = normalizedKeygrip,
+                    caller = caller,
+                )
+            }
             val approved = requestApproval(
                 GpgAgentApprovalPrompt(
                     operation = operation,
                     caller = caller,
                     keyName = match.secret.cipher.name,
-                    keyFingerprint = match.metadataKey.fingerprint.ifBlank {
-                        match.secret.fingerprint.orEmpty()
-                    },
+                    keyFingerprint = fingerprint,
                     keygrip = normalizedKeygrip,
                     accountId = match.secret.cipher.accountId,
                     cipherId = match.secret.cipher.id,
+                    expiresAt = approvalExpiresAt,
                 ),
             )
             if (!approved) {
@@ -330,8 +333,35 @@ class GpgAgentRequestProcessorImpl(
             approvalGranted = true
         }
 
+        // Approval can remain on screen while the vault locks, its session is
+        // replaced, or the key/filter changes. Never use the captured secret
+        // after that suspension without resolving its current eligibility.
+        val currentVault = if (requiresApproval) getGpgKeysFromVault(vault.session) else vault
+        if (currentVault == null) {
+            recordPendingVaultLockedForOperation()
+            return GpgAgentOperationResult.VaultLocked
+        }
+        val currentMatch = if (requiresApproval) {
+            currentVault
+                .restrictTo(match.secret.cipher.accountId, match.secret.cipher.id)
+                .findKey(normalizedKeygrip, operation)
+        } else {
+            match
+        }
+        if (currentMatch == null) {
+            recordGpgUsageForOperation(GpgUsageHistoryResponseType.KEY_NOT_FOUND)
+            return GpgAgentOperationResult.KeyNotFound
+        }
+        currentCoroutineContext().ensureActive()
+        // There is no suspension between this check and the synchronous native
+        // operation. Locking cannot revoke work already executing inside crypto.
+        if (getVaultSession.valueOrNull !== currentVault.session) {
+            recordPendingVaultLockedForOperation()
+            return GpgAgentOperationResult.VaultLocked
+        }
+
         return try {
-            val response = vault.crypto(match)
+            val response = currentVault.crypto(currentMatch)
             if (approvalGranted) {
                 approvalAccess?.remember()
             }
@@ -365,53 +395,33 @@ class GpgAgentRequestProcessorImpl(
 
     private suspend fun getCachedGpgKey(
         keygrip: String,
+        operation: GpgAgentOperation,
     ): GpgAgentKeyInfoRow? = try {
-        // The same component key may live in more than one cipher; for
-        // the approval display any of the matching rows works, so take
-        // the first one of the deterministically ordered result.
         gpgPublicKeyRepository.getKeyInfoByKeygrip(keygrip)
             .bind()
-            .firstOrNull()
+            .selectGpgAgentKeySource(operation)
     } catch (e: Exception) {
         e.throwIfFatalOrCancellation()
         logRepository.post(TAG, "Failed to read cached GPG public key: ${e.message}", LogLevel.ERROR)
         null
     }
 
-    private fun GpgAgentKeyInfoRow.toGpgKeyMessage() = GpgAgentMessages.GpgKey(
-        name = displayName,
-        keygrip = keygrip,
-        fingerprint = fingerprint,
-        algorithm = algorithm,
-        canSign = canSign,
-        canDecrypt = canDecrypt,
-    )
+    // Guard clauses reject unsupported or stale input before accessing the active session.
+    @Suppress("ReturnCount")
+    private suspend fun getGpgKeysFromVault(
+        session: MasterSession.Key? = getVaultSession.valueOrNull as? MasterSession.Key,
+    ): GpgVaultContext? {
+        val key = session ?: return null
+        if (getVaultSession.valueOrNull !== key || !key.session.active.value) return null
 
-    private fun GpgAgentSecret.toGpgKeyMessages(): List<GpgAgentMessages.GpgKey> =
-        toGpgPublicKeyEntry(name = cipher.name)
-            .keyInfo
-            .map { key ->
-                GpgAgentMessages.GpgKey(
-                    name = cipher.name,
-                    keygrip = key.keygrip,
-                    fingerprint = key.fingerprint,
-                    algorithm = key.algorithm,
-                    canSign = key.canSign,
-                    canDecrypt = key.canDecrypt,
-                )
-            }
-
-    private suspend fun getGpgKeysFromVault(): GpgVaultContext? {
-        val session = getVaultSession.valueOrNull
-        val key = session as? MasterSession.Key ?: return null
-        val approvalWindowSession = approvalWindowMemory.getOrGenerateSession(key)
-
-        val getCiphers = key.di.direct.instance<GetCiphers>()
+        val dependencies = sessionAccess(key) ?: return null
+        val getCiphers = dependencies.getCiphers
         val ciphers = getCiphers().first()
         val candidateRevocationKeys = ciphers.toGpgRevocationKeyCandidates()
-        val metadataResolver = key.di.direct.instanceOrNull<GpgKeyMetadataResolver>()
+        val metadataResolver = dependencies.metadataResolver
             ?: GpgKeyMetadataResolverUnsupported
         val gpgSecrets = ciphers
+            .filter { it.isEligibleForAgent() }
             .mapNotNull { it.toGpgAgentSecretOrNull() }
             .map { secret ->
                 secret.resolveAuthorizationOrClear(
@@ -421,18 +431,20 @@ class GpgAgentRequestProcessorImpl(
                     tag = TAG,
                 )
             }
-        val addGpgUsageHistory = key.di.direct.instanceOrNull<AddGpgUsageHistory>()
+        val addGpgUsageHistory = dependencies.addGpgUsageHistory
             ?: NoOpAddGpgUsageHistory
 
+        val filteredSecrets = getGpgAgentFilter().first().filterCiphers(
+            context = dependencies.filterContext,
+            items = gpgSecrets,
+            cipherOf = { it.cipher },
+        )
+        if (getVaultSession.valueOrNull !== key || !key.session.active.value) return null
         return GpgVaultContext(
-            gpgSecrets = gpgAgentFilterState.value.filterCiphers(
-                directDI = key.di.direct,
-                items = gpgSecrets,
-                cipherOf = { it.cipher },
-            ),
+            session = key,
+            gpgSecrets = filteredSecrets,
             candidateRevocationKeys = candidateRevocationKeys,
             addGpgUsageHistory = addGpgUsageHistory,
-            approvalWindowSession = approvalWindowSession,
         )
     }
 
@@ -445,7 +457,7 @@ class GpgAgentRequestProcessorImpl(
     @Suppress("LongParameterList")
     private suspend fun recordPendingGpgUsage(
         cipherId: String?,
-        caller: GpgAgentMessages.CallerIdentity?,
+        caller: CallerIdentity?,
         request: GpgUsageHistoryRequestType,
         response: GpgUsageHistoryResponseType,
         fingerprint: String?,
@@ -474,7 +486,7 @@ class GpgAgentRequestProcessorImpl(
     private suspend fun recordGpgUsage(
         vault: GpgVaultContext,
         cipherId: String?,
-        caller: GpgAgentMessages.CallerIdentity?,
+        caller: CallerIdentity?,
         request: GpgUsageHistoryRequestType,
         response: GpgUsageHistoryResponseType,
         fingerprint: String?,
@@ -499,7 +511,7 @@ class GpgAgentRequestProcessorImpl(
     }
 
     private fun encodeCaller(
-        caller: GpgAgentMessages.CallerIdentity?,
+        caller: CallerIdentity?,
     ): String? {
         caller ?: return null
         return runCatching {
@@ -507,49 +519,63 @@ class GpgAgentRequestProcessorImpl(
         }.getOrNull()
     }
 
+    // The approval broker denies the prompt at its deadline.
     private suspend fun requestApproval(
         prompt: GpgAgentApprovalPrompt,
     ): Boolean = try {
-        withTimeoutOrNull(APPROVAL_TIMEOUT_MS) {
-            onApprovalRequest(prompt)
-        } ?: false
+        onApprovalRequest(prompt)
     } catch (e: Exception) {
         if (e is CancellationException) throw e
         logRepository.post(TAG, "GPG approval request failed: ${e.message}", LogLevel.ERROR)
         false
     }
 
-    private fun GpgVaultContext.findKeyByKeygrip(
+    private fun GpgVaultContext.findKey(
         keygrip: String,
-        keys: (GpgAgentSecret) -> List<GpgAgentKeyMetadataKey>,
-        predicate: (GpgAgentKeyMetadataKey) -> Boolean,
+        operation: GpgAgentOperation,
     ): GpgKeyMatch? = gpgSecrets
         .firstNotNullOfOrNull { secret ->
-            if (!secret.hasPrivateKey) {
-                return@firstNotNullOfOrNull null
-            }
-            keys(secret)
-                .firstOrNull { key ->
-                    predicate(key) && key.keygrip.normalizeGpgKeygrip() == keygrip
-                }
+            val privateKeyArmored = secret.privateKeyArmored
+                ?: return@firstNotNullOfOrNull null
+            secret.agentKeysFor(operation)
+                .firstOrNull { key -> key.keygrip.normalizeGpgKeygrip() == keygrip }
                 ?.let { metadataKey ->
                     GpgKeyMatch(
                         secret = secret,
                         metadataKey = metadataKey,
+                        privateKeyArmored = privateKeyArmored,
                     )
                 }
         }
 
     private data class GpgVaultContext(
+        val session: MasterSession.Key,
         val gpgSecrets: List<GpgAgentSecret>,
         val candidateRevocationKeys: List<GpgOpenPgpPublicKey>,
         val addGpgUsageHistory: AddGpgUsageHistory,
-        val approvalWindowSession: AgentApprovalWindowMemory<GpgApprovalCacheKey, AgentApprovalCachePolicy>.Session,
-    )
+    ) {
+        /** One row per (cipher, keygrip) pair, as the persisted catalog stores them. */
+        fun keyInfoRows() = gpgSecrets.flatMap { secret ->
+            secret.toGpgPublicKeyEntry(name = secret.cipher.name).toGpgAgentKeyInfoRows()
+        }
+
+        /** Selects the item that serves [operation] with the component [keygrip]. */
+        fun selectSource(keygrip: String, operation: GpgAgentOperation) = keyInfoRows()
+            .filter { it.keygrip == keygrip }
+            .selectGpgAgentKeySource(operation)
+
+        /** Keeps only the secrets that belong to the given cipher. */
+        fun restrictTo(accountId: String, cipherId: String) = copy(
+            gpgSecrets = gpgSecrets.filter {
+                it.cipher.id == cipherId && it.cipher.accountId == accountId
+            },
+        )
+    }
 
     private data class GpgKeyMatch(
         val secret: GpgAgentSecret,
         val metadataKey: GpgAgentKeyMetadataKey,
+        val privateKeyArmored: String,
     )
 
     private object NoOpAddGpgUsageHistory : AddGpgUsageHistory {
@@ -558,34 +584,3 @@ class GpgAgentRequestProcessorImpl(
         }
     }
 }
-
-private suspend fun AgentApprovalWindowMemory<GpgApprovalCacheKey, AgentApprovalCachePolicy>.Session.access(
-    operation: GpgAgentOperation,
-    keygrip: String,
-    caller: GpgAgentMessages.CallerIdentity?,
-): AgentApprovalWindowMemory<GpgApprovalCacheKey, AgentApprovalCachePolicy>.Access = access { policy ->
-    gpgApprovalCacheKey(operation, keygrip, caller, policy)
-}
-
-internal fun gpgApprovalCacheKey(
-    operation: GpgAgentOperation,
-    keygrip: String,
-    caller: GpgAgentMessages.CallerIdentity?,
-    policy: AgentApprovalCachePolicy = AgentApprovalCachePolicy.Default,
-): GpgApprovalCacheKey? {
-    val callerIdentity = caller.toApprovalCacheIdentity(policy)
-        ?: return null
-    return GpgApprovalCacheKey(
-        operation = operation,
-        // The keygrip is already normalized by the caller (runKeyOperation); normalizing
-        // once there keeps a single source of truth for the cache-key identity.
-        keygrip = keygrip,
-        callerIdentity = callerIdentity,
-    )
-}
-
-internal data class GpgApprovalCacheKey(
-    val operation: GpgAgentOperation,
-    val keygrip: String,
-    val callerIdentity: AgentApprovalCacheIdentity,
-)

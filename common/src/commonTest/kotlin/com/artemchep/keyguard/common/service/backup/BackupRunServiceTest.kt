@@ -1,14 +1,19 @@
 package com.artemchep.keyguard.common.service.backup
 
+import com.artemchep.keyguard.common.exception.Readable
 import com.artemchep.keyguard.common.io.IO
+import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.model.LockReason
 import com.artemchep.keyguard.common.model.MasterKdfVersion
 import com.artemchep.keyguard.common.model.MasterKey
 import com.artemchep.keyguard.common.model.MasterSession
+import com.artemchep.keyguard.common.model.Password
 import com.artemchep.keyguard.common.service.keyvalue.impl.JsonKeyValueStore
 import com.artemchep.keyguard.common.service.session.VaultSessionLocker
 import com.artemchep.keyguard.common.service.vault.SessionReadRepository
+import com.artemchep.keyguard.common.service.vault.testDomainSessionAccess
+import com.artemchep.keyguard.common.service.vault.testVaultSession
 import com.artemchep.keyguard.common.usecase.ClearVaultSession
 import com.artemchep.keyguard.common.usecase.GetVaultLockAfterTimeout
 import com.artemchep.keyguard.common.usecase.GetVaultSession
@@ -29,8 +34,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
-import org.kodein.di.DI
-import org.kodein.di.bindSingleton
 
 class BackupRunServiceTest {
     private val json = Json {
@@ -67,14 +70,121 @@ class BackupRunServiceTest {
         assertEquals(null, repository.getStatus().first().currentRun)
     }
 
+    @Test
+    fun `unconfigured backup skips without resolving a runner`() = runTest {
+        val repository = BackupConfigRepositoryImpl(JsonKeyValueStore(), json)
+        val result = service(repository, backgroundScope).runManual()
+
+        assertEquals("backup_not_configured", result.lastSkippedReason)
+        assertEquals(null, result.currentRun)
+    }
+
+    @Test
+    fun `retirement after configuration access skips runner resolution`() = runTest {
+        val repository = BackupConfigRepositoryImpl(JsonKeyValueStore(), json)
+        repository.setConfig(
+            BackupConfig(enabled = true, store = BackupStoreConfig.Local("/unused-backup-directory")),
+        ).bind()
+        val session = session(repository)
+        try {
+            val service = service(repository, backgroundScope, session)
+            val result = service.runManual(
+                progressReporter = BackupProgressReporter { session.session.retire() },
+            )
+
+            assertEquals("vault_locked", result.lastSkippedReason)
+            assertEquals(null, result.currentRun)
+        } finally {
+            session.session.close()
+        }
+    }
+
+    @Test
+    fun `encryption upgrade ends with a successful backup status`() = runTest {
+        val repository = configuredRepository()
+        val backups = MemoryBackupRepository()
+        repository.setStatus(BackupStatus(repositoryEncryption = BackupRepositoryEncryption.ZipAes)).bind()
+
+        val status = service(repository, backgroundScope, session(repository, backups)).upgradeEncryption()
+
+        assertEquals(1, backups.upgradeCalls)
+        assertNotNull(status.lastSnapshotId)
+        assertNotNull(status.lastStats)
+        assertEquals(null, status.lastErrorMessage)
+        assertEquals(BackupRepositoryEncryption.Age, status.repositoryEncryption)
+        assertEquals(false, status.isDirty)
+        assertEquals(false, status.canUpgradeEncryption(repository.getConfig().first()))
+    }
+
+    @Test
+    fun `backup failure after the upgrade still records age encryption`() = runTest {
+        val repository = configuredRepository()
+        val backups = MemoryBackupRepository().apply {
+            failWriteSnapshot = IllegalStateException("snapshot")
+        }
+        repository.setStatus(BackupStatus(repositoryEncryption = BackupRepositoryEncryption.ZipAes)).bind()
+
+        val status = service(repository, backgroundScope, session(repository, backups)).upgradeEncryption()
+
+        assertEquals("snapshot", status.lastErrorMessage)
+        assertEquals(BackupRepositoryEncryption.Age, status.repositoryEncryption)
+    }
+
+    @Test
+    fun `a readable failure records its title`() = runTest {
+        val repository = configuredRepository()
+        val backups = MemoryBackupRepository().apply {
+            failWriteSnapshot = object : IllegalStateException("raw"), Readable {
+                override val title: TextHolder = TextHolder.Value("localized")
+            }
+        }
+
+        val status = service(repository, backgroundScope, session(repository, backups)).runManual()
+
+        assertEquals("localized", status.lastErrorMessage)
+    }
+
+    @Test
+    fun `interrupted upgrade is recorded so it can be resumed`() = runTest {
+        val repository = configuredRepository()
+        val backups = MemoryBackupRepository().apply {
+            age = true
+            upgradePending = true
+        }
+        repository.setStatus(BackupStatus(repositoryEncryption = BackupRepositoryEncryption.Age)).bind()
+        val service = service(repository, backgroundScope, session(repository, backups))
+
+        val failed = service.runManual()
+        assertEquals(BackupRepositoryEncryption.UpgradePending, failed.repositoryEncryption)
+        assertEquals(true, failed.canUpgradeEncryption(repository.getConfig().first()))
+        assertEquals(true, failed.failedOnPendingEncryptionUpgrade)
+
+        val resumed = service.upgradeEncryption()
+        assertNotNull(resumed.lastSnapshotId)
+        assertEquals(BackupRepositoryEncryption.Age, resumed.repositoryEncryption)
+        assertEquals(false, resumed.failedOnPendingEncryptionUpgrade)
+    }
+
+    private suspend fun configuredRepository() = BackupConfigRepositoryImpl(JsonKeyValueStore(), json).apply {
+        setConfig(
+            BackupConfig(
+                enabled = true,
+                store = BackupStoreConfig.Local("/unused-backup-directory"),
+                password = Password("password"),
+            ),
+        ).bind()
+    }
+
     private fun service(
         repository: BackupConfigRepository,
         scope: CoroutineScope,
+        activeSession: MasterSession.Key = session(repository),
     ): BackupRunService {
-        val session = session(repository)
         return BackupRunService(
-            getVaultSession = TestGetVaultSession(session),
-            sessionReadRepository = TestSessionReadRepository(session),
+            backupConfigSessionAccess = testDomainSessionAccess(),
+            backupRunnerSessionAccess = testDomainSessionAccess(),
+            getVaultSession = TestGetVaultSession(activeSession),
+            sessionReadRepository = TestSessionReadRepository(activeSession),
             vaultSessionLocker = VaultSessionLocker(
                 getVaultLockAfterTimeout = TestGetVaultLockAfterTimeout,
                 clearVaultSession = TestClearVaultSession,
@@ -86,14 +196,20 @@ class BackupRunServiceTest {
 
     private fun session(
         repository: BackupConfigRepository,
+        backups: BackupRepository? = null,
     ) = MasterSession.Key(
         masterKey = MasterKey(
             version = MasterKdfVersion.V0,
             byteArray = byteArrayOf(1, 2, 3),
         ),
-        di = DI {
-            bindSingleton<BackupConfigRepository> {
+        session = testVaultSession {
+            scoped<BackupConfigRepository> {
                 repository
+            }
+            if (backups != null) {
+                scoped<BackupRunner> {
+                    testBackupRunner(backups)
+                }
             }
         },
         origin = MasterSession.Key.Authenticated,

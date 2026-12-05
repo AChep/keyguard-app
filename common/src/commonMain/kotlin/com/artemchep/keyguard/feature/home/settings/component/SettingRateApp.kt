@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.feature.home.settings.component
 
+import com.artemchep.keyguard.URL_PLAY_STORE
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.StarRate
 import androidx.compose.runtime.Composable
@@ -11,15 +12,15 @@ import com.artemchep.keyguard.feature.navigation.LocalNavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.util.hasBrowser
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.icons.ChevronIcon
-import org.jetbrains.compose.resources.stringResource
 import kotlinx.coroutines.flow.flowOf
-import org.kodein.di.DirectDI
+import org.jetbrains.compose.resources.stringResource
+import org.koin.core.scope.Scope
 
 fun settingRateAppProvider(
-    directDI: DirectDI,
+    koinScope: Scope,
 ) = settingRateAppProvider()
 
 fun settingRateAppProvider(): SettingComponent = kotlin.run {
@@ -43,7 +44,7 @@ fun settingRateAppProvider(): SettingComponent = kotlin.run {
         SettingRateAppItem(
             onClick = {
                 val intent = NavigationIntent.NavigateToBrowser(
-                    url = "https://play.google.com/store/apps/details?id=com.artemchep.keyguard",
+                    url = URL_PLAY_STORE,
                 )
                 navigationController.queue(intent)
             },

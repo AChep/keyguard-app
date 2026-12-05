@@ -1,75 +1,53 @@
 package com.artemchep.keyguard.copy
 
 import com.artemchep.keyguard.common.usecase.DateFormatter
-import com.artemchep.keyguard.feature.datepicker.getMonthTitleStringRes
-import com.artemchep.keyguard.feature.localization.textResource
+import com.artemchep.keyguard.feature.datepicker.getMonthYearTitle
 import com.artemchep.keyguard.platform.LeContext
-import kotlin.time.Instant
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalTime
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toJavaLocalDate
-import kotlinx.datetime.toJavaLocalTime
-import kotlinx.datetime.toLocalDateTime
-import org.kodein.di.DirectDI
-import org.kodein.di.instance
 import java.text.DateFormat
-import java.text.SimpleDateFormat
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Date
+import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.toJavaLocalTime
 
 class DateFormatterJvm(
     private val context: LeContext,
 ) : DateFormatter {
+    // A DateFormat is not thread-safe, and screens format dates
+    // both on background threads and on the UI thread: each use
+    // locks its formatter.
     private val formatterDateTime =
         DateFormat.getDateTimeInstance(DateFormat.LONG, DateFormat.SHORT)
 
     private val formatterDate = DateFormat.getDateInstance(DateFormat.LONG)
+    private val formatterDateTimeWithSeconds = DateFormat.getDateTimeInstance(DateFormat.LONG, DateFormat.MEDIUM)
 
-    private val machineDateTime = SimpleDateFormat("yyyyMMddHHmmss")
-
-    constructor(
-        directDI: DirectDI,
-    ) : this(
-        context = directDI.instance(),
-    )
-
-    override fun formatDateTimeMachine(
-        instant: Instant,
-    ): String {
-        val date = instant.toEpochMilliseconds().let(::Date)
-        return machineDateTime.format(date)
-    }
+    override fun formatDateTimeWithSeconds(instant: Instant): String =
+        synchronized(formatterDateTimeWithSeconds) {
+            formatterDateTimeWithSeconds.format(Date(instant.toEpochMilliseconds()))
+        }
 
     override fun formatDateTime(
         instant: Instant,
     ): String {
         val date = instant.toEpochMilliseconds().let(::Date)
-        return formatterDateTime.format(date)
+        return synchronized(formatterDateTime) {
+            formatterDateTime.format(date)
+        }
     }
 
     override fun formatDate(instant: Instant): String {
         val date = instant.toEpochMilliseconds().let(::Date)
-        return formatterDate.format(date)
-    }
-
-    override suspend fun formatDateShort(instant: Instant): String {
-        val tz = TimeZone.currentSystemDefault()
-        val dt = instant.toLocalDateTime(tz)
-        return formatDateShort(dt.date)
-    }
-
-    override suspend fun formatDateShort(date: LocalDate): String {
-        // Manually format the date. Using the "MMMM yyyy" format
-        // doesn't work correctly for some locales.
-        val year = date.year.toString()
-        val month = kotlin.run {
-            val res = getMonthTitleStringRes(date.monthNumber)
-            textResource(res, context)
+        return synchronized(formatterDate) {
+            formatterDate.format(date)
         }
-        return "$month $year"
     }
+
+    override suspend fun formatDateShort(date: LocalDate): String =
+        getMonthYearTitle(date, context)
 
     override fun formatDateMedium(date: LocalDate): String {
         val formatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)

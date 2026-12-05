@@ -1,0 +1,1066 @@
+name: "✔️ Check Native"
+
+on:
+  workflow_dispatch:
+    inputs:
+      cache-write-only:
+        description: "Cache write only"
+        required: false
+        default: false
+        type: boolean
+      coverage:
+        description: "Representative checks or the full native platform matrix"
+        required: true
+        default: targeted
+        type: choice
+        options: [targeted, full]
+      release-readiness:
+        description: "Run release-readiness gates that require external records and a fixed host"
+        required: false
+        default: false
+        type: boolean
+  # Always produce the aggregate check, even when no native paths changed.
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: "Select native checks"
+    runs-on: ubuntu-24.04
+    outputs:
+      desktop: ${{ steps.select.outputs.desktop }}
+      desktop_run: ${{ steps.select.outputs.desktop_run }}
+      desktop_regressions: ${{ steps.select.outputs.desktop_regressions }}
+      android_run: ${{ steps.select.outputs.android_run }}
+      android_runtime: ${{ steps.select.outputs.android_runtime }}
+      apple_regressions: ${{ steps.select.outputs.apple_regressions }}
+      android: ${{ steps.select.outputs.android }}
+      apple: ${{ steps.select.outputs.apple }}
+      io: ${{ steps.select.outputs.io }}
+      instance: ${{ steps.select.outputs.instance }}
+      launch_at_login: ${{ steps.select.outputs.launch_at_login }}
+      agent_ipc: ${{ steps.select.outputs.agent_ipc }}
+      crypto: ${{ steps.select.outputs.crypto }}
+      fuzz: ${{ steps.select.outputs.fuzz }}
+      native_quality: ${{ steps.select.outputs.native_quality }}
+      desktop_native: ${{ steps.select.outputs.desktop_native }}
+      wear: ${{ steps.select.outputs.wear }}
+      desktop_matrix: ${{ steps.select.outputs.desktop_matrix }}
+      android_matrix: ${{ steps.select.outputs.android_matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: "Test native CI policies"
+        run: >-
+          python3 -m unittest
+          scripts/test_classify_native_changes.py
+          scripts/test_prefetch_native.py
+          scripts/test_setup_protobuf.py
+          scripts/test_verify_native_bundle.py
+          scripts/test_check_bouncycastle_policy.py
+          scripts/test_run_native_package_smoke.py
+          scripts/test_native_deny_policies.py
+          scripts/test_desktop_startup_acceptance.py
+      - name: Test isolated registration package staging
+        run: python3 -m unittest discover -s util/launch-at-login/tests -p 'test_stage_fixture.py'
+      - name: "Select checks from changed paths"
+        id: select
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          COVERAGE: ${{ inputs.coverage }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ "$EVENT_NAME" == workflow_dispatch ]]; then
+            if [[ "$COVERAGE" == full ]]; then
+              python3 scripts/classify_native_changes.py --full
+            else
+              python3 scripts/classify_native_changes.py --all
+            fi
+          else
+            if [[ -n "$BASE_SHA" && ! "$BASE_SHA" =~ ^0+$ ]] && ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+              # An unavailable base selects full coverage in the classifier.
+              git fetch --no-tags --depth=1 origin "$BASE_SHA" || true
+            fi
+            python3 scripts/classify_native_changes.py --base "$BASE_SHA"
+          fi
+
+  crypto-quality:
+    name: "Rust quality and supply chain"
+    needs: changes
+    if: needs.changes.outputs.crypto == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: "Setup Rust toolchain"
+        uses: ./.github/actions/setup_rust
+        with:
+          components: "rustfmt, clippy"
+          cache-key: crypto-quality
+      - name: "Setup Protobuf"
+        uses: ./.github/actions/setup_protobuf
+      - name: "Check native crypto protocol drift"
+        run: |
+          cargo fmt \
+            --manifest-path util/ffi/tools/native-protocol/Cargo.toml \
+            --all -- --check
+          cargo clippy \
+            --manifest-path util/ffi/tools/native-protocol/Cargo.toml \
+            --all-targets --locked -- -D warnings
+          cargo test \
+            --manifest-path util/ffi/tools/native-protocol/Cargo.toml \
+            --locked
+          python3 scripts/native_protocol.py check crypto
+      - name: "Check formatting"
+        working-directory: util/crypto/rust
+        run: cargo fmt --all -- --check
+      - name: "Run Clippy"
+        working-directory: util/crypto/rust
+        run: cargo clippy --workspace --all-targets --all-features --locked --no-deps -- -D warnings
+      # The browser extension's Wasm builds without the `full` feature. Tests
+      # that need `full` are gated on it; the benches are left out.
+      - name: "Run Clippy and tests on the Noise-only build"
+        working-directory: util/crypto/rust
+        run: |
+          cargo clippy -p keyguard-crypto-core -p keyguard-crypto-c --no-default-features --lib --tests --locked --no-deps -- -D warnings
+          cargo test -p keyguard-crypto-core -p keyguard-crypto-c --no-default-features --locked
+      - name: "Run Rust tests"
+        working-directory: util/crypto/rust
+        run: cargo test --workspace --all-features --locked
+      - name: "Check reviewed Rust forks"
+        working-directory: thirdParty/rust
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy \
+            --workspace --exclude ssh-key --exclude authenticator \
+            --all-targets --all-features --locked -- -D warnings
+          # Preserve ssh-key 0.6.7's upstream API shape while denying any new
+          # warning outside these known style-only lints.
+          cargo clippy \
+            --package ssh-key --no-default-features \
+            --features keyguard-decryption,std --lib --locked -- \
+            -D warnings \
+            -A clippy::to_string_trait_impl \
+            -A clippy::derivable_impls \
+            -A clippy::useless_conversion
+          cargo clippy \
+            --package ssh-key --no-default-features \
+            --features crypto,std --lib --test certificate --test certificate_builder --locked -- \
+            -D warnings \
+            -A clippy::to_string_trait_impl \
+            -A clippy::derivable_impls \
+            -A clippy::useless_conversion
+          cargo test \
+            --workspace --exclude ssh-key --exclude authenticator --all-features --locked
+          cargo test \
+            --package ssh-key --no-default-features \
+            --features keyguard-decryption,std --lib --locked
+          cargo test \
+            --package ssh-key --no-default-features \
+            --features keyguard-decryption,std \
+            --test encrypted_private_key --locked
+          # Certificate signing and RSA conversion require features excluded
+          # from the application's decryption-only configuration.
+          cargo test \
+            --package ssh-key --no-default-features \
+            --features crypto,std --lib --test certificate --test certificate_builder --locked
+      - name: "Run POLYVAL forced-software backend tests"
+        working-directory: thirdParty/rust
+        env:
+          RUSTFLAGS: "--cfg polyval_force_soft -D warnings"
+        run: cargo test --package polyval --all-features --locked
+      - name: "Check structured native crypto exception policy"
+        run: |
+          cargo fmt \
+            --manifest-path util/crypto/tools/native-crypto-policy/Cargo.toml \
+            --all -- --check
+          cargo test \
+            --manifest-path util/crypto/tools/native-crypto-policy/Cargo.toml \
+            --locked
+          cargo clippy \
+            --manifest-path util/crypto/tools/native-crypto-policy/Cargo.toml \
+            --all-targets --locked -- -D warnings
+          cargo run \
+            --manifest-path util/crypto/tools/native-crypto-policy/Cargo.toml \
+            --locked -- --repository .
+      - name: "Build locked release artifacts offline"
+        working-directory: util/crypto/rust
+        run: cargo build --workspace --all-features --release --locked --offline
+      - name: "Compile release benchmark targets offline"
+        working-directory: util/crypto/rust
+        run: >-
+          cargo bench
+          --package keyguard-crypto-core
+          --bench argon2
+          --bench bulk_primitives
+          --bench small_primitives
+          --no-run
+          --locked
+          --offline
+      - name: "Setup pinned supply-chain tools"
+        uses: ./.github/actions/setup_cargo_tools
+        with:
+          tools: cargo-about cargo-deny cargo-sbom
+      - name: "Check Rust licenses, bans, and sources"
+        working-directory: util/crypto/rust
+        run: >-
+          cargo deny
+          --config ../../../.github/native-crypto-deny.toml
+          check advisories bans licenses sources
+      - name: "Generate Cargo notices and SPDX SBOMs"
+        shell: bash
+        run: |
+          output=util/crypto/build/reports/supply-chain
+          mkdir -p "$output"
+          for package in keyguard-crypto-core keyguard-crypto-jni keyguard-crypto-c; do
+            cargo sbom \
+              --project-directory util/crypto/rust \
+              --cargo-package "$package" \
+              --output-format spdx_json_2_3 \
+              > "$output/$package.spdx.json"
+            cargo about generate \
+              --manifest-path "util/crypto/rust/crates/$package/Cargo.toml" \
+              --config util/crypto/rust/about.toml \
+              --locked \
+              --offline \
+              --fail \
+              --output-file "$output/$package-licenses.md" \
+              util/crypto/rust/about.hbs
+          done
+      - name: "Upload Cargo notices and SPDX SBOM"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: native-crypto-supply-chain
+          path: util/crypto/build/reports/supply-chain/
+          retention-days: 21
+
+  rust-fuzz:
+    name: "Rust bounded fuzz smoke"
+    needs: changes
+    if: needs.changes.outputs.fuzz == 'true'
+    runs-on: ubuntu-24.04
+    env:
+      # LLVM sanitizer coverage used by cargo-fuzz
+      # is incompatible with fat LTO.
+      CARGO_PROFILE_RELEASE_LTO: "false"
+      RUSTUP_TOOLCHAIN: "nightly-2026-03-02"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: "Setup pinned nightly fuzz toolchain"
+        uses: ./.github/actions/setup_rust
+        with:
+          toolchain: ${{ env.RUSTUP_TOOLCHAIN }}
+          cache-key: crypto-fuzz
+      - name: "Verify pinned nightly fuzz toolchain"
+        run: |
+          rustup show active-toolchain
+          rustup show active-toolchain | grep -q "^${RUSTUP_TOOLCHAIN}-"
+      - name: "Setup pinned cargo-fuzz"
+        uses: ./.github/actions/setup_cargo_tools
+        with:
+          tools: cargo-fuzz
+      - name: "Compile all fuzz targets"
+        working-directory: util/crypto/rust
+        run: cargo check --manifest-path fuzz/Cargo.toml --all-targets --locked
+      - name: "Fuzz dispatcher"
+        working-directory: util/crypto/rust/fuzz
+        run: cargo fuzz run dispatch -- -max_total_time=30
+      - name: "Fuzz session lifecycle"
+        working-directory: util/crypto/rust/fuzz
+        run: cargo fuzz run session_lifecycle -- -max_total_time=30
+      - name: "Fuzz SSH private-key import"
+        working-directory: util/crypto/rust/fuzz
+        run: cargo fuzz run ssh_private_key_import -- -max_total_time=30
+      - name: "Fuzz OpenPGP read path"
+        working-directory: util/crypto/rust/fuzz
+        run: cargo fuzz run openpgp_read -- -max_total_time=30
+      - name: "Fuzz OpenPGP write path"
+        working-directory: util/crypto/rust/fuzz
+        run: cargo fuzz run openpgp_write -- -max_total_time=30
+      - name: "Fuzz Ed25519 verification"
+        working-directory: util/crypto/rust/fuzz
+        run: cargo fuzz run ed25519_verify -- -max_total_time=30
+      - name: "Fuzz Noise sessions"
+        working-directory: util/crypto/rust/fuzz
+        run: cargo fuzz run noise_session -- -max_total_time=30
+      - name: "Fuzz Bitwarden account encryption v2"
+        working-directory: util/crypto/rust/fuzz
+        run: cargo fuzz run bitwarden_v2 -- -max_total_time=30
+
+  fixed-host-performance:
+    name: "Fixed-host Criterion measurements"
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.release-readiness }}
+    runs-on: [self-hosted, macOS, ARM64, native-crypto-benchmark]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: "Setup pinned Rust toolchain"
+        uses: ./.github/actions/setup_rust
+      - uses: ./.github/actions/prefetch_native
+        with:
+          manifests: util/crypto/rust/Cargo.toml
+      - name: "Verify release-readiness exception record"
+        run: |
+          cargo run \
+            --manifest-path util/crypto/tools/native-crypto-policy/Cargo.toml \
+            --locked -- \
+            --repository . \
+            --require-external-tracking-issue
+      - name: "Measure native crypto benchmarks"
+        working-directory: util/crypto/rust
+        run: >-
+          cargo bench
+          --package keyguard-crypto-core
+          --bench argon2
+          --bench bulk_primitives
+          --bench small_primitives
+          --locked
+          --
+          --save-baseline release-candidate
+      - name: "Upload Criterion measurements"
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: native-crypto-fixed-host-performance
+          path: util/crypto/rust/target/criterion/
+          if-no-files-found: ignore
+          retention-days: 21
+  native-quality:
+    name: "Native utility Rust quality"
+    needs: changes
+    if: needs.changes.outputs.native_quality == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup_rust
+        with:
+          # Agent IPC is linted for the Windows and Apple targets it ships on.
+          targets: "x86_64-pc-windows-msvc,aarch64-apple-darwin"
+          cache-key: native-quality
+      - uses: ./.github/actions/setup_protobuf
+      - name: "Check native utility protocol drift"
+        run: >-
+          python3 scripts/native_protocol.py check windows-passkeys
+      - name: "Install shells for agent setup fixtures"
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fish zsh dbus-daemon
+      - name: "Format, lint and test native utility crates"
+        shell: bash
+        env:
+          KEYGUARD_REQUIRED_SHELLS: bash,zsh,fish
+        run: |
+          # One module at a time, so features never unify across modules.
+          for module in ffi io age instance launch-at-login network-cost zip zxcvbn yubikey fido2 windows-passkeys agent-ipc webrtc; do
+            packages=()
+            for crate in util/"$module"/rust/crates/*/; do
+              packages+=(-p "$(basename "$crate")")
+            done
+            test_arguments=()
+            if [[ "$module" == agent-ipc ]]; then
+              # tests/wake.rs times 100 ms wake-ups, so no test runs beside another.
+              test_arguments=(-- --test-threads=1)
+            fi
+            cargo fmt "${packages[@]}" -- --check
+            cargo clippy "${packages[@]}" --all-targets --all-features --locked --no-deps -- -D warnings
+            cargo test "${packages[@]}" --all-features --locked "${test_arguments[@]}"
+          done
+          for target in x86_64-pc-windows-msvc aarch64-apple-darwin; do
+            cargo clippy -p keyguard-agent-ipc-core -p keyguard-agent-ipc-jni -p keyguard-agent-ipc-c \
+              --target "$target" --lib --bins --locked --no-deps -- -D warnings
+          done
+          # One CLI crate at a time, so features never unify across them.
+          for package in keyguard-agent-setup keyguard-agent-ipc keyguard-cli-protocol keyguard-cli keyguard-cli-agent keyguard-browser-host; do
+            cargo fmt -p "$package" -- --check
+            cargo clippy -p "$package" --all-targets --locked -- -D warnings
+          done
+          # Together: the agent's tests run the keyguard binary of keyguard-cli.
+          cargo test -p keyguard-agent-setup -p keyguard-agent-ipc -p keyguard-cli-protocol -p keyguard-cli -p keyguard-cli-agent -p keyguard-browser-host --locked
+          # zip consumes keyguard-ffi without its jni feature.
+          cargo clippy -p keyguard-ffi --all-targets --locked --no-deps -- -D warnings
+      - name: "Setup pinned cargo-deny"
+        uses: ./.github/actions/setup_cargo_tools
+        with:
+          tools: cargo-deny
+      - name: "Check device sync licenses, bans, and sources"
+        shell: bash
+        run: |
+          # One graph per shipped crate, so the rest of the workspace never counts.
+          for package in keyguard-webrtc-core keyguard-webrtc-jni keyguard-webrtc-c; do
+            cargo deny \
+              --manifest-path "util/webrtc/rust/crates/$package/Cargo.toml" --locked \
+              --config .github/native-p2p-deny.toml \
+              check advisories bans licenses sources
+          done
+      - name: "Test reviewed authenticator fork"
+        working-directory: thirdParty/rust
+        run: |
+          # The upstream crypto backends are mutually exclusive.
+          cargo fmt -p authenticator -- --check
+          # Retain upstream style warnings while failing correctness/suspicious lints.
+          cargo clippy -p authenticator --no-default-features --features crypto_rust --lib --tests --locked -- \
+            -D clippy::correctness -D clippy::suspicious -A clippy::manual_unwrap_or_default
+          cargo test -p authenticator --no-default-features --features crypto_rust --lib --locked
+
+  desktop-bundle:
+    name: "Native desktop (${{ matrix.name }})"
+    needs: changes
+    if: needs.changes.outputs.desktop_run == 'true'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: ${{ matrix.platform == 'macos' && 240 || 90 }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.changes.outputs.desktop_matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup_gradle
+        with:
+          cache-write-only: ${{ inputs.cache-write-only || false }}
+      - uses: ./.github/actions/setup_python
+      - name: "Test Windows package layout and process cleanup"
+        if: runner.os == 'Windows'
+        run: >-
+          python -m unittest
+          scripts.test_verify_native_bundle.WindowsRuntimeTest
+          scripts.test_run_native_package_smoke
+      - uses: ./.github/actions/setup_xcode
+        if: matrix.platform == 'macos' && matrix.arch == 'aarch64' && (needs.changes.outputs.apple == 'true' || needs.changes.outputs.apple_regressions == 'true')
+      - uses: ./.github/actions/setup_rust
+        with:
+          targets: ${{ matrix.platform == 'macos' && matrix.arch == 'aarch64' && needs.changes.outputs.apple == 'true' && 'aarch64-apple-darwin,aarch64-apple-ios,aarch64-apple-ios-sim' || matrix.target }}
+          components: ${{ matrix.platform == 'macos' && matrix.arch == 'aarch64' && needs.changes.outputs.apple == 'true' && 'clippy,rustfmt,llvm-tools' || 'clippy,rustfmt' }}
+          cache-key: desktop
+      - name: "Expose Rust LLVM tools"
+        if: matrix.platform == 'macos' && matrix.arch == 'aarch64' && needs.changes.outputs.apple == 'true'
+        shell: bash
+        run: |
+          llvm_tools_bin="$(dirname "$(rustc --print target-libdir)")/bin"
+          test -x "$llvm_tools_bin/llvm-nm"
+          printf '%s\n' "$llvm_tools_bin" >> "$GITHUB_PATH"
+      - uses: ./.github/actions/setup_protobuf
+      - uses: ./.github/actions/setup_linux_desktop
+        if: runner.os == 'Linux'
+      - uses: ./.github/actions/prefetch_native
+        with:
+          profile: desktop
+          manifests: thirdParty/rust/Cargo.toml
+      - uses: ./.github/actions/prefetch_native
+        if: matrix.platform == 'macos' && matrix.arch == 'aarch64' && (needs.changes.outputs.apple == 'true' || needs.changes.outputs.apple_regressions == 'true')
+        with:
+          profile: apple
+      - name: "Check platform helper formatting"
+        if: needs.changes.outputs.desktop_native == 'true'
+        run: cargo fmt --manifest-path desktopLibNative/src/Cargo.toml --check
+      - name: "Check platform helper code"
+        if: needs.changes.outputs.desktop_native == 'true'
+        run: >-
+          cargo clippy --manifest-path desktopLibNative/src/Cargo.toml
+          --all-targets --locked --offline -- -D warnings -D clippy::undocumented_unsafe_blocks
+      - name: "Run platform helper Rust tests"
+        if: needs.changes.outputs.desktop_native == 'true'
+        run: cargo test --manifest-path desktopLibNative/src/Cargo.toml --all-targets --locked --offline
+      - name: "Run Windows CLI helper Rust tests"
+        if: runner.os == 'Windows' && needs.changes.outputs.desktop_native == 'true'
+        env:
+          KEYGUARD_REQUIRED_SHELLS: pwsh,powershell
+        run: cargo test -p keyguard-agent-setup -p keyguard-agent-ipc -p keyguard-cli-protocol -p keyguard-cli -p keyguard-cli-agent -p keyguard-browser-host --all-targets --locked --offline
+      - name: "Run environment FIFO regressions"
+        if: runner.os != 'Windows' && needs.changes.outputs.desktop_native == 'true'
+        run: |
+          cargo test -p keyguard-cli-agent --all-targets --locked --offline fifo
+          cargo test -p keyguard-cli-agent --test broker_lifecycle --locked --offline empty_and_refused_readers_keep_eof_without_blocking_later_readers
+      - name: "Check Windows agent helper code"
+        if: runner.os == 'Windows' && needs.changes.outputs.desktop_native == 'true'
+        shell: bash
+        run: |
+          # One helper at a time, so features never unify across helpers.
+          for package in keyguard-agent-setup keyguard-agent-ipc keyguard-ssh-agent keyguard-gpg-agent keyguard-cli-protocol keyguard-cli keyguard-cli-agent keyguard-browser-host; do
+            cargo clippy -p "$package" --all-targets --locked --offline -- -D warnings
+          done
+      - name: "Test Linux kernel credential protection"
+        if: runner.os == 'Linux' && needs.changes.outputs.desktop_native == 'true'
+        run: cargo test --manifest-path desktopLibNative/src/Cargo.toml --locked --offline keychain::memory::protected::tests -- --ignored
+      - name: "Test trusted Linux system bus"
+        if: runner.os == 'Linux' && needs.changes.outputs.desktop_native == 'true'
+        run: cargo test --manifest-path desktopLibNative/src/Cargo.toml --locked --offline system_bus_ignores_environment_override -- --ignored
+      - name: "Run macOS power observer tests"
+        if: runner.os == 'macOS' && needs.changes.outputs.desktop_native == 'true'
+        run: bash desktopLibNative/src/objc/tests/run.sh
+      - name: Install private portal test bus
+        if: runner.os == 'Linux' && needs.changes.outputs.launch_at_login == 'true'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends dbus-daemon
+      - name: Test macOS login service selector adapter
+        if: runner.os == 'macOS' && needs.changes.outputs.launch_at_login == 'true'
+        run: bash util/launch-at-login/tests/macos/run.sh
+      - name: "Run launch-at-login native regressions"
+        if: needs.changes.outputs.launch_at_login == 'true'
+        shell: bash
+        run: |
+          cargo clippy -p keyguard-launch-at-login-core -p keyguard-launch-at-login-jni -p keyguard-launch-at-login-c --all-targets --locked --offline --no-deps -- -D warnings
+          cargo test -p keyguard-launch-at-login-core -p keyguard-launch-at-login-jni -p keyguard-launch-at-login-c --all-targets --locked --offline
+      - name: "Run launch-at-login JVM regressions"
+        if: needs.changes.outputs.launch_at_login == 'true'
+        run: >-
+          ${{ matrix.gradle }} --max-workers=1
+          "-Pkeyguard.nativeCargo.cargoOffline=true"
+          :util:launch-at-login:desktopTest :desktopApp:jvmTest
+      - name: "Run OS-specific native Rust regressions"
+        if: runner.os != 'Linux' && (needs.changes.outputs.io == 'true' || needs.changes.outputs.instance == 'true')
+        shell: bash
+        env:
+          CHECK_IO: ${{ needs.changes.outputs.io }}
+          CHECK_INSTANCE: ${{ needs.changes.outputs.instance }}
+        run: |
+          if [[ "$CHECK_IO" == true ]]; then
+            cargo test -p keyguard-io-c -p keyguard-io-core -p keyguard-io-jni --all-features --locked --offline
+          fi
+          if [[ "$CHECK_INSTANCE" == true ]]; then
+            cargo test -p keyguard-instance-c -p keyguard-instance-core -p keyguard-instance-jni --locked --offline
+          fi
+      - name: "Run OS-specific IO and instance JVM regressions"
+        if: runner.os != 'Linux' && (needs.changes.outputs.io == 'true' || needs.changes.outputs.instance == 'true')
+        run: >-
+          ${{ matrix.gradle }} --continue --max-workers=1
+          "-Pkeyguard.nativeCargo.cargoOffline=true"
+          :util:ffi:desktopTest :util:io:desktopTest :util:instance:desktopTest :desktopApp:jvmTest
+      # Windows runs these in agent-ipc-windows, Linux x64 in native-quality.
+      - name: "Run agent IPC Rust regressions"
+        if: needs.changes.outputs.agent_ipc == 'true' && (runner.os == 'macOS' || (runner.os == 'Linux' && matrix.arch == 'aarch64'))
+        shell: bash
+        run: |
+          packages=(-p keyguard-agent-ipc-core -p keyguard-agent-ipc-jni -p keyguard-agent-ipc-c)
+          cargo fmt "${packages[@]}" -- --check
+          cargo clippy "${packages[@]}" --all-targets --all-features --locked --offline --no-deps -- -D warnings
+          # tests/wake.rs times 100 ms wake-ups, so no test runs beside another.
+          cargo test "${packages[@]}" --all-features --locked --offline -- --test-threads=1
+      - name: "Run agent IPC JVM regressions"
+        if: needs.changes.outputs.agent_ipc == 'true' && (runner.os != 'Linux' || matrix.arch == 'aarch64')
+        run: >-
+          ${{ matrix.gradle }} --continue --max-workers=1
+          "-Pkeyguard.nativeCargo.cargoOffline=true"
+          :util:agent-ipc:desktopTest
+          :common:desktopTest
+          --tests "com.artemchep.keyguard.common.service.agent.*"
+          --tests "*AgentIpc*"
+          --tests "com.artemchep.keyguard.common.service.cli.agent.*"
+          --tests "*SshAgentIpcComponent*"
+          --tests "*GpgAgentIpcAuthentication*"
+      - name: "Run security key JVM regressions"
+        if: needs.changes.outputs.desktop == 'true'
+        run: >-
+          ${{ matrix.gradle }} --max-workers=1
+          "-Pkeyguard.nativeCargo.cargoOffline=true"
+          :util:yubikey:desktopTest :util:fido2:desktopTest
+      - name: "Run device sync JVM regressions"
+        if: needs.changes.outputs.desktop == 'true'
+        run: >-
+          ${{ matrix.gradle }} --max-workers=1
+          "-Pkeyguard.nativeCargo.cargoOffline=true"
+          :util:webrtc:desktopTest
+      - name: "Run Windows passkey and network cost JVM regressions"
+        if: needs.changes.outputs.desktop == 'true' || needs.changes.outputs.desktop_regressions == 'true'
+        run: >-
+          ${{ matrix.gradle }} --max-workers=1
+          "-Pkeyguard.nativeCargo.cargoOffline=true"
+          :util:windows-passkeys:desktopTest :util:network-cost:desktopTest
+      - name: "Run authenticator protocol regressions"
+        if: runner.os != 'Windows' && needs.changes.outputs.desktop == 'true'
+        working-directory: thirdParty/rust
+        run: cargo test -p authenticator --no-default-features --features crypto_rust --lib --locked --offline
+      - name: "Check Windows passkey provider"
+        if: runner.os == 'Windows' && needs.changes.outputs.native_quality == 'true' && (needs.changes.outputs.desktop == 'true' || needs.changes.outputs.desktop_regressions == 'true')
+        shell: bash
+        run: |
+          cargo test -p keyguard-windows-passkeys-core -p keyguard-windows-passkeys-jni --locked --offline
+          cargo clippy -p keyguard-windows-passkeys-core -p keyguard-windows-passkeys-jni --all-targets --locked --offline -- -D warnings
+      # Linux x64 runs the Rust half in native-quality.
+      - name: "Run network cost Rust regressions"
+        if: needs.changes.outputs.native_quality == 'true' && (runner.os != 'Linux' || matrix.arch == 'aarch64') && (needs.changes.outputs.desktop == 'true' || needs.changes.outputs.desktop_regressions == 'true')
+        shell: bash
+        run: |
+          cargo clippy -p keyguard-network-cost-core -p keyguard-network-cost-jni --all-targets --locked --offline --no-deps -- -D warnings
+          cargo test -p keyguard-network-cost-core -p keyguard-network-cost-jni --all-targets --locked --offline
+      - name: "Run Environment and CLI regressions"
+        if: needs.changes.outputs.desktop == 'true'
+        # On Windows, java.exe expands a bare `*Cli*` to the commonCli and desktopCli folders.
+        # The package prefix keeps each pattern from matching a file, so it reaches Gradle as is.
+        run: >-
+          ${{ matrix.gradle }} --max-workers=1
+          "-Pkeyguard.nativeCargo.cargoOffline=true"
+          :feature:environments:desktopTest :feature:cli:desktopTest :common:desktopTest
+          --tests "com.artemchep.keyguard.*Environment*" --tests "com.artemchep.keyguard.*Cli*"
+      - name: "Verify dotenv consumer compatibility"
+        if: runner.os == 'Linux' && needs.changes.outputs.desktop == 'true'
+        shell: bash
+        run: |
+          python3 -m venv "$RUNNER_TEMP/keyguard-dotenv"
+          "$RUNNER_TEMP/keyguard-dotenv/bin/pip" install 'python-dotenv==1.2.2'
+          npm install --prefix "$RUNNER_TEMP/keyguard-dotenv-node" --ignore-scripts --no-audit --no-fund dotenv@16.6.1
+          NODE_PATH="$RUNNER_TEMP/keyguard-dotenv-node/node_modules" "$RUNNER_TEMP/keyguard-dotenv/bin/python" scripts/check_environment_dotenv.py
+      - name: "Run Windows private staging regressions"
+        if: runner.os == 'Windows' && (needs.changes.outputs.io == 'true' || needs.changes.outputs.crypto == 'true')
+        run: >-
+          ${{ matrix.gradle }} --max-workers=1
+          "-Pkeyguard.nativeCargo.cargoOffline=true"
+          :common:desktopTest
+          --tests "com.artemchep.keyguard.crypto.PrivateTemporaryStorageDirectoryDesktopTest"
+          --tests "com.artemchep.keyguard.common.service.keepass.KeePassDatabaseWindowsSpillTest"
+      - name: "Run POLYVAL Armv8 PMULL backend regressions"
+        if: matrix.platform == 'macos' && matrix.arch == 'aarch64' && needs.changes.outputs.crypto == 'true'
+        working-directory: thirdParty/rust
+        env:
+          RUSTFLAGS: "--cfg polyval_armv8 -D warnings"
+        run: cargo test --package polyval --all-features --locked --offline
+      - name: "Build desktop application image"
+        if: needs.changes.outputs.desktop == 'true'
+        run: >-
+          ${{ matrix.gradle }} --max-workers=1
+          "-Pkeyguard.nativeCargo.cargoOffline=true"
+          :desktopApp:createDistributable
+      - name: "Verify desktop bundle"
+        if: needs.changes.outputs.desktop == 'true'
+        env:
+          # This job packages a development launcher. Exercise the Windows release policy too.
+          JAVA_TOOL_OPTIONS: ${{ matrix.platform == 'windows' && format('{0} -Dkeyguard.windows.excludeHeapFromErrorReports=true', env.JAVA_TOOL_OPTIONS) || env.JAVA_TOOL_OPTIONS }}
+        run: >-
+          python scripts/verify_native_bundle.py desktop
+          desktopApp/build/compose/binaries/main/app
+          --platform ${{ matrix.platform }} --arch ${{ matrix.arch }}
+      - name: "Run macOS native consumer regressions"
+        if: matrix.platform == 'macos' && matrix.arch == 'aarch64' && (needs.changes.outputs.apple == 'true' || needs.changes.outputs.apple_regressions == 'true')
+        run: >-
+          python3 scripts/run_mtls_tests.py -- ./gradlew --continue --max-workers=1
+          -Pkeyguard.nativeCargo.cargoOffline=true
+          :util:agent-ipc:macosArm64Test
+          :util:crypto:macosArm64Test
+          :util:dns:macosArm64Test
+          :util:ffi:macosArm64Test
+          :util:io:macosArm64Test
+          :util:instance:macosArm64Test
+          :util:webrtc:macosArm64Test
+          :util:launch-at-login:macosArm64Test
+          :util:network-cost:macosArm64Test
+          :util:yubikey:macosArm64Test :util:fido2:macosArm64Test
+          :util:webauthn:macosArm64Test
+          :util:zip:macosArm64Test
+          :util:zxcvbn:macosArm64Test
+          :util:age:macosArm64Test
+          :common:macosArm64Test
+          :appleApp:macosArm64Test
+          :common:desktopTest --tests 'com.artemchep.keyguard.provider.bitwarden.transport.MutualTlsNetworkTest'
+      - name: "Link native consumers for device and simulator"
+        if: matrix.platform == 'macos' && matrix.arch == 'aarch64' && needs.changes.outputs.apple == 'true'
+        run: >-
+          ./gradlew --max-workers=1
+          -Pkeyguard.nativeCargo.cargoOffline=true
+          :appleApp:linkDebugTestIosArm64
+          :appleApp:linkDebugTestIosSimulatorArm64
+          :appleApp:assembleKeyguardSharedDebugXCFramework
+          :util:crypto:linkDebugTestMacosArm64
+      - name: "Generate Xcode projects"
+        if: matrix.platform == 'macos' && matrix.arch == 'aarch64' && needs.changes.outputs.apple == 'true'
+        run: |
+          brew install xcodegen
+          xcode/scripts/generate-projects.sh
+      # The Gradle step above must publish the XCFramework before SwiftPM resolves
+      # its local binary target. Each scheme also builds its AutoFill extension.
+      # Keep these sequential: every scheme pre-action republishes the framework with
+      # only its own SDK's slice, so `swift test` must run right after the macOS builds.
+      - name: "Build native macOS app and AutoFill extension"
+        if: matrix.platform == 'macos' && matrix.arch == 'aarch64' && needs.changes.outputs.apple == 'true'
+        run: >-
+          xcodebuild
+          -project macosApp/Keyguard.xcodeproj
+          -scheme Keyguard
+          -configuration Debug
+          -destination 'platform=macOS,arch=arm64'
+          -derivedDataPath build/xcode/ci-macos
+          ARCHS=arm64 ONLY_ACTIVE_ARCH=YES
+          CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=
+          build
+      - name: "Build native macOS App Store app and AutoFill extension"
+        if: matrix.platform == 'macos' && matrix.arch == 'aarch64' && needs.changes.outputs.apple == 'true'
+        run: >-
+          xcodebuild
+          -project macosApp/Keyguard.xcodeproj
+          -scheme 'Keyguard App Store'
+          -configuration AppStoreDebug
+          -destination 'platform=macOS,arch=arm64'
+          -derivedDataPath build/xcode/ci-macos
+          ARCHS=arm64 ONLY_ACTIVE_ARCH=YES
+          CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=
+          build
+      - name: "Verify bundled helper signatures and sandbox inheritance"
+        if: matrix.platform == 'macos' && matrix.arch == 'aarch64' && needs.changes.outputs.apple == 'true'
+        run: |
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          import os
+          import plistlib
+          import subprocess
+
+          expected = {
+              "com.apple.security.app-sandbox": True,
+              "com.apple.security.inherit": True,
+          }
+          for configuration in ("Debug", "AppStoreDebug"):
+              resources = Path("build/xcode/ci-macos/Build/Products") / configuration / "Keyguard.app/Contents/Resources"
+              for name in ("keyguard-gpg-agent", "keyguard-cli-agent", "keyguard"):
+                  helper = resources / name
+                  assert helper.is_file() and os.access(helper, os.X_OK), f"Missing executable helper: {helper}"
+                  subprocess.run(["codesign", "--verify", "--strict", str(helper)], check=True)
+                  if name != "keyguard":
+                      signed = subprocess.run(
+                          ["codesign", "--display", "--xml", "--entitlements", "-", str(helper)],
+                          check=True, stdout=subprocess.PIPE,
+                      )
+                      assert plistlib.loads(signed.stdout) == expected, f"Invalid helper entitlements: {helper}"
+          PYTHON
+      - name: "Test shared Swift UI behavior"
+        if: matrix.platform == 'macos' && matrix.arch == 'aarch64' && needs.changes.outputs.apple == 'true'
+        run: swift test --package-path appleUi
+      - name: "Build native iOS app and AutoFill extension"
+        if: matrix.platform == 'macos' && matrix.arch == 'aarch64' && needs.changes.outputs.apple == 'true'
+        run: >-
+          xcodebuild
+          -project iosApp/iosApp.xcodeproj
+          -scheme Keyguard
+          -configuration Debug
+          -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath build/xcode/ci-ios
+          ARCHS=arm64 ONLY_ACTIVE_ARCH=YES
+          CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=
+          build
+      - name: "Verify AutoFill packaging"
+        if: matrix.platform == 'macos' && matrix.arch == 'aarch64' && needs.changes.outputs.apple == 'true'
+        run: |
+          python3 -m unittest scripts/test_verify_ios_autofill.py
+          python3 xcode/scripts/verify-ios-autofill.py --unsigned --app build/xcode/ci-ios/Build/Products/Debug-iphonesimulator/Keyguard.app
+      - name: "Test iOS scene privacy"
+        if: matrix.platform == 'macos' && matrix.arch == 'aarch64' && needs.changes.outputs.apple == 'true'
+        shell: bash
+        run: |
+          simulator="$(xcrun simctl list devices available --json | python3 -c '
+          import json, sys
+          runtimes = [devices for runtime, devices in json.load(sys.stdin)["devices"].items()
+                      if ".iOS-" in runtime and devices]
+          if not runtimes:
+              sys.exit("No available iOS simulator.")
+          print(runtimes[-1][0]["udid"])
+          ')"
+          xcodebuild -project iosApp/iosApp.xcodeproj -scheme 'Keyguard Privacy Tests' \
+            -configuration Debug -destination "platform=iOS Simulator,id=$simulator" \
+            -derivedDataPath build/xcode/ci-ios \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= test
+      - name: "Run iOS native smoke on full manual checks"
+        if: github.event_name == 'workflow_dispatch' && inputs.coverage == 'full' && matrix.platform == 'macos' && matrix.arch == 'aarch64'
+        run: >-
+          ./gradlew --max-workers=1
+          -Pkeyguard.nativeCargo.cargoOffline=true
+          :appleApp:iosSimulatorArm64Test
+      - name: "Verify final Apple consumers and C archives"
+        if: matrix.platform == 'macos' && matrix.arch == 'aarch64' && needs.changes.outputs.apple == 'true'
+        shell: bash
+        run: |
+          archives=()
+          while IFS= read -r -d '' archive; do
+            archives+=("$archive")
+          done < <(find util/crypto/build util/io/build util/age/build util/zip/build util/zxcvbn/build util/agent-ipc/build util/webrtc/build util/launch-at-login/build util/instance/build -type f -name 'libkeyguard_*.a' -print0)
+          test "${#archives[@]}" -ge 9
+          python3 scripts/verify_native_bundle.py apple --arch aarch64 \
+            appleApp/build/bin/iosArm64/debugTest/test.kexe \
+            appleApp/build/bin/iosSimulatorArm64/debugTest/test.kexe \
+            "${archives[@]}"
+          python3 scripts/verify_native_bundle.py apple --arch aarch64 --require-crypto-exports \
+            util/crypto/build/bin/macosArm64/debugTest/test.kexe
+          # The macOS app links agent IPC through a real call site (D19). Read
+          # all symbols first: grep -q under pipefail could fail on SIGPIPE.
+          symbols="$(llvm-nm -gU appleApp/build/bin/macosArm64/debugTest/test.kexe)"
+          grep -q keyguard_agent_ipc_abi_version <<< "$symbols"
+
+      - name: "Upload native regression reports"
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: native-desktop-reports-${{ matrix.platform }}-${{ matrix.arch }}
+          path: |
+            util/crypto/build/reports/tests/
+            util/crypto/build/test-results/
+            util/zip/build/reports/tests/
+            util/zip/build/test-results/
+            util/zxcvbn/build/reports/tests/
+            util/age/build/reports/tests/
+            util/zxcvbn/build/test-results/
+            util/age/build/test-results/
+            util/io/build/reports/tests/
+            util/io/build/test-results/
+            util/instance/build/reports/tests/
+            util/instance/build/test-results/
+            util/agent-ipc/build/reports/tests/
+            util/agent-ipc/build/test-results/
+            util/webrtc/build/reports/tests/
+            util/webrtc/build/test-results/
+            common/build/reports/tests/
+            common/build/test-results/
+            desktopApp/build/reports/tests/
+            desktopApp/build/test-results/
+            appleApp/build/reports/tests/
+            appleApp/build/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  android-bundle:
+    name: "Android native bundle (API ${{ matrix.api }})"
+    needs: changes
+    if: needs.changes.outputs.android_run == 'true'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.changes.outputs.android_matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup_gradle
+        with:
+          cache-write-only: ${{ inputs.cache-write-only || false }}
+      - uses: ./.github/actions/setup_android_ndk
+      - uses: ./.github/actions/setup_rust
+        with:
+          targets: "aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android"
+          cache-key: android
+      - uses: ./.github/actions/prefetch_native
+        with:
+          profile: android
+      - uses: ./.github/actions/prepare_kvm
+      - uses: ./.github/actions/prepare_disk_space
+      - name: "Prepare Android package environment"
+        env:
+          VARS_GOOGLE_SERVICES: ${{ vars.GOOGLE_SERVICES }}
+        run: |
+          echo "$VARS_GOOGLE_SERVICES" | base64 -d | zcat > androidApp/google-services.json
+          echo "$VARS_GOOGLE_SERVICES" | base64 -d | zcat > wearApp/google-services.json
+      - uses: ./.github/actions/build_android_licenses
+        with:
+          build-flavor: "None"
+      - name: "Exercise native libraries on Android"
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          disable-animations: true
+          disk-size: 4G
+          script: >-
+            python3 scripts/run_mtls_tests.py --android -- ./gradlew --max-workers=1
+            -Pkeyguard.nativeCargo.cargoOffline=true
+            :androidApp:connectedNoneDebugAndroidTest
+            -Pandroid.testInstrumentationRunnerArguments.class=com.artemchep.keyguard.test.nativebundle.NativeBundleSmokeTest,com.artemchep.keyguard.test.io.NativeIoAtomicDirectorySmokeTest,com.artemchep.keyguard.test.transport.MutualTlsNetworkTest,com.artemchep.keyguard.test.transport.NetworkProxyTransportAndroidTest,com.artemchep.keyguard.test.transport.NetworkProxyAndroidTest,com.artemchep.keyguard.test.di.AndroidDiStartupSmokeTest
+      - name: "Build Wear package"
+        if: matrix.api == 26 && needs.changes.outputs.android == 'true'
+        run: >-
+          ./gradlew --max-workers=1
+          -Pkeyguard.nativeCargo.cargoOffline=true
+          :wearApp:assembleNoneDebug
+      - name: "Verify final Android and Wear APKs"
+        if: matrix.api == 26 && needs.changes.outputs.android == 'true'
+        shell: bash
+        run: |
+          shopt -s nullglob
+          android_apks=(androidApp/build/outputs/apk/none/debug/*.apk)
+          wear_apks=(wearApp/build/outputs/apk/none/debug/*.apk)
+          test "${#android_apks[@]}" -eq 1
+          test "${#wear_apks[@]}" -eq 1
+          python3 scripts/verify_native_bundle.py android "${android_apks[@]}"
+          # The watch bundles Noise and never WebRTC.
+          python3 scripts/verify_native_bundle.py wear "${wear_apks[@]}"
+      - name: "Upload Android native reports"
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: native-android-reports-${{ matrix.api }}
+          path: |
+            androidApp/build/outputs/androidTest-results/
+            androidApp/build/reports/androidTests/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  wear-runtime:
+    name: "Wear native runtime (API 33, manual)"
+    needs: changes
+    if: needs.changes.outputs.wear == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup_gradle
+        with:
+          cache-write-only: ${{ inputs.cache-write-only || false }}
+      - uses: ./.github/actions/setup_android_ndk
+      - uses: ./.github/actions/setup_rust
+        with:
+          targets: "aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android"
+          cache-key: android
+      - uses: ./.github/actions/prefetch_native
+        with:
+          profile: android
+      - uses: ./.github/actions/prepare_kvm
+      - uses: ./.github/actions/prepare_disk_space
+      - name: "Prepare Wear package environment"
+        env:
+          VARS_GOOGLE_SERVICES: ${{ vars.GOOGLE_SERVICES }}
+        run: echo "$VARS_GOOGLE_SERVICES" | base64 -d | zcat > wearApp/google-services.json
+      - name: "Exercise native libraries on Wear"
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 33
+          target: android-wear
+          arch: x86_64
+          profile: wearos_square
+          disable-animations: true
+          disk-size: 4G
+          script: >-
+            ./gradlew --max-workers=1
+            -Pkeyguard.nativeCargo.cargoOffline=true
+            :wearApp:connectedNoneDebugAndroidTest
+            -Pandroid.testInstrumentationRunnerArguments.class=com.artemchep.keyguard.wear.nativebundle.NativeBundleSmokeTest
+      - name: "Upload Wear native reports"
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: native-wear-reports
+          path: |
+            wearApp/build/outputs/androidTest-results/
+            wearApp/build/reports/androidTests/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  windows-passkey-abi:
+    name: "Windows passkey ABI (${{ matrix.name }})"
+    needs: changes
+    if: needs.changes.outputs.native_quality == 'true' && (needs.changes.outputs.desktop == 'true' || needs.changes.outputs.desktop_regressions == 'true')
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: x64 Server
+            os: windows-2025
+            architecture: x64
+            target: x86_64-pc-windows-msvc
+            integration: false
+          - name: ARM64 client
+            os: windows-11-arm
+            architecture: arm64
+            target: aarch64-pc-windows-msvc
+            integration: true
+          # Exercise the x64 DLL and Rust ABI on a client OS as well as native ARM64.
+          - name: x64 client (emulated)
+            os: windows-11-arm
+            architecture: x64
+            target: x86_64-pc-windows-msvc
+            integration: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup_rust
+        with:
+          targets: ${{ matrix.target }}
+          cache-key: windows-passkey-abi
+      - name: "Verify pinned Microsoft headers and ABI declarations"
+        shell: pwsh
+        run: ./util/windows-passkeys/abi/check.ps1 -Architecture ${{ matrix.architecture }}
+      - name: "Run provider logic without requiring plugin exports"
+        run: cargo test -p keyguard-windows-passkeys-core -p keyguard-windows-passkeys-jni --target ${{ matrix.target }} --locked
+      - name: "Lint provider and ABI assertions"
+        run: cargo clippy -p keyguard-windows-passkeys-core -p keyguard-windows-passkeys-jni --target ${{ matrix.target }} --all-targets --locked --offline -- -D warnings
+      - name: "Require Windows client plugin integration"
+        if: matrix.integration
+        shell: pwsh
+        run: ./util/windows-passkeys/abi/test-integration.ps1 -Target ${{ matrix.target }}
+
+  agent-ipc-windows:
+    name: "Agent IPC Windows (${{ matrix.name }})"
+    needs: changes
+    if: needs.changes.outputs.agent_ipc == 'true'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: x64
+            os: windows-2025
+            target: x86_64-pc-windows-msvc
+          - name: ARM64
+            os: windows-11-arm
+            target: aarch64-pc-windows-msvc
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup_rust
+        with:
+          targets: ${{ matrix.target }}
+          cache-key: agent-ipc-windows
+      # tests/wake.rs times 100 ms wake-ups, so no test runs beside another.
+      - name: "Run agent IPC Rust tests"
+        run: cargo test -p keyguard-agent-ipc-core -p keyguard-agent-ipc-jni -p keyguard-agent-ipc-c --target ${{ matrix.target }} --all-features --locked -- --test-threads=1
+      - name: "Lint agent IPC Rust code"
+        run: cargo clippy -p keyguard-agent-ipc-core -p keyguard-agent-ipc-jni -p keyguard-agent-ipc-c --target ${{ matrix.target }} --all-targets --all-features --locked --offline --no-deps -- -D warnings
+
+  native-checks:
+    name: "Native checks"
+    if: always()
+    needs: [changes, crypto-quality, native-quality, rust-fuzz, desktop-bundle, android-bundle, wear-runtime, fixed-host-performance, windows-passkey-abi, agent-ipc-windows]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: "Require every selected check to succeed"
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+          READINESS_REQUESTED: ${{ github.event_name == 'workflow_dispatch' && inputs.release-readiness }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          results = json.loads(os.environ["RESULTS"])
+          failures = {name: result["result"] for name, result in results.items() if result["result"] not in {"success", "skipped"}}
+          selected = results["changes"].get("outputs", {})
+          flags = {
+              "crypto-quality": "crypto", "native-quality": "native_quality",
+              "rust-fuzz": "fuzz", "desktop-bundle": "desktop_run",
+              "android-bundle": "android_run", "wear-runtime": "wear",
+              "agent-ipc-windows": "agent_ipc",
+          }
+          for job, flag in flags.items():
+              if selected.get(flag) == "true" and results[job]["result"] != "success":
+                  failures[job] = results[job]["result"]
+          if selected.get("native_quality") == "true" and any(selected.get(flag) == "true" for flag in ("desktop", "desktop_regressions")):
+              if results["windows-passkey-abi"]["result"] != "success":
+                  failures["windows-passkey-abi"] = results["windows-passkey-abi"]["result"]
+          if os.environ["READINESS_REQUESTED"] == "true" and results["fixed-host-performance"]["result"] != "success":
+              failures["fixed-host-performance"] = results["fixed-host-performance"]["result"]
+          if results["changes"]["result"] != "success" or failures:
+              raise SystemExit(f"Native checks did not pass: {failures}")
+          print("All selected native checks passed.")
+          PY

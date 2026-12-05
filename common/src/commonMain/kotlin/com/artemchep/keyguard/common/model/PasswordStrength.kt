@@ -4,11 +4,9 @@ package com.artemchep.keyguard.common.model
 
 import kotlin.jvm.JvmName
 
-import androidx.compose.runtime.Composable
 import arrow.optics.optics
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
-import org.jetbrains.compose.resources.stringResource
 
 @optics
 data class PasswordStrength(
@@ -56,6 +54,3 @@ fun PasswordStrength.Score.formatH() = when (this) {
     PasswordStrength.Score.Strong -> Res.string.password_strength_strong_label
     PasswordStrength.Score.VeryStrong -> Res.string.password_strength_very_strong_label
 }
-
-@Composable
-fun PasswordStrength.Score.formatLocalized() = stringResource(formatH())

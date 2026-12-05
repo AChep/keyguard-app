@@ -21,9 +21,9 @@ private val allNativeCryptoCapabilitiesMask: Long = NativeCryptoCapability.entri
 
 class NativeCryptoClientTest {
     @Test
-    fun componentRevocationStatusUsesFieldFourWithoutChangingAbiOrProtocol() {
+    fun componentRevocationStatusUsesFieldFour() {
         assertEquals(1, NativeCrypto.EXPECTED_ABI_VERSION)
-        assertEquals(2, NativeCrypto.PROTOCOL_VERSION)
+        assertEquals(3, NativeCrypto.PROTOCOL_VERSION)
         for (status in 1..3) {
             val policy = OpenPgpComponentPolicyV2Proto(revocationStatus = status)
             assertContentEquals(byteArrayOf(0x20, status.toByte()), ProtoBuf.encodeToByteArray(policy))
@@ -33,16 +33,18 @@ class NativeCryptoClientTest {
     }
 
     @Test
-    fun protocolV2RejectsV1Responses() {
-        assertEquals(2, NativeCrypto.PROTOCOL_VERSION)
-        val bridge = FakeBridge(callResponse = response(protocolVersion = 1))
+    fun protocolV3RejectsOlderResponses() {
+        assertEquals(3, NativeCrypto.PROTOCOL_VERSION)
+        for (protocolVersion in listOf(1, 2)) {
+            val bridge = FakeBridge(callResponse = response(protocolVersion = protocolVersion))
 
-        val exception = assertFailsWith<NativeCryptoException> {
-            NativeCryptoClient(bridge).call("digest", digestOperation())
+            val exception = assertFailsWith<NativeCryptoException> {
+                NativeCryptoClient(bridge).call("digest", digestOperation())
+            }
+
+            assertEquals(NativeCryptoErrorCode.UNSUPPORTED_PROTOCOL, exception.code)
+            assertEquals("digest", exception.operation)
         }
-
-        assertEquals(NativeCryptoErrorCode.UNSUPPORTED_PROTOCOL, exception.code)
-        assertEquals("digest", exception.operation)
     }
 
     @Test
@@ -68,14 +70,45 @@ class NativeCryptoClientTest {
     }
 
     @Test
+    fun webProfileAcceptsOnlyItsDeclaredCapabilities() {
+        val bridge = FakeBridge(
+            capabilities = webCryptoCapabilitiesMask,
+            requiredCapabilitiesMask = webCryptoCapabilitiesMask,
+        )
+        val client = NativeCryptoClient(bridge)
+        client.ensureReady()
+        assertEquals(
+            NativeCryptoCapability.entries.filter { it.bit and webCryptoCapabilitiesMask != 0L }.toSet(),
+            client.capabilities,
+        )
+        val missingDigest = FakeBridge(
+            capabilities = webCryptoCapabilitiesMask and NativeCryptoCapability.DIGEST.bit.inv(),
+            requiredCapabilitiesMask = webCryptoCapabilitiesMask,
+        )
+        val failure = assertFailsWith<NativeCryptoException> { NativeCryptoClient(missingDigest).ensureReady() }
+        assertEquals(NativeCryptoErrorCode.MISSING_CAPABILITY, failure.code)
+    }
+
+    @Test
     fun rejectsRuntimeMissingLockstepExtensionCapabilities() {
         listOf(
+            NativeCryptoCapability.OPENPGP_DETACHED_VERIFY_STREAMING,
+            NativeCryptoCapability.OPENPGP_MESSAGE_STREAMING,
+            NativeCryptoCapability.PEM_INSPECT,
+            NativeCryptoCapability.OPENPGP_STREAM_DRAIN,
+            NativeCryptoCapability.OPENPGP_V6_GENERATION_MUTATION,
+            NativeCryptoCapability.PKCS12,
+            NativeCryptoCapability.ED25519,
+            NativeCryptoCapability.NOISE,
+            NativeCryptoCapability.X25519,
+            NativeCryptoCapability.ML_KEM,
+            NativeCryptoCapability.XCHACHA20_POLY1305,
+            NativeCryptoCapability.BITWARDEN_V2,
             NativeCryptoCapability.SSH_PUBLIC_KEY_DECODE,
             NativeCryptoCapability.OPENPGP_CLEAR_VERIFY,
             NativeCryptoCapability.OPENPGP_EXTERNAL_REVOCATION_POLICY,
             NativeCryptoCapability.OPENPGP_SIGNED_REVOCATION,
             NativeCryptoCapability.OPENPGP_USER_ID_REPLACEMENT,
-            NativeCryptoCapability.OPENPGP_CERTIFICATE_MATERIAL_RECONCILE,
             NativeCryptoCapability.OPENPGP_CERTIFICATE_MATERIAL_RECONCILE_V2,
             NativeCryptoCapability.OPENPGP_USER_ID_CERTIFICATION,
         ).forEach { missingCapability ->
@@ -229,7 +262,7 @@ class NativeCryptoClientTest {
         )
 
         val exception = assertFailsWith<NativeCryptoException> {
-            client.openHmacSha256(byteArrayOf(7))
+            client.openTestHmacSession()
         }
 
         assertEquals(NativeCryptoErrorCode.MALFORMED_RESPONSE, exception.code)
@@ -352,7 +385,7 @@ class NativeCryptoClientTest {
     @Test
     fun clearsStreamOpenRequestEnvelopeAfterSuccessAndFailure() {
         val successBridge = FakeBridge(streamOpenResponse = response(UInt64ResultProto(42L)))
-        val session = NativeCryptoClient(successBridge).openHmacSha256(byteArrayOf(7))
+        val session = NativeCryptoClient(successBridge).openTestHmacSession()
         assertTrue(assertNotNull(successBridge.lastStreamOpenRequest).all { byte -> byte == 0.toByte() })
         assertTrue(assertNotNull(successBridge.lastStreamOpenResponse).all { byte -> byte == 0.toByte() })
         session.close()
@@ -361,7 +394,7 @@ class NativeCryptoClientTest {
             streamOpenFailure = IllegalStateException("sensitive diagnostic"),
         )
         assertFailsWith<NativeCryptoException> {
-            NativeCryptoClient(failureBridge).openHmacSha256(byteArrayOf(7))
+            NativeCryptoClient(failureBridge).openTestHmacSession()
         }
         assertTrue(assertNotNull(failureBridge.lastStreamOpenRequest).all { byte -> byte == 0.toByte() })
     }
@@ -418,7 +451,7 @@ class NativeCryptoClientTest {
             streamOpenResponse = response(UInt64ResultProto(42L)),
             streamFinishResponse = response(BytesResultProto(byteArrayOf(1, 2, 3))),
         )
-        val session = NativeCryptoClient(bridge).openHmacSha256(byteArrayOf(7))
+        val session = NativeCryptoClient(bridge).openTestHmacSession()
 
         assertContentEquals(byteArrayOf(1, 2, 3), session.finish())
         assertEquals(1, bridge.streamFinishCalls)
@@ -436,7 +469,7 @@ class NativeCryptoClientTest {
     @Test
     fun closeIsIdempotent() {
         val bridge = FakeBridge(streamOpenResponse = response(UInt64ResultProto(42L)))
-        val session = NativeCryptoClient(bridge).openHmacSha256(byteArrayOf(7))
+        val session = NativeCryptoClient(bridge).openTestHmacSession()
 
         session.close()
         session.close()
@@ -459,7 +492,7 @@ class NativeCryptoClientTest {
                 response(BytesResultProto(ByteArray(0))),
             ),
         )
-        val session = NativeCryptoClient(bridge).openHmacSha256(byteArrayOf(7))
+        val session = NativeCryptoClient(bridge).openTestHmacSession()
 
         val failure = assertFailsWith<NativeCryptoException> { session.close() }
         assertEquals(NativeCryptoErrorCode.INTERNAL, failure.code)
@@ -482,7 +515,7 @@ class NativeCryptoClientTest {
                 response(BytesResultProto(ByteArray(0))),
             ),
         )
-        val session = NativeCryptoClient(bridge).openHmacSha256(byteArrayOf(7))
+        val session = NativeCryptoClient(bridge).openTestHmacSession()
 
         val failure = assertFailsWith<NativeCryptoException> { session.close() }
         assertEquals(NativeCryptoErrorCode.MALFORMED_RESPONSE, failure.code)
@@ -499,7 +532,7 @@ class NativeCryptoClientTest {
             streamFinishResponse = response(code = NativeErrorCodeProto.CRYPTO_FAILURE),
             streamCloseResponse = response(code = NativeErrorCodeProto.INVALID_SESSION),
         )
-        val session = NativeCryptoClient(bridge).openHmacSha256(byteArrayOf(7))
+        val session = NativeCryptoClient(bridge).openTestHmacSession()
 
         val exception = assertFailsWith<NativeCryptoException> { session.finish() }
 
@@ -526,7 +559,7 @@ class NativeCryptoClientTest {
         val session = NativeCryptoClient(
             bridge = bridge,
             onDiscardedOutputCleared = { output -> discardedOutput = output },
-        ).openHmacSha256(byteArrayOf(7))
+        ).openTestHmacSession()
 
         val exception = assertFailsWith<NativeCryptoException> { session.finish() }
 
@@ -546,7 +579,7 @@ class NativeCryptoClientTest {
     @Test
     fun clearsOwnedSliceAfterUpdate() {
         val bridge = FakeBridge(streamOpenResponse = response(UInt64ResultProto(42L)))
-        val session = NativeCryptoClient(bridge).openHmacSha256(byteArrayOf(7))
+        val session = NativeCryptoClient(bridge).openTestHmacSession()
 
         session.update(byteArrayOf(9, 8, 7, 6), offset = 1, length = 2)
 
@@ -557,7 +590,7 @@ class NativeCryptoClientTest {
     @Test
     fun rejectsStreamChunksLargerThan64KiB() {
         val bridge = FakeBridge(streamOpenResponse = response(UInt64ResultProto(42L)))
-        val session = NativeCryptoClient(bridge).openHmacSha256(byteArrayOf(7))
+        val session = NativeCryptoClient(bridge).openTestHmacSession()
 
         val exception = assertFailsWith<NativeCryptoException> {
             session.update(ByteArray(64 * 1024 + 1))
@@ -609,7 +642,7 @@ class NativeCryptoClientTest {
             protocolVersion = NativeCrypto.PROTOCOL_VERSION,
             operation = SshPrivateKeyImportOperationProto(
                 SshPrivateKeyImportRequestProto(
-                    content = "-----BEGIN PRIVATE KEY-----",
+                    content = "-----BEGIN PRIVATE KEY-----".encodeToByteArray(),
                     passphraseUtf8 = null,
                 ),
             ),
@@ -788,8 +821,8 @@ class NativeCryptoClientTest {
             OpenPgpKeyImportOperationProto(
                 OpenPgpKeyImportRequestProto(
                     keyData = byteArrayOf(1),
-                    passphraseUtf8 = byteArrayOf(),
                     referenceTimeEpochSeconds = 1_700_000_001L,
+                    passphrasesUtf8 = listOf(byteArrayOf(), byteArrayOf(7)),
                 ),
             ),
             OpenPgpSignOperationProto(
@@ -813,14 +846,6 @@ class NativeCryptoClientTest {
                     armored = false,
                     literalTimeEpochSeconds = 1_700_000_003L,
                     candidateRevocationKeys = listOf(byteArrayOf(14)),
-                ),
-            ),
-            OpenPgpDecryptOperationProto(
-                OpenPgpDecryptRequestProto(
-                    content = byteArrayOf(7),
-                    privateKeys = listOf(byteArrayOf(8)),
-                    verificationPublicKeys = listOf(byteArrayOf(9)),
-                    referenceTimeEpochSeconds = 1_700_000_004L,
                 ),
             ),
         )
@@ -916,6 +941,28 @@ class NativeCryptoClientTest {
             val decoded = ProtoBuf.decodeFromByteArray<OpenPgpKeyImportResultProto>(encoded)
             assertEquals(outcome::class, decoded.result?.let { it::class })
         }
+        val needsPassphrase = OpenPgpKeyImportNeedsPassphraseProto(
+            formatLabel = "OpenPGP",
+            lockedFingerprints = listOf("E".repeat(40), "F".repeat(64)),
+            unlockingPassphraseIndexes = listOf(0, 15),
+        )
+        assertEquals(
+            needsPassphrase,
+            ProtoBuf.decodeFromByteArray<OpenPgpKeyImportNeedsPassphraseProto>(
+                ProtoBuf.encodeToByteArray(needsPassphrase),
+            ),
+        )
+        val importRequest = ProtoBuf.decodeFromByteArray<OpenPgpKeyImportRequestProto>(
+            ProtoBuf.encodeToByteArray(
+                OpenPgpKeyImportRequestProto(
+                    keyData = byteArrayOf(1),
+                    passphrasesUtf8 = listOf(byteArrayOf(), byteArrayOf(7)),
+                ),
+            ),
+        )
+        assertEquals(2, importRequest.passphrasesUtf8.size)
+        assertContentEquals(byteArrayOf(), importRequest.passphrasesUtf8[0])
+        assertContentEquals(byteArrayOf(7), importRequest.passphrasesUtf8[1])
 
         val verification = OpenPgpVerificationProto(
             status = OpenPgpVerificationStatusProto.VALID,
@@ -938,22 +985,6 @@ class NativeCryptoClientTest {
         )
         assertContentEquals(byteArrayOf(13), encryptFinal.data)
         assertEquals(OpenPgpProtectionModeProto.SEIPD_V1_MDC, encryptFinal.protectionMode)
-        val decryptResult = roundTrip(
-            OpenPgpDecryptResultProto(
-                data = byteArrayOf(14),
-                verification = verification,
-                encrypted = true,
-                decryptionKeyFingerprint = "A".repeat(40),
-                warnings = listOf(OpenPgpDecryptionWarningProto.WEAK_RSA_KEY.wireValue),
-            ),
-        )
-        assertContentEquals(byteArrayOf(14), decryptResult.data)
-        assertEquals(OpenPgpVerificationStatusProto.VALID, decryptResult.verification?.status)
-        assertEquals("A".repeat(40), decryptResult.decryptionKeyFingerprint)
-        assertEquals(
-            listOf(OpenPgpDecryptionWarningProto.WEAK_RSA_KEY.wireValue),
-            decryptResult.warnings,
-        )
         val decryptFinal = roundTrip(
             OpenPgpDecryptFinalProto(
                 data = byteArrayOf(15),
@@ -1004,6 +1035,35 @@ class NativeCryptoClientTest {
     }
 
     @Test
+    fun openPgpDecryptionDrainsWithoutConsumingHandle() {
+        val bridge = FakeBridge(
+            streamOpenResponse = response(UInt64ResultProto(42L)),
+            callResponse = response(BytesResultProto(byteArrayOf(5, 6))),
+            streamFinishResponse = response(BytesResultProto(byteArrayOf(7))),
+        )
+        val session = NativeCryptoClient(bridge).openSession(
+            operationName = "open_pgp_decrypt.stream_open",
+            operation = OpenPgpDecryptStreamOpenOperationProto(
+                OpenPgpDecryptStreamOpenRequestProto(
+                    privateKeys = listOf(byteArrayOf(1)),
+                    verificationPublicKeys = emptyList(),
+                    referenceTimeEpochSeconds = null,
+                    allowSignedOnly = false,
+                ),
+            ),
+        )
+        assertContentEquals(byteArrayOf(5, 6), session.drain())
+        assertContentEquals(byteArrayOf(5, 6), session.drain())
+        assertEquals(0, bridge.streamFinishCalls)
+        assertContentEquals(byteArrayOf(7), session.finish())
+        assertEquals(1, bridge.streamCloseCalls)
+        assertEquals(
+            NativeCryptoErrorCode.INVALID_SESSION,
+            assertFailsWith<NativeCryptoException> { session.drain() }.code,
+        )
+    }
+
+    @Test
     fun openPgpWriteStreamConsumesHandleAndCarriesTypedFinalPayload() {
         val finalPayload = ProtoBuf.encodeToByteArray(
             OpenPgpEncryptFinalProto(
@@ -1016,16 +1076,21 @@ class NativeCryptoClientTest {
             streamUpdateResponse = response(BytesResultProto(byteArrayOf(5, 6))),
             streamFinishResponse = response(BytesResultProto(finalPayload)),
         )
-        val session = NativeCryptoClient(bridge).openPgpEncryption(
-            publicKeys = listOf(byteArrayOf(1)),
-            candidateRevocationKeys = listOf(byteArrayOf(2)),
-            signingPrivateKey = null,
-            preferredSigningFingerprint = "",
-            fileName = "payload.bin",
-            armored = false,
-            literalTimeEpochSeconds = 0L,
-            referenceTimeEpochSeconds = 0L,
-            enableCompression = true,
+        val session = NativeCryptoClient(bridge).openSession(
+            operationName = "open_pgp_encrypt.stream_open",
+            operation = OpenPgpEncryptStreamOpenOperationProto(
+                OpenPgpEncryptStreamOpenRequestProto(
+                    publicKeys = listOf(byteArrayOf(1)),
+                    signingPrivateKey = null,
+                    preferredSigningFingerprint = "",
+                    fileName = "payload.bin",
+                    armored = false,
+                    literalTimeEpochSeconds = 0L,
+                    referenceTimeEpochSeconds = 0L,
+                    enableCompression = true,
+                    candidateRevocationKeys = listOf(byteArrayOf(2)),
+                ),
+            ),
         )
 
         val updateOutput = session.update(byteArrayOf(9, 4, 3), offset = 1, length = 2)
@@ -1078,31 +1143,6 @@ class NativeCryptoClientTest {
         assertEquals(0x01, encoded[resultTagIndex + 1].toInt())
         val decoded = ProtoBuf.decodeFromByteArray<NativeResponseProto>(encoded)
         assertEquals(-1, (decoded.result as Int32ResultProto).value)
-    }
-
-    @Test
-    fun encodesRandomIntBatchAtOneShotTag19() {
-        val request = NativeRequestProto(
-            protocolVersion = NativeCrypto.PROTOCOL_VERSION,
-            operation = RandomIntsOperationProto(
-                RandomIntsRequestProto(
-                    bounded = true,
-                    exclusiveUpperBound = 1_000,
-                    count = 256,
-                ),
-            ),
-        )
-
-        val encoded = ProtoBuf.encodeToByteArray(request)
-        val operationTagIndex = encoded.indexOf(0x9a.toByte())
-
-        assertTrue(operationTagIndex >= 0)
-        assertEquals(0x01, encoded[operationTagIndex + 1].toInt())
-        val decoded = ProtoBuf.decodeFromByteArray<NativeRequestProto>(encoded)
-        val batch = (decoded.operation as RandomIntsOperationProto).value
-        assertTrue(batch.bounded)
-        assertEquals(1_000, batch.exclusiveUpperBound)
-        assertEquals(256, batch.count)
     }
 
     @Test
@@ -1288,8 +1328,10 @@ class NativeCryptoClientTest {
 
     @Test
     fun openPgpProtocolExtensionsUseLockstepCapabilityBitsAndOperationTags() {
-        openPgpProtocolExtensions().forEachIndexed { index, (capability, operation, fieldNumber) ->
-            assertEquals(1L shl (29 + index), capability.bit)
+        openPgpProtocolExtensions().forEach { (capability, operation, fieldNumber) ->
+            // Extensions advance the capability bit and the request tag together. Bit 31 and
+            // tag 56 belonged to the retired V1 certificate material reconciliation.
+            assertEquals(1L shl (fieldNumber - 25), capability.bit)
             val encoded = ProtoBuf.encodeToByteArray(
                 NativeRequestProto(
                     protocolVersion = NativeCrypto.PROTOCOL_VERSION,
@@ -1302,7 +1344,8 @@ class NativeCryptoClientTest {
                 ProtoBuf.decodeFromByteArray<NativeRequestProto>(encoded).operation::class,
             )
         }
-        assertEquals(0x3_FFFF_FFFFL, allNativeCryptoCapabilitiesMask)
+        assertEquals(1L shl 35, NativeCryptoCapability.OPENPGP_V6_GENERATION_MUTATION.bit)
+        assertEquals(0xFFFF_7FFF_FFFFL, allNativeCryptoCapabilitiesMask)
     }
 
     private fun openPgpProtocolExtensions(): List<
@@ -1322,30 +1365,7 @@ class NativeCryptoClientTest {
                 ),
                 54,
             ),
-            Triple(
-                NativeCryptoCapability.OPENPGP_USER_ID_REPLACEMENT,
-                OpenPgpUserIdReplacementOperationProto(
-                    OpenPgpUserIdReplacementRequestProto(
-                        privateKey = byteArrayOf(1),
-                        publicKey = byteArrayOf(2),
-                        expectedPrimaryFingerprint = "A".repeat(40),
-                        oldIdentityId = "v1:${"B".repeat(64)}",
-                        newUserId = "Alice <alice@example.invalid>",
-                        referenceTimeEpochSeconds = 1L,
-                    ),
-                ),
-                55,
-            ),
-            Triple(
-                NativeCryptoCapability.OPENPGP_CERTIFICATE_MATERIAL_RECONCILE,
-                OpenPgpCertificateMaterialReconcileOperationProto(
-                    OpenPgpCertificateMaterialReconcileRequestProto(
-                        expectedPrimaryFingerprint = "A".repeat(40),
-                        existingPublicCertificate = byteArrayOf(1),
-                    ),
-                ),
-                56,
-            ),
+            userIdReplacementProtocolExtension(),
             Triple(
                 NativeCryptoCapability.OPENPGP_CERTIFICATE_MATERIAL_RECONCILE_V2,
                 OpenPgpCertificateMaterialReconcileV2OperationProto(
@@ -1366,6 +1386,27 @@ class NativeCryptoClientTest {
                 ),
                 58,
             ),
+            Triple(
+                NativeCryptoCapability.OPENPGP_STREAM_DRAIN,
+                OpenPgpStreamDrainOperationProto(OpenPgpStreamDrainRequestProto(42L)),
+                59,
+            ),
+        )
+
+    private fun userIdReplacementProtocolExtension() =
+        Triple(
+            NativeCryptoCapability.OPENPGP_USER_ID_REPLACEMENT,
+            OpenPgpUserIdReplacementOperationProto(
+                OpenPgpUserIdReplacementRequestProto(
+                    privateKey = byteArrayOf(1),
+                    publicKey = byteArrayOf(2),
+                    expectedPrimaryFingerprint = "A".repeat(40),
+                    oldIdentityId = "v1:${"B".repeat(64)}",
+                    newUserId = "Alice <alice@example.invalid>",
+                    referenceTimeEpochSeconds = 1L,
+                ),
+            ),
+            55,
         )
 
     @Test
@@ -1422,6 +1463,13 @@ class NativeCryptoClientTest {
         )
     }
 
+    private fun NativeCryptoClient.openTestHmacSession(): NativeCryptoSession = openSession(
+        operationName = "hmac.stream_open",
+        operation = HmacStreamOpenOperationProto(
+            HmacStreamOpenRequestProto(HashAlgorithmProto.SHA256, byteArrayOf(7)),
+        ),
+    )
+
     private fun digestOperation(): NativeRequestOperationProto = DigestOperationProto(
         DigestRequestProto(
             algorithm = HashAlgorithmProto.SHA256,
@@ -1450,6 +1498,7 @@ class NativeCryptoClientTest {
     private class FakeBridge(
         private val abiVersion: Int = NativeCrypto.EXPECTED_ABI_VERSION,
         private val capabilities: Long = allNativeCryptoCapabilitiesMask,
+        override val requiredCapabilitiesMask: Long = nativeCryptoCapabilitiesMask,
         private val callResponse: ByteArray = response(BytesResultProto(ByteArray(0))),
         private val callFailure: Throwable? = null,
         private val streamOpenResponse: ByteArray = response(UInt64ResultProto(1L)),

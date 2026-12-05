@@ -18,8 +18,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import org.kodein.di.DirectDI
-import org.kodein.di.instance
 
 class ExposedAccountRepositoryImpl(
     private val exposedDatabaseManager: ExposedDatabaseManager,
@@ -35,14 +33,6 @@ class ExposedAccountRepositoryImpl(
      */
     private val mutex = Mutex()
 
-    constructor(
-        directDI: DirectDI,
-    ) : this(
-        exposedDatabaseManager = directDI.instance(),
-        cryptoGenerator = directDI.instance(),
-        dispatcher = directDI.instance(tag = DatabaseDispatcher),
-    )
-
     override fun get(): Flow<List<ExposedAccount>> = daoEffect { db ->
         db.accountQueries.get()
     }
@@ -51,17 +41,11 @@ class ExposedAccountRepositoryImpl(
 
     override fun getRegistrations(): Flow<List<ExposedAccountRegistration>> = daoEffect { db ->
         val queries = db.credentialExchangeExportEntryQueries
-        queries.getRegistrations { accountId, name, email, host, entryId ->
-            val account = ExposedAccount(
-                accountId = accountId,
-                name = name,
-                email = email,
-                host = host,
-            )
+        queries.getRegistrations { accountId, name, entryId ->
             ExposedAccountRegistration(
                 accountId = accountId,
                 entryId = entryId,
-                label = account.label,
+                label = name,
             )
         }
     }.flatMapQueryToList(dispatcher)
@@ -98,8 +82,6 @@ class ExposedAccountRepositoryImpl(
                     db.accountQueries.insert(
                         accountId = account.accountId,
                         name = account.name,
-                        email = account.email,
-                        host = account.host,
                     )
                 }
                 mintMissingEntries(db, allAccountIds)
@@ -131,8 +113,6 @@ class ExposedAccountRepositoryImpl(
     ): ExposedAccount = ExposedAccount(
         accountId = entity.accountId,
         name = entity.name,
-        email = entity.email,
-        host = entity.host,
     )
 
     private inline fun <T> daoEffect(

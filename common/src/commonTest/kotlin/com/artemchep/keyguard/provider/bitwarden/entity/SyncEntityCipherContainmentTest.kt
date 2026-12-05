@@ -43,7 +43,7 @@ class SyncEntityCipherContainmentTest {
     }
 
     @Test
-    fun `a well-formed passkey still decodes, so the containment is not hiding a broken model`() {
+    fun `a well-formed passkey still decodes so the containment is not hiding a broken model`() {
         // The counterweight: without this, dropping every cipher unconditionally
         // would also pass the two cases above.
         val sync = json.decodeFromString<SyncEntity>(
@@ -91,7 +91,7 @@ class SyncEntityCipherContainmentTest {
 
     /**
      * The flags of the application-wide instances bound in `GlobalModuleJvm` and
-     * `IosAppModule`, which are what actually decode a sync response.
+     * `IosPlatformModule`, which are what actually decode a sync response.
      */
     private val json = Json {
         ignoreUnknownKeys = true

@@ -1,15 +1,10 @@
 package com.artemchep.keyguard.common.model
 
-import androidx.compose.runtime.Immutable
-
-@Immutable
 sealed interface Loadable<out T> {
     companion object;
 
-    @Immutable
     data object Loading : Loadable<Nothing>
 
-    @Immutable
     data class Ok<out T>(
         val value: T,
     ) : Loadable<T> {

@@ -204,6 +204,43 @@ class GlobalHotKeyInteropTest {
         )
     }
 
+    @Test
+    fun `map native global hotkey spec passes the macOS character of letters and digits`() {
+        fun macosKeyCode(key: GlobalHotKeyKey) = mapNativeGlobalHotKeySpec(
+            platform = GlobalHotKeyPlatform.MacOS,
+            spec = GlobalHotKeySpec(
+                key = key,
+                isMetaPressed = true,
+            ),
+        )?.keyCode
+
+        assertEquals(('l'.code shl 16) or 0x25, macosKeyCode(GlobalHotKeyKey.L))
+        assertEquals(('a'.code shl 16) or 0x00, macosKeyCode(GlobalHotKeyKey.A))
+        assertEquals(('z'.code shl 16) or 0x06, macosKeyCode(GlobalHotKeyKey.Z))
+        assertEquals(('0'.code shl 16) or 0x1D, macosKeyCode(GlobalHotKeyKey.Digit0))
+        assertEquals(('9'.code shl 16) or 0x19, macosKeyCode(GlobalHotKeyKey.Digit9))
+        assertEquals(0x7A, macosKeyCode(GlobalHotKeyKey.F1))
+    }
+
+    @Test
+    fun `map native global hotkey spec maps backslash on every platform`() {
+        fun keyCode(platform: GlobalHotKeyPlatform) = mapNativeGlobalHotKeySpec(
+            platform = platform,
+            spec = GlobalHotKeySpec(
+                key = GlobalHotKeyKey.Backslash,
+                isAltPressed = true,
+                isMetaPressed = true,
+            ),
+        )?.keyCode
+
+        // kVK_ANSI_Backslash, with the character for the layout lookup.
+        assertEquals(('\\'.code shl 16) or 0x2A, keyCode(GlobalHotKeyPlatform.MacOS))
+        // VK_OEM_5.
+        assertEquals(0xDC, keyCode(GlobalHotKeyPlatform.Windows))
+        // XK_backslash.
+        assertEquals(0x005C, keyCode(GlobalHotKeyPlatform.Linux))
+    }
+
     private class FakeDesktopLibJna : DesktopLibJna {
         var registerNativeGlobalHotKeyResult: Int = 1
         var globalHotKeyCallback: DesktopLibJna.GlobalHotKeyCallback? = null
@@ -211,16 +248,48 @@ class GlobalHotKeyInteropTest {
         val unregisterNativeGlobalHotKeyResults = ArrayDeque<Boolean>()
         var registerCalls: Int = 0
 
-        override fun autoType(payload: Pointer): Boolean = true
+        override fun registerNativePowerEvents(callback: DesktopLibJna.PowerEventCallback): Int = -1
+
+        override fun unregisterNativePowerEvents(id: Int): Boolean = false
+
+        override fun autoTypeCaptureTarget(): Long = 0
+
+        override fun autoTypePermission(): Boolean = false
+
+        override fun autoTypeLogin(
+            target: Long,
+            username: Pointer,
+            password: Pointer,
+            delayMultiplier: Int,
+            active: DesktopLibJna.AutotypeActiveCallback,
+        ): Int = 1
 
         override fun getSystemAccentColor(): Int = 0
+
+        override fun getKeyboardInputLanguage(): Pointer? = null
 
         override fun biometricsIsSupported(): Boolean = true
 
         override fun biometricsVerify(
+            windowHandle: Long,
             title: Pointer,
             callback: DesktopLibJna.BiometricsVerifyCallback,
         ) = Unit
+
+        override fun biometricsPrepareEnrollment(
+            callback: DesktopLibJna.BiometricsVerifyCallback,
+        ) = Unit
+
+        override fun biometricsDeleteCredential(): Int = 1
+
+        override fun biometricsTransformSecret(
+            windowHandle: Long,
+            title: Pointer,
+            input: Pointer,
+            inputLength: Long,
+            decrypt: Int,
+            callback: DesktopLibJna.BiometricsResultCallback,
+        ): Int = 0
 
         override fun keychainAddPassword(id: Pointer, password: Pointer): Boolean = true
 

@@ -24,43 +24,32 @@ sealed interface CipherUpdate {
     ) : CipherUpdate
 }
 
+/**
+ * How the [request] for the encrypted [model] reaches the server: as an
+ * update of the remote item, or else as a new item of the user or of
+ * an organization.
+ */
 fun CipherUpdate.Companion.of(
     model: BitwardenCipher,
-    folders: Map<String, String?>,
-    encryptedFor: String,
-) = when {
-    model.service.remote != null -> {
-        CipherUpdate.Modify(
-            source = model,
-            cipherId = model.service.remote.id,
-            cipherRequest = CipherRequest.of(
-                model = model,
-                folders = folders,
-                encryptedFor = encryptedFor,
-            ),
-        )
-    }
+    request: CipherRequest,
+): CipherUpdate = when {
+    model.service.remote != null -> CipherUpdate.Modify(
+        source = model,
+        cipherId = model.service.remote.id,
+        cipherRequest = request,
+    )
     // Remote ID does not exist, therefore the items has not yet
     // been created on remote.
-    model.organizationId != null -> {
-        CipherUpdate.CreateInOrg(
-            source = model,
-            cipherRequest = CipherCreateRequest.of(
-                model = model,
-                folders = folders,
-                encryptedFor = encryptedFor,
-            ),
-        )
-    }
+    model.organizationId != null -> CipherUpdate.CreateInOrg(
+        source = model,
+        cipherRequest = CipherCreateRequest(
+            cipher = request,
+            collectionIds = model.collectionIds,
+        ),
+    )
 
-    else -> {
-        CipherUpdate.Create(
-            source = model,
-            cipherRequest = CipherRequest.of(
-                model = model,
-                folders = folders,
-                encryptedFor = encryptedFor,
-            ),
-        )
-    }
+    else -> CipherUpdate.Create(
+        source = model,
+        cipherRequest = request,
+    )
 }

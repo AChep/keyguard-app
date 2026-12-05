@@ -9,6 +9,7 @@ import com.artemchep.keyguard.common.service.connectivity.ConnectivityService
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.service.directorywatcher.FileWatchEvent
 import com.artemchep.keyguard.common.service.directorywatcher.FileWatcherService
+import com.artemchep.keyguard.common.service.file.FileAccessToken
 import com.artemchep.keyguard.common.service.logging.LogRepository
 import com.artemchep.keyguard.common.service.text.Base64Service
 import com.artemchep.keyguard.common.usecase.DeviceIdUseCase
@@ -29,7 +30,7 @@ import com.artemchep.keyguard.provider.bitwarden.api.notificationsHub
 import com.artemchep.keyguard.provider.bitwarden.api.resolveNotificationsHubMessageAction
 import com.artemchep.keyguard.provider.bitwarden.repository.ServiceTokenRepository
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.withRefreshableAccessToken
-import io.ktor.client.HttpClient
+import com.artemchep.keyguard.provider.bitwarden.transport.BitwardenHttpClientProvider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -47,8 +48,6 @@ import kotlinx.coroutines.plus
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
-import org.kodein.di.DirectDI
-import org.kodein.di.instance
 
 /**
  * @author Artem Chepurnyi
@@ -61,7 +60,7 @@ class NotificationsImpl(
     private val connectivityService: ConnectivityService,
     private val fileWatcherService: FileWatcherService,
     private val json: Json,
-    private val httpClient: HttpClient,
+    private val httpClientProvider: BitwardenHttpClientProvider,
     private val db: VaultDatabaseManager,
     private val queueSyncById: QueueSyncById,
     private val queueSyncAll: QueueSyncAll,
@@ -71,20 +70,6 @@ class NotificationsImpl(
 
         private const val ACCOUNT_REMOVAL_DELAY_MS = 5_000L
     }
-
-    constructor(directDI: DirectDI) : this(
-        tokenRepository = directDI.instance(),
-        logRepository = directDI.instance(),
-        deviceIdUseCase = directDI.instance(),
-        base64Service = directDI.instance(),
-        connectivityService = directDI.instance(),
-        fileWatcherService = directDI.instance(),
-        json = directDI.instance(),
-        httpClient = directDI.instance(),
-        db = directDI.instance(),
-        queueSyncById = directDI.instance(),
-        queueSyncAll = directDI.instance(),
-    )
 
     private class ActiveAccountEntry(
         val key: ServiceToken,
@@ -184,7 +169,7 @@ class NotificationsImpl(
             val result = runCatching {
                 withRefreshableAccessToken(
                     base64Service = base64Service,
-                    httpClient = httpClient,
+                    httpClient = httpClientProvider.client(user.env.back()),
                     json = json,
                     db = db,
                     user = user,
@@ -210,7 +195,7 @@ class NotificationsImpl(
                         try {
                             notificationsHub(
                                 user = latestUser,
-                                httpClient = httpClient,
+                                httpClient = httpClientProvider.client(latestUser.env.back()),
                                 onConnected = {
                                     // After a successful re-connect we want to immediately
                                     // sync the account. We do not know what has happened in-between
@@ -279,13 +264,16 @@ class NotificationsImpl(
             val accountScope = this
 
             // We can only subscribe to the file
-            // URIs, ignore WebDAV.
+            // URIs, ignore remote locations.
             val location = user.database.location as? FileLocation.Local
                 ?: return@launch
 
             val reconnectBackoff = ReconnectBackoff()
             reconnectBackoff.withRunForever {
-                val dbChangedFlow = fileWatcherService.uriChangedFlow(location.uri)
+                val dbChangedFlow = fileWatcherService.uriChangedFlow(
+                    uri = location.uri,
+                    accessToken = location.accessToken?.let(::FileAccessToken),
+                )
                     .filter { it.kind != FileWatchEvent.Kind.INITIALIZED }
                     .debounce(1000L)
                 dbChangedFlow

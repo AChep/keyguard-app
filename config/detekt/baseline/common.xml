@@ -3,17 +3,17 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>ComplexCondition:AgentApprovalWindowMemory.kt:AgentApprovalWindowMemory$config.revision != access.configRevision || currentApprovalWindow != access.approvalWindow || currentApprovalWindow &lt;= Duration.ZERO || cacheEpoch != access.cacheEpoch || activeSession?.generation != access.sessionGeneration</ID>
-    <ID>ComplexCondition:AgentManager.kt:AgentManager$existingProcess != null || serverScope != null || serverJob != null || ipcEndpoint != null</ID>
     <ID>ComplexCondition:AndroidFileDropStorage.kt:AndroidFileDropStorage$char.isLetterOrDigit() || char == '.' || char == '_' || char == '-'</ID>
     <ID>ComplexCondition:AttachmentPreviewMinimapModel.kt:lineCount &lt;= 0 || fullHeightPx &lt;= 0f || maxRowPitchPx &lt;= 0f || fullHeightPx.isNaN() || maxRowPitchPx.isNaN()</ID>
     <ID>ComplexCondition:AttachmentPreviewStateProducer.kt:bytes.size &gt;= 3 &amp;&amp; bytes[0] == 0xEF.toByte() &amp;&amp; bytes[1] == 0xBB.toByte() &amp;&amp; bytes[2] == 0xBF.toByte()</ID>
     <ID>ComplexCondition:BitwardenLoginStateProducer.kt:args.env.baseUrl.isNotBlank() || args.env.webVaultUrl.isNotBlank() || args.env.apiUrl.isNotBlank() || args.env.identityUrl.isNotBlank() || args.env.iconsUrl.isNotBlank() || args.env.notificationsUrl.isNotBlank() || args.env.headers.isNotEmpty()</ID>
+    <ID>ComplexCondition:CipherIdentityItems.kt:cipherIdentity.address1 != null || cipherIdentity.address2 != null || cipherIdentity.address3 != null || cipherIdentity.city != null || cipherIdentity.state != null || cipherIdentity.postalCode != null || cipherIdentity.country != null</ID>
+    <ID>ComplexCondition:CipherIdentityItems.kt:cipherIdentity.company != null || cipherIdentity.ssn != null || cipherIdentity.passportNumber != null || cipherIdentity.licenseNumber != null</ID>
     <ID>ComplexCondition:CipherLink.kt:CipherLink.Companion$remoteCipherId.isEmpty() || remoteCipherId.any { it == '/' || it == '?' || it == '#' }</ID>
-    <ID>ComplexCondition:CompanionAuthCoordinatorAndroid.kt:CompanionAuthCoordinatorAndroid$session.role == CompanionAuthPendingSession.Role.Receiver &amp;&amp; session.provider == provider &amp;&amp; session.protocolVersion == CompanionAuthProtocol.VERSION &amp;&amp; !session.remotePublicKeyBase64.isNullOrEmpty()</ID>
+    <ID>ComplexCondition:CompanionAuthReceiverAndroid.kt:CompanionAuthReceiverAndroid$session.role == CompanionAuthPendingSession.Role.Receiver &amp;&amp; session.provider == provider &amp;&amp; session.protocolVersion == CompanionAuthProtocol.VERSION &amp;&amp; !session.remotePublicKeyBase64.isNullOrEmpty()</ID>
     <ID>ComplexCondition:CompanionAuthSecurityAndroid.kt:x.signum() &lt; 0 || x &gt;= p || y.signum() &lt; 0 || y &gt;= p</ID>
     <ID>ComplexCondition:DownloadInfoRepositoryController.kt:DownloadInfoRepositoryController$existing.url == url &amp;&amp; existing.urlIsOneTime == urlIsOneTime &amp;&amp; existing.name == name &amp;&amp; existing.encryptionKeyBase64 == encryptionKeyBase64 &amp;&amp; existing.error == error</ID>
     <ID>ComplexCondition:DuplicatesListStateProducer.kt:canDelete &amp;&amp; selectedCiphers .all { it.deletedDate != null || it.service.remote == null || it.hasError }</ID>
-    <ID>ComplexCondition:ExportScreen.kt:items != null &amp;&amp; attachments != null &amp;&amp; password != null &amp;&amp; content != null</ID>
     <ID>ComplexCondition:FileWatcherServiceAndroid.kt:FileObserver.DELETE in event || FileObserver.DELETE_SELF in event || FileObserver.MOVED_FROM in event || FileObserver.MOVE_SELF in event</ID>
     <ID>ComplexCondition:GeneratorStateProducer.kt:type is GeneratorType2.Username || type is GeneratorType2.EmailCatchAll || type is GeneratorType2.EmailPlusAddressing || type is GeneratorType2.EmailSubdomainAddressing || type is GeneratorType2.EmailRelay</ID>
     <ID>ComplexCondition:GetSuggestionsImpl.kt:GetSuggestionsImpl$AutofillHint.EMAIL_ADDRESS in target.hints || AutofillHint.PHONE_NUMBER in target.hints || AutofillHint.USERNAME in target.hints || AutofillHint.PASSWORD in target.hints || AutofillHint.APP_OTP in target.hints || // If the username is specified then we are forced to search // through the logins. autofillTargetUsername != null</ID>
@@ -29,23 +29,21 @@
     <ID>ComplexCondition:SearchTextField.kt:isFocusedState.value &amp;&amp; qualifierSuggestion != null &amp;&amp; onQualifierSuggestion != null &amp;&amp; canAcceptSearchQualifierSuggestion(fieldValue)</ID>
     <ID>ComplexCondition:SearchTextField.kt:keyEvent.key == Key.Tab &amp;&amp; keyEvent.type == KeyEventType.KeyDown &amp;&amp; !keyEvent.isShiftPressed &amp;&amp; qualifierSuggestion != null &amp;&amp; canAcceptSearchQualifierSuggestion(fieldValue)</ID>
     <ID>ComplexCondition:SecureStorageFailureClassifier.kt:causes.any { cause -&gt; cause is AEADBadTagException || cause is BadPaddingException || cause is CorruptionException || // Tink reports malformed keysets as IOException subtypes. Both invalid // hex and invalid protobuf are definitive corruption, not transient I/O. ( stage == SecureStorageStage.KEYSET &amp;&amp; cause.isMalformedTinkKeyset() ) }</ID>
-    <ID>ComplexCondition:SshAgentReceiver.kt:value == null || value.isEmpty() || value.length &gt; MAX_ENCODED_SESSION_PARAMETER_LENGTH || expectedDecodedSize &lt;= 0</ID>
-    <ID>ComplexCondition:SshAgentService.kt:SshAgentService$protocolVersion != SshAgentTcpProtocol.PROTOCOL_VERSION || proxyPort !in 1..65535 || notificationTag == null || sessionId?.size != SshAgentTcpProtocol.SESSION_ID_LENGTH || sessionSecret?.size != SshAgentTcpProtocol.SESSION_SECRET_LENGTH</ID>
+    <ID>ComplexCondition:AgentBridgeReceiver.kt:value == null || value.isEmpty() || value.length &gt; MAX_ENCODED_SESSION_PARAMETER_LENGTH || expectedDecodedSize &lt;= 0</ID>
+    <ID>ComplexCondition:AgentBridgeService.kt:AgentBridgeService$protocolVersion != SshAgentTcpProtocol.PROTOCOL_VERSION || proxyPort !in 1..65535 || notificationTag == null || sessionId?.size != SshAgentTcpProtocol.SESSION_ID_LENGTH || sessionSecret?.size != SshAgentTcpProtocol.SESSION_SECRET_LENGTH</ID>
     <ID>ComplexCondition:SshAgentTcpProxyBridge.kt:!coroutineActive || socket.isClosed || socket.isInputShutdown || socket.isOutputShutdown</ID>
     <ID>ComplexCondition:Suggestions.kt:ignoreCommonWords &amp;&amp; (queryComp.length &lt;= ignoreLength || queryComp in ignoreWords) || queryComp.length &lt;= 1</ID>
     <ID>ComplexCondition:VaultListScreen.kt:llll.isNotEmpty() &amp;&amp; fab &amp;&amp; arg2 is AppMode.Main &amp;&amp; state.query.text == ""</ID>
     <ID>ComplexCondition:VaultListStateProducer.kt:keepOtp &amp;&amp; keepPasskey &amp;&amp; keepPassword &amp;&amp; keepAttachment</ID>
-    <ID>ComplexCondition:VaultViewStateProducer.kt:cipherIdentity.address1 != null || cipherIdentity.address2 != null || cipherIdentity.address3 != null || cipherIdentity.city != null || cipherIdentity.state != null || cipherIdentity.postalCode != null || cipherIdentity.country != null</ID>
-    <ID>ComplexCondition:VaultViewStateProducer.kt:cipherIdentity.company != null || cipherIdentity.ssn != null || cipherIdentity.passportNumber != null || cipherIdentity.licenseNumber != null</ID>
-    <ID>ComplexCondition:WebAuthnOrigin.kt:domainName.isEmpty() || domainName.length &gt; DNS_DOMAIN_NAME_MAX_TEXT_LENGTH_WITHOUT_ROOT_DOT || ':' in rpId || // indirectly rejects IPv6 :check: '/' in rpId || '@' in rpId || isIpv4Address(domainName)</ID>
-    <ID>ComplexCondition:WindowsNamedPipe.kt:WindowsNamedPipeConnection$error == ERROR_BROKEN_PIPE || error == ERROR_PIPE_NOT_CONNECTED || error == ERROR_NO_DATA || error == ERROR_HANDLE_EOF</ID>
-    <ID>ComplexCondition:WindowsNamedPipe.kt:WindowsNamedPipeConnection$error == ERROR_INVALID_HANDLE || error == ERROR_OPERATION_ABORTED || error == ERROR_BROKEN_PIPE || error == ERROR_NO_DATA || error == ERROR_PIPE_NOT_CONNECTED</ID>
     <ID>CyclomaticComplexMethod:AccountListViewModel.kt:suspend fun RememberStateFlowScope.accountListScreenStateProducer: Flow&lt;AccountListStateWrapper&gt;</ID>
     <ID>CyclomaticComplexMethod:AccountViewStateProducer.kt:@OptIn(ExperimentalMaterial3Api::class) private fun buildItemsFlow: Flow&lt;VaultViewItem&gt;</ID>
     <ID>CyclomaticComplexMethod:AccountViewStateProducer.kt:suspend fun RememberStateFlowScope.accountStateProducer: Flow&lt;AccountViewState&gt;</ID>
-    <ID>CyclomaticComplexMethod:AddCipher.kt:AddCipherImpl$override fun invoke: IO&lt;List&lt;String&gt;&gt;</ID>
+    <ID>CyclomaticComplexMethod:AddCipher.kt:AddCipherImpl$private fun save: IO&lt;List&lt;String&gt;&gt;</ID>
     <ID>CyclomaticComplexMethod:AddCipher.kt:internal suspend fun BitwardenCipher.Login.Companion.of: BitwardenCipher.Login</ID>
-    <ID>CyclomaticComplexMethod:AddCipher.kt:private fun BitwardenCipher.Field.LinkedId.Companion.of</ID>
+    <ID>CyclomaticComplexMethod:CipherBlob.kt:CipherBlob$private fun buildTypeData: CborValue.Map</ID>
+    <ID>CyclomaticComplexMethod:CipherGpgKeyItems.kt:private suspend fun RememberStateFlowScope.createGpgKeyItems: List&lt;VaultViewItem&gt;</ID>
+    <ID>CyclomaticComplexMethod:CipherIdentityItems.kt:internal fun RememberStateFlowScope.cipherIdentityItems</ID>
+    <ID>CyclomaticComplexMethod:CipherMapping.kt:internal fun BitwardenCipher.Field.LinkedId.Companion.of</ID>
     <ID>CyclomaticComplexMethod:AddCipher.kt:private suspend fun BitwardenCipher.Companion.of: BitwardenCipher</ID>
     <ID>CyclomaticComplexMethod:AddScreen.kt:context(addScope: AddScreenScope) @Composable fun AnyField</ID>
     <ID>CyclomaticComplexMethod:AddSend.kt:private suspend fun BitwardenSend.Companion.of: BitwardenSend</ID>
@@ -56,6 +54,10 @@
     <ID>CyclomaticComplexMethod:AddStateProducer.kt:suspend fun RememberStateFlowScope.addCipherStateProducer: Flow&lt;Loadable&lt;AddState&gt;&gt;</ID>
     <ID>CyclomaticComplexMethod:AgentManager.kt:AgentManager$private suspend fun startLocked: Process</ID>
     <ID>CyclomaticComplexMethod:AndroidAppFDroidParser.kt:AndroidAppFDroidParser$private fun parseHtml: AppStoreListingInfo?</ID>
+    <ID>CyclomaticComplexMethod:AppleFolderBackupObjectStore.kt:AppleFolderBackupObjectStore$override suspend fun list: BackupObjectListPage</ID>
+    <ID>CyclomaticComplexMethod:AppleFolderBackupObjectStore.kt:AppleFolderBackupObjectStore$override suspend fun read: Source</ID>
+    <ID>CyclomaticComplexMethod:AppleVaultListSource.kt:IncrementalVaultSorter$fun sort: List&lt;VaultItem2.Item&gt;</ID>
+    <ID>CyclomaticComplexMethod:AppleVaultListSource.kt:suspend fun RememberStateFlowScope.createAppleVaultListSource: AppleVaultListSource</ID>
     <ID>CyclomaticComplexMethod:AttachmentPreviewCodeMinimap.kt:@Composable internal fun AttachmentPreviewCodeMinimap</ID>
     <ID>CyclomaticComplexMethod:AttachmentPreviewFileClassifier.kt:private fun String.isKnownTextAttachmentPreviewFileName: Boolean</ID>
     <ID>CyclomaticComplexMethod:AttachmentPreviewSyntax.kt:fun attachmentPreviewSyntaxLanguageByFileName: SyntaxLanguage?</ID>
@@ -83,21 +85,24 @@
     <ID>CyclomaticComplexMethod:CipherMapping.kt:fun BitwardenCipher.IgnoreAlertType.toDomain</ID>
     <ID>CyclomaticComplexMethod:CipherSourceData.kt:CipherSourceDataReconciler$fun onEdit: CipherSourceData?</ID>
     <ID>CyclomaticComplexMethod:CipherSourceData.kt:private fun BitwardenCipher.Identity?.identityValueFor: String?</ID>
+    <ID>CyclomaticComplexMethod:CipherSshKeyItems.kt:internal fun RememberStateFlowScope.cipherSshKeyItems</ID>
     <ID>CyclomaticComplexMethod:CipherSyncOps.kt:CipherSyncOps$private suspend fun syncPendingAttachmentMutations: BitwardenCipher</ID>
+    <ID>CyclomaticComplexMethod:CipherUriItems.kt:private suspend fun RememberStateFlowScope.createUriItem: VaultViewItem.Uri</ID>
+    <ID>CyclomaticComplexMethod:CipherUriItems.kt:private suspend fun RememberStateFlowScope.createUriItemContextItems: List&lt;ContextItem&gt;</ID>
     <ID>CyclomaticComplexMethod:CipherUrlBroadCheck.kt:CipherUrlBroadCheckImpl$override fun invoke: IO&lt;List&lt;DSecretBroadUrlGroup&gt;&gt;</ID>
     <ID>CyclomaticComplexMethod:CipherUrlCheck.kt:CipherUrlCheckImpl$private fun String.equalsTrimmedWithoutTrailingSlash: Boolean</ID>
     <ID>CyclomaticComplexMethod:CollectionsStateProducer.kt:suspend fun RememberStateFlowScope.collectionsScreenStateProducer: Flow&lt;CollectionsState&gt;</ID>
     <ID>CyclomaticComplexMethod:ColumnScrollbar.kt:@Composable fun InternalColumnScrollbar</ID>
-    <ID>CyclomaticComplexMethod:CompanionAuthCoordinatorAndroid.kt:CompanionAuthCoordinatorAndroid$suspend fun onWatchResponseReceived</ID>
+    <ID>CyclomaticComplexMethod:CompanionAuthInitiatorAndroid.kt:CompanionAuthInitiatorAndroid$suspend fun onWatchResponseReceived</ID>
     <ID>CyclomaticComplexMethod:CompanionAuthRequestState.kt:fun reduceCompanionAuthRequestState: CompanionAuthRequestState?</ID>
+    <ID>CyclomaticComplexMethod:CopyCipherAttachments.kt:CopyCipherAttachments$suspend fun copy: List&lt;BitwardenCipher.Attachment&gt;</ID>
     <ID>CyclomaticComplexMethod:DFilter.kt:DFilter.Companion$private fun &lt;T&gt; _findOne: Either&lt;Unit, T?&gt;</ID>
     <ID>CyclomaticComplexMethod:DFilterCipherPresence.kt:fun DFilter.Primitive.existsIn: Boolean?</ID>
     <ID>CyclomaticComplexMethod:DSecret.kt:fun DSecret.Field.LinkedId.titleH</ID>
     <ID>CyclomaticComplexMethod:DSecret.kt:fun DSecret.contains</ID>
     <ID>CyclomaticComplexMethod:DSecret.kt:fun DSecret.get</ID>
-    <ID>CyclomaticComplexMethod:DSecret.kt:fun KeePassIcon.iconImageVector: ImageVector?</ID>
     <ID>CyclomaticComplexMethod:DateTimePlaceholder.kt:DateTimePlaceholder$override fun get: IO&lt;String?&gt;?</ID>
-    <ID>CyclomaticComplexMethod:DefaultVaultSearchIndex.kt:DefaultVaultSearchIndex$override suspend fun evaluate: List&lt;VaultItem2.Item&gt;</ID>
+    <ID>CyclomaticComplexMethod:DefaultVaultSearchIndex.kt:DefaultVaultSearchIndex$override suspend fun match: List&lt;VaultSearchMatch&gt;</ID>
     <ID>CyclomaticComplexMethod:DefaultVaultSearchIndex.kt:DefaultVaultSearchIndex$private fun probeColdClause: ClauseProbe</ID>
     <ID>CyclomaticComplexMethod:DefaultVaultSearchIndex.kt:DefaultVaultSearchIndex$private fun probeHotClause: ClauseProbe</ID>
     <ID>CyclomaticComplexMethod:DefaultVaultSearchLexer.kt:DefaultVaultSearchLexer$override fun lex: LexedQuery</ID>
@@ -109,7 +114,6 @@
     <ID>CyclomaticComplexMethod:EntitySyncExecutor.kt:EntitySyncExecutor$suspend fun execute: SyncExecutionResult</ID>
     <ID>CyclomaticComplexMethod:FilePickerEffect.kt:@Composable actual fun FilePickerEffect</ID>
     <ID>CyclomaticComplexMethod:FileWatcherServiceAndroid.kt:@OptIn(ExperimentalCoroutinesApi::class) fun File.watchFlow</ID>
-    <ID>CyclomaticComplexMethod:FolderConfirmationStateProducer.kt:@Composable fun folderConfirmationState: FolderConfirmationState</ID>
     <ID>CyclomaticComplexMethod:FoldersStateProducer.kt:suspend fun RememberStateFlowScope.foldersScreenStateProducer: Flow&lt;FoldersState&gt;</ID>
     <ID>CyclomaticComplexMethod:GeneratorHistoryScreen.kt:@Composable private fun GeneratorHistoryItem</ID>
     <ID>CyclomaticComplexMethod:GeneratorHistoryStateProducer.kt:suspend fun RememberStateFlowScope.generatorHistoryStateProducer: Flow&lt;Loadable&lt;GeneratorHistoryState&gt;&gt;</ID>
@@ -118,12 +122,10 @@
     <ID>CyclomaticComplexMethod:GetPasswordImpl.kt:GetPasswordImpl$override fun invoke: IO&lt;GetPasswordResult?&gt;</ID>
     <ID>CyclomaticComplexMethod:GetSuggestionsImpl.kt:GetSuggestionsImpl$override fun invoke: IO&lt;List&lt;Any?&gt;&gt;</ID>
     <ID>CyclomaticComplexMethod:GpgAgentRequestProcessorImpl.kt:GpgAgentRequestProcessorImpl$private suspend fun &lt;T&gt; runKeyOperation: GpgAgentOperationResult&lt;T&gt;</ID>
-    <ID>CyclomaticComplexMethod:GpgAgentRpcHandler.kt:GpgAgentRpcHandler$suspend fun processRequest: GpgAgentMessages.IpcResponse</ID>
     <ID>CyclomaticComplexMethod:GpgKeyExpirationSelection.kt:internal fun evaluateGpgKeyExpirationSelection: GpgKeyExpirationEvaluation</ID>
     <ID>CyclomaticComplexMethod:GpgKeyExpirationServiceJvm.kt:GpgKeyExpirationServiceJvm$private fun updateOrThrow: GpgKeyExpirationResult.Success</ID>
     <ID>CyclomaticComplexMethod:GpgKeyExpirationServiceJvm.kt:GpgKeyExpirationServiceJvm$private fun updatePrimary: PGPPublicKey</ID>
     <ID>CyclomaticComplexMethod:GpgKeyExpirationStateProducer.kt:internal suspend fun RememberStateFlowScope.gpgKeyExpirationStateProducer: Flow&lt;GpgKeyExpirationState&gt;</ID>
-    <ID>CyclomaticComplexMethod:GpgToolsStateProducer.kt:@Composable fun produceGpgToolsState: Loadable&lt;GpgToolsState&gt;</ID>
     <ID>CyclomaticComplexMethod:HomeScreen.kt:@OptIn(ExperimentalMaterial3ExpressiveApi::class) @Composable fun HomeScreenContent</ID>
     <ID>CyclomaticComplexMethod:IOShared.kt:@OptIn(DelicateCoroutinesApi::class) private fun &lt;T&gt; IO&lt;T&gt;.sharedRef: IO&lt;T&gt;</ID>
     <ID>CyclomaticComplexMethod:JsonExportServiceImpl.kt:JsonExportServiceImpl$@OptIn(ExperimentalSerializationApi::class) private fun DSecret.toExportEntity: JsonObject</ID>
@@ -131,7 +133,6 @@
     <ID>CyclomaticComplexMethod:KeePassCipherCodec.kt:KeePassCipherCodec$suspend fun decode: BitwardenCipher</ID>
     <ID>CyclomaticComplexMethod:KeePassCipherCodec.kt:KeePassCipherCodec$suspend fun encode: EncodedCipher</ID>
     <ID>CyclomaticComplexMethod:KeePassLoginScreen.kt:@OptIn( ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class, ExperimentalMaterial3ExpressiveApi::class, ) @Composable fun LoginContent</ID>
-    <ID>CyclomaticComplexMethod:KeePassLoginStateProducer.kt:@OptIn(ExperimentalCoroutinesApi::class) @Composable fun produceKeePassLoginScreenState: Loadable&lt;KeePassLoginState&gt;</ID>
     <ID>CyclomaticComplexMethod:KeePassTotpCodec.kt:KeePassTotpCodec$private fun decodeTimeOtp: DecodedTotpSource?</ID>
     <ID>CyclomaticComplexMethod:KeePassTreeSyncExecutor.kt:private fun EntitySyncPlan&lt;BitwardenFolder, KeePassFolder&gt;.orderedByTreeDepth: EntitySyncPlan&lt;BitwardenFolder, KeePassFolder&gt;</ID>
     <ID>CyclomaticComplexMethod:KeePassUrlCodec.kt:KeePassUrlCodec$private fun extract: List&lt;DecodedUri&gt;</ID>
@@ -153,7 +154,9 @@
     <ID>CyclomaticComplexMethod:PatchWatchtowerAlertCipherImpl.kt:PatchWatchtowerAlertCipherImpl$override fun invoke: IO&lt;Boolean&gt;</ID>
     <ID>CyclomaticComplexMethod:QuickSearchListScreen.kt:@Composable internal fun QuickSearchListScreen</ID>
     <ID>CyclomaticComplexMethod:QuickSearchListScreen.kt:@Composable private fun QuickSearchSearch</ID>
-    <ID>CyclomaticComplexMethod:RefreshGpgPublicKeysImpl.kt:RefreshGpgPublicKeysImpl$override fun invoke: IO&lt;RefreshGpgPublicKeysResult&gt;</ID>
+    <ID>CyclomaticComplexMethod:RouteDescriptorDeepLink.kt:fun RouteDescriptor.toDeepLink: String?</ID>
+    <ID>CyclomaticComplexMethod:RouteDescriptorDeepLink.kt:fun routeDescriptorFromDeepLink: RouteDescriptor?</ID>
+    <ID>CyclomaticComplexMethod:RouteDescriptorRoute.kt:fun RouteDescriptor.toRoute: Route?</ID>
     <ID>CyclomaticComplexMethod:SearchTextField.kt:@Composable fun SearchTextField</ID>
     <ID>CyclomaticComplexMethod:SecureStorageCoordinator.kt:SecureStorageCoordinator$private suspend fun &lt;P : Any&gt; probeStore: P</ID>
     <ID>CyclomaticComplexMethod:SecureStorageFailureClassifier.kt:internal fun classifySecureStorageFailure: SecureStorageDisposition</ID>
@@ -161,15 +164,14 @@
     <ID>CyclomaticComplexMethod:SendAddStateProducer.kt:suspend fun RememberStateFlowScope.sendAddStateProducer: Flow&lt;Loadable&lt;SendAddState&gt;&gt;</ID>
     <ID>CyclomaticComplexMethod:SendListFilter.kt:suspend fun &lt; Output : Any, Secret, &gt; RememberStateFlowScope.createFilterItemsFlow: Flow&lt;OurFilterResult&gt;</ID>
     <ID>CyclomaticComplexMethod:SendListScreen.kt:@Composable fun VaultSendItemText</ID>
-    <ID>CyclomaticComplexMethod:SendListStateProducer.kt:private fun createFilteredSendsFlow</ID>
     <ID>CyclomaticComplexMethod:SendListStateProducer.kt:suspend fun RememberStateFlowScope.sendListScreenStateProducer: Flow&lt;SendListState&gt;</ID>
-    <ID>CyclomaticComplexMethod:SendViewStateProducer.kt:private fun RememberStateFlowScope.oh</ID>
+    <ID>CyclomaticComplexMethod:SendViewStateProducer.kt:internal fun RememberStateFlowScope.sendViewItems</ID>
     <ID>CyclomaticComplexMethod:SendViewStateProducer.kt:suspend fun RememberStateFlowScope.sendViewScreenStateProducer: Flow&lt;SendViewState&gt;</ID>
     <ID>CyclomaticComplexMethod:SettingListItem.kt:@Composable fun SettingListAccountsItem</ID>
     <ID>CyclomaticComplexMethod:SettingPaneContent.kt:@Composable fun rememberSettingPaneState: State&lt;SettingPaneState&gt;</ID>
     <ID>CyclomaticComplexMethod:SimpleNote.kt:@Composable fun FlatSimpleNote</ID>
     <ID>CyclomaticComplexMethod:SshAgentRequestProcessorImpl.kt:SshAgentRequestProcessorImpl$override suspend fun signData: SshAgentRequestProcessor.SignDataResult</ID>
-    <ID>CyclomaticComplexMethod:SshAgentService.kt:SshAgentService$override fun onStartCommand: Int</ID>
+    <ID>CyclomaticComplexMethod:AgentBridgeService.kt:AgentBridgeService$override fun onStartCommand: Int</ID>
     <ID>CyclomaticComplexMethod:SshAgentTcpProxySocketConnector.kt:internal suspend fun &lt;T&gt; withAndroidSshAgentProxySocket: T</ID>
     <ID>CyclomaticComplexMethod:SyncByBitwardenTokenV2Impl.kt:SyncByBitwardenTokenV2Impl$context(syncScope: SyncScope) private suspend fun syncV2</ID>
     <ID>CyclomaticComplexMethod:SyncDiffer.kt:SyncDiffer$private fun diffExistingPair: DiffPairVerdict</ID>
@@ -186,23 +188,21 @@
     <ID>CyclomaticComplexMethod:VaultListItem.kt:@Composable fun VaultListItemText</ID>
     <ID>CyclomaticComplexMethod:VaultListItem.kt:internal fun resolveSearchContextBadgeIcon: ImageVector</ID>
     <ID>CyclomaticComplexMethod:VaultListItemMapping.kt:fun DSecret.toVaultItemIcon: VaultItemIcon</ID>
-    <ID>CyclomaticComplexMethod:VaultListScreen.kt:@OptIn( ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalLayoutApi::class, ExperimentalAnimationApi::class, ExperimentalMaterialApi::class, ExperimentalMaterial3ExpressiveApi::class, ) @Composable fun VaultHomeScreenListPane</ID>
+    <ID>CyclomaticComplexMethod:VaultListParityTest.kt:VaultListParityTest$@Test fun `filter chips narrow both pipelines identically`</ID>
+    <ID>CyclomaticComplexMethod:VaultListParityTest.kt:VaultListParityTest$@Test fun `sorts order both pipelines identically and the menu matches`</ID>
+    <ID>CyclomaticComplexMethod:VaultListScreen.kt:@OptIn( ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalLayoutApi::class, ExperimentalAnimationApi::class, ExperimentalMaterialApi::class, ExperimentalMaterial3ExpressiveApi::class, ) @Composable private fun VaultHomeScreenListPane</ID>
     <ID>CyclomaticComplexMethod:VaultListStateProducer.kt:internal suspend fun RememberStateFlowScope.vaultListScreenStateProducer: Flow&lt;VaultListState&gt;</ID>
-    <ID>CyclomaticComplexMethod:VaultListStateProducer.kt:private fun createFilteredCiphersFlow</ID>
+    <ID>CyclomaticComplexMethod:VaultRowProjection.kt:fun appleVaultTextFieldSymbol: String</ID>
     <ID>CyclomaticComplexMethod:VaultSearchBenchmarkFixtures.kt:VaultSearchBenchmarkFixtures$private fun buildSecret: DSecret</ID>
     <ID>CyclomaticComplexMethod:VaultSearchPresentation.kt:internal fun snippetForField: String</ID>
+    <ID>CyclomaticComplexMethod:VaultStructureDiff.kt:internal fun diffStructure: StructureDiffResult</ID>
     <ID>CyclomaticComplexMethod:VaultViewItemContent.kt:@Composable fun VaultViewItemContent</ID>
     <ID>CyclomaticComplexMethod:VaultViewStateProducer.kt:private fun RememberStateFlowScope.oh</ID>
-    <ID>CyclomaticComplexMethod:VaultViewStateProducer.kt:private suspend fun RememberStateFlowScope.createGpgKeyItems: List&lt;VaultViewItem&gt;</ID>
-    <ID>CyclomaticComplexMethod:VaultViewStateProducer.kt:private suspend fun RememberStateFlowScope.createUriItem: VaultViewItem.Uri</ID>
-    <ID>CyclomaticComplexMethod:VaultViewStateProducer.kt:private suspend fun RememberStateFlowScope.createUriItemContextItems: List&lt;ContextItem&gt;</ID>
     <ID>CyclomaticComplexMethod:VaultViewStateProducer.kt:suspend fun RememberStateFlowScope.vaultViewScreenStateProducer: Flow&lt;VaultViewState&gt;</ID>
     <ID>CyclomaticComplexMethod:WatchtowerBenchmarkFixtures.kt:private fun createSecret: DSecret</ID>
-    <ID>CyclomaticComplexMethod:WatchtowerGpgKey.kt:GpgWatchtowerPolicy$private fun buildUnusableIssues: List&lt;String&gt;</ID>
     <ID>CyclomaticComplexMethod:WatchtowerScreen.kt:@Composable private fun ColumnScope.DashboardContentData</ID>
     <ID>CyclomaticComplexMethod:WatchtowerStateProducer.kt:suspend fun RememberStateFlowScope.watchtowerStateProducer: Flow&lt;WatchtowerState&gt;</ID>
     <ID>CyclomaticComplexMethod:WatchtowerSyncerImpl.kt:WatchtowerClient$fun launch</ID>
-    <ID>CyclomaticComplexMethod:WebAuthnOrigin.kt:internal fun parseWebAuthnOrigin: WebAuthnOrigin?</ID>
     <ID>CyclomaticComplexMethod:Zxing.kt:private fun BarcodeImageFormat.toZxingFormat</ID>
     <ID>CyclomaticComplexMethod:changePasswordAction.kt:fun RememberStateFlowScope.cipherSendAction</ID>
     <ID>EmptyClassBlock:BitwardenSendRepository.kt:BitwardenSendRepository${ }</ID>
@@ -227,26 +227,20 @@
     <ID>EmptyFunctionBlock:AutofillSaveActivity.kt:AutofillSaveActivity${ }</ID>
     <ID>EmptyFunctionBlock:BitwardenLoginTwofaPlatform.kt:{ }</ID>
     <ID>EmptyFunctionBlock:CipherFilterViewDialogRoute.kt:CipherFilterViewDialogRoute${ }</ID>
-    <ID>EmptyFunctionBlock:CipherInputStream2.kt:CipherInputStream2${}</ID>
-    <ID>EmptyFunctionBlock:EncryptedFilePendingUploadServiceIos.kt:EncryptedFilePendingUploadServiceIos${ }</ID>
     <ID>EmptyFunctionBlock:InstallImageLoadingApple.kt:{ }</ID>
     <ID>EmptyFunctionBlock:KeepScreenOnEffect.kt:{ }</ID>
     <ID>EmptyFunctionBlock:LeCrashlytics.kt:{ }</ID>
     <ID>EmptyFunctionBlock:MainThread.kt:{ }</ID>
     <ID>EmptyFunctionBlock:OrganizationConfirmationScreen.kt:{ }</ID>
     <ID>EmptyFunctionBlock:RememberStateFlowScopeImpl.kt:RememberStateFlowScopeImpl${ }</ID>
-    <ID>EmptyFunctionBlock:ScanQrRoute.kt:ScanQrRoute${ }</ID>
-    <ID>EmptyFunctionBlock:SshAgentGetListContent.kt:{ }</ID>
     <ID>EmptyFunctionBlock:Theme.kt:{ }</ID>
     <ID>EmptyFunctionBlock:UploadAttachmentManager.kt:UploadAttachmentManager${ }</ID>
     <ID>EmptyFunctionBlock:WordlistViewStateProducer.kt:{ }</ID>
-    <ID>EmptyFunctionBlock:createSubDi.kt:AppleUnsupportedExportManager${ }</ID>
     <ID>EmptyFunctionBlock:recordException.kt:{ }</ID>
     <ID>EmptyKotlinFile:ContextItem.kt:com.artemchep.keyguard.ui.items.ContextItem.kt</ID>
     <ID>EmptyKotlinFile:LeAddRoute.kt:com.artemchep.keyguard.feature.home.vault.add.LeAddRoute.kt</ID>
     <ID>EmptyKotlinFile:rememberYubiKey.kt:com.artemchep.keyguard.feature.yubikey.rememberYubiKey.kt</ID>
     <ID>EmptyKotlinFile:widen.kt:com.artemchep.keyguard.common.util.flow.widen.kt</ID>
-    <ID>EmptyWhileBlock:BackupRepositoryZipImpl.kt:BackupRepositoryZipImpl${ }</ID>
     <ID>ExplicitItLambdaMultipleParameters:SyncScreen.kt:{ _, it -&gt; it.key }</ID>
     <ID>ForbiddenComment:AccountPwnageRepositoryImpl.kt:AccountPwnageRepositoryImpl$// TODO: dfsdf</ID>
     <ID>ForbiddenComment:AccountViewStateProducer.kt:// TODO:</ID>
@@ -266,18 +260,14 @@
     <ID>ForbiddenComment:BitwardenLoginTwofaScreen.kt:// TODO: Switch to WebView implementation after</ID>
     <ID>ForbiddenComment:BitwardenLoginTwofaStateProducer.kt:// TODO: Add a support for resending the email</ID>
     <ID>ForbiddenComment:CipherMerge.kt:CipherMergeImpl.PickAttachmentStrategy$// FIXME: We do not support merging attachments, so</ID>
-    <ID>ForbiddenComment:CipherSyncOps.kt:CipherSyncOps$// TODO: Password history merge re-introduces deleted password-history</ID>
     <ID>ForbiddenComment:CipherUnsecureUrlCheck.kt:CipherUnsecureUrlCheckImpl$// TODO: Allow reserved IP addresses to be unsafe</ID>
     <ID>ForbiddenComment:CipherUrlCheck.kt:CipherUrlCheckImpl$// TODO: Add special treatments for androidapp:// etc.</ID>
     <ID>ForbiddenComment:CopyCipherById.kt:CopyCipherByIdImpl$// TODO: Check if the name collides</ID>
     <ID>ForbiddenComment:CopyCipherById.kt:CopyCipherByIdImpl$// TODO: Support copying attachments</ID>
-    <ID>ForbiddenComment:CreatePasskeyRequest.kt:CreatePasskey$// TODO: Make it fall back to none</ID>
     <ID>ForbiddenComment:DSecret.kt:// TODO: Extract country code</ID>
-    <ID>ForbiddenComment:DatabaseManager.kt:AfterVersionWithTransactionBlock$// TODO: Would be nice to ensure that the block is running in the</ID>
     <ID>ForbiddenComment:DownloadAttachmentMetadataBitwardenImpl.kt:DownloadAttachmentMetadataBitwardenImpl$// TODO: Throw properly!</ID>
     <ID>ForbiddenComment:DownloadDatabaseManager.kt:DownloadDatabaseManager$// TODO: Would be nice to log this exception.</ID>
     <ID>ForbiddenComment:FingerprintRepositoryModule.kt:// TODO: FIX ME!!</ID>
-    <ID>ForbiddenComment:FingerprintRepositoryModule.kt:BiometricStatusUseCaseImpl$// FIXME: Properly load native library on Flatpak platform</ID>
     <ID>ForbiddenComment:GeneratorStateProducer.kt:// TODO: Do not consume the `gpgKeyCustomExpiryDateSink` directly, as it might have</ID>
     <ID>ForbiddenComment:GetPinCodeImpl.kt:GetPinCodeImpl$// TODO: Check for common patterns in other than the 3-4</ID>
     <ID>ForbiddenComment:HomeScreen.kt:// // TODO: Show notifications banner as in a bottom navigation</ID>
@@ -289,7 +279,6 @@
     <ID>ForbiddenComment:PutAccountMasterPasswordHintById.kt:PutBitwardenAccountMasterPasswordHintByIdImpl$// TODO: Instead of using cached profile model, use the one returned</ID>
     <ID>ForbiddenComment:PutAccountNameById.kt:PutBitwardenAccountNameByIdImpl$// TODO: Instead of using cached profile model, use the one returned</ID>
     <ID>ForbiddenComment:RefreshToken.kt:// TODO: This one may also crash the server!</ID>
-    <ID>ForbiddenComment:ScanQrScreen.kt:// TODO: Local lifecycle owner is a wrong guy!!!</ID>
     <ID>ForbiddenComment:SelectionBar.kt:// TODO: Consider using Icons.Outlined.Deselect</ID>
     <ID>ForbiddenComment:SendUtil.kt:SendUtil$// TODO: Seems like at this moment we can not change the file name</ID>
     <ID>ForbiddenComment:SendViewScreen.kt:// TODO: Why would I need it?</ID>
@@ -299,13 +288,13 @@
     <ID>ForbiddenComment:VaultViewStateProducer.kt:// FIXME: must not be a screen scope!!</ID>
     <ID>ForbiddenComment:WatchtowerNewAlertsStateProducer.kt:// TODO: It should be saved in the persistent flow,</ID>
     <ID>ForbiddenComment:WatchtowerScreen.kt:// TODO:</ID>
+    <ID>ForbiddenComment:WatchtowerSyncerImpl.kt:WatchtowerClient$// FIXME: Kotlin/Native type tokens do not expose supertypes, so asking DI for</ID>
     <ID>ForbiddenComment:WordlistViewScreen.kt:// TODO: I should somehow sync it with the toolbar instead</ID>
     <ID>ForbiddenComment:changePasswordAction.kt:// TODO: Where do I put 'after' callback?</ID>
     <ID>ForbiddenComment:getMonetNeutralColor.kt:// TODO: Support properly populating all the difference surfaces</ID>
     <ID>FunctionNaming:AddRoute.kt:fun LeAddRoute: Route</ID>
     <ID>FunctionNaming:AddScreen.kt:context(addScope: AddScreenScope) fun LazyListScope.AddScreenItems</ID>
-    <ID>FunctionNaming:AutomaticBackupsEnabledSection.kt:internal fun LazyListScope.AutomaticBackupsEnabledContent</ID>
-    <ID>FunctionNaming:AutomaticBackupsSetupSection.kt:internal fun LazyListScope.AutomaticBackupsSetupContent</ID>
+    <ID>FunctionNaming:AutomaticBackupsEnabledSection.kt:internal fun AutomaticBackupsListScope.AutomaticBackupsEnabledContent</ID>
     <ID>FunctionNaming:ChangePasswordScreen.kt:private fun LazyListScope.ChangePasswordContent</ID>
     <ID>FunctionNaming:ChangePasswordScreen.kt:private fun LazyListScope.ChangePasswordContentSkeleton</ID>
     <ID>FunctionNaming:DFilter.kt:DFilter.Companion$private fun &lt;T&gt; _findAny: T?</ID>
@@ -315,8 +304,6 @@
     <ID>FunctionNaming:FNV.kt:FNV$fun fnv1_32: Long</ID>
     <ID>FunctionNaming:GetCiphers.kt:private inline fun &lt;T&gt; _filterHiddenProfiles: Flow&lt;List&lt;T&gt;&gt;</ID>
     <ID>FunctionNaming:Getter.kt:fun &lt;T, R&gt; Getter: Lens&lt;T, R&gt;</ID>
-    <ID>FunctionNaming:JavaIoExtJvmTest.kt:JavaIoExtJvmTest$@Test fun `useBufferedSink flushes and closes owned output stream`</ID>
-    <ID>FunctionNaming:JavaIoExtJvmTest.kt:JavaIoExtJvmTest$@Test fun `withBufferedSink flushes without closing borrowed output stream`</ID>
     <ID>FunctionNaming:PasswordFilterItem.kt:@JvmName("FlatItemActionNullable") fun CopyText.FlatItemAction</ID>
     <ID>FunctionNaming:PasswordFilterItem.kt:fun CopyText.FlatItemAction</ID>
     <ID>FunctionNaming:toColorInt.kt:fun RGBToHSL</ID>
@@ -327,25 +314,6 @@
     <ID>FunctionParameterNaming:AddCipher.kt:_totp: String? = old?.login?.totp</ID>
     <ID>FunctionParameterNaming:AddCipher.kt:_uris: List&lt;DSecret.Uri&gt;? = old?.login?.uris ?.map { uri -&gt; uri.toDomain() }</ID>
     <ID>FunctionParameterNaming:AddCipher.kt:_username: String? = old?.login?.username</ID>
-    <ID>FunctionParameterNaming:WindowsNamedPipe.kt:Kernel32$ClientProcessId: IntByReference</ID>
-    <ID>FunctionParameterNaming:WindowsNamedPipe.kt:Kernel32$Pipe: Pointer</ID>
-    <ID>FunctionParameterNaming:WindowsOwnerOnlySecurity.kt:WindowsSecurityAdvapi32$DesiredAccess: Int</ID>
-    <ID>FunctionParameterNaming:WindowsOwnerOnlySecurity.kt:WindowsSecurityAdvapi32$ProcessHandle: Pointer</ID>
-    <ID>FunctionParameterNaming:WindowsOwnerOnlySecurity.kt:WindowsSecurityAdvapi32$ReturnLength: IntByReference</ID>
-    <ID>FunctionParameterNaming:WindowsOwnerOnlySecurity.kt:WindowsSecurityAdvapi32$SecurityDescriptor: PointerByReference</ID>
-    <ID>FunctionParameterNaming:WindowsOwnerOnlySecurity.kt:WindowsSecurityAdvapi32$SecurityDescriptorSize: IntByReference?</ID>
-    <ID>FunctionParameterNaming:WindowsOwnerOnlySecurity.kt:WindowsSecurityAdvapi32$Sid: Pointer</ID>
-    <ID>FunctionParameterNaming:WindowsOwnerOnlySecurity.kt:WindowsSecurityAdvapi32$StringSDRevision: Int</ID>
-    <ID>FunctionParameterNaming:WindowsOwnerOnlySecurity.kt:WindowsSecurityAdvapi32$StringSecurityDescriptor: WString</ID>
-    <ID>FunctionParameterNaming:WindowsOwnerOnlySecurity.kt:WindowsSecurityAdvapi32$StringSid: PointerByReference</ID>
-    <ID>FunctionParameterNaming:WindowsOwnerOnlySecurity.kt:WindowsSecurityAdvapi32$TokenHandle: Pointer</ID>
-    <ID>FunctionParameterNaming:WindowsOwnerOnlySecurity.kt:WindowsSecurityAdvapi32$TokenHandle: PointerByReference</ID>
-    <ID>FunctionParameterNaming:WindowsOwnerOnlySecurity.kt:WindowsSecurityAdvapi32$TokenInformation: Pointer?</ID>
-    <ID>FunctionParameterNaming:WindowsOwnerOnlySecurity.kt:WindowsSecurityAdvapi32$TokenInformationClass: Int</ID>
-    <ID>FunctionParameterNaming:WindowsOwnerOnlySecurity.kt:WindowsSecurityAdvapi32$TokenInformationLength: Int</ID>
-    <ID>FunctionParameterNaming:WindowsOwnerOnlySecurity.kt:WindowsSecurityKernel32$InheritHandle: Boolean</ID>
-    <ID>FunctionParameterNaming:WindowsOwnerOnlySecurity.kt:WindowsSecurityKernel32$ProcessAccess: Int</ID>
-    <ID>FunctionParameterNaming:WindowsOwnerOnlySecurity.kt:WindowsSecurityKernel32$ProcessId: Int</ID>
     <ID>InvalidPackageDeclaration:Getter.kt:package arrow.optics</ID>
     <ID>InvalidPackageDeclaration:SecureKeysetFailure.kt:package db_key_value.encrypted</ID>
     <ID>InvalidPackageDeclaration:UploadAttachmentManager.kt:package com.artemchep.keyguard.android.uploader</ID>
@@ -356,11 +324,8 @@
     <ID>InvalidRange:NativeCryptoGeneratorTest.kt:NativeCryptoGeneratorTest$1 until 1</ID>
     <ID>LargeClass:BackupRunner.kt:BackupRunner</ID>
     <ID>LargeClass:BackupRunnerTest.kt:BackupRunnerTest</ID>
-    <ID>LargeClass:BcGpgOpenPgpServiceTestOracle.kt:BcGpgOpenPgpServiceTestOracle : GpgOpenPgpService</ID>
     <ID>LargeClass:BitwardenCipherMergeRulesTest.kt:BitwardenCipherMergeRulesTest</ID>
-    <ID>LargeClass:CipherDuplicatesCheck.kt:CipherDuplicatesCheckImpl : CipherDuplicatesCheck</ID>
     <ID>LargeClass:CipherSyncOps.kt:CipherSyncOps : EntitySyncOpsBulkRemoteOps</ID>
-    <ID>LargeClass:CompanionAuthCoordinatorAndroid.kt:CompanionAuthCoordinatorAndroid</ID>
     <ID>LargeClass:DefaultVaultSearchIndex.kt:DefaultVaultSearchIndex : SurfaceAwareVaultSearchIndex</ID>
     <ID>LargeClass:EntitySyncExecutor.kt:EntitySyncExecutor&lt;Local : BitwardenService.Has&lt;Local&gt;, Server : Any&gt;</ID>
     <ID>LargeClass:EntitySyncExecutorV2Test.kt:EntitySyncExecutorV2Test</ID>
@@ -371,8 +336,7 @@
     <ID>LargeClass:GpgOpenPgpServiceJvmTest.kt:GpgOpenPgpServiceJvmTest</ID>
     <ID>LargeClass:KeePassCipherCodec.kt:KeePassCipherCodec</ID>
     <ID>LargeClass:KeePassTotpCodec.kt:KeePassTotpCodec</ID>
-    <ID>LargeClass:KeyguardAutofillService.kt:KeyguardAutofillService : AutofillServiceDIAware</ID>
-    <ID>LargeClass:PasskeyUtilsTest.kt:PasskeyUtilsTest</ID>
+    <ID>LargeClass:KeyguardAutofillService.kt:KeyguardAutofillService : AutofillServiceKeyguardKoinOwner</ID>
     <ID>LargeClass:SendSyncOps.kt:SendSyncOps : EntitySyncOps</ID>
     <ID>LargeClass:SendUtil.kt:SendUtil</ID>
     <ID>LargeClass:SettingsRepositoryImpl.kt:SettingsRepositoryImpl : SettingsReadWriteRepository</ID>
@@ -383,6 +347,7 @@
     <ID>LargeClass:SyncV2CipherUploadIntegrationTest.kt:SyncV2CipherUploadIntegrationTest</ID>
     <ID>LargeClass:SyncV2SendUploadIntegrationTest.kt:SyncV2SendUploadIntegrationTest</ID>
     <ID>LargeClass:SyncV2UploadTestFixtures.kt:UploadTestServer</ID>
+    <ID>LargeClass:VaultListParityTest.kt:VaultListParityTest</ID>
     <ID>LargeClass:VaultSearchEngineTest.kt:VaultSearchEngineTest</ID>
     <ID>LargeClass:VaultSearchIndexBuilderTest.kt:VaultSearchIndexBuilderTest</ID>
     <ID>LongMethod:AboutTeamScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun AboutTeamScreen</ID>
@@ -398,7 +363,7 @@
     <ID>LongMethod:AccountViewStateProducer.kt:private suspend fun FlowCollector&lt;VaultViewItem&gt;.emitName</ID>
     <ID>LongMethod:AccountViewStateProducer.kt:suspend fun RememberStateFlowScope.accountStateProducer: Flow&lt;AccountViewState&gt;</ID>
     <ID>LongMethod:AddAccount.kt:@OptIn(ExperimentalMaterial3ExpressiveApi::class) @Composable fun AddAccountView</ID>
-    <ID>LongMethod:AddCipher.kt:AddCipherImpl$override fun invoke: IO&lt;List&lt;String&gt;&gt;</ID>
+    <ID>LongMethod:AddCipher.kt:AddCipherImpl$private fun save: IO&lt;List&lt;String&gt;&gt;</ID>
     <ID>LongMethod:AddCipher.kt:internal suspend fun BitwardenCipher.Login.Companion.of: BitwardenCipher.Login</ID>
     <ID>LongMethod:AddCipher.kt:internal suspend fun prepareCipherPendingUploads: PreparedCipher</ID>
     <ID>LongMethod:AddCipher.kt:private suspend fun BitwardenCipher.Companion.of: BitwardenCipher</ID>
@@ -431,16 +396,19 @@
     <ID>LongMethod:AddStateProducer.kt:suspend fun createItem4</ID>
     <ID>LongMethod:AddUriCipher.kt:AddUriCipherImpl$override fun invoke: IO&lt;Boolean&gt;</ID>
     <ID>LongMethod:AgentApprovalContent.kt:@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class) @Composable fun AgentApprovalContent</ID>
-    <ID>LongMethod:AgentIpcServer.kt:AgentIpcServer$private suspend fun startUnix</ID>
-    <ID>LongMethod:AgentIpcServer.kt:AgentIpcServer$private suspend fun startWindows</ID>
     <ID>LongMethod:AgentManager.kt:AgentManager$private suspend fun startLocked: Process</ID>
     <ID>LongMethod:AgentSetupComponents.kt:@Composable internal fun AgentSetupCodeBlock</ID>
     <ID>LongMethod:AndroidAssetLinksRpBinding.kt:AndroidAssetLinksRpBinding$private suspend fun obtainAllowedAndroidAppTargets: Map&lt;AndroidAppRelation, Map&lt;AndroidAppPackageName, AndroidAppTarget&gt;&gt;</ID>
+    <ID>LongMethod:AndroidIpcApprovalStoreTest.kt:AndroidIpcApprovalStoreTest$@Test fun `authorization is single use and bound to the complete caller identity`</ID>
     <ID>LongMethod:AndroidSshAgentSecureBridgeTest.kt:AndroidSshAgentSecureBridgeTest$@OptIn(ExperimentalSerializationApi::class) @Test fun `launch augments protobuf identities request with Android sender app info`</ID>
     <ID>LongMethod:AndroidSshAgentSecureBridgeTest.kt:AndroidSshAgentSecureBridgeTest$@OptIn(ExperimentalSerializationApi::class) @Test fun `launch discards protobuf caller when Android sender app info is unavailable`</ID>
     <ID>LongMethod:AndroidTreeBackupObjectStore.kt:AndroidTreeBackupObjectStore$override suspend fun write: BackupObjectInfo</ID>
     <ID>LongMethod:AppPickerScreen.kt:@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class) @Composable fun ChangePasswordScreen</ID>
     <ID>LongMethod:AppPickerStateProducer.kt:@Composable fun produceAppPickerState: Loadable&lt;AppPickerState&gt;</ID>
+    <ID>LongMethod:AppleFolderBackupObjectStore.kt:AppleFolderBackupObjectStore$override suspend fun read: Source</ID>
+    <ID>LongMethod:AppleVaultListAssembler.kt:internal suspend fun assembleAppleVaultState: AppleVaultListState</ID>
+    <ID>LongMethod:AppleVaultListSource.kt:private fun createAppleVaultUniverseHandle: UniverseHandle&lt;AppleVaultUniverse&gt;</ID>
+    <ID>LongMethod:AppleVaultListSource.kt:suspend fun RememberStateFlowScope.createAppleVaultListSource: AppleVaultListSource</ID>
     <ID>LongMethod:AttachmentDownloadWorker.kt:AttachmentDownloadWorker$private suspend fun internalDoWork: Result</ID>
     <ID>LongMethod:AttachmentIcon.kt:@Composable fun AttachmentIcon</ID>
     <ID>LongMethod:AttachmentPreviewCodeMinimap.kt:@Composable internal fun AttachmentPreviewCodeMinimap</ID>
@@ -454,8 +422,7 @@
     <ID>LongMethod:AutofillSaveActivity.kt:AutofillSaveActivity$@Composable override fun Content</ID>
     <ID>LongMethod:AutofillWindow.kt:@Composable fun ColumnScope.RecentsWindowOk</ID>
     <ID>LongMethod:AutofillWindow.kt:@Composable private fun ColumnScope.GeneratorValue2</ID>
-    <ID>LongMethod:AutomaticBackupsSettingsScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable private fun AutomaticBackupsSettingsContent</ID>
-    <ID>LongMethod:AutomaticBackupsSetupSection.kt:internal fun LazyListScope.AutomaticBackupsSetupContent</ID>
+    <ID>LongMethod:AutomaticBackupsSettingsScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable internal fun AutomaticBackupsSettingsContent</ID>
     <ID>LongMethod:AutomaticBackupsStatusSection.kt:@Composable private fun AutomaticBackupsLastSyncLines</ID>
     <ID>LongMethod:AutomaticBackupsStatusSection.kt:@Composable private fun AutomaticBackupsStatusPanel</ID>
     <ID>LongMethod:BackupObjectStore.kt:BackupObjectStore$suspend fun test: BackupObjectStoreTestResult</ID>
@@ -464,7 +431,7 @@
     <ID>LongMethod:BackupRunService.kt:BackupRunService$private suspend fun run: BackupStatus</ID>
     <ID>LongMethod:BackupRunner.kt:BackupRunner$private suspend fun applyRetention</ID>
     <ID>LongMethod:BackupRunner.kt:BackupRunner$private suspend fun backupAttachments: BackupAttachmentResult</ID>
-    <ID>LongMethod:BackupRunner.kt:BackupRunner$private suspend fun writeAttachment</ID>
+    <ID>LongMethod:BackupRunner.kt:BackupRunner$private suspend fun writeAttachment: Long</ID>
     <ID>LongMethod:BackupRunner.kt:BackupRunner$suspend fun run: BackupRunResult</ID>
     <ID>LongMethod:BarcodeTypeScreen.kt:@Composable private fun BarcodeTypeContent</ID>
     <ID>LongMethod:BarcodeTypeStateProducer.kt:suspend fun RememberStateFlowScope.barcodeTypeStateProducer: Flow&lt;Loadable&lt;BarcodeTypeState&gt;&gt;</ID>
@@ -489,6 +456,8 @@
     <ID>LongMethod:BitwardenSyncV2TestServer.kt:BitwardenSyncV2TestServer$private fun MockRequestHandleScope.handle</ID>
     <ID>LongMethod:ChangePasswordScreen.kt:private fun LazyListScope.ChangePasswordContentSkeleton</ID>
     <ID>LongMethod:ChangePasswordStateProducer.kt:suspend fun RememberStateFlowScope.changePasswordStateProducer: Flow&lt;Loadable&lt;ChangePasswordState&gt;&gt;</ID>
+    <ID>LongMethod:CipherCardItems.kt:internal fun RememberStateFlowScope.cipherCardItems</ID>
+    <ID>LongMethod:CipherCardItems.kt:private suspend fun RememberStateFlowScope.createCardItem: VaultViewItem</ID>
     <ID>LongMethod:CipherDecoder.kt:fun BitwardenCipher.Companion.encrypted</ID>
     <ID>LongMethod:CipherDecoderTest.kt:CipherDecoderTest$@Test fun `nested object data response maps pascal-case canonical payload`</ID>
     <ID>LongMethod:CipherDecoderTest.kt:CipherDecoderTest$@Test fun `string data response maps camel-case canonical payload`</ID>
@@ -499,29 +468,39 @@
     <ID>LongMethod:CipherFiltersListScreen.kt:@Composable private fun FilterItem</ID>
     <ID>LongMethod:CipherFiltersListScreen.kt:@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class) @Composable fun CipherFiltersListScreen</ID>
     <ID>LongMethod:CipherFiltersListStateProducer.kt:suspend fun RememberStateFlowScope.cipherFiltersListStateProducer: Flow&lt;Loadable&lt;CipherFiltersListState&gt;&gt;</ID>
+    <ID>LongMethod:CipherGpgKeyItems.kt:private suspend fun RememberStateFlowScope.createGpgKeyItems: List&lt;VaultViewItem&gt;</ID>
+    <ID>LongMethod:CipherIdentityItems.kt:internal fun RememberStateFlowScope.cipherIdentityItems</ID>
     <ID>LongMethod:CipherLinkPickerScreen.kt:@Composable fun CipherLinkPickerScreen</ID>
+    <ID>LongMethod:CipherLoginItems.kt:private fun RememberStateFlowScope.loginPasswordItems</ID>
+    <ID>LongMethod:CipherLoginItems.kt:private fun RememberStateFlowScope.loginTotpItems</ID>
+    <ID>LongMethod:CipherLoginItems.kt:private fun RememberStateFlowScope.loginWatchtowerItems</ID>
     <ID>LongMethod:CipherMapping.kt:suspend fun BitwardenCipher.toDomain: DSecret</ID>
     <ID>LongMethod:CipherRequest.kt:fun CipherRequest.Companion.of</ID>
     <ID>LongMethod:CipherSnapshotBenchmarkTest.kt:CipherSnapshotBenchmarkTest$@Test fun `initial load comparison with pre snapshot query for ten thousand ciphers`</ID>
     <ID>LongMethod:CipherSnapshotBenchmarkTest.kt:CipherSnapshotBenchmarkTest$@Test fun `single change comparison with old full payload loader`</ID>
     <ID>LongMethod:CipherSnapshotLoader.kt:CipherSnapshotLoader$suspend fun load: CipherSnapshotLoadResult</ID>
+    <ID>LongMethod:CipherSshKeyItems.kt:internal fun RememberStateFlowScope.cipherSshKeyItems</ID>
     <ID>LongMethod:CipherSyncOps.kt:CipherSyncOps$override suspend fun mergeConflict: RemoteWriteOutcome&lt;BitwardenCipher&gt;</ID>
     <ID>LongMethod:CipherSyncOps.kt:CipherSyncOps$private suspend fun syncPendingAttachmentMutations: BitwardenCipher</ID>
+    <ID>LongMethod:CipherUriHolders.kt:suspend fun processUri</ID>
+    <ID>LongMethod:CipherUriItems.kt:private suspend fun RememberStateFlowScope.createUriItem: VaultViewItem.Uri</ID>
+    <ID>LongMethod:CipherUriItems.kt:private suspend fun RememberStateFlowScope.createUriItemContextItems: List&lt;ContextItem&gt;</ID>
     <ID>LongMethod:CipherUrlBroadCheck.kt:CipherUrlBroadCheckImpl$override fun invoke: IO&lt;List&lt;DSecretBroadUrlGroup&gt;&gt;</ID>
+    <ID>LongMethod:CipherValueItems.kt:internal suspend fun RememberStateFlowScope.create: VaultViewItem</ID>
     <ID>LongMethod:CloudflareEmailRelay.kt:CloudflareEmailRelay$override fun generate: IO&lt;String&gt;</ID>
     <ID>LongMethod:CollectionsScreen.kt:@Composable fun CollectionsScreenContent</ID>
     <ID>LongMethod:CollectionsStateProducer.kt:suspend fun RememberStateFlowScope.collectionsScreenStateProducer: Flow&lt;CollectionsState&gt;</ID>
     <ID>LongMethod:ColumnScrollbar.kt:@Composable fun InternalColumnScrollbar</ID>
-    <ID>LongMethod:CompanionAuthCoordinatorAndroid.kt:CompanionAuthCoordinatorAndroid$suspend fun onChannelOpened</ID>
-    <ID>LongMethod:CompanionAuthCoordinatorAndroid.kt:CompanionAuthCoordinatorAndroid$suspend fun onWatchResponseReceived</ID>
-    <ID>LongMethod:CompanionAuthCoordinatorAndroid.kt:CompanionAuthCoordinatorAndroid$suspend fun startOnPhone: String?</ID>
+    <ID>LongMethod:CompanionAuthInitiatorAndroid.kt:CompanionAuthInitiatorAndroid$suspend fun onChannelOpened</ID>
+    <ID>LongMethod:CompanionAuthInitiatorAndroid.kt:CompanionAuthInitiatorAndroid$suspend fun onWatchResponseReceived</ID>
+    <ID>LongMethod:CompanionAuthInitiatorAndroid.kt:CompanionAuthInitiatorAndroid$suspend fun startOnPhone: String?</ID>
     <ID>LongMethod:CompanionAuthRequestState.kt:fun reduceCompanionAuthRequestState: CompanionAuthRequestState?</ID>
-    <ID>LongMethod:ConfirmationScreen.kt:@Composable fun ConfirmationScreen</ID>
+    <ID>LongMethod:ConfirmationScreen.kt:@Composable internal fun ConfirmationDialog</ID>
     <ID>LongMethod:ConfirmationScreen.kt:@Composable private fun ConfirmationStringItem</ID>
     <ID>LongMethod:ConfirmationScreen.kt:@OptIn(ExperimentalLayoutApi::class) @Composable private fun ConfirmationEnumItem</ID>
     <ID>LongMethod:ConfirmationScreen.kt:@OptIn(ExperimentalLayoutApi::class) @Composable private fun ConfirmationFileItem</ID>
-    <ID>LongMethod:ConfirmationStateProducer.kt:suspend fun RememberStateFlowScope.confirmationStateProducer: Flow&lt;ConfirmationState&gt;</ID>
     <ID>LongMethod:ContentToolbar.kt:@Composable fun CustomToolbarContent</ID>
+    <ID>LongMethod:CopyCipherAttachments.kt:CopyCipherAttachments$suspend fun copy: List&lt;BitwardenCipher.Attachment&gt;</ID>
     <ID>LongMethod:CopyCipherById.kt:CopyCipherByIdImpl$private fun invoke2: IO&lt;Unit&gt;</ID>
     <ID>LongMethod:CreateAttachmentItem.kt:suspend fun RememberStateFlowScope.createAttachmentItem: AttachmentItem</ID>
     <ID>LongMethod:DFilterCipherPresence.kt:DFilterCipherPresence.Companion$fun &lt;T&gt; of: DFilterCipherPresence</ID>
@@ -529,7 +508,7 @@
     <ID>LongMethod:DataSafetyScreen.kt:@Composable fun dataSafetyItems: List&lt;DataSafetyItem&gt;</ID>
     <ID>LongMethod:DataSafetyScreen.kt:@Composable private fun DataSafetyScreenItem</ID>
     <ID>LongMethod:DatePickerStateProducer.kt:@Composable fun produceDatePickerState: Loadable&lt;DatePickerState&gt;</ID>
-    <ID>LongMethod:DefaultVaultSearchIndex.kt:DefaultVaultSearchIndex$override suspend fun evaluate: List&lt;VaultItem2.Item&gt;</ID>
+    <ID>LongMethod:DefaultVaultSearchIndex.kt:DefaultVaultSearchIndex$override suspend fun match: List&lt;VaultSearchMatch&gt;</ID>
     <ID>LongMethod:DefaultVaultSearchIndex.kt:DefaultVaultSearchIndex$private fun clauseTrace: ItemClauseTrace</ID>
     <ID>LongMethod:DefaultVaultSearchIndex.kt:DefaultVaultSearchIndex$private fun probeColdClause: ClauseProbe</ID>
     <ID>LongMethod:DefaultVaultSearchIndex.kt:DefaultVaultSearchIndex$private fun probeHotClause: ClauseProbe</ID>
@@ -558,11 +537,6 @@
     <ID>LongMethod:EntitySyncExecutorV2Test.kt:EntitySyncExecutorV2Test$@Test fun `executor runs actions in deterministic sync phases`</ID>
     <ID>LongMethod:EquivalentDomainsScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun EquivalentDomainsContent</ID>
     <ID>LongMethod:ErrorEntity.kt:fun ErrorEntity.toException</ID>
-    <ID>LongMethod:ExportManagerImpl.kt:ExportManagerBase$@OptIn(ExperimentalAtomicApi::class) private fun createDownloadFileZipEntry: ZipEntry</ID>
-    <ID>LongMethod:ExportManagerImpl.kt:ExportManagerBase$private suspend fun invoke2</ID>
-    <ID>LongMethod:ExportScreen.kt:@Composable private fun ColumnScope.ExportContentOk</ID>
-    <ID>LongMethod:ExportScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable private fun ExportScreen</ID>
-    <ID>LongMethod:ExportStateProducer.kt:suspend fun RememberStateFlowScope.exportScreenStateProducer: Flow&lt;Loadable&lt;ExportState&gt;&gt;</ID>
     <ID>LongMethod:ExportWorker.kt:ExportWorker$@OptIn(ExperimentalCoroutinesApi::class) private suspend fun internalDoWork: Result</ID>
     <ID>LongMethod:FastmailEmailRelay.kt:FastmailEmailRelay$override fun generate: IO&lt;String&gt;</ID>
     <ID>LongMethod:FavouriteToggleButton.kt:@Composable fun FavouriteToggleButton</ID>
@@ -572,7 +546,6 @@
     <ID>LongMethod:FilterItem.kt:@OptIn(ExperimentalMaterial3ExpressiveApi::class) @Composable fun FilterListItemComposable</ID>
     <ID>LongMethod:FingerprintRepositoryModule.kt:fun diFingerprintRepositoryModule</ID>
     <ID>LongMethod:FolderConfirmationScreen.kt:@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class) @Composable fun FolderConfirmationScreen</ID>
-    <ID>LongMethod:FolderConfirmationStateProducer.kt:@Composable fun folderConfirmationState: FolderConfirmationState</ID>
     <ID>LongMethod:FoldersScreen.kt:@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class) @Composable fun FoldersScreenContent</ID>
     <ID>LongMethod:FoldersStateProducer.kt:suspend fun RememberStateFlowScope.foldersScreenStateProducer: Flow&lt;FoldersState&gt;</ID>
     <ID>LongMethod:GeneratorHistoryScreen.kt:@Composable private fun GeneratorHistoryItem</ID>
@@ -591,9 +564,6 @@
     <ID>LongMethod:GlobalModuleCommon.kt:fun globalModuleCommon</ID>
     <ID>LongMethod:GlobalModuleJvm.kt:fun globalModuleJvm</ID>
     <ID>LongMethod:GpgAgentFiltersScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable private fun GpgAgentFiltersScreenContent</ID>
-    <ID>LongMethod:GpgAgentFiltersStateProducer.kt:@Composable fun produceGpgAgentFiltersState: Loadable&lt;GpgAgentFiltersState&gt;</ID>
-    <ID>LongMethod:GpgAgentHistoryStateProducer.kt:@Composable fun produceGpgAgentHistoryState: Loadable&lt;GpgAgentHistoryState&gt;</ID>
-    <ID>LongMethod:GpgPublicKeySyncerImplTest.kt:GpgPublicKeySyncerImplTest$@Test fun `GPG toggle controls the catalog and preserves key capabilities`</ID>
     <ID>LongMethod:GpgAgentRequestProcessorImpl.kt:GpgAgentRequestProcessorImpl$private suspend fun &lt;T&gt; runKeyOperation: GpgAgentOperationResult&lt;T&gt;</ID>
     <ID>LongMethod:GpgAgentSetupScreen.kt:@Composable private fun ColumnScope.GpgAgentSetupSupportedPlatformContent</ID>
     <ID>LongMethod:GpgCertificateInspectorJvmTest.kt:GpgCertificateInspectorJvmTest$@Test @Suppress("DEPRECATION") fun `designated revoker authenticates primary and subkey revocations when its key is supplied`</ID>
@@ -608,15 +578,13 @@
     <ID>LongMethod:GpgKeyGeneratorJvmTest.kt:GpgKeyGeneratorJvmTest$private fun assertGeneratedKeyWorks</ID>
     <ID>LongMethod:GpgKeyserverClientImpl.kt:GpgKeyserverClientImpl$private fun parseHkpMachineReadable: List&lt;DGpgKeyserverResult&gt;</ID>
     <ID>LongMethod:GpgKeyserverSearchStateProducer.kt:@Composable fun produceGpgKeyserverSearchState: Loadable&lt;GpgKeyserverSearchState&gt;</ID>
+    <ID>LongMethod:GpgPublicKeySyncerImplTest.kt:GpgPublicKeySyncerImplTest$@Test fun `GPG toggle controls the catalog and preserves key capabilities`</ID>
     <ID>LongMethod:GpgToolsPickerScreen.kt:@Composable private fun GpgToolsCard</ID>
     <ID>LongMethod:GpgToolsPickerScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable private fun GpgToolsPickerScreen</ID>
     <ID>LongMethod:GpgToolsResultScreen.kt:@Composable fun GpgToolsResultScreen</ID>
     <ID>LongMethod:GpgToolsScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable private fun GpgToolsOperationScreen</ID>
     <ID>LongMethod:GpgToolsScreen.kt:private fun LazyListScope.populateGpgToolsContent</ID>
     <ID>LongMethod:GpgToolsScreen.kt:private fun LazyListScope.populateGpgToolsKeySection</ID>
-    <ID>LongMethod:GpgToolsStateProducer.kt:@Composable fun produceGpgToolsState: Loadable&lt;GpgToolsState&gt;</ID>
-    <ID>LongMethod:GpgToolsStateProducer.kt:fun handleFileOperation</ID>
-    <ID>LongMethod:GpgToolsStateProducer.kt:fun handleTextOperation</ID>
     <ID>LongMethod:HomeNavigationItem.kt:fun createBuiltInHomeNavigationItem: HomeNavigationItem?</ID>
     <ID>LongMethod:HomeScreen.kt:@Composable private fun BannerStatusBadgeContent</ID>
     <ID>LongMethod:HomeScreen.kt:@Composable private fun RailStatusBadge</ID>
@@ -635,7 +603,6 @@
     <ID>LongMethod:KeePassCipherCodec.kt:KeePassCipherCodec$suspend fun encode: EncodedCipher</ID>
     <ID>LongMethod:KeePassDatabaseWindowsSpillTest.kt:KeePassDatabaseWindowsSpillTest$@Test fun largeDatabaseSpillsPublishesAndReopens</ID>
     <ID>LongMethod:KeePassLoginScreen.kt:@OptIn( ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class, ExperimentalMaterial3ExpressiveApi::class, ) @Composable fun LoginContent</ID>
-    <ID>LongMethod:KeePassLoginStateProducer.kt:@OptIn(ExperimentalCoroutinesApi::class) @Composable fun produceKeePassLoginScreenState: Loadable&lt;KeePassLoginState&gt;</ID>
     <ID>LongMethod:KeePassPasskeyCodec.kt:KeePassPasskeyCodec$private fun decodeCanonicalPasskey: DecodedPasskeySource?</ID>
     <ID>LongMethod:KeePassSyncCoordinator.kt:KeePassSyncCoordinator$private suspend fun stageSyncPipeline: PipelineResult</ID>
     <ID>LongMethod:KeePassTotpCodec.kt:KeePassTotpCodec$private fun decodeTimeOtp: DecodedTotpSource?</ID>
@@ -643,7 +610,6 @@
     <ID>LongMethod:KeyguardAutofillService.kt:KeyguardAutofillService$@SuppressLint("NewApi") override fun onFillRequest</ID>
     <ID>LongMethod:KeyguardAutofillService.kt:KeyguardAutofillService$private fun getAutofillResponseIo</ID>
     <ID>LongMethod:KeyguardClipboardService.kt:KeyguardClipboardService$private suspend fun createNotification: Notification</ID>
-    <ID>LongMethod:KeyguardYubiKeyProvisionSlotAction.kt:KeyguardYubiKeyProvisionSlotAction$override fun onYubiKey</ID>
     <ID>LongMethod:LargeTypeScreen.kt:@Composable private fun SymbolItem</ID>
     <ID>LongMethod:LazyColumnScrollbar.kt:@Composable fun InternalLazyColumnScrollbar</ID>
     <ID>LongMethod:LicenseManagerImpl.kt:LicenseManagerImpl$private suspend fun refreshRedeemedIfNeededLocked: LicenseEntitlement?</ID>
@@ -654,7 +620,7 @@
     <ID>LongMethod:LogsStateProducer.kt:suspend fun RememberStateFlowScope.logsStateProducer: Flow&lt;Loadable&lt;LogsState&gt;&gt;</ID>
     <ID>LongMethod:ModifyCipherById.kt:ModifyCipherById$operator fun invoke: IO&lt;Set&lt;String&gt;&gt;</ID>
     <ID>LongMethod:NavigationItemsSettingsScreen.kt:@Composable private fun RowScope.NavigationItemsSettingsItemActions</ID>
-    <ID>LongMethod:NavigationItemsSettingsScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable private fun NavigationItemsSettingsContent</ID>
+    <ID>LongMethod:NavigationItemsSettingsScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable internal fun NavigationItemsSettingsContent</ID>
     <ID>LongMethod:NavigationItemsSettingsStateProducer.kt:suspend fun RememberStateFlowScope.navigationItemsSettingsStateProducer: Flow&lt;Loadable&lt;NavigationItemsSettingsState&gt;&gt;</ID>
     <ID>LongMethod:NavigationModule.kt:fun defaultNavigationModule</ID>
     <ID>LongMethod:NavigationNode.kt:@Composable fun NavigationNode</ID>
@@ -666,7 +632,6 @@
     <ID>LongMethod:OpenPgpReadBouncyCastleDifferentialTest.kt:BouncyCastleParserOracle$private fun parseRing: GpgPublicKeyInfo?</ID>
     <ID>LongMethod:OpenPgpReadBouncyCastleDifferentialTest.kt:OpenPgpReadBouncyCastleDifferentialTest$@Test fun `native expiry flags and cross-certified capabilities match BC`</ID>
     <ID>LongMethod:OpenPgpReadBouncyCastleDifferentialTest.kt:OpenPgpReadBouncyCastleDifferentialTest$@Test fun `native user-id authentication and signing cross-certification policy match BC`</ID>
-    <ID>LongMethod:OpenPgpReadBouncyCastleDifferentialTest.kt:OpenPgpReadBouncyCastleDifferentialTest$@Test fun `native verification warning semantics match BC`</ID>
     <ID>LongMethod:OrganizationConfirmationScreen.kt:@Composable private fun OrganizationConfirmationScreen</ID>
     <ID>LongMethod:OrganizationConfirmationStateProducer.kt:suspend fun RememberStateFlowScope.organizationConfirmationStateProducer: Flow&lt;OrganizationConfirmationState&gt;</ID>
     <ID>LongMethod:OrganizationsScreen.kt:@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class) @Composable fun FoldersScreenContent</ID>
@@ -674,8 +639,6 @@
     <ID>LongMethod:PasskeyBeginGetRequest.kt:PasskeyBeginGetRequest$private suspend fun populatePasskeyData: List&lt;CredentialEntry&gt;</ID>
     <ID>LongMethod:PasskeyCompose.kt:@OptIn(ExperimentalMaterial3ExpressiveApi::class) @Composable fun CredentialError</ID>
     <ID>LongMethod:PasskeyCreateActivity.kt:PasskeyCreateActivity$@Composable override fun Content</ID>
-    <ID>LongMethod:PasskeyCreateRequest.kt:PasskeyCreateRequest$private fun processCreatePublicKeyCredentialsRequest: Pair&lt;CreatePublicKeyCredentialResponse, AddCredentialCipherRequestPasskeyData&gt;</ID>
-    <ID>LongMethod:PasskeyProviderGetRequest.kt:PasskeyProviderGetRequest$@SuppressLint("RestrictedApi") @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE) suspend fun processGetCredentialsRequest: GetCredentialResponse</ID>
     <ID>LongMethod:PasskeysCredentialViewScreen.kt:@Composable private fun PasskeysCredentialItem</ID>
     <ID>LongMethod:PasskeysServiceListStateProducer.kt:suspend fun RememberStateFlowScope.passkeysServiceListStateProducer: Flow&lt;Loadable&lt;PasskeysServiceListState&gt;&gt;</ID>
     <ID>LongMethod:PasswordFilterItem.kt:@Composable fun RowScope.FlatItemActionContent</ID>
@@ -689,6 +652,7 @@
     <ID>LongMethod:QuickSearchStateProducer.kt:internal suspend fun RememberStateFlowScope.quickSearchScreenStateProducer: Flow&lt;QuickSearchState&gt;</ID>
     <ID>LongMethod:RefreshGpgPublicKeysImpl.kt:RefreshGpgPublicKeysImpl$override fun invoke: IO&lt;RefreshGpgPublicKeysResult&gt;</ID>
     <ID>LongMethod:RememberScreenStateFlow.kt:@Composable fun &lt;T&gt; rememberScreenStateFlow: StateFlow&lt;T&gt;</ID>
+    <ID>LongMethod:RouteDescriptorRoute.kt:fun RouteDescriptor.toRoute: Route?</ID>
     <ID>LongMethod:Scaffold.kt:@OptIn( ExperimentalMaterial3Api::class, ExperimentalMaterialApi::class, ExperimentalLayoutApi::class, ) @Composable fun ScaffoldLazyColumn</ID>
     <ID>LongMethod:Scaffold.kt:@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class) @Composable fun ScaffoldColumn</ID>
     <ID>LongMethod:ScanQrButton.kt:@Composable fun ScanQrButton</ID>
@@ -697,7 +661,6 @@
     <ID>LongMethod:SearchSettingsStateProducer.kt:@Composable fun produceSearchSettingsState: SearchSettingsState</ID>
     <ID>LongMethod:SearchTextField.kt:@Composable fun SearchTextField</ID>
     <ID>LongMethod:SecureStorageFailureClassifier.kt:internal fun classifySecureStorageFailure: SecureStorageDisposition</ID>
-    <ID>LongMethod:SegmentedTabs.kt:@OptIn(ExperimentalMaterial3ExpressiveApi::class) @Composable fun &lt;T : TabItem&gt; SegmentedButtonGroup</ID>
     <ID>LongMethod:SendAddScreen.kt:@Composable fun SendAddScreen</ID>
     <ID>LongMethod:SendAddStateProducer.kt:private suspend fun RememberStateFlowScope.produceFileState: TmpFile</ID>
     <ID>LongMethod:SendAddStateProducer.kt:private suspend fun RememberStateFlowScope.produceOptionsState: TmpOptions</ID>
@@ -715,7 +678,7 @@
     <ID>LongMethod:SendUtil.kt:SendUtil$context(stateScope: RememberStateFlowScope) suspend fun changePasswordActionOrNull</ID>
     <ID>LongMethod:SendViewScreen.kt:@Composable fun SendViewScreen</ID>
     <ID>LongMethod:SendViewScreen.kt:@Composable private fun VaultViewTitle</ID>
-    <ID>LongMethod:SendViewStateProducer.kt:private fun RememberStateFlowScope.oh</ID>
+    <ID>LongMethod:SendViewStateProducer.kt:internal fun RememberStateFlowScope.sendViewItems</ID>
     <ID>LongMethod:SendViewStateProducer.kt:private suspend fun RememberStateFlowScope.aaaa: VaultViewItem.Uri?</ID>
     <ID>LongMethod:SendViewStateProducer.kt:suspend fun RememberStateFlowScope.create: VaultViewItem</ID>
     <ID>LongMethod:SendViewStateProducer.kt:suspend fun RememberStateFlowScope.sendViewScreenStateProducer: Flow&lt;SendViewState&gt;</ID>
@@ -726,12 +689,12 @@
     <ID>LongMethod:SettingHibpApiToken.kt:@Composable private fun SettingHibpApiToken</ID>
     <ID>LongMethod:SettingLicenseClaim.kt:@Composable fun LicenseEntitlementFooter</ID>
     <ID>LongMethod:SettingListItem.kt:@Composable fun SettingListAccountsItem</ID>
-    <ID>LongMethod:SettingListScreen.kt:@OptIn( ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalMaterialApi::class, ) @Composable private fun SettingListScreenContent</ID>
+    <ID>LongMethod:SettingListScreen.kt:@OptIn( ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalMaterialApi::class, ) @Composable internal fun SettingListScreenContent</ID>
     <ID>LongMethod:SettingListScreen.kt:@OptIn(ExperimentalMaterial3ExpressiveApi::class) @Composable fun rememberSettingsItems: List&lt;SettingsItem2&gt;</ID>
     <ID>LongMethod:SettingLocalization.kt:@Composable private fun SettingLocalizationTopContributors</ID>
     <ID>LongMethod:SettingSubscriptions.kt:@Composable private fun SettingItemLayout</ID>
     <ID>LongMethod:SettingSubscriptions.kt:@Composable private fun SettingSubscriptions</ID>
-    <ID>LongMethod:SettingYubiKeyUnlock.kt:fun settingYubiKeyUnlockProvider: SettingComponent</ID>
+    <ID>LongMethod:SettingYubiKeyUnlockImpl.kt:fun settingYubiKeyUnlockProvider: SettingComponent</ID>
     <ID>LongMethod:SettingsRouteListItem.kt:@Composable fun rememberSettingsRouteListItems: List&lt;SettingsRouteListItem&gt;</ID>
     <ID>LongMethod:SetupScreen.kt:@OptIn( ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ) @Composable fun ColumnScope.SetupContent</ID>
     <ID>LongMethod:SetupStateProducer.kt:suspend fun RememberStateFlowScope.setupStateProducer: Flow&lt;Loadable&lt;SetupState&gt;&gt;</ID>
@@ -743,16 +706,14 @@
     <ID>LongMethod:SshAgentIpcComponentTest.kt:SshAgentIpcComponentTest$@Test fun `server handles multiple sequential requests over unix socket`</ID>
     <ID>LongMethod:SshAgentIpcComponentTest.kt:SshAgentIpcComponentTest$@Test fun `server rejects connection when max concurrent limit is reached`</ID>
     <ID>LongMethod:SshAgentPublicKeySyncerImplTest.kt:SshAgentPublicKeySyncerImplTest$@Test fun `syncer applies SSH eligibility and filters before caching`</ID>
-    <ID>LongMethod:SshAgentReceiver.kt:SshAgentReceiver$override fun onReceive</ID>
-    <ID>LongMethod:SshAgentReceiver.kt:SshAgentReceiver$private suspend fun handleRequest: SshAgentContract.BroadcastOutcome</ID>
+    <ID>LongMethod:AgentBridgeReceiver.kt:AgentBridgeReceiver$override fun onReceive</ID>
+    <ID>LongMethod:AgentBridgeReceiver.kt:AgentBridgeReceiver$private suspend fun handleRequest: AgentBridgeContract.BroadcastOutcome</ID>
     <ID>LongMethod:SshAgentRequestProcessorImpl.kt:SshAgentRequestProcessorImpl$override suspend fun signData: SshAgentRequestProcessor.SignDataResult</ID>
-    <ID>LongMethod:SshAgentService.kt:SshAgentService$override fun onStartCommand: Int</ID>
+    <ID>LongMethod:AgentBridgeService.kt:AgentBridgeService$override fun onStartCommand: Int</ID>
     <ID>LongMethod:SshAgentSetupScreen.kt:@Composable private fun ColumnScope.SshAgentSetupAndroidPlatformContent</ID>
     <ID>LongMethod:SshAgentSetupScreen.kt:@Composable private fun ColumnScope.SshAgentSetupSupportedPlatformContent</ID>
-    <ID>LongMethod:SshAgentTcpProxyBridge.kt:internal suspend fun runSshAgentProxyBridge</ID>
     <ID>LongMethod:SshAgentTcpProxySocketConnector.kt:internal suspend fun &lt;T&gt; withAndroidSshAgentProxySocket: T</ID>
-    <ID>LongMethod:SshRequestActivity.kt:SshRequestActivity$@Composable override fun Content</ID>
-    <ID>LongMethod:SubDI.kt:fun DI.Builder.createSubDi2</ID>
+    <ID>LongMethod:AgentRequestActivity.kt:AgentRequestActivity$@Composable override fun Content</ID>
     <ID>LongMethod:SubscriptionServiceAndroid.kt:SubscriptionServiceAndroid$override fun subscriptions: Flow&lt;List&lt;Subscription&gt;?&gt;</ID>
     <ID>LongMethod:SyncByBitwardenTokenV2Impl.kt:SyncByBitwardenTokenV2Impl$context(syncScope: SyncScope) private suspend fun syncV2</ID>
     <ID>LongMethod:SyncByBitwardenTokenV2Impl.kt:SyncByBitwardenTokenV2Impl$override fun invoke: IO&lt;Unit&gt;</ID>
@@ -817,10 +778,11 @@
     <ID>LongMethod:UrlBlockListStateProducer.kt:suspend fun RememberStateFlowScope.urlBlockListStateProducer: Flow&lt;Loadable&lt;UrlBlockListState&gt;&gt;</ID>
     <ID>LongMethod:UrlBlockListStateProducer.kt:suspend fun onEdit</ID>
     <ID>LongMethod:UrlOverrideListScreen.kt:@Composable private fun UrlOverrideItem</ID>
-    <ID>LongMethod:UrlOverrideListScreen.kt:@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class) @Composable fun EmailRelayListScreen</ID>
+    <ID>LongMethod:UrlOverrideListScreen.kt:@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class) @Composable fun UrlOverrideListScreen</ID>
     <ID>LongMethod:UrlOverrideListStateProducer.kt:suspend fun RememberStateFlowScope.urlOverrideListStateProducer: Flow&lt;Loadable&lt;UrlOverrideListState&gt;&gt;</ID>
     <ID>LongMethod:UrlOverrideListStateProducer.kt:suspend fun onEdit</ID>
     <ID>LongMethod:UrlPlaceholder.kt:UrlPlaceholder$override fun get: IO&lt;String?&gt;?</ID>
+    <ID>LongMethod:VaultFilterEnablementGoldenTest.kt:VaultFilterEnablementGoldenTest$@Test fun listSensitiveFilterKeepsPerResultSemantics</ID>
     <ID>LongMethod:VaultListFilter.kt:internal fun buildFolderFilterTree: FolderFilterTree</ID>
     <ID>LongMethod:VaultListFilter.kt:suspend fun &lt; Output : Any, Account, Secret, Tag, Folder, Collection, Organization, &gt; RememberStateFlowScope.createFilterItemsFlow: Flow&lt;OurFilterResult&gt;</ID>
     <ID>LongMethod:VaultListFilter.kt:suspend fun RememberStateFlowScope.createFilter: CreateFilterResult</ID>
@@ -828,13 +790,28 @@
     <ID>LongMethod:VaultListItem.kt:@Composable fun FlatItemLayoutExpressive</ID>
     <ID>LongMethod:VaultListItem.kt:@Composable fun SmartBadge</ID>
     <ID>LongMethod:VaultListItem.kt:@Composable fun VaultListItemText</ID>
+    <ID>LongMethod:VaultListItemMapping.kt:internal fun DSecret.buildVaultItemCopyActions: List&lt;FlatItemAction&gt;</ID>
     <ID>LongMethod:VaultListItemMapping.kt:suspend fun DSecret.toVaultListItem: VaultItem2.Item</ID>
+    <ID>LongMethod:VaultListParityTest.kt:VaultListParityTest$@Test fun `filter catalog carries the full tree and shares collapse persistence`</ID>
+    <ID>LongMethod:VaultListParityTest.kt:VaultListParityTest$@Test fun `filter chips narrow both pipelines identically`</ID>
+    <ID>LongMethod:VaultListParityTest.kt:VaultListParityTest$@Test fun `header mirrors the canonical query create and keyboard state`</ID>
+    <ID>LongMethod:VaultListParityTest.kt:VaultListParityTest$@Test fun `live mutations converge and keep untouched row revs stable`</ID>
+    <ID>LongMethod:VaultListParityTest.kt:VaultListParityTest$@Test fun `pick mode projects the preferred block identically`</ID>
+    <ID>LongMethod:VaultListParityTest.kt:VaultListParityTest$@Test fun `queries project an identical structure content and decorations`</ID>
+    <ID>LongMethod:VaultListParityTest.kt:VaultListParityTest$@Test fun `sorts order both pipelines identically and the menu matches`</ID>
+    <ID>LongMethod:VaultListParityTest.kt:VaultListParityTest$@Test fun `toolbar actions sections and toggle roles match`</ID>
+    <ID>LongMethod:VaultListParityTest.kt:VaultListParityTest$private fun assertItemRowParity</ID>
     <ID>LongMethod:VaultListScreen.kt:@Composable fun VaultListScreen</ID>
-    <ID>LongMethod:VaultListScreen.kt:@OptIn( ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalLayoutApi::class, ExperimentalAnimationApi::class, ExperimentalMaterialApi::class, ExperimentalMaterial3ExpressiveApi::class, ) @Composable fun VaultHomeScreenListPane</ID>
+    <ID>LongMethod:VaultListScreen.kt:@Composable internal fun VaultListScreenContent</ID>
+    <ID>LongMethod:VaultListScreen.kt:@OptIn( ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalLayoutApi::class, ExperimentalAnimationApi::class, ExperimentalMaterialApi::class, ExperimentalMaterial3ExpressiveApi::class, ) @Composable private fun VaultHomeScreenListPane</ID>
+    <ID>LongMethod:VaultListShared.kt:internal fun RememberStateFlowScope.buildVaultItemModeMenu: VaultItem2.Item.Action</ID>
+    <ID>LongMethod:VaultListShared.kt:internal fun RememberStateFlowScope.vaultListToolbarFlow: Flow&lt;List&lt;ContextItem&gt;&gt;</ID>
     <ID>LongMethod:VaultListStateProducer.kt:internal suspend fun RememberStateFlowScope.vaultListScreenStateProducer: Flow&lt;VaultListState&gt;</ID>
     <ID>LongMethod:VaultListStateProducer.kt:private fun createFilteredCiphersFlow</ID>
+    <ID>LongMethod:VaultListTestDi.kt:internal fun vaultListTestDi: DI</ID>
     <ID>LongMethod:VaultPasswordHistoryValueItem.kt:@Composable fun VaultPasswordHistoryValueItem</ID>
     <ID>LongMethod:VaultRecentStateProducer.kt:internal suspend fun RememberStateFlowScope.vaultRecentScreenStateProducer: Flow&lt;Loadable&lt;VaultRecentState&gt;&gt;</ID>
+    <ID>LongMethod:VaultRowProjection.kt:internal fun VaultItem2.Item.toAppleRowContent: AppleVaultRowContent</ID>
     <ID>LongMethod:VaultSearchBenchmarkFixtures.kt:VaultSearchBenchmarkFixtures$fun buildQueries: List&lt;BenchmarkQueryCase&gt;</ID>
     <ID>LongMethod:VaultSearchBenchmarkFixtures.kt:VaultSearchBenchmarkFixtures$private fun buildSecret: DSecret</ID>
     <ID>LongMethod:VaultSearchDocumentMapper.kt:internal fun hotFieldValues: Map&lt;VaultTextField, List&lt;String&gt;&gt;</ID>
@@ -845,6 +822,7 @@
     <ID>LongMethod:VaultSearchIndexBuilderTest.kt:VaultSearchIndexBuilderTest$@Test fun `metadata only refresh does not rebuild text corpus`</ID>
     <ID>LongMethod:VaultSearchQueryHighlighter.kt:DefaultVaultSearchQueryHighlighter$override fun highlight: QueryHighlighting</ID>
     <ID>LongMethod:VaultSearchResolvers.kt:internal fun buildExactFacets: ExactFacetIndex</ID>
+    <ID>LongMethod:VaultStructureDiff.kt:internal fun diffStructure: StructureDiffResult</ID>
     <ID>LongMethod:VaultViewCardItem.kt:@Composable fun VaultViewCardItem</ID>
     <ID>LongMethod:VaultViewErrorItem.kt:@Composable fun VaultViewErrorItem</ID>
     <ID>LongMethod:VaultViewFolderItem.kt:@Composable fun VaultViewFolderTree</ID>
@@ -855,22 +833,14 @@
     <ID>LongMethod:VaultViewScreen.kt:@Composable private fun VaultViewTitle</ID>
     <ID>LongMethod:VaultViewScreen.kt:@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class) @Composable fun VaultViewScreenContent</ID>
     <ID>LongMethod:VaultViewStateProducer.kt:@Composable fun vaultViewScreenState</ID>
-    <ID>LongMethod:VaultViewStateProducer.kt:fun getCipherUrisIo</ID>
     <ID>LongMethod:VaultViewStateProducer.kt:private fun RememberStateFlowScope.oh</ID>
-    <ID>LongMethod:VaultViewStateProducer.kt:private suspend fun RememberStateFlowScope.create: VaultViewItem</ID>
-    <ID>LongMethod:VaultViewStateProducer.kt:private suspend fun RememberStateFlowScope.createGpgKeyItems: List&lt;VaultViewItem&gt;</ID>
-    <ID>LongMethod:VaultViewStateProducer.kt:private suspend fun RememberStateFlowScope.createUriItem: VaultViewItem.Uri</ID>
-    <ID>LongMethod:VaultViewStateProducer.kt:private suspend fun RememberStateFlowScope.createUriItemContextItems: List&lt;ContextItem&gt;</ID>
-    <ID>LongMethod:VaultViewStateProducer.kt:suspend fun RememberStateFlowScope.create: VaultViewItem</ID>
     <ID>LongMethod:VaultViewStateProducer.kt:suspend fun RememberStateFlowScope.vaultViewScreenStateProducer: Flow&lt;VaultViewState&gt;</ID>
-    <ID>LongMethod:VaultViewStateProducer.kt:suspend fun processUri</ID>
     <ID>LongMethod:VaultViewTotpItem.kt:@Composable fun VaultViewTotpBadge2</ID>
     <ID>LongMethod:VaultViewTotpItem.kt:@Composable private fun RowScope.VaultViewTotpCodeContent</ID>
     <ID>LongMethod:VaultViewTotpItem.kt:@OptIn(ExperimentalLayoutApi::class) @Composable fun VaultViewTotpItem</ID>
     <ID>LongMethod:VaultViewUriItem.kt:@Composable fun VaultViewUriItem</ID>
     <ID>LongMethod:VaultViewUriItem.kt:@Composable private fun UrlAppStoreListingItem</ID>
     <ID>LongMethod:VaultViewUriItem.kt:@Composable private fun UrlAppStoreListingSkeletonItem</ID>
-    <ID>LongMethod:VaultViewUriItem.kt:@Composable private fun UrlOverrideItem</ID>
     <ID>LongMethod:VaultViewValueItem.kt:@Composable fun VaultViewValueItem</ID>
     <ID>LongMethod:VerifyGpgPublicKeyImpl.kt:VerifyGpgPublicKeyImpl$override fun invoke: IO&lt;GpgKeyserverVerifyStatus&gt;</ID>
     <ID>LongMethod:WatchtowerBenchmarkFixtures.kt:private fun createSecret: DSecret</ID>
@@ -894,25 +864,21 @@
     <ID>LongMethod:WordlistListStateProducer.kt:suspend fun RememberStateFlowScope.wordlistListStateProducer: Flow&lt;Loadable&lt;WordlistListState&gt;&gt;</ID>
     <ID>LongMethod:WordlistViewScreen.kt:@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class) @Composable fun WordlistViewScreen</ID>
     <ID>LongMethod:WordlistViewStateProducer.kt:suspend fun RememberStateFlowScope.wordlistViewStateProducer: Flow&lt;Loadable&lt;WordlistViewState&gt;&gt;</ID>
-    <ID>LongMethod:WrkerImpl.kt:WrkerImpl$override fun start</ID>
     <ID>LongMethod:Yubi.kt:@Composable private fun YubiKitManager.rememberYubiKeyUsbState: State&lt;Loadable&lt;YubiKeyUsbState&gt;&gt;</ID>
     <ID>LongMethod:YubiKey.kt:@Composable fun YubiKeyUsbCard</ID>
     <ID>LongMethod:YubiScreen.kt:@Composable fun YubiKeyManual</ID>
     <ID>LongMethod:YubiScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun YubiScreen</ID>
     <ID>LongMethod:changePasswordAction.kt:fun RememberStateFlowScope.cipherMoveToFolderAction</ID>
-    <ID>LongMethod:changePasswordAction.kt:fun RememberStateFlowScope.cipherRefreshGpgPublicKeyAction</ID>
     <ID>LongMethod:changePasswordAction.kt:fun RememberStateFlowScope.cipherSendAction</ID>
     <ID>LongMethod:changePasswordAction.kt:fun RememberStateFlowScope.cipherWatchtowerAlerts</ID>
     <ID>LongMethod:changePasswordAction.kt:suspend fun SequenceScope&lt;SendItem?&gt;.yieldCipherIdentityItems</ID>
     <ID>LongMethod:cipherChangeGpgKeyExpirationAction.kt:fun RememberStateFlowScope.cipherChangeGpgKeyExpiryAction</ID>
     <ID>LongMethod:popup.kt:@Composable private fun BasicPopup</ID>
-    <ID>LoopWithTooManyJumpStatements:AgentIpcServer.kt:AgentIpcServer$while</ID>
     <ID>LoopWithTooManyJumpStatements:AgentPacketSession.kt:while</ID>
-    <ID>LoopWithTooManyJumpStatements:BackupRepositoryZipImpl.kt:BackupRepositoryZipImpl$while</ID>
+    <ID>LoopWithTooManyJumpStatements:AppleFolderBackupObjectStore.kt:AppleFolderBackupObjectStore$while</ID>
     <ID>LoopWithTooManyJumpStatements:CipherCrypto.kt:CipherFieldDecodeScope$for</ID>
     <ID>LoopWithTooManyJumpStatements:DefaultVaultSearchIndex.kt:DefaultVaultSearchIndex$for</ID>
     <ID>LoopWithTooManyJumpStatements:DefaultVaultSearchLexer.kt:DefaultVaultSearchLexer$while</ID>
-    <ID>LoopWithTooManyJumpStatements:DownloadTaskIos.kt:DownloadTaskIos$while</ID>
     <ID>LoopWithTooManyJumpStatements:FolderHierarchyIndex.kt:while</ID>
     <ID>LoopWithTooManyJumpStatements:GetAttachmentPreviewImpl.kt:GetAttachmentPreviewImpl$while</ID>
     <ID>LoopWithTooManyJumpStatements:GetTotpCodeWithOffsetImpl.kt:GetTotpCodeWithOffsetImpl$while</ID>
@@ -937,10 +903,7 @@
     <ID>MagicNumber:AddScreen.kt:16</ID>
     <ID>MagicNumber:AddScreenScope.kt:AddScreenScope$100L</ID>
     <ID>MagicNumber:AddStateProducer.kt:5000L</ID>
-    <ID>MagicNumber:AddStateProducer.kt:5_000L</ID>
     <ID>MagicNumber:AgentApprovalContent.kt:200L</ID>
-    <ID>MagicNumber:AgentIpcPeerVerification.kt:UnixLibC$4</ID>
-    <ID>MagicNumber:AgentIpcProtocol.kt:AgentIpcProtocol.Channel$4</ID>
     <ID>MagicNumber:AgentManager.kt:AgentManager$3</ID>
     <ID>MagicNumber:AnimatedFabVisibility.kt:0.01f</ID>
     <ID>MagicNumber:AppPickerScreen.kt:100L</ID>
@@ -980,17 +943,19 @@
     <ID>MagicNumber:CipherDuplicatesCheck.kt:CipherDuplicatesCheckImpl$64</ID>
     <ID>MagicNumber:CipherFiltersListScreen.kt:100L</ID>
     <ID>MagicNumber:CipherHistoryOpenedRepositoryImpl.kt:CipherHistoryOpenedRepositoryImpl$100</ID>
-    <ID>MagicNumber:CipherInputStream2.kt:CipherInputStream2$0xff</ID>
     <ID>MagicNumber:CipherSyncOps.kt:CipherSyncOps$200</ID>
     <ID>MagicNumber:CipherSyncOps.kt:CipherSyncOps$299</ID>
     <ID>MagicNumber:CipherTypeEntity.kt:CipherTypeEntity.Card$3</ID>
     <ID>MagicNumber:CipherTypeEntity.kt:CipherTypeEntity.Identity$4</ID>
     <ID>MagicNumber:CipherTypeEntity.kt:CipherTypeEntity.SshKey$5</ID>
+    <ID>MagicNumber:CipherTypeEntity.kt:CipherTypeEntity.BankAccount$6</ID>
+    <ID>MagicNumber:CipherTypeEntity.kt:CipherTypeEntity.DriversLicense$7</ID>
+    <ID>MagicNumber:CipherTypeEntity.kt:CipherTypeEntity.Passport$8</ID>
     <ID>MagicNumber:CleanUpAttachmentImpl.kt:CleanUpAttachmentImpl.Companion$1000L</ID>
     <ID>MagicNumber:CollectionsScreen.kt:3</ID>
     <ID>MagicNumber:ColumnScrollbar.kt:0xFF2A59B6</ID>
     <ID>MagicNumber:ColumnScrollbar.kt:0xFF5281CA</ID>
-    <ID>MagicNumber:CompanionAuthCoordinatorAndroid.kt:4</ID>
+    <ID>MagicNumber:CompanionAuthInitiatorAndroid.kt:4</ID>
     <ID>MagicNumber:CreditCardType.kt:CreditCardType$16</ID>
     <ID>MagicNumber:CreditCardType.kt:CreditCardType$3</ID>
     <ID>MagicNumber:CustomToolbar.kt:0.01f</ID>
@@ -1025,18 +990,12 @@
     <ID>MagicNumber:EmailLeakScreen.kt:0.8f</ID>
     <ID>MagicNumber:EquivalentDomainsScreen.kt:3</ID>
     <ID>MagicNumber:ExpandableIcon.kt:90f</ID>
-    <ID>MagicNumber:FaviconServer.kt:FaviconAccountServer$443</ID>
-    <ID>MagicNumber:FaviconServer.kt:FaviconAccountServer$80</ID>
     <ID>MagicNumber:FieldTypeEntity.kt:FieldTypeEntity.Linked$3</ID>
     <ID>MagicNumber:FileEncryptionFormat.kt:FileEncryptionFormat$16</ID>
     <ID>MagicNumber:FileEncryptionFormat.kt:FileEncryptionFormat$32</ID>
     <ID>MagicNumber:FileEncryptionFormat.kt:FileEncryptionFormat$64</ID>
-    <ID>MagicNumber:FileLastModified.apple.kt:1_000.0</ID>
     <ID>MagicNumber:FilePickerUtils.kt:10</ID>
     <ID>MagicNumber:FilePickerUtils.kt:10L</ID>
-    <ID>MagicNumber:FileServiceIos.kt:FileServiceIos$1_000</ID>
-    <ID>MagicNumber:FileUri.kt:3</ID>
-    <ID>MagicNumber:FileUri.kt:4</ID>
     <ID>MagicNumber:FileWatcherServiceJvm.kt:1000L</ID>
     <ID>MagicNumber:FingerprintRepositoryImpl.kt:4</ID>
     <ID>MagicNumber:FolderConfirmationScreen.kt:80L</ID>
@@ -1046,7 +1005,6 @@
     <ID>MagicNumber:GeneratorScreen.kt:100</ID>
     <ID>MagicNumber:GeneratorStateProducer.kt:640L</ID>
     <ID>MagicNumber:GetNavItemsConfigImpl.kt:1500L</ID>
-    <ID>MagicNumber:GetPasswordStrengthJvm.kt:GetPasswordStrengthJvm$3</ID>
     <ID>MagicNumber:GetPinCodeImpl.kt:GetPinCodeImpl$3</ID>
     <ID>MagicNumber:GetPinCodeImpl.kt:GetPinCodeImpl$4</ID>
     <ID>MagicNumber:GetPinCodeImpl.kt:GetPinCodeImpl$50</ID>
@@ -1139,7 +1097,6 @@
     <ID>MagicNumber:LinkedIdTypeEntity.kt:LinkedIdTypeEntity.Identity_Username$413</ID>
     <ID>MagicNumber:LinkedIdTypeEntity.kt:LinkedIdTypeEntity.Login_Password$101</ID>
     <ID>MagicNumber:LinkedIdTypeEntity.kt:LinkedIdTypeEntity.Login_Username$100</ID>
-    <ID>MagicNumber:LoadingTask.kt:LoadingTask$60L</ID>
     <ID>MagicNumber:LocalizationContributorsListScreen.kt:100L</ID>
     <ID>MagicNumber:Luhn.kt:10</ID>
     <ID>MagicNumber:NativeCipherEncryptor.kt:NativeCipherEncryptor$16</ID>
@@ -1171,9 +1128,6 @@
     <ID>MagicNumber:NotificationsHubMessage.kt:NotificationsHubEventType.SYNC_VAULT$5</ID>
     <ID>MagicNumber:OnboardingScreen.kt:0.035f</ID>
     <ID>MagicNumber:OrganizationsScreen.kt:3</ID>
-    <ID>MagicNumber:PasskeyCreateRequest.kt:PasskeyCreateRequest$256</ID>
-    <ID>MagicNumber:PasskeyCreateRequest.kt:PasskeyCreateRequest$32</ID>
-    <ID>MagicNumber:PasskeyCredentialId.kt:PasskeyCredentialId$0xffL</ID>
     <ID>MagicNumber:PasskeysCredentialViewScreen.kt:0.8f</ID>
     <ID>MagicNumber:Password.kt:0.42f</ID>
     <ID>MagicNumber:Password.kt:0.52f</ID>
@@ -1227,18 +1181,15 @@
     <ID>MagicNumber:ShimmerArea.kt:ShimmerArea$90</ID>
     <ID>MagicNumber:SkeletonItemPilled.kt:0.4f</ID>
     <ID>MagicNumber:SshAgentPublicKeyNormalizer.kt:4</ID>
-    <ID>MagicNumber:SshAgentReceiver.kt:SshAgentReceiver$65535</ID>
-    <ID>MagicNumber:SshAgentService.kt:SshAgentService$65535</ID>
+    <ID>MagicNumber:AgentBridgeReceiver.kt:AgentBridgeReceiver$65535</ID>
+    <ID>MagicNumber:AgentBridgeService.kt:AgentBridgeService$65535</ID>
     <ID>MagicNumber:SshAgentTcpProtocol.kt:SshAgentTcpProtocol$12</ID>
     <ID>MagicNumber:SshAgentTcpProtocol.kt:SshAgentTcpProtocol$4</ID>
     <ID>MagicNumber:SshAgentTcpProtocol.kt:SshAgentTcpProtocol$8</ID>
     <ID>MagicNumber:SshAgentTcpProtocol.kt:SshAgentTcpProtocol.Channel$16</ID>
     <ID>MagicNumber:SshAgentTcpProxyBridge.kt:1_000_000L</ID>
     <ID>MagicNumber:SshAgentTcpProxySocketConnector.kt:1_000_000L</ID>
-    <ID>MagicNumber:SshRequestActivity.kt:SshRequestActivity$0.9f</ID>
-    <ID>MagicNumber:SshRequestActivity.kt:SshRequestActivity$1000L</ID>
-    <ID>MagicNumber:SshRequestActivity.kt:SshRequestActivity$3000L</ID>
-    <ID>MagicNumber:SshUsageHistoryResponseType.kt:SshUsageHistoryResponseType.FAILURE$3L</ID>
+    <ID>MagicNumber:AgentRequestActivity.kt:AgentRequestActivity$1000L</ID>
     <ID>MagicNumber:SubscriptionServiceAndroid.kt:SubscriptionServiceAndroid$1000L</ID>
     <ID>MagicNumber:SurfaceElevation.kt:0.25f</ID>
     <ID>MagicNumber:SurfaceElevation.kt:0.5f</ID>
@@ -1290,7 +1241,6 @@
     <ID>MagicNumber:VaultViewScreen.kt:0.15f</ID>
     <ID>MagicNumber:VaultViewScreen.kt:0.33f</ID>
     <ID>MagicNumber:VaultViewScreen.kt:0.38f</ID>
-    <ID>MagicNumber:VaultViewTotpItem.kt:3</ID>
     <ID>MagicNumber:VaultViewUriItem.kt:0.3f</ID>
     <ID>MagicNumber:VaultViewUriItem.kt:0.66f</ID>
     <ID>MagicNumber:VaultViewUriItem.kt:0.8f</ID>
@@ -1301,23 +1251,9 @@
     <ID>MagicNumber:WatchtowerScreen.kt:0.72f</ID>
     <ID>MagicNumber:WatchtowerScreen.kt:20f</ID>
     <ID>MagicNumber:WatchtowerScreen.kt:4</ID>
-    <ID>MagicNumber:WebAuthnAttestationObject.kt:0x40</ID>
-    <ID>MagicNumber:WebAuthnAttestationObject.kt:24</ID>
-    <ID>MagicNumber:WebAuthnAttestationObject.kt:256</ID>
-    <ID>MagicNumber:WebAuthnAttestationObject.kt:65536</ID>
-    <ID>MagicNumber:WebAuthnAttestationObject.kt:8</ID>
-    <ID>MagicNumber:WebAuthnDomainToAscii.android.kt:0x7f</ID>
-    <ID>MagicNumber:WebAuthnDomainToAscii.android.kt:253</ID>
-    <ID>MagicNumber:WebAuthnDomainToAscii.android.kt:3</ID>
-    <ID>MagicNumber:WebAuthnDomainToAscii.android.kt:4</ID>
-    <ID>MagicNumber:WebAuthnDomainToAscii.android.kt:63</ID>
-    <ID>MagicNumber:WebAuthnDomainToAscii.desktop.kt:0x7f</ID>
-    <ID>MagicNumber:WebAuthnDomainToAscii.ios.kt:0x7f</ID>
-    <ID>MagicNumber:WebAuthnOrigin.kt:4</ID>
     <ID>MagicNumber:WebDavKeePassUrl.kt:3</ID>
     <ID>MagicNumber:WebsiteLeakScreen.kt:0.6f</ID>
     <ID>MagicNumber:WebsiteLeakScreen.kt:0.8f</ID>
-    <ID>MagicNumber:WindowsNamedPipe.kt:WindowsNamedPipePacketChannel$4</ID>
     <ID>MagicNumber:WordlistViewScreen.kt:100L</ID>
     <ID>MagicNumber:broadcastFlow.kt:34</ID>
     <ID>MagicNumber:getHttpCode.kt:500</ID>
@@ -1351,7 +1287,6 @@
     <ID>MatchingDeclarationName:AddPrivilegedApp.kt:AddPrivilegedAppImpl : AddPrivilegedApp</ID>
     <ID>MatchingDeclarationName:AddSshUsageHistory.kt:AddSshUsageHistoryImpl : AddSshUsageHistory</ID>
     <ID>MatchingDeclarationName:AddUriCipher.kt:AddUriCipherImpl : AddUriCipher</ID>
-    <ID>MatchingDeclarationName:AgentIpcPeerVerification.kt:UnixAgentPeerCredentials</ID>
     <ID>MatchingDeclarationName:AlphabeticalSort.kt:AlphabeticalSendSort : SendSort</ID>
     <ID>MatchingDeclarationName:AndFilter.kt:AndSendFilter : SendFilterPureSendFilter</ID>
     <ID>MatchingDeclarationName:ArchiveCipherById.kt:ArchiveCipherByIdImpl : ArchiveCipherById</ID>
@@ -1359,7 +1294,7 @@
     <ID>MatchingDeclarationName:AttachmentPreviewMinimapModel.kt:AttachmentPreviewMinimapRow</ID>
     <ID>MatchingDeclarationName:AutofillSettingsRoute.kt:AutofillSettingsRouteImpl : Route</ID>
     <ID>MatchingDeclarationName:AutofillStructure.kt:AutofillStructure2 : Parcelable</ID>
-    <ID>MatchingDeclarationName:AutomaticBackupsSettingsItems.kt:AutomaticBackupsSettingsRow</ID>
+    <ID>MatchingDeclarationName:AutomaticBackupsSettingsItems.kt:AutomaticBackupsListScope</ID>
     <ID>MatchingDeclarationName:BitwardenCipherAttachmentExt.kt:PendingLocalAttachmentReconciliationResult</ID>
     <ID>MatchingDeclarationName:BitwardenSendFileExt.kt:PendingSendFileUploadReconciliationResult</ID>
     <ID>MatchingDeclarationName:BlockedUrlCheck.kt:BlockedUrlCheckImpl : BlockedUrlCheck</ID>
@@ -1431,8 +1366,6 @@
     <ID>MatchingDeclarationName:GetWatchtowerUnreadCount.kt:GetWatchtowerUnreadCountImpl : GetWatchtowerUnreadCount</ID>
     <ID>MatchingDeclarationName:GetWordlistPrimitive.kt:GetWordlistPrimitiveImpl : GetWordlistPrimitive</ID>
     <ID>MatchingDeclarationName:GetWordlists.kt:GetWordlistsImpl : GetWordlists</ID>
-    <ID>MatchingDeclarationName:GpgAgentHistoryMapper.kt:GpgUsageHistoryCallerInfo</ID>
-    <ID>MatchingDeclarationName:GpgPublicKeyModels.kt:GpgPublicKeyEntry</ID>
     <ID>MatchingDeclarationName:IOTimeout.kt:IOTimeoutException : Exception</ID>
     <ID>MatchingDeclarationName:LastDeletedSort.kt:LastDeletedSendSort : SendSortPureSendSort</ID>
     <ID>MatchingDeclarationName:LastExpiredSort.kt:LastExpiredSendSort : SendSortPureSendSort</ID>
@@ -1449,6 +1382,7 @@
     <ID>MatchingDeclarationName:MarkAllWatchtowerAlertAsNotRead.kt:MarkAllWatchtowerAlertAsNotReadImpl : MarkAllWatchtowerAlertAsNotRead</ID>
     <ID>MatchingDeclarationName:MarkAllWatchtowerAlertAsRead.kt:MarkAllWatchtowerAlertAsReadImpl : MarkAllWatchtowerAlertAsRead</ID>
     <ID>MatchingDeclarationName:MarkWatchtowerAlertAsRead.kt:MarkWatchtowerAlertAsReadImpl : MarkWatchtowerAlertAsRead</ID>
+    <ID>MatchingDeclarationName:MarkWatchtowerAlertsAsRead.kt:MarkWatchtowerAlertsAsReadImpl : MarkWatchtowerAlertsAsRead</ID>
     <ID>MatchingDeclarationName:MergeFolderById.kt:MergeFolderByIdImpl : MergeFolderById</ID>
     <ID>MatchingDeclarationName:MessageHub.kt:MessageHubImpl : MessageHubShowMessage</ID>
     <ID>MatchingDeclarationName:MoveCipherToFolderById.kt:MoveCipherToFolderByIdImpl : MoveCipherToFolderById</ID>
@@ -1489,7 +1423,6 @@
     <ID>MatchingDeclarationName:ServerEnvIdentity.kt:ServerEnvNotifications</ID>
     <ID>MatchingDeclarationName:ServerEnvNotifications.kt:ServerEnvIdentity</ID>
     <ID>MatchingDeclarationName:SettingPaneContent.kt:Setting</ID>
-    <ID>MatchingDeclarationName:SshAgentHistoryMapper.kt:SshUsageHistoryCallerInfo</ID>
     <ID>MatchingDeclarationName:SshTestKeyFixtures.kt:TestRsaSshKeyPair</ID>
     <ID>MatchingDeclarationName:SyncAll.kt:SyncAllImpl : SyncAll</ID>
     <ID>MatchingDeclarationName:SyncById.kt:SyncByIdImpl : SyncById</ID>
@@ -1500,7 +1433,6 @@
     <ID>MatchingDeclarationName:UiSettingsRoute.kt:UiSettingsRouteImpl : Route</ID>
     <ID>MatchingDeclarationName:UnarchiveCipherById.kt:UnarchiveCipherByIdImpl : UnarchiveCipherById</ID>
     <ID>MatchingDeclarationName:ValidatorEmail.kt:ValidationEmail</ID>
-    <ID>MatchingDeclarationName:ValidatorFeedback.kt:ValidationFeedback</ID>
     <ID>MatchingDeclarationName:ValidatorInteger.kt:ValidationInteger</ID>
     <ID>MatchingDeclarationName:ValidatorPassword.kt:ValidationPassword</ID>
     <ID>MatchingDeclarationName:ValidatorTitle.kt:ValidationTitle</ID>
@@ -1513,7 +1445,6 @@
     <ID>MatchingDeclarationName:getHttpCode.kt:CodeException : IOException</ID>
     <ID>MaxLineLength:AddStateProducer.kt:(populatorFlows.map { it.second } + ownershipPopulator + mergePopulator + favouritePopulator + typePopulator)</ID>
     <ID>MaxLineLength:AutoSizeText.kt:*</ID>
-    <ID>MaxLineLength:AutomaticBackupsStatusSection.kt:BackupStep.BackingUpAttachments -&gt; stringResource(Res.string.pref_item_automatic_backups_step_backing_up_attachments)</ID>
     <ID>MaxLineLength:AutomaticBackupsStatusSection.kt:stringResource(Res.string.pref_item_automatic_backups_include_attachments_disabled_summary)</ID>
     <ID>MaxLineLength:AutomaticBackupsStatusSection.kt:stringResource(Res.string.pref_item_automatic_backups_include_attachments_enabled_summary)</ID>
     <ID>MaxLineLength:BitwardenCipher.kt:"**Lorem ipsum dolor sit amet**, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magnam aliquam quaerat voluptatem. Ut enim medicorum scientiam non ipsius artis, sed bonae valetudinis causa probamus, et gubernatoris ars, quia bene navigandi rationem habet, utilitate, non arte.\n"</ID>
@@ -1524,7 +1455,7 @@
     <ID>MaxLineLength:CipherMappingTest.kt:CipherMappingTest$val fingerprint = "00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF"</ID>
     <ID>MaxLineLength:CipherUrlCheckBenchmarkFixtures.kt:CipherUrlCheckBenchmarkFixtures$operation("http://127.0.0.1:8080/app", "http://127.0.0.1:8080/app/login", StartsWith, true, noEquivalentDomains)</ID>
     <ID>MaxLineLength:CipherUrlCheckBenchmarkFixtures.kt:CipherUrlCheckBenchmarkFixtures$operation("https://portal\\.acme\\.com/login\\?next=.*", "https://portal.acme.co.uk/login?next=home", Regex, true)</ID>
-    <ID>MaxLineLength:CompanionAuthCoordinatorAndroid.kt:CompanionAuthCoordinatorAndroid$"Companion auth sendResponse status=${response.status} provider=${response.provider} requestId=${response.requestId}"</ID>
+    <ID>MaxLineLength:CompanionAuthReceiverAndroid.kt:CompanionAuthReceiverAndroid$"Companion auth sendResponse status=${response.status} provider=${response.provider} requestId=${response.requestId}"</ID>
     <ID>MaxLineLength:CreditCardType.kt:eagerPattern = "^(4(0(0861|1757|3024|6136|6996|7(197|395)|9201)|1(2565|0621|0685|7633|9593)|2(0132|1141|281(7|8|9)|689700|8(331|67(1|2|3)))|3(1361|2328|4107|9954)|4(0(533|647|795)|5564|6(393|404|672))|5(5(036|708)|7865|7997|8456)|6(2220|854(0|1|2|3))|7(4491)|8(301(0|1|2)|4783|609(4|5|6)|931(7|8|9))|93428)|5(0(4300|6968|8160)|13213|2(0058|1076|4(130|514)|9(415|741))|3(0(060|906)|1(095|196)|2013|5(825|989)|6023|7767|9931)|4(3(085|357)|9760)|5(4180|7606|8563|8848)|8(5265|8(8(4(5|6|7|8|9)|5(0|1))|98(2|3))|9(005|206)))|6(0(4906|5141)|36120)|9682(0(1|2|3|4|5|6|7|8|9)|1(0|1)))".toRegex()</ID>
     <ID>MaxLineLength:CreditCardType.kt:pattern = "^(4(0(0861|1757|3024|6136|6996|7(197|395)|9201)|1(2565|0621|0685|7633|9593)|2(0132|1141|281(7|8|9)|689700|8(331|67(1|2|3)))|3(1361|2328|4107|9954)|4(0(533|647|795)|5564|6(393|404|672))|5(5(036|708)|7865|7997|8456)|6(2220|854(0|1|2|3))|7(4491)|8(301(0|1|2)|4783|609(4|5|6)|931(7|8|9))|93428)|5(0(4300|6968|8160)|13213|2(0058|1076|4(130|514)|9(415|741))|3(0(060|906)|1(095|196)|2013|5(825|989)|6023|7767|9931)|4(3(085|357)|9760)|5(4180|7606|8563|8848)|8(5265|8(8(4(5|6|7|8|9)|5(0|1))|98(2|3))|9(005|206)))|6(0(4906|5141)|36120)|9682(0(1|2|3|4|5|6|7|8|9)|1(0|1)))\\d{10}\$".toRegex()</ID>
     <ID>MaxLineLength:DatabaseSyncer.kt:DatabaseSyncer.SimpleMutex$*</ID>
@@ -1536,10 +1467,7 @@
     <ID>MaxLineLength:GpgAgentDecryptTest.kt:GpgAgentDecryptTest$metadataKey = GpgAgentKeyMetadataKey(keygrip = "", fingerprint = encryptionFingerprint(GpgTestKeyFixtures.CV25519))</ID>
     <ID>MaxLineLength:GpgAgentDecryptTest.kt:GpgAgentDecryptTest$metadataKey = GpgAgentKeyMetadataKey(keygrip = "", fingerprint = encryptionFingerprint(GpgTestKeyFixtures.NISTP256))</ID>
     <ID>MaxLineLength:GpgAgentDecryptTest.kt:GpgAgentDecryptTest$metadataKey = GpgAgentKeyMetadataKey(keygrip = "", fingerprint = encryptionFingerprint(GpgTestKeyFixtures.RSA))</ID>
-    <ID>MaxLineLength:GpgKeyActions.kt:GpgKeyActions$title = Res.string.gpg_key_action_save_unencrypted_keys_saved_downloads_success_title</ID>
-    <ID>MaxLineLength:GpgKeyActions.kt:GpgKeyActions$title = Res.string.gpg_key_action_save_unencrypted_private_key_saved_downloads_success_title</ID>
-    <ID>MaxLineLength:GpgKeyPrivateExportImpl.kt:GpgKeyPrivateExportImpl$val fileName = "gpg_${parameter.fingerprint.gpgFileSafeSuffix()}_${dateFormatter.gpgExportDateSuffix()}.private.asc"</ID>
-    <ID>MaxLineLength:GpgKeyPublicExportImpl.kt:GpgKeyPublicExportImpl$val fileName = "gpg_${parameter.fingerprint.gpgFileSafeSuffix()}_${dateFormatter.gpgExportDateSuffix()}.public.asc"</ID>
+    <ID>MaxLineLength:GpgKeyActions.kt:GpgKeyActions$title = Res.string.key_action_save_unencrypted_private_key_saved_downloads_success_title</ID>
     <ID>MaxLineLength:GpgKeygripCalculatorJvm.kt:GpgKeygripCalculatorJvm$a = hex("01FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFC")</ID>
     <ID>MaxLineLength:GpgKeygripCalculatorJvm.kt:GpgKeygripCalculatorJvm$n = hex("01FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFA51868783BF2F966B7FCC0148F709A5D03BB5C9B8899C47AEBB6FB71E91386409")</ID>
     <ID>MaxLineLength:GpgKeygripCalculatorJvm.kt:GpgKeygripCalculatorJvm$p = hex("01FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF")</ID>
@@ -1558,8 +1486,6 @@
     <ID>MaxLineLength:LazyColumnScrollbar.kt:translationX = with(LocalDensity.current) { (if (rightSide) displacement.dp else -displacement.dp).toPx() }</ID>
     <ID>MaxLineLength:NotificationsBanner.kt:// text = "Grant the notification permission to allow Keyguard to show one-time passwords when autofilling &amp; more.",</ID>
     <ID>MaxLineLength:OnboardingBanner.kt:// // text = "Grant the notification permission to allow Keyguard to show one-time passwords when autofilling &amp; more.",</ID>
-    <ID>MaxLineLength:OpenPgpReadBouncyCastleDifferentialTest.kt:BouncyCastleMetadataOracle$private</ID>
-    <ID>MaxLineLength:OpenPgpReadBouncyCastleDifferentialTest.kt:private fun GpgVerifiedCertificateKeyJvm.isExpired: Boolean</ID>
     <ID>MaxLineLength:PasskeyBeginGetRequest.kt:PasskeyBeginGetRequest$requestOptions.userVerification == PublicKeyCredentialRequestOptions.UserVerification.PREFERRED</ID>
     <ID>MaxLineLength:PasskeyBeginGetRequest.kt:PasskeyBeginGetRequest$requestOptions.userVerification == PublicKeyCredentialRequestOptions.UserVerification.REQUIRED</ID>
     <ID>MaxLineLength:PasskeyCompose.kt:note = "Trusting an app allows it to request credentials for any service. A malicious app could use this to try to steal your credentials."</ID>
@@ -1567,7 +1493,6 @@
     <ID>MaxLineLength:PasskeyCompose.kt:title = getComposeString(Res.string.error_credential_calling_app_not_privileged_add_as_privileged_app_title)</ID>
     <ID>MaxLineLength:PasskeyCreateActivity.kt:PasskeyCreateActivity$(preparedCreateCredentialData as? PasskeyCreateRequest.PreparedCreateCredentialRequest.PublicKey)</ID>
     <ID>MaxLineLength:PlatformUserAgent.kt:get() = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/$CHROME_FULL_VERSION Safari/537.36"</ID>
-    <ID>MaxLineLength:ProstDecodeTest.kt:ProstDecodeTest$val hex = "08021a3b0a390a066d792d6b657912137373682d6564323535313920414141412e2e2e1a0b7373682d65643235353139220d5348413235363a616263646566"</ID>
     <ID>MaxLineLength:QuickSearchStateProducer.kt:QuickSearchContentInput$val queryQualifierSuggestion: com.artemchep.keyguard.feature.home.vault.search.query.VaultSearchQualifierSuggestion?</ID>
     <ID>MaxLineLength:SecureStorageFailureClassifier.kt:private</ID>
     <ID>MaxLineLength:ServerEnvApiCipherBulkTest.kt:ServerEnvApiCipherBulkTest$RecordedRequest(HttpMethod.Post, "$baseApiUrl/ciphers/bulk-collections", "post-bulk-cipher-collections")</ID>
@@ -1576,7 +1501,6 @@
     <ID>MaxLineLength:SettingScreenshots.kt:private suspend</ID>
     <ID>MaxLineLength:SetupStateProducer.kt:createVaultWithMasterPasswordAndBiometricFn = createVaultWithMasterPasswordAndBiometricFn</ID>
     <ID>MaxLineLength:SimpleLoginEmailRelay.kt:SimpleLoginEmailRelay$// - (Optional, query) "mode": either 'uuid' or 'word'. By default, use the user setting when creating new random alias.</ID>
-    <ID>MaxLineLength:SshAgentRequestProcessorImpl.kt:SshAgentRequestProcessorImpl$private</ID>
     <ID>MaxLineLength:Suggestions.kt:if</ID>
     <ID>MaxLineLength:SyncItemMeta.kt:LocalItemMeta$*</ID>
     <ID>MaxLineLength:SyncV2CipherUploadIntegrationTest.kt:SyncV2CipherUploadIntegrationTest$assertEquals(listOf(HttpMethod.Get to "/api/ciphers/cipher-remote-1"), server.requests.map { it.method to it.path })</ID>
@@ -1609,10 +1533,7 @@
     <ID>MaxLineLength:Theme.kt:surfaceContainerHighest = if (themeBlack &amp;&amp; isDarkColorScheme) scheme.surfaceContainer else scheme.surfaceContainerHighest</ID>
     <ID>MaxLineLength:Theme.kt:surfaceContainerLowest = if (themeBlack &amp;&amp; isDarkColorScheme) Color.Black else scheme.surfaceContainerLowest</ID>
     <ID>MaxLineLength:ValidatorUri.kt:"(?:\\.(?:[a-z\\u00a1-\\uffff0-9]-*)*[a-z\\u00a1-\\uffff0-9]+)*"</ID>
-    <ID>MaxLineLength:VaultDatabaseManagerImpl.kt:VaultDatabaseManagerImpl$verificationStatusAdapter = EnumCodeToLongAdapter(GpgKeyserverVerificationStatus::of) { it.code }</ID>
     <ID>MaxLineLength:VaultViewStateProducer.kt:)</ID>
-    <ID>MaxLineLength:VaultViewStateProducer.kt:DSecret.Field.LinkedId.Identity_LicenseNumber -&gt; Res.string.field_linked_to_identity_licensenumber</ID>
-    <ID>MaxLineLength:VaultViewStateProducer.kt:DSecret.Field.LinkedId.Identity_PassportNumber -&gt; Res.string.field_linked_to_identity_passportnumber</ID>
     <ID>MaxLineLength:stateIn.kt:/* * Conditional start: in the case when sharing and subscribing happens in the same dispatcher, we want to * have the following invariants preserved: * * Delayed sharing strategies have a chance to immediately observe consecutive subscriptions. * E.g. in the cases like `flow.shareIn(...); flow.take(1)` we want sharing strategy to see the initial subscription * * Eager sharing does not start immediately, so the subscribers have actual chance to subscribe _prior_ to sharing. */</ID>
     <ID>MayBeConstant:DataDirectory.kt:DataDirectory.Companion$private val APP_AUTHOR = "ArtemChepurnyi"</ID>
     <ID>MayBeConstant:PasswordFilterItem.kt:val DefaultEmphasisAlpha = 1f</ID>
@@ -1647,7 +1568,7 @@
     <ID>NestedBlockDepth:DefaultVaultSearchLexer.kt:DefaultVaultSearchLexer$override fun lex: LexedQuery</ID>
     <ID>NestedBlockDepth:NativeGpgWrite.kt:NativeGpgKeyImportService$override fun import: GpgKeyImportResult</ID>
     <ID>NestedBlockDepth:SecureStorageCoordinator.kt:SecureStorageCoordinator$private suspend fun &lt;P : Any&gt; probeStore: P</ID>
-    <ID>NestedBlockDepth:ZipServiceJvm.kt:ZipServiceJvm$override suspend fun zip</ID>
+    <ID>NestedBlockDepth:VaultListDecorators.kt:suspend fun decorateVaultItems: List&lt;VaultItem2&gt;</ID>
     <ID>NewLineAtEndOfFile:AccountListSelection.kt:com.artemchep.keyguard.feature.home.settings.accounts.AccountListSelection.kt</ID>
     <ID>NewLineAtEndOfFile:AddScreenScope.kt:com.artemchep.keyguard.feature.add.AddScreenScope.kt</ID>
     <ID>NewLineAtEndOfFile:AndroidAppFDroidParser.kt:com.artemchep.keyguard.common.service.app.parser.AndroidAppFDroidParser.kt</ID>
@@ -1733,10 +1654,9 @@
     <ID>ProtectedMemberInFinalClass:PasskeyGetActivity.kt:PasskeyGetActivity$protected val args: PasskeyProviderGetActivityArgs get() = requireNotNull(_args)</ID>
     <ID>ProtectedMemberInFinalClass:PasswordGetActivity.kt:PasswordGetActivity$protected val args: PasswordProviderGetActivityArgs get() = requireNotNull(_args)</ID>
     <ID>ReturnCount:AddSend.kt:internal suspend fun prepareSendPendingUpload: PreparedSend</ID>
-    <ID>ReturnCount:AddStateProducer.kt:suspend fun createExpirationDecor: GpgKeyDecor2Brr.Expiration?</ID>
     <ID>ReturnCount:AgentApplicationPresentation.desktop.kt:private fun desktopApplicationLookup: DesktopApplicationLookup?</ID>
     <ID>ReturnCount:AgentBinaryFinder.kt:internal fun findAgentBinary: java.nio.file.Path?</ID>
-    <ID>ReturnCount:AgentCallerIdentity.kt:fun AgentCallerIdentity?.toApprovalCacheIdentity: AgentApprovalCacheIdentity?</ID>
+    <ID>ReturnCount:AgentCallerIdentity.kt:fun AgentCallerAuthorization?.toApprovalCacheIdentity: AgentApprovalCacheIdentity?</ID>
     <ID>ReturnCount:AgentManager.kt:internal fun macosDevAgentSocketPath: Path?</ID>
     <ID>ReturnCount:AgentRequestUiState.kt:fun showNextRequestIfIdle</ID>
     <ID>ReturnCount:AlphabeticalSortPlatformApple.kt:internal actual fun compareAlphabetically: Int</ID>
@@ -1746,6 +1666,7 @@
     <ID>ReturnCount:AndroidTreeBackupObjectStoreTest.kt:FakeAndroidTreeDocumentClient$override fun openInputStream: InputStream?</ID>
     <ID>ReturnCount:AndroidTreeBackupObjectStoreTest.kt:FakeAndroidTreeDocumentClient$override fun openOutputStream: OutputStream?</ID>
     <ID>ReturnCount:AndroidTreeBackupObjectStoreTest.kt:FakeAndroidTreeDocumentClient$private fun resolve: Node?</ID>
+    <ID>ReturnCount:AppleVaultListSource.kt:AppleVaultFilterStage$suspend fun apply: Pair&lt;List&lt;VaultItem2.Item&gt;, List&lt;VaultItem2.Item&gt;?&gt;</ID>
     <ID>ReturnCount:AttachmentDownloadWorker.kt:AttachmentDownloadWorker$private suspend fun internalDoWork: Result</ID>
     <ID>ReturnCount:AttachmentPreviewCodeMinimap.kt:private fun LazyListState.attachmentPreviewMinimapViewport: AttachmentPreviewMinimapViewport?</ID>
     <ID>ReturnCount:AttachmentPreviewFileClassifier.kt:fun attachmentPreviewKindByFileName: AttachmentPreviewKind?</ID>
@@ -1766,20 +1687,15 @@
     <ID>ReturnCount:BitwardenLoginStateProducer.kt:fun: CreateRequest</ID>
     <ID>ReturnCount:BitwardenSendFileExt.kt:private fun BitwardenSend.hasCompletedPendingSendFileUpload: Boolean</ID>
     <ID>ReturnCount:CanPreviewAttachmentImpl.kt:CanPreviewAttachmentImpl$override fun invoke: AttachmentPreviewPolicy</ID>
-    <ID>ReturnCount:CipherCrypto.kt:private fun BitwardenCipher.Field.canDecodeGpgField: Boolean</ID>
     <ID>ReturnCount:CipherCrypto.kt:private fun BitwardenCipher.Field.decodeKeePassIconOrNull: KeePassIcon?</ID>
     <ID>ReturnCount:CipherCrypto.kt:private fun BitwardenCipher.encodeGpgKeyCustomFields: BitwardenCipher</ID>
     <ID>ReturnCount:CipherCrypto.kt:private fun BitwardenCipher.encodeKeePassIconCustomField: BitwardenCipher</ID>
-    <ID>ReturnCount:CipherDataEntity.kt:CipherDataEntitySerializer$private fun decodePrimitiveOrNull: CipherDataEntity?</ID>
     <ID>ReturnCount:CipherDuplicatesCheck.kt:CipherDuplicatesCheckImpl$private fun &lt;T&gt; compareListsFuzzy: Float</ID>
     <ID>ReturnCount:CipherDuplicatesCheck.kt:CipherDuplicatesCheckImpl$private fun compare2</ID>
     <ID>ReturnCount:CipherExpiringCheck.kt:CipherExpiringCheckImpl$private fun expiringCard: Instant?</ID>
     <ID>ReturnCount:CipherIncompleteCheck.kt:CipherIncompleteCheckImpl$override fun invoke: Boolean</ID>
     <ID>ReturnCount:CipherIncompleteCheck.kt:CipherIncompleteCheckImpl$private fun incompleteIdentity: Boolean</ID>
     <ID>ReturnCount:CipherIncompleteCheck.kt:CipherIncompleteCheckImpl$private fun incompleteLogin: Boolean</ID>
-    <ID>ReturnCount:CipherInputStream2.kt:CipherInputStream2$@Throws(IOException::class) override fun read: Int</ID>
-    <ID>ReturnCount:CipherInputStream2.kt:CipherInputStream2$@Throws(IOException::class) private fun nextChunk: Int</ID>
-    <ID>ReturnCount:CipherInputStreamDecoder.kt:CipherInputStreamDecoder$private fun initIfReady: Int</ID>
     <ID>ReturnCount:CipherLink.kt:CipherLink.Companion$fun parse: CipherLink?</ID>
     <ID>ReturnCount:CipherLinkFields.kt:CipherLinkFields$fun parse: ParsedField?</ID>
     <ID>ReturnCount:CipherMerge.kt:CipherMergeImpl$private fun Node&lt;out Any&gt;.merge: Any</ID>
@@ -1788,6 +1704,8 @@
     <ID>ReturnCount:CipherSshKeyWeakCheck.kt:CipherSshKeyWeakCheckImpl$override fun invoke: Boolean</ID>
     <ID>ReturnCount:CipherSyncOps.kt:CipherSyncOps$override suspend fun mergeConflict: RemoteWriteOutcome&lt;BitwardenCipher&gt;</ID>
     <ID>ReturnCount:CipherSyncOps.kt:CipherSyncOps$override suspend fun pushToServer: RemoteWriteOutcome&lt;BitwardenCipher&gt;</ID>
+    <ID>ReturnCount:CipherUriItems.kt:private suspend fun RememberStateFlowScope.createUriItem: VaultViewItem.Uri</ID>
+    <ID>ReturnCount:CipherUriItems.kt:private suspend fun RememberStateFlowScope.createUriItemContextItems: List&lt;ContextItem&gt;</ID>
     <ID>ReturnCount:CipherUrlCheck.kt:CipherUrlCheckImpl$private fun String.equalsTrimmedWithoutTrailingSlash: Boolean</ID>
     <ID>ReturnCount:CipherUrlCheck.kt:CipherUrlCheckImpl$private fun String.hasDomainSuffix: Boolean</ID>
     <ID>ReturnCount:CipherUrlCheck.kt:CipherUrlCheckImpl$private fun simpleHostOf: String?</ID>
@@ -1798,43 +1716,37 @@
     <ID>ReturnCount:CompanionAuthActivity.kt:internal fun parseCompanionAuthRequest: CompanionAuthActivity.Request?</ID>
     <ID>ReturnCount:CompanionAuthActivity.kt:internal suspend fun resolveCompanionAuthLaunchRequest: CompanionAuthActivity.Request?</ID>
     <ID>ReturnCount:CompanionAuthBridgeAndroid.kt:CompanionAuthBridgeAndroid$suspend fun onMessageReceived</ID>
-    <ID>ReturnCount:CompanionAuthCoordinatorAndroid.kt:CompanionAuthCoordinatorAndroid$private suspend fun maybeImportKeePass</ID>
-    <ID>ReturnCount:CompanionAuthCoordinatorAndroid.kt:CompanionAuthCoordinatorAndroid$private suspend fun validateReceiverSession: CompanionAuthPendingSession?</ID>
-    <ID>ReturnCount:CompanionAuthCoordinatorAndroid.kt:CompanionAuthCoordinatorAndroid$suspend fun getLaunchRequest: CompanionAuthActivity.Request?</ID>
-    <ID>ReturnCount:CompanionAuthCoordinatorAndroid.kt:CompanionAuthCoordinatorAndroid$suspend fun onChannelOpened</ID>
-    <ID>ReturnCount:CompanionAuthCoordinatorAndroid.kt:CompanionAuthCoordinatorAndroid$suspend fun onPeerRequestReceived</ID>
-    <ID>ReturnCount:CompanionAuthCoordinatorAndroid.kt:CompanionAuthCoordinatorAndroid$suspend fun onWatchResponseReceived</ID>
-    <ID>ReturnCount:CompanionAuthCoordinatorAndroid.kt:CompanionAuthCoordinatorAndroid$suspend fun startOnPhone: String?</ID>
-    <ID>ReturnCount:CompanionAuthCoordinatorAndroid.kt:PendingKeePassTransfer$fun canStartImport: Boolean</ID>
-    <ID>ReturnCount:CompanionAuthCoordinatorAndroid.kt:internal fun parseCompanionAuthIncomingChannelPath: CompanionAuthIncomingChannel?</ID>
-    <ID>ReturnCount:CompanionAuthCoordinatorAndroid.kt:internal fun resolveCompanionPhoneNodeId: CompanionAuthPhoneNodeResolution</ID>
+    <ID>ReturnCount:CompanionAuthInitiatorAndroid.kt:CompanionAuthInitiatorAndroid$private suspend fun maybeImportKeePass</ID>
+    <ID>ReturnCount:CompanionAuthInitiatorAndroid.kt:CompanionAuthInitiatorAndroid$suspend fun onChannelOpened</ID>
+    <ID>ReturnCount:CompanionAuthInitiatorAndroid.kt:CompanionAuthInitiatorAndroid$suspend fun onWatchResponseReceived</ID>
+    <ID>ReturnCount:CompanionAuthInitiatorAndroid.kt:CompanionAuthInitiatorAndroid$suspend fun startOnPhone: String?</ID>
+    <ID>ReturnCount:CompanionAuthInitiatorAndroid.kt:PendingKeePassTransfer$fun canStartImport: Boolean</ID>
+    <ID>ReturnCount:CompanionAuthInitiatorAndroid.kt:internal fun parseCompanionAuthIncomingChannelPath: CompanionAuthIncomingChannel?</ID>
+    <ID>ReturnCount:CompanionAuthInitiatorAndroid.kt:internal fun resolveCompanionPhoneNodeId: CompanionAuthPhoneNodeResolution</ID>
+    <ID>ReturnCount:CompanionAuthReceiverAndroid.kt:CompanionAuthReceiverAndroid$private suspend fun validateReceiverSession: CompanionAuthPendingSession?</ID>
+    <ID>ReturnCount:CompanionAuthReceiverAndroid.kt:CompanionAuthReceiverAndroid$suspend fun getLaunchRequest: CompanionAuthActivity.Request?</ID>
+    <ID>ReturnCount:CompanionAuthReceiverAndroid.kt:CompanionAuthReceiverAndroid$suspend fun onPeerRequestReceived</ID>
     <ID>ReturnCount:CompanionAuthSecurityAndroid.kt:CompanionAuthSecurityAndroid$fun isValidRemotePublicKey: Boolean</ID>
     <ID>ReturnCount:CompanionAuthSecurityAndroid.kt:private fun ECPoint.isValidPoint: Boolean</ID>
     <ID>ReturnCount:ConnectivityServiceAndroid.kt:ConnectivityServiceAndroid$override fun isInternetAvailable: Boolean</ID>
     <ID>ReturnCount:DefaultVaultSearchIndex.kt:DefaultVaultSearchIndex$override suspend fun evaluate: List&lt;VaultItem2.Item&gt;</ID>
+    <ID>ReturnCount:DefaultVaultSearchIndex.kt:DefaultVaultSearchIndex$override suspend fun match: List&lt;VaultSearchMatch&gt;</ID>
     <ID>ReturnCount:DefaultVaultSearchIndex.kt:DefaultVaultSearchIndex$private fun probeColdClause: ClauseProbe</ID>
     <ID>ReturnCount:DefaultVaultSearchParser.kt:DefaultVaultSearchParser$private fun parseClause: ClauseNode?</ID>
     <ID>ReturnCount:EncryptedTemporarySpillStorage.kt:DecryptingRawSource$override fun readAtMostTo: Long</ID>
     <ID>ReturnCount:EntitySyncExecutor.kt:EntitySyncExecutor$private suspend fun checkConcurrency: ConcurrencyCheckResult&lt;Local&gt;</ID>
     <ID>ReturnCount:ExportWorker.kt:ExportWorker$@OptIn(ExperimentalCoroutinesApi::class) private suspend fun internalDoWork: Result</ID>
-    <ID>ReturnCount:FileDropTarget.kt:AndroidFileDropTarget$fun shouldStartDragAndDrop: Boolean</ID>
     <ID>ReturnCount:FileDropTarget.kt:AndroidFileDropTarget$override fun onDrop: Boolean</ID>
-    <ID>ReturnCount:FileDropTarget.kt:private fun DragAndDropEvent.firstUriOrNull: Uri?</ID>
-    <ID>ReturnCount:FileLastModified.apple.kt:@OptIn(ExperimentalForeignApi::class) internal actual fun fileLastModifiedMillis: Long?</ID>
-    <ID>ReturnCount:FileServiceIos.kt:FileServiceIos$@OptIn(ExperimentalForeignApi::class) private fun &lt;T&gt; withSecurityScopedUrl: T</ID>
-    <ID>ReturnCount:FileServiceIos.kt:FileServiceIos$@OptIn(ExperimentalForeignApi::class) private fun iosFileMetadata: FileMetadata?</ID>
+    <ID>ReturnCount:FileServiceApple.kt:FileServiceApple$@OptIn(ExperimentalForeignApi::class) private fun &lt;T&gt; withSecurityScopedUrl: T</ID>
+    <ID>ReturnCount:FileServiceApple.kt:FileServiceApple$@OptIn(ExperimentalForeignApi::class) private fun appleFileMetadata: FileMetadata?</ID>
     <ID>ReturnCount:FileWatcherServiceAndroid.kt:internal fun File.isAcceptedFileWatchEvent: Boolean</ID>
     <ID>ReturnCount:FileWatcherServiceAndroid.kt:private fun Int.toFileWatchEventKind: FileWatchEvent.Kind</ID>
     <ID>ReturnCount:FilterItems.kt:fun isVisible: Boolean</ID>
-    <ID>ReturnCount:FolderHierarchyIndex.kt:FolderHierarchyIndex$private fun visitSubtree: Boolean</ID>
     <ID>ReturnCount:GetAttachmentPreviewImpl.kt:GetAttachmentPreviewImpl$private fun readLocalFileToPayloadOrNull: AttachmentPreviewPayload?</ID>
     <ID>ReturnCount:GetSuggestionsImpl.kt:GetSuggestionsImpl.LocalAutofillTargetProvider.TargetProvider$suspend fun getTarget: T?</ID>
     <ID>ReturnCount:GetSuggestionsImpl.kt:internal fun DSecret.Uri.matchesAndroidApp: Boolean</ID>
     <ID>ReturnCount:GpgAgentFields.kt:fun DSecret.toGpgAgentSecretOrNull: GpgAgentSecret?</ID>
-    <ID>ReturnCount:GpgAgentManager.kt:GpgAgentManager$private fun linuxManagedGpgHomePath: Path?</ID>
     <ID>ReturnCount:GpgAgentRequestProcessorImpl.kt:GpgAgentRequestProcessorImpl$private suspend fun &lt;T&gt; runKeyOperation: GpgAgentOperationResult&lt;T&gt;</ID>
-    <ID>ReturnCount:GpgAgentRequestProcessorImpl.kt:GpgAgentRequestProcessorImpl$private suspend fun getGpgKeysFromVault: GpgVaultContext?</ID>
-    <ID>ReturnCount:GpgAgentRpcHandler.kt:GpgAgentRpcHandler$suspend fun processRequest: GpgAgentMessages.IpcResponse</ID>
     <ID>ReturnCount:GpgCertificateInspectorJvm.kt:@Suppress("DEPRECATION") private fun PGPSignature.matchesIssuerHint: Boolean</ID>
     <ID>ReturnCount:GpgCertificateInspectorJvm.kt:GpgCertificateInspectorJvm.Companion$fun inspect: GpgCertificateInspectorJvm?</ID>
     <ID>ReturnCount:GpgCertificateInspectorJvm.kt:internal fun PGPSignature.isExpiredAt: Boolean</ID>
@@ -1847,6 +1759,7 @@
     <ID>ReturnCount:GpgPublicKeyParser.kt:fun GpgPublicKeyParser.parsePrimaryKeyInfo: GpgPublicKeyInfo?</ID>
     <ID>ReturnCount:GpgRenewalPolicyJvm.kt:GpgRenewalPolicyJvm$fun replacementSignatureCreationTime: Date?</ID>
     <ID>ReturnCount:GpgRenewalPolicyJvm.kt:GpgRenewalPolicyJvm$fun replacementSignatureExpirationDuration: Long?</ID>
+    <ID>ReturnCount:GpgToolsInputError.kt:internal fun Throwable.gpgToolsInputErrorResource: StringResource?</ID>
     <ID>ReturnCount:HomeNavigationOverflow.kt:fun &lt;T&gt; splitHomeNavigationItemsByMinSize: HomeNavigationOverflow&lt;T&gt;</ID>
     <ID>ReturnCount:HttpUrlHost.kt:internal fun parseHttpUrlHostOrNull: String?</ID>
     <ID>ReturnCount:HttpUrlHost.kt:private fun String.simpleHttpHostOrNull: String?</ID>
@@ -1888,7 +1801,6 @@
     <ID>ReturnCount:LocalFolderBackupObjectStore.kt:LocalFolderBackupObjectStore$private fun readObjectInfoOrNull: BackupObjectInfo?</ID>
     <ID>ReturnCount:ModelDiffUtil.kt:ModelDiffUtil$fun DiffFinderNode&lt;out Any&gt;.merge: Any?</ID>
     <ID>ReturnCount:NativeGpgMutation.kt:NativeGpgKeyExpirationService$private fun GpgKeyExpirationRequest.validationError: GpgKeyExpirationError?</ID>
-    <ID>ReturnCount:NativeGpgMutation.kt:NativeGpgKeyExpirationService$private inline fun retryTimeConflicts: NativeOpenPgpExpirationUpdateResult</ID>
     <ID>ReturnCount:NotificationsHubMessage.kt:internal fun resolveNotificationsHubMessageAction: NotificationsHubMessageAction</ID>
     <ID>ReturnCount:OpenPgpPlaintextStagingJvmTest.kt:private fun ByteArray.containsSubsequence: Boolean</ID>
     <ID>ReturnCount:OpenPgpReadBouncyCastleDifferentialTest.kt:BouncyCastleMetadataOracle$private fun MetadataKey.toMetadataKeyOrNull: GpgAgentKeyMetadataKey?</ID>
@@ -1897,6 +1809,8 @@
     <ID>ReturnCount:PasskeyBeginGetRequest.kt:@RequiresApi(Build.VERSION_CODES.P) internal suspend fun resolveCredentialProviderBeginGetRpId: String?</ID>
     <ID>ReturnCount:PasskeyBeginGetRequest.kt:internal suspend fun findCredentialProviderPasswordCiphers: List&lt;DSecret&gt;</ID>
     <ID>ReturnCount:PasskeyProviderGetRequest.kt:PasskeyProviderGetRequest$private fun requestRpIdOrNull: String?</ID>
+    <ID>ReturnCount:QuickSearchHeadless.kt:QuickSearchHeadlessController$fun performAction</ID>
+    <ID>ReturnCount:QuickSearchHeadless.kt:QuickSearchHeadlessController$fun performDefaultAction</ID>
     <ID>ReturnCount:QuickSearchInteractions.kt:internal fun quickSearchKeyEventAction: QuickSearchKeyEventAction?</ID>
     <ID>ReturnCount:RelativeTime.kt:private fun Duration.toRelativeTime: RelativeTime</ID>
     <ID>ReturnCount:ReorderableLazyList.kt:ReorderableLazyListState$internal fun onDragStart: Boolean</ID>
@@ -1909,17 +1823,15 @@
     <ID>ReturnCount:Sha256Fingerprint.kt:internal fun String.normalizeSha256FingerprintOrNull: String?</ID>
     <ID>ReturnCount:SshAgentPublicKeyCodec.kt:fun sshPublicKeysMatch: Boolean</ID>
     <ID>ReturnCount:SshAgentPublicKeyNormalizer.kt:fun parseSshAgentPublicKeyMaterial: SshAgentPublicKeyMaterial?</ID>
-    <ID>ReturnCount:SshAgentReceiver.kt:SshAgentReceiver$override fun onReceive</ID>
-    <ID>ReturnCount:SshAgentReceiver.kt:SshAgentReceiver$private fun captureSender: BroadcastSender?</ID>
-    <ID>ReturnCount:SshAgentReceiver.kt:SshAgentReceiver$private fun getSentFromAppInfo: SshAgentMessages.CallerIdentity?</ID>
-    <ID>ReturnCount:SshAgentReceiver.kt:SshAgentReceiver$private fun parseRequest: BroadcastRequest?</ID>
-    <ID>ReturnCount:SshAgentReceiver.kt:SshAgentReceiver$private suspend fun handleRequest: SshAgentContract.BroadcastOutcome</ID>
+    <ID>ReturnCount:AgentBridgeReceiver.kt:AgentBridgeReceiver$override fun onReceive</ID>
+    <ID>ReturnCount:AgentBridgeReceiver.kt:AgentBridgeReceiver$private fun captureSender: BroadcastSender?</ID>
+    <ID>ReturnCount:AgentBridgeReceiver.kt:AgentBridgeReceiver$private fun getSentFromAppInfo: CallerIdentity?</ID>
+    <ID>ReturnCount:AgentBridgeReceiver.kt:AgentBridgeReceiver$private fun parseRequest: BroadcastRequest?</ID>
+    <ID>ReturnCount:AgentBridgeReceiver.kt:AgentBridgeReceiver$private suspend fun handleRequest: AgentBridgeContract.BroadcastOutcome</ID>
     <ID>ReturnCount:SshAgentRequestProcessorImpl.kt:SshAgentRequestProcessorImpl$override suspend fun signData: SshAgentRequestProcessor.SignDataResult</ID>
-    <ID>ReturnCount:SshAgentRequestProcessorImpl.kt:SshAgentRequestProcessorImpl$private suspend fun getSshKeysFromVault: SshVaultContext?</ID>
-    <ID>ReturnCount:SshAgentRpcHandler.kt:SshAgentRpcHandler$suspend fun processRequest: SshAgentMessages.IpcResponse</ID>
-    <ID>ReturnCount:SshAgentService.kt:SshAgentService$override fun onStartCommand: Int</ID>
+    <ID>ReturnCount:AgentBridgeService.kt:AgentBridgeService$override fun onStartCommand: Int</ID>
     <ID>ReturnCount:SshAgentTcpProxyBridge.kt:internal fun buildAndroidFrameworkPackageAuthorization: CallerAuthorization?</ID>
-    <ID>ReturnCount:SshAgentTcpProxyBridge.kt:internal fun mergeAndroidSshAgentCallerIdentity: SshAgentMessages.CallerIdentity?</ID>
+    <ID>ReturnCount:SshAgentTcpProxyBridge.kt:internal fun mergeAndroidSshAgentCallerIdentity: CallerIdentity?</ID>
     <ID>ReturnCount:SshAgentTcpProxyBridge.kt:private fun CallerAuthorization?.hasVerifiedAndroidFrameworkPackageSubject: Boolean</ID>
     <ID>ReturnCount:SshAgentTcpProxyBridge.kt:private fun SocketException.isExpectedProxyShutdown: Boolean</ID>
     <ID>ReturnCount:StringComparatorIgnoreCase.kt:StringComparatorIgnoreCase$private fun internalCompare: Int</ID>
@@ -1939,37 +1851,24 @@
     <ID>ReturnCount:UploadFailureClassification.kt:private fun Throwable.hasTerminalUploadMessage: Boolean</ID>
     <ID>ReturnCount:ValidatorDomain.kt:IpRange$fun matches: Boolean</ID>
     <ID>ReturnCount:VaultExportActionReceiver.kt:VaultExportActionReceiver$override fun onReceive</ID>
-    <ID>ReturnCount:VaultListStateProducer.kt:PasswordDecorator$override suspend fun getOrNull: VaultItem2?</ID>
-    <ID>ReturnCount:VaultListStateProducer.kt:PasswordStrengthDecorator$override suspend fun getOrNull: VaultItem2?</ID>
+    <ID>ReturnCount:VaultListShared.kt:internal fun RememberStateFlowScope.buildVaultCreateActions: List&lt;FlatItemAction&gt;</ID>
+    <ID>ReturnCount:VaultListShared.kt:internal fun RememberStateFlowScope.buildVaultItemModeMenu: VaultItem2.Item.Action</ID>
     <ID>ReturnCount:VaultSearchBenchmarkHarness.kt:VaultSearchAllocationTracker$fun allocatedSince: Long?</ID>
     <ID>ReturnCount:VaultSearchQualifierAutocomplete.kt:internal fun bestVaultSearchQualifierSuggestion: VaultSearchQualifierSuggestion?</ID>
     <ID>ReturnCount:VaultSearchQualifierAutocomplete.kt:private fun activeVaultSearchQualifierFragment: ActiveQualifierFragment?</ID>
-    <ID>ReturnCount:VaultViewStateProducer.kt:private suspend fun RememberStateFlowScope.createUriItem: VaultViewItem.Uri</ID>
-    <ID>ReturnCount:VaultViewStateProducer.kt:private suspend fun RememberStateFlowScope.createUriItemContextItems: List&lt;ContextItem&gt;</ID>
+    <ID>ReturnCount:VaultStructureDiff.kt:internal fun diffStructure: StructureDiffResult</ID>
     <ID>ReturnCount:WatchtowerBenchmarkHarness.kt:ThreadAllocationTracker$fun allocatedSince: Long?</ID>
     <ID>ReturnCount:WatchtowerGpgKey.kt:GpgWatchtowerPolicy$suspend fun assess: GpgWatchtowerAssessment?</ID>
-    <ID>ReturnCount:WatchtowerGpgKey.kt:private fun GpgPublicKeyInfo.hasUsableEncryptionKey: Boolean</ID>
-    <ID>ReturnCount:WatchtowerGpgKey.kt:private fun GpgPublicKeyInfo.hasUsableSignKey: Boolean</ID>
     <ID>ReturnCount:WatchtowerGpgKey.kt:private fun gpgKeyPublishingIssue: String?</ID>
     <ID>ReturnCount:WatchtowerSyncerImpl.kt:WatchtowerExpiring$private fun hasAlert: String?</ID>
     <ID>ReturnCount:WatchtowerSyncerImpl.kt:WatchtowerInactivePasskey.Companion$context(tldService: TldService) private suspend fun findMatch: PassKeyServiceInfo?</ID>
     <ID>ReturnCount:WatchtowerSyncerImpl.kt:WatchtowerInactiveTfa.Companion$context(tldService: TldService) private suspend fun findMatch: TwoFaServiceInfo?</ID>
     <ID>ReturnCount:WatchtowerSyncerImpl.kt:WatchtowerIncomplete$private fun hasAlert: String?</ID>
-    <ID>ReturnCount:WebAuthnCredentialDescriptor.kt:internal fun parseWebAuthnAllowedCredentialDescriptors: WebAuthnAllowedCredentialDescriptors</ID>
-    <ID>ReturnCount:WebAuthnDomainToAscii.android.kt:internal actual fun webAuthnDomainToAscii: String?</ID>
-    <ID>ReturnCount:WebAuthnDomainToAscii.ios.kt:internal actual fun webAuthnDomainToAscii: String?</ID>
-    <ID>ReturnCount:WebAuthnOrigin.kt:internal fun parseWebAuthnOrigin: WebAuthnOrigin?</ID>
-    <ID>ReturnCount:WebAuthnOrigin.kt:internal suspend fun isWebAuthnDomainSuffix: Boolean</ID>
-    <ID>ReturnCount:WebAuthnOrigin.kt:private fun isValidDomainRpId: Boolean</ID>
-    <ID>ReturnCount:WebAuthnRegistrableDomain.kt:internal suspend fun getWebAuthnRegistrableDomain: String?</ID>
-    <ID>ReturnCount:WebAuthnRegistrableDomain.kt:internal suspend fun isWebAuthnRegistrableDomain: Boolean</ID>
-    <ID>ReturnCount:WebAuthnRelatedOrigins.kt:WebAuthnRelatedOrigins$private suspend fun relatedOriginLabel: String?</ID>
-    <ID>ReturnCount:WindowsNamedPipe.kt:WindowsNamedPipeConnection$fun read: Int</ID>
-    <ID>ReturnCount:createSubDi.kt:DatabaseSqlManagerInFileApple$private fun isPlaintextSqliteDatabaseFile: Boolean</ID>
+    <ID>ReturnCount:PlatformVaultModule.kt:DatabaseSqlManagerInFileApple$private fun isPlaintextSqliteDatabaseFile: Boolean</ID>
     <ID>ReturnCount:getHttpCode.kt:fun Throwable.getHttpCode: Int</ID>
     <ID>ReturnCount:screenFlow.kt:private fun Context.isScreenOn: Boolean</ID>
-    <ID>ThrowsCount:AgentIpcPeerVerification.kt:UnixLibC$fun macosPeerCredentials: UnixAgentPeerCredentials</ID>
     <ID>ThrowsCount:AgentStartupRetry.kt:internal suspend fun &lt;T&gt; retryAgentStartup: T</ID>
+    <ID>ThrowsCount:AppleFolderBackupObjectStore.kt:AppleFolderBackupObjectStore$override suspend fun read: Source</ID>
     <ID>ThrowsCount:BackupObjectStore.kt:BackupObjectStore$suspend fun test: BackupObjectStoreTestResult</ID>
     <ID>ThrowsCount:BcGpgOpenPgpServiceTestOracle.kt:BcGpgOpenPgpServiceTestOracle$private fun decrypt: GpgOpenPgpVerification?</ID>
     <ID>ThrowsCount:CipherSyncOps.kt:CipherSyncOps$private suspend fun syncPendingAttachmentMutations: BitwardenCipher</ID>
@@ -1979,60 +1878,50 @@
     <ID>ThrowsCount:KeePassDatabaseStorageWebDav.kt:KeePassDatabaseStorageWebDav$override suspend fun publish: KeePassDatabaseMetadata?</ID>
     <ID>ThrowsCount:LocalFolderBackupObjectStore.kt:LocalFolderBackupObjectStore$override suspend fun delete</ID>
     <ID>ThrowsCount:LocalFolderBackupObjectStore.kt:LocalFolderBackupObjectStore$override suspend fun read: Source</ID>
-    <ID>ThrowsCount:LocalFolderBackupObjectStore.kt:LocalFolderBackupObjectStore$override suspend fun write: BackupObjectInfo</ID>
     <ID>ThrowsCount:SecureStorageCoordinator.kt:SecureStorageCoordinator$private suspend fun &lt;P : Any&gt; probeStore: P</ID>
     <ID>ThrowsCount:SecureStorageCoordinator.kt:SecureStorageCoordinator$private suspend fun &lt;T&gt; runStage: T</ID>
     <ID>ThrowsCount:SyncResult.kt:internal fun SyncResult.requireCleanForRevisionCache</ID>
     <ID>ThrowsCount:TotpServiceImpl.kt:TotpServiceImpl$private fun decodeSecretKey: ByteArray</ID>
     <ID>ThrowsCount:VerifyGpgPublicKeyImpl.kt:VerifyGpgPublicKeyImpl$private fun parsePublicKey: GpgPublicKeyInfo</ID>
-    <ID>ThrowsCount:WindowsNamedPipe.kt:WindowsNamedPipeConnection$fun write</ID>
-    <ID>ThrowsCount:WindowsNamedPipe.kt:WindowsNamedPipeServer$fun accept: WindowsNamedPipeConnection</ID>
-    <ID>ThrowsCount:WindowsOwnerOnlySecurity.kt:private fun windowsProcessUserSidString: String</ID>
     <ID>TooGenericExceptionCaught:AccountSyncScheduler.kt:AccountSyncScheduler$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:AddCipher.kt:e: Throwable</ID>
     <ID>TooGenericExceptionCaught:AgentApprovalCacheConfig.kt:AgentApprovalCacheConfigState$e: Throwable</ID>
-    <ID>TooGenericExceptionCaught:AgentIpcServer.kt:AgentIpcServer$e: Exception</ID>
     <ID>TooGenericExceptionCaught:AgentManager.kt:AgentManager$e: Exception</ID>
     <ID>TooGenericExceptionCaught:AgentStartupRetry.kt:e: Exception</ID>
     <ID>TooGenericExceptionCaught:AndroidTreeBackupObjectStore.kt:AndroidTreeBackupObjectStore$e: Exception</ID>
     <ID>TooGenericExceptionCaught:AndroidTreeBackupObjectStore.kt:AndroidTreeDocumentsContractClient$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:AppleBackupFolderAccess.kt:AppleBackupFolderAccess.Companion$e: Throwable</ID>
+    <ID>TooGenericExceptionCaught:AppleFolderBackupObjectStore.kt:AppleFolderBackupObjectStore$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:AppleFolderBackupObjectStore.kt:AppleFolderBackupObjectStore$e: Throwable</ID>
+    <ID>TooGenericExceptionCaught:AppleFolderBackupObjectStore.kt:AppleFolderBackupObjectStoreFactory$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:AutofillServiceAndroid.kt:AutofillServiceAndroid$e: Exception</ID>
     <ID>TooGenericExceptionCaught:AutomaticBackupsSettingsStateProducer.kt:e: Exception</ID>
     <ID>TooGenericExceptionCaught:BackupRepositoryZipImpl.kt:BackupRepositoryZipImpl$e: Exception</ID>
     <ID>TooGenericExceptionCaught:BackupRunService.kt:BackupRunService$e: Exception</ID>
     <ID>TooGenericExceptionCaught:BackupRunner.kt:BackupRunner$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:CipherInputStream2.kt:CipherInputStream2$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:CipherInputStream2.kt:CipherInputStream2$failure: Throwable</ID>
-    <ID>TooGenericExceptionCaught:CipherInputStream2.kt:CipherInputStream2$finalizationFailure: Throwable</ID>
-    <ID>TooGenericExceptionCaught:CipherInputStreamDecoder.kt:CipherInputStreamDecoder$closeFailure: Throwable</ID>
-    <ID>TooGenericExceptionCaught:CipherInputStreamDecoder.kt:CipherInputStreamDecoder$failure: Throwable</ID>
     <ID>TooGenericExceptionCaught:CipherSyncOps.kt:CipherSyncOps$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:CipherUrlBroadCheck.kt:CipherUrlBroadCheckImpl$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:CompanionAuthUtil.kt:e: Throwable</ID>
     <ID>TooGenericExceptionCaught:DataStoreKeyValuePreference.kt:DataStoreKeyValuePreference$throwable: Throwable</ID>
     <ID>TooGenericExceptionCaught:DatabaseSqlManagerInFileJvm.kt:DatabaseSqlManagerInFileJvm$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:DbUtils.kt:error: Throwable</ID>
     <ID>TooGenericExceptionCaught:DesktopLibGlobalHotKeyRegistrar.kt:DesktopLibGlobalHotKeyRegistrar$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:DeviceIdUseCase.kt:DeviceIdUseCase$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:DirsServiceAndroid.kt:DirsServiceAndroid$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:DownloadTask.kt:e: Throwable</ID>
-    <ID>TooGenericExceptionCaught:DownloadTaskIos.kt:DownloadTaskIos$e: Throwable</ID>
-    <ID>TooGenericExceptionCaught:EnableBiometricImpl.kt:EnableBiometricImpl$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:EncryptedTemporarySpillStorage.kt:DecryptingRawSource$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:EncryptedTemporarySpillStorage.kt:EncryptedTemporaryByteSnapshot$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:EncryptedTemporarySpillStorage.kt:EncryptedTemporaryByteSnapshot$error: Throwable</ID>
     <ID>TooGenericExceptionCaught:EncryptedTemporarySpillStorage.kt:EncryptedTemporarySpillStorage$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:EncryptedTemporarySpillStorage.kt:EncryptedTemporarySpillStorage.Companion$failure: Throwable</ID>
     <ID>TooGenericExceptionCaught:EntitySyncExecutor.kt:EntitySyncExecutor$e: Throwable</ID>
-    <ID>TooGenericExceptionCaught:ExportManagerImpl.kt:ExportManagerBase$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ExportManagerImpl.kt:ExportManagerBase$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:FileWatcherServiceAndroid.kt:e: Exception</ID>
     <ID>TooGenericExceptionCaught:FileWatcherServiceJvm.kt:e: Exception</ID>
     <ID>TooGenericExceptionCaught:GetAttachmentPreviewImpl.kt:GetAttachmentPreviewImpl$e: Throwable</ID>
-    <ID>TooGenericExceptionCaught:GpgPublicKeySyncerImpl.kt:GpgPublicKeySyncerImpl$e: Exception</ID>
     <ID>TooGenericExceptionCaught:GpgAgentRequestProcessorImpl.kt:GpgAgentRequestProcessorImpl$e: Exception</ID>
     <ID>TooGenericExceptionCaught:GpgCanonicalSExpr.kt:GpgCanonicalSExpr$error: Throwable</ID>
     <ID>TooGenericExceptionCaught:GpgKeyserverRefreshWorkerImpl.kt:GpgKeyserverRefreshWorkerImpl$e: Exception</ID>
     <ID>TooGenericExceptionCaught:GpgKeyserverSearchStateProducer.kt:e: Throwable</ID>
+    <ID>TooGenericExceptionCaught:GpgPublicKeySyncerImpl.kt:GpgPublicKeySyncerImpl$e: Exception</ID>
     <ID>TooGenericExceptionCaught:GpgToolsStateProducer.kt:e: Throwable</ID>
     <ID>TooGenericExceptionCaught:IOApplicative.kt:e: Throwable</ID>
     <ID>TooGenericExceptionCaught:IOException.kt:e: Throwable</ID>
@@ -2043,16 +1932,13 @@
     <ID>TooGenericExceptionCaught:KeePassSyncCoordinator.kt:KeePassSyncCoordinator$recordError: Throwable</ID>
     <ID>TooGenericExceptionCaught:KeePassTreeSyncExecutor.kt:KeePassTreeSyncExecutor$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:KeyguardAutofillService.kt:KeyguardAutofillService$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:KeyguardYubiKeyChallengeResponseAction.kt:KeyguardYubiKeyChallengeResponseAction$e: Throwable</ID>
-    <ID>TooGenericExceptionCaught:KeyguardYubiKeyInspectSlotAction.kt:KeyguardYubiKeyInspectSlotAction$e: Throwable</ID>
-    <ID>TooGenericExceptionCaught:KeyguardYubiKeyProvisionSlotAction.kt:KeyguardYubiKeyProvisionSlotAction$e: Throwable</ID>
-    <ID>TooGenericExceptionCaught:KtorUtils.kt:e: Throwable</ID>
     <ID>TooGenericExceptionCaught:LocalFolderBackupObjectStore.kt:LocalFolderBackupObjectStore$e: Exception</ID>
     <ID>TooGenericExceptionCaught:MarkdownJvm.kt:&lt;no name provided&gt;$e: Exception</ID>
     <ID>TooGenericExceptionCaught:NativeSshKeyImportService.kt:NativeSshKeyImportService$failure: Throwable</ID>
     <ID>TooGenericExceptionCaught:Notifications.kt:NotificationsImpl$e: Exception</ID>
     <ID>TooGenericExceptionCaught:PendingUploadCoordinatorImpl.kt:PendingUploadCoordinatorImpl$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:RefreshToken.kt:e: Exception</ID>
+    <ID>TooGenericExceptionCaught:RekeyableAppleSqlDriver.kt:RekeyableAppleSqlDriver$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:Retry.kt:e: Throwable</ID>
     <ID>TooGenericExceptionCaught:SecureSharedPrefsKeyValueStore.kt:e: Exception</ID>
     <ID>TooGenericExceptionCaught:SecureSharedPrefsKeyValueStore.kt:failure: Exception</ID>
@@ -2062,10 +1948,10 @@
     <ID>TooGenericExceptionCaught:SettingAutotypeTest.kt:e: Throwable</ID>
     <ID>TooGenericExceptionCaught:SettingClipboardNotificationSettings.kt:e: Exception</ID>
     <ID>TooGenericExceptionCaught:SshAgentPublicKeySyncerImpl.kt:SshAgentPublicKeySyncerImpl$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:SshAgentReceiver.kt:SshAgentReceiver$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:SshAgentReceiver.kt:SshAgentReceiver$e: Throwable</ID>
+    <ID>TooGenericExceptionCaught:AgentBridgeReceiver.kt:AgentBridgeReceiver$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:AgentBridgeReceiver.kt:AgentBridgeReceiver$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:SshAgentRequestProcessorImpl.kt:SshAgentRequestProcessorImpl$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:SshAgentService.kt:SshAgentService$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:AgentBridgeService.kt:AgentBridgeService$e: Exception</ID>
     <ID>TooGenericExceptionCaught:SshAgentTcpProxyBridge.kt:e: Exception</ID>
     <ID>TooGenericExceptionCaught:SshAgentTcpProxySocketConnector.kt:e: Exception</ID>
     <ID>TooGenericExceptionCaught:SyncByBitwardenTokenV2Impl.kt:e: Exception</ID>
@@ -2075,15 +1961,13 @@
     <ID>TooGenericExceptionCaught:SyncV2PipelineIntegrationTest.kt:FolderSyncV2IntegrationRunner$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:SyncV2SendUploadIntegrationTest.kt:SendUploadIntegrationOps$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:TotpServiceImpl.kt:TotpServiceImpl$e: Throwable</ID>
-    <ID>TooGenericExceptionCaught:UnlockUseCaseImpl.kt:UnlockUseCaseImpl$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:WatchtowerSyncerImpl.kt:WatchtowerClient$e: Exception</ID>
     <ID>TooGenericExceptionCaught:WatchtowerSyncerImpl.kt:WatchtowerDuplicateUris$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:WindowScreenshotProtectionEffect.kt:e: Throwable</ID>
-    <ID>TooGenericExceptionCaught:WindowsNamedPipe.kt:WindowsNamedPipeServer$e: Throwable</ID>
-    <ID>TooGenericExceptionCaught:WindowsOwnerOnlySecurity.kt:WindowsOwnerOnlySecurityAttributes.Companion$error: Throwable</ID>
-    <ID>TooGenericExceptionCaught:createSubDi.kt:DatabaseSqlManagerInFileApple$e: Throwable</ID>
+    <ID>TooGenericExceptionCaught:PlatformVaultModule.kt:DatabaseSqlManagerInFileApple$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:http.kt:e: Exception</ID>
     <ID>TooGenericExceptionCaught:http.kt:f: Exception</ID>
+    <ID>TooManyFunctions:AddCipher.kt:com.artemchep.keyguard.provider.bitwarden.usecase.AddCipher.kt</ID>
     <ID>TooManyFunctions:AddKeePassAccountImplTest.kt:AddKeePassAccountImplTest</ID>
     <ID>TooManyFunctions:AddScreen.kt:com.artemchep.keyguard.feature.add.AddScreen.kt</ID>
     <ID>TooManyFunctions:AddStateProducer.kt:com.artemchep.keyguard.feature.home.vault.add.AddStateProducer.kt</ID>
@@ -2091,27 +1975,28 @@
     <ID>TooManyFunctions:AndroidSshAgentCallerIdentityTest.kt:AndroidSshAgentCallerIdentityTest</ID>
     <ID>TooManyFunctions:AndroidTreeBackupObjectStore.kt:AndroidTreeBackupObjectStore : BackupObjectStore</ID>
     <ID>TooManyFunctions:AndroidTreeBackupObjectStore.kt:AndroidTreeDocumentsContractClient : AndroidTreeDocumentClient</ID>
+    <ID>TooManyFunctions:AppleFolderBackupObjectStore.kt:AppleFolderBackupObjectStore : BackupObjectStore</ID>
+    <ID>TooManyFunctions:AppleVaultListSource.kt:AppleVaultListSource</ID>
     <ID>TooManyFunctions:AttachmentPreviewScreen.kt:com.artemchep.keyguard.feature.attachmentpreview.AttachmentPreviewScreen.kt</ID>
     <ID>TooManyFunctions:AttachmentPreviewStateProducer.kt:com.artemchep.keyguard.feature.attachmentpreview.AttachmentPreviewStateProducer.kt</ID>
     <ID>TooManyFunctions:AuthApi.kt:com.artemchep.keyguard.provider.bitwarden.api.AuthApi.kt</ID>
     <ID>TooManyFunctions:AutoSizeText.kt:com.artemchep.keyguard.ui.text.AutoSizeText.kt</ID>
     <ID>TooManyFunctions:AutomaticBackupsStatusSection.kt:com.artemchep.keyguard.feature.home.settings.backups.AutomaticBackupsStatusSection.kt</ID>
+    <ID>TooManyFunctions:BackupConfigRepositoryImpl.kt:BackupConfigRepositoryImpl : BackupConfigRepository</ID>
     <ID>TooManyFunctions:BackupDiagnostics.kt:BackupDiagnostics</ID>
     <ID>TooManyFunctions:BackupRepositoryZipImpl.kt:BackupRepositoryZipImpl : BackupRepository</ID>
     <ID>TooManyFunctions:BackupRunner.kt:BackupRunner</ID>
-    <ID>TooManyFunctions:BaseActivity.kt:BaseActivity : AppCompatActivityDIAware</ID>
+    <ID>TooManyFunctions:BaseActivity.kt:BaseActivity : AppCompatActivityKeyguardKoinOwner</ID>
     <ID>TooManyFunctions:BcGpgOpenPgpServiceTestOracle.kt:BcGpgOpenPgpServiceTestOracle : GpgOpenPgpService</ID>
-    <ID>TooManyFunctions:BitwardenCrypto.kt:com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrypto.kt</ID>
+    <ID>TooManyFunctions:BiometricPromptHostLinuxTest.kt:BiometricPromptHostLinuxTest</ID>
     <ID>TooManyFunctions:BitwardenCryptoBenchmarkTest.kt:com.artemchep.keyguard.crypto.benchmark.BitwardenCryptoBenchmarkTest.kt</ID>
     <ID>TooManyFunctions:BitwardenLoginScreen.kt:com.artemchep.keyguard.feature.auth.bitwarden.BitwardenLoginScreen.kt</ID>
     <ID>TooManyFunctions:BitwardenLoginTwofaScreen.kt:com.artemchep.keyguard.feature.auth.bitwarden.twofactor.BitwardenLoginTwofaScreen.kt</ID>
     <ID>TooManyFunctions:BitwardenLoginTwofaStateProducer.kt:com.artemchep.keyguard.feature.auth.bitwarden.twofactor.BitwardenLoginTwofaStateProducer.kt</ID>
     <ID>TooManyFunctions:BitwardenSyncDiagnostics.kt:BitwardenSyncDiagnostics : SyncDiagnostics</ID>
     <ID>TooManyFunctions:ChangePasswordScreen.kt:com.artemchep.keyguard.feature.changepassword.ChangePasswordScreen.kt</ID>
-    <ID>TooManyFunctions:CipherCrypto.kt:com.artemchep.keyguard.provider.bitwarden.crypto.CipherCrypto.kt</ID>
+    <ID>TooManyFunctions:CipherSecrets.kt:com.artemchep.keyguard.provider.bitwarden.codec.CipherSecrets.kt</ID>
     <ID>TooManyFunctions:CipherDuplicatesCheck.kt:CipherDuplicatesCheckImpl : CipherDuplicatesCheck</ID>
-    <ID>TooManyFunctions:CipherInputStream2.kt:CipherInputStream2 : FilterInputStream</ID>
-    <ID>TooManyFunctions:CipherInputStreamDecoderTest.kt:CipherInputStreamDecoderTest</ID>
     <ID>TooManyFunctions:CipherMapping.kt:com.artemchep.keyguard.provider.bitwarden.mapper.CipherMapping.kt</ID>
     <ID>TooManyFunctions:CipherSnapshotBenchmarkTest.kt:CipherSnapshotBenchmarkTest</ID>
     <ID>TooManyFunctions:CipherSshKeyWeakCheckTest.kt:CipherSshKeyWeakCheckTest</ID>
@@ -2121,7 +2006,8 @@
     <ID>TooManyFunctions:CloudflareEmailRelayTest.kt:CloudflareEmailRelayTest$FakeCryptoGenerator : CryptoGenerator</ID>
     <ID>TooManyFunctions:CollectionSyncOps.kt:CollectionSyncOps : EntitySyncOps</ID>
     <ID>TooManyFunctions:CompanionAuthBridgeAndroid.kt:CompanionAuthBridgeAndroid</ID>
-    <ID>TooManyFunctions:CompanionAuthCoordinatorAndroid.kt:CompanionAuthCoordinatorAndroid</ID>
+    <ID>TooManyFunctions:CompanionAuthInitiatorAndroid.kt:CompanionAuthInitiatorAndroid</ID>
+    <ID>TooManyFunctions:CompanionAuthReceiverAndroid.kt:CompanionAuthReceiverAndroid</ID>
     <ID>TooManyFunctions:CompanionAuthSecurityAndroid.kt:CompanionAuthSecurityAndroid</ID>
     <ID>TooManyFunctions:CompanionAuthTransportAndroid.kt:CompanionAuthTransportAndroid</ID>
     <ID>TooManyFunctions:CryptoGenerator.kt:CryptoGenerator</ID>
@@ -2132,14 +2018,13 @@
     <ID>TooManyFunctions:EncryptedTemporarySpillStorageJvmTest.kt:EncryptedTemporarySpillStorageJvmTest</ID>
     <ID>TooManyFunctions:EntitySyncOps.kt:EntitySyncOps&lt;Local : BitwardenService.Has&lt;Local&gt;, Server : Any&gt;</ID>
     <ID>TooManyFunctions:FileServiceAndroid.kt:FileServiceAndroid : FileService</ID>
+    <ID>TooManyFunctions:FileServiceApple.kt:FileServiceApple : FileService</ID>
     <ID>TooManyFunctions:FileServiceImplTest.kt:FileServiceImplTest</ID>
-    <ID>TooManyFunctions:FileServiceIos.kt:FileServiceIos : FileService</ID>
     <ID>TooManyFunctions:FolderSyncOps.kt:FolderSyncOps : EntitySyncOps</ID>
     <ID>TooManyFunctions:GeneratorScreen.kt:com.artemchep.keyguard.feature.generator.GeneratorScreen.kt</ID>
     <ID>TooManyFunctions:GetAttachmentPreviewImplTest.kt:GetAttachmentPreviewImplTest</ID>
     <ID>TooManyFunctions:GpgAgentCryptoJvm.kt:GpgAgentCryptoJvm : GpgAgentCrypto</ID>
     <ID>TooManyFunctions:GpgAgentDecryptTest.kt:GpgAgentDecryptTest</ID>
-    <ID>TooManyFunctions:GpgAgentManager.kt:GpgAgentManager : AgentManager</ID>
     <ID>TooManyFunctions:GpgAgentRequestProcessorImpl.kt:GpgAgentRequestProcessorImpl : GpgAgentRequestProcessor</ID>
     <ID>TooManyFunctions:GpgCertificateInspectorJvm.kt:GpgCertificateInspectorJvm</ID>
     <ID>TooManyFunctions:GpgCertificateInspectorJvm.kt:com.artemchep.keyguard.crypto.GpgCertificateInspectorJvm.kt</ID>
@@ -2155,6 +2040,7 @@
     <ID>TooManyFunctions:GpgToolsScreen.kt:com.artemchep.keyguard.feature.gpgagent.tools.GpgToolsScreen.kt</ID>
     <ID>TooManyFunctions:GpgToolsStateProducer.kt:com.artemchep.keyguard.feature.gpgagent.tools.GpgToolsStateProducer.kt</ID>
     <ID>TooManyFunctions:HomeScreen.kt:com.artemchep.keyguard.feature.home.HomeScreen.kt</ID>
+    <ID>TooManyFunctions:JsonKeyValueStore.kt:JsonKeyValueStore : KeyValueStoreSecureKeyValueStore</ID>
     <ID>TooManyFunctions:KeePassCardCodec.kt:KeePassCardCodec</ID>
     <ID>TooManyFunctions:KeePassDatabasePreparationTest.kt:KeePassDatabasePreparationTest</ID>
     <ID>TooManyFunctions:KeePassDbMutator.kt:KeePassDbMutator</ID>
@@ -2166,12 +2052,11 @@
     <ID>TooManyFunctions:KeePassTotpCodecTest.kt:KeePassTotpCodecTest</ID>
     <ID>TooManyFunctions:KeePassUrlCodec.kt:KeePassUrlCodec</ID>
     <ID>TooManyFunctions:KeePassWriteBackBuffer.kt:KeePassWriteBackBuffer</ID>
-    <ID>TooManyFunctions:KeyguardAutofillService.kt:KeyguardAutofillService : AutofillServiceDIAware</ID>
-    <ID>TooManyFunctions:KeyguardClipboardService.kt:KeyguardClipboardService : ServiceDIAware</ID>
+    <ID>TooManyFunctions:KeyguardAutofillService.kt:KeyguardAutofillService : AutofillServiceKeyguardKoinOwner</ID>
+    <ID>TooManyFunctions:KeyguardClipboardService.kt:KeyguardClipboardService : ServiceKeyguardKoinOwner</ID>
     <ID>TooManyFunctions:Kg2LicenseKeyDecoderTest.kt:Kg2LicenseKeyDecoderTest</ID>
     <ID>TooManyFunctions:LicenseManagerImpl.kt:LicenseManagerImpl : LicenseManager</ID>
     <ID>TooManyFunctions:LocalFolderBackupObjectStore.kt:LocalFolderBackupObjectStore : BackupObjectStore</ID>
-    <ID>TooManyFunctions:OpenPgpReadBouncyCastleDifferentialTest.kt:OpenPgpReadBouncyCastleDifferentialTest</ID>
     <ID>TooManyFunctions:OpenPgpReadBouncyCastleDifferentialTest.kt:com.artemchep.keyguard.crypto.OpenPgpReadBouncyCastleDifferentialTest.kt</ID>
     <ID>TooManyFunctions:OpenPgpWriteBouncyCastleDifferentialTest.kt:OpenPgpWriteBouncyCastleDifferentialTest</ID>
     <ID>TooManyFunctions:OrganizationSyncOps.kt:OrganizationSyncOps : EntitySyncOps</ID>
@@ -2190,9 +2075,9 @@
     <ID>TooManyFunctions:SettingsRepositoryImpl.kt:SettingsRepositoryImpl : SettingsReadWriteRepository</ID>
     <ID>TooManyFunctions:SshAgentIpcComponentTest.kt:SshAgentIpcComponentTest</ID>
     <ID>TooManyFunctions:SshAgentMessagesTest.kt:SshAgentMessagesTest</ID>
-    <ID>TooManyFunctions:SshAgentNotifications.kt:SshAgentNotifications</ID>
+    <ID>TooManyFunctions:AgentBridgeNotifications.kt:AgentBridgeNotifications</ID>
     <ID>TooManyFunctions:SshAgentRequestProcessingTest.kt:SshAgentRequestProcessingTest</ID>
-    <ID>TooManyFunctions:SshAgentService.kt:SshAgentService : ServiceDIAware</ID>
+    <ID>TooManyFunctions:AgentBridgeService.kt:AgentBridgeService : ServiceKeyguardKoinOwner</ID>
     <ID>TooManyFunctions:SshAgentTcpProxyBridge.kt:com.artemchep.keyguard.common.service.sshagent.SshAgentTcpProxyBridge.kt</ID>
     <ID>TooManyFunctions:SshImportCompatibilityCorpusTest.kt:SshImportCompatibilityCorpusTest</ID>
     <ID>TooManyFunctions:SshKeyImportServiceJvmTest.kt:SshKeyImportServiceJvmTest</ID>
@@ -2205,10 +2090,13 @@
     <ID>TooManyFunctions:SyncV2UploadTestFixtures.kt:com.artemchep.keyguard.provider.bitwarden.sync.v2.SyncV2UploadTestFixtures.kt</ID>
     <ID>TooManyFunctions:TextItem.kt:com.artemchep.keyguard.ui.TextItem.kt</ID>
     <ID>TooManyFunctions:Theme.kt:com.artemchep.keyguard.ui.theme.Theme.kt</ID>
+    <ID>TooManyFunctions:VaultFilterEnablementGoldenTest.kt:VaultFilterEnablementGoldenTest</ID>
+    <ID>TooManyFunctions:VaultListFilter.kt:com.artemchep.keyguard.feature.home.vault.screen.VaultListFilter.kt</ID>
     <ID>TooManyFunctions:VaultListItem.kt:com.artemchep.keyguard.feature.home.vault.component.VaultListItem.kt</ID>
+    <ID>TooManyFunctions:VaultListParityTest.kt:VaultListParityTest</ID>
+    <ID>TooManyFunctions:VaultListShared.kt:com.artemchep.keyguard.feature.home.vault.screen.VaultListShared.kt</ID>
     <ID>TooManyFunctions:VaultSearchBenchmarkTest.kt:VaultSearchBenchmarkTest</ID>
     <ID>TooManyFunctions:VaultSearchTrace.kt:com.artemchep.keyguard.feature.home.vault.search.engine.VaultSearchTrace.kt</ID>
-    <ID>TooManyFunctions:VaultViewStateProducer.kt:com.artemchep.keyguard.feature.home.vault.screen.VaultViewStateProducer.kt</ID>
     <ID>TooManyFunctions:WatchtowerScreen.kt:com.artemchep.keyguard.feature.watchtower.WatchtowerScreen.kt</ID>
     <ID>TooManyFunctions:changePasswordAction.kt:com.artemchep.keyguard.feature.home.vault.util.changePasswordAction.kt</ID>
     <ID>TopLevelPropertyNaming:AttachmentPreviewMinimapModel.kt:private const val AttachmentPreviewMinimapExactRowBucketLimit = 128</ID>
@@ -2262,7 +2150,6 @@
     <ID>UnusedParameter:BitwardenLoginTwofaStateProducer.kt:provider: TwoFactorProviderArgument.Authenticator</ID>
     <ID>UnusedParameter:BitwardenLoginTwofaStateProducer.kt:provider: TwoFactorProviderArgument.EmailNewDevice</ID>
     <ID>UnusedParameter:BitwardenLoginTwofaStateProducer.kt:provider: TwoFactorProviderArgument.YubiKey</ID>
-    <ID>UnusedParameter:CipherCrypto.kt:crypto: BitwardenCrCta</ID>
     <ID>UnusedParameter:CipherFilterViewStateProducer.kt:getAccounts: GetAccounts</ID>
     <ID>UnusedParameter:CipherFiltersRoute.kt:CipherFiltersRoute$translator: TranslatorScope</ID>
     <ID>UnusedParameter:CipherUrlCheck.kt:CipherUrlCheckImpl$a: String</ID>
@@ -2271,8 +2158,7 @@
     <ID>UnusedParameter:DuplicatesListStateProducer.kt:clipboardService: ClipboardService</ID>
     <ID>UnusedParameter:EmailLeakRoute.kt:EmailLeakRoute.Companion$translator: TranslatorScope</ID>
     <ID>UnusedParameter:EmailRelayListRoute.kt:EmailRelayListRoute$translator: TranslatorScope</ID>
-    <ID>UnusedParameter:EquivalentDomainsCrypto.kt:crypto: BitwardenCrCta</ID>
-    <ID>UnusedParameter:EquivalentDomainsStateProducer.kt:directDI: DirectDI</ID>
+    <ID>UnusedParameter:EquivalentDomainsStateProducer.kt:koinScope: Scope</ID>
     <ID>UnusedParameter:GeneratorHistoryStateProducer.kt:clipboardService: ClipboardService</ID>
     <ID>UnusedParameter:GeneratorScreen.kt:modifier: Modifier = Modifier</ID>
     <ID>UnusedParameter:GeneratorStateProducer.kt:clipboardService: ClipboardService</ID>
@@ -2313,7 +2199,7 @@
     <ID>UnusedParameter:SendAddStateProducer.kt:getOrganizations: GetOrganizations</ID>
     <ID>UnusedParameter:SendAddStateProducer.kt:getSends: GetSends</ID>
     <ID>UnusedParameter:SendAddStateProducer.kt:getTotpCode: GetTotpCode</ID>
-    <ID>UnusedParameter:SendListFilter.kt:directDI: DirectDI</ID>
+    <ID>UnusedParameter:SendListFilter.kt:koinScope: Scope</ID>
     <ID>UnusedParameter:SendListItemMapping.kt:appIcons: Boolean</ID>
     <ID>UnusedParameter:SendListItemMapping.kt:copy: CopyText</ID>
     <ID>UnusedParameter:SendListItemMapping.kt:websiteIcons: Boolean</ID>
@@ -2334,30 +2220,28 @@
     <ID>UnusedParameter:SendViewStateProducer.kt:retryCipher: RetryCipher</ID>
     <ID>UnusedParameter:SendViewStateProducer.kt:tfaService: TwoFaService</ID>
     <ID>UnusedParameter:SendViewStateProducer.kt:windowCoroutineScope: WindowCoroutineScope</ID>
-    <ID>UnusedParameter:SettingAboutTelegram.kt:directDI: DirectDI</ID>
+    <ID>UnusedParameter:SettingAboutTelegram.kt:koinScope: Scope</ID>
     <ID>UnusedParameter:SettingAutofill.kt:platformWarning: AutofillPlatformWarning.Miui</ID>
     <ID>UnusedParameter:SettingAutofillBlockUri.kt:windowCoroutineScope: WindowCoroutineScope</ID>
-    <ID>UnusedParameter:SettingCrash.kt:directDI: DirectDI</ID>
-    <ID>UnusedParameter:SettingCrashlytics.kt:directDI: DirectDI</ID>
-    <ID>UnusedParameter:SettingExperimental.kt:directDI: DirectDI</ID>
-    <ID>UnusedParameter:SettingFeedbackApp.kt:directDI: DirectDI</ID>
-    <ID>UnusedParameter:SettingGitHub.kt:directDI: DirectDI</ID>
-    <ID>UnusedParameter:SettingGpgAgentLocalStorageInfo.kt:directDI: DirectDI</ID>
-    <ID>UnusedParameter:SettingGpgAgentSetup.kt:directDI: DirectDI</ID>
-    <ID>UnusedParameter:SettingGpgKeyserverSearch.kt:directDI: DirectDI</ID>
+    <ID>UnusedParameter:SettingCrash.kt:koinScope: Scope</ID>
+    <ID>UnusedParameter:SettingCrashlytics.kt:koinScope: Scope</ID>
+    <ID>UnusedParameter:SettingExperimental.kt:koinScope: Scope</ID>
+    <ID>UnusedParameter:SettingFeedbackApp.kt:koinScope: Scope</ID>
+    <ID>UnusedParameter:SettingGitHub.kt:koinScope: Scope</ID>
+    <ID>UnusedParameter:SettingGpgAgentLocalStorageInfo.kt:koinScope: Scope</ID>
+    <ID>UnusedParameter:SettingGpgAgentSetup.kt:koinScope: Scope</ID>
+    <ID>UnusedParameter:SettingGpgKeyserverSearch.kt:koinScope: Scope</ID>
     <ID>UnusedParameter:SettingGpgSettings.kt:windowCoroutineScope: WindowCoroutineScope</ID>
-    <ID>UnusedParameter:SettingLaunchYubiKey.kt:directDI: DirectDI</ID>
-    <ID>UnusedParameter:SettingLogs.kt:directDI: DirectDI</ID>
-    <ID>UnusedParameter:SettingPrivacyPolicy.kt:directDI: DirectDI</ID>
-    <ID>UnusedParameter:SettingRateApp.kt:directDI: DirectDI</ID>
-    <ID>UnusedParameter:SettingSection.kt:directDI: DirectDI</ID>
-    <ID>UnusedParameter:SettingSshAgentLocalStorageInfo.kt:directDI: DirectDI</ID>
-    <ID>UnusedParameter:SettingSshAgentSetup.kt:directDI: DirectDI</ID>
+    <ID>UnusedParameter:SettingLaunchYubiKey.kt:koinScope: Scope</ID>
+    <ID>UnusedParameter:SettingLogs.kt:koinScope: Scope</ID>
+    <ID>UnusedParameter:SettingPrivacyPolicy.kt:koinScope: Scope</ID>
+    <ID>UnusedParameter:SettingRateApp.kt:koinScope: Scope</ID>
+    <ID>UnusedParameter:SettingSection.kt:koinScope: Scope</ID>
+    <ID>UnusedParameter:SettingSshAgentLocalStorageInfo.kt:koinScope: Scope</ID>
+    <ID>UnusedParameter:SettingSshAgentSetup.kt:koinScope: Scope</ID>
     <ID>UnusedParameter:SettingSshSettings.kt:windowCoroutineScope: WindowCoroutineScope</ID>
-    <ID>UnusedParameter:SettingUrlOverride.kt:directDI: DirectDI</ID>
-    <ID>UnusedParameter:SshAgentGetListContent.kt:onDismiss: () -&gt; Unit</ID>
-    <ID>UnusedParameter:SshAgentGetListContent.kt:request: SshAgentGetListRequest</ID>
-    <ID>UnusedParameter:SshRequestNotificationActionReceiver.kt:SshRequestNotificationActionReceiver$context: Context</ID>
+    <ID>UnusedParameter:SettingUrlOverride.kt:koinScope: Scope</ID>
+    <ID>UnusedParameter:AgentRequestNotificationActionReceiver.kt:AgentRequestNotificationActionReceiver$context: Context</ID>
     <ID>UnusedParameter:SyncDiffer.kt:SyncDiffer$dateNormalizer: (Instant) -&gt; Long</ID>
     <ID>UnusedParameter:SyncStateProducer.kt:getCollections: GetCollections</ID>
     <ID>UnusedParameter:SyncStateProducer.kt:getOrganizations: GetOrganizations</ID>
@@ -2375,7 +2259,7 @@
     <ID>UnusedParameter:VaultRecentStateProducer.kt:clearVaultSession: ClearVaultSession</ID>
     <ID>UnusedParameter:VaultRecentStateProducer.kt:clipboardService: ClipboardService</ID>
     <ID>UnusedParameter:VaultRecentStateProducer.kt:dateFormatter: DateFormatter</ID>
-    <ID>UnusedParameter:VaultRecentStateProducer.kt:directDI: DirectDI</ID>
+    <ID>UnusedParameter:VaultRecentStateProducer.kt:koinScope: Scope</ID>
     <ID>UnusedParameter:VaultRecentStateProducer.kt:getAccounts: GetAccounts</ID>
     <ID>UnusedParameter:VaultRecentStateProducer.kt:getCanWrite: GetCanWrite</ID>
     <ID>UnusedParameter:VaultRecentStateProducer.kt:getCollections: GetCollections</ID>
@@ -2410,11 +2294,8 @@
     <ID>WildcardImport:CredentialGetUnlockActivity.kt:import androidx.compose.foundation.layout.*</ID>
     <ID>WildcardImport:CredentialGetUnlockActivity.kt:import androidx.compose.material3.*</ID>
     <ID>WildcardImport:CredentialGetUnlockActivity.kt:import androidx.compose.runtime.*</ID>
-    <ID>WildcardImport:CredentialGetUnlockActivity.kt:import org.kodein.di.*</ID>
-    <ID>WildcardImport:DSecret.kt:import androidx.compose.material.icons.outlined.*</ID>
     <ID>WildcardImport:FileWatcherServiceAndroid.kt:import kotlinx.coroutines.*</ID>
     <ID>WildcardImport:GeneratorActivity.kt:import androidx.compose.runtime.*</ID>
-    <ID>WildcardImport:GeneratorActivity.kt:import org.kodein.di.*</ID>
     <ID>WildcardImport:KeyguardAutofillService.kt:import android.service.autofill.*</ID>
     <ID>WildcardImport:KeyguardAutofillService.kt:import arrow.core.*</ID>
     <ID>WildcardImport:KeyguardAutofillService.kt:import com.artemchep.keyguard.common.io.*</ID>
@@ -2426,15 +2307,12 @@
     <ID>WildcardImport:OtpMigrationParser.kt:import io.ktor.http.*</ID>
     <ID>WildcardImport:PasskeyCreateActivity.kt:import androidx.compose.material3.*</ID>
     <ID>WildcardImport:PasskeyCreateActivity.kt:import androidx.compose.runtime.*</ID>
-    <ID>WildcardImport:PasskeyCreateActivity.kt:import org.kodein.di.*</ID>
     <ID>WildcardImport:PasskeyGetActivity.kt:import androidx.compose.foundation.layout.*</ID>
     <ID>WildcardImport:PasskeyGetActivity.kt:import androidx.compose.material3.*</ID>
     <ID>WildcardImport:PasskeyGetActivity.kt:import androidx.compose.runtime.*</ID>
-    <ID>WildcardImport:PasskeyGetActivity.kt:import org.kodein.di.*</ID>
     <ID>WildcardImport:ReadWordlistFromUrlImpl.kt:import io.ktor.client.*</ID>
     <ID>WildcardImport:ReadWordlistFromUrlImpl.kt:import io.ktor.client.request.*</ID>
     <ID>WildcardImport:ReadWordlistFromUrlImpl.kt:import io.ktor.client.statement.*</ID>
-    <ID>WildcardImport:ScanQrScreen.kt:import androidx.compose.runtime.*</ID>
     <ID>WildcardImport:SshAgentIpcComponentTest.kt:import kotlinx.coroutines.*</ID>
     <ID>WildcardImport:SshAgentManager.kt:import kotlinx.coroutines.*</ID>
     <ID>WildcardImport:ToastComposable.kt:import androidx.compose.runtime.*</ID>
@@ -2442,7 +2320,5 @@
     <ID>WildcardImport:WatchtowerSyncerImpl.kt:import io.ktor.http.*</ID>
     <ID>WildcardImport:http.kt:import io.ktor.client.statement.*</ID>
     <ID>WildcardImport:http.kt:import io.ktor.http.*</ID>
-<ID>LongMethod:AndroidIpcApprovalStoreTest.kt:AndroidIpcApprovalStoreTest$@Test fun `authorization is single use and bound to the complete caller identity`</ID>
-<ID>MatchingDeclarationName:VaultAttachmentSelection.kt:VaultAttachmentSelectionResult</ID>
   </CurrentIssues>
 </SmellBaseline>

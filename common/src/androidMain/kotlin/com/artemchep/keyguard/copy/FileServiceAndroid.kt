@@ -6,6 +6,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import androidx.core.net.toUri
+import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.common.service.file.AtomicFileWriteOutcome
 import com.artemchep.keyguard.common.service.file.FileAccessToken
 import com.artemchep.keyguard.common.service.file.FileMetadata
@@ -19,8 +20,6 @@ import kotlinx.io.Source
 import kotlinx.io.asSink
 import kotlinx.io.asSource
 import kotlinx.io.buffered
-import org.kodein.di.DirectDI
-import org.kodein.di.instance
 
 class FileServiceAndroid(
     private val context: Context,
@@ -31,12 +30,6 @@ class FileServiceAndroid(
         // providers may or may not truncate for that mode.
         private const val WRITE_MODE_TRUNCATE = "wt"
     }
-
-    constructor(
-        directDI: DirectDI,
-    ) : this(
-        context = directDI.instance<Application>(),
-    )
 
     override fun exists(uri: String): Boolean {
         val parsedUri = uri.toUri()
@@ -184,8 +177,12 @@ class FileServiceAndroid(
         return when (parsedUri.scheme) {
             "file" -> localFileService.delete(uri)
             else -> {
-                runCatching {
-                    context.contentResolver.delete(parsedUri, null, null) > 0
+                runCatchingNonFatal {
+                    if (DocumentsContract.isDocumentUri(context, parsedUri)) {
+                        DocumentsContract.deleteDocument(context.contentResolver, parsedUri)
+                    } else {
+                        context.contentResolver.delete(parsedUri, null, null) > 0
+                    }
                 }.getOrDefault(false)
             }
         }

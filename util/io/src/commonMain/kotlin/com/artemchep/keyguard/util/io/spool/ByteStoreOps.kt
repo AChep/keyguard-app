@@ -4,27 +4,45 @@ import kotlinx.io.IOException
 import kotlinx.io.Sink
 import kotlinx.io.Source
 
-private const val BYTE_SNAPSHOT_TRANSFER_BYTES = 64 * 1024
+internal const val BYTE_SNAPSHOT_TRANSFER_BYTES = 64 * 1024
 private const val MAX_CONSECUTIVE_ZERO_READS = 16
 
+/** Validates the arguments of [ByteSnapshotReader.readAt]. */
+fun requireSnapshotReadRange(position: Long, data: ByteArray, startIndex: Int, endIndex: Int) {
+    require(position >= 0L) { "Snapshot read position must not be negative" }
+    require(startIndex >= 0 && endIndex >= startIndex && endIndex <= data.size) {
+        "Snapshot read array range is invalid"
+    }
+}
+
 /** Copies this snapshot without taking ownership of [output]. */
-fun ByteSnapshot.copyTo(output: Sink) {
+fun ByteSnapshot.copyTo(output: Sink, checkCancellation: () -> Unit = {}) {
+    checkCancellation()
     openSource().use { input ->
         input.copyTo(
             output = output,
             transfer = ByteArray(BYTE_SNAPSHOT_TRANSFER_BYTES),
+            checkCancellation = checkCancellation,
         )
     }
 }
 
-private fun Source.copyTo(
+/**
+ * Copies this source to [output] until it is exhausted, without taking
+ * ownership of either. The [transfer] buffer is zeroed afterwards.
+ */
+fun Source.copyTo(
     output: Sink,
-    transfer: ByteArray,
+    transfer: ByteArray = ByteArray(BYTE_SNAPSHOT_TRANSFER_BYTES),
+    checkCancellation: () -> Unit = {},
 ) {
     var consecutiveZeroReads = 0
     try {
-        var length = readAtMostTo(transfer)
-        while (length >= 0) {
+        while (true) {
+            checkCancellation()
+            val length = readAtMostTo(transfer)
+            checkCancellation()
+            if (length < 0) break
             if (length == 0) {
                 consecutiveZeroReads += 1
                 if (consecutiveZeroReads > MAX_CONSECUTIVE_ZERO_READS) {
@@ -34,7 +52,6 @@ private fun Source.copyTo(
                 consecutiveZeroReads = 0
                 output.write(transfer, 0, length)
             }
-            length = readAtMostTo(transfer)
         }
     } finally {
         transfer.fill(0)
@@ -59,13 +76,18 @@ inline fun ByteStoreWriter.buildSnapshot(write: (Sink) -> Unit): ByteSnapshot =
  */
 inline fun <T> ByteStoreWriter.stageTo(
     output: Sink,
+    noinline checkCancellation: () -> Unit = {},
     write: (Sink) -> T,
 ): T = use { writer ->
+    checkCancellation()
     val result = writer.sink().use(write)
+    checkCancellation()
     writer.seal().use { snapshot ->
-        snapshot.copyTo(output)
+        snapshot.copyTo(output, checkCancellation)
     }
+    checkCancellation()
     output.flush()
+    checkCancellation()
     result
 }
 

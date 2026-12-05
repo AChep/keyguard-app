@@ -2,24 +2,17 @@ package com.artemchep.keyguard.common
 
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.model.MasterSession
-import com.artemchep.keyguard.common.service.logging.LogLevel
-import com.artemchep.keyguard.common.service.logging.LogRepository
+import com.artemchep.keyguard.common.service.release.AppUpdateWorker
+import com.artemchep.keyguard.common.service.vault.testDomainSessionAccess
 import com.artemchep.keyguard.common.usecase.GetVaultSession
 import com.artemchep.keyguard.common.usecase.UpdateVersionLog
 import com.artemchep.keyguard.platform.lifecycle.LeLifecycleState
+import com.artemchep.keyguard.test.RecordingLogRepository
 import com.artemchep.keyguard.util.io.FileSystemFailure
 import com.artemchep.keyguard.util.io.FileSystemFailureKind
 import com.artemchep.keyguard.util.io.LocalPath
 import com.artemchep.keyguard.util.io.artifact.SweepReport
 import com.artemchep.keyguard.util.io.artifact.SweepStatus
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.async
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -30,6 +23,16 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TemporaryArtifactMaintenanceTest {
@@ -37,11 +40,14 @@ class TemporaryArtifactMaintenanceTest {
     fun `app worker schedules maintenance once after its startup delay`() = runTest {
         var maintenanceCalls = 0
         val worker = AppWorkerIm(
+            appWorkerSessionAccess = testDomainSessionAccess(),
+            pendingUsageHistorySessionAccess = testDomainSessionAccess(),
             getVaultSession = EmptyGetVaultSession,
             updateVersionLog = NoOpUpdateVersionLog,
             temporaryArtifactMaintenance = TemporaryArtifactMaintenance {
                 maintenanceCalls += 1
             },
+            appUpdateWorker = NoOpAppUpdateWorker,
             pendingUsageHistoryEnabled = false,
         )
         val job = worker.launch(
@@ -66,7 +72,7 @@ class TemporaryArtifactMaintenanceTest {
         val privatePath = "/private/secret/keyguard"
         val cachePath = LocalPath("/cache/keyguard")
         val swept = mutableListOf<LocalPath>()
-        val logs = RecordingMaintenanceLogRepository()
+        val logs = RecordingLogRepository()
         val maintenance = maintenance(
             roots = listOf(
                 TemporaryArtifactRoot("private-temporary") {
@@ -99,7 +105,7 @@ class TemporaryArtifactMaintenanceTest {
     fun `duplicate resolved roots are swept once`() = runTest {
         val directory = LocalPath("/same/root")
         var sweepCount = 0
-        val logs = RecordingMaintenanceLogRepository()
+        val logs = RecordingLogRepository()
         val maintenance = maintenance(
             roots = listOf(
                 TemporaryArtifactRoot("private-temporary") { directory },
@@ -138,7 +144,7 @@ class TemporaryArtifactMaintenanceTest {
         )
         val requestedAges = mutableListOf<Duration>()
         val delays = mutableListOf<Duration>()
-        val logs = RecordingMaintenanceLogRepository()
+        val logs = RecordingLogRepository()
         val maintenance = maintenance(
             roots = listOf(
                 TemporaryArtifactRoot("cache") { LocalPath("/cache") },
@@ -191,7 +197,7 @@ class TemporaryArtifactMaintenanceTest {
         val completedWithoutWaiting = CompletableDeferred<Unit>()
         val delayedRoot = LocalPath("/busy")
         val readyRoot = LocalPath("/ready")
-        val logs = RecordingMaintenanceLogRepository()
+        val logs = RecordingLogRepository()
         val maintenance = maintenance(
             roots = listOf(
                 TemporaryArtifactRoot("busy") { delayedRoot },
@@ -238,7 +244,7 @@ class TemporaryArtifactMaintenanceTest {
         val leakedPath = "/private/do-not-log"
         var attempts = 0
         val delays = mutableListOf<Duration>()
-        val logs = RecordingMaintenanceLogRepository()
+        val logs = RecordingLogRepository()
         val maintenance = maintenance(
             roots = listOf(
                 TemporaryArtifactRoot("private-temporary") { LocalPath(leakedPath) },
@@ -273,7 +279,7 @@ class TemporaryArtifactMaintenanceTest {
             sweeper = { _, _ ->
                 throw CancellationException("cancel maintenance")
             },
-            logs = RecordingMaintenanceLogRepository(),
+            logs = RecordingLogRepository(),
             retryDelay = {
                 delayCalls += 1
             },
@@ -299,7 +305,7 @@ class TemporaryArtifactMaintenanceTest {
                 },
             ),
             sweeper = { _, _ -> completeReport() },
-            logs = RecordingMaintenanceLogRepository(),
+            logs = RecordingLogRepository(),
         )
 
         assertFailsWith<AssertionError> {
@@ -321,7 +327,7 @@ class TemporaryArtifactMaintenanceTest {
                 attempts += 1
                 busyReport()
             },
-            logs = RecordingMaintenanceLogRepository(),
+            logs = RecordingLogRepository(),
             retryDelay = {
                 delayStarted.complete(Unit)
                 neverResume.await()
@@ -344,7 +350,7 @@ class TemporaryArtifactMaintenanceTest {
     private fun maintenance(
         roots: List<TemporaryArtifactRoot>,
         sweeper: suspend (LocalPath, Duration) -> SweepReport,
-        logs: RecordingMaintenanceLogRepository,
+        logs: RecordingLogRepository,
         retryDelay: suspend (Duration) -> Unit = {},
         retryDelays: List<Duration> = listOf(1.seconds, 2.seconds),
     ) = TemporaryArtifactMaintenanceImpl(
@@ -354,25 +360,6 @@ class TemporaryArtifactMaintenanceTest {
         retryDelay = retryDelay,
         retryDelays = retryDelays,
     )
-}
-
-private class RecordingMaintenanceLogRepository : LogRepository {
-    val entries = mutableListOf<MaintenanceLogEntry>()
-
-    val messages: List<String>
-        get() = entries.map { entry -> entry.message }
-
-    override suspend fun add(
-        tag: String,
-        message: String,
-        level: LogLevel,
-    ) {
-        entries += MaintenanceLogEntry(
-            tag = tag,
-            message = message,
-            level = level,
-        )
-    }
 }
 
 private object EmptyGetVaultSession : GetVaultSession {
@@ -386,11 +373,9 @@ private object NoOpUpdateVersionLog : UpdateVersionLog {
     override fun invoke(): IO<Unit> = {}
 }
 
-private data class MaintenanceLogEntry(
-    val tag: String,
-    val message: String,
-    val level: LogLevel,
-)
+private object NoOpAppUpdateWorker : AppUpdateWorker {
+    override fun launch(scope: CoroutineScope): Job = Job()
+}
 
 private fun completeReport(
     candidateNames: ULong = 0uL,

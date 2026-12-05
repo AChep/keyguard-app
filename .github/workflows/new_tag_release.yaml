@@ -7,51 +7,70 @@ on:
 
 jobs:
   # Generates variations of the changelog
+  #   - changelog-commits.json: structured commits and resolved comparison refs
   #   - changelog-raw.md: all git commits
   #   - changelog-summary.md: short summary using LLM
-  #   - changelog-full.md: long summary using LLM + raw
+  #   - changelog-summaries/<platform>.md: short summary of the changes for one platform using LLM
+  #   - changelog-full.md: full release notes using LLM + referenced issue titles
+  #
+  # To rewrite the notes of a published release, run regenerate_release_notes.yaml.
   generate-changelog:
     name: "Generate changelog"
+    if: startsWith(github.ref, 'refs/tags/r')
     runs-on: ubuntu-slim
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
     steps:
       - name: "Checkout"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           submodules: recursive
+          fetch-depth: 0
+      - uses: ./.github/actions/setup_python
       - name: "Generate changelog"
-        id: changelog
-        uses: metcalfc/changelog-generator@0440d0932f9a0dd1cc9ecd8412830761351323bd
-        with:
-          myToken: ${{ secrets.GITHUB_TOKEN }}
-      - name: "Print changelog"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cat << "EOF"
-          ${{ steps.changelog.outputs.changelog }}
-          EOF
+          python .github/get_release_commits.py \
+            --output changelog-commits.json \
+            --markdown-output changelog-raw.md
+      - name: "Print changelog"
+        run: cat changelog-raw.md
       - run: pip install -r .github/get_release_changelog_summary.requirements.txt
       - name: "Generate release notes"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GEMINI_API_TOKEN: ${{ secrets.GEMINI_API_TOKEN }}
         run: |
-          cat << "EOF" > changelog-raw.md
-          ${{ steps.changelog.outputs.changelog }}
-          EOF
           python .github/get_release_changelog_summary.py \
-            changelog-raw.md \
-            --token "${{ secrets.GEMINI_API_TOKEN }}" \
+            changelog-commits.json \
+            --token "$GEMINI_API_TOKEN" \
             --output changelog-summary.md \
-            --full-output changelog-full.md
+            --full-output changelog-full.md \
+            --platform-output-dir changelog-summaries
       - name: "Print summary"
         run: |
           cat changelog-summary.md
+      - name: "Print platform summaries"
+        run: |
+          for file in changelog-summaries/*.md; do
+            echo "== $file"
+            cat "$file"
+          done
       - name: "Print full release notes"
         run: |
           cat changelog-full.md
       - name: "Upload"
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: changelog
           path: |
+            changelog-commits.json
             changelog-raw.md
             changelog-summary.md
+            changelog-summaries/
             changelog-full.md
   # Generates versions.json with historical data taken from
   # AChep/keyguard-version and new data for the new release tag.
@@ -61,6 +80,7 @@ jobs:
   #   - version-semantic: semantic version (e.g. 2.0.3)
   #   - version-tag: tag version (e.g. r20251230.1)
   #   - release-name: combined version name (e.g. v2.0.3-20251230.1)
+#   - version-msix: MSIX package version, unique per tag (e.g. 2.0.300.0)
   generate-versions:
     name: "Generate versions"
     runs-on: ubuntu-slim
@@ -72,6 +92,8 @@ jobs:
       version-tag: ${{ steps.producer.outputs.version_tag }}
       # combines the semantic and tag versions
       release-name: ${{ steps.producer.outputs.release_name }}
+      # 4-part MSIX package version (e.g. 3.1.2.0)
+      version-msix: ${{ steps.msix.outputs.version_msix }}
     steps:
       - name: "Checkout"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -85,7 +107,7 @@ jobs:
           repository: AChep/keyguard-version
           token: ${{ secrets.GITHUB_TOKEN }}
       - name: "Download changelog"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: changelog
           path: artifacts-changelog
@@ -97,10 +119,12 @@ jobs:
           VERSION_TAG_NO_PREFIX="${VERSION_TAG#r}"
           RELEASE_NAME="v${VERSION_SEMANTIC}-${VERSION_TAG_NO_PREFIX}"
           DATE=$(echo "$VERSION_TAG" | sed -E 's/^r([0-9]{4})([0-9]{2})([0-9]{2}).*$/\1-\2-\3/')
-          echo "version_semantic=$VERSION_SEMANTIC" >> $GITHUB_OUTPUT
-          echo "version_tag=$VERSION_TAG" >> $GITHUB_OUTPUT
-          echo "release_name=$RELEASE_NAME" >> $GITHUB_OUTPUT
-          echo "date=$DATE" >> $GITHUB_OUTPUT
+          {
+            echo "version_semantic=$VERSION_SEMANTIC"
+            echo "version_tag=$VERSION_TAG"
+            echo "release_name=$RELEASE_NAME"
+            echo "date=$DATE"
+          } >> "$GITHUB_OUTPUT"
       - name: "Produce versions.json"
         run: |
           python keyguard-app/.github/update_versions_json.py keyguard-version/versions.json \
@@ -108,14 +132,23 @@ jobs:
             --semantic_version ${{ steps.producer.outputs.version_semantic }} \
             --tag_version ${{ steps.producer.outputs.version_tag }} \
             --changelog_summary_file artifacts-changelog/changelog-summary.md \
+            --changelog_summaries_dir artifacts-changelog/changelog-summaries \
             --changelog_raw_file artifacts-changelog/changelog-raw.md
+      - name: "Produce MSIX version"
+        id: msix
+        run: |
+          VERSION_MSIX=$(python keyguard-app/.github/get_msix_version.py keyguard-version/versions.json \
+            --semantic_version ${{ steps.producer.outputs.version_semantic }} \
+            --tag_version ${{ steps.producer.outputs.version_tag }})
+          echo "version_msix=$VERSION_MSIX" >> "$GITHUB_OUTPUT"
       - name: "Upload versions.json"
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: versions
           path: keyguard-version/versions.json
   generate-versions-code-google-play-store:
     name: "Generate versions code for Google Play Store"
+    if: startsWith(github.ref, 'refs/tags/r')
     runs-on: ubuntu-slim
     outputs:
       wear-version-code: ${{ steps.producer.outputs.wear_version_code }}
@@ -134,9 +167,10 @@ jobs:
           python .github/scripts/versioning/fetch_version.py --package-name com.artemchep.keyguard --credentials service-account-google.json --output play-store-versions.json
           WEAR_VERSION_CODE=$(jq -r '.wear_version_code' play-store-versions.json)
           ANDROID_VERSION_CODE=$(jq -r '.android_version_code' play-store-versions.json)
-          echo "wear_version_code=$WEAR_VERSION_CODE" >> $GITHUB_OUTPUT
-          echo "android_version_code=$ANDROID_VERSION_CODE" >> $GITHUB_OUTPUT
+          echo "wear_version_code=$WEAR_VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "android_version_code=$ANDROID_VERSION_CODE" >> "$GITHUB_OUTPUT"
   build-macos-app:
+    if: startsWith(github.ref, 'refs/tags/r')
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -144,12 +178,20 @@ jobs:
         include:
           - runner: macos-15
             arch: apple
+            native-arch: aarch64
             rust-target: aarch64-apple-darwin
           - runner: macos-15-intel
             arch: intel
+            native-arch: x86_64
             rust-target: x86_64-apple-darwin
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Google Drive sign-in. Without these, the app hides Google Drive.
+      ORG_GRADLE_PROJECT_googleDriveDesktopClientId: ${{ secrets.GOOGLE_DRIVE_DESKTOP_CLIENT_ID }}
+      ORG_GRADLE_PROJECT_googleDriveDesktopClientSecret: ${{ secrets.GOOGLE_DRIVE_DESKTOP_CLIENT_SECRET }}
+      # Google's file picker, which opens databases that Keyguard did not create.
+      ORG_GRADLE_PROJECT_googleDrivePickerApiKey: ${{ secrets.GOOGLE_DRIVE_PICKER_API_KEY }}
+      ORG_GRADLE_PROJECT_googleDrivePickerAppId: ${{ secrets.GOOGLE_DRIVE_PICKER_APP_ID }}
     steps:
       - name: "Checkout"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -162,15 +204,17 @@ jobs:
         uses: ./.github/actions/setup_rust
         with:
           targets: ${{ matrix.rust-target }}
-      - name: "Prefetch locked native crypto graph"
-        run: cargo fetch --manifest-path util/crypto/rust/Cargo.toml --locked
+          cache-key: desktop
+      - uses: ./.github/actions/prefetch_native
+        with:
+          profile: desktop
       - uses: ./.github/actions/setup_protobuf
       - uses: ./.github/actions/build_desktop_licenses
       - name: "Decode signing certificate"
         run: |
           echo ${{ secrets.CERT_B64 }} | base64 -d | zcat > desktopApp/macos-dev.cer
       - name: "Import signing certificate"
-        uses: apple-actions/import-codesign-certs@5142e029c445c10ffc7149d172e540235a065466
+        uses: apple-actions/import-codesign-certs@288b8ec97b82c66b6f2a6baaf7acc8dfbcbe331c
         with:
           p12-filepath: desktopApp/macos-dev.cer
           p12-password: ${{ secrets.CERT_PASSWD }}
@@ -181,43 +225,23 @@ jobs:
         run: |
           echo "" >> gradle.properties
           echo "cert_identity=${{ secrets.CERT_IDENTITY }}" >> gradle.properties
-      - name: "Setup notarization config"
-        run: |
-          echo "" >> gradle.properties
-          echo "notarization_apple_id=${{ secrets.NOTARIZATION_APPLE_ID }}" >> gradle.properties
-          echo "notarization_password=${{ secrets.NOTARIZATION_PASSWD }}" >> gradle.properties
-          echo "notarization_asc_provider=${{ secrets.NOTARIZATION_ASC_PROVIDER }}" >> gradle.properties
       - name: "Build release app image"
         run: >-
           ./gradlew
           :desktopApp:createReleaseDistributable
-          -Pkeyguard.nativeCrypto.cargoOffline=true
-      - name: "Inspect bundled native crypto"
+          -Pkeyguard.nativeCargo.cargoOffline=true
+      - name: "Verify native code signing"
+        shell: bash
         run: |
-          set -euo pipefail
-
-          APP_RESOURCES_DIR="desktopApp/build/compose/binaries/main-release/app/Keyguard.app/Contents/app/resources"
-          NATIVE_CRYPTO_BINARY="$APP_RESOURCES_DIR/libkeyguard_crypto_jni.dylib"
-
-          test -f "$NATIVE_CRYPTO_BINARY"
-
-          ls -l "$NATIVE_CRYPTO_BINARY"
-          python scripts/inspect_native_crypto_desktop.py "$NATIVE_CRYPTO_BINARY"
-          python scripts/check_bouncycastle_policy.py --artifact desktopApp/build/compose/binaries/main-release/app
-          codesign --verify --strict --verbose=2 "$NATIVE_CRYPTO_BINARY"
-          codesign --display --verbose=2 "$NATIVE_CRYPTO_BINARY"
-      - name: "Call native crypto through release app resources"
-        run: >-
-          python3 scripts/run_native_crypto_desktop_package_smoke.py
-          desktopApp/build/compose/binaries/main-release/app
-      - name: "Build and notarize DMG"
+          codesign --verify --strict --verbose=2 \
+            desktopApp/build/compose/binaries/main-release/app/Keyguard.app
+      - name: "Build DMG"
         run: >-
           ./gradlew
           :desktopApp:packageReleaseDmg
-          :desktopApp:notarizeReleaseDmg
           -x :desktopApp:createReleaseDistributable
-          -Pkeyguard.nativeCrypto.cargoOffline=true
-      - name: "Mount DMG and call packaged native crypto"
+          -Pkeyguard.nativeCargo.cargoOffline=true
+      - name: "Verify final DMG native bundle"
         shell: bash
         run: |
           set -euo pipefail
@@ -239,37 +263,76 @@ jobs:
           mounted=true
           apps=("$mount_point"/*.app)
           test "${#apps[@]}" -eq 1
-          resources_dir="${apps[0]}/Contents/app/resources"
-          native_crypto_binary="$resources_dir/libkeyguard_crypto_jni.dylib"
-          test -f "$native_crypto_binary"
-          for helper in keyguard-ssh-agent keyguard-gpg-agent keyguard-lib; do
-            test -x "$resources_dir/$helper"
-          done
-          python3 scripts/inspect_native_crypto_desktop.py "$native_crypto_binary"
-          python3 scripts/run_native_crypto_desktop_package_smoke.py "$mount_point"
-          python3 scripts/check_bouncycastle_policy.py --artifact "$mount_point"
+          python3 scripts/verify_native_bundle.py desktop "$mount_point" \
+            --platform macos --arch "${{ matrix.native-arch }}"
       - name: "Upload logs"
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
-          name: logs-mac-${{ matrix.arch }}
+          name: logs-mac-${{ matrix.arch }}-build-${{ github.run_attempt }}
           path: desktopApp/build/compose/logs/**/*.txt
           retention-days: 30
       - name: "Upload binaries"
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: binaries-mac-${{ matrix.arch }}
           path: desktopApp/build/compose/binaries/main-release/**
+          overwrite: true
           retention-days: 1
       - name: "Add a suffix to the artifacts"
         run: |
           cd desktopApp/build/compose/binaries/main-release/dmg
-          for f in * ; do mv -- "$f" "$(echo $f | sed -nE 's/^(.*)(\..*)$/\1-${{ matrix.arch }}\2/p')" ; done
-      - name: "Upload .dmg"
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+          for f in * ; do mv -- "$f" "$(echo "$f" | sed -nE 's/^(.*)(\..*)$/\1-${{ matrix.arch }}\2/p')" ; done
+      - name: "Upload DMG for notarization"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: notarization-input-mac-${{ matrix.arch }}
+          path: desktopApp/build/compose/binaries/main-release/dmg/*.dmg
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+  notarize-macos-app:
+    runs-on: macos-15
+    needs:
+      - build-macos-app
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [apple, intel]
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: "Download signed DMG"
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: notarization-input-mac-${{ matrix.arch }}
+          path: artifacts
+      - name: "Notarize and staple DMG"
+        shell: bash
+        env:
+          NOTARIZATION_APPLE_ID: ${{ secrets.NOTARIZATION_APPLE_ID }}
+          NOTARIZATION_PASSWD: ${{ secrets.NOTARIZATION_PASSWD }}
+          NOTARIZATION_ASC_PROVIDER: ${{ secrets.NOTARIZATION_ASC_PROVIDER }}
+        run: bash .github/notarize_macos_dmg.sh artifacts notarization-logs
+      - name: "Upload notarization logs"
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: logs-mac-${{ matrix.arch }}-notarization-${{ github.run_attempt }}
+          path: notarization-logs/
+          retention-days: 30
+      - name: "Upload notarized DMG"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: app-mac-${{ matrix.arch }}
-          path: desktopApp/build/compose/binaries/main-release/dmg/*.dmg
+          path: artifacts/*.dmg
+          if-no-files-found: error
+          overwrite: true
           retention-days: 1
   build-linux-app:
     runs-on: ${{ matrix.runner }}
@@ -278,12 +341,19 @@ jobs:
     strategy:
       matrix:
         include:
-          - runner: ubuntu-latest
+          - runner: ubuntu-22.04
             arch: x86_64
             rust-target: x86_64-unknown-linux-gnu
-          - runner: ubuntu-24.04-arm
+          - runner: ubuntu-22.04-arm
             arch: aarch64
             rust-target: aarch64-unknown-linux-gnu
+    env:
+      # Google Drive sign-in. Without these, the app hides Google Drive.
+      ORG_GRADLE_PROJECT_googleDriveDesktopClientId: ${{ secrets.GOOGLE_DRIVE_DESKTOP_CLIENT_ID }}
+      ORG_GRADLE_PROJECT_googleDriveDesktopClientSecret: ${{ secrets.GOOGLE_DRIVE_DESKTOP_CLIENT_SECRET }}
+      # Google's file picker, which opens databases that Keyguard did not create.
+      ORG_GRADLE_PROJECT_googleDrivePickerApiKey: ${{ secrets.GOOGLE_DRIVE_PICKER_API_KEY }}
+      ORG_GRADLE_PROJECT_googleDrivePickerAppId: ${{ secrets.GOOGLE_DRIVE_PICKER_APP_ID }}
     steps:
       - name: "Checkout"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -295,8 +365,10 @@ jobs:
         uses: ./.github/actions/setup_rust
         with:
           targets: ${{ matrix.rust-target }}
-      - name: "Prefetch locked native crypto graph"
-        run: cargo fetch --manifest-path util/crypto/rust/Cargo.toml --locked
+          cache-key: desktop
+      - uses: ./.github/actions/prefetch_native
+        with:
+          profile: desktop
       - uses: ./.github/actions/setup_protobuf
       - uses: ./.github/actions/setup_linux_desktop
       - name: "Setup build env"
@@ -305,7 +377,7 @@ jobs:
           git config --global --add safe.directory "$(pwd)"
           python .github/setup_gradle_properties_release.py "tag=$GITHUB_REF_NAME"
       - name: "Download versions"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: versions
           path: artifacts-changelog
@@ -320,128 +392,372 @@ jobs:
       - uses: ./.github/actions/build_desktop_licenses
       - name: "Build"
         run: >-
+          xvfb-run -a
           ./gradlew
           :desktopApp:packageReleaseDistributable
-          -Pkeyguard.nativeCrypto.cargoOffline=true
+          -Pkeyguard.nativeCargo.cargoOffline=true
+      - name: "Move binaries into the template directory"
+        id: linux-package
+        shell: bash
+        env:
+          LINUX_ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          tarballs=(desktopApp/build/distributions/*-linux-"$LINUX_ARCH".tar.gz)
+          test "${#tarballs[@]}" -eq 1
+          echo "tarball=${tarballs[0]}" >> "$GITHUB_OUTPUT"
+          mkdir -p "desktopApp/flatpak/app-$LINUX_ARCH"
+          tar -xzf "${tarballs[0]}" -C "desktopApp/flatpak/app-$LINUX_ARCH" --strip-components=1
+      - name: "Verify release tarball native bundle"
+        run: >-
+          python3 scripts/verify_native_bundle.py desktop
+          desktopApp/flatpak/app-${{ matrix.arch }}
+          --platform linux --arch ${{ matrix.arch }}
       - name: 'Upload .tar'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: app-linux-${{ matrix.arch }}
           path: |
             desktopApp/build/distributions/*.tar.gz
-      - name: "Move binaries into the template directory"
-        run: |
-          mkdir -p desktopApp/flatpak/app-${{ matrix.arch }}/
-          tar -xvzf $(find . -type f -regex '\./desktopApp/build/distributions/.*\.tar.gz') -C desktopApp/flatpak/app-${{ matrix.arch }}/ --strip-components=1
-      - name: "Inspect packaged native crypto"
-        shell: bash
-        run: |
-          mapfile -t libraries < <(find desktopApp/flatpak/app-${{ matrix.arch }} -type f -name 'libkeyguard_crypto_jni.so')
-          test "${#libraries[@]}" -eq 1
-          python scripts/inspect_native_crypto_desktop.py "${libraries[0]}"
-          python scripts/check_bouncycastle_policy.py --artifact desktopApp/flatpak/app-${{ matrix.arch }}
-      - name: "Call native crypto through packaged Desktop resources"
-        run: >-
-          python3 scripts/run_native_crypto_desktop_package_smoke.py
-          desktopApp/flatpak/app-${{ matrix.arch }}
-      - name: "Get Flatpak runtime version -install dependencies"
-        run: pip install -r .github/get_flatpak_runtime_version.requirements.txt
-      - name: "Get Flatpak runtime version"
-        id: get-flatpak-runtime-version
-        run: echo "version=$(python .github/get_flatpak_runtime_version.py desktopApp/flatpak/com.artemchep.keyguard.yml)" >> $GITHUB_OUTPUT
-      - name: "Setup Flatpak"
-        run: |
-          sudo apt-get update
-          sudo apt install flatpak flatpak-builder
-          flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-          flatpak install flathub org.freedesktop.Platform//${{ steps.get-flatpak-runtime-version.outputs.version }} org.freedesktop.Sdk//${{ steps.get-flatpak-runtime-version.outputs.version }} -y
-      - name: "Build"
-        working-directory: desktopApp/flatpak/
-        run: |
-          flatpak-builder --force-clean --state-dir=build/flatpak-builder --repo=build/flatpak-repo build/flatpak-target com.artemchep.keyguard.yml
-          flatpak build-bundle build/flatpak-repo "Keyguard-$(find ../build/distributions -type f -name '*.tar.gz' | sed -E 's/.*-([0-9]+\.[0-9]+\.[0-9]+)-.*/\1/')-${{ matrix.arch }}.flatpak" com.artemchep.keyguard
+      - name: "Build and verify AppImage"
+        id: appimage
+        uses: ./.github/actions/build_appimage
+        with:
+          tarball: ${{ steps.linux-package.outputs.tarball }}
+          arch: ${{ matrix.arch }}
+          version: ${{ needs.generate-versions.outputs.version-semantic }}
+      - name: "Upload .AppImage and .zsync"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: app-linux-appimage-${{ matrix.arch }}
+          path: |
+            ${{ steps.appimage.outputs.path }}
+            ${{ steps.appimage.outputs.zsync-path }}
+          if-no-files-found: error
+      - name: "Build and verify Flatpak"
+        id: flatpak
+        uses: ./.github/actions/build_flatpak
+        with:
+          tarball: ${{ steps.linux-package.outputs.tarball }}
+          arch: ${{ matrix.arch }}
+          version: ${{ needs.generate-versions.outputs.version-semantic }}
       - name: 'Upload .flatpak'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: app-linux-flatpak-${{ matrix.arch }}
-          path: |
-            desktopApp/flatpak/Keyguard-*.flatpak
+          path: ${{ steps.flatpak.outputs.path }}
+          if-no-files-found: error
   build-windows-app:
-    runs-on: windows-latest
+    name: Build Windows app (${{ matrix.msix_arch }})
+    runs-on: ${{ matrix.runner }}
+    needs:
+      - generate-versions
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            msix_arch: x64
+            native_arch: x86_64
+            rust_target: x86_64-pc-windows-msvc
+            msi_artifact: app-windows
+          - runner: windows-11-arm
+            msix_arch: arm64
+            native_arch: aarch64
+            rust_target: aarch64-pc-windows-msvc
+            msi_artifact: app-windows-aarch64
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Google Drive sign-in. Without these, the app hides Google Drive.
+      ORG_GRADLE_PROJECT_googleDriveDesktopClientId: ${{ secrets.GOOGLE_DRIVE_DESKTOP_CLIENT_ID }}
+      ORG_GRADLE_PROJECT_googleDriveDesktopClientSecret: ${{ secrets.GOOGLE_DRIVE_DESKTOP_CLIENT_SECRET }}
+      # Google's file picker, which opens databases that Keyguard did not create.
+      ORG_GRADLE_PROJECT_googleDrivePickerApiKey: ${{ secrets.GOOGLE_DRIVE_PICKER_API_KEY }}
+      ORG_GRADLE_PROJECT_googleDrivePickerAppId: ${{ secrets.GOOGLE_DRIVE_PICKER_APP_ID }}
+    outputs:
+      # whether the Store MSIX was built (Partner Center identity configured)
+      msix-store: ${{ steps.msix-identity.outputs.store }}
+      # whether the sideload MSIX was signed and can be published
+      msix-signed: ${{ steps.msix-sign.outputs.signed }}
     steps:
       - name: "Checkout"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           lfs: true
           submodules: recursive
-      - uses: ./.github/actions/setup_gradle
+      - name: "Test Windows package layout"
+        run: >-
+          python -m unittest
+          scripts.test_verify_native_bundle.WindowsRuntimeTest
+          scripts.test_run_native_package_smoke.WindowsLauncherTest
+      - name: "Setup Gradle (x64)"
+        if: matrix.msix_arch == 'x64'
+        uses: ./.github/actions/setup_gradle
         with:
           java-version: |
             11
             21
+      - name: "Setup Gradle (ARM64)"
+        if: matrix.msix_arch == 'arm64'
+        uses: ./.github/actions/setup_gradle
+        with:
+          java-version: "21"
       - name: "Setup Rust toolchain"
         uses: ./.github/actions/setup_rust
         with:
-          targets: "x86_64-pc-windows-msvc"
-      - name: "Prefetch locked native crypto graph"
-        run: cargo fetch --manifest-path util/crypto/rust/Cargo.toml --locked
+          targets: ${{ matrix.rust_target }}
+          cache-key: desktop
+      - uses: ./.github/actions/prefetch_native
+        with:
+          profile: desktop
       - uses: ./.github/actions/setup_protobuf
       - uses: ./.github/actions/build_desktop_licenses
       - name: "Setup build env"
         shell: pwsh
         run: |
           python .github/setup_gradle_properties_release.py "tag=$env:GITHUB_REF_NAME"
-      - name: "Build"
+      - name: "Setup MSIX identity"
+        id: msix-identity
+        shell: pwsh
+        env:
+          MSIX_VERSION: ${{ needs.generate-versions.outputs.version-msix }}
+          STORE_IDENTITY_NAME: ${{ secrets.MSSTORE_IDENTITY_NAME }}
+          STORE_PUBLISHER: ${{ secrets.MSSTORE_PUBLISHER }}
+          PUBLISHER_DISPLAY_NAME: ${{ secrets.MSSTORE_PUBLISHER_DISPLAY_NAME }}
+        run: |
+          Add-Content gradle.properties ""
+          Add-Content gradle.properties "msix_version=$env:MSIX_VERSION"
+          Add-Content gradle.properties "msix_publisher_display_name=$env:PUBLISHER_DISPLAY_NAME"
+          if ([string]::IsNullOrEmpty($env:STORE_IDENTITY_NAME) -or [string]::IsNullOrEmpty($env:STORE_PUBLISHER)) {
+            Write-Host "No Microsoft Store identity, the Store MSIX will not be built."
+            "store=false" >> $env:GITHUB_OUTPUT
+            exit 0
+          }
+          Add-Content gradle.properties "msix_store_identity_name=$env:STORE_IDENTITY_NAME"
+          Add-Content gradle.properties "msix_store_publisher=$env:STORE_PUBLISHER"
+          "store=true" >> $env:GITHUB_OUTPUT
+      - name: "Setup MSIX signing"
+        id: msix-sign
+        shell: pwsh
+        env:
+          PFX_B64: ${{ secrets.WINDOWS_SIGNING_PFX_B64 }}
+          PUBLISHER: ${{ secrets.WINDOWS_SIGNING_PUBLISHER }}
+        run: |
+          if ([string]::IsNullOrEmpty($env:PFX_B64)) {
+            Write-Host "No Windows signing certificate, the sideload MSIX will not be published."
+            "signed=false" >> $env:GITHUB_OUTPUT
+            exit 0
+          }
+          $pfx = Join-Path $env:RUNNER_TEMP "keyguard-sign.pfx"
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:PFX_B64))
+          Add-Content gradle.properties ""
+          Add-Content gradle.properties "msix_sideload_pfx_path=$($pfx -replace '\\', '/')"
+          Add-Content gradle.properties "msix_sideload_publisher=$env:PUBLISHER"
+          "signed=true" >> $env:GITHUB_OUTPUT
+      - name: "Build release app image"
+        run: >-
+          ./gradlew
+          :desktopApp:createReleaseDistributable
+          "-Pkeyguard.nativeCargo.cargoOffline=true"
+      - name: "Build MSIX"
+        env:
+          ORG_GRADLE_PROJECT_msix_sideload_pfx_password: ${{ secrets.WINDOWS_SIGNING_PFX_PASSWORD }}
+        run: >-
+          ./gradlew
+          :desktopApp:packageReleaseMsix
+          -x :desktopApp:createReleaseDistributable
+          "-Pkeyguard.nativeCargo.cargoOffline=true"
+      - name: "Build MSI (x64)"
+        if: matrix.msix_arch == 'x64'
         run: >-
           ./gradlew
           :desktopApp:packageReleaseMsi
-          "-Pkeyguard.nativeCrypto.cargoOffline=true"
-      - name: "Extract final MSI"
+          -x :desktopApp:createReleaseDistributable
+          "-Pkeyguard.nativeCargo.cargoOffline=true"
+      - name: "Setup WiX (ARM64)"
+        if: matrix.msix_arch == 'arm64'
+        id: wix
+        uses: ./.github/actions/setup_wix
+      - name: "Test ARM64 MSI packager"
+        if: matrix.msix_arch == 'arm64'
         shell: pwsh
-        run: |
-          $packages = @(
-            Get-ChildItem "desktopApp/build/compose/binaries/main-release/msi" `
-              -Recurse -File -Filter "*.msi"
-          )
-          if ($packages.Count -ne 1) {
-            throw "Expected one MSI package; found $($packages.Count)."
-          }
-          $target = Join-Path $env:RUNNER_TEMP "keyguard-msi"
-          New-Item -ItemType Directory -Force -Path $target | Out-Null
-          $process = Start-Process `
-            -FilePath "msiexec.exe" `
-            -ArgumentList @("/a", $packages[0].FullName, "/qn", "TARGETDIR=$target") `
-            -Wait `
-            -PassThru
-          if ($process.ExitCode -ne 0) {
-            throw "MSI administrative extraction exited $($process.ExitCode)."
-          }
-      - name: "Inspect packaged native crypto"
+        env:
+          WIX_DIRECTORY: ${{ steps.wix.outputs.path }}
+        run: >-
+          ./scripts/test_package_windows_arm64_msi.ps1
+          -WixDirectory $env:WIX_DIRECTORY
+          -WorkingDirectory (Join-Path $env:RUNNER_TEMP 'msi-fixtures')
+      - name: "Build MSI (ARM64)"
+        if: matrix.msix_arch == 'arm64'
         shell: pwsh
+        env:
+          MSI_VERSION: ${{ needs.generate-versions.outputs.version-semantic }}
+          WIX_DIRECTORY: ${{ steps.wix.outputs.path }}
+        run: >-
+          ./scripts/package_windows_arm64_msi.ps1
+          -AppImage desktopApp/build/compose/binaries/main-release/app/Keyguard
+          -Version $env:MSI_VERSION
+          -WixDirectory $env:WIX_DIRECTORY
+          -OutputDirectory desktopApp/build/compose/binaries/main-release/msi
+      - name: "Check MSIX outputs"
+        shell: pwsh
+        env:
+          STORE: ${{ steps.msix-identity.outputs.store }}
         run: |
-          $libraries = @(
-            Get-ChildItem (Join-Path $env:RUNNER_TEMP "keyguard-msi") `
-              -Recurse -File -Filter "keyguard_crypto_jni.dll"
-          )
-          if ($libraries.Count -ne 1) {
-            throw "Expected one packaged native crypto DLL; found $($libraries.Count)."
+          $dir = "desktopApp/build/compose/binaries/main-release/msix"
+          Get-ChildItem $dir
+          $store = @(Get-ChildItem "$dir/*-store.msix")
+          if ($env:STORE -eq "true" -and $store.Count -ne 1) {
+            throw "Expected one ${{ matrix.msix_arch }} Store MSIX package; found $($store.Count)."
           }
-          python scripts/inspect_native_crypto_desktop.py $libraries[0].FullName
-          python scripts/check_bouncycastle_policy.py --artifact (Join-Path $env:RUNNER_TEMP "keyguard-msi")
-      - name: "Call native crypto from the extracted MSI"
+          $sideload = @(Get-ChildItem "$dir/*.msix" | Where-Object { $_.Name -notlike "*-store.msix" })
+          if ($sideload.Count -ne 1) {
+            throw "Expected one ${{ matrix.msix_arch }} sideload MSIX package; found $($sideload.Count)."
+          }
+      - name: "Check and extract final MSI"
+        shell: pwsh
+        env:
+          MSI_VERSION: ${{ needs.generate-versions.outputs.version-semantic }}
+        run: >-
+          ./scripts/verify_windows_msi.ps1
+          -Directory desktopApp/build/compose/binaries/main-release/msi
+          -Version $env:MSI_VERSION
+          -Architecture ${{ matrix.native_arch }}
+          -ExtractDirectory (Join-Path $env:RUNNER_TEMP 'keyguard-msi')
+      - name: "Verify final MSI native bundle"
         shell: pwsh
         run: >-
-          python scripts/run_native_crypto_desktop_package_smoke.py
+          python scripts/verify_native_bundle.py desktop
           (Join-Path $env:RUNNER_TEMP "keyguard-msi")
-          --platform windows
+          --platform windows --arch ${{ matrix.native_arch }}
+      - name: "Unpack sideload MSIX"
+        shell: pwsh
+        run: |
+          $packages = @(Get-ChildItem "desktopApp/build/compose/binaries/main-release/msix/*.msix" |
+            Where-Object { $_.Name -notlike "*-store.msix" })
+          if ($packages.Count -ne 1) {
+            throw "Expected one ${{ matrix.msix_arch }} sideload MSIX package; found $($packages.Count)."
+          }
+          $toolArch = "${{ matrix.msix_arch }}"
+          $candidates = @(Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\$toolArch\makeappx.exe" `
+            -ErrorAction SilentlyContinue)
+          if ($candidates.Count -eq 0 -and $toolArch -ne "x64") {
+            $candidates = @(Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\makeappx.exe" `
+              -ErrorAction SilentlyContinue)
+          }
+          $makeappx = $candidates |
+            Sort-Object { [version]$_.Directory.Parent.Name } |
+            Select-Object -Last 1
+          if ($null -eq $makeappx) {
+            throw "makeappx.exe was not found for $toolArch or x64."
+          }
+          $target = Join-Path $env:RUNNER_TEMP "keyguard-msix"
+          & $makeappx.FullName unpack /o /p $packages[0].FullName /d $target
+          if ($LASTEXITCODE -ne 0) {
+            throw "makeappx unpack exited $LASTEXITCODE."
+          }
+      - name: "Verify final MSIX native bundle"
+        shell: pwsh
+        run: >-
+          python scripts/verify_native_bundle.py desktop
+          (Join-Path $env:RUNNER_TEMP "keyguard-msix")
+          --platform windows --arch ${{ matrix.native_arch }}
+      - name: "Verify MSIX signature"
+        if: steps.msix-sign.outputs.signed == 'true'
+        shell: pwsh
+        run: |
+          $packages = @(Get-ChildItem "desktopApp/build/compose/binaries/main-release/msix/*.msix" |
+            Where-Object { $_.Name -notlike "*-store.msix" })
+          if ($packages.Count -ne 1) {
+            throw "Expected one ${{ matrix.msix_arch }} sideload MSIX package; found $($packages.Count)."
+          }
+          $signature = Get-AuthenticodeSignature $packages[0].FullName
+          if ($signature.Status -ne "Valid") {
+            throw "MSIX signature status is $($signature.Status)."
+          }
       - name: 'Upload .msi'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ${{ matrix.msi_artifact }}
+          path: desktopApp/build/compose/binaries/main-release/msi/*.msi
+          if-no-files-found: error
+          retention-days: 1
+      - name: 'Upload .msix (store)'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: steps.msix-identity.outputs.store == 'true'
+        with:
+          name: app-windows-msix-store-${{ matrix.msix_arch }}
+          path: desktopApp/build/compose/binaries/main-release/msix/*-store.msix
+          retention-days: 1
+      - name: 'Upload .msix (sideload)'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: app-windows-msix-${{ matrix.msix_arch }}
+          path: |
+            desktopApp/build/compose/binaries/main-release/msix/*.msix
+            !desktopApp/build/compose/binaries/main-release/msix/*-store.msix
+          retention-days: 1
+  check-windows-msi:
+    name: "Check Windows ARM64 MSI installation"
+    runs-on: windows-11-arm
+    needs:
+      - generate-versions
+      - build-windows-app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-windows
-          path: desktopApp/build/compose/binaries/main-release/msi/*.msi
-          retention-days: 1
+          path: packages/x64
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: app-windows-aarch64
+          path: packages/arm64
+      - uses: ./.github/actions/setup_wix
+        id: wix
+      - uses: ./.github/actions/setup_rust
+        with:
+          cache-key: startup-msi-fixture
+      - name: Build isolated Startup shortcut fixture
+        run: cargo build -p keyguard-launch-at-login-core --example registration_fixture --locked
+      - name: "Prepare previous-version upgrade fixture"
+        shell: pwsh
+        env:
+          MSI_VERSION: ${{ needs.generate-versions.outputs.version-semantic }}
+          WIX_DIRECTORY: ${{ steps.wix.outputs.path }}
+        run: |
+          $imageRoot = Join-Path $env:RUNNER_TEMP 'msi-upgrade-image'
+          ./scripts/verify_windows_msi.ps1 -Directory packages/arm64 -Version $env:MSI_VERSION `
+            -Architecture aarch64 -ExtractDirectory $imageRoot
+          $appImage = python -c 'from pathlib import Path; import sys; from scripts.run_native_package_smoke import find_windows_launcher; print(find_windows_launcher(Path(sys.argv[1])).parent)' $imageRoot
+          if ($LASTEXITCODE -ne 0) { throw 'Could not locate the extracted ARM64 app image.' }
+          # Only the installer version differs; the payload remains the tested release image.
+          ./scripts/package_windows_arm64_msi.ps1 -AppImage $appImage `
+            -Version 0.0.0 -WixDirectory $env:WIX_DIRECTORY -OutputDirectory packages/previous
+      - name: "Test installation, upgrades, and uninstall"
+        shell: pwsh
+        env:
+          MSI_VERSION: ${{ needs.generate-versions.outputs.version-semantic }}
+        run: >-
+          ./scripts/test_windows_msi_install.ps1
+          -X64Msi "packages/x64/Keyguard-$env:MSI_VERSION.msi"
+          -Arm64Msi "packages/arm64/Keyguard-$env:MSI_VERSION-aarch64.msi"
+          -PreviousArm64Msi packages/previous/Keyguard-0.0.0-aarch64.msi
+          -LogDirectory msi-install-logs
+          -RegistrationFixture target/debug/examples/registration_fixture.exe
+      - name: "Upload installer logs"
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: windows-msi-install-logs
+          path: |
+            msi-install-logs/*.log
+            ${{ runner.temp }}/msi-upgrade-image.log
+          if-no-files-found: ignore
+          retention-days: 7
   build-wearos-app:
     runs-on: ubuntu-latest
     needs:
@@ -467,8 +783,10 @@ jobs:
         uses: ./.github/actions/setup_rust
         with:
           targets: "aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android"
-      - name: "Prefetch locked native crypto graph"
-        run: cargo fetch --manifest-path util/crypto/rust/Cargo.toml --locked
+          cache-key: android
+      - uses: ./.github/actions/prefetch_native
+        with:
+          profile: android
       - name: "Prepare env"
         run: |
           echo ${{ secrets.KEYSTORE_B64 }} | base64 -d | zcat > wearApp/keyguard-release.keystore
@@ -486,8 +804,8 @@ jobs:
         run: >-
           ./gradlew
           :wearApp:${{ matrix.config.build-type }}${{ matrix.config.flavor }}Release
-          -Pkeyguard.nativeCrypto.cargoOffline=true
-      - name: "Inspect packaged native crypto"
+          -Pkeyguard.nativeCargo.cargoOffline=true
+      - name: "Verify native bundle"
         shell: bash
         env:
           BUILD_FLAVOR: ${{ matrix.config.flavor }}
@@ -503,10 +821,9 @@ jobs:
           else
             artifact="wearApp/build/outputs/bundle/${variant}Release/wearApp-$variant-release.aab"
           fi
-          python scripts/inspect_native_crypto_android.py "$artifact"
-          python scripts/check_bouncycastle_policy.py --artifact "$artifact"
+          python scripts/verify_native_bundle.py wear "$artifact"
       - name: 'Upload .apk'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: matrix.config.build-type == 'assemble'
         with:
           name: app-wearos-apk
@@ -515,7 +832,7 @@ jobs:
             wearApp/build/outputs/mapping/**/mapping.txt
           retention-days: 1
       - name: 'Upload .aab'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: matrix.config.build-type == 'bundle'
         with:
           name: app-wearos-aab
@@ -534,6 +851,12 @@ jobs:
           - { flavor: PlayStore, build-type: bundle }
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Google Drive sign-in of the none flavor; Play Store builds use Google Play
+      # services instead. Without it, the none flavor hides Google Drive.
+      ORG_GRADLE_PROJECT_googleDriveAndroidClientId: ${{ secrets.GOOGLE_DRIVE_ANDROID_CLIENT_ID }}
+      # Google's file picker, which opens databases that Keyguard did not create.
+      ORG_GRADLE_PROJECT_googleDrivePickerApiKey: ${{ secrets.GOOGLE_DRIVE_PICKER_API_KEY }}
+      ORG_GRADLE_PROJECT_googleDrivePickerAppId: ${{ secrets.GOOGLE_DRIVE_PICKER_APP_ID }}
     steps:
       - name: "Checkout"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -547,8 +870,10 @@ jobs:
         uses: ./.github/actions/setup_rust
         with:
           targets: "aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android"
-      - name: "Prefetch locked native crypto graph"
-        run: cargo fetch --manifest-path util/crypto/rust/Cargo.toml --locked
+          cache-key: android
+      - uses: ./.github/actions/prefetch_native
+        with:
+          profile: android
       - name: "Prepare env"
         run: |
           echo ${{ secrets.KEYSTORE_B64 }} | base64 -d | zcat > androidApp/keyguard-release.keystore
@@ -570,8 +895,8 @@ jobs:
         run: >-
           ./gradlew
           :androidApp:${{ matrix.config.build-type }}${{ matrix.config.flavor }}Release
-          -Pkeyguard.nativeCrypto.cargoOffline=true
-      - name: "Inspect packaged native crypto"
+          -Pkeyguard.nativeCargo.cargoOffline=true
+      - name: "Verify native bundle"
         shell: bash
         env:
           BUILD_FLAVOR: ${{ matrix.config.flavor }}
@@ -587,10 +912,9 @@ jobs:
           else
             artifact="androidApp/build/outputs/bundle/${variant}Release/androidApp-$variant-release.aab"
           fi
-          python scripts/inspect_native_crypto_android.py "$artifact"
-          python scripts/check_bouncycastle_policy.py --artifact "$artifact"
+          python scripts/verify_native_bundle.py android "$artifact"
       - name: 'Upload .apk'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: matrix.config.build-type == 'assemble'
         with:
           name: app-android-apk
@@ -599,14 +923,15 @@ jobs:
             androidApp/build/outputs/mapping/**/mapping.txt
           retention-days: 1
       - name: 'Upload .aab'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: matrix.config.build-type == 'bundle'
         with:
           name: app-android-aab
           path: |
             androidApp/build/outputs/bundle/**/*.aab
           retention-days: 1
-  build-android-ssh-agent:
+  build-android-termux-agents:
+    if: startsWith(github.ref, 'refs/tags/r')
     runs-on: ubuntu-latest
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -625,6 +950,7 @@ jobs:
         uses: ./.github/actions/setup_rust
         with:
           targets: aarch64-linux-android, armv7-linux-androideabi, x86_64-linux-android
+          cache-key: android
           components: "clippy,rustfmt"
       - uses: ./.github/actions/setup_android_ndk
       - uses: ./.github/actions/setup_protobuf
@@ -633,13 +959,56 @@ jobs:
           pip install git+https://github.com/termux/termux-create-package.git@1f2f17c7f6971c938a7c644e5cb46e7913960c8f
       - name: "Build Termux packages"
         run: |
-          ./gradlew :androidSshAgent:packageAndroidSshAgentTermuxAll
+          ./gradlew :androidSshAgent:packageAndroidSshAgentTermuxAll :androidGpgAgent:packageAndroidGpgAgentTermuxAll
+      # Collect every package in one flat directory: an artifact with several
+      # paths keeps their directories, and the release and the APT repo
+      # expect the .deb files at the top level.
+      - name: "Collect .deb"
+        run: |
+          mkdir -p build/termux-debs
+          cp androidSshAgent/build/termux/debs/*.deb \
+            androidGpgAgent/build/termux/debs/*.deb \
+            build/termux-debs/
+          ls -l build/termux-debs
       - name: "Upload .deb"
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: app-termux
-          path: androidSshAgent/build/termux/debs/*.deb
+          path: build/termux-debs/*.deb
+          if-no-files-found: error
           retention-days: 1
+  # The extension's zips for Chromium and Firefox, kept as workflow artifacts:
+  # `deploy-firefox-add-ons` submits the Firefox zip to addons.mozilla.org,
+  # and `deploy-chrome-web-store` and `deploy-edge-add-ons` submit the
+  # Chromium zip to the Chrome Web Store and Edge Add-ons
+  # (browserExtension/BUILDING.md).
+  # They are not attached to the release: an unpacked Chromium extension can't
+  # reach the app, and the Firefox zip is unsigned. `dist` still waits for
+  # this job, so a failed build blocks the release.
+  build-browser-extension:
+    if: startsWith(github.ref, 'refs/tags/r')
+    # x86-64 Ubuntu 24.04, as BUILDING.md tells AMO's reviewers.
+    runs-on: ubuntu-24.04
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup_browser_extension
+      - name: "Zip"
+        working-directory: browserExtension
+        run: |
+          pnpm zip
+          pnpm zip:firefox
+      - name: "Upload zips"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: app-browser-extension
+          path: browserExtension/.output/*.zip
+          # The zips are in a dot-folder, which upload-artifact skips by default.
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 90
   dist:
     runs-on: ubuntu-latest
     needs:
@@ -647,60 +1016,91 @@ jobs:
       - generate-versions
       - build-wearos-app
       - build-android-app
-      - build-android-ssh-agent
+      - build-android-termux-agents
+      - build-browser-extension
       - build-linux-app
-      - build-macos-app
+      - notarize-macos-app
       - build-windows-app
+      - check-windows-msi
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - name: "Download changelog"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: changelog
           path: changelog
       - name: "Download Mac app (Intel)"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-mac-intel
           path: artifacts
       - name: "Download Mac app (Apple Silicon)"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-mac-apple
           path: artifacts
       - name: "Download Linux app (x86_64)"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-linux-x86_64
           path: artifacts
       - name: "Download Linux app (aarch64)"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-linux-aarch64
           path: artifacts
       - name: "Download Linux app (flatpak-x86_64)"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-linux-flatpak-x86_64
           path: artifacts
       - name: "Download Linux app (flatpak-aarch64)"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-linux-flatpak-aarch64
           path: artifacts
-      - name: "Download Windows app"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+      - name: "Download Linux AppImage (x86_64)"
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: app-linux-appimage-x86_64
+          path: artifacts
+      - name: "Download Linux AppImage (aarch64)"
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: app-linux-appimage-aarch64
+          path: artifacts
+      - name: "Download Windows app (MSI x64)"
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-windows
           path: artifacts
+      - name: "Download Windows app (MSI ARM64)"
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: app-windows-aarch64
+          path: artifacts
+      # An unsigned MSIX can not be installed by the users, so it is
+      # published only when the signing certificate was available.
+      - name: "Download Windows app (MSIX x64)"
+        if: needs.build-windows-app.outputs.msix-signed == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: app-windows-msix-x64
+          path: artifacts
+      - name: "Download Windows app (MSIX ARM64)"
+        if: needs.build-windows-app.outputs.msix-signed == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: app-windows-msix-arm64
+          path: artifacts
       - name: "Download Android app (apk)"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-android-apk
           path: artifacts
       - name: "Download Android app (aab)"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-android-aab
           path: artifacts
@@ -708,12 +1108,12 @@ jobs:
       # collide with the Android one, and we only want to publish the .apk
       # under a versioned name.
       - name: "Download WearOS app (apk)"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-wearos-apk
           path: artifacts-wearos
       - name: "Download Termux packages"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-termux
           path: artifacts
@@ -729,7 +1129,7 @@ jobs:
           cp artifacts-wearos/apk/none/release/wearApp-none-release.apk \
             "artifacts-versioned/Keyguard-Watch-$VERSION.apk"
       - name: "Create release"
-        uses: softprops/action-gh-release@3d0d9888cb7fd7b750713d6e236d1fcb99157228
+        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64
         if: startsWith(github.ref, 'refs/tags/')
         with:
           name: Release ${{ needs.generate-versions.outputs.release-name }}
@@ -753,7 +1153,7 @@ jobs:
           repository: AChep/keyguard-version
           token: ${{ secrets.PERSONAL_TOKEN }}
       - name: "Download versions.json"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: versions
           path: artifacts-versions
@@ -788,37 +1188,38 @@ jobs:
       - dist
     steps:
       - name: "Download Android app (aab)"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-android-aab
           path: artifacts-android
       - name: "Download WearOS app (aab)"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-wearos-aab
           path: artifacts-wearos
       - name: "Download changelog"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: changelog
           path: artifacts-changelog
       - name: "Prepare env"
         run: |
           echo ${{ secrets.SERVICE_ACCOUNT_B64 }} | base64 -d | zcat > service-account-google.json
-          mkdir whatsnew
-          mv artifacts-changelog/changelog-summary.md whatsnew/whatsnew-en-US
+          mkdir whatsnew-android whatsnew-wearos
+          mv artifacts-changelog/changelog-summaries/android.md whatsnew-android/whatsnew-en-US
+          mv artifacts-changelog/changelog-summaries/wearos.md whatsnew-wearos/whatsnew-en-US
       - name: "Distribute Android on Play Store"
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5
         with:
           serviceAccountJson: service-account-google.json
-          whatsNewDirectory: whatsnew
+          whatsNewDirectory: whatsnew-android
           packageName: com.artemchep.keyguard
           releaseFiles: artifacts-android/**/*.aab
       - name: "Distribute WearOS on Play Store"
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5
         with:
           serviceAccountJson: service-account-google.json
-          whatsNewDirectory: whatsnew
+          whatsNewDirectory: whatsnew-wearos
           packageName: com.artemchep.keyguard
           releaseFiles: artifacts-wearos/**/*.aab
           track: wear:production
@@ -842,7 +1243,7 @@ jobs:
           token: ${{ secrets.PERSONAL_TOKEN }}
       - uses: ./.github/actions/setup_python
       - name: "Download Termux packages"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-termux
           path: artifacts-termux
@@ -888,6 +1289,446 @@ jobs:
           git add -A
           git commit -m "Mirror latest Keyguard Termux packages"
           git push origin HEAD:master
+  deploy-microsoft-store:
+    name: Submit Microsoft Store
+    runs-on: windows-latest
+    concurrency:
+      group: microsoft-store-submission
+      cancel-in-progress: false
+    needs:
+      - generate-changelog
+      - build-windows-app
+      - dist
+    if: needs.build-windows-app.outputs.msix-store == 'true'
+    steps:
+      - name: "Download changelog"
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: changelog
+          path: artifacts-changelog
+      - name: "Download Windows app (MSIX Store x64)"
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: app-windows-msix-store-x64
+          path: artifacts-msix-store
+      - name: "Download Windows app (MSIX Store ARM64)"
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: app-windows-msix-store-arm64
+          path: artifacts-msix-store
+      - name: "Create multi-architecture Store upload"
+        id: store-upload
+        shell: pwsh
+        run: |
+          $packages = @(Get-ChildItem "artifacts-msix-store/*-store.msix" -File)
+          if ($packages.Count -ne 2) {
+            throw "Expected x64 and ARM64 Store MSIX packages; found $($packages.Count)."
+          }
+          foreach ($architecture in @("x64", "arm64")) {
+            $matches = @($packages | Where-Object { $_.Name -like "*-$architecture-store.msix" })
+            if ($matches.Count -ne 1) {
+              throw "Expected one $architecture Store MSIX package; found $($matches.Count)."
+            }
+          }
+          $packagePrefixes = @($packages | ForEach-Object {
+            $_.Name -replace '-(x64|arm64)-store\.msix$', ''
+          } | Sort-Object -Unique)
+          if ($packagePrefixes.Count -ne 1) {
+            throw "Store MSIX package names do not share a versioned prefix."
+          }
+
+          $makeappx = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\makeappx.exe" |
+            Sort-Object { [version]$_.Directory.Parent.Name } |
+            Select-Object -Last 1
+          if ($null -eq $makeappx) {
+            throw "makeappx.exe was not found."
+          }
+
+          $bundleDir = Join-Path $env:RUNNER_TEMP "keyguard-store-packages"
+          New-Item -ItemType Directory -Force -Path $bundleDir | Out-Null
+          Copy-Item -LiteralPath $packages.FullName -Destination $bundleDir
+          $bundle = Join-Path $env:RUNNER_TEMP "$($packagePrefixes[0])-x64-arm64-store.msixbundle"
+          & $makeappx.FullName bundle /o /d $bundleDir /p $bundle
+          if ($LASTEXITCODE -ne 0) {
+            throw "makeappx bundle exited $LASTEXITCODE."
+          }
+
+          $zip = [IO.Path]::ChangeExtension($bundle, ".zip")
+          $upload = [IO.Path]::ChangeExtension($bundle, ".msixupload")
+          Compress-Archive -LiteralPath $bundle -DestinationPath $zip -Force
+          Move-Item -LiteralPath $zip -Destination $upload -Force
+          "path=$upload" >> $env:GITHUB_OUTPUT
+          "name=$([IO.Path]::GetFileName($upload))" >> $env:GITHUB_OUTPUT
+      - name: "Setup Microsoft Store Developer CLI"
+        uses: microsoft/microsoft-store-apppublisher@cc9910a8d59f2eb55cbb83df0a3800cf3b5300e0
+      - name: "Configure Microsoft Store Developer CLI"
+        shell: pwsh
+        run: >-
+          msstore reconfigure
+          --tenantId "${{ secrets.MSSTORE_TENANT_ID }}"
+          --sellerId "${{ secrets.MSSTORE_SELLER_ID }}"
+          --clientId "${{ secrets.MSSTORE_CLIENT_ID }}"
+          --clientSecret "${{ secrets.MSSTORE_CLIENT_SECRET }}"
+      # Upload as a draft (--noCommit) and verify the attached package before
+      # submitting it for certification. The CLI may otherwise return success
+      # without attaching the package. The release notes are set after the
+      # upload, because publishing recreates the draft.
+      - name: "Create and verify draft submission"
+        shell: pwsh
+        env:
+          STORE_UPLOAD_PATH: ${{ steps.store-upload.outputs.path }}
+          STORE_UPLOAD_NAME: ${{ steps.store-upload.outputs.name }}
+        run: |
+          msstore publish "$env:STORE_UPLOAD_PATH" --appId "${{ secrets.MSSTORE_APP_ID }}" --noCommit
+          if ($LASTEXITCODE -ne 0) {
+            throw "msstore publish exited $LASTEXITCODE."
+          }
+
+          $releaseNotes = (Get-Content -Raw -LiteralPath "artifacts-changelog/changelog-summaries/windows.md").Trim()
+          $submissionJson = msstore submission get "${{ secrets.MSSTORE_APP_ID }}" | Out-String
+          if ($LASTEXITCODE -ne 0) {
+            throw "msstore submission get exited $LASTEXITCODE."
+          }
+          $submission = $submissionJson | ConvertFrom-Json -ErrorAction Stop
+          $baseListing = $submission.Listings.'en-us'.BaseListing
+          if ($null -eq $baseListing) {
+            Write-Warning "The Store draft has no en-us listing; the release notes are not set."
+          } else {
+            $baseListing | Add-Member -NotePropertyName ReleaseNotes -NotePropertyValue $releaseNotes -Force
+            $updatedJson = $submission | ConvertTo-Json -Depth 100 -Compress
+            # The JSON is passed as a command-line argument, which Windows limits to 32767 characters.
+            if ($updatedJson.Length -gt 30000) {
+              Write-Warning "The Store draft is too large to pass on the command line ($($updatedJson.Length) characters); the release notes are not set."
+            } else {
+              msstore submission update "${{ secrets.MSSTORE_APP_ID }}" $updatedJson
+              if ($LASTEXITCODE -ne 0) {
+                throw "msstore submission update exited $LASTEXITCODE."
+              }
+            }
+          }
+
+          $draftJson = msstore submission get "${{ secrets.MSSTORE_APP_ID }}" | Out-String
+          $draftExitCode = $LASTEXITCODE
+          if ($draftExitCode -ne 0) {
+            throw "msstore submission get exited $draftExitCode."
+          }
+          if ([string]::IsNullOrWhiteSpace($draftJson)) {
+            throw "Microsoft Store returned an empty draft submission."
+          }
+          try {
+            $draft = $draftJson | ConvertFrom-Json -ErrorAction Stop
+          } catch {
+            throw "Microsoft Store returned an invalid draft submission: $($_.Exception.Message)"
+          }
+
+          $draftPackages = @($draft.ApplicationPackages)
+          $pendingPackage = @(
+            $draftPackages | Where-Object {
+              $_.FileName -eq $env:STORE_UPLOAD_NAME -and $_.FileStatus -eq "PendingUpload"
+            }
+          )
+          if ($pendingPackage.Count -ne 1) {
+            $observedPackages = @(
+              $draftPackages | ForEach-Object { "$($_.FileName) [$($_.FileStatus)]" }
+            ) -join ", "
+            if ([string]::IsNullOrWhiteSpace($observedPackages)) {
+              $observedPackages = "<none>"
+            }
+            throw "The Store draft does not contain '$env:STORE_UPLOAD_NAME' as PendingUpload. Found: $observedPackages"
+          }
+      - name: "Submit for certification"
+        shell: pwsh
+        env:
+          STORE_APP_ID: ${{ secrets.MSSTORE_APP_ID }}
+        run: |
+          msstore submission publish "$env:STORE_APP_ID"
+          if ($LASTEXITCODE -ne 0) {
+            throw "msstore submission publish exited $LASTEXITCODE."
+          }
+
+          "## Microsoft Store submission" >> $env:GITHUB_STEP_SUMMARY
+          "The update was submitted for certification. Microsoft controls certification and publication according to the submission's publishing settings." >> $env:GITHUB_STEP_SUMMARY
+  # Submits the Firefox zip and the tag's source archive to addons.mozilla.org
+  # for review once the release is out, as the other stores' jobs do, when
+  # the `amo` environment has the API key and AMO doesn't have the version
+  # yet (browserExtension/BUILDING.md). If AMO fails, re-run this job.
+  deploy-firefox-add-ons:
+    name: "Submit Firefox Add-ons"
+    if: startsWith(github.ref, 'refs/tags/r')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    needs:
+      - dist
+    environment: amo
+    permissions:
+      contents: read
+    # Another tag of the same version waits, then finds the version on AMO.
+    concurrency:
+      group: amo-submission
+      cancel-in-progress: false
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: "Download the Firefox zip"
+        id: manifest
+        uses: ./.github/actions/download_browser_extension_zip
+        with:
+          browser: firefox
+      - name: "Set up Node"
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: browserExtension/.nvmrc
+          package-manager-cache: false
+      # AMO refuses a version number it has in any channel or state, so
+      # unlisted versions and those awaiting review count too.
+      - name: "Look up the version on AMO"
+        id: amo
+        working-directory: browserExtension
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+          ADDON_ID: ${{ steps.manifest.outputs.id }}
+          ADDON_VERSION: ${{ steps.manifest.outputs.version }}
+        run: |
+          if [ -z "$AMO_JWT_ISSUER" ] || [ -z "$AMO_JWT_SECRET" ]; then
+            echo "::notice title=Firefox Add-ons::The amo environment has no AMO_JWT_ISSUER and AMO_JWT_SECRET: $ADDON_VERSION is not submitted."
+            exit 0
+          fi
+          status=$(node scripts/amo-version.ts "$ADDON_ID" "$ADDON_VERSION")
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          if [ "$status" = exists ]; then
+            echo "::notice title=Firefox Add-ons::AMO already has $ADDON_VERSION: it is not submitted again."
+          fi
+      # The source of the bundled code, for AMO's reviewers.
+      - name: "Create the source archive"
+        if: steps.amo.outputs.status == 'absent'
+        run: git archive --format=zip -o "keyguard-$GITHUB_REF_NAME-source.zip" "$GITHUB_REF_NAME"
+      - name: "Install pnpm"
+        if: steps.amo.outputs.status == 'absent'
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413
+        with:
+          package_json_file: browserExtension/package.json
+      # The submission tool only: it uploads the zip that the build made. No
+      # Wasm build, `pnpm generate` or install scripts; keyguard-crypto-wasm
+      # stays a link to the missing Wasm build.
+      - name: "Install dependencies"
+        if: steps.amo.outputs.status == 'absent'
+        working-directory: browserExtension
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      # The publisher that `wxt submit` wraps, run directly: `wxt submit` first
+      # loads wxt.config.ts and its modules, with the key in the environment.
+      - name: "Submit for review"
+        if: steps.amo.outputs.status == 'absent'
+        working-directory: browserExtension
+        env:
+          FIREFOX_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          FIREFOX_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+          ADDON_ZIP: ${{ steps.manifest.outputs.zip }}
+          ADDON_ID: ${{ steps.manifest.outputs.id }}
+          ADDON_VERSION: ${{ steps.manifest.outputs.version }}
+        run: |
+          pnpm exec wxt-publish-extension \
+            --firefox-zip "$ADDON_ZIP" \
+            --firefox-sources-zip "$GITHUB_WORKSPACE/keyguard-$GITHUB_REF_NAME-source.zip" \
+            --firefox-extension-id "$ADDON_ID" \
+            --firefox-channel listed \
+            --firefox-amo-metadata-file amo-metadata.json
+          {
+            echo "## Firefox Add-ons submission"
+            echo "Version $ADDON_VERSION was submitted for review."
+          } >> "$GITHUB_STEP_SUMMARY"
+  # Submits the Chromium zip to the Chrome Web Store for review once the
+  # release is out, signed as a CRX when the `chrome-web-store` environment has
+  # the key of the verified CRX uploads. Runs when the environment has the
+  # service account and the store doesn't have the version yet
+  # (browserExtension/BUILDING.md). If the store fails, re-run this job.
+  deploy-chrome-web-store:
+    name: "Submit Chrome Web Store"
+    if: startsWith(github.ref, 'refs/tags/r')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    needs:
+      - dist
+    environment: chrome-web-store
+    permissions:
+      contents: read
+    # Another tag of the same version waits, then finds the version on the store.
+    concurrency:
+      group: chrome-web-store-submission
+      cancel-in-progress: false
+    env:
+      # The extension's ID on the Chrome Web Store, from
+      # URL_BROWSER_EXTENSION_CHROME in
+      # common/src/commonMain/kotlin/com/artemchep/keyguard/Urls.kt.
+      EXTENSION_ID: pbgoonibllaljhcpadklliddccmhdehh
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: "Download the Chromium zip"
+        id: manifest
+        uses: ./.github/actions/download_browser_extension_zip
+        with:
+          browser: chrome
+      - name: "Set up Node"
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: browserExtension/.nvmrc
+          package-manager-cache: false
+      # The store refuses a version that isn't newer than the published one,
+      # and a new submission while an older version is in review or staged.
+      - name: "Look up the version on the Chrome Web Store"
+        id: cws
+        working-directory: browserExtension
+        env:
+          CWS_SERVICE_ACCOUNT_EMAIL: ${{ secrets.CWS_SERVICE_ACCOUNT_EMAIL }}
+          CWS_SERVICE_ACCOUNT_PRIVATE_KEY: ${{ secrets.CWS_SERVICE_ACCOUNT_PRIVATE_KEY }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          EXTENSION_VERSION: ${{ steps.manifest.outputs.version }}
+        run: |
+          if [ -z "$CWS_SERVICE_ACCOUNT_EMAIL" ] || [ -z "$CWS_SERVICE_ACCOUNT_PRIVATE_KEY" ] || [ -z "$CWS_PUBLISHER_ID" ]; then
+            echo "::notice title=Chrome Web Store::The chrome-web-store environment needs CWS_SERVICE_ACCOUNT_EMAIL, CWS_SERVICE_ACCOUNT_PRIVATE_KEY and CWS_PUBLISHER_ID: $EXTENSION_VERSION is not submitted."
+            exit 0
+          fi
+          status=$(node scripts/cws-version.ts "$CWS_PUBLISHER_ID" "$EXTENSION_ID" "$EXTENSION_VERSION")
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          case "$status" in
+            exists)
+              echo "::notice title=Chrome Web Store::The Chrome Web Store already has $EXTENSION_VERSION: it is not submitted again."
+              ;;
+            pending)
+              echo "::warning title=Chrome Web Store::An older version is in review or staged, so $EXTENSION_VERSION is not submitted. Once the review ends, or after you publish or cancel the staged version in the Developer Dashboard, re-run this job."
+              {
+                echo "## Chrome Web Store submission"
+                echo "Version $EXTENSION_VERSION was not submitted: an older version is in review or staged."
+              } >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+              ;;
+          esac
+      # With the verified CRX uploads on, the store takes only a CRX signed
+      # with the key on file. The key stays in the environment.
+      - name: "Package"
+        id: package
+        if: steps.cws.outputs.status == 'absent'
+        working-directory: browserExtension
+        env:
+          CWS_CRX_PRIVATE_KEY: ${{ secrets.CWS_CRX_PRIVATE_KEY }}
+          EXTENSION_ZIP: ${{ steps.manifest.outputs.zip }}
+          EXTENSION_VERSION: ${{ steps.manifest.outputs.version }}
+        run: |
+          if [ -n "$CWS_CRX_PRIVATE_KEY" ]; then
+            package="$RUNNER_TEMP/keyguard-$EXTENSION_VERSION-chrome.crx"
+            node scripts/crx.ts "$EXTENSION_ZIP" "$package"
+          else
+            echo "::notice title=Chrome Web Store::The chrome-web-store environment has no CWS_CRX_PRIVATE_KEY: the zip is uploaded, which the store refuses if verified CRX uploads are on."
+            package=$EXTENSION_ZIP
+          fi
+          echo "path=$package" >> "$GITHUB_OUTPUT"
+      - name: "Submit for review"
+        if: steps.cws.outputs.status == 'absent'
+        working-directory: browserExtension
+        env:
+          CWS_SERVICE_ACCOUNT_EMAIL: ${{ secrets.CWS_SERVICE_ACCOUNT_EMAIL }}
+          CWS_SERVICE_ACCOUNT_PRIVATE_KEY: ${{ secrets.CWS_SERVICE_ACCOUNT_PRIVATE_KEY }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          EXTENSION_PACKAGE: ${{ steps.package.outputs.path }}
+          EXTENSION_VERSION: ${{ steps.manifest.outputs.version }}
+        run: |
+          state=$(node scripts/cws-submit.ts "$CWS_PUBLISHER_ID" "$EXTENSION_ID" "$EXTENSION_PACKAGE")
+          {
+            echo "## Chrome Web Store submission"
+            echo "Version $EXTENSION_VERSION was submitted as ${EXTENSION_PACKAGE##*/}. Its state: $state."
+          } >> "$GITHUB_STEP_SUMMARY"
+  # Submits the Chromium zip to Microsoft Edge Add-ons for certification once
+  # the release is out, when the `edge-web-store` environment has the API key
+  # and the Edge Add-ons website doesn't show the version yet
+  # (browserExtension/BUILDING.md). If Edge Add-ons fails, re-run this job.
+  deploy-edge-add-ons:
+    name: "Submit Edge Add-ons"
+    if: startsWith(github.ref, 'refs/tags/r')
+    runs-on: ubuntu-24.04
+    # More than the script's own limits, about 25 minutes, so that its error,
+    # with the operation's ID, ends a slow run.
+    timeout-minutes: 45
+    needs:
+      - dist
+    environment: edge-web-store
+    permissions:
+      contents: read
+    # One submission at a time: two would replace each other's draft.
+    concurrency:
+      group: edge-add-ons-submission
+      cancel-in-progress: false
+    env:
+      # The extension's CRX ID on Edge Add-ons, from URL_BROWSER_EXTENSION_EDGE
+      # in common/src/commonMain/kotlin/com/artemchep/keyguard/Urls.kt.
+      CRX_ID: jmiinenokkmkljkgaahelgacgkjemebb
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: "Download the Chromium zip"
+        id: manifest
+        uses: ./.github/actions/download_browser_extension_zip
+        with:
+          browser: chrome
+      - name: "Set up Node"
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: browserExtension/.nvmrc
+          package-manager-cache: false
+      # The API can't read the version, so this asks the public website, which
+      # shows the published version only.
+      - name: "Look up the version on Edge Add-ons"
+        id: edge
+        working-directory: browserExtension
+        env:
+          # Whether the key is set: edge-version.ts needs no key.
+          HAS_EDGE_KEY: ${{ secrets.EDGE_CLIENT_ID != '' && secrets.EDGE_API_KEY != '' }}
+          EDGE_PRODUCT_ID: ${{ vars.EDGE_PRODUCT_ID }}
+          EXTENSION_VERSION: ${{ steps.manifest.outputs.version }}
+        run: |
+          if [ "$HAS_EDGE_KEY" != true ] || [ -z "$EDGE_PRODUCT_ID" ]; then
+            echo "::notice title=Edge Add-ons::The edge-web-store environment needs EDGE_CLIENT_ID, EDGE_API_KEY and EDGE_PRODUCT_ID: $EXTENSION_VERSION is not submitted."
+            exit 0
+          fi
+          status=$(node scripts/edge-version.ts "$CRX_ID" "$EXTENSION_VERSION")
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          case "$status" in
+            exists)
+              echo "::notice title=Edge Add-ons::Edge Add-ons already has $EXTENSION_VERSION: it is not submitted again."
+              ;;
+            unknown)
+              echo "::warning title=Edge Add-ons::The Edge Add-ons website's version check failed: $EXTENSION_VERSION is submitted anyway."
+              ;;
+          esac
+      - name: "Submit for certification"
+        if: steps.edge.outputs.status == 'absent' || steps.edge.outputs.status == 'unknown'
+        working-directory: browserExtension
+        env:
+          EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+          EDGE_PRODUCT_ID: ${{ vars.EDGE_PRODUCT_ID }}
+          EXTENSION_ZIP: ${{ steps.manifest.outputs.zip }}
+          EXTENSION_VERSION: ${{ steps.manifest.outputs.version }}
+        run: |
+          status=$(node scripts/edge-submit.ts "$EDGE_PRODUCT_ID" "$EXTENSION_ZIP" edge-certification-notes.txt)
+          # The API doesn't tell which version is in review: it may be this
+          # one, from an earlier tag of the same version.
+          if [ "$status" = in-review ]; then
+            echo "::warning title=Edge Add-ons::A submission is in review, so $EXTENSION_VERSION stays the draft in Partner Center. If the version in review is $EXTENSION_VERSION, there's nothing to do. If not, re-run this job once that review ends."
+            result="Version $EXTENSION_VERSION was uploaded as the draft, not submitted: a submission is in review. If the version in review is $EXTENSION_VERSION, there's nothing to do. If not, re-run this job once that review ends."
+          else
+            result="Version $EXTENSION_VERSION was submitted for certification."
+          fi
+          {
+            echo "## Edge Add-ons submission"
+            echo "$result"
+          } >> "$GITHUB_STEP_SUMMARY"
   deploy-flathub:
     name: Deploy Flathub
     runs-on: ubuntu-slim
@@ -917,23 +1758,3 @@ jobs:
           gh workflow run update-keyguard-bin.yml \
             --repo AChep/keyguard-repo-aur \
             --ref master
-  deploy:
-    name: Deploy ${{ matrix.wf-file }}
-    runs-on: ubuntu-slim
-    needs:
-      - dist
-    strategy:
-      fail-fast: false
-      matrix:
-        wf-file:
-          - new_release_deploy_fdroid.yml
-          - new_release_deploy_homebrew.yml
-          - new_release_deploy_scoop.yml
-    steps:
-      - name: "Checkout"
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - name: "Trigger Workflow"
-        uses: ./.github/actions/github_trigger_wf
-        with:
-          github-token: ${{ secrets.PERSONAL_TOKEN }}
-          github-wf-file: ${{ matrix.wf-file }}

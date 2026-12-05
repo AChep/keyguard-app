@@ -20,6 +20,7 @@ import org.jetbrains.compose.resources.stringResource
 fun AccountsSelection(
     selection: AccountListState.Selection?,
 ) {
+    val active = selection != null
     ExpandedIfNotEmpty(
         valueOrNull = selection,
     ) { selection ->
@@ -54,6 +55,11 @@ fun AccountsSelection(
                 )
             },
             onClear = selection.onClear,
+            items = selection.items,
+            // The bar keeps the last selection while it animates
+            // out; the popup must not act on it.
+            onDeselect = selection.onDeselect
+                .takeIf { active },
         )
     }
 }

@@ -4,7 +4,11 @@ import arrow.core.Either
 import com.artemchep.keyguard.common.exception.HttpException
 import com.artemchep.keyguard.common.service.crypto.FileEncryptionCodec
 import com.artemchep.keyguard.crypto.CryptoGeneratorJvm
+import com.artemchep.keyguard.crypto.FileEncryptionFormat
 import com.artemchep.keyguard.crypto.FileEncryptionCodecJvm
+import com.artemchep.keyguard.provider.bitwarden.transport.AccountHttpClient
+import com.artemchep.keyguard.provider.bitwarden.transport.configureBitwardenMutualTlsClient
+import com.artemchep.keyguard.test.withTempDirectory
 import com.artemchep.keyguard.util.io.atomic.AtomicFileDestination
 import com.artemchep.keyguard.util.io.atomic.AtomicPathComponent
 import com.artemchep.keyguard.util.io.atomic.AtomicRelativePath
@@ -20,6 +24,7 @@ import io.ktor.http.headersOf
 import io.ktor.utils.io.ByteReadChannel
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.filterIsInstance
@@ -27,12 +32,14 @@ import kotlinx.coroutines.flow.single
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import kotlinx.io.Buffer
 import kotlinx.io.RawSink
 import kotlinx.io.Sink
 import kotlinx.io.Source
 import kotlinx.io.buffered
 import kotlinx.io.readByteArray
+import kotlinx.serialization.json.Json
 import okhttp3.Call
 import okhttp3.MediaType
 import okhttp3.OkHttpClient
@@ -46,14 +53,16 @@ import java.io.IOException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
-import kotlin.io.path.createTempDirectory
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.io.path.readBytes
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 import okio.Buffer as OkioBuffer
 
 private const val TEST_BYTE_PATTERN_MODULUS = 251
@@ -107,12 +116,54 @@ class DownloadTaskJvmSuccessfulOutputTest {
     }
 
     @Test
-    fun `url loader writes local path download`() = runTest {
-        val root = createTempDirectory("download-task")
-        val output = root.resolve("payload.bin")
+    fun `url loader follows a redirect off the account's servers without the certificate`() = runTest {
         val data = "payload".encodeToByteArray()
+        val target = "https://storage.example.com/payload.bin?sig=1"
+        val accountHttpClient = HttpClient(
+            MockEngine { request ->
+                assertEquals("vault.example.com", request.url.host)
+                respond(
+                    content = "",
+                    status = HttpStatusCode.Found,
+                    headers = headersOf(HttpHeaders.Location, target),
+                )
+            },
+        ) {
+            configureBitwardenMutualTlsClient(Json, setOf("vault.example.com:443"))
+        }
+        val storageRequests = mutableListOf<String>()
+        val redirectHttpClient = HttpClient(
+            MockEngine { request ->
+                storageRequests += request.url.toString()
+                respond(ByteReadChannel(data), HttpStatusCode.OK)
+            },
+        )
+        val task = DownloadTaskImpl(
+            client = AccountHttpClient(accountHttpClient, redirectHttpClient),
+            fileEncryptionCodec = CopyingFileEncryptionCodec(),
+        )
 
-        try {
+        val sink = Buffer()
+        val complete = task
+            .fileLoader(
+                url = "https://vault.example.com/attachments/1/2?token=x",
+                key = null,
+                writer = DownloadWriter.SinkWriter(sink),
+            )
+            .filterIsInstance<DownloadProgress.Complete>()
+            .single()
+
+        assertIs<Either.Right<String?>>(complete.result)
+        assertContentEquals(data, sink.readByteArray())
+        assertEquals(listOf(target), storageRequests)
+    }
+
+    @Test
+    fun `url loader writes local path download`() = runTest {
+        withTempDirectory("download-task") { root ->
+            val output = root.resolve("payload.bin")
+            val data = "payload".encodeToByteArray()
+
             val task = downloadTask(
                 responseBody = data,
             )
@@ -129,18 +180,15 @@ class DownloadTaskJvmSuccessfulOutputTest {
             val result = assertIs<Either.Right<String?>>(complete.result)
             assertEquals(output.toFile().toURI().toString(), result.value)
             assertContentEquals(data, output.readBytes())
-        } finally {
-            root.toFile().deleteRecursively()
         }
     }
 
     @Test
     fun `url loader writes local path download with short filename`() = runTest {
-        val root = createTempDirectory("download-task")
-        val output = root.resolve("a")
-        val data = "payload".encodeToByteArray()
+        withTempDirectory("download-task") { root ->
+            val output = root.resolve("a")
+            val data = "payload".encodeToByteArray()
 
-        try {
             val task = downloadTask(
                 responseBody = data,
             )
@@ -157,8 +205,6 @@ class DownloadTaskJvmSuccessfulOutputTest {
             val result = assertIs<Either.Right<String?>>(complete.result)
             assertEquals(output.toFile().toURI().toString(), result.value)
             assertContentEquals(data, output.readBytes())
-        } finally {
-            root.toFile().deleteRecursively()
         }
     }
 
@@ -280,10 +326,9 @@ class DownloadTaskJvmFailureAndEdgeCaseTest {
 
     @Test
     fun `url loader creates empty local path file for empty response`() = runTest {
-        val root = createTempDirectory("download-task")
-        val output = root.resolve("payload.bin")
+        withTempDirectory("download-task") { root ->
+            val output = root.resolve("payload.bin")
 
-        try {
             output.toFile().writeText("original")
             val task = downloadTask(responseBody = ByteArray(0))
 
@@ -298,19 +343,16 @@ class DownloadTaskJvmFailureAndEdgeCaseTest {
 
             assertIs<Either.Right<String?>>(complete.result)
             assertContentEquals(ByteArray(0), output.readBytes())
-        } finally {
-            root.toFile().deleteRecursively()
         }
     }
 
     @Test
     fun `byte array loader decrypts and writes local path download`() = runTest {
-        val root = createTempDirectory("download-task")
-        val output = root.resolve("nested").resolve("payload.bin")
-        val encrypted = "encrypted".encodeToByteArray()
-        val plain = "plain payload".encodeToByteArray()
+        withTempDirectory("download-task") { root ->
+            val output = root.resolve("nested").resolve("payload.bin")
+            val encrypted = "encrypted".encodeToByteArray()
+            val plain = "plain payload".encodeToByteArray()
 
-        try {
             val task = downloadTask(
                 responseBody = ByteArray(0),
                 fileEncryptionCodec = ByteArrayDecryptingFileEncryptionCodec(plain),
@@ -328,19 +370,16 @@ class DownloadTaskJvmFailureAndEdgeCaseTest {
             val result = assertIs<Either.Right<String?>>(complete.result)
             assertEquals(output.toFile().toURI().toString(), result.value)
             assertContentEquals(plain, output.readBytes())
-        } finally {
-            root.toFile().deleteRecursively()
         }
     }
 
     @Test
     fun `url loader preserves local path file after failed decrypt`() = runTest {
-        val root = createTempDirectory("download-task")
-        val output = root.resolve("payload.bin")
-        val data = "encrypted".encodeToByteArray()
-        val original = "original".encodeToByteArray()
+        withTempDirectory("download-task") { root ->
+            val output = root.resolve("payload.bin")
+            val data = "encrypted".encodeToByteArray()
+            val original = "original".encodeToByteArray()
 
-        try {
             output.toFile().writeBytes(original)
             val task = downloadTask(
                 responseBody = data,
@@ -358,18 +397,15 @@ class DownloadTaskJvmFailureAndEdgeCaseTest {
 
             assertIs<Either.Left<Throwable>>(complete.result)
             assertContentEquals(original, output.readBytes())
-        } finally {
-            root.toFile().deleteRecursively()
         }
     }
 
     @Test
     fun `url loader preserves http status failure`() = runTest {
-        val root = createTempDirectory("download-task")
-        val output = root.resolve("payload.bin")
-        val original = "original".encodeToByteArray()
+        withTempDirectory("download-task") { root ->
+            val output = root.resolve("payload.bin")
+            val original = "original".encodeToByteArray()
 
-        try {
             output.toFile().writeBytes(original)
             val task = downloadTask(
                 responseBody = "missing".encodeToByteArray(),
@@ -389,8 +425,6 @@ class DownloadTaskJvmFailureAndEdgeCaseTest {
             val error = assertIs<HttpException>(result.value)
             assertEquals(HttpStatusCode.NotFound, error.statusCode)
             assertContentEquals(original, output.readBytes())
-        } finally {
-            root.toFile().deleteRecursively()
         }
     }
 
@@ -420,44 +454,144 @@ class DownloadTaskJvmFailureAndEdgeCaseTest {
     }
 
     @Test
-    fun `cancelling url loader cancels the call without publishing staged bytes`() = runBlocking {
+    fun `cancelling direct data loader stops streaming reads and discards provisional output`() = runBlocking<Unit> {
+        lateinit var collection: Job
+        var source: Source? = null
+        var stagedOutput: Sink? = null
+        var firstRead = 0L
+        var probeObservedCancellation = false
+        var nextReadObservedCancellation = false
+        var processedAfterCancellation = false
+        var completed = false
+        val original = "original".encodeToByteArray()
+        val sink = Buffer().apply { write(original) }
+        val codec = object : FileEncryptionCodec by CopyingFileEncryptionCodec() {
+            override fun decrypt(input: ByteArray, key: ByteArray): ByteArray =
+                error("Direct downloads must use the streaming codec")
+
+            override fun decrypt(
+                input: Source,
+                output: Sink,
+                key: ByteArray,
+                checkCancellation: () -> Unit,
+            ) {
+                source = input
+                stagedOutput = output
+                val buffer = Buffer()
+                firstRead = input.readAtMostTo(buffer, 64L * 1024)
+                output.write(buffer, firstRead)
+                collection.cancel()
+                probeObservedCancellation =
+                    runCatching(checkCancellation).exceptionOrNull() is CancellationException
+                try {
+                    input.readAtMostTo(buffer, 64L * 1024)
+                    processedAfterCancellation = true
+                } catch (failure: CancellationException) {
+                    nextReadObservedCancellation = true
+                    throw failure
+                }
+            }
+        }
+        val task = downloadTask(responseBody = ByteArray(0), fileEncryptionCodec = codec)
+        collection = launch(start = CoroutineStart.LAZY) {
+            task.fileLoader(
+                data = ByteArray(128 * 1024) { it.toByte() },
+                key = byteArrayOf(1),
+                writer = DownloadWriter.SinkWriter(sink),
+            ).collect { progress ->
+                if (progress is DownloadProgress.Complete) completed = true
+            }
+        }
+        collection.start()
+        collection.join()
+
+        assertTrue(collection.isCancelled)
+        assertTrue(firstRead > 0L)
+        assertTrue(probeObservedCancellation)
+        assertTrue(nextReadObservedCancellation)
+        assertFalse(processedAfterCancellation)
+        assertFalse(completed)
+        assertContentEquals(original, sink.readByteArray())
+        assertFailsWith<IllegalStateException> { requireNotNull(source).readByte() }
+        assertFailsWith<IllegalStateException> { requireNotNull(stagedOutput).writeByte(1) }
+    }
+
+    @Test
+    fun `cancelling url loader cancels the call without publishing staged bytes`() =
+        assertLoaderCancellation()
+
+    @Test
+    fun `cancelling encrypted url loader abandons authenticated file staging`() {
+        val codec = FileEncryptionCodecJvm(CryptoGeneratorJvm())
+        val key = ByteArray(FILE_ENCRYPTION_KEY_SIZE_BYTES) { it.toByte() }
+        val frame = codec.encrypt(ByteArray(128 * 1024) { it.toByte() }, key)
+        assertLoaderCancellation(
+            key = key,
+            codec = codec,
+            prefix = frame.copyOf(FileEncryptionFormat.HEADER_LENGTH + 64 * 1024),
+        )
+    }
+
+    private fun assertLoaderCancellation(
+        key: ByteArray? = null,
+        codec: FileEncryptionCodec = CopyingFileEncryptionCodec(),
+        prefix: ByteArray = byteArrayOf(),
+    ) = runBlocking {
         val original = "original".encodeToByteArray()
         val sink = Buffer().apply {
             write(original)
         }
-        val responseBody = CancellableResponseBody()
-        val task = downloadTask(responseBody = responseBody)
-        val completed = AtomicBoolean(false)
+        val responseBody = CancellableResponseBody(prefix)
+        downloadHttpClient(responseBody).use { httpClient ->
+            val task = DownloadTaskImpl(httpClient = httpClient, fileEncryptionCodec = codec)
+            val completed = AtomicBoolean(false)
 
-        val collection = launch(
-            context = Dispatchers.Default,
-            start = CoroutineStart.UNDISPATCHED,
-        ) {
-            task
-                .fileLoader(
-                    url = "https://example.com/payload.bin",
-                    key = null,
-                    writer = DownloadWriter.SinkWriter(sink),
-                )
-                .collect { progress ->
-                    if (progress is DownloadProgress.Complete) {
-                        completed.set(true)
+            val collection = launch(
+                context = Dispatchers.Default,
+                start = CoroutineStart.UNDISPATCHED,
+            ) {
+                task
+                    .fileLoader(
+                        url = "https://example.com/payload.bin",
+                        key = key,
+                        writer = DownloadWriter.SinkWriter(sink),
+                    )
+                    .collect { progress ->
+                        if (progress is DownloadProgress.Complete) {
+                            completed.set(true)
+                        }
                     }
+            }
+
+            try {
+                assertTrue(
+                    responseBody.readStarted.await(
+                        CALL_CANCELLATION_TIMEOUT_SECONDS,
+                        TimeUnit.SECONDS,
+                    ),
+                    "Response body read did not start",
+                )
+                withTimeout(CALL_CANCELLATION_TIMEOUT_SECONDS.seconds) {
+                    collection.cancelAndJoin()
                 }
+
+                assertTrue(responseBody.call.isCanceled())
+                // Ktor can finish collecting before its engine closes the response body.
+                assertTrue(
+                    responseBody.closed.await(
+                        CALL_CANCELLATION_TIMEOUT_SECONDS,
+                        TimeUnit.SECONDS,
+                    ),
+                    "Response body did not close after call cancellation",
+                )
+                assertFalse(completed.get())
+                assertContentEquals(original, sink.readByteArray())
+            } finally {
+                withTimeout(CALL_CANCELLATION_TIMEOUT_SECONDS.seconds) {
+                    collection.cancelAndJoin()
+                }
+            }
         }
-
-        assertTrue(
-            responseBody.readStarted.await(
-                CALL_CANCELLATION_TIMEOUT_SECONDS,
-                TimeUnit.SECONDS,
-            ),
-        )
-        collection.cancelAndJoin()
-
-        assertTrue(responseBody.call.isCanceled())
-        assertTrue(responseBody.closed.get())
-        assertFalse(completed.get())
-        assertContentEquals(original, sink.readByteArray())
     }
 }
 
@@ -476,16 +610,21 @@ private fun downloadTask(
     responseStatus: HttpStatusCode = HttpStatusCode.OK,
     fileEncryptionCodec: FileEncryptionCodec = CopyingFileEncryptionCodec(),
 ) = DownloadTaskImpl(
-    httpClient = HttpClient(OkHttp) {
-        engine {
-            preconfigured = okHttpClient(
-                responseBody = responseBody,
-                responseStatus = responseStatus,
-            )
-        }
-    },
+    httpClient = downloadHttpClient(responseBody, responseStatus),
     fileEncryptionCodec = fileEncryptionCodec,
 )
+
+private fun downloadHttpClient(
+    responseBody: ResponseBody,
+    responseStatus: HttpStatusCode = HttpStatusCode.OK,
+) = HttpClient(OkHttp) {
+    engine {
+        preconfigured = okHttpClient(
+            responseBody = responseBody,
+            responseStatus = responseStatus,
+        )
+    }
+}
 
 private fun okHttpClient(
     responseBody: ResponseBody,
@@ -541,16 +680,18 @@ private class FailingResponseBody(
     override fun source() = responseSource
 }
 
-private class CancellableResponseBody : ResponseBody() {
+private class CancellableResponseBody(prefix: ByteArray = byteArrayOf()) : ResponseBody() {
+    private val initialBytes = OkioBuffer().write(prefix)
     lateinit var call: Call
     val readStarted = CountDownLatch(1)
-    val closed = AtomicBoolean(false)
+    val closed = CountDownLatch(1)
 
     private val responseSource = object : okio.Source {
         override fun read(
             sink: OkioBuffer,
             byteCount: Long,
         ): Long {
+            if (initialBytes.size > 0L) return initialBytes.read(sink, byteCount)
             readStarted.countDown()
             while (!call.isCanceled()) {
                 Thread.yield()
@@ -561,7 +702,7 @@ private class CancellableResponseBody : ResponseBody() {
         override fun timeout(): Timeout = Timeout.NONE
 
         override fun close() {
-            closed.set(true)
+            closed.countDown()
         }
     }.buffer()
 
@@ -603,6 +744,7 @@ private class CopyingFileEncryptionCodec : FileEncryptionCodec {
         input: Source,
         output: Sink,
         key: ByteArray,
+        checkCancellation: () -> Unit,
     ) {
         output.write(input.readByteArray())
     }
@@ -616,6 +758,7 @@ private class CopyingFileEncryptionCodec : FileEncryptionCodec {
         input: Source,
         output: Sink,
         key: ByteArray,
+        checkCancellation: () -> Unit,
     ): FileEncryptionCodec.EncryptionResult {
         val data = input.readByteArray()
         output.write(data)
@@ -638,6 +781,7 @@ private class ByteArrayDecryptingFileEncryptionCodec(
         input: Source,
         output: Sink,
         key: ByteArray,
+        checkCancellation: () -> Unit,
     ) {
         output.write(plain)
     }
@@ -651,6 +795,7 @@ private class ByteArrayDecryptingFileEncryptionCodec(
         input: Source,
         output: Sink,
         key: ByteArray,
+        checkCancellation: () -> Unit,
     ): FileEncryptionCodec.EncryptionResult {
         val data = input.readByteArray()
         output.write(data)
@@ -671,6 +816,7 @@ private class FailingFileEncryptionCodec : FileEncryptionCodec {
         input: Source,
         output: Sink,
         key: ByteArray,
+        checkCancellation: () -> Unit,
     ) {
         output.write("partial".encodeToByteArray())
         throw IOException("Message authentication codes do not match!")
@@ -685,6 +831,7 @@ private class FailingFileEncryptionCodec : FileEncryptionCodec {
         input: Source,
         output: Sink,
         key: ByteArray,
+        checkCancellation: () -> Unit,
     ): FileEncryptionCodec.EncryptionResult {
         val data = input.readByteArray()
         output.write(data)

@@ -1,5 +1,7 @@
 package com.artemchep.keyguard.common.service.pendinghistory
 
+import com.artemchep.keyguard.common.model.CliAgentUsageDetails
+import com.artemchep.keyguard.common.model.CliAgentUsageDetailsOrNullSerializer
 import kotlinx.serialization.Serializable
 
 /**
@@ -17,4 +19,19 @@ data class PendingUsageHistoryPayload(
     val cipherId: String? = null,
     val fingerprint: String? = null,
     val keygrip: String? = null,
+    val cliAgent: PendingCliAgentUsageHistory? = null,
+)
+
+/** The fields of a CLI agent event that the other protocols do not have. */
+@Serializable
+data class PendingCliAgentUsageHistory(
+    val client: String,
+    val clientName: String? = null,
+    val errorCode: String? = null,
+    val command: String? = null,
+    val path: String? = null,
+    val clientId: String? = null,
+    /** Details that this build can not read drop out, not the event. */
+    @Serializable(with = CliAgentUsageDetailsOrNullSerializer::class)
+    val details: CliAgentUsageDetails? = null,
 )

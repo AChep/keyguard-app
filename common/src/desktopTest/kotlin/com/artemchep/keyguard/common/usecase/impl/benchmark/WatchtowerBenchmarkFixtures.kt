@@ -4,42 +4,43 @@ import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.io
 import com.artemchep.keyguard.common.model.CheckPasswordSetLeakRequest
 import com.artemchep.keyguard.common.model.DEquivalentDomains
+import com.artemchep.keyguard.common.model.DFilter
 import com.artemchep.keyguard.common.model.DGpgKeyserverState
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.DSecretDuplicateGroup
 import com.artemchep.keyguard.common.model.DWatchtowerAlertType
-import com.artemchep.keyguard.common.model.DFilter
 import com.artemchep.keyguard.common.model.FileResource
 import com.artemchep.keyguard.common.model.GpgKeyserverVerificationStatus
 import com.artemchep.keyguard.common.model.KeyPair
 import com.artemchep.keyguard.common.model.KeyParameterRawZero
 import com.artemchep.keyguard.common.model.PasswordPwnage
 import com.artemchep.keyguard.common.model.PasswordStrength
+import com.artemchep.keyguard.common.model.testCipherFilterContext
+import com.artemchep.keyguard.common.service.crypto.GpgKeyMetadataResolver
+import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpPublicKey
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyInfo
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParseResult
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParser
 import com.artemchep.keyguard.common.service.crypto.GpgPublicSubKeyInfo
 import com.artemchep.keyguard.common.service.crypto.KeyPairGenerator
+import com.artemchep.keyguard.common.service.crypto.SshCertificate
+import com.artemchep.keyguard.common.service.crypto.SshCertificateParser
+import com.artemchep.keyguard.common.service.gpgagent.GpgAgentAuthorizationSnapshot
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadata
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadataKey
-import com.artemchep.keyguard.test.gpgMetadata
-import com.artemchep.keyguard.common.service.gpgagent.normalizeGpgFingerprint
-import com.artemchep.keyguard.common.service.gpgkeyserver.GpgKeyserverStateRepository
-import com.artemchep.keyguard.common.service.gpgkeyserver.GpgKeyserverLocalKey
-import com.artemchep.keyguard.common.service.gpgkeyserver.GpgKeyserverStateEvaluator
-import com.artemchep.keyguard.common.service.crypto.GpgKeyMetadataResolver
-import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpPublicKey
-import com.artemchep.keyguard.common.service.gpgagent.GpgAgentAuthorizationSnapshot
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentMetadataResolution
 import com.artemchep.keyguard.common.service.gpgagent.GpgRevocationStatus
-import com.artemchep.keyguard.common.usecase.GetCiphers
-import com.artemchep.keyguard.common.service.logging.LogLevel
-import com.artemchep.keyguard.common.service.logging.LogRepository
+import com.artemchep.keyguard.common.service.gpgagent.normalizeGpgFingerprint
+import com.artemchep.keyguard.common.service.gpgkeyserver.GpgKeyserverLocalKey
+import com.artemchep.keyguard.common.service.gpgkeyserver.GpgKeyserverStateEvaluator
+import com.artemchep.keyguard.common.service.gpgkeyserver.GpgKeyserverStateRepository
+import com.artemchep.keyguard.common.service.logging.LogRepositoryBridge
 import com.artemchep.keyguard.common.service.passkey.PassKeyService
 import com.artemchep.keyguard.common.service.passkey.PassKeyServiceInfo
 import com.artemchep.keyguard.common.service.similarity.impl.SimilarityServiceImpl
-import com.artemchep.keyguard.common.service.text.impl.Base64ServiceImpl
+import com.artemchep.keyguard.common.service.sshagent.testSshCertificate
 import com.artemchep.keyguard.common.service.text.TextService
+import com.artemchep.keyguard.common.service.text.impl.Base64ServiceImpl
 import com.artemchep.keyguard.common.service.tld.TldService
 import com.artemchep.keyguard.common.service.tld.impl.TldServiceImpl
 import com.artemchep.keyguard.common.service.twofa.TwoFaService
@@ -53,6 +54,7 @@ import com.artemchep.keyguard.common.usecase.GetCheckPasskeys
 import com.artemchep.keyguard.common.usecase.GetCheckPwnedPasswords
 import com.artemchep.keyguard.common.usecase.GetCheckPwnedServices
 import com.artemchep.keyguard.common.usecase.GetCheckTwoFA
+import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.common.usecase.GetEquivalentDomains
 import com.artemchep.keyguard.common.usecase.GetPasskeys
 import com.artemchep.keyguard.common.usecase.GetTwoFa
@@ -62,21 +64,22 @@ import com.artemchep.keyguard.common.usecase.impl.WatchtowerClientResult
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerClientTyped
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerDuplicateUris
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerExpiring
-import com.artemchep.keyguard.common.usecase.impl.WatchtowerGpgKeyPublishing
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerGpgFakeReconciler
+import com.artemchep.keyguard.common.usecase.impl.WatchtowerGpgKeyPublishing
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerGpgKeyUnusable
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerInactivePasskey
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerInactiveTfa
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerIncomplete
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerPasswordPwned
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerPasswordStrength
+import com.artemchep.keyguard.common.usecase.impl.WatchtowerSshCertificateUnusable
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerSshKeyStrength
+import com.artemchep.keyguard.common.usecase.impl.WatchtowerTwoFaUnusable
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerUnsecureWebsite
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerWeakGpgKey
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerWebsitePwned
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import com.artemchep.keyguard.crypto.NativeCryptoGenerator
-import com.artemchep.keyguard.util.io.toSource
 import com.artemchep.keyguard.provider.bitwarden.entity.HibpBreachGroup
 import com.artemchep.keyguard.provider.bitwarden.entity.HibpBreachResponse
 import com.artemchep.keyguard.provider.bitwarden.usecase.CipherBreachCheckImpl
@@ -88,14 +91,14 @@ import com.artemchep.keyguard.provider.bitwarden.usecase.CipherUnsecureUrlCheckI
 import com.artemchep.keyguard.provider.bitwarden.usecase.CipherUrlBroadCheckImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.CipherUrlCheckImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.CipherUrlDuplicateCheckImpl
-import kotlinx.coroutines.flow.Flow
+import com.artemchep.keyguard.test.gpgMetadata
+import com.artemchep.keyguard.util.io.toSource
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.datetime.LocalDate
 import kotlinx.io.Source
-import org.kodein.di.DI
-import org.kodein.di.direct
-import kotlin.time.Instant
 
 internal class WatchtowerBenchmarkFixtures(
     scope: CoroutineScope,
@@ -113,7 +116,7 @@ internal class WatchtowerBenchmarkFixtures(
 
     private val tldService: TldService = TldServiceImpl(
         textService = BenchmarkTldTextService,
-        logRepository = BenchmarkLogRepository,
+        logRepository = LogRepositoryBridge(emptyList()),
     )
     private val equivalentDomains = BenchmarkEquivalentDomains()
     private val cipherUrlCheck = CipherUrlCheckImpl(tldService)
@@ -127,6 +130,10 @@ internal class WatchtowerBenchmarkFixtures(
         DWatchtowerAlertType.WEAK_SSH_KEY to WatchtowerSshKeyStrength(
             cipherSshKeyWeakCheck = CipherSshKeyWeakCheckImpl(BenchmarkKeyPairGenerator),
         ),
+        DWatchtowerAlertType.SSH_CERTIFICATE_UNUSABLE to WatchtowerSshCertificateUnusable(
+            sshCertificateParser = BenchmarkSshCertificateParser,
+        ),
+        DWatchtowerAlertType.TWO_FA_UNUSABLE to WatchtowerTwoFaUnusable(),
         DWatchtowerAlertType.GPG_KEY_UNUSABLE to WatchtowerGpgKeyUnusable(
             policy = GpgWatchtowerPolicy(BenchmarkGpgParser),
         ),
@@ -196,14 +203,16 @@ internal class WatchtowerBenchmarkFixtures(
         cryptoGenerator = NativeCryptoGenerator(),
         base64Service = Base64ServiceImpl(),
         similarityService = SimilarityServiceImpl(),
-        logRepository = BenchmarkLogRepository,
+        logRepository = LogRepositoryBridge(emptyList()),
         includeDebugSummary = false,
     )
-    private val emptyDirectDI = DI {}.direct
+    private val filterContext = testCipherFilterContext()
 
     fun cases(): List<WatchtowerBenchmarkCase> = listOf(
         clientCase("password-strength", DWatchtowerAlertType.WEAK_PASSWORD),
         clientCase("ssh-key-strength", DWatchtowerAlertType.WEAK_SSH_KEY),
+        clientCase("ssh-certificate-unusable", DWatchtowerAlertType.SSH_CERTIFICATE_UNUSABLE),
+        clientCase("two-fa-unusable", DWatchtowerAlertType.TWO_FA_UNUSABLE),
         clientCase("gpg-key-unusable", DWatchtowerAlertType.GPG_KEY_UNUSABLE),
         clientCase("gpg-key-strength", DWatchtowerAlertType.WEAK_GPG_KEY),
         clientCase("gpg-key-publishing", DWatchtowerAlertType.GPG_KEY_PUBLISHING),
@@ -214,7 +223,7 @@ internal class WatchtowerBenchmarkFixtures(
             alertType = DWatchtowerAlertType.REUSED_PASSWORD,
             ciphers = corpus,
             run = {
-                DFilter.ByPasswordDuplicates.count(emptyDirectDI, corpus)
+                DFilter.ByPasswordDuplicates.count(filterContext, corpus)
             },
             observe = { count ->
                 WatchtowerBenchmarkObservation(
@@ -388,6 +397,8 @@ private fun createSecret(
                 version = 1L,
             ),
             passwordRevisionDate = FIXED_INSTANT,
+            totpUnsupported = "otpauth://totp/benchmark-$index?secret=JBSWY3DPEHPK3PXP&digits=10"
+                .takeIf { index % 41 == 5 },
         )
     } else {
         null
@@ -465,6 +476,11 @@ private fun createSecret(
                 privateKey = if (index % 40 == 1) "weak-private-key" else "strong-private-key",
                 publicKey = "ssh-rsa benchmark",
                 fingerprint = "SHA256:benchmark-$index",
+                certificate = when (index % 60) {
+                    1 -> null
+                    21 -> "ssh-rsa-cert-v01@openssh.com benchmark-$index"
+                    else -> "ssh-rsa-cert-v01@openssh.com benchmark-$index-expired"
+                },
             )
         } else {
             null
@@ -508,15 +524,9 @@ private class BenchmarkEquivalentDomains {
         override fun invoke(): Flow<List<DEquivalentDomains>> = flowOf(emptyList())
     }
     val factory = com.artemchep.keyguard.common.model.EquivalentDomainsBuilderFactory(
-        logRepository = BenchmarkLogRepository,
+        logRepository = LogRepositoryBridge(emptyList()),
         getEquivalentDomains = get,
     )
-}
-
-internal object BenchmarkLogRepository : LogRepository {
-    override fun post(tag: String, message: String, level: LogLevel) = Unit
-
-    override suspend fun add(tag: String, message: String, level: LogLevel) = Unit
 }
 
 internal object BenchmarkTldTextService : TextService {
@@ -613,6 +623,16 @@ private object BenchmarkKeyPairGenerator : KeyPairGenerator {
         if (privateKey.startsWith("weak")) 1024 else 4096
 
     private fun <T> unsupported(): T = error("Not used by the Watchtower benchmark")
+}
+
+private object BenchmarkSshCertificateParser : SshCertificateParser {
+    override fun parse(certificate: String, publicKey: String?): SshCertificate = testSshCertificate(
+        validBefore = if (certificate.endsWith("expired")) {
+            FIXED_INSTANT.epochSeconds
+        } else {
+            Long.MAX_VALUE
+        },
+    )
 }
 
 private object BenchmarkGpgParser : GpgPublicKeyParser {

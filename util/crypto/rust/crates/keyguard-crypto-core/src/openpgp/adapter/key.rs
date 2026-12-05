@@ -17,7 +17,8 @@ use crate::openpgp::{
 use super::wire::{
     Message as _, OpenPgpKeyGenerateRequest, OpenPgpKeyImportError, OpenPgpKeyImportErrorReason,
     OpenPgpKeyImportNeedsPassphrase, OpenPgpKeyImportRequest, OpenPgpKeyImportResult,
-    OpenPgpKeyImportSuccess, OpenPgpKeyKind, OpenPgpKeyMaterial, open_pgp_key_import_result,
+    OpenPgpKeyImportSuccess, OpenPgpKeyKind, OpenPgpKeyMaterial, OpenPgpKeyVersion,
+    open_pgp_key_import_result,
 };
 
 pub(in crate::openpgp) fn generate(
@@ -27,9 +28,16 @@ pub(in crate::openpgp) fn generate(
         Ok(OpenPgpKeyKind::Unspecified) | Err(_) => KeyKind::Unspecified,
         Ok(OpenPgpKeyKind::LegacyEd25519X25519) => KeyKind::LegacyEd25519X25519,
         Ok(OpenPgpKeyKind::Rsa) => KeyKind::Rsa,
+        Ok(OpenPgpKeyKind::Ed25519X25519) => KeyKind::Ed25519X25519,
+    };
+    let version = match OpenPgpKeyVersion::try_from(request.version) {
+        Ok(OpenPgpKeyVersion::Unspecified | OpenPgpKeyVersion::V4) => pgp::types::KeyVersion::V4,
+        Ok(OpenPgpKeyVersion::V6) => pgp::types::KeyVersion::V6,
+        Err(_) => return Err(OpenPgpWriteError::InvalidArgument),
     };
     let material = key::generate_key(KeyGenerationInput {
         kind,
+        version,
         user_id: request.user_id,
         rsa_bits: request.rsa_bits,
         creation_time_epoch_seconds: request.creation_time_epoch_seconds,
@@ -43,7 +51,10 @@ pub(in crate::openpgp) fn import(
 ) -> Result<Vec<u8>, OpenPgpWriteError> {
     let result = key::import_key(KeyImportInput {
         key_data: Zeroizing::new(std::mem::take(&mut request.key_data)),
-        passphrase_utf8: request.passphrase_utf8.take().map(Zeroizing::new),
+        passphrases_utf8: std::mem::take(&mut request.passphrases_utf8)
+            .into_iter()
+            .map(Zeroizing::new)
+            .collect(),
     })?;
     Ok(wire_import_result(result).encode_to_vec())
 }
@@ -63,11 +74,14 @@ fn wire_import_result(result: KeyImportResult) -> OpenPgpKeyImportResult {
                 key_material: Some(wire_key_material(material)),
             })
         }
-        KeyImportResult::NeedsPassphrase => {
-            open_pgp_key_import_result::Result::NeedsPassphrase(OpenPgpKeyImportNeedsPassphrase {
-                format_label: "OpenPGP".to_owned(),
-            })
-        }
+        KeyImportResult::NeedsPassphrase {
+            locked_fingerprints,
+            unlocking_passphrase_indexes,
+        } => open_pgp_key_import_result::Result::NeedsPassphrase(OpenPgpKeyImportNeedsPassphrase {
+            format_label: "OpenPGP".to_owned(),
+            locked_fingerprints,
+            unlocking_passphrase_indexes,
+        }),
         KeyImportResult::Error(reason) => {
             open_pgp_key_import_result::Result::Error(OpenPgpKeyImportError {
                 reason: wire_import_failure(reason) as i32,

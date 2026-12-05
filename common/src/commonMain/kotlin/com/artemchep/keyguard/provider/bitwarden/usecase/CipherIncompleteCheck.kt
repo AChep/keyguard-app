@@ -1,13 +1,15 @@
 package com.artemchep.keyguard.provider.bitwarden.usecase
 
+import com.artemchep.keyguard.feature.environments.EnvironmentPayload
+import com.artemchep.keyguard.feature.environments.EnvironmentResolver
+import com.artemchep.keyguard.feature.environments.EnvironmentValueSource
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.usecase.CipherIncompleteCheck
-import org.kodein.di.DirectDI
 
 /**
  * @author Artem Chepurnyi
  */
-class CipherIncompleteCheckImpl() : CipherIncompleteCheck {
+class CipherIncompleteCheckImpl : CipherIncompleteCheck {
     private val placeholderNames = setOf(
         "login",
         "email",
@@ -34,8 +36,6 @@ class CipherIncompleteCheckImpl() : CipherIncompleteCheck {
         "id",
     )
 
-    constructor(directDI: DirectDI) : this()
-
     override fun invoke(secret: DSecret): Boolean {
         if (secret.name.isBlank()) {
             return true
@@ -60,7 +60,14 @@ class CipherIncompleteCheckImpl() : CipherIncompleteCheck {
             DSecret.Type.Identity -> incompleteIdentity(secret)
             DSecret.Type.SecureNote -> incompleteNote(secret)
             DSecret.Type.SshKey -> incompleteSshKey(secret)
+            // A bank account, a driver's license and a passport have no
+            // required field.
+            DSecret.Type.BankAccount,
+            DSecret.Type.DriversLicense,
+            DSecret.Type.Passport,
+            -> false
             DSecret.Type.GpgKey -> incompleteGpgKey(secret)
+            DSecret.Type.Environment -> incompleteEnvironment(secret)
             DSecret.Type.None -> false
         }
     }
@@ -101,6 +108,15 @@ class CipherIncompleteCheckImpl() : CipherIncompleteCheck {
             }
         }
         return false
+    }
+
+    private fun incompleteEnvironment(secret: DSecret): Boolean {
+        val definition = (secret.environment as? EnvironmentPayload.Decoded)?.definition
+            ?: return true
+        // References resolve against other items when a local .env
+        // file is read; here they only count as set.
+        return definition.variables.any { it.source == EnvironmentValueSource.Unset } ||
+            EnvironmentResolver.validate(definition).isNotEmpty()
     }
 
     private fun incompleteNote(secret: DSecret): Boolean {

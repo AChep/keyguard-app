@@ -20,7 +20,7 @@ use crate::{
         TemporaryArtifactEntryKind, TemporaryArtifactProtocol, TemporaryFileRole,
         parse_temporary_artifact_name, temporary_artifact_names_from_nonce,
     },
-    sweep::{SweepOptions, SweepReport, SweepStatus},
+    sweep::{CandidateOutcome, SweepOptions, SweepReport, SweepStatus},
 };
 
 pub(super) fn sweep_orphans(directory: &Path, options: SweepOptions) -> io::Result<SweepReport> {
@@ -274,7 +274,7 @@ fn process_candidate_group<F>(
                 options.older_than,
                 file_lease_probe,
             );
-            apply_outcome(report, outcome);
+            report.record_outcome(outcome);
         }
         TemporaryArtifactProtocol::DirectoryLeaseV1 => {
             if candidates.len() != 1 || candidates[0].entry_kind != TemporaryArtifactEntryKind::Data
@@ -283,15 +283,14 @@ fn process_candidate_group<F>(
                 return;
             }
             match directory_lease {
-                DirectoryLease::Acquired => apply_outcome(
-                    report,
-                    process_directory_lease_artifact(
+                DirectoryLease::Acquired => {
+                    report.record_outcome(process_directory_lease_artifact(
                         directory_fd,
                         &candidates[0],
                         now,
                         options.older_than,
-                    ),
-                ),
+                    ))
+                }
                 DirectoryLease::Unsupported => {
                     classify_many(report, 1, OutcomeClass::InspectionFailed);
                     report.record_failure(&io::Error::new(
@@ -305,35 +304,40 @@ fn process_candidate_group<F>(
             }
         }
         TemporaryArtifactProtocol::SidecarLeaseV1 => {
-            let data = candidates
-                .iter()
-                .filter(|candidate| candidate.entry_kind == TemporaryArtifactEntryKind::Data)
-                .collect::<Vec<_>>();
-            let leases = candidates
-                .iter()
-                .filter(|candidate| candidate.entry_kind == TemporaryArtifactEntryKind::Lease)
-                .collect::<Vec<_>>();
-            match (data.as_slice(), leases.as_slice(), candidates.len()) {
-                ([data], [sidecar], 2) => process_sidecar_pair(
-                    directory_fd,
-                    data,
-                    sidecar,
-                    now,
-                    options.older_than,
-                    file_lease_probe,
-                    report,
-                ),
-                ([], [sidecar], 1) => apply_outcome(
-                    report,
-                    process_sidecar_only(
+            use TemporaryArtifactEntryKind::{Data, Lease};
+
+            match candidates {
+                // Name order puts the `.lease` sidecar before its `.tmp` data,
+                // but classification must not depend on that.
+                [first, second] => {
+                    let (data, sidecar) = match (first.entry_kind, second.entry_kind) {
+                        (Data, Lease) => (first, second),
+                        (Lease, Data) => (second, first),
+                        (Data, Data) | (Lease, Lease) => {
+                            classify_many(report, 2, OutcomeClass::Unsafe);
+                            return;
+                        }
+                    };
+                    process_sidecar_pair(
+                        directory_fd,
+                        data,
+                        sidecar,
+                        now,
+                        options.older_than,
+                        file_lease_probe,
+                        report,
+                    );
+                }
+                [sidecar] if sidecar.entry_kind == Lease => {
+                    report.record_outcome(process_sidecar_only(
                         directory_fd,
                         sidecar,
                         now,
                         options.older_than,
                         file_lease_probe,
-                    ),
-                ),
-                ([_], [], 1) => {
+                    ));
+                }
+                [_] => {
                     classify_many(report, 1, OutcomeClass::InspectionFailed);
                     report.record_failure(&io::Error::other(
                         "sidecar-lease data is missing its lease entry",
@@ -421,7 +425,7 @@ fn process_sidecar_pair<F>(
     ) {
         Ok(opened) => opened,
         Err(outcome) => {
-            apply_outcome(report, outcome);
+            report.record_outcome(outcome);
             classify_many(report, 1, OutcomeClass::Unsafe);
             return;
         }
@@ -452,7 +456,7 @@ fn process_sidecar_pair<F>(
         &sidecar_opened,
         Security::OwnerOnlySidecar,
     ) {
-        apply_outcome(report, outcome);
+        report.record_outcome(outcome);
         classify_many(report, 1, OutcomeClass::Unsafe);
         return;
     }
@@ -465,7 +469,7 @@ fn process_sidecar_pair<F>(
     ) {
         Ok(opened) => opened,
         Err(outcome) => {
-            apply_outcome(report, outcome);
+            report.record_outcome(outcome);
             classify_many(report, 1, OutcomeClass::Unsafe);
             return;
         }
@@ -505,9 +509,9 @@ fn process_sidecar_pair<F>(
         },
     );
     let data_removed = matches!(data_outcome, CandidateOutcome::Removed);
-    apply_outcome(report, data_outcome);
+    report.record_outcome(data_outcome);
     match sidecar_outcome {
-        Some(outcome) => apply_outcome(report, outcome),
+        Some(outcome) => report.record_outcome(outcome),
         None if data_removed => unreachable!("successful data removal must run sidecar cleanup"),
         None => classify_many(report, 1, OutcomeClass::Unsafe),
     }
@@ -727,42 +731,12 @@ fn classify_open_error(error: io::Error) -> CandidateOutcome {
     }
 }
 
-enum CandidateOutcome {
-    Removed,
-    Young,
-    Busy,
-    Unsafe,
-    Changed,
-    InspectionFailed(io::Error),
-    RemovalFailed(io::Error),
-}
-
 #[derive(Clone, Copy)]
 enum OutcomeClass {
     Busy,
     Unsafe,
     InspectionFailed,
     Young,
-}
-
-fn apply_outcome(report: &mut SweepReport, outcome: CandidateOutcome) {
-    match outcome {
-        CandidateOutcome::Removed => report.removed = report.removed.saturating_add(1),
-        CandidateOutcome::Young => report.skipped_young = report.skipped_young.saturating_add(1),
-        CandidateOutcome::Busy => report.skipped_busy = report.skipped_busy.saturating_add(1),
-        CandidateOutcome::Unsafe => report.skipped_unsafe = report.skipped_unsafe.saturating_add(1),
-        CandidateOutcome::Changed => {
-            report.skipped_changed = report.skipped_changed.saturating_add(1);
-        }
-        CandidateOutcome::InspectionFailed(error) => {
-            report.inspection_failed = report.inspection_failed.saturating_add(1);
-            report.record_failure(&error);
-        }
-        CandidateOutcome::RemovalFailed(error) => {
-            report.removal_failed = report.removal_failed.saturating_add(1);
-            report.record_failure(&error);
-        }
-    }
 }
 
 fn classify_many(report: &mut SweepReport, count: usize, class: OutcomeClass) {
@@ -1577,6 +1551,72 @@ mod tests {
         assert!(directory.0.join(malformed).exists());
     }
 
+    fn enumerate_test_candidates(directory: &Path) -> (OwnedFd, Vec<Candidate>) {
+        let directory = open_directory(directory).expect("open directory");
+        let mut report = SweepReport::default();
+        let candidates =
+            enumerate_candidates(&directory, u32::MAX, &mut report).expect("enumerate");
+        (directory, candidates)
+    }
+
+    fn process_test_group(directory: &OwnedFd, candidates: &[Candidate]) -> SweepReport {
+        let mut report = SweepReport {
+            candidate_names: u64::try_from(candidates.len()).expect("small group"),
+            ..SweepReport::default()
+        };
+        process_candidate_group(
+            directory.as_raw_fd(),
+            candidates,
+            DirectoryLease::Unsupported,
+            SystemTime::now(),
+            options(),
+            &|_| Ok(LeaseAttempt::Acquired),
+            &mut report,
+        );
+        report
+    }
+
+    #[test]
+    fn sidecar_pair_is_classified_in_either_order() {
+        for data_first in [false, true] {
+            let directory = TestDirectory::new();
+            let names = create_sidecar_pair(&directory.0, "123e4567-e89b-42d3-a456-426614174012");
+            let (fd, mut candidates) = enumerate_test_candidates(&directory.0);
+            candidates.sort_unstable_by_key(|candidate| {
+                (candidate.entry_kind == TemporaryArtifactEntryKind::Data) != data_first
+            });
+
+            let report = process_test_group(&fd, &candidates);
+
+            assert_eq!(report.removed, 2, "data first: {data_first}");
+            assert!(report.candidate_partition_holds());
+            assert!(!directory.0.join(names.data).exists());
+            assert!(!directory.0.join(names.lease.expect("sidecar")).exists());
+        }
+    }
+
+    #[test]
+    fn sidecar_group_with_duplicate_entry_kinds_is_retained() {
+        for kind in [
+            TemporaryArtifactEntryKind::Data,
+            TemporaryArtifactEntryKind::Lease,
+        ] {
+            let directory = TestDirectory::new();
+            let names = create_sidecar_pair(&directory.0, "123e4567-e89b-42d3-a456-426614174013");
+            let (fd, mut candidates) = enumerate_test_candidates(&directory.0);
+            for candidate in &mut candidates {
+                candidate.entry_kind = kind;
+            }
+
+            let report = process_test_group(&fd, &candidates);
+
+            assert_eq!(report.skipped_unsafe, 2, "kind: {kind:?}");
+            assert!(report.candidate_partition_holds());
+            assert!(directory.0.join(names.data).exists());
+            assert!(directory.0.join(names.lease.expect("sidecar")).exists());
+        }
+    }
+
     #[test]
     fn mixed_protocols_reusing_an_identity_are_all_retained() {
         let directory = TestDirectory::new();
@@ -1683,11 +1723,8 @@ mod tests {
             candidate_names: 2,
             ..SweepReport::default()
         };
-        apply_outcome(&mut report, data);
-        apply_outcome(
-            &mut report,
-            sidecar.expect("successful data removal runs sidecar cleanup"),
-        );
+        report.record_outcome(data);
+        report.record_outcome(sidecar.expect("successful data removal runs sidecar cleanup"));
 
         assert_eq!(report.status, SweepStatus::Incomplete);
         assert_eq!(report.removed, 1);

@@ -1,12 +1,12 @@
 package com.artemchep.keyguard.provider.bitwarden.usecase
 
+import com.artemchep.keyguard.common.exception.credential.CredentialNotStoredException
 import com.artemchep.keyguard.common.io.IO
-import com.artemchep.keyguard.common.io.flatten
+import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.ioEffect
-import com.artemchep.keyguard.common.io.map
+import com.artemchep.keyguard.common.model.AddCredentialCipherRequest
 import com.artemchep.keyguard.common.model.AddCredentialCipherRequestPasskeyData
 import com.artemchep.keyguard.common.model.AddCredentialCipherRequestPasswordData
-import com.artemchep.keyguard.common.model.AddCredentialCipherRequest
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.text.Base64Service
 import com.artemchep.keyguard.common.usecase.AddCredentialCipher
@@ -14,11 +14,9 @@ import com.artemchep.keyguard.common.usecase.GetPasswordStrength
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.data.bitwarden.Cipher
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifyCipherById
-import kotlin.time.Clock
-import org.kodein.di.DirectDI
-import org.kodein.di.instance
 import kotlin.collections.orEmpty
 import kotlin.collections.plus
+import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
@@ -34,20 +32,18 @@ class AddCredentialCipherImpl(
         private const val TAG = "AddCredentialCipher"
     }
 
-    constructor(directDI: DirectDI) : this(
-        modifyCipherById = directDI.instance(),
-        cryptoGenerator = directDI.instance(),
-        base64Service = directDI.instance(),
-        getPasswordStrength = directDI.instance(),
-    )
-
     override fun invoke(
         request: AddCredentialCipherRequest,
-    ): IO<Boolean> = ioEffect {
+    ): IO<AddCredentialCipher.Result> = ioEffect {
         val createdAt = Clock.System.now()
-        modifyCipherById(
+        var targetFound = false
+        val changedCipherIds = modifyCipherById(
             setOf(request.cipherId),
         ) { model ->
+            if (model.data_.type != BitwardenCipher.Type.Login || model.data_.login == null) {
+                throw CredentialNotStoredException()
+            }
+            targetFound = true
             when (val data = request.data) {
                 is AddCredentialCipherRequestPasskeyData -> {
                     addPasskeyCredential(
@@ -64,14 +60,14 @@ class AddCredentialCipherImpl(
                     )
                 }
             }
+        }.bind()
+        when {
+            request.cipherId in changedCipherIds -> AddCredentialCipher.Result.Stored
+            targetFound && request.data is AddCredentialCipherRequestPasswordData ->
+                AddCredentialCipher.Result.Unchanged
+            else -> throw CredentialNotStoredException()
         }
-            // Report that we have actually modified the
-            // ciphers.
-            .map { changedCipherIds ->
-                request.cipherId in changedCipherIds
-            }
     }
-        .flatten()
 
     private suspend fun addPasskeyCredential(
         cipher: Cipher,
@@ -96,6 +92,7 @@ class AddCredentialCipherImpl(
                 userDisplayName = data.userDisplayName,
                 discoverable = data.discoverable.toString(),
                 creationDate = createdAt,
+                prfSecret = data.prfSecret,
             )
             listOf(passkey)
         }

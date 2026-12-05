@@ -20,6 +20,9 @@ use crate::{DigestAlgorithm, DigestContext};
 const MIN_RSA_MODULUS_BYTES: usize = 128;
 const MAX_RSA_MODULUS_BYTES: usize = 1_024;
 const MAX_PUBLIC_EXPONENT_BYTES: usize = 16;
+// Modulus sizes accepted by every private operation path.
+const MIN_RSA_PRIVATE_MODULUS_BITS: usize = 1_024;
+const MAX_RSA_PRIVATE_MODULUS_BITS: usize = 8_192;
 const MAX_PRIVATE_DER_BYTES: usize = 16 * 1_024;
 const MAX_RECOVERY_BASES: u32 = 64;
 const MAX_RECOVERY_SQUARINGS: usize = 128;
@@ -64,7 +67,7 @@ impl RsaSignatureHash {
 /// Stable, non-sensitive failures from the RSA compatibility backend.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SensitiveRsaError {
-    /// Key generation was requested with a size outside the frozen set.
+    /// A key size or public exponent is outside the supported set.
     InvalidKeySize,
     /// Supplied private components were malformed or mathematically invalid.
     InvalidKey,
@@ -77,7 +80,7 @@ pub enum SensitiveRsaError {
 impl fmt::Display for SensitiveRsaError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(match self {
-            Self::InvalidKeySize => "invalid RSA key size",
+            Self::InvalidKeySize => "unsupported RSA key size or exponent",
             Self::InvalidKey => "invalid RSA private key",
             Self::AllocationFailure => "RSA backend allocation failure",
             Self::BackendFailure => "RSA backend failure",
@@ -162,12 +165,22 @@ impl Drop for RsaCrtComponents {
 ///
 /// The CRT set may be omitted for legacy imported `n/e/d` keys. In that case
 /// it is reconstructed in bounded arithmetic and then validated by AWS-LC
-/// before any private operation.
+/// before any private operation. Keys with known factors should instead use
+/// [`Self::new_with_primes`] to avoid recovery and CRT derivation.
 pub struct RsaPrivateComponents {
     modulus: Vec<u8>,
     public_exponent: Vec<u8>,
     private_exponent: Vec<u8>,
-    crt: Option<RsaCrtComponents>,
+    material: RsaPrivateMaterial,
+}
+
+enum RsaPrivateMaterial {
+    Recover,
+    Primes {
+        prime_p: Zeroizing<Vec<u8>>,
+        prime_q: Zeroizing<Vec<u8>>,
+    },
+    Crt(RsaCrtComponents),
 }
 
 impl RsaPrivateComponents {
@@ -183,7 +196,33 @@ impl RsaPrivateComponents {
             modulus,
             public_exponent,
             private_exponent,
-            crt,
+            material: crt.map_or(RsaPrivateMaterial::Recover, RsaPrivateMaterial::Crt),
+        }
+    }
+
+    /// Takes ownership of `n/e/d/p/q` for private operations without CRT.
+    ///
+    /// AWS-LC validates the supplied factors and exponent and performs blinded
+    /// non-CRT exponentiation. Neither factor recovery nor Rust big-integer
+    /// arithmetic is needed. Factor order is immaterial: OpenPGP's `p^-1 mod q`
+    /// and PKCS#1's `q^-1 mod p` coefficients are not used by this path.
+    /// These operation-only components cannot be exported as PKCS#1 DER.
+    #[must_use]
+    pub fn new_with_primes(
+        modulus: Vec<u8>,
+        public_exponent: Vec<u8>,
+        private_exponent: Vec<u8>,
+        prime_p: Vec<u8>,
+        prime_q: Vec<u8>,
+    ) -> Self {
+        Self {
+            modulus,
+            public_exponent,
+            private_exponent,
+            material: RsaPrivateMaterial::Primes {
+                prime_p: Zeroizing::new(prime_p),
+                prime_q: Zeroizing::new(prime_q),
+            },
         }
     }
 
@@ -196,25 +235,26 @@ impl RsaPrivateComponents {
         let public_exponent = positive_bytes(&self.public_exponent, MAX_PUBLIC_EXPONENT_BYTES)?;
         let private_exponent = positive_bytes(&self.private_exponent, MAX_RSA_MODULUS_BYTES)?;
 
-        let crt = self
-            .crt
-            .as_ref()
-            .map(|crt| {
-                Ok(ValidatedCrt {
-                    prime_p: positive_bytes(&crt.prime_p, MAX_RSA_MODULUS_BYTES)?,
-                    prime_q: positive_bytes(&crt.prime_q, MAX_RSA_MODULUS_BYTES)?,
-                    exponent_p: positive_bytes(&crt.exponent_p, MAX_RSA_MODULUS_BYTES)?,
-                    exponent_q: positive_bytes(&crt.exponent_q, MAX_RSA_MODULUS_BYTES)?,
-                    coefficient: positive_bytes(&crt.coefficient, MAX_RSA_MODULUS_BYTES)?,
-                })
-            })
-            .transpose()?;
+        let material = match &self.material {
+            RsaPrivateMaterial::Recover => ValidatedMaterial::Recover,
+            RsaPrivateMaterial::Primes { prime_p, prime_q } => ValidatedMaterial::Primes {
+                prime_p: positive_bytes(prime_p, MAX_RSA_MODULUS_BYTES)?,
+                prime_q: positive_bytes(prime_q, MAX_RSA_MODULUS_BYTES)?,
+            },
+            RsaPrivateMaterial::Crt(crt) => ValidatedMaterial::Crt(ValidatedCrt {
+                prime_p: positive_bytes(&crt.prime_p, MAX_RSA_MODULUS_BYTES)?,
+                prime_q: positive_bytes(&crt.prime_q, MAX_RSA_MODULUS_BYTES)?,
+                exponent_p: positive_bytes(&crt.exponent_p, MAX_RSA_MODULUS_BYTES)?,
+                exponent_q: positive_bytes(&crt.exponent_q, MAX_RSA_MODULUS_BYTES)?,
+                coefficient: positive_bytes(&crt.coefficient, MAX_RSA_MODULUS_BYTES)?,
+            }),
+        };
 
         Ok(ValidatedComponents {
             modulus,
             public_exponent,
             private_exponent,
-            crt,
+            material,
         })
     }
 }
@@ -224,7 +264,7 @@ impl Drop for RsaPrivateComponents {
         self.modulus.zeroize();
         self.public_exponent.zeroize();
         self.private_exponent.zeroize();
-        // `RsaCrtComponents::drop` erases the optional CRT fields.
+        // The material's owners erase supplied factors and CRT fields.
     }
 }
 
@@ -244,6 +284,48 @@ pub fn generate_rsa_pkcs1_der(bits: u32) -> Result<Zeroizing<Vec<u8>>, Sensitive
     key.to_pkcs1_der()
 }
 
+/// Checks that private operations support an RSA key with this `n` and `e`.
+///
+/// Import admission calls this before completing or storing a private key, so
+/// a key that cannot sign is rejected up front. Only the public values are
+/// read. The modulus must fit the bounds shared by every private path, and
+/// AWS-LC's own public-key check, which caps `e` at 33 bits, must accept the
+/// pair.
+///
+/// # Errors
+///
+/// Returns [`SensitiveRsaError::InvalidKeySize`] for a well-formed key whose
+/// size or exponent is unsupported, and [`SensitiveRsaError::InvalidKey`] for
+/// an even modulus or an even or trivial exponent.
+pub fn check_rsa_private_key_support(
+    modulus: &[u8],
+    public_exponent: &[u8],
+) -> Result<(), SensitiveRsaError> {
+    aws_lc::init();
+    let modulus = BigNum::from_bytes(modulus)?;
+    let public_exponent = BigNum::from_bytes(public_exponent)?;
+    // SAFETY: both pointers borrow live, uniquely owned BIGNUMs.
+    let (well_formed, modulus_bits) = unsafe {
+        (
+            aws_lc::BN_is_odd(modulus.as_ptr()) == 1
+                && aws_lc::BN_is_odd(public_exponent.as_ptr()) == 1
+                && aws_lc::BN_cmp_word(public_exponent.as_ptr(), 1) > 0,
+            aws_lc::BN_num_bits(modulus.as_ptr()) as usize,
+        )
+    };
+    if !well_formed {
+        return Err(SensitiveRsaError::InvalidKey);
+    }
+    if !(MIN_RSA_PRIVATE_MODULUS_BITS..=MAX_RSA_PRIVATE_MODULUS_BITS).contains(&modulus_bits) {
+        return Err(SensitiveRsaError::InvalidKeySize);
+    }
+    // SAFETY: both pointers borrow live BIGNUMs. AWS-LC duplicates them into
+    // a new RSA object and applies the public checks of `RSA_check_key`.
+    let raw = unsafe { aws_lc::RSA_new_public_key(modulus.as_ptr(), public_exponent.as_ptr()) };
+    let _key = RsaKey(NonNull::new(raw).ok_or(SensitiveRsaError::InvalidKeySize)?);
+    Ok(())
+}
+
 /// Completes an OpenSSH RSA key and returns validated PKCS#1 DER.
 ///
 /// The OpenSSH container stores `n/e/d/p/q/iqmp`, omitting the two reduced
@@ -256,7 +338,7 @@ pub fn complete_rsa_pkcs1_der(
 ) -> Result<Zeroizing<Vec<u8>>, SensitiveRsaError> {
     aws_lc::init();
     let validated = components.validated()?;
-    if validated.crt.is_some() {
+    if !matches!(validated.material, ValidatedMaterial::Recover) {
         return Err(SensitiveRsaError::InvalidKey);
     }
     let prime_p = positive_bytes(&primes.prime_p, MAX_RSA_MODULUS_BYTES)?;
@@ -279,6 +361,8 @@ pub fn complete_rsa_pkcs1_der(
 /// are reconstructed with the same bounded arithmetic used by private
 /// operations. Complete records are admitted through the provided-CRT path.
 /// AWS-LC validates the resulting key before it is serialized.
+/// Operation-only inputs from [`RsaPrivateComponents::new_with_primes`] are
+/// rejected; they deliberately do not contain the CRT values required by DER.
 ///
 /// # Errors
 ///
@@ -291,17 +375,18 @@ pub fn complete_rsa_pkcs1_der_from_components(
 ) -> Result<Zeroizing<Vec<u8>>, SensitiveRsaError> {
     aws_lc::init();
     let validated = components.validated()?;
-    let key = match validated.crt {
-        Some(crt) => build_key_from_provided_crt(validated, crt)?,
-        None => build_key_with_recovered_crt(validated)?,
+    let key = match validated.material {
+        ValidatedMaterial::Crt(crt) => build_key_from_provided_crt(validated, crt)?,
+        ValidatedMaterial::Recover => build_key_with_recovered_crt(validated)?,
+        ValidatedMaterial::Primes { .. } => return Err(SensitiveRsaError::InvalidKey),
     };
     key.to_pkcs1_der()
 }
 
 /// Signs a message using RSA PKCS#1 v1.5 and the selected SSH hash.
 ///
-/// Complete CRT inputs are used directly. Missing CRT inputs are reconstructed
-/// from `n/e/d`, then the complete key is admitted only if AWS-LC validates it.
+/// Supplied factors or complete CRT inputs are used directly. Only legacy
+/// `n/e/d` inputs require factor recovery. AWS-LC validates every key.
 pub fn sign_rsa_pkcs1_v1_5(
     components: &RsaPrivateComponents,
     hash: RsaSignatureHash,
@@ -309,10 +394,7 @@ pub fn sign_rsa_pkcs1_v1_5(
 ) -> Result<Vec<u8>, SensitiveRsaError> {
     aws_lc::init();
     let validated = components.validated()?;
-    let mut key = match validated.crt {
-        Some(crt) => build_key_from_provided_crt(validated, crt)?,
-        None => build_key_with_recovered_crt(validated)?,
-    };
+    let mut key = build_private_key(validated)?;
 
     let digest_algorithm = hash.digest();
     let mut digest = Zeroizing::new([0_u8; 64]);
@@ -342,10 +424,7 @@ pub fn sign_rsa_pkcs1_v1_5_digest(
 ) -> Result<Vec<u8>, SensitiveRsaError> {
     aws_lc::init();
     let validated = components.validated()?;
-    let mut key = match validated.crt {
-        Some(crt) => build_key_from_provided_crt(validated, crt)?,
-        None => build_key_with_recovered_crt(validated)?,
-    };
+    let mut key = build_private_key(validated)?;
 
     key.sign_digest(hash, digest)
 }
@@ -362,10 +441,7 @@ pub fn decrypt_rsa_pkcs1_v1_5(
 ) -> Result<Zeroizing<Vec<u8>>, SensitiveRsaError> {
     aws_lc::init();
     let validated = components.validated()?;
-    let mut key = match validated.crt {
-        Some(crt) => build_key_from_provided_crt(validated, crt)?,
-        None => build_key_with_recovered_crt(validated)?,
-    };
+    let mut key = build_private_key(validated)?;
 
     key.decrypt_pkcs1(ciphertext)
 }
@@ -384,10 +460,7 @@ pub fn decrypt_rsa_raw(
 ) -> Result<Zeroizing<Vec<u8>>, SensitiveRsaError> {
     aws_lc::init();
     let validated = components.validated()?;
-    let mut key = match validated.crt {
-        Some(crt) => build_key_from_provided_crt(validated, crt)?,
-        None => build_key_with_recovered_crt(validated)?,
-    };
+    let mut key = build_private_key(validated)?;
 
     key.decrypt_raw(ciphertext)
 }
@@ -406,7 +479,17 @@ struct ValidatedComponents<'a> {
     modulus: &'a [u8],
     public_exponent: &'a [u8],
     private_exponent: &'a [u8],
-    crt: Option<ValidatedCrt<'a>>,
+    material: ValidatedMaterial<'a>,
+}
+
+#[derive(Clone, Copy)]
+enum ValidatedMaterial<'a> {
+    Recover,
+    Primes {
+        prime_p: &'a [u8],
+        prime_q: &'a [u8],
+    },
+    Crt(ValidatedCrt<'a>),
 }
 
 fn positive_bytes(input: &[u8], maximum: usize) -> Result<&[u8], SensitiveRsaError> {
@@ -422,6 +505,16 @@ fn positive_bytes(input: &[u8], maximum: usize) -> Result<&[u8], SensitiveRsaErr
         Err(SensitiveRsaError::InvalidKey)
     } else {
         Ok(value)
+    }
+}
+
+fn build_private_key(components: ValidatedComponents<'_>) -> Result<RsaKey, SensitiveRsaError> {
+    match components.material {
+        ValidatedMaterial::Recover => build_key_with_recovered_crt(components),
+        ValidatedMaterial::Primes { prime_p, prime_q } => {
+            RsaKey::from_prime_factors(components, prime_p, prime_q)
+        }
+        ValidatedMaterial::Crt(crt) => build_key_from_provided_crt(components, crt),
     }
 }
 
@@ -496,7 +589,7 @@ fn validate_recovery_inputs(
 ) -> Result<(), SensitiveRsaError> {
     let one = BigUint::from(1_u8);
     let modulus_bits = modulus.bits();
-    if !(1_024..=8_192).contains(&modulus_bits)
+    if !(MIN_RSA_PRIVATE_MODULUS_BITS..=MAX_RSA_PRIVATE_MODULUS_BITS).contains(&modulus_bits)
         || modulus.is_even()
         || public_exponent <= &one
         || public_exponent >= modulus
@@ -523,7 +616,6 @@ fn recover_crt(
     private_exponent: &BigUint,
 ) -> Result<RecoveredCrt, SensitiveRsaError> {
     let one = BigUint::from(1_u8);
-    let two = BigUint::from(2_u8);
 
     // `k = e*d - 1` is even for a valid RSA private key. The multiplication
     // result moves directly into a zeroizing owner.
@@ -542,35 +634,85 @@ fn recover_crt(
     let mut modulus_minus_one = Zeroizing::new(modulus.clone());
     *modulus_minus_one -= 1_u8;
 
-    for base_value in 2..2 + MAX_RECOVERY_BASES {
-        let base = BigUint::from(base_value);
-        if base >= *modulus_minus_one {
-            break;
-        }
-
-        let mut previous = Zeroizing::new(base.modpow(&odd_part, modulus));
-        if *previous == one || *previous == *modulus_minus_one {
-            continue;
-        }
-
-        for _ in 0..squarings {
-            let squared = Zeroizing::new(previous.modpow(&two, modulus));
-            if *squared == one {
-                if let Some(recovered) =
-                    derive_crt_from_factor(modulus, private_exponent, &previous)
-                {
+    // Bases are random, as in NIST SP 800-56B Rev. 2 Appendix C.2. At least
+    // half of them split a valid modulus, while a crafted key can make every
+    // fixed base trivial and exhaust the search.
+    let mut checked_prime_power = false;
+    for _ in 0..MAX_RECOVERY_BASES {
+        let base = random_recovery_base(&modulus_minus_one)?;
+        match square_root_of_one(&base, &odd_part, squarings, modulus, &modulus_minus_one) {
+            RecoveryBase::Root(root) => {
+                if let Some(recovered) = derive_crt_from_factor(modulus, private_exponent, &root) {
                     return Ok(recovered);
                 }
-                break;
             }
-            if *squared == *modulus_minus_one {
-                break;
+            RecoveryBase::Trivial => {
+                if !checked_prime_power {
+                    checked_prime_power = true;
+                    if is_prime_power(modulus, &modulus_minus_one) {
+                        return Err(SensitiveRsaError::InvalidKey);
+                    }
+                }
             }
-            previous = squared;
+            // `e*d - 1` is a multiple of the group exponent for a matching
+            // key, so this base proves that n, e and d do not match.
+            RecoveryBase::NotOne => return Err(SensitiveRsaError::InvalidKey),
         }
     }
 
     Err(SensitiveRsaError::InvalidKey)
+}
+
+enum RecoveryBase {
+    Root(Zeroizing<BigUint>),
+    Trivial,
+    NotOne,
+}
+
+/// Squares `base^t` towards `base^(e*d - 1)`, returning the last value before
+/// one when it is a non-trivial square root of one.
+fn square_root_of_one(
+    base: &BigUint,
+    odd_part: &BigUint,
+    squarings: usize,
+    modulus: &BigUint,
+    modulus_minus_one: &BigUint,
+) -> RecoveryBase {
+    let one = BigUint::from(1_u8);
+    let two = BigUint::from(2_u8);
+    let mut value = Zeroizing::new(base.modpow(odd_part, modulus));
+    for _ in 0..squarings {
+        if *value == one || *value == *modulus_minus_one {
+            return RecoveryBase::Trivial;
+        }
+        let squared = Zeroizing::new(value.modpow(&two, modulus));
+        if *squared == one {
+            return RecoveryBase::Root(value);
+        }
+        value = squared;
+    }
+    RecoveryBase::NotOne
+}
+
+/// Draws a base from `[2, n - 2]`. The extra random bytes keep the modular
+/// reduction bias below `2^-64`.
+fn random_recovery_base(modulus_minus_one: &BigUint) -> Result<BigUint, SensitiveRsaError> {
+    let mut random = Zeroizing::new(vec![0_u8; modulus_minus_one.bits().div_ceil(8) + 8]);
+    // SAFETY: `random` is writable for `random.len()` bytes.
+    if unsafe { aws_lc::RAND_bytes(random.as_mut_ptr(), random.len()) } != 1 {
+        return Err(SensitiveRsaError::BackendFailure);
+    }
+    let range = modulus_minus_one - 2_u8;
+    Ok(BigUint::from_bytes_be(&random) % range + 2_u8)
+}
+
+/// Every base is trivial for a prime power `r^k`, whose unit group is cyclic.
+/// Because `r - 1` divides `n - 1`, `2^(n-1) - 1` is a multiple of `r`. For a
+/// two-prime modulus it shares no factor with `n` except with negligible
+/// probability.
+fn is_prime_power(modulus: &BigUint, modulus_minus_one: &BigUint) -> bool {
+    let fermat = BigUint::from(2_u8).modpow(modulus_minus_one, modulus);
+    (fermat - 1_u8).gcd(modulus) != BigUint::from(1_u8)
 }
 
 fn derive_crt_from_factor(
@@ -716,6 +858,69 @@ impl Drop for BigNum {
 struct RsaKey(NonNull<aws_lc::RSA>);
 
 impl RsaKey {
+    fn from_prime_factors(
+        components: ValidatedComponents<'_>,
+        prime_p: &[u8],
+        prime_q: &[u8],
+    ) -> Result<Self, SensitiveRsaError> {
+        let modulus = BigNum::from_bytes(components.modulus)?;
+        let public_exponent = BigNum::from_bytes(components.public_exponent)?;
+        let private_exponent = BigNum::from_bytes(components.private_exponent)?;
+        let prime_p = BigNum::from_bytes(prime_p)?;
+        let prime_q = BigNum::from_bytes(prime_q)?;
+
+        // Preserve the scalar bounds of the legacy recovery path. RSA_check_key
+        // validates the factor/exponent relationships but does not enforce these
+        // application-specific limits on n and d.
+        // SAFETY: all pointers borrow live, uniquely owned BIGNUMs.
+        let valid_bounds = unsafe {
+            (MIN_RSA_PRIVATE_MODULUS_BITS..=MAX_RSA_PRIVATE_MODULUS_BITS)
+                .contains(&(aws_lc::BN_num_bits(modulus.as_ptr()) as usize))
+                && aws_lc::BN_cmp_word(private_exponent.as_ptr(), 1) > 0
+                && aws_lc::BN_cmp(private_exponent.as_ptr(), modulus.as_ptr()) < 0
+        };
+        if !valid_bounds {
+            return Err(SensitiveRsaError::InvalidKey);
+        }
+
+        // SAFETY: RSA_new returns a new allocation, owned immediately by `key`.
+        let raw = unsafe { aws_lc::RSA_new() };
+        let key = Self(NonNull::new(raw).ok_or(SensitiveRsaError::AllocationFailure)?);
+        // SAFETY: the unused RSA object and all three BIGNUMs are live and
+        // uniquely owned. The setter takes ownership only on success.
+        let result = unsafe {
+            aws_lc::RSA_set0_key(
+                key.as_ptr(),
+                modulus.as_ptr(),
+                public_exponent.as_ptr(),
+                private_exponent.as_ptr(),
+            )
+        };
+        if result != 1 {
+            return Err(SensitiveRsaError::InvalidKey);
+        }
+        // The RSA owner now clears/frees these values, including on later errors.
+        std::mem::forget((modulus, public_exponent, private_exponent));
+
+        // SAFETY: key has not performed any operation. The live factors are
+        // uniquely owned here until this setter successfully takes ownership.
+        let result =
+            unsafe { aws_lc::RSA_set0_factors(key.as_ptr(), prime_p.as_ptr(), prime_q.as_ptr()) };
+        if result != 1 {
+            return Err(SensitiveRsaError::InvalidKey);
+        }
+        std::mem::forget((prime_p, prime_q));
+
+        // SAFETY: key owns n/e/d/p/q. AWS-LC validates p*q=n and e*d=1 modulo
+        // both p-1 and q-1 even without CRT parameters. Bare n/e/d admission
+        // would skip these checks. Leaving CRT absent selects AWS-LC's blinded
+        // constant-time non-CRT private operation, with fault verification.
+        if unsafe { aws_lc::RSA_check_key(key.as_ptr()) } != 1 {
+            return Err(SensitiveRsaError::InvalidKey);
+        }
+        Ok(key)
+    }
+
     fn generate(bits: i32) -> Result<Self, SensitiveRsaError> {
         // SAFETY: `RSA_new` takes no arguments and returns a uniquely owned
         // allocation when non-null.
@@ -1009,6 +1214,34 @@ mod tests {
         "95002ec8015b973445b59205aa9b80e9e36b3562448f25c169ebd93bb1f9915",
         "c7f267825abadd0855306c0f328f468a8e3fd3243f86c3edcbcdebadb6ceac027",
     );
+    // Synthetic n = r^2 with e = 65537 and d = e^-1 mod r(r - 1).
+    const PRIME_SQUARE_MODULUS_HEX: &str = concat!(
+        "ec87cbd5aa139fd1f8a78866d5fec23fe8c04022855e2bc9c7fb83652ff6f716",
+        "edc9e55ab3f134d0155029e975b7dc4e0679558b5c68596611b4c4f69fb9259b",
+        "cb2196c1c1eb1d7a384633b07a43aecafa6a182a425d8ca0a87c69fe95b2f910",
+        "9aab3bd323462a4e1a640baa737c39f7bde8f5398f66d900be0944e747f78b41",
+    );
+    const PRIME_SQUARE_PRIVATE_EXPONENT_HEX: &str = concat!(
+        "67774f96fb7af2226b5efdafde543eacae27cae64ee8cec6c9901ffe176934d4",
+        "f6d7a65872f6445ff1b2cb62b077e90ac89232f56f4ac6307bf653627ea402eb",
+        "23e014144670e1cce95df6ecbcf56f28028bcd09f19efdae49cfd380b13110d3",
+        "185e62700b21ff545e6ccf3de5504c53ec03a95027090ea4cfd5cb8e898ee479",
+    );
+    // A valid synthetic RSA-1024 key whose primes are both 3 mod 4 and agree
+    // modulo 8 times every odd prime up to 61. They share each small Legendre
+    // symbol, so every base from 2 to 65 yields only trivial roots of one.
+    const SMALL_BASE_LIAR_MODULUS_HEX: &str = concat!(
+        "e099b2ab4aca6129234e1547d6e2820bc82e1aa6979ebe5573e8e5474c28092a",
+        "2ce8ec3cb552b387ab8869776cc23867669f9edd630d0911c2630ec260030b6e",
+        "737c0dd6ee0a57910397544191bf0b35c1faca7c5a6e109ce3726af7799414db",
+        "dbe6aa88ef67fbf37445f5054ba508f423c5657eb7950288dfc5101762ba0b81",
+    );
+    const SMALL_BASE_LIAR_PRIVATE_EXPONENT_HEX: &str = concat!(
+        "3d0ac3dd18e2e80f14f5a3d3001405ce06900b10b210df201f56acd26eea23e2",
+        "48b4ddf5f0b46bdba4e09f7aa480c249ce2e1d92e6764be32f22e4600355bcce",
+        "f6edadde3b4b41ce3708419abff7c7e7bb69871506ca1a52e64f0e0c93c25c77",
+        "8c7fffaff1169f88d55977e38416a0b29fd652ee8c76ed28a53596ed0b6533",
+    );
 
     #[test]
     fn generation_supports_every_frozen_size_and_exponent() {
@@ -1075,7 +1308,48 @@ mod tests {
         assert_eq!(completed.modulus, components.modulus);
         assert_eq!(completed.public_exponent, components.public_exponent);
         assert_eq!(completed.private_exponent, components.private_exponent);
-        assert!(completed.crt.is_some());
+        assert!(matches!(completed.material, RsaPrivateMaterial::Crt(_)));
+    }
+
+    #[test]
+    fn recovery_splits_a_valid_key_that_defeats_small_fixed_bases() {
+        let components = RsaPrivateComponents::new(
+            decode_hex(SMALL_BASE_LIAR_MODULUS_HEX),
+            decode_hex("010001"),
+            decode_hex(SMALL_BASE_LIAR_PRIVATE_EXPONENT_HEX),
+            None,
+        );
+
+        let der = complete_rsa_pkcs1_der_from_components(&components)
+            .expect("random bases must split the modulus");
+        let completed = components_from_key(&parse_pkcs1_der(&der));
+
+        assert_eq!(completed.modulus, components.modulus);
+        assert!(matches!(completed.material, RsaPrivateMaterial::Crt(_)));
+    }
+
+    #[test]
+    fn recovery_rejects_prime_powers_and_mismatched_exponents() {
+        // Either input used to exhaust every recovery base. One base now proves
+        // the mismatch, and one more exponentiation detects the prime power.
+        let mut modulus = vec![0xc3; MIN_RSA_MODULUS_BYTES];
+        modulus[MIN_RSA_MODULUS_BYTES - 1] |= 1;
+        let mut private_exponent = vec![0xa5; MIN_RSA_MODULUS_BYTES - 1];
+        private_exponent[MIN_RSA_MODULUS_BYTES - 2] |= 1;
+        for (modulus, private_exponent) in [
+            (
+                decode_hex(PRIME_SQUARE_MODULUS_HEX),
+                decode_hex(PRIME_SQUARE_PRIVATE_EXPONENT_HEX),
+            ),
+            (modulus, private_exponent),
+        ] {
+            let components =
+                RsaPrivateComponents::new(modulus, decode_hex("010001"), private_exponent, None);
+            assert_eq!(
+                complete_rsa_pkcs1_der_from_components(&components).err(),
+                Some(SensitiveRsaError::InvalidKey),
+            );
+        }
     }
 
     #[test]
@@ -1097,6 +1371,183 @@ mod tests {
             sign_rsa_pkcs1_v1_5_digest(&components, RsaSignatureHash::Sha256, &digest[..])
                 .expect("prehashed RSA signing must succeed");
         assert_eq!(signature, decode_hex(PARITY_SHA256_SIGNATURE_HEX));
+    }
+
+    #[test]
+    fn supplied_prime_factors_support_every_operation_in_either_order_without_crt() {
+        let der = generate_rsa_pkcs1_der(1_024).expect("RSA generation must succeed");
+        let key = parse_pkcs1_der(&der);
+        let complete = components_from_key(&key);
+        let plaintext = b"\x09keyguard openpgp session key";
+        let ciphertext = encrypt_pkcs1(&key, plaintext);
+        let mut raw_plaintext = vec![0; 128];
+        raw_plaintext[120..].copy_from_slice(b"raw rsa!");
+        let raw_ciphertext = encrypt_raw(&key, &raw_plaintext);
+
+        for reverse in [false, true] {
+            let components = prime_components_from_key(&key, reverse);
+            for hash in [
+                RsaSignatureHash::Sha1,
+                RsaSignatureHash::Sha224,
+                RsaSignatureHash::Sha256,
+                RsaSignatureHash::Sha384,
+                RsaSignatureHash::Sha512,
+            ] {
+                let expected = sign_rsa_pkcs1_v1_5(&complete, hash, PARITY_MESSAGE)
+                    .expect("CRT signing succeeds");
+                let signature = sign_rsa_pkcs1_v1_5(&components, hash, PARITY_MESSAGE)
+                    .expect("supplied factors sign");
+                assert_eq!(signature, expected);
+                assert!(verify(&key, hash, PARITY_MESSAGE, &signature));
+
+                let mut digest = vec![0; hash.digest().output_size()];
+                let mut context = DigestContext::new(hash.digest()).expect("digest initializes");
+                context.update(PARITY_MESSAGE).expect("digest updates");
+                context
+                    .finalize_into(&mut digest)
+                    .expect("digest finalizes");
+                assert_eq!(
+                    sign_rsa_pkcs1_v1_5_digest(&components, hash, &digest)
+                        .expect("supplied factors sign digest"),
+                    expected,
+                );
+
+                // Check the actual native representation, including after the
+                // first operation lazily initializes the AWS-LC private key.
+                let mut native = build_private_key(components.validated().expect("valid input"))
+                    .expect("supplied factors build");
+                assert_no_crt(&native);
+                assert_eq!(
+                    native.sign_digest(hash, &digest).expect("native signs"),
+                    expected
+                );
+                assert_no_crt(&native);
+            }
+            assert_eq!(
+                &*decrypt_rsa_pkcs1_v1_5(&components, &ciphertext).expect("PKCS#1 decrypts"),
+                plaintext,
+            );
+            assert_eq!(
+                &*decrypt_rsa_raw(&components, &raw_ciphertext).expect("raw decrypts"),
+                &raw_plaintext,
+            );
+            assert_eq!(
+                decrypt_rsa_pkcs1_v1_5(&components, &[0; 128]),
+                Err(SensitiveRsaError::BackendFailure),
+            );
+        }
+    }
+
+    #[test]
+    fn invalid_supplied_factors_never_fall_back_to_recovery() {
+        let der = generate_rsa_pkcs1_der(1_024).expect("RSA generation must succeed");
+        let key = parse_pkcs1_der(&der);
+        // The original n/e/d remain valid in every case, so discarding the
+        // invalid factor and recovering a new one would incorrectly succeed.
+        for reverse in [false, true] {
+            for invalid_prime in [vec![], vec![0], vec![1], vec![3], vec![1; 1_026]] {
+                let mut components = prime_components_from_key(&key, reverse);
+                let RsaPrivateMaterial::Primes { prime_p, .. } = &mut components.material else {
+                    panic!("factor fixture");
+                };
+                *prime_p = Zeroizing::new(invalid_prime);
+                assert_all_private_operations_reject(&components);
+            }
+            let mut components = prime_components_from_key(&key, reverse);
+            let RsaPrivateMaterial::Primes { prime_q, .. } = &mut components.material else {
+                panic!("factor fixture");
+            };
+            prime_q[0] ^= 1;
+            assert_all_private_operations_reject(&components);
+        }
+    }
+
+    #[test]
+    fn supplied_prime_factors_preserve_private_exponent_bounds_and_consistency() {
+        let der = generate_rsa_pkcs1_der(1_024).expect("RSA generation must succeed");
+        let key = parse_pkcs1_der(&der);
+        let mut components = prime_components_from_key(&key, false);
+        // Corruption is rejected even though all public and factor inputs match.
+        components.private_exponent[0] ^= 1;
+        assert_all_private_operations_reject(&components);
+        for exponent in [vec![], vec![0], vec![1], components.modulus.clone()] {
+            components.private_exponent.zeroize();
+            components.private_exponent = exponent;
+            assert_all_private_operations_reject(&components);
+        }
+    }
+
+    #[test]
+    fn supplied_prime_factors_are_not_silently_completed_for_der() {
+        let der = generate_rsa_pkcs1_der(1_024).expect("RSA generation must succeed");
+        let key = parse_pkcs1_der(&der);
+        let components = prime_components_from_key(&key, false);
+        let complete = components_from_key(&key);
+        let RsaPrivateMaterial::Crt(crt) = &complete.material else {
+            panic!("generated key has CRT");
+        };
+        let primes = RsaPrimeComponents::new(
+            crt.prime_p.clone(),
+            crt.prime_q.clone(),
+            crt.coefficient.clone(),
+        );
+        assert_eq!(
+            complete_rsa_pkcs1_der_from_components(&components),
+            Err(SensitiveRsaError::InvalidKey),
+        );
+        assert_eq!(
+            complete_rsa_pkcs1_der(&components, &primes),
+            Err(SensitiveRsaError::InvalidKey),
+        );
+    }
+
+    fn assert_all_private_operations_reject(components: &RsaPrivateComponents) {
+        assert_eq!(
+            sign_rsa_pkcs1_v1_5(components, RsaSignatureHash::Sha256, PARITY_MESSAGE),
+            Err(SensitiveRsaError::InvalidKey),
+        );
+        assert_eq!(
+            sign_rsa_pkcs1_v1_5_digest(components, RsaSignatureHash::Sha256, &[0; 32]),
+            Err(SensitiveRsaError::InvalidKey),
+        );
+        assert_eq!(
+            decrypt_rsa_pkcs1_v1_5(components, &[1]),
+            Err(SensitiveRsaError::InvalidKey),
+        );
+        assert_eq!(
+            decrypt_rsa_raw(components, &[1]),
+            Err(SensitiveRsaError::InvalidKey),
+        );
+    }
+
+    fn assert_no_crt(key: &RsaKey) {
+        // SAFETY: all getters borrow fields from a live private key.
+        let crt = unsafe {
+            [
+                aws_lc::RSA_get0_dmp1(key.as_ptr()),
+                aws_lc::RSA_get0_dmq1(key.as_ptr()),
+                aws_lc::RSA_get0_iqmp(key.as_ptr()),
+            ]
+        };
+        assert!(crt.iter().all(|value| value.is_null()));
+    }
+
+    fn prime_components_from_key(key: &RsaKey, reverse: bool) -> RsaPrivateComponents {
+        // SAFETY: all getters borrow fields from a live complete private key.
+        let values = unsafe {
+            [
+                aws_lc::RSA_get0_n(key.as_ptr()),
+                aws_lc::RSA_get0_e(key.as_ptr()),
+                aws_lc::RSA_get0_d(key.as_ptr()),
+                aws_lc::RSA_get0_p(key.as_ptr()),
+                aws_lc::RSA_get0_q(key.as_ptr()),
+            ]
+        };
+        let [n, e, d, mut p, mut q] = values.map(bn_to_bytes);
+        if reverse {
+            std::mem::swap(&mut p, &mut q);
+        }
+        RsaPrivateComponents::new_with_primes(n, e, d, p, q)
     }
 
     #[test]
@@ -1170,6 +1621,62 @@ mod tests {
     }
 
     #[test]
+    fn private_key_support_matches_the_private_operation_limits() {
+        const EXPONENT_65537: &[u8] = &[0x01, 0x00, 0x01];
+        for bits in [
+            MIN_RSA_PRIVATE_MODULUS_BITS,
+            2_048,
+            MAX_RSA_PRIVATE_MODULUS_BITS,
+        ] {
+            assert_eq!(
+                check_rsa_private_key_support(&odd_modulus(bits), EXPONENT_65537),
+                Ok(()),
+                "{bits}-bit modulus",
+            );
+        }
+        for bits in [
+            512,
+            MIN_RSA_PRIVATE_MODULUS_BITS - 1,
+            MAX_RSA_PRIVATE_MODULUS_BITS + 1,
+            16_384,
+        ] {
+            assert_eq!(
+                check_rsa_private_key_support(&odd_modulus(bits), EXPONENT_65537),
+                Err(SensitiveRsaError::InvalidKeySize),
+                "{bits}-bit modulus",
+            );
+        }
+
+        // AWS-LC admits public exponents of at most 33 bits.
+        let modulus = odd_modulus(2_048);
+        for exponent in [&[0x03][..], EXPONENT_65537, &[0x01, 0xff, 0xff, 0xff, 0xff]] {
+            assert_eq!(check_rsa_private_key_support(&modulus, exponent), Ok(()));
+        }
+        for exponent in [
+            &[0x02, 0x00, 0x00, 0x00, 0x01][..],
+            &[0x01, 0x00, 0x00, 0x00, 0x00, 0x0f],
+        ] {
+            assert_eq!(
+                check_rsa_private_key_support(&modulus, exponent),
+                Err(SensitiveRsaError::InvalidKeySize),
+            );
+        }
+
+        let mut even_modulus = modulus.clone();
+        *even_modulus.last_mut().unwrap() ^= 1;
+        assert_eq!(
+            check_rsa_private_key_support(&even_modulus, EXPONENT_65537),
+            Err(SensitiveRsaError::InvalidKey),
+        );
+        for exponent in [&[][..], &[0x01], &[0x01, 0x00, 0x00]] {
+            assert_eq!(
+                check_rsa_private_key_support(&modulus, exponent),
+                Err(SensitiveRsaError::InvalidKey),
+            );
+        }
+    }
+
+    #[test]
     fn signing_rejects_empty_and_oversized_components() {
         let empty = RsaPrivateComponents::new(Vec::new(), vec![1, 0, 1], vec![1], None);
         assert_eq!(
@@ -1194,12 +1701,20 @@ mod tests {
         let der = generate_rsa_pkcs1_der(1_024).expect("RSA generation must succeed");
         let key = parse_pkcs1_der(&der);
         let mut components = components_from_key(&key);
-        let crt = components.crt.as_mut().expect("generated key has CRT");
+        let RsaPrivateMaterial::Crt(crt) = &mut components.material else {
+            panic!("generated key has CRT");
+        };
         crt.coefficient[0] ^= 1;
         assert_eq!(
             sign_rsa_pkcs1_v1_5(&components, RsaSignatureHash::Sha256, b"message"),
             Err(SensitiveRsaError::InvalidKey),
         );
+    }
+
+    fn odd_modulus(bits: usize) -> Vec<u8> {
+        let mut modulus = vec![0xff; bits.div_ceil(8)];
+        modulus[0] >>= modulus.len() * 8 - bits;
+        modulus
     }
 
     fn parse_pkcs1_der(der: &[u8]) -> RsaKey {

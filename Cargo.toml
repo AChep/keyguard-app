@@ -1,0 +1,164 @@
+[workspace]
+resolver = "2"
+members = [
+    "androidGpgAgent/src",
+    "androidSshAgent/src",
+    "commonAgent",
+    "commonAgent/android-bridge",
+    "commonAgent/ipc",
+    "commonAgent/proto",
+    "commonAgent/proto-adapter",
+    "commonAgent/setup",
+    "commonCli",
+    "commonGpgAgent",
+    "commonGpgAgent/assuan",
+    "commonSshAgent",
+    "desktopBrowserHost/src",
+    "desktopCli/src",
+    "desktopCliAgent/src",
+    "desktopGpgAgent/src",
+    "desktopLibNative/src",
+    "desktopSshAgent/src",
+    "util/agent-ipc/rust/crates/*",
+    "util/age/rust/crates/*",
+    "util/ffi/rust/crates/*",
+    "util/fido2/rust/crates/*",
+    "util/instance/rust/crates/*",
+    "util/launch-at-login/rust/crates/*",
+    "util/network-cost/rust/crates/*",
+    "util/io/rust/crates/*",
+    "util/webrtc/rust/crates/*",
+    "util/windows-passkeys/rust/crates/*",
+    "util/yubikey/rust/crates/*",
+    "util/zip/rust/crates/*",
+    "util/zxcvbn/rust/crates/*",
+]
+# Separate workspaces with their own lockfiles: the reviewed native crypto graph
+# and the neutral test workspace of the reviewed third-party forks.
+exclude = [
+    "server/relay",
+    "thirdParty/rust",
+    "util/crypto",
+]
+
+[workspace.package]
+# Generated from appVersionName; run ./gradlew generateAppVersions after a bump.
+version = "3.12.0"
+edition = "2024"
+rust-version = "1.94.0"
+license-file = "LICENSE"
+repository = "https://github.com/AChep/keyguard-app"
+
+# The versions of every external dependency. Declare features where a crate
+# uses the dependency, so one crate's features do not leak into the others.
+[workspace.dependencies]
+common-gpg-agent-rust = { path = "commonGpgAgent" }
+common-ssh-agent-rust = { path = "commonSshAgent" }
+keyguard-agent-identity = { path = "commonAgent" }
+keyguard-android-agent-bridge = { path = "commonAgent/android-bridge" }
+keyguard-agent-ipc = { path = "commonAgent/ipc", default-features = false }
+keyguard-agent-proto = { path = "commonAgent/proto" }
+keyguard-agent-proto-adapter = { path = "commonAgent/proto-adapter" }
+keyguard-agent-setup = { path = "commonAgent/setup" }
+keyguard-cli-protocol = { path = "commonCli" }
+keyguard-gpg-agent-assuan = { path = "commonGpgAgent/assuan" }
+keyguard-ffi = { path = "util/ffi/rust/crates/keyguard-ffi" }
+keyguard-fido2-core = { path = "util/fido2/rust/crates/keyguard-fido2-core" }
+keyguard-yubikey-core = { path = "util/yubikey/rust/crates/keyguard-yubikey-core" }
+
+anyhow = "1"
+age = { version = "=0.12.1", default-features = false }
+async-trait = "0.1"
+# Exact: matches the reviewed credential-ID recovery patch below.
+authenticator = { version = "=0.5.0", default-features = false }
+base64 = { version = "0.23.1", default-features = false }
+bytes = "1"
+cc = "1"
+ciborium = "0.2.2"
+chacha20poly1305 = "0.10"
+clap = "4"
+dirs = "7"
+futures = "0.3"
+futures-util = { version = "0.3", default-features = false }
+getrandom = "0.4.3"
+hex = "0.4"
+hidapi = { version = "2.6.7", default-features = false }
+hkdf = "0.12"
+jni = { version = "0.22.4", default-features = false }
+# Cargo.lock holds libc at 0.2.189 on purpose: newer releases break the `net`
+# feature of nix 0.31 on iOS, which util/webrtc pulls in through rtc-shared.
+# After `cargo update`, restore it with `cargo update -p libc --precise 0.2.189`.
+libc = "0.2.186"
+# Keep runtime and code generation aligned with the crypto workspace and native-protocol.
+prost = "=0.14.4"
+prost-build = "=0.14.4"
+rand = "0.8"
+self_cell = "1.3.0"
+serde = "1"
+serde_json = "1"
+rmcp = { version = "=3.7.0", default-features = false }
+sha2 = "0.10.9"
+signature = "2"
+ssh-agent-lib = "0.6"
+# Exact: these must match the reviewed forks in [patch.crates-io].
+ssh-encoding = "=0.2.0"
+ssh-key = "=0.6.7"
+subtle = "2.6"
+tempfile = "3"
+thiserror = "2"
+tokio = "1"
+tokio-stream = "0.1"
+# Server handshakes only: no TLS, no client, no URL parsing.
+tokio-tungstenite = { version = "0.29.0", default-features = false }
+webrtc = { version = "0.21", default-features = false, features = ["runtime-tokio", "crypto-ring"] }
+tracing = "0.1"
+tracing-subscriber = "0.3"
+windows = "0.62.2"
+windows-core = "0.62.2"
+windows-future = "0.3.2"
+windows-sys = "0.61.2"
+zbus = { version = "6", default-features = false }
+zeroize = "1.9.0"
+zip = { version = "9.1.0", default-features = false }
+zxcvbn = { version = "3.1.1", default-features = false }
+
+[workspace.lints.rust]
+missing_docs = "warn"
+unsafe_op_in_unsafe_fn = "deny"
+unused_lifetimes = "deny"
+unused_qualifications = "warn"
+
+[workspace.lints.clippy]
+correctness = { level = "deny", priority = -1 }
+suspicious = { level = "warn", priority = -1 }
+complexity = { level = "warn", priority = -1 }
+perf = { level = "warn", priority = -1 }
+style = { level = "warn", priority = -1 }
+undocumented_unsafe_blocks = "deny"
+
+[patch.crates-io]
+# crates.io authenticator 0.5.0
+# (checksum bbd6f57365675990f2db272a6560b28945df74cf3749c70aafd9b1c7829edebc):
+# recover omitted CTAP2.0 credential IDs from the filtered request allow-list,
+# and discover hidraw keys inside Flatpak. See the fork's KEYGUARD-PROVENANCE.md.
+authenticator ={ path = "thirdParty/rust/authenticator-0.5.0-keyguard" }
+# crates.io ssh-encoding 0.2.0
+# (checksum eb9242b9ef4108a78e8cd1a2c98e193ef372437f8c22be363075233321dd4a15):
+# backport the nested-length bounds check until the graph moves to ssh-encoding 0.3+.
+ssh-encoding = { path = "thirdParty/rust/ssh-encoding-0.2.0-keyguard" }
+# crates.io ssh-key 0.6.7
+# (checksum 3b86f5297f0f04d08cabaa0f6bff7cb6aec4d9c3b49d87990d63da9d9156a8c3):
+# backport bounded opaque-key decoding from current RustCrypto SSH.
+ssh-key = { path = "thirdParty/rust/ssh-key-0.6.7-keyguard" }
+
+# util/fido2 and util/yubikey disable LTO through CARGO_PROFILE_RELEASE_LTO in
+# their Gradle builds: several static Rust libraries end up in one Apple binary.
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "unwind"
+strip = true
+
+[profile.dev.package."*"]
+opt-level = 2

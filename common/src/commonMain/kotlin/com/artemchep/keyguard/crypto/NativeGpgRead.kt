@@ -18,6 +18,8 @@ import com.artemchep.keyguard.common.service.crypto.GpgUserIdInfo
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadata
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentMetadataResolution
 import com.artemchep.keyguard.common.service.gpgagent.normalizeGpgFingerprint
+import com.artemchep.keyguard.common.util.isHexDigit
+import com.artemchep.keyguard.common.util.useAndClear
 import com.artemchep.keyguard.nativecrypto.NativeCrypto
 import com.artemchep.keyguard.nativecrypto.NativeCryptoErrorCode
 import com.artemchep.keyguard.nativecrypto.NativeCryptoException
@@ -41,8 +43,14 @@ object NativeGpgPublicKeyParser : GpgPublicKeyParser {
         if (armored.isBlank()) {
             return GpgPublicKeyParseResult.Error(GpgPublicKeyParseError.Empty)
         }
-        val keyData = armored.encodeToByteArray()
-        return try {
+        return armored.encodeToByteArray().useAndClear { parse(it) }
+    }
+
+    /** Parses borrowed binary or armored bytes without changing the caller's buffer. */
+    override fun parse(
+        keyData: ByteArray,
+    ): GpgPublicKeyParseResult =
+        try {
             when (val result = NativeCrypto.openPgp.parsePublicKeys(keyData)) {
                 is NativeOpenPgpPublicKeyParseResult.Success ->
                     GpgPublicKeyParseResult.Success(
@@ -66,10 +74,7 @@ object NativeGpgPublicKeyParser : GpgPublicKeyParser {
                 throw failure
             }
             GpgPublicKeyParseResult.Error(GpgPublicKeyParseError.Malformed)
-        } finally {
-            keyData.fill(0)
         }
-    }
 }
 
 object NativeGpgKeyMetadataResolver : GpgKeyMetadataResolver {
@@ -82,7 +87,7 @@ object NativeGpgKeyMetadataResolver : GpgKeyMetadataResolver {
         val normalizedFingerprint = fingerprint
             ?.normalizeGpgFingerprint()
             .orEmpty()
-        if (normalizedFingerprint.any { character -> !character.isAsciiHexDigit() }) {
+        if (normalizedFingerprint.any { character -> !character.isHexDigit() }) {
             return null
         }
         val privateKeyData = privateKeyArmored
@@ -183,9 +188,6 @@ object NativeGpgOpenPgpVerifier : GpgOpenPgpVerifier {
         "open_pgp_detached_verify.stream_open"
 }
 
-private fun Char.isAsciiHexDigit(): Boolean =
-    this in '0'..'9' || this in 'A'..'F'
-
 private fun Source.readBoundedAndClose(
     limit: Int,
     operation: String,
@@ -223,12 +225,12 @@ internal fun NativeOpenPgpPublicKeyInfo.toDomain(): GpgPublicKeyInfo = GpgPublic
     subKeys = subkeys.map { it.toDomain() },
     authenticated = authenticated,
     renewal = renewal.toDomain(),
-    userIdDetails = userIdDetails.map { value ->
-        GpgUserIdInfo(
-            identityId = value.identityId,
-            userId = value.userId,
-        )
-    },
+    weakSelfSignatureAlgorithms = weakSelfSignatureAlgorithms,
+    userIdDetails = userIdDetails.map { it.toDomain() },
+    userIdHistory = userIdHistory.map { it.toDomain() },
+    canModifyUserIds = canModifyUserIds,
+    primaryCanSign = primaryCanSign,
+    primaryCanEncrypt = primaryCanEncrypt,
 )
 
 private fun NativeOpenPgpPublicSubKeyInfo.toDomain(): GpgPublicSubKeyInfo = GpgPublicSubKeyInfo(
@@ -243,6 +245,7 @@ private fun NativeOpenPgpPublicSubKeyInfo.toDomain(): GpgPublicSubKeyInfo = GpgP
     createdAt = createdAtEpochSeconds?.let(Instant::fromEpochSeconds),
     expiresAt = expiresAtEpochSeconds?.let(Instant::fromEpochSeconds),
     authenticated = authenticated,
+    weakSelfSignatureAlgorithms = weakSelfSignatureAlgorithms,
 )
 
 internal fun NativeOpenPgpVerification.toDomain(): GpgOpenPgpVerification =
@@ -276,4 +279,15 @@ internal fun NativeOpenPgpVerification.toDomain(): GpgOpenPgpVerification =
             }
         },
         signatures = signatures.map { result -> result.toDomain() },
+    )
+
+private fun com.artemchep.keyguard.nativecrypto.NativeOpenPgpUserIdInfo.toDomain(): GpgUserIdInfo =
+    GpgUserIdInfo(
+        identityId = identityId,
+        userId = userId,
+        primary = primary,
+        revoked = revoked,
+        canRevoke = canRevoke,
+        canReplace = canReplace,
+        canMakePrimary = canMakePrimary,
     )

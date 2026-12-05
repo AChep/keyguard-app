@@ -76,6 +76,7 @@ sealed interface GeneratorType2 {
         val config: DGeneratorEmailRelay,
     ) : GeneratorType2 {
         override val key: String = "EMAIL_RELAY:${emailRelay.type}:${config.id}"
+
         override val group: String = GENERATOR_TYPE_GROUP_INTEGRATION
         override val title: TextHolder = TextHolder.Value(config.name)
         override val username: Boolean = true
@@ -85,7 +86,7 @@ sealed interface GeneratorType2 {
         override val key: String = "SSH_KEY"
         override val group: String = GENERATOR_TYPE_GROUP_KEY_PAIR
         override val title: TextHolder =
-            TextHolder.Res(Res.string.key_ssh)
+            TextHolder.Res(Res.string.cipher_type_ssh_key)
         override val sshKey: Boolean = true
     }
 
@@ -93,7 +94,7 @@ sealed interface GeneratorType2 {
         override val key: String = "GPG_KEY"
         override val group: String = GENERATOR_TYPE_GROUP_KEY_PAIR
         override val title: TextHolder =
-            TextHolder.Res(Res.string.key_gpg)
+            TextHolder.Res(Res.string.cipher_type_gpg_key)
         override val gpgKey: Boolean = true
     }
 }

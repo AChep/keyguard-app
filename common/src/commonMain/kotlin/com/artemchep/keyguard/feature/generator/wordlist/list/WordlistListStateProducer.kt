@@ -18,7 +18,9 @@ import com.artemchep.keyguard.common.util.flow.persistingStateIn
 import com.artemchep.keyguard.feature.attachments.SelectableItemState
 import com.artemchep.keyguard.feature.attachments.SelectableItemStateRaw
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
+import com.artemchep.keyguard.feature.confirmation.toConfirmationFile
 import com.artemchep.keyguard.feature.crashlytics.crashlyticsAttempt
+import com.artemchep.keyguard.feature.filepicker.FilePickerResult
 import com.artemchep.keyguard.feature.generator.emailrelay.EmailRelayListState
 import com.artemchep.keyguard.feature.generator.wordlist.WordlistsRoute
 import com.artemchep.keyguard.feature.generator.wordlist.util.WordlistUtil
@@ -31,13 +33,16 @@ import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.onClick
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
 import com.artemchep.keyguard.feature.search.search.mapListShape
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.Selection
 import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.icons.KeyguardWebsite
 import com.artemchep.keyguard.ui.icons.icon
+import com.artemchep.keyguard.ui.selection.SelectionItem
+import com.artemchep.keyguard.ui.selection.deselect
+import com.artemchep.keyguard.ui.selection.removeMissingSelection
 import com.artemchep.keyguard.ui.selection.selectionHandle
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toPersistentList
@@ -45,14 +50,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
-import org.kodein.di.compose.localDI
-import org.kodein.di.direct
-import org.kodein.di.instance
+import org.koin.compose.currentKoinScope
+import com.artemchep.keyguard.ui.theme.toColor
 
 private class WordlistListUiException(
     msg: String,
@@ -61,14 +62,14 @@ private class WordlistListUiException(
 
 @Composable
 fun produceWordlistListState(
-) = with(localDI().direct) {
+) = with(currentKoinScope()) {
     produceWordlistListState(
-        addWordlist = instance(),
-        editWordlist = instance(),
-        removeWordlistById = instance(),
-        getWordlists = instance(),
-        numberFormatter = instance(),
-        confirmationRouteFactory = instance(),
+        addWordlist = get(),
+        editWordlist = get(),
+        removeWordlistById = get(),
+        getWordlists = get(),
+        numberFormatter = get(),
+        confirmationRouteFactory = get(),
     )
 }
 
@@ -120,24 +121,19 @@ suspend fun RememberStateFlowScope.wordlistListStateProducer(
         navigate(intent)
     }
 
-    val itemsRawFlow = getWordlists()
-    // Automatically de-select items
-    // that do not exist.
-    combine(
-        itemsRawFlow,
-        selectionHandle.idsFlow,
-    ) { items, selectedItemIds ->
-        val newSelectedItemIds = selectedItemIds
-            .asSequence()
-            .filter { id ->
-                items.any { it.id == id }
-            }
-            .toSet()
-        newSelectedItemIds.takeIf { it.size < selectedItemIds.size }
+    fun onFileDrop(file: FilePickerResult) = action {
+        WordlistUtil.onNewFromFile(
+            confirmationRouteFactory = confirmationRouteFactory,
+            addWordlist = addWordlist,
+            initialFile = file.toConfirmationFile(),
+        )
     }
-        .filterNotNull()
-        .onEach { ids -> selectionHandle.setSelection(ids) }
-        .launchIn(screenScope)
+
+    val itemsRawFlow = getWordlists()
+    selectionHandle.removeMissingSelection(
+        scope = screenScope,
+        itemsFlow = itemsRawFlow,
+    ) { it.id }
     val selectionFlow = combine(
         itemsRawFlow,
         selectionHandle.idsFlow,
@@ -185,6 +181,23 @@ suspend fun RememberStateFlowScope.wordlistListStateProducer(
                     )
                 }
             }
+            val selectionItems = selectedItems
+                .map {
+                    val quantity = it.wordCount.toInt()
+                    val counter = translate(
+                        Res.plurals.word_count_plural,
+                        quantity,
+                        numberFormatter.formatNumber(quantity),
+                    )
+                    SelectionItem(
+                        key = it.id,
+                        title = it.name,
+                        text = counter,
+                        icon = VaultItemIcon.TextIcon.short(it.name),
+                        accent = it.accentColor,
+                    )
+                }
+                .toPersistentList()
             Selection(
                 count = selectedItems.size,
                 actions = actions.toPersistentList(),
@@ -199,6 +212,10 @@ suspend fun RememberStateFlowScope.wordlistListStateProducer(
                     null
                 },
                 onClear = selectionHandle::clearSelection,
+                // Word counts need a suspending translation,
+                // and a user has a handful of wordlists.
+                items = { selectionItems },
+                onDeselect = selectionHandle::deselect,
             )
         }
     val itemsFlow = itemsRawFlow
@@ -255,8 +272,8 @@ suspend fun RememberStateFlowScope.wordlistListStateProducer(
                         counter = counter,
                         icon = icon,
                         wordlistId = it.idRaw,
-                        accentLight = it.accentColor.light,
-                        accentDark = it.accentColor.dark,
+                        accentLight = it.accentColor.light.toColor(),
+                        accentDark = it.accentColor.dark.toColor(),
                         selectableState = selectableStateFlow,
                         onClick = ::onView
                             .partially1(it),
@@ -312,6 +329,10 @@ suspend fun RememberStateFlowScope.wordlistListStateProducer(
                     items = items,
                     selection = selection,
                     primaryActions = primaryActions,
+                    // Like the Send list, a drop does nothing
+                    // while you select items.
+                    onFileDrop = ::onFileDrop
+                        .takeIf { selection == null },
                 )
             }
         Loadable.Ok(contentOrException)

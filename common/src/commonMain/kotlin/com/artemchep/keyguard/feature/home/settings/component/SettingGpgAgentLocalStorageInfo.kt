@@ -11,22 +11,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.platform.Platform
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.theme.combineAlpha
 import kotlinx.coroutines.flow.flowOf
 import org.jetbrains.compose.resources.stringResource
-import org.kodein.di.DirectDI
+import org.koin.core.scope.Scope
 
 fun settingGpgAgentLocalStorageInfoProvider(
-    directDI: DirectDI,
+    koinScope: Scope,
 ) = settingGpgAgentLocalStorageInfoProvider()
 
 fun settingGpgAgentLocalStorageInfoProvider(): SettingComponent = kotlin.run {
     val item = SettingIi(
         platformClasses = listOf(
+            Platform.Mobile.Android::class,
             Platform.Desktop.Linux::class,
             Platform.Desktop.MacOS::class,
             Platform.Desktop.Windows::class,
@@ -52,7 +53,7 @@ fun settingGpgAgentLocalStorageInfoProvider(): SettingComponent = kotlin.run {
             Text(
                 modifier = Modifier
                     .padding(horizontal = Dimens.textHorizontalPadding),
-                text = stringResource(Res.string.pref_item_gpg_agent_local_storage_title),
+                text = stringResource(Res.string.pref_item_agent_local_storage_title),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
             )
@@ -63,7 +64,10 @@ fun settingGpgAgentLocalStorageInfoProvider(): SettingComponent = kotlin.run {
             Text(
                 modifier = Modifier
                     .padding(horizontal = Dimens.textHorizontalPadding),
-                text = stringResource(Res.string.pref_item_gpg_agent_local_storage_text),
+                text = stringResource(
+                    Res.string.pref_item_agent_local_storage_text,
+                    stringResource(Res.string.protocol_gpg),
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = LocalContentColor.current
                     .combineAlpha(MediumEmphasisAlpha),

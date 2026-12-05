@@ -15,7 +15,7 @@ import org.jetbrains.compose.resources.stringResource
 fun GpgSettingsScreen() {
     val items = rememberSettingsGpgItems()
     SettingPaneContent(
-        title = stringResource(Res.string.settings_gpg_agent_header_title),
+        title = stringResource(Res.string.agent_title, stringResource(Res.string.protocol_gpg)),
         items = items,
     )
 }
@@ -43,6 +43,7 @@ fun rememberSettingsGpgItems(
                 key = "gpg_agent.settings",
                 list = persistentListOf(
                     SettingPaneItem.Item(Setting.GPG_AGENT_APPROVAL_WINDOW),
+                    SettingPaneItem.Item(Setting.GPG_AGENT_APPROVAL_TIMEOUT),
                     SettingPaneItem.Item(Setting.GPG_AGENT_APPROVAL_CACHE_POLICY),
                     SettingPaneItem.Item(Setting.GPG_AGENT_DISPLAY_KEY_NAMES),
                     SettingPaneItem.Item(Setting.GPG_AGENT_FILTERS),
@@ -55,6 +56,12 @@ fun rememberSettingsGpgItems(
                     SettingPaneItem.Item(Setting.GPG_KEYSERVER_PROTOCOL),
                     SettingPaneItem.Item(Setting.GPG_KEYSERVER_AUTO_REFRESH),
                     SettingPaneItem.Item(Setting.GPG_KEYSERVER_REFRESH_INTERVAL),
+                ),
+            ),
+            SettingPaneItem.Group(
+                key = "gpg_agent.launch_at_login",
+                list = persistentListOf(
+                    SettingPaneItem.Item(Setting.LAUNCH_AT_LOGIN),
                 ),
             ),
             SettingPaneItem.Group(

@@ -1,20 +1,36 @@
+import com.android.build.api.dsl.KotlinMultiplatformAndroidHostTestCompilation
+import com.artemchep.keyguard.buildplugins.cargo.configureNativeLibraryTests
+import com.artemchep.keyguard.buildplugins.cargo.bundledAppResourcesFrom
+import com.artemchep.keyguard.buildplugins.kotlin.configureComposeIosSwiftRuntime
+import com.artemchep.keyguard.buildplugins.kotlin.sharedAppleMain
+import com.artemchep.keyguard.buildplugins.kotlin.sharedAppleTest
+import com.artemchep.keyguard.buildplugins.kotlin.sharedJvmMain
+import com.artemchep.keyguard.buildplugins.kotlin.sharedJvmTest
+import com.artemchep.keyguard.buildplugins.testing.benchmarkReport
+import com.artemchep.keyguard.buildplugins.testing.flightRecorder
+import com.artemchep.keyguard.buildplugins.testing.forwardSystemProperties
+import com.artemchep.keyguard.buildplugins.testing.registerJvmBenchmark
+import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.BOOLEAN
 import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.INT
 import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING
-import com.artemchep.keyguard.buildplugins.resources.ResourcesCommonExtension
-import com.artemchep.keyguard.buildplugins.version.createVersionInfo
+import com.artemchep.keyguard.buildplugins.version.keyguardVersionInfo
 import org.gradle.api.tasks.testing.Test
-import org.gradle.api.tasks.testing.TestFilter
-import org.gradle.api.tasks.testing.logging.TestExceptionFormat
-import org.gradle.api.tasks.testing.logging.TestLogEvent
+import org.gradle.api.file.FileCollection
+import org.gradle.api.tasks.InputFiles
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.process.CommandLineArgumentProvider
+import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
+import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTargetWithTests
+import org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType
 import java.time.Duration
 
 plugins {
-    alias(libs.plugins.kotlin.multiplatform)
-    alias(libs.plugins.android.kmp.library)
+    id("keyguard.koin")
+    id("keyguard.kotlin-multiplatform-library")
     alias(libs.plugins.kotlin.plugin.parcelize)
     alias(libs.plugins.kotlin.plugin.serialization)
     alias(libs.plugins.ksp)
-    alias(libs.plugins.ktlint)
     alias(libs.plugins.buildkonfig)
     alias(libs.plugins.sqldelight)
     alias(libs.plugins.compose)
@@ -22,7 +38,18 @@ plugins {
     id("keyguard.resources-common")
     id("keyguard.native-crypto-consumer")
     id("keyguard.native-io-consumer")
+    id("keyguard.native-age-consumer")
+    id("keyguard.native-zxcvbn-consumer")
     id("keyguard.detekt-custom-rules")
+    id("keyguard.crypto-dependency-check")
+}
+
+// The Koin plugin finds application roots by scanning sources for its entry-point names,
+// and BaseApp's `koinApplication` property matches. Strict safety would then recompile
+// this whole module on every build. This module builds no Koin graph; the application
+// modules validate the full graph instead.
+koinCompiler {
+    strictSafety = false
 }
 
 // `android`/`main` covers commonMain plus androidMain; `desktop`/`main` covers commonMain plus
@@ -34,77 +61,116 @@ plugins {
 detektCustomRules {
     kmpCompilation(targetName = "android", compilationName = "main")
     kmpCompilation(targetName = "desktop", compilationName = "main")
-    requireCoverageFor("mutablePersistedFlow")
+    // Host-only tests do not become part of an Android artifact.
+    excludeSourcePathFromCoverage("src/commonTest")
+    excludeSourcePathFromCoverage("src/jvmTest")
+    excludeSourcePathFromCoverage("src/desktopTest")
 }
 
 //
 // Obtain the build configuration
 //
 
-val versionInfo = createVersionInfo(
-    marketingVersion = libs.versions.appVersionName.get(),
-    logicalVersion = libs.versions.appVersionCode.get().toInt(),
-)
+val versionInfo = keyguardVersionInfo()
 
-keyguardResources {
-    composeResourcesDir.set(ResourcesCommonExtension.defaultComposeResourcesDir(project))
-    composeFilesDir.set(ResourcesCommonExtension.defaultComposeFilesDir(project))
-    generatedPackageName.set(ResourcesCommonExtension.DEFAULT_PACKAGE_NAME)
-    defaultLocale.set(ResourcesCommonExtension.DEFAULT_LOCALE)
-    hashEntries.putAll(ResourcesCommonExtension.defaultHashEntries())
-    hashKotlinOutputDir.set(ResourcesCommonExtension.defaultHashKotlinOutputDir(project))
-    localeKotlinOutputDir.set(ResourcesCommonExtension.defaultLocaleKotlinOutputDir(project))
-    localeResOutputDir.set(ResourcesCommonExtension.defaultLocaleResOutputDir(project))
+// Bounds a hung test. The whole desktop suite takes 8-10 minutes on a CI runner.
+tasks.withType<Test>().configureEach {
+    timeout.set(Duration.ofMinutes(20))
 }
 
-tasks.withType<Test>().configureEach {
-    timeout.set(Duration.ofMinutes(10))
+// Real-network tests are explicitly run by scripts/run_mtls_tests.py, which owns
+// the disposable TLS servers. A missing fixture must fail, never silently skip.
+val mtlsTests = providers.gradleProperty("keyguard.mtlsTests").map(String::toBoolean).getOrElse(false)
+if (mtlsTests) {
+    val port = providers.environmentVariable("KEYGUARD_MTLS_PORT").get()
+    tasks.withType<Test>().configureEach {
+        environment("KEYGUARD_MTLS_PORT", port)
+        outputs.upToDateWhen { false }
+    }
+    tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest>().configureEach {
+        environment("KEYGUARD_MTLS_PORT", port)
+        environment("SIMCTL_CHILD_KEYGUARD_MTLS_PORT", port)
+        outputs.upToDateWhen { false }
+    }
+}
+
+// The desktop agents serve their helpers over util/agent-ipc. Only the desktop
+// tests load its library, so the Android host tests never build it.
+configureNativeLibraryTests(":util:agent-ipc", testTaskName = "desktopTest")
+
+tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest>().configureEach {
+    // Foundation file coordination requires the simulator's running system services.
+    // Standalone processes cannot coordinate access to Files-provider directories.
+    standalone.set(false)
 }
 
 kotlin {
     android {
-        compileSdk = libs.versions.androidCompileSdk.get().toInt()
-        minSdk = libs.versions.androidMinSdk.get().toInt()
-        namespace = "com.artemchep.keyguard.common"
-
         compilerOptions {
             enableCoreLibraryDesugaring = true
         }
 
         androidResources.enable = true
 
-        optimization {
-            consumerKeepRules.apply {
-                publish = true
-                file("consumer-rules.pro")
-            }
-        }
-
-        withHostTest {
+        // The convention enables the host tests; these also need the Android resources.
+        compilations.withType<KotlinMultiplatformAndroidHostTestCompilation>().configureEach {
             isIncludeAndroidResources = true
         }
     }
-    jvm("desktop")
-    iosArm64()
-    iosSimulatorArm64()
-    macosArm64()
-
-    sourceSets {
-        all {
-            languageSettings.optIn("kotlin.ExperimentalStdlibApi")
-            languageSettings.optIn("kotlin.time.ExperimentalTime")
-            languageSettings.optIn("kotlin.uuid.ExperimentalUuidApi")
-            languageSettings.optIn("androidx.compose.animation.ExperimentalAnimationApi")
-            languageSettings.optIn("androidx.compose.material.ExperimentalMaterialApi")
-            languageSettings.optIn("androidx.compose.foundation.ExperimentalFoundationApi")
-            languageSettings.optIn("androidx.compose.foundation.layout.ExperimentalLayoutApi")
-            languageSettings.optIn("androidx.compose.material3.ExperimentalMaterial3Api")
+    // Explicit integration binaries use the same SQLCipher artifact as the apps.
+    // Ordinary graph tests keep the system SQLite linker setup.
+    targets.withType<KotlinNativeTargetWithTests<*>>().configureEach {
+        val slice = when (name) {
+            "macosArm64" -> "macos-arm64_x86_64"
+            "iosSimulatorArm64" -> "ios-arm64_x86_64-simulator"
+            else -> null
+        }
+        val frameworkDir = providers.gradleProperty("sqlCipherXcframeworkDir").orNull
+            ?.let { root -> slice?.let { "$root/$it" } }
+        if (frameworkDir != null) {
+            val mainCompilation = compilations.getByName("main")
+            val sqlCipherTest = compilations.create("sqlCipherTest") {
+                associateWith(mainCompilation)
+                defaultSourceSet.kotlin.srcDirs("src/appleSqlCipherTest/kotlin", "src/appleTestFixtures/kotlin")
+                defaultSourceSet.dependencies {
+                    implementation(kotlin("test"))
+                    implementation(libs.kotlinx.coroutines.test)
+                }
+            }
+            binaries.test("sqlCipher", listOf(NativeBuildType.DEBUG)) {
+                compilation = sqlCipherTest
+                linkerOpts("-F$frameworkDir", "-framework", "SQLCipher", "-rpath", frameworkDir)
+            }
+            val sqlCipherBinary = binaries.getTest("sqlCipher", NativeBuildType.DEBUG)
+            testRuns.create("sqlCipher") {
+                setExecutionSourceFrom(sqlCipherBinary)
+            }
+            val targetSuffix = name.replaceFirstChar(Char::uppercaseChar)
+            tasks.withType<Copy>().matching { it.name == "copyTestComposeResourcesFor$targetSuffix" }.configureEach {
+                duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+            }
         }
     }
 
+    targets.withType<KotlinNativeTarget>().configureEach {
+        compilations.getByName("main").cinterops.create("backupPosix") {
+            definitionFile.set(project.file("src/nativeInterop/cinterop/backupPosix.def"))
+        }
+    }
+
+    compilerOptions.optIn.addAll(
+        "androidx.compose.animation.ExperimentalAnimationApi",
+        "androidx.compose.material.ExperimentalMaterialApi",
+        "androidx.compose.foundation.ExperimentalFoundationApi",
+        "androidx.compose.foundation.layout.ExperimentalLayoutApi",
+        "androidx.compose.material3.ExperimentalMaterial3Api",
+    )
+
     sourceSets {
-        val commonMain by getting {
+        getByName("commonMain") {
             dependencies {
+                implementation(project(":standard:presentation"))
+                implementation(project(":feature:passkey-hybrid-presentation"))
                 implementation(libs.jetbrains.compose.runtime)
                 implementation(libs.jetbrains.compose.foundation)
                 implementation(libs.jetbrains.compose.material)
@@ -125,8 +191,8 @@ kotlin {
                 api(libs.arrow.arrow.core)
                 api(libs.arrow.arrow.functions)
                 api(libs.arrow.arrow.optics)
-                api(libs.kodein.kodein.di)
-                api(libs.kodein.kodein.di.framework.compose.runtime)
+                api(libs.koin.core)
+                implementation(libs.koin.compose)
                 api(libs.androidx.lifecycle.common)
                 api(libs.androidx.lifecycle.runtime)
                 api(libs.androidx.lifecycle.runtime.compose)
@@ -137,10 +203,28 @@ kotlin {
                 api(libs.ktor.ktor.serialization.kotlinx)
                 api(project(":util:foundation"))
                 api(project(":util:io"))
+                api(project(":util:zxcvbn"))
+                api(project(":util:zip"))
+                api(project(":util:age"))
                 api(project(":util:kdbx"))
                 api(project(":util:crypto"))
+                api(project(":feature:p2p-sync"))
+                api(project(":feature:agent-setup"))
+                implementation(project(":util:csv"))
+                implementation(project(":util:gzip"))
+                implementation(project(":util:messagepack"))
+                implementation(project(":util:network-cost"))
+                api(project(":feature:cli"))
+                api(project(":feature:environments"))
+                api(project(":feature:browser-extension"))
+                api(project(":util:dns"))
+                api(project(":util:googledrive"))
+                api(project(":util:s3"))
                 api(project(":util:signalr"))
                 api(project(":util:webdav"))
+                api(project(":util:webauthn"))
+                api(project(":util:yubikey"))
+                api(project(":util:fido2"))
                 api(project(":util:planeta"))
                 api(libs.coil3.coil.compose)
                 api(libs.coil3.coil.network.ktor3)
@@ -156,123 +240,86 @@ kotlin {
         // html-text-material3 does not publish macOS klibs; the HtmlText
         // composable is provided via expect/actual instead (macOS gets a
         // plain-text fallback in macosMain).
-        val commonTest by getting {
-            kotlin.setSrcDirs(emptyList<String>())
+
+        // Shared by the JVM and Apple tests. Tests that need the JVM go to `jvmTest`.
+        getByName("commonTest") {
             dependencies {
-                implementation(kotlin("test"))
                 implementation(libs.kotlinx.coroutines.test)
-            }
-        }
-
-        val jvmTest by creating {
-            dependsOn(commonTest)
-            kotlin.srcDir("src/commonTest/kotlin")
-            dependencies {
-                implementation(libs.bouncycastle.bcpkix)
-                implementation(libs.bouncycastle.bcpg)
-                implementation(libs.bouncycastle.bcprov)
-            }
-        }
-
-        val appleMain by creating {
-            dependsOn(commonMain)
-            dependencies {
-                api(libs.ionspin.bignum)
-                api(libs.cash.sqldelight.native.driver)
-                api(libs.ktor.ktor.client.darwin)
-            }
-        }
-
-        val iosMain by creating {
-            dependsOn(appleMain)
-            dependencies {
-                api(libs.html.text)
-            }
-        }
-
-        val iosArm64Main by getting {
-            dependsOn(iosMain)
-        }
-
-        val iosSimulatorArm64Main by getting {
-            dependsOn(iosMain)
-        }
-
-        val macosMain by creating {
-            dependsOn(appleMain)
-        }
-
-        val macosArm64Main by getting {
-            dependsOn(macosMain)
-        }
-
-        val iosTest by creating {
-            dependsOn(commonTest)
-            dependencies {
                 implementation(libs.ktor.ktor.client.mock)
             }
         }
 
-        val iosArm64Test by getting {
-            dependsOn(iosTest)
+        sharedJvmTest(name = "jvmTest").dependencies {
+            implementation(libs.bouncycastle.bcpkix)
+            implementation(libs.bouncycastle.bcpg)
+            implementation(libs.bouncycastle.bcprov)
         }
 
-        val iosSimulatorArm64Test by getting {
-            dependsOn(iosTest)
+        sharedAppleMain()
+        getByName("appleMain").dependencies {
+            api(libs.ionspin.bignum)
+            api(libs.cash.sqldelight.native.driver)
+            api(libs.ktor.ktor.client.darwin)
+        }
+        getByName("iosMain").dependencies {
+            api(libs.html.text)
         }
 
-        val macosArm64Test by getting {
-            dependsOn(commonTest)
+        sharedAppleTest()
+        getByName("appleTest").kotlin.srcDir("src/appleTestFixtures/kotlin")
+        if (mtlsTests) {
+            getByName("appleTest").kotlin.srcDirs("src/mtlsTest/kotlin", "src/mtlsAppleTest/kotlin")
+            getByName("desktopTest").kotlin.srcDirs(
+                "src/mtlsTest/kotlin", "src/mtlsJvmTest/kotlin", "src/mtlsDesktopTest/kotlin",
+            )
         }
 
-        val androidHostTest by getting {
-            dependsOn(jvmTest)
+        getByName("androidHostTest") {
             kotlin.srcDir("src/androidUnitTest/kotlin")
-            dependencies {
-                implementation(kotlin("test"))
-                implementation(libs.kotlinx.coroutines.test)
-                implementation(libs.ktor.ktor.client.mock)
-            }
         }
 
-        val desktopTest by getting {
-            dependsOn(jvmTest)
+        getByName("desktopTest") {
+            // The network proxy contract, which the Android app's
+            // instrumented tests run on the Android socket stack too.
+            kotlin.srcDir("src/networkProxyJvmTest/kotlin")
+            // The golden fixtures of the agents' private channels, fixtures/,
+            // which their Rust tests check as well.
+            resources.srcDir("../commonSshAgent/proto")
+            resources.srcDir("../commonGpgAgent/proto")
+            resources.srcDir("../desktopCliAgent/proto")
+            resources.srcDir("../commonAgent/android-bridge/tests")
+            // The Noise vectors of the browser extension protocol, which the
+            // Rust and TypeScript tests read as well.
+            resources.srcDir("../browserExtension/protocol/vectors")
+            resources.srcDir("../browserExtension/protocol/compatibility")
             dependencies {
-                implementation(kotlin("test"))
-                implementation(libs.kotlinx.coroutines.test)
-                implementation(libs.ktor.ktor.client.mock)
-            }
-        }
-
-        // Share jvm code between different JVM platforms, see:
-        // https://youtrack.jetbrains.com/issue/KT-28194
-        // for a proper implementation.
-        val jvmMain by creating {
-            dependsOn(commonMain)
-            dependencies {
-                api(libs.html.text)
+                // The backup tests inspect the archives the repository wrote
+                // with zip4j's own reader, independently of `util/zip`.
                 implementation(libs.lingala.zip4j)
-                implementation(libs.kdrag0n.colorkt)
-                implementation(libs.kyant0.m3color)
-                implementation(libs.nulabinc.zxcvbn)
-                implementation(libs.commons.codec)
-                implementation(libs.halilibo.richtext.ui.material3)
-                implementation(libs.halilibo.richtext.commonmark)
-                implementation(libs.halilibo.richtext.markdown)
-                implementation(libs.mm2d.touchicon)
-                implementation(libs.google.zxing.core)
-                implementation(project.dependencies.platform(libs.squareup.okhttp.bom))
-                implementation(libs.squareup.okhttp)
-                implementation(libs.squareup.logging.interceptor)
-                api(libs.ktor.ktor.client.okhttp)
+                // Keyboard scene tests route Escape to Back, as a desktop window does.
+                implementation(libs.androidx.navigationevent.compose)
             }
         }
 
-        val desktopMain by getting {
-            dependsOn(jvmMain)
+        sharedJvmMain().dependencies {
+            api(libs.html.text)
+            implementation(libs.kdrag0n.colorkt)
+            implementation(libs.kyant0.m3color)
+            implementation(libs.commons.codec)
+            implementation(libs.halilibo.richtext.ui.material3)
+            implementation(libs.halilibo.richtext.commonmark)
+            implementation(libs.halilibo.richtext.markdown)
+            implementation(libs.google.zxing.core)
+            implementation(project.dependencies.platform(libs.squareup.okhttp.bom))
+            implementation(libs.squareup.okhttp)
+            implementation(libs.squareup.logging.interceptor)
+            api(libs.ktor.ktor.client.okhttp)
+        }
+
+        getByName("desktopMain") {
             dependencies {
-                implementation(libs.icu4j)
-                implementation(compose.desktop.currentOs)
+                api(project(":util:agent-ipc"))
+                api(project(":util:windows-passkeys"))
                 implementation(libs.kotlinx.coroutines.swing)
                 implementation(libs.google.zxing.javase)
                 implementation(libs.harawata.appdirs)
@@ -287,23 +334,28 @@ kotlin {
                 api(libs.mayakapps.window.styler)
                 api(libs.vinceglb.filekit.core)
                 api(libs.vinceglb.filekit.dialogs)
+                api(libs.vinceglb.filekit.compose)
                 api(libs.willena.sqlite.jdbc)
                 api(project(":desktopLibJvm"))
             }
         }
-        val androidMain by getting {
-            dependsOn(jvmMain)
+        getByName("androidMain") {
             dependencies {
+                implementation(libs.yubico.yubikit.fido.ui)
                 api(project(":androidLibAutofill"))
                 api(project.dependencies.platform(libs.firebase.bom.get()))
                 api(libs.firebase.analytics)
                 api(libs.firebase.crashlytics)
                 api(libs.achep.bindin)
                 api(libs.androidx.activity.compose)
+                // Activity and Compose bring 1.1, which crashes if a popup
+                // closes during a Back gesture. 1.2 ignores a removed input.
+                implementation(libs.androidx.navigationevent.compose)
                 api(libs.androidx.appcompat)
                 api(libs.androidx.autofill)
                 api(libs.androidx.biometric)
                 api(libs.androidx.browser)
+                implementation(libs.androidx.webkit)
                 api(libs.androidx.core.ktx)
                 api(libs.androidx.core.splashscreen)
                 api(libs.androidx.core.shortcuts)
@@ -314,14 +366,10 @@ kotlin {
                 api(libs.androidx.lifecycle.process)
                 api(libs.androidx.lifecycle.runtime.ktx)
                 api(libs.androidx.lifecycle.viewmodel.ktx)
-                api(libs.androidx.room.ktx)
-                api(libs.androidx.room.runtime)
+                // We don't use Room. WorkManager does, internally; this pins its
+                // Room to a newer version than the one WorkManager declares.
+                implementation(libs.androidx.room.runtime)
                 api(libs.androidx.security.crypto.ktx)
-                api(libs.androidx.camera.core)
-                api(libs.androidx.camera.camera2)
-                api(libs.androidx.camera.lifecycle)
-                api(libs.androidx.camera.view)
-                api(libs.androidx.camera.extensions)
                 api(libs.androidx.work.runtime)
                 api(libs.androidx.work.runtime.ktx)
                 api(libs.androidx.profileinstaller)
@@ -333,21 +381,15 @@ kotlin {
                 api(libs.google.accompanist.permissions)
                 api(libs.google.play.review.ktx)
                 api(libs.google.play.services.base)
-                api(libs.google.play.services.mlkit.barcode.scanning)
                 api(project.dependencies.platform(libs.squareup.okhttp.bom))
                 api(libs.squareup.okhttp)
                 api(libs.squareup.logging.interceptor)
-                api(libs.ktor.ktor.client.okhttp)
                 api(libs.sqlcipher.android)
                 api(libs.kotlinx.coroutines.android)
-                api(libs.kodein.kodein.di.framework.android.x.viewmodel.savedstate)
-                api(libs.yubico.yubikit.android)
-                api(libs.yubico.yubikit.yubiotp)
+                implementation(libs.koin.android)
                 api(libs.cash.sqldelight.android.driver)
                 api(libs.osipxd.security.crypto.datastore.preferences)
                 api(libs.fredporciuncula.flow.preferences)
-                api(libs.openkeychain.openpgp.api)
-                api(libs.openkeychain.sshauthentication.api)
             }
         }
     }
@@ -359,12 +401,8 @@ compose.resources {
     generateResClass = always
 }
 
-ksp {
-    arg("room.schemaLocation", "$projectDir/schemas")
-}
-
-kotlin {
-    jvmToolchain(libs.versions.jdk.get().toInt())
+composeCompiler {
+    stabilityConfigurationFiles.add(layout.settingsDirectory.file("config/compose/stability.conf"))
 }
 
 // Generate KSP code for the common code:
@@ -388,409 +426,119 @@ kotlin.sourceSets.commonMain {
     kotlin.srcDir("build/generated/ksp/metadata/commonMain/kotlin")
 }
 
-val desktopTestTask = tasks.named<Test>("desktopTest")
-val desktopTestClassesTask = tasks.named("desktopTestClasses")
+val vaultSearchBenchmarkProperties = listOf(
+    "keyguard.vault-search.benchmark.warmup-iterations",
+    "keyguard.vault-search.benchmark.measurement-iterations",
+)
 
-desktopTestTask.configure {
-    filter {
-        excludeTestsMatching("com.artemchep.keyguard.feature.home.vault.search.benchmark.*")
-        excludeTestsMatching("com.artemchep.keyguard.crypto.benchmark.*")
-        excludeTestsMatching("com.artemchep.keyguard.provider.bitwarden.usecase.benchmark.*")
-        excludeTestsMatching("com.artemchep.keyguard.common.service.tld.impl.benchmark.*")
-        excludeTestsMatching("com.artemchep.keyguard.common.usecase.impl.benchmark.*")
-    }
-}
-
-tasks.register<Test>("vaultSearchBenchmark") {
-    group = "verification"
-    description = "Runs the vault search JVM benchmark suite from desktopTest."
-
-    dependsOn(desktopTestClassesTask)
-
-    testClassesDirs = desktopTestTask.get().testClassesDirs
-    classpath = desktopTestTask.get().classpath
-
-    maxParallelForks = 1
-    forkEvery = 0L
-    outputs.upToDateWhen { false }
-
-    systemProperty("user.language", "en")
-    systemProperty("user.country", "US")
-    val reportFile = layout.buildDirectory
-        .file("reports/vault-search/benchmark.csv")
-        .get()
-        .asFile
-    systemProperty(
+registerJvmBenchmark(
+    "vaultSearchBenchmark",
+    "Runs the vault search JVM benchmark suite from desktopTest.",
+    "com.artemchep.keyguard.feature.home.vault.search.benchmark.*",
+) {
+    forwardSystemProperties(vaultSearchBenchmarkProperties)
+    benchmarkReport(
         "keyguard.vault-search.benchmark.output",
-        reportFile.absolutePath,
+        layout.buildDirectory.file("reports/vault-search/benchmark.csv"),
+        clearExisting = true,
     )
-    listOf(
-        "keyguard.vault-search.benchmark.warmup-iterations",
-        "keyguard.vault-search.benchmark.measurement-iterations",
-    ).forEach { propertyName ->
-        providers.systemProperty(propertyName).orNull?.let { propertyValue ->
-            systemProperty(propertyName, propertyValue)
-        }
-    }
-    doFirst {
-        reportFile.parentFile.mkdirs()
-        reportFile.delete()
-    }
-
-    filter {
-        includeTestsMatching("com.artemchep.keyguard.feature.home.vault.search.benchmark.*")
-        isFailOnNoMatchingTests = true
-    }
-
-    testLogging {
-        events = setOf(
-            TestLogEvent.FAILED,
-            TestLogEvent.PASSED,
-            TestLogEvent.SKIPPED,
-            TestLogEvent.STANDARD_ERROR,
-            TestLogEvent.STANDARD_OUT,
-        )
-        exceptionFormat = TestExceptionFormat.FULL
-        showExceptions = true
-        showStackTraces = true
-        showStandardStreams = true
-    }
 }
 
-tasks.register<Test>("vaultSearchProfile") {
-    group = "verification"
-    description = "Profiles Vault search CPU and allocation pressure with Java Flight Recorder."
-
-    dependsOn(desktopTestClassesTask)
-
-    testClassesDirs = desktopTestTask.get().testClassesDirs
-    classpath = desktopTestTask.get().classpath
-
-    maxParallelForks = 1
-    forkEvery = 0L
-    outputs.upToDateWhen { false }
-
-    systemProperty("user.language", "en")
-    systemProperty("user.country", "US")
-    val reportFile = layout.buildDirectory
-        .file("reports/vault-search/profile-benchmark.csv")
-        .get()
-        .asFile
-    systemProperty(
+registerJvmBenchmark(
+    "vaultSearchProfile",
+    "Profiles Vault search CPU and allocation pressure with Java Flight Recorder.",
+    "com.artemchep.keyguard.feature.home.vault.search.benchmark.*",
+) {
+    forwardSystemProperties(vaultSearchBenchmarkProperties)
+    benchmarkReport(
         "keyguard.vault-search.benchmark.output",
-        reportFile.absolutePath,
+        layout.buildDirectory.file("reports/vault-search/profile-benchmark.csv"),
+        clearExisting = true,
     )
-    listOf(
-        "keyguard.vault-search.benchmark.warmup-iterations",
-        "keyguard.vault-search.benchmark.measurement-iterations",
-    ).forEach { propertyName ->
-        providers.systemProperty(propertyName).orNull?.let { propertyValue ->
-            systemProperty(propertyName, propertyValue)
-        }
-    }
-
-    filter {
-        includeTestsMatching("com.artemchep.keyguard.feature.home.vault.search.benchmark.*")
-        isFailOnNoMatchingTests = true
-    }
-
-    testLogging {
-        events = setOf(
-            TestLogEvent.FAILED,
-            TestLogEvent.PASSED,
-            TestLogEvent.SKIPPED,
-            TestLogEvent.STANDARD_ERROR,
-            TestLogEvent.STANDARD_OUT,
-        )
-        exceptionFormat = TestExceptionFormat.FULL
-        showExceptions = true
-        showStackTraces = true
-        showStandardStreams = true
-    }
-
-    val recordingFile = layout.buildDirectory
-        .file("reports/vault-search/vault-search-profile.jfr")
-        .get()
-        .asFile
-    doFirst {
-        reportFile.parentFile.mkdirs()
-        reportFile.delete()
-        recordingFile.delete()
-    }
-    jvmArgs(
-        "-XX:StartFlightRecording=filename=${recordingFile.absolutePath},settings=profile,dumponexit=true",
-        "-XX:FlightRecorderOptions=stackdepth=256",
-    )
+    flightRecorder(layout.buildDirectory.file("reports/vault-search/vault-search-profile.jfr"), clearExisting = true)
 }
 
-tasks.register<Test>("bitwardenCryptoBenchmark") {
-    group = "verification"
-    description = "Runs the Bitwarden BC-vs-native crypto JVM benchmark suite from desktopTest."
+registerJvmBenchmark(
+    "bitwardenCryptoBenchmark",
+    "Runs the Bitwarden BC-vs-native crypto JVM benchmark suite from desktopTest.",
+    "com.artemchep.keyguard.crypto.benchmark.*",
+)
+registerJvmBenchmark(
+    "cipherSnapshotBenchmark",
+    "Runs the cipher snapshot loading JVM benchmark suite from desktopTest.",
+    "com.artemchep.keyguard.provider.bitwarden.usecase.benchmark.*",
+)
+registerJvmBenchmark(
+    "tldServiceBenchmark",
+    "Runs the TLD service JVM benchmark suite from desktopTest.",
+    "com.artemchep.keyguard.common.service.tld.impl.benchmark.*",
+)
 
-    dependsOn(desktopTestClassesTask)
+val watchtowerBenchmarkProperties = listOf(
+    "keyguard.watchtower.benchmark.case",
+    "keyguard.watchtower.benchmark.corpus-size",
+    "keyguard.watchtower.benchmark.service-count",
+    "keyguard.watchtower.benchmark.warmup-iterations",
+    "keyguard.watchtower.benchmark.measurement-iterations",
+)
 
-    testClassesDirs = desktopTestTask.get().testClassesDirs
-    classpath = desktopTestTask.get().classpath
-
-    maxParallelForks = 1
-    forkEvery = 0L
-    outputs.upToDateWhen { false }
-
-    systemProperty("user.language", "en")
-    systemProperty("user.country", "US")
-
-    filter {
-        includeTestsMatching("com.artemchep.keyguard.crypto.benchmark.*")
-        isFailOnNoMatchingTests = true
-    }
-
-    testLogging {
-        events =
-            setOf(
-                TestLogEvent.FAILED,
-                TestLogEvent.PASSED,
-                TestLogEvent.SKIPPED,
-                TestLogEvent.STANDARD_ERROR,
-                TestLogEvent.STANDARD_OUT,
-            )
-        exceptionFormat = TestExceptionFormat.FULL
-        showExceptions = true
-        showStackTraces = true
-        showStandardStreams = true
-    }
+registerJvmBenchmark(
+    "watchtowerBenchmark",
+    "Benchmarks every Watchtower check on the JVM.",
+    "com.artemchep.keyguard.common.usecase.impl.benchmark.WatchtowerBenchmarkTest",
+) {
+    forwardSystemProperties(watchtowerBenchmarkProperties)
+    benchmarkReport("keyguard.watchtower.benchmark.output", layout.buildDirectory.file("reports/watchtower/benchmark.csv"))
 }
 
-tasks.register<Test>("cipherSnapshotBenchmark") {
-    group = "verification"
-    description = "Runs the cipher snapshot loading JVM benchmark suite from desktopTest."
-
-    dependsOn(desktopTestClassesTask)
-
-    testClassesDirs = desktopTestTask.get().testClassesDirs
-    classpath = desktopTestTask.get().classpath
-
-    maxParallelForks = 1
-    forkEvery = 0L
-    outputs.upToDateWhen { false }
-
-    systemProperty("user.language", "en")
-    systemProperty("user.country", "US")
-
-    filter {
-        includeTestsMatching("com.artemchep.keyguard.provider.bitwarden.usecase.benchmark.*")
-        isFailOnNoMatchingTests = true
-    }
-
-    testLogging {
-        events =
-            setOf(
-                TestLogEvent.FAILED,
-                TestLogEvent.PASSED,
-                TestLogEvent.SKIPPED,
-                TestLogEvent.STANDARD_ERROR,
-                TestLogEvent.STANDARD_OUT,
-            )
-        exceptionFormat = TestExceptionFormat.FULL
-        showExceptions = true
-        showStackTraces = true
-        showStandardStreams = true
-    }
+registerJvmBenchmark(
+    "watchtowerProfile",
+    "Profiles every Watchtower check and writes a Java Flight Recorder capture.",
+    "com.artemchep.keyguard.common.usecase.impl.benchmark.WatchtowerBenchmarkTest",
+) {
+    forwardSystemProperties(watchtowerBenchmarkProperties)
+    benchmarkReport("keyguard.watchtower.benchmark.output", layout.buildDirectory.file("reports/watchtower/profile-benchmark.csv"))
+    flightRecorder(layout.buildDirectory.file("reports/watchtower/watchtower-profile.jfr"))
 }
 
-tasks.register<Test>("tldServiceBenchmark") {
-    group = "verification"
-    description = "Runs the TLD service JVM benchmark suite from desktopTest."
+val cipherUrlCheckBenchmarkProperties = listOf(
+    "keyguard.cipher-url-check.benchmark.case",
+    "keyguard.cipher-url-check.benchmark.operation-count",
+    "keyguard.cipher-url-check.benchmark.warmup-iterations",
+    "keyguard.cipher-url-check.benchmark.measurement-iterations",
+)
 
-    dependsOn(desktopTestClassesTask)
-
-    testClassesDirs = desktopTestTask.get().testClassesDirs
-    classpath = desktopTestTask.get().classpath
-
-    maxParallelForks = 1
-    forkEvery = 0L
-    outputs.upToDateWhen { false }
-
-    systemProperty("user.language", "en")
-    systemProperty("user.country", "US")
-
-    filter {
-        includeTestsMatching("com.artemchep.keyguard.common.service.tld.impl.benchmark.*")
-        isFailOnNoMatchingTests = true
-    }
-
-    testLogging {
-        events =
-            setOf(
-                TestLogEvent.FAILED,
-                TestLogEvent.PASSED,
-                TestLogEvent.SKIPPED,
-                TestLogEvent.STANDARD_ERROR,
-                TestLogEvent.STANDARD_OUT,
-            )
-        exceptionFormat = TestExceptionFormat.FULL
-        showExceptions = true
-        showStackTraces = true
-        showStandardStreams = true
-    }
+registerJvmBenchmark(
+    "cipherUrlCheckBenchmark",
+    "Benchmarks every CipherUrlCheckImpl match mode on diverse JVM inputs.",
+    "com.artemchep.keyguard.common.usecase.impl.benchmark.CipherUrlCheckBenchmarkTest",
+) {
+    forwardSystemProperties(cipherUrlCheckBenchmarkProperties)
+    benchmarkReport("keyguard.cipher-url-check.benchmark.output", layout.buildDirectory.file("reports/cipher-url-check/benchmark.csv"))
 }
 
-val watchtowerBenchmarkTestFilter: TestFilter.() -> Unit = {
-    includeTestsMatching(
-        "com.artemchep.keyguard.common.usecase.impl.benchmark.WatchtowerBenchmarkTest",
-    )
-    isFailOnNoMatchingTests = true
+registerJvmBenchmark(
+    "cipherUrlCheckProfile",
+    "Profiles CipherUrlCheckImpl and writes a Java Flight Recorder capture.",
+    "com.artemchep.keyguard.common.usecase.impl.benchmark.CipherUrlCheckBenchmarkTest",
+) {
+    forwardSystemProperties(cipherUrlCheckBenchmarkProperties)
+    benchmarkReport("keyguard.cipher-url-check.benchmark.output", layout.buildDirectory.file("reports/cipher-url-check/profile-benchmark.csv"))
+    flightRecorder(layout.buildDirectory.file("reports/cipher-url-check/cipher-url-check-profile.jfr"))
 }
 
-fun Test.configureWatchtowerBenchmark() {
-    dependsOn(desktopTestClassesTask)
-
-    testClassesDirs = desktopTestTask.get().testClassesDirs
-    classpath = desktopTestTask.get().classpath
-
-    maxParallelForks = 1
-    forkEvery = 0L
-    outputs.upToDateWhen { false }
-
-    systemProperty("user.language", "en")
-    systemProperty("user.country", "US")
+// Not a benchmark: the same isolated JVM task writes the Keyguard export
+// of the import corpus, see src/desktopTest/resources/import-corpus/README.md.
+registerJvmBenchmark(
+    "importCorpusKeyguard",
+    "Writes the Keyguard export of the import corpus into the desktopTest resources.",
+    "com.artemchep.keyguard.common.service.imports.corpus.*",
+) {
     systemProperty(
-        "keyguard.watchtower.benchmark.output",
-        layout.buildDirectory.file("reports/watchtower/benchmark.csv").get().asFile.absolutePath,
+        "keyguard.import-corpus.output",
+        layout.projectDirectory.dir("src/desktopTest/resources/import-corpus").asFile.absolutePath,
     )
-    listOf(
-        "keyguard.watchtower.benchmark.case",
-        "keyguard.watchtower.benchmark.corpus-size",
-        "keyguard.watchtower.benchmark.service-count",
-        "keyguard.watchtower.benchmark.warmup-iterations",
-        "keyguard.watchtower.benchmark.measurement-iterations",
-    ).forEach { propertyName ->
-        providers.systemProperty(propertyName).orNull?.let { propertyValue ->
-            systemProperty(propertyName, propertyValue)
-        }
-    }
-
-    filter(watchtowerBenchmarkTestFilter)
-
-    testLogging {
-        events =
-            setOf(
-                TestLogEvent.FAILED,
-                TestLogEvent.PASSED,
-                TestLogEvent.SKIPPED,
-                TestLogEvent.STANDARD_ERROR,
-                TestLogEvent.STANDARD_OUT,
-            )
-        exceptionFormat = TestExceptionFormat.FULL
-        showExceptions = true
-        showStackTraces = true
-        showStandardStreams = true
-    }
-}
-
-tasks.register<Test>("watchtowerBenchmark") {
-    group = "verification"
-    description = "Benchmarks every Watchtower check on the JVM."
-    configureWatchtowerBenchmark()
-}
-
-tasks.register<Test>("watchtowerProfile") {
-    group = "verification"
-    description = "Profiles every Watchtower check and writes a Java Flight Recorder capture."
-    configureWatchtowerBenchmark()
-    systemProperty(
-        "keyguard.watchtower.benchmark.output",
-        layout.buildDirectory.file("reports/watchtower/profile-benchmark.csv").get().asFile.absolutePath,
-    )
-
-    val recordingFile = layout.buildDirectory
-        .file("reports/watchtower/watchtower-profile.jfr")
-        .get()
-        .asFile
-    doFirst {
-        recordingFile.parentFile.mkdirs()
-    }
-    jvmArgs(
-        "-XX:StartFlightRecording=filename=${recordingFile.absolutePath},settings=profile,dumponexit=true",
-        "-XX:FlightRecorderOptions=stackdepth=256",
-    )
-}
-
-fun Test.configureCipherUrlCheckBenchmark() {
-    dependsOn(desktopTestClassesTask)
-
-    testClassesDirs = desktopTestTask.get().testClassesDirs
-    classpath = desktopTestTask.get().classpath
-
-    maxParallelForks = 1
-    forkEvery = 0L
-    outputs.upToDateWhen { false }
-
-    systemProperty("user.language", "en")
-    systemProperty("user.country", "US")
-    systemProperty(
-        "keyguard.cipher-url-check.benchmark.output",
-        layout.buildDirectory.file("reports/cipher-url-check/benchmark.csv").get().asFile.absolutePath,
-    )
-    listOf(
-        "keyguard.cipher-url-check.benchmark.case",
-        "keyguard.cipher-url-check.benchmark.operation-count",
-        "keyguard.cipher-url-check.benchmark.warmup-iterations",
-        "keyguard.cipher-url-check.benchmark.measurement-iterations",
-    ).forEach { propertyName ->
-        providers.systemProperty(propertyName).orNull?.let { propertyValue ->
-            systemProperty(propertyName, propertyValue)
-        }
-    }
-
-    filter {
-        includeTestsMatching(
-            "com.artemchep.keyguard.common.usecase.impl.benchmark.CipherUrlCheckBenchmarkTest",
-        )
-        isFailOnNoMatchingTests = true
-    }
-
-    testLogging {
-        events =
-            setOf(
-                TestLogEvent.FAILED,
-                TestLogEvent.PASSED,
-                TestLogEvent.SKIPPED,
-                TestLogEvent.STANDARD_ERROR,
-                TestLogEvent.STANDARD_OUT,
-            )
-        exceptionFormat = TestExceptionFormat.FULL
-        showExceptions = true
-        showStackTraces = true
-        showStandardStreams = true
-    }
-}
-
-tasks.register<Test>("cipherUrlCheckBenchmark") {
-    group = "verification"
-    description = "Benchmarks every CipherUrlCheckImpl match mode on diverse JVM inputs."
-    configureCipherUrlCheckBenchmark()
-}
-
-tasks.register<Test>("cipherUrlCheckProfile") {
-    group = "verification"
-    description = "Profiles CipherUrlCheckImpl and writes a Java Flight Recorder capture."
-    configureCipherUrlCheckBenchmark()
-    systemProperty(
-        "keyguard.cipher-url-check.benchmark.output",
-        layout.buildDirectory.file("reports/cipher-url-check/profile-benchmark.csv").get().asFile.absolutePath,
-    )
-
-    val recordingFile = layout.buildDirectory
-        .file("reports/cipher-url-check/cipher-url-check-profile.jfr")
-        .get()
-        .asFile
-    doFirst {
-        recordingFile.parentFile.mkdirs()
-    }
-    jvmArgs(
-        "-XX:StartFlightRecording=filename=${recordingFile.absolutePath},settings=profile,dumponexit=true",
-        "-XX:FlightRecorderOptions=stackdepth=256",
-    )
+    systemProperty("keyguard.import-corpus.version", libs.versions.appVersionName.get())
 }
 
 // See:
@@ -799,8 +547,6 @@ dependencies {
     // Adds KSP generated code to the common module, therefore
     // to each of the platform.
     add("kspCommonMainMetadata", libs.arrow.arrow.optics.ksp.plugin)
-
-    add("kspAndroid", libs.androidx.room.compiler)
     add("coreLibraryDesugaring", libs.android.desugarjdklibs)
 }
 
@@ -808,6 +554,11 @@ enum class BuildType {
     DEV,
     RELEASE,
 }
+
+fun googleDriveProperty(name: String): String = providers.gradleProperty(name)
+    .orNull
+    ?.trim()
+    .orEmpty()
 
 buildkonfig {
     packageName = "com.artemchep.keyguard.build"
@@ -818,6 +569,23 @@ buildkonfig {
         buildConfigField(STRING, "buildRef", versionInfo.buildRef)
         buildConfigField(STRING, "versionName", versionInfo.marketingVersion)
         buildConfigField(INT, "versionCode", versionInfo.logicalVersion.toString())
+        // The Google OAuth clients of official builds. Without them, Google
+        // Drive is not available. Set them in ~/.gradle/gradle.properties, or
+        // as ORG_GRADLE_PROJECT_ variables in CI. Google does not treat the
+        // secret of a desktop client as confidential.
+        buildConfigField(STRING, "googleDriveDesktopClientId", googleDriveProperty("googleDriveDesktopClientId"))
+        buildConfigField(STRING, "googleDriveDesktopClientSecret", googleDriveProperty("googleDriveDesktopClientSecret"))
+        // The iOS client, which the iOS and macOS apps share.
+        buildConfigField(STRING, "googleDriveAppleClientId", googleDriveProperty("googleDriveAppleClientId"))
+        // Google's file picker, which opens files that Keyguard did not
+        // create: a browser key of the Picker API, and the number of the
+        // Cloud project of the clients above.
+        buildConfigField(STRING, "googleDrivePickerApiKey", googleDriveProperty("googleDrivePickerApiKey"))
+        buildConfigField(STRING, "googleDrivePickerAppId", googleDriveProperty("googleDrivePickerAppId"))
+        // Off: the Drive API Terms of Service require Google's written consent
+        // to back up an app's content to Drive. Set it in
+        // ~/.gradle/gradle.properties to try Drive backups in a dev build.
+        buildConfigField(BOOLEAN, "googleDriveBackupsEnabled", googleDriveProperty("googleDriveBackupsEnabled").toBoolean().toString())
     }
     defaultConfigs("release") {
         buildConfigField(STRING, "buildType", BuildType.RELEASE.name)
@@ -838,22 +606,54 @@ sqldelight {
             packageName.set("com.artemchep.keyguard.dataexposed")
             srcDirs.setFrom("$srcDirPrefix/sqldelightExposed")
         }
+
+        // The journal of attachment downloads. It's encrypted with the device
+        // key, not the master key, so it opens while the vault is locked.
+        create("DatabaseDownload") {
+            packageName.set("com.artemchep.keyguard.datadownload")
+            srcDirs.setFrom("$srcDirPrefix/sqldelightDownload")
+        }
     }
     linkSqlite.set(false)
 }
 
-// Reason: Task ':common:generateNoneReleaseLintVitalModel' uses this output of
-// task ':common:copyFontsToAndroidAssets' without declaring an explicit or
-// implicit dependency. This can lead to incorrect results being produced,
-// depending on what order the tasks are executed.
-tasks.findByName("generateNoneReleaseLintVitalModel")?.dependsOn("copyFontsToAndroidAssets")
-tasks.findByName("generatePlayStoreReleaseLintVitalModel")?.dependsOn("copyFontsToAndroidAssets")
-
 // The common source set contains KSP output. Keep ktlint's read of that source ordered after
 // generation so Gradle can validate the task graph deterministically.
-tasks.matching {
-    it.name == "runKtlintCheckOverCommonMainSourceSet" ||
-        it.name == "runKtlintFormatOverCommonMainSourceSet"
+tasks.named {
+    it == "runKtlintCheckOverCommonMainSourceSet" ||
+        it == "runKtlintFormatOverCommonMainSourceSet"
 }.configureEach {
     mustRunAfter("kspCommonMainKotlinMetadata")
+}
+
+// Preserve the existing SSH dependency-check entry point used by CI.
+tasks.register("checkSshjDependencies") {
+    group = "verification"
+    description = "Compatibility alias for the root crypto dependency policy."
+    dependsOn("checkBouncyCastleProductionDependencies")
+}
+
+configureComposeIosSwiftRuntime()
+
+// This opt-in UI host exercises the production modifier without bootstrapping a vault.
+val attachmentDragProbeResources = bundledAppResourcesFrom(":desktopLibNative")
+val attachmentDragProbeCompilation = kotlin.targets.getByName("desktop").compilations.getByName("test")
+class AttachmentDragProbeArguments(
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    val resources: FileCollection,
+) : CommandLineArgumentProvider {
+    override fun asArguments(): List<String> {
+        val library = resources.singleFile.walkTopDown().single { it.isFile && it.name == "keyguard-lib" }
+        return listOf("-Dcompose.application.resources.dir=${library.parentFile.absolutePath}")
+    }
+}
+tasks.register<JavaExec>("attachmentDragMacProbe") {
+    group = "verification"
+    description = "Shows the synthetic Compose macOS file-promise drag probe."
+    dependsOn(attachmentDragProbeCompilation.compileTaskProvider)
+    classpath = files(attachmentDragProbeCompilation.output.allOutputs, attachmentDragProbeCompilation.runtimeDependencyFiles)
+    mainClass.set("com.artemchep.keyguard.feature.dragout.DragOutMacProbeKt")
+    jvmArgs("-Xcheck:jni")
+    jvmArgumentProviders.add(AttachmentDragProbeArguments(attachmentDragProbeResources))
 }

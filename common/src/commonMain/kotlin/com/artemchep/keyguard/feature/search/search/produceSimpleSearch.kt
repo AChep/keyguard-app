@@ -8,8 +8,7 @@ import com.artemchep.keyguard.feature.auth.common.textFieldHandle
 import com.artemchep.keyguard.common.util.flow.EventFlow
 import com.artemchep.keyguard.feature.home.vault.search.IndexedText
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
-import com.artemchep.keyguard.ui.theme.searchHighlightBackgroundColor
-import com.artemchep.keyguard.ui.theme.searchHighlightContentColor
+import com.artemchep.keyguard.ui.theme.toColor
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -22,6 +21,13 @@ import kotlinx.coroutines.flow.stateIn
 const val SEARCH_DEBOUNCE = 88L
 
 const val SEARCH_DEBOUNCE_LONG = 200L
+
+/** Short queries match a lot, so wait longer before running them. */
+fun searchDebounceMillis(query: String): Long = when {
+    query.isEmpty() -> 0L
+    query.length <= 3 -> SEARCH_DEBOUNCE_LONG
+    else -> SEARCH_DEBOUNCE
+}
 
 class SearchQueryHandle(
     val scope: RememberStateFlowScope,
@@ -96,14 +102,7 @@ suspend fun <T> RememberStateFlowScope.searchFilter(
 fun <T> Flow<T>.debounceSearch(
     getter: (T) -> String,
 ) = this
-    .debounce {
-        val query = getter(it)
-        when {
-            query.isEmpty() -> 0L
-            query.length <= 3 -> SEARCH_DEBOUNCE_LONG
-            else -> SEARCH_DEBOUNCE
-        }
-    }
+    .debounce { searchDebounceMillis(getter(it)) }
 
 fun <T> Flow<List<IndexedModel<T>>>.mapSearch(
     handle: SearchQueryHandle,
@@ -120,11 +119,12 @@ fun <T> Flow<List<IndexedModel<T>>>.mapSearch(
             return@mapLatest items.map { it.model } to rev
         }
 
+        val appearance = handle.scope.appearance.value
         val filteredItems = items
             .search(
                 query,
-                highlightBackgroundColor = handle.scope.colorScheme.searchHighlightBackgroundColor,
-                highlightContentColor = handle.scope.colorScheme.searchHighlightContentColor,
+                highlightBackgroundColor = appearance.searchHighlightBackground.toColor(),
+                highlightContentColor = appearance.searchHighlightContent.toColor(),
                 transform = transform,
             )
         val revision = rev xor query.text.hashCode()

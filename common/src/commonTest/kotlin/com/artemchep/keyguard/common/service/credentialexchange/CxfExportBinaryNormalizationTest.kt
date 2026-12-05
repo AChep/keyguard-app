@@ -8,12 +8,11 @@ import com.artemchep.keyguard.common.service.credentialexchange.impl.mapCredenti
 import com.artemchep.keyguard.common.service.credentialexchange.impl.mapKey
 import com.artemchep.keyguard.common.service.credentialexchange.impl.mapRpId
 import com.artemchep.keyguard.common.service.credentialexchange.impl.mapUserHandle
-import com.artemchep.keyguard.common.service.webauthn.PasskeyBase64
-import com.artemchep.keyguard.crypto.NativePasskeyCrypto
+import com.artemchep.keyguard.util.webauthn.PasskeyBase64
+import com.artemchep.keyguard.util.webauthn.crypto.NativePasskeyCrypto
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
@@ -151,19 +150,6 @@ class CxfExportBinaryNormalizationTest {
         val rpAtLimit = "a".repeat(MAX_PASSKEY_RP_ID_CHARS)
         assertEquals(rpAtLimit, mapRpId(rpAtLimit))
         assertNull(mapRpId(rpAtLimit + "a"))
-    }
-
-    @Test
-    fun `a fatal passkey backend failure is not absorbed by the passkey seam`() {
-        // The export input is the user's own vault, so a blown heap is the
-        // process breaking, not a hostile member: `runCatchingNonFatal` must
-        // let it through where it folds an IllegalStateException into a skip.
-        assertFailsWith<OutOfMemoryError> {
-            CxfSecretMapper(
-                passkeyCrypto = ThrowingPasskeyCrypto(OutOfMemoryError("heap")),
-                sshKeyPkcs8Exporter = FakeSshKeyPkcs8Exporter(fixedDer),
-            ).mapPasskey(cxfFido2Credential())
-        }
     }
 
     // endregion

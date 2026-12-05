@@ -1,5 +1,6 @@
 plugins {
-    alias(libs.plugins.kotlin.multiplatform)
+    id("keyguard.quality")
+    id("keyguard.kotlin-multiplatform")
 }
 
 // The library itself doesn't bundle the actual native binaries
@@ -8,27 +9,22 @@ plugins {
 kotlin {
     explicitApi()
 
-    jvm {
-    }
+    jvm()
 
     sourceSets {
-        val jvmMain by getting {
+        getByName("jvmMain") {
             dependencies {
+                implementation(project(":util:ffi"))
                 implementation(libs.java.jna)
                 implementation(libs.kotlinx.coroutines.core)
                 implementation(libs.dbus.java.core)
                 implementation(libs.dbus.java.transport)
             }
         }
-        val jvmTest by getting {
+        getByName("jvmTest") {
             dependencies {
-                implementation(kotlin("test"))
                 implementation(libs.kotlinx.coroutines.test)
             }
         }
     }
-}
-
-kotlin {
-    jvmToolchain(libs.versions.jdk.get().toInt())
 }

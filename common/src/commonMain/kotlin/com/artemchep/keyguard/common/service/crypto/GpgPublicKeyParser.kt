@@ -15,7 +15,18 @@ interface GpgPublicKeyParser {
     fun parse(
         armored: String,
     ): GpgPublicKeyParseResult
+
+    /** Parses binary or ASCII-armored [keyData] without modifying it. */
+    fun parse(
+        keyData: ByteArray,
+    ): GpgPublicKeyParseResult = GpgPublicKeyParseResult.Error(GpgPublicKeyParseError.Unsupported)
 }
+
+/** Returns `true` if the text contains an ASCII-armored OpenPGP secret key block. */
+fun String.containsGpgPrivateKeyArmor(): Boolean =
+    GPG_PRIVATE_KEY_ARMOR_LABELS.any { contains(it, ignoreCase = true) }
+
+private val GPG_PRIVATE_KEY_ARMOR_LABELS = listOf("-----BEGIN PGP PRIVATE KEY", "-----BEGIN PGP SECRET KEY")
 
 /**
  * Parses [armored] and returns the key whose fingerprint matches [fingerprint]
@@ -75,6 +86,11 @@ data class GpgUserIdInfo(
     /** Stable identifier derived from the exact OpenPGP identity packet body. */
     val identityId: String,
     val userId: String,
+    val primary: Boolean = false,
+    val revoked: Boolean = false,
+    val canRevoke: Boolean = false,
+    val canReplace: Boolean = false,
+    val canMakePrimary: Boolean = false,
 )
 
 data class GpgPublicKeyInfo(
@@ -90,7 +106,9 @@ data class GpgPublicKeyInfo(
     val createdAt: Instant?,
     val expiresAt: Instant?,
     val revoked: Boolean,
+    /** Certificate-wide: the primary key or any usable subkey can sign. See [primaryCanSign]. */
     val canSign: Boolean,
+    /** Certificate-wide: the primary key or any usable subkey can encrypt. See [primaryCanEncrypt]. */
     val canEncrypt: Boolean,
     /**
      * The ASCII-armored encoding of this certificate's complete original public packet span.
@@ -100,12 +118,11 @@ data class GpgPublicKeyInfo(
     val publicKeyArmored: String,
     val subKeys: List<GpgPublicSubKeyInfo>,
     /**
-     * Whether a self-signature that satisfies the current hash policy
-     * authenticates this key.
+     * Whether a self-signature satisfies the current authentication policy.
      *
-     * `false` means the key is bound only by a legacy weak-hash (SHA-1)
-     * self-signature: it authorizes nothing, but renewing it reissues that
-     * signature with a modern algorithm and repairs the key.
+     * `false` includes missing or invalid signatures and policy rejection,
+     * such as an undersized RSA key. [renewal] distinguishes a verified
+     * weak-hash template that can be repaired by recertification.
      */
     val authenticated: Boolean = true,
     /**
@@ -114,13 +131,22 @@ data class GpgPublicKeyInfo(
      * This is what tells the two `authenticated == false` keys apart:
      * [GpgRenewalAuthorization.TEMPLATE_ONLY] is the weak-hash key a renewal
      * repairs, [GpgRenewalAuthorization.NONE] is the key a renewal cannot
-     * touch — it has no verified self-signature at all, or it is revoked.
+     * touch — its self-signature is missing, invalid, or rejected by policy,
+     * or the key is revoked.
      * Subkeys carry no such field: an unauthenticated subkey is only reported
      * when it is template-renewable.
      */
     val renewal: GpgRenewalAuthorization = GpgRenewalAuthorization.NONE,
     /** Policy-authenticated textual User IDs paired with their stable packet identifiers. */
     val userIdDetails: List<GpgUserIdInfo> = emptyList(),
+    /** Distinct digest names from verified renewal-only self-signatures; display metadata only. */
+    val weakSelfSignatureAlgorithms: List<String> = emptyList(),
+    val userIdHistory: List<GpgUserIdInfo> = emptyList(),
+    val canModifyUserIds: Boolean = false,
+    /** The primary key's own signing capability, unlike the certificate-wide [canSign]. */
+    val primaryCanSign: Boolean = false,
+    /** The primary key's own encryption capability, unlike the certificate-wide [canEncrypt]. */
+    val primaryCanEncrypt: Boolean = false,
 )
 
 data class GpgPublicSubKeyInfo(
@@ -136,6 +162,8 @@ data class GpgPublicSubKeyInfo(
     val expiresAt: Instant?,
     /** See [GpgPublicKeyInfo.authenticated]. */
     val authenticated: Boolean = true,
+    /** Distinct digest names from verified renewal-only bindings; display metadata only. */
+    val weakSelfSignatureAlgorithms: List<String> = emptyList(),
 )
 
 /**

@@ -30,17 +30,18 @@ import com.artemchep.keyguard.common.usecase.GetFont
 import com.artemchep.keyguard.common.usecase.GetTheme
 import com.artemchep.keyguard.common.usecase.GetThemeExpressive
 import com.artemchep.keyguard.common.usecase.GetThemeUseAmoledDark
+import com.artemchep.keyguard.feature.navigation.state.ScreenAppearance
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.theme.hasDarkThemeEnabled
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.DisabledEmphasisAlpha
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.theme.m3.dynamicColorScheme
+import kotlin.Boolean
 import kotlinx.coroutines.flow.combine
 import org.jetbrains.compose.resources.Font
-import org.kodein.di.compose.rememberInstance
-import kotlin.Boolean
+import org.koin.compose.koinInject
 
 val ColorScheme.selectedContainer
     @ReadOnlyComposable
@@ -70,6 +71,13 @@ val ColorScheme.isDark
 inline val ColorScheme.searchHighlightBackgroundColor get() = tertiaryContainer
 
 inline val ColorScheme.searchHighlightContentColor get() = onTertiaryContainer
+
+/** The parts of this color scheme that state producers read. */
+fun ColorScheme.toScreenAppearance() = ScreenAppearance(
+    isDark = isDark,
+    searchHighlightBackground = searchHighlightBackgroundColor.toArgbColor(),
+    searchHighlightContent = searchHighlightContentColor.toArgbColor(),
+)
 
 // We use this property to replace the error
 // of the color scheme.
@@ -260,7 +268,7 @@ val robotoMonoFontFamily: FontFamily
 val robotoSansFontFamily: FontFamily
     @Composable
     get() {
-        val getFont by rememberInstance<GetFont>()
+        val getFont = koinInject<GetFont>()
         val font = remember(getFont) {
             getFont()
         }.collectAsState(null)
@@ -272,7 +280,6 @@ val robotoSansFontFamily: FontFamily
         }
         return FontFamily(Font(res))
     }
-
 
 @Composable
 fun KeyguardTheme(
@@ -320,7 +327,7 @@ fun KeyguardTheme(
         )
     }
 
-    val getFont by rememberInstance<GetFont>()
+    val getFont = koinInject<GetFont>()
     val font = remember(getFont) {
         getFont()
     }.collectAsState(null)
@@ -328,8 +335,27 @@ fun KeyguardTheme(
     val typography = if (font.value == null) {
         Typography()
     } else {
+        val defaultTypography = Typography()
         Typography(
-            fontFamily = sansFontFamily,
+            displayLarge = defaultTypography.displayLarge.copy(fontFamily = sansFontFamily),
+            displayMedium = defaultTypography.displayMedium.copy(fontFamily = sansFontFamily),
+            displaySmall = defaultTypography.displaySmall.copy(fontFamily = sansFontFamily),
+
+            headlineLarge = defaultTypography.headlineLarge.copy(fontFamily = sansFontFamily),
+            headlineMedium = defaultTypography.headlineMedium.copy(fontFamily = sansFontFamily),
+            headlineSmall = defaultTypography.headlineSmall.copy(fontFamily = sansFontFamily),
+
+            titleLarge = defaultTypography.titleLarge.copy(fontFamily = sansFontFamily),
+            titleMedium = defaultTypography.titleMedium.copy(fontFamily = sansFontFamily),
+            titleSmall = defaultTypography.titleSmall.copy(fontFamily = sansFontFamily),
+
+            bodyLarge = defaultTypography.bodyLarge.copy(fontFamily = sansFontFamily),
+            bodyMedium = defaultTypography.bodyMedium.copy(fontFamily = sansFontFamily),
+            bodySmall = defaultTypography.bodySmall.copy(fontFamily = sansFontFamily),
+
+            labelLarge = defaultTypography.labelLarge.copy(fontFamily = sansFontFamily),
+            labelMedium = defaultTypography.labelMedium.copy(fontFamily = sansFontFamily),
+            labelSmall = defaultTypography.labelSmall.copy(fontFamily = sansFontFamily),
         )
     }
     MaterialExpressiveTheme(
@@ -365,10 +391,10 @@ data class ThemeConfig(
 
 @Composable
 fun rememberThemeConfigState(): State<ThemeConfig> {
-    val getTheme by rememberInstance<GetTheme>()
-    val getThemeUseAmoledDark by rememberInstance<GetThemeUseAmoledDark>()
-    val getThemeExpressive by rememberInstance<GetThemeExpressive>()
-    val getColors by rememberInstance<GetColors>()
+    val getTheme = koinInject<GetTheme>()
+    val getThemeUseAmoledDark = koinInject<GetThemeUseAmoledDark>()
+    val getThemeExpressive = koinInject<GetThemeExpressive>()
+    val getColors = koinInject<GetColors>()
     return remember(
         getTheme,
         getThemeUseAmoledDark,

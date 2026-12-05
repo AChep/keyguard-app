@@ -9,6 +9,7 @@ import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DeleteForever
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.EditNotifications
 import androidx.compose.material.icons.outlined.FileCopy
@@ -21,7 +22,6 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.RestoreFromTrash
 import androidx.compose.material.icons.outlined.SaveAlt
 import androidx.compose.material.icons.outlined.Unarchive
-import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -41,14 +41,20 @@ import com.artemchep.keyguard.common.model.PatchWatchtowerAlertCipherRequest
 import com.artemchep.keyguard.common.model.RefreshGpgPublicKeysRequest
 import com.artemchep.keyguard.common.model.ToastMessage
 import com.artemchep.keyguard.common.model.UploadGpgPublicKeyRequest
+import com.artemchep.keyguard.common.model.UploadGpgPublicKeyResult
 import com.artemchep.keyguard.common.model.VerifyGpgPublicKeyRequest
 import com.artemchep.keyguard.common.model.create.CreateRequest
+import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParser
+import com.artemchep.keyguard.common.service.crypto.parsePrimaryKeyInfo
+import com.artemchep.keyguard.common.service.gpgagent.getGpgAgentFingerprint
+import com.artemchep.keyguard.common.service.gpgagent.getGpgAgentPublicKeyArmored
 import com.artemchep.keyguard.common.usecase.ArchiveCipherById
 import com.artemchep.keyguard.common.usecase.ChangeCipherNameById
 import com.artemchep.keyguard.common.usecase.ChangeCipherPasswordById
 import com.artemchep.keyguard.common.usecase.ChangeCipherTagsById
 import com.artemchep.keyguard.common.usecase.CipherMerge
 import com.artemchep.keyguard.common.usecase.CopyCipherById
+import com.artemchep.keyguard.common.usecase.GetGpgKeyserverConfig
 import com.artemchep.keyguard.common.usecase.MoveCipherToFolderById
 import com.artemchep.keyguard.common.usecase.PatchWatchtowerAlertCipher
 import com.artemchep.keyguard.common.usecase.RePromptCipherById
@@ -60,6 +66,7 @@ import com.artemchep.keyguard.common.usecase.UnarchiveCipherById
 import com.artemchep.keyguard.common.usecase.UploadGpgPublicKey
 import com.artemchep.keyguard.common.usecase.VerifyGpgPublicKey
 import com.artemchep.keyguard.common.util.StringComparatorIgnoreCase
+import com.artemchep.keyguard.feature.cliagent.history.CliAgentHistoryRoute
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
 import com.artemchep.keyguard.feature.confirmation.ConfirmationResult
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRoute
@@ -75,6 +82,7 @@ import com.artemchep.keyguard.feature.export.ExportRoute
 import com.artemchep.keyguard.feature.home.vault.add.AddRoute
 import com.artemchep.keyguard.feature.home.vault.add.LeAddRoute
 import com.artemchep.keyguard.feature.home.vault.screen.VaultViewPasswordHistoryRoute
+import com.artemchep.keyguard.feature.home.vault.screen.content.bankAccountTypeTitle
 import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.feature.localization.wrap
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
@@ -83,6 +91,7 @@ import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.onClick
 import com.artemchep.keyguard.feature.navigation.state.translate
 import com.artemchep.keyguard.feature.send.add.SendAddRoute
+import com.artemchep.keyguard.feature.environments.mount.EnvironmentMountRoute
 import com.artemchep.keyguard.feature.sshagent.history.SshAgentHistoryRoute
 import com.artemchep.keyguard.platform.LeSystem
 import com.artemchep.keyguard.res.Res
@@ -91,9 +100,13 @@ import com.artemchep.keyguard.ui.AnimatedTotalCounterBadge
 import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.SimpleNote
 import com.artemchep.keyguard.ui.icons.ChevronIcon
+import com.artemchep.keyguard.ui.icons.KeyguardGpgVerifyIdentity
 import com.artemchep.keyguard.ui.icons.icon
 import com.artemchep.keyguard.ui.icons.iconSmall
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import kotlin.uuid.Uuid
 
 fun RememberStateFlowScope.cipherEnableConfirmAccessAction(
@@ -272,32 +285,46 @@ fun RememberStateFlowScope.cipherExportAction(
 fun RememberStateFlowScope.cipherUploadGpgPublicKeyAction(
     confirmationRouteFactory: ConfirmationRouteFactory,
     uploadGpgPublicKey: UploadGpgPublicKey,
+    getGpgKeyserverConfig: GetGpgKeyserverConfig,
+    gpgPublicKeyParser: GpgPublicKeyParser,
     cipher: DSecret,
     before: (() -> Unit)? = null,
     after: ((Boolean) -> Unit)? = null,
 ) = kotlin.run {
     val icon = icon(Icons.Outlined.CloudUpload)
     FlatItemAction(
+        id = "cipher.uploadGpgPublicKey",
         leading = icon,
         title = Res.string.ciphers_action_upload_gpg_public_key_title.wrap(),
         onClick = {
             before?.invoke()
 
             action {
+                val config = getGpgKeyserverConfig().first()
+                val emails = if (config.supportsEmailVerification && gpgPublicKeyParser.isSupported) {
+                    withContext(Dispatchers.Default) {
+                        cipher.getGpgAgentPublicKeyEmails(gpgPublicKeyParser)
+                    }
+                } else {
+                    emptyList()
+                }
+
                 val route = confirmationRouteFactory.registerRouteResultReceiver(
-                    args = ConfirmationRoute.Args(
-                        title = translate(Res.string.ciphers_action_upload_gpg_public_key_confirmation_title),
-                        message = translate(Res.string.ciphers_action_upload_gpg_public_key_confirmation_text),
-                    ),
+                    args = uploadGpgPublicKeyConfirmationArgs(emails),
                 ) { result ->
                     if (result !is ConfirmationResult.Confirm) {
                         return@registerRouteResultReceiver
                     }
 
+                    val verifyEmails = emails
+                        .filterTo(mutableSetOf()) { email ->
+                            result.data[email] as? Boolean == true
+                        }
                     uploadGpgPublicKey(
                         UploadGpgPublicKeyRequest(
                             cipherId = cipher.id,
                             accountId = cipher.accountId,
+                            verifyEmails = verifyEmails,
                         ),
                     )
                         .biFlatTap(
@@ -307,14 +334,9 @@ fun RememberStateFlowScope.cipherUploadGpgPublicKeyAction(
                                     after?.invoke(false)
                                 }
                             },
-                            ifSuccess = {
+                            ifSuccess = { uploadResult ->
                                 ioEffect {
-                                    message(
-                                        ToastMessage(
-                                            title = translate(Res.string.gpg_keyserver_upload_success_title),
-                                            type = ToastMessage.Type.SUCCESS,
-                                        ),
-                                    )
+                                    message(uploadGpgPublicKeySuccessMessage(uploadResult))
                                     after?.invoke(true)
                                 }
                             },
@@ -328,6 +350,66 @@ fun RememberStateFlowScope.cipherUploadGpgPublicKeyAction(
     )
 }
 
+/** The [emails] are offered as checkboxes to request a verification e-mail for. */
+private suspend fun RememberStateFlowScope.uploadGpgPublicKeyConfirmationArgs(
+    emails: List<String>,
+): ConfirmationRoute.Args {
+    val message = listOfNotNull(
+        translate(Res.string.ciphers_action_upload_gpg_public_key_confirmation_text),
+        translate(Res.string.ciphers_action_upload_gpg_public_key_confirmation_verify_text)
+            .takeIf { emails.isNotEmpty() },
+    ).joinToString(separator = "\n\n")
+    return ConfirmationRoute.Args(
+        title = translate(Res.string.ciphers_action_upload_gpg_public_key_confirmation_title),
+        message = message,
+        items = emails
+            .map { email ->
+                ConfirmationRoute.Args.Item.BooleanItem(
+                    key = email,
+                    title = email,
+                    value = false,
+                )
+            },
+    )
+}
+
+private suspend fun RememberStateFlowScope.uploadGpgPublicKeySuccessMessage(
+    result: UploadGpgPublicKeyResult,
+): ToastMessage {
+    val requested = result.verificationRequestedEmails.size
+    val text = when {
+        requested > 0 -> translate(
+            Res.plurals.gpg_keyserver_upload_verify_requested_plural,
+            requested,
+            requested,
+        )
+
+        result.alreadyPublishedEmails.isNotEmpty() -> translate(
+            Res.string.gpg_keyserver_upload_verify_already_published_text,
+        )
+
+        else -> null
+    }
+    return ToastMessage(
+        title = translate(Res.string.gpg_keyserver_upload_success_title),
+        text = text,
+        type = ToastMessage.Type.SUCCESS,
+    )
+}
+
+/** E-mail addresses of the item's public GPG key, empty if missing or unparsable. */
+private fun DSecret.getGpgAgentPublicKeyEmails(
+    parser: GpgPublicKeyParser,
+): List<String> {
+    val armored = getGpgAgentPublicKeyArmored()
+        ?.takeIf { it.isNotBlank() }
+        ?: return emptyList()
+    return parser.parsePrimaryKeyInfo(armored, getGpgAgentFingerprint())
+        ?.emails
+        .orEmpty()
+        .distinctBy { it.lowercase() }
+}
+
 fun RememberStateFlowScope.cipherRefreshGpgPublicKeyAction(
     confirmationRouteFactory: ConfirmationRouteFactory,
     refreshGpgPublicKeys: RefreshGpgPublicKeys,
@@ -337,6 +419,7 @@ fun RememberStateFlowScope.cipherRefreshGpgPublicKeyAction(
 ) = kotlin.run {
     val icon = icon(Icons.Outlined.Refresh)
     FlatItemAction(
+        id = "cipher.refreshGpgPublicKey",
         leading = icon,
         title = Res.string.ciphers_action_refresh_gpg_public_key_title.wrap(),
         onClick = {
@@ -394,8 +477,9 @@ fun RememberStateFlowScope.cipherVerifyGpgPublicKeyAction(
     before: (() -> Unit)? = null,
     after: ((Boolean) -> Unit)? = null,
 ) = kotlin.run {
-    val icon = icon(Icons.Outlined.VerifiedUser)
+    val icon = icon(Icons.Outlined.KeyguardGpgVerifyIdentity)
     FlatItemAction(
+        id = "cipher.verifyGpgPublicKey",
         leading = icon,
         title = Res.string.ciphers_action_verify_gpg_public_key_title.wrap(),
         onClick = {
@@ -469,7 +553,7 @@ fun RememberStateFlowScope.cipherSendAction(
 ) = kotlin.run {
     data class SendItem(
         val name: TextHolder,
-        val value: String,
+        val value: TextHolder,
     )
 
     data class SendItemTranslated(
@@ -486,7 +570,7 @@ fun RememberStateFlowScope.cipherSendAction(
         }
         return SendItem(
             name = name,
-            value = value,
+            value = TextHolder.Value(value),
         )
     }
 
@@ -502,7 +586,7 @@ fun RememberStateFlowScope.cipherSendAction(
         ).let { yield(it) }
         createSendItemOrNull(
             name = TextHolder.Res(Res.string.one_time_password_authenticator_key),
-            value = login.totp?.raw.orEmpty(),
+            value = login.totpRaw.orEmpty(),
         ).let { yield(it) }
     }
 
@@ -626,6 +710,101 @@ fun RememberStateFlowScope.cipherSendAction(
         ).let { yield(it) }
     }
 
+    suspend fun SequenceScope<SendItem?>.yieldCipherBankAccountItems(bankAccount: DSecret.BankAccount?) {
+        if (bankAccount == null) return
+        createSendItemOrNull(
+            name = TextHolder.Res(Res.string.bank_account_bank_name),
+            value = bankAccount.bankName,
+        ).let { yield(it) }
+        createSendItemOrNull(
+            name = TextHolder.Res(Res.string.bank_account_name_on_account),
+            value = bankAccount.nameOnAccount,
+        ).let { yield(it) }
+        bankAccount.accountType
+            ?.takeUnless { it.isBlank() }
+            ?.let { accountType ->
+                SendItem(
+                    name = TextHolder.Res(Res.string.bank_account_type),
+                    value = bankAccountTypeTitle(accountType),
+                )
+            }
+            .let { yield(it) }
+        createSendItemOrNull(
+            name = TextHolder.Res(Res.string.bank_account_number),
+            value = bankAccount.accountNumber,
+        ).let { yield(it) }
+        createSendItemOrNull(
+            name = TextHolder.Res(Res.string.bank_account_routing_number),
+            value = bankAccount.routingNumber,
+        ).let { yield(it) }
+        createSendItemOrNull(
+            name = TextHolder.Res(Res.string.bank_account_branch_number),
+            value = bankAccount.branchNumber,
+        ).let { yield(it) }
+        createSendItemOrNull(
+            name = TextHolder.Res(Res.string.bank_account_pin),
+            value = bankAccount.pin,
+        ).let { yield(it) }
+        createSendItemOrNull(
+            name = TextHolder.Res(Res.string.bank_account_swift_code),
+            value = bankAccount.swiftCode,
+        ).let { yield(it) }
+        createSendItemOrNull(
+            name = TextHolder.Res(Res.string.bank_account_iban),
+            value = bankAccount.iban,
+        ).let { yield(it) }
+        createSendItemOrNull(
+            name = TextHolder.Res(Res.string.bank_account_phone),
+            value = bankAccount.bankContactPhone,
+        ).let { yield(it) }
+    }
+
+    suspend fun SequenceScope<SendItem?>.yieldCipherDriversLicenseItems(driversLicense: DSecret.DriversLicense?) {
+        if (driversLicense == null) return
+        listOf(
+            Res.string.identity_first_name to driversLicense.firstName,
+            Res.string.identity_middle_name to driversLicense.middleName,
+            Res.string.identity_last_name to driversLicense.lastName,
+            Res.string.license_number to driversLicense.licenseNumber,
+            Res.string.date_of_birth to driversLicense.dateOfBirth,
+            Res.string.issuing_country to driversLicense.issuingCountry,
+            Res.string.drivers_license_issuing_state to driversLicense.issuingState,
+            Res.string.issuing_authority to driversLicense.issuingAuthority,
+            Res.string.issue_date to driversLicense.issueDate,
+            Res.string.expiration_date to driversLicense.expirationDate,
+            Res.string.drivers_license_class to driversLicense.licenseClass,
+        ).forEach { (name, value) ->
+            createSendItemOrNull(
+                name = TextHolder.Res(name),
+                value = value,
+            ).let { yield(it) }
+        }
+    }
+
+    suspend fun SequenceScope<SendItem?>.yieldCipherPassportItems(passport: DSecret.Passport?) {
+        if (passport == null) return
+        listOf(
+            Res.string.identity_first_name to passport.givenName,
+            Res.string.identity_last_name to passport.surname,
+            Res.string.date_of_birth to passport.dateOfBirth,
+            Res.string.passport_sex to passport.sex,
+            Res.string.passport_birth_place to passport.birthPlace,
+            Res.string.passport_nationality to passport.nationality,
+            Res.string.passport_number to passport.passportNumber,
+            Res.string.passport_type to passport.passportType,
+            Res.string.passport_national_identification_number to passport.nationalIdentificationNumber,
+            Res.string.issuing_country to passport.issuingCountry,
+            Res.string.issuing_authority to passport.issuingAuthority,
+            Res.string.issue_date to passport.issueDate,
+            Res.string.expiration_date to passport.expirationDate,
+        ).forEach { (name, value) ->
+            createSendItemOrNull(
+                name = TextHolder.Res(name),
+                value = value,
+            ).let { yield(it) }
+        }
+    }
+
     suspend fun SequenceScope<SendItem?>.yieldCipherGpgKeyItems(gpgKey: DSecret.GpgKey?) {
         if (gpgKey == null) return
         createSendItemOrNull(
@@ -643,13 +822,16 @@ fun RememberStateFlowScope.cipherSendAction(
         yieldCipherCardItems(cipher.card)
         yieldCipherIdentityItems(cipher.identity)
         yieldCipherSshKeyItems(cipher.sshKey)
+        yieldCipherBankAccountItems(cipher.bankAccount)
+        yieldCipherDriversLicenseItems(cipher.driversLicense)
+        yieldCipherPassportItems(cipher.passport)
         yieldCipherGpgKeyItems(cipher.gpgKey)
 
         // Urls
         cipher.uris.forEach { uri ->
             val item = SendItem(
                 name = TextHolder.Res(Res.string.uri),
-                value = uri.uri,
+                value = TextHolder.Value(uri.uri),
             )
             yield(item)
         }
@@ -692,7 +874,7 @@ fun RememberStateFlowScope.cipherSendAction(
                 .map {
                     SendItemTranslated(
                         name = translate(it.name),
-                        value = it.value,
+                        value = translate(it.value),
                     )
                 }
                 .associateBy {
@@ -772,10 +954,8 @@ fun RememberStateFlowScope.cipherCopyToAction(
             val ciphersHaveAttachments = ciphers.any { it.attachments.isNotEmpty() }
             val note = when {
                 ciphersHaveAttachments -> {
-                    val text =
-                        "Copying a cipher does not copy its attachments, this feature is work in progress."
                     SimpleNote(
-                        text = text,
+                        text = translate(Res.string.ciphers_copy_attachments_note),
                         type = SimpleNote.Type.INFO,
                     )
                 }
@@ -790,6 +970,7 @@ fun RememberStateFlowScope.cipherCopyToAction(
                             note = note,
                             icon = iconImageVector,
                         ),
+                        accountChangeWarnings = cipherCopyWarnings(ciphers) { translate(it) },
                     ),
                 ),
             ) { result ->
@@ -1107,6 +1288,24 @@ fun RememberStateFlowScope.cipherViewPasswordHistoryAction(
     )
 }
 
+fun RememberStateFlowScope.cipherCreateEnvironmentMountAction(
+    cipher: DSecret,
+) = kotlin.run {
+    FlatItemAction(
+        id = "cipher.createEnvironmentMount",
+        leading = icon(Icons.Outlined.Description),
+        title = Res.string.environments_mount_create.wrap(),
+        onClick = {
+            val intent = NavigationIntent.NavigateToRoute(
+                EnvironmentMountRoute(
+                    environmentId = cipher.id,
+                ),
+            )
+            navigate(intent)
+        },
+    )
+}
+
 fun RememberStateFlowScope.cipherViewSshAgentHistoryAction(
     cipher: DSecret,
 ) = kotlin.run {
@@ -1120,6 +1319,28 @@ fun RememberStateFlowScope.cipherViewSshAgentHistoryAction(
         onClick = {
             val intent = NavigationIntent.NavigateToRoute(
                 SshAgentHistoryRoute(
+                    cipherId = cipher.id,
+                ),
+            )
+            navigate(intent)
+        },
+    )
+}
+
+/** The CLI, MCP and local `.env` file requests that reached an environment. */
+fun RememberStateFlowScope.cipherViewCliAgentHistoryAction(
+    cipher: DSecret,
+) = kotlin.run {
+    FlatItemAction(
+        id = "cipher.viewCliAgentHistory",
+        leading = icon(Icons.Outlined.History),
+        title = Res.string.ciphers_action_view_request_log_title.wrap(),
+        trailing = {
+            ChevronIcon()
+        },
+        onClick = {
+            val intent = NavigationIntent.NavigateToRoute(
+                CliAgentHistoryRoute(
                     cipherId = cipher.id,
                 ),
             )
@@ -1206,6 +1427,9 @@ fun RememberStateFlowScope.cipherUnarchiveAction(
     )
 }
 
+/** Bitwarden deletes items that have been in the Trash for longer than this. */
+private const val BITWARDEN_TRASH_AUTO_DELETE_DAYS = 30
+
 fun RememberStateFlowScope.cipherTrashAction(
     confirmationRouteFactory: ConfirmationRouteFactory,
     trashCipherById: TrashCipherById,
@@ -1227,7 +1451,11 @@ fun RememberStateFlowScope.cipherTrashAction(
                 args = ConfirmationRoute.Args(
                     icon = icon(Icons.Outlined.Delete),
                     title = translate(Res.string.ciphers_action_trash_confirmation_title.wrap()),
-                    message = translate(Res.string.ciphers_action_trash_confirmation_text.wrap()),
+                    message = translate(
+                        Res.plurals.ciphers_action_trash_confirmation_text_plural,
+                        BITWARDEN_TRASH_AUTO_DELETE_DAYS,
+                        BITWARDEN_TRASH_AUTO_DELETE_DAYS,
+                    ),
                 ),
             ) { result ->
                 if (result is ConfirmationResult.Confirm) {

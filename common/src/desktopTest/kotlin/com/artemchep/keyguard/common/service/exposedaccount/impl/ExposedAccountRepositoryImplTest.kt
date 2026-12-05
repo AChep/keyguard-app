@@ -1,18 +1,10 @@
 package com.artemchep.keyguard.common.service.exposedaccount.impl
 
-import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
-import com.artemchep.keyguard.common.io.IO
-import com.artemchep.keyguard.common.model.Argon2Mode
-import com.artemchep.keyguard.common.model.CryptoHashAlgorithm
-import com.artemchep.keyguard.common.model.MasterKey
-import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
-import com.artemchep.keyguard.common.service.database.InstantToLongAdapter
-import com.artemchep.keyguard.common.service.database.exposed.ExposedDatabaseManager
+import com.artemchep.keyguard.common.service.database.exposed.TestExposedDatabaseManager
 import com.artemchep.keyguard.common.service.exposedaccount.ExposedAccount
 import com.artemchep.keyguard.common.service.exposedaccount.ExposedAccountEntry
 import com.artemchep.keyguard.common.service.exposedaccount.ExposedAccountRegistration
-import com.artemchep.keyguard.dataexposed.DatabaseExposed
-import com.artemchep.keyguard.dataexposed.UrlBlock
+import com.artemchep.keyguard.test.TestCryptoGenerator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -101,6 +93,22 @@ class ExposedAccountRepositoryImplTest {
         )
     }
 
+    @Test
+    fun `a blank name is registered blank rather than substituted`() = runTest {
+        // The generic wording belongs to the caller that shows the name, so the
+        // mirror must not invent a value of its own.
+        val repository = createRepository()
+        repository.replaceAll(
+            accounts = listOf(account(id = "a", name = "")),
+            allAccountIds = setOf("a"),
+        ).invoke()
+
+        assertEquals(
+            registration(id = "a", entryId = "entry-1", label = ""),
+            repository.getRegistrations().first().single(),
+        )
+    }
+
     private fun createRepository() = ExposedAccountRepositoryImpl(
         exposedDatabaseManager = TestExposedDatabaseManager(),
         cryptoGenerator = SequentialUuidCryptoGenerator(),
@@ -113,8 +121,6 @@ class ExposedAccountRepositoryImplTest {
     ) = ExposedAccount(
         accountId = id,
         name = name,
-        email = "$id@example.com",
-        host = "$id.example.com",
     )
 
     private fun registration(
@@ -127,83 +133,9 @@ class ExposedAccountRepositoryImplTest {
         label = label,
     )
 
-    private class TestExposedDatabaseManager : ExposedDatabaseManager {
-        private val database = createExposedTestDatabase()
-
-        override fun get(): IO<DatabaseExposed> = {
-            database
-        }
-
-        override fun <T> mutate(
-            tag: String,
-            block: suspend (DatabaseExposed) -> T,
-        ): IO<T> = {
-            block(database)
-        }
-
-        override fun changePassword(
-            newMasterKey: MasterKey,
-        ): IO<Unit> = {}
-    }
-
-    @Suppress("TooManyFunctions")
-    private class SequentialUuidCryptoGenerator : CryptoGenerator {
+    private class SequentialUuidCryptoGenerator : TestCryptoGenerator() {
         private var nextUuid = 1
 
         override fun uuid(): String = "entry-${nextUuid++}"
-
-        override fun hkdf(
-            seed: ByteArray,
-            salt: ByteArray?,
-            info: ByteArray?,
-            length: Int,
-        ): ByteArray = unused()
-
-        override fun pbkdf2(
-            seed: ByteArray,
-            salt: ByteArray,
-            iterations: Int,
-            length: Int,
-        ): ByteArray = unused()
-
-        override fun argon2(
-            mode: Argon2Mode,
-            seed: ByteArray,
-            salt: ByteArray,
-            iterations: Int,
-            memoryKb: Int,
-            parallelism: Int,
-        ): ByteArray = unused()
-
-        override fun seed(length: Int): ByteArray = unused()
-
-        override fun hmac(
-            key: ByteArray,
-            data: ByteArray,
-            algorithm: CryptoHashAlgorithm,
-        ): ByteArray = unused()
-
-        override fun hashSha1(data: ByteArray): ByteArray = unused()
-
-        override fun hashSha256(data: ByteArray): ByteArray = unused()
-
-        override fun hashMd5(data: ByteArray): ByteArray = unused()
-
-        override fun random(): Int = unused()
-
-        override fun random(range: IntRange): Int = unused()
-
-        private fun <T> unused(): T = error("Not used in this test.")
-    }
-
-    private companion object {
-        fun createExposedTestDatabase(): DatabaseExposed {
-            val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
-            DatabaseExposed.Schema.create(driver)
-            return DatabaseExposed(
-                driver = driver,
-                urlBlockAdapter = UrlBlock.Adapter(InstantToLongAdapter),
-            )
-        }
     }
 }

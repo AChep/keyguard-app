@@ -1,8 +1,6 @@
 package com.artemchep.keyguard.common.service.pendinghistory
 
 import com.artemchep.keyguard.common.io.IO
-import com.artemchep.keyguard.common.io.io
-import com.artemchep.keyguard.common.io.ioUnit
 import com.artemchep.keyguard.common.model.GpgAgentFilter
 import com.artemchep.keyguard.common.model.GpgUsageHistoryRequestType
 import com.artemchep.keyguard.common.model.GpgUsageHistoryResponseType
@@ -13,27 +11,30 @@ import com.artemchep.keyguard.common.model.SshUsageHistoryResponseType
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentMessages
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentRequestProcessor.GpgAgentOperationResult
 import com.artemchep.keyguard.common.service.gpgagent.impl.GpgAgentRequestProcessorImpl
-import com.artemchep.keyguard.common.service.logging.LogLevel
-import com.artemchep.keyguard.common.service.logging.LogRepository
+import com.artemchep.keyguard.common.service.logging.LogRepositoryBridge
 import com.artemchep.keyguard.common.service.sshagent.SshAgentMessages
+import com.artemchep.keyguard.common.service.sshagent.SshAgentPublicKeyRepository
+import com.artemchep.keyguard.common.service.sshagent.SshAgentPublicKeyRepositoryEmpty
+import com.artemchep.keyguard.common.service.sshagent.SshAgentPublicKeyRow
 import com.artemchep.keyguard.common.service.sshagent.SshAgentRequestProcessor
 import com.artemchep.keyguard.common.service.sshagent.SshAgentRequestProcessorImpl
+import com.artemchep.keyguard.common.service.vault.testDomainSessionAccess
 import com.artemchep.keyguard.common.usecase.GetGpgAgentApprovalWindowNoOp
 import com.artemchep.keyguard.common.usecase.GetGpgAgentFilter
 import com.artemchep.keyguard.common.usecase.GetSshAgentApprovalWindowNoOp
 import com.artemchep.keyguard.common.usecase.GetSshAgentFilter
 import com.artemchep.keyguard.common.usecase.GetVaultSession
 import com.artemchep.keyguard.crypto.NativeGpgAgentCrypto
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
 
 /**
  * The agent request processors cannot reach the usage-history tables
@@ -47,7 +48,7 @@ class PendingUsageHistoryLockedRecordingTest {
         private const val KEYGRIP = "0123456789ABCDEF0123456789ABCDEF01234567"
     }
 
-    private val queue = RecordingQueue()
+    private val queue = RecordingPendingUsageHistoryQueue()
 
     @Test
     fun `locked GPG list-keys is recorded into the pending queue`() = runTest {
@@ -151,7 +152,8 @@ class PendingUsageHistoryLockedRecordingTest {
     private fun TestScope.createGpgProcessor(
         approve: suspend () -> Boolean,
     ) = GpgAgentRequestProcessorImpl(
-        logRepository = NoOpLogRepository,
+        sessionAccess = testDomainSessionAccess(),
+        logRepository = LogRepositoryBridge(emptyList()),
         crypto = NativeGpgAgentCrypto,
         getVaultSession = LockedGetVaultSession,
         getGpgAgentApprovalWindow = GetGpgAgentApprovalWindowNoOp,
@@ -167,52 +169,36 @@ class PendingUsageHistoryLockedRecordingTest {
     private fun TestScope.createSshProcessor(
         approve: suspend () -> Boolean,
     ) = SshAgentRequestProcessorImpl(
-        logRepository = NoOpLogRepository,
+        sessionAccess = testDomainSessionAccess(),
+        logRepository = LogRepositoryBridge(emptyList()),
         getVaultSession = LockedGetVaultSession,
         getSshAgentApprovalWindow = GetSshAgentApprovalWindowNoOp,
         getSshAgentFilter = object : GetSshAgentFilter {
             override fun invoke(): Flow<SshAgentFilter> = flowOf(SshAgentFilter())
         },
         scope = backgroundScope,
+        sshAgentPublicKeyRepository = SshSigningCatalog,
         pendingUsageHistoryQueue = queue,
         sessionId = SESSION_ID,
         onApprovalRequest = { approve() },
     )
 
-    private class RecordingQueue : PendingUsageHistoryQueue {
-        val items = mutableListOf<PendingUsageHistory>()
-
-        override fun get(): IO<List<SealedPendingUsageHistory>> = io(emptyList())
-
-        override fun enqueue(item: PendingUsageHistory): IO<Unit> {
-            items += item
-            return ioUnit()
+    /** A locked catalog that offers every requested key for signing. */
+    private object SshSigningCatalog : SshAgentPublicKeyRepository by SshAgentPublicKeyRepositoryEmpty {
+        override fun getByPublicKey(publicKey: String): IO<List<SshAgentPublicKeyRow>> = {
+            listOf(
+                SshAgentPublicKeyRow(
+                    accountId = "account", cipherId = "cipher", canSign = true,
+                    publicKeyBlobSha256 = "cached-hash", publicKey = publicKey,
+                    keyType = "ssh-ed25519", fingerprint = "SHA256:cached", name = "Cached key",
+                ),
+            )
         }
-
-        override fun remove(id: String): IO<Unit> = ioUnit()
     }
 
     private object LockedGetVaultSession : GetVaultSession {
         override val valueOrNull: MasterSession? = null
 
         override fun invoke(): Flow<MasterSession> = emptyFlow()
-    }
-
-    private object NoOpLogRepository : LogRepository {
-        override fun post(
-            tag: String,
-            message: String,
-            level: LogLevel,
-        ) {
-            // Intentionally empty.
-        }
-
-        override suspend fun add(
-            tag: String,
-            message: String,
-            level: LogLevel,
-        ) {
-            // Intentionally empty.
-        }
     }
 }

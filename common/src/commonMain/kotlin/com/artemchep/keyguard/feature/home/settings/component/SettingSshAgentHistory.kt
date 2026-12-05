@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import com.artemchep.keyguard.common.usecase.GetSshUsageHistoryCount
+import com.artemchep.keyguard.common.usecase.NumberFormatter
 import com.artemchep.keyguard.feature.home.settings.LocalSettingPaneComponents
 import com.artemchep.keyguard.feature.navigation.LocalNavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
@@ -14,22 +15,23 @@ import com.artemchep.keyguard.feature.sshagent.history.SshAgentHistoryRoute
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.Platform
 import com.artemchep.keyguard.platform.util.hasWatch
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.icons.ChevronIcon
 import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.stringResource
-import org.kodein.di.DirectDI
-import org.kodein.di.instance
+import org.koin.core.scope.Scope
 
 fun settingSshAgentHistoryProvider(
-    directDI: DirectDI,
+    koinScope: Scope,
 ) = settingSshAgentHistoryProvider(
-    getSshUsageHistoryCount = directDI.instance(),
+    getSshUsageHistoryCount = koinScope.get(),
+    numberFormatter = koinScope.get(),
 )
 
 fun settingSshAgentHistoryProvider(
     getSshUsageHistoryCount: GetSshUsageHistoryCount,
+    numberFormatter: NumberFormatter,
 ): SettingComponent = getSshUsageHistoryCount().map { count ->
     // I can not imagine many people running the
     // SSH agent on their watch.
@@ -37,6 +39,7 @@ fun settingSshAgentHistoryProvider(
         return@map null
     }
 
+    val badge = numberFormatter.formatCompactNumber(count)
     SettingIi(
         platformClasses = listOf(
             Platform.Mobile.Android::class,
@@ -59,7 +62,7 @@ fun settingSshAgentHistoryProvider(
     ) {
         val navigationController by rememberUpdatedState(LocalNavigationController.current)
         SettingSshAgentHistory(
-            count = count,
+            badge = badge,
             onClick = {
                 val intent = NavigationIntent.NavigateToRoute(
                     route = SshAgentHistoryRoute(),
@@ -72,15 +75,15 @@ fun settingSshAgentHistoryProvider(
 
 @Composable
 private fun SettingSshAgentHistory(
-    count: Long,
+    badge: String,
     onClick: (() -> Unit)?,
 ) {
     LocalSettingPaneComponents.current.KgAction(
         icon = Icons.Outlined.History,
-        badge = count.toString(),
+        badge = badge,
         title = {
             Text(
-                text = stringResource(Res.string.pref_item_ssh_agent_history_title),
+                text = stringResource(Res.string.pref_item_agent_history_title),
             )
         },
         trailing = {

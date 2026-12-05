@@ -19,39 +19,37 @@ import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.common.usecase.GetFolders
 import com.artemchep.keyguard.common.usecase.GetProfiles
 import com.artemchep.keyguard.common.usecase.filterHiddenProfiles
-import com.artemchep.keyguard.feature.credentialexchange.CredentialExchangeItem
-import com.artemchep.keyguard.feature.credentialexchange.sortedCredentialExchangeItemsBy
-import com.artemchep.keyguard.feature.credentialexchange.toggleNote
+import com.artemchep.keyguard.feature.transfer.TransferItem
+import com.artemchep.keyguard.feature.transfer.sortedTransferItemsBy
+import com.artemchep.keyguard.feature.transfer.toggleNote
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
 import com.artemchep.keyguard.platform.recordException
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.items
 import com.artemchep.keyguard.res.result
+import kotlin.invoke
+import kotlin.text.map
+import kotlin.text.orEmpty
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import org.kodein.di.compose.localDI
-import org.kodein.di.direct
-import org.kodein.di.instance
-import kotlin.invoke
-import kotlin.text.map
-import kotlin.text.orEmpty
+import org.koin.compose.currentKoinScope
 
 @Composable
 fun produceCredentialExchangeExportScreenState(
     args: CredentialExchangeExportRoute.Args,
-): Loadable<CredentialExchangeExportState> = with(localDI().direct) {
+): Loadable<CredentialExchangeExportState> = with(currentKoinScope()) {
     produceCredentialExchangeExportScreenState(
         args = args,
-        getProfiles = instance(),
-        getCiphers = instance(),
-        getFolders = instance(),
-        cxfExportService = instance(),
+        getProfiles = get(),
+        getCiphers = get(),
+        getFolders = get(),
+        cxfExportService = get(),
     )
 }
 
@@ -108,7 +106,6 @@ internal sealed interface Step {
      */
     data object Unavailable : Step
 }
-
 
 suspend fun RememberStateFlowScope.credentialExchangeExportScreenStateProducer(
     args: CredentialExchangeExportRoute.Args,
@@ -371,7 +368,7 @@ private fun List<ProfileAccount>.toReviewStage(
         profileAccount.result.account
             ?.items
             .orEmpty()
-    }.sortedCredentialExchangeItemsBy { item ->
+    }.sortedTransferItemsBy { item ->
         item.title
     }
     return CredentialExchangeExportState.Stage.Review(
@@ -381,7 +378,7 @@ private fun List<ProfileAccount>.toReviewStage(
                 index = index,
                 predicate = { _, _ -> true },
             )
-            CredentialExchangeItem(
+            TransferItem(
                 title = item.title,
                 shapeState = shapeState,
                 credentials = item.credentials
@@ -399,20 +396,20 @@ private fun List<ProfileAccount>.toReviewStage(
     )
 }
 
-private fun CxfCredential.toUiKind(): CredentialExchangeItem.Kind = when (this) {
-    is CxfCredential.Passkey -> CredentialExchangeItem.Kind.Passkey
-    is CxfCredential.BasicAuth -> CredentialExchangeItem.Kind.Password
-    is CxfCredential.Totp -> CredentialExchangeItem.Kind.Totp
-    is CxfCredential.CreditCard -> CredentialExchangeItem.Kind.Card
-    // A postal address, a person name and the identity documents are all facets
-    // of an identity item. Only the import mapper builds the document
-    // credentials, so those branches never fire on the export path.
-    is CxfCredential.Address -> CredentialExchangeItem.Kind.Identity
-    is CxfCredential.PersonName -> CredentialExchangeItem.Kind.Identity
-    is CxfCredential.Passport -> CredentialExchangeItem.Kind.Identity
-    is CxfCredential.DriversLicense -> CredentialExchangeItem.Kind.Identity
-    is CxfCredential.IdentityDocument -> CredentialExchangeItem.Kind.Identity
-    is CxfCredential.Note -> CredentialExchangeItem.Kind.Note
-    is CxfCredential.CustomFields -> CredentialExchangeItem.Kind.Fields
-    is CxfCredential.SshKey -> CredentialExchangeItem.Kind.SshKey
+private fun CxfCredential.toUiKind(): TransferItem.Kind = when (this) {
+    is CxfCredential.Passkey -> TransferItem.Kind.Passkey
+    is CxfCredential.BasicAuth -> TransferItem.Kind.Password
+    is CxfCredential.Totp -> TransferItem.Kind.Totp
+    is CxfCredential.CreditCard -> TransferItem.Kind.Card
+    // A postal address and a person name are facets of an identity item. The
+    // export mappers never build an identity document; it is mapped for
+    // exhaustiveness only.
+    is CxfCredential.Address -> TransferItem.Kind.Identity
+    is CxfCredential.PersonName -> TransferItem.Kind.Identity
+    is CxfCredential.IdentityDocument -> TransferItem.Kind.Identity
+    is CxfCredential.DriversLicense -> TransferItem.Kind.DriversLicense
+    is CxfCredential.Passport -> TransferItem.Kind.Passport
+    is CxfCredential.Note -> TransferItem.Kind.Note
+    is CxfCredential.CustomFields -> TransferItem.Kind.Fields
+    is CxfCredential.SshKey -> TransferItem.Kind.SshKey
 }

@@ -35,26 +35,26 @@ import com.artemchep.keyguard.feature.search.search.mapSearch
 import com.artemchep.keyguard.feature.search.search.mapShape
 import com.artemchep.keyguard.feature.search.search.searchFilter
 import com.artemchep.keyguard.feature.search.search.searchQueryHandle
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.Selection
 import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.icons.icon
+import com.artemchep.keyguard.ui.selection.SelectionItem
+import com.artemchep.keyguard.ui.selection.deselect
+import com.artemchep.keyguard.ui.selection.removeMissingSelection
 import com.artemchep.keyguard.ui.selection.selectionHandle
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
-import org.kodein.di.compose.localDI
-import org.kodein.di.direct
-import org.kodein.di.instance
+import org.koin.compose.currentKoinScope
+import com.artemchep.keyguard.ui.theme.toColor
+import com.artemchep.keyguard.ui.icons.imageVector
 
 private class CipherFiltersListUiException(
     msg: String,
@@ -63,12 +63,12 @@ private class CipherFiltersListUiException(
 
 @Composable
 fun produceCipherFiltersListState(
-) = with(localDI().direct) {
+) = with(currentKoinScope()) {
     produceCipherFiltersListState(
-        getCipherFilters = instance(),
-        removeCipherFilterById = instance(),
-        renameCipherFilter = instance(),
-        confirmationRouteFactory = instance(),
+        getCipherFilters = get(),
+        removeCipherFilterById = get(),
+        renameCipherFilter = get(),
+        confirmationRouteFactory = get(),
     )
 }
 
@@ -126,13 +126,7 @@ suspend fun RememberStateFlowScope.cipherFiltersListStateProducer(
         return this
             .map { filter ->
                 val id = filter.id
-                val icon = if (filter.icon != null) {
-                    VaultItemIcon.VectorIcon(
-                        imageVector = filter.icon,
-                    )
-                } else {
-                    VaultItemIcon.TextIcon.short(filter.name)
-                }
+                val icon = filter.toVaultItemIcon()
 
                 val selectableFlow = selectionHandle
                     .idsFlow
@@ -173,8 +167,8 @@ suspend fun RememberStateFlowScope.cipherFiltersListStateProducer(
                 CipherFiltersListState.Item(
                     key = id,
                     icon = icon,
-                    accentLight = filter.accentColor.light,
-                    accentDark = filter.accentColor.dark,
+                    accentLight = filter.accentColor.light.toColor(),
+                    accentDark = filter.accentColor.dark.toColor(),
                     name = AnnotatedString(filter.name),
                     data = filter,
                     selectableState = selectableStateFlow,
@@ -205,23 +199,10 @@ suspend fun RememberStateFlowScope.cipherFiltersListStateProducer(
             item.copy(name = result.highlightedText)
         }
         .mapShape()
-    // Automatically de-select items
-    // that do not exist.
-    combine(
-        itemsRawFlow,
-        selectionHandle.idsFlow,
-    ) { items, selectedItemIds ->
-        val newSelectedItemIds = selectedItemIds
-            .asSequence()
-            .filter { id ->
-                items.any { it.id == id }
-            }
-            .toSet()
-        newSelectedItemIds.takeIf { it.size < selectedItemIds.size }
-    }
-        .filterNotNull()
-        .onEach { ids -> selectionHandle.setSelection(ids) }
-        .launchIn(screenScope)
+    selectionHandle.removeMissingSelection(
+        scope = screenScope,
+        itemsFlow = itemsRawFlow,
+    ) { it.id }
     val selectionFlow = combine(
         itemsRawFlow,
         selectionHandle.idsFlow,
@@ -288,6 +269,19 @@ suspend fun RememberStateFlowScope.cipherFiltersListStateProducer(
                     null
                 },
                 onClear = selectionHandle::clearSelection,
+                items = {
+                    selectedItems
+                        .map {
+                            SelectionItem(
+                                key = it.id,
+                                title = it.name,
+                                // The list shows filter avatars without an accent.
+                                icon = it.toVaultItemIcon(),
+                            )
+                        }
+                        .toPersistentList()
+                },
+                onDeselect = selectionHandle::deselect,
             )
         }
         .stateIn(screenScope)
@@ -318,4 +312,12 @@ suspend fun RememberStateFlowScope.cipherFiltersListStateProducer(
             )
             Loadable.Ok(state)
         }
+}
+
+private fun DCipherFilter.toVaultItemIcon(): VaultItemIcon = if (icon != null) {
+    VaultItemIcon.VectorIcon(
+        imageVector = icon.imageVector(),
+    )
+} else {
+    VaultItemIcon.TextIcon.short(name)
 }

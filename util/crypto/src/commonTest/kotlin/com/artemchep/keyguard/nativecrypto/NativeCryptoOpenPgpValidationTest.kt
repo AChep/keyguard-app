@@ -13,16 +13,62 @@ import kotlin.test.assertTrue
 
 class NativeCryptoOpenPgpValidationTest {
     @Test
+    fun generationVersionDefaultsToLegacyAndRoundTripsExplicitVersions() {
+        val legacy = OpenPgpKeyGenerateRequestProto(
+            kind = OpenPgpKeyKindProto.LEGACY_ED25519_X25519,
+            userId = "Alice",
+            creationTimeEpochSeconds = 0L,
+        )
+        assertEquals(
+            OpenPgpKeyVersionProto.UNSPECIFIED,
+            ProtoBuf.decodeFromByteArray<OpenPgpKeyGenerateRequestProto>(
+                ProtoBuf.encodeToByteArray(legacy),
+            ).version,
+        )
+        val v6 = legacy.copy(
+            kind = OpenPgpKeyKindProto.ED25519_X25519,
+            version = OpenPgpKeyVersionProto.V6,
+        )
+        assertEquals(
+            v6,
+            ProtoBuf.decodeFromByteArray<OpenPgpKeyGenerateRequestProto>(
+                ProtoBuf.encodeToByteArray(v6),
+            ),
+        )
+        for ((kind, version) in listOf(
+            NativeOpenPgpKeyKind.LEGACY_ED25519_X25519 to NativeOpenPgpKeyVersion.V6,
+            NativeOpenPgpKeyKind.ED25519_X25519 to NativeOpenPgpKeyVersion.V4,
+        )) {
+            assertInvalidInput {
+                NativeCrypto.openPgp.generateKey(
+                    kind = kind,
+                    version = version,
+                    userId = "Alice",
+                    creationTimeEpochSeconds = 0L,
+                )
+            }
+        }
+    }
+
+    @Test
     fun validatesUserIdsUsingStrictUtf8Encoding() {
-        assertFalse("\uD800".isValidOpenPgpUserId())
-        assertFalse("\uDC00".isValidOpenPgpUserId())
-        assertFalse("\uD800A".isValidOpenPgpUserId())
-        assertFalse("A\uDC00".isValidOpenPgpUserId())
+        // Construct at runtime: the JS compiler can replace isolated surrogates
+        // in string literals while emitting its UTF-8 source file.
+        val high = charArrayOf('\uD800').concatToString()
+        val low = charArrayOf('\uDC00').concatToString()
+        assertFalse(high.isValidOpenPgpUserId())
+        assertFalse(low.isValidOpenPgpUserId())
+        assertFalse("${high}A".isValidOpenPgpUserId())
+        assertFalse("A$low".isValidOpenPgpUserId())
 
         assertTrue("Alice \uD83D\uDE00".isValidOpenPgpUserId())
         assertTrue("A".repeat(1_024).isValidOpenPgpUserId())
         assertTrue("é".repeat(512).isValidOpenPgpUserId())
         assertFalse("é".repeat(513).isValidOpenPgpUserId())
+        assertTrue("\u0800".repeat(341).isValidOpenPgpUserId())
+        assertFalse("\u0800".repeat(342).isValidOpenPgpUserId())
+        assertTrue("\uD83D\uDE00".repeat(256).isValidOpenPgpUserId())
+        assertFalse("\uD83D\uDE00".repeat(257).isValidOpenPgpUserId())
     }
 
     @Test
@@ -222,6 +268,12 @@ class NativeCryptoOpenPgpValidationTest {
             NativeCrypto.openPgp.importKey(
                 keyData = byteArrayOf(1),
                 referenceTimeEpochSeconds = -1L,
+            )
+        }
+        assertInvalidInput {
+            NativeCrypto.openPgp.importKey(
+                keyData = byteArrayOf(1),
+                passphrasesUtf8 = List(OPEN_PGP_MAX_KEY_IMPORT_PASSPHRASES + 1) { byteArrayOf() },
             )
         }
     }
@@ -634,6 +686,33 @@ class NativeCryptoOpenPgpVerificationValidationTest {
         assertTrue(publicKey.any { byte -> byte != 0.toByte() })
     }
 
+    @Test
+    fun expirationTimeConflictCarriesRetryTimeOnlyWhenRetryable() {
+        fun error(
+            reason: OpenPgpExpirationUpdateErrorReasonProto,
+            retryAt: Long?,
+        ) = OpenPgpExpirationUpdateResultProto(
+            OpenPgpExpirationUpdateErrorOutcomeProto(
+                OpenPgpExpirationUpdateErrorProto(reason, retryAt),
+            ),
+        )
+
+        val retry = error(OpenPgpExpirationUpdateErrorReasonProto.TIME_CONFLICT, 123L)
+            .toPublicExpirationUpdateResult(EXPIRATION_OPERATION)
+        assertEquals(
+            NativeOpenPgpExpirationUpdateResult.Error(
+                reason = NativeOpenPgpExpirationUpdateError.TIME_CONFLICT,
+                retryAtEpochSeconds = 123L,
+            ),
+            retry,
+        )
+        listOf(
+            error(OpenPgpExpirationUpdateErrorReasonProto.INVALID_EXPIRATION, 123L),
+            error(OpenPgpExpirationUpdateErrorReasonProto.TIME_CONFLICT, 0L),
+            error(OpenPgpExpirationUpdateErrorReasonProto.TIME_CONFLICT, 0x1_0000_0000L),
+        ).forEach(::assertMalformedExpiration)
+    }
+
     private fun assertMalformed(response: OpenPgpVerificationProto) {
         val failure = assertFailsWith<NativeCryptoException> {
             decode(response)
@@ -850,6 +929,45 @@ class NativeCryptoOpenPgpMetadataPolicyValidationTest {
         )
         assertFalse(legacy.authenticated)
         assertEquals(0, legacy.renewal)
+    }
+
+    @Test
+    fun weakSelfSignatureAlgorithmsDecodeAndDefaultToEmptyOnOldPayloads() {
+        fun decode(algorithms: List<String>): NativeOpenPgpPublicKeyInfo {
+            val payload = ProtoBuf.encodeToByteArray(
+                OpenPgpPublicKeyParseResultProto(
+                    OpenPgpPublicKeyParseSuccessOutcomeProto(
+                        OpenPgpPublicKeyParseSuccessProto(
+                            keys = listOf(
+                                OpenPgpPublicKeyInfoProto(
+                                    fingerprint = FINGERPRINT,
+                                    keyId = KEY_ID,
+                                    algorithm = "RSA",
+                                    publicKeyArmored = "public",
+                                    weakSelfSignatureAlgorithms = algorithms,
+                                    subkeys = listOf(
+                                        OpenPgpPublicSubKeyInfoProto(
+                                            fingerprint = FINGERPRINT,
+                                            keyId = KEY_ID,
+                                            algorithm = "RSA",
+                                            weakSelfSignatureAlgorithms = algorithms,
+                                        ),
+                                    ),
+                                ),
+                            ),
+                        ),
+                    ),
+                ),
+            )
+            val result = decodeOpenPgpPublicKeyParseResult(PARSE_OPERATION, payload)
+            return (result as NativeOpenPgpPublicKeyParseResult.Success).keys.single()
+        }
+
+        for (algorithms in listOf(emptyList(), listOf("SHA-1"), listOf("RIPEMD-160", "SHA-1"))) {
+            val key = decode(algorithms)
+            assertEquals(algorithms, key.weakSelfSignatureAlgorithms)
+            assertEquals(algorithms, key.subkeys.single().weakSelfSignatureAlgorithms)
+        }
     }
 
     @Test

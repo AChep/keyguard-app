@@ -26,26 +26,23 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.VaultState
 import com.artemchep.keyguard.common.usecase.UnlockUseCase
+import com.artemchep.keyguard.di.VaultSessionContent
 import com.artemchep.keyguard.feature.keyguard.main.MainRoute
 import com.artemchep.keyguard.feature.keyguard.setup.SetupRoute
 import com.artemchep.keyguard.feature.keyguard.unlock.UnlockRoute
 import com.artemchep.keyguard.feature.loading.LoadingScreen
 import com.artemchep.keyguard.feature.localization.TextHolder
-import com.artemchep.keyguard.feature.navigation.LocalNavigationRouterNode
+import com.artemchep.keyguard.feature.navigation.LocalNavigationHost
 import com.artemchep.keyguard.feature.navigation.LocalNavigationStore
 import com.artemchep.keyguard.feature.navigation.NavigationNode
-import com.artemchep.keyguard.feature.navigation.NavigationPile
-import com.artemchep.keyguard.feature.navigation.NavigationRouterNode
-import com.artemchep.keyguard.feature.navigation.NavigationStore
 import com.artemchep.keyguard.platform.leIme
 import com.artemchep.keyguard.platform.leNavigationBars
 import com.artemchep.keyguard.platform.lifecycle.LocalLifecycleStateFlow
 import com.artemchep.keyguard.platform.lifecycle.flowWithLifecycle
 import com.artemchep.keyguard.ui.ToastMessageHost
 import com.artemchep.keyguard.ui.theme.Dimen
-import org.kodein.di.compose.rememberInstance
-import org.kodein.di.compose.withDI
 import kotlin.time.Instant
+import org.koin.compose.koinInject
 
 val LocalAuthScreen = staticCompositionLocalOf {
     AuthScreen(
@@ -69,7 +66,7 @@ data class AuthScreen(
 fun AppScreen() {
     ManualAppScreen { vaultState ->
         val updatedNavStore by rememberUpdatedState(LocalNavigationStore.current)
-        val updatedNavNode by rememberUpdatedState(LocalNavigationRouterNode.current)
+        val updatedNavHost by rememberUpdatedState(LocalNavigationHost.current)
 
         val vaultStateClassIsMain = vaultState is VaultState.Main
         remember(vaultStateClassIsMain) {
@@ -77,9 +74,8 @@ fun AppScreen() {
                 return@remember
             }
 
-            saveNavigationRouter(
+            updatedNavHost.saveRouters(
                 store = updatedNavStore,
-                node = updatedNavNode,
             )
         }
 
@@ -89,56 +85,6 @@ fun AppScreen() {
             is VaultState.Loading -> ManualAppScreenOnLoading(vaultState)
             is VaultState.Main -> ManualAppScreenOnMain(vaultState)
         }
-    }
-}
-
-fun saveNavigationRouter(
-    store: NavigationStore,
-    node: NavigationRouterNode,
-) {
-    val navPileSeq = generateNavigationRouterNodeSequence(node)
-        .flatMap { childNavNode ->
-            childNavNode.entryState
-                .value
-                ?.subStacks
-                ?.values
-                .orEmpty()
-        }
-        .flatMap { navPile ->
-            generateNavigationPileSequence(navPile)
-        }
-    navPileSeq.forEach { pile ->
-        store.save(pile.id, pile)
-    }
-}
-
-private fun generateNavigationPileSequence(
-    navPile: NavigationPile,
-): Sequence<NavigationPile> = sequence {
-    yield(navPile)
-
-    navPile.value.forEach { navStack ->
-        navStack.value.forEach { navEntry ->
-            val seq = navEntry.subStacks.values
-                .asSequence()
-                .flatMap { childNavPile ->
-                    generateNavigationPileSequence(childNavPile)
-                }
-            yieldAll(seq)
-        }
-    }
-}
-
-private fun generateNavigationRouterNodeSequence(
-    navNode: NavigationRouterNode,
-): Sequence<NavigationRouterNode> = sequence {
-    yield(navNode)
-
-    // Also emit all of the children of the
-    // router node.
-    navNode.childrenState.forEach { childNavNode ->
-        val seq = generateNavigationRouterNodeSequence(childNavNode)
-        yieldAll(seq)
     }
 }
 
@@ -171,6 +117,7 @@ fun ManualAppScreenOnUnlock(
             unlockVaultByMasterPassword = state.unlockWithMasterPassword,
             unlockVaultByBiometric = state.unlockWithBiometric,
             unlockVaultByYubiKey = state.unlockWithYubiKey,
+            unlockVaultByFido2 = state.unlockWithFido2,
             lockInfo = state.lockInfo,
         )
     }
@@ -194,9 +141,9 @@ fun ManualAppScreenOnLoading() {
 fun ManualAppScreenOnMain(
     state: VaultState.Main,
 ) {
-    // Provide the session DI to all of the
+    // Provide the active vault dependencies to all of the
     // sub screens of this composable.
-    withDI(state.di) {
+    VaultSessionContent(state.session) {
         NavigationNode(
             id = "main",
             route = MainRoute,
@@ -228,7 +175,7 @@ fun ManualAppScreen(
             mutableStateOf<VaultState>(VaultState.Loading)
         }
 
-        val appViewModel by rememberInstance<UnlockUseCase>()
+        val appViewModel = koinInject<UnlockUseCase>()
         val lifecycleFlow = LocalLifecycleStateFlow
         LaunchedEffect(appViewModel, lifecycleFlow) {
             appViewModel()

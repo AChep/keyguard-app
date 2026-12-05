@@ -15,41 +15,44 @@ import com.artemchep.keyguard.common.usecase.DateFormatter
 import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.common.usecase.GetGpgUsageHistory
 import com.artemchep.keyguard.common.usecase.RemoveGpgUsageHistory
+import com.artemchep.keyguard.feature.agent.decodeAgentUsageHistoryCallerInfo
+import com.artemchep.keyguard.feature.agent.history.AgentHistoryDetails
+import com.artemchep.keyguard.feature.agent.history.navigateToAgentHistoryDetails
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
 import com.artemchep.keyguard.feature.confirmation.createConfirmationDialogIntent
 import com.artemchep.keyguard.feature.decorator.ItemDecoratorDate
 import com.artemchep.keyguard.feature.decorator.forEachWithDecorUniqueSectionsOnly
 import com.artemchep.keyguard.feature.localization.wrap
+import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
+import com.artemchep.keyguard.feature.navigation.state.TranslatorScope
 import com.artemchep.keyguard.feature.navigation.state.onClick
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
-import com.artemchep.keyguard.feature.navigation.state.TranslatorScope
 import com.artemchep.keyguard.feature.search.search.mapListShape
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.icons.icon
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
-import org.kodein.di.compose.localDI
-import org.kodein.di.direct
-import org.kodein.di.instance
+import org.koin.compose.currentKoinScope
 
 @Composable
 fun produceGpgAgentHistoryState(
     cipherId: String?,
-) = with(localDI().direct) {
+) = with(currentKoinScope()) {
     produceGpgAgentHistoryState(
         cipherId = cipherId,
-        getGpgUsageHistory = instance(),
-        removeGpgUsageHistory = instance(),
-        getCiphers = instance(),
-        dateFormatter = instance(),
-        confirmationRouteFactory = instance(),
-        json = instance(),
+        getGpgUsageHistory = get(),
+        removeGpgUsageHistory = get(),
+        getCiphers = get(),
+        dateFormatter = get(),
+        confirmationRouteFactory = get(),
+        json = get(),
     )
 }
 
@@ -77,6 +80,28 @@ fun produceGpgAgentHistoryState(
         json,
     ),
 ) {
+    gpgAgentHistoryStateProducer(
+        cipherId = cipherId,
+        getGpgUsageHistory = getGpgUsageHistory,
+        removeGpgUsageHistory = removeGpgUsageHistory,
+        getCiphers = getCiphers,
+        dateFormatter = dateFormatter,
+        confirmationRouteFactory = confirmationRouteFactory,
+        json = json,
+    )
+}
+
+// Keep the state flows and their session-scoped callbacks in one lifecycle scope.
+@Suppress("LongMethod")
+suspend fun RememberStateFlowScope.gpgAgentHistoryStateProducer(
+    cipherId: String?,
+    getGpgUsageHistory: GetGpgUsageHistory,
+    removeGpgUsageHistory: RemoveGpgUsageHistory,
+    getCiphers: GetCiphers,
+    dateFormatter: DateFormatter,
+    confirmationRouteFactory: ConfirmationRouteFactory,
+    json: Json,
+): Flow<Loadable<GpgAgentHistoryState>> {
     val mode = cipherId
         ?.let(GpgUsageHistoryMode::Cipher)
         ?: GpgUsageHistoryMode.Recent
@@ -89,8 +114,14 @@ fun produceGpgAgentHistoryState(
         val intent = createConfirmationDialogIntent(
             confirmationRouteFactory = confirmationRouteFactory,
             icon = icon(Icons.Outlined.Delete),
-            title = translate(Res.string.gpg_agent_history_clear_history_confirmation_title),
-            message = translate(Res.string.gpg_agent_history_clear_history_confirmation_text),
+            title = translate(
+                Res.string.agent_history_clear_history_confirmation_title,
+                translate(Res.string.protocol_gpg),
+            ),
+            message = translate(
+                Res.string.agent_history_clear_history_confirmation_text,
+                translate(Res.string.protocol_gpg),
+            ),
         ) {
             removeGpgUsageHistory()
                 .launchIn(appScope)
@@ -106,7 +137,7 @@ fun produceGpgAgentHistoryState(
                 persistentListOf(
                     FlatItemAction(
                         leading = icon(Icons.Outlined.Delete),
-                        title = Res.string.gpg_agent_history_clear_history_title.wrap(),
+                        title = Res.string.agent_history_clear_history_title.wrap(),
                         onClick = onClick {
                             onDeleteAll()
                         },
@@ -139,6 +170,7 @@ fun produceGpgAgentHistoryState(
                     ciphersById = ciphersById,
                     dateFormatter = dateFormatter,
                     json = json,
+                    onClick = { navigateToAgentHistoryDetails(it) },
                 )
             }
 
@@ -166,7 +198,7 @@ fun produceGpgAgentHistoryState(
             .toImmutableList()
     }
 
-    combine(
+    return combine(
         subtitleFlow,
         optionsFlow,
         itemsFlow,
@@ -185,16 +217,17 @@ private suspend fun TranslatorScope.toItem(
     ciphersById: Map<String, DSecret>,
     dateFormatter: DateFormatter,
     json: Json,
+    onClick: (AgentHistoryDetails) -> Unit,
 ): GpgAgentHistoryItem.Value {
     val cipher = event.cipherId?.let(ciphersById::get)
     val requestText = title(event.request)
     val responseText = title(event.response)
-    val callerInfo = buildGpgUsageHistoryCallerInfo(
+    val callerInfo = decodeAgentUsageHistoryCallerInfo(
         caller = event.caller,
         json = json,
     )
     val callerText = callerInfo?.primaryLabel
-        ?: translate(Res.string.gpg_agent_history_unknown_caller)
+        ?: translate(Res.string.agent_history_unknown_caller)
 
     val fingerprintText = event.fingerprint
         ?.takeIf { it.isNotBlank() }
@@ -202,7 +235,7 @@ private suspend fun TranslatorScope.toItem(
         cipher != null -> cipher.name
         event.request == GpgUsageHistoryRequestType.AGENT_LIST_KEYS -> null
 
-        else -> translate(Res.string.gpg_agent_history_unknown_key)
+        else -> translate(Res.string.agent_history_unknown_key)
     }
     val formattedDate = dateFormatter.formatDateTime(event.instant)
     val details = buildList {
@@ -216,8 +249,18 @@ private suspend fun TranslatorScope.toItem(
             ?.let(::add)
     }.joinToString(separator = " • ")
 
+    val id = "gpg_history.${event.id.orEmpty()}"
+    val historyDetails = gpgAgentHistoryDetails(
+        id = id,
+        event = event,
+        cipher = cipher,
+        requestText = requestText,
+        responseText = responseText,
+        formattedDate = formattedDate,
+        json = json,
+    )
     return GpgAgentHistoryItem.Value(
-        id = "gpg_history.${event.id.orEmpty()}",
+        id = id,
         caller = callerText,
         description = details,
         formattedDate = formattedDate,
@@ -225,12 +268,16 @@ private suspend fun TranslatorScope.toItem(
         request = event.request,
         response = event.response,
         createdAt = event.instant,
+        details = historyDetails,
+        onClick = {
+            onClick(historyDetails)
+        },
     )
 }
 
 private suspend fun TranslatorScope.title(request: GpgUsageHistoryRequestType): String = when (request) {
     GpgUsageHistoryRequestType.AGENT_LIST_KEYS ->
-        translate(Res.string.gpg_agent_history_request_list_keys)
+        translate(Res.string.agent_history_request_list_keys)
 
     GpgUsageHistoryRequestType.AGENT_SIGN_HASH ->
         translate(Res.string.gpg_agent_history_request_sign_hash)
@@ -244,22 +291,22 @@ private suspend fun TranslatorScope.title(request: GpgUsageHistoryRequestType): 
 
 private suspend fun TranslatorScope.title(response: GpgUsageHistoryResponseType): String = when (response) {
     GpgUsageHistoryResponseType.SUCCESS ->
-        translate(Res.string.gpg_agent_history_response_success)
+        translate(Res.string.agent_history_response_success)
 
     GpgUsageHistoryResponseType.USER_DENIED ->
-        translate(Res.string.gpg_agent_history_response_user_denied)
+        translate(Res.string.agent_history_response_user_denied)
 
     GpgUsageHistoryResponseType.KEY_NOT_FOUND ->
-        translate(Res.string.gpg_agent_history_response_key_not_found)
+        translate(Res.string.agent_history_response_key_not_found)
 
     GpgUsageHistoryResponseType.VAULT_LOCKED ->
-        translate(Res.string.gpg_agent_history_response_vault_locked)
+        translate(Res.string.agent_history_response_vault_locked)
 
     GpgUsageHistoryResponseType.UNSUPPORTED ->
         translate(Res.string.gpg_agent_history_response_unsupported)
 
     GpgUsageHistoryResponseType.FAILURE ->
-        translate(Res.string.gpg_agent_history_response_failure)
+        translate(Res.string.agent_history_response_failure)
 
     GpgUsageHistoryResponseType.UNKNOWN ->
         translate(Res.string.cipher_type_unknown)

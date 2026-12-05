@@ -1,12 +1,18 @@
 package com.artemchep.keyguard.util.io.spool
 
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
+import kotlinx.io.Buffer
+import kotlinx.io.RawSink
 import kotlinx.io.Sink
 import kotlinx.io.buffered
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class AdaptiveSpoolTest {
@@ -52,6 +58,44 @@ class AdaptiveSpoolTest {
     }
 
     @Test
+    fun memorySnapshotReadsArbitraryOffsetsAcrossUnevenChunks() {
+        val payload = ByteArray(200_000) { index -> (index % 251).toByte() }
+        val snapshot = AdaptiveSpool(
+            memoryLimitBytes = payload.size.toLong(),
+            maximumBytes = payload.size.toLong(),
+            spillFactory = ::FakeByteStoreWriter,
+        ).use { spool ->
+            spool.sink().use { sink ->
+                // Flushing between uneven writes stores chunks of different sizes.
+                var offset = 0
+                var step = 7
+                while (offset < payload.size) {
+                    val end = minOf(payload.size, offset + step)
+                    sink.write(payload, offset, end)
+                    sink.flush()
+                    offset = end
+                    step = step * 5 + 3
+                }
+            }
+            spool.seal()
+        }
+
+        snapshot.use {
+            val random = assertIs<RandomAccessByteSnapshot>(snapshot)
+            random.openReader().use { reader ->
+                listOf(0, 1, 6, 7, 65_535, 65_536, 131_071, 199_990).forEach { position ->
+                    val output = ByteArray(70_000)
+                    val expected = minOf(output.size, payload.size - position)
+                    assertEquals(expected, reader.readAt(position.toLong(), output))
+                    assertContentEquals(payload.copyOfRange(position, position + expected), output.copyOf(expected))
+                }
+                assertEquals(0, reader.readAt(payload.size.toLong(), ByteArray(1)))
+                assertFailsWith<IllegalArgumentException> { reader.readAt(-1, ByteArray(1)) }
+            }
+        }
+    }
+
+    @Test
     fun migratesExistingBytesWhenThresholdIsExceeded() {
         val writer = FakeByteStoreWriter()
         val snapshot = AdaptiveSpool(
@@ -75,6 +119,59 @@ class AdaptiveSpoolTest {
         assertTrue(writer.sealed)
         assertTrue(writer.closed)
         assertTrue(writer.snapshotClosed)
+    }
+
+    @Test
+    fun cancellationDuringMigrationStopsCopyAndClosesTheSpill() {
+        val job = Job()
+        val cancellation = CancellationException("cancelled while migrating")
+        val writer = FakeByteStoreWriter()
+        val spillBuffer = writer.sink() as Buffer
+        var copiedBytes = 0L
+        var spillSinkClosed = false
+        val payload = ByteArray(3 * 64 * 1024) { 7 }
+        val spool = AdaptiveSpool(
+            memoryLimitBytes = payload.size.toLong(),
+            maximumBytes = payload.size + 1L,
+            checkCancellation = job::ensureActive,
+            spillFactory = {
+                object : ByteStoreWriter by writer {
+                    override fun sink(): Sink = object : RawSink {
+                        override fun write(source: Buffer, byteCount: Long) {
+                            copiedBytes += byteCount
+                            spillBuffer.write(source, byteCount)
+                            // Cancel on actual spill I/O, independently of probe count.
+                            job.cancel(cancellation)
+                        }
+
+                        override fun flush() = Unit
+
+                        override fun close() {
+                            spillSinkClosed = true
+                        }
+                    }.buffered()
+                }
+            },
+        )
+        spool.use {
+            val sink = spool.sink()
+            sink.write(payload)
+            sink.flush()
+            assertFalse(spool.spilled)
+
+            val thrown = assertFailsWith<CancellationException> {
+                sink.write(byteArrayOf(8))
+                sink.flush()
+            }
+
+            assertTrue(thrown === cancellation)
+            assertTrue(copiedBytes > 0L && copiedBytes < payload.size)
+            assertTrue(spillSinkClosed)
+            assertTrue(writer.closed)
+            assertFalse(writer.sealed)
+            assertEquals(0L, spillBuffer.size)
+            assertFailsWith<IllegalStateException> { spool.seal() }
+        }
     }
 
     @Test

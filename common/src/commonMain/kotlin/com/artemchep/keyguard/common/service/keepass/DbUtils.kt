@@ -11,13 +11,20 @@ import app.keemobile.kotpass.errors.CryptoError
 import app.keemobile.kotpass.errors.FormatError
 import app.keemobile.kotpass.models.Meta
 import com.artemchep.keyguard.common.exception.KeePassFileAlreadyExistsException
+import com.artemchep.keyguard.common.model.toGoogleDriveLocation
 import com.artemchep.keyguard.common.service.file.FileAccessToken
 import com.artemchep.keyguard.common.service.file.FileService
+import com.artemchep.keyguard.common.service.googledrive.GoogleDriveClientFactory
 import com.artemchep.keyguard.common.service.keepass.storage.KeePassDatabaseMetadata
 import com.artemchep.keyguard.common.service.keepass.storage.KeePassDatabaseStorage
+import com.artemchep.keyguard.common.service.keepass.storage.KeePassDatabaseStorageGoogleDrive
 import com.artemchep.keyguard.common.service.keepass.storage.KeePassDatabaseStorageLocalFile
+import com.artemchep.keyguard.common.service.keepass.storage.KeePassDatabaseStorageS3
 import com.artemchep.keyguard.common.service.keepass.storage.KeePassDatabaseStorageWebDav
 import com.artemchep.keyguard.common.service.keepass.storage.KeePassDatabaseWriteMode
+import com.artemchep.keyguard.common.service.s3.S3ClientFactory
+import com.artemchep.keyguard.common.service.s3.toS3ClientConfig
+import com.artemchep.keyguard.common.service.s3.toS3Location
 import com.artemchep.keyguard.common.service.staging.SpoolLimits
 import com.artemchep.keyguard.common.service.staging.StagingPurpose
 import com.artemchep.keyguard.common.service.staging.StagingSpoolFactory
@@ -33,7 +40,7 @@ import com.artemchep.keyguard.core.store.bitwarden.FileLocation
 import com.artemchep.keyguard.core.store.bitwarden.KeePassToken
 import com.artemchep.keyguard.crypto.staging.DefaultStagingSpoolFactory
 import com.artemchep.keyguard.provider.bitwarden.usecase.internal.AddKeePassAccountParams
-import com.artemchep.keyguard.ui.icons.generateAccentColors
+import com.artemchep.keyguard.common.model.generateAccentColors
 import com.artemchep.keyguard.util.io.readByteArrayAndClose
 import com.artemchep.keyguard.util.io.spool.ByteSnapshot
 import com.artemchep.keyguard.util.io.spool.buildVerifiedSnapshot
@@ -50,13 +57,24 @@ import kotlin.time.Duration.Companion.milliseconds
 
 data class PreparedKeePassDatabase(
     val keyData: ByteArray?,
+    val rootGroupId: String,
 )
+
+/**
+ * KDBX has no database id. The root group UUID is created with the
+ * database and stored in the file, so every device reads the same
+ * value. Copies of the file share it too.
+ */
+val KeePassDatabase.rootGroupId: String
+    get() = content.group.uuid.toString()
 
 suspend fun openKeePassDatabase(
     token: KeePassToken,
     fileService: FileService,
     base64Service: Base64Service,
     webDavClientFactory: WebDavClientFactory? = null,
+    s3ClientFactory: S3ClientFactory? = null,
+    googleDriveClientFactory: GoogleDriveClientFactory? = null,
 ): KeePassDatabase = withContext(Dispatchers.IO) {
     val keyData = token.key.keyBase64
         ?.let(base64Service::decode)
@@ -65,6 +83,8 @@ suspend fun openKeePassDatabase(
         token = token,
         keyData = keyData,
         webDavClientFactory = webDavClientFactory,
+        s3ClientFactory = s3ClientFactory,
+        googleDriveClientFactory = googleDriveClientFactory,
     )
 }
 
@@ -73,9 +93,11 @@ suspend fun openKeePassDatabase(
     token: KeePassToken,
     keyData: ByteArray?,
     webDavClientFactory: WebDavClientFactory? = null,
+    s3ClientFactory: S3ClientFactory? = null,
+    googleDriveClientFactory: GoogleDriveClientFactory? = null,
 ): KeePassDatabase = withContext(Dispatchers.IO) {
     val credentials = createKeePassCredentials(
-        passphrase = EncryptedValue.fromBase64(base64 = token.key.passwordBase64),
+        passphrase = token.key.toPassphraseOrNull(),
         keyData = keyData,
     )
     openKeePassDatabase(
@@ -83,15 +105,20 @@ suspend fun openKeePassDatabase(
             fileService = fileService,
             token = token,
             webDavClientFactory = webDavClientFactory,
+            s3ClientFactory = s3ClientFactory,
+            googleDriveClientFactory = googleDriveClientFactory,
         ),
         credentials = credentials,
     )
 }
 
-suspend fun prepareKeePassDatabase(
+internal suspend fun prepareKeePassDatabase(
     fileService: FileService,
     params: AddKeePassAccountParams,
     webDavClientFactory: WebDavClientFactory? = null,
+    s3ClientFactory: S3ClientFactory? = null,
+    googleDriveClientFactory: GoogleDriveClientFactory? = null,
+    stagingSpoolFactory: StagingSpoolFactory = DefaultStagingSpoolFactory(),
 ): PreparedKeePassDatabase = withContext(Dispatchers.IO) {
     val keyData = loadKeePassKeyData(
         fileService = fileService,
@@ -99,13 +126,15 @@ suspend fun prepareKeePassDatabase(
         keyAccessToken = params.keyAccessToken,
     )
     val credentials = createKeePassCredentials(
-        passphrase = EncryptedValue.fromString(text = params.password),
+        passphrase = params.password.toPassphraseOrNull(),
         keyData = keyData,
     )
     val storage = createKeePassDatabaseStorage(
         fileService = fileService,
         params = params,
         webDavClientFactory = webDavClientFactory,
+        s3ClientFactory = s3ClientFactory,
+        googleDriveClientFactory = googleDriveClientFactory,
     )
 
     when (val mode = params.mode) {
@@ -126,6 +155,7 @@ suspend fun prepareKeePassDatabase(
                     } else {
                         KeePassDatabaseWriteMode.Create
                     },
+                    stagingSpoolFactory = stagingSpoolFactory,
                 )
             }
         }
@@ -135,13 +165,14 @@ suspend fun prepareKeePassDatabase(
         }
     }
 
-    openKeePassDatabase(
+    val database = openKeePassDatabase(
         storage = storage,
         credentials = credentials,
     )
 
     PreparedKeePassDatabase(
         keyData = keyData,
+        rootGroupId = database.rootGroupId,
     )
 }
 
@@ -169,20 +200,23 @@ internal class StagedDatabase(
  * @return the destination metadata after publishing, or
  *   `null` when it could not be read back.
  */
-suspend fun saveKeePassDatabase(
+internal suspend fun saveKeePassDatabase(
     fileService: FileService,
     token: KeePassToken,
     database: KeePassDatabase,
     base64Service: Base64Service,
     webDavClientFactory: WebDavClientFactory? = null,
+    s3ClientFactory: S3ClientFactory? = null,
+    googleDriveClientFactory: GoogleDriveClientFactory? = null,
     expectedMetadata: KeePassDatabaseMetadata? = null,
+    stagingSpoolFactory: StagingSpoolFactory = DefaultStagingSpoolFactory(),
 ): KeePassDatabaseMetadata? = withContext(Dispatchers.Default) {
     // Create KDBX credentials
     val credentials = kotlin.run {
         val keyData = token.key.keyBase64
             ?.let(base64Service::decode)
         createKeePassCredentials(
-            passphrase = EncryptedValue.fromBase64(base64 = token.key.passwordBase64),
+            passphrase = token.key.toPassphraseOrNull(),
             keyData = keyData,
         )
     }
@@ -191,6 +225,8 @@ suspend fun saveKeePassDatabase(
         fileService = fileService,
         token = token,
         webDavClientFactory = webDavClientFactory,
+        s3ClientFactory = s3ClientFactory,
+        googleDriveClientFactory = googleDriveClientFactory,
     )
 
     with(storage) {
@@ -201,6 +237,7 @@ suspend fun saveKeePassDatabase(
             credentials = credentials,
             mode = KeePassDatabaseWriteMode.CreateOrReplace,
             expectedMetadata = expectedMetadata,
+            stagingSpoolFactory = stagingSpoolFactory,
         )
     }
 }
@@ -213,11 +250,11 @@ internal suspend fun stageVerifyAndPublish(
     credentials: Credentials,
     mode: KeePassDatabaseWriteMode,
     expectedMetadata: KeePassDatabaseMetadata? = null,
-    stagingSpoolFactory: StagingSpoolFactory = DefaultStagingSpoolFactory(),
+    stagingSpoolFactory: StagingSpoolFactory,
 ): KeePassDatabaseMetadata? = withContext(Dispatchers.IO) {
     // Encode into private replayable storage and immediately decode the result.
     // This catches corrupt, truncated, or credential-incompatible output before
-    // any existing local/WebDAV database is touched. Staging may perform blocking
+    // any existing local or remote database is touched. Staging may perform blocking
     // file I/O after crossing the adaptive memory threshold, so the whole
     // stage -> verify -> publish sequence runs on the IO dispatcher. The stage
     // call deliberately has no withContext of its own: a context-switch boundary
@@ -292,24 +329,46 @@ suspend fun getKeePassDatabaseMetadata(
     fileService: FileService,
     token: KeePassToken,
     webDavClientFactory: WebDavClientFactory? = null,
+    s3ClientFactory: S3ClientFactory? = null,
+    googleDriveClientFactory: GoogleDriveClientFactory? = null,
 ): KeePassDatabaseMetadata? = withContext(Dispatchers.IO) {
     val storage = createKeePassDatabaseStorage(
         fileService = fileService,
         token = token,
         webDavClientFactory = webDavClientFactory,
+        s3ClientFactory = s3ClientFactory,
+        googleDriveClientFactory = googleDriveClientFactory,
     )
     storage.stat()
 }
 
+/**
+ * Builds the KDBX credentials. A `null` [passphrase] means the database
+ * has no password component and is protected by the key file alone.
+ */
 internal fun createKeePassCredentials(
-    passphrase: EncryptedValue,
+    passphrase: EncryptedValue?,
     keyData: ByteArray?,
-): Credentials =
-    if (keyData != null) {
-        Credentials.from(passphrase, keyData)
-    } else {
-        Credentials.from(passphrase)
+): Credentials = when {
+    passphrase != null && keyData != null -> Credentials.from(passphrase, keyData)
+    passphrase != null -> Credentials.from(passphrase)
+    keyData != null -> Credentials.from(keyData)
+    else -> {
+        val msg = "KeePass credentials require a password or a key file."
+        throw IllegalArgumentException(msg)
     }
+}
+
+/**
+ * An empty password means the database has no password component,
+ * see [createKeePassCredentials].
+ */
+internal fun KeePassToken.Key.toPassphraseOrNull(): EncryptedValue? = passwordBase64
+    .takeIf { it.isNotEmpty() }
+    ?.let { EncryptedValue.fromBase64(base64 = it) }
+
+internal fun String.toPassphraseOrNull(): EncryptedValue? = takeIf { it.isNotEmpty() }
+    ?.let { EncryptedValue.fromString(text = it) }
 
 private suspend fun openKeePassDatabase(
     storage: KeePassDatabaseStorage,
@@ -353,7 +412,7 @@ private fun Exception.isRetryableStaleDecodeFailure(): Boolean = when (this) {
 
 private val KEEPASS_REMOTE_READ_RETRY_DELAY = 750.milliseconds
 
-private fun createKeePassDatabase(
+internal fun createKeePassDatabase(
     credentials: Credentials,
 ) = KeePassDatabase.Ver4x.create(
     rootName = "Keyguard database",
@@ -389,27 +448,43 @@ private fun createKeePassDatabaseStorage(
     fileService: FileService,
     params: AddKeePassAccountParams,
     webDavClientFactory: WebDavClientFactory?,
-): KeePassDatabaseStorage =
-    if (params.webDav != null) {
-        KeePassDatabaseStorageWebDav(
-            location = parseWebDavKeePassFileUrl(params.webDav.url),
-            authorization = params.webDav.toWebDavAuthorization(),
-            webDavClientFactory = requireNotNull(webDavClientFactory) {
-                "WebDAV client factory is required for KeePass WebDAV databases."
-            },
-        )
-    } else {
-        KeePassDatabaseStorageLocalFile(
-            fileService = fileService,
-            uri = params.dbUri,
-            accessToken = params.dbAccessToken?.let(::FileAccessToken),
-        )
-    }
+    s3ClientFactory: S3ClientFactory?,
+    googleDriveClientFactory: GoogleDriveClientFactory?,
+): KeePassDatabaseStorage = when {
+    params.webDav != null -> KeePassDatabaseStorageWebDav(
+        location = parseWebDavKeePassFileUrl(params.webDav.url),
+        authorization = params.webDav.toWebDavAuthorization(),
+        webDavClientFactory = requireNotNull(webDavClientFactory) {
+            "WebDAV client factory is required for KeePass WebDAV databases."
+        },
+    )
+
+    params.s3 != null -> KeePassDatabaseStorageS3(
+        config = params.s3.toS3ClientConfig(),
+        key = params.s3.key,
+        s3ClientFactory = requireNotNull(s3ClientFactory) {
+            "S3 client factory is required for KeePass S3 databases."
+        },
+    )
+
+    params.googleDrive != null -> KeePassDatabaseStorageGoogleDrive(
+        location = params.googleDrive,
+        clientFactory = requireGoogleDriveClientFactory(googleDriveClientFactory),
+    )
+
+    else -> KeePassDatabaseStorageLocalFile(
+        fileService = fileService,
+        uri = params.dbUri,
+        accessToken = params.dbAccessToken?.let(::FileAccessToken),
+    )
+}
 
 internal fun createKeePassDatabaseStorage(
     fileService: FileService,
     token: KeePassToken,
     webDavClientFactory: WebDavClientFactory?,
+    s3ClientFactory: S3ClientFactory?,
+    googleDriveClientFactory: GoogleDriveClientFactory?,
 ): KeePassDatabaseStorage =
     when (val location = token.database.location) {
         is FileLocation.Local -> KeePassDatabaseStorageLocalFile(
@@ -429,11 +504,30 @@ internal fun createKeePassDatabaseStorage(
             },
         )
 
+        is FileLocation.S3 -> KeePassDatabaseStorageS3(
+            config = location.toS3Location().toS3ClientConfig(),
+            key = location.key,
+            s3ClientFactory = requireNotNull(s3ClientFactory) {
+                "S3 client factory is required for KeePass S3 databases."
+            },
+        )
+
+        is FileLocation.GoogleDrive -> KeePassDatabaseStorageGoogleDrive(
+            location = location.toGoogleDriveLocation(),
+            clientFactory = requireGoogleDriveClientFactory(googleDriveClientFactory),
+        )
+
         is FileLocation.Dropbox,
-        is FileLocation.GoogleDrive,
         is FileLocation.OneDrive,
         is FileLocation.Sftp,
             -> throw UnsupportedOperationException(
-            "KeePass database location is not supported yet: $location",
+            // Print the type only: a location carries credentials.
+            "KeePass database location is not supported yet: ${location::class.simpleName}",
         )
     }
+
+private fun requireGoogleDriveClientFactory(
+    factory: GoogleDriveClientFactory?,
+): GoogleDriveClientFactory = requireNotNull(factory) {
+    "Google Drive client factory is required for KeePass Google Drive databases."
+}

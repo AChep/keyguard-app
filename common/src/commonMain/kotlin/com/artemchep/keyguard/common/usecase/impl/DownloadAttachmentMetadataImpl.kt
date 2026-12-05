@@ -9,7 +9,6 @@ import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.DownloadAttachmentRequest
 import com.artemchep.keyguard.common.model.DownloadAttachmentRequestData
 import com.artemchep.keyguard.common.service.crypto.CipherEncryptor
-import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.service.text.Base64Service
 import com.artemchep.keyguard.common.usecase.DownloadAttachmentMetadata
@@ -20,10 +19,8 @@ import com.artemchep.keyguard.provider.bitwarden.repository.BitwardenCipherRepos
 import com.artemchep.keyguard.provider.bitwarden.repository.BitwardenOrganizationRepository
 import com.artemchep.keyguard.provider.bitwarden.repository.BitwardenProfileRepository
 import com.artemchep.keyguard.provider.bitwarden.repository.ServiceTokenRepository
-import io.ktor.client.HttpClient
+import com.artemchep.keyguard.provider.bitwarden.transport.BitwardenHttpClientProvider
 import kotlinx.serialization.json.Json
-import org.kodein.di.DirectDI
-import org.kodein.di.instance
 
 /**
  * @author Artem Chepurnyi
@@ -35,24 +32,10 @@ class DownloadAttachmentMetadataImpl2(
     private val organizationRepository: BitwardenOrganizationRepository,
     private val databaseManager: VaultDatabaseManager,
     private val cipherEncryptor: CipherEncryptor,
-    private val cryptoGenerator: CryptoGenerator,
     private val base64Service: Base64Service,
     private val json: Json,
-    private val httpClient: HttpClient,
+    private val httpClientProvider: BitwardenHttpClientProvider,
 ) : DownloadAttachmentMetadata {
-    constructor(directDI: DirectDI) : this(
-        tokenRepository = directDI.instance(),
-        cipherRepository = directDI.instance(),
-        profileRepository = directDI.instance(),
-        organizationRepository = directDI.instance(),
-        databaseManager = directDI.instance(),
-        cipherEncryptor = directDI.instance(),
-        cryptoGenerator = directDI.instance(),
-        base64Service = directDI.instance(),
-        json = directDI.instance(),
-        httpClient = directDI.instance(),
-    )
-
     private val bitwardenDelegate = DownloadAttachmentMetadataBitwardenImpl(
         tokenRepository = tokenRepository,
         cipherRepository = cipherRepository,
@@ -60,10 +43,9 @@ class DownloadAttachmentMetadataImpl2(
         organizationRepository = organizationRepository,
         databaseManager = databaseManager,
         cipherEncryptor = cipherEncryptor,
-        cryptoGenerator = cryptoGenerator,
         base64Service = base64Service,
         json = json,
-        httpClient = httpClient,
+        httpClientProvider = httpClientProvider,
         shouldRethrow = { it.isUnknownHostException() },
     )
 

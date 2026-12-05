@@ -1,12 +1,7 @@
 package com.artemchep.keyguard.common.usecase.impl
 
-import com.artemchep.keyguard.common.service.crypto.CipherEncryptor
-import com.artemchep.keyguard.common.service.text.Base64Service
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCr
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrCta
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrKey
-import com.artemchep.keyguard.provider.bitwarden.crypto.DecodeResult
+import com.artemchep.keyguard.test.testFieldCrypto
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -21,14 +16,8 @@ class DownloadAttachmentMetadataImplTest {
         val decrypted = BitwardenCipher.Attachment.decryptMetadata(
             attachment = attachment,
             cryptoCandidates = listOf(
-                PrefixBitwardenCr("item").cta(
-                    env = itemEnv,
-                    mode = BitwardenCrCta.Mode.DECRYPT,
-                ),
-                PrefixBitwardenCr("global").cta(
-                    env = globalEnv,
-                    mode = BitwardenCrCta.Mode.DECRYPT,
-                ),
+                prefixDecryptor("item"),
+                prefixDecryptor("global"),
             ),
         )
 
@@ -46,14 +35,8 @@ class DownloadAttachmentMetadataImplTest {
         val decrypted = BitwardenCipher.Attachment.decryptMetadata(
             attachment = attachment,
             cryptoCandidates = listOf(
-                PrefixBitwardenCr("item").cta(
-                    env = itemEnv,
-                    mode = BitwardenCrCta.Mode.DECRYPT,
-                ),
-                PrefixBitwardenCr("global").cta(
-                    env = globalEnv,
-                    mode = BitwardenCrCta.Mode.DECRYPT,
-                ),
+                prefixDecryptor("item"),
+                prefixDecryptor("global"),
             ),
         )
 
@@ -73,48 +56,12 @@ private fun attachment(
     size = 1L,
 )
 
-private class PrefixBitwardenCr(
-    private val prefix: String,
-) : BitwardenCr {
-    override val base64Service: Base64Service = DownloadAttachmentTestBase64Service
-
-    override fun decoder(
-        key: BitwardenCrKey,
-    ): (String) -> DecodeResult = { cipher ->
-        val prefix = "$prefix:"
-        check(cipher.startsWith(prefix)) {
-            "Expected cipher text to start with '$prefix'."
-        }
-        DecodeResult(
-            data = cipher.removePrefix(prefix).toByteArray(),
-            type = CipherEncryptor.Type.AesCbc256_HmacSha256_B64,
-        )
+private fun prefixDecryptor(
+    prefix: String,
+) = testFieldCrypto { cipher ->
+    val cipherPrefix = "$prefix:"
+    check(cipher.startsWith(cipherPrefix)) {
+        "Expected cipher text to start with '$cipherPrefix'."
     }
-
-    override fun encoder(
-        key: BitwardenCrKey,
-    ): (CipherEncryptor.Type, ByteArray) -> String = error("Unused in tests.")
-
-    override fun cta(
-        env: BitwardenCrCta.BitwardenCrCtaEnv,
-        mode: BitwardenCrCta.Mode,
-    ): BitwardenCrCta = BitwardenCrCta(
-        crypto = this,
-        env = env,
-        mode = mode,
-    )
+    cipher.removePrefix(cipherPrefix)
 }
-
-private object DownloadAttachmentTestBase64Service : Base64Service {
-    override fun encode(bytes: ByteArray): ByteArray = bytes
-
-    override fun decode(bytes: ByteArray): ByteArray = bytes
-}
-
-private val itemEnv = BitwardenCrCta.BitwardenCrCtaEnv(
-    key = BitwardenCrKey.CryptoKey(),
-)
-
-private val globalEnv = BitwardenCrCta.BitwardenCrCtaEnv(
-    key = BitwardenCrKey.UserToken,
-)

@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.provider.bitwarden.usecase
 
+import com.artemchep.keyguard.common.exception.GpgKeyserverUnsupportedKeyVersionException
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.ioEffect
@@ -13,19 +14,17 @@ import com.artemchep.keyguard.common.model.canEdit
 import com.artemchep.keyguard.common.service.crypto.GpgCertificateMaterialReconciler
 import com.artemchep.keyguard.common.service.crypto.GpgKeyMetadataResolver
 import com.artemchep.keyguard.common.service.gpgkeyserver.GpgKeyserverClient
-import com.artemchep.keyguard.common.service.gpgkeyserver.GpgKeyserverStateRepository
 import com.artemchep.keyguard.common.service.gpgkeyserver.GpgKeyserverStateRecorder
+import com.artemchep.keyguard.common.service.gpgkeyserver.GpgKeyserverStateRepository
 import com.artemchep.keyguard.common.service.gpgkeyserver.gpgKeyserverRefreshFingerprintOrNull
 import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.common.usecase.GetGpgKeyserverConfig
 import com.artemchep.keyguard.common.usecase.PutGpgKeyserverLastRefresh
 import com.artemchep.keyguard.common.usecase.RefreshGpgPublicKeys
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifyCipherById
+import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
-import org.kodein.di.DirectDI
-import org.kodein.di.instance
-import kotlin.time.Clock
 
 class RefreshGpgPublicKeysImpl(
     private val getCiphers: GetCiphers,
@@ -41,17 +40,6 @@ class RefreshGpgPublicKeysImpl(
         repository = keyserverStateRepository,
         reconciler = certificateMaterialReconciler,
         resolver = gpgKeyMetadataResolver,
-    )
-
-    constructor(directDI: DirectDI) : this(
-        getCiphers = directDI.instance(),
-        getGpgKeyserverConfig = directDI.instance(),
-        putGpgKeyserverLastRefresh = directDI.instance(),
-        keyserverClient = directDI.instance(),
-        keyserverStateRepository = directDI.instance(),
-        modifyCipherById = directDI.instance(),
-        gpgKeyMetadataResolver = directDI.instance(),
-        certificateMaterialReconciler = directDI.instance(),
     )
 
     override fun invoke(
@@ -82,7 +70,7 @@ class RefreshGpgPublicKeysImpl(
                 onSuccess = { result ->
                     RefreshOutcome.Pending(result)
                 },
-                onFailure = { RefreshOutcome.Failed },
+                onFailure = ::toRefreshFailureOutcome,
             )
         }.toMutableMap()
         applyRefreshes(outcomes)
@@ -131,7 +119,7 @@ class RefreshGpgPublicKeysImpl(
         RefreshGpgPublicKeysResult(
             refreshed = refreshed,
             notFound = notFound,
-            skipped = skipped,
+            skipped = skipped + outcomes.values.count { it is RefreshOutcome.Skipped },
             failed = outcomes.values.count { it is RefreshOutcome.Failed },
         )
     }
@@ -182,6 +170,15 @@ class RefreshGpgPublicKeysImpl(
         }
     }
 
+    private fun toRefreshFailureOutcome(e: Throwable): RefreshOutcome =
+        // The keyserver cannot hold the key, so "not found" would be
+        // wrong; keep the current state.
+        if (e is GpgKeyserverUnsupportedKeyVersionException) {
+            RefreshOutcome.Skipped
+        } else {
+            RefreshOutcome.Failed
+        }
+
     private fun toRefreshTarget(cipher: DSecret): RefreshTarget? {
         if (cipher.deleted || cipher.service.deleted || !cipher.canEdit()) return null
         return cipher.gpgKeyserverRefreshFingerprintOrNull()?.let { fingerprint ->
@@ -207,5 +204,6 @@ private sealed interface RefreshOutcome {
         val acceptedPublicKeyArmored: String,
     ) : RefreshOutcome
     data class NotFound(val acceptedPublicKeyArmored: String) : RefreshOutcome
+    data object Skipped : RefreshOutcome
     data object Failed : RefreshOutcome
 }

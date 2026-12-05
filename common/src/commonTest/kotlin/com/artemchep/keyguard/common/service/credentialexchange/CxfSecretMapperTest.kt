@@ -17,6 +17,7 @@ import com.artemchep.keyguard.common.service.credentialexchange.model.CxfEditabl
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -132,6 +133,16 @@ class CxfSecretMapperTest {
         // of a username and there is no issuer at all.
         assertEquals("alice", totp?.username)
         assertNull(totp?.issuer)
+    }
+
+    @Test
+    fun `steam with a non-sha1 hash is skipped instead of changing its algorithm`() {
+        listOf("SHA256", "SHA512").forEach { algorithm ->
+            val raw = "otpauth://totp/Account?secret=JBSWY3DPEHPK3PXP&encoder=steam&algorithm=$algorithm"
+            val token = assertNotNull(TotpToken.parse(raw).getOrNull())
+
+            assertNull(mapTotp(token))
+        }
     }
 
     @Test
@@ -419,5 +430,80 @@ class CxfSecretMapperTest {
         assertEquals(1, result.skips[CxfExportSkipReason.Otp])
         assertEquals(1, result.item?.credentials?.size)
         assertTrue(result.item?.credentials?.single() is CxfCredential.Passkey)
+    }
+
+    //
+    // Bank account
+    //
+
+    @Test
+    fun `bank account exports as custom fields with its secrets concealed`() {
+        val secret = cxfSecret(
+            type = DSecret.Type.BankAccount,
+            fields = listOf(DSecret.Field(name = "Extra", value = "1", type = DSecret.Field.Type.Text)),
+        ).copy(
+            bankAccount = DSecret.BankAccount(
+                bankName = "Bank",
+                nameOnAccount = "Alice",
+                accountType = "Checking",
+                accountNumber = "000123",
+                routingNumber = "021000021",
+                branchNumber = "007",
+                pin = "0042",
+                swiftCode = "BANKUS33",
+                iban = "DE89370400440532013000",
+                bankContactPhone = "",
+            ),
+        )
+        val result = mapper.buildItem(secret, CxfCredentialType.ALL)
+        assertTrue(result.skips.isEmpty, result.skips.toString())
+        val (bank, user) = result.item?.credentials.orEmpty()
+            .map { assertIs<CxfCredential.CustomFields>(it) }
+        assertEquals("Bank account", bank.label)
+        assertEquals(
+            listOf(
+                Triple("Bank name", "Bank", CxfEditableField.FIELD_TYPE_STRING),
+                Triple("Name on account", "Alice", CxfEditableField.FIELD_TYPE_STRING),
+                Triple("Account type", "Checking", CxfEditableField.FIELD_TYPE_STRING),
+                Triple("Account number", "000123", CxfEditableField.FIELD_TYPE_CONCEALED_STRING),
+                Triple("Routing number", "021000021", CxfEditableField.FIELD_TYPE_STRING),
+                Triple("Branch number", "007", CxfEditableField.FIELD_TYPE_STRING),
+                Triple("PIN", "0042", CxfEditableField.FIELD_TYPE_CONCEALED_STRING),
+                Triple("SWIFT code", "BANKUS33", CxfEditableField.FIELD_TYPE_CONCEALED_STRING),
+                Triple("IBAN", "DE89370400440532013000", CxfEditableField.FIELD_TYPE_CONCEALED_STRING),
+                Triple("Bank contact phone", "", CxfEditableField.FIELD_TYPE_STRING),
+            ),
+            bank.fields.map { Triple(it.label, it.value, it.fieldType) },
+        )
+        assertEquals(listOf("Extra"), user.fields.map { it.label })
+    }
+
+    @Test
+    fun `bank account leaves out the members that are not set`() {
+        val secret = cxfSecret(type = DSecret.Type.BankAccount).copy(
+            bankAccount = DSecret.BankAccount(iban = "DE89370400440532013000"),
+        )
+        val bank = assertIs<CxfCredential.CustomFields>(
+            mapper.buildItem(secret, CxfCredentialType.ALL).item?.credentials?.single(),
+        )
+        assertEquals(listOf("IBAN"), bank.fields.map { it.label })
+    }
+
+    @Test
+    fun `bank account is withheld when custom fields are not requested`() {
+        val secret = cxfSecret(type = DSecret.Type.BankAccount, notes = "a note").copy(
+            bankAccount = DSecret.BankAccount(bankName = "Bank", accountNumber = "000123"),
+        )
+        val result = mapper.buildItem(secret, setOf(CxfCredentialType.Note))
+        assertEquals(
+            listOf(CxfCredential.Note::class),
+            result.item?.credentials?.map { it::class },
+        )
+        assertTrue(result.skips.isEmpty, result.skips.toString())
+
+        // Filtered away entirely, the item is not counted as lost either.
+        val filtered = mapper.buildItem(secret, setOf(CxfCredentialType.Passkey))
+        assertNull(filtered.item)
+        assertTrue(filtered.skips.isEmpty, filtered.skips.toString())
     }
 }

@@ -1,6 +1,8 @@
 package com.artemchep.keyguard.common.service.backup
 
 import com.artemchep.keyguard.common.model.Password
+import com.artemchep.keyguard.core.store.bitwarden.OAuthAccount
+import com.artemchep.keyguard.core.store.bitwarden.OAuthGrant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -14,6 +16,17 @@ class BackupModelsSerializationTest {
     private val json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
+    }
+
+    @Test
+    fun `local access token is optional serialized and redacted`() {
+        val old = json.decodeFromString<BackupStoreConfig.Local>("""{"path":"/tmp/backup"}""")
+        assertEquals(null, old.accessToken)
+        val current = old.copy(
+            accessToken = com.artemchep.keyguard.common.service.file.FileAccessToken("secret-bookmark"),
+        )
+        assertEquals(current, json.decodeFromString<BackupStoreConfig.Local>(json.encodeToString(current)))
+        assertFalse(current.toString().contains("secret-bookmark"))
     }
 
     @Test
@@ -381,5 +394,67 @@ class BackupModelsSerializationTest {
         assertEquals(null, model.lastSuccessfulBackupAt)
         assertEquals(0L, model.lastSuccessfulBackupChangeGeneration)
         assertEquals(null, model.currentRun)
+    }
+
+    @Test
+    fun `s3 store round trips sanitizes and redacts the secret`() {
+        val store = BackupStoreConfig.S3(
+            endpoint = " https://minio.lan:9000/ ",
+            region = " ",
+            bucket = " backups ",
+            prefix = "/keyguard//daily",
+            accessKeyId = " AKID ",
+            secretAccessKey = Password("top-secret"),
+            pathStyle = false,
+        )
+        val encoded = json.encodeToString<BackupStoreConfig>(store)
+        assertEquals("s3", json.parseToJsonElement(encoded).jsonObject["type"]?.jsonPrimitive?.content)
+        assertEquals(store, json.decodeFromString<BackupStoreConfig>(encoded))
+        assertFalse(store.toString().contains("top-secret"))
+
+        val sanitized = BackupConfig(store = store).sanitized().store
+        assertEquals(
+            BackupStoreConfig.S3(
+                endpoint = "https://minio.lan:9000",
+                region = null,
+                bucket = "backups",
+                prefix = "keyguard/daily/",
+                accessKeyId = "AKID",
+                secretAccessKey = Password("top-secret"),
+                pathStyle = false,
+            ),
+            sanitized,
+        )
+        assertEquals(BackupStoreKind.S3, sanitized.kind)
+        assertEquals(true, BackupConfig(enabled = true, store = sanitized).canRun())
+        assertEquals(false, BackupConfig(enabled = true, store = BackupStoreConfig.S3(bucket = "backups")).canRun())
+    }
+
+    @Test
+    fun `google drive store round trips and redacts the refresh token`() {
+        val store = BackupStoreConfig.GoogleDrive(
+            account = OAuthAccount(
+                providerAccountId = "p1",
+                email = "user@example.com",
+                grant = OAuthGrant.RefreshToken(
+                    clientId = "client1",
+                    refreshToken = Password("refresh-secret"),
+                ),
+                scopes = setOf("https://www.googleapis.com/auth/drive.file"),
+            ),
+            folderId = "folder1",
+            folderName = "Keyguard backups",
+        )
+        val encoded = json.encodeToString<BackupStoreConfig>(store)
+
+        assertEquals("google_drive", json.parseToJsonElement(encoded).jsonObject["type"]?.jsonPrimitive?.content)
+        assertEquals(store, json.decodeFromString<BackupStoreConfig>(encoded))
+        assertFalse(store.toString().contains("refresh-secret"))
+        assertEquals(store, BackupConfig(store = store).sanitized().store)
+        assertEquals(BackupStoreKind.GoogleDrive, store.kind)
+        assertEquals(true, BackupConfig(enabled = true, store = store).canRun())
+        assertEquals(true, BackupConfig(enabled = true, store = store).requiresNetwork())
+        val signedOut = BackupStoreConfig.GoogleDrive(folderId = "folder1")
+        assertEquals(false, BackupConfig(enabled = true, store = signedOut).canRun())
     }
 }

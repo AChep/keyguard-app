@@ -3,29 +3,20 @@ package com.artemchep.keyguard.android.downloader.journal
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.effectMap
 import com.artemchep.keyguard.common.model.DCipherOpenedHistory
-import com.artemchep.keyguard.common.util.sqldelight.flatMapQueryToList
-import com.artemchep.keyguard.common.util.sqldelight.flatMapQueryToOne
 import com.artemchep.keyguard.common.service.database.DatabaseDispatcher
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
+import com.artemchep.keyguard.common.util.sqldelight.flatMapQueryToList
+import com.artemchep.keyguard.common.util.sqldelight.flatMapQueryToOne
 import com.artemchep.keyguard.data.CipherUsageHistoryQueries
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import kotlin.time.Instant
-import org.kodein.di.DirectDI
-import org.kodein.di.instance
 
 class CipherHistoryOpenedRepositoryImpl(
     private val databaseManager: VaultDatabaseManager,
     private val dispatcher: CoroutineDispatcher,
 ) : CipherHistoryOpenedRepository {
-    constructor(
-        directDI: DirectDI,
-    ) : this(
-        databaseManager = directDI.instance(),
-        dispatcher = directDI.instance(tag = DatabaseDispatcher),
-    )
-
     override fun getCount(): Flow<Long> =
         daoEffect { dao ->
             dao.getCount()
@@ -84,6 +75,23 @@ class CipherHistoryOpenedRepositoryImpl(
                 entity?.createdAt
             }
 
+    override fun getLastUsed(
+        cipherIds: Collection<String>,
+        types: Collection<Long>,
+    ): Flow<Map<String, Instant>> =
+        daoEffect { dao ->
+            dao.getLastUsedByCipherIds(
+                cipherIds = cipherIds,
+                types = types,
+            )
+        }
+            .flatMapQueryToList(dispatcher)
+            .map { entities ->
+                entities.associate { entity ->
+                    entity.cipherId to entity.createdAt
+                }
+            }
+
     override fun put(model: DCipherOpenedHistory): IO<Unit> =
         daoEffect { dao ->
             TODO()
@@ -92,6 +100,11 @@ class CipherHistoryOpenedRepositoryImpl(
     override fun removeAll(): IO<Unit> =
         daoEffect { dao ->
             dao.deleteAll()
+        }
+
+    override fun removeOlderThan(cutoff: Instant): IO<Unit> =
+        databaseManager.mutate("CipherHistoryOpenedRepository.removeOlderThan") { db ->
+            db.cipherUsageHistoryQueries.deleteOlderThan(cutoff)
         }
 
     private inline fun <T> daoEffect(

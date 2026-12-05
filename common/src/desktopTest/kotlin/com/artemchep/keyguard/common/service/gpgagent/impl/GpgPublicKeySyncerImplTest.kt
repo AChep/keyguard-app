@@ -4,6 +4,7 @@ import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.model.DFilter
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.GpgAgentFilter
+import com.artemchep.keyguard.common.model.testCipherFilterContext
 import com.artemchep.keyguard.common.service.crypto.GpgKeyMetadataResolver
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpPublicKey
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentAuthorizationSnapshot
@@ -18,14 +19,17 @@ import com.artemchep.keyguard.common.service.gpgagent.GpgPublicKeySnapshot
 import com.artemchep.keyguard.common.service.gpgagent.GpgRevocationStatus
 import com.artemchep.keyguard.common.service.gpgagent.isEligibleForGpgAgent
 import com.artemchep.keyguard.common.service.gpgagent.routableAgentKeys
-import com.artemchep.keyguard.common.service.logging.LogLevel
-import com.artemchep.keyguard.common.service.logging.LogRepository
+import com.artemchep.keyguard.common.service.logging.LogRepositoryBridge
 import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.common.usecase.GetGpgAgent
 import com.artemchep.keyguard.common.usecase.GetGpgAgentDisplayKeyNames
 import com.artemchep.keyguard.common.usecase.GetGpgAgentFilter
-import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
+import com.artemchep.keyguard.test.createSecret
 import com.artemchep.keyguard.test.gpgMetadata
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -33,12 +37,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
-import org.kodein.di.DI
-import org.kodein.di.direct
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
-import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GpgPublicKeySyncerImplTest {
@@ -80,11 +78,11 @@ class GpgPublicKeySyncerImplTest {
             keygrip = "3123456789ABCDEF0123456789ABCDEF01234567",
             capabilities = emptySet(),
         )
+        val activeCiphers = listOf(publicOnly, privateBacked, decryptOnly, certificationOnly)
+        val ciphers = MutableStateFlow(activeCiphers)
         val syncer = createSyncer(
             repository = repository,
-            ciphers = MutableStateFlow(
-                listOf(publicOnly, privateBacked, decryptOnly, certificationOnly),
-            ),
+            ciphers = ciphers,
             gpgAgentEnabled = enabled,
             displayKeyNames = MutableStateFlow(true),
             filter = MutableStateFlow(GpgAgentFilter()),
@@ -169,6 +167,20 @@ class GpgPublicKeySyncerImplTest {
                 ),
                 repository.certificationAuthorities.map { it.primaryFingerprint },
             )
+
+            val originalEntries = repository.entries
+            val originalAuthorities = repository.certificationAuthorities
+            ciphers.value = activeCiphers.map { cipher ->
+                cipher.copy(archivedDate = Instant.parse("2024-02-01T00:00:00Z"))
+            }
+            advanceUntilIdle()
+            assertTrue(repository.entries.isEmpty())
+            assertTrue(repository.certificationAuthorities.isEmpty())
+
+            ciphers.value = activeCiphers
+            advanceUntilIdle()
+            assertEquals(originalEntries, repository.entries)
+            assertEquals(originalAuthorities, repository.certificationAuthorities)
 
             enabled.value = false
             advanceUntilIdle()
@@ -265,7 +277,7 @@ class GpgPublicKeySyncerImplTest {
         gpgKeyMetadataResolver: GpgKeyMetadataResolver,
         defaultDispatcher: CoroutineDispatcher,
     ) = GpgPublicKeySyncerImpl(
-        directDI = DI {}.direct,
+        filterContext = testCipherFilterContext(),
         getCiphers = object : GetCiphers {
             override fun invoke(): Flow<List<DSecret>> = ciphers
         },
@@ -279,7 +291,7 @@ class GpgPublicKeySyncerImplTest {
             override fun invoke(): Flow<Boolean> = displayKeyNames
         },
         gpgPublicKeyRepository = repository,
-        logRepository = NoOpLogRepository,
+        logRepository = LogRepositoryBridge(emptyList()),
         gpgKeyMetadataResolver = gpgKeyMetadataResolver,
         defaultDispatcher = defaultDispatcher,
     )
@@ -389,20 +401,6 @@ class GpgPublicKeySyncerImplTest {
         )
     }
 
-    private object NoOpLogRepository : LogRepository {
-        override fun post(
-            tag: String,
-            message: String,
-            level: LogLevel,
-        ) = Unit
-
-        override suspend fun add(
-            tag: String,
-            message: String,
-            level: LogLevel,
-        ) = Unit
-    }
-
     private fun createGpgSecret(
         id: String,
         name: String,
@@ -411,22 +409,10 @@ class GpgPublicKeySyncerImplTest {
         fingerprint: String,
         keygrip: String,
         capabilities: Set<String> = setOf("sign", "decrypt"),
-    ): DSecret = DSecret(
+    ): DSecret = createSecret(
         id = id,
-        accountId = "account",
-        folderId = null,
-        organizationId = null,
-        collectionIds = emptySet(),
-        revisionDate = Instant.parse("2024-01-01T00:00:00Z"),
-        createdDate = Instant.parse("2024-01-01T00:00:00Z"),
-        archivedDate = null,
-        deletedDate = null,
-        service = BitwardenService(),
         name = name,
-        notes = "",
-        favorite = false,
-        reprompt = false,
-        synced = true,
+        accountId = "account",
         type = DSecret.Type.GpgKey,
         gpgKey = DSecret.GpgKey(
             privateKeyArmored = privateKeyArmored,

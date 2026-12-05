@@ -8,20 +8,18 @@ import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.DHibp
 import com.artemchep.keyguard.common.model.DHibpC
 import com.artemchep.keyguard.common.model.UsernamePwnage
+import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.service.hibp.breaches.find.AccountPwnageDataSourceRemote
 import com.artemchep.keyguard.common.service.text.Base64Service
-import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.provider.bitwarden.api.builder.api
 import com.artemchep.keyguard.provider.bitwarden.api.builder.breach
 import com.artemchep.keyguard.provider.bitwarden.repository.BitwardenTokenRepository
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.withRefreshableAccessToken
-import io.ktor.client.HttpClient
+import com.artemchep.keyguard.provider.bitwarden.transport.BitwardenHttpClientProvider
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.serialization.json.Json
-import org.kodein.di.DirectDI
-import org.kodein.di.instance
 
 /**
  * @author Artem Chepurnyi
@@ -30,7 +28,7 @@ class AccountPwnageDataSourceRemoteImpl(
     private val tokenRepository: BitwardenTokenRepository,
     private val base64Service: Base64Service,
     private val json: Json,
-    private val httpClient: HttpClient,
+    private val httpClientProvider: BitwardenHttpClientProvider,
     private val db: VaultDatabaseManager,
 ) : AccountPwnageDataSourceRemote {
     companion object {
@@ -38,14 +36,6 @@ class AccountPwnageDataSourceRemoteImpl(
     }
 
     private val mutex = Mutex()
-
-    constructor(directDI: DirectDI) : this(
-        tokenRepository = directDI.instance(),
-        base64Service = directDI.instance(),
-        json = directDI.instance(),
-        httpClient = directDI.instance(),
-        db = directDI.instance(),
-    )
 
     override fun check(
         accountId: AccountId,
@@ -59,7 +49,7 @@ class AccountPwnageDataSourceRemoteImpl(
 
         val breaches = withRefreshableAccessToken(
             base64Service = base64Service,
-            httpClient = httpClient,
+            httpClient = httpClientProvider.client(user.env.back()),
             json = json,
             db = db,
             user = user,
@@ -67,7 +57,7 @@ class AccountPwnageDataSourceRemoteImpl(
             val serverEnv = latestUser.env.back()
             val accessToken = requireNotNull(latestUser.token).accessToken
             serverEnv.api.hibp.breach(
-                httpClient = httpClient,
+                httpClient = httpClientProvider.client(serverEnv),
                 env = serverEnv,
                 token = accessToken,
                 username = username,

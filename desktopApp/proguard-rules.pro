@@ -11,6 +11,13 @@
 -keeppackagenames **
 -keepattributes Signature,Exceptions,InnerClasses,EnclosingMethod,SourceFile,LineNumberTable,*Annotation*,PermittedSubclasses,Record,MethodParameters
 
+# JVM enum lookup accesses values() reflectively, even when Kotlin callers
+# enumerate through entries. Keep the enum methods required by reflection.
+-keepclassmembers,allowoptimization enum * {
+    public static **[] values();
+    public static ** valueOf(java.lang.String);
+}
+
 # Kotlin serialization resolves generated serializers through companion objects
 # reflectively, named ones via getDeclaredClasses, which InnerClasses covers.
 -keepclasseswithmembers class **.*$Companion {
@@ -106,18 +113,16 @@
 # optimization. No other AutoLink classes use reflection.
 -keep enum org.nibor.autolink.LinkType { *; }
 
-# Kaverit supplies these rules to Android consumers, but its JVM artifacts do
-# not include them. Kodein reflects over these type-token subclasses.
--keep,allowobfuscation,allowoptimization class org.kodein.type.TypeReference
--keep,allowobfuscation,allowoptimization class org.kodein.type.JVMAbstractTypeToken$Companion$WrappingTest
--keep,allowobfuscation,allowoptimization class * extends org.kodein.type.TypeReference
--keep,allowobfuscation,allowoptimization class * extends org.kodein.type.JVMAbstractTypeToken$Companion$WrappingTest
-
 # Preserve Kotlin's sealed-subclass metadata for the persisted vault filters.
 # ProGuard 7.8 otherwise rewrites the permitted-subclasses relationship into
 # an invalid hierarchy when the vault screen initializes.
 -keep class com.artemchep.keyguard.common.model.DFilter { *; }
 -keep class com.artemchep.keyguard.common.model.DFilter$** { *; }
+
+# ProGuard 7.8 drops App from VaultUriIcon's permitted subclasses while
+# retaining the interface, so loading it crashes the vault item details screen.
+-keep class com.artemchep.keyguard.feature.home.vault.model.VaultUriIcon { *; }
+-keep class com.artemchep.keyguard.feature.home.vault.model.VaultUriIcon$** { *; }
 
 # ProGuard 7.8 can produce invalid return bytecode when optimizing Compose's
 # generated Desktop paragraph factory. Keep shrinking enabled for the class,
@@ -131,7 +136,7 @@
 
 # The SSH and GPG helper processes share this desktop IPC transport. ProGuard
 # 7.8 changes its authentication/session behavior when optimizing the package.
-# This protects 135 shared transport classes instead of all 500 agent classes.
+# This protects 205 shared transport classes instead of all 545 agent classes.
 -keep,allowshrinking,allowobfuscation class com.artemchep.keyguard.common.service.agent.** { *; }
 -keep,allowshrinking,allowobfuscation class com.artemchep.keyguard.common.service.sshagent.SshAgentPacketSessionKt { *; }
 -keep,allowshrinking,allowobfuscation class com.artemchep.keyguard.common.service.sshagent.SshAgentPacketSessionKt$* { *; }
@@ -140,6 +145,24 @@
 -keep,allowshrinking,allowobfuscation class com.artemchep.keyguard.common.service.gpgagent.GpgAgentPacketSessionKt$* { *; }
 -keep,allowshrinking,allowobfuscation class com.artemchep.keyguard.common.service.gpgagent.GpgAgentProtoCodec { *; }
 
+# The native channel under that transport. Its JNI library binds to
+# NativeAgentIpcJni by name, and its calls block, cancel and close across
+# threads. Keep its method bodies as written, as for the transport above.
+-keep,allowshrinking,allowobfuscation class com.artemchep.keyguard.util.agentipc.** { *; }
+
+# The native drag bridges call these back by JNI name and signature, so no
+# bytecode calls them. Keep each method and its exact signature.
+-keepclassmembers class * implements com.artemchep.desktop.NativeDragCallbacks { <methods>; }
+-keepclassmembers class * implements com.artemchep.desktop.MacFilePromiseReader { <methods>; }
+-keepclassmembers class * implements com.artemchep.desktop.WindowsVirtualFileReader { <methods>; }
+-keepclassmembers class com.artemchep.desktop.WindowsVirtualFileEntry { <methods>; }
+# The Windows package identity bridge is looked up by its JNI export name.
+-keepclasseswithmembernames class com.artemchep.desktop.WindowsPackageIdentityJni { native <methods>; }
+# The native library of device-to-device sync binds to NativeWebrtcJni by
+# name, and WebRTC calls block, poll and close across threads. Keep its method
+# bodies as written, as for agent IPC above.
+-keep,allowshrinking,allowobfuscation class com.artemchep.keyguard.util.webrtc.** { *; }
+
 # OkHttp supports optional TLS providers and GraalVM native-image integrations
 # that are not part of the Desktop application runtime.
 -dontwarn org.graalvm.nativeimage.**
@@ -147,7 +170,3 @@
 -dontwarn org.bouncycastle.jsse.**
 -dontwarn org.conscrypt.**
 -dontwarn org.openjsse.**
-
-# Kodein's inline instance lookup can leave a reference to a compiler-generated
-# class that is not emitted into the published artifact.
--dontwarn org.kodein.di.compose.RetrievingKt$rememberNamedInstance$1$1$invoke$$inlined$instance-**

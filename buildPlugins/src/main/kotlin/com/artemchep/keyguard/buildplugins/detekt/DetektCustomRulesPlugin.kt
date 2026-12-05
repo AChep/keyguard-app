@@ -1,8 +1,13 @@
 package com.artemchep.keyguard.buildplugins.detekt
 
+import com.artemchep.keyguard.buildplugins.policy.checkWith
+import com.artemchep.keyguard.buildplugins.quality.QualityConventionPlugin
+import com.artemchep.keyguard.buildplugins.quality.kotlinSourceFiles
+import dev.detekt.gradle.Detekt
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.create
+import org.gradle.kotlin.dsl.named
 import org.gradle.kotlin.dsl.register
 import org.gradle.language.base.plugins.LifecycleBasePlugin
 
@@ -15,75 +20,89 @@ import org.gradle.language.base.plugins.LifecycleBasePlugin
  * type resolution in that mode, and the shared baselines must never suppress a hand-written
  * project invariant.
  *
- * A module declares the compilations to analyse and the APIs whose call sites must be covered:
+ * A module declares the compilations to analyse; every file mentioning one of
+ * [GUARDED_API_MARKERS] must be covered by one of them:
  *
  * ```
  * detektCustomRules {
  *     kmpCompilation(targetName = "android", compilationName = "main")
- *     requireCoverageFor("mutablePersistedFlow")
  * }
  * ```
  */
 class DetektCustomRulesPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
-        // The rules jar is what carries the `keyguard` rule set into the Detekt run.
-        dependencies.add(
-            DETEKT_PLUGINS_CONFIGURATION,
-            dependencies.project(mapOf("path" to RULES_PROJECT_PATH)),
-        )
+        // Brings Detekt, the rules jar with the `keyguard` rule set, the aggregate task and the
+        // coverage task.
+        pluginManager.apply(QualityConventionPlugin::class.java)
 
         val analysedSources = objects.fileCollection()
-        val guardedApiMarkers = objects.setProperty(String::class.java)
-
-        val coverage = tasks.register<VerifyDetektMarkerCoverageTask>(COVERAGE_TASK_NAME) {
-            group = LifecycleBasePlugin.VERIFICATION_GROUP
-            description = "Fails if a guarded API is used in ${target.path} without being " +
-                "covered by a custom-rule Detekt task."
-            markers.set(guardedApiMarkers)
-            rootDirectory.set(target.rootProject.layout.projectDirectory)
-            candidateFiles.from(
-                target.fileTree(target.layout.projectDirectory.dir("src")) {
-                    include("**/*.kt")
-                },
-            )
+        val coverageExemptions = objects.setProperty(String::class.java)
+        // This module runs the rules, so its guarded call sites must be among what they analyse.
+        tasks.named<VerifyDetektMarkerCoverageTask>(COVERAGE_TASK_NAME) {
             analysedFiles.from(analysedSources)
-            allowedPathPrefixes.convention(emptySet())
+            allowedPathPrefixes.set(coverageExemptions)
             expectsAnalysedSources.set(true)
-            stamp.set(
-                target.layout.buildDirectory.file("reports/detekt/custom-rules-coverage.txt"),
-            )
-        }
-
-        val aggregate = tasks.register(AGGREGATE_TASK_NAME) {
-            group = LifecycleBasePlugin.VERIFICATION_GROUP
-            description = "Runs the custom keyguard Detekt rules for ${target.path}."
-            dependsOn(coverage)
         }
 
         // So that a plain `check` on this module also runs the custom rules.
-        plugins.withType(LifecycleBasePlugin::class.java) {
-            tasks.named(LifecycleBasePlugin.CHECK_TASK_NAME) {
-                dependsOn(aggregate)
-            }
+        val aggregate = tasks.named(AGGREGATE_TASK_NAME)
+        checkWith(aggregate)
+
+        // Rules that need no type resolution, such as ComposeFreeSource, select their files by
+        // path rather than by a marker. Running without a classpath (`--analysis-mode light`)
+        // lets them check every source set, including ones without a JVM compilation, and
+        // keeps those files out of the analysis of the compilation tasks. Light mode skips the
+        // type-resolution rules of the shared config; the compilation tasks run those.
+        val syntaxTask = tasks.register<Detekt>(SYNTAX_TASK_NAME) {
+            group = LifecycleBasePlugin.VERIFICATION_GROUP
+            description = "Runs the custom keyguard Detekt rules that need no type " +
+                "resolution over every Kotlin source file."
+
+            source(kotlinSourceFiles("kt"))
+            setIncludes(listOf("**/*.kt"))
+
+            config.setFrom(layout.settingsDirectory.file("config/detekt/detekt-custom-rules.yml"))
+            buildUponDefaultConfig.set(false)
+            disableDefaultRuleSets.set(true)
+            parallel.set(true)
+
+            // Intentionally no baseline, as for the compilation tasks.
+
+            reports.html.required.set(false)
+            reports.markdown.required.set(false)
         }
+        aggregate.configure { dependsOn(syntaxTask) }
 
         extensions.create<DetektCustomRulesExtension>(
             EXTENSION_NAME,
             target,
             analysedSources,
-            guardedApiMarkers,
+            coverageExemptions,
             aggregate,
         )
         Unit
     }
 
-    internal companion object {
-        const val AGGREGATE_TASK_NAME = "detektCustomRules"
-        const val COVERAGE_TASK_NAME = "verifyDetektCustomRulesCoverage"
-        const val TASK_PREFIX = "detektCustomRules"
+    companion object {
+        /**
+         * Text whose presence marks a file as using an API guarded by a custom rule. The rules
+         * themselves are repository-wide, so the same list feeds the coverage check of every
+         * module.
+         */
+        val GUARDED_API_MARKERS: Set<String> = setOf(
+            // MutablePersistedFlowTypeSafety, MutablePersistedFlowDuplicateKey
+            "mutablePersistedFlow",
+            // AndroidIncompatibleListOperation. Match the name alone to include callable
+            // references and implicit receivers; the rule resolves the actual operation.
+            "removeFirst",
+            "removeLast",
+        )
+
+        internal const val AGGREGATE_TASK_NAME = "detektCustomRules"
+        internal const val COVERAGE_TASK_NAME = "verifyDetektCustomRulesCoverage"
+        internal const val TASK_PREFIX = "detektCustomRules"
+        internal const val SYNTAX_TASK_NAME = "${TASK_PREFIX}Syntax"
 
         private const val EXTENSION_NAME = "detektCustomRules"
-        private const val DETEKT_PLUGINS_CONFIGURATION = "detektPlugins"
-        private const val RULES_PROJECT_PATH = ":detektRules"
     }
 }

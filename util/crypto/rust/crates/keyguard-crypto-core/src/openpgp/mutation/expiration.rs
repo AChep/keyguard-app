@@ -1,4 +1,4 @@
-//! OpenPGP v4 expiration recertification on the shared certificate packet set.
+//! OpenPGP expiration recertification on the shared certificate packet set.
 //!
 //! One of the three mutations built on [`crate::openpgp::mutation`]'s
 //! pipeline: raw framing -> `PublicCertificatePacketSet` -> `finalize()` /
@@ -11,6 +11,8 @@
 //! re-validated exactly once. RSA private signatures are routed through the
 //! AWS-LC adapter in [`crate::openpgp::crypto`].
 
+use crate::openpgp::crypto::verifier::OpenPgpVerifier;
+
 use pgp::{
     composed::{SignedPublicKey, SignedPublicSubKey},
     crypto::{hash::HashAlgorithm, public_key::PublicKeyAlgorithm},
@@ -19,10 +21,10 @@ use pgp::{
         SubpacketData,
     },
     types::{
-        Duration, KeyDetails, Password, SignedUser, SignedUserAttribute, SigningKey, Timestamp,
+        Duration, KeyDetails, KeyVersion, Password, SignedUser, SignedUserAttribute, SigningKey,
+        Timestamp,
     },
 };
-use zeroize::{Zeroize, Zeroizing};
 
 use crate::openpgp::{
     certificate::{
@@ -31,43 +33,32 @@ use crate::openpgp::{
     },
     crypto::{
         secret::{OpenPgpSecretSigner, SecretPacketRef},
-        signer::{SigningKeyRef, select_signature_hash},
+        signer::{
+            SigningKeyRef, issuer_key_id_subpackets, select_signature_hash, signature_config,
+        },
         verification::{
             cryptographic_signature_material_cmp, signature_ignoring_unhashed_issuer_hints,
-            signature_verification_compatible,
+            signature_verification_compatible, signature_version_matches_signer,
         },
     },
     format::{fingerprint_hex, normalize_fingerprint},
-    mutation::{
-        MutationPreflight, impl_mutation_failure_conversions, next_signature_time,
-        validate_mutation_document_bounds,
-    },
+    mutation::{MutationDocuments, MutationPreflight, impl_mutation_failure_conversions},
     packet::{USER_ATTRIBUTE_TAG, USER_ID_TAG},
     policy::{
         DesignatedRevokerId, IdentityPolicy, PolicyContext, PolicyInactiveTemplate,
         PolicySelection, ValidatedCertificate, authenticated_key_flags,
-        authentication_signature_acceptable, certificate_index, select_newest_policy_signature_in,
-        signature_creation_time, signature_expiration_seconds, signature_expired,
-        signature_issuer_consistent,
+        authentication_signature_acceptable, certificate_index, next_signature_time,
+        select_newest_policy_signature_in, signature_creation_time, signature_expiration_seconds,
+        signature_expired, signature_issuer_consistent,
     },
 };
 
 const MAX_COMPONENTS: usize = 64;
 
 pub(crate) struct ExpirationUpdateInput {
-    pub(crate) private_key: Vec<u8>,
-    pub(crate) public_key: Vec<u8>,
-    pub(crate) expected_primary_fingerprint: String,
+    pub(crate) documents: MutationDocuments,
     pub(crate) component_fingerprints: Vec<String>,
     pub(crate) expires_at_epoch_seconds: Option<u64>,
-    pub(crate) candidate_revocation_keys: Vec<Vec<u8>>,
-    pub(crate) reference_time_epoch_seconds: u64,
-}
-
-impl Drop for ExpirationUpdateInput {
-    fn drop(&mut self) {
-        self.private_key.zeroize();
-    }
 }
 
 pub(crate) struct ExpirationUpdateSuccess {
@@ -90,6 +81,7 @@ pub(crate) enum ExpirationUpdateFailure {
     MissingSelfSignature,
     InvalidExpiration,
     TimeConflict,
+    RetryAt(u64),
     SignatureVerificationFailed,
     InternalFailure,
     UnsupportedSigningHash,
@@ -153,37 +145,23 @@ enum RenewalOperation {
 pub(crate) fn update_expiration_request(
     mut request: ExpirationUpdateInput,
 ) -> Result<ExpirationUpdateSuccess, ExpirationUpdateFailure> {
-    if request.private_key.iter().all(u8::is_ascii_whitespace) {
-        return Err(ExpirationUpdateFailure::EmptyPrivateKey);
-    }
-    validate_mutation_document_bounds(
-        &request.private_key,
-        &request.public_key,
-        &request.candidate_revocation_keys,
-    )?;
+    request.documents.check()?;
     if request.component_fingerprints.is_empty() {
         return Err(ExpirationUpdateFailure::NoComponentsSelected);
     }
     if request.component_fingerprints.len() > MAX_COMPONENTS {
         return Err(ExpirationUpdateFailure::ResourceLimit);
     }
-    u32::try_from(request.reference_time_epoch_seconds)
-        .map_err(|_| ExpirationUpdateFailure::InvalidExpiration)?;
+    let reference_time = request.documents.reference_time_epoch_seconds;
+    u32::try_from(reference_time).map_err(|_| ExpirationUpdateFailure::InvalidExpiration)?;
     if let Some(expiration) = request.expires_at_epoch_seconds
-        && (expiration <= request.reference_time_epoch_seconds || expiration > u64::from(u32::MAX))
+        && (expiration <= reference_time || expiration > u64::from(u32::MAX))
     {
         return Err(ExpirationUpdateFailure::InvalidExpiration);
     }
     let selected = normalize_selected(&request.component_fingerprints)?;
 
-    let private_key = Zeroizing::new(std::mem::take(&mut request.private_key));
-    let preflight = MutationPreflight::open(
-        &private_key,
-        &request.public_key,
-        &request.candidate_revocation_keys,
-        &request.expected_primary_fingerprint,
-        request.reference_time_epoch_seconds,
-    )?;
+    let preflight = request.documents.open()?;
     // Renewal addresses subkeys the composed view may have discarded, so an
     // unbound subkey packet has to fail the request rather than be skipped.
     preflight.require_bound_subkeys()?;
@@ -264,17 +242,14 @@ pub(crate) fn update_expiration_request(
             .iter()
             .filter_map(|renewal| renewal.newest_relevant_time)
             .max(),
-    )
-    .ok_or(ExpirationUpdateFailure::TimeConflict)?;
+    )?;
 
     if preflight.secret.primary_key.secret_params().is_encrypted() {
         return Err(ExpirationUpdateFailure::ProtectedSecretKey);
     }
-    let primary_signer = OpenPgpSecretSigner::new(
-        SecretPacketRef::Primary(&preflight.secret.primary_key),
-        &preflight.secret.primary_key as &dyn SigningKey,
-    )
-    .map_err(|_| ExpirationUpdateFailure::InternalFailure)?;
+    let primary_signer =
+        OpenPgpSecretSigner::for_packet(SecretPacketRef::Primary(&preflight.secret.primary_key))
+            .map_err(|_| ExpirationUpdateFailure::InternalFailure)?;
     let primary_signer = primary_signer.as_ref();
 
     let mut mutated = preflight.packet_set.clone();
@@ -310,11 +285,8 @@ pub(crate) fn update_expiration_request(
         .collect::<Vec<_>>();
     drop(policy);
 
-    let (output, ()) = preflight.finalize(
-        &mutated,
-        u64::from(mutation_time.as_secs()),
-        false,
-        |canonical, policy, secret_fingerprints| {
+    let (output, ()) =
+        preflight.finalize(&mutated, false, |canonical, policy, secret_fingerprints| {
             validate_renewed_certificate(
                 policy,
                 &selected,
@@ -326,8 +298,7 @@ pub(crate) fn update_expiration_request(
                 (),
                 certificate_index(policy, canonical, secret_fingerprints),
             ))
-        },
-    )?;
+        })?;
 
     Ok(ExpirationUpdateSuccess {
         key_material: output.key_material,
@@ -365,6 +336,16 @@ fn plan_primary_renewals<'a>(
     // makes it optional, and a mutation should update existing statement
     // families instead of introducing a new policy carrier with different
     // scope and precedence.
+
+    // V6 key lifetime is carried only by the Direct Key self-signature.
+    // Identity certifications have their own lifetime and remain byte-exact.
+    if certificate.primary_key.version() == KeyVersion::V6 {
+        return if renewals.is_empty() {
+            Err(ExpirationUpdateFailure::MissingSelfSignature)
+        } else {
+            Ok(())
+        };
+    }
 
     // Renewing every certification at one instant flattens both timestamp
     // order and duplicate primary markers (merged certificates commonly carry
@@ -523,7 +504,7 @@ fn issue_renewal(
                 .sign_key(signer, &Password::empty(), primary)
                 .map_err(|_| ExpirationUpdateFailure::InternalFailure)?;
             if !signature_verification_compatible(&signature, signer)
-                || signature.verify_key(primary).is_err()
+                || signature.verify_key(&OpenPgpVerifier(primary)).is_err()
             {
                 return Err(ExpirationUpdateFailure::SignatureVerificationFailed);
             }
@@ -599,7 +580,7 @@ fn issue_renewal(
                 .map_err(|_| ExpirationUpdateFailure::InternalFailure)?;
             if !signature_verification_compatible(&signature, signer)
                 || signature
-                    .verify_subkey_binding(primary, &subkey.key)
+                    .verify_subkey_binding(&OpenPgpVerifier(primary), &subkey.key)
                     .is_err()
             {
                 return Err(ExpirationUpdateFailure::SignatureVerificationFailed);
@@ -720,7 +701,7 @@ fn valid_embedded_signature(
                 && signature_verification_compatible(signature, subkey)
                 && signature_ignoring_unhashed_issuer_hints(signature).is_some_and(|signature| {
                     signature
-                        .verify_primary_key_binding(subkey, primary)
+                        .verify_primary_key_binding(&OpenPgpVerifier(subkey), primary)
                         .is_ok()
                 })
         })
@@ -755,27 +736,21 @@ fn create_primary_binding(
     if secret_subkey.secret_params().is_encrypted() {
         return Err(ExpirationUpdateFailure::ProtectedSecretKey);
     }
-    let packet = SecretPacketRef::Subkey(secret_subkey);
-    let signer = OpenPgpSecretSigner::new(packet, secret_subkey as &dyn SigningKey)
+    let signer = OpenPgpSecretSigner::for_packet(SecretPacketRef::Subkey(secret_subkey))
         .map_err(|_| ExpirationUpdateFailure::InternalFailure)?;
     let signer = signer.as_ref();
     let hash_algorithm =
         replacement_hash(signer.algorithm(), signer.hash_alg(), signer.hash_alg())?;
-    let mut config = SignatureConfig::v4(
-        SignatureType::KeyBinding,
-        signer.algorithm(),
-        hash_algorithm,
-    );
+    let mut config = signature_config(&signer, SignatureType::KeyBinding, hash_algorithm)
+        .map_err(|_| ExpirationUpdateFailure::InternalFailure)?;
     config.hashed_subpackets = vec![
         Subpacket::regular(SubpacketData::SignatureCreationTime(replacement_time))
             .map_err(|_| ExpirationUpdateFailure::InternalFailure)?,
         Subpacket::regular(SubpacketData::IssuerFingerprint(subkey.fingerprint()))
             .map_err(|_| ExpirationUpdateFailure::InternalFailure)?,
     ];
-    config.unhashed_subpackets = vec![
-        Subpacket::regular(SubpacketData::IssuerKeyId(subkey.legacy_key_id()))
-            .map_err(|_| ExpirationUpdateFailure::InternalFailure)?,
-    ];
+    config.unhashed_subpackets =
+        issuer_key_id_subpackets(&signer).map_err(|_| ExpirationUpdateFailure::InternalFailure)?;
     let signature = config
         .sign_primary_key_binding(&signer, subkey, &Password::empty(), primary)
         .map_err(|_| ExpirationUpdateFailure::InternalFailure)?;
@@ -783,7 +758,7 @@ fn create_primary_binding(
         || !signature_issuer_consistent(&signature, subkey)
         || !signature_verification_compatible(&signature, subkey)
         || signature
-            .verify_primary_key_binding(subkey, primary)
+            .verify_primary_key_binding(&OpenPgpVerifier(subkey), primary)
             .is_err()
     {
         return Err(ExpirationUpdateFailure::SignatureVerificationFailed);
@@ -804,11 +779,19 @@ fn replacement_config<K: KeyDetails>(
         .config()
         .cloned()
         .ok_or(ExpirationUpdateFailure::SignatureVerificationFailed)?;
-    if config.version() != pgp::packet::SignatureVersion::V4 {
+    if !signature_version_matches_signer(config.version(), signer.version())
+        || !matches!(
+            config.version(),
+            pgp::packet::SignatureVersion::V4 | pgp::packet::SignatureVersion::V6
+        )
+    {
         return Err(ExpirationUpdateFailure::UnsupportedKeyVersion);
     }
     config.pub_alg = signer.algorithm();
     config.hash_alg = replacement_hash(signer.algorithm(), signer.hash_alg(), config.hash_alg)?;
+    config.version_specific = signature_config(signer, config.typ, config.hash_alg)
+        .map_err(|_| ExpirationUpdateFailure::InternalFailure)?
+        .version_specific;
     // RFC 9580 §5.2.3.23 requires applications not to generate this
     // deprecated subpacket.  A template carrying one is retained separately
     // by `renewal_operation`, so removing it here cannot revoke an existing
@@ -847,9 +830,8 @@ fn replacement_config<K: KeyDetails>(
         Subpacket::regular(SubpacketData::IssuerFingerprint(signer.fingerprint()))
             .map_err(|_| ExpirationUpdateFailure::InternalFailure)?,
     );
-    config.unhashed_subpackets.push(
-        Subpacket::regular(SubpacketData::IssuerKeyId(signer.legacy_key_id()))
-            .map_err(|_| ExpirationUpdateFailure::InternalFailure)?,
+    config.unhashed_subpackets.extend(
+        issuer_key_id_subpackets(signer).map_err(|_| ExpirationUpdateFailure::InternalFailure)?,
     );
     if let Some(expiration) = expires_at {
         let duration = expiration

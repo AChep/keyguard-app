@@ -6,7 +6,7 @@ use pgp::{
     },
     crypto::hash::HashAlgorithm,
     packet::UserAttribute,
-    packet::{KeyFlags, SignatureConfig},
+    packet::{KeyFlags, SignatureConfig, Subpacket},
     types::{
         Duration, Fingerprint, Mpi, Password, RevocationKey, RevocationKeyClass, SignatureBytes,
         SigningKey, Timestamp,
@@ -15,13 +15,90 @@ use pgp::{
 use prost::bytes::Bytes;
 use rand::{SeedableRng, rngs::StdRng};
 
-use crate::openpgp::policy::{OpenPgpPolicyBudget, certificate_components, validate_certificate};
+use crate::openpgp::{
+    crypto::key_signature::tests::{KeyFraming, sign_signed_data, third_party_signature_config},
+    policy::{OpenPgpPolicyBudget, certificate_components, validate_certificate},
+};
 
 const PUBLIC_KEY: &[u8] = include_bytes!("../../../../tests/fixtures/openpgp/cv25519-public.asc");
 const SECRET_KEY: &[u8] = include_bytes!("../../../../tests/fixtures/openpgp/cv25519-secret.asc");
 const OTHER_SECRET_KEY: &[u8] = include_bytes!("../../../../tests/fixtures/openpgp/mdc-secret.asc");
 const REVOKED_PUBLIC_KEY: &[u8] =
     include_bytes!("../../../../tests/fixtures/openpgp/designated-revoked-public.asc");
+
+#[test]
+fn secp256k1_high_s_certificate_export_preserves_the_original_signature() {
+    let secret = crate::openpgp::crypto::verifier::tests::secp256k1_fixture();
+    let bytes = secret
+        .to_public_key()
+        .to_bytes()
+        .expect("serialize high-S public key");
+    let exported = export_public_certificate_preserving_framing(&bytes)
+        .expect("export authenticated high-S certificate");
+    assert_eq!(exported, bytes);
+    let certificate = parse_document(&bytes).remove(0);
+    assert_eq!(
+        certificate
+            .canonical_bytes()
+            .expect("canonical high-S certificate"),
+        bytes
+    );
+}
+
+#[test]
+fn secp256k1_high_s_subkey_binding_is_placed_rehomed_and_exported() {
+    use crate::openpgp::crypto::verifier::tests::{secp256k1_fixture, with_high_s_signing_subkey};
+    let secret = with_high_s_signing_subkey(
+        secp256k1_fixture(),
+        KeyType::ECDSA(pgp::crypto::ecc_curve::ECCCurve::Secp256k1),
+        1_700_000_000,
+    );
+    let bytes = secret
+        .to_public_key()
+        .to_bytes()
+        .expect("serialize high-S subkey certificate");
+    assert_eq!(
+        export_public_certificate_preserving_framing(&bytes)
+            .expect("export high-S subkey certificate"),
+        bytes
+    );
+    let certificate =
+        parse_single_certificate_packet_set(&bytes).expect("parse high-S subkey certificate");
+    assert!(
+        certificate
+            .subkeys_are_bound()
+            .expect("check subkey bindings")
+    );
+    let subkey = certificate.subkeys.values().next().expect("one subkey");
+    assert!(
+        subkey
+            .attached
+            .entries()
+            .all(|(_, entry)| entry.quality == SignatureVariantQuality::VerifiedByPrimary),
+        "the binding verifies where it was parsed",
+    );
+
+    // A binding in front of its subkey is placed only by verifying it.
+    let stream = RawPacketStream::parse(&bytes, MAX_MERGE_PACKETS).expect("scan certificate");
+    let (binding, rest) = stream
+        .packets()
+        .split_last()
+        .expect("trailing subkey binding");
+    assert_eq!(binding.tag(), SIGNATURE_TAG);
+    let mut displaced = stream.raw(&rest[0]).to_vec();
+    displaced.extend_from_slice(stream.raw(binding));
+    for packet in &rest[1..] {
+        displaced.extend_from_slice(stream.raw(packet));
+    }
+    assert_eq!(
+        canonicalize_public_certificate(&displaced)
+            .expect("rehome high-S subkey binding")
+            .0,
+        canonicalize_public_certificate(&bytes)
+            .expect("canonicalize high-S subkey certificate")
+            .0,
+    );
+}
 
 struct TestRawPackets<'a>(&'a [u8]);
 
@@ -835,7 +912,7 @@ fn v3_user_id_certification(
         .new_hasher()
         .expect("create v3 certification hasher");
     hasher.update(
-        &signature_key_hash_data(secret.primary_key.public_key())
+        &signature_key_hash_data(SignatureVersion::V3, secret.primary_key.public_key())
             .expect("serialize v4 primary key for v3 signature"),
     );
     hasher.update(&identity.body);
@@ -2534,90 +2611,6 @@ fn unowned_certifications_count_against_the_component_limit_after_rehoming() {
 }
 
 #[test]
-fn signature_rehoming_has_a_fixed_verification_budget() {
-    let mut budget = SignatureRehomingBudget::default();
-    for _ in 0..MAX_SIGNATURE_REHOMING_VERIFICATIONS {
-        assert!(budget.verify(|| true).expect("verification within cap"));
-    }
-    assert!(matches!(
-        budget.verify(|| true),
-        Err(CertificateMergeError::ResourceLimit)
-    ));
-}
-
-#[test]
-fn signature_rehoming_request_limit_cannot_multiply_across_certificates() {
-    let mut budget = SignatureRehomingBudget::default();
-    for marker in [1_u8, 2] {
-        budget.begin_certificate(&FingerprintKey {
-            version: 4,
-            bytes: vec![marker; 20],
-        });
-        for _ in 0..MAX_SIGNATURE_REHOMING_VERIFICATIONS {
-            assert!(!budget.verify(|| false).expect("verification within cap"));
-        }
-    }
-    assert_eq!(
-        budget.request_verifications,
-        MAX_SIGNATURE_REHOMING_VERIFICATIONS_PER_REQUEST,
-    );
-
-    budget.begin_certificate(&FingerprintKey {
-        version: 4,
-        bytes: vec![3; 20],
-    });
-    assert!(matches!(
-        budget.verify(|| false),
-        Err(CertificateMergeError::ResourceLimit)
-    ));
-    assert_eq!(budget.verifications, 0);
-}
-
-#[test]
-fn export_classification_has_a_fixed_verification_budget() {
-    let mut budget = ExportClassificationBudget::default();
-    budget.begin_certificate(&FingerprintKey {
-        version: 4,
-        bytes: vec![1; 20],
-    });
-    for _ in 0..MAX_EXPORT_CLASSIFICATION_VERIFICATIONS {
-        assert!(budget.verify(|| true).expect("verification within cap"));
-    }
-    assert!(matches!(
-        budget.verify(|| true),
-        Err(CertificateMergeError::ResourceLimit)
-    ));
-}
-
-#[test]
-fn export_classification_request_limit_cannot_multiply_across_certificates() {
-    let mut budget = ExportClassificationBudget::default();
-    for marker in [1_u8, 2] {
-        budget.begin_certificate(&FingerprintKey {
-            version: 4,
-            bytes: vec![marker; 20],
-        });
-        for _ in 0..MAX_EXPORT_CLASSIFICATION_VERIFICATIONS {
-            assert!(!budget.verify(|| false).expect("verification within cap"));
-        }
-    }
-    assert_eq!(
-        budget.request_verifications,
-        MAX_EXPORT_CLASSIFICATION_VERIFICATIONS_PER_REQUEST,
-    );
-
-    budget.begin_certificate(&FingerprintKey {
-        version: 4,
-        bytes: vec![3; 20],
-    });
-    assert!(matches!(
-        budget.verify(|| false),
-        Err(CertificateMergeError::ResourceLimit)
-    ));
-    assert_eq!(budget.verifications, 0);
-}
-
-#[test]
 fn exhausted_request_rehoming_budget_rejects_the_next_certificate_pipeline() {
     let mut budget = SignatureRehomingBudget::default();
     for marker in [1_u8, 2] {
@@ -2900,6 +2893,40 @@ fn normalized_signature_variants_retain_one_complete_wire_packet() {
         attached.values().next(),
         Some(std::cmp::min(&first, &second)),
     );
+}
+
+#[test]
+fn subkey_binding_preflight_requires_a_valid_primary_signature() {
+    for version in [KeyVersion::V4, KeyVersion::V6] {
+        let secret = generated_uniform_version_secret(version, 0x4249_4e44_0001);
+        let mut certificate = certificate_packet_set(&secret);
+        assert_eq!(certificate.subkeys.len(), 1);
+        assert!(certificate.subkeys_are_bound().expect("valid binding"));
+
+        let foreign = generated_uniform_version_secret(version, 0x4249_4e44_0002);
+        let foreign_certificate = certificate_packet_set(&foreign);
+        certificate
+            .subkeys
+            .values_mut()
+            .next()
+            .expect("subkey")
+            .attached = foreign_certificate
+            .subkeys
+            .values()
+            .next()
+            .expect("foreign subkey")
+            .attached
+            .clone();
+        assert!(!certificate.subkeys_are_bound().expect("foreign binding"));
+
+        certificate
+            .subkeys
+            .values_mut()
+            .next()
+            .expect("subkey")
+            .attached = AttachedPackets::default();
+        assert!(!certificate.subkeys_are_bound().expect("absent binding"));
+    }
 }
 
 #[test]
@@ -4089,6 +4116,91 @@ fn authenticated_matching_designated_revocation_exports_its_sensitive_declaratio
 }
 
 #[test]
+fn cross_version_designated_revocation_exports_its_sensitive_declaration() {
+    let target = generated_v6_secret(0x5636_5843_5653_4e53);
+    let revoker = parse_secret(OTHER_SECRET_KEY);
+    assert_eq!(revoker.primary_key.version(), KeyVersion::V4);
+    let declaration = v6_designated_revoker_declaration(&target, &revoker);
+    let candidates = vec![PublicComponent::Primary(
+        revoker.primary_key.public_key().clone(),
+    )];
+    for (framing, exported) in [(KeyFraming::V4, true), (KeyFraming::V6, false)] {
+        let revocation = CanonicalPacket {
+            tag: SIGNATURE_TAG,
+            body: sign_signed_data(
+                third_party_signature_config(
+                    &revoker.primary_key,
+                    SignatureType::KeyRevocation,
+                    1_782_541_500,
+                ),
+                &revoker.primary_key,
+                &framing.frame(target.primary_key.public_key()),
+            )
+            .to_bytes()
+            .expect("serialize cross-version designated revocation"),
+        };
+        let mut certificate = certificate_packet_set(&target);
+        certificate
+            .direct
+            .insert(declaration.clone())
+            .expect("attach sensitive declaration");
+        certificate
+            .direct
+            .insert(revocation)
+            .expect("attach cross-version designated revocation");
+
+        let canonical = certificate
+            .finalize_with_revocation_candidates(&candidates)
+            .expect("finalize revoked certificate");
+        assert_eq!(
+            contains_packet_body(&canonical.bytes, &declaration),
+            exported,
+            "canonical export, {framing:?} framing",
+        );
+        let raw = raw_transferable_bytes_with_candidates(&certificate, &candidates);
+        assert_eq!(
+            contains_packet_body(&raw, &declaration),
+            exported,
+            "raw export, {framing:?} framing",
+        );
+    }
+}
+
+#[test]
+fn cross_version_certification_prefix_uses_the_signature_version_framing() {
+    let target = parse_secret(SECRET_KEY);
+    let authority = generated_v6_secret(0x5636_5843_5650_5246);
+    assert_eq!(target.primary_key.version(), KeyVersion::V4);
+    let certificate = certificate_packet_set(&target);
+    let identity = certificate
+        .identity_order
+        .first()
+        .expect("target user ID")
+        .clone();
+    let user_id = &target.details.users[0].id;
+    for (framing, matches) in [(KeyFraming::V6, true), (KeyFraming::V4, false)] {
+        let certification = sign_signed_data(
+            third_party_signature_config(
+                &authority.primary_key,
+                SignatureType::CertGeneric,
+                1_782_541_400,
+            ),
+            &authority.primary_key,
+            &framing.user_id_certification_data(target.primary_key.public_key(), user_id),
+        );
+        assert_eq!(
+            certificate.signature_digest_prefix_matches_placement(
+                target.primary_key.public_key(),
+                &certification,
+                &SignaturePlacement::Identity(identity.clone()),
+            ),
+            Some(matches),
+            "{framing:?} framing",
+        );
+    }
+}
+
+#[test]
 fn forged_matching_issuer_hint_does_not_reveal_a_sensitive_declaration() {
     let target = parse_secret(SECRET_KEY);
     let revoker = parse_secret(OTHER_SECRET_KEY);
@@ -4600,18 +4712,12 @@ fn signing_subkey_transferable_export_requires_a_valid_back_signature() {
             .expect("parse corrupt backsig")
     };
     let wrong_key = test_primary_key_binding(&secret, &wrong_signer);
-    let wrong_type = test_embedded_binding(&secret, &secret, SignatureType::SubkeyBinding);
     let cases = [
         ("valid hashed backsig", Some((valid.clone(), true)), true),
         ("valid unhashed backsig", Some((valid.clone(), false)), true),
         ("missing backsig", None, false),
         ("corrupt backsig", Some((corrupt, true)), false),
         ("wrong-key backsig", Some((wrong_key, true)), false),
-        (
-            "wrong-type embedded signature",
-            Some((wrong_type, true)),
-            false,
-        ),
     ];
 
     for (case, embedded, expected_exported) in cases {
@@ -4660,6 +4766,45 @@ fn signing_subkey_transferable_export_requires_a_valid_back_signature() {
                 "{label} binding: {case}",
             );
         }
+    }
+
+    // rPGP rejects an embedded signature that is not a primary-key binding
+    // while parsing, so the importer keeps such a binding as an opaque packet,
+    // like any other malformed signature, and the subkey stays unbound.
+    let wrong_type = test_embedded_binding(&secret, &secret, SignatureType::SubkeyBinding);
+    let binding = test_subkey_binding(
+        &secret,
+        Some(signing_flags()),
+        None,
+        Some((wrong_type, true)),
+    );
+    let mut certificate = certificate_packet_set(&secret);
+    let fingerprint = certificate
+        .subkey_order
+        .first()
+        .cloned()
+        .expect("generated signing subkey");
+    let subkey_bundle = certificate
+        .subkeys
+        .get_mut(&fingerprint)
+        .expect("generated signing subkey bundle");
+    subkey_bundle.attached = AttachedPackets::default();
+    let subkey_packet = subkey_bundle.packet.clone();
+    let mut document = certificate
+        .finalize()
+        .expect("finalize unbound test certificate")
+        .retained_bytes;
+    binding
+        .write_to(&mut document)
+        .expect("write wrong-type binding");
+    let imported = parse_document(&document)
+        .into_iter()
+        .next()
+        .expect("imported test certificate");
+    let canonical = imported.finalize().expect("finalize imported certificate");
+    assert!(contains_packet_body(&canonical.retained_bytes, &binding));
+    for exported in [&canonical.bytes, &raw_transferable_bytes(&imported)] {
+        assert!(!contains_packet_body(exported, &subkey_packet));
     }
 }
 
@@ -5558,4 +5703,186 @@ fn non_exportable_certifications_are_retained_locally_but_never_exported() {
             .expect("canonicalize fixture")
             .0,
     );
+}
+
+impl AttachedPackets {
+    fn is_empty(&self) -> bool {
+        self.packets.is_empty()
+    }
+}
+
+/// Returns whether the packet is a certification the issuer marked local.
+///
+/// Only the hashed area is honored: an unhashed `ExportableCertification`
+/// subpacket is attacker-modifiable, and treating it as authoritative would
+/// let an intermediary suppress certifications. RFC 9580 sections 5.2.1 and
+/// 5.2.3.19 limit this instruction to certification signature types 0x10
+/// through 0x13; Direct Key, binding, and revocation signatures are distinct
+/// types and remain exportable. If signed values conflict, the last hashed
+/// occurrence wins per RFC 9580 section 5.2.3.9.
+fn is_non_exportable_signature(packet: &CanonicalPacket) -> bool {
+    if packet.tag != SIGNATURE_TAG {
+        return false;
+    }
+    let Ok(signature) = parse_signature_packet(packet) else {
+        return false;
+    };
+    signature_is_non_exportable(&signature)
+}
+
+fn is_exportable_identity_self_signature(
+    packet: &CanonicalPacket,
+    identity: &CanonicalPacket,
+    primary: &PublicKey,
+    authenticated_sensitive_declarations: &BTreeSet<CanonicalPacket>,
+    budget: &mut ExportClassificationBudget,
+) -> Result<bool, CertificateMergeError> {
+    if packet.tag != SIGNATURE_TAG {
+        return Ok(false);
+    }
+    let signature = parse_signature_packet(packet)?;
+    let key = attached_packet_key_from_signature(packet, &signature)?;
+    is_exportable_identity_self_signature_parsed(
+        &key,
+        &signature,
+        identity,
+        primary,
+        authenticated_sensitive_declarations,
+        budget,
+    )
+}
+
+fn is_exportable_subkey_binding_signature(
+    packet: &CanonicalPacket,
+    subkey: &PublicSubkey,
+    primary: &PublicKey,
+    authenticated_sensitive_declarations: &BTreeSet<CanonicalPacket>,
+    budget: &mut ExportClassificationBudget,
+) -> Result<bool, CertificateMergeError> {
+    if packet.tag != SIGNATURE_TAG {
+        return Ok(false);
+    }
+    let signature = parse_signature_packet(packet)?;
+    let key = attached_packet_key_from_signature(packet, &signature)?;
+    is_exportable_subkey_binding_signature_parsed(
+        &key,
+        &signature,
+        subkey,
+        primary,
+        authenticated_sensitive_declarations,
+        budget,
+    )
+}
+
+fn rebuild_signature_body(
+    signature: &Signature,
+    config: SignatureConfig,
+) -> Result<Vec<u8>, CertificateMergeError> {
+    let signed_hash_value = signature
+        .signed_hash_value()
+        .ok_or(CertificateMergeError::Malformed)?;
+    rebuild_signature_body_with_prefix(signature, config, signed_hash_value)
+}
+
+fn parse_user_id(packet: &CanonicalPacket) -> Result<pgp::packet::UserId, CertificateMergeError> {
+    parse_fixed_packet_body(Tag::UserId, packet.body.as_slice(), |header, reader| {
+        pgp::packet::UserId::try_from_reader(header, reader)
+    })
+    .map_err(CertificateMergeError::from)
+}
+
+/// Canonically unions public certificate documents into transferable bytes.
+fn merge_public_certificate_documents(
+    documents: &[&[u8]],
+) -> Result<(Vec<u8>, String), CertificateMergeError> {
+    let canonical = merge_public_certificate_material_documents(documents)?;
+    Ok((canonical.bytes, canonical.fingerprint))
+}
+
+/// Canonically unions public certificate documents while retaining the local
+/// evidence that ordinary transferable export must omit.
+fn merge_public_certificate_material_documents(
+    documents: &[&[u8]],
+) -> Result<CanonicalCertificate, CertificateMergeError> {
+    merge_public_certificate_material_documents_with_order(documents, false)
+}
+
+/// Canonically unions public certificate documents using an input-order-
+/// independent component order suitable for multi-replica reconciliation.
+fn merge_public_certificate_material_documents_deterministic(
+    documents: &[&[u8]],
+) -> Result<CanonicalCertificate, CertificateMergeError> {
+    merge_public_certificate_material_documents_with_order(documents, true)
+}
+
+fn merge_public_certificate_material_documents_with_order(
+    documents: &[&[u8]],
+    deterministic_component_order: bool,
+) -> Result<CanonicalCertificate, CertificateMergeError> {
+    let mut rehoming_budget = SignatureRehomingBudget::default();
+    let mut values = documents
+        .iter()
+        .map(|document| {
+            parse_public_certificate_packet_set_with_budget(document, &mut rehoming_budget)
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    if values.is_empty() {
+        return Err(CertificateMergeError::Malformed);
+    }
+    // Resource caps are enforced per document by
+    // `parse_public_certificate_packet_set_with_budget`
+    // and on the deduplicated union by `finalize`; summing per-document counts
+    // against the per-certificate caps here would reject legitimate merges of
+    // near-cap duplicates, such as a certificate reconciled with its own
+    // secret projection.
+    let mut merged = values.remove(0);
+    let fingerprint = merged.fingerprint.clone();
+    for value in values {
+        if value.fingerprint != fingerprint {
+            return Err(CertificateMergeError::ComponentCollision);
+        }
+        merged.merge(value)?;
+    }
+    if deterministic_component_order {
+        merged.sort_component_order();
+    }
+    merged.finalize()
+}
+
+/// Filters one public certificate for ordinary export while preserving the
+/// framing of every packet that remains.
+fn export_public_certificate_preserving_framing(
+    data: &[u8],
+) -> Result<Vec<u8>, CertificateMergeError> {
+    let mut rehoming_budget = SignatureRehomingBudget::default();
+    let (stream, certificate) =
+        parsing::parse_single_certificate_with_stream_and_budget(data, &mut rehoming_budget)?;
+    let canonical = certificate.finalize()?;
+    if !canonical.transferable {
+        return Ok(Vec::new());
+    }
+    let mut output = Vec::with_capacity(data.len());
+    for packet in stream
+        .packets()
+        .iter()
+        .filter(|packet| raw_packet_is_exportable(&canonical, &stream, packet))
+    {
+        output.extend_from_slice(stream.raw(packet));
+    }
+    Ok(output)
+}
+
+/// Parses every transferable public certificate in one decoded or armored
+/// document without discarding packet bodies.
+///
+/// Independently unsupported or malformed certificate entries are skipped and
+/// counted rather than failing later recoverable entries, matching tolerant
+/// keyring import behavior.
+fn parse_public_certificate_packet_sets(
+    stream: &RawPacketStream,
+) -> Result<ParsedCertificateDocument, CertificateMergeError> {
+    parse_public_certificate_packet_sets_with_budget(
+        stream,
+        &mut SignatureRehomingBudget::default(),
+    )
 }

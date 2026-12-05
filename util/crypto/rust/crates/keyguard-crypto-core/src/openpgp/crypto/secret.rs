@@ -69,7 +69,7 @@ impl CryptoRng for AwsLcRng {}
 /// Bounded zeroizing chunks used while assembling secret outputs.
 #[derive(Default)]
 pub(crate) struct SecretChunks {
-    chunks: Vec<Zeroizing<Vec<u8>>>,
+    chunks: std::collections::VecDeque<Zeroizing<Vec<u8>>>,
     length: usize,
 }
 
@@ -81,9 +81,20 @@ impl SecretChunks {
             .filter(|length| *length <= limit)
             .ok_or(())?;
         self.chunks.try_reserve(1).map_err(|_| ())?;
-        self.chunks.push(chunk);
+        self.chunks.push_back(chunk);
         self.length = length;
         Ok(())
+    }
+
+    /// Removes at most `limit` bytes, retaining the remainder in zeroizing storage.
+    pub(crate) fn take_chunk(&mut self, limit: usize) -> Option<Zeroizing<Vec<u8>>> {
+        let mut chunk = self.chunks.pop_front()?;
+        if chunk.len() > limit {
+            let remainder = Zeroizing::new(chunk.split_off(limit));
+            self.chunks.push_front(remainder);
+        }
+        self.length -= chunk.len();
+        Some(chunk)
     }
 
     pub(crate) fn into_zeroizing(self) -> Result<Zeroizing<Vec<u8>>, ()> {
@@ -173,6 +184,13 @@ impl<'a> SecretPacketRef<'a> {
             Self::Subkey(key) => key.unlock(password, operation),
         }
     }
+
+    fn signing_key(self) -> &'a dyn SigningKey {
+        match self {
+            Self::Primary(key) => key,
+            Self::Subkey(key) => key,
+        }
+    }
 }
 
 /// rPGP signing/decryption-key adapter that routes RSA private operations to
@@ -204,23 +222,23 @@ impl<'a> AwsLcRsaSecretKey<'a> {
     }
 }
 
-/// Shared secret-key signer acquisition used by target-specific certificate
-/// mutations. RSA is always routed through AWS-LC; other supported algorithms
-/// use rPGP's packet implementation.
+/// Shared secret-key signer acquisition used by certificate generation,
+/// mutations and message signing. RSA is always routed through AWS-LC; other
+/// supported algorithms use rPGP's packet implementation.
 pub(crate) struct OpenPgpSecretSigner<'a> {
     fallback: &'a dyn SigningKey,
     rsa: Option<AwsLcRsaSecretKey<'a>>,
 }
 
 impl<'a> OpenPgpSecretSigner<'a> {
-    pub(crate) fn new(
-        packet: SecretPacketRef<'a>,
-        fallback: &'a dyn SigningKey,
-    ) -> Result<Self, SecretKeyAdapterError> {
+    pub(crate) fn for_packet(packet: SecretPacketRef<'a>) -> Result<Self, SecretKeyAdapterError> {
         let rsa = is_rsa_private_algorithm(packet.algorithm())
             .then(|| AwsLcRsaSecretKey::new(packet))
             .transpose()?;
-        Ok(Self { fallback, rsa })
+        Ok(Self {
+            fallback: packet.signing_key(),
+            rsa,
+        })
     }
 
     pub(crate) fn as_ref(&self) -> SigningKeyRef<'_> {
@@ -346,8 +364,8 @@ pub(crate) fn is_rsa_private_algorithm(algorithm: PublicKeyAlgorithm) -> bool {
     )
 }
 
-/// Extracts the n/e/d component set shared by message operations and the
-/// gpg-agent, zeroizing and discarding the OpenPGP CRT components.
+/// Extracts n/e/d/p/q for the AWS-LC boundary shared by message operations,
+/// certificate mutations, and the gpg-agent, without recovering known factors.
 pub(in crate::openpgp) fn rsa_private_components(
     public: &PublicParams,
     private: &PlainSecretParams,
@@ -366,19 +384,19 @@ pub(in crate::openpgp) fn rsa_private_components(
     let modulus = public_mpis.remove(0);
     let public_exponent = public_mpis.remove(0);
     let (private_exponent, prime_p, prime_q, coefficient) = private.to_bytes();
-    let private_exponent = Zeroizing::new(private_exponent);
-    let _prime_p = Zeroizing::new(prime_p);
-    let _prime_q = Zeroizing::new(prime_q);
     let _coefficient = Zeroizing::new(coefficient);
 
     // OpenPGP's `u` is p^-1 mod q while AWS-LC's CRT coefficient is
-    // q^-1 mod p. Supplying n/e/d lets the sensitive boundary recover and
-    // validate the correctly oriented CRT set.
-    Ok(RsaPrivateComponents::new(
+    // q^-1 mod p. Neither coefficient is needed for the non-CRT operation:
+    // transfer d/p/q directly to zeroizing owners and validate them in AWS-LC.
+    // rPGP still prepares secret integers in its parser and `to_bytes`; this
+    // avoids adding a second Rust big-integer preparation/recovery step here.
+    Ok(RsaPrivateComponents::new_with_primes(
         modulus,
         public_exponent,
-        private_exponent.to_vec(),
-        None,
+        private_exponent,
+        prime_p,
+        prime_q,
     ))
 }
 

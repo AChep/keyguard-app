@@ -1,7 +1,6 @@
 package com.artemchep.keyguard.provider.bitwarden.usecase
 
 import com.artemchep.keyguard.common.model.create.CreateRequest
-import com.artemchep.keyguard.common.service.text.Base64Service
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import com.artemchep.keyguard.platform.leParseUri
@@ -10,6 +9,8 @@ import com.artemchep.keyguard.provider.bitwarden.upload.StagingPendingUploadCoor
 import com.artemchep.keyguard.provider.bitwarden.upload.pendingUploadFile
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadTarget
+import com.artemchep.keyguard.test.IdentityBase64Service
+import com.artemchep.keyguard.test.TestCryptoGenerator
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -52,7 +53,7 @@ class AddCipherPendingUploadPreparationTest {
         val newAttachment = requestAttachment.toBitwardenLocalAttachment(
             existingAttachment = existingAttachment,
             cryptoGenerator = CipherTestCryptoGenerator(),
-            base64Service = CipherTestBase64Service,
+            base64Service = IdentityBase64Service,
         )
 
         val coordinator = StagingPendingUploadCoordinator()
@@ -60,7 +61,7 @@ class AddCipherPendingUploadPreparationTest {
             request = createRequest(requestAttachment),
             old = oldCipher,
             cipher = cipher(attachments = listOf(newAttachment)),
-            base64Service = CipherTestBase64Service,
+            base64Service = IdentityBase64Service,
             pendingUploadCoordinator = coordinator,
         )
 
@@ -109,7 +110,7 @@ class AddCipherPendingUploadPreparationTest {
                     ),
                 ),
             ),
-            base64Service = CipherTestBase64Service,
+            base64Service = IdentityBase64Service,
             pendingUploadCoordinator = coordinator,
         )
 
@@ -171,7 +172,7 @@ class AddCipherPendingUploadPreparationTest {
             request = createRequest(requestAttachment),
             old = cipher(attachments = listOf(attachment)),
             cipher = cipher(attachments = listOf(attachment)),
-            base64Service = CipherTestBase64Service,
+            base64Service = IdentityBase64Service,
             pendingUploadCoordinator = coordinator,
         )
 
@@ -211,7 +212,7 @@ class AddCipherPendingUploadPreparationTest {
             request = createRequest(requestAttachment),
             old = cipher(attachments = listOf(oldAttachment)),
             cipher = cipher(attachments = listOf(renamedAttachment)),
-            base64Service = CipherTestBase64Service,
+            base64Service = IdentityBase64Service,
             pendingUploadCoordinator = coordinator,
         )
 
@@ -251,7 +252,7 @@ class AddCipherPendingUploadPreparationTest {
             request = createRequest(requestAttachment),
             old = cipher(attachments = listOf(oldAttachment)),
             cipher = cipher(attachments = listOf(replacement)),
-            base64Service = CipherTestBase64Service,
+            base64Service = IdentityBase64Service,
             pendingUploadCoordinator = coordinator,
         )
 
@@ -308,7 +309,7 @@ class AddCipherPendingUploadPreparationTest {
                 request = createRequest(requestAttachment),
                 old = cipher(attachments = listOf(oldAttachment)),
                 cipher = cipher(attachments = listOf(replacement)),
-                base64Service = CipherTestBase64Service,
+                base64Service = IdentityBase64Service,
                 pendingUploadCoordinator = coordinator,
             )
         }
@@ -359,7 +360,7 @@ class AddCipherPendingUploadPreparationTest {
                         ),
                     ),
                 ),
-                base64Service = CipherTestBase64Service,
+                base64Service = IdentityBase64Service,
                 pendingUploadCoordinator = coordinator,
             )
         }
@@ -411,7 +412,7 @@ class AddCipherPendingUploadPreparationTest {
                         ),
                     ),
                 ),
-                base64Service = CipherTestBase64Service,
+                base64Service = IdentityBase64Service,
                 pendingUploadCoordinator = coordinator,
             )
         }
@@ -420,10 +421,63 @@ class AddCipherPendingUploadPreparationTest {
         assertEquals(2, coordinator.stageFileKeyRefs.size)
         coordinator.stageFileKeyRefs.forEach(::assertKeyCleared)
     }
+
+    @Test
+    fun `an attachment the caller staged is kept as is and counted as created`() = runTest {
+        val pendingUpload = pendingUploadFile("/tmp/attachment-1.bin")
+        val requestAttachment = CreateRequest.Attachment.Staged(
+            id = "attachment-1",
+            name = "report.pdf",
+            keyBase64 = "attachment-key",
+            file = pendingUpload,
+        )
+
+        // What the save maps the request attachment to.
+        val cipherAttachment = requestAttachment.toBitwardenLocalAttachment()
+
+        val coordinator = StagingPendingUploadCoordinator()
+        val prepared = prepareCipherPendingUploads(
+            request = createRequest(requestAttachment),
+            old = null,
+            cipher = cipher(attachments = listOf(cipherAttachment)),
+            base64Service = IdentityBase64Service,
+            pendingUploadCoordinator = coordinator,
+        )
+
+        assertEquals(emptyList(), coordinator.stageCalls)
+        // Deleted by the save if it fails, like a file staged by the save itself.
+        assertEquals(listOf(pendingUpload), prepared.createdPendingUploads)
+        assertEquals(emptyList(), prepared.removedPendingUploads)
+        assertEquals(listOf<BitwardenCipher.Attachment>(cipherAttachment), prepared.cipher.attachments)
+    }
+
+    @Test
+    fun `an attachment the caller staged is not counted as created when the saved cipher points at it`() = runTest {
+        val pendingUpload = pendingUploadFile("/tmp/attachment-1.bin")
+        val requestAttachment = CreateRequest.Attachment.Staged(
+            id = "attachment-1",
+            name = "report.pdf",
+            keyBase64 = "attachment-key",
+            file = pendingUpload,
+        )
+        val cipherAttachment = requestAttachment.toBitwardenLocalAttachment()
+
+        val prepared = prepareCipherPendingUploads(
+            request = createRequest(requestAttachment),
+            old = cipher(attachments = listOf(cipherAttachment)),
+            cipher = cipher(attachments = listOf(cipherAttachment)),
+            base64Service = IdentityBase64Service,
+            pendingUploadCoordinator = StagingPendingUploadCoordinator(),
+        )
+
+        // A failed save must not delete the file the saved cipher points at.
+        assertEquals(emptyList(), prepared.createdPendingUploads)
+        assertEquals(emptyList(), prepared.removedPendingUploads)
+    }
 }
 
 private fun createRequest(
-    vararg attachment: CreateRequest.Attachment.Local,
+    vararg attachment: CreateRequest.Attachment,
 ) = CreateRequest(
     attachments = kotlinx.collections.immutable.persistentListOf(*attachment),
     now = TEST_INSTANT,
@@ -447,13 +501,7 @@ private fun cipher(
 
 
 
-private object CipherTestBase64Service : Base64Service {
-    override fun encode(bytes: ByteArray): ByteArray = bytes
-
-    override fun decode(bytes: ByteArray): ByteArray = bytes
-}
-
-private class CipherTestCryptoGenerator : com.artemchep.keyguard.common.service.crypto.CryptoGenerator {
+private class CipherTestCryptoGenerator : TestCryptoGenerator() {
     override fun hkdf(
         seed: ByteArray,
         salt: ByteArray?,
@@ -477,7 +525,7 @@ private class CipherTestCryptoGenerator : com.artemchep.keyguard.common.service.
         parallelism: Int,
     ): ByteArray = byteArrayOf()
 
-    override fun seed(length: Int): ByteArray = "generated-key".toByteArray()
+    override fun seed(length: Int): ByteArray = "generated-key".encodeToByteArray()
 
     override fun hmac(
         key: ByteArray,

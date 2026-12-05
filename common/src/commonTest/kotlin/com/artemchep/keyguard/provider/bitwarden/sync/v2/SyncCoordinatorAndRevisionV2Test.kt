@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.provider.bitwarden.sync.v2
 
 import com.artemchep.keyguard.common.exception.HttpException
+import com.artemchep.keyguard.common.service.text.impl.Base64ServiceImpl
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCollection
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenFolder
@@ -11,11 +12,17 @@ import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import com.artemchep.keyguard.provider.bitwarden.api.builder.sanitize
 import com.artemchep.keyguard.provider.bitwarden.api.builder.tryGetErrorMessageBitwardenApi
 import com.artemchep.keyguard.provider.bitwarden.api.builder.tryGetErrorMessageCloudflareApi
+import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenSymmetricKey
+import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenV2TestVectors
+import com.artemchep.keyguard.provider.bitwarden.crypto.UntrustedAccountKeysException
+import com.artemchep.keyguard.provider.bitwarden.crypto.verifyAccountKeys
+import com.artemchep.keyguard.provider.bitwarden.entity.AccountKeysEntity
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.UntrustedProfileException
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.fetchServerRevisionDateOrNull
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.hasPendingLocalWork
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.requireTrustedProfileId
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.requireTrustedProfileSecurityStamp
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.requireTrustedProfileSecurityVersion
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.requiresAuthenticationForSyncFailure
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.shouldSkipFullSyncForRevision
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.core.ActionFailure
@@ -214,6 +221,7 @@ class SyncCoordinatorAndRevisionV2Test {
             lastSyncResult = BitwardenMeta.LastSyncResult.Success,
             lastServerRevisionDate = "rev-1",
             lastSyncServiceVersion = BitwardenService.VERSION,
+            lastSyncKnownTypesVersion = BitwardenMeta.KNOWN_TYPES_VERSION,
         )
 
         assertTrue(
@@ -267,6 +275,37 @@ class SyncCoordinatorAndRevisionV2Test {
                             reason = "previous sync failed",
                         ),
                 ),
+                serverRevisionDate = "rev-1",
+                hasPendingLocalWork = false,
+            ),
+        )
+    }
+
+    @Test
+    fun `revision-date skip is refused until a sync knows the current item types`() {
+        val clean = BitwardenMeta(
+            accountId = "account-1",
+            lastSyncResult = BitwardenMeta.LastSyncResult.Success,
+            lastServerRevisionDate = "rev-1",
+            lastSyncServiceVersion = BitwardenService.VERSION,
+            lastSyncKnownTypesVersion = BitwardenMeta.KNOWN_TYPES_VERSION,
+        )
+
+        // The last sync skipped the item types that this version
+        // knows, so the items the server did not change are missing.
+        listOf(null, BitwardenMeta.KNOWN_TYPES_VERSION - 1).forEach { version ->
+            assertFalse(
+                shouldSkipFullSyncForRevision(
+                    existingMeta = clean.copy(lastSyncKnownTypesVersion = version),
+                    serverRevisionDate = "rev-1",
+                    hasPendingLocalWork = false,
+                ),
+                "version = $version",
+            )
+        }
+        assertTrue(
+            shouldSkipFullSyncForRevision(
+                existingMeta = clean,
                 serverRevisionDate = "rev-1",
                 hasPendingLocalWork = false,
             ),
@@ -637,6 +676,104 @@ class SyncCoordinatorAndRevisionV2Test {
                 existingSecurityStamp = "trusted-stamp",
                 remoteSecurityStamp = "other-stamp",
             )
+        }
+    }
+
+    @Test
+    fun `account keys of a v2 account must be the ones the account signed`() {
+        val base64Service = Base64ServiceImpl()
+        val userKey = BitwardenSymmetricKey.of(
+            base64Service.decode(BitwardenV2TestVectors.ACCOUNT_USER_KEY),
+        )
+        // Only the signed version counts, not the copy of it next to the signed state.
+        val accountKeys = BitwardenV2TestVectors.accountKeys(securityVersion = 1)
+        assertEquals(
+            2L,
+            verifyAccountKeys(userKey, accountKeys, base64Service),
+        )
+
+        val signedPublicKey = accountKeys.publicKeyEncryptionKeyPair!!
+        val securityState = accountKeys.securityState!!
+        listOf(
+            // The server sent none of the signed keys, or dropped one of them.
+            null,
+            AccountKeysEntity(),
+            accountKeys.copy(signatureKeyPair = null),
+            accountKeys.copy(securityState = null),
+            accountKeys.copy(
+                publicKeyEncryptionKeyPair = signedPublicKey.copy(signedPublicKey = null),
+            ),
+            // A signing key that is not a v2 value.
+            accountKeys.copy(
+                signatureKeyPair = AccountKeysEntity.SignatureKeyPairEntity(
+                    wrappedSigningKey = "2.AAAA|AAAA|AAAA",
+                    verifyingKey = "",
+                ),
+            ),
+            // Each signed object in the place of the other.
+            accountKeys.copy(
+                publicKeyEncryptionKeyPair = signedPublicKey.copy(
+                    signedPublicKey = BitwardenV2TestVectors.ACCOUNT_SECURITY_STATE,
+                ),
+                securityState = securityState.copy(
+                    securityState = BitwardenV2TestVectors.ACCOUNT_SIGNED_PUBLIC_KEY,
+                ),
+            ),
+            // A security state that is not a signed object at all.
+            accountKeys.copy(
+                securityState = securityState.copy(securityState = "AAAA"),
+            ),
+        ).forEach { untrusted ->
+            assertFailsWith<UntrustedAccountKeysException> {
+                verifyAccountKeys(userKey, untrusted, base64Service)
+            }
+        }
+
+        // Another v2 user key did not wrap the signing key of this account.
+        assertFailsWith<UntrustedAccountKeysException> {
+            verifyAccountKeys(
+                userKey = BitwardenSymmetricKey.of(BitwardenV2TestVectors.generatedXaesKey(seed = 1)),
+                accountKeys = accountKeys,
+                base64Service = base64Service,
+            )
+        }
+    }
+
+    @Test
+    fun `account keys of a v1 account are not signed`() {
+        val base64Service = Base64ServiceImpl()
+        val userKey = BitwardenSymmetricKey.of(ByteArray(64) { it.toByte() })
+        assertNull(verifyAccountKeys(userKey, null, base64Service))
+        // Vaultwarden sends the v2 fields as nulls.
+        assertNull(
+            verifyAccountKeys(
+                userKey = userKey,
+                accountKeys = AccountKeysEntity(
+                    publicKeyEncryptionKeyPair = AccountKeysEntity.PublicKeyEncryptionKeyPairEntity(
+                        wrappedPrivateKey = "2.AAAA|AAAA|AAAA",
+                        publicKey = "AAAA",
+                    ),
+                ),
+                base64Service = base64Service,
+            ),
+        )
+    }
+
+    @Test
+    fun `account encryption never gets weaker than what was trusted`() {
+        // Nothing was trusted yet, a v1 account stays one, and a v1 account
+        // may become a v2 one.
+        requireTrustedProfileSecurityVersion(existingSecurityVersion = null, remoteSecurityVersion = null)
+        requireTrustedProfileSecurityVersion(existingSecurityVersion = null, remoteSecurityVersion = 2)
+        requireTrustedProfileSecurityVersion(existingSecurityVersion = 2, remoteSecurityVersion = 2)
+        requireTrustedProfileSecurityVersion(existingSecurityVersion = 2, remoteSecurityVersion = 3)
+
+        // A v2 account does not go back to v1, nor to a lower version.
+        assertFailsWith<UntrustedProfileException> {
+            requireTrustedProfileSecurityVersion(existingSecurityVersion = 2, remoteSecurityVersion = null)
+        }
+        assertFailsWith<UntrustedProfileException> {
+            requireTrustedProfileSecurityVersion(existingSecurityVersion = 3, remoteSecurityVersion = 2)
         }
     }
 

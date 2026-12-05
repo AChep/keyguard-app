@@ -9,7 +9,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,7 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.artemchep.keyguard.common.util.hash.FNV
+import com.artemchep.keyguard.common.model.generateAccentColors
 import com.artemchep.keyguard.feature.home.vault.component.rememberSecretAccentColor
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.theme.combineAlpha
@@ -116,54 +115,5 @@ private fun AttachmentIconFilePreview(
         modifier = modifier,
         contentDescription = "Attachment",
         errorImageVector = Icons.Outlined.KeyguardAttachment,
-    )
-}
-
-const val DEFAULT_HUE = 0.8f
-
-@Immutable
-data class AccentColors(
-    val light: Color,
-    val dark: Color,
-)
-
-fun generateAccentColorsByAccountId(
-    accountId: String,
-) = generateAccentColors(
-    seed = accountId,
-    saturation = 0.7f, // similar to what Bitwarden has
-)
-
-fun generateAccentColors(
-    seed: String,
-    saturation: Float = DEFAULT_HUE,
-): AccentColors {
-    val hue = run {
-        val r = FNV.fnv1_32(seed).rem(60)
-        r.toFloat() * 6f // hue
-    }
-    return generateAccentColors(
-        hue = hue,
-        saturation = saturation,
-    )
-}
-
-fun generateAccentColors(
-    hue: Float, // 0f..360f
-    saturation: Float = DEFAULT_HUE,
-): AccentColors {
-    val accentLight = Color.hsv(
-        hue = hue,
-        saturation = saturation,
-        value = 0.8f,
-    )
-    val accentDark = Color.hsv(
-        hue = hue,
-        saturation = saturation,
-        value = 0.8f,
-    )
-    return AccentColors(
-        light = accentLight,
-        dark = accentDark,
     )
 }

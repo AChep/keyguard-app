@@ -6,6 +6,7 @@ import com.artemchep.keyguard.common.io.effectMap
 import com.artemchep.keyguard.common.io.parallel
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.AccountTask
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentReconciler
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.service.file.FileService
 import com.artemchep.keyguard.common.usecase.MarkBackupAsDirty
@@ -17,8 +18,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
-import org.kodein.di.DirectDI
-import org.kodein.di.instance
 
 /**
  * @author Artem Chepurnyi
@@ -29,18 +28,11 @@ class RemoveAccountByIdImpl(
     private val watchdog: Watchdog,
     private val markBackupAsDirty: MarkBackupAsDirty,
     private val pendingUploadGarbageCollector: PendingUploadGarbageCollector,
+    private val offlineAttachmentReconciler: OfflineAttachmentReconciler,
 ) : RemoveAccountById {
     companion object {
         private const val TAG = "RemoveAccountById.bitwarden"
     }
-
-    constructor(directDI: DirectDI) : this(
-        db = directDI.instance(),
-        fileService = directDI.instance(),
-        watchdog = directDI.instance(),
-        markBackupAsDirty = directDI.instance(),
-        pendingUploadGarbageCollector = directDI.instance(),
-    )
 
     override fun invoke(
         accountIds: Set<AccountId>,
@@ -79,6 +71,9 @@ class RemoveAccountByIdImpl(
             }.bind()
             withContext(NonCancellable) {
                 pendingUploadGarbageCollector
+                    .purge(accountId.id)
+                    .bind()
+                offlineAttachmentReconciler
                     .purge(accountId.id)
                     .bind()
             }

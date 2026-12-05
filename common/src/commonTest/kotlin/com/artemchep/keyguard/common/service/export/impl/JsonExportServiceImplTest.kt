@@ -3,7 +3,7 @@ package com.artemchep.keyguard.common.service.export.impl
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentFields
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadata
-import com.artemchep.keyguard.feature.home.vault.search.createSecret
+import com.artemchep.keyguard.test.createSecret
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -12,6 +12,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Instant
 
 class JsonExportServiceImplTest {
     private val json = Json
@@ -34,7 +35,6 @@ class JsonExportServiceImplTest {
                     type = DSecret.Field.Type.Text,
                 ),
             ),
-        ).copy(
             gpgKey = DSecret.GpgKey(
                 privateKeyArmored = PRIVATE_KEY_ARMORED,
                 publicKeyArmored = PUBLIC_KEY_ARMORED,
@@ -87,7 +87,6 @@ class JsonExportServiceImplTest {
         val cipher = createSecret(
             id = "cipher",
             type = DSecret.Type.GpgKey,
-        ).copy(
             gpgKey = DSecret.GpgKey(
                 privateKeyArmored = " ",
                 publicKeyArmored = PUBLIC_KEY_ARMORED,
@@ -121,7 +120,6 @@ class JsonExportServiceImplTest {
             id = "cipher",
             type = DSecret.Type.GpgKey,
             fields = listOf(reservedField),
-        ).copy(
             gpgKey = DSecret.GpgKey(
                 privateKeyArmored = " ",
                 metadata = GpgAgentKeyMetadata(),
@@ -153,7 +151,6 @@ class JsonExportServiceImplTest {
                     type = DSecret.Field.Type.Text,
                 ),
             ),
-        ).copy(
             links = listOf(
                 DSecret.Link(TARGET_REMOTE_ID.uppercase()),
                 DSecret.Link(TARGET_REMOTE_ID),
@@ -178,6 +175,260 @@ class JsonExportServiceImplTest {
     }
 
     @Test
+    fun `exports an ssh certificate as the custom field it syncs as`() {
+        val cipher = createSecret(
+            id = "cipher",
+            type = DSecret.Type.SshKey,
+            fields = listOf(
+                DSecret.Field(
+                    name = "keyguard.ssh.certificate",
+                    value = "stale certificate",
+                    type = DSecret.Field.Type.Text,
+                ),
+                DSecret.Field(
+                    name = "Note",
+                    value = "hello",
+                    type = DSecret.Field.Type.Text,
+                ),
+            ),
+            sshKey = DSecret.SshKey(
+                publicKey = "ssh-ed25519 AAAA",
+                certificate = CERTIFICATE,
+                bookmarks = listOf(
+                    DSecret.SshKey.Bookmark(name = "GitHub", url = "ssh://git@github.com"),
+                ),
+            ),
+            links = listOf(
+                DSecret.Link(TARGET_REMOTE_ID),
+            ),
+        )
+
+        assertEquals(
+            listOf(
+                ExportedField(
+                    type = 0,
+                    name = "Note",
+                    value = "hello",
+                ),
+                ExportedField(
+                    type = 0,
+                    name = "GitHub",
+                    value = "ssh://git@github.com",
+                ),
+                ExportedField(
+                    type = 0,
+                    name = "keyguard.ssh.certificate",
+                    value = CERTIFICATE,
+                ),
+                ExportedField(
+                    type = 0,
+                    name = "keyguard.link.1",
+                    value = "keyguard://cipher/$TARGET_REMOTE_ID",
+                ),
+            ),
+            exportedFields(cipher)
+                .jsonArray
+                .map { it.jsonObject.toExportedField() },
+        )
+    }
+
+    @Test
+    fun `exports the PRF secrets of a field that was never decoded with the new ones`() {
+        val cipher = createSecret(
+            id = "cipher",
+            fields = listOf(
+                DSecret.Field(
+                    name = "keyguard.passkeys",
+                    value = """{"version":1,"credentials":[{"credentialId":"cred-1","prfSecret":"b2xk"}]}""",
+                    type = DSecret.Field.Type.Hidden,
+                ),
+                DSecret.Field(
+                    name = "Note",
+                    value = "hello",
+                    type = DSecret.Field.Type.Text,
+                ),
+            ),
+            login = DSecret.Login(
+                fido2Credentials = listOf(
+                    passkey("cred-1", prfSecret = null),
+                    passkey("cred-2", prfSecret = "bmV3"),
+                ),
+            ),
+        )
+
+        assertEquals(
+            listOf(
+                ExportedField(
+                    type = 0,
+                    name = "Note",
+                    value = "hello",
+                ),
+                ExportedField(
+                    type = 1,
+                    name = "keyguard.passkeys",
+                    value = "{\"version\":1,\"credentials\":[{\"credentialId\":\"cred-1\",\"prfSecret\":\"b2xk\"}," +
+                        "{\"credentialId\":\"cred-2\",\"prfSecret\":\"bmV3\"}]}",
+                ),
+            ),
+            exportedFields(cipher)
+                .jsonArray
+                .map { it.jsonObject.toExportedField() },
+        )
+    }
+
+    @Test
+    fun `exports a one-time password that Keyguard can not parse`() {
+        val cipher = createSecret(
+            id = "cipher",
+            login = DSecret.Login(
+                totpUnsupported = UNSUPPORTED_TOTP,
+            ),
+        )
+
+        val totp = exportedItem(cipher)
+            .getValue("login")
+            .jsonObject
+            .getValue("totp")
+            .jsonPrimitive
+            .content
+        assertEquals(UNSUPPORTED_TOTP, totp)
+    }
+
+    @Test
+    fun `exports a bank account as type 6 with every member`() {
+        val cipher = createSecret(
+            id = "cipher",
+            type = DSecret.Type.BankAccount,
+        ).copy(
+            bankAccount = DSecret.BankAccount(
+                bankName = "Bank",
+                nameOnAccount = "Alice",
+                accountType = "Checking",
+                accountNumber = "000123",
+                routingNumber = "021000021",
+                branchNumber = "007",
+                pin = "0042",
+                swiftCode = "BANKUS33",
+                iban = "DE89370400440532013000",
+                bankContactPhone = "+1 555 0100",
+            ),
+        )
+
+        val item = exportedItem(cipher)
+        assertEquals(6, item.getValue("type").jsonPrimitive.content.toInt())
+        val bankAccount = item.getValue("bankAccount").jsonObject
+        assertEquals(
+            mapOf(
+                "bankName" to "Bank",
+                "nameOnAccount" to "Alice",
+                "accountType" to "Checking",
+                "accountNumber" to "000123",
+                "routingNumber" to "021000021",
+                "branchNumber" to "007",
+                "pin" to "0042",
+                "swiftCode" to "BANKUS33",
+                "iban" to "DE89370400440532013000",
+                "bankContactPhone" to "+1 555 0100",
+            ),
+            bankAccount.mapValues { (_, value) -> value.jsonPrimitive.content },
+        )
+        assertEquals(false, "secureNote" in item)
+    }
+
+    @Test
+    fun `exports a driver's license as type 7 with every member`() {
+        val cipher = createSecret(
+            id = "cipher",
+            type = DSecret.Type.DriversLicense,
+        ).copy(
+            driversLicense = DSecret.DriversLicense(
+                firstName = "Dana",
+                middleName = "Q",
+                lastName = "Example",
+                dateOfBirth = "1990-01-02",
+                licenseNumber = "DL123456",
+                issuingCountry = "US",
+                issuingState = "OR",
+                issueDate = "02.01.2020",
+                expirationDate = "2030-01-02",
+                issuingAuthority = "DMV",
+                licenseClass = "C",
+            ),
+        )
+
+        val item = exportedItem(cipher)
+        assertEquals(7, item.getValue("type").jsonPrimitive.content.toInt())
+        val driversLicense = item.getValue("driversLicense").jsonObject
+        assertEquals(
+            mapOf(
+                "firstName" to "Dana",
+                "middleName" to "Q",
+                "lastName" to "Example",
+                "dateOfBirth" to "1990-01-02",
+                "licenseNumber" to "DL123456",
+                "issuingCountry" to "US",
+                "issuingState" to "OR",
+                "issueDate" to "02.01.2020",
+                "expirationDate" to "2030-01-02",
+                "issuingAuthority" to "DMV",
+                "licenseClass" to "C",
+            ),
+            driversLicense.mapValues { (_, value) -> value.jsonPrimitive.content },
+        )
+        assertEquals(false, "secureNote" in item)
+        assertEquals(false, "identity" in item)
+    }
+
+    @Test
+    fun `exports a passport as type 8 with every member`() {
+        val cipher = createSecret(
+            id = "cipher",
+            type = DSecret.Type.Passport,
+        ).copy(
+            passport = DSecret.Passport(
+                surname = "Holder",
+                givenName = "Fixture",
+                dateOfBirth = "1988-07-09",
+                sex = "X",
+                birthPlace = "Fixture City",
+                nationality = "Dutch",
+                issuingCountry = "NL",
+                passportNumber = "0F1234567",
+                passportType = "P",
+                nationalIdentificationNumber = "000123456",
+                issuingAuthority = "Fixture Passport Office",
+                issueDate = "07.06.2022",
+                expirationDate = "2032-06-07",
+            ),
+        )
+
+        val item = exportedItem(cipher)
+        assertEquals(8, item.getValue("type").jsonPrimitive.content.toInt())
+        val passport = item.getValue("passport").jsonObject
+        assertEquals(
+            mapOf(
+                "surname" to "Holder",
+                "givenName" to "Fixture",
+                "dateOfBirth" to "1988-07-09",
+                "sex" to "X",
+                "birthPlace" to "Fixture City",
+                "nationality" to "Dutch",
+                "issuingCountry" to "NL",
+                "passportNumber" to "0F1234567",
+                "passportType" to "P",
+                "nationalIdentificationNumber" to "000123456",
+                "issuingAuthority" to "Fixture Passport Office",
+                "issueDate" to "07.06.2022",
+                "expirationDate" to "2032-06-07",
+            ),
+            passport.mapValues { (_, value) -> value.jsonPrimitive.content },
+        )
+        assertEquals(false, "secureNote" in item)
+        assertEquals(false, "identity" in item)
+        assertEquals(false, "driversLicense" in item)
+    }
+
+    @Test
     fun `exports null fields when there are no user fields or links`() {
         assertEquals(
             JsonNull,
@@ -185,7 +436,10 @@ class JsonExportServiceImplTest {
         )
     }
 
-    private fun exportedFields(cipher: DSecret) = json
+    private fun exportedFields(cipher: DSecret) = exportedItem(cipher)
+        .getValue("fields")
+
+    private fun exportedItem(cipher: DSecret) = json
         .parseToJsonElement(
             service.export(
                 organizations = emptyList(),
@@ -199,7 +453,26 @@ class JsonExportServiceImplTest {
         .jsonArray
         .single()
         .jsonObject
-        .getValue("fields")
+
+    private fun passkey(
+        credentialId: String,
+        prfSecret: String?,
+    ) = DSecret.Login.Fido2Credentials(
+        credentialId = credentialId,
+        keyType = "public-key",
+        keyAlgorithm = "ECDSA",
+        keyCurve = "P-256",
+        keyValue = "AQID",
+        rpId = "example.com",
+        rpName = null,
+        counter = 0,
+        userHandle = null,
+        userName = null,
+        userDisplayName = null,
+        discoverable = true,
+        creationDate = Instant.fromEpochSeconds(0),
+        prfSecret = prfSecret,
+    )
 
     private fun JsonObject.toExportedField() = ExportedField(
         type = getValue("type").jsonPrimitive.content.toInt(),
@@ -219,3 +492,6 @@ private const val OTHER_REMOTE_ID = "c0eebc99-9c0b-4ef8-bb6d-6bb9bd380a13"
 private const val PRIVATE_KEY_ARMORED = "-----BEGIN PGP PRIVATE KEY BLOCK-----"
 private const val PUBLIC_KEY_ARMORED = "-----BEGIN PGP PUBLIC KEY BLOCK-----"
 private const val FINGERPRINT = "0123456789ABCDEF"
+private const val CERTIFICATE = "ssh-ed25519-cert-v01@openssh.com AAAA user@example.com"
+
+private const val UNSUPPORTED_TOTP = "otpauth://totp/Example?secret=JBSWY3DPEHPK3PXP&digits=10"

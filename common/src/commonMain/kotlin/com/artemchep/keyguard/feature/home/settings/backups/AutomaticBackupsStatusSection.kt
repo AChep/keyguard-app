@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Backup
@@ -21,17 +20,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.ShapeState
 import com.artemchep.keyguard.common.service.backup.BackupConfig
 import com.artemchep.keyguard.common.service.backup.BackupRunProgress
 import com.artemchep.keyguard.common.service.backup.BackupRunProgressDetails
 import com.artemchep.keyguard.common.service.backup.BackupStatus
-import com.artemchep.keyguard.common.service.backup.BackupStep
+import com.artemchep.keyguard.common.service.backup.failedOnPendingEncryptionUpgrade
 import com.artemchep.keyguard.common.usecase.DateFormatter
 import com.artemchep.keyguard.feature.filepicker.humanReadableByteCountSI
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
@@ -47,7 +49,7 @@ import com.artemchep.keyguard.ui.theme.combineAlpha
 import com.artemchep.keyguard.ui.util.HorizontalDivider
 import org.jetbrains.compose.resources.stringResource
 
-internal fun LazyListScope.automaticBackupsStatusSummary(
+internal fun AutomaticBackupsListScope.automaticBackupsStatusSummary(
     key: String,
     config: BackupConfig,
     status: BackupStatus,
@@ -366,6 +368,10 @@ private fun backupStatusText(
 ): String = when {
     status.currentRun != null -> backupRunProgressText(status.currentRun)
 
+    status.failedOnPendingEncryptionUpgrade -> stringResource(
+        Res.string.pref_item_automatic_backups_status_upgrade_pending_text,
+    )
+
     status.lastErrorMessage != null -> stringResource(
         Res.string.pref_item_automatic_backups_status_error_text,
         status.lastErrorMessage.orEmpty(),
@@ -440,31 +446,17 @@ private fun BackupProgressFooter(
 private fun backupRunProgressText(
     progress: BackupRunProgress,
 ): String {
-    val step = backupStepText(progress.step)
+    val step = stringResource(progress.step.titleRes())
     val details = backupProgressDetailsText(progress.details)
     return if (details != null) {
         stringResource(
-            Res.string.pref_item_automatic_backups_status_running_text_with_progress,
+            Res.string.backup_step_with_progress,
             step,
             details,
         )
     } else {
         step
     }
-}
-
-@Composable
-private fun backupStepText(
-    step: BackupStep,
-): String = when (step) {
-    BackupStep.Preparing -> stringResource(Res.string.pref_item_automatic_backups_step_preparing)
-    BackupStep.OpeningRepository -> stringResource(Res.string.pref_item_automatic_backups_step_opening_repository)
-    BackupStep.ExportingVault -> stringResource(Res.string.pref_item_automatic_backups_step_exporting_vault)
-    BackupStep.ScanningAttachments -> stringResource(Res.string.pref_item_automatic_backups_step_scanning_attachments)
-    BackupStep.BackingUpAttachments -> stringResource(Res.string.pref_item_automatic_backups_step_backing_up_attachments)
-    BackupStep.WritingIndex -> stringResource(Res.string.pref_item_automatic_backups_step_writing_index)
-    BackupStep.WritingSnapshot -> stringResource(Res.string.pref_item_automatic_backups_step_writing_snapshot)
-    BackupStep.ApplyingRetention -> stringResource(Res.string.pref_item_automatic_backups_step_applying_retention)
 }
 
 @Composable
@@ -481,7 +473,7 @@ private fun backupProgressDetailsText(
             ?.let(::humanReadableByteCountSI)
             ?: "--"
         return stringResource(
-            Res.string.pref_item_automatic_backups_progress_bytes,
+            Res.string.backup_progress_bytes,
             downloadedText,
             totalText,
         )
@@ -491,7 +483,7 @@ private fun backupProgressDetailsText(
     val items = details.itemsTotal
     return if (processed != null && items != null && items > 0) {
         stringResource(
-            Res.string.pref_item_automatic_backups_progress_items,
+            Res.string.backup_progress_items,
             processed,
             items,
         )
@@ -518,4 +510,59 @@ private fun BackupRunProgressDetails.progressPercentage(): Float? {
     }
 
     return null
+}
+
+@Composable
+private fun AutomaticBackupsStatusPreview(status: BackupStatus, expanded: Boolean = false) {
+    AutomaticBackupsPreview {
+        AutomaticBackupsStatusPanel(
+            config = AutomaticBackupsPreviewData.config.copy(enabled = true),
+            status = status,
+            dateFormatter = AutomaticBackupsPreviewData.dateFormatter,
+            configExpanded = remember { mutableStateOf(expanded) },
+            statusExpanded = remember { mutableStateOf(expanded) },
+        )
+    }
+}
+
+@Preview(name = "Status — no backup", group = "Backup settings", widthDp = 390)
+@Composable
+internal fun AutomaticBackupsStatusEmptyPreview() {
+    AutomaticBackupsStatusPreview(BackupStatus())
+}
+
+@Preview(name = "Status — success", group = "Backup settings", widthDp = 390)
+@Composable
+internal fun AutomaticBackupsStatusSuccessPreview() {
+    AutomaticBackupsStatusPreview(AutomaticBackupsPreviewData.success)
+}
+
+@Preview(name = "Status — failure", group = "Backup settings", widthDp = 390)
+@Composable
+internal fun AutomaticBackupsStatusFailurePreview() {
+    AutomaticBackupsStatusPreview(AutomaticBackupsPreviewData.failure)
+}
+
+@Preview(name = "Status — skipped", group = "Backup settings", widthDp = 390)
+@Composable
+internal fun AutomaticBackupsStatusSkippedPreview() {
+    AutomaticBackupsStatusPreview(AutomaticBackupsPreviewData.skipped)
+}
+
+@Preview(name = "Status — attachment progress", group = "Backup settings", widthDp = 390)
+@Composable
+internal fun AutomaticBackupsStatusRunningPreview() {
+    AutomaticBackupsStatusPreview(AutomaticBackupsPreviewData.running)
+}
+
+@Preview(name = "Status — preparing", group = "Backup settings", widthDp = 390)
+@Composable
+internal fun AutomaticBackupsStatusPreparingPreview() {
+    AutomaticBackupsStatusPreview(AutomaticBackupsPreviewData.preparing)
+}
+
+@Preview(name = "Status — expanded details", group = "Backup settings", widthDp = 390)
+@Composable
+internal fun AutomaticBackupsStatusExpandedPreview() {
+    AutomaticBackupsStatusPreview(AutomaticBackupsPreviewData.success, expanded = true)
 }

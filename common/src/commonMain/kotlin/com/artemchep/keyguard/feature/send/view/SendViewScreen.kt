@@ -366,16 +366,17 @@ private fun RowScope.VaultViewTitleActions(
                     .minimumInteractiveComponentSize(),
             )
         }
-        IconButton(
-            onClick = {
-                state.content.onEdit?.invoke()
-            },
-            enabled = state.content.onEdit != null,
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Edit,
-                contentDescription = null,
-            )
+        // A send that can not be changed at all has no edit button.
+        val onEdit = state.content.onEdit
+        if (onEdit != null) {
+            IconButton(
+                onClick = onEdit,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Edit,
+                    contentDescription = null,
+                )
+            }
         }
         OptionsButton(
             actions = state.content.actions,

@@ -11,10 +11,11 @@ import com.artemchep.keyguard.common.model.UsernameVariation2
 import com.artemchep.keyguard.common.usecase.CopyText
 import com.artemchep.keyguard.feature.auth.common.SwitchFieldModel
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
-import com.artemchep.keyguard.feature.filepicker.FilePickerResult
+import com.artemchep.keyguard.feature.filepicker.FileDrop
 import com.artemchep.keyguard.feature.home.vault.add.GpgKeyDecor2Brr
 import com.artemchep.keyguard.feature.home.vault.add.KeyPairDecor2Brr
 import com.artemchep.keyguard.feature.home.vault.model.VaultItemPresentation
+import com.artemchep.keyguard.feature.tags.TagsFieldModel
 import com.artemchep.keyguard.ui.ContextItem
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -23,11 +24,6 @@ import kotlinx.datetime.LocalDateTime
 
 sealed interface AddStateItem {
     val id: String
-
-    data class FileDrop(
-        val text: String,
-        val onFileDrop: (FilePickerResult) -> Unit,
-    )
 
     interface HasOptions<T> {
         val options: ImmutableList<ContextItem>
@@ -157,6 +153,8 @@ sealed interface AddStateItem {
 
     data class Url<Request>(
         override val id: String,
+        /** The icon, or `null` for the one of a website. */
+        val leading: (@Composable RowScope.() -> Unit)? = null,
         override val options: ImmutableList<ContextItem> = persistentListOf(),
         override val state: LocalStateItem<State, Request>,
     ) : AddStateItem, HasOptions<Url<*>>, HasState<Url.State, Request> {
@@ -169,6 +167,9 @@ sealed interface AddStateItem {
         data class State(
             override val options: ImmutableList<ContextItem> = persistentListOf(),
             val text: TextFieldModel,
+            /** The label, or `null` for the one of a URI. */
+            val label: String? = null,
+            val placeholder: String? = null,
             val matchType: DSecret.Uri.MatchType? = null,
             val matchTypeTitle: String? = null,
         ) : HasOptions<State> {
@@ -254,30 +255,11 @@ sealed interface AddStateItem {
         }
     }
 
-    data class Tag<Request>(
+    @Stable
+    data class Tags<Request>(
         override val id: String,
-        override val options: ImmutableList<ContextItem> = persistentListOf(),
-        override val state: LocalStateItem<State, Request>,
-    ) : AddStateItem, HasOptions<Tag<*>>, HasState<Tag.State, Request> {
-        override fun withOptions(
-            options: ImmutableList<ContextItem>,
-        ) = copy(
-            options = options,
-        )
-
-        sealed interface State : HasOptions<State> {
-            data class Text(
-                override val options: ImmutableList<ContextItem> = persistentListOf(),
-                val text: TextFieldModel,
-            ) : State {
-                override fun withOptions(
-                    options: ImmutableList<ContextItem>,
-                ) = copy(
-                    options = options,
-                )
-            }
-        }
-    }
+        override val state: LocalStateItem<TagsFieldModel, Request>,
+    ) : AddStateItem, HasState<TagsFieldModel, Request>
 
     data class Note<Request>(
         override val id: String,
@@ -337,6 +319,27 @@ sealed interface AddStateItem {
             val month: TextFieldModel,
             val year: TextFieldModel,
             val onClick: () -> Unit,
+        )
+    }
+
+    /**
+     * A full date stored as text, picked with a date picker.
+     */
+    data class Date<Request>(
+        override val id: String,
+        override val state: LocalStateItem<State, Request>,
+        val label: String,
+    ) : AddStateItem, HasState<Date.State, Request> {
+        companion object;
+
+        data class State(
+            /** The stored text, kept verbatim. */
+            val value: TextFieldModel,
+            /** The formatted date, or the stored text if it is not a full date. */
+            val text: String,
+            val onClick: () -> Unit,
+            /** Empties the value, `null` if it is already empty. */
+            val onClear: (() -> Unit)?,
         )
     }
 

@@ -7,14 +7,14 @@ use crate::{
 };
 use anyhow::Result;
 use keyguard_cli_protocol::{
-    browser::{BrowserRequest, Status},
+    browser::{BrowserRequest, Channel, Status},
     frame::{read_browser_frame, read_frame, write_browser_frame, write_frame},
     public::PublicFrameRef,
     socket::client_socket,
     transport::{self, BoxStream},
 };
 use std::{
-    path::{Path, PathBuf},
+    path::PathBuf,
     sync::{
         Arc,
         atomic::{AtomicU64, Ordering},
@@ -39,28 +39,35 @@ const SOCKET_WAIT: Duration = Duration::from_secs(3);
 pub(crate) struct Host {
     /// The extension, as its browser names it.
     pub(crate) origin: String,
-    /// The CLI agent's socket. Without one, the host finds it as the CLI
-    /// does: `KEYGUARD_CLI_SOCKET`, then the platform's default.
+    /// The agent's socket next to this copy of the host in a Flatpak
+    /// sandbox, which the host tries first.
+    pub(crate) copy_socket: Option<CopySocket>,
+    /// The CLI agent's socket, tried after `copy_socket`, if any. Without
+    /// one, the host finds it as the CLI does: `KEYGUARD_CLI_SOCKET`, then
+    /// the platform's default.
     pub(crate) socket: Option<PathBuf>,
-    /// Whether to wait up to [`SOCKET_WAIT`] for `socket`, rather than
-    /// report the app as unavailable at once.
-    pub(crate) wait_for_socket: bool,
     /// The wait before the next attempt to connect.
     pub(crate) retry: Duration,
 }
 
+/// The agent's socket next to a copy of the host, and the copy's channel.
+/// The agent listens there soon after the copy appears.
+pub(crate) struct CopySocket {
+    pub(crate) path: PathBuf,
+    pub(crate) channel: Channel,
+}
+
 impl Host {
     pub(crate) fn new(origin: String) -> Self {
-        // A copy in a Flatpak browser's sandbox reaches the agent only next
-        // to itself. The agent listens there soon after the copy appears.
         #[cfg(target_os = "linux")]
-        let socket = crate::flatpak::current_flatpak_browser_socket();
+        let copy_socket = crate::flatpak::current_flatpak_browser_socket()
+            .map(|(path, channel)| CopySocket { path, channel });
         #[cfg(not(target_os = "linux"))]
-        let socket = None;
+        let copy_socket = None;
         Self {
             origin,
-            wait_for_socket: socket.is_some(),
-            socket,
+            copy_socket,
+            socket: None,
             retry: Duration::from_secs(2),
         }
     }
@@ -78,23 +85,28 @@ where
     let mut extension = Extension::spawn(stdin);
     let mut reporter = Reporter::default();
     loop {
-        let Some(opened) = extension.drop_while(open(host)).await? else {
+        let mut tried = Vec::new();
+        let Some(opened) = extension.drop_while(open(host, &mut tried)).await? else {
             return Ok(());
         };
         match opened {
             Ok(app) => {
                 // Before `ready`: the frames sent in reply belong to the new session.
                 extension.start_session();
-                reporter.report(&mut stdout, Status::Ready).await?;
+                reporter.report(&mut stdout, Status::Ready, &[]).await?;
                 if relay(app, &mut extension, &mut stdout).await? == Closed::Browser {
                     return Ok(());
                 }
                 // The frames that come from now on are dropped.
                 extension.end_session();
-                reporter.report(&mut stdout, Status::AppUnavailable).await?;
+                // The socket of the session is the last one tried.
+                let session = &tried[tried.len() - 1..];
+                reporter
+                    .report(&mut stdout, Status::AppUnavailable, session)
+                    .await?;
             }
             Err(status) => {
-                reporter.report(&mut stdout, status).await?;
+                reporter.report(&mut stdout, status, &tried).await?;
                 if matches!(status, Status::UnverifiedHost | Status::UpdateRequired) {
                     return Ok(());
                 }
@@ -107,11 +119,11 @@ where
     }
 }
 
-/// Connects to the agent and opens the stream of the extension.
-async fn open(host: &Host) -> Result<BoxStream, Status> {
+/// Connects to the agent and opens the stream of the extension. Adds the
+/// sockets that it tries to `tried`, in order.
+async fn open(host: &Host, tried: &mut Vec<PathBuf>) -> Result<BoxStream, Status> {
     let open = async {
-        let socket = client_socket(host.socket.clone()).ok()?;
-        let mut app = connect(host, &socket).await?;
+        let mut app = connect(host, tried).await?;
         let request = BrowserRequest {
             origin: host.origin.clone(),
             host_revision: HOST_REVISION,
@@ -128,19 +140,33 @@ async fn open(host: &Host) -> Result<BoxStream, Status> {
     }
 }
 
-/// Connects to the agent at `socket`, trying again for a while if the host
-/// waits for it.
-async fn connect(host: &Host, socket: &Path) -> Option<BoxStream> {
-    let deadline = tokio::time::Instant::now() + SOCKET_WAIT;
-    loop {
-        match transport::connect(socket, None).await {
-            Ok(app) => return Some(app),
-            Err(_) if host.wait_for_socket && tokio::time::Instant::now() < deadline => {
-                tokio::time::sleep(Duration::from_millis(250)).await;
+/// Connects to the agent, adding each socket that it tries to `tried`: the
+/// copy's socket while it appears within [`SOCKET_WAIT`], then the CLI
+/// agent's socket.
+async fn connect(host: &Host, tried: &mut Vec<PathBuf>) -> Option<BoxStream> {
+    if let Some(copy) = &host.copy_socket {
+        tried.push(copy.path.clone());
+        let deadline = tokio::time::Instant::now() + SOCKET_WAIT;
+        loop {
+            if let Ok(app) = transport::connect(&copy.path, None).await {
+                return Some(app);
             }
-            Err(_) => return None,
+            if tokio::time::Instant::now() >= deadline {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(250)).await;
+        }
+        // The sandbox may reach the CLI agent's socket instead, as when the
+        // user shares it with the browser or sets `KEYGUARD_CLI_SOCKET`. On
+        // Linux, the CLI's lookup can't tell the channels apart, so only the
+        // release channel's copy tries it.
+        if copy.channel != Channel::Production {
+            return None;
         }
     }
+    let socket = client_socket(host.socket.clone()).ok()?;
+    tried.push(socket.clone());
+    transport::connect(&socket, None).await.ok()
 }
 
 #[derive(PartialEq, Eq)]
@@ -281,18 +307,34 @@ impl Extension {
 struct Reporter(Option<Status>);
 
 impl Reporter {
+    /// Reports `status`. The log names `sockets` with
+    /// [`Status::AppUnavailable`]: those the host tried, or the one whose
+    /// session ended.
     async fn report<W: AsyncWrite + Unpin>(
         &mut self,
         stdout: &mut W,
         status: Status,
+        sockets: &[PathBuf],
     ) -> Result<()> {
         if status != Status::Ready && self.0 == Some(status) {
             return Ok(());
         }
         self.0 = Some(status);
-        crate::log(status.as_str());
+        crate::log(&log_line(status, sockets));
         write_message(stdout, &Outgoing::Status { status }).await
     }
+}
+
+/// The line that the log gets for `status`, see [`Reporter::report`].
+fn log_line(status: Status, sockets: &[PathBuf]) -> String {
+    if status != Status::AppUnavailable || sockets.is_empty() {
+        return status.as_str().to_owned();
+    }
+    let sockets: Vec<_> = sockets
+        .iter()
+        .map(|socket| socket.display().to_string())
+        .collect();
+    format!("{} (socket: {})", status.as_str(), sockets.join(", then "))
 }
 
 #[cfg(test)]
@@ -332,9 +374,24 @@ mod tests {
         fn start(socket: PathBuf) -> Self {
             Self::spawn(Host {
                 origin: ORIGIN.into(),
+                copy_socket: None,
                 socket: Some(socket),
-                wait_for_socket: false,
                 retry: Duration::from_millis(10),
+            })
+        }
+
+        /// Starts a host whose copy of `channel` has the socket `copy`,
+        /// and the CLI agent's socket `cli`.
+        #[cfg(unix)]
+        fn with_copy(copy: PathBuf, channel: Channel, cli: PathBuf) -> Self {
+            Self::spawn(Host {
+                origin: ORIGIN.into(),
+                copy_socket: Some(CopySocket {
+                    path: copy,
+                    channel,
+                }),
+                socket: Some(cli),
+                retry: Duration::from_secs(60),
             })
         }
 
@@ -576,6 +633,28 @@ mod tests {
         assert_eq!(timeout(extension.next()).await.unwrap(), None);
     }
 
+    #[test]
+    fn the_log_names_the_sockets_of_an_absent_app() {
+        let sockets = [
+            PathBuf::from("/home/me/copy.sock"),
+            PathBuf::from("/run/user/1000/keyguard/cli.sock"),
+        ];
+        assert_eq!(
+            log_line(Status::AppUnavailable, &sockets),
+            "app_unavailable (socket: /home/me/copy.sock, then /run/user/1000/keyguard/cli.sock)"
+        );
+        assert_eq!(
+            log_line(Status::AppUnavailable, &sockets[..1]),
+            "app_unavailable (socket: /home/me/copy.sock)"
+        );
+        assert_eq!(log_line(Status::AppUnavailable, &[]), "app_unavailable");
+        assert_eq!(log_line(Status::Ready, &sockets), "ready");
+        assert_eq!(
+            log_line(Status::IntegrationDisabled, &sockets),
+            "integration_disabled"
+        );
+    }
+
     #[tokio::test]
     async fn a_missing_socket_is_an_absent_app() {
         let directory = tempfile::tempdir().unwrap();
@@ -641,12 +720,11 @@ mod tests {
         async fn a_host_that_waits_for_its_socket_connects_once_it_appears() {
             let directory = tempfile::tempdir().unwrap();
             let socket = directory.path().join("s");
-            let mut browser = Browser::spawn(Host {
-                origin: ORIGIN.into(),
-                socket: Some(socket.clone()),
-                wait_for_socket: true,
-                retry: Duration::from_secs(60),
-            });
+            let mut browser = Browser::with_copy(
+                socket.clone(),
+                Channel::Production,
+                directory.path().join("absent"),
+            );
             tokio::time::sleep(Duration::from_millis(600)).await;
             let agent = Agent {
                 listener: UnixListener::bind(&socket).unwrap(),
@@ -656,6 +734,47 @@ mod tests {
             let _app = agent.answer(json!({"ok":true})).await;
             // Not `app_unavailable` first.
             assert_eq!(browser.receive_status().await, "ready");
+            browser.close().await.unwrap();
+        }
+
+        #[tokio::test]
+        async fn a_host_whose_copy_socket_stays_absent_tries_the_cli_socket() {
+            let agent = Agent::new();
+            let absent = agent.socket.with_file_name("absent");
+            let mut browser = Browser::with_copy(absent, Channel::Production, agent.socket.clone());
+            let started = Instant::now();
+            let _app = agent.answer(json!({"ok":true})).await;
+            // Only once the wait for the copy's socket is over.
+            assert!(started.elapsed() >= SOCKET_WAIT);
+            assert_eq!(browser.receive_status().await, "ready");
+            browser.close().await.unwrap();
+        }
+
+        #[tokio::test]
+        async fn a_development_copy_never_tries_the_cli_socket() {
+            let release = Agent::new();
+            let absent = release.socket.with_file_name("absent");
+            let mut browser = Browser::with_copy(absent, Channel::Dev, release.socket.clone());
+            assert_eq!(browser.receive_status().await, "app_unavailable");
+            let accepted =
+                tokio::time::timeout(Duration::from_millis(100), release.listener.accept()).await;
+            assert!(accepted.is_err(), "{accepted:?}");
+            browser.close().await.unwrap();
+        }
+
+        #[tokio::test]
+        async fn a_copy_socket_that_refuses_is_not_followed_by_the_cli_socket() {
+            let copy = Agent::new();
+            let cli = Agent::new();
+            let mut browser =
+                Browser::with_copy(copy.socket.clone(), Channel::Production, cli.socket.clone());
+            let _app = copy
+                .answer(json!({"ok":false,"error":"integration_disabled"}))
+                .await;
+            assert_eq!(browser.receive_status().await, "integration_disabled");
+            let accepted =
+                tokio::time::timeout(Duration::from_millis(100), cli.listener.accept()).await;
+            assert!(accepted.is_err(), "{accepted:?}");
             browser.close().await.unwrap();
         }
 

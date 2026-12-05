@@ -49,8 +49,15 @@ The host also reports its connection to the app:
 ```
 
 To connect, the host opens the CLI agent's socket, found as the `keyguard` CLI
-finds it (`KEYGUARD_CLI_SOCKET`, then the platform default). Frames on that socket
-are a 32-bit big-endian length, then the bytes. The host sends one JSON frame:
+finds it (`KEYGUARD_CLI_SOCKET`, then the platform default). A copy of the host
+in a Flatpak sandbox first opens `keyguard-browser-host.sock` next to itself,
+or `keyguard-browser-host-dev.sock` for the copy `keyguard-browser-host-dev`.
+It waits up to 3 seconds for that socket to accept a connection. If it never
+does, the release copy uses the CLI's lookup, and the development copy reports
+`app_unavailable`. Once the socket accepts, the host doesn't fall back, whatever
+the agent answers. A host under `/app`, which Keyguard's own Flatpak bundles,
+uses only the CLI's lookup. Frames on that socket are a 32-bit big-endian
+length, then the bytes. The host sends one JSON frame:
 
 ```json
 { "type": "browser", "origin": "<origin>", "hostRevision": 1 }

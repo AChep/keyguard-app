@@ -17,11 +17,18 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.io.IOException
+import java.security.GeneralSecurityException
 
 /**
  * Serializes the one-time creation of the AndroidKeyStore master key and the shared
  * Tink keyset that every secure DataStore depends on, and recovers from undecryptable
  * state by wiping and recreating it (rather than bricking the app).
+ *
+ * A Keystore outage can look like lost key material. Before a global wipe the
+ * Keystore must answer right after the first evidence, the initialization runs once
+ * more, and the wipe deletes the Keystore entry first, so an outage that is still
+ * going on fails it before any file is touched.
  *
  * A failure of one store's payload never disables the others, and a failure is never
  * latched permanently: the next access retries from scratch.
@@ -226,6 +233,33 @@ internal class SecureStorageCoordinator(
 
     private suspend fun initializeKeyMaterial(allowGlobalWipe: Boolean): String {
         var wiped = false
+        var rechecked = false
+
+        /**
+         * Acts on evidence that the key material is lost. Returns `true` when the
+         * initialization must run once more before anything is wiped.
+         */
+        suspend fun onWipeEvidence(cause: Throwable?): Boolean {
+            if (wiped) {
+                throw SecureStorageInitializationException(cause)
+            }
+            if (!rechecked) {
+                // Lookups report a key as missing while the Keystore is down: trust the
+                // evidence only if the Keystore answers, then gather it once more.
+                runKeystoreStep(failureState = "keystore_unreachable") {
+                    artifacts.requireKeystoreReachable()
+                }
+                rechecked = true
+                return true
+            }
+            wipeAllForRecovery(
+                allowGlobalWipe = allowGlobalWipe,
+                cause = cause,
+            )
+            wiped = true
+            return false
+        }
+
         while (true) {
             try {
                 val inventory = runStage(SecureStorageStage.ARTIFACT_INVENTORY) {
@@ -238,14 +272,7 @@ internal class SecureStorageCoordinator(
                         "stage=artifact_inventory undecryptable inventory=$inventory",
                         LogLevel.WARNING,
                     )
-                    if (wiped) {
-                        throw SecureStorageInitializationException()
-                    }
-                    wipeAllForRecovery(
-                        allowGlobalWipe = allowGlobalWipe,
-                        cause = null,
-                    )
-                    wiped = true
+                    if (onWipeEvidence(cause = null)) continue
                 }
 
                 val masterKeyAlias =
@@ -258,14 +285,7 @@ internal class SecureStorageCoordinator(
                 log("state=ready", LogLevel.INFO)
                 return masterKeyAlias
             } catch (expectedWipe: WipeRequiredException) {
-                if (wiped) {
-                    throw SecureStorageInitializationException(expectedWipe.failure)
-                }
-                wipeAllForRecovery(
-                    allowGlobalWipe = allowGlobalWipe,
-                    cause = expectedWipe.failure,
-                )
-                wiped = true
+                onWipeEvidence(cause = expectedWipe.failure)
             }
         }
     }
@@ -318,6 +338,36 @@ internal class SecureStorageCoordinator(
             log("state=cold_start_required", LogLevel.ERROR)
             throw SecureStorageColdStartRequiredException(cause)
         }
-        artifacts.wipeAll()
+        runKeystoreStep(failureState = "wipe_failed") {
+            artifacts.wipeAll()
+        }
+    }
+
+    /**
+     * Runs a step that talks to the Keystore and reports its failures as
+     * [SecureStorageInitializationException], so callers degrade instead of crashing.
+     * [IllegalStateException] is what the platform throws when the Keystore service
+     * is not registered at all.
+     */
+    private suspend fun runKeystoreStep(
+        failureState: String,
+        block: suspend () -> Unit,
+    ) {
+        val failure: Exception =
+            try {
+                block()
+                return
+            } catch (e: CancellationException) {
+                // A subclass of IllegalStateException; must propagate untouched.
+                throw e
+            } catch (e: IOException) {
+                e
+            } catch (e: GeneralSecurityException) {
+                e
+            } catch (e: IllegalStateException) {
+                e
+            }
+        log("state=$failureState", LogLevel.ERROR)
+        throw SecureStorageInitializationException(failure)
     }
 }

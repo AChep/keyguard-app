@@ -3,6 +3,8 @@ package com.artemchep.keyguard.feature.home.settings.backups
 import androidx.compose.runtime.Composable
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.service.backup.BackupConfigRepository
+import com.artemchep.keyguard.common.service.backup.isBackupAvailable
+import com.artemchep.keyguard.common.service.googledrive.GoogleDriveAuthService
 import com.artemchep.keyguard.common.usecase.TestBackupLocation
 import com.artemchep.keyguard.common.util.flow.EventFlow
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
@@ -25,18 +27,20 @@ internal fun produceAutomaticBackupsSetupState(): Loadable<AutomaticBackupsSetup
     with(currentKoinScope()) {
         val repository = get<BackupConfigRepository>()
         val testLocation = get<TestBackupLocation>()
+        val isGoogleDriveAvailable = get<GoogleDriveAuthService>().isBackupAvailable
         produceScreenState(
             key = "automatic_backups_setup",
             initial = Loadable.Loading,
-            args = arrayOf(repository, testLocation),
+            args = arrayOf(repository, testLocation, isGoogleDriveAvailable),
         ) {
-            automaticBackupsSetupStateProducer(repository, testLocation)
+            automaticBackupsSetupStateProducer(repository, testLocation, isGoogleDriveAvailable)
         }
     }
 
 private suspend fun RememberStateFlowScope.automaticBackupsSetupStateProducer(
     repository: BackupConfigRepository,
     testLocation: TestBackupLocation,
+    isGoogleDriveAvailable: Boolean,
 ): Flow<Loadable<AutomaticBackupsSetupState>> {
     val initial = repository.getConfig().first()
     val editor = AutomaticBackupsSetupEditor(
@@ -79,6 +83,7 @@ private suspend fun RememberStateFlowScope.automaticBackupsSetupStateProducer(
                     onChange = editor::setConfirmationPassword.takeIf { enabled },
                 ),
                 filePickerIntentFlow = filePicker,
+                isGoogleDriveAvailable = isGoogleDriveAvailable,
                 onStoreKindChange = editor::selectStore,
                 onLocationClick = ::pickLocation.takeIf { enabled },
                 onIncludeAttachmentsChange = editor::setIncludeAttachments.takeIf { enabled },

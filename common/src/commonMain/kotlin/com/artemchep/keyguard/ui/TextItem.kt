@@ -95,6 +95,7 @@ import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.feature.auth.common.VisibilityState
 import com.artemchep.keyguard.feature.auth.common.VisibilityToggle
 import com.artemchep.keyguard.feature.home.vault.component.surfaceShape
+import com.artemchep.keyguard.feature.navigation.keyboard.toKeyPress
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.LocalWindowId
 import com.artemchep.keyguard.res.Res
@@ -539,7 +540,7 @@ fun FakeFlatTextField(
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Clear,
-                                contentDescription = null,
+                                contentDescription = stringResource(Res.string.text_clear_action),
                             )
                         }
                     }
@@ -750,7 +751,8 @@ fun FlatTextField(
                         }
                     }
                 }
-                if (trailing != null) {
+                val keyboardHint = keyboardOptions.hasKeyboardHint()
+                if (trailing != null || keyboardHint) {
                     Spacer(
                         modifier = Modifier
                             .width(8.dp),
@@ -762,7 +764,12 @@ fun FlatTextField(
                             },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        trailing()
+                        if (keyboardHint) {
+                            PasswordKeyboardHint(
+                                focused = hasFocus,
+                            )
+                        }
+                        trailing?.invoke(this)
                     }
                 }
                 val isNotEmpty = fieldBuffer.value.text.isNotEmpty()
@@ -796,7 +803,7 @@ fun FlatTextField(
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Clear,
-                                contentDescription = null,
+                                contentDescription = stringResource(Res.string.text_clear_action),
                             )
                         }
                     }
@@ -1128,7 +1135,8 @@ fun PlainTextField(
                 .onPreviewKeyEvent { event ->
                     value.selection.collapsed &&
                         event.isCopyKeyDown() &&
-                        keyboardShortcutsService?.handle(windowId, event) == true
+                        event.toKeyPress()
+                            ?.let { keyboardShortcutsService?.handle(windowId, it) } == true
                 }
                 .defaultMinSize(
                     minWidth = TextFieldDefaults.MinWidth,
@@ -1702,3 +1710,8 @@ fun FlatTextFieldBadge(
 private fun defaultLeading(): Boolean = !CurrentPlatform.hasWatch()
 
 private fun defaultClearButton(): Boolean = !CurrentPlatform.hasWatch()
+
+// Caps Lock and the keyboard language do not change PIN digits.
+private fun KeyboardOptions.hasKeyboardHint(): Boolean =
+    keyboardType == KeyboardType.Password &&
+        !CurrentPlatform.hasWatch()

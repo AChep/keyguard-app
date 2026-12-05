@@ -2,8 +2,8 @@ package com.artemchep.keyguard.feature.home.vault.quicksearch
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.input.key.Key
 import com.artemchep.keyguard.common.model.DSecret
+import com.artemchep.keyguard.common.model.GlobalShortcutKey
 import com.artemchep.keyguard.common.usecase.CopyText
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
@@ -184,38 +184,48 @@ internal fun defaultQuickSearchActionType(
 
 internal fun quickSearchPrimaryCopy(
     secret: DSecret,
-): QuickSearchCopyValue? = when {
-    !secret.login?.username.isNullOrEmpty() -> QuickSearchCopyValue(
-        value = secret.login!!.username!!,
-        type = CopyText.Type.USERNAME,
+): QuickSearchCopyValue? {
+    // The number of the card, bank account, driver's license or passport.
+    // The quick search can not ask to confirm the access, so an item that
+    // asks for it offers none.
+    val numberCopy = listOf(
+        QuickSearchCopyValue(secret.card?.number.orEmpty(), CopyText.Type.CARD_NUMBER),
+        QuickSearchCopyValue(secret.bankAccount?.accountNumber.orEmpty(), CopyText.Type.VALUE),
+        QuickSearchCopyValue(secret.driversLicense?.licenseNumber.orEmpty(), CopyText.Type.LICENSE_NUMBER),
+        QuickSearchCopyValue(secret.passport?.passportNumber.orEmpty(), CopyText.Type.PASSPORT_NUMBER),
     )
+        .firstOrNull { it.value.isNotEmpty() }
+        ?.takeUnless { secret.reprompt }
+    return when {
+        !secret.login?.username.isNullOrEmpty() -> QuickSearchCopyValue(
+            value = secret.login!!.username!!,
+            type = CopyText.Type.USERNAME,
+        )
 
-    !secret.card?.number.isNullOrEmpty() && !secret.reprompt -> QuickSearchCopyValue(
-        value = secret.card!!.number!!,
-        type = CopyText.Type.CARD_NUMBER,
-    )
+        numberCopy != null -> numberCopy
 
-    !secret.identity?.email.isNullOrEmpty() -> QuickSearchCopyValue(
-        value = secret.identity!!.email!!,
-        type = CopyText.Type.EMAIL,
-    )
+        !secret.identity?.email.isNullOrEmpty() -> QuickSearchCopyValue(
+            value = secret.identity!!.email!!,
+            type = CopyText.Type.EMAIL,
+        )
 
-    !secret.identity?.phone.isNullOrEmpty() -> QuickSearchCopyValue(
-        value = secret.identity!!.phone!!,
-        type = CopyText.Type.PHONE_NUMBER,
-    )
+        !secret.identity?.phone.isNullOrEmpty() -> QuickSearchCopyValue(
+            value = secret.identity!!.phone!!,
+            type = CopyText.Type.PHONE_NUMBER,
+        )
 
-    !secret.sshKey?.publicKey.isNullOrEmpty() -> QuickSearchCopyValue(
-        value = secret.sshKey!!.publicKey!!,
-        type = CopyText.Type.PUBLIC_KEY,
-    )
+        !secret.sshKey?.publicKey.isNullOrEmpty() -> QuickSearchCopyValue(
+            value = secret.sshKey!!.publicKey!!,
+            type = CopyText.Type.PUBLIC_KEY,
+        )
 
-    secret.notes.isNotBlank() && !secret.reprompt -> QuickSearchCopyValue(
-        value = secret.notes,
-        type = CopyText.Type.VALUE,
-    )
+        secret.notes.isNotBlank() && !secret.reprompt -> QuickSearchCopyValue(
+            value = secret.notes,
+            type = CopyText.Type.VALUE,
+        )
 
-    else -> null
+        else -> null
+    }
 }
 
 internal fun quickSearchSecretCopy(
@@ -234,6 +244,11 @@ internal fun quickSearchSecretCopy(
         !secret.card?.code.isNullOrEmpty() -> QuickSearchCopyValue(
             value = secret.card!!.code!!,
             type = CopyText.Type.CARD_CVV,
+        )
+
+        !secret.bankAccount?.pin.isNullOrEmpty() -> QuickSearchCopyValue(
+            value = secret.bankAccount!!.pin!!,
+            type = CopyText.Type.VALUE,
         )
 
         !secret.sshKey?.privateKey.isNullOrEmpty() -> QuickSearchCopyValue(
@@ -269,29 +284,29 @@ internal fun quickSearchShortcut(
     actionType: QuickSearchActionType,
 ): KeyShortcut? = when (actionType) {
     QuickSearchActionType.Autotype -> KeyShortcut(
-        key = Key.T,
+        key = GlobalShortcutKey.T,
         isCtrlPressed = true,
     )
 
     QuickSearchActionType.CopyPrimary -> KeyShortcut(
-        key = Key.C,
+        key = GlobalShortcutKey.C,
         isCtrlPressed = true,
     )
 
     QuickSearchActionType.CopySecret -> KeyShortcut(
-        key = Key.C,
+        key = GlobalShortcutKey.C,
         isCtrlPressed = true,
         isShiftPressed = true,
     )
 
     QuickSearchActionType.CopyOtp -> KeyShortcut(
-        key = Key.C,
+        key = GlobalShortcutKey.C,
         isCtrlPressed = true,
         isAltPressed = true,
     )
 
     QuickSearchActionType.OpenInBrowser -> KeyShortcut(
-        key = Key.F,
+        key = GlobalShortcutKey.F,
         isCtrlPressed = true,
         isShiftPressed = true,
     )

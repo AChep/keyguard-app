@@ -1,7 +1,6 @@
 package com.artemchep.keyguard.feature.attachmentpreview
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -21,6 +20,7 @@ import com.artemchep.keyguard.common.model.attachmentPreviewKindByFileName
 import com.artemchep.keyguard.common.model.attachmentPreviewFileExtension
 import com.artemchep.keyguard.common.model.isAttachmentPreviewGzip
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParser
+import com.artemchep.keyguard.common.service.crypto.PemParser
 import com.artemchep.keyguard.common.service.download.DownloadInfoEntity
 import com.artemchep.keyguard.common.service.download.DownloadManager
 import com.artemchep.keyguard.common.service.download.DownloadProgress
@@ -31,13 +31,13 @@ import com.artemchep.keyguard.common.usecase.GetAttachmentPreview
 import com.artemchep.keyguard.crypto.PrivateTemporaryDirProvider
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
-import com.artemchep.keyguard.ui.theme.isDark
 import dev.snipme.highlights.Highlights
 import dev.snipme.highlights.model.BoldHighlight
 import dev.snipme.highlights.model.ColorHighlight
 import dev.snipme.highlights.model.SyntaxLanguage
 import dev.snipme.highlights.model.SyntaxThemes
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.coroutineScope
@@ -70,6 +70,7 @@ fun produceAttachmentPreviewState(
         downloadManager = get(),
         temporaryDirProvider = get(),
         gpgPublicKeyParser = get(),
+        pemParser = get(),
         dateFormatter = get(),
     )
 }
@@ -82,6 +83,7 @@ fun produceAttachmentPreviewState(
     downloadManager: DownloadManager,
     temporaryDirProvider: PrivateTemporaryDirProvider,
     gpgPublicKeyParser: GpgPublicKeyParser,
+    pemParser: PemParser,
     dateFormatter: DateFormatter,
 ): Loadable<AttachmentPreviewState> = produceScreenState(
     key = "attachment_preview:${args.localCipherId}:${args.attachmentId}",
@@ -93,6 +95,7 @@ fun produceAttachmentPreviewState(
         downloadManager,
         temporaryDirProvider,
         gpgPublicKeyParser,
+        pemParser,
         dateFormatter,
     ),
 ) {
@@ -103,6 +106,7 @@ fun produceAttachmentPreviewState(
         downloadManager = downloadManager,
         temporaryDirProvider = temporaryDirProvider,
         gpgPublicKeyParser = gpgPublicKeyParser,
+        pemParser = pemParser,
         dateFormatter = dateFormatter,
     )
 }
@@ -115,12 +119,18 @@ suspend fun RememberStateFlowScope.attachmentPreviewStateProducer(
     downloadManager: DownloadManager,
     temporaryDirProvider: PrivateTemporaryDirProvider,
     gpgPublicKeyParser: GpgPublicKeyParser,
+    pemParser: PemParser,
     dateFormatter: DateFormatter,
 ): Flow<Loadable<AttachmentPreviewState>> {
     val producerScope = this
     val copyText = copier()
     val gpgKeyDecoder = AttachmentPreviewGpgKeyDecoder(
         parser = gpgPublicKeyParser,
+        dateFormatter = dateFormatter,
+        translator = producerScope,
+    )
+    val pemDecoder = AttachmentPreviewPemDecoder(
+        parser = pemParser,
         dateFormatter = dateFormatter,
         translator = producerScope,
     )
@@ -132,44 +142,71 @@ suspend fun RememberStateFlowScope.attachmentPreviewStateProducer(
             downloadManager = downloadManager,
             copyText = copyText,
             gpgKeyDecoder = gpgKeyDecoder,
+            pemDecoder = pemDecoder,
         )
-        val isDark = snapshotFlow { producerScope.colorScheme.isDark }
+        val isDark = producerScope.appearance
+            .map { it.isDark }
+            .distinctUntilChanged()
         val archive = state.content as? AttachmentPreviewContent.Archive
         if (archive != null) {
-            coroutineScope {
-                val session = try {
-                    val tree = withContext(Dispatchers.Default) { archiveTree(archive.source.entries) }
-                    withContext(Dispatchers.Main.immediate) {
-                        AttachmentArchiveSession(
-                            scope = CoroutineScope(this@coroutineScope.coroutineContext + Dispatchers.Main.immediate),
-                            fileName = state.fileName,
-                            archive = archive.source,
-                            copyText = copyText,
-                            gpgKeyDecoder = gpgKeyDecoder,
-                            onError = producerScope::showArchiveError,
-                            temporaryDirProvider = temporaryDirProvider,
-                            tree = tree,
-                        )
-                    }
-                } catch (e: Throwable) {
-                    archive.source.close()
-                    e.throwIfFatalOrCancellation()
-                    emit(Loadable.Ok(state.copy(content = AttachmentPreviewContent.Error(e.toPreviewError()))))
-                    return@coroutineScope
-                }
-                val removeBackHandler = producerScope.interceptBackPress(session.state.map { it.onNavigateBack })
-                try {
-                    emitAll(session.state.withHighlightedCode(isDark))
-                } finally {
-                    removeBackHandler()
-                    withContext(NonCancellable + Dispatchers.Main.immediate) { session.close() }
-                }
-            }
+            emitAll(
+                producerScope.archivePreviewFlow(
+                    state = state,
+                    archive = archive,
+                    isDark = isDark,
+                    copyText = copyText,
+                    gpgKeyDecoder = gpgKeyDecoder,
+                    pemDecoder = pemDecoder,
+                    temporaryDirProvider = temporaryDirProvider,
+                ),
+            )
         } else {
             emit(Loadable.Ok(state))
             if ((state.content as? AttachmentPreviewContent.TextLike)?.code?.canSyntaxHighlight() == true) {
                 emitAll(flowOf(state).withHighlightedCode(isDark))
             }
+        }
+    }
+}
+
+@Suppress("TooGenericExceptionCaught") // Presentation boundary; fatal errors and cancellation are rethrown.
+private fun RememberStateFlowScope.archivePreviewFlow(
+    state: AttachmentPreviewState,
+    archive: AttachmentPreviewContent.Archive,
+    isDark: Flow<Boolean>,
+    copyText: CopyText,
+    gpgKeyDecoder: AttachmentPreviewGpgKeyDecoder,
+    pemDecoder: AttachmentPreviewPemDecoder,
+    temporaryDirProvider: PrivateTemporaryDirProvider,
+): Flow<Loadable<AttachmentPreviewState>> = flow {
+    coroutineScope {
+        val session = try {
+            val tree = withContext(Dispatchers.Default) { archiveTree(archive.source.entries) }
+            withContext(Dispatchers.Main.immediate) {
+                AttachmentArchiveSession(
+                    scope = CoroutineScope(this@coroutineScope.coroutineContext + Dispatchers.Main.immediate),
+                    fileName = state.fileName,
+                    archive = archive.source,
+                    copyText = copyText,
+                    gpgKeyDecoder = gpgKeyDecoder,
+                    pemDecoder = pemDecoder,
+                    onError = ::showArchiveError,
+                    temporaryDirProvider = temporaryDirProvider,
+                    tree = tree,
+                )
+            }
+        } catch (e: Throwable) {
+            archive.source.close()
+            e.throwIfFatalOrCancellation()
+            emit(Loadable.Ok(state.copy(content = AttachmentPreviewContent.Error(e.toPreviewError()))))
+            return@coroutineScope
+        }
+        val removeBackHandler = interceptBackPress(session.state.map { it.onNavigateBack })
+        try {
+            emitAll(session.state.withHighlightedCode(isDark))
+        } finally {
+            removeBackHandler()
+            withContext(NonCancellable + Dispatchers.Main.immediate) { session.close() }
         }
     }
 }
@@ -212,6 +249,7 @@ internal suspend fun createAttachmentPreviewState(
     downloadManager: DownloadManager,
     copyText: CopyText,
     gpgKeyDecoder: AttachmentPreviewGpgKeyDecoder,
+    pemDecoder: AttachmentPreviewPemDecoder,
 ): AttachmentPreviewState {
     canPreviewAttachment(
         fileName = args.fileName,
@@ -253,6 +291,7 @@ internal suspend fun createAttachmentPreviewState(
                     payload.toPreviewContent(
                         copyText = copyText,
                         gpgKeyDecoder = gpgKeyDecoder,
+                        pemDecoder = pemDecoder,
                     )
                 }
             } catch (e: Throwable) {
@@ -316,6 +355,7 @@ internal fun AttachmentPreviewPolicy.toPreviewErrorOrNull(): AttachmentPreviewEr
 private suspend fun AttachmentPreviewPayload.toPreviewContent(
     copyText: CopyText,
     gpgKeyDecoder: AttachmentPreviewGpgKeyDecoder,
+    pemDecoder: AttachmentPreviewPemDecoder,
 ): AttachmentPreviewContent {
     // Check the kind first, so that an unsupported Gzip file is not inflated.
     val kind = attachmentPreviewKindByFileName(fileName)
@@ -327,6 +367,11 @@ private suspend fun AttachmentPreviewPayload.toPreviewContent(
             ZipArchive(previewBytes, maxEntries = AttachmentPreviewLimits.MAX_ARCHIVE_ENTRIES),
         )
         AttachmentPreviewKind.GpgKey -> gpgKeyDecoder.decode(
+            fileName = fileName,
+            bytes = previewBytes,
+            copyText = copyText,
+        )
+        AttachmentPreviewKind.Pem -> pemDecoder.decode(
             fileName = fileName,
             bytes = previewBytes,
             copyText = copyText,
@@ -400,13 +445,13 @@ internal fun decodeTextPreview(
         syntaxLanguage = attachmentPreviewSyntaxLanguageByFileName(fileName),
         annotatedString = AnnotatedString(text),
     )
-    val onCopy = {
+    val copyConcealed: (String) -> Unit = { value ->
         copyText.copy(
-            text = text,
+            text = value,
             hidden = true,
-            type = CopyText.Type.VALUE,
         )
     }
+    val onCopy = { copyConcealed(text) }
     val kind = attachmentPreviewKindByFileName(fileName)
     val table = if (kind == AttachmentPreviewKind.Table) {
         val delimiter = attachmentPreviewTableDelimiter(fileName, text)
@@ -415,11 +460,14 @@ internal fun decodeTextPreview(
         null
     }
     return when {
-        isJson -> AttachmentPreviewContent.Json(
-            code = code,
-            preview = parseAttachmentPreviewJsonBytes(text, bytes, offset, checkCancellation),
-            onCopy = onCopy,
-        )
+        isJson -> parseAttachmentPreviewJsonBytes(text, bytes, offset, checkCancellation).let { preview ->
+            AttachmentPreviewContent.Json(
+                code = code,
+                preview = preview,
+                onCopy = onCopy,
+                onCopyNode = { id -> preview.tree?.copyText(id)?.let(copyConcealed) },
+            )
+        }
 
         kind == AttachmentPreviewKind.Markdown -> AttachmentPreviewContent.Markdown(
             code = code,
@@ -448,7 +496,7 @@ private fun AttachmentPreviewState.withCode(
         is AttachmentPreviewContent.Table -> content.copy(code = code)
         is AttachmentPreviewContent.Json -> content.copy(code = code)
         is AttachmentPreviewContent.Archive,
-        is AttachmentPreviewContent.GpgKey,
+        is AttachmentPreviewContent.Details,
         is AttachmentPreviewContent.Image,
         is AttachmentPreviewContent.Error -> content
     },

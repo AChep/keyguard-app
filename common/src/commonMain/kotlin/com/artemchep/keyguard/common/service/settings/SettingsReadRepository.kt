@@ -5,8 +5,11 @@ import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.model.AllowScreenshots
 import com.artemchep.keyguard.common.model.AppColors
 import com.artemchep.keyguard.common.model.AppFont
+import com.artemchep.keyguard.common.model.AppReleaseCache
 import com.artemchep.keyguard.common.model.AppTheme
+import com.artemchep.keyguard.common.model.AppUpdateLevel
 import com.artemchep.keyguard.common.model.AppVersionLog
+import com.artemchep.keyguard.common.model.AttachmentsOfflineNetwork
 import com.artemchep.keyguard.common.model.AutotypeSpeed
 import com.artemchep.keyguard.common.model.GpgAgentFilter
 import com.artemchep.keyguard.common.model.GpgKeyserverConfig
@@ -112,6 +115,12 @@ interface SettingsReadRepository {
 
     fun getWebDavTransactions(): Flow<Boolean>
 
+    fun getAttachmentsOfflineAll(): Flow<Boolean>
+
+    fun getAttachmentsOfflineMaxSize(): Flow<Long>
+
+    fun getAttachmentsOfflineNetwork(): Flow<AttachmentsOfflineNetwork>
+
     fun getSshAgent(): Flow<Boolean>
 
     fun getSshAgentApprovalWindow(): Flow<Duration>
@@ -130,6 +139,14 @@ interface SettingsReadRepository {
     fun getSshAgentFilter(): Flow<SshAgentFilter>
 
     fun getGpgAgent(): Flow<Boolean>
+
+    fun getBrowserExtensionEnabled(): Flow<Boolean>
+
+    /** Whether extensions may reach the app over WebSocket too. */
+    fun getBrowserExtensionWebSocket(): Flow<Boolean>
+
+    /** The CLI IDs of the browsers whose connectors the user removed. */
+    fun getBrowserExtensionRemovedConnectors(): Flow<Set<String>>
 
     fun getGpgAgentApprovalWindow(): Flow<Duration>
 
@@ -156,6 +173,14 @@ interface SettingsReadRepository {
 
     fun getCliApprovalCacheConfig(): AgentApprovalCacheConfigProvider<AgentApprovalCachePolicy>
 
+    /** How long a paired browser keeps an approval to fill an item on a site. */
+    fun getBrowserExtensionApprovalWindow(): Flow<Duration>
+
+    /** How long a browser extension approval prompt waits for the user; infinite never expires. */
+    fun getBrowserExtensionApprovalTimeout(): Flow<Duration>
+
+    fun getBrowserExtensionApprovalCacheConfig(): AgentApprovalCacheConfigProvider<AgentApprovalCachePolicy>
+
     fun getGpgAgentDisplayKeyNames(): Flow<Boolean>
 
     fun getGpgAgentFilter(): Flow<GpgAgentFilter>
@@ -167,6 +192,18 @@ interface SettingsReadRepository {
     fun getGpgKeyserverRefreshInterval(): Flow<Duration>
 
     fun getGpgKeyserverLastRefresh(): Flow<Instant?>
+
+    fun getAgentHistoryRetention(): Flow<Duration>
+
+    fun getGeneratorHistoryRetention(): Flow<Duration>
+
+    fun getAppUpdateLevel(): Flow<AppUpdateLevel>
+
+    fun getAppUpdateDelay(): Flow<Duration>
+
+    fun getAppUpdateCache(): Flow<AppReleaseCache?>
+
+    fun getAppUpdateNotifiedTag(): Flow<String?>
 
     fun getAppVersionLog(): Flow<List<AppVersionLog>>
 
@@ -193,6 +230,8 @@ interface SettingsReadRepository {
     fun getAllowTwoPanelLayoutInLandscape(): Flow<Boolean>
 
     fun getUseExternalBrowser(): Flow<Boolean>
+
+    fun getStartInBackground(): Flow<Boolean>
 
     fun getCloseToTray(): Flow<Boolean>
 

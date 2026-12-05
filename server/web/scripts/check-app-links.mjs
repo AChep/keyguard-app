@@ -22,8 +22,9 @@ try {
     'git',
     [
       'grep', '--untracked', '-n', '-o', '-E',
-      // A POSIX bracket expression: `]` first, then `[`, both literal.
-      'https://keyguard\\.dev/(docs|features)[^]["\'<>(){}` \t]*',
+      // A POSIX bracket expression: `]` first, then `[`, both literal. A
+      // backslash ends the URL too, for escapes such as `\n` in JSON strings.
+      'https://keyguard\\.dev/(docs|features)[^]["\'<>(){}`\\\\ \t]*',
       '--', '.', ':!server/web',
     ],
     { cwd: repoRoot, encoding: 'utf8' },

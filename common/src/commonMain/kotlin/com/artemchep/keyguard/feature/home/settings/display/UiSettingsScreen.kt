@@ -60,15 +60,6 @@ fun rememberSettingsUiItems(
                 ),
             ),
             SettingPaneItem.Group(
-                key = "experience",
-                list = persistentListOf(
-                    SettingPaneItem.Item(Setting.USE_EXTERNAL_BROWSER),
-                    SettingPaneItem.Item(Setting.KEEP_SCREEN_ON),
-                    SettingPaneItem.Item(Setting.MINIMIZE_ON_COPY),
-                    SettingPaneItem.Item(Setting.CLOSE_TO_TRAY),
-                ),
-            ),
-            SettingPaneItem.Group(
                 key = "layout",
                 list = persistentListOf(
                     SettingPaneItem.Item(Setting.TWO_PANEL_LAYOUT_PORTRAIT),

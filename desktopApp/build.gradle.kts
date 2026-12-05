@@ -7,7 +7,6 @@ import com.artemchep.keyguard.buildplugins.resources.ResourcesCommonExtension
 import com.artemchep.keyguard.buildplugins.resources.macBundleLocalizationsPlistXml
 import groovy.xml.XmlUtil
 import java.util.UUID
-import org.apache.tools.ant.filters.ReplaceTokens
 import org.gradle.api.tasks.Exec
 import org.gradle.api.tasks.Sync
 import org.gradle.jvm.toolchain.JavaLanguageVersion
@@ -50,6 +49,10 @@ kotlin {
                 implementation(libs.squareup.okhttp)
                 implementation(project(":util:crypto"))
                 implementation(project(":util:instance"))
+                implementation(project(":util:webrtc"))
+                implementation(project(":feature:p2p-webrtc"))
+                implementation(project(":util:launch-at-login"))
+                implementation(project(":standard:presentation"))
                 implementation(project(":util:windows-passkeys"))
                 implementation(project(":common"))
             }
@@ -62,6 +65,11 @@ kotlin {
     }
 }
 
+tasks.withType<Test>().configureEach {
+    // Do not reuse a headless test result in the lane that requires actual windows.
+    inputs.property("requiredGui", providers.environmentVariable("KEYGUARD_REQUIRE_GUI_TESTS").orElse("0"))
+}
+
 val appId = "com.artemchep.keyguard"
 
 val hostPlatform = detectHostPlatform()
@@ -71,12 +79,15 @@ val executableAppResourceNames = setOf(
     "keyguard-gpg-agent",
     "keyguard-cli-agent",
     "keyguard",
+    "keyguard-browser-host",
     "keyguard-lib",
 )
 
 val bundledAppResources = bundledAppResourcesFrom(
     *listOfNotNull(
         ":util:instance",
+        ":util:launch-at-login",
+        ":util:network-cost",
         // The passkey provider exists only on Windows; elsewhere the library is never loaded.
         ":util:windows-passkeys".takeIf { hostPlatform.isWindows },
         ":util:yubikey",
@@ -86,12 +97,17 @@ val bundledAppResources = bundledAppResourcesFrom(
         // The agent accepts only the keyguard CLI bundled next to it.
         ":desktopCliAgent",
         ":desktopCli",
+        // The browser extension's connector, also accepted only when bundled next to the agent.
+        ":desktopBrowserHost",
         ":desktopLibNative",
         // The private channel between the app and its agent helpers.
         ":util:agent-ipc",
         ":util:crypto",
         ":util:io",
         ":util:zxcvbn",
+        ":util:age",
+        // Device-to-device sync.
+        ":util:webrtc",
     ).toTypedArray(),
 )
 
@@ -107,8 +123,19 @@ val macExtraPlistKeys = macBundleLocalizationsPlistXml(
 
 val bundledAppResourcesDir = layout.buildDirectory.dir("app-resources")
 
+// The BuildKonfig flavor: anything but "release" builds the DEV app.
+val isReleaseFlavor = providers.gradleProperty("buildkonfig.flavor")
+    .map { it == "release" }
+    .orElse(false)
+
 val prepareBundledAppResources = tasks.register<Sync>("prepareBundledAppResources") {
     from(bundledAppResources)
+    // The keyguard-dev-build marker, next to the bundled executables on every OS.
+    // On macOS a DEV app runs its agents in /tmp/keyguard-<uid>/ (macosDevAgentSocketPath),
+    // and the marker leads the bundled clients there, the browser connector included.
+    // On every OS it makes `keyguard browsers` and the CLI agent use the DEV browser
+    // connector registration, com.artemchep.keyguard.dev.
+    if (!isReleaseFlavor.get()) from("dev-app-resources")
     into(bundledAppResourcesDir)
 }
 
@@ -121,6 +148,10 @@ val notarizationPassword = providers.gradleProperty("notarization_password")
     .orElse("stub_password")
 val notarizationAscProvider = providers.gradleProperty("notarization_asc_provider")
     .orElse("stub_asc_provider")
+
+composeCompiler {
+    stabilityConfigurationFiles.add(layout.settingsDirectory.file("config/compose/stability.conf"))
+}
 
 compose.desktop {
     application {
@@ -145,6 +176,10 @@ compose.desktop {
                 // Automatically add a shortcut to the desktop:
                 // https://github.com/JetBrains/compose-multiplatform/issues/1974
                 shortcut = true
+                // Add a Start menu shortcut. An empty group places it directly
+                // in the Programs folder; jpackage defaults to `Unknown`.
+                menu = true
+                menuGroup = ""
 
                 // The UUID is used with `Windows Installer` to identify
                 // products, components, upgrades, and other key elements of the installation process.
@@ -177,6 +212,15 @@ compose.desktop {
             // installed app still uses it, but would print a warning for
             // each jar on every launch.
             jvmArgs("-Xlog:cds*=off")
+            // Give unused heap back to the system. By default the heap may
+            // grow to a quarter of the RAM, keeps up to 70% of itself free,
+            // and shrinks only in a collection that an idle app never runs.
+            jvmArgs(
+                "-XX:MinHeapFreeRatio=10",
+                "-XX:MaxHeapFreeRatio=30",
+                // Milliseconds without a collection before one runs.
+                "-XX:G1PeriodicGCInterval=300000",
+            )
 
             includeAllModules = true
             val formats = listOfNotNull(
@@ -242,6 +286,17 @@ compose.desktop {
 
 tasks.named { it == "prepareAppResources" }.configureEach {
     dependsOn(prepareBundledAppResources)
+}
+
+// Compose sets the app image's launcher arguments after project evaluation.
+afterEvaluate {
+    tasks.named<AbstractJPackageTask>("createReleaseDistributableImpl") {
+        // Prevent attach-based heap dumps of unlocked vaults in packaged releases.
+        launcherJvmArgs.add("-XX:+DisableAttachMechanism")
+        if (hostPlatform.isWindows) {
+            launcherJvmArgs.add("-Dkeyguard.windows.excludeHeapFromErrorReports=true")
+        }
+    }
 }
 
 tasks.withType<AbstractNotarizationTask>().configureEach {
@@ -319,6 +374,66 @@ if (!hostPlatform.isWindows) {
     }
 }
 
+// The jpackage launcher of the JetBrains Runtime 21 crashes at startup once
+// the user exceeds fs.pipe-user-pages-soft, see JDK-8380085. Build the fixed
+// launcher from linux-launcher/ and swap it into the app image.
+//
+// Remove this block and linux-launcher/ once the bundled JBR has the fix:
+// - backports: https://bugs.openjdk.org/browse/JDK-8380085 lists a Backport
+//   issue for our JBR line (21.0.x or 25.0.x);
+// - JBR: src/jdk.jpackage/linux/native/applauncher/LinuxLauncher.c at the
+//   bundled jbr-release-* tag of JetBrains/JetBrainsRuntime has `readFully`;
+// - or JBR is based on JDK 27 or later, which has the fix.
+// Confirm by starting the stock launcher with fs.pipe-user-pages-soft=1 as a
+// non-root user: it must not exit with 139.
+//
+// Until then, a JBR rebased onto JDK-8384468 (21u, likely 21.0.12) changes the
+// launcher interface to libapplauncher.so: re-vendor the sources from that tag.
+if (hostPlatform.isLinux) {
+    val launcherDir = layout.projectDirectory.dir("linux-launcher")
+    val jdkIncludeDir = jbrLauncher.get().metadata.installationPath.dir("include")
+    val launcherFile = layout.buildDirectory.file("linux-launcher/Keyguard")
+    val compileLinuxLauncher = tasks.register<Exec>("compileLinuxLauncher") {
+        description = "Compiles the jpackage app launcher with the JDK-8380085 fix."
+        inputs.files(launcherDir.asFileTree.matching { include("build.sh", "src/**") })
+            .withPropertyName("sources")
+            .withPathSensitivity(PathSensitivity.RELATIVE)
+        inputs.files(jdkIncludeDir.file("jni.h"), jdkIncludeDir.file("linux/jni_md.h"))
+            .withPropertyName("jniHeaders")
+            .withPathSensitivity(PathSensitivity.NONE)
+        outputs.file(launcherFile)
+        // The compile command lives next to the GPL sources it builds.
+        executable = "sh"
+        args(
+            launcherDir.file("build.sh").asFile,
+            jdkIncludeDir.asFile,
+            launcherFile.get().asFile,
+        )
+    }
+
+    tasks.withType<AbstractJPackageTask>().configureEach {
+        if (targetFormat != TargetFormat.AppImage) {
+            return@configureEach
+        }
+
+        inputs.files(compileLinuxLauncher)
+            .withPropertyName("linuxLauncher")
+            .withPathSensitivity(PathSensitivity.NONE)
+        val appLauncher = destinationDir.zip(packageName) { dir, name -> dir.file("$name/bin/$name") }
+        // Before the release AppCDS training run, which starts this launcher.
+        doLast {
+            val target = appLauncher.get().asFile
+            check(target.isFile) {
+                "App launcher is missing: $target"
+            }
+            launcherFile.get().asFile.copyTo(target, overwrite = true)
+            check(target.setExecutable(true, false) && target.canExecute()) {
+                "Could not mark the app launcher as executable: $target"
+            }
+        }
+    }
+}
+
 fun Tar.installPackageDistributable(
     dependency: String,
 ) {
@@ -389,6 +504,13 @@ if (hostPlatform.isWindows) {
 
     fun msixProperty(name: String): String? = (findProperty(name) as String?)
         ?.takeIf { it.isNotBlank() }
+
+    // Replaces @NAME@ tokens in one pass and keeps unknown ones. Copy filters
+    // call it, so like windowsSdkTool it must not capture the script.
+    fun replaceMsixTokens(line: String, tokens: Map<String, String>): String =
+        Regex("@([A-Za-z0-9_]+)@").replace(line) { match ->
+            tokens[match.groupValues[1]] ?: match.value
+        }
 
     // Task actions call windowsSdkTool, so it must not capture the script:
     // the configuration cache can not store it.
@@ -467,6 +589,11 @@ if (hostPlatform.isWindows) {
                 "keyguard-passkeys:${flavor.identityName}:${flavor.publisher}".toByteArray(Charsets.UTF_8),
             ).toString()
             val stagingDir = binariesDir.map { it.dir("msix-staging/${flavor.id}") }
+            // The Store updates the app itself, so the app must not link to GitHub
+            // releases. AppDistribution reads this JVM option.
+            val isStore = flavor.id == "store"
+            val storeJavaOption = "java-options=-Dkeyguard.distribution=msix-store"
+            val stagedCfg = stagingDir.map { it.file("app/Keyguard.cfg") }
             val prepareTask = tasks.register<Sync>("prepare${buildType}Msix$flavorName") {
                 val manifestTokens = mapOf(
                     "IDENTITY_NAME" to flavor.identityName.orEmpty(),
@@ -480,19 +607,40 @@ if (hostPlatform.isWindows) {
                 dependsOn("create${buildType}Distributable")
                 onlyIf { isConfigured }
                 filteringCharset = "UTF-8"
-                from(appImageDir)
+                from(appImageDir) {
+                    if (isStore) {
+                        // The jpackage launcher reads the JVM options from here.
+                        filesMatching("app/Keyguard.cfg") {
+                            filter { line ->
+                                if (line.trim() == "[JavaOptions]") {
+                                    line + System.lineSeparator() + storeJavaOption
+                                } else {
+                                    line
+                                }
+                            }
+                        }
+                    }
+                }
                 from(project.file("msix/Assets")) {
                     into("Assets")
                 }
                 from(project.file("msix/AppxManifest.xml")) {
-                    filter<ReplaceTokens>(
-                        "tokens" to manifestTokens,
-                    )
+                    filter { line -> replaceMsixTokens(line, manifestTokens) }
                 }
                 from(project.file("msix/keyguard-passkeys.json")) {
-                    filter<ReplaceTokens>("tokens" to mapOf("PASSKEY_CLSID" to passkeyClsid))
+                    filter { line -> replaceMsixTokens(line, mapOf("PASSKEY_CLSID" to passkeyClsid)) }
                 }
                 into(stagingDir)
+                if (isStore) {
+                    // A change of the jpackage cfg format must not
+                    // drop the option silently.
+                    doLast {
+                        val cfg = stagedCfg.get().asFile
+                        check(cfg.isFile && cfg.readLines().any { it.trim() == storeJavaOption }) {
+                            "The staged $cfg has no '$storeJavaOption' line"
+                        }
+                    }
+                }
             }
             tasks.register<Exec>("package${buildType}Msix$flavorName") {
                 group = "compose desktop"

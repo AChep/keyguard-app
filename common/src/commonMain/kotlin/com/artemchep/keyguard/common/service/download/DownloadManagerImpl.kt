@@ -5,6 +5,7 @@ import arrow.core.flatMap
 import arrow.core.right
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.model.DownloadAttachmentRequestData
+import com.artemchep.keyguard.common.service.attachment.offline.isOfflineAttachmentUrl
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.download.scheduler.DownloadBackgroundScheduler
 import com.artemchep.keyguard.common.service.download.store.DownloadFileStore
@@ -12,7 +13,6 @@ import com.artemchep.keyguard.common.service.keepass.isKeePassAttachmentUrl
 import com.artemchep.keyguard.common.service.text.Base64Service
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.common.util.catch
-import com.artemchep.keyguard.common.util.getHttpCode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -105,13 +105,17 @@ class DownloadManagerImpl(
     ): DownloadManager.QueueResult = queue(
         DownloadQueueRequest(
             tag = downloadInfo.downloadTag(),
-            source = if (downloadInfo.url.isKeePassAttachmentUrl()) {
-                DownloadQueueRequest.Source.KeePass(
+            source = when {
+                downloadInfo.url.isKeePassAttachmentUrl() -> DownloadQueueRequest.Source.KeePass(
                     url = downloadInfo.url,
                     expectedSize = null,
                 )
-            } else {
-                DownloadQueueRequest.Source.Url(
+
+                downloadInfo.url.isOfflineAttachmentUrl() -> DownloadQueueRequest.Source.Offline(
+                    url = downloadInfo.url,
+                )
+
+                else -> DownloadQueueRequest.Source.Url(
                     url = downloadInfo.url,
                     urlIsOneTime = downloadInfo.urlIsOneTime,
                 )
@@ -259,18 +263,7 @@ class DownloadManagerImpl(
                     ifLeft = { e ->
                         downloadInfoRepositoryController.replaceDownloadFileEntity(
                             id = info.id,
-                            error = DownloadInfoEntity.Error(
-                                code = e.getHttpCode(),
-                                message = e.message,
-                                attempt = if (
-                                    e is DownloadAttachmentSessionUnavailableException
-                                ) {
-                                    // Waiting for the vault must not consume a transfer attempt.
-                                    attempt
-                                } else {
-                                    attempt + 1
-                                },
-                            ),
+                            error = DownloadInfoEntity.Error.of(e, attempt),
                         )
                     },
                     ifRight = {
@@ -339,6 +332,10 @@ private fun DownloadQueueRequest.toAttachmentRequestData() = DownloadAttachmentR
                 hashRef = source.url,
                 expectedSize = source.expectedSize,
             )
+
+        // The URL only names the attachment, the tag already does that.
+        is DownloadQueueRequest.Source.Offline ->
+            DownloadAttachmentRequestData.OfflineCopySource
     },
     name = name,
     encryptionKey = key,

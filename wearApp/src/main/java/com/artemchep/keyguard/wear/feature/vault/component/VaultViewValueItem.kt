@@ -15,6 +15,7 @@ import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
 import com.artemchep.keyguard.feature.auth.common.VisibilityToggle
 import com.artemchep.keyguard.feature.home.vault.component.rememberVisibilityState
+import com.artemchep.keyguard.feature.home.vault.component.vaultItemReferenceDisplayLabel
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
 import com.artemchep.keyguard.feature.home.vault.model.Visibility
 import com.artemchep.keyguard.feature.navigation.LocalNavigationController
@@ -57,6 +58,9 @@ fun WearVaultViewValueItem(
         visibilityConfig,
     )
 
+    val withheldReference = item.reference
+        ?.takeIf { visibilityConfig.hidden }
+
     val navigationController by rememberUpdatedState(LocalNavigationController.current)
     val updatedVisibilityConfig by rememberUpdatedState(visibilityConfig)
     WearListCard(
@@ -82,29 +86,35 @@ fun WearVaultViewValueItem(
             null
         },
         text = {
-            val shownValue = animatedConcealedText(
-                text = value,
-                concealed = !visibilityState.value.value || visibilityConfig.hidden,
-            )
-            Box(
-                modifier = Modifier
-                    .animateContentHeight(),
-            ) {
-                val fontFamily = if (item.monospace) monoFontFamily else null
-                if (shownValue.isNotBlank()) {
-                    Text(
-                        text = shownValue,
-                        fontFamily = fontFamily,
-                        maxLines = item.maxLines,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                } else {
-                    Text(
-                        modifier = Modifier
-                            .alpha(MediumEmphasisAlpha),
-                        text = stringResource(Res.string.empty_value),
-                        fontFamily = fontFamily,
-                    )
+            // A withheld value has nothing to show, the reference
+            // leads to the item that holds it.
+            if (withheldReference != null) {
+                WearVaultViewValueReference(withheldReference)
+            } else {
+                val shownValue = animatedConcealedText(
+                    text = value,
+                    concealed = !visibilityState.value.value || visibilityConfig.hidden,
+                )
+                Box(
+                    modifier = Modifier
+                        .animateContentHeight(),
+                ) {
+                    val fontFamily = if (item.monospace) monoFontFamily else null
+                    if (shownValue.isNotBlank()) {
+                        Text(
+                            text = shownValue,
+                            fontFamily = fontFamily,
+                            maxLines = item.maxLines,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    } else {
+                        Text(
+                            modifier = Modifier
+                                .alpha(MediumEmphasisAlpha),
+                            text = stringResource(Res.string.empty_value),
+                            fontFamily = fontFamily,
+                        )
+                    }
                 }
             }
         },
@@ -125,18 +135,41 @@ fun WearVaultViewValueItem(
             }
         },
         onClick = {
-            val route = WearValueViewRoute(
-                title = item.title,
-                value = item.value,
-                visibility = item.visibility,
-                monospace = item.monospace,
-                colorize = item.colorize,
-                actions = item.dropdown,
-            )
-            navigationController.queue(
-                NavigationIntent.NavigateToRoute(route),
-            )
+            val openReference = withheldReference?.onClick
+            if (openReference != null) {
+                openReference()
+            } else {
+                val route = WearValueViewRoute(
+                    title = item.title,
+                    value = item.value,
+                    visibility = item.visibility,
+                    monospace = item.monospace,
+                    colorize = item.colorize,
+                    actions = item.dropdown,
+                )
+                navigationController.queue(
+                    NavigationIntent.NavigateToRoute(route),
+                )
+            }
         },
         transformation = transformation,
+    )
+}
+
+/** The item and the field a value is read from. */
+@Composable
+private fun WearVaultViewValueReference(
+    reference: VaultViewItem.Value.Reference,
+) {
+    val label = vaultItemReferenceDisplayLabel(
+        item = reference.item,
+        field = reference.field,
+    )
+    Text(
+        modifier = Modifier
+            .alpha(MediumEmphasisAlpha),
+        text = listOfNotNull(label.title, label.text).joinToString(separator = " › "),
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
     )
 }

@@ -9,7 +9,11 @@ import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
+import com.artemchep.keyguard.common.model.GlobalShortcutKey
+import com.artemchep.keyguard.feature.navigation.keyboard.KeyPress
 import com.artemchep.keyguard.feature.navigation.keyboard.KeyShortcut
+import com.artemchep.keyguard.feature.navigation.keyboard.toGlobalShortcutKey
+import com.artemchep.keyguard.feature.navigation.keyboard.toKeyShortcut
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.Platform
 
@@ -21,6 +25,9 @@ internal data class QuickSearchKeyInput(
     val isMetaPressed: Boolean = false,
     val isShiftPressed: Boolean = false,
 )
+
+private val QuickSearchKeyInput.isPlain
+    get() = !hasShortcutModifier && !isShiftPressed
 
 internal sealed interface QuickSearchKeyEventAction {
     data class MoveSelection(
@@ -47,7 +54,7 @@ internal sealed interface QuickSearchKeyEventAction {
 }
 
 internal val quickSearchAutotypeMenuShortcut = KeyShortcut(
-    key = Key.T,
+    key = GlobalShortcutKey.T,
     isCtrlPressed = true,
     isShiftPressed = true,
 )
@@ -70,6 +77,8 @@ internal fun quickSearchKeyEventAction(
         return null
     }
 
+    if (state.emptyState is QuickSearchEmptyState.AddAccount) return null
+
     val selectedAction = state.selectedActionIndex
         ?.let(state.actions::getOrNull)
     val shortcutAction = quickSearchShortcutAction(input, state.actions, platform)
@@ -90,11 +99,8 @@ internal fun quickSearchKeyEventAction(
             ?.let { QuickSearchKeyEventAction.PerformSelectedAction(it.type) }
             ?: QuickSearchKeyEventAction.PerformDefaultAction
 
-        Key.Escape -> if (state.query.text.isNotEmpty()) {
-            QuickSearchKeyEventAction.ClearQuery
-        } else {
-            null
-        }
+        Key.Escape -> QuickSearchKeyEventAction.ClearQuery
+            .takeIf { input.isPlain && state.query.text.isNotEmpty() }
 
         else -> null
     }
@@ -126,8 +132,8 @@ internal fun quickSearchAutotypeMenuKeyAction(
     selectedField: QuickSearchAutotypeField,
 ): QuickSearchAutotypeMenuKeyAction? = when {
     input.type != KeyEventType.KeyDown -> null
-    input.key == Key.Escape -> QuickSearchAutotypeMenuKeyAction.Dismiss
     input.hasShortcutModifier || input.isShiftPressed -> null
+    input.key == Key.Escape -> QuickSearchAutotypeMenuKeyAction.Dismiss
     input.key == Key.DirectionDown -> moveAutotypeFieldSelection(availableFields, selectedField, 1)
     input.key == Key.DirectionUp -> moveAutotypeFieldSelection(availableFields, selectedField, -1)
     else -> autotypeFieldForKey(input.key, selectedField)
@@ -164,22 +170,13 @@ internal fun QuickSearchKeyInput.matches(
     shortcut: KeyShortcut,
     platform: Platform = CurrentPlatform,
 ): Boolean {
-    val normalizedKey = when (platform) {
-        is Platform.Desktop.MacOS,
-        is Platform.Mobile,
-            -> when (key) {
-            Key.Backspace -> Key.Delete
-            else -> key
-        }
-
-        else -> key
-    }
-    val isShortcutCtrlPressed = when (platform) {
-        is Platform.Desktop.MacOS -> isMetaPressed
-        else -> isCtrlPressed
-    }
-    return normalizedKey == shortcut.key &&
-            isShortcutCtrlPressed == shortcut.isCtrlPressed &&
-            isShiftPressed == shortcut.isShiftPressed &&
-            isAltPressed == shortcut.isAltPressed
+    val keyPress = KeyPress(
+        key = key.toGlobalShortcutKey()
+            ?: return false,
+        isCtrlPressed = isCtrlPressed,
+        isShiftPressed = isShiftPressed,
+        isAltPressed = isAltPressed,
+        isMetaPressed = isMetaPressed,
+    )
+    return keyPress.toKeyShortcut(platform) == shortcut
 }

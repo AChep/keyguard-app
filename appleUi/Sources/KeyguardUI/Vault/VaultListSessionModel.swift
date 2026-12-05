@@ -73,7 +73,7 @@ final class VaultListSessionModel {
 
         // Exactly one of `externalSession` (a stacked list) / `core` (the main list)
         // is set per init, so the `else` never fires in practice.
-        guard let session = externalSession ?? core?.makeVaultListSession(config: config) else { return }
+        guard let session = externalSession ?? core?.vault.makeVaultListSession(config: config) else { return }
         self.session = session
         session.setNavigationOrigin(origin: navigationOrigin)
 

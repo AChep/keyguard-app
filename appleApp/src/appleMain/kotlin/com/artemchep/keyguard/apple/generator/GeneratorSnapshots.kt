@@ -1,7 +1,6 @@
 package com.artemchep.keyguard.apple.generator
 
 import com.artemchep.keyguard.feature.generator.GeneratorState
-import com.artemchep.keyguard.apple.KeyguardCore
 import com.artemchep.keyguard.apple.model.VaultActionSnapshot
 
 internal data class GeneratorInner(
@@ -190,6 +189,8 @@ data class GeneratorHistorySnapshot(
     val options: List<VaultActionSnapshot> = emptyList(),
     val selectionCount: Int = 0,
     val selectionActions: List<VaultActionSnapshot> = emptyList(),
+    /** Handler id of "Select all"; null when nothing or everything is selected. */
+    val selectionSelectAllActionId: String? = null,
 ) {
     companion object {
         val empty = GeneratorHistorySnapshot(
@@ -213,8 +214,8 @@ data class EmailRelayFieldSnapshot(
 )
 
 /**
- * [id] is null for a new entry. [KeyguardCore.loadEmailRelayServices] returns one blank form per service,
- * [KeyguardCore.loadEmailRelay] one prefilled from an existing entry.
+ * [id] is null for a new entry. [KeyguardGeneratorCore.loadEmailRelayServices] returns one blank form per service,
+ * [KeyguardGeneratorCore.loadEmailRelay] one prefilled from an existing entry.
  */
 data class EmailRelayFormSnapshot(
     val id: String?,

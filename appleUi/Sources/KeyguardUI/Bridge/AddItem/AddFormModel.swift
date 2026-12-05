@@ -62,21 +62,22 @@ final class AddFormModel: SnapshotObserving {
         username: String? = nil,
         password: String? = nil
     ) {
-        start(session: core.makeAddCipherSession(type: type, name: name, username: username, password: password))
+        start(
+            session: core.addItem.makeAddCipherSession(type: type, name: name, username: username, password: password))
     }
 
     func startAddSendObservation(type: String) {
-        start(session: core.makeAddSendSession(type: type))
+        start(session: core.addItem.makeAddSendSession(type: type))
     }
 
     func startEditCipherObservation(requestId: String) {
-        start(session: core.makeEditCipherSession(requestId: requestId))
+        start(session: core.addItem.makeEditCipherSession(requestId: requestId))
     }
 
     /// The shared producer runs pre-filled from the request's stashed `initialValue`;
     /// balance with `stopAddFormObservation()`.
     func startEditSendObservation(requestId: String) {
-        start(session: core.makeEditSendSession(requestId: requestId))
+        start(session: core.addItem.makeEditSendSession(requestId: requestId))
     }
 
     private func start(session: AddFormSession) {

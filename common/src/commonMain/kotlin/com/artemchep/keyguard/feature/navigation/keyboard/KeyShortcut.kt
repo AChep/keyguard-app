@@ -1,11 +1,9 @@
 package com.artemchep.keyguard.feature.navigation.keyboard
 
-import androidx.compose.runtime.Immutable
-import androidx.compose.ui.input.key.Key
+import com.artemchep.keyguard.common.model.GlobalShortcutKey
 
-@Immutable
 data class KeyShortcut(
-    val key: Key,
+    val key: GlobalShortcutKey,
     val isCtrlPressed: Boolean = false,
     val isShiftPressed: Boolean = false,
     val isAltPressed: Boolean = false,

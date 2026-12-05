@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.common.usecase
 
 import com.artemchep.keyguard.common.util.formatDateTimeMachine
+import com.artemchep.keyguard.common.util.toIsoLocalDateOrNull
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -45,3 +46,12 @@ interface DateFormatter {
         time: LocalTime,
     ): String
 }
+
+/**
+ * The [raw] text formatted as a medium date if it is an ISO `YYYY-MM-DD`
+ * date, or the [raw] text as it is otherwise.
+ */
+fun DateFormatter.formatDateOrRaw(raw: String): String = raw
+    .toIsoLocalDateOrNull()
+    ?.let(::formatDateMedium)
+    ?: raw

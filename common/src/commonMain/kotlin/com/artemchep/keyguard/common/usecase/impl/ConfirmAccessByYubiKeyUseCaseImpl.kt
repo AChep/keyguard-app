@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.common.usecase.impl
 
+import com.artemchep.keyguard.util.foundation.constantTimeEquals
 import com.artemchep.keyguard.common.exception.YubiKeyUnlockDecryptException
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
@@ -20,7 +21,7 @@ import com.artemchep.keyguard.common.usecase.ConfirmAccessByYubiKeyRequest
 import com.artemchep.keyguard.common.usecase.ConfirmAccessByYubiKeyUseCase
 import com.artemchep.keyguard.common.usecase.GetVaultSession
 import com.artemchep.keyguard.common.usecase.YubiKeyUnlockAvailability
-import com.artemchep.keyguard.provider.bitwarden.crypto.SymmetricCryptoKey2
+import com.artemchep.keyguard.common.service.crypto.SymmetricCryptoKey2
 
 class ConfirmAccessByYubiKeyUseCaseImpl(
     private val keyReadWriteRepository: FingerprintReadWriteRepository,
@@ -65,7 +66,9 @@ class ConfirmAccessByYubiKeyUseCaseImpl(
         fingerprint = fingerprint,
         response = response,
     ).flatMap { restoredMasterKey ->
-        if (restoredMasterKey == session.masterKey) {
+        // Compare the key bytes only: a vault migrated during this session keeps
+        // its old version label until the next unlock.
+        if (restoredMasterKey.byteArray.constantTimeEquals(session.masterKey.byteArray)) {
             ioUnit()
         } else {
             ioRaise(

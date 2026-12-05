@@ -3,6 +3,7 @@ package com.artemchep.keyguard.feature.navigation.state
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import com.artemchep.keyguard.common.service.clipboard.ClipboardEventBus
@@ -20,9 +21,11 @@ import com.artemchep.keyguard.feature.navigation.N
 import com.artemchep.keyguard.feature.navigation.navigationNodeStack
 import com.artemchep.keyguard.platform.LocalLeContext
 import com.artemchep.keyguard.platform.LocalWindowId
+import com.artemchep.keyguard.ui.theme.toScreenAppearance
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filter
@@ -85,7 +88,7 @@ fun <T> rememberScreenStateFlow(
 
     val context = LocalLeContext
 
-    val colorSchemeState = rememberUpdatedState(MaterialTheme.colorScheme)
+    val appearance = rememberScreenAppearance()
     val windowIdState = rememberUpdatedState(LocalWindowId.current)
 
     val toastService = koinInject<ShowMessage>()
@@ -150,12 +153,29 @@ fun <T> rememberScreenStateFlow(
             f.id,
             key,
             context,
-            colorSchemeState,
-            windowIdState,
+            appearance,
+            { windowIdState.value },
             flow,
         ) as StateFlow<T>
         flow2
     }
+}
+
+/**
+ * The appearance of the current theme as a flow, so state producers can
+ * read it outside of the composition. It follows the theme while this
+ * composition is alive.
+ */
+@Composable
+private fun rememberScreenAppearance(): StateFlow<ScreenAppearance> {
+    val colorScheme = MaterialTheme.colorScheme
+    val appearance = remember {
+        MutableStateFlow(colorScheme.toScreenAppearance())
+    }
+    SideEffect {
+        appearance.value = colorScheme.toScreenAppearance()
+    }
+    return appearance
 }
 
 @Composable

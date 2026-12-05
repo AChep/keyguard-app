@@ -101,6 +101,10 @@ gradlePlugin {
             implementationClass =
                 "com.artemchep.keyguard.buildplugins.cargo.RustAppleLibraryPlugin"
         }
+        register("rustWasmLibrary") {
+            id = "keyguard.rust-wasm-library"
+            implementationClass = "com.artemchep.keyguard.buildplugins.cargo.RustWasmLibraryPlugin"
+        }
         register("androidSshAgent") {
             id = "keyguard.android-ssh-agent"
             implementationClass = "com.artemchep.keyguard.buildplugins.androidagent.AndroidSshAgentPlugin"
@@ -116,6 +120,10 @@ gradlePlugin {
         register("nativeIoConsumer") {
             id = "keyguard.native-io-consumer"
             implementationClass = "com.artemchep.keyguard.buildplugins.cargo.NativeIoConsumerPlugin"
+        }
+        register("nativeAgeConsumer") {
+            id = "keyguard.native-age-consumer"
+            implementationClass = "com.artemchep.keyguard.buildplugins.cargo.NativeAgeConsumerPlugin"
         }
         register("nativeZxcvbnConsumer") {
             id = "keyguard.native-zxcvbn-consumer"

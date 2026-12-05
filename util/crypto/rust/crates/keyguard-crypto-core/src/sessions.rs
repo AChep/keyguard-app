@@ -1,28 +1,46 @@
 //! Generation-tagged streaming-session registry.
 
-use std::sync::{Arc, Mutex, OnceLock};
+use std::{
+    panic::{AssertUnwindSafe, catch_unwind},
+    sync::{Arc, Mutex, OnceLock},
+};
 
+#[cfg(feature = "full")]
 use aes::{Aes128, Aes192, Aes256};
+#[cfg(feature = "full")]
 use aws_lc_rs::constant_time;
+#[cfg(feature = "full")]
 use cbc::{Decryptor, Encryptor};
+#[cfg(feature = "full")]
 use cipher::{
     Block, BlockDecrypt, BlockDecryptMut, BlockEncrypt, BlockEncryptMut, KeyInit, KeyIvInit,
     block_padding::{NoPadding, Pkcs7, RawPadding},
     consts::U16,
 };
+#[cfg(feature = "full")]
 use keyguard_crypto_sensitive::{
     DigestAlgorithm, DigestContext, HmacContext, SensitiveBackendError,
 };
+#[cfg(feature = "full")]
 use prost::Message;
 use thiserror::Error;
+#[cfg(feature = "full")]
 use twofish::Twofish;
+#[cfg(feature = "full")]
 use zeroize::{Zeroize, Zeroizing};
 
+use crate::noise;
+#[cfg(feature = "full")]
 use crate::openpgp::adapter::OpenPgpSession;
+#[cfg(feature = "full")]
 use crate::padding::pkcs7_unpadded_block_length;
+#[cfg(feature = "full")]
 use crate::primitives::{HMAC_SHA256_BYTES, PrimitiveError};
+use crate::protocol::NoiseHandshakeStreamOpenRequest;
+#[cfg(feature = "full")]
 use crate::protocol::{AesCbcPkcs7HmacSha256EncryptResult, CipherDirection, HashAlgorithm};
 
+#[cfg(feature = "full")]
 const AES_BLOCK_BYTES: usize = 16;
 const MAX_SESSION_SLOTS: usize = 1024;
 const INDEX_MASK: u64 = u32::MAX as u64;
@@ -31,6 +49,8 @@ static SESSIONS: OnceLock<Mutex<SessionRegistry>> = OnceLock::new();
 
 /// Non-sensitive streaming failure classification.
 #[derive(Clone, Copy, Debug, Error, PartialEq, Eq)]
+// Noise alone never fails with the OpenPGP variants.
+#[cfg_attr(not(feature = "full"), allow(dead_code))]
 pub(crate) enum SessionError {
     /// The handle is stale, unknown, or already consumed.
     #[error("invalid session")]
@@ -62,14 +82,23 @@ pub(crate) enum SessionError {
 }
 
 enum Session {
+    #[cfg(feature = "full")]
     Hmac(Box<HmacContext>),
+    #[cfg(feature = "full")]
     Digest(Box<DigestContext>),
+    #[cfg(feature = "full")]
     CbcPkcs7(Box<CbcPkcs7Session>),
+    #[cfg(feature = "full")]
     AesCbcHmacSha256Encrypt(Box<AesCbcHmacSha256EncryptSession>),
+    #[cfg(feature = "full")]
     AesCbcHmacSha256Decrypt(Box<AesCbcHmacSha256DecryptSession>),
+    #[cfg(feature = "full")]
     OpenPgp(Box<OpenPgpSession>),
+    NoiseHandshake(Box<noise::Handshake>),
+    NoiseTransport(Box<noise::Transport>),
 }
 
+#[cfg(feature = "full")]
 enum CbcCipher {
     Aes128(Aes128),
     Aes192(Aes192),
@@ -77,6 +106,7 @@ enum CbcCipher {
     Twofish(Twofish),
 }
 
+#[cfg(feature = "full")]
 struct CbcPkcs7Session {
     direction: CipherDirection,
     cipher: CbcCipher,
@@ -85,11 +115,13 @@ struct CbcPkcs7Session {
     pending: Zeroizing<Vec<u8>>,
 }
 
+#[cfg(feature = "full")]
 struct AesCbcHmacSha256EncryptSession {
     cipher: CbcPkcs7Session,
     hmac: HmacContext,
 }
 
+#[cfg(feature = "full")]
 struct AesCbcHmacSha256DecryptSession {
     cipher: CbcPkcs7Session,
     hmac: HmacContext,
@@ -110,6 +142,7 @@ struct SessionRegistry {
     free_indices: Vec<usize>,
 }
 
+#[cfg(feature = "full")]
 pub(crate) fn open_hmac(algorithm: HashAlgorithm, key: Vec<u8>) -> Result<u64, SessionError> {
     let key = Zeroizing::new(key);
     let algorithm = sensitive_algorithm(algorithm)?;
@@ -117,12 +150,14 @@ pub(crate) fn open_hmac(algorithm: HashAlgorithm, key: Vec<u8>) -> Result<u64, S
     insert(Session::Hmac(Box::new(context)))
 }
 
+#[cfg(feature = "full")]
 pub(crate) fn open_digest(algorithm: HashAlgorithm) -> Result<u64, SessionError> {
     let algorithm = sensitive_algorithm(algorithm)?;
     let context = DigestContext::new(algorithm).map_err(sensitive_backend_error)?;
     insert(Session::Digest(Box::new(context)))
 }
 
+#[cfg(feature = "full")]
 pub(crate) fn open_aes_cbc_pkcs7(
     direction: CipherDirection,
     key: Vec<u8>,
@@ -132,6 +167,7 @@ pub(crate) fn open_aes_cbc_pkcs7(
     insert(Session::CbcPkcs7(Box::new(session)))
 }
 
+#[cfg(feature = "full")]
 pub(crate) fn open_aes_cbc_pkcs7_hmac_sha256_encrypt(
     encryption_key: Vec<u8>,
     mac_key: Vec<u8>,
@@ -141,6 +177,7 @@ pub(crate) fn open_aes_cbc_pkcs7_hmac_sha256_encrypt(
     insert(Session::AesCbcHmacSha256Encrypt(Box::new(session)))
 }
 
+#[cfg(feature = "full")]
 pub(crate) fn open_aes_cbc_pkcs7_hmac_sha256_decrypt(
     encryption_key: Vec<u8>,
     mac_key: Vec<u8>,
@@ -151,6 +188,7 @@ pub(crate) fn open_aes_cbc_pkcs7_hmac_sha256_decrypt(
     insert(Session::AesCbcHmacSha256Decrypt(Box::new(session)))
 }
 
+#[cfg(feature = "full")]
 pub(crate) fn open_twofish_cbc_pkcs7(
     direction: CipherDirection,
     key: Vec<u8>,
@@ -160,34 +198,105 @@ pub(crate) fn open_twofish_cbc_pkcs7(
     insert(Session::CbcPkcs7(Box::new(session)))
 }
 
+#[cfg(feature = "full")]
 pub(crate) fn open_openpgp(
     session: Result<OpenPgpSession, PrimitiveError>,
 ) -> Result<u64, SessionError> {
     insert(Session::OpenPgp(Box::new(session.map_err(openpgp_error)?)))
 }
 
-pub(crate) fn update(handle: u64, data: &[u8]) -> Result<Vec<u8>, SessionError> {
+/// Runs `step` under the lock of the session behind `handle`. The slot it
+/// gets is empty once the session has ended.
+fn with_session<T>(
+    handle: u64,
+    step: impl FnOnce(&mut Option<Session>) -> Result<T, SessionError>,
+) -> Result<T, SessionError> {
     let session = {
         let registry = registry().lock().map_err(|_| SessionError::Internal)?;
         registry.active_session_cell(handle)?
     };
     let mut session = session.lock().map_err(|_| SessionError::Internal)?;
-    session
-        .as_mut()
-        .ok_or(SessionError::InvalidSession)?
-        .update(data)
+    step(&mut session)
 }
 
+pub(crate) fn update(handle: u64, data: &[u8]) -> Result<Vec<u8>, SessionError> {
+    with_session(handle, |session| {
+        session
+            .as_mut()
+            .ok_or(SessionError::InvalidSession)?
+            .update(data)
+    })
+}
+
+#[cfg(feature = "full")]
 pub(crate) fn drain_openpgp(handle: u64) -> Result<Vec<u8>, SessionError> {
-    let session = {
-        let registry = registry().lock().map_err(|_| SessionError::Internal)?;
-        registry.active_session_cell(handle)?
-    };
-    let mut session = session.lock().map_err(|_| SessionError::Internal)?;
-    match session.as_mut().ok_or(SessionError::InvalidSession)? {
-        Session::OpenPgp(session) => session.drain().map_err(openpgp_error),
-        _ => Err(SessionError::InvalidArgument),
-    }
+    with_session(handle, |session| {
+        match session.as_mut().ok_or(SessionError::InvalidSession)? {
+            Session::OpenPgp(session) => session.drain().map_err(openpgp_error),
+            _ => Err(SessionError::InvalidArgument),
+        }
+    })
+}
+
+pub(crate) fn open_noise_handshake(
+    request: NoiseHandshakeStreamOpenRequest,
+) -> Result<u64, SessionError> {
+    let handshake = noise::open_handshake(request)?;
+    insert(Session::NoiseHandshake(Box::new(handshake)))
+}
+
+/// Runs one step of the handshake behind `handle`; see [`with_noise_session`].
+pub(crate) fn with_noise_handshake<T>(
+    handle: u64,
+    step: impl FnOnce(&mut noise::Handshake) -> Result<T, noise::Failure>,
+) -> Result<T, SessionError> {
+    with_noise_session(handle, |session| match session {
+        Session::NoiseHandshake(handshake) => step(handshake),
+        _ => Err(noise::Failure::Rejected(SessionError::InvalidArgument)),
+    })
+}
+
+/// Runs one step of the transport behind `handle`; see [`with_noise_session`].
+pub(crate) fn with_noise_transport<T>(
+    handle: u64,
+    step: impl FnOnce(&mut noise::Transport) -> Result<T, noise::Failure>,
+) -> Result<T, SessionError> {
+    with_noise_session(handle, |session| match session {
+        Session::NoiseTransport(transport) => step(transport),
+        _ => Err(noise::Failure::Rejected(SessionError::InvalidArgument)),
+    })
+}
+
+/// Turns a finished handshake into a transport and returns the transport's
+/// handle. The handshake handle is spent whatever the outcome; closing it
+/// again is a no-op.
+pub(crate) fn noise_into_transport(handle: u64) -> Result<u64, SessionError> {
+    let transport = with_noise_handshake(handle, |handshake| Ok(handshake.take_transport()))?;
+    close(handle)?;
+    insert(Session::NoiseTransport(Box::new(transport?)))
+}
+
+/// Runs one Noise step under the session's lock. A step that fails past
+/// argument validation drops the session, which wipes its keys; the handle
+/// then reads as invalid until it is closed.
+fn with_noise_session<T>(
+    handle: u64,
+    step: impl FnOnce(&mut Session) -> Result<T, noise::Failure>,
+) -> Result<T, SessionError> {
+    with_session(handle, |session| {
+        let active = session.as_mut().ok_or(SessionError::InvalidSession)?;
+        // Catch inside the lock so a backend panic cannot poison it. The state
+        // may be partially mutated, so discard it before returning the failure.
+        let result = catch_unwind(AssertUnwindSafe(|| step(active)))
+            .unwrap_or(Err(noise::Failure::Ended(SessionError::Panic)));
+        result.map_err(|failure| match failure {
+            noise::Failure::Rejected(error) => error,
+            noise::Failure::Ended(error) => {
+                session.take();
+                error
+            }
+        })
+    })
 }
 
 pub(crate) fn finish(handle: u64) -> Result<Vec<u8>, SessionError> {
@@ -224,48 +333,66 @@ fn registry() -> &'static Mutex<SessionRegistry> {
 }
 
 impl Session {
+    // Noise sessions, the only ones without `full`, take no raw chunks.
+    #[cfg_attr(not(feature = "full"), allow(unused_variables))]
     fn update(&mut self, data: &[u8]) -> Result<Vec<u8>, SessionError> {
         match self {
+            #[cfg(feature = "full")]
             Self::Hmac(session) => {
                 session.update(data).map_err(sensitive_backend_error)?;
                 Ok(Vec::new())
             }
+            #[cfg(feature = "full")]
             Self::Digest(session) => {
                 session.update(data).map_err(sensitive_backend_error)?;
                 Ok(Vec::new())
             }
+            #[cfg(feature = "full")]
             Self::CbcPkcs7(session) => session.update(data),
+            #[cfg(feature = "full")]
             Self::AesCbcHmacSha256Encrypt(session) => session.update(data),
+            #[cfg(feature = "full")]
             Self::AesCbcHmacSha256Decrypt(session) => session.update(data),
+            #[cfg(feature = "full")]
             Self::OpenPgp(session) => session.update(data).map_err(openpgp_error),
+            // Noise sessions take their own requests, not raw chunks.
+            Self::NoiseHandshake(_) | Self::NoiseTransport(_) => Err(SessionError::InvalidArgument),
         }
     }
 
     fn finish(self) -> Result<Vec<u8>, SessionError> {
-        let output = match self {
+        match self {
+            #[cfg(feature = "full")]
             Self::Hmac(mut session) => {
                 let mut output = Zeroizing::new(vec![0_u8; session.output_size()]);
                 session
                     .finalize_into(&mut output)
                     .map_err(sensitive_backend_error)?;
-                output.to_vec()
+                Ok(output.to_vec())
             }
+            #[cfg(feature = "full")]
             Self::Digest(mut session) => {
                 let mut output = Zeroizing::new(vec![0_u8; session.output_size()]);
                 session
                     .finalize_into(&mut output)
                     .map_err(sensitive_backend_error)?;
-                output.to_vec()
+                Ok(output.to_vec())
             }
-            Self::CbcPkcs7(mut session) => return session.finish(),
-            Self::AesCbcHmacSha256Encrypt(session) => return (*session).finish(),
-            Self::AesCbcHmacSha256Decrypt(session) => return (*session).finish(),
-            Self::OpenPgp(session) => return (*session).finish().map_err(openpgp_error),
-        };
-        Ok(output)
+            #[cfg(feature = "full")]
+            Self::CbcPkcs7(mut session) => session.finish(),
+            #[cfg(feature = "full")]
+            Self::AesCbcHmacSha256Encrypt(session) => (*session).finish(),
+            #[cfg(feature = "full")]
+            Self::AesCbcHmacSha256Decrypt(session) => (*session).finish(),
+            #[cfg(feature = "full")]
+            Self::OpenPgp(session) => (*session).finish().map_err(openpgp_error),
+            // Nothing to finish: the dropped session is wiped, as a close does.
+            Self::NoiseHandshake(_) | Self::NoiseTransport(_) => Err(SessionError::InvalidArgument),
+        }
     }
 }
 
+#[cfg(feature = "full")]
 fn openpgp_error(error: PrimitiveError) -> SessionError {
     match error {
         PrimitiveError::InvalidArgument => SessionError::InvalidArgument,
@@ -279,6 +406,7 @@ fn openpgp_error(error: PrimitiveError) -> SessionError {
     }
 }
 
+#[cfg(feature = "full")]
 impl CbcCipher {
     fn new_aes(key: &[u8]) -> Result<Self, SessionError> {
         match key.len() {
@@ -320,10 +448,12 @@ impl CbcCipher {
     }
 }
 
+#[cfg(feature = "full")]
 fn sensitive_backend_error(_: SensitiveBackendError) -> SessionError {
     SessionError::CryptoFailure
 }
 
+#[cfg(feature = "full")]
 fn sensitive_algorithm(algorithm: HashAlgorithm) -> Result<DigestAlgorithm, SessionError> {
     match algorithm {
         HashAlgorithm::Sha1 => Ok(DigestAlgorithm::Sha1),
@@ -334,6 +464,7 @@ fn sensitive_algorithm(algorithm: HashAlgorithm) -> Result<DigestAlgorithm, Sess
     }
 }
 
+#[cfg(feature = "full")]
 fn transform_aes_cbc_blocks(
     direction: CipherDirection,
     key: &[u8],
@@ -362,6 +493,7 @@ fn transform_aes_cbc_blocks(
     Ok(next_chain)
 }
 
+#[cfg(feature = "full")]
 fn encrypt_aes_cbc_blocks<C>(key: &[u8], iv: &[u8], data: &mut [u8]) -> Result<(), SessionError>
 where
     C: BlockEncrypt + KeyInit + cipher::BlockCipher + cipher::BlockSizeUser<BlockSize = U16>,
@@ -374,6 +506,7 @@ where
         .map_err(|_| SessionError::CryptoFailure)
 }
 
+#[cfg(feature = "full")]
 fn decrypt_aes_cbc_blocks<C>(key: &[u8], iv: &[u8], data: &mut [u8]) -> Result<(), SessionError>
 where
     C: BlockDecrypt + KeyInit + cipher::BlockCipher + cipher::BlockSizeUser<BlockSize = U16>,
@@ -385,6 +518,7 @@ where
         .map_err(|_| SessionError::CryptoFailure)
 }
 
+#[cfg(feature = "full")]
 impl CbcPkcs7Session {
     fn new_aes(
         direction: CipherDirection,
@@ -518,6 +652,7 @@ impl CbcPkcs7Session {
     }
 }
 
+#[cfg(feature = "full")]
 impl AesCbcHmacSha256EncryptSession {
     fn new(encryption_key: Vec<u8>, mac_key: Vec<u8>, iv: Vec<u8>) -> Result<Self, SessionError> {
         let mut encryption_key = Zeroizing::new(encryption_key);
@@ -558,6 +693,7 @@ impl AesCbcHmacSha256EncryptSession {
     }
 }
 
+#[cfg(feature = "full")]
 impl AesCbcHmacSha256DecryptSession {
     fn new(
         encryption_key: Vec<u8>,
@@ -601,6 +737,7 @@ impl AesCbcHmacSha256DecryptSession {
     }
 }
 
+#[cfg(feature = "full")]
 fn validate_authenticated_aes_parameters(
     encryption_key: &[u8],
     iv: &[u8],
@@ -611,6 +748,7 @@ fn validate_authenticated_aes_parameters(
     Ok(())
 }
 
+#[cfg(feature = "full")]
 fn hmac_sha256_with_iv(mac_key: &[u8], iv: &[u8]) -> Result<HmacContext, SessionError> {
     let mut hmac =
         HmacContext::new(DigestAlgorithm::Sha256, mac_key).map_err(sensitive_backend_error)?;
@@ -738,6 +876,61 @@ fn decode_handle(handle: u64) -> Result<(usize, u32), SessionError> {
 mod tests {
     use super::*;
 
+    /// A session of every build that the registry holds but never runs: a
+    /// spent XX handshake, which no longer counts against the Noise cap.
+    fn idle_session() -> Session {
+        let mut handshake = noise::open_handshake(NoiseHandshakeStreamOpenRequest {
+            pattern: crate::protocol::NoisePattern::Xx as i32,
+            initiator: true,
+            local_private_key: vec![0x11; 32],
+            remote_public_key: Vec::new(),
+            psk: Vec::new(),
+            prologue: Vec::new(),
+        })
+        .expect("handshake must open");
+        // Not finished, so this fails; either way the handshake is spent.
+        let _ = handshake.take_transport();
+        Session::NoiseHandshake(Box::new(handshake))
+    }
+
+    #[test]
+    fn a_panicking_noise_step_drops_state_without_poisoning_its_lock() {
+        let handle = open_noise_handshake(NoiseHandshakeStreamOpenRequest {
+            pattern: crate::protocol::NoisePattern::XxPsk3 as i32,
+            initiator: true,
+            local_private_key: vec![0x11; 32],
+            remote_public_key: Vec::new(),
+            psk: vec![0x42; 32],
+            prologue: Vec::new(),
+        })
+        .expect("handshake must open");
+        let cell = registry()
+            .lock()
+            .expect("registry lock must succeed")
+            .active_session_cell(handle)
+            .expect("handshake must be registered");
+
+        let result = with_noise_session::<()>(handle, |_| panic!("injected backend failure"));
+
+        assert_eq!(result, Err(SessionError::Panic));
+        assert!(
+            cell.lock()
+                .expect("session lock must not be poisoned")
+                .is_none()
+        );
+        assert_eq!(
+            with_noise_handshake(handle, noise::Handshake::status),
+            Err(SessionError::InvalidSession)
+        );
+        assert_eq!(
+            with_noise_handshake(handle, |handshake| handshake.write(b"reuse")),
+            Err(SessionError::InvalidSession)
+        );
+        close(handle).expect("ended handshake must close");
+        close(handle).expect("repeated close must remain idempotent");
+    }
+
+    #[cfg(feature = "full")]
     #[test]
     fn openpgp_missing_key_retains_its_classification() {
         assert_eq!(
@@ -746,6 +939,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "full")]
     #[test]
     fn aes_sessions_keep_only_a_block_tail_between_updates() {
         let key = vec![0x11; 32];
@@ -774,8 +968,8 @@ mod tests {
 
     #[test]
     fn distinct_handles_use_distinct_session_locks() {
-        let first = open_digest(HashAlgorithm::Sha256).expect("first session must open");
-        let second = open_digest(HashAlgorithm::Sha512).expect("second session must open");
+        let first = insert(idle_session()).expect("first session must open");
+        let second = insert(idle_session()).expect("second session must open");
         let (first_cell, second_cell) = {
             let registry = registry().lock().expect("registry lock must succeed");
             (
@@ -795,6 +989,7 @@ mod tests {
         close(second).expect("second session must close");
     }
 
+    #[cfg(feature = "full")]
     #[test]
     fn cancelling_every_digest_and_hmac_backend_consumes_the_session() {
         for algorithm in [
@@ -826,14 +1021,9 @@ mod tests {
 
     #[test]
     fn exhausted_generation_retires_slot_without_aba_reuse() {
-        let session = || {
-            Session::Digest(Box::new(
-                DigestContext::new(DigestAlgorithm::Md5).expect("test MD5 context must initialize"),
-            ))
-        };
         let mut registry = SessionRegistry::default();
         let _ = registry
-            .insert(session())
+            .insert(idle_session())
             .expect("initial session must insert");
         registry.slots[0].generation = u32::MAX - 1;
         let near_max = encode_handle(0, u32::MAX - 1).expect("near-max handle must encode");
@@ -842,7 +1032,7 @@ mod tests {
             .expect("near-max session must release");
 
         let max_handle = registry
-            .insert(session())
+            .insert(idle_session())
             .expect("maximum generation must be issued once");
         assert_eq!(decode_handle(max_handle), Ok((0, u32::MAX)));
         let _ = registry
@@ -851,7 +1041,7 @@ mod tests {
         assert!(registry.free_indices.is_empty());
 
         let replacement = registry
-            .insert(session())
+            .insert(idle_session())
             .expect("replacement must use a fresh slot");
         assert_eq!(decode_handle(replacement), Ok((1, 1)));
         let ancient = encode_handle(0, 1).expect("ancient handle must encode");
@@ -863,22 +1053,17 @@ mod tests {
 
     #[test]
     fn registry_enforces_concurrent_session_limit_and_reuses_released_capacity() {
-        let session = || {
-            Session::Digest(Box::new(
-                DigestContext::new(DigestAlgorithm::Md5).expect("test MD5 context must initialize"),
-            ))
-        };
         let mut registry = SessionRegistry::default();
         let handles = (0..MAX_SESSION_SLOTS)
             .map(|_| {
                 registry
-                    .insert(session())
+                    .insert(idle_session())
                     .expect("session must fit below limit")
             })
             .collect::<Vec<_>>();
 
         assert_eq!(
-            registry.insert(session()).err(),
+            registry.insert(idle_session()).err(),
             Some(SessionError::ResourceLimit)
         );
 
@@ -887,7 +1072,7 @@ mod tests {
             .take_active_session_and_release(released)
             .expect("active session must release");
         let replacement = registry
-            .insert(session())
+            .insert(idle_session())
             .expect("released capacity must be reusable");
         assert_ne!(replacement, released);
         assert_eq!(decode_handle(replacement), Ok((0, 2)));

@@ -1,8 +1,6 @@
 package com.artemchep.keyguard.feature.navigation.state
 
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
 import com.artemchep.keyguard.common.model.ToastMessage
 import com.artemchep.keyguard.common.service.clipboard.ClipboardEventBus
 import com.artemchep.keyguard.common.service.clipboard.ClipboardService
@@ -117,6 +115,24 @@ class FlowHolderSessionGenerationTest {
         }
     }
 
+    @Test
+    fun `a retired producer keeps its screen open, a destroyed entry closes it`() = withFixture { fixture ->
+        val window = fixture.window()
+        val first = fixture.producer("first", window)
+        window.cancel()
+        assertFalse(first.scope.coroutineContext[Job]!!.isActive)
+        assertFalse(first.scope.isScreenClosed)
+
+        val second = fixture.producer("second", fixture.window())
+        val third = fixture.producer("third", fixture.window())
+        assertFalse(second.scope.coroutineContext[Job]!!.isActive)
+        assertFalse(second.scope.isScreenClosed)
+
+        fixture.entry.destroy()
+        assertFalse(third.scope.coroutineContext[Job]!!.isActive)
+        assertTrue(third.scope.isScreenClosed)
+    }
+
     private fun withFixture(block: (Fixture) -> Unit) {
         Dispatchers.setMain(Dispatchers.Unconfined)
         val fixture = Fixture()
@@ -169,8 +185,8 @@ class FlowHolderSessionGenerationTest {
             screen = "entry",
             screenName = "vault",
             context = LeContext(),
-            colorSchemeState = mutableStateOf(lightColorScheme()),
-            windowIdState = mutableStateOf(WindowId(1)),
+            appearance = MutableStateFlow(ScreenAppearance.Light),
+            windowId = { WindowId(1) },
         ) {
             Producer(this, mutablePersistedFlow("query") { "initial" })
         }

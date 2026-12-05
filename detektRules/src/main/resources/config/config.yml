@@ -5,6 +5,11 @@ keyguard:
   AndroidIncompatibleListOperation:
     active: false
     severity: error
+  # Needs no type resolution, but only applies to the files that the custom-rules config
+  # includes. Enabled without them, it would flag every Compose file.
+  ComposeFreeSource:
+    active: false
+    severity: error
   MutablePersistedFlowTypeSafety:
     active: false
     severity: error

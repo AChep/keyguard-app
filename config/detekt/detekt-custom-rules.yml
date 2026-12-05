@@ -6,6 +6,22 @@ keyguard:
   AndroidIncompatibleListOperation:
     active: true
     severity: error
+  # Domain models and the screen-state producer scope compile without Compose. Paths are
+  # relative to the repository root. Only main source sets (`*Main`) are covered, because tests
+  # may compare against Compose on purpose.
+  ComposeFreeSource:
+    active: true
+    severity: error
+    includes:
+      - '**/*Main/kotlin/com/artemchep/keyguard/common/**'
+      - '**/*Main/kotlin/com/artemchep/keyguard/provider/**'
+      - '**/*Main/kotlin/**/feature/navigation/state/RememberStateFlowScope*.kt'
+      - '**/*Main/kotlin/**/feature/navigation/state/ScreenAppearance.kt'
+      - '**/*Main/kotlin/**/feature/navigation/keyboard/{KeyPress,KeyShortcut,KeyShortcutExt,KeyEventInterceptor*}.kt'
+    excludes:
+      # Still return a Compose Painter; to be migrated.
+      - '**/common/model/LinkInfoAndroid.kt'
+      - '**/common/model/LinkInfoLaunch.kt'
   MutablePersistedFlowTypeSafety:
     active: true
     severity: error

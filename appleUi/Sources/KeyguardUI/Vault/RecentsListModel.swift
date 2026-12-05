@@ -40,7 +40,7 @@ final class RecentsListModel: VaultRowListModel, SnapshotObserving {
         onCopy: @escaping (_ secretId: String, _ accountId: String, _ field: String) -> Void,
         onReveal: @escaping (_ secretId: String) -> Void
     ) {
-        self.init(makeSession: { core.makeRecentsSession() }, onCopy: onCopy, onReveal: onReveal)
+        self.init(makeSession: { core.vault.makeRecentsSession() }, onCopy: onCopy, onReveal: onReveal)
     }
 
     init(

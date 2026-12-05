@@ -22,6 +22,11 @@ data class BackupSetupSnapshot(
     val s3Location: String? = null,
     /** The host of a custom S3 endpoint, or null for Amazon S3. */
     val s3EndpointHost: String? = null,
+    /** The chosen Google Drive folder; the account stays in the native editor. */
+    val googleDriveFolderName: String? = null,
+    val googleDriveAccountEmail: String? = null,
+    /** Whether this build can back up to Google Drive on this platform. */
+    val isGoogleDriveAvailable: Boolean = false,
     val hasPassword: Boolean = false,
     val includeAttachments: Boolean = true,
     val retentionMaxSnapshots: Int = 30,

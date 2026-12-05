@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.feature.home.settings.backups
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AddToDrive
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Inventory2
@@ -32,6 +33,7 @@ internal fun retentionText(
 internal fun BackupStep.titleRes(): StringResource = when (this) {
     BackupStep.Preparing -> Res.string.backup_step_preparing
     BackupStep.OpeningRepository -> Res.string.backup_step_opening_repository
+    BackupStep.UpgradingEncryption -> Res.string.backup_step_upgrading_encryption
     BackupStep.ExportingVault -> Res.string.backup_step_exporting_vault
     BackupStep.ScanningAttachments -> Res.string.backup_step_scanning_attachments
     BackupStep.BackingUpAttachments -> Res.string.backup_step_backing_up_attachments
@@ -56,6 +58,14 @@ internal fun backupLocationText(
                 ?: return@let uri
             stringResource(Res.string.s3_location_summary, uri, host)
         }
+
+    is BackupStoreConfig.GoogleDrive -> store.folderName
+        ?.takeIf { store.isConfigured }
+        ?.let { folder ->
+            val account = store.account?.email
+                ?: return@let folder
+            stringResource(Res.string.google_drive_location_summary, folder, account)
+        }
 }
 
 internal val BackupStoreConfig.icon: ImageVector
@@ -66,6 +76,7 @@ internal val BackupStoreKind.icon: ImageVector
         BackupStoreKind.Local -> Icons.Outlined.Folder
         BackupStoreKind.WebDav -> Icons.Outlined.Cloud
         BackupStoreKind.S3 -> Icons.Outlined.Inventory2
+        BackupStoreKind.GoogleDrive -> Icons.Outlined.AddToDrive
     }
 
 internal val BackupStoreKind.titleRes: StringResource
@@ -73,4 +84,5 @@ internal val BackupStoreKind.titleRes: StringResource
         BackupStoreKind.Local -> Res.string.pref_item_automatic_backups_local_folder_title
         BackupStoreKind.WebDav -> Res.string.pref_item_automatic_backups_webdav_server_title
         BackupStoreKind.S3 -> Res.string.pref_item_automatic_backups_s3_title
+        BackupStoreKind.GoogleDrive -> Res.string.pref_item_automatic_backups_google_drive_title
     }

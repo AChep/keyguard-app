@@ -3,7 +3,10 @@ package com.artemchep.keyguard.feature.home.settings
 import com.artemchep.keyguard.common.service.flavor.FlavorConfig
 import com.artemchep.keyguard.platform.Platform
 import com.artemchep.keyguard.res.Res
-import com.artemchep.keyguard.res.passkeys
+import com.artemchep.keyguard.res.browser_extension_autofill_windows_text
+import com.artemchep.keyguard.res.browser_extension_title
+import com.artemchep.keyguard.res.pref_item_behavior_desktop_text
+import com.artemchep.keyguard.res.pref_item_behavior_mobile_text
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -11,7 +14,7 @@ import kotlin.test.assertTrue
 
 class SettingsCatalogTest {
     @Test
-    fun `native iOS preserves route identifiers and ordering`() {
+    fun `native iOS groups the routes in a fixed order`() {
         val items = settingsCatalog(
             config = FlavorConfig(isFreeAsBeer = false),
             platform = Platform.Mobile.Ios.Native,
@@ -21,8 +24,11 @@ class SettingsCatalogTest {
         )
         assertEquals(
             listOf(
-                "section.premium", "subscription", "section.options", "autofill", "security",
-                "automatic_backups", "watchtower", "display", "about",
+                "section.premium", "subscription",
+                "section.protection", "autofill", "security", "watchtower",
+                "section.data", "automatic_backups", "app_link",
+                "section.app", "display", "behavior",
+                "section.about", "about",
             ),
             items.map { it.id },
         )
@@ -45,10 +51,16 @@ class SettingsCatalogTest {
         assertFalse("debug" in releaseIds)
         val debugIds = ids(false)
         assertTrue(debugIds.containsAll(listOf("autofill", "automatic_backups", "debug", "notifications")))
+        // A watch never links its app.
+        assertFalse("app_link" in releaseIds)
+        assertFalse("app_link" in debugIds)
+        // A watch keeps its behavior options under Appearance.
+        assertFalse("behavior" in releaseIds)
+        assertFalse("behavior" in debugIds)
     }
 
     @Test
-    fun `release Windows offers autofill settings for its passkey provider`() {
+    fun `release Windows offers autofill settings for its browser extension and passkey provider`() {
         val items = settingsCatalog(
             config = FlavorConfig(isFreeAsBeer = true),
             platform = Platform.Desktop.Windows,
@@ -56,7 +68,32 @@ class SettingsCatalogTest {
         )
         val autofill = items.filterIsInstance<SettingsCatalogItem.Action>()
             .single { it.destination == SettingsDestination.AUTOFILL }
-        assertEquals(Res.string.passkeys, autofill.text)
+        assertEquals(Res.string.browser_extension_autofill_windows_text, autofill.text)
+    }
+
+    @Test
+    fun `release desktop apps offer autofill settings for the browser extension`() {
+        val platforms = listOf(
+            Platform.Desktop.Linux(isFlatpak = false),
+            Platform.Desktop.Linux(isFlatpak = true),
+            Platform.Desktop.MacOS.Jvm(majorVersion = 26),
+        )
+        platforms.forEach { platform ->
+            val autofill = settingsCatalog(
+                config = FlavorConfig(isFreeAsBeer = true),
+                platform = platform,
+                release = true,
+            ).filterIsInstance<SettingsCatalogItem.Action>()
+                .single { it.destination == SettingsDestination.AUTOFILL }
+            assertEquals(Res.string.browser_extension_title, autofill.text)
+        }
+        // An unknown desktop has no browser extension.
+        val other = settingsCatalog(
+            config = FlavorConfig(isFreeAsBeer = true),
+            platform = Platform.Desktop.Other,
+            release = true,
+        )
+        assertFalse(other.any { it.id == "autofill" })
     }
 
     @Test
@@ -64,7 +101,7 @@ class SettingsCatalogTest {
         val platforms = listOf(
             Platform.Desktop.Linux(isFlatpak = false),
             Platform.Desktop.Windows,
-            Platform.Desktop.MacOS.Jvm,
+            Platform.Desktop.MacOS.Jvm(majorVersion = 26),
         )
         platforms.forEach { platform ->
             fun ids(free: Boolean) = settingsCatalog(
@@ -79,16 +116,42 @@ class SettingsCatalogTest {
     }
 
     @Test
+    fun `behavior describes desktop and mobile options`() {
+        fun behavior(platform: Platform) = settingsCatalog(
+            config = FlavorConfig(isFreeAsBeer = true),
+            platform = platform,
+            release = true,
+        ).filterIsInstance<SettingsCatalogItem.Action>()
+            .single { it.destination == SettingsDestination.BEHAVIOR }
+
+        assertEquals(Res.string.pref_item_behavior_desktop_text, behavior(Platform.Desktop.Windows).text)
+        assertEquals(
+            Res.string.pref_item_behavior_mobile_text,
+            behavior(Platform.Mobile.Android(isChromebook = false, isWatch = false, sdk = 35)).text,
+        )
+    }
+
+    @Test
     fun `host capability overrides only remove their own routes`() {
         val items = settingsCatalog(
             config = FlavorConfig(isFreeAsBeer = false),
-            platform = Platform.Desktop.MacOS.Native,
+            platform = Platform.Desktop.MacOS.Native(majorVersion = 26),
             release = true,
             includeAutofill = false,
             includeWatchtower = false,
             includeDeveloper = false,
             includeAutomaticBackups = false,
+            includeAppLink = false,
+            includeBehavior = false,
         )
-        assertEquals(listOf("section.options", "security", "display", "about"), items.map { it.id })
+        // A group whose routes are all removed loses its section too.
+        assertEquals(
+            listOf(
+                "section.protection", "security",
+                "section.app", "display",
+                "section.about", "about",
+            ),
+            items.map { it.id },
+        )
     }
 }

@@ -200,6 +200,15 @@ private fun PasskeysCredentialItem(
             )
         }
 
+        is PasskeysCredentialViewItem.Algorithm -> {
+            PasskeysCredentialTextItem(
+                icon = item.icon,
+                title = stringResource(Res.string.algorithm),
+                value = item.value,
+                infoUrl = item.infoUrlOrNull(),
+            )
+        }
+
         is PasskeysCredentialViewItem.SignatureCounter -> {
             PasskeysCredentialTextItem(
                 icon = item.icon,

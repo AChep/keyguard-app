@@ -1,7 +1,6 @@
 package com.artemchep.keyguard.feature.home.settings.component
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Keyboard
 import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.model.AutotypeSpeed
 import com.artemchep.keyguard.common.usecase.GetAutotypeSpeed
@@ -18,6 +17,7 @@ import com.artemchep.keyguard.res.pref_item_autotype_speed_normal
 import com.artemchep.keyguard.res.pref_item_autotype_speed_slow
 import com.artemchep.keyguard.res.pref_item_autotype_speed_title
 import com.artemchep.keyguard.ui.FlatItemAction
+import com.artemchep.keyguard.ui.icons.KeyguardAutoType
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.StringResource
@@ -66,7 +66,7 @@ fun settingAutotypeSpeedProvider(
             ),
         ) {
             LocalSettingPaneComponents.current.KgPicker(
-                icon = Icons.Outlined.Keyboard,
+                icon = Icons.Outlined.KeyguardAutoType,
                 title = stringResource(Res.string.pref_item_autotype_speed_title),
                 text = stringResource(speed.title()),
                 dropdown = dropdown,

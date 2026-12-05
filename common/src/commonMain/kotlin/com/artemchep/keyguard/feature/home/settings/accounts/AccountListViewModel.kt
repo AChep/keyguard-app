@@ -50,8 +50,10 @@ import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.SyncSupervisorImpl
 import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.icons.KeyguardCipher
-import com.artemchep.keyguard.ui.icons.generateAccentColorsByAccountId
+import com.artemchep.keyguard.common.model.generateAccentColorsByAccountId
 import com.artemchep.keyguard.ui.icons.icon
+import com.artemchep.keyguard.ui.selection.SelectionItem
+import com.artemchep.keyguard.ui.selection.deselect
 import com.artemchep.keyguard.ui.selection.selectionHandle
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -63,6 +65,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import org.koin.compose.currentKoinScope
+import com.artemchep.keyguard.ui.theme.toColor
 
 @Composable
 fun accountListScreenState(
@@ -221,7 +224,8 @@ suspend fun RememberStateFlowScope.accountListScreenStateProducer(
             }
             .distinctUntilChanged(),
         selectedAccountsFlow,
-    ) { accountIds, selectedAccounts ->
+        getProfiles(),
+    ) { accountIds, selectedAccounts, profiles ->
         if (selectedAccounts.isEmpty()) {
             return@combine null
         }
@@ -269,6 +273,25 @@ suspend fun RememberStateFlowScope.accountListScreenStateProducer(
             onSync = ::onSync
                 .partially1(accountIds),
             onClear = selectionHandle::clearSelection,
+            items = {
+                selectedAccounts.values
+                    .map { account ->
+                        val profile = profiles.firstOrNull(account.id)
+                        val accent = profile?.accentColor
+                            ?: generateAccentColorsByAccountId(account.id.id)
+                        SelectionItem(
+                            key = account.id.id,
+                            title = profile?.displayName
+                                ?: account.username.orEmpty(),
+                            text = account.host,
+                            icon = VaultItemIcon.TextIcon.short(profile?.name.orEmpty()),
+                            accent = accent,
+                        )
+                    }
+                    .sortedWith(StringComparatorIgnoreCase { it.text })
+                    .toImmutableList()
+            },
+            onDeselect = selectionHandle::deselect,
         )
     }
 
@@ -311,8 +334,8 @@ suspend fun RememberStateFlowScope.accountListScreenStateProducer(
                     selecting = selectionMode,
                     actions = listOf(),
                     actionNeeded = false,
-                    accentLight = accent.light,
-                    accentDark = accent.dark,
+                    accentLight = accent.light.toColor(),
+                    accentDark = accent.dark.toColor(),
                     isOpened = false,
                     isSelected = selected,
                     onClick = {

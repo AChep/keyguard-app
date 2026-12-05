@@ -77,17 +77,37 @@ sealed interface AttachmentPreviewContent {
         override val code: AttachmentPreviewCode,
         val preview: AttachmentPreviewJsonPreview,
         override val onCopy: () -> Unit,
+        /** Copies the full value of a tree node, by its id. */
+        val onCopyNode: (id: String) -> Unit,
     ) : TextLike
+
+    /**
+     * Structured preview rendered as [VaultViewItem]s, with optional
+     * raw [source] text shown on the Source tab.
+     */
+    sealed interface Details : AttachmentPreviewContent {
+        val items: List<VaultViewItem>
+        val source: AttachmentPreviewCode?
+    }
 
     /**
      * Parsed OpenPGP certificates. A binary key has
      * no [source] to show or copy.
      */
     data class GpgKey(
-        val items: List<VaultViewItem>,
-        val source: AttachmentPreviewCode?,
+        override val items: List<VaultViewItem>,
+        override val source: AttachmentPreviewCode?,
         override val onCopy: (() -> Unit)?,
-    ) : AttachmentPreviewContent
+    ) : Details
+
+    /**
+     * Parsed PEM container blocks (certificates, public/private keys, etc.).
+     */
+    data class Pem(
+        override val items: List<VaultViewItem>,
+        override val source: AttachmentPreviewCode?,
+        override val onCopy: (() -> Unit)?,
+    ) : Details
 
     data class Error(
         val type: AttachmentPreviewError,

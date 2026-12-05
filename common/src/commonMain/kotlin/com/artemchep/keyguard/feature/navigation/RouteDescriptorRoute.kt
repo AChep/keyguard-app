@@ -4,6 +4,9 @@ import com.artemchep.keyguard.feature.auth.certificate.AccountClientCertificateR
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.feature.attachments.AttachmentsRoute
 import com.artemchep.keyguard.feature.cliagent.history.CliAgentHistoryRoute
+import com.artemchep.keyguard.feature.applink.AppLinkConnectionRoute
+import com.artemchep.keyguard.feature.applink.AppLinkPairRoute
+import com.artemchep.keyguard.feature.applink.AppLinkRoute
 import com.artemchep.keyguard.feature.duplicates.DuplicatesRoute
 import com.artemchep.keyguard.feature.equivalentdomains.EquivalentDomainsRoute
 import com.artemchep.keyguard.feature.export.ExportRoute
@@ -17,6 +20,7 @@ import com.artemchep.keyguard.feature.generator.wordlist.view.WordlistViewRoute
 import com.artemchep.keyguard.feature.home.vault.VaultRoute
 import com.artemchep.keyguard.feature.home.vault.collections.CollectionsRoute
 import com.artemchep.keyguard.feature.home.vault.folders.FoldersRoute
+import com.artemchep.keyguard.feature.home.vault.folders.toFoldersRouteArgs
 import com.artemchep.keyguard.feature.home.vault.organizations.OrganizationsRoute
 import com.artemchep.keyguard.feature.home.vault.screen.VaultListRoute
 import com.artemchep.keyguard.feature.home.vault.screen.VaultViewPasswordHistoryRoute
@@ -90,7 +94,7 @@ fun RouteDescriptor.toRoute(): Route? = when (this) {
         EquivalentDomainsRoute(EquivalentDomainsRoute.Args(accountId = AccountId(accountId)))
 
     is RouteDescriptor.Folders ->
-        FoldersRoute(FoldersRoute.Args(filter = filter, empty = empty))
+        FoldersRoute(toFoldersRouteArgs())
 
     is RouteDescriptor.Duplicates ->
         DuplicatesRoute(DuplicatesRoute.Args(filter = filter))
@@ -152,6 +156,10 @@ fun RouteDescriptor.toRoute(): Route? = when (this) {
     RouteDescriptor.JustDeleteMeServices -> JustDeleteMeServicesRoute
 
     is RouteDescriptor.CipherFilterView -> null
+
+    RouteDescriptor.AppLink -> AppLinkRoute
+    is RouteDescriptor.AppLinkPair -> AppLinkPairRoute(scan = scan)
+    RouteDescriptor.AppLinkConnection -> AppLinkConnectionRoute
 
     // The descriptor intentionally carries no password, so the route can not
     // be reconstructed from it.

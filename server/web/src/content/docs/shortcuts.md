@@ -10,12 +10,19 @@ related: [quick-search, search, lock-and-unlock]
 
 ## Global shortcuts
 
-Global shortcuts work in any app while Keyguard is running. On Linux, they need an X11 session. To change or turn off these shortcuts, open **Settings > Other > Keyboard shortcuts**.
+Global shortcuts work in any app while Keyguard is running. On Linux, they need an X11 session. To change or turn off these shortcuts, open **Settings > Behavior > Keyboard shortcuts**.
+
+In **Settings > Behavior** enable **Launch Keyguard at login** to start the app when you sign in.
+**Start in background at login** keeps the main window closed. You can also pass
+`--background` to the desktop launcher. Open Keyguard normally to reveal the window.
+On Linux without a system tray, the window opens after 10 seconds.
 
 | Linux and Windows | macOS | Action |
 | :---------------- | :---- | :----- |
-| Ctrl+Shift+Space | Cmd+Shift+Space | Open Quick search |
+| Ctrl+Shift+Space | Cmd+Option+\\ | Open Quick search |
 | Ctrl+Shift+L | Cmd+Shift+L | Lock the vault |
+
+On macOS 26 and earlier, Quick search opens with Cmd+Shift+Space.
 
 ### Quick search
 

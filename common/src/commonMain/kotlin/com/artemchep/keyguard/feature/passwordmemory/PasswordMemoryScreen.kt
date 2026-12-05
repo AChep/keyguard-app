@@ -23,6 +23,7 @@ import com.artemchep.keyguard.res.password_action_test_memory_title
 import com.artemchep.keyguard.res.password_memory_test_note
 import com.artemchep.keyguard.res.verify
 import com.artemchep.keyguard.ui.PasswordFlatTextField
+import com.artemchep.keyguard.ui.focus.focusOnDialogOpen
 import com.artemchep.keyguard.ui.icons.icon
 import com.artemchep.keyguard.ui.theme.Dimens
 import org.jetbrains.compose.resources.stringResource
@@ -58,11 +59,10 @@ internal fun PasswordMemoryScreen(
                 PasswordFlatTextField(
                     modifier = Modifier
                         .padding(horizontal = Dimens.horizontalPadding),
+                    fieldModifier = Modifier.focusOnDialogOpen(state.password.onChange != null),
                     testTag = "field:password",
                     value = state.password,
-                    keyboardOptions = KeyboardOptions(
-                        imeAction = ImeAction.Done,
-                    ),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(
                         onDone = {
                             updatedOnVerify?.invoke()

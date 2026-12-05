@@ -15,7 +15,6 @@
     <ID>CyclomaticComplexMethod:WatchtowerController.kt:WatchtowerController$private suspend fun buildWatchtowerSnapshot: WatchtowerSnapshot</ID>
     <ID>LargeClass:AddItemController.kt:AddItemController</ID>
     <ID>LargeClass:DialogController.kt:DialogController</ID>
-    <ID>LargeClass:KeyguardCore.kt:KeyguardCore</ID>
     <ID>LargeClass:NavigationStackController.kt:NavigationStackController</ID>
     <ID>LargeClass:WatchtowerController.kt:WatchtowerController</ID>
     <ID>LongMethod:AddItemController.kt:AddItemController$@OptIn(ExperimentalCoroutinesApi::class) private fun observeCipherForm: KeyguardCancellable</ID>
@@ -78,7 +77,6 @@
     <ID>TooManyFunctions:GpgToolsSession.kt:GpgToolsSession</ID>
     <ID>TooManyFunctions:GpgToolsFiles.kt:GpgToolsFiles : GpgToolsOutputCoordinator</ID>
     <ID>TooManyFunctions:KeePassLoginSession.kt:KeePassLoginSession</ID>
-    <ID>TooManyFunctions:KeyguardCore.kt:KeyguardCore</ID>
     <ID>TooManyFunctions:BitwardenLoginSession.kt:BitwardenLoginSession</ID>
     <ID>TooManyFunctions:NavigationStackController.kt:NavigationStackController</ID>
     <ID>TooManyFunctions:ReadOnlyListsController.kt:ReadOnlyListsController</ID>

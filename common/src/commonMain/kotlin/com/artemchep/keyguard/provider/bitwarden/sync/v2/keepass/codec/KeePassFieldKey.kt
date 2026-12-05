@@ -45,6 +45,46 @@ object KeePassFieldKey {
     const val SSH_FINGERPRINT = "ssh_fingerprint"
     const val SSH_CERTIFICATE = "ssh_certificate"
 
+    // Bank Account
+    const val BANK_ACCOUNT_BANK_NAME = "bankAccount_bankName"
+    const val BANK_ACCOUNT_NAME_ON_ACCOUNT = "bankAccount_nameOnAccount"
+    const val BANK_ACCOUNT_ACCOUNT_TYPE = "bankAccount_accountType"
+    const val BANK_ACCOUNT_ACCOUNT_NUMBER = "bankAccount_accountNumber"
+    const val BANK_ACCOUNT_ROUTING_NUMBER = "bankAccount_routingNumber"
+    const val BANK_ACCOUNT_BRANCH_NUMBER = "bankAccount_branchNumber"
+    const val BANK_ACCOUNT_PIN = "bankAccount_pin"
+    const val BANK_ACCOUNT_SWIFT_CODE = "bankAccount_swiftCode"
+    const val BANK_ACCOUNT_IBAN = "bankAccount_iban"
+    const val BANK_ACCOUNT_BANK_CONTACT_PHONE = "bankAccount_bankContactPhone"
+
+    // Driver's License
+    const val DRIVERS_LICENSE_FIRST_NAME = "driversLicense_firstName"
+    const val DRIVERS_LICENSE_MIDDLE_NAME = "driversLicense_middleName"
+    const val DRIVERS_LICENSE_LAST_NAME = "driversLicense_lastName"
+    const val DRIVERS_LICENSE_DATE_OF_BIRTH = "driversLicense_dateOfBirth"
+    const val DRIVERS_LICENSE_LICENSE_NUMBER = "driversLicense_licenseNumber"
+    const val DRIVERS_LICENSE_ISSUING_COUNTRY = "driversLicense_issuingCountry"
+    const val DRIVERS_LICENSE_ISSUING_STATE = "driversLicense_issuingState"
+    const val DRIVERS_LICENSE_ISSUE_DATE = "driversLicense_issueDate"
+    const val DRIVERS_LICENSE_EXPIRATION_DATE = "driversLicense_expirationDate"
+    const val DRIVERS_LICENSE_ISSUING_AUTHORITY = "driversLicense_issuingAuthority"
+    const val DRIVERS_LICENSE_LICENSE_CLASS = "driversLicense_licenseClass"
+
+    // Passport
+    const val PASSPORT_SURNAME = "passport_surname"
+    const val PASSPORT_GIVEN_NAME = "passport_givenName"
+    const val PASSPORT_DATE_OF_BIRTH = "passport_dateOfBirth"
+    const val PASSPORT_SEX = "passport_sex"
+    const val PASSPORT_BIRTH_PLACE = "passport_birthPlace"
+    const val PASSPORT_NATIONALITY = "passport_nationality"
+    const val PASSPORT_ISSUING_COUNTRY = "passport_issuingCountry"
+    const val PASSPORT_PASSPORT_NUMBER = "passport_passportNumber"
+    const val PASSPORT_PASSPORT_TYPE = "passport_passportType"
+    const val PASSPORT_NATIONAL_IDENTIFICATION_NUMBER = "passport_nationalIdentificationNumber"
+    const val PASSPORT_ISSUING_AUTHORITY = "passport_issuingAuthority"
+    const val PASSPORT_ISSUE_DATE = "passport_issueDate"
+    const val PASSPORT_EXPIRATION_DATE = "passport_expirationDate"
+
     // GPG Key
     const val GPG_PRIVATE_KEY_ARMORED = "gpg_privateKeyArmored"
     const val GPG_PUBLIC_KEY_ARMORED = "gpg_publicKeyArmored"

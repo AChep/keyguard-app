@@ -1,0 +1,53 @@
+package com.artemchep.keyguard.feature.passkeys
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class PasskeyKeyAlgorithmFormatterTest {
+    @Test
+    fun `known key profile shows its COSE algorithm`() {
+        assertEquals(
+            "ES256 (ECDSA P-256)",
+            formatPasskeyKeyAlgorithm(keyAlgorithm = "ECDSA", keyCurve = "P-256"),
+        )
+    }
+
+    @Test
+    fun `padded key profile is not signable, so it shows the stored parts`() {
+        assertEquals(
+            "ECDSA P-256",
+            formatPasskeyKeyAlgorithm(keyAlgorithm = " ECDSA ", keyCurve = "P-256\n"),
+        )
+    }
+
+    @Test
+    fun `unknown key profile shows the stored parts`() {
+        assertEquals(
+            "EdDSA Ed25519",
+            formatPasskeyKeyAlgorithm(keyAlgorithm = "EdDSA", keyCurve = "Ed25519"),
+        )
+        assertEquals(
+            "ECDSA P-384",
+            formatPasskeyKeyAlgorithm(keyAlgorithm = "ECDSA", keyCurve = "P-384"),
+        )
+        assertEquals(
+            "ecdsa p-256",
+            formatPasskeyKeyAlgorithm(keyAlgorithm = "ecdsa", keyCurve = "p-256"),
+        )
+    }
+
+    @Test
+    fun `blank parts are skipped`() {
+        assertEquals(
+            "ECDSA",
+            formatPasskeyKeyAlgorithm(keyAlgorithm = "ECDSA", keyCurve = " "),
+        )
+        assertEquals(
+            "P-256",
+            formatPasskeyKeyAlgorithm(keyAlgorithm = "", keyCurve = "P-256"),
+        )
+        assertNull(formatPasskeyKeyAlgorithm(keyAlgorithm = "", keyCurve = ""))
+        assertNull(formatPasskeyKeyAlgorithm(keyAlgorithm = " ", keyCurve = "\t"))
+    }
+}

@@ -1,9 +1,13 @@
 package com.artemchep.keyguard.common.usecase.impl
 
 import arrow.core.Either
-import arrow.core.compose
 import arrow.core.getOrElse
 import arrow.core.partially1
+import com.artemchep.keyguard.provider.keyguard.KeyguardAuthorityKeys
+import com.artemchep.keyguard.provider.keyguard.KeyguardAuthorityResealer
+import com.artemchep.keyguard.provider.keyguard.KeyguardAuthorityReseals
+import com.artemchep.keyguard.common.exception.MasterPasswordChangedException
+import com.artemchep.keyguard.common.exception.PasswordMismatchException
 import com.artemchep.keyguard.common.exception.YubiKeyUnlockDecryptException
 import com.artemchep.keyguard.common.exception.crypto.BiometricKeyDecryptException
 import com.artemchep.keyguard.common.exception.crypto.BiometricKeyEncryptException
@@ -27,9 +31,11 @@ import com.artemchep.keyguard.common.model.BiometricPurpose
 import com.artemchep.keyguard.common.model.BiometricStatus
 import com.artemchep.keyguard.common.model.DKey
 import com.artemchep.keyguard.util.fido2.FIDO2_INPUT_LENGTH
+import com.artemchep.keyguard.util.foundation.constantTimeEquals
 import com.artemchep.keyguard.common.model.Fingerprint
 import com.artemchep.keyguard.common.model.FingerprintBiometric
-import com.artemchep.keyguard.common.model.MasterKdfVersion
+import com.artemchep.keyguard.common.model.FingerprintPassword
+import com.artemchep.keyguard.common.model.MasterKdf
 import com.artemchep.keyguard.common.model.MasterKey
 import com.artemchep.keyguard.common.model.MasterPassword
 import com.artemchep.keyguard.common.model.MasterSession
@@ -39,6 +45,7 @@ import com.artemchep.keyguard.common.service.biometrics.BiometricKeyRepository
 import com.artemchep.keyguard.common.service.crypto.CipherEncryptor
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
+import com.artemchep.keyguard.common.service.keyvalue.KeyValueStoreUnavailableException
 import com.artemchep.keyguard.common.service.logging.LogLevel
 import com.artemchep.keyguard.common.service.logging.LogRepository
 import com.artemchep.keyguard.common.service.vault.FingerprintReadWriteRepository
@@ -52,22 +59,30 @@ import com.artemchep.keyguard.common.usecase.BiometricKeyDecryptUseCase
 import com.artemchep.keyguard.common.usecase.BiometricKeyEncryptUseCase
 import com.artemchep.keyguard.common.usecase.BiometricStatusUseCase
 import com.artemchep.keyguard.common.usecase.DisableBiometric
+import com.artemchep.keyguard.common.usecase.GenerateMasterHashUseCase
 import com.artemchep.keyguard.common.usecase.GetBiometricRemainingDuration
 import com.artemchep.keyguard.common.usecase.GetBiometricRequireConfirmation
 import com.artemchep.keyguard.common.usecase.GetVaultSession
 import com.artemchep.keyguard.common.usecase.PutVaultSession
+import com.artemchep.keyguard.common.usecase.RewrapMasterKeyUseCase
 import com.artemchep.keyguard.common.usecase.UnlockUseCase
 import com.artemchep.keyguard.common.usecase.YubiKeyUnlockAvailability
 import com.artemchep.keyguard.common.util.catch
 import com.artemchep.keyguard.common.util.flow.measureTimeTillFirstEvent
 import com.artemchep.keyguard.common.util.memoize
+import com.artemchep.keyguard.common.util.useAndClear
 import com.artemchep.keyguard.feature.crashlytics.crashlyticsTap
 import com.artemchep.keyguard.platform.LeBiometricCipher
-import com.artemchep.keyguard.provider.bitwarden.crypto.SymmetricCryptoKey2
+import com.artemchep.keyguard.common.service.crypto.SymmetricCryptoKey2
 import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.math.pow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combineTransform
@@ -76,9 +91,16 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
+// Creating, unlocking and changing the password of the vault share the fingerprint flow.
+@Suppress("TooManyFunctions")
 class UnlockUseCaseImpl(
     private val sessionFactory: VaultSessionFactory,
     private val vaultDatabaseSessionAccess: VaultDatabaseSessionAccess,
@@ -95,41 +117,48 @@ class UnlockUseCaseImpl(
     private val biometricKeyEncryptUseCase: BiometricKeyEncryptUseCase,
     private val decryptBiometricKeyUseCase: BiometricKeyDecryptUseCase,
     private val authConfirmMasterKeyUseCase: AuthConfirmMasterKeyUseCase,
+    private val generateMasterHashUseCase: GenerateMasterHashUseCase,
     private val authGenerateMasterKeyUseCase: AuthGenerateMasterKeyUseCase,
+    private val rewrapMasterKeyUseCase: RewrapMasterKeyUseCase,
     private val cryptoGenerator: CryptoGenerator,
     private val cipherEncryptor: CipherEncryptor,
     private val yubiKeyUnlockAvailability: YubiKeyUnlockAvailability,
     private val fido2UnlockAvailability: com.artemchep.keyguard.common.usecase.Fido2UnlockAvailability,
     private val fido2UnlockService: Fido2UnlockService,
     private val base64Service: com.artemchep.keyguard.common.service.text.Base64Service,
+    /** Re-seals the authority keys of linked devices as the master password changes. */
+    private val authorityResealer: KeyguardAuthorityResealer = KeyguardAuthorityResealer(
+        keys = KeyguardAuthorityKeys(
+            cryptoGenerator = cryptoGenerator,
+            cipherEncryptor = cipherEncryptor,
+        ),
+    ),
+    /** Waits before retrying to open an unavailable fingerprint store. */
+    private val delayForRetry: suspend (Duration) -> Unit = { delay(it) },
     private val scope: CoroutineScope = GlobalScope,
 ) : UnlockUseCase {
     companion object {
         private const val TAG = "UnlockFlow"
+
+        private val FINGERPRINT_RETRY_DELAY = 1.seconds
+        private val FINGERPRINT_RETRY_DELAY_MAX = 30.seconds
+
+        /** 1 s, 2 s, 4 s, 8 s, … capped at 30 s. */
+        private fun getFingerprintRetryDelay(attempt: Long): Duration =
+            (FINGERPRINT_RETRY_DELAY * 2.0.pow(attempt.toDouble()))
+                .coerceAtMost(FINGERPRINT_RETRY_DELAY_MAX)
     }
 
     /**
-     * Generates a master key of a specific version from the
-     * given password.
+     * Runs the changes of the master password one at a time:
+     * each one replaces the fingerprint.
      */
-    private val generateMasterKey: (String, MasterKdfVersion) -> IO<AuthResult> = { password, version ->
-        val masterPassword = MasterPassword.of(password)
-        authGenerateMasterKeyUseCase(version)(masterPassword)
-    }
-
-    /**
-     * Generates a master key of a specific version from the
-     * given password.
-     */
-    private val generateMasterKeyWithLatestVersion: (String) -> IO<AuthResult> = { password ->
-        val version = MasterKdfVersion.LATEST
-        generateMasterKey(password, version)
-    }
+    private val changeMasterPasswordMutex = Mutex()
 
     private val creatingFrom = MutableStateFlow<MasterSession.Empty?>(null)
 
     private val sharedFlow = combineTransform(
-        keyReadWriteRepository.get()
+        getFingerprintFlow()
             .measureTimeTillFirstEvent { d, _ ->
                 val msg = "Fetching the vault info took $d"
                 logRepository.post(TAG, msg, level = LogLevel.INFO)
@@ -186,7 +215,6 @@ class UnlockUseCaseImpl(
                 ).bind()
                 createMainVaultState(
                     tokens = persistableUserTokens,
-                    biometric = biometric.forCreate,
                     masterKey = session.masterKey,
                     session = session.session,
                 )
@@ -207,6 +235,23 @@ class UnlockUseCaseImpl(
 
 
     override fun invoke() = sharedFlow
+
+    /**
+     * The persisted fingerprint. A store that cannot be opened must not read as
+     * "no vault": that would show the Create screen and let the user overwrite the
+     * real vault. Retries opening it instead; until then no vault state is emitted
+     * and the app keeps showing Loading.
+     */
+    private fun getFingerprintFlow(): Flow<Fingerprint?> = keyReadWriteRepository.get()
+        .retryWhen { cause, attempt ->
+            if (cause !is KeyValueStoreUnavailableException) {
+                return@retryWhen false
+            }
+            val msg = "The vault info is unavailable, retry #${attempt + 1}: ${cause.cause}"
+            logRepository.post(TAG, msg, level = LogLevel.WARNING)
+            delayForRetry(getFingerprintRetryDelay(attempt))
+            true
+        }
 
     private class ComplexBiometricStatus(
         val forUnlock: BiometricStatus,
@@ -254,8 +299,8 @@ class UnlockUseCaseImpl(
 
         return VaultState.Create(
             createWithMasterPassword = VaultState.Create.WithPassword(
-                getCreateIo = { password ->
-                    generateMasterKeyWithLatestVersion(password)
+                getCreateIo = { password, kdf ->
+                    authGenerateMasterKeyUseCase(kdf)(MasterPassword.of(password))
                         .flatMap { result ->
                             create(
                                 result = result,
@@ -285,8 +330,8 @@ class UnlockUseCaseImpl(
                     .first()
                 VaultState.Create.WithBiometric(
                     getCipher = getCipherForEncryption,
-                    getCreateIo = { password ->
-                        generateMasterKeyWithLatestVersion(password)
+                    getCreateIo = { password, kdf ->
+                        authGenerateMasterKeyUseCase(kdf)(MasterPassword.of(password))
                             .flatMap { result ->
                                 val masterKey = result.key
                                 val cipherIo = ioEffect {
@@ -334,18 +379,11 @@ class UnlockUseCaseImpl(
         biometric: BiometricStatus,
         lockInfo: MasterSession.Empty.LockInfo?,
     ): VaultState {
-        val unlockMasterKey = authConfirmMasterKeyUseCase(
-            tokens.master.salt,
-            tokens.master.hash,
-            tokens.version,
-        )
-            .compose { password: String ->
-                MasterPassword.of(password)
-            }
         return VaultState.Unlock(
             unlockWithMasterPassword = VaultState.Unlock.WithPassword(
+                kdf = tokens.master.kdf,
                 getCreateIo = { password ->
-                    unlockMasterKey(password)
+                    confirmLatestMasterKey(password)
                         // Try to unlock the vault using generated
                         // master key.
                         .map { it.key }
@@ -463,6 +501,21 @@ class UnlockUseCaseImpl(
         )
     }
 
+    /**
+     * Confirms the [password] against the latest fingerprint, not the one the
+     * unlock screen was created with: another process may have changed the
+     * password since. A wrapped vault keeps its master key on a change, so the
+     * outdated fingerprint would still accept the old password.
+     */
+    private fun confirmLatestMasterKey(
+        password: String,
+    ): IO<AuthResult> = ioEffect {
+        val latestTokens = keyReadWriteRepository.get().first()
+            ?: throw MasterPasswordChangedException()
+        authConfirmMasterKeyUseCase(latestTokens.master)(MasterPassword.of(password))
+            .bind()
+    }
+
     private fun decryptYubiKeyMasterKey(
         tokens: Fingerprint,
         response: ByteArray,
@@ -488,123 +541,167 @@ class UnlockUseCaseImpl(
 
     private fun createMainVaultState(
         tokens: Fingerprint,
-        biometric: BiometricStatus,
         masterKey: MasterKey,
         session: VaultSession,
     ): VaultState {
         val databaseManager = vaultDatabaseSessionAccess.get(session) ?: return VaultState.Loading
-        val unlockMasterKey = authConfirmMasterKeyUseCase(
-            tokens.master.salt,
-            tokens.master.hash,
-            tokens.version,
-        )
-            .compose { password: String ->
-                MasterPassword.of(password)
-            }
-        val getCreateIo: (String, String) -> IO<Unit> = { currentPassword, newPassword ->
-            unlockMasterKey(currentPassword) // verify current password is valid
-                .flatMap {
-                    generateMasterKeyWithLatestVersion(newPassword)
-                }
-                .flatMap { result ->
-                    val newMasterKey = result.key
-                    databaseManager
-                        .changePassword(newMasterKey)
-                        .map {
-                            result
-                        }
-                }
-                .flatMap { result ->
-                    create(
-                        result = result,
-                        biometricTokens = null,
-                    )
-                }
-                .flatTap {
-                    writeLastPasswordUseTimestamp()
-                }
-                .handleErrorTap {
-                    it.printStackTrace()
-                }
-                .dispatchOn(Dispatchers.Default)
-        }
         val changePassword = VaultState.Main.ChangePassword(
             key = tokens.master,
+            kdf = tokens.master.kdf,
             withMasterPassword = VaultState.Main.ChangePassword.WithPassword(
-                getCreateIo = getCreateIo,
+                getCreateIo = { currentPassword, change ->
+                    changeMasterPassword(
+                        databaseManager = databaseManager,
+                        tokens = tokens,
+                        masterKey = masterKey,
+                        currentPassword = currentPassword,
+                        change = change,
+                    )
+                },
             ),
-            withMasterPasswordAndBiometric = if (biometric is BiometricStatus.Available) {
-                val getCipherForEncryption = biometric
-                    .createCipher
-                    .partially1(BiometricPurpose.Encrypt)
-                    // Handle key invalidation
-                    .createCipherOrDisableBiometrics()
-                    .let { block ->
-                        // lambda
-                        suspend { Either.catch(block) }
-                    }
-                    // Save the cipher for further use by
-                    // the code in the block. This allows us to not
-                    // return the cipher from the action.
-                    .memoize()
-                VaultState.Main.ChangePassword.WithBiometric(
-                    getCipher = getCipherForEncryption,
-                    getCreateIo = { currentPassword, newPassword ->
-                        unlockMasterKey(currentPassword) // verify current password is valid
-                            .flatMap {
-                                generateMasterKeyWithLatestVersion(newPassword)
-                            }
-                            .flatMap { result ->
-                                val newMasterKey = result.key
-                                databaseManager
-                                    .changePassword(newMasterKey)
-                                    .map {
-                                        result
-                                    }
-                            }
-                            .flatMap { result ->
-                                val newMasterKey = result.key
-                                val cipherIo = ioEffect {
-                                    getCipherForEncryption()
-                                        .getOrElse { e ->
-                                            throw e
-                                        }
-                                }
-                                biometricKeyEncryptUseCase(cipherIo, newMasterKey)
-                                    .handleErrorWith { e ->
-                                        val newException = BiometricKeyEncryptException(e)
-                                        ioRaise(newException)
-                                    }
-                                    .effectMap { encryptedNewMasterKey ->
-                                        val cipher = getCipherForEncryption()
-                                            .getOrElse { e ->
-                                                throw e
-                                            }
-                                        create(
-                                            result = result,
-                                            biometricTokens = FingerprintBiometric(
-                                                iv = cipher.iv,
-                                                encryptedMasterKey = encryptedNewMasterKey,
-                                            ),
-                                        )
-                                    }
-                                    .flatten()
-                            }
-                            .flatTap {
-                                writeLastPasswordUseTimestamp()
-                            }
-                            .dispatchOn(Dispatchers.Default)
-                    },
-                )
-            } else {
-                null
-            },
         )
         return VaultState.Main(
             masterKey = masterKey,
             changePassword = changePassword,
             session = session,
         )
+    }
+
+    /**
+     * Applies the [change] to the vault that [currentPassword] opens: a new master
+     * password or a new key derivation.
+     *
+     * The master key of the open vault is wrapped under the new password or key
+     * derivation, see [FingerprintPassword.Wrapped]. The master key stays the same, so
+     * the database, the session and the biometric, YubiKey and FIDO2 unlock stay as
+     * they are. A vault of the derived format moves to the wrapped one this way.
+     *
+     * The changes run one at a time. A change that starts from an outdated fingerprint
+     * [tokens] fails with [MasterPasswordChangedException]: its current password belongs
+     * to another fingerprint.
+     *
+     * @param masterKey the master key of the open vault.
+     * @param change a new password keeps the current key derivation, or moves a legacy
+     *   or unknown one to [MasterKdf.Argon2id.DEFAULT]. A new key derivation keeps the
+     *   current password.
+     */
+    private fun changeMasterPassword(
+        databaseManager: VaultDatabaseManager,
+        tokens: Fingerprint,
+        masterKey: MasterKey,
+        currentPassword: String,
+        change: VaultState.Main.ChangePassword.Change,
+    ): IO<VaultState.Main.ChangePassword.Report> = ioEffect {
+        changeMasterPasswordMutex.withLock {
+            // Another change could have replaced the fingerprint
+            // while this one was waiting for its turn.
+            val latestTokens = keyReadWriteRepository.get().first()
+            if (latestTokens?.master != tokens.master) {
+                throw MasterPasswordChangedException()
+            }
+
+            val (newPassword, newKdf) = when (change) {
+                is VaultState.Main.ChangePassword.Change.Password ->
+                    change.newPassword to (tokens.master.kdf as? MasterKdf.Argon2id ?: MasterKdf.Argon2id.DEFAULT)
+
+                is VaultState.Main.ChangePassword.Change.Kdf ->
+                    currentPassword to change.kdf
+            }
+            verifyPassword(
+                master = tokens.master,
+                masterKey = masterKey,
+                password = currentPassword,
+            )
+            val newMaster = MasterPassword.of(newPassword).let { password ->
+                password.byteArray.useAndClear {
+                    rewrapMasterKeyUseCase(masterKey, password, newKdf).bind()
+                }
+            }
+            // The key derivations are slow: re-seal the authority keys in memory first.
+            // They use their own key derivation, so a new key derivation of the vault
+            // alone leaves them as they are.
+            val prepared = if (change is VaultState.Main.ChangePassword.Change.Password) {
+                authorityResealer.prepare(databaseManager, currentPassword, newPassword)
+            } else {
+                null
+            }
+            val skipped = withContext(NonCancellable) {
+                keyReadWriteRepository
+                    .update { latest ->
+                        if (latest == null || latest.master != tokens.master) {
+                            throw MasterPasswordChangedException()
+                        }
+                        // Keeps the other unlock methods.
+                        latest.copy(master = newMaster)
+                    }
+                    .bind()
+                commitReseals(databaseManager, prepared)
+            }
+            val stale = prepared?.stale.orEmpty()
+            val notResealed = stale.size + skipped.size
+            if (notResealed > 0) {
+                val msg = "The authority keys of $notResealed linked device groups stay sealed " +
+                        "under another password: ${stale.size} did not open, ${skipped.size} changed."
+                logRepository.post(TAG, msg, level = LogLevel.WARNING)
+            }
+            writeLastPasswordUseTimestamp().bind()
+            VaultState.Main.ChangePassword.Report(
+                authoritiesNotResealed = notResealed,
+            )
+        }
+    }
+        .handleErrorTap {
+            it.printStackTrace()
+        }
+        .dispatchOn(Dispatchers.Default)
+
+    /**
+     * Writes the [prepared] re-seals of the authority keys, and returns
+     * the groups it skipped.
+     */
+    private suspend fun commitReseals(
+        databaseManager: VaultDatabaseManager,
+        prepared: KeyguardAuthorityReseals?,
+    ): List<String> = prepared
+        ?.let {
+            authorityResealer.commit(databaseManager, it.reseals) { e ->
+                val msg = "Failed to write the re-sealed authority key of a linked device: ${e.message}"
+                logRepository.post(TAG, msg, level = LogLevel.WARNING)
+            }
+        }
+        .orEmpty()
+
+    /**
+     * Verifies that the [password] opens the [master], and that the [master]
+     * holds the [masterKey] of the open vault.
+     *
+     * @throws PasswordMismatchException if the password is wrong.
+     */
+    private suspend fun verifyPassword(
+        master: FingerprintPassword,
+        masterKey: MasterKey,
+        password: String,
+    ) {
+        val masterPassword = MasterPassword.of(password)
+        masterPassword.byteArray.useAndClear {
+            when (master) {
+                // Only the hash stage runs: the derived format checks the
+                // password with the hash, not with the master key.
+                is FingerprintPassword.Derived -> generateMasterHashUseCase
+                    .verifyPassword(master, masterPassword)
+                    .bind()
+
+                is FingerprintPassword.Wrapped -> authConfirmMasterKeyUseCase(master)(masterPassword)
+                    .bind()
+                    .key.byteArray
+                    .useAndClear { key ->
+                        // The fingerprint must wrap the key of the open database.
+                        if (!key.constantTimeEquals(masterKey.byteArray)) {
+                            throw MasterPasswordChangedException()
+                        }
+                    }
+            }
+        }
     }
 
     /**
@@ -682,7 +779,6 @@ class UnlockUseCaseImpl(
         biometricTokens: FingerprintBiometric? = null,
     ): IO<Unit> {
         val token = Fingerprint(
-            version = result.version,
             master = result.token,
             biometric = biometricTokens,
         )

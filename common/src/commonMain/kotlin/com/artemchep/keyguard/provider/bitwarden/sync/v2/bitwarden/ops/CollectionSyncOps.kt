@@ -4,11 +4,9 @@ import com.artemchep.keyguard.core.store.bitwarden.BitwardenCollection
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.platform.recordException
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCr
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrCta
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrKey
-import com.artemchep.keyguard.provider.bitwarden.crypto.encrypted
-import com.artemchep.keyguard.provider.bitwarden.crypto.transform
+import com.artemchep.keyguard.provider.bitwarden.codec.encrypted
+import com.artemchep.keyguard.provider.bitwarden.codec.transform
+import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenAccountCrypto
 import com.artemchep.keyguard.provider.bitwarden.entity.CollectionEntity
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.EntitySyncOps
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.LocalUpdateEntry
@@ -28,14 +26,13 @@ import kotlin.time.Instant
  * [Instant.DISTANT_FUTURE] as their revision date and are not
  * flagged as locally modified.
  *
- * Decryption uses the owning organization's key
- * ([BitwardenCrKey.OrganizationToken]) when available, falling
- * back to the user's key.
+ * Decryption uses the owning organization's key when available,
+ * falling back to the user's key.
  */
 class CollectionSyncOps(
     private val accountId: String,
     private val db: Database,
-    private val crypto: BitwardenCr,
+    private val crypto: BitwardenAccountCrypto,
 ) : EntitySyncOps<BitwardenCollection, CollectionEntity> {
     override suspend fun readLocal(localId: String): BitwardenCollection? =
         db.collectionQueries
@@ -93,7 +90,7 @@ class CollectionSyncOps(
         )
 
     private fun decodeServerCollection(server: CollectionEntity): BitwardenCollection {
-        val codec = getCodec(organizationId = server.organizationId)
+        val codec = crypto.decryptor(organizationId = server.organizationId)
         return BitwardenCollection
             .encrypted(
                 accountId = accountId,
@@ -216,21 +213,4 @@ class CollectionSyncOps(
         throw UnsupportedOperationException(
             "Collections do not support merge conflict resolution.",
         )
-
-    private fun getCodec(organizationId: String?): BitwardenCrCta = buildCollectionCodec(crypto, organizationId)
 }
-
-/**
- * Builds a decrypt-only codec for collections, using the
- * organization's key when [organizationId] is non-null,
- * otherwise falling back to the user's key.
- */
-internal fun buildCollectionCodec(
-    crypto: BitwardenCr,
-    organizationId: String?,
-): BitwardenCrCta =
-    buildSyncCodec(
-        crypto = crypto,
-        mode = BitwardenCrCta.Mode.DECRYPT,
-        key = syncKeyForOrganization(organizationId),
-    )

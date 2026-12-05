@@ -14,6 +14,8 @@ import com.artemchep.keyguard.common.service.dirs.DirsService
 import com.artemchep.keyguard.common.service.file.FileService
 import com.artemchep.keyguard.common.service.backup.BackupConfigRepository
 import com.artemchep.keyguard.common.service.backup.BackupStoreConfig
+import com.artemchep.keyguard.common.service.backup.isBackupAvailable
+import com.artemchep.keyguard.common.service.googledrive.GoogleDriveAuthService
 import com.artemchep.keyguard.common.service.imports.BackupImportService
 import com.artemchep.keyguard.common.service.imports.ImportFormat
 import com.artemchep.keyguard.common.service.imports.ImportPlan
@@ -63,6 +65,7 @@ fun produceImportScreenState(
         fileService = get(),
         dirsService = get(),
         dateFormatter = get(),
+        isGoogleDriveAvailable = get<GoogleDriveAuthService>().isBackupAvailable,
     )
 }
 
@@ -79,11 +82,13 @@ fun produceImportScreenState(
     fileService: FileService,
     dirsService: DirsService,
     dateFormatter: DateFormatter,
+    isGoogleDriveAvailable: Boolean = false,
 ): Loadable<ImportState> = produceScreenState(
     key = "import",
     initial = Loadable.Loading,
     args = arrayOf(
         args,
+        isGoogleDriveAvailable,
     ),
 ) {
     importScreenStateProducer(
@@ -98,6 +103,7 @@ fun produceImportScreenState(
         fileService = fileService,
         dirsService = dirsService,
         dateFormatter = dateFormatter,
+        isGoogleDriveAvailable = isGoogleDriveAvailable,
     )
 }
 
@@ -241,8 +247,11 @@ suspend fun RememberStateFlowScope.importScreenStateProducer(
     fileService: FileService,
     dirsService: DirsService,
     dateFormatter: DateFormatter,
+    /** Without an OAuth client of this platform, Google Drive is not offered. */
+    isGoogleDriveAvailable: Boolean = false,
 ): Flow<Loadable<ImportState>> {
     val steps = importSteps(fileService)
+    val backupLocations = backupLocationTemplates(isGoogleDriveAvailable)
     val commitExecutor = screenExecutor()
 
     val formats = importService.formats
@@ -416,6 +425,7 @@ suspend fun RememberStateFlowScope.importScreenStateProducer(
             actions = actions,
             credentialExchange = transferFlow.isOffered,
             formats = formats,
+            backupLocations = backupLocations,
             password = passwordHandle.toModel(
                 error = wrongPasswordLabel.takeIf { wrongPassword },
             ),
@@ -490,6 +500,8 @@ internal fun Step.toStage(
     /** Whether the platform credential transfer is offered as a source. */
     credentialExchange: Boolean,
     formats: List<ImportFormat>,
+    /** One empty location per kind a backup can be read from. */
+    backupLocations: List<BackupStoreConfig> = backupLocationTemplates(isGoogleDriveAvailable = false),
     /** The password field; required on a [Step.Password]. */
     password: TextFieldModel?,
     /** What the password unlocks; required where [password] is. */
@@ -506,6 +518,7 @@ internal fun Step.toStage(
         actions = actions,
         credentialExchange = credentialExchange,
         formats = formats,
+        backupLocations = backupLocations,
     )
 
     is Step.Loading -> ImportState.Stage.Loading
@@ -559,6 +572,7 @@ private fun startStage(
     actions: ImportStageActions,
     credentialExchange: Boolean,
     formats: List<ImportFormat>,
+    backupLocations: List<BackupStoreConfig>,
 ) = ImportState.Stage.Start(
     onCredentialExchange = actions.onImport.takeIf { credentialExchange },
     formats = formats.map { format ->
@@ -568,7 +582,7 @@ private fun startStage(
             },
         )
     },
-    backupLocations = backupLocationTemplates.map { store ->
+    backupLocations = backupLocations.map { store ->
         ImportState.Stage.Start.BackupLocation(
             kind = store.kind,
             onClick = {
@@ -603,10 +617,13 @@ private fun Retry.toRetryAction(
  * One empty location per kind a backup can be read from; picking one asks
  * for the location itself.
  */
-private val backupLocationTemplates = listOf(
+internal fun backupLocationTemplates(
+    isGoogleDriveAvailable: Boolean,
+): List<BackupStoreConfig> = listOfNotNull(
     BackupStoreConfig.Local(),
     BackupStoreConfig.WebDav(),
     BackupStoreConfig.S3(),
+    BackupStoreConfig.GoogleDrive().takeIf { isGoogleDriveAvailable },
 )
 
 private fun Throwable.commitErrorRes(): StringResource = when (this) {
@@ -682,6 +699,9 @@ internal fun ImportPlan.toUiCounts(): ImportState.Counts {
         otpCount = requests.count { it.login.totp != null },
         cardCount = requests.count { it.type == DSecret.Type.Card },
         identityCount = requests.count { it.type == DSecret.Type.Identity },
+        bankAccountCount = requests.count { it.type == DSecret.Type.BankAccount },
+        driversLicenseCount = requests.count { it.type == DSecret.Type.DriversLicense },
+        passportCount = requests.count { it.type == DSecret.Type.Passport },
         noteCount = requests.count { it.type == DSecret.Type.SecureNote },
         sshKeyCount = requests.count { it.type == DSecret.Type.SshKey },
         gpgKeyCount = requests.count { it.type == DSecret.Type.GpgKey },

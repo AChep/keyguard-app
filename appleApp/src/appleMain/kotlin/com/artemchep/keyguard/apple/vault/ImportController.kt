@@ -9,6 +9,8 @@ import com.artemchep.keyguard.apple.core.onFilePickerResult
 import com.artemchep.keyguard.apple.core.toFilePickerRequest
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.getOrNull
+import com.artemchep.keyguard.common.service.backup.isBackupAvailable
+import com.artemchep.keyguard.common.service.googledrive.GoogleDriveAuthService
 import com.artemchep.keyguard.feature.transfer.TransferSkippedNote
 import com.artemchep.keyguard.feature.filepicker.FilePickerIntent
 import com.artemchep.keyguard.feature.filepicker.FilePickerResult
@@ -84,7 +86,7 @@ data class ImportCountSnapshot(
 
 /**
  * One item about to be imported. [index] addresses the item in
- * [com.artemchep.keyguard.apple.KeyguardCore.setImportItemSelected]; [credentials] are
+ * [com.artemchep.keyguard.apple.core.KeyguardNavigationCore.setImportItemSelected]; [credentials] are
  * `TransferItem.Kind` names, in badge order.
  */
 data class ImportItemSnapshot(
@@ -117,8 +119,8 @@ data class ImportSkippedNoteSnapshot(
 /**
  * The flat model of one import entry. Only the fields of [stage] carry content. [filePickerRequest]
  * is the file the producer waits for; Swift presents it once and answers through
- * [com.artemchep.keyguard.apple.KeyguardCore.resolveImportFilePicker] or
- * [com.artemchep.keyguard.apple.KeyguardCore.cancelImportFilePicker].
+ * [com.artemchep.keyguard.apple.core.KeyguardNavigationCore.resolveImportFilePicker] or
+ * [com.artemchep.keyguard.apple.core.KeyguardNavigationCore.cancelImportFilePicker].
  */
 data class ImportSnapshot(
     val loaded: Boolean,
@@ -332,6 +334,7 @@ private suspend fun Scope.importProducer(
     fileService = get(),
     dirsService = get(),
     dateFormatter = get(),
+    isGoogleDriveAvailable = get<GoogleDriveAuthService>().isBackupAvailable,
 )
 
 private suspend fun TranslatorScope.buildSnapshot(
@@ -532,6 +535,9 @@ private fun ImportCountLine.Kind.snapshotKind(): String = when (this) {
     ImportCountLine.Kind.Otp -> "otp"
     ImportCountLine.Kind.Card -> "card"
     ImportCountLine.Kind.Identity -> "identity"
+    ImportCountLine.Kind.BankAccount -> "bankAccount"
+    ImportCountLine.Kind.DriversLicense -> "driversLicense"
+    ImportCountLine.Kind.Passport -> "passport"
     ImportCountLine.Kind.Note -> "note"
     ImportCountLine.Kind.SshKey -> "sshKey"
     ImportCountLine.Kind.GpgKey -> "gpgKey"

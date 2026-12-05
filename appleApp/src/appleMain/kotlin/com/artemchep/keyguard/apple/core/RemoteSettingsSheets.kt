@@ -1,8 +1,17 @@
 package com.artemchep.keyguard.apple.core
 
+import com.artemchep.keyguard.apple.model.TextFieldSnapshot
+import com.artemchep.keyguard.apple.model.toFieldSnapshot
 import com.artemchep.keyguard.apple.throttleLatest
+import com.artemchep.keyguard.common.service.googledrive.GoogleBrowserPrompt
+import com.artemchep.keyguard.common.service.googledrive.GoogleOAuthRedirect
+import com.artemchep.keyguard.common.service.googledrive.appleGoogleRedirectScheme
 import com.artemchep.keyguard.common.usecase.CheckS3Connection
 import com.artemchep.keyguard.common.usecase.CheckWebDavConnection
+import com.artemchep.keyguard.feature.googledrive.GoogleDriveSettingsResult
+import com.artemchep.keyguard.feature.googledrive.GoogleDriveSettingsRoute
+import com.artemchep.keyguard.feature.googledrive.GoogleDriveSettingsState
+import com.artemchep.keyguard.feature.googledrive.googleDriveSettingsStateProducer
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.RouteResultTransmitter
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
@@ -66,9 +75,52 @@ data class S3SettingsFieldErrorSnapshot(
 )
 
 /**
- * The WebDAV and S3 settings screens a shared producer opens, run as native sheets: claims the
- * route, runs the shared settings producer, and answers the route with its result. One sheet of
- * each kind at a time; Swift echoes the sheet id, so a dismissed sheet never edits its
+ * [purpose] is a [GoogleDriveSettingsRoute.Purpose] name ("Folder" / "KeePassDatabase"), [keePassMode] a
+ * [GoogleDriveSettingsRoute.KeePassMode] name ("Open" / "Create"). A sign-in that waits for the browser has a
+ * [browserId], which its result echoes; it opens [browserUrl] until the browser redirects to [callbackScheme],
+ * the scheme of the app's OAuth client.
+ * [itemsState] is "SignedOut", "Loading", "Failed" or "Loaded": the folders, or the databases when opening one.
+ * While Google's file picker runs, the sheet opens [pickerUrl], which is unique to the pick, until the page
+ * redirects to [callbackScheme]; the pick itself reaches the app directly.
+ */
+data class GoogleDriveSettingsSnapshot(
+    val id: String,
+    val purpose: String,
+    val keePassMode: String,
+    val signedIn: Boolean,
+    val accountEmail: String?,
+    val accountName: String?,
+    /** Whether a sign-in, or a switch of the account, can start. */
+    val canSignIn: Boolean,
+    val browserId: String?,
+    val browserUrl: String?,
+    val callbackScheme: String?,
+    val folderName: TextFieldSnapshot?,
+    val fileName: TextFieldSnapshot?,
+    val itemsState: String,
+    val itemsError: String?,
+    val items: List<GoogleDriveItemSnapshot>,
+    /** Whether Google's file picker can open a database that Keyguard did not create. */
+    val canPick: Boolean,
+    val pickerUrl: String?,
+    val isBusy: Boolean,
+    val canSave: Boolean,
+)
+
+/** A folder to pick, or a database to open. */
+data class GoogleDriveItemSnapshot(
+    val key: String,
+    val title: String,
+    /** The folder of a database. */
+    val text: String?,
+    val isFolder: Boolean,
+    val selected: Boolean,
+)
+
+/**
+ * The WebDAV, S3 and Google Drive settings screens a shared producer opens, run as native sheets:
+ * claims the route, runs the shared settings producer, and answers the route with its result. One
+ * sheet of each kind at a time; Swift echoes the sheet id, so a dismissed sheet never edits its
  * replacement. Main-confined.
  */
 @Suppress("TooManyFunctions") // Mirrors the settings producers' action contract for Swift.
@@ -83,20 +135,28 @@ class RemoteSettingsSheets internal constructor(
         name = "s3_settings",
     )
 
+    private val googleDrive =
+        SettingsSheet<GoogleDriveSettingsSnapshot, GoogleDriveSettingsState, GoogleDriveSettingsResult>(
+            name = "google_drive_settings",
+        )
+
     /**
-     * Claims a WebDAV or S3 settings route: runs its producer in [scope], with the connection
-     * checks of [sessionKoin], and publishes the sheet to [onWebDavChange] or [onS3Change];
-     * `null` once it closes. `false` for any other intent.
+     * Claims a WebDAV, S3 or Google Drive settings route: runs its producer in [scope], with the
+     * use cases of [sessionKoin], and publishes the sheet to [onWebDavChange], [onS3Change] or
+     * [onGoogleDriveChange]; `null` once it closes. `false` for any other intent.
      */
+    @Suppress("LongParameterList")
     internal fun intercept(
         intent: NavigationIntent,
         scope: CoroutineScope,
         sessionKoin: Scope,
         onWebDavChange: (WebDavSettingsSnapshot?) -> Unit,
         onS3Change: (S3SettingsSnapshot?) -> Unit,
+        onGoogleDriveChange: (GoogleDriveSettingsSnapshot?) -> Unit,
     ): Boolean {
         val webDavRoute = intent.resultRouteOrNull<WebDavSettingsRoute, WebDavSettingsResult>()
         val s3Route = intent.resultRouteOrNull<S3SettingsRoute, S3SettingsResult>()
+        val googleDriveRoute = intent.resultRouteOrNull<GoogleDriveSettingsRoute, GoogleDriveSettingsResult>()
         // Producers navigate from any thread; the sheets are main-confined.
         return when {
             webDavRoute != null -> {
@@ -121,14 +181,25 @@ class RemoteSettingsSheets internal constructor(
                 true
             }
 
+            googleDriveRoute != null -> {
+                val (route, transmitter) = googleDriveRoute
+                ctx.scope.launch {
+                    if (scope.isActive) {
+                        openGoogleDrive(scope, route, sessionKoin, transmitter, onGoogleDriveChange)
+                    }
+                }
+                true
+            }
+
             else -> false
         }
     }
 
-    /** Closes both sheets. */
+    /** Closes every sheet. */
     fun cancel() {
         webDav.cancel()
         s3.cancel()
+        googleDrive.cancel()
     }
 
     /**
@@ -308,4 +379,140 @@ class RemoteSettingsSheets internal constructor(
     fun testS3Connection(sessionId: String) = withS3(sessionId) { it.onTestConnection() }
 
     fun cancelS3Settings() = s3.cancel()
+
+    /**
+     * Opens the Google Drive settings of [route] as a sheet in [scope], with the use cases of
+     * [koin], also for a native screen without a shared producer.
+     */
+    internal fun openGoogleDrive(
+        scope: CoroutineScope,
+        route: GoogleDriveSettingsRoute,
+        koin: Scope,
+        transmitter: RouteResultTransmitter<GoogleDriveSettingsResult>,
+        onChange: (GoogleDriveSettingsSnapshot?) -> Unit,
+    ) = googleDrive.start(
+        scope = scope,
+        transmitter = transmitter,
+        onChange = onChange,
+        produce = { wrappedTransmitter ->
+            googleDriveSettingsStateProducer(
+                route = route,
+                transmitter = wrappedTransmitter,
+                authService = koin.get(),
+                picker = koin.get(),
+                listItems = koin.get(),
+                prepareLocation = koin.get(),
+            )
+        },
+    ) { id, state -> state.toSnapshot(id, route.args) }
+
+    private fun withGoogleDrive(sessionId: String, block: (GoogleDriveSettingsState) -> Unit) =
+        googleDrive.withActions(sessionId, block)
+
+    /** [id] is the id of the field's snapshot. */
+    fun setGoogleDriveField(sessionId: String, id: String, text: String) = withGoogleDrive(sessionId) { state ->
+        listOfNotNull(state.folderName, state.fileName)
+            .firstOrNull { it.state.id == id }
+            ?.onChange
+            ?.invoke(text)
+    }
+
+    /** Signs in, or switches the account. */
+    fun signInGoogleDrive(sessionId: String) = withGoogleDrive(sessionId) { state ->
+        when (val account = state.account) {
+            is GoogleDriveSettingsState.Account.SignedOut -> account.onSignIn?.invoke()
+            is GoogleDriveSettingsState.Account.SignedIn -> account.onSwitch?.invoke()
+        }
+    }
+
+    /** Hands the result of the browser session of [browserId] to the sign-in. */
+    fun completeGoogleDriveSignIn(
+        sessionId: String,
+        browserId: String,
+        callback: String?,
+        failed: Boolean,
+    ) = withGoogleDrive(sessionId) { state ->
+        (state.prompt as? GoogleBrowserPrompt)
+            ?.takeIf { prompt -> prompt.request.state == browserId }
+            ?.finish(callback = callback, failed = failed)
+    }
+
+    fun selectGoogleDriveItem(sessionId: String, key: String) = withGoogleDrive(sessionId) { state ->
+        (state.items as? GoogleDriveSettingsState.Items.Loaded)
+            ?.items
+            ?.firstOrNull { it.key == key }
+            ?.onClick
+            ?.invoke()
+    }
+
+    fun retryGoogleDriveItems(sessionId: String) = withGoogleDrive(sessionId) { state ->
+        (state.items as? GoogleDriveSettingsState.Items.Failed)?.onRetry?.invoke()
+    }
+
+    /** Opens Google's file picker; the sheet then opens its page. */
+    fun pickGoogleDriveFile(sessionId: String) = withGoogleDrive(sessionId) { it.onPick?.invoke() }
+
+    /** The page of the picker closed without a pick. */
+    fun cancelGoogleDrivePicker(sessionId: String) = withGoogleDrive(sessionId) { it.picker?.onCancel?.invoke() }
+
+    fun submitGoogleDriveSettings(sessionId: String) = withGoogleDrive(sessionId) { it.onSave?.invoke() }
+
+    fun cancelGoogleDriveSettings() = googleDrive.cancel()
 }
+
+private fun GoogleDriveSettingsState.toSnapshot(
+    id: String,
+    args: GoogleDriveSettingsRoute.Args,
+): GoogleDriveSettingsSnapshot {
+    // Apple apps sign in in the browser only.
+    val browser = prompt as? GoogleBrowserPrompt
+    val redirectUri = (browser?.client?.redirect as? GoogleOAuthRedirect.CustomScheme)?.uri
+    val signedIn = account as? GoogleDriveSettingsState.Account.SignedIn
+    return GoogleDriveSettingsSnapshot(
+        id = id,
+        purpose = args.purpose.name,
+        keePassMode = args.keePassMode.name,
+        signedIn = signedIn != null,
+        accountEmail = signedIn?.email,
+        accountName = signedIn?.displayName,
+        canSignIn = when (val account = account) {
+            is GoogleDriveSettingsState.Account.SignedOut -> account.onSignIn != null
+            is GoogleDriveSettingsState.Account.SignedIn -> account.onSwitch != null
+        },
+        browserId = browser?.request?.state?.takeIf { redirectUri != null },
+        browserUrl = redirectUri?.let { browser.browserUrl(it) },
+        callbackScheme = callbackScheme,
+        folderName = folderName?.toFieldSnapshot(),
+        fileName = fileName?.toFieldSnapshot(),
+        itemsState = when (items) {
+            GoogleDriveSettingsState.Items.SignedOut -> "SignedOut"
+            GoogleDriveSettingsState.Items.Loading -> "Loading"
+            is GoogleDriveSettingsState.Items.Failed -> "Failed"
+            is GoogleDriveSettingsState.Items.Loaded -> "Loaded"
+        },
+        itemsError = (items as? GoogleDriveSettingsState.Items.Failed)?.message,
+        items = (items as? GoogleDriveSettingsState.Items.Loaded)
+            ?.items
+            ?.map { item ->
+                GoogleDriveItemSnapshot(
+                    key = item.key,
+                    title = item.title,
+                    text = item.text,
+                    isFolder = item.isFolder,
+                    selected = item.selected,
+                )
+            }
+            .orEmpty(),
+        canPick = onPick != null,
+        pickerUrl = picker?.url?.let { url ->
+            // The page redirects to the scheme once the pick has reached the
+            // app. A query may hold ':' and '/' as they are.
+            callbackScheme?.let { scheme -> "$url?close=$scheme:/picker" } ?: url
+        },
+        isBusy = isBusy,
+        canSave = onSave != null,
+    )
+}
+
+/** The scheme that the browser redirects to, for a sign-in and for the picker. */
+private val callbackScheme: String? by lazy { appleGoogleRedirectScheme() }

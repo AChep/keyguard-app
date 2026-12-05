@@ -7,6 +7,7 @@ import com.artemchep.keyguard.common.model.BiometricAuthPrompt
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.feature.filepicker.FilePickerIntent
+import com.artemchep.keyguard.feature.filepicker.FilePickerResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
@@ -47,6 +48,7 @@ data class ConfirmationState(
             val password: Boolean,
             val generator: Generator?,
             val ephemeral: Boolean = false,
+            val singleLine: Boolean = true,
         ) : Item {
             override val valid: Boolean
                 get() = state.error == null
@@ -61,6 +63,7 @@ data class ConfirmationState(
             override val key: String,
             override val value: String,
             override val enabled: Boolean,
+            val title: String? = null,
             val items: List<Item>,
             val doc: Doc? = null,
         ) : Item {
@@ -89,6 +92,7 @@ data class ConfirmationState(
             val title: String,
             val error: String?,
             val onSelect: () -> Unit,
+            val onFileDrop: (FilePickerResult) -> Unit,
             val onClear: (() -> Unit)?,
         ) : Item {
             override val valid: Boolean

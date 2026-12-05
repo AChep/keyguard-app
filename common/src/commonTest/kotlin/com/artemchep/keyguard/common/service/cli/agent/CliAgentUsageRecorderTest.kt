@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.common.service.cli.agent
 
+import com.artemchep.keyguard.common.model.CliAgentUsageDetails
 import com.artemchep.keyguard.common.model.CliAgentUsageHistoryClient
 import com.artemchep.keyguard.common.model.CliAgentUsageHistoryRequestType
 import com.artemchep.keyguard.common.model.CliAgentUsageHistoryResponseType
@@ -25,12 +26,12 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class CliAgentUsageRecorderTest {
     @Test
-    fun `run records the environment, the command and its directory`() = runTest {
+    fun `run records the environment the command and its directory`() = runTest {
         val fixture = EnvironmentFixture(backgroundScope)
         fixture.readyCli()
         fixture.autoApprove(backgroundScope)
 
-        fixture.agent().handle(run())
+        fixture.agent().respond(run())
 
         val usage = fixture.recordedUsage.single()
         assertEquals(CliAgentUsageHistoryClient.CLI, usage.client)
@@ -49,7 +50,7 @@ class CliAgentUsageRecorderTest {
         fixture.readyCli()
         val handler = fixture.agent()
 
-        val pending = async { handler.handle(run()) }
+        val pending = async { handler.respond(run()) }
         val request = fixture.cli.approvals.first { it.isNotEmpty() }.single()
         fixture.cli.respondToApproval(request.id, false)
         assertEquals("user_denied", pending.await().error())
@@ -65,7 +66,7 @@ class CliAgentUsageRecorderTest {
         fixture.readyCli()
         val handler = fixture.agent()
 
-        val pending = async { handler.handle(run()) }
+        val pending = async { handler.respond(run()) }
         fixture.cli.approvals.first { it.isNotEmpty() }
         pending.cancel()
         runCurrent()
@@ -81,7 +82,7 @@ class CliAgentUsageRecorderTest {
         fixture.lock()
         fixture.repository.state.first { !it.unlocked }
 
-        assertEquals("vault_locked", fixture.agent().handle(run()).error())
+        assertEquals("vault_locked", fixture.agent().respond(run()).error())
 
         assertTrue(fixture.recordedUsage.isEmpty())
         val event = fixture.queuedUsage.single()
@@ -101,8 +102,20 @@ class CliAgentUsageRecorderTest {
         fixture.ready()
         val handler = fixture.agent()
 
-        handler.handle(CliAgentMessages.Request.Kind.Mounts(CliAgentMessages.Empty))
-        handler.handle(CliAgentMessages.Request.Kind.Authenticate(AgentIpcMessages.AuthenticateRequest()))
+        handler.respond(CliAgentMessages.Request.Kind.Mounts(CliAgentMessages.Empty))
+        handler.respond(CliAgentMessages.Request.Kind.Authenticate(AgentIpcMessages.AuthenticateRequest()))
+
+        assertTrue(fixture.recordedUsage.isEmpty())
+        assertTrue(fixture.queuedUsage.isEmpty())
+    }
+
+    @Test
+    fun `opening a browser stream is not recorded`() = runTest {
+        val fixture = EnvironmentFixture(backgroundScope)
+        fixture.ready()
+
+        // The requests of the extension that the stream carries are.
+        fixture.agent().respond(browserOpenRequest())
 
         assertTrue(fixture.recordedUsage.isEmpty())
         assertTrue(fixture.queuedUsage.isEmpty())
@@ -114,7 +127,7 @@ class CliAgentUsageRecorderTest {
         fixture.ready()
         fixture.autoApprove(backgroundScope)
 
-        fixture.agent().handle(manage("list_variables", clientName = "Claude Code"))
+        fixture.agent().respond(manage("list_variables", clientName = "Claude Code"))
 
         val usage = fixture.recordedUsage.single()
         assertEquals(CliAgentUsageHistoryClient.MCP, usage.client)
@@ -130,7 +143,7 @@ class CliAgentUsageRecorderTest {
         fixture.ready()
         fixture.autoApprove(backgroundScope)
 
-        fixture.agent().handle(
+        fixture.agent().respond(
             manageRequest(
                 tool = "create_environment",
                 arguments = mapOf("account_id" to "profile-account", "name" to "Staging"),
@@ -149,7 +162,7 @@ class CliAgentUsageRecorderTest {
         fixture.ready()
         fixture.autoApprove(backgroundScope)
 
-        assertEquals("unknown_tool", fixture.agent().handle(manage("drop_everything")).error())
+        assertEquals("unknown_tool", fixture.agent().respond(manage("drop_everything")).error())
 
         val usage = fixture.recordedUsage.single()
         assertEquals(CliAgentUsageHistoryRequestType.UNKNOWN, usage.request)
@@ -164,10 +177,10 @@ class CliAgentUsageRecorderTest {
         fixture.ready()
         fixture.autoApprove(backgroundScope)
         val handler = fixture.agent()
-        val mounts = handler.handle(CliAgentMessages.Request.Kind.Mounts(CliAgentMessages.Empty))
+        val mounts = handler.respond(CliAgentMessages.Request.Kind.Mounts(CliAgentMessages.Empty))
         val generation = assertIs<CliAgentMessages.Response.Kind.Mounts>(mounts).value.mounts.single().generation
 
-        handler.handle(
+        handler.respond(
             CliAgentMessages.Request.Kind.ResolveMount(
                 CliAgentMessages.ResolveMountRequest(mountId = "mount", generation = generation),
             ),
@@ -181,6 +194,49 @@ class CliAgentUsageRecorderTest {
         assertEquals("/tmp/environment.env", usage.path)
         assertNull(usage.caller)
     }
+
+    @Test
+    fun `a browser request is recorded with its pairing and details`() = runTest {
+        val fixture = EnvironmentFixture(backgroundScope)
+        fixture.ready()
+
+        fixture.recorder.record(browserUsage(), errorCode = null)
+
+        val usage = fixture.recordedUsage.single()
+        assertEquals(CliAgentUsageHistoryClient.BROWSER, usage.client)
+        assertEquals("Work laptop", usage.clientName)
+        assertEquals("pairing", usage.clientId)
+        assertEquals(BROWSER_DETAILS, usage.details)
+        assertNull(usage.command)
+        assertNull(usage.path)
+    }
+
+    @Test
+    fun `a browser request while the vault is locked queues its pairing and details`() = runTest {
+        val fixture = EnvironmentFixture(backgroundScope)
+        fixture.ready()
+        fixture.lock()
+
+        fixture.recorder.record(browserUsage(), errorCode = "vault_locked")
+
+        assertTrue(fixture.recordedUsage.isEmpty())
+        val cliAgent = assertNotNull(fixture.queuedUsage.single().cliAgent)
+        assertEquals(CliAgentUsageHistoryClient.BROWSER.name, cliAgent.client)
+        assertEquals("Work laptop", cliAgent.clientName)
+        assertEquals("pairing", cliAgent.clientId)
+        assertEquals(BROWSER_DETAILS, cliAgent.details)
+        assertNull(cliAgent.command)
+        assertNull(cliAgent.path)
+    }
+
+    private fun browserUsage() = CliAgentUsageRecord(
+        client = CliAgentUsageHistoryClient.BROWSER,
+        request = CliAgentUsageHistoryRequestType.BROWSER_FILL,
+        caller = null,
+        clientName = "Work laptop",
+        clientId = "pairing",
+        details = BROWSER_DETAILS,
+    )
 
     private suspend fun EnvironmentFixture.readyCli() {
         ready()
@@ -197,4 +253,11 @@ class CliAgentUsageRecorderTest {
             caller = CallerIdentity(pid = 42, processName = "keyguard"),
         ),
     )
+
+    private companion object {
+        val BROWSER_DETAILS = CliAgentUsageDetails.Browser(
+            extensionOrigin = "chrome-extension://abcdefghijklmnopabcdefghijklmnop/",
+            pageOrigin = "https://example.com",
+        )
+    }
 }

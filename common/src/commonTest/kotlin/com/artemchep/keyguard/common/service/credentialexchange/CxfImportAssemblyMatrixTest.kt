@@ -240,7 +240,7 @@ class CxfImportAssemblyMatrixTest {
     }
 
     @Test
-    fun `a whitespace only password is kept, an empty one is not`() {
+    fun `a whitespace only password is kept an empty one is not`() {
         // A password of only whitespace is a password. Blank-filtering it dropped
         // the secret while the username kept the credential travelling, so the
         // item imported and the tally stayed empty — a Keyguard round trip

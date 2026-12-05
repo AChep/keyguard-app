@@ -1,13 +1,11 @@
 package com.artemchep.keyguard.common.service.filter.repo.impl
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.ui.graphics.vector.ImageVector
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.effectMap
 import com.artemchep.keyguard.common.model.DCipherFilter
 import com.artemchep.keyguard.common.model.DFilter
 import com.artemchep.keyguard.common.model.DSecret
-import com.artemchep.keyguard.common.model.iconImageVector
+import com.artemchep.keyguard.common.model.FilterIcon
 import com.artemchep.keyguard.common.service.database.DatabaseDispatcher
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.service.filter.entity.FilterEntity
@@ -21,7 +19,6 @@ import com.artemchep.keyguard.feature.localization.textResource
 import com.artemchep.keyguard.platform.LeContext
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
-import com.artemchep.keyguard.ui.icons.KeyguardTwoFa
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -54,7 +51,7 @@ class CipherFilterRepositoryImpl(
     }
 
     private class BaseFilterEntityMapper(
-        private val icon: ImageVector,
+        private val icon: FilterIcon,
         private val name: StringResource,
         private val state: Map<String, Set<DFilter.Primitive>>,
     ) : FilterEntityMapper {
@@ -80,7 +77,7 @@ class CipherFilterRepositoryImpl(
 
     private val filterEntityMappers = mapOf(
         TYPE_LOGIN to BaseFilterEntityMapper(
-            icon = DSecret.Type.Login.iconImageVector(),
+            icon = FilterIcon.CipherType(DSecret.Type.Login),
             name = Res.string.cipher_type_login,
             state = mapOf(
                 FilterSection.TYPE.id to setOf(
@@ -89,7 +86,7 @@ class CipherFilterRepositoryImpl(
             ),
         ),
         TYPE_CARD to BaseFilterEntityMapper(
-            icon = DSecret.Type.Card.iconImageVector(),
+            icon = FilterIcon.CipherType(DSecret.Type.Card),
             name = Res.string.cipher_type_card,
             state = mapOf(
                 FilterSection.TYPE.id to setOf(
@@ -98,7 +95,7 @@ class CipherFilterRepositoryImpl(
             ),
         ),
         TYPE_IDENTITY to BaseFilterEntityMapper(
-            icon = DSecret.Type.Identity.iconImageVector(),
+            icon = FilterIcon.CipherType(DSecret.Type.Identity),
             name = Res.string.cipher_type_identity,
             state = mapOf(
                 FilterSection.TYPE.id to setOf(
@@ -107,7 +104,7 @@ class CipherFilterRepositoryImpl(
             ),
         ),
         TYPE_NOTE to BaseFilterEntityMapper(
-            icon = DSecret.Type.SecureNote.iconImageVector(),
+            icon = FilterIcon.CipherType(DSecret.Type.SecureNote),
             name = Res.string.cipher_type_note,
             state = mapOf(
                 FilterSection.TYPE.id to setOf(
@@ -116,7 +113,7 @@ class CipherFilterRepositoryImpl(
             ),
         ),
         TYPE_SSH_KEY to BaseFilterEntityMapper(
-            icon = DSecret.Type.SshKey.iconImageVector(),
+            icon = FilterIcon.CipherType(DSecret.Type.SshKey),
             name = Res.string.cipher_type_ssh_key,
             state = mapOf(
                 FilterSection.TYPE.id to setOf(
@@ -125,7 +122,7 @@ class CipherFilterRepositoryImpl(
             ),
         ),
         TYPE_GPG_KEY to BaseFilterEntityMapper(
-            icon = DSecret.Type.GpgKey.iconImageVector(),
+            icon = FilterIcon.CipherType(DSecret.Type.GpgKey),
             name = Res.string.cipher_type_gpg_key,
             state = mapOf(
                 FilterSection.TYPE.id to setOf(
@@ -134,7 +131,7 @@ class CipherFilterRepositoryImpl(
             ),
         ),
         TYPE_OTP to BaseFilterEntityMapper(
-            icon = Icons.Outlined.KeyguardTwoFa,
+            icon = FilterIcon.Glyph.TwoFa,
             name = Res.string.one_time_password,
             state = mapOf(
                 FilterSection.MISC.id to setOf(

@@ -41,6 +41,8 @@ import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.Selection
 import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.icons.icon
+import com.artemchep.keyguard.ui.selection.SelectionItem
+import com.artemchep.keyguard.ui.selection.deselect
 import com.artemchep.keyguard.ui.selection.removeMissingSelection
 import com.artemchep.keyguard.ui.selection.selectionHandle
 import kotlinx.collections.immutable.toPersistentList
@@ -51,6 +53,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import org.koin.compose.currentKoinScope
+import com.artemchep.keyguard.ui.theme.toColor
+import com.artemchep.keyguard.ui.icons.imageVector
 
 private class CipherFiltersListUiException(
     msg: String,
@@ -122,13 +126,7 @@ suspend fun RememberStateFlowScope.cipherFiltersListStateProducer(
         return this
             .map { filter ->
                 val id = filter.id
-                val icon = if (filter.icon != null) {
-                    VaultItemIcon.VectorIcon(
-                        imageVector = filter.icon,
-                    )
-                } else {
-                    VaultItemIcon.TextIcon.short(filter.name)
-                }
+                val icon = filter.toVaultItemIcon()
 
                 val selectableFlow = selectionHandle
                     .idsFlow
@@ -169,8 +167,8 @@ suspend fun RememberStateFlowScope.cipherFiltersListStateProducer(
                 CipherFiltersListState.Item(
                     key = id,
                     icon = icon,
-                    accentLight = filter.accentColor.light,
-                    accentDark = filter.accentColor.dark,
+                    accentLight = filter.accentColor.light.toColor(),
+                    accentDark = filter.accentColor.dark.toColor(),
                     name = AnnotatedString(filter.name),
                     data = filter,
                     selectableState = selectableStateFlow,
@@ -271,6 +269,19 @@ suspend fun RememberStateFlowScope.cipherFiltersListStateProducer(
                     null
                 },
                 onClear = selectionHandle::clearSelection,
+                items = {
+                    selectedItems
+                        .map {
+                            SelectionItem(
+                                key = it.id,
+                                title = it.name,
+                                // The list shows filter avatars without an accent.
+                                icon = it.toVaultItemIcon(),
+                            )
+                        }
+                        .toPersistentList()
+                },
+                onDeselect = selectionHandle::deselect,
             )
         }
         .stateIn(screenScope)
@@ -301,4 +312,12 @@ suspend fun RememberStateFlowScope.cipherFiltersListStateProducer(
             )
             Loadable.Ok(state)
         }
+}
+
+private fun DCipherFilter.toVaultItemIcon(): VaultItemIcon = if (icon != null) {
+    VaultItemIcon.VectorIcon(
+        imageVector = icon.imageVector(),
+    )
+} else {
+    VaultItemIcon.TextIcon.short(name)
 }

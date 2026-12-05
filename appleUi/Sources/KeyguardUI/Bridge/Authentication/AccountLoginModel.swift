@@ -16,7 +16,7 @@ final class AccountLoginModel {
     func makeForm(kind: AddAccountKind, requestId: String?) -> AccountLoginForm {
         switch kind {
         case .bitwarden:
-            let session = core.makeBitwardenLoginSession(requestId: requestId)
+            let session = core.auth.makeBitwardenLoginSession(requestId: requestId)
             return .bitwarden(
                 BitwardenLoginModel(
                     source: session,
@@ -24,7 +24,7 @@ final class AccountLoginModel {
                     openExternalURL: { [links] in links.open($0, forceSystem: true) }
                 ))
         case .keepass:
-            return .keepass(KeePassLoginModel(source: core.makeKeePassLoginSession()))
+            return .keepass(KeePassLoginModel(source: core.auth.makeKeePassLoginSession()))
         }
     }
 }

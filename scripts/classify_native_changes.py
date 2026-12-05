@@ -12,7 +12,8 @@ import sys
 
 DESKTOP_HOSTS = [
     dict(name="Linux x64", os="ubuntu-24.04", platform="linux", arch="x86_64", target="x86_64-unknown-linux-gnu", gradle="./gradlew"),
-    dict(name="macOS arm64", os="macos-15", platform="macos", arch="aarch64", target="aarch64-apple-darwin", gradle="./gradlew"),
+    # Kotlin/Native platform libraries need the Xcode 26.4+ SDK; macos-15 tops out at Xcode 26.3.
+    dict(name="macOS arm64", os="macos-26", platform="macos", arch="aarch64", target="aarch64-apple-darwin", gradle="./gradlew"),
     dict(name="Windows x64", os="windows-2025", platform="windows", arch="x86_64", target="x86_64-pc-windows-msvc", gradle="./gradlew.bat"),
 ]
 EXTRA_DESKTOP_HOSTS = [
@@ -22,7 +23,7 @@ EXTRA_DESKTOP_HOSTS = [
 FLAGS = (
     "desktop", "desktop_regressions", "android", "android_runtime",
     "apple", "apple_regressions", "io", "instance", "crypto", "fuzz",
-    "native_quality", "desktop_native", "wear", "agent_ipc",
+    "native_quality", "desktop_native", "wear", "agent_ipc", "launch_at_login",
 )
 
 
@@ -41,6 +42,8 @@ def is_rust_test_path(path):
 def classify(paths, *, full=False, all_checks=False):
     selected = dict.fromkeys(FLAGS, full or all_checks)
     selected["wear"] = full
+    # The API 26 image's WebView can't override the proxy, so its tests need API 30.
+    webview_proxy = False
 
     def enable(*flags):
         for flag in flags:
@@ -51,8 +54,18 @@ def classify(paths, *, full=False, all_checks=False):
         # Kotlin/build-plugin suites; only actual platform regressions live here.
         if path.startswith(("buildPlugins/src/test/", "scripts/test_")):
             continue
+        # Pure Kotlin sync protocol and its WebRTC transport (Check Tests), the relay
+        # server's own Cargo workspace (Check Relay) and the device sync E2E suite
+        # (Check P2P E2E): none of them links an app native library.
+        if path.startswith(("feature/p2p-sync/", "feature/p2p-webrtc/", "server/relay/", "integration/p2pE2eTest/")):
+            continue
         if path.startswith("docs/security/native-crypto-"):
             enable("crypto")
+            continue
+        # The native crypto tests check the browser extension's Noise vectors;
+        # the CLI and its agent test their WebSocket origins and upgrades.
+        if path.startswith("browserExtension/protocol/vectors/"):
+            enable("crypto", "desktop", "desktop_native", "apple", "native_quality", "agent_ipc")
             continue
         if path.endswith((".md", ".txt")) and not path.startswith(".github/native-crypto-"):
             continue
@@ -63,6 +76,18 @@ def classify(paths, *, full=False, all_checks=False):
             or re.match(r"common/src/[^/]+/kotlin/.+/provider/bitwarden/transport/", path)
         ):
             enable("desktop_regressions", "apple_regressions", "android_runtime")
+            continue
+        # The network proxy contract also runs on the Android socket stack and
+        # in WebView; the desktop half runs with the other desktop tests.
+        if (
+            path.startswith("common/src/networkProxyJvmTest/")
+            or re.match(r"common/src/[^/]+/kotlin/.+/service/http/proxy/", path)
+            or re.match(r"common/src/androidMain/kotlin/.+/android/webview/", path)
+            or re.match(r"androidApp/src/androidTest/.+/test/transport/", path)
+            or path.endswith("/twofactor/LoginOtpScreen.android.kt")
+        ):
+            enable("android_runtime")
+            webview_proxy = True
             continue
         if (
             path in {"build.gradle.kts", "settings.gradle", "settings.gradle.kts", "gradle.properties", "gradlew", "gradlew.bat", "rust-toolchain.toml", ".cargo/config.toml"}
@@ -85,6 +110,18 @@ def classify(paths, *, full=False, all_checks=False):
         if path.startswith(".github/native-crypto-"):
             enable("crypto", "desktop", "android", "apple")
             continue
+        # Rust quality runs the supply-chain policy of util/webrtc.
+        if path == ".github/native-p2p-deny.toml":
+            enable("native_quality")
+            continue
+        # The pinned cargo-about, cargo-deny, cargo-sbom and cargo-fuzz.
+        if path.startswith(".github/actions/setup_cargo_tools/"):
+            enable("crypto", "fuzz", "native_quality")
+            continue
+        # Only the arm64 macOS host selects an Xcode.
+        if path.startswith(".github/actions/setup_xcode/"):
+            enable("apple", "apple_regressions")
+            continue
         # The protocol generator ships in no bridge; the protocol drift checks run it.
         if path.startswith("util/ffi/tools/"):
             enable("crypto", "native_quality")
@@ -96,9 +133,9 @@ def classify(paths, *, full=False, all_checks=False):
                 enable("native_quality")
                 if is_rust_test_path(path):
                     continue
-            enable("io", "instance", "agent_ipc", "desktop", "desktop_regressions", "android", "apple", "apple_regressions")
+            enable("io", "instance", "agent_ipc", "launch_at_login", "desktop", "desktop_regressions", "android", "apple", "apple_regressions")
             continue
-        module = re.match(r"util/(crypto|dns|io|zxcvbn|zip|instance|webauthn|yubikey|fido2|windows-passkeys|agent-ipc)/(.+)", path)
+        module = re.match(r"util/(age|crypto|dns|io|zxcvbn|zip|launch-at-login|network-cost|instance|webauthn|yubikey|fido2|windows-passkeys|agent-ipc|webrtc)/(.+)", path)
         if module:
             name, relative = module.groups()
             if name in {"yubikey", "fido2"}:
@@ -125,6 +162,48 @@ def classify(paths, *, full=False, all_checks=False):
                     enable("native_quality")
                 if not (test_source or rust_test or relative.startswith("schema/fixtures/")):
                     enable("desktop")
+                continue
+            if name == "network-cost":
+                # Desktop loads the JNI library; Android and the Apple apps
+                # call the platform APIs from Kotlin.
+                if relative.startswith("rust/"):
+                    enable("desktop_regressions", "native_quality")
+                    if not rust_test:
+                        enable("desktop")
+                elif source_set.startswith("android"):
+                    if not test_source:
+                        enable("android")
+                elif source_set.startswith(("apple", "ios", "macos")):
+                    if not test_source:
+                        enable("apple")
+                    # iOS suites run in Check iOS Simulator Tests.
+                    if not source_set.startswith("ios"):
+                        enable("apple_regressions")
+                elif test_source:
+                    enable("desktop_regressions")
+                    if source_set == "commonTest":
+                        enable("apple_regressions")
+                elif source_set == "desktopMain":
+                    enable("desktop", "desktop_regressions")
+                else:
+                    enable("desktop", "desktop_regressions", "android", "apple", "apple_regressions")
+                continue
+            if name == "launch-at-login":
+                # Test fixtures ship in no package. The Objective-C harness runs in the
+                # macOS regression lane; the changes job runs the Python fixture tests.
+                if relative.startswith("tests/macos/"):
+                    enable("launch_at_login", "apple_regressions")
+                    continue
+                if relative.startswith("tests/"):
+                    continue
+                enable("launch_at_login", "desktop_regressions", "apple_regressions")
+                if relative.startswith("rust/"):
+                    enable("native_quality")
+                if not (test_source or rust_test):
+                    if source_set != "desktopMain":
+                        enable("apple")
+                    if not source_set.startswith(("apple", "macos", "native")):
+                        enable("desktop")
                 continue
             if name == "agent-ipc":
                 # Desktop loads the JNI library; native macOS links the C archive
@@ -218,6 +297,13 @@ def classify(paths, *, full=False, all_checks=False):
             if path.startswith(("commonCli/", "desktopCliAgent/")):
                 enable("agent_ipc")
             continue
+        # The browser extension's connector ships with the desktop app only,
+        # not with native macOS. Rust quality and Windows test it.
+        if path.startswith("desktopBrowserHost/"):
+            enable("desktop_native", "native_quality")
+            if not is_rust_test_path(path):
+                enable("desktop")
+            continue
         if path.startswith(("desktopLibNative/", "desktopSshAgent/", "desktopGpgAgent/", "commonAgent/", "commonSshAgent/", "commonGpgAgent/")):
             # Agent IPC tests connect through the helpers' commonAgent/ipc client.
             if path.startswith("commonAgent/"):
@@ -241,11 +327,15 @@ def classify(paths, *, full=False, all_checks=False):
             continue
         # The desktop agents serve over util/agent-ipc; their shared framing in
         # commonMain also runs on native macOS.
-        agent_service = re.match(r"common/src/(commonMain|commonTest|desktopMain|jvmMain|desktopTest)/kotlin/.+/service/(agent|sshagent|gpgagent|cli/agent)/", path)
+        agent_service = re.match(r"common/src/(commonMain|commonTest|desktopMain|jvmMain|jvmTest|desktopTest)/kotlin/.+/service/(agent|sshagent|gpgagent|cli/agent)/", path)
         if agent_service:
             enable("agent_ipc", "desktop_regressions")
             if agent_service.group(1) in {"commonMain", "commonTest"}:
                 enable("apple_regressions")
+        if "/presentation/startup/" in path or "/service/startup/" in path:
+            enable("desktop_regressions", "apple_regressions")
+        if path.startswith("desktopApp/src/") and "/desktop/startup/" in path:
+            enable("launch_at_login", "desktop_regressions")
         if re.match(r"[^/]+/src/[^/]*Test/", path):
             if re.match(r"appleApp/src/(apple|macos|common)[^/]*Test/", path):
                 enable("apple_regressions")
@@ -256,9 +346,9 @@ def classify(paths, *, full=False, all_checks=False):
             # iOS consumer runtime coverage is in Check iOS Simulator Tests.
             continue
         if (
-            path.startswith(("desktopApp/resources/", "desktopApp/src/jvmMain/resources/", "desktopApp/appimage/", "desktopApp/flatpak/"))
+            path.startswith(("desktopApp/resources/", "desktopApp/src/jvmMain/resources/", "desktopApp/appimage/", "desktopApp/flatpak/", "desktopApp/msix/"))
             or path in {"desktopApp/build.gradle.kts", "desktopApp/proguard-rules.pro", "desktopApp/default.entitlements", "desktopApp/icon.png", "desktopApp/icon.ico", "desktopApp/icon.icns", "desktopLibJvm/build.gradle.kts", "common/build.gradle.kts", "common/proguard-rules.pro"}
-            or re.match(r"desktopApp/src/[^/]+/kotlin/.+/(Main\.kt|desktop/(instance|services|nativebundle)/.+|Native.+|.*[Ll]oader.*)$", path)
+            or re.match(r"desktopApp/src/[^/]+/kotlin/.+/(Main\.kt|desktop/(instance|services|nativebundle|startup)/.+|Native.+|.*[Ll]oader.*)$", path)
             or (path.startswith("desktopLibJvm/") and path.endswith("DesktopLibJna.kt"))
             or path.startswith((".github/actions/setup_linux_desktop/", ".github/actions/build_desktop_licenses/", ".github/actions/build_appimage/", ".github/actions/build_flatpak/"))
             or path in {".github/workflows/new_appimage.yaml", ".github/workflows/new_flatpak.yaml"}
@@ -290,7 +380,7 @@ def classify(paths, *, full=False, all_checks=False):
     selected["android_run"] = selected["android"] or selected["android_runtime"]
     hosts = DESKTOP_HOSTS if selected["desktop"] or selected["desktop_native"] else DESKTOP_HOSTS[1:] if selected["desktop_regressions"] else [DESKTOP_HOSTS[1]]
     selected["desktop_matrix"] = {"include": DESKTOP_HOSTS + EXTRA_DESKTOP_HOSTS if full else hosts}
-    selected["android_matrix"] = {"include": [{"api": 26}] + ([{"api": 30}] if full or selected["io"] else [])}
+    selected["android_matrix"] = {"include": [{"api": 26}] + ([{"api": 30}] if full or selected["io"] or webview_proxy else [])}
     return selected
 
 

@@ -15,6 +15,13 @@ import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.platform.recordException
 import com.artemchep.keyguard.provider.bitwarden.ServerEnv
 import com.artemchep.keyguard.provider.bitwarden.api.builder.ServerEnvApi
+import com.artemchep.keyguard.provider.bitwarden.codec.decodeSend
+import com.artemchep.keyguard.provider.bitwarden.codec.encrypted
+import com.artemchep.keyguard.provider.bitwarden.codec.newPasswordHash
+import com.artemchep.keyguard.provider.bitwarden.codec.sendDecryptors
+import com.artemchep.keyguard.provider.bitwarden.codec.sendEncryptors
+import com.artemchep.keyguard.provider.bitwarden.codec.transform
+import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenAccountCrypto
 import com.artemchep.keyguard.provider.bitwarden.api.builder.delete
 import com.artemchep.keyguard.provider.bitwarden.api.builder.get
 import com.artemchep.keyguard.provider.bitwarden.api.builder.getFileUploadTarget
@@ -23,14 +30,6 @@ import com.artemchep.keyguard.provider.bitwarden.api.builder.postFileV2
 import com.artemchep.keyguard.provider.bitwarden.api.builder.put
 import com.artemchep.keyguard.provider.bitwarden.api.builder.removePassword
 import com.artemchep.keyguard.provider.bitwarden.api.builder.uploadSendFile
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCr
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrCta
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrKey
-import com.artemchep.keyguard.provider.bitwarden.crypto.CryptoKey
-import com.artemchep.keyguard.provider.bitwarden.crypto.decodeSymmetricOrThrow
-import com.artemchep.keyguard.provider.bitwarden.crypto.encrypted
-import com.artemchep.keyguard.provider.bitwarden.crypto.makeSendCryptoKey
-import com.artemchep.keyguard.provider.bitwarden.crypto.transform
 import com.artemchep.keyguard.provider.bitwarden.entity.SendEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.request.SendUpdate
 import com.artemchep.keyguard.provider.bitwarden.entity.request.of
@@ -71,7 +70,7 @@ import kotlin.time.Instant
 class SendSyncOps(
     private val accountId: String,
     private val db: Database,
-    private val crypto: BitwardenCr,
+    private val crypto: BitwardenAccountCrypto,
     private val cryptoGenerator: CryptoGenerator,
     private val base64Service: Base64Service,
     private val httpClient: HttpClient,
@@ -247,23 +246,23 @@ class SendSyncOps(
 
     private fun BitwardenSend.toSendUpdate(itemKey: ByteArray): SendUpdate {
         val (itemCrypto, globalCrypto) =
-            getCodecPair(
-                mode = BitwardenCrCta.Mode.ENCRYPT,
-                key = itemKey,
+            crypto.sendEncryptors(
+                cryptoGenerator = cryptoGenerator,
+                keyMaterial = itemKey,
             )
         val encryptedSend =
             transform(
                 itemCrypto = itemCrypto,
                 globalCrypto = globalCrypto,
             )
-        return with(cryptoGenerator) {
-            with(base64Service) {
-                SendUpdate.of(
-                    model = encryptedSend,
-                    key = itemKey,
-                )
-            }
-        }
+        return SendUpdate.of(
+            model = encryptedSend,
+            passwordHash = newPasswordHash(
+                cryptoGenerator = cryptoGenerator,
+                base64Service = base64Service,
+                keyMaterial = itemKey,
+            ),
+        )
     }
 
     private suspend fun pushModifiedSend(
@@ -666,9 +665,9 @@ class SendSyncOps(
         itemKey: ByteArray,
     ): BitwardenSend {
         val (itemCrypto, globalCrypto) =
-            getCodecPair(
-                mode = BitwardenCrCta.Mode.DECRYPT,
-                key = itemKey,
+            crypto.sendDecryptors(
+                cryptoGenerator = cryptoGenerator,
+                keyMaterial = itemKey,
             )
         return BitwardenSend
             .encrypted(
@@ -850,22 +849,13 @@ class SendSyncOps(
     private fun decodeServerSend(
         server: SendEntity,
         sendId: String,
-    ): BitwardenSend {
-        val (itemCrypto, globalCrypto) =
-            getCodecPairFromEncrypted(
-                mode = BitwardenCrCta.Mode.DECRYPT,
-                keyCipherText =
-                    requireNotNull(server.key) {
-                        "Bitwarden send key must be present before decryption."
-                    },
-            )
-        return BitwardenSend
-            .encrypted(
-                accountId = accountId,
-                sendId = sendId,
-                entity = server,
-            ).transform(itemCrypto, globalCrypto)
-    }
+    ): BitwardenSend =
+        crypto.decodeSend(
+            cryptoGenerator = cryptoGenerator,
+            accountId = accountId,
+            sendId = sendId,
+            entity = server,
+        )
 
     private suspend fun isUploadCompletedLocally(
         local: BitwardenSend,
@@ -912,78 +902,5 @@ class SendSyncOps(
     ) = pendingUploadCoordinator.deleteObsoletePendingUploads(
         previous = previous?.pendingFileUploads().orEmpty(),
         saved = saved.pendingFileUploads(),
-    )
-
-    // ---------------------------------------------------------------
-    // Crypto helpers
-    // ---------------------------------------------------------------
-
-    private fun getCodecPair(
-        mode: BitwardenCrCta.Mode,
-        key: ByteArray,
-    ): Pair<BitwardenCrCta, BitwardenCrCta> = buildSendCodecPair(crypto, cryptoGenerator, mode, key)
-
-    private fun getCodecPairFromEncrypted(
-        mode: BitwardenCrCta.Mode,
-        keyCipherText: String,
-    ): Pair<BitwardenCrCta, BitwardenCrCta> =
-        buildSendCodecPairFromEncrypted(crypto, cryptoGenerator, mode, keyCipherText)
-}
-
-/**
- * Builds the (item, global) codec pair for a send from a raw key.
- *
- * The item codec uses a derived symmetric key via [makeSendCryptoKey].
- * The global codec uses the user's key for account-level fields.
- */
-internal fun buildSendCodecPair(
-    crypto: BitwardenCr,
-    cryptoGenerator: CryptoGenerator,
-    mode: BitwardenCrCta.Mode,
-    key: ByteArray,
-): Pair<BitwardenCrCta, BitwardenCrCta> {
-    val itemCrypto =
-        run {
-            val symmetricCryptoKey =
-                key
-                    .let(cryptoGenerator::makeSendCryptoKey)
-                    .let(CryptoKey.Companion::decodeSymmetricOrThrow)
-            buildSyncCodec(
-                crypto = crypto,
-                mode = mode,
-                key = BitwardenCrKey.CryptoKey(
-                    symmetricCryptoKey = symmetricCryptoKey,
-                ),
-            )
-        }
-    val globalCrypto =
-        buildSyncCodec(
-            crypto = crypto,
-            mode = mode,
-            key = BitwardenCrKey.UserToken,
-        )
-    return itemCrypto to globalCrypto
-}
-
-/**
- * Builds the (item, global) codec pair for a send from an
- * encrypted key cipher-text. Decrypts the key with the user's
- * token first, then delegates to [buildSendCodecPair].
- */
-internal fun buildSendCodecPairFromEncrypted(
-    crypto: BitwardenCr,
-    cryptoGenerator: CryptoGenerator,
-    mode: BitwardenCrCta.Mode,
-    keyCipherText: String,
-): Pair<BitwardenCrCta, BitwardenCrCta> {
-    val key =
-        crypto
-            .decoder(BitwardenCrKey.UserToken)(keyCipherText)
-            .data
-    return buildSendCodecPair(
-        crypto = crypto,
-        cryptoGenerator = cryptoGenerator,
-        mode = mode,
-        key = key,
     )
 }

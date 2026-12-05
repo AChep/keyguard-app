@@ -35,6 +35,9 @@ data class CreateRequest(
     val card: Card = Card(),
     val identity: Identity = Identity(),
     val sshKey: SshKey = SshKey(),
+    val bankAccount: BankAccount = BankAccount(),
+    val driversLicense: DriversLicense = DriversLicense(),
+    val passport: Passport = Passport(),
     val gpgKey: GpgKey = GpgKey(),
     /** Written as its document, so an import keeps the keys this version does not read. */
     val environment: EnvironmentPayload.Decoded? = null,
@@ -177,6 +180,58 @@ data class CreateRequest(
         val fingerprint: String? = null,
         val certificate: String? = null,
         val bookmarks: PersistentList<DSecret.SshKey.Bookmark> = persistentListOf(),
+    ) {
+        companion object;
+    }
+
+    @optics
+    data class BankAccount(
+        val bankName: String? = null,
+        val nameOnAccount: String? = null,
+        val accountType: String? = null,
+        val accountNumber: String? = null,
+        val routingNumber: String? = null,
+        val branchNumber: String? = null,
+        val pin: String? = null,
+        val swiftCode: String? = null,
+        val iban: String? = null,
+        val bankContactPhone: String? = null,
+    ) {
+        companion object;
+    }
+
+    @optics
+    data class DriversLicense(
+        val firstName: String? = null,
+        val middleName: String? = null,
+        val lastName: String? = null,
+        val dateOfBirth: String? = null,
+        val licenseNumber: String? = null,
+        val issuingCountry: String? = null,
+        val issuingState: String? = null,
+        val issueDate: String? = null,
+        val expirationDate: String? = null,
+        val issuingAuthority: String? = null,
+        val licenseClass: String? = null,
+    ) {
+        companion object;
+    }
+
+    @optics
+    data class Passport(
+        val surname: String? = null,
+        val givenName: String? = null,
+        val dateOfBirth: String? = null,
+        val sex: String? = null,
+        val birthPlace: String? = null,
+        val nationality: String? = null,
+        val issuingCountry: String? = null,
+        val passportNumber: String? = null,
+        val passportType: String? = null,
+        val nationalIdentificationNumber: String? = null,
+        val issuingAuthority: String? = null,
+        val issueDate: String? = null,
+        val expirationDate: String? = null,
     ) {
         companion object;
     }

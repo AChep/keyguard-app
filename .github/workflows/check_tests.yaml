@@ -112,7 +112,7 @@ jobs:
       - name: "Run build plugin tests"
         run: ./gradlew -p buildPlugins test
       - name: "Upload build plugin test reports"
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: build-plugin-test-reports
@@ -134,15 +134,68 @@ jobs:
         working-directory: .github
         run: python3 -m unittest discover -s . -p 'test_*.py'
 
+  check-desktop-gui:
+    name: Desktop window lifecycle (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15]
+    env:
+      KEYGUARD_REQUIRE_GUI_TESTS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Parse installer lifecycle test
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile(
+            (Join-Path $PWD 'scripts/test_windows_msi_install.ps1'), [ref]$tokens, [ref]$errors)
+          if ($errors.Count) { throw ($errors | Out-String) }
+      - uses: ./.github/actions/setup_gradle
+        with:
+          cache-write-only: ${{ inputs.cache-write-only || false }}
+      - uses: ./.github/actions/setup_rust
+      - name: Install Linux display server
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri
+      - name: Run real desktop window tests
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            xvfb-run -a ./gradlew :desktopApp:jvmTest --tests '*DesktopStartupWindowGuiTest*' --tests '*ShowingWindowsTest*'
+          elif [[ "$RUNNER_OS" == Windows ]]; then
+            ./gradlew.bat :desktopApp:jvmTest --tests '*DesktopStartupWindowGuiTest*' --tests '*ShowingWindowsTest*'
+          else
+            ./gradlew :desktopApp:jvmTest --tests '*DesktopStartupWindowGuiTest*' --tests '*ShowingWindowsTest*'
+          fi
+      - name: Upload desktop lifecycle results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: desktop-gui-${{ matrix.os }}
+          path: |
+            desktopApp/build/test-results/jvmTest/**
+            desktopApp/build/reports/tests/jvmTest/**
+          if-no-files-found: error
+          retention-days: 21
+
   check-kmp-host-tests:
     name: Check KMP Host Tests (${{ matrix.name }})
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
         include:
+          # Desktop entries run GnuPG interop tests. On x86_64 Ubuntu 26.04, gpg-agent
+          # (GnuPG 2.4.8, libgcrypt 1.12.0) fails to decrypt cv25519, so they stay on 24.04.
           - id: common-desktop
             name: Common Desktop
+            runner: ubuntu-24.04
             max_workers: 2
             tasks: >-
               :common:checkBouncyCastleProductionDependencies
@@ -152,11 +205,19 @@ jobs:
               :feature:agent-setup:desktopTest
               :feature:android-ipc-presentation:checkComposeFree
               :feature:android-ipc-presentation:desktopTest
+              :feature:passkey-hybrid-presentation:checkComposeFree
+              :feature:passkey-hybrid-presentation:desktopTest
+              :feature:browser-extension:checkComposeFree
+              :feature:browser-extension:desktopTest
               :feature:cli:checkComposeFree
               :feature:cli:desktopTest
               :feature:environments:checkComposeFree
               :feature:environments:checkEnvironmentLimits
               :feature:environments:desktopTest
+              :feature:p2p-sync:checkComposeFree
+              :feature:p2p-sync:desktopTest
+              :feature:p2p-webrtc:checkComposeFree
+              :feature:p2p-webrtc:desktopTest
               :standard:presentation:checkComposeFree
               :standard:presentation:desktopTest
               :desktopApp:jvmTest
@@ -167,9 +228,14 @@ jobs:
             tasks: >-
               :common:testAndroidHostTest
               :feature:android-ipc-presentation:testAndroidHostTest
+              :feature:passkey-hybrid-presentation:testAndroidHostTest
+              :feature:passkey-hybrid-android:testDebugUnitTest
+              :feature:p2p-sync:testAndroidHostTest
+              :feature:p2p-webrtc:testAndroidHostTest
               :standard:presentation:testAndroidHostTest
           - id: util-desktop
             name: Util Desktop
+            runner: ubuntu-24.04
             max_workers: 2
             tasks: >-
               :desktopLibJvm:jvmTest
@@ -184,6 +250,9 @@ jobs:
               :util:ffi:desktopTest
               :util:io:desktopTest
               :util:instance:desktopTest
+              :util:launch-at-login:desktopTest
+              :util:network-cost:checkComposeFree
+              :util:network-cost:desktopTest
               :util:windows-passkeys:checkComposeFree
               :util:windows-passkeys:desktopTest
               :util:fido2:checkComposeFree
@@ -192,6 +261,8 @@ jobs:
               :util:yubikey:desktopTest
               :util:foundation:desktopTest
               :util:foundation:checkBouncyCastleProductionDependencies
+              :util:googledrive:checkComposeFree
+              :util:googledrive:desktopTest
               :util:gzip:checkComposeFree
               :util:gzip:desktopTest
               :util:kdbx:desktopTest
@@ -203,10 +274,16 @@ jobs:
               :util:webauthn:checkComposeFree
               :util:webauthn:checkBouncyCastleProductionDependencies
               :util:webauthn:desktopTest
+              :util:fido-hybrid:checkComposeFree
+              :util:fido-hybrid:checkBouncyCastleProductionDependencies
+              :util:fido-hybrid:desktopTest
               :util:webdav:desktopTest
+              :util:webrtc:checkComposeFree
+              :util:webrtc:desktopTest
               :util:xml:desktopTest
               :util:zip:desktopTest
               :util:zxcvbn:desktopTest
+              :util:age:desktopTest
           - id: util-android-host
             name: Util Android Host
             max_workers: 2
@@ -219,17 +296,22 @@ jobs:
               :util:yubikey:testAndroidHostTest
               :util:fido2:testAndroidHostTest
               :util:foundation:testAndroidHostTest
+              :util:googledrive:testAndroidHostTest
               :util:gzip:testAndroidHostTest
               :util:kdbx:testAndroidHostTest
               :util:messagepack:testAndroidHostTest
+              :util:network-cost:testAndroidHostTest
               :util:planeta:testAndroidHostTest
               :util:s3:testAndroidHostTest
               :util:signalr:testAndroidHostTest
               :util:webauthn:testAndroidHostTest
+              :util:fido-hybrid:testAndroidHostTest
               :util:webdav:testAndroidHostTest
+              :util:webrtc:testAndroidHostTest
               :util:xml:testAndroidHostTest
               :util:zip:testAndroidHostTest
               :util:zxcvbn:testAndroidHostTest
+              :util:age:testAndroidHostTest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -246,7 +328,7 @@ jobs:
           ./gradlew --continue --max-workers=${{ matrix.max_workers }}
           ${{ matrix.tasks }}
       - name: "Upload test reports"
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: kmp-host-test-reports-${{ matrix.id }}
@@ -291,7 +373,7 @@ jobs:
           :androidLibAutofill:testDebugUnitTest
           :integration:wearCredentialProviderApp:testDebugUnitTest
       - name: "Upload test reports"
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: android-unit-test-reports
@@ -356,7 +438,7 @@ jobs:
             adb pull /storage/emulated/0/Movies/ artifactsScreenRecording/ || true;
             exit "$RESULT"
       - name: "Upload screen recordings"
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: android-${{ matrix.api-level }}-${{ matrix.variant }}-screen-recordings
@@ -364,7 +446,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - name: "Upload test reports"
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: android-${{ matrix.api-level }}-${{ matrix.variant }}-test-reports

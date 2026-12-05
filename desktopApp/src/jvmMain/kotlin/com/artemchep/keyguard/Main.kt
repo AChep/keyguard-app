@@ -14,6 +14,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -21,7 +22,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ApplicationScope
@@ -29,8 +32,11 @@ import androidx.compose.ui.window.DialogWindowScope
 import androidx.compose.ui.window.FrameWindowScope
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
-import androidx.compose.ui.window.isTraySupported
 import coil3.SingletonImageLoader
+import com.artemchep.jna.disableLinuxProcessDumps
+import com.artemchep.jna.excludeWindowsHeapFromErrorReports
+import com.artemchep.keyguard.feature.p2pwebrtc.WebRtcTransportFactory
+import com.artemchep.keyguard.provider.keyguard.transport.KeyguardTransportFactory
 import com.artemchep.keyguard.common.AppWorker
 import com.artemchep.keyguard.common.di.ImageLoadingModule
 import com.artemchep.keyguard.common.di.setFromKoin
@@ -41,12 +47,18 @@ import com.artemchep.keyguard.common.service.clipboard.ClipboardService
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentManager
 import com.artemchep.keyguard.common.service.agent.AgentApprovalCenter
+import com.artemchep.keyguard.common.service.agent.AgentApprovalSamples
+import com.artemchep.keyguard.common.service.browser.BrowserExtensionService
+import com.artemchep.keyguard.common.service.browser.BrowserPasskeyPickers
 import com.artemchep.keyguard.common.service.cli.CliService
 import com.artemchep.keyguard.common.service.cli.agent.CliAgentHost
 import com.artemchep.keyguard.common.service.cli.agent.CliAgentManager
 import com.artemchep.keyguard.common.service.environment.EnvironmentAccess
 import com.artemchep.keyguard.common.service.environment.EnvironmentRepository
 import com.artemchep.keyguard.desktop.ui.AgentApprovalWindow
+import com.artemchep.keyguard.desktop.ui.BrowserExtensionIntegration
+import com.artemchep.keyguard.desktop.ui.BrowserPasskeyPickerHost
+import com.artemchep.keyguard.desktop.ui.BrowserSaveLoginHost
 import com.artemchep.keyguard.desktop.ui.CliAgentIntegration
 import com.artemchep.keyguard.di.ApplicationCoroutineScope
 import kotlinx.coroutines.CoroutineScope
@@ -57,12 +69,26 @@ import com.artemchep.keyguard.common.model.GlobalShortcutAction
 import com.artemchep.keyguard.common.model.LockReason
 import com.artemchep.keyguard.common.model.UI_SCALE_MAX
 import com.artemchep.keyguard.common.model.UI_SCALE_MIN
+import com.artemchep.keyguard.common.service.startup.LaunchAtLoginService
+import com.artemchep.keyguard.desktop.startup.DesktopLaunchAtLoginService
+import com.artemchep.keyguard.desktop.startup.macosLoginActivation
+import com.artemchep.keyguard.desktop.startup.withDesktopForegroundServices
+import com.artemchep.keyguard.desktop.startup.rememberDesktopStartupWindow
+import com.artemchep.keyguard.desktop.startup.DesktopStartupWindowHost
+import com.artemchep.dbus.tray.StatusNotifierHost
+import com.artemchep.dbus.tray.observeStatusNotifierHost
 import com.artemchep.keyguard.common.service.settings.SettingsReadWriteRepository
 import com.artemchep.keyguard.common.service.shortcut.GlobalShortcutController
 import com.artemchep.keyguard.common.service.shortcut.DesktopGlobalShortcutController
 import com.artemchep.keyguard.common.usecase.GetGlobalShortcuts
+import com.artemchep.keyguard.common.usecase.GetLaunchAtLogin
+import com.artemchep.keyguard.common.usecase.OpenLaunchAtLoginSettings
 import com.artemchep.keyguard.common.usecase.PutGlobalShortcut
+import com.artemchep.keyguard.common.usecase.PutLaunchAtLogin
+import com.artemchep.keyguard.common.usecase.impl.GetLaunchAtLoginImpl
+import com.artemchep.keyguard.common.usecase.impl.OpenLaunchAtLoginSettingsImpl
 import com.artemchep.keyguard.common.usecase.impl.PutGlobalShortcutImpl
+import com.artemchep.keyguard.common.usecase.impl.PutLaunchAtLoginImpl
 import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.common.service.keychain.KeychainRepository
 import com.artemchep.keyguard.common.service.keyvalue.KeyValueStoreFactory
@@ -82,6 +108,8 @@ import com.artemchep.keyguard.common.service.agent.superviseAgent
 import com.artemchep.keyguard.desktop.ui.showAgentFailure
 import com.artemchep.keyguard.common.usecase.ClearVaultSession
 import com.artemchep.keyguard.common.usecase.GetCloseToTray
+import com.artemchep.keyguard.common.usecase.GetStartInBackground
+import com.artemchep.keyguard.presentation.startup.DesktopLaunchReason
 import com.artemchep.keyguard.common.usecase.GetGpgAgent
 import com.artemchep.keyguard.common.usecase.GetLocale
 import com.artemchep.keyguard.common.usecase.GetMinimizeOnCopy
@@ -119,12 +147,11 @@ import com.artemchep.keyguard.desktop.util.requestFocusWithRetry
 import com.artemchep.keyguard.di.GlobalModuleCommon
 import com.artemchep.keyguard.di.VaultModuleCommon
 import com.artemchep.keyguard.feature.keyguard.AppRoute
-import com.artemchep.keyguard.feature.navigation.BackHandler
-import com.artemchep.keyguard.feature.navigation.LocalNavigationBackHandler
 import com.artemchep.keyguard.feature.navigation.NavigationController
+import com.artemchep.keyguard.feature.navigation.NavigationHost
 import com.artemchep.keyguard.feature.navigation.NavigationModule
 import com.artemchep.keyguard.feature.navigation.NavigationNode
-import com.artemchep.keyguard.feature.navigation.NavigationRouterBackHandler
+import com.artemchep.keyguard.feature.navigation.keyboard.toKeyPress
 import com.artemchep.keyguard.feature.navigation.state.TranslatorScope
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.LeContext
@@ -134,7 +161,6 @@ import com.artemchep.keyguard.platform.WindowId
 import com.artemchep.keyguard.platform.lifecycle.LaunchLifecycleProviderEffect
 import com.artemchep.keyguard.platform.lifecycle.LeLifecycleState
 import com.artemchep.keyguard.platform.lifecycle.LePlatformLifecycleProvider
-import com.artemchep.keyguard.platform.lifecycle.onState
 import com.artemchep.keyguard.platform.util.isAotTrainingRun
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
@@ -157,11 +183,18 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
@@ -176,16 +209,34 @@ import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import org.koin.plugin.module.dsl.single
 
+internal val windowsWerNoHeapRequested: Boolean
+    get() = java.lang.Boolean.getBoolean("keyguard.windows.excludeHeapFromErrorReports")
+
 fun main(args: Array<String>) {
+    if (windowsWerNoHeapRequested && CurrentPlatform is Platform.Desktop.Windows) {
+        excludeWindowsHeapFromErrorReports()
+    }
+    // Opt-in because XDG portals can reject file dialogs from a non-dumpable JVM.
+    if (java.lang.Boolean.getBoolean("keyguard.linux.disableProcessDumps") &&
+        CurrentPlatform is Platform.Desktop.Linux
+    ) {
+        disableLinuxProcessDumps()
+    }
     if (NATIVE_PACKAGED_SMOKE_ARGUMENT in args) {
         runNativePackagedSmoke()
         return
     }
-    val passkeyActivation = WINDOWS_PASSKEY_PROVIDER_ARGUMENT in args
+    val launchReason = DesktopLaunchReason.fromArguments(
+        arguments = args.toList(),
+        passkeyActivation = WINDOWS_PASSKEY_PROVIDER_ARGUMENT in args,
+        loginActivation = macosLoginActivation(),
+    )
     val instance = try {
-        if (passkeyActivation) {
+        if (launchReason == DesktopLaunchReason.PASSKEY) {
             // An owner that kept running cannot answer Windows; show it instead of failing silently.
             DesktopInstance.acquireWithoutActivation() ?: DesktopInstance.acquire()
+        } else if (!launchReason.activatesExistingInstance) {
+            DesktopInstance.acquireIfUnowned()
         } else {
             DesktopInstance.acquire()
         }
@@ -202,7 +253,7 @@ fun main(args: Array<String>) {
         Runtime.getRuntime().addShutdownHook(
             Thread({ runCatching { WindowsPasskeys.stop() } }, "Keyguard passkey shutdown"),
         )
-        runKeyguardApplication(instance, passkeyActivation = passkeyActivation)
+        runKeyguardApplication(instance, launchReason = launchReason)
     } finally {
         // Compose exits the JVM directly. Do not release ownership while GlobalScope workers
         // can still access shared state; the OS reclaims the locks at process termination.
@@ -230,6 +281,11 @@ private class DesktopApplicationModule {
     val module = module {
         single { WindowStateManager(get<KeyValueStoreFactory>().get(Files.WINDOW_STATE), get()) }
         single { QuickSearchWindowManager() }
+        single { DesktopLaunchAtLoginService(get()) } bind LaunchAtLoginService::class
+        // Desktop only.
+        single<GetLaunchAtLoginImpl>() bind GetLaunchAtLogin::class
+        single<PutLaunchAtLoginImpl>() bind PutLaunchAtLogin::class
+        single<OpenLaunchAtLoginSettingsImpl>() bind OpenLaunchAtLoginSettings::class
         single {
             val repository = get<SettingsReadWriteRepository>()
             DesktopGlobalShortcutController(
@@ -239,6 +295,8 @@ private class DesktopApplicationModule {
             )
         } bind GlobalShortcutController::class
         single<PutGlobalShortcutImpl>() bind PutGlobalShortcut::class
+        // Linked devices sync over WebRTC, falling back to the relay.
+        single<KeyguardTransportFactory> { KeyguardTransportFactory.preferring(WebRtcTransportFactory()) }
         single<KeychainRepository> { KeychainRepositoryNative() }
         single<AutotypeService> { AutotypeServiceNative(get()) }
         single<NotificationRepository> { NotificationRepositoryNative(get()) }
@@ -247,12 +305,17 @@ private class DesktopApplicationModule {
         single<DesktopSshAgentSocketPathProvider>() bind SshAgentSocketPathProvider::class
         single<GpgAgentManager>()
         single { CliAgentManager(get(), get(), get<CliAgentHost>()) }
+        // Sample prompts for Settings › Development.
+        single<AgentApprovalSamples>()
         single {
             AgentApprovalCenter(
                 ssh = get<SshAgentManager>().approvals,
                 gpg = get<GpgAgentManager>().approvals,
                 environments = get<EnvironmentAccess>(),
                 cli = get<CliService>(),
+                browser = get<BrowserExtensionService>(),
+                passkeys = get<WindowsPasskeyService>(),
+                samples = get<AgentApprovalSamples>(),
                 scope = get<CoroutineScope>(qualifier = named<ApplicationCoroutineScope>()),
             )
         }
@@ -260,7 +323,8 @@ private class DesktopApplicationModule {
 }
 
 @OptIn(ExperimentalTime::class)
-private fun runKeyguardApplication(desktopInstance: DesktopInstance, passkeyActivation: Boolean) {
+private fun runKeyguardApplication(desktopInstance: DesktopInstance, launchReason: DesktopLaunchReason) {
+    val passkeyActivation = launchReason == DesktopLaunchReason.PASSKEY
     ensurePlatformCryptoReady()
 
     // Allow the app to use system default proxies:
@@ -331,8 +395,8 @@ private fun runKeyguardApplication(desktopInstance: DesktopInstance, passkeyActi
 
     // timeout
     val vaultSessionLocker: VaultSessionLocker = koin.get()
-    if (passkeyActivation) {
-        // A persisted session can be restored by COM activation without any resumed window.
+    if (launchReason.locksWithoutWindow) {
+        // A persisted session can be restored by background activation without any resumed window.
         // A normal launch arms the timer once its main window is released, so a slow cold
         // start cannot trip an immediate timeout before that window appears.
         GlobalScope.launch {
@@ -340,12 +404,40 @@ private fun runKeyguardApplication(desktopInstance: DesktopInstance, passkeyActi
             vaultSessionLocker.start()
         }
     }
+    val launchAtLoginService: LaunchAtLoginService = koin.get()
     processLifecycleProvider.lifecycleStateFlow
-        .onState(minActiveState = LeLifecycleState.RESUMED) {
-            vaultSessionLocker.keepAlive()
-        }
+        .withDesktopForegroundServices(vaultSessionLocker::keepAlive, launchAtLoginService::refreshIfObserved)
         .launchIn(GlobalScope)
+    // Repairs this install's startup entry if it launches a missing executable, and
+    // gives Flatpak its one portal re-check. Failures only show in the settings row.
+    // The AppCDS training run of a release build must not point a real entry at the build output.
+    if (!isAotTrainingRun) {
+        GlobalScope.launch(Dispatchers.IO) {
+            launchAtLoginService.repairStale()
+        }
+    }
 
+    // Linux trays show StatusNotifier icons only while a host is registered.
+    // Null until the first D-Bus read; one connection serves the whole process.
+    val trayWatcher: StateFlow<StatusNotifierHost?> = if (CurrentPlatform is Platform.Desktop.Linux) {
+        observeStatusNotifierHost()
+            .stateIn(GlobalScope, SharingStarted.Eagerly, null)
+    } else {
+        MutableStateFlow(StatusNotifierHost(available = true, watcherGeneration = 0))
+    }
+    val trayHost: Flow<Boolean?> = trayWatcher
+        .map { it?.available }
+        .distinctUntilChanged()
+    GlobalScope.launch {
+        val available = trayHost.filterNotNull().first()
+        logRepository.post(
+            tag = "Tray",
+            message = if (available) "Tray host available" else "Tray host absent",
+            level = com.artemchep.keyguard.common.service.logging.LogLevel.INFO,
+        )
+    }
+
+    val getStartInBackground: GetStartInBackground = koin.get()
     val getCloseToTray: GetCloseToTray = koin.get()
     val getSshAgent: GetSshAgent = koin.get()
     val sshAgentStatusService: SshAgentStatusService = koin.get()
@@ -368,23 +460,21 @@ private fun runKeyguardApplication(desktopInstance: DesktopInstance, passkeyActi
             }
         }
         KoinIsolatedContext(koinApplication) {
-            val isWindowOpenState = remember {
-                mutableStateOf(true)
-            }
-            // A COM activation only needs the request window. Creating the hidden main
-            // window also composes its unlock screen and can queue another Hello prompt.
-            val isMainWindowCreatedState = remember {
-                mutableStateOf(!passkeyActivation)
-            }
+            val getCloseToTrayState = remember { getCloseToTray() }.collectAsState(false)
+            val startupWindow = rememberDesktopStartupWindow(
+                reason = launchReason,
+                startInBackground = remember { getStartInBackground() },
+                closeToTray = getCloseToTrayState.value,
+                trayHost = trayHost,
+            )
             WindowsPasskeyRequestHost(
                 service = windowsPasskeys,
                 processLifecycleProvider = processLifecycleProvider,
             )
-            val onWindowOpen = remember(isWindowOpenState) {
+            val onWindowOpen = remember(startupWindow) {
                 // lambda
                 {
-                    isMainWindowCreatedState.value = true
-                    isWindowOpenState.value = true
+                    startupWindow.open()
                     // If the window is minimized then clicking
                     // the tray should also bring the window back
                     // to the front.
@@ -392,6 +482,8 @@ private fun runKeyguardApplication(desktopInstance: DesktopInstance, passkeyActi
                 }
             }
 
+            // The reopen listener must exist even when no main window has ever been created.
+            AppReopenedListenerEffect(onAppReopened = onWindowOpen)
             LaunchedEffect(desktopInstance) {
                 try {
                     desktopInstance.activations.collect { onWindowOpen() }
@@ -533,6 +625,7 @@ private fun runKeyguardApplication(desktopInstance: DesktopInstance, passkeyActi
                 )
             }
             CliAgentIntegration()
+            BrowserExtensionIntegration()
             // One window shows the prompts of every agent, one at a time.
             AgentApprovalWindow(
                 processLifecycleProvider = processLifecycleProvider,
@@ -540,6 +633,18 @@ private fun runKeyguardApplication(desktopInstance: DesktopInstance, passkeyActi
                 environmentRepository = remember { koin.get<EnvironmentRepository>() },
                 environmentAccess = remember { koin.get<EnvironmentAccess>() },
                 cli = remember { koin.get<CliService>() },
+                browser = remember { koin.get<BrowserExtensionService>() },
+                passkeys = windowsPasskeys,
+            )
+            // A window for each login that a browser extension asks to save.
+            BrowserSaveLoginHost(
+                service = remember { koin.get<BrowserExtensionService>() },
+                processLifecycleProvider = processLifecycleProvider,
+            )
+            // A vault window for each passkey request of a browser extension.
+            BrowserPasskeyPickerHost(
+                pickers = remember { koin.get<BrowserPasskeyPickers>() },
+                processLifecycleProvider = processLifecycleProvider,
             )
 
             val quickSearchWindowState = quickSearchWindowManager.stateFlow
@@ -551,19 +656,14 @@ private fun runKeyguardApplication(desktopInstance: DesktopInstance, passkeyActi
                 onAutotype = autotypeController?.let { it::start },
             )
 
-            // Show a tray icon and allow the app to be collapsed into
-            // the tray on supported platforms.
-            val getCloseToTrayState = if (isTraySupported) {
-                remember { getCloseToTray() }
-                    .collectAsState(false)
-            } else {
-                // If the tray is not supported then we
-                // can never close to it.
-                remember {
-                    mutableStateOf(false)
-                }
-            }
-            if (getCloseToTrayState.value) {
+            // This uses the native tray backend, not AWT's XEmbed-only capability probe.
+            // The Linux tray registers with the watcher only when created, so recreate it per
+            // watcher generation.
+            // A background start without a host shows the main window instead.
+            val showTray = getCloseToTrayState.value || launchReason.keepsProcessAlive
+            val trayWatcherState = trayWatcher.collectAsState()
+            val trayHostState = trayWatcherState.value
+            if (showTray && trayHostState?.available == true) key(trayHostState.watcherGeneration) {
                 val showKeyguardLabel = stringResource(Res.string.show_keyguard)
                 val quitLabel = stringResource(Res.string.quit)
                 Tray(
@@ -583,8 +683,6 @@ private fun runKeyguardApplication(desktopInstance: DesktopInstance, passkeyActi
                         exitApplication()
                     }
                 }
-            } else {
-                isWindowOpenState.value = true
             }
             if (passkeyActivation) {
                 // Without a window or the tray, nothing would ever end this process.
@@ -597,20 +695,12 @@ private fun runKeyguardApplication(desktopInstance: DesktopInstance, passkeyActi
             }
             // Once opened, retain the main window when closing to the tray so its
             // navigation state survives subsequent passkey requests and reopenings.
-            if (isMainWindowCreatedState.value) {
+            DesktopStartupWindowHost(startupWindow, getCloseToTrayState.value, ::exitApplication) { visible, onClose ->
                 KeyguardMainWindow(
                     processLifecycleProvider = processLifecycleProvider,
                     stateManager = windowStateManager,
-                    visible = isWindowOpenState.value,
-                    onReopenRequest = onWindowOpen,
-                    onCloseRequest = {
-                        val shouldCloseToTray = getCloseToTrayState.value
-                        if (shouldCloseToTray) {
-                            isWindowOpenState.value = false
-                        } else {
-                            exitApplication()
-                        }
-                    },
+                    visible = visible,
+                    onCloseRequest = onClose,
                 )
             }
         }
@@ -622,10 +712,9 @@ private fun ApplicationScope.KeyguardMainWindow(
     processLifecycleProvider: LePlatformLifecycleProvider,
     stateManager: WindowStateManager,
     visible: Boolean,
-    onReopenRequest: () -> Unit,
     onCloseRequest: () -> Unit,
 ) {
-    val navigationBackHandler = remember { BackHandler() }
+    val navigationHost = remember { NavigationHost() }
     KeyguardMainWindow(
         processLifecycleProvider = processLifecycleProvider,
         stateManager = stateManager,
@@ -634,14 +723,8 @@ private fun ApplicationScope.KeyguardMainWindow(
     ) {
         window.toFront()
 
-        // If you click on a closed to tray app's icon then
-        // that will trigger an event here.
-        AppReopenedListenerEffect {
-            onReopenRequest()
-        }
-
         KeyguardTheme {
-            KeyguardWindowScaffold(navigationBackHandler = navigationBackHandler) {
+            KeyguardWindowScaffold(navigationHost = navigationHost) {
                 Content()
             }
         }
@@ -667,9 +750,16 @@ private fun ApplicationScope.KeyguardMainWindow(
         title = "Keyguard",
         onKeyEvent = { event ->
             val windowId = windowIdState.value
-            windowId != null && keyboardShortcutsService.handle(windowId, event)
+            val keyPress = event.toKeyPress()
+            windowId != null && keyPress != null && keyboardShortcutsService.handle(windowId, keyPress)
         },
     ) {
+        // CMP desktop starts in Keyboard mode: restored or deep-linked pages must not take focus before input.
+        val inputModeManager = LocalInputModeManager.current
+        DisposableEffect(inputModeManager) {
+            inputModeManager.requestInputMode(InputMode.Touch)
+            onDispose { }
+        }
         val windowId = WindowId(window.windowHandle)
         // The window-level key callback is declared before the native window is available.
         DisposableEffect(window, windowId) {
@@ -811,11 +901,11 @@ private fun KeyguardWindowEssentialsProvider(
 
 @Composable
 internal fun ApplicationScope.KeyguardWindowScaffold(
-    navigationBackHandler: BackHandler,
+    navigationHost: NavigationHost,
     onRootPop: () -> Unit = ::exitApplication,
     content: @Composable () -> Unit,
 ) {
-    DesktopNavigationBackHandler(navigationBackHandler)
+    DesktopNavigationBackHandler(navigationHost)
     val containerColor = LocalBackgroundManager.current.colorHighest
     val containerColorAnimatedState = animateColorAsState(containerColor)
     val contentColor = contentColorFor(containerColor)
@@ -830,7 +920,7 @@ internal fun ApplicationScope.KeyguardWindowScaffold(
             Navigation(
                 exitApplication = ::exitApplication,
                 popRoot = onRootPop,
-                handler = navigationBackHandler,
+                host = navigationHost,
             ) {
                 content()
             }
@@ -888,10 +978,10 @@ private fun Content() {
 private fun Navigation(
     exitApplication: () -> Unit,
     popRoot: () -> Unit = exitApplication,
-    handler: BackHandler = remember { BackHandler() },
+    host: NavigationHost = remember { NavigationHost() },
     block: @Composable () -> Unit,
-) = NavigationRouterBackHandler(
-    handler = handler,
+) = NavigationHost(
+    host = host,
 ) {
     val showMessage = koinInject<ShowMessage>()
     val logRepository = koinInject<LogRepository>()
@@ -913,19 +1003,7 @@ private fun Navigation(
                 scope = GlobalScope,
             )
         },
-    ) { controller ->
-        val backHandler = LocalNavigationBackHandler.current
-
-        DisposableEffect(
-            controller,
-            backHandler,
-        ) {
-            val registration = backHandler.register(controller, emptyList())
-            onDispose {
-                registration()
-            }
-        }
-
+    ) {
         block()
     }
 }

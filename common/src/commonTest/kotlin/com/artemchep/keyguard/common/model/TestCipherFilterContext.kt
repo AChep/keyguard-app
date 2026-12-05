@@ -43,12 +43,7 @@ internal fun testCipherFilterContext(
             equivalentDomains: EquivalentDomainsBuilder,
         ): Nothing = unusedFilterService()
     },
-) = CipherFilterContext(
-    checkPasswordSetLeak = checkPasswordSetLeak,
-    cipherSshKeyWeakCheck = cipherSshKeyWeakCheck,
-    getAutofillDefaultMatchDetection = getAutofillDefaultMatchDetection,
-    equivalentDomainsBuilderFactory = equivalentDomainsBuilderFactory,
-    cipherBreachCheck = object : CipherBreachCheck {
+    cipherBreachCheck: CipherBreachCheck = object : CipherBreachCheck {
         override fun invoke(
             cipher: DSecret,
             breaches: HibpBreachGroup,
@@ -56,9 +51,16 @@ internal fun testCipherFilterContext(
             equivalentDomains: EquivalentDomains,
         ): Nothing = unusedFilterService()
     },
-    getBreaches = object : GetBreaches {
+    getBreaches: GetBreaches = object : GetBreaches {
         override fun invoke(forceRefresh: Boolean): Nothing = unusedFilterService()
     },
+) = CipherFilterContext(
+    checkPasswordSetLeak = checkPasswordSetLeak,
+    cipherSshKeyWeakCheck = cipherSshKeyWeakCheck,
+    getAutofillDefaultMatchDetection = getAutofillDefaultMatchDetection,
+    equivalentDomainsBuilderFactory = equivalentDomainsBuilderFactory,
+    cipherBreachCheck = cipherBreachCheck,
+    getBreaches = getBreaches,
     cipherIncompleteCheck = object : CipherIncompleteCheck {
         override fun invoke(cipher: DSecret): Nothing = unusedFilterService()
     },

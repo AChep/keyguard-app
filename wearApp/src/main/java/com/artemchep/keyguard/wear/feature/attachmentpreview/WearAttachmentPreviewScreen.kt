@@ -231,7 +231,7 @@ private fun WearAttachmentPreviewScaffold(
                         }
                     }
 
-                    is AttachmentPreviewContent.GpgKey -> {
+                    is AttachmentPreviewContent.Details -> {
                         items(
                             items = content.items,
                             key = { model -> model.id },

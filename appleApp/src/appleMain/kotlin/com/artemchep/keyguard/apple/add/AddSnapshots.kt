@@ -1,6 +1,5 @@
 package com.artemchep.keyguard.apple.add
 
-import com.artemchep.keyguard.apple.KeyguardCore
 import com.artemchep.keyguard.apple.model.TagsFieldSnapshot
 import com.artemchep.keyguard.apple.model.TextFieldSnapshot
 
@@ -230,8 +229,8 @@ enum class AddDatePickerKind {
 }
 
 /**
- * Swift opens the form keyed by [requestId] using [KeyguardCore.makeEditCipherSession] or
- * [KeyguardCore.makeEditSendSession] per [isSend], and closes its session when dismissed.
+ * Swift opens the form keyed by [requestId] using [KeyguardAddItemCore.makeEditCipherSession] or
+ * [KeyguardAddItemCore.makeEditSendSession] per [isSend], and closes its session when dismissed.
  */
 data class AddEditFormRequest(
     val requestId: String,

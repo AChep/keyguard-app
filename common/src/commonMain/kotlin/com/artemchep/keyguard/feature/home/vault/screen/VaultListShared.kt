@@ -9,6 +9,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Keyboard
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.SortByAlpha
 import androidx.compose.material3.Icon
@@ -26,7 +27,7 @@ import com.artemchep.keyguard.common.model.DFolder
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.EquivalentDomainsBuilderFactory
 import com.artemchep.keyguard.common.model.LockReason
-import com.artemchep.keyguard.common.model.iconImageVector
+import com.artemchep.keyguard.ui.icons.iconImageVector
 import com.artemchep.keyguard.common.model.titleH
 import com.artemchep.keyguard.common.usecase.ClearVaultSession
 import com.artemchep.keyguard.common.usecase.GetFolders
@@ -59,9 +60,11 @@ import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.onClick
 import com.artemchep.keyguard.feature.passkeys.PasskeysCredentialViewRoute
+import com.artemchep.keyguard.feature.passkeys.PasskeyHybridRouteFactory
 import com.artemchep.keyguard.feature.passkeys.PasskeysCredentialViewRouteFactory
 import com.artemchep.keyguard.feature.passkeys.passkeyPickAction
 import com.artemchep.keyguard.leof
+import com.artemchep.keyguard.platform.util.isRelease
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.ContextItem
@@ -93,6 +96,7 @@ internal fun RememberStateFlowScope.vaultListToolbarFlow(
     foldersFlow: Flow<List<DFolder>> = getFolders(),
     clearVaultSession: ClearVaultSession,
     onRename: (List<DFolder>) -> Unit,
+    passkeyHybridRouteFactory: PasskeyHybridRouteFactory? = null,
 ): Flow<List<ContextItem>> {
     val actionArchiveItem = FlatItemAction(
         id = "vaultList.archive",
@@ -137,6 +141,7 @@ internal fun RememberStateFlowScope.vaultListToolbarFlow(
                     title = translate(Res.string.trash),
                 ),
                 trash = true,
+                archive = null,
                 preselect = false,
                 canAddSecrets = false,
             )
@@ -276,6 +281,27 @@ internal fun RememberStateFlowScope.vaultListToolbarFlow(
             }
         }
     }
+    // Its own section, first in the menu: unlike the other actions,
+    // it works with a device other than this one.
+    val actionHybridFlow = flowOf(
+        buildContextItems {
+            this += passkeyHybridRouteFactory?.let { factory ->
+                FlatItemAction(
+                    id = "vaultList.hybridPasskey",
+                    leading = {
+                        Icon(Icons.Outlined.QrCodeScanner, null)
+                    },
+                    title = Res.string.passkey_hybrid_title.wrap(),
+                    trailing = {
+                        ChevronIcon()
+                    },
+                    onClick = {
+                        navigate(NavigationIntent.NavigateToRoute(factory.create()))
+                    },
+                )
+            }
+        },
+    )
     val actionFolderRenameFlow = foldersFlow
         .map { folders ->
             val folder = folders.firstOrNull { it.id == folderId }
@@ -301,6 +327,7 @@ internal fun RememberStateFlowScope.vaultListToolbarFlow(
         }
     return if (args.canAlwaysShowKeyboard) {
         combine(
+            actionHybridFlow,
             actionFolderRenameFlow,
             actionGroupFlow,
             actionGroup2Flow,
@@ -594,7 +621,7 @@ internal fun RememberStateFlowScope.buildVaultCreateActions(
             )
         }
     }
-    return listOf(
+    return listOfNotNull(
         createTypeAction(
             type = DSecret.Type.Login,
         ),
@@ -604,6 +631,18 @@ internal fun RememberStateFlowScope.buildVaultCreateActions(
         createTypeAction(
             type = DSecret.Type.Identity,
         ),
+        // Release builds edit the bank accounts, driver's licenses and
+        // passports an account syncs but do not create them; debug builds
+        // can, to test them.
+        createTypeAction(
+            type = DSecret.Type.BankAccount,
+        ).takeUnless { isRelease },
+        createTypeAction(
+            type = DSecret.Type.DriversLicense,
+        ).takeUnless { isRelease },
+        createTypeAction(
+            type = DSecret.Type.Passport,
+        ).takeUnless { isRelease },
         createTypeAction(
             type = DSecret.Type.SecureNote,
         ),

@@ -27,6 +27,7 @@ class KeyguardRuleSetProviderTest {
         assertEquals(
             listOf(
                 "AndroidIncompatibleListOperation",
+                "ComposeFreeSource",
                 "MutablePersistedFlowDuplicateKey",
                 "MutablePersistedFlowTypeSafety",
             ),

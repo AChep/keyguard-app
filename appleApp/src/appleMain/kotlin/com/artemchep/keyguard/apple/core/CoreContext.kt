@@ -1,7 +1,5 @@
 package com.artemchep.keyguard.apple.core
 
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.runtime.mutableStateOf
 import com.artemchep.keyguard.appleKoinModules
 import com.artemchep.keyguard.common.model.VaultState
 import com.artemchep.keyguard.common.service.vault.KeyReadWriteRepository
@@ -13,6 +11,7 @@ import com.artemchep.keyguard.common.usecase.impl.UnlockUseCaseImpl
 import com.artemchep.keyguard.platform.AppleSessionMode
 import com.artemchep.keyguard.common.usecase.UnlockUseCase
 import com.artemchep.keyguard.apple.KeyguardCore
+import com.artemchep.keyguard.feature.navigation.state.ScreenAppearance
 import com.artemchep.keyguard.util.foundation.crypto.ensurePlatformCryptoReady
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,6 +19,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.first
@@ -62,68 +62,8 @@ internal class CoreContext(
             // bound to this kernel's [scope]. `IosKoinGraphTest` validates the
             // override-free platform graph.
             allowOverride(true)
-            modules(appleKoinModules() + kernelModule())
+            modules(appleKoinModules() + appleKernelModule(runtime, scope))
         }.koin
-    }
-
-    private fun kernelModule(): Module = module {
-        single<AppleSessionMode> {
-            when (runtime) {
-                KeyguardRuntime.APP -> AppleSessionMode.APP
-                KeyguardRuntime.AUTOFILL -> AppleSessionMode.AUTOFILL
-            }
-        }
-        // Extension graphs are disposable. Do not retain their session locker
-        // in GlobalScope after a credential request has completed.
-        single<VaultSessionLocker> {
-            VaultSessionLocker(
-                getVaultLockAfterTimeout = get(),
-                clearVaultSession = get(),
-                scope = this@CoreContext.scope,
-            )
-        }
-        if (runtime == KeyguardRuntime.AUTOFILL) {
-            single<GetVaultSession> {
-                GetVaultSessionImpl(
-                    sessionFactory = get(),
-                    sessionReadWriteRepository = get(),
-                    keyReadWriteRepository = get(),
-                    scope = this@CoreContext.scope,
-                )
-            }
-            single<UnlockUseCase> {
-                UnlockUseCaseImpl(
-                    sessionFactory = get(),
-                    vaultDatabaseSessionAccess = get(),
-                    biometricStatusUseCase = get(),
-                    biometricKeyRepository = get(),
-                    getVaultSession = get(),
-                    putVaultSession = get(),
-                    disableBiometric = get(),
-                    logRepository = get(),
-                    keyReadWriteRepository = get(),
-                    sessionMetadataReadWriteRepository = get(),
-                    getBiometricRequireConfirmation = get(),
-                    getBiometricRemainingDuration = get(),
-                    biometricKeyEncryptUseCase = get(),
-                    decryptBiometricKeyUseCase = get(),
-                    authConfirmMasterKeyUseCase = get(),
-                    authGenerateMasterKeyUseCase = get(),
-                    cryptoGenerator = get(),
-                    cipherEncryptor = get(),
-                    yubiKeyUnlockAvailability = get(),
-                    fido2UnlockAvailability = get(),
-                    fido2UnlockService = get(),
-                    base64Service = get(),
-                    scope = this@CoreContext.scope,
-                )
-            }
-            // Never restore the app's persisted master key into an extension request.
-            // Password or biometric verification must happen in the presented UI.
-            single<KeyReadWriteRepository> {
-                AutofillSessionRepository()
-            }
-        }
     }
 
     /**
@@ -136,11 +76,10 @@ internal class CoreContext(
     val unlockUseCase: UnlockUseCase by lazy { koin.get() }
 
     /**
-     * Mirrors the effective SwiftUI appearance so headless producers that read the Compose color scheme
-     * (the attachment preview's syntax highlighting) pick the matching palette. Writes go through the
-     * core [scope] so Compose snapshot state never races the producers.
+     * Mirrors the effective SwiftUI appearance so headless producers that read the screen appearance
+     * (the attachment preview's syntax highlighting) pick the matching palette.
      */
-    val interfaceColorSchemeState = mutableStateOf(lightColorScheme())
+    val interfaceAppearance = MutableStateFlow(ScreenAppearance.Light)
 
     /**
      * Runs on [backgroundScope]. The pipeline must route its `onChange` callbacks — and any handler-map side
@@ -199,6 +138,72 @@ internal class CoreContext(
                     onTeardown()
                 }
             }
+        }
+    }
+}
+
+// Top-level: Koin compile safety cannot follow a module built by a member call (KOIN-W003).
+private fun appleKernelModule(
+    runtime: KeyguardRuntime,
+    kernelScope: CoroutineScope,
+): Module = module {
+    single<AppleSessionMode> {
+        when (runtime) {
+            KeyguardRuntime.APP -> AppleSessionMode.APP
+            KeyguardRuntime.AUTOFILL -> AppleSessionMode.AUTOFILL
+        }
+    }
+    // Extension graphs are disposable. Do not retain their session locker
+    // in GlobalScope after a credential request has completed.
+    single<VaultSessionLocker> {
+        VaultSessionLocker(
+            getVaultLockAfterTimeout = get(),
+            clearVaultSession = get(),
+            scope = kernelScope,
+        )
+    }
+    if (runtime == KeyguardRuntime.AUTOFILL) {
+        single<GetVaultSession> {
+            GetVaultSessionImpl(
+                sessionFactory = get(),
+                sessionReadWriteRepository = get(),
+                keyReadWriteRepository = get(),
+                scope = kernelScope,
+            )
+        }
+        single<UnlockUseCase> {
+            UnlockUseCaseImpl(
+                sessionFactory = get(),
+                vaultDatabaseSessionAccess = get(),
+                biometricStatusUseCase = get(),
+                biometricKeyRepository = get(),
+                getVaultSession = get(),
+                putVaultSession = get(),
+                disableBiometric = get(),
+                logRepository = get(),
+                keyReadWriteRepository = get(),
+                sessionMetadataReadWriteRepository = get(),
+                getBiometricRequireConfirmation = get(),
+                getBiometricRemainingDuration = get(),
+                biometricKeyEncryptUseCase = get(),
+                decryptBiometricKeyUseCase = get(),
+                authConfirmMasterKeyUseCase = get(),
+                generateMasterHashUseCase = get(),
+                authGenerateMasterKeyUseCase = get(),
+                rewrapMasterKeyUseCase = get(),
+                cryptoGenerator = get(),
+                cipherEncryptor = get(),
+                yubiKeyUnlockAvailability = get(),
+                fido2UnlockAvailability = get(),
+                fido2UnlockService = get(),
+                base64Service = get(),
+                scope = kernelScope,
+            )
+        }
+        // Never restore the app's persisted master key into an extension request.
+        // Password or biometric verification must happen in the presented UI.
+        single<KeyReadWriteRepository> {
+            AutofillSessionRepository()
         }
     }
 }

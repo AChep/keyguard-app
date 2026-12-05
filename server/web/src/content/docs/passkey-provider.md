@@ -5,7 +5,7 @@ section: autofill
 type: how-to
 order: 30
 platforms: [android, windows]
-related: [passkeys, autofill, troubleshoot-autofill]
+related: [passkeys, autofill, browser-extension, troubleshoot-autofill]
 ---
 
 To create and use passkeys from your vault in apps and browsers, register
@@ -17,6 +17,9 @@ Keyguard as the system's passkey provider.
 | --- | --- |
 | Android | Android 14 or later, on a device with credential provider support |
 | Windows | Windows 11 with support for third-party passkey providers, and Keyguard from the Microsoft Store or an MSIX package |
+
+In desktop browsers, the [browser extension](/docs/browser-extension/#use-passkeys)
+can answer passkey requests instead, without this registration.
 
 ## Register Keyguard
 
@@ -54,6 +57,14 @@ set which requests Keyguard answers. Both are on by default.
 1. On the website or in the app, choose to sign in with a passkey.
 2. In the system prompt, select a passkey from Keyguard.
 3. If Keyguard is locked, unlock it.
+
+On Android, you can also use passkeys on a nearby computer without installing
+Keyguard there. Open the vault menu and select **Use passkeys on another device**. Choose
+**Use another device** in the computer's passkey prompt, scan its QR code in
+Keyguard, select a passkey or choose where to save a new one, and verify your
+identity. Both devices need internet access and Bluetooth. This uses Google's FIDO relay; requests are encrypted
+between the phone and computer, while the relay can see connection times and IP
+addresses. This flow supports sign-in, passkey creation, and PRF.
 
 ## Verify
 

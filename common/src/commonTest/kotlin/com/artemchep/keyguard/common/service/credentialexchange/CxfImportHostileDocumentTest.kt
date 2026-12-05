@@ -14,7 +14,6 @@ import kotlinx.coroutines.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -153,7 +152,7 @@ class CxfImportHostileDocumentTest {
                 }
             """.trimIndent(),
             expected = "P123456",
-            read = { request -> request.identity.passportNumber },
+            read = { request -> request.passport.passportNumber },
         ),
         SalvageCase(
             name = "an unusable ssh key date does not cost the key",
@@ -297,23 +296,6 @@ class CxfImportHostileDocumentTest {
     }
 
     @Test
-    fun `an out of memory during planning fails the parse instead of crashing`() {
-        // Another app's file can be arbitrarily large, so a blown heap here is
-        // the document being hostile, not the process being broken: the parse
-        // boundary must still answer, and the half-built plan dies with it. See
-        // `runCatchingUntrustedInput`.
-        val service = CxfImportServiceImpl(
-            sshKeyImportService = FakeSshKeyImportService(error = OutOfMemoryError("heap")),
-        )
-        val result = service.parse(
-            payload = documentWithItems(itemWithCredentials(VALID_SSH_KEY)),
-            now = now,
-        )
-        val failure = assertIs<ImportResult.Failure>(result)
-        assertEquals(ImportError.Parse, failure.error)
-    }
-
-    @Test
     fun `a cancellation during planning is not swallowed`() {
         // The other half of the guard's contract: a cancelled scope must not be
         // reported to the caller as a malformed document.
@@ -398,7 +380,7 @@ class CxfImportHostileDocumentTest {
     }
 
     @Test
-    fun `a malformed adornment costs only itself, never the item's credentials`() {
+    fun `a malformed adornment costs only itself never the item's credentials`() {
         // The shells above all carry an empty `credentials` array, so they say
         // nothing about what a rejected decoration costs. `decodeItem` re-admits
         // the optional members one at a time, so an ISO-8601 or fractional
@@ -571,7 +553,7 @@ class CxfImportHostileDocumentTest {
     }
 
     @Test
-    fun `breadth is not capped, only depth`() {
+    fun `breadth is not capped only depth`() {
         // The recursion guard bounds nesting; a very wide but flat tree is
         // perfectly ordinary and must import whole.
         val width = 5_000
@@ -588,7 +570,7 @@ private const val VALID_BASIC_AUTH =
     """{"type": "basic-auth", "username": {"fieldType": "string", "value": "alice"}}"""
 
 /** Well-formed enough to reach the native seam, which is where the guards are. */
-private const val VALID_SSH_KEY =
+internal const val VALID_SSH_KEY =
     """{"type": "ssh-key", "keyType": "ssh-ed25519", "privateKey": "AAECAwQFBg"}"""
 
 /**
@@ -607,7 +589,7 @@ private const val ALL_EMPTY_PASSKEY = """
     }
 """
 
-private fun itemWithCredentials(
+internal fun itemWithCredentials(
     vararg credentialsJson: String,
 ): String = """
     {

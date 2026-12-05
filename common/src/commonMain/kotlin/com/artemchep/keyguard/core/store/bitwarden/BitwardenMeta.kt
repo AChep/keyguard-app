@@ -1,6 +1,8 @@
 package com.artemchep.keyguard.core.store.bitwarden
 
 import arrow.optics.optics
+import com.artemchep.keyguard.provider.bitwarden.entity.CipherTypeEntity
+import com.artemchep.keyguard.provider.bitwarden.entity.SendTypeEntity
 import kotlin.time.Instant
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -18,8 +20,28 @@ data class BitwardenMeta(
     val lastSyncResult: LastSyncResult? = null,
     val lastServerRevisionDate: String? = null,
     val lastSyncServiceVersion: Int? = null,
+    /**
+     * The [KNOWN_TYPES_VERSION] of the last successful sync, or `null`
+     * if no sync has stored it yet.
+     */
+    val lastSyncKnownTypesVersion: Int? = null,
 ) {
-    companion object;
+    companion object {
+        /**
+         * Identifies the set of cipher and Send types that Keyguard
+         * understands. It changes whenever a type is added to
+         * [CipherTypeEntity] or [SendTypeEntity], so the next sync is a full
+         * one and brings in the items of that type that the server did not
+         * change.
+         *
+         * Unlike [BitwardenService.VERSION], it does not overwrite the
+         * local items.
+         */
+        val KNOWN_TYPES_VERSION: Int = listOf(
+            CipherTypeEntity.entries.map { it.int }.sorted(),
+            SendTypeEntity.entries.map { it.int }.sorted(),
+        ).hashCode()
+    }
 
     @Serializable
     sealed interface LastSyncResult {

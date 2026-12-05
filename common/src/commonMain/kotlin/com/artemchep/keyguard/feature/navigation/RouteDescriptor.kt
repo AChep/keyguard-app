@@ -136,7 +136,14 @@ sealed interface RouteDescriptor {
     data class Folders(
         val filter: DFilter? = null,
         val empty: Boolean = false,
-    ) : RouteDescriptor
+        val parent: Parent? = null,
+    ) : RouteDescriptor {
+        @Serializable
+        data class Parent(
+            val accountId: String,
+            val folderId: String,
+        )
+    }
 
     @Serializable
     @SerialName("vault.duplicates")
@@ -227,6 +234,26 @@ sealed interface RouteDescriptor {
     @Serializable
     @SerialName("directory.delete_me")
     data object JustDeleteMeServices : RouteDescriptor
+
+    /** Links this app with the apps on the user's other devices. */
+    @Serializable
+    @SerialName("settings.app_link")
+    data object AppLink : RouteDescriptor
+
+    /**
+     * Pairs this app with the app on another device, and [scan]s the code of the other one
+     * or shows one.
+     */
+    @Serializable
+    @SerialName("settings.app_link.pair")
+    data class AppLinkPair(
+        val scan: Boolean = false,
+    ) : RouteDescriptor
+
+    /** How this device reaches its linked apps: the relay and the local network. */
+    @Serializable
+    @SerialName("settings.app_link.connection")
+    data object AppLinkConnection : RouteDescriptor
 
     @Serializable
     @SerialName("unmapped")

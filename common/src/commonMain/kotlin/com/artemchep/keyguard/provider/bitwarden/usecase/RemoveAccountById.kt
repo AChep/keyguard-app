@@ -6,6 +6,7 @@ import com.artemchep.keyguard.common.io.effectMap
 import com.artemchep.keyguard.common.io.parallel
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.AccountTask
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentReconciler
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.service.file.FileService
 import com.artemchep.keyguard.common.usecase.MarkBackupAsDirty
@@ -27,6 +28,7 @@ class RemoveAccountByIdImpl(
     private val watchdog: Watchdog,
     private val markBackupAsDirty: MarkBackupAsDirty,
     private val pendingUploadGarbageCollector: PendingUploadGarbageCollector,
+    private val offlineAttachmentReconciler: OfflineAttachmentReconciler,
 ) : RemoveAccountById {
     companion object {
         private const val TAG = "RemoveAccountById.bitwarden"
@@ -69,6 +71,9 @@ class RemoveAccountByIdImpl(
             }.bind()
             withContext(NonCancellable) {
                 pendingUploadGarbageCollector
+                    .purge(accountId.id)
+                    .bind()
+                offlineAttachmentReconciler
                     .purge(accountId.id)
                     .bind()
             }

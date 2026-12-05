@@ -12,9 +12,12 @@ import com.artemchep.keyguard.feature.home.vault.quicksearch.createSecret
 import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.feature.localization.wrap
 import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.res.copy_account_number
 import com.artemchep.keyguard.res.copy_card_number
 import com.artemchep.keyguard.res.copy_cvv_code
+import com.artemchep.keyguard.res.copy_iban
 import com.artemchep.keyguard.res.copy_password
+import com.artemchep.keyguard.res.copy_routing_number
 import com.artemchep.keyguard.res.copy_username
 import com.artemchep.keyguard.test.TestTranslator
 import com.artemchep.keyguard.test.testCopyText
@@ -59,6 +62,29 @@ class VaultRePromptTest {
             VaultViewPrimaryCopy(
                 value = "4111111111111111",
                 type = CopyText.Type.CARD_NUMBER,
+                secret = true,
+            ),
+            copy,
+        )
+    }
+
+    @Test
+    fun `primary copy of a bank account number is a secret`() {
+        val secret = createSecret(
+            type = DSecret.Type.BankAccount,
+        ).copy(
+            bankAccount = DSecret.BankAccount(
+                bankName = "Example Bank",
+                accountNumber = "000123456789",
+            ),
+        )
+
+        val copy = vaultViewPrimaryCopy(secret)
+
+        assertEquals(
+            VaultViewPrimaryCopy(
+                value = "000123456789",
+                type = CopyText.Type.VALUE,
                 secret = true,
             ),
             copy,
@@ -154,6 +180,43 @@ class VaultRePromptTest {
     }
 
     @Test
+    fun `list actions of a bank account offer to copy the numbers`() = runTest {
+        val secret = createSecret(
+            type = DSecret.Type.BankAccount,
+        ).copy(bankAccount = bankAccount)
+
+        val titles = listActionTitles(secret)
+
+        assertEquals(
+            listOf(
+                Res.string.copy_account_number.wrap(),
+                Res.string.copy_routing_number.wrap(),
+                Res.string.copy_iban.wrap(),
+            ),
+            titles,
+        )
+    }
+
+    @Test
+    fun `list actions of a re-prompt bank account offer only the routing number`() = runTest {
+        val secret = createSecret(
+            type = DSecret.Type.BankAccount,
+        ).copy(
+            bankAccount = bankAccount,
+            reprompt = true,
+        )
+
+        val titles = listActionTitles(secret)
+
+        assertEquals(
+            listOf(
+                Res.string.copy_routing_number.wrap(),
+            ),
+            titles,
+        )
+    }
+
+    @Test
     fun `list actions of a re-prompt card do not offer to copy secrets`() = runTest {
         val secret = createSecret(
             type = DSecret.Type.Card,
@@ -169,7 +232,14 @@ class VaultRePromptTest {
     }
 }
 
-private suspend fun listActionTitles(
+private val bankAccount = DSecret.BankAccount(
+    accountNumber = "000123456789",
+    routingNumber = "021000021",
+    pin = "1234",
+    iban = "DE89370400440532013000",
+)
+
+internal suspend fun listActionTitles(
     secret: DSecret,
 ): List<TextHolder> {
     var actions: List<FlatItemAction> = emptyList()

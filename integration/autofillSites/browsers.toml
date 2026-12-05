@@ -1,0 +1,36 @@
+# Browsers the harness drives. `engine` picks how the page's field values are read:
+# `chromium` over the DevTools socket, `gecko` over Firefox's remote debugging socket.
+# `session_state`: the file, relative to the browser's data folder, that holds the tabs it
+# restores. A case deletes it, so tabs do not pile up (needs root). Chromium browsers reuse
+# one tab instead.
+# `top_bar`: the end of the resource id of the bar above the page. Needed where the browser
+# keeps the page out of the accessibility tree; check it with the `calibrate` command.
+
+[chrome]
+name = "Chrome"
+package = "com.android.chrome"
+engine = "chromium"
+top_bar = ":id/control_container"
+
+[brave]
+name = "Brave"
+package = "com.brave.browser"
+engine = "chromium"
+top_bar = ":id/control_container"
+
+[edge]
+name = "Edge"
+package = "com.microsoft.emmx"
+engine = "chromium"
+top_bar = ":id/control_container"
+
+[samsung]
+name = "Samsung Internet"
+package = "com.sec.android.app.sbrowser"
+engine = "chromium"
+
+[firefox]
+name = "Firefox"
+package = "org.mozilla.firefox"
+engine = "gecko"
+session_state = "files/mozilla_components_session_storage_gecko.json"

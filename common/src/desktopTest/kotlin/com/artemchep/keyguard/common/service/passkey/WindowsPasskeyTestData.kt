@@ -3,7 +3,7 @@ package com.artemchep.keyguard.common.service.passkey
 import com.artemchep.keyguard.common.model.DProfile
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
-import com.artemchep.keyguard.ui.icons.generateAccentColors
+import com.artemchep.keyguard.common.model.generateAccentColors
 import com.artemchep.keyguard.util.webauthn.PasskeyCredentialId
 import com.artemchep.keyguard.util.windowspasskeys.WindowsPasskeyDescriptor
 import com.artemchep.keyguard.util.windowspasskeys.WindowsPasskeyRequest

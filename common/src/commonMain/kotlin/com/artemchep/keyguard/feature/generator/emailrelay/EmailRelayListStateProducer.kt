@@ -48,6 +48,8 @@ import com.artemchep.keyguard.ui.Selection
 import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.icons.IconBoxContainer
 import com.artemchep.keyguard.ui.icons.icon
+import com.artemchep.keyguard.ui.selection.SelectionItem
+import com.artemchep.keyguard.ui.selection.deselect
 import com.artemchep.keyguard.ui.selection.removeMissingSelection
 import com.artemchep.keyguard.ui.selection.selectionHandle
 import kotlin.time.Clock
@@ -63,6 +65,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.currentKoinScope
+import com.artemchep.keyguard.ui.theme.toColor
 
 private class EmailRelayListUiException(
     msg: String,
@@ -297,6 +300,22 @@ suspend fun RememberStateFlowScope.emailRelayListStateProducer(
                     null
                 },
                 onClear = selectionHandle::clearSelection,
+                items = {
+                    selectedItems
+                        .map {
+                            val relay = emailRelays
+                                .firstOrNull { r -> r.type == it.type }
+                            SelectionItem(
+                                key = it.id.orEmpty(),
+                                title = it.name,
+                                text = relay?.name ?: it.type,
+                                icon = VaultItemIcon.TextIcon.short(it.name),
+                                accent = it.accentColor,
+                            )
+                        }
+                        .toPersistentList()
+                },
+                onDeselect = selectionHandle::deselect,
             )
         }
     val itemsFlow = itemsRawFlow
@@ -382,8 +401,8 @@ suspend fun RememberStateFlowScope.emailRelayListStateProducer(
                         title = it.name,
                         service = relay?.name ?: it.type,
                         icon = icon,
-                        accentLight = it.accentColor.light,
-                        accentDark = it.accentColor.dark,
+                        accentLight = it.accentColor.light.toColor(),
+                        accentDark = it.accentColor.dark.toColor(),
                         dropdown = dropdown,
                         selectableState = selectableStateFlow,
                     )

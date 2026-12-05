@@ -41,6 +41,7 @@ fun rememberSettingsSecurityItems(
             SettingPaneItem.Group(
                 key = "visuals",
                 list = persistentListOf(
+                    SettingPaneItem.Item(Setting.GENERATOR_HISTORY_RETENTION),
                     SettingPaneItem.Item(Setting.CONCEAL),
                     SettingPaneItem.Item(Setting.SCREENSHOTS),
                     SettingPaneItem.Item(Setting.WEBSITE_ICONS),
@@ -66,6 +67,7 @@ fun rememberSettingsSecurityItems(
                 key = "password",
                 list = persistentListOf(
                     SettingPaneItem.Item(Setting.MASTER_PASSWORD),
+                    SettingPaneItem.Item(Setting.MASTER_KDF),
                     SettingPaneItem.Item(Setting.VAULT_CLEAR),
                 ),
             ),

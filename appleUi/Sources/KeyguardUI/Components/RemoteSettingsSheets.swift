@@ -2,12 +2,12 @@ import SwiftUI
 import KeyguardShared
 
 extension View {
-    /// Presents the WebDAV and S3 settings sheets of `model`.
+    /// Presents the WebDAV, S3 and Google Drive settings sheets of `model`.
     func remoteSettingsSheets(_ model: RemoteSettingsModel?) -> some View {
         modifier(RemoteSettingsSheetsModifier(model: model))
     }
 
-    /// Presents the WebDAV and S3 settings sheets the screen of `entry` opened.
+    /// Presents the WebDAV, S3 and Google Drive settings sheets the screen of `entry` opened.
     func remoteSettingsSheets(for entry: ScreenEntrySnapshot) -> some View {
         modifier(EntryRemoteSettingsSheets(entry: entry))
     }
@@ -40,6 +40,17 @@ private struct RemoteSettingsSheetsModifier: ViewModifier {
                         .environment(model)
                 }
             }
+            .sheet(
+                isPresented: Binding(
+                    get: { model?.googleDrive != nil },
+                    set: { if !$0 { model?.dismissGoogleDrive() } }
+                )
+            ) {
+                if let model, let snapshot = model.googleDrive {
+                    GoogleDriveSettingsSheet(sessionId: snapshot.id)
+                        .environment(model)
+                }
+            }
     }
 }
 
@@ -57,6 +68,9 @@ private struct EntryRemoteSettingsSheets: ViewModifier {
             }
             .onChange(of: entry.s3Settings, initial: true) { _, snapshot in
                 resolveModel(create: snapshot != nil)?.receiveS3(snapshot)
+            }
+            .onChange(of: entry.googleDriveSettings, initial: true) { _, snapshot in
+                resolveModel(create: snapshot != nil)?.receiveGoogleDrive(snapshot)
             }
             .remoteSettingsSheets(model)
     }

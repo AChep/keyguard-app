@@ -12,10 +12,10 @@ final class VaultSessionModel: SnapshotObserving {
     }
 
     func start() {
-        startObservation(\.fido2Subscription, into: \.fido2Phase, observe: core.observeFido2Prompt)
+        startObservation(\.fido2Subscription, into: \.fido2Phase, observe: core.auth.observeFido2Prompt)
         startObservation(\.statusSubscription) { deliver in
             BridgeObservation(
-                core.observeStatus { status in
+                core.app.observeStatus { status in
                     deliver { $0.applyStatus(status: status) }
                 })
         }
@@ -23,13 +23,13 @@ final class VaultSessionModel: SnapshotObserving {
         // banner reflects it the moment the vault unlocks and survives navigation.
         startObservation(\.onboardingSubscription) { deliver in
             BridgeObservation(
-                core.observeOnboarding { hasOnboarded in
+                core.app.observeOnboarding { hasOnboarded in
                     deliver { $0.hasOnboarded = hasOnboarded.boolValue }
                 })
         }
         startObservation(\.unlockSubscription) { deliver in
             BridgeObservation(
-                core.observeUnlockOptions { snapshot in
+                core.auth.observeUnlockOptions { snapshot in
                     deliver { $0.applyUnlock(unlock: snapshot) }
                 })
         }
@@ -47,9 +47,9 @@ final class VaultSessionModel: SnapshotObserving {
     private(set) var fido2Phase: Fido2PromptPhase = .hidden
     @ObservationIgnored private var fido2Subscription: BridgeObservation?
 
-    func submitFido2Pin(_ pin: String) { core.submitFido2Pin(pin: pin) }
-    func cancelFido2Prompt() { core.cancelFido2Prompt() }
-    func triggerUnlockFido2() { core.triggerUnlockFido2() }
+    func submitFido2Pin(_ pin: String) { core.auth.submitFido2Pin(pin: pin) }
+    func cancelFido2Prompt() { core.auth.cancelFido2Prompt() }
+    func triggerUnlockFido2() { core.auth.triggerUnlockFido2() }
 
     private(set) var unlockLockReason: String?
 
@@ -67,12 +67,12 @@ final class VaultSessionModel: SnapshotObserving {
 
     @ObservationIgnored private var unlockSubscription: BridgeObservation?
 
-    func makeUnlockSession() -> MasterPasswordSession { core.makeUnlockSession() }
+    func makeUnlockSession() -> MasterPasswordSession { core.auth.makeUnlockSession() }
 
-    func makeSetupSession() -> MasterPasswordSession { core.makeSetupSession() }
+    func makeSetupSession() -> MasterPasswordSession { core.auth.makeSetupSession() }
 
     func triggerUnlockBiometric() {
-        core.triggerUnlockBiometric()
+        core.auth.triggerUnlockBiometric()
     }
 
     private var unlockScreenVisibleCount = 0
@@ -81,28 +81,28 @@ final class VaultSessionModel: SnapshotObserving {
         let was = unlockScreenVisibleCount > 0
         unlockScreenVisibleCount = max(0, unlockScreenVisibleCount + (visible ? 1 : -1))
         let now = unlockScreenVisibleCount > 0
-        if was != now { core.setUnlockScreenVisible(visible: now) }
+        if was != now { core.auth.setUnlockScreenVisible(visible: now) }
     }
 
     /// Invokes an unlock-screen escape-hatch action (e.g. "Erase data"). Destructive:
     /// the caller confirms first.
     func invokeUnlockAction(_ id: String) {
-        core.invokeUnlockAction(id: id)
+        core.auth.invokeUnlockAction(id: id)
     }
 
     /// The shared producer emits a prompt that the registered native transmitter resolves.
     func triggerUnlockYubiKey() {
-        core.triggerUnlockYubiKey()
+        core.auth.triggerUnlockYubiKey()
     }
 
     /// The shared producer flips the observed status to `.locked`, which every scene
     /// reacts to.
     func lockVault() {
-        core.lockVault()
+        core.app.lockVault()
     }
 
     func markOnboarded() {
-        core.markOnboarded()
+        core.app.markOnboarded()
     }
 
     private func applyUnlock(unlock snapshot: UnlockOptionsSnapshot) {

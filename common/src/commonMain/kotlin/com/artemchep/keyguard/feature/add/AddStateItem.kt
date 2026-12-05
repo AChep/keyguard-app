@@ -11,7 +11,7 @@ import com.artemchep.keyguard.common.model.UsernameVariation2
 import com.artemchep.keyguard.common.usecase.CopyText
 import com.artemchep.keyguard.feature.auth.common.SwitchFieldModel
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
-import com.artemchep.keyguard.feature.filepicker.FilePickerResult
+import com.artemchep.keyguard.feature.filepicker.FileDrop
 import com.artemchep.keyguard.feature.home.vault.add.GpgKeyDecor2Brr
 import com.artemchep.keyguard.feature.home.vault.add.KeyPairDecor2Brr
 import com.artemchep.keyguard.feature.home.vault.model.VaultItemPresentation
@@ -24,11 +24,6 @@ import kotlinx.datetime.LocalDateTime
 
 sealed interface AddStateItem {
     val id: String
-
-    data class FileDrop(
-        val text: String,
-        val onFileDrop: (FilePickerResult) -> Unit,
-    )
 
     interface HasOptions<T> {
         val options: ImmutableList<ContextItem>
@@ -324,6 +319,27 @@ sealed interface AddStateItem {
             val month: TextFieldModel,
             val year: TextFieldModel,
             val onClick: () -> Unit,
+        )
+    }
+
+    /**
+     * A full date stored as text, picked with a date picker.
+     */
+    data class Date<Request>(
+        override val id: String,
+        override val state: LocalStateItem<State, Request>,
+        val label: String,
+    ) : AddStateItem, HasState<Date.State, Request> {
+        companion object;
+
+        data class State(
+            /** The stored text, kept verbatim. */
+            val value: TextFieldModel,
+            /** The formatted date, or the stored text if it is not a full date. */
+            val text: String,
+            val onClick: () -> Unit,
+            /** Empties the value, `null` if it is already empty. */
+            val onClear: (() -> Unit)?,
         )
     }
 

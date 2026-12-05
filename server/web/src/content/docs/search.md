@@ -11,8 +11,9 @@ related: [filters, items, attachments]
 Search finds items as you type, with the best match first. Plain words, quoted
 phrases, exclusions and field qualifiers combine in one query.
 
-On desktop, Ctrl+Shift+Space (Cmd+Shift+Space on macOS) opens
-[Quick search](/docs/quick-search/), which takes the same queries.
+On desktop, Ctrl+Shift+Space opens [Quick search](/docs/quick-search/), which
+takes the same queries. On macOS, press Cmd+Option+\\, or Cmd+Shift+Space on
+macOS 26 and earlier.
 
 ## How matching works
 
@@ -97,6 +98,9 @@ in the vault's menu.
 | `password:` | Password |
 | `card-number:` | Card number |
 | `card-brand:` | Card brand |
+| `bank:` | Bank account fields, except the PIN |
+| `license:` | Driver's license fields, except the dates |
+| `passport:` | Passport fields, except the dates |
 | `account:` | Account |
 | `folder:` | Folder |
 | `tag:` | Tag |
@@ -104,8 +108,10 @@ in the vault's menu.
 | `collection:` | Collection |
 
 `note:`, `password:` and `card-number:` skip items with **Auth re-prompt**
-turned on. An unknown qualifier is plain text: `type:login` searches for the
-words "type" and "login".
+turned on. On those items, `bank:` skips the account number, SWIFT code and
+IBAN, `license:` skips the license number, and `passport:` skips the
+passport and national ID numbers. An unknown qualifier is plain text:
+`type:login` searches for the words "type" and "login".
 
 ## Sort options
 

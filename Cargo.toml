@@ -13,16 +13,21 @@ members = [
     "commonGpgAgent",
     "commonGpgAgent/assuan",
     "commonSshAgent",
+    "desktopBrowserHost/src",
     "desktopCli/src",
     "desktopCliAgent/src",
     "desktopGpgAgent/src",
     "desktopLibNative/src",
     "desktopSshAgent/src",
     "util/agent-ipc/rust/crates/*",
+    "util/age/rust/crates/*",
     "util/ffi/rust/crates/*",
     "util/fido2/rust/crates/*",
     "util/instance/rust/crates/*",
+    "util/launch-at-login/rust/crates/*",
+    "util/network-cost/rust/crates/*",
     "util/io/rust/crates/*",
+    "util/webrtc/rust/crates/*",
     "util/windows-passkeys/rust/crates/*",
     "util/yubikey/rust/crates/*",
     "util/zip/rust/crates/*",
@@ -31,13 +36,14 @@ members = [
 # Separate workspaces with their own lockfiles: the reviewed native crypto graph
 # and the neutral test workspace of the reviewed third-party forks.
 exclude = [
+    "server/relay",
     "thirdParty/rust",
     "util/crypto",
 ]
 
 [workspace.package]
 # Generated from appVersionName; run ./gradlew generateAppVersions after a bump.
-version = "3.7.0"
+version = "3.12.0"
 edition = "2024"
 rust-version = "1.94.0"
 license-file = "LICENSE"
@@ -61,6 +67,7 @@ keyguard-fido2-core = { path = "util/fido2/rust/crates/keyguard-fido2-core" }
 keyguard-yubikey-core = { path = "util/yubikey/rust/crates/keyguard-yubikey-core" }
 
 anyhow = "1"
+age = { version = "=0.12.1", default-features = false }
 async-trait = "0.1"
 # Exact: matches the reviewed credential-ID recovery patch below.
 authenticator = { version = "=0.5.0", default-features = false }
@@ -72,11 +79,15 @@ chacha20poly1305 = "0.10"
 clap = "4"
 dirs = "7"
 futures = "0.3"
+futures-util = { version = "0.3", default-features = false }
 getrandom = "0.4.3"
 hex = "0.4"
 hidapi = { version = "2.6.7", default-features = false }
 hkdf = "0.12"
 jni = { version = "0.22.4", default-features = false }
+# Cargo.lock holds libc at 0.2.189 on purpose: newer releases break the `net`
+# feature of nix 0.31 on iOS, which util/webrtc pulls in through rtc-shared.
+# After `cargo update`, restore it with `cargo update -p libc --precise 0.2.189`.
 libc = "0.2.186"
 # Keep runtime and code generation aligned with the crypto workspace and native-protocol.
 prost = "=0.14.4"
@@ -97,6 +108,9 @@ tempfile = "3"
 thiserror = "2"
 tokio = "1"
 tokio-stream = "0.1"
+# Server handshakes only: no TLS, no client, no URL parsing.
+tokio-tungstenite = { version = "0.29.0", default-features = false }
+webrtc = { version = "0.21", default-features = false, features = ["runtime-tokio", "crypto-ring"] }
 tracing = "0.1"
 tracing-subscriber = "0.3"
 windows = "0.62.2"

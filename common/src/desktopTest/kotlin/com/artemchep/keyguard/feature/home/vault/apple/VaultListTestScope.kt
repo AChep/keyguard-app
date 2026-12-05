@@ -1,8 +1,5 @@
 package com.artemchep.keyguard.feature.home.vault.apple
 
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.input.key.KeyEvent
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.model.ToastMessage
 import com.artemchep.keyguard.common.service.clipboard.ClipboardEventBus
@@ -15,8 +12,10 @@ import com.artemchep.keyguard.feature.navigation.NavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.backpress.BackPressInterceptorHost
 import com.artemchep.keyguard.feature.navigation.keyboard.KeyEventInterceptorHost
+import com.artemchep.keyguard.feature.navigation.keyboard.KeyPress
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScopeImpl
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScopeZygote
+import com.artemchep.keyguard.feature.navigation.state.ScreenAppearance
 import com.artemchep.keyguard.feature.navigation.state.TranslatorScope
 import com.artemchep.keyguard.platform.LeContext
 import com.artemchep.keyguard.platform.WindowId
@@ -107,7 +106,7 @@ private object NoOpBackPressInterceptorHost : BackPressInterceptorHost {
 }
 
 private object NoOpKeyEventInterceptorHost : KeyEventInterceptorHost {
-    override fun interceptKeyEvent(block: (KeyEvent) -> Boolean): () -> Unit = {}
+    override fun interceptKeyEvent(block: (KeyPress) -> Boolean): () -> Unit = {}
 }
 
 internal object JvmTestTranslator : TranslatorScope {
@@ -169,8 +168,8 @@ internal fun newVaultListTestScope(
         json = json,
         scope = screenScope,
         screen = screenName,
-        colorSchemeState = mutableStateOf(lightColorScheme()),
-        windowIdState = mutableStateOf(WindowId(0L)),
+        appearance = MutableStateFlow(ScreenAppearance.Light),
+        windowId = { WindowId(0L) },
         screenName = screenName,
         context = LeContext(),
     )

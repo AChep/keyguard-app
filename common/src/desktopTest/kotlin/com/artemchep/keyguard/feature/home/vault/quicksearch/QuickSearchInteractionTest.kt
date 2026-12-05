@@ -3,6 +3,7 @@ package com.artemchep.keyguard.feature.home.vault.quicksearch
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import com.artemchep.keyguard.common.model.GlobalShortcutKey
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.platform.Platform
 import kotlin.test.Test
@@ -12,6 +13,26 @@ import kotlin.test.assertTrue
 
 class QuickSearchInteractionTest {
     @Test
+    fun `account chooser keeps its own focus and activation keys`() {
+        val state = QuickSearchState(emptyState = QuickSearchEmptyState.AddAccount())
+        listOf(Key.Tab, Key.Enter, Key.NumPadEnter, Key.DirectionDown).forEach { key ->
+            assertNull(quickSearchKeyEventAction(QuickSearchKeyInput(key, KeyEventType.KeyDown), state))
+        }
+    }
+
+    @Test
+    fun `modified Escape leaves the query alone`() {
+        val state = createQuickSearchState(query = "bank")
+        val escape = QuickSearchKeyInput(Key.Escape, KeyEventType.KeyDown)
+        listOf(
+            escape.copy(isShiftPressed = true),
+            escape.copy(isAltPressed = true),
+            escape.copy(isCtrlPressed = true),
+            escape.copy(isMetaPressed = true),
+        ).forEach { assertNull(quickSearchKeyEventAction(it, state)) }
+    }
+
+    @Test
     fun `autotype chord needs the modifier and key up does not repeat it`() {
         val action = QuickSearchAction(
             type = QuickSearchActionType.Autotype,
@@ -19,7 +40,7 @@ class QuickSearchInteractionTest {
             shortcut = quickSearchShortcut(QuickSearchActionType.Autotype),
         )
         val state = QuickSearchState(actions = listOf(action), defaultAction = QuickSearchActionType.CopyPrimary)
-        for (platform in listOf(Platform.Desktop.Windows, Platform.Desktop.MacOS.Jvm)) {
+        for (platform in listOf(Platform.Desktop.Windows, Platform.Desktop.MacOS.Jvm(majorVersion = 26))) {
             val input = QuickSearchKeyInput(
                 key = Key.T,
                 type = KeyEventType.KeyDown,
@@ -205,10 +226,10 @@ class QuickSearchInteractionTest {
         assertTrue(
             macInput.matches(
                 shortcut = com.artemchep.keyguard.feature.navigation.keyboard.KeyShortcut(
-                    key = Key.Delete,
+                    key = GlobalShortcutKey.Delete,
                     isCtrlPressed = true,
                 ),
-                platform = Platform.Desktop.MacOS.Jvm,
+                platform = Platform.Desktop.MacOS.Jvm(majorVersion = 26),
             ),
         )
         assertTrue(

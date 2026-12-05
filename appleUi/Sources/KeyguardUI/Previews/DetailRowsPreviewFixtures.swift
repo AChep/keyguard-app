@@ -15,7 +15,7 @@ enum DetailRowsPreviewFixtures {
         totp: TotpFieldSnapshot? = nil, attachment: AttachmentFieldSnapshot? = nil,
         dragUrl: String? = nil, url: String? = nil, markdown: Bool = false, monospace: Bool = false,
         severity: VaultAlertSeverity? = nil, colorize: Bool = false, uriIcon: UriIconSnapshot? = nil,
-        reference: VaultReferenceSnapshot? = nil, label: String? = nil
+        uriOverrides: [VaultUriOverrideSnapshot] = [], reference: VaultReferenceSnapshot? = nil, label: String? = nil
     ) -> VaultItemSnapshot {
         VaultItemSnapshot(
             id: id, kind: kind, title: title, text: text, concealed: concealed, monospace: monospace,
@@ -26,7 +26,7 @@ enum DetailRowsPreviewFixtures {
             cardNumberFormatted: kind == .card && visible ? "4111 1111 1111 1111" : nil,
             cardNumberObscured: kind == .card ? "•••• •••• •••• 1111" : nil,
             isVisible: visible, revealActionId: reveal, revealLocked: locked, alertSeverity: severity,
-            colorize: colorize, uriIcon: uriIcon, reference: reference, label: label
+            colorize: colorize, uriIcon: uriIcon, uriOverrides: uriOverrides, reference: reference, label: label
         )
     }
 
@@ -55,6 +55,16 @@ enum DetailRowsPreviewFixtures {
                 "regex", .uri, title: "^https://example\\.com/[0-9]+$", actions: actions,
                 colorize: true, uriIcon: UriIconSnapshot(kind: .link, iconKey: nil)),
             item("no-actions", .uri, title: "custom:unavailable", uriIcon: UriIconSnapshot(kind: .link, iconKey: nil)),
+            item(
+                "overrides", .uri, title: "https://example.org", actions: actions,
+                uriIcon: UriIconSnapshot(kind: .website, iconKey: nil),
+                uriOverrides: [
+                    VaultUriOverrideSnapshot(
+                        title: "Open in Firefox", text: "firefox https://example.org", error: false,
+                        actions: [action("copy-override", "Copy URL", copy: true)]),
+                    VaultUriOverrideSnapshot(
+                        title: "Broken rule", text: "Failed to format a placeholder", error: true, actions: []),
+                ]),
             item("credentials", .section, title: "Credentials"),
             item("passkey", .passkey, title: "demo@example.com", text: "example.com", click: "preview-passkey"),
             item("attachment", .attachment, title: "Recovery codes.txt", text: "2 KB", click: "preview-attachment"),
@@ -235,21 +245,32 @@ enum DetailRowsPreviewFixtures {
 
     static var attachmentStates: [VaultItemSnapshot] {
         let states: [AttachmentStatusKind] = [.none, .loading, .failed, .downloaded, .pendingUpload]
+        let offlineStates: [AttachmentOfflineStatusKind] = [.saving, .waiting, .available, .failed]
+        let offlineItems = offlineStates.enumerated().map { index, state in
+            item(
+                "offline-\(index)", .attachment, title: "Offline \(index + 1).txt", text: "2 MB",
+                attachment: AttachmentFieldSnapshot(
+                    status: .none, progress: 0, downloadedText: nil, autoResume: false, drag: nil,
+                    offline: AttachmentOfflineSnapshot(status: state, progress: 0.5)))
+        }
         return states.enumerated().map { index, state in
             item(
                 "file-\(index)", .attachment, title: "Attachment \(index + 1).txt", text: "2 MB",
                 actions: [action("file-action-\(index)", "File action")], click: "file-preview-\(index)",
                 attachment: AttachmentFieldSnapshot(
-                    status: state, progress: 0.5, downloadedText: "1 MB", autoResume: false, drag: nil))
-        } + [
+                    status: state, progress: 0.5, downloadedText: "1 MB", autoResume: false, drag: nil,
+                    offline: nil))
+        } + offlineItems + [
             item(
                 "indeterminate", .attachment, title: "Starting download.txt",
                 attachment: AttachmentFieldSnapshot(
-                    status: .loading, progress: -1, downloadedText: nil, autoResume: false, drag: nil)),
+                    status: .loading, progress: -1, downloadedText: nil, autoResume: false, drag: nil,
+                    offline: nil)),
             item(
                 "auto-resume", .attachment, title: "Will resume.txt",
                 attachment: AttachmentFieldSnapshot(
-                    status: .failed, progress: 0, downloadedText: nil, autoResume: true, drag: nil)
+                    status: .failed, progress: 0, downloadedText: nil, autoResume: true, drag: nil,
+                    offline: nil)
             ),
             item("otp-loading", .totp, title: "Loading code", totp: TotpFieldSnapshot.companion.loading),
             item("otp-error", .totp, title: "Invalid code", totp: TotpFieldSnapshot.companion.error),

@@ -1,12 +1,26 @@
 import SwiftUI
 import KeyguardShared
 
+/// A context menu, or an accessibility action, copies the row's full value.
 struct AttachmentPreviewJsonRow: View {
     let row: AttachmentPreviewJsonNodeSnapshot
     let expanded: Bool
     let toggle: () -> Void
+    let copy: () -> Void
+
+    private var text: AttachmentPreviewJsonRowText { AttachmentPreviewJsonRowText(row: row) }
 
     var body: some View {
+        let title = text.copyTitle
+        content
+            .contextMenu {
+                Button(title, systemImage: "doc.on.doc", action: copy)
+            }
+            .accessibilityAction(named: title, copy)
+    }
+
+    @ViewBuilder
+    private var content: some View {
         if row.expandable {
             Button(action: toggle) {
                 label
@@ -14,13 +28,13 @@ struct AttachmentPreviewJsonRow: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(accessibilityLabel)
-            .accessibilityValue(expanded ? L10n.attachmentPreviewJsonExpanded : L10n.attachmentPreviewJsonCollapsed)
+            .accessibilityLabel(text.accessibilityLabel)
+            .accessibilityValue(text.accessibilityValue(expanded: expanded))
         } else {
             label
                 .touchTarget()
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(accessibilityLabel)
+                .accessibilityLabel(text.accessibilityLabel)
         }
     }
 
@@ -29,12 +43,12 @@ struct AttachmentPreviewJsonRow: View {
             DetailAccessoryRow {
                 DetailRowLabel(
                     title: row.key,
-                    subtitle: value,
+                    subtitle: text.value,
                     disclosure: row.expandable ? (expanded ? "chevron.down" : "chevron.forward") : nil
                 )
                 .lineLimit(2)
             } accessories: {
-                Text(typeName)
+                Text(text.typeName)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -46,8 +60,18 @@ struct AttachmentPreviewJsonRow: View {
             }
         }
     }
+}
 
-    private var typeName: String {
+/// The strings a JSON row shows and announces.
+struct AttachmentPreviewJsonRowText {
+    let row: AttachmentPreviewJsonNodeSnapshot
+
+    /// Objects and arrays copy as JSON, other values as plain text.
+    var copyTitle: String {
+        row.type == .object || row.type == .array ? L10n.copyJson : L10n.copyValue
+    }
+
+    var typeName: String {
         switch row.type {
         case .object: L10n.attachmentPreviewJsonObject
         case .array: L10n.attachmentPreviewJsonArray
@@ -58,7 +82,7 @@ struct AttachmentPreviewJsonRow: View {
         }
     }
 
-    private var value: String {
+    var value: String {
         if row.type == .object {
             return L10n.attachmentPreviewJsonProperties(Int(row.childCount))
         }
@@ -68,8 +92,12 @@ struct AttachmentPreviewJsonRow: View {
         return row.value ?? ""
     }
 
-    private var accessibilityLabel: String {
+    var accessibilityLabel: String {
         let context = row.depth > 3 ? [row.parentPath] : []
         return ([row.key, typeName, value] + context).joined(separator: ", ")
+    }
+
+    func accessibilityValue(expanded: Bool) -> String {
+        expanded ? L10n.attachmentPreviewJsonExpanded : L10n.attachmentPreviewJsonCollapsed
     }
 }

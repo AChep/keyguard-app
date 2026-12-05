@@ -27,6 +27,7 @@ data class VaultViewItemRenderers(
     val planeta: @Composable (Modifier, VaultViewItem.Planeta) -> Unit,
     val label: @Composable (Modifier, VaultViewItem.Label) -> Unit,
     val spacer: @Composable (Modifier, VaultViewItem.Spacer) -> Unit,
+    val divider: @Composable (Modifier, VaultViewItem.Divider) -> Unit,
     val note: @Composable (Modifier, VaultViewItem.Note) -> Unit,
     val totp: @Composable (Modifier, VaultViewItem.Totp) -> Unit,
     val passkey: @Composable (Modifier, VaultViewItem.Passkey) -> Unit,
@@ -64,6 +65,7 @@ fun VaultViewItemContent(
     is VaultViewItem.Planeta -> renderers.planeta(modifier, item)
     is VaultViewItem.Label -> renderers.label(modifier, item)
     is VaultViewItem.Spacer -> renderers.spacer(modifier, item)
+    is VaultViewItem.Divider -> renderers.divider(modifier, item)
     is VaultViewItem.Note -> renderers.note(modifier, item)
     is VaultViewItem.Totp -> renderers.totp(modifier, item)
     is VaultViewItem.Passkey -> renderers.passkey(modifier, item)

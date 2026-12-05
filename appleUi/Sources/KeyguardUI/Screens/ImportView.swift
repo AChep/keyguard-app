@@ -56,36 +56,66 @@ struct ImportView: View {
         }
     }
 
+    // The conditions live in `toolbarMode`: inside the builder, the `==`/`&&` chain
+    // on Kotlin enums exceeds the Xcode 26 type-checker limit.
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
-        if snapshot.stage == ImportStageKind.review {
-            ToolbarItem(placement: .confirmationAction) {
-                if snapshot.importing {
-                    ProgressView()
-                        .controlSize(.small)
-                } else {
-                    Button {
-                        invoke(ImportAction.confirm)
-                    } label: {
-                        Label(L10n.importConfirmButton, systemImage: "square.and.arrow.down")
-                    }
-                    .disabled(!snapshot.canImport)
-                }
+        if let mode = toolbarMode {
+            switch mode {
+            case .confirm:
+                confirmToolbarItem
+            case .proceed(let id, let enabled):
+                continueToolbarItem((id, enabled))
+            case .retry:
+                retryToolbarItem
             }
-        } else if let action = continueAction {
-            ToolbarItem(placement: .confirmationAction) {
-                Button(L10n.continue) {
-                    invoke(action.id)
-                }
-                .disabled(!action.enabled)
-            }
-        } else if snapshot.stage == ImportStageKind.error && snapshot.canRetry {
-            ToolbarItem(placement: .confirmationAction) {
+        }
+    }
+
+    private enum ToolbarMode {
+        case confirm
+        case proceed(id: String, enabled: Bool)
+        case retry
+    }
+
+    private var toolbarMode: ToolbarMode? {
+        if snapshot.stage == ImportStageKind.review { return .confirm }
+        if let action = continueAction { return .proceed(id: action.id, enabled: action.enabled) }
+        if snapshot.stage == ImportStageKind.error && snapshot.canRetry { return .retry }
+        return nil
+    }
+
+    private var confirmToolbarItem: some ToolbarContent {
+        ToolbarItem(placement: .confirmationAction) {
+            if snapshot.importing {
+                ProgressView()
+                    .controlSize(.small)
+            } else {
                 Button {
-                    invoke(ImportAction.retry)
+                    invoke(ImportAction.confirm)
                 } label: {
-                    Label(L10n.importRetryButton, systemImage: "arrow.clockwise")
+                    Label(L10n.importConfirmButton, systemImage: "square.and.arrow.down")
                 }
+                .disabled(!snapshot.canImport)
+            }
+        }
+    }
+
+    private func continueToolbarItem(_ action: (id: String, enabled: Bool)) -> some ToolbarContent {
+        ToolbarItem(placement: .confirmationAction) {
+            Button(L10n.continue) {
+                invoke(action.id)
+            }
+            .disabled(!action.enabled)
+        }
+    }
+
+    private var retryToolbarItem: some ToolbarContent {
+        ToolbarItem(placement: .confirmationAction) {
+            Button {
+                invoke(ImportAction.retry)
+            } label: {
+                Label(L10n.importRetryButton, systemImage: "arrow.clockwise")
             }
         }
     }
@@ -476,6 +506,9 @@ struct ImportView: View {
         case "otp": return "clock"
         case "card": return "creditcard"
         case "identity": return "person.text.rectangle"
+        case "bankAccount": return "building.columns"
+        case "driversLicense": return "car"
+        case "passport": return "globe"
         case "note": return "note.text"
         case "sshKey": return "terminal"
         case "gpgKey": return "key.horizontal"
@@ -490,6 +523,7 @@ struct ImportView: View {
         switch kind {
         case "webdav": return ("network", L10n.prefItemAutomaticBackupsWebdavServerTitle)
         case "s3": return ("shippingbox", L10n.prefItemAutomaticBackupsS3Title)
+        case "googledrive": return ("externaldrive", L10n.prefItemAutomaticBackupsGoogleDriveTitle)
         default: return ("folder", L10n.prefItemAutomaticBackupsLocalFolderTitle)
         }
     }
@@ -502,6 +536,9 @@ struct ImportView: View {
         case "Totp": return ("clock", L10n.credentialExchangeExportCredentialTotp)
         case "Card": return ("creditcard", L10n.credentialExchangeExportCredentialCard)
         case "Identity": return ("person.text.rectangle", L10n.credentialExchangeExportCredentialIdentity)
+        case "BankAccount": return ("building.columns", L10n.cipherTypeBankAccount)
+        case "DriversLicense": return ("car", L10n.cipherTypeDriversLicense)
+        case "Passport": return ("globe", L10n.cipherTypePassport)
         case "Note": return ("note.text", L10n.credentialExchangeExportCredentialNote)
         case "Fields": return ("slider.horizontal.3", L10n.credentialExchangeExportCredentialFields)
         case "SshKey": return ("terminal", L10n.credentialExchangeExportCredentialSshKey)

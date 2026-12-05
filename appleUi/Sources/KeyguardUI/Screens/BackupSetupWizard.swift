@@ -5,6 +5,8 @@ struct BackupSetupWizard: View {
     @Environment(\.dismiss) private var dismiss
     @State private var model: DetailSessionModel<Bool, BackupSetupSnapshot, BackupSetupSession>
     @State private var picker = FilePickerSession()
+    /// The Google Drive settings sheet of the observed session.
+    @State private var sheets: BackupWizardSheets
     let isValidWebDavURL: (String) -> Bool
 
     init(
@@ -12,10 +14,21 @@ struct BackupSetupWizard: View {
         isValidWebDavURL: @escaping (String) -> Bool
     ) {
         self.isValidWebDavURL = isValidWebDavURL
+        let sheets = BackupWizardSheets()
+        _sheets = State(wrappedValue: sheets)
         _model = State(
             wrappedValue: DetailSessionModel(
                 makeSession: makeSession,
-                subscribeWithCompletion: { BridgeObservation($0.observe(onChange: $1, onClose: $2)) }
+                subscribeWithCompletion: { session, onChange, onClose in
+                    sheets.attach(session)
+                    return BridgeObservation(
+                        session.observe(
+                            onChange: onChange,
+                            onClose: onClose,
+                            onGoogleDriveChange: { snapshot in sheets.model?.receiveGoogleDrive(snapshot) }
+                        )
+                    )
+                }
             ))
     }
 
@@ -50,6 +63,7 @@ struct BackupSetupWizard: View {
                     setRetention: { value in perform { $0.setRetention(maxSnapshots: value) } },
                     submit: { perform { $0.submit() } },
                     pickLocation: { pickLocation(perform) },
+                    chooseGoogleDriveFolder: { perform { $0.chooseGoogleDriveFolder() } },
                     isValidWebDavURL: isValidWebDavURL,
                     s3ErrorKind: { fields in
                         var kind: String?
@@ -106,6 +120,7 @@ struct BackupSetupWizard: View {
         #else
         .frame(minWidth: 480, idealWidth: 540, minHeight: 520, idealHeight: 660)
         #endif
+        .remoteSettingsSheets(sheets.model)
         .onChange(of: model.didComplete) { _, completed in
             if completed {
                 picker.cancel()
@@ -130,5 +145,17 @@ struct BackupSetupWizard: View {
                     cancel: { _ in }
                 ))
         }
+    }
+}
+
+/// The settings sheets of one wizard session, created once its session exists.
+@MainActor
+@Observable
+final class BackupWizardSheets {
+    private(set) var model: RemoteSettingsModel?
+
+    func attach(_ session: BackupSetupSession) {
+        guard model == nil, let source = session.settingsSheets else { return }
+        model = RemoteSettingsModel(source: source)
     }
 }

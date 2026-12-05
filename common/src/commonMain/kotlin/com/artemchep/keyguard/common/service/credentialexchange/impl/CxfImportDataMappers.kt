@@ -106,11 +106,34 @@ private fun mapImportYearMonth(
     )
 }
 
+/**
+ * Maps an imported drivers-license credential into a driver's license. The
+ * inverse of [mapDriversLicense].
+ *
+ * The full name splits as [splitFullName] splits it. The dates are kept as
+ * they are written.
+ */
+internal fun mapImportDriversLicense(
+    license: CxfCredential.DriversLicense,
+): CreateRequest.DriversLicense {
+    val name = license.fullName?.value?.let(::splitFullName)
+    return CreateRequest.DriversLicense(
+        firstName = name?.first,
+        lastName = name?.second,
+        dateOfBirth = license.birthDate?.value.orNullIfBlank(),
+        licenseNumber = license.licenseNumber?.value.orNullIfBlank(),
+        issuingCountry = license.country?.value.orNullIfBlank(),
+        issuingState = license.territory?.value.orNullIfBlank(),
+        issueDate = license.issueDate?.value.orNullIfBlank(),
+        expirationDate = license.expiryDate?.value.orNullIfBlank(),
+        issuingAuthority = license.issuingAuthority?.value.orNullIfBlank(),
+        licenseClass = license.licenseClass?.value.orNullIfBlank(),
+    )
+}
+
 internal data class CxfIdentityCredentials(
     val personName: CxfCredential.PersonName? = null,
     val address: CxfCredential.Address? = null,
-    val passport: CxfCredential.Passport? = null,
-    val driversLicense: CxfCredential.DriversLicense? = null,
     val identityDocument: CxfCredential.IdentityDocument? = null,
 ) {
     val isEmpty: Boolean
@@ -147,8 +170,6 @@ internal fun mapImportIdentity(
     val slots = IdentitySlots()
     slots.applyPersonName(credentials.personName)
     slots.applyAddress(credentials.address)
-    slots.applyPassport(credentials.passport)
-    slots.applyDriversLicense(credentials.driversLicense)
     slots.applyIdentityDocument(credentials.identityDocument)
     val remaining = slots.consumeCustomFields(customFields)
     return ImportedIdentity(
@@ -221,35 +242,6 @@ private class IdentitySlots {
         postalCode = fill(postalCode, "Postal code", address.postalCode)
         country = fill(country, "Country", address.country)
         phone = fill(phone, "Phone", address.tel)
-    }
-
-    fun applyPassport(passport: CxfCredential.Passport?) {
-        passport ?: return
-        fillFullName(passport.fullName, "Passport full name")
-        passportNumber = fill(passportNumber, "Passport number", passport.passportNumber)
-        ssn = fill(ssn, "National identification number", passport.nationalIdentificationNumber)
-        country = fill(country, "Passport issuing country", passport.issuingCountry)
-        overflow(passport.nationality, "Nationality")
-        overflow(passport.birthDate, "Birth date")
-        overflow(passport.birthPlace, "Birth place")
-        overflow(passport.sex, "Sex")
-        overflow(passport.issueDate, "Passport issue date")
-        overflow(passport.expiryDate, "Passport expiry date")
-        overflow(passport.issuingAuthority, "Passport issuing authority")
-        overflow(passport.passportType, "Passport type")
-    }
-
-    fun applyDriversLicense(license: CxfCredential.DriversLicense?) {
-        license ?: return
-        fillFullName(license.fullName, "License full name")
-        licenseNumber = fill(licenseNumber, "License number", license.licenseNumber)
-        state = fill(state, "License territory", license.territory)
-        country = fill(country, "License country", license.country)
-        overflow(license.birthDate, "Birth date")
-        overflow(license.issueDate, "License issue date")
-        overflow(license.expiryDate, "License expiry date")
-        overflow(license.issuingAuthority, "License issuing authority")
-        overflow(license.licenseClass, "License class")
     }
 
     fun applyIdentityDocument(document: CxfCredential.IdentityDocument?) {
@@ -328,9 +320,9 @@ private class IdentitySlots {
         val value = fullName?.value.orNullIfBlank()
             ?: return
         if (firstName == null && lastName == null) {
-            val parts = value.split(' ', limit = 2)
-            firstName = parts.getOrNull(0)
-            lastName = parts.getOrNull(1)
+            val (first, last) = splitFullName(value)
+            firstName = first
+            lastName = last
         } else {
             overflow(fullName, overflowLabel)
         }
@@ -453,7 +445,18 @@ private fun buildPkcs8Pem(
     append("-----END PRIVATE KEY-----\n")
 }.encodeToByteArray()
 
-private fun joinNonBlank(
+/**
+ * The first and last name of a full name: the first word is the first name
+ * and the rest the last name, both trimmed; a blank one is `null`.
+ */
+internal fun splitFullName(
+    value: String,
+): Pair<String?, String?> {
+    val parts = value.trim().split(' ', limit = 2)
+    return parts.getOrNull(0).orNullIfBlank() to parts.getOrNull(1)?.trim().orNullIfBlank()
+}
+
+internal fun joinNonBlank(
     vararg values: String?,
 ): String? = values
     .mapNotNull { it?.takeIf { value -> value.isNotBlank() } }

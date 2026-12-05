@@ -1,0 +1,230 @@
+@import "../../src/lib/ui/theme.css";
+
+/*
+ * Switch, Material 3 Expressive, on `<input type="checkbox" role="switch"
+ * class="switch">`. The handle is `::before`, the check `::after`: drawn with
+ * borders, since the CSP allows no data: images.
+ */
+
+input.switch[type="checkbox"] {
+  appearance: none;
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  width: 52px;
+  height: 32px;
+  margin: 0;
+  border: 2px solid var(--outline);
+  border-radius: 16px;
+  background: var(--surface-container-highest);
+  vertical-align: middle;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-short) var(--ease-standard),
+    border-color var(--duration-short) var(--ease-standard);
+}
+
+/* Positions are of the handle's center, in the 48 by 28 box inside the border. */
+input.switch[type="checkbox"]::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--outline);
+  translate: -50% -50%;
+  transition:
+    left var(--spring-fast-duration) var(--spring-fast),
+    width var(--spring-fast-duration) var(--spring-fast),
+    height var(--spring-fast-duration) var(--spring-fast),
+    background-color var(--duration-short) var(--ease-standard),
+    box-shadow var(--duration-short) var(--ease-standard);
+}
+
+input.switch[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 34px;
+  width: 6px;
+  height: 11px;
+  border: solid var(--on-primary-container);
+  border-width: 0 2px 2px 0;
+  opacity: 0;
+  translate: -50% -65%;
+  rotate: 45deg;
+  scale: 0.4;
+  transition:
+    opacity var(--duration-short) var(--ease-standard),
+    scale var(--spring-fast-duration) var(--spring-fast);
+}
+
+input.switch[type="checkbox"]:checked {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+input.switch[type="checkbox"]:checked::before {
+  left: 34px;
+  width: 24px;
+  height: 24px;
+  background: var(--on-primary);
+}
+
+input.switch[type="checkbox"]:checked::after {
+  opacity: 1;
+  scale: 1;
+}
+
+input.switch[type="checkbox"]:enabled:hover::before {
+  background: var(--on-surface-variant);
+  box-shadow: 0 0 0 12px color-mix(in srgb, var(--on-surface) var(--state-hover), transparent);
+}
+
+input.switch[type="checkbox"]:enabled:checked:hover::before {
+  background: var(--primary-container);
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--primary) var(--state-hover), transparent);
+}
+
+input.switch[type="checkbox"]:enabled:active::before {
+  width: 28px;
+  height: 28px;
+  background: var(--on-surface-variant);
+}
+
+input.switch[type="checkbox"]:enabled:checked:active::before {
+  background: var(--primary-container);
+}
+
+input.switch[type="checkbox"]:disabled {
+  opacity: var(--disabled-content);
+  cursor: default;
+}
+
+/*
+ * Dropdown, Material 3 Expressive, on `<span class="choice"><select>` with a
+ * trailing `.chevron` icon: a tonal pill. Where the browser lets a page style
+ * the list (`appearance: base-select`, Chromium 135), the list is a menu: a
+ * rounded surface, the selected choice in the secondary container with a
+ * check. Elsewhere the browser draws the list.
+ */
+
+.choice {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+  color: var(--on-secondary-container);
+}
+
+.choice select {
+  appearance: none;
+  min-width: 0;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 44px 0 16px;
+  border: none;
+  border-radius: var(--shape-full);
+  background: var(--secondary-container);
+  color: inherit;
+  font: var(--type-label-large);
+  letter-spacing: var(--tracking-label-large);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-short) var(--ease-standard),
+    border-radius var(--spring-fast-duration) var(--spring-fast);
+}
+
+.choice select:hover {
+  background: color-mix(in srgb, currentColor var(--state-hover), var(--secondary-container));
+}
+
+.choice select:active {
+  background: color-mix(in srgb, currentColor var(--state-pressed), var(--secondary-container));
+}
+
+.choice .chevron {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  width: 20px;
+  height: 20px;
+  translate: 0 -50%;
+  pointer-events: none;
+  transition: rotate var(--spring-fast-duration) var(--spring-fast);
+}
+
+@supports (appearance: base-select) {
+  .choice select,
+  .choice select::picker(select) {
+    appearance: base-select;
+  }
+
+  .choice select {
+    display: flex;
+    align-items: center;
+  }
+
+  /* The chevron is drawn for every browser alike. */
+  .choice select::picker-icon {
+    display: none;
+  }
+
+  /* Open: the pill's corners tighten, as Expressive buttons do while pressed. */
+  .choice select:open {
+    border-radius: var(--shape-md);
+  }
+
+  .choice select:open + .chevron {
+    rotate: 180deg;
+  }
+
+  /* Below the field, as a menu opens; above only when it doesn't fit there. */
+  .choice select::picker(select) {
+    position-area: block-end span-inline-end;
+    position-try-order: normal;
+    min-width: anchor-size(width);
+    margin-block: 4px;
+    padding: 4px;
+    border: none;
+    border-radius: var(--shape-lg);
+    background: var(--surface-container);
+    box-shadow: var(--elevation-3);
+    color: var(--on-surface);
+  }
+
+  .choice option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 0 16px 0 12px;
+    border-radius: var(--shape-md);
+    font: var(--type-label-large);
+    letter-spacing: var(--tracking-label-large);
+    cursor: pointer;
+  }
+
+  .choice option:hover {
+    background: color-mix(in srgb, currentColor var(--state-hover), transparent);
+  }
+
+  /* The theme's focus outline, inside the picker's padding. */
+  .choice option:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .choice option:checked {
+    background: var(--secondary-container);
+    color: var(--on-secondary-container);
+  }
+
+  .choice option::checkmark {
+    order: -1;
+  }
+
+  .choice option:not(:checked)::checkmark {
+    visibility: hidden;
+  }
+}

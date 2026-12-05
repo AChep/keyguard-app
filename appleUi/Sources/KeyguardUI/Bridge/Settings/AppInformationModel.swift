@@ -32,7 +32,7 @@ final class AppInformationModel: SnapshotObserving {
         appInformationObservation.acquire {
             sharedSnapshotObservation(
                 \.appInformationSubscription, into: \.appInformation, empty: AppInformationSnapshot.companion.empty,
-                observe: core.observeAppInformation)
+                observe: core.settings.observeAppInformation)
         }
     }
 
@@ -40,14 +40,53 @@ final class AppInformationModel: SnapshotObserving {
         appInformationObservation.release()
     }
 
+    /// A newer release, or nil when there is none.
+    private(set) var appUpdate: AppUpdateSnapshot?
+
+    private(set) var appUpdateSettings: AppUpdateSettingsSnapshot = AppUpdateSettingsSnapshot.companion.empty
+
+    @ObservationIgnored private let appUpdateObservation = SharedObservation()
+
+    @ObservationIgnored private var appUpdateSubscription: BridgeObservation?
+
+    @ObservationIgnored private let appUpdateSettingsObservation = SharedObservation()
+
+    @ObservationIgnored private var appUpdateSettingsSubscription: BridgeObservation?
+
+    func startAppUpdateObservation() {
+        appUpdateObservation.acquire {
+            sharedSnapshotObservation(
+                \.appUpdateSubscription, into: \.appUpdate, empty: nil,
+                observe: core.settings.observeAppUpdate)
+        }
+    }
+
+    func stopAppUpdateObservation() {
+        appUpdateObservation.release()
+    }
+
+    func startAppUpdateSettingsObservation() {
+        appUpdateSettingsObservation.acquire {
+            sharedSnapshotObservation(
+                \.appUpdateSettingsSubscription, into: \.appUpdateSettings,
+                empty: AppUpdateSettingsSnapshot.companion.empty,
+                observe: core.settings.observeAppUpdateSettings)
+        }
+    }
+
+    func stopAppUpdateSettingsObservation() {
+        appUpdateSettingsObservation.release()
+    }
+
+    func setAppUpdateLevel(_ optionId: String) { core.settings.setAppUpdateLevel(optionId: optionId) }
+
+    func setAppUpdateDelay(_ optionId: String) { core.settings.setAppUpdateDelay(optionId: optionId) }
+
     /// Only live while the licenses screen is on screen.
     private(set) var licenseList: LicenseListSnapshot = LicenseListSnapshot.companion.empty
 
     private(set) var localizationContributors: LocalizationContributorsSnapshot = LocalizationContributorsSnapshot
         .companion.empty
-
-    /// In-memory app logs.
-    private(set) var logs: LogsSnapshot = LogsSnapshot.companion.empty
 
     @ObservationIgnored private let licenseObservation = SharedObservation()
 
@@ -57,15 +96,11 @@ final class AppInformationModel: SnapshotObserving {
 
     @ObservationIgnored private var localizationContributorsSubscription: BridgeObservation?
 
-    @ObservationIgnored private let logsObservation = SharedObservation()
-
-    @ObservationIgnored private var logsSubscription: BridgeObservation?
-
     func startLicenseObservation() {
         licenseObservation.acquire {
             sharedSnapshotObservation(
                 \.licenseSubscription, into: \.licenseList, empty: LicenseListSnapshot.companion.empty,
-                observe: core.observeLicense)
+                observe: core.settings.observeLicense)
         }
     }
 
@@ -78,7 +113,7 @@ final class AppInformationModel: SnapshotObserving {
             sharedSnapshotObservation(
                 \.localizationContributorsSubscription, into: \.localizationContributors,
                 empty: LocalizationContributorsSnapshot.companion.empty,
-                observe: core.observeLocalizationContributors)
+                observe: core.settings.observeLocalizationContributors)
         }
     }
 
@@ -86,23 +121,16 @@ final class AppInformationModel: SnapshotObserving {
         localizationContributorsObservation.release()
     }
 
-    func startLogsObservation() {
-        logsObservation.acquire {
-            sharedSnapshotObservation(
-                \.logsSubscription, into: \.logs, empty: LogsSnapshot.companion.empty,
-                observe: core.observeLogs)
-        }
-    }
-
-    func stopLogsObservation() {
-        logsObservation.release()
-    }
-
     func loadAboutTeam() async -> AboutTeamSnapshot? {
-        try? await core.loadAboutTeam()
+        try? await core.settings.loadAboutTeam()
     }
 
     func loadDataSafety() async -> [DataSafetyItemSnapshot] {
-        (try? await core.loadDataSafety()) ?? []
+        (try? await core.settings.loadDataSafety()) ?? []
     }
+}
+
+extension AppUpdateSnapshot {
+    /// The release page or the store listing, or nil if there is nothing to open.
+    var link: URL? { url.flatMap { URL(string: $0) } }
 }

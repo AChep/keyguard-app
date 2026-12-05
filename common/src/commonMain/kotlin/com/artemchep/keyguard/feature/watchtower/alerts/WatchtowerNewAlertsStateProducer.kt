@@ -47,6 +47,7 @@ import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
 import com.artemchep.keyguard.feature.search.search.mapListShape
 import com.artemchep.keyguard.feature.watchtower.DISMISS_NOTIFICATIONS_DELAY_MS
+import com.artemchep.keyguard.ui.selection.removeMissingSelection
 import com.artemchep.keyguard.ui.selection.selectionHandle
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -65,7 +66,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.runningReduce
 import kotlinx.coroutines.flow.shareIn
-import kotlinx.coroutines.launch
 import org.koin.compose.currentKoinScope
 
 private data class AhAh(
@@ -263,19 +263,10 @@ suspend fun RememberStateFlowScope.watchtowerNewAlertsStateProducer(
     val selectionHandle = selectionHandle("selection")
     // Automatically remove selection from ciphers
     // that do not exist anymore.
-    ciphersFlow
-        .onEach { ciphers ->
-            val selectedItemIds = selectionHandle.idsFlow.value
-            val filteredSelectedItemIds = selectedItemIds
-                .filter { itemId ->
-                    ciphers.any { it.id == itemId }
-                }
-                .toSet()
-            if (filteredSelectedItemIds.size < selectedItemIds.size) {
-                selectionHandle.setSelection(filteredSelectedItemIds)
-            }
-        }
-        .launchIn(this)
+    selectionHandle.removeMissingSelection(
+        scope = this,
+        itemsFlow = ciphersFlow,
+    ) { it.id }
 
     // TODO: It should be saved in the persistent flow,
     //  so it survives the view model recreation.

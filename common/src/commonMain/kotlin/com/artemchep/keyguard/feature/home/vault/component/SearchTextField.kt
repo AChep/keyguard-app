@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import com.artemchep.keyguard.feature.PromoView
 import com.artemchep.keyguard.feature.home.vault.search.query.VaultSearchQualifierApplyResult
 import com.artemchep.keyguard.feature.keyguard.setup.keyguardSpan
+import com.artemchep.keyguard.feature.navigation.keyboard.isPlainEscape
 import com.artemchep.keyguard.feature.rememberPromoViewStatus
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
@@ -76,6 +77,8 @@ import org.jetbrains.compose.resources.pluralStringResource
 @Composable
 fun SearchTextField(
     modifier: Modifier = Modifier,
+    // Applied to the text input only, not to the buttons next to it.
+    inputModifier: Modifier = Modifier,
     text: String,
     // When provided, the field adopts a remote text only when the revision
     // changes (a programmatic write); same-revision changes are echoes of
@@ -207,6 +210,7 @@ fun SearchTextField(
                         Modifier
                             .fillMaxHeight()
                             .weight(1f)
+                            .then(inputModifier)
                             // When focused, clicking the Escape key should
                             // clear the text field.
                             .onKeyEvent { keyEvent ->
@@ -221,8 +225,7 @@ fun SearchTextField(
                                 }
 
                                 if (
-                                    keyEvent.key == Key.Escape &&
-                                    keyEvent.type == KeyEventType.KeyDown &&
+                                    keyEvent.isPlainEscape &&
                                     fieldValue.text.isNotEmpty()
                                 ) {
                                     updateFieldValue("".toTextFieldValue())

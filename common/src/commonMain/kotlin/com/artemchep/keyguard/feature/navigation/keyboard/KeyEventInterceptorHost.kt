@@ -1,7 +1,5 @@
 package com.artemchep.keyguard.feature.navigation.keyboard
 
-import androidx.compose.ui.input.key.KeyEvent
-
 interface KeyEventInterceptorHost {
     /**
      * Invoke to add the key event interceptor. The [block] function will be
@@ -9,6 +7,6 @@ interface KeyEventInterceptorHost {
      * call the returned lambda.
      */
     fun interceptKeyEvent(
-        block: (KeyEvent) -> Boolean,
+        block: (KeyPress) -> Boolean,
     ): () -> Unit
 }

@@ -137,7 +137,7 @@ class CxfImportSilentDropTest {
     }
 
     @Test
-    fun `an unreadable scope entry is dropped, and only it`() {
+    fun `an unreadable scope entry is dropped and only it`() {
         // The two arrays are read element by element, so a url that is not a
         // string and an app whose `bundleId` is not one cost only themselves —
         // the same bargain the collection walk makes.
@@ -261,7 +261,7 @@ class CxfImportSilentDropTest {
     }
 
     @Test
-    fun `an unreadable item adornment is dropped, and only it`() {
+    fun `an unreadable item adornment is dropped and only it`() {
         // `decodeItem` re-admits the optional members one at a time, so a
         // malformed decorative member — an ISO-8601 `modifiedAt`, a scalar
         // `tags` — costs only itself and the item keeps its credentials. The
@@ -295,7 +295,7 @@ class CxfImportSilentDropTest {
     }
 
     @Test
-    fun `an unreadable credential member is dropped, and only it`() {
+    fun `an unreadable credential member is dropped and only it`() {
         // The credential-level twin of the row above, and the register the
         // member-wise credential retry points at: a bare-string `username` is an
         // ordinary producer shorthand, and it now costs only itself instead of

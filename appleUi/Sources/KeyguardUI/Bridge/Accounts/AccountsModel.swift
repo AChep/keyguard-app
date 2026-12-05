@@ -12,13 +12,13 @@ final class AccountsModel: SnapshotObserving {
     }
 
     func makeClientCertificateModel(accountId: String) -> AccountClientCertificateModel {
-        let session = core.makeAccountClientCertificateSession(accountId: accountId)
+        let session = core.accounts.makeAccountClientCertificateSession(accountId: accountId)
         return AccountClientCertificateModel(
             session: session, dialogs: DialogsModel(core: core, formDialogs: session.dialogs))
     }
 
     func makeDetailSession(accountId: String) -> AccountDetailSession {
-        core.makeAccountDetailSession(accountId: accountId)
+        core.accounts.makeAccountDetailSession(accountId: accountId)
     }
 
     /// Only live while the Settings screen is on screen.
@@ -38,7 +38,7 @@ final class AccountsModel: SnapshotObserving {
         syncStatusObservation.acquire {
             sharedSnapshotObservation(
                 \.syncStatusSubscription, into: \.syncStatus, empty: SyncStatusSnapshot.companion.empty,
-                observe: core.observeSyncStatus)
+                observe: core.accounts.observeSyncStatus)
         }
     }
 
@@ -49,7 +49,12 @@ final class AccountsModel: SnapshotObserving {
     /// Queues a sync of every account. Progress surfaces through the observed
     /// `syncStatus`; the shared worker de-dupes if a sync is already in flight.
     func syncVault() {
-        core.syncVault()
+        core.app.syncVault()
+    }
+
+    /// Queues a sync of one account, as the sync status offers it.
+    func syncAccount(id: String) {
+        core.accounts.syncAccount(accountId: id)
     }
 
     /// Call when the Settings screen appears; balance with `stopAccountListObservation()`.
@@ -57,7 +62,7 @@ final class AccountsModel: SnapshotObserving {
         listObservation.acquire {
             sharedSnapshotObservation(
                 \.accountListSubscription, into: \.accountList, empty: AccountListSnapshot.companion.empty,
-                observe: core.observeAccountList)
+                observe: core.accounts.observeAccountList)
         }
     }
 
@@ -66,6 +71,6 @@ final class AccountsModel: SnapshotObserving {
     }
 
     func invokeAccountListAction(id: String) {
-        core.invokeAccountListAction(id: id)
+        core.accounts.invokeAccountListAction(id: id)
     }
 }

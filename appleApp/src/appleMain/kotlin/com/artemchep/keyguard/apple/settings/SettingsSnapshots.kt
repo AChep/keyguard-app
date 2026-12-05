@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.apple.settings
 
+import com.artemchep.keyguard.apple.auth.MasterKdfSnapshot
 import com.artemchep.keyguard.apple.model.SettingOptionSnapshot
 
 enum class SettingsItemKind {
@@ -35,8 +36,8 @@ data class DebugSettingsSnapshot(
 }
 
 /**
- * [lockAfterRebootVisible] mirrors the common rule that the lock-after-reboot toggle only applies when the vault
- * persists to disk.
+ * [lockAfterRebootVisible] remains false until the session persister can enforce
+ * the reboot policy. Persisting the vault alone does not provide that guarantee.
  */
 data class SecuritySettingsSnapshot(
     val loaded: Boolean = false,
@@ -45,6 +46,8 @@ data class SecuritySettingsSnapshot(
     val lockAfterReboot: Boolean = false,
     val lockTimeoutTitle: String = "",
     val lockTimeoutOptions: List<SettingOptionSnapshot> = emptyList(),
+    val generatorHistoryRetentionTitle: String = "",
+    val generatorHistoryRetentionOptions: List<SettingOptionSnapshot> = emptyList(),
     val clipboardAutoClearTitle: String = "",
     val clipboardAutoClearOptions: List<SettingOptionSnapshot> = emptyList(),
     val conceal: Boolean = false,
@@ -58,32 +61,43 @@ data class SecuritySettingsSnapshot(
     val yubiKeyUnlockEnabled: Boolean = false,
     val fido2UnlockSupported: Boolean = false,
     val fido2UnlockEnabled: Boolean = false,
+    /** The key derivation of the vault, for example "Argon2id · 64 MiB · 3 iterations · 4 lanes". */
+    val masterKdfSummary: String? = null,
 ) {
     companion object {
         val empty = SecuritySettingsSnapshot()
     }
 }
 
-/**
- * [canConfirm] is true only when both fields are valid and non-empty.
- *
- * [biometricVisible] mirrors the shared producer's `state.biometric != null` rule: the "Use biometric
- * authentication" re-enroll checkbox shows only when the account has biometric unlock enabled. When it is checked,
- * confirming shows a biometric prompt through the shared native prompt host before the password changes.
- */
+/** [canConfirm] is true only when both fields are valid and non-empty. */
 data class ChangePasswordSnapshot(
     val loaded: Boolean = false,
     val currentPassword: String = "",
     val currentError: String? = null,
     val newPassword: String = "",
     val newError: String? = null,
-    val biometricVisible: Boolean = false,
-    val biometricChecked: Boolean = false,
     val canConfirm: Boolean = false,
     val isLoading: Boolean = false,
 ) {
     companion object {
         val empty = ChangePasswordSnapshot()
+    }
+}
+
+/**
+ * [canConfirm] is true only when the current password is entered, the key derivation is valid and differs
+ * from the current one.
+ */
+data class ChangeKdfSnapshot(
+    val loaded: Boolean = false,
+    val password: String = "",
+    val passwordError: String? = null,
+    val kdf: MasterKdfSnapshot? = null,
+    val canConfirm: Boolean = false,
+    val isLoading: Boolean = false,
+) {
+    companion object {
+        val empty = ChangeKdfSnapshot()
     }
 }
 
@@ -131,12 +145,30 @@ data class AppPreferencesSnapshot(
     val navLabel: Boolean = true,
     /** True when closing the last window keeps the app running in the menu bar; false quits the app. */
     val closeToTray: Boolean = false,
+    /** Starts login launches without constructing the main window. */
+    val startInBackground: Boolean = true,
     /** Keeps supported iOS detail views awake while foreground and unlocked. */
     val keepScreenOn: Boolean = false,
     /** Opens ordinary web links with the system instead of the in-app browser. */
     val useExternalBrowser: Boolean = false,
     /** True when WebDAV writes go through a temporary upload followed by MOVE. */
     val webDavTransactions: Boolean = true,
+    /** True when synced attachments up to the maximum size are kept available offline. */
+    val attachmentsOfflineAll: Boolean = false,
+    /** The maximum attachment size of [attachmentsOfflineAll], formatted. */
+    val attachmentsOfflineMaxSizeTitle: String = "",
+    /**
+     * The options of the maximum attachment size of [attachmentsOfflineAll].
+     * The option id is the size in bytes.
+     */
+    val attachmentsOfflineMaxSizeOptions: List<SettingOptionSnapshot> = emptyList(),
+    /** The networks [attachmentsOfflineAll] downloads its copies over, formatted. */
+    val attachmentsOfflineNetworkTitle: String = "",
+    /**
+     * The options of the networks [attachmentsOfflineAll] downloads its copies over.
+     * The option id is the name of the network.
+     */
+    val attachmentsOfflineNetworkOptions: List<SettingOptionSnapshot> = emptyList(),
 ) {
     companion object {
         val empty = AppPreferencesSnapshot()
@@ -156,11 +188,17 @@ data class BackupSettingsSnapshot(
     val s3Location: String? = null,
     /** The host of a custom S3 endpoint, or null for Amazon S3. */
     val s3EndpointHost: String? = null,
+    val googleDriveFolderName: String? = null,
+    val googleDriveAccountEmail: String? = null,
     val hasPassword: Boolean = false,
+    /** Whether the repository needs, or is in the middle of, an encryption upgrade. */
+    val canUpgradeEncryption: Boolean = false,
     val includeAttachments: Boolean = true,
     val retentionMaxSnapshots: Int = 30,
     val lastSuccessfulBackupAtMs: Long? = null,
     val lastErrorMessage: String? = null,
+    /** The last run failed on an interrupted encryption upgrade; show the localized hint instead. */
+    val failedOnPendingEncryptionUpgrade: Boolean = false,
     val isDirty: Boolean = false,
     val runningStep: String? = null,
     val isRunning: Boolean = false,
@@ -172,12 +210,18 @@ data class BackupSettingsSnapshot(
 
 /**
  * macOS launch-at-login state. [requiresApproval]: registered but awaiting the user's approval in
- * System Settings ▸ Login Items. [available]: the underlying service could be queried at all.
+ * System Settings ▸ Login Items. [available]: the registration toggle can be changed in the app.
+ * [shown]: settings show the option at all.
  */
 data class LaunchAtLoginSnapshot(
     val enabled: Boolean,
     val requiresApproval: Boolean,
     val available: Boolean,
+    val shown: Boolean = false,
+    val busy: Boolean = false,
+    val failed: Boolean = false,
+    val canOpenSettings: Boolean = false,
+    val message: String? = null,
 ) {
     companion object {
         val empty = LaunchAtLoginSnapshot(
@@ -202,6 +246,24 @@ data class AutofillSettingsSnapshot(
 ) {
     companion object {
         val empty = AutofillSettingsSnapshot()
+    }
+}
+
+/** A newer release the user should know about. */
+data class AppUpdateSnapshot(
+    /** The version name, e.g. `3.8.2`. */
+    val version: String,
+    /** The release page or the store listing, or `null` if there is nothing to open. */
+    val url: String?,
+)
+
+/** The update notification pickers of the About page. An option id is the level key or the delay in milliseconds. */
+data class AppUpdateSettingsSnapshot(
+    val levelOptions: List<SettingOptionSnapshot> = emptyList(),
+    val delayOptions: List<SettingOptionSnapshot> = emptyList(),
+) {
+    companion object {
+        val empty = AppUpdateSettingsSnapshot()
     }
 }
 

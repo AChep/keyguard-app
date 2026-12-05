@@ -2,11 +2,6 @@ package com.artemchep.keyguard.di
 
 import com.artemchep.keyguard.common.AppWorker
 import com.artemchep.keyguard.common.AppWorkerIm
-import com.artemchep.keyguard.common.PlatformTemporaryArtifactRootRegistry
-import com.artemchep.keyguard.common.TemporaryArtifactMaintenance
-import com.artemchep.keyguard.common.TemporaryArtifactMaintenanceImpl
-import com.artemchep.keyguard.common.TemporaryArtifactRoot
-import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.service.Files
 import com.artemchep.keyguard.common.service.app.parser.AndroidAppFDroidParser
 import com.artemchep.keyguard.common.service.app.parser.AndroidAppGooglePlayParser
@@ -15,13 +10,14 @@ import com.artemchep.keyguard.common.service.credentialexchange.CxfImportService
 import com.artemchep.keyguard.common.service.credentialexchange.impl.CxfImportServiceImpl
 import com.artemchep.keyguard.common.service.deeplink.DeeplinkService
 import com.artemchep.keyguard.common.service.deeplink.impl.DeeplinkServiceImpl
-import com.artemchep.keyguard.common.service.download.CacheDirProvider
 import com.artemchep.keyguard.common.service.extract.LinkInfoExtractorRegistry
 import com.artemchep.keyguard.common.service.extract.PlatformLinkInfoExtractorRegistry
 import com.artemchep.keyguard.common.service.extract.impl.LinkInfoExtractorExecute
 import com.artemchep.keyguard.common.service.extract.impl.LinkInfoPlatformExtractor
 import com.artemchep.keyguard.common.service.gpmprivapps.PrivilegedAppsService
 import com.artemchep.keyguard.common.service.gpmprivapps.impl.PrivilegedAppsServiceImpl
+import com.artemchep.keyguard.common.service.http.proxy.NetworkProxyDnsTxtResolver
+import com.artemchep.keyguard.common.service.http.proxy.NetworkProxyState
 import com.artemchep.keyguard.common.service.justdeleteme.JustDeleteMeService
 import com.artemchep.keyguard.common.service.justdeleteme.impl.JustDeleteMeServiceImpl
 import com.artemchep.keyguard.common.service.keyvalue.KeyValueStoreFactory
@@ -31,12 +27,15 @@ import com.artemchep.keyguard.common.service.passkey.PassKeyService
 import com.artemchep.keyguard.common.service.passkey.impl.PassKeyServiceImpl
 import com.artemchep.keyguard.common.service.pendinghistory.PendingUsageHistoryQueue
 import com.artemchep.keyguard.common.service.pendinghistory.PendingUsageHistoryQueueImpl
+import com.artemchep.keyguard.common.service.release.AppReleaseRepository
+import com.artemchep.keyguard.common.service.release.AppUpdateWorker
+import com.artemchep.keyguard.common.service.release.impl.AppReleaseRepositoryImpl
+import com.artemchep.keyguard.common.service.release.impl.AppUpdateWorkerImpl
+import com.artemchep.keyguard.common.service.release.impl.createAppUpdateNotification
 import com.artemchep.keyguard.common.service.review.ReviewLog
 import com.artemchep.keyguard.common.service.review.impl.ReviewLogImpl
 import com.artemchep.keyguard.common.service.similarity.SimilarityService
 import com.artemchep.keyguard.common.service.similarity.impl.SimilarityServiceImpl
-import com.artemchep.keyguard.common.service.staging.StagingSpoolFactory
-import com.artemchep.keyguard.common.service.staging.StagingSpoolObserver
 import com.artemchep.keyguard.common.service.tld.TldService
 import com.artemchep.keyguard.common.service.tld.impl.TldServiceImpl
 import com.artemchep.keyguard.common.service.twofa.TwoFaService
@@ -65,9 +64,8 @@ import com.artemchep.keyguard.common.usecase.impl.ShowNotificationImpl
 import com.artemchep.keyguard.common.usecase.impl.UnlockUseCaseImpl
 import com.artemchep.keyguard.common.usecase.impl.UpdateVersionLogImpl
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerSyncerImpl
-import com.artemchep.keyguard.crypto.PrivateTemporaryDirProvider
-import com.artemchep.keyguard.crypto.staging.DefaultStagingSpoolFactory
 import com.artemchep.keyguard.platform.CurrentPlatform
+import com.artemchep.keyguard.platform.LeContext
 import com.artemchep.keyguard.provider.bitwarden.usecase.BlockedUrlCheckImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.CipherUnsecureUrlCheckImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.CipherUrlBroadCheckImpl
@@ -77,10 +75,6 @@ import com.artemchep.keyguard.provider.bitwarden.usecase.DiscoverBitwardenServer
 import com.artemchep.keyguard.provider.bitwarden.usecase.DiscoverBitwardenServerImpl
 import com.artemchep.keyguard.util.dns.DnsTxtResolver
 import com.artemchep.keyguard.util.dns.createDnsTxtResolver
-import com.artemchep.keyguard.util.io.artifact.sweepTemporaryArtifacts
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
-import kotlinx.coroutines.withContext
 import org.koin.core.qualifier.named
 import org.koin.dsl.bind
 import org.koin.dsl.module
@@ -88,16 +82,7 @@ import org.koin.plugin.module.dsl.single
 
 internal class ApplicationIntegrationsModule {
     val module = module {
-        single<StagingSpoolObserver> {
-            StagingSpoolObserver.NoOp
-        }
-
-        single<StagingSpoolFactory> {
-            DefaultStagingSpoolFactory(
-                observer = get(),
-                directoryProvider = get(),
-            )
-        }
+        includes(ApplicationTemporaryStorageModule().module)
 
         single {
             UnlockUseCaseImpl(
@@ -116,7 +101,9 @@ internal class ApplicationIntegrationsModule {
                 biometricKeyEncryptUseCase = get(),
                 decryptBiometricKeyUseCase = get(),
                 authConfirmMasterKeyUseCase = get(),
+                generateMasterHashUseCase = get(),
                 authGenerateMasterKeyUseCase = get(),
+                rewrapMasterKeyUseCase = get(),
                 cryptoGenerator = get(),
                 cipherEncryptor = get(),
                 yubiKeyUnlockAvailability = get(),
@@ -144,42 +131,6 @@ internal class ApplicationIntegrationsModule {
 
         single<DismissNotificationsByChannelImpl>() bind DismissNotificationsByChannel::class
 
-        single<TemporaryArtifactMaintenance> {
-            val temporaryDirProvider = get<PrivateTemporaryDirProvider>()
-            TemporaryArtifactMaintenanceImpl(
-                roots = buildList {
-                    add(
-                        TemporaryArtifactRoot(
-                            label = "private-temporary",
-                            provideDirectory = {
-                                withContext(Dispatchers.IO) {
-                                    temporaryDirProvider.get()
-                                }
-                            },
-                        ),
-                    )
-                    getOrNull<CacheDirProvider>()?.let { cacheDirProvider ->
-                        add(
-                            TemporaryArtifactRoot(
-                                label = "cache",
-                                provideDirectory = cacheDirProvider::get,
-                            ),
-                        )
-                    }
-                    addAll(get<PlatformTemporaryArtifactRootRegistry>().values)
-                },
-                sweeper = { directory, olderThan ->
-                    withContext(Dispatchers.IO) {
-                        sweepTemporaryArtifacts(
-                            directory = directory,
-                            olderThan = olderThan,
-                        )
-                    }
-                },
-                logRepository = get(),
-            )
-        }
-
         single<AppWorker>(qualifier = named(AppWorker.Feature.SYNC)) {
             AppWorkerIm(
                 getVaultSession = get(),
@@ -187,7 +138,30 @@ internal class ApplicationIntegrationsModule {
                 pendingUsageHistorySessionAccess = get(),
                 updateVersionLog = get(),
                 temporaryArtifactMaintenance = get(),
+                appUpdateWorker = get(),
                 pendingUsageHistoryEnabled = shouldLaunchPendingUsageHistoryFlush(CurrentPlatform),
+            )
+        }
+
+        single<AppReleaseRepository> {
+            AppReleaseRepositoryImpl(
+                httpClient = get(qualifier = named("curl")),
+                json = get(),
+            )
+        }
+
+        single<AppUpdateWorker> {
+            val context = get<LeContext>()
+            AppUpdateWorkerImpl(
+                getAppUpdateLevel = get(),
+                getAppUpdate = get(),
+                settingsReadWriteRepository = get(),
+                appReleaseRepository = get(),
+                showNotification = get(),
+                logRepository = get(),
+                notificationFactory = { update ->
+                    createAppUpdateNotification(update, context)
+                },
             )
         }
 
@@ -244,7 +218,13 @@ internal class ApplicationIntegrationsModule {
 
         single<TldServiceImpl>() bind TldService::class
 
-        single<DnsTxtResolver> { createDnsTxtResolver() }
+        single<DnsTxtResolver> {
+            val resolver = createDnsTxtResolver()
+            // Only the platforms that apply the network proxy setting bind its state.
+            getOrNull<NetworkProxyState>()
+                ?.let { state -> NetworkProxyDnsTxtResolver(resolver, state) }
+                ?: resolver
+        }
 
         single<DiscoverBitwardenServerImpl>() bind DiscoverBitwardenServer::class
 

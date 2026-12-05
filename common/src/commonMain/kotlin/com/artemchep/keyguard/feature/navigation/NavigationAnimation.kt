@@ -60,17 +60,28 @@ enum class NavigationAnimationType {
     GO_BACKWARD,
 }
 
+/**
+ * The transform of a navigation transition.
+ *
+ * @param backEdge the swipe edge of the Back gesture that seeks the
+ *   transition, or `null` if no gesture does
+ */
 fun NavigationAnimation.transform(
     scale: Float,
     animationType: NavAnimation,
     transitionType: NavigationAnimationType,
+    backEdge: NavigationBackEdge? = null,
 ): ContentTransform = when (animationType) {
     NavAnimation.DISABLED -> transformImmediate()
     NavAnimation.CROSSFADE -> transformSwitchContext(scale)
     NavAnimation.DYNAMIC -> when (transitionType) {
         NavigationAnimationType.SWITCH -> transformSwitchContext(scale)
         NavigationAnimationType.GO_FORWARD -> transformGoForward(scale)
-        NavigationAnimationType.GO_BACKWARD -> transformGoBack(scale)
+        NavigationAnimationType.GO_BACKWARD -> if (backEdge != null) {
+            transformBackGesture()
+        } else {
+            transformGoBack(scale)
+        }
     }
 }
 

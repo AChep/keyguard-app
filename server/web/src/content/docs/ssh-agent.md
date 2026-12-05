@@ -21,10 +21,14 @@ approval.
 
 - An **SSH Key** item in your vault, holding an Ed25519 or RSA key. The
   [Generator](/docs/generator/) creates one, and Keyguard imports OpenSSH and
-  PEM keys, with or without a passphrase.
+  PEM keys, with or without a passphrase. To import the keys in `~/.ssh`, see
+  [Find plaintext secrets](/docs/environments/#find-plaintext-secrets).
 - **SSH agent** turned on in **Settings > Developer > SSH agent**.
 
 ## Set up the agent on desktop
+
+Keep Keyguard running to serve SSH requests. **Launch Keyguard at login** and
+**Start in background at login**, in **Settings > Behavior**.
 
 Open **Settings > Developer > SSH agent > SSH client setup**. Under
 **Automatic configuration**, select **Configure automatically**. Choose all
@@ -187,6 +191,16 @@ public keys are not encrypted.
 `git@github.com` doesn't apply to `ssh github.com` with `User git` set later in
 `~/.ssh/config`. A pinned host doesn't get the default keys from `~/.ssh`, so
 its key login fails while Keyguard isn't running.
+
+Bookmarks don't set a `HostName`. To pin a host that you reach through an
+alias, bookmark the alias, such as `ssh://deploy@build`, and define it in
+`~/.ssh/config` after the `Include` line:
+
+```sshconfig
+Host build
+  HostName 10.0.0.5
+  Port 2222
+```
 
 ## Review request history
 

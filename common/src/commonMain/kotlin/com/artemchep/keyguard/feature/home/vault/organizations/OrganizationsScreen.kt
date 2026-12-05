@@ -46,6 +46,7 @@ import com.artemchep.keyguard.ui.theme.isDark
 import com.artemchep.keyguard.ui.toolbar.LargeToolbar
 import com.artemchep.keyguard.ui.toolbar.util.ToolbarBehavior
 import org.jetbrains.compose.resources.stringResource
+import com.artemchep.keyguard.ui.theme.toColor
 
 @Composable
 fun FoldersScreen(
@@ -183,7 +184,7 @@ private fun OrganizationsScreenItem(
                 item.accentColors.dark
             } else {
                 item.accentColors.light
-            }
+            }.toColor()
             val contentColor = if (pillColor.luminance() > 0.5f) {
                 Color.Black
             } else {

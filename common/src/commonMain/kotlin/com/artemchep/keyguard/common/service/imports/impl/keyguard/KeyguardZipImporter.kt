@@ -3,6 +3,7 @@ package com.artemchep.keyguard.common.service.imports.impl.keyguard
 import com.artemchep.keyguard.common.model.Password
 import com.artemchep.keyguard.common.service.crypto.CipherEncryptor
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
+import com.artemchep.keyguard.common.service.crypto.SshKeyImportService
 import com.artemchep.keyguard.common.service.imports.ImportAttachmentSink
 import com.artemchep.keyguard.common.service.imports.ImportError
 import com.artemchep.keyguard.common.service.imports.ImportFormat
@@ -14,6 +15,7 @@ import com.artemchep.keyguard.common.service.imports.impl.Importer
 import com.artemchep.keyguard.common.service.imports.impl.bitwarden.BitwardenJsonImporter
 import com.artemchep.keyguard.common.service.imports.impl.extractArchiveEntries
 import com.artemchep.keyguard.common.service.imports.impl.readArchive
+import com.artemchep.keyguard.crypto.PrivateTemporaryDirProvider
 import com.artemchep.keyguard.util.io.decodeTextDetectingEncoding
 import kotlin.time.Instant
 
@@ -26,7 +28,7 @@ private const val IMPORT_EXTENSION_ZIP = "zip"
 internal val keyguardImportFormat = ImportFormat(
     id = ImportFormatId.KeyguardZip,
     title = "Keyguard",
-    extensions = listOf(IMPORT_EXTENSION_ZIP),
+    extensions = listOf(IMPORT_EXTENSION_ZIP, "zip.age"),
 )
 
 /**
@@ -35,11 +37,14 @@ internal val keyguardImportFormat = ImportFormat(
  * `attachments/<attachment id>/<file name>`.
  *
  * Parsing only lists the attachments; their bytes are read when the import
- * is committed, and only for the selected items.
+ * is committed, and only for the selected items. An age-encrypted backup
+ * spools its ciphertext into the directory of [temporaryDirProvider].
  */
 internal class KeyguardZipImporter(
     cryptoGenerator: CryptoGenerator,
     cipherEncryptor: CipherEncryptor,
+    sshKeyImportService: SshKeyImportService,
+    private val temporaryDirProvider: PrivateTemporaryDirProvider,
 ) : Importer, ImportAttachmentExtractor {
     companion object {
         private const val VAULT_ENTRY = "vault.json"
@@ -52,6 +57,7 @@ internal class KeyguardZipImporter(
         format = format,
         cryptoGenerator = cryptoGenerator,
         cipherEncryptor = cipherEncryptor,
+        sshKeyImportService = sshKeyImportService,
     )
 
     override fun parse(
@@ -59,7 +65,10 @@ internal class KeyguardZipImporter(
         password: Password?,
         now: Instant,
     ): ImportResult {
-        val archive = input.readArchive(password) { it == VAULT_ENTRY }
+        val archive = input.readArchive(
+            password = password,
+            ageTemporaryDirProvider = temporaryDirProvider,
+        ) { it == VAULT_ENTRY }
         val vault = archive.entries[VAULT_ENTRY]
             ?: return ImportResult.Failure(ImportError.Parse)
         val attachmentEntries = archive.namesByKey(
@@ -81,5 +90,10 @@ internal class KeyguardZipImporter(
         password: Password?,
         refs: Set<String>,
         sink: ImportAttachmentSink<T>,
-    ): Map<String, T> = input.extractArchiveEntries(password, refs, sink)
+    ): Map<String, T> = input.extractArchiveEntries(
+        password = password,
+        refs = refs,
+        sink = sink,
+        ageTemporaryDirProvider = temporaryDirProvider,
+    )
 }

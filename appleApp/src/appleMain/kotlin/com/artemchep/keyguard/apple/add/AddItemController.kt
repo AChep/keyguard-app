@@ -85,7 +85,7 @@ internal class AddItemController(
     private val ctx: CoreContext,
 ) {
     /**
-     * The session's dialog interceptor (pickers and every other dialog route). `KeyguardCore` late-binds it;
+     * The session's dialog interceptor (pickers and every other dialog route). `KeyguardAddItemCore` late-binds it;
      * the default catches nothing, so only date / time pickers are handled.
      */
     var navigationInterceptorProvider: (Scope) -> ((NavigationIntent) -> Boolean)? =
@@ -241,6 +241,9 @@ internal class AddItemController(
             "SecureNote" -> DSecret.Type.SecureNote
             "Card" -> DSecret.Type.Card
             "Identity" -> DSecret.Type.Identity
+            "BankAccount" -> DSecret.Type.BankAccount
+            "DriversLicense" -> DSecret.Type.DriversLicense
+            "Passport" -> DSecret.Type.Passport
             "SshKey" -> DSecret.Type.SshKey
             "GpgKey" -> DSecret.Type.GpgKey
             else -> DSecret.Type.Login
@@ -302,6 +305,7 @@ internal class AddItemController(
                         getGravatarUrl = get(),
                         getMarkdown = get(),
                         textService = get(),
+                        fileService = get(),
                         dateFormatter = get(),
                         sshKeyImportService = get(),
                         sshCertificateParser = get(),
@@ -414,6 +418,7 @@ internal class AddItemController(
                             }
                         },
                         sendViewRouteFactory = get(),
+                        fileService = get(),
                     )
             }
             observeAddForm(
@@ -490,7 +495,9 @@ internal class AddItemController(
                     switches = switchHandlers,
                     actions = actionHandlers,
                     totpScan = totpScanHandlers,
-                    formFileDrop = model.fileDrag?.onFileDrop.takeUnless { saving },
+                    formFileDrop = model.fileDrag?.onFilesDrop
+                        ?.let { onFilesDrop -> { file: FilePickerResult -> onFilesDrop(listOf(file)) } }
+                        .takeUnless { saving },
                     itemFileDrop = fileDropHandlers.takeUnless { saving }.orEmpty(),
                     keyTargets = targets.takeUnless { saving }.orEmpty(),
                     save = model.onSave.takeUnless { saving },
@@ -871,6 +878,22 @@ internal class AddItemController(
                         fields = listOf(
                             textField("${item.id}:month", st.month, null, false, false),
                             textField("${item.id}:year", st.year, null, false, false),
+                        ),
+                        actions = listOf(AddActionSnapshot("${item.id}:pick", "", false)),
+                    )
+                }
+
+                // A full date: one text field with the stored value, and the
+                // calendar button, which opens the full-date picker.
+                is AddStateItem.Date<*> -> {
+                    val st = item.state.flow.value
+                    actionHandlers["${item.id}:pick"] = st.onClick
+                    snapshot(
+                        item.id,
+                        AddItemKind.DATE_MONTH_YEAR,
+                        title = item.label,
+                        fields = listOf(
+                            textField(item.id, st.value, null, false, false),
                         ),
                         actions = listOf(AddActionSnapshot("${item.id}:pick", "", false)),
                     )

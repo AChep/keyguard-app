@@ -53,7 +53,45 @@ public enum class NativeCryptoCapability(
     /** Native OpenPGP generation and certificate mutations support V4 and V6. */
     OPENPGP_V6_GENERATION_MUTATION(bit = 1L shl 35),
     PKCS12(bit = 1L shl 36),
+    HYBRID(bit = 1L shl 37),
+    CTAP_PRF(bit = 1L shl 38),
+
+    /** RFC 8032 Ed25519 key generation, signing, and strict verification. */
+    ED25519(bit = 1L shl 39),
+
+    /** Noise XX and XXpsk3 handshakes and transports. KKhfs also needs [ML_KEM]. */
+    NOISE(bit = 1L shl 40),
+
+    /** RFC 7748 X25519 key agreement that rejects low-order public keys. */
+    X25519(bit = 1L shl 41),
+
+    /** FIPS 203 ML-KEM-1024 key generation, encapsulation and decapsulation. */
+    ML_KEM(bit = 1L shl 42),
+
+    /** Incremental OpenPGP detached verification sessions. */
+    OPENPGP_DETACHED_VERIFY_STREAMING(bit = 1L shl 43),
+
+    /** Incremental OpenPGP message encryption and authenticated decryption. */
+    OPENPGP_MESSAGE_STREAMING(bit = 1L shl 44),
+
+    /** Bounded RFC 7468 / RFC 1421 PEM container and metadata inspection. */
+    PEM_INSPECT(bit = 1L shl 45),
+
+    /** XChaCha20-Poly1305 with a 24-byte nonce. */
+    XCHACHA20_POLY1305(bit = 1L shl 46),
+
+    /** Bitwarden account encryption v2: COSE EncStrings, DataEnvelopes and the signed account state. */
+    BITWARDEN_V2(bit = 1L shl 47),
 }
+
+internal val nativeCryptoCapabilitiesMask: Long = NativeCryptoCapability.entries
+    .fold(0L) { mask, capability -> mask or capability.bit }
+
+internal val webCryptoCapabilitiesMask: Long = nativeCryptoCapabilitiesMask and (
+    NativeCryptoCapability.OPENPGP_DETACHED_VERIFY_STREAMING.bit or
+        NativeCryptoCapability.OPENPGP_MESSAGE_STREAMING.bit or
+        NativeCryptoCapability.OPENPGP_STREAM_DRAIN.bit
+    ).inv()
 
 public object NativeCrypto {
     public const val EXPECTED_ABI_VERSION: Int = 1
@@ -76,11 +114,27 @@ public object NativeCrypto {
     public val passkeys: NativeCryptoPasskeys
         get() = NativeCryptoPasskeys
 
+    public val noise: NativeCryptoNoise
+        get() = NativeCryptoNoise
+
+    public val pem: NativeCryptoPem
+        get() = NativeCryptoPem
+
+    public val bitwarden: NativeCryptoBitwarden
+        get() = NativeCryptoBitwarden
+
     public val abiVersion: Int
         get() = client.abiVersion
 
-    internal val capabilities: Set<NativeCryptoCapability>
+    /** Operations supported by the loaded backend, after ABI validation. */
+    public val capabilities: Set<NativeCryptoCapability>
         get() = client.capabilities
+
+    internal fun requireCapability(capability: NativeCryptoCapability, operation: String) {
+        if (capability !in capabilities) {
+            throw NativeCryptoException(operation, NativeCryptoErrorCode.UNSUPPORTED_OPERATION)
+        }
+    }
 
     /** Eagerly loads the native library and verifies its ABI and required capabilities. */
     public fun ensureReady() {
@@ -96,6 +150,12 @@ public object NativeCrypto {
         operationName: String,
         operation: NativeRequestOperationProto,
     ): Int = client.callInt32(operationName, operation)
+
+    /** Calls an operation that answers with a new session handle. */
+    internal fun callHandle(
+        operationName: String,
+        operation: NativeRequestOperationProto,
+    ): Long = client.callHandle(operationName, operation)
 
     internal fun randomInt(exclusiveUpperBound: Int): Int =
         client.randomInt(exclusiveUpperBound)
@@ -136,12 +196,22 @@ public object NativeCrypto {
         operationName: String,
         operation: NativeStreamOpenOperationProto,
     ): NativeCryptoSession = client.openSession(operationName, operation)
+
+    /** Opens a session whose requests go through [call] with its handle. */
+    internal fun openHandle(
+        operationName: String,
+        operation: NativeStreamOpenOperationProto,
+    ): Long = client.openHandle(operationName, operation)
+
+    /** Releases a session [openHandle] returned. This operation is idempotent. */
+    internal fun closeHandle(handle: Long) {
+        client.streamClose(handle)
+    }
 }
 
 internal class NativeCryptoClient(
     private val bridge: NativeCryptoBridge,
-    private val requiredCapabilitiesMask: Long = NativeCryptoCapability.entries
-        .fold(0L) { mask, capability -> mask or capability.bit },
+    private val requiredCapabilitiesMask: Long = bridge.requiredCapabilitiesMask,
     private val onDiscardedOutputCleared: ((ByteArray) -> Unit)? = null,
 ) {
     private data class RuntimeInfo(
@@ -218,6 +288,14 @@ internal class NativeCryptoClient(
         operation = operationName,
         result = call(operationName, operation),
     ).value
+
+    fun callHandle(
+        operationName: String,
+        operation: NativeRequestOperationProto,
+    ): Long = requireHandle(
+        operation = operationName,
+        result = call(operationName, operation),
+    )
 
     fun randomInt(exclusiveUpperBound: Int): Int {
         ensureReady()
@@ -304,7 +382,15 @@ internal class NativeCryptoClient(
     fun openSession(
         operationName: String,
         operation: NativeStreamOpenOperationProto,
-    ): NativeCryptoSession {
+    ): NativeCryptoSession = NativeCryptoSessionImpl(
+        client = this,
+        handle = openHandle(operationName, operation),
+    )
+
+    fun openHandle(
+        operationName: String,
+        operation: NativeStreamOpenOperationProto,
+    ): Long {
         ensureReady()
         val request = encodeEnvelope(
             operation = operationName,
@@ -320,20 +406,13 @@ internal class NativeCryptoClient(
                 request.fill(0)
             }
         }
-        val handle = requireResultType<UInt64ResultProto>(
+        return requireHandle(
             operation = operationName,
             result = decodeResponse(
                 expectedOperation = operationName,
                 response = response,
                 requireResult = true,
             ),
-        ).value
-        if (handle == 0L) {
-            throw malformedResponse(operationName)
-        }
-        return NativeCryptoSessionImpl(
-            client = this,
-            handle = handle,
         )
     }
 
@@ -476,6 +555,17 @@ internal class NativeCryptoClient(
         if (result is T) return result
         clearDiscardedResult(result)
         throw malformedResponse(operation)
+    }
+
+    private fun requireHandle(
+        operation: String,
+        result: NativeResponseResultProto?,
+    ): Long {
+        val handle = requireResultType<UInt64ResultProto>(operation, result).value
+        if (handle == 0L) {
+            throw malformedResponse(operation)
+        }
+        return handle
     }
 
     private fun clearDiscardedResult(result: NativeResponseResultProto?) {

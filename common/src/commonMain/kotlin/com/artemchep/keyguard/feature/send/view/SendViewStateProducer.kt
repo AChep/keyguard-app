@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -19,8 +18,12 @@ import com.artemchep.keyguard.common.io.attempt
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.model.BarcodeImageFormat
 import com.artemchep.keyguard.common.model.DAccount
+import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.DSend
+import com.artemchep.keyguard.common.model.GlobalShortcutKey
 import com.artemchep.keyguard.common.model.LinkInfo
+import com.artemchep.keyguard.common.model.readOnly
+import com.artemchep.keyguard.common.service.cipherlink.CipherLink
 import com.artemchep.keyguard.common.service.clipboard.ClipboardService
 import com.artemchep.keyguard.common.service.download.DownloadManager
 import com.artemchep.keyguard.common.service.extract.LinkInfoExtractor
@@ -32,6 +35,7 @@ import com.artemchep.keyguard.common.usecase.DownloadAttachment
 import com.artemchep.keyguard.common.usecase.GetAccounts
 import com.artemchep.keyguard.common.usecase.GetAppIcons
 import com.artemchep.keyguard.common.usecase.GetCanWrite
+import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.common.usecase.GetCollections
 import com.artemchep.keyguard.common.usecase.GetConcealFields
 import com.artemchep.keyguard.common.usecase.GetEnvSendUrl
@@ -49,10 +53,15 @@ import com.artemchep.keyguard.feature.attachments.util.createAttachmentItem
 import com.artemchep.keyguard.feature.barcodetype.BarcodeTypeRoute
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
 import com.artemchep.keyguard.feature.favicon.FaviconUrl
+import com.artemchep.keyguard.feature.home.vault.link.cipherLinkTargetsByRemoteId
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
 import com.artemchep.keyguard.feature.home.vault.model.VaultUriIcon
 import com.artemchep.keyguard.feature.home.vault.model.Visibility
 import com.artemchep.keyguard.feature.home.vault.model.transformShapes
+import com.artemchep.keyguard.feature.home.vault.screen.content.CipherContentServices
+import com.artemchep.keyguard.feature.home.vault.screen.content.cipherContentServices
+import com.artemchep.keyguard.feature.home.vault.screen.content.navigateToCipher
+import com.artemchep.keyguard.feature.home.vault.screen.toVaultItemPresentation
 import com.artemchep.keyguard.feature.largetype.LargeTypeRoute
 import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.feature.localization.wrap
@@ -75,7 +84,9 @@ import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.icons.ChevronIcon
 import com.artemchep.keyguard.ui.icons.FaviconIcon
 import com.artemchep.keyguard.ui.icons.IconBox
+import com.artemchep.keyguard.ui.icons.KeyguardCipher
 import com.artemchep.keyguard.ui.icons.KeyguardView
+import com.artemchep.keyguard.ui.icons.icon
 import com.artemchep.keyguard.ui.markdown.MarkdownParser
 import com.artemchep.keyguard.ui.text.annotate
 import io.ktor.http.Url
@@ -85,7 +96,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.toList
 import org.koin.compose.currentKoinScope
@@ -101,6 +114,7 @@ fun sendViewScreenState(
         getAccounts = get(),
         getCanWrite = get(),
         getSends = get(),
+        getCiphers = get(),
         getCollections = get(),
         getOrganizations = get(),
         getFolders = get(),
@@ -121,6 +135,7 @@ fun sendViewScreenState(
         windowCoroutineScope = get(),
         linkInfoExtractors = get<LinkInfoExtractorRegistry>().values,
         confirmationRouteFactory = get(),
+        itemContentServices = cipherContentServices(),
         contentColor = contentColor,
         disabledContentColor = disabledContentColor,
         sendId = sendId,
@@ -141,6 +156,7 @@ fun sendViewScreenState(
     getAccounts: GetAccounts,
     getCanWrite: GetCanWrite,
     getSends: GetSends,
+    getCiphers: GetCiphers,
     getCollections: GetCollections,
     getOrganizations: GetOrganizations,
     getFolders: GetFolders,
@@ -161,6 +177,7 @@ fun sendViewScreenState(
     windowCoroutineScope: WindowCoroutineScope,
     linkInfoExtractors: List<LinkInfoExtractor<LinkInfo, LinkInfo>>,
     confirmationRouteFactory: ConfirmationRouteFactory,
+    itemContentServices: CipherContentServices,
     sendId: String,
     accountId: String,
 ) = produceScreenState(
@@ -169,6 +186,7 @@ fun sendViewScreenState(
     args = arrayOf(
         getAccounts,
         getSends,
+        getCiphers,
         getCollections,
         getOrganizations,
         getFolders,
@@ -190,6 +208,7 @@ fun sendViewScreenState(
         getAccounts = getAccounts,
         getCanWrite = getCanWrite,
         getSends = getSends,
+        getCiphers = getCiphers,
         getCollections = getCollections,
         getOrganizations = getOrganizations,
         getFolders = getFolders,
@@ -210,6 +229,7 @@ fun sendViewScreenState(
         windowCoroutineScope = windowCoroutineScope,
         linkInfoExtractors = linkInfoExtractors,
         confirmationRouteFactory = confirmationRouteFactory,
+        itemContentServices = itemContentServices,
         sendId = sendId,
         accountId = accountId,
     )
@@ -221,6 +241,7 @@ suspend fun RememberStateFlowScope.sendViewScreenStateProducer(
     getAccounts: GetAccounts,
     getCanWrite: GetCanWrite,
     getSends: GetSends,
+    getCiphers: GetCiphers,
     getCollections: GetCollections,
     getOrganizations: GetOrganizations,
     getFolders: GetFolders,
@@ -241,6 +262,7 @@ suspend fun RememberStateFlowScope.sendViewScreenStateProducer(
     windowCoroutineScope: WindowCoroutineScope,
     linkInfoExtractors: List<LinkInfoExtractor<LinkInfo, LinkInfo>>,
     confirmationRouteFactory: ConfirmationRouteFactory,
+    itemContentServices: CipherContentServices,
     sendId: String,
     accountId: String,
 ): Flow<SendViewState> {
@@ -262,6 +284,22 @@ suspend fun RememberStateFlowScope.sendViewScreenStateProducer(
         }
         .distinctUntilChanged()
     launchAutoPopSelfHandler(secretFlow)
+
+    // The items of the account: the item of an item send was copied from
+    // one of them, and the copy may link to others. Other sends need none.
+    val ciphersFlow = secretFlow
+        .map { send -> send?.item != null }
+        .distinctUntilChanged()
+        .flatMapLatest { hasItem ->
+            if (!hasItem) {
+                return@flatMapLatest flowOf(emptyList())
+            }
+            getCiphers()
+                .map { ciphers ->
+                    ciphers.filter { it.accountId == accountId }
+                }
+                .distinctUntilChanged()
+        }
 
     val sendExtraFlow = combine(
         secretFlow,
@@ -294,7 +332,7 @@ suspend fun RememberStateFlowScope.sendViewScreenStateProducer(
     interceptKeyEvents(
         // Ctrl+C: Copy the public URL
         KeyShortcut(
-            key = Key.C,
+            key = GlobalShortcutKey.C,
             isCtrlPressed = true,
         ) to secretFlow
             .map { send ->
@@ -319,7 +357,7 @@ suspend fun RememberStateFlowScope.sendViewScreenStateProducer(
             },
         // Ctrl+Shift+F: Open website
         KeyShortcut(
-            key = Key.F,
+            key = GlobalShortcutKey.F,
             isCtrlPressed = true,
             isShiftPressed = true,
         ) to secretFlow
@@ -342,7 +380,7 @@ suspend fun RememberStateFlowScope.sendViewScreenStateProducer(
             },
         // Delete: Ask to move an item to trash
         KeyShortcut(
-            key = Key.Delete,
+            key = GlobalShortcutKey.Delete,
         ) to sendExtraFlow
             .map { sendExtra ->
                 sendExtra
@@ -368,7 +406,7 @@ suspend fun RememberStateFlowScope.sendViewScreenStateProducer(
             },
         // Ctrl+Delete: Ask to delete an item
         KeyShortcut(
-            key = Key.Delete,
+            key = GlobalShortcutKey.Delete,
             isCtrlPressed = true,
         ) to sendExtraFlow
             .map { sendExtra ->
@@ -402,6 +440,7 @@ suspend fun RememberStateFlowScope.sendViewScreenStateProducer(
         getAppIcons(),
         getWebsiteIcons(),
         getCanWrite(),
+        ciphersFlow,
     ) { array ->
         val accountOrNull = array[0] as DAccount?
         val secretOrNull = array[1] as DSend?
@@ -409,6 +448,18 @@ suspend fun RememberStateFlowScope.sendViewScreenStateProducer(
         val appIcons = array[3] as Boolean
         val websiteIcons = array[4] as Boolean
         val canAddSecret = array[5] as Boolean
+        @Suppress("UNCHECKED_CAST")
+        val ciphers = array[6] as List<DSecret>
+        // The vault item that the item of an item send was copied
+        // from, if it is still in the vault.
+        val sourceOrNull = secretOrNull?.item?.itemId
+            ?.let(CipherLink::of)
+            ?.let { link ->
+                cipherLinkTargetsByRemoteId(
+                    ciphers = ciphers,
+                    accountId = accountId,
+                )[link.remoteCipherId]?.cipher
+            }
 
         val content = when {
             accountOrNull == null || secretOrNull == null -> SendViewState.Content.NotFound
@@ -431,12 +482,32 @@ suspend fun RememberStateFlowScope.sendViewScreenStateProducer(
                     null
                 }
 
-                val actions = SendUtil.actions(
+                val openItem = sourceOrNull?.let { source ->
+                    val vaultViewRouteFactory = itemContentServices.vaultViewRouteFactory
+                    // lambda
+                    {
+                        navigateToCipher(vaultViewRouteFactory, source)
+                    }
+                }
+                val itemActions = buildContextItems {
+                    if (openItem != null) {
+                        section {
+                            this += FlatItemAction(
+                                id = "send.item.open",
+                                leading = icon(Icons.Outlined.KeyguardCipher),
+                                title = Res.string.send_item_open_action.wrap(),
+                                onClick = openItem,
+                            )
+                        }
+                    }
+                }
+                val sendActions = SendUtil.actions(
                     confirmationRouteFactory = confirmationRouteFactory,
                     toolbox = toolbox,
                     sends = listOf(secretOrNull),
                     canEdit = canAddSecret,
                 )
+                val actions = buildContextItems(itemActions, sendActions) {}
                 SendViewState.Content.Cipher(
                     data = secretOrNull,
                     icon = icon,
@@ -459,24 +530,30 @@ suspend fun RememberStateFlowScope.sendViewScreenStateProducer(
                     } else {
                         null
                     },
-                    onEdit = {
-                        val route = SendAddRoute(
-                            args = SendAddRoute.Args(
-                                behavior = SendAddRoute.Args.Behavior(
-                                    // When you edit a send, you do not know what field
-                                    // user is targeting, so it's better to not show the
-                                    // keyboard automatically.
-                                    autoShowKeyboard = false,
-                                    launchEditedCipher = false,
+                    // Keyguard shows item sends, but does not change them.
+                    onEdit = if (secretOrNull.readOnly) {
+                        null
+                    } else {
+                        // lambda
+                        {
+                            val route = SendAddRoute(
+                                args = SendAddRoute.Args(
+                                    behavior = SendAddRoute.Args.Behavior(
+                                        // When you edit a send, you do not know what field
+                                        // user is targeting, so it's better to not show the
+                                        // keyboard automatically.
+                                        autoShowKeyboard = false,
+                                        launchEditedCipher = false,
+                                    ),
+                                    type = secretOrNull.type,
+                                    initialValue = secretOrNull,
                                 ),
-                                type = secretOrNull.type,
-                                initialValue = secretOrNull,
-                            ),
-                        )
-                        val intent = NavigationIntent.NavigateToRoute(route)
-                        navigate(intent)
+                            )
+                            val intent = NavigationIntent.NavigateToRoute(route)
+                            navigate(intent)
+                        }
                     },
-                    items = oh(
+                    items = sendViewItems(
                         markdownParser = markdownParser,
                         canEdit = canAddSecret,
                         contentColor = contentColor,
@@ -493,6 +570,12 @@ suspend fun RememberStateFlowScope.sendViewScreenStateProducer(
                         dateFormatter = dateFormatter,
                         account = accountOrNull,
                         send = secretOrNull,
+                        source = sourceOrNull,
+                        ciphers = ciphers,
+                        appIcons = appIcons,
+                        onOpenSource = openItem,
+                        itemContentServices = itemContentServices,
+                        linkInfoExtractors = linkInfoExtractors,
                     ).toList().transformShapes(),
                 )
             }
@@ -503,7 +586,8 @@ suspend fun RememberStateFlowScope.sendViewScreenStateProducer(
     }
 }
 
-private fun RememberStateFlowScope.oh(
+/** The rows of the detail of [send]. */
+internal fun RememberStateFlowScope.sendViewItems(
     markdownParser: MarkdownParser,
     canEdit: Boolean,
     contentColor: Color,
@@ -520,6 +604,12 @@ private fun RememberStateFlowScope.oh(
     dateFormatter: DateFormatter,
     account: DAccount,
     send: DSend,
+    source: DSecret?,
+    ciphers: List<DSecret>,
+    appIcons: Boolean,
+    onOpenSource: (() -> Unit)?,
+    itemContentServices: CipherContentServices,
+    linkInfoExtractors: List<LinkInfoExtractor<LinkInfo, LinkInfo>>,
 ) = flow<VaultViewItem> {
     if (send.disabled) {
         val model = VaultViewItem.Info(
@@ -528,6 +618,79 @@ private fun RememberStateFlowScope.oh(
             message = translate(Res.string.sends_action_disabled_note),
         )
         emit(model)
+    }
+
+    val item = send.item
+    if (item != null) {
+        // What the people the send is for see comes first, then the item
+        // it was copied from, then what is known of the send itself.
+        val itemContent = item.content
+        val content = if (itemContent != null) {
+            sendItemContentItems(
+                services = itemContentServices,
+                linkInfoExtractors = linkInfoExtractors,
+                copy = copy,
+                markdownParser = markdownParser,
+                markdown = markdown,
+                contentColor = contentColor,
+                disabledContentColor = disabledContentColor,
+                concealFields = concealFields,
+                appIcons = appIcons,
+                websiteIcons = websiteIcons,
+                account = account,
+                ciphers = ciphers,
+                sendName = send.name,
+                item = item,
+                content = itemContent,
+            ).toList()
+        } else {
+            emptyList()
+        }
+        if (content.isNotEmpty()) {
+            content.forEach { emit(it) }
+            emit(VaultViewItem.Divider(id = "item.divider.content"))
+        }
+
+        // Show the item as it is in the vault, if it is still there, or
+        // else as it was copied.
+        val presentation = (source ?: itemContent)
+            ?.toVaultItemPresentation(
+                appIcons = appIcons,
+                websiteIcons = websiteIcons,
+            )
+        if (presentation != null) {
+            val link = VaultViewItem.Link(
+                id = "item.link",
+                presentation = presentation,
+                elevation = 1.dp,
+                onClick = onOpenSource,
+            )
+            emit(link)
+        }
+        if (itemContent == null) {
+            val model = VaultViewItem.Info(
+                id = "item.unsupported",
+                name = translate(Res.string.send_item_content_unsupported),
+            )
+            emit(model)
+        }
+        if (source == null) {
+            val model = VaultViewItem.Label(
+                id = "item.missing",
+                text = AnnotatedString(translate(Res.string.send_item_source_missing)),
+            )
+            emit(model)
+        } else {
+            val copiedRevisionDate = item.itemRevisionDate
+            if (copiedRevisionDate != null && source.revisionDate > copiedRevisionDate) {
+                val model = VaultViewItem.Label(
+                    id = "item.changed",
+                    text = AnnotatedString(translate(Res.string.send_item_changed_note)),
+                )
+                emit(model)
+            }
+        }
+        emit(VaultViewItem.Divider(id = "item.divider.item"))
     }
 
     val text = send.text

@@ -7,4 +7,5 @@ internal fun BackupStoreConfig.bridgeKind(): String = when (this) {
     is BackupStoreConfig.Local -> "local"
     is BackupStoreConfig.WebDav -> "webdav"
     is BackupStoreConfig.S3 -> "s3"
+    is BackupStoreConfig.GoogleDrive -> "googledrive"
 }

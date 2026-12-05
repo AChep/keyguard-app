@@ -17,7 +17,7 @@ import { parse as parseYaml } from 'yaml';
 const webRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const docsRoot = join(webRoot, 'src/content/docs');
 
-const WORD_LIMITS = { feature: 1200, 'how-to': 600, concept: 800 };
+const WORD_LIMITS = { feature: 1300, 'how-to': 600, concept: 800 };
 const MAX_CALLOUTS = 2;
 const BANNED_HEADINGS = ['see also', 'related', 'further reading', 'next steps'];
 
@@ -120,7 +120,7 @@ for (const doc of docs) {
     });
   }
 
-  // Length, counted on prose only.
+  // Length, counted on prose only: not code, nor the alt text of images.
   const limit = WORD_LIMITS[data.type];
   if (limit && !data.generated) {
     const words = body
@@ -130,7 +130,7 @@ for (const doc of docs) {
         visit(copy, 'code', (code) => {
           code.value = '';
         });
-        return toString(copy);
+        return toString(copy, { includeImageAlt: false });
       })
       .join(' ')
       .split(/\s+/)

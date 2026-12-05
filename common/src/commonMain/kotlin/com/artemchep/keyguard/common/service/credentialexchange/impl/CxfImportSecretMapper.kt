@@ -30,6 +30,8 @@ import kotlin.time.Instant
  * - The identity-shaped credentials re-merge into ONE identity per item, which
  *   is what restores round-trip fidelity: Keyguard's own exporter splits a
  *   single identity item across those kinds.
+ * - A drivers-license becomes a driver's license of its own, and a passport a
+ *   passport of its own, beside any identity of the same item.
  * - The first note attaches to every produced request; a standalone note
  *   becomes a secure note only when nothing else was produced.
  * - Custom fields not consumed by the identity merge attach to the first
@@ -87,6 +89,8 @@ internal data class CxfGroupedCredentials(
     val totp: CxfCredential.Totp? = null,
     val creditCard: CxfCredential.CreditCard? = null,
     val identity: CxfIdentityCredentials = CxfIdentityCredentials(),
+    val driversLicense: CxfCredential.DriversLicense? = null,
+    val passport: CxfCredential.Passport? = null,
     val note: CxfCredential.Note? = null,
     val customFields: List<CxfCredential.CustomFields> = emptyList(),
     val sshKey: CxfCredential.SshKey? = null,
@@ -122,6 +126,12 @@ private class CxfCredentialGrouper {
             credential is CxfCredential.CreditCard ->
                 grouped.copy(creditCard = first(grouped.creditCard, credential))
 
+            credential is CxfCredential.DriversLicense ->
+                grouped.copy(driversLicense = first(grouped.driversLicense, credential))
+
+            credential is CxfCredential.Passport ->
+                grouped.copy(passport = first(grouped.passport, credential))
+
             credential is CxfCredential.Note ->
                 grouped.copy(note = first(grouped.note, credential))
 
@@ -147,12 +157,6 @@ private class CxfCredentialGrouper {
         is CxfCredential.Address ->
             identity.copy(address = first(identity.address, credential))
 
-        is CxfCredential.Passport ->
-            identity.copy(passport = first(identity.passport, credential))
-
-        is CxfCredential.DriversLicense ->
-            identity.copy(driversLicense = first(identity.driversLicense, credential))
-
         is CxfCredential.IdentityDocument ->
             identity.copy(identityDocument = first(identity.identityDocument, credential))
 
@@ -163,10 +167,10 @@ private class CxfCredentialGrouper {
      * Keeps one occurrence of a single-instance kind and counts the other.
      *
      * Arrival order is only the tie-break: every member of `basic-auth`,
-     * `credit-card` and the five identity-shaped kinds is optional, so
-     * `{"type":"basic-auth"}` is a conforming credential that carries nothing
-     * and a populated sibling has to win over it. Otherwise a password or a
-     * card number would vanish under
+     * `credit-card`, `drivers-license`, `passport` and the three
+     * identity-shaped kinds is optional, so `{"type":"basic-auth"}` is a
+     * conforming credential that carries nothing and a populated sibling has
+     * to win over it. Otherwise a password or a card number would vanish under
      * [ImportSkipReason.DuplicateCredential], whose contract says nothing
      * of value was lost.
      */
@@ -228,6 +232,8 @@ private class ItemBuilder(
         buildCard()?.let(requests::add)
         val identity = buildIdentity()
         identity?.request?.let(requests::add)
+        buildDriversLicense()?.let(requests::add)
+        buildPassport()?.let(requests::add)
         buildSshKey()?.let(requests::add)
         return attachLeftovers(
             requests = requests,
@@ -324,7 +330,7 @@ private class ItemBuilder(
         )
         // The post-mapping gate `buildCard` and `buildMappedLogin` have:
         // `grouped.identity.isEmpty` above only asks whether an identity-shaped
-        // credential OBJECT was present, and every member of all five of those
+        // credential OBJECT was present, and every member of all three of those
         // kinds is optional, so `{"type":"person-name"}` alone must not
         // materialise a wholly blank Identity cipher that would also mask the
         // item from the `Item` counter. The leftover custom fields survive
@@ -336,6 +342,32 @@ private class ItemBuilder(
         return BuiltIdentity(
             request = request,
             remainingCustomFields = mapImportCustomFields(imported.remainingCustomFields),
+        )
+    }
+
+    private fun buildDriversLicense(): CreateRequest? {
+        val credential = grouped.driversLicense
+        val license = credential
+            ?.let(::mapImportDriversLicense)
+            ?.takeIf { it != CreateRequest.DriversLicense() }
+            ?: return null
+        return importedRequest(DSecret.Type.DriversLicense, meta).copy(
+            title = item.title.orNullIfBlank()
+                ?: credential.fullName?.value.orNullIfBlank(),
+            driversLicense = license,
+        )
+    }
+
+    private fun buildPassport(): CreateRequest? {
+        val credential = grouped.passport
+        val passport = credential
+            ?.let(::mapImportPassport)
+            ?.takeIf { it != CreateRequest.Passport() }
+            ?: return null
+        return importedRequest(DSecret.Type.Passport, meta).copy(
+            title = item.title.orNullIfBlank()
+                ?: credential.fullName?.value.orNullIfBlank(),
+            passport = passport,
         )
     }
 

@@ -1,18 +1,18 @@
 package com.artemchep.keyguard.provider.bitwarden.mapper
 
-import androidx.compose.ui.graphics.Color
 import com.artemchep.keyguard.common.model.DOrganization
+import com.artemchep.keyguard.common.model.ArgbColor
 import com.artemchep.keyguard.common.util.RGBToHSL
 import com.artemchep.keyguard.common.util.toColorInt
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenOrganization
-import com.artemchep.keyguard.ui.icons.generateAccentColors
+import com.artemchep.keyguard.common.model.generateAccentColors
 
 fun BitwardenOrganization.toDomain(): DOrganization {
     val accentColor = run {
         val avatarColor = runCatching {
             avatarColor
                 ?.toColorInt()
-                ?.let(::Color)
+                ?.let(::ArgbColor)
                 ?.let { color ->
                     val hsl = FloatArray(3)
                     RGBToHSL(

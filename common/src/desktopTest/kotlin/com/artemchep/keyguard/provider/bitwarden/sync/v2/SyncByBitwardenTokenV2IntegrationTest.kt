@@ -1,41 +1,32 @@
 package com.artemchep.keyguard.provider.bitwarden.sync.v2
 
-import com.artemchep.keyguard.provider.bitwarden.transport.BitwardenHttpClientProvider
-import com.artemchep.keyguard.common.service.crypto.CipherEncryptor
-import com.artemchep.keyguard.common.service.logging.LogLevel
-import com.artemchep.keyguard.common.service.logging.LogRepository
-import com.artemchep.keyguard.copy.Base64ServiceJvm
-import com.artemchep.keyguard.core.store.DatabaseSyncer
+import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenMeta
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenSend
-import com.artemchep.keyguard.core.store.bitwarden.BitwardenToken
-import com.artemchep.keyguard.crypto.CipherEncryptorImpl
-import com.artemchep.keyguard.crypto.CryptoGeneratorJvm
-import com.artemchep.keyguard.crypto.NativeGpgCertificateMaterialReconciler
-import com.artemchep.keyguard.data.Database
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrImpl
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrKey
-import com.artemchep.keyguard.provider.bitwarden.crypto.appendOrganizationToken2
-import com.artemchep.keyguard.provider.bitwarden.crypto.appendProfileToken
-import com.artemchep.keyguard.provider.bitwarden.crypto.appendUserToken
+import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
+import com.artemchep.keyguard.provider.bitwarden.codec.transform
+import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenSymmetricKey
+import com.artemchep.keyguard.provider.bitwarden.crypto.FieldCrypto
+import com.artemchep.keyguard.provider.bitwarden.crypto.transformKey
 import com.artemchep.keyguard.provider.bitwarden.entity.CipherEntity
+import com.artemchep.keyguard.provider.bitwarden.entity.CipherTypeEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.CollectionEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.FolderEntity
-import com.artemchep.keyguard.provider.bitwarden.entity.OrganizationEntity
-import com.artemchep.keyguard.provider.bitwarden.entity.OrganizationUserStatusTypeEntity
-import com.artemchep.keyguard.provider.bitwarden.entity.OrganizationUserTypeEntity
-import com.artemchep.keyguard.provider.bitwarden.entity.ProfileEntity
-import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.SyncByBitwardenTokenV2Impl
+import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherRequest
 import io.ktor.http.HttpMethod
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
+@Suppress("TooManyFunctions", "LargeClass")
 class SyncByBitwardenTokenV2IntegrationTest {
     @Test
     fun `full sync orchestrates folders ciphers collections organizations and sends in one run`() = runTest {
@@ -49,7 +40,7 @@ class SyncByBitwardenTokenV2IntegrationTest {
                 keyData = organizationKey,
                 name = "Engineering",
             )
-        fixture.crypto.appendOrganizationToken2(
+        fixture.addOrganizationKey(
             id = organization.id,
             keyData = organizationKey,
         )
@@ -277,6 +268,452 @@ class SyncByBitwardenTokenV2IntegrationTest {
     }
 
     @Test
+    fun `sync stores bank accounts and still skips the types after them`() = runTest {
+        val server = UploadTestServer()
+        server.revisionDate = "rev-bank-accounts"
+        val fixture = createFullSyncFixture(server)
+        server.profile = fixture.profile
+        val preservedCipher =
+            testCipher(
+                localId = "cipher-local-preserved",
+                remoteId = "cipher-future",
+                localRevisionDate = T0,
+                remoteRevisionDate = T0,
+                attachments = emptyList(),
+            ).copy(
+                name = "Preserved Cipher",
+                notes = "Local content",
+            )
+        fixture.insertLocal(preservedCipher)
+        server.syncResponseOverride = syncResponseWithFutureType(
+            profileJson = UploadTestServer.json.encodeToString(server.profile),
+            cipherJson = UploadTestServer.json.encodeToString(
+                fixture.bankAccountEntity(remoteId = "cipher-bank"),
+            ),
+        )
+
+        fixture.sync.invoke(fixture.user).invoke()
+
+        val savedCiphers = fixture.savedCiphers().associateBy { it.service.remote?.id }
+        assertEquals(setOf("cipher-bank", "cipher-future"), savedCiphers.keys)
+        val savedBankAccount = savedCiphers.getValue("cipher-bank")
+        assertEquals(BitwardenCipher.Type.BankAccount, savedBankAccount.type)
+        assertEquals("Bank account", savedBankAccount.name)
+        assertEquals(TEST_BANK_ACCOUNT, savedBankAccount.bankAccount)
+        assertNull(savedBankAccount.service.error)
+        // A type after the bank account is still skipped.
+        assertEquals(preservedCipher, savedCiphers.getValue("cipher-future"))
+        assertTrue(
+            fixture.logRepository.messages().any { message ->
+                message.contains("unknown_cipher_types_skipped") &&
+                    message.contains("count=1") &&
+                    message.contains("cipher-future")
+            },
+        )
+    }
+
+    @Test
+    fun `an organized bank account is pushed with all of its members`() = runTest {
+        val server = UploadTestServer()
+        server.revisionDate = "rev-bank-account-1"
+        server.cipherPutAppliesRequestBody = true
+        val fixture = createFullSyncFixture(server)
+        server.profile = fixture.profile
+        server.seedCipher(fixture.bankAccountEntity(remoteId = "cipher-bank"))
+        fixture.sync.invoke(fixture.user).invoke()
+        val synced = fixture.savedCipher("cipher-bank")
+        // The user marks the item as a favorite.
+        fixture.insertLocal(synced.copy(revisionDate = T3, favorite = true))
+        server.requests.clear()
+
+        server.revisionDate = "rev-bank-account-2"
+        fixture.sync.invoke(fixture.user).invoke()
+
+        val request = server.requests.single { it.method == HttpMethod.Put }
+        assertEquals("/api/ciphers/cipher-bank", request.path)
+        val body = UploadTestServer.json.decodeFromString<CipherRequest>(request.body)
+        assertEquals(CipherTypeEntity.BankAccount, body.type)
+        assertTrue(body.favorite)
+        assertEquals(TEST_BANK_ACCOUNT, fixture.decryptBankAccount(body))
+        // The server keeps what it got, and so does the app.
+        val saved = fixture.savedCipher("cipher-bank")
+        assertNull(saved.service.error)
+        assertTrue(saved.favorite)
+        assertEquals(TEST_BANK_ACCOUNT, saved.bankAccount)
+    }
+
+    @Test
+    fun `an edited bank account is pushed with all of its members`() = runTest {
+        val server = UploadTestServer()
+        server.revisionDate = "rev-bank-account-1"
+        server.cipherPutAppliesRequestBody = true
+        val fixture = createFullSyncFixture(server)
+        server.profile = fixture.profile
+        server.seedCipher(fixture.bankAccountEntity(remoteId = "cipher-bank"))
+        fixture.sync.invoke(fixture.user).invoke()
+        val synced = fixture.savedCipher("cipher-bank")
+        // The user changes two of the members.
+        val edited = TEST_BANK_ACCOUNT.copy(pin = "9876", iban = "DE89370400440532013000")
+        fixture.insertLocal(synced.copy(revisionDate = T3, bankAccount = edited))
+        server.requests.clear()
+
+        server.revisionDate = "rev-bank-account-2"
+        fixture.sync.invoke(fixture.user).invoke()
+
+        val request = server.requests.single { it.method == HttpMethod.Put }
+        assertEquals("/api/ciphers/cipher-bank", request.path)
+        val body = UploadTestServer.json.decodeFromString<CipherRequest>(request.body)
+        assertEquals(CipherTypeEntity.BankAccount, body.type)
+        assertEquals(edited, fixture.decryptBankAccount(body))
+        val saved = fixture.savedCipher("cipher-bank")
+        assertNull(saved.service.error)
+        assertEquals(edited, saved.bankAccount)
+    }
+
+    @Test
+    fun `a new bank account is created with all of its members`() = runTest {
+        val server = UploadTestServer()
+        server.revisionDate = "rev-bank-account-new"
+        val fixture = createFullSyncFixture(server)
+        server.profile = fixture.profile
+        // A copy of a bank account: an item that the server does not have yet.
+        fixture.insertLocal(
+            BitwardenCipher(
+                accountId = ACCOUNT_ID,
+                cipherId = "cipher-local-bank",
+                revisionDate = T2,
+                service = BitwardenService(version = BitwardenService.VERSION),
+                name = "Bank account",
+                notes = null,
+                favorite = false,
+                reprompt = BitwardenCipher.RepromptType.None,
+                type = BitwardenCipher.Type.BankAccount,
+                bankAccount = TEST_BANK_ACCOUNT,
+            ),
+        )
+
+        fixture.sync.invoke(fixture.user).invoke()
+
+        val request = server.requests.single { it.method == HttpMethod.Post && it.path == "/api/ciphers/" }
+        val json = UploadTestServer.json.parseToJsonElement(request.body).jsonObject
+        assertEquals(JsonPrimitive(6), json["type"])
+        assertTrue("bankAccount" in json)
+        val body = UploadTestServer.json.decodeFromString<CipherRequest>(request.body)
+        assertEquals(TEST_BANK_ACCOUNT, fixture.decryptBankAccount(body))
+        val saved = fixture.savedCipher("cipher-created-1")
+        assertEquals("cipher-local-bank", saved.cipherId)
+        assertNull(saved.service.error)
+        assertEquals(BitwardenCipher.Type.BankAccount, saved.type)
+        assertEquals(TEST_BANK_ACCOUNT, saved.bankAccount)
+    }
+
+    @Test
+    fun `sync stores driver's licenses and still skips the types after them`() = runTest {
+        val server = UploadTestServer()
+        server.revisionDate = "rev-drivers-licenses"
+        val fixture = createFullSyncFixture(server)
+        server.profile = fixture.profile
+        val preservedCipher =
+            testCipher(
+                localId = "cipher-local-preserved",
+                remoteId = "cipher-future",
+                localRevisionDate = T0,
+                remoteRevisionDate = T0,
+                attachments = emptyList(),
+            ).copy(
+                name = "Preserved Cipher",
+                notes = "Local content",
+            )
+        fixture.insertLocal(preservedCipher)
+        server.syncResponseOverride = syncResponseWithFutureType(
+            profileJson = UploadTestServer.json.encodeToString(server.profile),
+            cipherJson = UploadTestServer.json.encodeToString(
+                fixture.driversLicenseEntity(remoteId = "cipher-license"),
+            ),
+        )
+
+        fixture.sync.invoke(fixture.user).invoke()
+
+        val savedCiphers = fixture.savedCiphers().associateBy { it.service.remote?.id }
+        assertEquals(setOf("cipher-license", "cipher-future"), savedCiphers.keys)
+        val savedDriversLicense = savedCiphers.getValue("cipher-license")
+        assertEquals(BitwardenCipher.Type.DriversLicense, savedDriversLicense.type)
+        assertEquals("Driver's license", savedDriversLicense.name)
+        assertEquals(TEST_DRIVERS_LICENSE, savedDriversLicense.driversLicense)
+        assertNull(savedDriversLicense.service.error)
+        // A type after the driver's license is still skipped.
+        assertEquals(preservedCipher, savedCiphers.getValue("cipher-future"))
+        assertTrue(
+            fixture.logRepository.messages().any { message ->
+                message.contains("unknown_cipher_types_skipped") &&
+                    message.contains("count=1") &&
+                    message.contains("cipher-future")
+            },
+        )
+    }
+
+    @Test
+    fun `an organized driver's license is pushed with all of its members`() = runTest {
+        val server = UploadTestServer()
+        server.revisionDate = "rev-drivers-license-1"
+        server.cipherPutAppliesRequestBody = true
+        val fixture = createFullSyncFixture(server)
+        server.profile = fixture.profile
+        server.seedCipher(fixture.driversLicenseEntity(remoteId = "cipher-license"))
+        fixture.sync.invoke(fixture.user).invoke()
+        val synced = fixture.savedCipher("cipher-license")
+        // The user marks the item as a favorite.
+        fixture.insertLocal(synced.copy(revisionDate = T3, favorite = true))
+        server.requests.clear()
+
+        server.revisionDate = "rev-drivers-license-2"
+        fixture.sync.invoke(fixture.user).invoke()
+
+        val request = server.requests.single { it.method == HttpMethod.Put }
+        assertEquals("/api/ciphers/cipher-license", request.path)
+        val body = UploadTestServer.json.decodeFromString<CipherRequest>(request.body)
+        assertEquals(CipherTypeEntity.DriversLicense, body.type)
+        assertTrue(body.favorite)
+        assertEquals(TEST_DRIVERS_LICENSE, fixture.decryptDriversLicense(body))
+        // The server keeps what it got, and so does the app.
+        val saved = fixture.savedCipher("cipher-license")
+        assertNull(saved.service.error)
+        assertTrue(saved.favorite)
+        assertEquals(TEST_DRIVERS_LICENSE, saved.driversLicense)
+    }
+
+    @Test
+    fun `an edited driver's license is pushed with all of its members`() = runTest {
+        val server = UploadTestServer()
+        server.revisionDate = "rev-drivers-license-1"
+        server.cipherPutAppliesRequestBody = true
+        val fixture = createFullSyncFixture(server)
+        server.profile = fixture.profile
+        server.seedCipher(fixture.driversLicenseEntity(remoteId = "cipher-license"))
+        fixture.sync.invoke(fixture.user).invoke()
+        val synced = fixture.savedCipher("cipher-license")
+        // The user changes every member, one date to a non-ISO text.
+        val edited = BitwardenCipher.DriversLicense(
+            firstName = "Jane",
+            middleName = "Ann",
+            lastName = "Roe",
+            dateOfBirth = "1990-02-03",
+            licenseNumber = "0099999",
+            issuingCountry = "CA",
+            issuingState = "ON",
+            issueDate = "03/04/2021",
+            expirationDate = "2031-04-03",
+            issuingAuthority = "ServiceOntario",
+            licenseClass = "G",
+        )
+        fixture.insertLocal(synced.copy(revisionDate = T3, driversLicense = edited))
+        server.requests.clear()
+
+        server.revisionDate = "rev-drivers-license-2"
+        fixture.sync.invoke(fixture.user).invoke()
+
+        val request = server.requests.single { it.method == HttpMethod.Put }
+        assertEquals("/api/ciphers/cipher-license", request.path)
+        val body = UploadTestServer.json.decodeFromString<CipherRequest>(request.body)
+        assertEquals(CipherTypeEntity.DriversLicense, body.type)
+        assertEquals(edited, fixture.decryptDriversLicense(body))
+        val saved = fixture.savedCipher("cipher-license")
+        assertNull(saved.service.error)
+        assertEquals(edited, saved.driversLicense)
+    }
+
+    @Test
+    fun `a new driver's license is created with all of its members`() = runTest {
+        val server = UploadTestServer()
+        server.revisionDate = "rev-drivers-license-new"
+        val fixture = createFullSyncFixture(server)
+        server.profile = fixture.profile
+        // A copy of a driver's license: an item that the server does not have yet.
+        fixture.insertLocal(
+            BitwardenCipher(
+                accountId = ACCOUNT_ID,
+                cipherId = "cipher-local-license",
+                revisionDate = T2,
+                service = BitwardenService(version = BitwardenService.VERSION),
+                name = "Driver's license",
+                notes = null,
+                favorite = false,
+                reprompt = BitwardenCipher.RepromptType.None,
+                type = BitwardenCipher.Type.DriversLicense,
+                driversLicense = TEST_DRIVERS_LICENSE,
+            ),
+        )
+
+        fixture.sync.invoke(fixture.user).invoke()
+
+        val request = server.requests.single { it.method == HttpMethod.Post && it.path == "/api/ciphers/" }
+        val json = UploadTestServer.json.parseToJsonElement(request.body).jsonObject
+        assertEquals(JsonPrimitive(7), json["type"])
+        assertTrue("driversLicense" in json)
+        val body = UploadTestServer.json.decodeFromString<CipherRequest>(request.body)
+        assertEquals(TEST_DRIVERS_LICENSE, fixture.decryptDriversLicense(body))
+        val saved = fixture.savedCipher("cipher-created-1")
+        assertEquals("cipher-local-license", saved.cipherId)
+        assertNull(saved.service.error)
+        assertEquals(BitwardenCipher.Type.DriversLicense, saved.type)
+        assertEquals(TEST_DRIVERS_LICENSE, saved.driversLicense)
+    }
+
+    @Test
+    fun `sync stores passports and still skips the types after them`() = runTest {
+        val server = UploadTestServer()
+        server.revisionDate = "rev-passports"
+        val fixture = createFullSyncFixture(server)
+        server.profile = fixture.profile
+        val preservedCipher =
+            testCipher(
+                localId = "cipher-local-preserved",
+                remoteId = "cipher-future",
+                localRevisionDate = T0,
+                remoteRevisionDate = T0,
+                attachments = emptyList(),
+            ).copy(
+                name = "Preserved Cipher",
+                notes = "Local content",
+            )
+        fixture.insertLocal(preservedCipher)
+        server.syncResponseOverride = syncResponseWithFutureType(
+            profileJson = UploadTestServer.json.encodeToString(server.profile),
+            cipherJson = UploadTestServer.json.encodeToString(
+                fixture.passportEntity(remoteId = "cipher-passport"),
+            ),
+        )
+
+        fixture.sync.invoke(fixture.user).invoke()
+
+        val savedCiphers = fixture.savedCiphers().associateBy { it.service.remote?.id }
+        assertEquals(setOf("cipher-passport", "cipher-future"), savedCiphers.keys)
+        val savedPassport = savedCiphers.getValue("cipher-passport")
+        assertEquals(BitwardenCipher.Type.Passport, savedPassport.type)
+        assertEquals("Passport", savedPassport.name)
+        assertEquals(TEST_PASSPORT, savedPassport.passport)
+        assertNull(savedPassport.service.error)
+        // A type after the passport is still skipped.
+        assertEquals(preservedCipher, savedCiphers.getValue("cipher-future"))
+        assertTrue(
+            fixture.logRepository.messages().any { message ->
+                message.contains("unknown_cipher_types_skipped") &&
+                    message.contains("count=1") &&
+                    message.contains("cipher-future")
+            },
+        )
+    }
+
+    @Test
+    fun `an organized passport is pushed with all of its members`() = runTest {
+        val server = UploadTestServer()
+        server.revisionDate = "rev-passport-1"
+        server.cipherPutAppliesRequestBody = true
+        val fixture = createFullSyncFixture(server)
+        server.profile = fixture.profile
+        server.seedCipher(fixture.passportEntity(remoteId = "cipher-passport"))
+        fixture.sync.invoke(fixture.user).invoke()
+        val synced = fixture.savedCipher("cipher-passport")
+        // The user marks the item as a favorite.
+        fixture.insertLocal(synced.copy(revisionDate = T3, favorite = true))
+        server.requests.clear()
+
+        server.revisionDate = "rev-passport-2"
+        fixture.sync.invoke(fixture.user).invoke()
+
+        val request = server.requests.single { it.method == HttpMethod.Put }
+        assertEquals("/api/ciphers/cipher-passport", request.path)
+        val body = UploadTestServer.json.decodeFromString<CipherRequest>(request.body)
+        assertEquals(CipherTypeEntity.Passport, body.type)
+        assertTrue(body.favorite)
+        assertEquals(TEST_PASSPORT, fixture.decryptPassport(body))
+        // The server keeps what it got, and so does the app.
+        val saved = fixture.savedCipher("cipher-passport")
+        assertNull(saved.service.error)
+        assertTrue(saved.favorite)
+        assertEquals(TEST_PASSPORT, saved.passport)
+    }
+
+    @Test
+    fun `an edited passport is pushed with all of its members`() = runTest {
+        val server = UploadTestServer()
+        server.revisionDate = "rev-passport-1"
+        server.cipherPutAppliesRequestBody = true
+        val fixture = createFullSyncFixture(server)
+        server.profile = fixture.profile
+        server.seedCipher(fixture.passportEntity(remoteId = "cipher-passport"))
+        fixture.sync.invoke(fixture.user).invoke()
+        val synced = fixture.savedCipher("cipher-passport")
+        // The user changes every member, one date to a non-ISO text.
+        val edited = BitwardenCipher.Passport(
+            surname = "Roe",
+            givenName = "Jane",
+            dateOfBirth = "1991-03-04",
+            sex = "F",
+            birthPlace = "Toronto",
+            nationality = "Canadian",
+            issuingCountry = "CA",
+            passportNumber = "P0975318",
+            passportType = "PD",
+            nationalIdentificationNumber = "0042",
+            issuingAuthority = "Passport Canada",
+            issueDate = "04/03/2023",
+            expirationDate = "2033-03-04",
+        )
+        fixture.insertLocal(synced.copy(revisionDate = T3, passport = edited))
+        server.requests.clear()
+
+        server.revisionDate = "rev-passport-2"
+        fixture.sync.invoke(fixture.user).invoke()
+
+        val request = server.requests.single { it.method == HttpMethod.Put }
+        assertEquals("/api/ciphers/cipher-passport", request.path)
+        val body = UploadTestServer.json.decodeFromString<CipherRequest>(request.body)
+        assertEquals(CipherTypeEntity.Passport, body.type)
+        assertEquals(edited, fixture.decryptPassport(body))
+        val saved = fixture.savedCipher("cipher-passport")
+        assertNull(saved.service.error)
+        assertEquals(edited, saved.passport)
+    }
+
+    @Test
+    fun `a new passport is created with all of its members`() = runTest {
+        val server = UploadTestServer()
+        server.revisionDate = "rev-passport-new"
+        val fixture = createFullSyncFixture(server)
+        server.profile = fixture.profile
+        // A copy of a passport: an item that the server does not have yet.
+        fixture.insertLocal(
+            BitwardenCipher(
+                accountId = ACCOUNT_ID,
+                cipherId = "cipher-local-passport",
+                revisionDate = T2,
+                service = BitwardenService(version = BitwardenService.VERSION),
+                name = "Passport",
+                notes = null,
+                favorite = false,
+                reprompt = BitwardenCipher.RepromptType.None,
+                type = BitwardenCipher.Type.Passport,
+                passport = TEST_PASSPORT,
+            ),
+        )
+
+        fixture.sync.invoke(fixture.user).invoke()
+
+        val request = server.requests.single { it.method == HttpMethod.Post && it.path == "/api/ciphers/" }
+        val json = UploadTestServer.json.parseToJsonElement(request.body).jsonObject
+        assertEquals(JsonPrimitive(8), json["type"])
+        assertTrue("passport" in json)
+        val body = UploadTestServer.json.decodeFromString<CipherRequest>(request.body)
+        assertEquals(TEST_PASSPORT, fixture.decryptPassport(body))
+        val saved = fixture.savedCipher("cipher-created-1")
+        assertEquals("cipher-local-passport", saved.cipherId)
+        assertNull(saved.service.error)
+        assertEquals(BitwardenCipher.Type.Passport, saved.type)
+        assertEquals(TEST_PASSPORT, saved.passport)
+    }
+
+    @Test
     fun `sync skips unknown send types and preserves existing local copies`() = runTest {
         val server = UploadTestServer()
         server.revisionDate = "rev-unknown-sends"
@@ -337,6 +774,105 @@ class SyncByBitwardenTokenV2IntegrationTest {
                     message.contains("total_actions=0")
             },
         )
+    }
+
+    @Test
+    fun `sync stores item sends with their item and never pushes them`() = runTest {
+        val server = UploadTestServer()
+        server.revisionDate = "rev-item-sends"
+        val fixture = createFullSyncFixture(server)
+        server.profile = fixture.profile
+        val item = sharedLogin()
+        val readable = fixture.itemSendEntity(
+            id = "send-item",
+            name = "Readable item send",
+            item = item,
+        )
+        val unreadable = fixture.itemSendEntity(
+            id = "send-item-unreadable",
+            name = "Unreadable item send",
+            item = item,
+        ).let { entity ->
+            entity.copy(
+                data = entity.data?.copy(
+                    data = JsonPrimitive("""{"format_version":99}"""),
+                ),
+            )
+        }
+        server.seedSend(readable)
+        server.seedSend(unreadable)
+
+        fixture.sync.invoke(fixture.user).invoke()
+        // A second sync finds nothing to change.
+        server.revisionDate = "rev-item-sends-2"
+        fixture.sync.invoke(fixture.user).invoke()
+
+        assertTrue(server.requests.all { it.method == HttpMethod.Get })
+        val savedSends =
+            fixture.database.sendQueries
+                .getByAccountId(ACCOUNT_ID)
+                .executeAsList()
+                .map { it.data_ }
+                .associateBy { it.service.remote?.id }
+        val savedReadable = savedSends.getValue("send-item")
+        assertEquals(BitwardenSend.Type.Item, savedReadable.type)
+        assertEquals("Readable item send", savedReadable.name)
+        assertEquals("cipher-shared", savedReadable.item?.itemId)
+        assertEquals("Shared login", savedReadable.item?.cipher?.name)
+        assertEquals("shared-password", savedReadable.item?.cipher?.login?.password)
+        val savedUnreadable = savedSends.getValue("send-item-unreadable")
+        assertEquals(BitwardenSend.Type.Item, savedUnreadable.type)
+        assertEquals("Unreadable item send", savedUnreadable.name)
+        assertEquals("cipher-shared", savedUnreadable.item?.itemId)
+        assertNull(savedUnreadable.item?.cipher)
+    }
+
+    @Test
+    fun `a locally changed item send is never pushed`() = runTest {
+        val server = UploadTestServer()
+        server.revisionDate = "rev-item-send-changed"
+        val fixture = createFullSyncFixture(server)
+        server.profile = fixture.profile
+        server.seedSend(
+            fixture.itemSendEntity(
+                id = "send-item",
+                name = "Item send",
+                item = sharedLogin(),
+            ),
+        )
+        fixture.sync.invoke(fixture.user).invoke()
+        val synced = fixture.database.sendQueries
+            .getByAccountId(ACCOUNT_ID)
+            .executeAsList()
+            .single()
+            .data_
+        // A local change makes the sync push the send.
+        val changed = synced.copy(
+            revisionDate = T1,
+            name = "Changed locally",
+        )
+        fixture.database.sendQueries.insert(
+            accountId = changed.accountId,
+            sendId = changed.sendId,
+            data = changed,
+        )
+        server.requests.clear()
+
+        server.revisionDate = "rev-item-send-changed-2"
+        // The refused push fails the sync, nothing reaches the server.
+        assertFailsWith<IllegalStateException> {
+            fixture.sync.invoke(fixture.user).invoke()
+        }
+
+        assertTrue(server.requests.all { it.method == HttpMethod.Get })
+        val saved = fixture.database.sendQueries
+            .getByAccountId(ACCOUNT_ID)
+            .executeAsList()
+            .single()
+            .data_
+        assertEquals(synced.item, saved.item)
+        // The sync tried to push the send, and the guard refused it.
+        assertTrue(saved.service.error != null)
     }
 
     @Test
@@ -420,9 +956,184 @@ class SyncByBitwardenTokenV2IntegrationTest {
     }
 }
 
+/** The bank account [TEST_BANK_ACCOUNT] of the user, as the server sends it. */
+private fun FullSyncFixture.bankAccountEntity(remoteId: String): CipherEntity =
+    testCipher(
+        localId = "cipher-local-ignored",
+        remoteId = remoteId,
+        localRevisionDate = T1,
+        remoteRevisionDate = T1,
+        attachments = emptyList(),
+    )
+        .copy(
+            name = "Bank account",
+            type = BitwardenCipher.Type.BankAccount,
+            secureNote = null,
+            bankAccount = TEST_BANK_ACCOUNT,
+            // Encrypt with the user key instead of an item key.
+            keyBase64 = null,
+        )
+        .toEncryptedCipherEntity(
+            crypto = crypto,
+            base64Service = base64Service,
+        )
+
 /**
- * A sync response with a Bitwarden Item Send (type 2) and
- * a Send of a type from the future.
+ * The decryptor of a cipher that the app sent: its item key, or the user
+ * key if it has none.
+ */
+private fun FullSyncFixture.itemDecryptor(body: CipherRequest): FieldCrypto {
+    val userCrypto = crypto.decryptor(crypto.keyring.userKey)
+    return body.key
+        ?.let { key -> BitwardenSymmetricKey.of(base64Service.decode(userCrypto.transformKey(key))) }
+        ?.let { key -> crypto.decryptor(key) }
+        ?: userCrypto
+}
+
+/** The bank account of a cipher that the app sent, decrypted. */
+private fun FullSyncFixture.decryptBankAccount(body: CipherRequest): BitwardenCipher.BankAccount {
+    val bankAccount = requireNotNull(body.bankAccount)
+    return BitwardenCipher.BankAccount(
+        bankName = bankAccount.bankName,
+        nameOnAccount = bankAccount.nameOnAccount,
+        accountType = bankAccount.accountType,
+        accountNumber = bankAccount.accountNumber,
+        routingNumber = bankAccount.routingNumber,
+        branchNumber = bankAccount.branchNumber,
+        pin = bankAccount.pin,
+        swiftCode = bankAccount.swiftCode,
+        iban = bankAccount.iban,
+        bankContactPhone = bankAccount.bankContactPhone,
+    ).transform(itemDecryptor(body))
+}
+
+/** The driver's license [TEST_DRIVERS_LICENSE] of the user, as the server sends it. */
+private fun FullSyncFixture.driversLicenseEntity(remoteId: String): CipherEntity =
+    testCipher(
+        localId = "cipher-local-ignored",
+        remoteId = remoteId,
+        localRevisionDate = T1,
+        remoteRevisionDate = T1,
+        attachments = emptyList(),
+    )
+        .copy(
+            name = "Driver's license",
+            type = BitwardenCipher.Type.DriversLicense,
+            secureNote = null,
+            driversLicense = TEST_DRIVERS_LICENSE,
+            // Encrypt with the user key instead of an item key.
+            keyBase64 = null,
+        )
+        .toEncryptedCipherEntity(
+            crypto = crypto,
+            base64Service = base64Service,
+        )
+
+/** The driver's license of a cipher that the app sent, decrypted. */
+private fun FullSyncFixture.decryptDriversLicense(body: CipherRequest): BitwardenCipher.DriversLicense {
+    val driversLicense = requireNotNull(body.driversLicense)
+    return BitwardenCipher.DriversLicense(
+        firstName = driversLicense.firstName,
+        middleName = driversLicense.middleName,
+        lastName = driversLicense.lastName,
+        dateOfBirth = driversLicense.dateOfBirth,
+        licenseNumber = driversLicense.licenseNumber,
+        issuingCountry = driversLicense.issuingCountry,
+        issuingState = driversLicense.issuingState,
+        issueDate = driversLicense.issueDate,
+        expirationDate = driversLicense.expirationDate,
+        issuingAuthority = driversLicense.issuingAuthority,
+        licenseClass = driversLicense.licenseClass,
+    ).transform(itemDecryptor(body))
+}
+
+/** The passport [TEST_PASSPORT] of the user, as the server sends it. */
+private fun FullSyncFixture.passportEntity(remoteId: String): CipherEntity =
+    testCipher(
+        localId = "cipher-local-ignored",
+        remoteId = remoteId,
+        localRevisionDate = T1,
+        remoteRevisionDate = T1,
+        attachments = emptyList(),
+    )
+        .copy(
+            name = "Passport",
+            type = BitwardenCipher.Type.Passport,
+            secureNote = null,
+            passport = TEST_PASSPORT,
+            // Encrypt with the user key instead of an item key.
+            keyBase64 = null,
+        )
+        .toEncryptedCipherEntity(
+            crypto = crypto,
+            base64Service = base64Service,
+        )
+
+/** The passport of a cipher that the app sent, decrypted. */
+private fun FullSyncFixture.decryptPassport(body: CipherRequest): BitwardenCipher.Passport {
+    val passport = requireNotNull(body.passport)
+    return BitwardenCipher.Passport(
+        surname = passport.surname,
+        givenName = passport.givenName,
+        dateOfBirth = passport.dateOfBirth,
+        sex = passport.sex,
+        birthPlace = passport.birthPlace,
+        nationality = passport.nationality,
+        issuingCountry = passport.issuingCountry,
+        passportNumber = passport.passportNumber,
+        passportType = passport.passportType,
+        nationalIdentificationNumber = passport.nationalIdentificationNumber,
+        issuingAuthority = passport.issuingAuthority,
+        issueDate = passport.issueDate,
+        expirationDate = passport.expirationDate,
+    ).transform(itemDecryptor(body))
+}
+
+/** A login that an item send copies. */
+private fun sharedLogin() = BitwardenCipher(
+    accountId = ACCOUNT_ID,
+    cipherId = "cipher-shared",
+    revisionDate = T0,
+    service = BitwardenService(),
+    name = "Shared login",
+    notes = "Shared notes",
+    favorite = false,
+    reprompt = BitwardenCipher.RepromptType.None,
+    type = BitwardenCipher.Type.Login,
+    login = BitwardenCipher.Login(
+        username = "shared-user",
+        password = "shared-password",
+        uris = emptyList(),
+    ),
+)
+
+/**
+ * A sync response with the item [cipherJson] and an item of the type after
+ * the ones the app knows.
+ */
+private fun syncResponseWithFutureType(
+    profileJson: String,
+    cipherJson: String,
+) = """
+    {
+      "profile": $profileJson,
+      "folders": [],
+      "ciphers": [
+        $cipherJson,
+        {
+          "id": "cipher-future",
+          "type": 9,
+          "revisionDate": "2024-01-01T00:00:02Z",
+          "name": "Ignored future item"
+        }
+      ],
+      "collections": [],
+      "sends": []
+    }
+""".trimIndent()
+
+/**
+ * A sync response with two Sends of types from the future.
  */
 private fun unknownSendsSyncResponse(
     profileJson: String,
@@ -436,7 +1147,7 @@ private fun unknownSendsSyncResponse(
         {
           "id": "send-unknown-new",
           "accessId": "access-send-unknown-new",
-          "type": 2,
+          "type": 998,
           "authType": 0,
           "name": "Ignored new send",
           "data": {
@@ -465,186 +1176,3 @@ private fun unknownSendsSyncResponse(
       ]
     }
 """.trimIndent()
-
-private data class FullSyncFixture(
-    val sync: SyncByBitwardenTokenV2Impl,
-    val database: Database,
-    val user: BitwardenToken,
-    val profile: ProfileEntity,
-    val crypto: BitwardenCrImpl,
-    val base64Service: Base64ServiceJvm,
-    val logRepository: CapturingLogRepository,
-) {
-    fun encryptUserString(value: String): String =
-        crypto.encoder(BitwardenCrKey.UserToken).invoke(
-            CipherEncryptor.Type.AesCbc256_HmacSha256_B64,
-            value.encodeToByteArray(),
-        )
-
-    fun encryptedCipherEntity(remoteId: String): CipherEntity =
-        testCipher(
-            localId = "cipher-local-ignored",
-            remoteId = remoteId,
-            localRevisionDate = T1,
-            remoteRevisionDate = T1,
-            attachments = emptyList(),
-        )
-            // Encrypt with the user key instead of an item key.
-            .copy(keyBase64 = null)
-            .toEncryptedCipherEntity(
-                crypto = crypto,
-                base64Service = base64Service,
-            )
-
-    fun encryptOrganizationString(
-        organizationId: String,
-        value: String,
-    ): String =
-        crypto.encoder(BitwardenCrKey.OrganizationToken(organizationId)).invoke(
-            CipherEncryptor.Type.AesCbc256_HmacSha256_B64,
-            value.encodeToByteArray(),
-        )
-
-    fun organizationEntity(
-        id: String,
-        keyData: ByteArray,
-        name: String,
-    ): OrganizationEntity =
-        OrganizationEntity(
-            id = id,
-            key =
-                crypto.encoder(BitwardenCrKey.UserToken).invoke(
-                    CipherEncryptor.Type.AesCbc256_HmacSha256_B64,
-                    keyData,
-                ),
-            privateKey = null,
-            name = name,
-            avatarColor = null,
-            status = OrganizationUserStatusTypeEntity.Confirmed,
-            type = OrganizationUserTypeEntity.User,
-            enabled = true,
-        )
-
-    fun savedUser(): BitwardenToken =
-        database.accountQueries
-            .getByAccountId(ACCOUNT_ID)
-            .executeAsOne()
-            .data_ as BitwardenToken
-}
-
-private fun createFullSyncFixture(
-    server: UploadTestServer,
-    transformUser: (BitwardenToken) -> BitwardenToken = { it },
-): FullSyncFixture {
-    val database = createUploadTestDatabase()
-    val cryptoGenerator = CryptoGeneratorJvm()
-    val base64Service = Base64ServiceJvm()
-    val cipherEncryptor = CipherEncryptorImpl(
-        cryptoGenerator = cryptoGenerator,
-        base64Service = base64Service,
-    )
-    val (createdUser, profile) = createUploadTestUserAndProfile(
-        server = server,
-        cipherEncryptor = cipherEncryptor,
-        base64Service = base64Service,
-    )
-    val user = transformUser(createdUser)
-    database.accountQueries.insert(
-        accountId = user.id,
-        data = user,
-    )
-    val logRepository = CapturingLogRepository()
-    val sync = SyncByBitwardenTokenV2Impl(
-        logRepository = logRepository,
-        cipherEncryptor = cipherEncryptor,
-        cryptoGenerator = cryptoGenerator,
-        base64Service = base64Service,
-        getPasswordStrength = UploadTestPasswordStrength,
-        json = UploadTestServer.json,
-        httpClientProvider = BitwardenHttpClientProvider { server.client },
-        db = UploadTestVaultDatabaseManager(database),
-        dbSyncer = DatabaseSyncer(cryptoGenerator),
-        pendingUploadCoordinator = UploadTestPendingUploadCoordinator(),
-        watchdog = UploadTestWatchdog,
-        markBackupAsDirty = UploadTestMarkBackupAsDirty,
-        gpgCertificateMaterialReconciler = NativeGpgCertificateMaterialReconciler,
-    )
-    val crypto =
-        BitwardenCrImpl(
-            cipherEncryptor = cipherEncryptor,
-            cryptoGenerator = cryptoGenerator,
-            base64Service = base64Service,
-        ).apply {
-            appendUserToken(
-                encKey = base64Service.decode(user.key.encryptionKeyBase64),
-                macKey = base64Service.decode(user.key.macKeyBase64),
-            )
-            appendProfileToken(
-                keyCipherText = profile.key,
-                privateKeyCipherText = profile.privateKey,
-            )
-        }
-    return FullSyncFixture(
-        sync = sync,
-        database = database,
-        user = user,
-        profile = profile,
-        crypto = crypto,
-        base64Service = base64Service,
-        logRepository = logRepository,
-    )
-}
-
-private class CapturingLogRepository : LogRepository {
-    private val lock = Any()
-
-    private val entries = mutableListOf<LogEntry>()
-
-    fun messages(): List<String> = synchronized(lock) {
-        entries.map { it.message }
-    }
-
-    override fun post(
-        tag: String,
-        message: String,
-        level: LogLevel,
-    ) {
-        record(
-            tag = tag,
-            message = message,
-            level = level,
-        )
-    }
-
-    override suspend fun add(
-        tag: String,
-        message: String,
-        level: LogLevel,
-    ) {
-        record(
-            tag = tag,
-            message = message,
-            level = level,
-        )
-    }
-
-    private fun record(
-        tag: String,
-        message: String,
-        level: LogLevel,
-    ) {
-        synchronized(lock) {
-            entries += LogEntry(
-                tag = tag,
-                message = message,
-                level = level,
-            )
-        }
-    }
-}
-
-private data class LogEntry(
-    val tag: String,
-    val message: String,
-    val level: LogLevel,
-)

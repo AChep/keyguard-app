@@ -1,15 +1,12 @@
 package com.artemchep.keyguard.apple.core
 
-import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.runtime.State
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.input.key.KeyEvent
 import com.artemchep.keyguard.feature.navigation.NavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.backpress.BackPressInterceptorHost
 import com.artemchep.keyguard.feature.navigation.keyboard.KeyEventInterceptorHost
+import com.artemchep.keyguard.feature.navigation.keyboard.KeyPress
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScopeImpl
+import com.artemchep.keyguard.feature.navigation.state.ScreenAppearance
 import com.artemchep.keyguard.platform.WindowId
 import com.artemchep.keyguard.platform.leBundleOf
 import kotlinx.coroutines.CoroutineScope
@@ -18,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.plus
@@ -39,11 +37,9 @@ internal fun Koin.newHeadlessStateFlowScope(
     name: String,
     scope: CoroutineScope,
     navigationInterceptor: ((NavigationIntent) -> Boolean)? = null,
-    // Created outside a composition on purpose — only constructing and
-    // reading `.value` is needed, neither of which requires a Recomposer.
-    // Pass a shared mutable state to let producers that read `colorScheme`
+    // Pass a shared flow to let producers that read `appearance`
     // (e.g. syntax highlighting) follow the SwiftUI appearance.
-    colorSchemeState: State<ColorScheme> = mutableStateOf(lightColorScheme()),
+    appearance: StateFlow<ScreenAppearance> = MutableStateFlow(ScreenAppearance.Light),
     instanceId: String = Uuid.random().toString(),
 ): RememberStateFlowScopeImpl {
     // The shared producers must never run their pipelines on the main thread —
@@ -71,8 +67,8 @@ internal fun Koin.newHeadlessStateFlowScope(
         json = get(),
         scope = scope,
         screen = screenId,
-        colorSchemeState = colorSchemeState,
-        windowIdState = mutableStateOf(WindowId(0L)),
+        appearance = appearance,
+        windowId = { WindowId(0L) },
         screenName = name,
         context = get(),
     )
@@ -138,5 +134,5 @@ private object NoOpBackPressInterceptorHost : BackPressInterceptorHost {
 }
 
 private object NoOpKeyEventInterceptorHost : KeyEventInterceptorHost {
-    override fun interceptKeyEvent(block: (KeyEvent) -> Boolean): () -> Unit = {}
+    override fun interceptKeyEvent(block: (KeyPress) -> Boolean): () -> Unit = {}
 }

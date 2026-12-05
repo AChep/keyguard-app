@@ -26,6 +26,7 @@ import com.artemchep.keyguard.feature.navigation.state.produceScreenState
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.icons.KeyguardCipherFilter
+import com.artemchep.keyguard.ui.icons.imageVector
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -225,7 +226,7 @@ suspend fun RememberStateFlowScope.navigationItemsSettingsStateProducer(
                     ref = ref,
                     title = metadata.title,
                     text = metadata.text,
-                    icon = filter.icon ?: metadata.icon,
+                    icon = filter.icon?.imageVector() ?: metadata.icon,
                     onAdd = {
                         updateConfig(persistedConfig) { currentConfig ->
                             currentConfig.copy(
@@ -309,7 +310,7 @@ private fun metadataOf(
                     Res.string.navigation_items_missing_filter_text
                 },
             ),
-            icon = filter?.icon ?: Icons.Outlined.KeyguardCipherFilter,
+            icon = filter?.icon?.imageVector() ?: Icons.Outlined.KeyguardCipherFilter,
             subIcon = if (filter?.icon != null) {
                 Icons.Outlined.KeyguardCipherFilter
             } else null,

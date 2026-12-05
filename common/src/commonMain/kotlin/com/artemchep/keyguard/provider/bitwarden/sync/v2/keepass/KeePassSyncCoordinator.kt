@@ -3,7 +3,9 @@ package com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass
 import app.keemobile.kotpass.database.KeePassDatabase
 import app.keemobile.kotpass.database.getEntries
 import app.keemobile.kotpass.models.Group
+import com.artemchep.keyguard.common.exception.GoogleDriveAuthorizationRequiredException
 import com.artemchep.keyguard.common.exception.KeePassDatabaseModifiedExternallyException
+import com.artemchep.keyguard.common.exception.Readable
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.throwIfCancellation
 import com.artemchep.keyguard.common.io.throwIfFatalOrCancellation
@@ -12,6 +14,7 @@ import com.artemchep.keyguard.common.service.crypto.GpgCertificateMaterialReconc
 import com.artemchep.keyguard.common.service.crypto.GpgKeyMetadataResolver
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.service.file.FileService
+import com.artemchep.keyguard.common.service.googledrive.GoogleDriveClientFactory
 import com.artemchep.keyguard.common.service.keepass.getKeePassDatabaseMetadata
 import com.artemchep.keyguard.common.service.keepass.getPublicCustomDataStringOrNull
 import com.artemchep.keyguard.common.service.keepass.getVersionString
@@ -29,6 +32,7 @@ import com.artemchep.keyguard.common.usecase.GetPasswordStrength
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenMeta
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenProfile
 import com.artemchep.keyguard.core.store.bitwarden.KeePassToken
+import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.provider.bitwarden.api.merge
 import com.artemchep.keyguard.common.util.RetryPolicy
 import com.artemchep.keyguard.common.util.retryWithPolicy
@@ -46,7 +50,10 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.strategy.KeePas
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.strategy.KeePassFolderSyncStrategy
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.upload.deleteBestEffort
+import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.res.error_google_drive_reauthorize_keepass
 import kotlinx.serialization.json.Json
+import org.jetbrains.compose.resources.getString
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -65,6 +72,7 @@ class KeePassSyncCoordinator internal constructor(
     private val stagingSpoolFactory: StagingSpoolFactory,
     private val webDavClientFactory: WebDavClientFactory? = null,
     private val s3ClientFactory: S3ClientFactory? = null,
+    private val googleDriveClientFactory: GoogleDriveClientFactory? = null,
     private val gpgCertificateMaterialReconciler: GpgCertificateMaterialReconciler,
     private val gpgKeyMetadataResolver: GpgKeyMetadataResolver? = null,
 ) {
@@ -131,14 +139,19 @@ class KeePassSyncCoordinator internal constructor(
     }
 
     private suspend fun syncOrThrow(token: KeePassToken, now: Instant) {
+        // Read the change token before the download, so it can only be
+        // older than the bytes we decode. A save by another device in
+        // between then fails the check before the write-back, or the
+        // conditional upload, and the sync starts again.
+        val metadataBefore = getDatabaseMetadata(token)
         val keePassDb = openKeePassDatabase(
             token = token,
             fileService = fileService,
             base64Service = base64Service,
             webDavClientFactory = webDavClientFactory,
             s3ClientFactory = s3ClientFactory,
+            googleDriveClientFactory = googleDriveClientFactory,
         )
-        val metadataBefore = getDatabaseMetadata(token)
         diagnostics.syncPipelineStarted()
 
         val mutator = KeePassDbMutator(keePassDb)
@@ -346,6 +359,7 @@ class KeePassSyncCoordinator internal constructor(
                 base64Service = base64Service,
                 webDavClientFactory = webDavClientFactory,
                 s3ClientFactory = s3ClientFactory,
+                googleDriveClientFactory = googleDriveClientFactory,
                 expectedMetadata = metadataAfter,
                 stagingSpoolFactory = stagingSpoolFactory,
             )
@@ -472,6 +486,7 @@ class KeePassSyncCoordinator internal constructor(
         error: Throwable,
         now: Instant,
     ) {
+        val reason = error.toSyncFailureReason()
         db.mutate(TAG) {
             val dao = it.metaQueries
             val existingMeta = dao
@@ -484,7 +499,7 @@ class KeePassSyncCoordinator internal constructor(
                 lastSyncTimestamp = existingMeta?.lastSyncTimestamp,
                 lastSyncResult = BitwardenMeta.LastSyncResult.Failure(
                     timestamp = now,
-                    reason = error.message,
+                    reason = reason,
                     // Not currently consumed for KeePass — AccountViewStateProducer
                     // surfaces the re-auth action for any Failure regardless.
                     requiresAuthentication = false,
@@ -501,6 +516,7 @@ class KeePassSyncCoordinator internal constructor(
         token = token,
         webDavClientFactory = webDavClientFactory,
         s3ClientFactory = s3ClientFactory,
+        googleDriveClientFactory = googleDriveClientFactory,
     )
 
     private fun KeePassDatabaseMetadata.formatForLog(): String =
@@ -586,6 +602,24 @@ class KeePassSyncCoordinator internal constructor(
                 }
             }
     }
+}
+
+/**
+ * The message that the account screen shows for a failed sync, in the
+ * user's language when the error has one. Only adding the database again
+ * renews the Google Drive grant of a KeePass account, so that error tells
+ * the user to do so.
+ */
+private suspend fun Throwable.toSyncFailureReason(): String? = when (this) {
+    is GoogleDriveAuthorizationRequiredException ->
+        getString(Res.string.error_google_drive_reauthorize_keepass)
+
+    is Readable -> when (val title = title) {
+        is TextHolder.Value -> title.data
+        is TextHolder.Res -> getString(title.data)
+    }
+
+    else -> message
 }
 
 typealias KeePassFileModifiedExternallyException = KeePassDatabaseModifiedExternallyException

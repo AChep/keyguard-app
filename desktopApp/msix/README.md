@@ -4,6 +4,15 @@
 by the `packageMsix` / `packageReleaseMsix` Gradle tasks (Windows only, needs the
 Windows 10/11 SDK for `makeappx.exe` and `signtool.exe`).
 
+The manifest also declares an initially disabled `KeyguardStartup` task. The app
+enables it only on request and reads its effective state through `StartupTask`.
+Its `--launch-at-login` argument keeps automatic startup separate from normal
+launcher activation. Auto-launch is unavailable before Windows build 19041:
+[`uap10` was introduced in Windows 10 version 2004](https://learn.microsoft.com/en-us/uwp/schemas/appxpackage/uapmanifestschema/element-f-application#uap10-was-introduced-in-windows-10-version-2004-100-build-19041),
+so older systems would ignore the parameter. Disabling an existing registration
+remains possible. This does not raise the application's minimum Windows version.
+Verify automatic startup on build 19041 as part of the installed-package checks.
+
 Two packages are produced from the same template:
 
 | Flavor | Output | Signed by |
@@ -53,6 +62,20 @@ Add-AppxPackage desktopApp\build\compose\binaries\main\msix\Keyguard-*.msix
 
 Remove with `Get-AppxPackage ArtemChepurnyi.Keyguard | Remove-AppxPackage`.
 
+## Command-line tool
+
+The hidden `KeyguardCli` entry registers `keyguard.exe` as a console alias.
+Keyguard's CLI settings and generated MCP config use the alias under
+`%LOCALAPPDATA%\Microsoft\WindowsApps\<package family name>`. That path
+selects the same package even when another install owns the bare command.
+
+On x64 and ARM64, install the package in a test account and check
+`keyguard.exe --version` in Command Prompt and PowerShell. With a test vault,
+approve a `keyguard run` request and check the child command's output and exit
+code. Initialize an MCP session over stdio with the generated config. Upgrade
+the package and repeat with the same config. With an old Scoop shim on
+`PATH`, check that the full path from Keyguard still launches the MSIX CLI.
+
 ## Passkey provider
 
 The package registers `Keyguard.exe --windows-passkey-provider` as a COM server.
@@ -72,6 +95,31 @@ Registration must return `prf.enabled = true` and a 32-byte `prf.results.first`.
 Sign in with that credential and the same input: its 32-byte result must match
 registration. Missing results leave browser/provider PRF interoperability
 unverified, even when the native encoder tests pass.
+
+## Browser connector
+
+Browsers may start a program inside a package only through an execution alias.
+The package declares `keyguard-browser-host.exe` for `app\resources\keyguard-browser-host.exe`,
+and `keyguard browsers` points the native messaging manifests at
+`%LOCALAPPDATA%\Microsoft\WindowsApps\keyguard-browser-host.exe`. The alias keeps
+its path across updates.
+
+Store and sideload packages declare the same alias, and only one installed package
+can own it (Settings > Apps > Advanced app settings > App execution aliases).
+Browsers start that package's connector. The other package's `keyguard browsers`
+reports its connectors as needing repair, and `install` fails with `host_missing`,
+until the alias is switched to it there.
+
+Removing a package runs no Keyguard code: its manifests and registry keys stay and
+point at the removed alias. Another build's install, or its repair at startup,
+rewrites them.
+
+To check a build, install it, turn on the browser extension in Keyguard, and pair
+Chrome, Edge and Firefox. Then install a newer version: the connectors must keep
+working without a repair. Then turn on WebSocket in Keyguard, set the extension's
+**Connection** to **WebSocket**, select **Pair over WebSocket** in Keyguard, and pair Edge and Chrome over it,
+confirming the code in both: the packaged app's agent must accept them, with no
+firewall prompt.
 
 ## Assets
 

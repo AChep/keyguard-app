@@ -1,6 +1,8 @@
 package com.artemchep.keyguard.feature.home.settings
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -26,6 +28,12 @@ import com.artemchep.keyguard.feature.home.settings.component.settingAboutAppPro
 import com.artemchep.keyguard.feature.home.settings.component.settingAboutTeamProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingAboutTelegramProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingAppIconsProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingAppUpdateDelayProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingAppUpdateLevelProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingApprovalPromptSamplesProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingAttachmentsOfflineAllProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingAttachmentsOfflineMaxSizeProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingAttachmentsOfflineNetworkProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingAutofillBlockUriProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingAutofillCopyTotpProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingAutofillDefaultMatchDetectionProvider
@@ -51,6 +59,9 @@ import com.artemchep.keyguard.feature.home.settings.component.settingClipboardAu
 import com.artemchep.keyguard.feature.home.settings.component.settingClipboardAutoRefreshProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingClipboardNotificationSettingsProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingCloseToTrayProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingNetworkProxyProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingStartInBackgroundProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingLaunchAtLoginProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingColorAccentProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingColorSchemeProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingConcealFieldsProvider
@@ -78,6 +89,8 @@ import com.artemchep.keyguard.feature.home.settings.component.settingGpgAgentSet
 import com.artemchep.keyguard.feature.home.settings.component.settingGpgKeyserverAutoRefreshProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingGpgKeyserverProtocolProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingGpgKeyserverRefreshIntervalProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingAgentHistoryRetentionProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingGeneratorHistoryRetentionProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingGpgKeyserverSearchProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingGpgKeyserverUrlProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingEnvironmentsCreateProvider
@@ -94,9 +107,21 @@ import com.artemchep.keyguard.feature.home.settings.component.settingCliProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingCliSettingsProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingCliSetupProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingCliHistoryProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingBrowserExtensionApprovalTimeoutProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingBrowserExtensionApprovalWindowProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingBrowserExtensionConnectorsProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingBrowserExtensionHistoryProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingBrowserExtensionPairingsProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingBrowserExtensionProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingBrowserExtensionSettingsProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingBrowserExtensionStoresProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingBrowserExtensionWebSocketPairingProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingBrowserExtensionWebSocketProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingEnvironmentsHistoryProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingEnvironmentsMcpHistoryProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingEnvironmentsProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingPlaintextDotEnvScanProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingPlaintextSshKeyScanProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingGpgSettingsProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingGravatarProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingHibpApiTokenProvider
@@ -108,6 +133,7 @@ import com.artemchep.keyguard.feature.home.settings.component.settingLicensePurc
 import com.artemchep.keyguard.feature.home.settings.component.settingLocalizationProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingLogsProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingMarkdownProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingMasterKdfProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingMasterPasswordProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingMinimizeOnCopyProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingNavAnimationProvider
@@ -140,6 +166,7 @@ import com.artemchep.keyguard.feature.home.settings.component.settingSshAgentHis
 import com.artemchep.keyguard.feature.home.settings.component.settingSshAgentLocalStorageInfoProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingSshAgentProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingSshAgentSetupProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingAppLinkProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingSshSettingsProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingSubscriptionsDebug
 import com.artemchep.keyguard.feature.home.settings.component.settingSubscriptionsPlayStoreProvider
@@ -165,11 +192,12 @@ import com.artemchep.keyguard.feature.home.settings.component.settingWriteAccess
 import com.artemchep.keyguard.feature.home.settings.component.settingFido2UnlockProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingYubiKeyUnlockProvider
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
+import com.artemchep.keyguard.ui.rememberListScreenState
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
+import com.artemchep.keyguard.ui.focus.ListFocus
 import com.artemchep.keyguard.ui.skeleton.SkeletonItem
 import com.artemchep.keyguard.ui.toolbar.LargeToolbar
-import com.artemchep.keyguard.ui.toolbar.util.ToolbarBehavior
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -202,6 +230,7 @@ object Setting {
     const val COLOR_SCHEME_EXPRESSIVE = "color_scheme_expressive"
     const val COLOR_ACCENT = "color_accent"
     const val MASTER_PASSWORD = "master_password"
+    const val MASTER_KDF = "master_kdf"
     const val PERMISSION_DETAILS = "permission_details" // screen
     const val PERMISSION_OTHER = "permission_other"
     const val PERMISSION_CAMERA = "permission_camera"
@@ -228,6 +257,7 @@ object Setting {
     const val REQUIRE_MASTER_PASSWORD = "require_master_password"
     const val EMIT_MESSAGE = "emit_message"
     const val EMIT_TOTP = "emit_totp"
+    const val APPROVAL_PROMPT_SAMPLES = "approval_prompt_samples"
     const val AUTOTYPE_SPEED = "autotype_speed"
     const val FEEDBACK_APP = "feedback_app"
     const val REDDIT = "reddit"
@@ -240,6 +270,8 @@ object Setting {
     const val ABOUT_APP_BUILD_DATE = "about_app_build_date"
     const val ABOUT_APP_BUILD_REF = "about_app_build_ref"
     const val ABOUT_APP_CHANGELOG = "about_app_changelog"
+    const val APP_UPDATE_LEVEL = "app_update_level"
+    const val APP_UPDATE_DELAY = "app_update_delay"
     const val ABOUT_TEAM = "about_team"
     const val EXPERIMENTAL = "experimental"
     const val LAUNCH_APP_PICKER = "launch_app_picker"
@@ -249,9 +281,14 @@ object Setting {
     const val FEATURES_OVERVIEW = "features_overview"
     const val URL_OVERRIDE = "url_override"
     const val WEBDAV_TRANSACTIONS = "webdav_transactions"
+    const val ATTACHMENTS_OFFLINE_ALL = "attachments_offline_all"
+    const val ATTACHMENTS_OFFLINE_MAX_SIZE = "attachments_offline_max_size"
+    const val ATTACHMENTS_OFFLINE_NETWORK = "attachments_offline_network"
+    const val NETWORK_PROXY = "network_proxy"
     const val KEYBOARD_SHORTCUTS = "keyboard_shortcuts"
     const val CONNECTED_APPS = "connected_apps"
     const val SSH_SETTINGS = "ssh_settings"
+    const val APP_LINK = "app_link"
     const val SSH_AGENT = "ssh_agent"
     const val SSH_AGENT_APPROVAL_WINDOW = "ssh_agent_approval_window"
     const val SSH_AGENT_APPROVAL_TIMEOUT = "ssh_agent_approval_timeout"
@@ -268,7 +305,19 @@ object Setting {
     const val CLI_APPROVAL_TIMEOUT = "cli_approval_timeout"
     const val CLI_SETUP = "cli_setup"
     const val CLI_HISTORY = "cli_history"
+    const val BROWSER_EXTENSION_SETTINGS = "browser_extension_settings"
+    const val BROWSER_EXTENSION = "browser_extension"
+    const val BROWSER_EXTENSION_STORES = "browser_extension_stores"
+    const val BROWSER_EXTENSION_APPROVAL_WINDOW = "browser_extension_approval_window"
+    const val BROWSER_EXTENSION_APPROVAL_TIMEOUT = "browser_extension_approval_timeout"
+    const val BROWSER_EXTENSION_CONNECTORS = "browser_extension_connectors"
+    const val BROWSER_EXTENSION_WEBSOCKET = "browser_extension_websocket"
+    const val BROWSER_EXTENSION_WEBSOCKET_PAIRING = "browser_extension_websocket_pairing"
+    const val BROWSER_EXTENSION_PAIRINGS = "browser_extension_pairings"
+    const val BROWSER_EXTENSION_HISTORY = "browser_extension_history"
     const val ENVIRONMENTS = "environments"
+    const val PLAINTEXT_SSH_KEY_SCAN = "plaintext_ssh_key_scan"
+    const val PLAINTEXT_DOTENV_SCAN = "plaintext_dotenv_scan"
     const val ENVIRONMENTS_MCP_SETTINGS = "environments_mcp_settings"
     const val ENVIRONMENTS_MCP_APPROVAL_WINDOW = "environments_mcp_approval_window"
     const val ENVIRONMENTS_MCP_APPROVAL_TIMEOUT = "environments_mcp_approval_timeout"
@@ -294,6 +343,8 @@ object Setting {
     const val GPG_KEYSERVER_PROTOCOL = "gpg_keyserver_protocol"
     const val GPG_KEYSERVER_AUTO_REFRESH = "gpg_keyserver_auto_refresh"
     const val GPG_KEYSERVER_REFRESH_INTERVAL = "gpg_keyserver_refresh_interval"
+    const val AGENT_HISTORY_RETENTION = "agent_history_retention"
+    const val GENERATOR_HISTORY_RETENTION = "generator_history_retention"
     const val RATE_APP = "rate_app"
     const val CONCEAL = "conceal"
     const val MARKDOWN = "markdown"
@@ -302,6 +353,8 @@ object Setting {
     const val TWO_PANEL_LAYOUT_LANDSCAPE = "two_panel_layout_landscape"
     const val TWO_PANEL_LAYOUT_PORTRAIT = "two_panel_layout_portrait"
     const val USE_EXTERNAL_BROWSER = "use_external_browser"
+    const val LAUNCH_AT_LOGIN = "launch_at_login"
+    const val START_IN_BACKGROUND = "start_in_background"
     const val CLOSE_TO_TRAY = "close_to_tray"
     const val MINIMIZE_ON_COPY = "minimize_on_copy"
     const val UI_SCALE = "ui_scale"
@@ -357,6 +410,7 @@ val hub = mapOf<String, (Scope) -> SettingComponent>(
     Setting.COLOR_SCHEME_EXPRESSIVE to ::settingThemeExpressiveProvider,
     Setting.COLOR_ACCENT to ::settingColorAccentProvider,
     Setting.MASTER_PASSWORD to ::settingMasterPasswordProvider,
+    Setting.MASTER_KDF to ::settingMasterKdfProvider,
     Setting.PERMISSION_DETAILS to ::settingPermissionDetailsProvider,
     Setting.PERMISSION_OTHER to ::settingPermissionOtherProvider,
     Setting.PERMISSION_CAMERA to ::settingPermissionCameraProvider,
@@ -383,12 +437,15 @@ val hub = mapOf<String, (Scope) -> SettingComponent>(
     Setting.REQUIRE_MASTER_PASSWORD to ::settingRequireMasterPasswordProvider,
     Setting.EMIT_MESSAGE to ::settingEmitMessageProvider,
     Setting.EMIT_TOTP to ::settingEmitTotpProvider,
+    Setting.APPROVAL_PROMPT_SAMPLES to ::settingApprovalPromptSamplesProvider,
     Setting.AUTOTYPE_SPEED to ::settingAutotypeSpeedProvider,
     Setting.FEEDBACK_APP to ::settingFeedbackAppProvider,
     Setting.ABOUT_APP to ::settingAboutAppProvider,
     Setting.ABOUT_APP_BUILD_DATE to ::settingAboutAppBuildDateProvider,
     Setting.ABOUT_APP_BUILD_REF to ::settingAboutAppBuildRefProvider,
     Setting.ABOUT_APP_CHANGELOG to ::settingAboutAppChangelogProvider,
+    Setting.APP_UPDATE_LEVEL to ::settingAppUpdateLevelProvider,
+    Setting.APP_UPDATE_DELAY to ::settingAppUpdateDelayProvider,
     Setting.ABOUT_TEAM to ::settingAboutTeamProvider,
     Setting.REDDIT to ::settingAboutTelegramProvider,
     Setting.CROWDIN to ::settingLocalizationProvider,
@@ -404,9 +461,14 @@ val hub = mapOf<String, (Scope) -> SettingComponent>(
     Setting.FEATURES_OVERVIEW to ::settingFeaturesOverviewProvider,
     Setting.URL_OVERRIDE to ::settingUrlOverrideProvider,
     Setting.WEBDAV_TRANSACTIONS to ::settingWebDavTransactionsProvider,
+    Setting.ATTACHMENTS_OFFLINE_ALL to ::settingAttachmentsOfflineAllProvider,
+    Setting.ATTACHMENTS_OFFLINE_MAX_SIZE to ::settingAttachmentsOfflineMaxSizeProvider,
+    Setting.ATTACHMENTS_OFFLINE_NETWORK to ::settingAttachmentsOfflineNetworkProvider,
+    Setting.NETWORK_PROXY to ::settingNetworkProxyProvider,
     Setting.KEYBOARD_SHORTCUTS to ::settingKeyboardShortcutsProvider,
     Setting.CONNECTED_APPS to ::settingConnectedAppsProvider,
     Setting.SSH_SETTINGS to ::settingSshSettingsProvider,
+    Setting.APP_LINK to ::settingAppLinkProvider,
     Setting.SSH_AGENT to ::settingSshAgentProvider,
     Setting.SSH_AGENT_APPROVAL_WINDOW to ::settingSshAgentApprovalWindowProvider,
     Setting.SSH_AGENT_APPROVAL_TIMEOUT to ::settingSshAgentApprovalTimeoutProvider,
@@ -423,7 +485,19 @@ val hub = mapOf<String, (Scope) -> SettingComponent>(
     Setting.CLI_APPROVAL_TIMEOUT to ::settingCliApprovalTimeoutProvider,
     Setting.CLI_SETUP to ::settingCliSetupProvider,
     Setting.CLI_HISTORY to ::settingCliHistoryProvider,
+    Setting.BROWSER_EXTENSION_SETTINGS to ::settingBrowserExtensionSettingsProvider,
+    Setting.BROWSER_EXTENSION to ::settingBrowserExtensionProvider,
+    Setting.BROWSER_EXTENSION_STORES to ::settingBrowserExtensionStoresProvider,
+    Setting.BROWSER_EXTENSION_APPROVAL_WINDOW to ::settingBrowserExtensionApprovalWindowProvider,
+    Setting.BROWSER_EXTENSION_APPROVAL_TIMEOUT to ::settingBrowserExtensionApprovalTimeoutProvider,
+    Setting.BROWSER_EXTENSION_CONNECTORS to ::settingBrowserExtensionConnectorsProvider,
+    Setting.BROWSER_EXTENSION_WEBSOCKET to ::settingBrowserExtensionWebSocketProvider,
+    Setting.BROWSER_EXTENSION_WEBSOCKET_PAIRING to ::settingBrowserExtensionWebSocketPairingProvider,
+    Setting.BROWSER_EXTENSION_PAIRINGS to ::settingBrowserExtensionPairingsProvider,
+    Setting.BROWSER_EXTENSION_HISTORY to ::settingBrowserExtensionHistoryProvider,
     Setting.ENVIRONMENTS to ::settingEnvironmentsProvider,
+    Setting.PLAINTEXT_SSH_KEY_SCAN to ::settingPlaintextSshKeyScanProvider,
+    Setting.PLAINTEXT_DOTENV_SCAN to ::settingPlaintextDotEnvScanProvider,
     Setting.ENVIRONMENTS_MCP_SETTINGS to ::settingEnvironmentsMcpSettingsProvider,
     Setting.ENVIRONMENTS_MCP_APPROVAL_WINDOW to ::settingEnvironmentsMcpApprovalWindowProvider,
     Setting.ENVIRONMENTS_MCP_APPROVAL_TIMEOUT to ::settingEnvironmentsMcpApprovalTimeoutProvider,
@@ -449,6 +523,8 @@ val hub = mapOf<String, (Scope) -> SettingComponent>(
     Setting.GPG_KEYSERVER_PROTOCOL to ::settingGpgKeyserverProtocolProvider,
     Setting.GPG_KEYSERVER_AUTO_REFRESH to ::settingGpgKeyserverAutoRefreshProvider,
     Setting.GPG_KEYSERVER_REFRESH_INTERVAL to ::settingGpgKeyserverRefreshIntervalProvider,
+    Setting.AGENT_HISTORY_RETENTION to ::settingAgentHistoryRetentionProvider,
+    Setting.GENERATOR_HISTORY_RETENTION to ::settingGeneratorHistoryRetentionProvider,
     Setting.RATE_APP to ::settingRateAppProvider,
     Setting.DIVIDER to ::settingSectionProvider,
     Setting.CONCEAL to ::settingConcealFieldsProvider,
@@ -459,6 +535,8 @@ val hub = mapOf<String, (Scope) -> SettingComponent>(
     Setting.TWO_PANEL_LAYOUT_PORTRAIT to ::settingTwoPanelLayoutPortraitProvider,
     Setting.USE_EXTERNAL_BROWSER to ::settingUseExternalBrowserProvider,
     Setting.CLOSE_TO_TRAY to ::settingCloseToTrayProvider,
+    Setting.START_IN_BACKGROUND to ::settingStartInBackgroundProvider,
+    Setting.LAUNCH_AT_LOGIN to ::settingLaunchAtLoginProvider,
     Setting.MINIMIZE_ON_COPY to ::settingMinimizeOnCopyProvider,
     Setting.UI_SCALE to ::settingUiScaleProvider,
     Setting.APP_ICONS to ::settingAppIconsProvider,
@@ -589,7 +667,15 @@ fun SettingPaneContent2(
     title: String,
     state: SettingPaneState,
 ) {
-    val scrollBehavior = ToolbarBehavior.behavior()
+    val listKeys = remember(state.list) {
+        val list = (state.list as? Loadable.Ok)?.value
+        list?.map { it.compositeKey }.orEmpty()
+    }
+    // The pane opens in Loading, so its rows come later.
+    val (listState, scrollBehavior, focus) = rememberListScreenState(
+        listKeys = listKeys,
+        focusFirstOnEnter = true,
+    )
     ScaffoldLazyColumn(
         modifier = Modifier
             .nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -606,6 +692,8 @@ fun SettingPaneContent2(
                 scrollBehavior = scrollBehavior,
             )
         },
+        listModifier = focus.listModifier,
+        listState = listState,
     ) {
         when (val contentState = state.list) {
             is Loadable.Loading -> {
@@ -622,25 +710,40 @@ fun SettingPaneContent2(
                     }
                 }
 
-                itemsIndexed(
-                    items = list,
-                    key = { _, model -> model.compositeKey },
-                ) { index, model ->
-                    val shapeState = getShapeState(
-                        list,
-                        index,
-                        predicate = { item, _ ->
-                            item.groupKey == model.groupKey &&
-                                    item.itemKey != "divider"
-                        },
-                    )
-                    CompositionLocalProvider(
-                        LocalSettingItemArgs provides model.args,
-                        LocalSettingItemShape provides shapeState,
-                    ) {
-                        model.content?.invoke()
-                    }
-                }
+                settingPaneItems(
+                    list = list,
+                    focus = focus,
+                )
+            }
+        }
+    }
+}
+
+private fun LazyListScope.settingPaneItems(
+    list: List<SettingPaneState.Component>,
+    focus: ListFocus,
+) {
+    itemsIndexed(
+        items = list,
+        key = { _, model -> model.compositeKey },
+    ) { index, model ->
+        val shapeState = getShapeState(
+            list,
+            index,
+            predicate = { item, _ ->
+                item.groupKey == model.groupKey &&
+                        item.itemKey != "divider"
+            },
+        )
+        // A column stacks the content like a lazy item does.
+        Column(
+            modifier = focus.target(model.compositeKey),
+        ) {
+            CompositionLocalProvider(
+                LocalSettingItemArgs provides model.args,
+                LocalSettingItemShape provides shapeState,
+            ) {
+                model.content?.invoke()
             }
         }
     }

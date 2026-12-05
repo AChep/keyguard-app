@@ -2,26 +2,21 @@ package com.artemchep.keyguard.provider.bitwarden.entity.request
 
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrCta
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrKey
-import com.artemchep.keyguard.provider.bitwarden.crypto.SymmetricCryptoKey2
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
-import com.artemchep.keyguard.test.testBitwardenCr
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
 
 class CipherAttachmentCreateRequestTest {
     @Test
-    fun `personal cipher attachment request encrypts metadata and uses upload size`() {
+    fun `personal cipher attachment request copies metadata and uses upload size`() {
         val request = CipherAttachmentCreateRequest.of(
             cipher = createCipher(),
             attachment = createAttachment(),
-            itemCrypto = createItemCrypto(),
         )
 
-        assertEquals("enc:2:attachment-key", request.key)
-        assertEquals("enc:2:AGENTS.pdf", request.fileName)
+        assertEquals("attachment-key", request.key)
+        assertEquals("AGENTS.pdf", request.fileName)
         assertEquals(321L, request.fileSize)
         assertEquals(false, request.adminRequest)
         assertEquals(ATTACHMENT_TEST_INSTANT, request.lastKnownRevisionDate)
@@ -34,11 +29,10 @@ class CipherAttachmentCreateRequestTest {
                 organizationId = "org-1",
             ),
             attachment = createAttachment(),
-            itemCrypto = createItemCrypto(),
         )
 
-        assertEquals("enc:2:attachment-key", request.key)
-        assertEquals("enc:2:AGENTS.pdf", request.fileName)
+        assertEquals("attachment-key", request.key)
+        assertEquals("AGENTS.pdf", request.fileName)
         assertEquals(321L, request.fileSize)
         assertEquals(false, request.adminRequest)
         assertEquals(ATTACHMENT_TEST_INSTANT, request.lastKnownRevisionDate)
@@ -82,23 +76,4 @@ private fun createAttachment() = BitwardenCipher.Attachment.Local(
     ),
 )
 
-private fun createItemCrypto(): BitwardenCrCta = fakeBitwardenCr.cta(
-    env = BitwardenCrCta.BitwardenCrCtaEnv(
-        key = BitwardenCrKey.CryptoKey(
-            symmetricCryptoKey = SymmetricCryptoKey2(
-                data = "cipher-key".toByteArray(),
-            ),
-        ),
-    ),
-    mode = BitwardenCrCta.Mode.ENCRYPT,
-)
-
 private val ATTACHMENT_TEST_INSTANT = Instant.parse("2024-01-01T00:00:00Z")
-
-private val fakeBitwardenCr = testBitwardenCr(
-    encoder = {
-        { type, data ->
-            "enc:${type.type}:${String(data)}"
-        }
-    },
-)

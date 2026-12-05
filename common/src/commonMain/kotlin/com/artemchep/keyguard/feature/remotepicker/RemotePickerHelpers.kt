@@ -2,9 +2,15 @@ package com.artemchep.keyguard.feature.remotepicker
 
 import arrow.core.Either
 import com.artemchep.keyguard.common.model.Loadable
+import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.res.webdav_picker_filename_exists
+import com.artemchep.keyguard.res.webdav_picker_filename_extension
+import com.artemchep.keyguard.res.webdav_picker_filename_invalid
+import com.artemchep.keyguard.res.webdav_picker_filename_required
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.transformLatest
+import org.jetbrains.compose.resources.StringResource
 
 internal fun remotePickerExistingNames(
     items: List<RemotePickerState.Item>,
@@ -51,6 +57,21 @@ internal fun validateRemotePickerFileName(
 
         else -> null
     }
+}
+
+/** The message of a file name error, with its format arguments. */
+internal fun RemotePickerState.FileNameError.messageRes(): Pair<StringResource, Array<Any>> = when (this) {
+    RemotePickerState.FileNameError.Required ->
+        Res.string.webdav_picker_filename_required to emptyArray()
+
+    RemotePickerState.FileNameError.Invalid ->
+        Res.string.webdav_picker_filename_invalid to emptyArray()
+
+    RemotePickerState.FileNameError.ExtensionRequired ->
+        Res.string.webdav_picker_filename_extension to arrayOf(KEEPASS_DATABASE_EXTENSION)
+
+    RemotePickerState.FileNameError.AlreadyExists ->
+        Res.string.webdav_picker_filename_exists to emptyArray()
 }
 
 internal fun isRemotePickerFileSelectable(

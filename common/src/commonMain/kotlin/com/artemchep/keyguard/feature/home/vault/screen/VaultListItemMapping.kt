@@ -11,7 +11,7 @@ import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.io.toIO
 import com.artemchep.keyguard.common.model.DOrganization
 import com.artemchep.keyguard.common.model.DSecret
-import com.artemchep.keyguard.common.model.iconImageVector
+import com.artemchep.keyguard.ui.icons.iconImageVector
 import com.artemchep.keyguard.common.model.login
 import com.artemchep.keyguard.common.model.password
 import com.artemchep.keyguard.common.model.passwordRevisionDate
@@ -36,6 +36,7 @@ import com.artemchep.keyguard.ui.concealedText
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.flow.StateFlow
+import com.artemchep.keyguard.ui.theme.toColor
 
 suspend fun DSecret.toVaultListItem(
     copy: CopyText,
@@ -69,8 +70,8 @@ suspend fun DSecret.toVaultListItem(
     return VaultItem2.Item(
         id = id,
         source = this,
-        accentLight = accentLight,
-        accentDark = accentDark,
+        accentLight = accentLight.toColor(),
+        accentDark = accentDark.toColor(),
         accountId = accountId,
         groupId = groupId,
         revisionDate = revisionDate,
@@ -244,6 +245,44 @@ internal fun DSecret.buildVaultItemCopyActions(
         ),
     )
 
+    DSecret.Type.BankAccount -> listOfNotNull(
+        copy.FlatItemAction(
+            id = "vaultList.item.copyAccountNumber",
+            title = Res.string.copy_account_number.wrap(),
+            value = bankAccount?.accountNumber.takeUnless { reprompt },
+            hidden = concealFields,
+        ),
+        copy.FlatItemAction(
+            id = "vaultList.item.copyRoutingNumber",
+            title = Res.string.copy_routing_number.wrap(),
+            value = bankAccount?.routingNumber,
+        ),
+        copy.FlatItemAction(
+            id = "vaultList.item.copyIban",
+            title = Res.string.copy_iban.wrap(),
+            value = bankAccount?.iban.takeUnless { reprompt },
+            hidden = concealFields,
+        ),
+    )
+
+    DSecret.Type.DriversLicense -> listOfNotNull(
+        copy.FlatItemAction(
+            id = "vaultList.item.copyLicenseNumber",
+            title = Res.string.copy_license_number.wrap(),
+            value = driversLicense?.licenseNumber.takeUnless { reprompt },
+            hidden = concealFields,
+        ),
+    )
+
+    DSecret.Type.Passport -> listOfNotNull(
+        copy.FlatItemAction(
+            id = "vaultList.item.copyPassportNumber",
+            title = Res.string.copy_passport_number.wrap(),
+            value = passport?.passportNumber.takeUnless { reprompt },
+            hidden = concealFields,
+        ),
+    )
+
     else -> emptyList()
 }
 
@@ -271,9 +310,62 @@ private fun DSecret.vaultItemText(): String = when (type) {
     DSecret.Type.Identity -> identity?.firstName.orEmpty()
     DSecret.Type.SecureNote -> if (reprompt) concealedText() else notes
     DSecret.Type.SshKey -> sshKey?.fingerprint.orEmpty()
+    DSecret.Type.BankAccount -> bankAccount?.bankName.orEmpty()
+    DSecret.Type.DriversLicense -> driversLicense?.let(::driversLicenseText).orEmpty()
+    DSecret.Type.Passport -> passport?.let(::passportText).orEmpty()
     DSecret.Type.GpgKey -> gpgKey?.fingerprint.orEmpty()
-    DSecret.Type.Environment -> ""
-    DSecret.Type.None -> ""
+    DSecret.Type.Environment,
+    DSecret.Type.None,
+    -> ""
+}
+
+/**
+ * The subtitle of a driver's license, as Bitwarden shows it: the first and
+ * last name, then the issuing state, such as "Jane Doe, CA".
+ */
+private fun driversLicenseText(
+    driversLicense: DSecret.DriversLicense,
+): String = holderAndIssuerText(
+    names = listOf(
+        driversLicense.firstName,
+        driversLicense.lastName,
+    ),
+    issuer = driversLicense.issuingState,
+)
+
+/**
+ * The subtitle of a passport: the given name and surname, then the
+ * issuing country, such as "Fixture Holder, NL".
+ */
+private fun passportText(
+    passport: DSecret.Passport,
+): String = holderAndIssuerText(
+    names = listOf(
+        passport.givenName,
+        passport.surname,
+    ),
+    issuer = passport.issuingCountry,
+)
+
+/**
+ * The [names] of the holder of a document joined by a space, then its
+ * [issuer]; blank parts are left out.
+ */
+private fun holderAndIssuerText(
+    names: List<String?>,
+    issuer: String?,
+): String {
+    val name = names
+        .filterNotNull()
+        .map(String::trim)
+        .filter(String::isNotEmpty)
+        .joinToString(separator = " ")
+    val issuerText = issuer
+        ?.trim()
+        .orEmpty()
+    return listOf(name, issuerText)
+        .filter(String::isNotEmpty)
+        .joinToString(separator = ", ")
 }
 
 fun DSecret.toVaultItemIcon(

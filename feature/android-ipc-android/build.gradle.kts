@@ -20,6 +20,10 @@ android {
     }
 }
 
+composeCompiler {
+    stabilityConfigurationFiles.add(layout.settingsDirectory.file("config/compose/stability.conf"))
+}
+
 dependencies {
     implementation(project(":common"))
     implementation(project(":feature:android-ipc-presentation"))

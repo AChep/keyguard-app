@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 
 class Kg2LicenseKeyDecoderTest {
     private val decoder = Kg2LicenseKeyDecoder(
-        signatureVerifier = EcdsaP256LicenseSignatureVerifier(),
+        signatureVerifier = platformLicenseSignatureVerifier(),
         publicKeysById = testPublicKeysById,
     )
     private val parserOnlyDecoder = Kg2LicenseKeyDecoder(

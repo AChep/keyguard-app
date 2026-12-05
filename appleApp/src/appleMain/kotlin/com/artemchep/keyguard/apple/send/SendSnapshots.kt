@@ -2,16 +2,17 @@ package com.artemchep.keyguard.apple.send
 
 import com.artemchep.keyguard.common.model.DSend
 import com.artemchep.keyguard.feature.send.view.SendViewState
-import com.artemchep.keyguard.apple.KeyguardCore
 import com.artemchep.keyguard.apple.model.VaultActionSnapshot
 import com.artemchep.keyguard.apple.model.VaultFilterItemSnapshot
 import com.artemchep.keyguard.apple.model.VaultItemSnapshot
 import com.artemchep.keyguard.apple.model.VaultListItemKind
+import com.artemchep.keyguard.apple.model.TotpFieldSnapshot
 import com.artemchep.keyguard.apple.model.VaultSortItemSnapshot
 
 /**
  * For [VaultListItemKind.ITEM] rows [secretId] + [accountId] identify the Send so the detail pane can observe it
- * via [KeyguardCore.makeSendDetailSession].
+ * via [KeyguardSendCore.makeSendDetailSession]. [typeIcon] is the name of the [DSend.Type] of the Send, as in
+ * [SendDetailSnapshot.typeIcon].
  */
 data class SendListItemSnapshot(
     val id: String,
@@ -20,6 +21,7 @@ data class SendListItemSnapshot(
     val accountId: String?,
     val title: String,
     val text: String?,
+    val typeIcon: String?,
 )
 
 data class SendListSnapshot(
@@ -84,12 +86,13 @@ data class SendListSnapshot(
     }
 }
 /**
- * Projects the shared [SendViewState]. [typeIcon] is the [DSend.Type] name (None / File / Text).
+ * Projects the shared [SendViewState]. [typeIcon] is the [DSend.Type] name (None / File / Text / Item).
  * [canCopy] / [canShare] / [canEdit] gate the header primary actions [SendDetailSession.sendCopy] /
  * [SendDetailSession.sendShare] / [SendDetailSession.sendEdit]; [actions] are the extra context-menu actions routed by
  * [SendDetailSession.invokeAction].
  */
 data class SendDetailSnapshot(
+    val sendId: String,
     val title: String,
     val typeIcon: String,
     val canCopy: Boolean,
@@ -102,6 +105,7 @@ data class SendDetailSnapshot(
 ) {
     companion object {
         val empty = SendDetailSnapshot(
+            sendId = "",
             title = "",
             typeIcon = "None",
             canCopy = false,
@@ -114,3 +118,9 @@ data class SendDetailSnapshot(
         )
     }
 }
+
+/** Live badges keyed by row id; [sendId] prevents displaying a previous Send's codes. */
+data class SendDetailTotpSnapshot(
+    val sendId: String,
+    val states: Map<String, TotpFieldSnapshot>,
+)

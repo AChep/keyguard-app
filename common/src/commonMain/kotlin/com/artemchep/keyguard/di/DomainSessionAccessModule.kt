@@ -11,6 +11,8 @@ import com.artemchep.keyguard.common.service.session.BackupRunnerSessionAccess
 import com.artemchep.keyguard.common.service.session.CliAgentSessionAccess
 import com.artemchep.keyguard.common.service.session.GpgAgentSessionAccess
 import com.artemchep.keyguard.common.service.session.GpgAgentSessionDependencies
+import com.artemchep.keyguard.common.service.session.NetworkProxySessionAccess
+import com.artemchep.keyguard.common.service.session.OfflineAttachmentSessionAccess
 import com.artemchep.keyguard.common.service.session.PendingUsageHistorySessionAccess
 import com.artemchep.keyguard.common.service.session.SshAgentSessionAccess
 import com.artemchep.keyguard.common.service.session.SshAgentSessionDependencies
@@ -32,6 +34,7 @@ import com.artemchep.keyguard.common.usecase.impl.WatchtowerPasswordPwned
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerPasswordStrength
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerSshCertificateUnusable
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerSshKeyStrength
+import com.artemchep.keyguard.common.usecase.impl.WatchtowerTwoFaUnusable
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerUnsecureWebsite
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerWeakGpgKey
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerWebsitePwned
@@ -48,9 +51,13 @@ class DomainSessionAccessModule {
                         notificationsWorker = get(),
                         exposedAccountSyncer = get(),
                         sshAgentPublicKeySyncer = get(),
+                        urlBlockExposedSyncer = get(),
                         gpgPublicKeySyncer = get(),
                         gpgKeyserverRefreshWorker = get(),
+                        historyRetentionWorker = get(),
                         licenseSyncer = get(),
+                        appLinkWorker = get(),
+                        offlineAttachmentReconciler = get(),
                     )
                 }
             }
@@ -67,11 +74,17 @@ class DomainSessionAccessModule {
         single<VaultLicenseSessionAccess> {
             VaultLicenseSessionAccess { key -> key.session.resolve { get() } }
         }
+        single<NetworkProxySessionAccess> {
+            NetworkProxySessionAccess { key -> key.session.resolve { get() } }
+        }
         single<BitwardenAttachmentSessionAccess> {
             BitwardenAttachmentSessionAccess { key -> key.session.resolve { get() } }
         }
         single<AttachmentSessionAccess> {
             AttachmentSessionAccess { key -> key.session.resolve { get() } }
+        }
+        single<OfflineAttachmentSessionAccess> {
+            OfflineAttachmentSessionAccess { key -> key.session.resolve { get() } }
         }
         single<BackupConfigSessionAccess> {
             BackupConfigSessionAccess { key -> key.session.resolve { get() } }
@@ -125,6 +138,7 @@ class DomainSessionAccessModule {
                             get<WatchtowerPasswordStrength>(),
                             get<WatchtowerSshKeyStrength>(),
                             get<WatchtowerSshCertificateUnusable>(),
+                            get<WatchtowerTwoFaUnusable>(),
                             get<WatchtowerGpgKeyUnusable>(),
                             get<WatchtowerWeakGpgKey>(),
                             get<WatchtowerGpgKeyPublishing>(),

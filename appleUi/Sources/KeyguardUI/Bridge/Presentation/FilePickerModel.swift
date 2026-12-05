@@ -18,18 +18,18 @@ final class FilePickerModel {
     func start() {
         guard !started else { return }
         started = true
-        core.setAddDatePickerRequestHandler { [weak self] request in
+        core.addItem.setAddDatePickerRequestHandler { [weak self] request in
             Task { @MainActor [weak self] in
                 self?.pendingDatePicker = PendingDatePicker(request)
             }
         }
-        core.setConfirmationFilePickerRequestHandler { [weak self] request in
+        core.dialogs.setConfirmationFilePickerRequestHandler { [weak self] request in
             Task { @MainActor [weak self] in
                 self?.session.presentFilePicker(
                     for: request,
                     resolve: { [weak self] requestId, uri, name, size, _ in
                         Task { @MainActor [weak self] in
-                            self?.core.resolveConfirmationFilePicker(
+                            self?.core.dialogs.resolveConfirmationFilePicker(
                                 requestId: requestId,
                                 uri: uri,
                                 name: name,
@@ -39,7 +39,7 @@ final class FilePickerModel {
                     },
                     cancel: { [weak self] requestId in
                         Task { @MainActor [weak self] in
-                            self?.core.cancelConfirmationFilePicker(requestId: requestId)
+                            self?.core.dialogs.cancelConfirmationFilePicker(requestId: requestId)
                         }
                     }
                 )
@@ -54,7 +54,7 @@ final class FilePickerModel {
     func resolveDatePicker(requestId: String, year: Int32, month: Int32, day: Int32, hour: Int32, minute: Int32) {
         guard let pending = pendingDatePicker, pending.request.requestId == requestId else { return }
         pendingDatePicker = nil
-        core.resolveAddDatePicker(
+        core.addItem.resolveAddDatePicker(
             requestId: pending.request.requestId,
             year: year,
             month: month,
@@ -67,7 +67,7 @@ final class FilePickerModel {
     func cancelDatePicker() {
         guard let pending = pendingDatePicker else { return }
         pendingDatePicker = nil
-        core.cancelAddDatePicker(requestId: pending.request.requestId)
+        core.addItem.cancelAddDatePicker(requestId: pending.request.requestId)
     }
 
 }

@@ -7,7 +7,7 @@ import androidx.core.graphics.createBitmap
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.model.BarcodeImageRequest
-import com.artemchep.keyguard.common.usecase.GetBarcodeImage
+import com.artemchep.keyguard.feature.barcodetype.GetBarcodeImage
 import com.artemchep.keyguard.util.encode
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.Dispatchers

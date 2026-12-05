@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.SearchOff
@@ -24,8 +23,8 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -42,6 +41,7 @@ import com.artemchep.keyguard.feature.home.vault.component.surfaceColorAtElevati
 import com.artemchep.keyguard.feature.home.vault.model.VaultItemIcon
 import com.artemchep.keyguard.feature.localization.textResource
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
+import com.artemchep.keyguard.ui.rememberListScreenState
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.Avatar
@@ -53,19 +53,24 @@ import com.artemchep.keyguard.ui.FlatItemLayout
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.OptionallyKeepScreenOnEffect
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
+import com.artemchep.keyguard.ui.focus.ListFocus
 import com.artemchep.keyguard.ui.shimmer.shimmer
 import com.artemchep.keyguard.ui.skeleton.SkeletonText
 import com.artemchep.keyguard.ui.text.AutoSizeText
 import com.artemchep.keyguard.ui.theme.combineAlpha
 import com.artemchep.keyguard.ui.toolbar.LargeToolbar
-import com.artemchep.keyguard.ui.toolbar.util.ToolbarBehavior
 import com.artemchep.keyguard.ui.tooltip.Tooltip
 import org.jetbrains.compose.resources.stringResource
+
+private const val EDIT_FOCUS_KEY = "toolbar.edit"
+
+private const val OPTIONS_FOCUS_KEY = "toolbar.options"
 
 @Composable
 fun VaultViewScreen(
     itemId: String,
     accountId: String,
+    focusFirstField: Boolean = false,
 ) {
     OptionallyKeepScreenOnEffect()
 
@@ -79,24 +84,38 @@ fun VaultViewScreen(
     )
     VaultViewScreenContent(
         state = state,
+        focusFirstField = focusFirstField,
     )
 }
 
+/**
+ * The item of the [state]. Arrow keys move between its fields, and Up
+ * from the top field enters the toolbar. In keyboard input mode the
+ * item focuses the field or the toolbar button its entry focused last,
+ * such as when a screen opened on top of it closes. With nothing focused
+ * yet, [focusFirstField] focuses its first field once the field shows.
+ *
+ * The scroll position and the toolbar state are kept while the entry
+ * of the item is alive. A new entry starts at the top.
+ */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun VaultViewScreenContent(
     state: VaultViewState,
+    focusFirstField: Boolean = false,
 ) {
-    val listState = rememberSaveable(
-        0,
-        saver = LazyListState.Saver,
-    ) {
-        LazyListState(
-            firstVisibleItemIndex = 0,
-            firstVisibleItemScrollOffset = 0,
-        )
+    // Empty while the item loads: its skeleton
+    // takes no focus and saves no scroll position.
+    val listKeys = remember(state.content) {
+        (state.content as? VaultViewState.Content.Cipher)
+            ?.items
+            ?.map { it.id }
+            .orEmpty()
     }
-    val scrollBehavior = ToolbarBehavior.behavior()
+    val (listState, scrollBehavior, focus) = rememberListScreenState(
+        listKeys = listKeys,
+        focusFirstOnEnter = focusFirstField,
+    )
     ScaffoldLazyColumn(
         modifier = Modifier
             .nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -115,6 +134,7 @@ fun VaultViewScreenContent(
                 actions = {
                     VaultViewTitleActions(
                         state = state,
+                        focus = focus,
                     )
                 },
                 scrollBehavior = scrollBehavior,
@@ -148,7 +168,11 @@ fun VaultViewScreenContent(
                 )
             }
         },
+        listModifier = focus.listModifier,
         listState = listState,
+        contentFocus = focus.rememberScaffoldContentFocus(
+            topBar = true,
+        ),
     ) {
         when (state.content) {
             is VaultViewState.Content.Loading -> {
@@ -230,8 +254,8 @@ fun VaultViewScreenContent(
                     key = { model -> model.id },
                 ) { model ->
                     VaultViewItem(
-                        modifier = Modifier,
-                        // .animateItemPlacement(),
+                        // Each renderer puts it on its root.
+                        modifier = focus.target(model.id),
                         item = model,
                     )
                 }
@@ -353,14 +377,21 @@ private fun VaultViewTitle(
     Spacer(modifier = Modifier.width(8.dp))
 }
 
+/**
+ * The actions of a loaded item. Closing a screen that Edit or
+ * the options opened focuses the button again, see [ListFocus.target].
+ */
 @Composable
 private fun RowScope.VaultViewTitleActions(
     state: VaultViewState,
+    focus: ListFocus,
 ) {
     val content = state.content as? VaultViewState.Content.Cipher
         ?: return
     VaultViewCipherTitleActions(
         state = content,
+        editModifier = focus.target(EDIT_FOCUS_KEY, inList = false),
+        optionsModifier = focus.target(OPTIONS_FOCUS_KEY, inList = false),
     )
 }
 

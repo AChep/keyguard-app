@@ -4,7 +4,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +16,7 @@ import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.material.icons.outlined.GppBad
 import androidx.compose.material.icons.outlined.GppGood
 import androidx.compose.material.icons.outlined.GppMaybe
+import androidx.compose.material.icons.outlined.PhonelinkLock
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -24,15 +24,12 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
@@ -48,10 +45,12 @@ import com.artemchep.keyguard.res.client_certificate_empty_title
 import com.artemchep.keyguard.res.client_certificate_expired
 import com.artemchep.keyguard.res.client_certificate_file_types
 import com.artemchep.keyguard.res.client_certificate_issuer
+import com.artemchep.keyguard.res.client_certificate_system_choose
 import com.artemchep.keyguard.res.client_certificate_unsaved
 import com.artemchep.keyguard.res.expires
 import com.artemchep.keyguard.res.valid_from
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
+import com.artemchep.keyguard.ui.icons.ShapedIcon
 import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.theme.combineAlpha
 import com.artemchep.keyguard.ui.theme.ok
@@ -61,8 +60,6 @@ import com.artemchep.keyguard.ui.theme.onWarningContainer
 import com.artemchep.keyguard.ui.theme.warning
 import com.artemchep.keyguard.ui.theme.warningContainer
 import org.jetbrains.compose.resources.stringResource
-
-private val ClientCertificateIconSize = 56.dp
 
 private const val CLIENT_CERTIFICATE_TRACK_ALPHA = 0.24f
 
@@ -98,7 +95,7 @@ fun ClientCertificateHeader(
             Row(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                ClientCertificateIcon(
+                ShapedIcon(
                     icon = appearance.icon,
                     containerColor = appearance.container,
                     contentColor = appearance.onContainer,
@@ -245,6 +242,9 @@ private fun ClientCertificateDate(
 @Composable
 fun ClientCertificateEmptyCard(
     onAdd: (() -> Unit)?,
+    /** Offers the certificates of the system too. */
+    systemStore: Boolean,
+    onChooseSystem: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -259,7 +259,7 @@ fun ClientCertificateEmptyCard(
                 vertical = 20.dp,
             ),
     ) {
-        ClientCertificateIcon(
+        ShapedIcon(
             icon = Icons.Outlined.Shield,
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -302,6 +302,29 @@ fun ClientCertificateEmptyCard(
                 .combineAlpha(MediumEmphasisAlpha),
             textAlign = TextAlign.Center,
         )
+        if (systemStore) ClientCertificateChooseSystemButton(onClick = onChooseSystem)
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ClientCertificateChooseSystemButton(
+    onClick: (() -> Unit)?,
+) {
+    OutlinedButton(
+        modifier = Modifier
+            .padding(top = 12.dp)
+            .fillMaxWidth(),
+        shapes = ButtonDefaults.shapes(),
+        enabled = onClick != null,
+        onClick = {
+            onClick?.invoke()
+        },
+    ) {
+        ClientCertificateButtonContent(
+            icon = Icons.Outlined.PhonelinkLock,
+            text = stringResource(Res.string.client_certificate_system_choose),
+        )
     }
 }
 
@@ -319,50 +342,31 @@ private fun ClientCertificateAddButton(
             onClick?.invoke()
         },
     ) {
-        Icon(
-            modifier = Modifier
-                .size(ButtonDefaults.IconSize),
-            imageVector = Icons.Outlined.FileOpen,
-            contentDescription = null,
-        )
-        Spacer(
-            modifier = Modifier
-                .size(ButtonDefaults.IconSpacing),
-        )
-        Text(
+        ClientCertificateButtonContent(
+            icon = Icons.Outlined.FileOpen,
             text = stringResource(Res.string.client_certificate_add),
         )
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ClientCertificateIcon(
+private fun ClientCertificateButtonContent(
     icon: ImageVector,
-    containerColor: Color,
-    contentColor: Color,
+    text: String,
 ) {
-    val container by animateColorAsState(
-        targetValue = containerColor,
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-    )
-    val content by animateColorAsState(
-        targetValue = contentColor,
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-    )
-    Box(
+    Icon(
         modifier = Modifier
-            .size(ClientCertificateIconSize)
-            .clip(MaterialShapes.Cookie9Sided.toShape())
-            .background(container),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = content,
-        )
-    }
+            .size(ButtonDefaults.IconSize),
+        imageVector = icon,
+        contentDescription = null,
+    )
+    Spacer(
+        modifier = Modifier
+            .size(ButtonDefaults.IconSpacing),
+    )
+    Text(
+        text = text,
+    )
 }
 
 private data class ClientCertificateAppearance(

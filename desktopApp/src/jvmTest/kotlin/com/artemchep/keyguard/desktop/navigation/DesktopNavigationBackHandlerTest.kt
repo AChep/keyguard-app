@@ -17,9 +17,7 @@ import androidx.compose.ui.awt.ComposeWindow
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
-import com.artemchep.keyguard.feature.navigation.BackHandler
-import com.artemchep.keyguard.feature.navigation.NavigationController
-import com.artemchep.keyguard.feature.navigation.NavigationIntent
+import com.artemchep.keyguard.feature.navigation.NavigationHost
 import com.artemchep.keyguard.ui.LeMOdelBottomSheet
 import java.awt.Component
 import java.awt.Container
@@ -32,28 +30,28 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.flowOf
 import org.junit.Assume.assumeFalse
 
 @OptIn(ExperimentalComposeUiApi::class)
 class DesktopNavigationBackHandlerTest {
     @Test
+    @Suppress("LongMethod") // Keep the draft, popup disposal and subsequent Back assertions in one scenario.
     fun `Escape dismisses the preview and preserves the editor draft`() {
         var previewVisible by mutableStateOf(false)
-        var previewReady = false
+        var previewReady by mutableStateOf(false)
+        var popupDisposalSettled = false
         var renderedDraft = ""
         var editDraft: (String) -> Unit = {}
         var editorVisible by mutableStateOf(true)
-        val handler = BackHandler()
+        val host = NavigationHost()
         var pops = 0
-        handler.register(controller {
+        host.registerBackTarget(canPop = { editorVisible }) {
             pops++
             editorVisible = false
-        }, emptyList()) { editorVisible }
+        }
 
-        withWindow(handler) {
+        withWindow(host) {
+            PopupDisposalEffect(previewReady) { popupDisposalSettled = it }
             if (editorVisible) {
                 var draft by remember { mutableStateOf("search default") }
                 SideEffect {
@@ -81,13 +79,13 @@ class DesktopNavigationBackHandlerTest {
                 editDraft("Distinct name\n# Unsaved note")
                 previewVisible = true
             }
-            awaitCondition { previewReady }
+            awaitCondition { previewReady && !popupDisposalSettled }
             // Recompose the editor after the popup has registered.
             onEdt { editDraft("Updated name\n# Unsaved note") }
             awaitCondition { renderedDraft.startsWith("Updated name") }
 
             window.pressKey()
-            awaitCondition { !previewReady }
+            awaitCondition { !previewReady && popupDisposalSettled }
             onEdt {
                 assertFalse(previewVisible)
                 assertTrue(editorVisible)
@@ -107,14 +105,36 @@ class DesktopNavigationBackHandlerTest {
     }
 
     @Test
+    fun `modified Escape keeps a text-only sheet open`() {
+        val host = NavigationHost()
+        var visible by mutableStateOf(true)
+        var ready = false
+        withWindow(host) {
+            LeMOdelBottomSheet(visible = visible, onDismissRequest = { visible = false }) {
+                Text("Preview")
+                LaunchedEffect(Unit) {
+                    withFrameNanos { }
+                    ready = true
+                }
+            }
+        }.use { window ->
+            awaitCondition { ready }
+            window.pressKey(modifiers = InputEvent.SHIFT_DOWN_MASK)
+            onEdt { assertTrue(visible) }
+            window.pressKey()
+            awaitCondition { !visible }
+        }
+    }
+
+    @Test
     fun `nested popups dismiss one layer per Escape`() {
-        val handler = BackHandler()
+        val host = NavigationHost()
         var pops = 0
         var outerVisible by mutableStateOf(true)
         var innerVisible by mutableStateOf(true)
         var innerReady = false
-        handler.register(controller { pops++ }, emptyList()) { true }
-        withWindow(handler) {
+        host.registerBackTarget(canPop = { true }) { pops++ }
+        withWindow(host) {
             if (outerVisible) {
                 Popup(
                     onDismissRequest = { outerVisible = false },
@@ -152,11 +172,11 @@ class DesktopNavigationBackHandlerTest {
 
     @Test
     fun `modified Escape other keys and consumed shortcuts do not navigate`() {
-        val handler = BackHandler()
+        val host = NavigationHost()
         var pops = 0
         var consumeShortcut = false
-        handler.register(controller { pops++ }, emptyList()) { true }
-        withWindow(handler, onKeyEvent = { consumeShortcut }) { Text("Editor") }.use { window ->
+        host.registerBackTarget(canPop = { true }) { pops++ }
+        withWindow(host, onKeyEvent = { consumeShortcut }) { Text("Editor") }.use { window ->
             for (modifier in listOf(
                 InputEvent.CTRL_DOWN_MASK,
                 InputEvent.META_DOWN_MASK,
@@ -180,17 +200,22 @@ class DesktopNavigationBackHandlerTest {
         }
     }
 
-    private fun controller(onBack: () -> Unit) = object : NavigationController {
-        override val scope = CoroutineScope(Dispatchers.Unconfined)
-        override fun canPop() = flowOf(true)
-        override fun queue(intent: NavigationIntent) {
-            assertEquals(NavigationIntent.Pop, intent)
-            onBack()
+    @Composable
+    private fun PopupDisposalEffect(contentReady: Boolean, onSettled: (Boolean) -> Unit) {
+        LaunchedEffect(contentReady) {
+            onSettled(false)
+            if (!contentReady) {
+                // The sheet has separate content and scrim popup compositions. Content
+                // disposal alone does not mean the scrim's Back handler is gone yet.
+                withFrameNanos { }
+                withFrameNanos { }
+                onSettled(true)
+            }
         }
     }
 
     private fun withWindow(
-        handler: BackHandler,
+        host: NavigationHost,
         onKeyEvent: (KeyEvent) -> Boolean = { false },
         content: @Composable () -> Unit,
     ): TestWindow {
@@ -200,7 +225,7 @@ class DesktopNavigationBackHandlerTest {
             ComposeWindow().apply {
                 setSize(640, 480)
                 setContent(onKeyEvent = onKeyEvent) {
-                    DesktopNavigationBackHandler(handler)
+                    DesktopNavigationBackHandler(host)
                     MaterialTheme {
                         Column { content() }
                     }

@@ -18,6 +18,13 @@ jobs:
           - runner: ubuntu-24.04-arm
             arch: aarch64
             rust-target: aarch64-unknown-linux-gnu
+    env:
+      # Google Drive sign-in. Without these, the app hides Google Drive.
+      ORG_GRADLE_PROJECT_googleDriveDesktopClientId: ${{ secrets.GOOGLE_DRIVE_DESKTOP_CLIENT_ID }}
+      ORG_GRADLE_PROJECT_googleDriveDesktopClientSecret: ${{ secrets.GOOGLE_DRIVE_DESKTOP_CLIENT_SECRET }}
+      # Google's file picker, which opens databases that Keyguard did not create.
+      ORG_GRADLE_PROJECT_googleDrivePickerApiKey: ${{ secrets.GOOGLE_DRIVE_PICKER_API_KEY }}
+      ORG_GRADLE_PROJECT_googleDrivePickerAppId: ${{ secrets.GOOGLE_DRIVE_PICKER_APP_ID }}
     steps:
       - name: "Checkout"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -63,7 +70,7 @@ jobs:
           python3 scripts/verify_native_bundle.py desktop "$RUNNER_TEMP/keyguard-tarball" \
             --platform linux --arch "$LINUX_ARCH"
       - name: 'Upload .tar'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: app-linux-${{ matrix.arch }}
           path: ${{ steps.linux-package.outputs.tarball }}
@@ -76,7 +83,7 @@ jobs:
           arch: ${{ matrix.arch }}
           version: ${{ steps.linux-package.outputs.version }}
       - name: 'Upload .flatpak'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: app-linux-flatpak-${{ matrix.arch }}
           path: ${{ steps.flatpak.outputs.path }}

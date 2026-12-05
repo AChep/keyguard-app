@@ -18,6 +18,12 @@ data class BitwardenProfile(
     val description: String? = null,
     val keyBase64: String,
     val privateKeyBase64: String,
+    /**
+     * The version of the signed security state of the account, or `null` for
+     * an account that predates account encryption v2. Once trusted it never
+     * decreases, see `BitwardenKeyring.sealsOwnCiphers`.
+     */
+    val securityVersion: Long? = null,
     val culture: String = "",
     val email: String,
     /** `null` if the email can not be verified */

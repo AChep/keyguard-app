@@ -1,8 +1,5 @@
 package com.artemchep.keyguard.common.model
 
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
-
 enum class AppColors(
     val title: String,
     val key: String,
@@ -24,5 +21,5 @@ enum class AppColors(
     ORANGE("Orange", "orange", -0x6800),
     DEEP_ORANGE("Deep orange", "deep_orange", -0xa8de),
     BROWN("Brown", "brown", -0x86aab8),
-    GRAY("Gray", "gray", Color.Gray.toArgb()),
+    GRAY("Gray", "gray", 0xFF888888.toInt()),
 }

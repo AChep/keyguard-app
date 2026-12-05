@@ -5,7 +5,7 @@ section: autofill
 type: concept
 order: 20
 platforms: [android, wear-os, linux, macos, windows]
-related: [passkey-provider, credential-exchange, troubleshoot-autofill]
+related: [passkey-provider, browser-extension, credential-exchange, troubleshoot-autofill]
 ---
 
 A passkey signs you in to a website or app without a password. It's a
@@ -39,8 +39,9 @@ public key.
 
 ## What Keyguard stores
 
-For each passkey, Keyguard stores the private key, credential ID, RP ID, user
-handle, username, display name, creation date and signature counter. Every new
+For each passkey, Keyguard stores the private key and its algorithm, credential
+ID, RP ID, user handle, username, display name, creation date and signature
+counter. Every new
 passkey created by Keyguard also has a PRF secret. The site keeps only
 the public key and the credential ID.
 
@@ -71,6 +72,8 @@ store it in the fields that KeePassXC uses.
   Windows 11 updates.
 - **Use in apps and browsers.** Keyguard can answer passkey requests from the
   system. See [Use Keyguard as a passkey provider](/docs/passkey-provider/).
+  In desktop browsers, the [browser extension](/docs/browser-extension/#use-passkeys)
+  answers them.
 - **Transfer.** [Export your vault](/docs/export/) and
   [Credential Exchange](/docs/credential-exchange/) both carry passkeys and
   their PRF secrets with their items.

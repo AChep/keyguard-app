@@ -3,7 +3,6 @@ package com.artemchep.keyguard.apple.vault
 import com.artemchep.keyguard.feature.home.vault.quicksearch.QuickSearchHeadlessEmptyState
 import com.artemchep.keyguard.feature.home.vault.quicksearch.QuickSearchHeadlessState
 import com.artemchep.keyguard.feature.home.vault.screen.VaultViewState
-import com.artemchep.keyguard.apple.KeyguardCore
 import com.artemchep.keyguard.apple.model.TotpFieldSnapshot
 import com.artemchep.keyguard.apple.model.VaultActionSnapshot
 import com.artemchep.keyguard.apple.model.VaultItemSnapshot
@@ -19,7 +18,7 @@ data class VaultDetailSnapshot(
     val cipherId: String,
     val items: List<VaultItemSnapshot>,
     /**
-     * The website icon, loaded with `KeyguardCore.loadIcon`, or `null` when there is no website
+     * The website icon, loaded with `KeyguardAppCore.loadIcon`, or `null` when there is no website
      * icon (icon disabled, no site URL, or a non-login type); the header then falls back to [typeIcon].
      */
     val iconKey: String? = null,
@@ -86,7 +85,7 @@ enum class QuickSearchEmptyKind {
     ADD_ACCOUNT,
 }
 
-/** [type] routes back via [KeyguardCore.invokeQuickSearchAction]; [shortcut] is the macOS key hint. */
+/** [type] routes back via [KeyguardVaultCore.invokeQuickSearchAction]; [shortcut] is the macOS key hint. */
 data class QuickSearchActionSnapshot(
     val type: String,
     val title: String,

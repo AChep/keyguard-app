@@ -102,7 +102,7 @@ class SubscriptionServiceApple(
             status = status,
             period = period,
             periodFormatted = periodFormatted,
-            // The native SwiftUI paywall purchases via KeyguardCore → the bridge
+            // The native SwiftUI paywall purchases via KeyguardBillingCore → the bridge
             // directly; this callback keeps the model self-contained (and is what
             // a shared Compose paywall would use). Fire-and-forget, like Android.
             purchase = { AppleBillingBridgeRegistry.bridge?.purchase(id) { } },

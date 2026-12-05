@@ -5,10 +5,6 @@ package com.artemchep.keyguard.common.model
 import com.artemchep.keyguard.feature.environments.EnvironmentPayload
 import kotlin.jvm.JvmName
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import arrow.core.getOrElse
 import arrow.optics.optics
 import com.artemchep.keyguard.common.io.attempt
@@ -26,11 +22,6 @@ import com.artemchep.keyguard.provider.bitwarden.usecase.util.canDelete
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.canEdit
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
-import com.artemchep.keyguard.ui.icons.KeyguardGpgKey
-import com.artemchep.keyguard.ui.icons.KeyguardNote
-import com.artemchep.keyguard.ui.icons.KeyguardSshKey
-import com.artemchep.keyguard.ui.icons.Stub
-import com.artemchep.keyguard.ui.icons.generateAccentColors
 import kotlinx.coroutines.flow.first
 import kotlin.time.Instant
 
@@ -72,6 +63,9 @@ data class DSecret(
     val card: Card? = null,
     val identity: Identity? = null,
     val sshKey: SshKey? = null,
+    val bankAccount: BankAccount? = null,
+    val driversLicense: DriversLicense? = null,
+    val passport: Passport? = null,
     val gpgKey: GpgKey? = null,
     val environment: EnvironmentPayload? = null,
 ) : HasAccountId, HasCipherId {
@@ -113,8 +107,8 @@ data class DSecret(
 
     val deleted: Boolean get() = deletedDate != null
 
-    val accentLight: Color
-    val accentDark: Color
+    val accentLight: ArgbColor
+    val accentDark: ArgbColor
 
     init {
         val colors = generateAccentColors(service.remote?.id ?: id)
@@ -208,6 +202,9 @@ data class DSecret(
         Card,
         Identity,
         SshKey,
+        BankAccount,
+        DriversLicense,
+        Passport,
         GpgKey,
         Environment,
     }
@@ -341,8 +338,21 @@ data class DSecret(
         val passwordRevisionDate: Instant? = null,
         val fido2Credentials: List<Fido2Credentials> = emptyList(),
         val totp: Totp? = null,
+        /**
+         * The stored one-time password value that Keyguard can not
+         * parse, `null` if there is none or it parses into [totp].
+         * Kept so that saving the item does not drop the value.
+         */
+        val totpUnsupported: String? = null,
     ) {
         companion object;
+
+        /**
+         * The stored one-time password value, whether Keyguard
+         * can generate codes from it or not.
+         */
+        val totpRaw: String?
+            get() = totp?.raw ?: totpUnsupported
 
         @optics
         data class PasswordHistory(
@@ -447,6 +457,70 @@ data class DSecret(
         )
     }
 
+    /**
+     * A bank account. Each member is free text, numbers included: an
+     * account number may start with zeros.
+     */
+    @optics
+    data class BankAccount(
+        val bankName: String? = null,
+        val nameOnAccount: String? = null,
+        val accountType: String? = null,
+        val accountNumber: String? = null,
+        val routingNumber: String? = null,
+        val branchNumber: String? = null,
+        val pin: String? = null,
+        val swiftCode: String? = null,
+        val iban: String? = null,
+        val bankContactPhone: String? = null,
+    ) {
+        companion object
+    }
+
+    /**
+     * A driver's license. Each member is free text: a date is
+     * `YYYY-MM-DD`, but is kept as it is written.
+     */
+    @optics
+    data class DriversLicense(
+        val firstName: String? = null,
+        val middleName: String? = null,
+        val lastName: String? = null,
+        val dateOfBirth: String? = null,
+        val licenseNumber: String? = null,
+        val issuingCountry: String? = null,
+        val issuingState: String? = null,
+        val issueDate: String? = null,
+        val expirationDate: String? = null,
+        val issuingAuthority: String? = null,
+        val licenseClass: String? = null,
+    ) {
+        companion object
+    }
+
+    /**
+     * A passport. Each member is free text: a date is `YYYY-MM-DD`, but is
+     * kept as it is written.
+     */
+    @optics
+    data class Passport(
+        val surname: String? = null,
+        val givenName: String? = null,
+        val dateOfBirth: String? = null,
+        val sex: String? = null,
+        val birthPlace: String? = null,
+        val nationality: String? = null,
+        val issuingCountry: String? = null,
+        val passportNumber: String? = null,
+        val passportType: String? = null,
+        val nationalIdentificationNumber: String? = null,
+        val issuingAuthority: String? = null,
+        val issueDate: String? = null,
+        val expirationDate: String? = null,
+    ) {
+        companion object
+    }
+
     @optics
     data class GpgKey(
         val privateKeyArmored: String? = null,
@@ -474,70 +548,15 @@ fun DSecret.Attachment.fileSize() = when (this) {
     is DSecret.Attachment.Remote -> size
 }
 
-fun DSecret.Type.iconImageVector() = when (this) {
-    DSecret.Type.Login -> Icons.Outlined.Password
-    DSecret.Type.Card -> Icons.Outlined.CreditCard
-    DSecret.Type.Identity -> Icons.Outlined.PermIdentity
-    DSecret.Type.SecureNote -> Icons.Outlined.KeyguardNote
-    DSecret.Type.SshKey -> Icons.Outlined.KeyguardSshKey
-    DSecret.Type.GpgKey -> Icons.Outlined.KeyguardGpgKey
-    DSecret.Type.Environment -> Icons.Outlined.Code
-    DSecret.Type.None -> Icons.Stub
-}
-
-/**
- * Maps a KeePass predefined icon to a Material icon. Returns `null` for the default `Key`
- * icon and for icons without a sensible match, so the caller can fall through to its regular
- * icon-resolution behavior.
- */
-fun KeePassIcon.iconImageVector(): ImageVector? = when (this) {
-    KeePassIcon.World -> Icons.Outlined.Language
-    KeePassIcon.Warning -> Icons.Outlined.Warning
-    KeePassIcon.NetworkServer -> Icons.Outlined.Dns
-    KeePassIcon.Notepad -> Icons.Outlined.Description
-    KeePassIcon.Identity -> Icons.Outlined.Badge
-    KeePassIcon.Digicam -> Icons.Outlined.PhotoCamera
-    KeePassIcon.Energy -> Icons.Outlined.Bolt
-    KeePassIcon.Scanner -> Icons.Outlined.Scanner
-    KeePassIcon.Monitor -> Icons.Outlined.Monitor
-    KeePassIcon.Email -> Icons.Outlined.Email
-    KeePassIcon.Configuration -> Icons.Outlined.Settings
-    KeePassIcon.EmailBox -> Icons.Outlined.Email
-    KeePassIcon.Console -> Icons.Outlined.Terminal
-    KeePassIcon.Printer -> Icons.Outlined.Print
-    KeePassIcon.Settings -> Icons.Outlined.Settings
-    KeePassIcon.Archive -> Icons.Outlined.Archive
-    KeePassIcon.HomeBanking -> Icons.Outlined.AccountBalance
-    KeePassIcon.Clock -> Icons.Outlined.Schedule
-    KeePassIcon.EmailSearch -> Icons.Outlined.Email
-    KeePassIcon.Memory -> Icons.Outlined.Memory
-    KeePassIcon.TrashBin -> Icons.Outlined.Delete
-    KeePassIcon.Note -> Icons.Outlined.Description
-    KeePassIcon.Info -> Icons.Outlined.Info
-    KeePassIcon.Package -> Icons.Outlined.Inventory2
-    KeePassIcon.Folder -> Icons.Outlined.Folder
-    KeePassIcon.FolderOpen -> Icons.Outlined.FolderOpen
-    KeePassIcon.FolderPackage -> Icons.Outlined.Folder
-    KeePassIcon.LockOpen -> Icons.Outlined.LockOpen
-    KeePassIcon.Checked -> Icons.Outlined.CheckCircle
-    KeePassIcon.Pen -> Icons.Outlined.Edit
-    KeePassIcon.Thumbnail -> Icons.Outlined.Image
-    KeePassIcon.Book -> Icons.Outlined.Book
-    KeePassIcon.List -> Icons.Outlined.List
-    KeePassIcon.Tool -> Icons.Outlined.Build
-    KeePassIcon.Home -> Icons.Outlined.Home
-    KeePassIcon.Star -> Icons.Outlined.Star
-    KeePassIcon.Money -> Icons.Outlined.Paid
-    KeePassIcon.Certificate -> Icons.Outlined.WorkspacePremium
-    else -> null
-}
-
 fun DSecret.Type.titleH() = when (this) {
     DSecret.Type.Login -> Res.string.cipher_type_login
     DSecret.Type.Card -> Res.string.cipher_type_card
     DSecret.Type.Identity -> Res.string.cipher_type_identity
     DSecret.Type.SecureNote -> Res.string.cipher_type_note
     DSecret.Type.SshKey -> Res.string.cipher_type_ssh_key
+    DSecret.Type.BankAccount -> Res.string.cipher_type_bank_account
+    DSecret.Type.DriversLicense -> Res.string.cipher_type_drivers_license
+    DSecret.Type.Passport -> Res.string.cipher_type_passport
     DSecret.Type.GpgKey -> Res.string.cipher_type_gpg_key
     DSecret.Type.Environment -> Res.string.cipher_type_environment
     DSecret.Type.None -> Res.string.cipher_type_unknown

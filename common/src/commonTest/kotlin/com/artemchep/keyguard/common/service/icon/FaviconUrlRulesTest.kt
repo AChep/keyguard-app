@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 
 class FaviconUrlRulesTest {
     @Test
-    fun `origin drops the path, query and user info`() {
+    fun `origin drops the path query and user info`() {
         assertEquals(
             Url("https://example.com"),
             faviconOrigin("https://user:pass@Example.COM/login?next=/#top"),

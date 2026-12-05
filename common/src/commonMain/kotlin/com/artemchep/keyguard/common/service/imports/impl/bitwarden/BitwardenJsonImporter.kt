@@ -7,8 +7,12 @@ import com.artemchep.keyguard.common.model.Password
 import com.artemchep.keyguard.common.model.create.CreateRequest
 import com.artemchep.keyguard.common.service.crypto.CipherEncryptor
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
+import com.artemchep.keyguard.common.service.crypto.SshKeyImportService
+import com.artemchep.keyguard.common.service.export.entity.ItemBankAccountExportEntity
 import com.artemchep.keyguard.common.service.export.entity.ItemCardExportEntity
+import com.artemchep.keyguard.common.service.export.entity.ItemDriversLicenseExportEntity
 import com.artemchep.keyguard.common.service.export.entity.ItemIdentityExportEntity
+import com.artemchep.keyguard.common.service.export.entity.ItemPassportExportEntity
 import com.artemchep.keyguard.common.service.export.entity.ItemSshKeyExportEntity
 import com.artemchep.keyguard.common.service.imports.ImportError
 import com.artemchep.keyguard.common.service.imports.ImportFormat
@@ -29,8 +33,8 @@ import com.artemchep.keyguard.common.service.imports.mapping.importedKeyguardTyp
 import com.artemchep.keyguard.common.service.imports.mapping.importedLogin
 import com.artemchep.keyguard.common.service.imports.mapping.orNullIfBlank
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenTransportFields
-import com.artemchep.keyguard.provider.bitwarden.crypto.SymmetricCryptoKey2
+import com.artemchep.keyguard.provider.bitwarden.codec.transport.BitwardenTransportFields
+import com.artemchep.keyguard.common.service.crypto.SymmetricCryptoKey2
 import com.artemchep.keyguard.provider.bitwarden.entity.FieldTypeEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.LinkedIdTypeEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.UriMatchTypeEntity
@@ -53,6 +57,9 @@ private const val TYPE_SECURE_NOTE = 2
 private const val TYPE_CARD = 3
 private const val TYPE_IDENTITY = 4
 private const val TYPE_SSH_KEY = 5
+private const val TYPE_BANK_ACCOUNT = 6
+private const val TYPE_DRIVERS_LICENSE = 7
+private const val TYPE_PASSPORT = 8
 
 private const val REPROMPT_PASSWORD = 1
 
@@ -71,6 +78,7 @@ internal class BitwardenJsonImporter(
     override val format: ImportFormat,
     private val cryptoGenerator: CryptoGenerator,
     private val cipherEncryptor: CipherEncryptor,
+    private val sshKeyImportService: SshKeyImportService,
 ) : Importer {
     override fun parse(
         input: ImportInput,
@@ -286,17 +294,16 @@ internal class BitwardenJsonImporter(
             ?.size
             ?.let { plan.skip(ImportSkipReason.PasswordHistory, title, count = it) }
 
-        val credentials = transport.credentials
-            ?: loginCredentials
-            ?: passkeys(item, now, plan)
+        val credentials = transport.credentials ?: loginCredentials ?: passkeys(item, now, plan)
+        val sshKey = plan.importedBitwardenSshKey(item.sshKey, title, keyguard.type, transport, sshKeyImportService)
         plan.item(
             meta = item.importedMeta(
                 now = now,
                 tags = item.tags.orEmpty() + transport.tags,
                 folderKey = folderKey,
             ),
-            type = keyguard.type,
-            fields = keyguard.fields.map(BitwardenCipher.Field::toDomain),
+            type = sshKey.type,
+            fields = sshKey.fields + keyguard.fields.map(BitwardenCipher.Field::toDomain),
             attachments = plannedAttachments(item, plan, attachments),
         ) {
             copy(
@@ -309,7 +316,10 @@ internal class BitwardenJsonImporter(
                 ),
                 card = item.card?.toCreateRequest() ?: CreateRequest.Card(),
                 identity = item.identity?.toCreateRequest() ?: CreateRequest.Identity(),
-                sshKey = item.sshKey.toCreateRequest(transport),
+                bankAccount = item.bankAccount?.toCreateRequest() ?: CreateRequest.BankAccount(),
+                driversLicense = item.driversLicense?.toCreateRequest() ?: CreateRequest.DriversLicense(),
+                passport = item.passport?.toCreateRequest() ?: CreateRequest.Passport(),
+                sshKey = sshKey.sshKey,
                 gpgKey = keyguard.gpgKey,
                 environment = keyguard.environment,
             )
@@ -390,6 +400,9 @@ private fun BitwardenJsonItem.importedMeta(
     trashed = deletedDate.let { it != null && it !is JsonNull },
 )
 
+/**
+ * The type of an item Keyguard can create, or `null`.
+ */
 private fun itemTypeOrNull(
     type: Int?,
 ): BitwardenCipher.Type? = when (type) {
@@ -398,6 +411,9 @@ private fun itemTypeOrNull(
     TYPE_CARD -> BitwardenCipher.Type.Card
     TYPE_IDENTITY -> BitwardenCipher.Type.Identity
     TYPE_SSH_KEY -> BitwardenCipher.Type.SshKey
+    TYPE_BANK_ACCOUNT -> BitwardenCipher.Type.BankAccount
+    TYPE_DRIVERS_LICENSE -> BitwardenCipher.Type.DriversLicense
+    TYPE_PASSPORT -> BitwardenCipher.Type.Passport
     else -> null
 }
 
@@ -410,16 +426,17 @@ private fun ItemCardExportEntity.toCreateRequest() = CreateRequest.Card(
     code = code,
 )
 
-private fun ItemSshKeyExportEntity?.toCreateRequest(
-    transport: BitwardenTransportFields.Decoded,
-) = CreateRequest.SshKey(
-    privateKey = this?.privateKey,
-    publicKey = this?.publicKey,
-    fingerprint = this?.keyFingerprint,
-    certificate = transport.certificate,
-    bookmarks = transport.bookmarks.map { bookmark ->
-        DSecret.SshKey.Bookmark(name = bookmark.name, url = bookmark.url)
-    }.toPersistentList(),
+private fun ItemBankAccountExportEntity.toCreateRequest() = CreateRequest.BankAccount(
+    bankName = bankName,
+    nameOnAccount = nameOnAccount,
+    accountType = accountType,
+    accountNumber = accountNumber,
+    routingNumber = routingNumber,
+    branchNumber = branchNumber,
+    pin = pin,
+    swiftCode = swiftCode,
+    iban = iban,
+    bankContactPhone = bankContactPhone,
 )
 
 /**
@@ -447,6 +464,9 @@ private data class BitwardenJsonItem(
     val login: BitwardenJsonLogin? = null,
     val card: ItemCardExportEntity? = null,
     val identity: ItemIdentityExportEntity? = null,
+    val bankAccount: ItemBankAccountExportEntity? = null,
+    val driversLicense: ItemDriversLicenseExportEntity? = null,
+    val passport: ItemPassportExportEntity? = null,
     val sshKey: ItemSshKeyExportEntity? = null,
     val passwordHistory: List<JsonElement>? = null,
     val attachments: List<BitwardenJsonAttachment>? = null,

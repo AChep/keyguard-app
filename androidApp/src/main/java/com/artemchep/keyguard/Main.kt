@@ -9,13 +9,13 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import coil3.SingletonImageLoader
 import com.artemchep.bindin.bindBlock
+import com.artemchep.keyguard.android.AndroidCapabilityWorkers
 import com.artemchep.keyguard.android.AndroidCredentialCapabilitiesModule
 import com.artemchep.keyguard.android.BaseApp
 import com.artemchep.keyguard.android.CredentialProviderPlatformConfig
 import com.artemchep.keyguard.android.LegacyAndroidCapabilitiesModule
 import com.artemchep.keyguard.android.PasskeysModule
 import com.artemchep.keyguard.android.PhoneCredentialProviderPlatformConfig
-import com.artemchep.keyguard.android.credentialexchange.CredentialExchangeRegistrationWorker
 import com.artemchep.keyguard.android.downloader.worker.AttachmentDownloadAllWorker
 import com.artemchep.keyguard.android.installVaultKeepAlive
 import com.artemchep.keyguard.android.installVaultLock
@@ -29,6 +29,12 @@ import com.artemchep.keyguard.android.worker.BackupWorker
 import com.artemchep.keyguard.billing.BillingManager
 import com.artemchep.keyguard.billing.BillingManagerImpl
 import com.artemchep.keyguard.common.di.ImageLoadingModule
+import com.artemchep.keyguard.common.service.googledrive.GoogleTokenSource
+import com.artemchep.keyguard.feature.p2pwebrtc.WebRtcTransportFactory
+import com.artemchep.keyguard.provider.bitwarden.transport.MutualTlsSystemIdentities
+import com.artemchep.keyguard.provider.bitwarden.transport.MutualTlsSystemStore
+import com.artemchep.keyguard.provider.bitwarden.transport.MutualTlsSystemStoreAndroid
+import com.artemchep.keyguard.provider.keyguard.transport.KeyguardTransportFactory
 import com.artemchep.keyguard.common.di.setFromKoin
 import com.artemchep.keyguard.common.io.*
 import com.artemchep.keyguard.common.model.MasterSession
@@ -38,6 +44,7 @@ import com.artemchep.keyguard.common.service.backup.AutomaticBackupPolicy
 import com.artemchep.keyguard.common.service.backup.automaticBackupScheduleStateFlow
 import com.artemchep.keyguard.common.service.download.DownloadRepository
 import com.artemchep.keyguard.common.service.filter.GetCipherFilters
+import com.artemchep.keyguard.common.service.flavor.AppDistribution
 import com.artemchep.keyguard.common.service.flavor.FlavorConfig
 import com.artemchep.keyguard.common.service.vault.SessionReadRepository
 import com.artemchep.keyguard.common.usecase.*
@@ -53,12 +60,15 @@ import com.artemchep.keyguard.feature.auth.companion.CompanionAuthBridgeAndroid
 import com.artemchep.keyguard.feature.navigation.NavigationModule
 import com.artemchep.keyguard.feature.qr.ScanQrRouteFactory
 import com.artemchep.keyguard.feature.qr.ScanQrRouteFactoryAndroid
+import com.artemchep.keyguard.feature.passkeys.PasskeyHybridRouteFactory
+import com.artemchep.keyguard.feature.passkeyhybrid.AndroidPasskeyHybridRouteFactory
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
 import java.util.*
 import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
+import org.koin.dsl.binds
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 
@@ -116,7 +126,17 @@ private class PhoneApplicationModule(
         single<android.content.Context> { get<android.app.Application>() }
         single<BillingManager> { BillingManagerImpl(application()) }
         single { FlavorConfig(isFreeAsBeer = BuildConfig.FLAVOR == "none") }
+        // Google Play services on the playStore flavor, the browser on none.
+        single<GoogleTokenSource> { createGoogleTokenSource(get<android.content.Context>()) }
+        single { AppDistribution(isStore = BuildConfig.FLAVOR == "playStore", storeUrl = URL_PLAY_STORE) }
         factory<ScanQrRouteFactory> { ScanQrRouteFactoryAndroid }
+        factory<PasskeyHybridRouteFactory> { AndroidPasskeyHybridRouteFactory }
+        single { WorkerRegistry(get<AndroidCapabilityWorkers>().values + get<WatchtowerSyncer>()) }
+        // Linked devices sync over WebRTC, falling back to the relay.
+        single<KeyguardTransportFactory> { KeyguardTransportFactory.preferring(WebRtcTransportFactory()) }
+        // A watch has no certificate chooser, so only the phone binds the store.
+        single { MutualTlsSystemStoreAndroid(context = application()) } binds
+            arrayOf(MutualTlsSystemStore::class, MutualTlsSystemIdentities::class)
     }
 }
 

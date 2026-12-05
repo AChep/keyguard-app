@@ -250,6 +250,7 @@ internal class CxfSecretMapper(
         secret.identity?.let { identity ->
             credentials += mapIdentityCredentials(identity, allowedTypes)
         }
+        credentials += mapDocumentCredentials(secret, allowedTypes)
         if (isAllowed(allowedTypes, CxfCredentialType.Note)) {
             mapNote(secret.notes)?.let(credentials::add)
         }
@@ -453,6 +454,26 @@ private fun gpgKeyLossCount(
     val holdsKeyMaterial = !gpgKey?.privateKeyArmored.isNullOrBlank() ||
         !gpgKey?.publicKeyArmored.isNullOrBlank()
     return if (holdsKeyMaterial) 1 else 0
+}
+
+/**
+ * Maps the bank account, driver's license and passport of an item, in that
+ * order, each gated by [allowedTypes] and only emitted when non-empty. A bank
+ * account goes out as custom fields, as CXF has no bank-account credential.
+ */
+private fun mapDocumentCredentials(
+    secret: DSecret,
+    allowedTypes: Set<CxfCredentialType>,
+): List<CxfCredential> = buildList {
+    if (secret.bankAccount != null && isAllowed(allowedTypes, CxfCredentialType.CustomFields)) {
+        mapBankAccount(secret.bankAccount)?.let(::add)
+    }
+    if (secret.driversLicense != null && isAllowed(allowedTypes, CxfCredentialType.DriversLicense)) {
+        mapDriversLicense(secret.driversLicense)?.let(::add)
+    }
+    if (secret.passport != null && isAllowed(allowedTypes, CxfCredentialType.Passport)) {
+        mapPassport(secret.passport)?.let(::add)
+    }
 }
 
 private fun KeyPair.Type.toCxfSshKeyType(): String = when (this) {

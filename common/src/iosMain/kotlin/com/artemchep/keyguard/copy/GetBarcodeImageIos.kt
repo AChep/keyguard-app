@@ -4,7 +4,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.model.BarcodeImageRequest
-import com.artemchep.keyguard.common.usecase.GetBarcodeImage
+import com.artemchep.keyguard.feature.barcodetype.GetBarcodeImage
 
 object GetBarcodeImageIos : GetBarcodeImage {
     override fun invoke(request: BarcodeImageRequest): IO<ImageBitmap> = ioEffect {

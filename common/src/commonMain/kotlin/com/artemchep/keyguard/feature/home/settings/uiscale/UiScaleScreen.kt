@@ -58,6 +58,7 @@ import com.artemchep.keyguard.res.pref_item_ui_scale_preview_text
 import com.artemchep.keyguard.res.pref_item_ui_scale_title
 import com.artemchep.keyguard.res.save
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
+import com.artemchep.keyguard.ui.focus.focusOnDialogOpen
 import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.theme.combineAlpha
 import kotlin.math.roundToInt
@@ -199,6 +200,7 @@ private fun UiScaleSlider(
     val valueText = formatUiScale(step)
     Slider(
         modifier = modifier
+            .focusOnDialogOpen()
             .semantics {
                 stateDescription = valueText
             },

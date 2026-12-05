@@ -14,7 +14,6 @@ import com.artemchep.keyguard.provider.bitwarden.ServerTwoFactorToken
 import com.artemchep.keyguard.provider.bitwarden.api.builder.api
 import com.artemchep.keyguard.provider.bitwarden.api.builder.create
 import com.artemchep.keyguard.provider.bitwarden.api.builder.post
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrKey
 import com.artemchep.keyguard.provider.bitwarden.crypto.makeCipherCryptoKeyMaterial
 import com.artemchep.keyguard.provider.bitwarden.crypto.makeSendCryptoKey
 import com.artemchep.keyguard.provider.bitwarden.entity.CipherEntity
@@ -147,8 +146,7 @@ class BwCliE2eTest {
         assertEquals("Acme", sync.profile.organizations.orEmpty().single { it.id == orgId }.name)
         assertEquals(result.json.string("collectionId"), sync.collections.orEmpty().single().id)
         val cipher = sync.ciphers.orEmpty().single { it.id == result.json.string("cipherId") }
-        val orgKey = BitwardenCrKey.OrganizationToken(orgId)
-        val name = decryptWith(crypto(session, sync), orgKey, assertNotNull(cipher.name)).decodeToString()
+        val name = decryptWith(crypto(session, sync), orgId, assertNotNull(cipher.name)).decodeToString()
         assertEquals("Shared Login", name)
 
         val unregistered = VaultwardenAccounts.uniqueEmail()

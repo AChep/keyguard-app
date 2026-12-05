@@ -2,8 +2,11 @@
 
 package com.artemchep.keyguard.util.instance
 
+import com.artemchep.keyguard.util.ffi.withNativePointer
+import com.artemchep.keyguard.util.ffi.withStrictUtf8
 import com.artemchep.keyguard.util.instance.ffi.keyguard_instance_abi_version
 import com.artemchep.keyguard.util.instance.ffi.keyguard_instance_acquire
+import com.artemchep.keyguard.util.instance.ffi.keyguard_instance_acquire_ownership
 import com.artemchep.keyguard.util.instance.ffi.keyguard_instance_acquire_or_activate
 import com.artemchep.keyguard.util.instance.ffi.keyguard_instance_clear_error
 import com.artemchep.keyguard.util.instance.ffi.keyguard_instance_close
@@ -12,20 +15,26 @@ import com.artemchep.keyguard.util.instance.ffi.keyguard_instance_stop
 import com.artemchep.keyguard.util.instance.ffi.keyguard_instance_wait_event
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.UByteVar
-import kotlinx.cinterop.addressOf
-import kotlinx.cinterop.reinterpret
-import kotlinx.cinterop.usePinned
-import kotlin.text.CharacterCodingException
 
 private const val MAX_ARGUMENT_LENGTH = 65_536
 
 internal actual object NativeInstance {
+    actual fun acquireOwnership(coordinationDirectory: String, identity: String, timeoutMillis: Long): Long {
+        ensureCompatibleAbi()
+        if (timeoutMillis < 0L) return -1L
+        return coordinationDirectory.withUtf8 { directory, directorySize ->
+            identity.withUtf8 { name, nameSize ->
+                keyguard_instance_acquire_ownership(directory, directorySize, name, nameSize, timeoutMillis.toULong())
+            }
+        }
+    }
+
     actual fun lastError(): String? {
         // Native diagnostics contain only fixed labels and numeric codes. Read on the
         // calling thread before any subsequent bridge operation can replace them.
         val bytes = ByteArray(512)
-        val size = bytes.usePinned { pinned ->
-            keyguard_instance_last_error(pinned.addressOf(0).reinterpret(), bytes.size.toULong())
+        val size = bytes.withNativePointer { pointer, capacity ->
+            keyguard_instance_last_error(pointer, capacity)
         }
         return if (size > 0uL && size <= bytes.size.toULong()) {
             bytes.decodeToString(endIndex = size.toInt())
@@ -110,19 +119,5 @@ internal actual object NativeInstance {
 
     private inline fun String.withUtf8(
         block: (CPointer<UByteVar>?, ULong) -> Long,
-    ): Long {
-        if (length > MAX_ARGUMENT_LENGTH) return -1L
-        val bytes = try {
-            encodeToByteArray(throwOnInvalidSequence = true)
-        } catch (_: CharacterCodingException) {
-            null
-        }
-        return when {
-            bytes == null -> -1L
-            bytes.isEmpty() -> block(null, 0uL)
-            else -> bytes.usePinned { pinned ->
-                block(pinned.addressOf(0).reinterpret(), bytes.size.toULong())
-            }
-        }
-    }
+    ): Long = if (length > MAX_ARGUMENT_LENGTH) -1L else withStrictUtf8(invalid = -1L, block)
 }

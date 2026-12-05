@@ -56,6 +56,9 @@ internal fun hotFieldValues(
         source.identity?.phone
             ?.takeIf { it.isNotBlank() }
             ?.let(::add)
+        source.bankAccount?.bankContactPhone
+            ?.takeIf { it.isNotBlank() }
+            ?.let(::add)
     }
         .takeIf(List<String>::isNotEmpty)
         ?.let { values ->
@@ -256,6 +259,8 @@ internal fun coldFieldValues(
     source.card?.number
         ?.takeIf { !source.reprompt && it.isNotBlank() }
         ?.let { put(VaultTextField.CardNumber, listOf(it)) }
+
+    putAll(recordColdFieldValues(source))
 }
 
 internal fun searchFingerprint(
@@ -336,6 +341,7 @@ internal fun searchFingerprint(
         add(sshKey.publicKey.orEmpty())
         add(sshKey.fingerprint.orEmpty())
     }
+    recordSearchParts(source).forEach(::add)
     source.gpgKey?.let { gpgKey ->
         add(gpgKey.privateKeyArmored.orEmpty())
         add(gpgKey.publicKeyArmored.orEmpty())

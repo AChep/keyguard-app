@@ -53,6 +53,7 @@ fun BackupConfig.mayAccessLocalNetwork(): Boolean = enabled && store.isConfigure
     is BackupStoreConfig.Local -> false
     is BackupStoreConfig.WebDav -> true
     is BackupStoreConfig.S3 -> !store.endpoint.isNullOrBlank()
+    is BackupStoreConfig.GoogleDrive -> false
 }
 
 private fun BitwardenToken.Environment.hasExplicitEndpoint(): Boolean = sequenceOf(

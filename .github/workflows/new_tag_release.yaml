@@ -63,7 +63,7 @@ jobs:
         run: |
           cat changelog-full.md
       - name: "Upload"
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: changelog
           path: |
@@ -107,7 +107,7 @@ jobs:
           repository: AChep/keyguard-version
           token: ${{ secrets.GITHUB_TOKEN }}
       - name: "Download changelog"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: changelog
           path: artifacts-changelog
@@ -142,7 +142,7 @@ jobs:
             --tag_version ${{ steps.producer.outputs.version_tag }})
           echo "version_msix=$VERSION_MSIX" >> "$GITHUB_OUTPUT"
       - name: "Upload versions.json"
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: versions
           path: keyguard-version/versions.json
@@ -186,6 +186,12 @@ jobs:
             rust-target: x86_64-apple-darwin
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Google Drive sign-in. Without these, the app hides Google Drive.
+      ORG_GRADLE_PROJECT_googleDriveDesktopClientId: ${{ secrets.GOOGLE_DRIVE_DESKTOP_CLIENT_ID }}
+      ORG_GRADLE_PROJECT_googleDriveDesktopClientSecret: ${{ secrets.GOOGLE_DRIVE_DESKTOP_CLIENT_SECRET }}
+      # Google's file picker, which opens databases that Keyguard did not create.
+      ORG_GRADLE_PROJECT_googleDrivePickerApiKey: ${{ secrets.GOOGLE_DRIVE_PICKER_API_KEY }}
+      ORG_GRADLE_PROJECT_googleDrivePickerAppId: ${{ secrets.GOOGLE_DRIVE_PICKER_APP_ID }}
     steps:
       - name: "Checkout"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -208,7 +214,7 @@ jobs:
         run: |
           echo ${{ secrets.CERT_B64 }} | base64 -d | zcat > desktopApp/macos-dev.cer
       - name: "Import signing certificate"
-        uses: apple-actions/import-codesign-certs@5142e029c445c10ffc7149d172e540235a065466
+        uses: apple-actions/import-codesign-certs@288b8ec97b82c66b6f2a6baaf7acc8dfbcbe331c
         with:
           p12-filepath: desktopApp/macos-dev.cer
           p12-password: ${{ secrets.CERT_PASSWD }}
@@ -260,14 +266,14 @@ jobs:
           python3 scripts/verify_native_bundle.py desktop "$mount_point" \
             --platform macos --arch "${{ matrix.native-arch }}"
       - name: "Upload logs"
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: logs-mac-${{ matrix.arch }}-build-${{ github.run_attempt }}
           path: desktopApp/build/compose/logs/**/*.txt
           retention-days: 30
       - name: "Upload binaries"
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: binaries-mac-${{ matrix.arch }}
           path: desktopApp/build/compose/binaries/main-release/**
@@ -278,7 +284,7 @@ jobs:
           cd desktopApp/build/compose/binaries/main-release/dmg
           for f in * ; do mv -- "$f" "$(echo "$f" | sed -nE 's/^(.*)(\..*)$/\1-${{ matrix.arch }}\2/p')" ; done
       - name: "Upload DMG for notarization"
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: notarization-input-mac-${{ matrix.arch }}
           path: desktopApp/build/compose/binaries/main-release/dmg/*.dmg
@@ -302,7 +308,7 @@ jobs:
         with:
           persist-credentials: false
       - name: "Download signed DMG"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: notarization-input-mac-${{ matrix.arch }}
           path: artifacts
@@ -315,13 +321,13 @@ jobs:
         run: bash .github/notarize_macos_dmg.sh artifacts notarization-logs
       - name: "Upload notarization logs"
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: logs-mac-${{ matrix.arch }}-notarization-${{ github.run_attempt }}
           path: notarization-logs/
           retention-days: 30
       - name: "Upload notarized DMG"
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: app-mac-${{ matrix.arch }}
           path: artifacts/*.dmg
@@ -341,6 +347,13 @@ jobs:
           - runner: ubuntu-22.04-arm
             arch: aarch64
             rust-target: aarch64-unknown-linux-gnu
+    env:
+      # Google Drive sign-in. Without these, the app hides Google Drive.
+      ORG_GRADLE_PROJECT_googleDriveDesktopClientId: ${{ secrets.GOOGLE_DRIVE_DESKTOP_CLIENT_ID }}
+      ORG_GRADLE_PROJECT_googleDriveDesktopClientSecret: ${{ secrets.GOOGLE_DRIVE_DESKTOP_CLIENT_SECRET }}
+      # Google's file picker, which opens databases that Keyguard did not create.
+      ORG_GRADLE_PROJECT_googleDrivePickerApiKey: ${{ secrets.GOOGLE_DRIVE_PICKER_API_KEY }}
+      ORG_GRADLE_PROJECT_googleDrivePickerAppId: ${{ secrets.GOOGLE_DRIVE_PICKER_APP_ID }}
     steps:
       - name: "Checkout"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -364,7 +377,7 @@ jobs:
           git config --global --add safe.directory "$(pwd)"
           python .github/setup_gradle_properties_release.py "tag=$GITHUB_REF_NAME"
       - name: "Download versions"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: versions
           path: artifacts-changelog
@@ -402,7 +415,7 @@ jobs:
           desktopApp/flatpak/app-${{ matrix.arch }}
           --platform linux --arch ${{ matrix.arch }}
       - name: 'Upload .tar'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: app-linux-${{ matrix.arch }}
           path: |
@@ -415,7 +428,7 @@ jobs:
           arch: ${{ matrix.arch }}
           version: ${{ needs.generate-versions.outputs.version-semantic }}
       - name: "Upload .AppImage and .zsync"
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: app-linux-appimage-${{ matrix.arch }}
           path: |
@@ -430,7 +443,7 @@ jobs:
           arch: ${{ matrix.arch }}
           version: ${{ needs.generate-versions.outputs.version-semantic }}
       - name: 'Upload .flatpak'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: app-linux-flatpak-${{ matrix.arch }}
           path: ${{ steps.flatpak.outputs.path }}
@@ -456,6 +469,12 @@ jobs:
             msi_artifact: app-windows-aarch64
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Google Drive sign-in. Without these, the app hides Google Drive.
+      ORG_GRADLE_PROJECT_googleDriveDesktopClientId: ${{ secrets.GOOGLE_DRIVE_DESKTOP_CLIENT_ID }}
+      ORG_GRADLE_PROJECT_googleDriveDesktopClientSecret: ${{ secrets.GOOGLE_DRIVE_DESKTOP_CLIENT_SECRET }}
+      # Google's file picker, which opens databases that Keyguard did not create.
+      ORG_GRADLE_PROJECT_googleDrivePickerApiKey: ${{ secrets.GOOGLE_DRIVE_PICKER_API_KEY }}
+      ORG_GRADLE_PROJECT_googleDrivePickerAppId: ${{ secrets.GOOGLE_DRIVE_PICKER_APP_ID }}
     outputs:
       # whether the Store MSIX was built (Partner Center identity configured)
       msix-store: ${{ steps.msix-identity.outputs.store }}
@@ -658,21 +677,21 @@ jobs:
             throw "MSIX signature status is $($signature.Status)."
           }
       - name: 'Upload .msi'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: ${{ matrix.msi_artifact }}
           path: desktopApp/build/compose/binaries/main-release/msi/*.msi
           if-no-files-found: error
           retention-days: 1
       - name: 'Upload .msix (store)'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: steps.msix-identity.outputs.store == 'true'
         with:
           name: app-windows-msix-store-${{ matrix.msix_arch }}
           path: desktopApp/build/compose/binaries/main-release/msix/*-store.msix
           retention-days: 1
       - name: 'Upload .msix (sideload)'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: app-windows-msix-${{ matrix.msix_arch }}
           path: |
@@ -689,16 +708,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-windows
           path: packages/x64
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-windows-aarch64
           path: packages/arm64
       - uses: ./.github/actions/setup_wix
         id: wix
+      - uses: ./.github/actions/setup_rust
+        with:
+          cache-key: startup-msi-fixture
+      - name: Build isolated Startup shortcut fixture
+        run: cargo build -p keyguard-launch-at-login-core --example registration_fixture --locked
       - name: "Prepare previous-version upgrade fixture"
         shell: pwsh
         env:
@@ -723,9 +747,10 @@ jobs:
           -Arm64Msi "packages/arm64/Keyguard-$env:MSI_VERSION-aarch64.msi"
           -PreviousArm64Msi packages/previous/Keyguard-0.0.0-aarch64.msi
           -LogDirectory msi-install-logs
+          -RegistrationFixture target/debug/examples/registration_fixture.exe
       - name: "Upload installer logs"
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: windows-msi-install-logs
           path: |
@@ -796,9 +821,9 @@ jobs:
           else
             artifact="wearApp/build/outputs/bundle/${variant}Release/wearApp-$variant-release.aab"
           fi
-          python scripts/verify_native_bundle.py android "$artifact"
+          python scripts/verify_native_bundle.py wear "$artifact"
       - name: 'Upload .apk'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: matrix.config.build-type == 'assemble'
         with:
           name: app-wearos-apk
@@ -807,7 +832,7 @@ jobs:
             wearApp/build/outputs/mapping/**/mapping.txt
           retention-days: 1
       - name: 'Upload .aab'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: matrix.config.build-type == 'bundle'
         with:
           name: app-wearos-aab
@@ -826,6 +851,12 @@ jobs:
           - { flavor: PlayStore, build-type: bundle }
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Google Drive sign-in of the none flavor; Play Store builds use Google Play
+      # services instead. Without it, the none flavor hides Google Drive.
+      ORG_GRADLE_PROJECT_googleDriveAndroidClientId: ${{ secrets.GOOGLE_DRIVE_ANDROID_CLIENT_ID }}
+      # Google's file picker, which opens databases that Keyguard did not create.
+      ORG_GRADLE_PROJECT_googleDrivePickerApiKey: ${{ secrets.GOOGLE_DRIVE_PICKER_API_KEY }}
+      ORG_GRADLE_PROJECT_googleDrivePickerAppId: ${{ secrets.GOOGLE_DRIVE_PICKER_APP_ID }}
     steps:
       - name: "Checkout"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -883,7 +914,7 @@ jobs:
           fi
           python scripts/verify_native_bundle.py android "$artifact"
       - name: 'Upload .apk'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: matrix.config.build-type == 'assemble'
         with:
           name: app-android-apk
@@ -892,7 +923,7 @@ jobs:
             androidApp/build/outputs/mapping/**/mapping.txt
           retention-days: 1
       - name: 'Upload .aab'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: matrix.config.build-type == 'bundle'
         with:
           name: app-android-aab
@@ -940,12 +971,44 @@ jobs:
             build/termux-debs/
           ls -l build/termux-debs
       - name: "Upload .deb"
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: app-termux
           path: build/termux-debs/*.deb
           if-no-files-found: error
           retention-days: 1
+  # The extension's zips for Chromium and Firefox, kept as workflow artifacts:
+  # `deploy-firefox-add-ons` submits the Firefox zip to addons.mozilla.org,
+  # and `deploy-chrome-web-store` and `deploy-edge-add-ons` submit the
+  # Chromium zip to the Chrome Web Store and Edge Add-ons
+  # (browserExtension/BUILDING.md).
+  # They are not attached to the release: an unpacked Chromium extension can't
+  # reach the app, and the Firefox zip is unsigned. `dist` still waits for
+  # this job, so a failed build blocks the release.
+  build-browser-extension:
+    if: startsWith(github.ref, 'refs/tags/r')
+    # x86-64 Ubuntu 24.04, as BUILDING.md tells AMO's reviewers.
+    runs-on: ubuntu-24.04
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup_browser_extension
+      - name: "Zip"
+        working-directory: browserExtension
+        run: |
+          pnpm zip
+          pnpm zip:firefox
+      - name: "Upload zips"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: app-browser-extension
+          path: browserExtension/.output/*.zip
+          # The zips are in a dot-folder, which upload-artifact skips by default.
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 90
   dist:
     runs-on: ubuntu-latest
     needs:
@@ -954,6 +1017,7 @@ jobs:
       - build-wearos-app
       - build-android-app
       - build-android-termux-agents
+      - build-browser-extension
       - build-linux-app
       - notarize-macos-app
       - build-windows-app
@@ -962,57 +1026,57 @@ jobs:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - name: "Download changelog"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: changelog
           path: changelog
       - name: "Download Mac app (Intel)"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-mac-intel
           path: artifacts
       - name: "Download Mac app (Apple Silicon)"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-mac-apple
           path: artifacts
       - name: "Download Linux app (x86_64)"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-linux-x86_64
           path: artifacts
       - name: "Download Linux app (aarch64)"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-linux-aarch64
           path: artifacts
       - name: "Download Linux app (flatpak-x86_64)"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-linux-flatpak-x86_64
           path: artifacts
       - name: "Download Linux app (flatpak-aarch64)"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-linux-flatpak-aarch64
           path: artifacts
       - name: "Download Linux AppImage (x86_64)"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-linux-appimage-x86_64
           path: artifacts
       - name: "Download Linux AppImage (aarch64)"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-linux-appimage-aarch64
           path: artifacts
       - name: "Download Windows app (MSI x64)"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-windows
           path: artifacts
       - name: "Download Windows app (MSI ARM64)"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-windows-aarch64
           path: artifacts
@@ -1020,23 +1084,23 @@ jobs:
       # published only when the signing certificate was available.
       - name: "Download Windows app (MSIX x64)"
         if: needs.build-windows-app.outputs.msix-signed == 'true'
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-windows-msix-x64
           path: artifacts
       - name: "Download Windows app (MSIX ARM64)"
         if: needs.build-windows-app.outputs.msix-signed == 'true'
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-windows-msix-arm64
           path: artifacts
       - name: "Download Android app (apk)"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-android-apk
           path: artifacts
       - name: "Download Android app (aab)"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-android-aab
           path: artifacts
@@ -1044,12 +1108,12 @@ jobs:
       # collide with the Android one, and we only want to publish the .apk
       # under a versioned name.
       - name: "Download WearOS app (apk)"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-wearos-apk
           path: artifacts-wearos
       - name: "Download Termux packages"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-termux
           path: artifacts
@@ -1089,7 +1153,7 @@ jobs:
           repository: AChep/keyguard-version
           token: ${{ secrets.PERSONAL_TOKEN }}
       - name: "Download versions.json"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: versions
           path: artifacts-versions
@@ -1124,17 +1188,17 @@ jobs:
       - dist
     steps:
       - name: "Download Android app (aab)"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-android-aab
           path: artifacts-android
       - name: "Download WearOS app (aab)"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-wearos-aab
           path: artifacts-wearos
       - name: "Download changelog"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: changelog
           path: artifacts-changelog
@@ -1179,7 +1243,7 @@ jobs:
           token: ${{ secrets.PERSONAL_TOKEN }}
       - uses: ./.github/actions/setup_python
       - name: "Download Termux packages"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-termux
           path: artifacts-termux
@@ -1238,17 +1302,17 @@ jobs:
     if: needs.build-windows-app.outputs.msix-store == 'true'
     steps:
       - name: "Download changelog"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: changelog
           path: artifacts-changelog
       - name: "Download Windows app (MSIX Store x64)"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-windows-msix-store-x64
           path: artifacts-msix-store
       - name: "Download Windows app (MSIX Store ARM64)"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: app-windows-msix-store-arm64
           path: artifacts-msix-store
@@ -1384,6 +1448,287 @@ jobs:
 
           "## Microsoft Store submission" >> $env:GITHUB_STEP_SUMMARY
           "The update was submitted for certification. Microsoft controls certification and publication according to the submission's publishing settings." >> $env:GITHUB_STEP_SUMMARY
+  # Submits the Firefox zip and the tag's source archive to addons.mozilla.org
+  # for review once the release is out, as the other stores' jobs do, when
+  # the `amo` environment has the API key and AMO doesn't have the version
+  # yet (browserExtension/BUILDING.md). If AMO fails, re-run this job.
+  deploy-firefox-add-ons:
+    name: "Submit Firefox Add-ons"
+    if: startsWith(github.ref, 'refs/tags/r')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    needs:
+      - dist
+    environment: amo
+    permissions:
+      contents: read
+    # Another tag of the same version waits, then finds the version on AMO.
+    concurrency:
+      group: amo-submission
+      cancel-in-progress: false
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: "Download the Firefox zip"
+        id: manifest
+        uses: ./.github/actions/download_browser_extension_zip
+        with:
+          browser: firefox
+      - name: "Set up Node"
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: browserExtension/.nvmrc
+          package-manager-cache: false
+      # AMO refuses a version number it has in any channel or state, so
+      # unlisted versions and those awaiting review count too.
+      - name: "Look up the version on AMO"
+        id: amo
+        working-directory: browserExtension
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+          ADDON_ID: ${{ steps.manifest.outputs.id }}
+          ADDON_VERSION: ${{ steps.manifest.outputs.version }}
+        run: |
+          if [ -z "$AMO_JWT_ISSUER" ] || [ -z "$AMO_JWT_SECRET" ]; then
+            echo "::notice title=Firefox Add-ons::The amo environment has no AMO_JWT_ISSUER and AMO_JWT_SECRET: $ADDON_VERSION is not submitted."
+            exit 0
+          fi
+          status=$(node scripts/amo-version.ts "$ADDON_ID" "$ADDON_VERSION")
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          if [ "$status" = exists ]; then
+            echo "::notice title=Firefox Add-ons::AMO already has $ADDON_VERSION: it is not submitted again."
+          fi
+      # The source of the bundled code, for AMO's reviewers.
+      - name: "Create the source archive"
+        if: steps.amo.outputs.status == 'absent'
+        run: git archive --format=zip -o "keyguard-$GITHUB_REF_NAME-source.zip" "$GITHUB_REF_NAME"
+      - name: "Install pnpm"
+        if: steps.amo.outputs.status == 'absent'
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413
+        with:
+          package_json_file: browserExtension/package.json
+      # The submission tool only: it uploads the zip that the build made. No
+      # Wasm build, `pnpm generate` or install scripts; keyguard-crypto-wasm
+      # stays a link to the missing Wasm build.
+      - name: "Install dependencies"
+        if: steps.amo.outputs.status == 'absent'
+        working-directory: browserExtension
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      # The publisher that `wxt submit` wraps, run directly: `wxt submit` first
+      # loads wxt.config.ts and its modules, with the key in the environment.
+      - name: "Submit for review"
+        if: steps.amo.outputs.status == 'absent'
+        working-directory: browserExtension
+        env:
+          FIREFOX_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          FIREFOX_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+          ADDON_ZIP: ${{ steps.manifest.outputs.zip }}
+          ADDON_ID: ${{ steps.manifest.outputs.id }}
+          ADDON_VERSION: ${{ steps.manifest.outputs.version }}
+        run: |
+          pnpm exec wxt-publish-extension \
+            --firefox-zip "$ADDON_ZIP" \
+            --firefox-sources-zip "$GITHUB_WORKSPACE/keyguard-$GITHUB_REF_NAME-source.zip" \
+            --firefox-extension-id "$ADDON_ID" \
+            --firefox-channel listed \
+            --firefox-amo-metadata-file amo-metadata.json
+          {
+            echo "## Firefox Add-ons submission"
+            echo "Version $ADDON_VERSION was submitted for review."
+          } >> "$GITHUB_STEP_SUMMARY"
+  # Submits the Chromium zip to the Chrome Web Store for review once the
+  # release is out, signed as a CRX when the `chrome-web-store` environment has
+  # the key of the verified CRX uploads. Runs when the environment has the
+  # service account and the store doesn't have the version yet
+  # (browserExtension/BUILDING.md). If the store fails, re-run this job.
+  deploy-chrome-web-store:
+    name: "Submit Chrome Web Store"
+    if: startsWith(github.ref, 'refs/tags/r')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    needs:
+      - dist
+    environment: chrome-web-store
+    permissions:
+      contents: read
+    # Another tag of the same version waits, then finds the version on the store.
+    concurrency:
+      group: chrome-web-store-submission
+      cancel-in-progress: false
+    env:
+      # The extension's ID on the Chrome Web Store, from
+      # URL_BROWSER_EXTENSION_CHROME in
+      # common/src/commonMain/kotlin/com/artemchep/keyguard/Urls.kt.
+      EXTENSION_ID: pbgoonibllaljhcpadklliddccmhdehh
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: "Download the Chromium zip"
+        id: manifest
+        uses: ./.github/actions/download_browser_extension_zip
+        with:
+          browser: chrome
+      - name: "Set up Node"
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: browserExtension/.nvmrc
+          package-manager-cache: false
+      # The store refuses a version that isn't newer than the published one,
+      # and a new submission while an older version is in review or staged.
+      - name: "Look up the version on the Chrome Web Store"
+        id: cws
+        working-directory: browserExtension
+        env:
+          CWS_SERVICE_ACCOUNT_EMAIL: ${{ secrets.CWS_SERVICE_ACCOUNT_EMAIL }}
+          CWS_SERVICE_ACCOUNT_PRIVATE_KEY: ${{ secrets.CWS_SERVICE_ACCOUNT_PRIVATE_KEY }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          EXTENSION_VERSION: ${{ steps.manifest.outputs.version }}
+        run: |
+          if [ -z "$CWS_SERVICE_ACCOUNT_EMAIL" ] || [ -z "$CWS_SERVICE_ACCOUNT_PRIVATE_KEY" ] || [ -z "$CWS_PUBLISHER_ID" ]; then
+            echo "::notice title=Chrome Web Store::The chrome-web-store environment needs CWS_SERVICE_ACCOUNT_EMAIL, CWS_SERVICE_ACCOUNT_PRIVATE_KEY and CWS_PUBLISHER_ID: $EXTENSION_VERSION is not submitted."
+            exit 0
+          fi
+          status=$(node scripts/cws-version.ts "$CWS_PUBLISHER_ID" "$EXTENSION_ID" "$EXTENSION_VERSION")
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          case "$status" in
+            exists)
+              echo "::notice title=Chrome Web Store::The Chrome Web Store already has $EXTENSION_VERSION: it is not submitted again."
+              ;;
+            pending)
+              echo "::warning title=Chrome Web Store::An older version is in review or staged, so $EXTENSION_VERSION is not submitted. Once the review ends, or after you publish or cancel the staged version in the Developer Dashboard, re-run this job."
+              {
+                echo "## Chrome Web Store submission"
+                echo "Version $EXTENSION_VERSION was not submitted: an older version is in review or staged."
+              } >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+              ;;
+          esac
+      # With the verified CRX uploads on, the store takes only a CRX signed
+      # with the key on file. The key stays in the environment.
+      - name: "Package"
+        id: package
+        if: steps.cws.outputs.status == 'absent'
+        working-directory: browserExtension
+        env:
+          CWS_CRX_PRIVATE_KEY: ${{ secrets.CWS_CRX_PRIVATE_KEY }}
+          EXTENSION_ZIP: ${{ steps.manifest.outputs.zip }}
+          EXTENSION_VERSION: ${{ steps.manifest.outputs.version }}
+        run: |
+          if [ -n "$CWS_CRX_PRIVATE_KEY" ]; then
+            package="$RUNNER_TEMP/keyguard-$EXTENSION_VERSION-chrome.crx"
+            node scripts/crx.ts "$EXTENSION_ZIP" "$package"
+          else
+            echo "::notice title=Chrome Web Store::The chrome-web-store environment has no CWS_CRX_PRIVATE_KEY: the zip is uploaded, which the store refuses if verified CRX uploads are on."
+            package=$EXTENSION_ZIP
+          fi
+          echo "path=$package" >> "$GITHUB_OUTPUT"
+      - name: "Submit for review"
+        if: steps.cws.outputs.status == 'absent'
+        working-directory: browserExtension
+        env:
+          CWS_SERVICE_ACCOUNT_EMAIL: ${{ secrets.CWS_SERVICE_ACCOUNT_EMAIL }}
+          CWS_SERVICE_ACCOUNT_PRIVATE_KEY: ${{ secrets.CWS_SERVICE_ACCOUNT_PRIVATE_KEY }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          EXTENSION_PACKAGE: ${{ steps.package.outputs.path }}
+          EXTENSION_VERSION: ${{ steps.manifest.outputs.version }}
+        run: |
+          state=$(node scripts/cws-submit.ts "$CWS_PUBLISHER_ID" "$EXTENSION_ID" "$EXTENSION_PACKAGE")
+          {
+            echo "## Chrome Web Store submission"
+            echo "Version $EXTENSION_VERSION was submitted as ${EXTENSION_PACKAGE##*/}. Its state: $state."
+          } >> "$GITHUB_STEP_SUMMARY"
+  # Submits the Chromium zip to Microsoft Edge Add-ons for certification once
+  # the release is out, when the `edge-web-store` environment has the API key
+  # and the Edge Add-ons website doesn't show the version yet
+  # (browserExtension/BUILDING.md). If Edge Add-ons fails, re-run this job.
+  deploy-edge-add-ons:
+    name: "Submit Edge Add-ons"
+    if: startsWith(github.ref, 'refs/tags/r')
+    runs-on: ubuntu-24.04
+    # More than the script's own limits, about 25 minutes, so that its error,
+    # with the operation's ID, ends a slow run.
+    timeout-minutes: 45
+    needs:
+      - dist
+    environment: edge-web-store
+    permissions:
+      contents: read
+    # One submission at a time: two would replace each other's draft.
+    concurrency:
+      group: edge-add-ons-submission
+      cancel-in-progress: false
+    env:
+      # The extension's CRX ID on Edge Add-ons, from URL_BROWSER_EXTENSION_EDGE
+      # in common/src/commonMain/kotlin/com/artemchep/keyguard/Urls.kt.
+      CRX_ID: jmiinenokkmkljkgaahelgacgkjemebb
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: "Download the Chromium zip"
+        id: manifest
+        uses: ./.github/actions/download_browser_extension_zip
+        with:
+          browser: chrome
+      - name: "Set up Node"
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: browserExtension/.nvmrc
+          package-manager-cache: false
+      # The API can't read the version, so this asks the public website, which
+      # shows the published version only.
+      - name: "Look up the version on Edge Add-ons"
+        id: edge
+        working-directory: browserExtension
+        env:
+          # Whether the key is set: edge-version.ts needs no key.
+          HAS_EDGE_KEY: ${{ secrets.EDGE_CLIENT_ID != '' && secrets.EDGE_API_KEY != '' }}
+          EDGE_PRODUCT_ID: ${{ vars.EDGE_PRODUCT_ID }}
+          EXTENSION_VERSION: ${{ steps.manifest.outputs.version }}
+        run: |
+          if [ "$HAS_EDGE_KEY" != true ] || [ -z "$EDGE_PRODUCT_ID" ]; then
+            echo "::notice title=Edge Add-ons::The edge-web-store environment needs EDGE_CLIENT_ID, EDGE_API_KEY and EDGE_PRODUCT_ID: $EXTENSION_VERSION is not submitted."
+            exit 0
+          fi
+          status=$(node scripts/edge-version.ts "$CRX_ID" "$EXTENSION_VERSION")
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          case "$status" in
+            exists)
+              echo "::notice title=Edge Add-ons::Edge Add-ons already has $EXTENSION_VERSION: it is not submitted again."
+              ;;
+            unknown)
+              echo "::warning title=Edge Add-ons::The Edge Add-ons website's version check failed: $EXTENSION_VERSION is submitted anyway."
+              ;;
+          esac
+      - name: "Submit for certification"
+        if: steps.edge.outputs.status == 'absent' || steps.edge.outputs.status == 'unknown'
+        working-directory: browserExtension
+        env:
+          EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+          EDGE_PRODUCT_ID: ${{ vars.EDGE_PRODUCT_ID }}
+          EXTENSION_ZIP: ${{ steps.manifest.outputs.zip }}
+          EXTENSION_VERSION: ${{ steps.manifest.outputs.version }}
+        run: |
+          status=$(node scripts/edge-submit.ts "$EDGE_PRODUCT_ID" "$EXTENSION_ZIP" edge-certification-notes.txt)
+          # The API doesn't tell which version is in review: it may be this
+          # one, from an earlier tag of the same version.
+          if [ "$status" = in-review ]; then
+            echo "::warning title=Edge Add-ons::A submission is in review, so $EXTENSION_VERSION stays the draft in Partner Center. If the version in review is $EXTENSION_VERSION, there's nothing to do. If not, re-run this job once that review ends."
+            result="Version $EXTENSION_VERSION was uploaded as the draft, not submitted: a submission is in review. If the version in review is $EXTENSION_VERSION, there's nothing to do. If not, re-run this job once that review ends."
+          else
+            result="Version $EXTENSION_VERSION was submitted for certification."
+          fi
+          {
+            echo "## Edge Add-ons submission"
+            echo "$result"
+          } >> "$GITHUB_STEP_SUMMARY"
   deploy-flathub:
     name: Deploy Flathub
     runs-on: ubuntu-slim

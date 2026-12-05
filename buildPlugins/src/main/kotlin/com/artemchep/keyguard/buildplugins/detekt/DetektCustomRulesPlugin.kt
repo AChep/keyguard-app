@@ -2,10 +2,14 @@ package com.artemchep.keyguard.buildplugins.detekt
 
 import com.artemchep.keyguard.buildplugins.policy.checkWith
 import com.artemchep.keyguard.buildplugins.quality.QualityConventionPlugin
+import com.artemchep.keyguard.buildplugins.quality.kotlinSourceFiles
+import dev.detekt.gradle.Detekt
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.create
 import org.gradle.kotlin.dsl.named
+import org.gradle.kotlin.dsl.register
+import org.gradle.language.base.plugins.LifecycleBasePlugin
 
 /**
  * Runs this repository's custom Detekt rules (the `keyguard` rule set from `:detektRules`)
@@ -44,6 +48,31 @@ class DetektCustomRulesPlugin : Plugin<Project> {
         val aggregate = tasks.named(AGGREGATE_TASK_NAME)
         checkWith(aggregate)
 
+        // Rules that need no type resolution, such as ComposeFreeSource, select their files by
+        // path rather than by a marker. Running without a classpath (`--analysis-mode light`)
+        // lets them check every source set, including ones without a JVM compilation, and
+        // keeps those files out of the analysis of the compilation tasks. Light mode skips the
+        // type-resolution rules of the shared config; the compilation tasks run those.
+        val syntaxTask = tasks.register<Detekt>(SYNTAX_TASK_NAME) {
+            group = LifecycleBasePlugin.VERIFICATION_GROUP
+            description = "Runs the custom keyguard Detekt rules that need no type " +
+                "resolution over every Kotlin source file."
+
+            source(kotlinSourceFiles("kt"))
+            setIncludes(listOf("**/*.kt"))
+
+            config.setFrom(layout.settingsDirectory.file("config/detekt/detekt-custom-rules.yml"))
+            buildUponDefaultConfig.set(false)
+            disableDefaultRuleSets.set(true)
+            parallel.set(true)
+
+            // Intentionally no baseline, as for the compilation tasks.
+
+            reports.html.required.set(false)
+            reports.markdown.required.set(false)
+        }
+        aggregate.configure { dependsOn(syntaxTask) }
+
         extensions.create<DetektCustomRulesExtension>(
             EXTENSION_NAME,
             target,
@@ -72,6 +101,7 @@ class DetektCustomRulesPlugin : Plugin<Project> {
         internal const val AGGREGATE_TASK_NAME = "detektCustomRules"
         internal const val COVERAGE_TASK_NAME = "verifyDetektCustomRulesCoverage"
         internal const val TASK_PREFIX = "detektCustomRules"
+        internal const val SYNTAX_TASK_NAME = "${TASK_PREFIX}Syntax"
 
         private const val EXTENSION_NAME = "detektCustomRules"
     }

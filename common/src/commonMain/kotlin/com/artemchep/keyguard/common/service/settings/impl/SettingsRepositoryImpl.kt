@@ -7,8 +7,13 @@ import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.model.AllowScreenshots
 import com.artemchep.keyguard.common.model.AppColors
 import com.artemchep.keyguard.common.model.AppFont
+import com.artemchep.keyguard.common.model.AppReleaseCache
 import com.artemchep.keyguard.common.model.AppTheme
+import com.artemchep.keyguard.common.model.AppUpdateDelay
+import com.artemchep.keyguard.common.model.AppUpdateLevel
 import com.artemchep.keyguard.common.model.AppVersionLog
+import com.artemchep.keyguard.common.model.AttachmentsOfflineMaxSize
+import com.artemchep.keyguard.common.model.AttachmentsOfflineNetwork
 import com.artemchep.keyguard.common.model.AutotypeSpeed
 import com.artemchep.keyguard.common.model.GlobalShortcutAction
 import com.artemchep.keyguard.common.model.GlobalShortcutConfig
@@ -20,6 +25,7 @@ import com.artemchep.keyguard.common.model.NavItemsConfig
 import com.artemchep.keyguard.common.model.SshAgentFilter
 import com.artemchep.keyguard.common.service.Files
 import com.artemchep.keyguard.common.service.agent.AGENT_APPROVAL_PROMPT_TIMEOUT
+import com.artemchep.keyguard.common.service.agent.AGENT_APPROVAL_WINDOW_NEVER_ASK
 import com.artemchep.keyguard.common.service.agent.AgentApprovalCacheConfigProvider
 import com.artemchep.keyguard.common.service.agent.AgentApprovalCacheConfigState
 import com.artemchep.keyguard.common.service.agent.AgentApprovalCachePolicy
@@ -99,6 +105,9 @@ class SettingsRepositoryImpl(
         private const val KEY_MARKDOWN = "markdown"
         private const val KEY_AUTOTYPE_SPEED = "autotype_speed"
         private const val KEY_WEBDAV_TRANSACTIONS = "webdav_transactions"
+        private const val KEY_ATTACHMENTS_OFFLINE_ALL = "attachments_offline_all"
+        private const val KEY_ATTACHMENTS_OFFLINE_MAX_SIZE = "attachments_offline_all.max_size"
+        private const val KEY_ATTACHMENTS_OFFLINE_NETWORK = "attachments_offline_all.network"
         private const val KEY_SSH_AGENT = "ssh_agent"
         private const val KEY_SSH_AGENT_APPROVAL_WINDOW = "ssh_agent.approval_window"
         private const val KEY_SSH_AGENT_APPROVAL_CACHE_POLICY = "ssh_agent.approval_cache_policy"
@@ -107,6 +116,12 @@ class SettingsRepositoryImpl(
         private const val KEY_SSH_AGENT_BOOKMARKS_CONFIG = "ssh_agent.bookmarks_config"
         private const val KEY_SSH_AGENT_FILTER = "ssh_agent.filters"
         private const val KEY_GPG_AGENT = "gpg_agent"
+        private const val KEY_BROWSER_EXTENSION = "browser_extension"
+        private const val KEY_BROWSER_EXTENSION_WEBSOCKET = "browser_extension.websocket"
+        private const val KEY_BROWSER_EXTENSION_APPROVAL_WINDOW = "browser_extension.approval_window"
+        private const val KEY_BROWSER_EXTENSION_APPROVAL_CACHE_POLICY = "browser_extension.approval_cache_policy"
+        private const val KEY_BROWSER_EXTENSION_APPROVAL_TIMEOUT = "browser_extension.approval_timeout"
+        private const val KEY_BROWSER_EXTENSION_REMOVED_CONNECTORS = "browser_extension.removed_connectors"
         private const val KEY_GPG_AGENT_APPROVAL_WINDOW = "gpg_agent.approval_window"
         private const val KEY_GPG_AGENT_APPROVAL_CACHE_POLICY = "gpg_agent.approval_cache_policy"
         private const val KEY_GPG_AGENT_APPROVAL_TIMEOUT = "gpg_agent.approval_timeout"
@@ -122,6 +137,12 @@ class SettingsRepositoryImpl(
         private const val KEY_GPG_KEYSERVER_AUTO_REFRESH = "gpg_agent.keyserver_auto_refresh"
         private const val KEY_GPG_KEYSERVER_REFRESH_INTERVAL = "gpg_agent.keyserver_refresh_interval"
         private const val KEY_GPG_KEYSERVER_LAST_REFRESH = "gpg_agent.keyserver_last_refresh"
+        private const val KEY_AGENT_HISTORY_RETENTION = "agent.history_retention"
+        private const val KEY_GENERATOR_HISTORY_RETENTION = "generator.history_retention"
+        private const val KEY_APP_UPDATE_LEVEL = "app_update.level"
+        private const val KEY_APP_UPDATE_DELAY = "app_update.delay"
+        private const val KEY_APP_UPDATE_CACHE = "app_update.cache"
+        private const val KEY_APP_UPDATE_NOTIFIED_TAG = "app_update.notified_tag"
         private const val KEY_VERSION_LOG = "version_log"
         private const val KEY_NAV_ANIMATION = "nav_animation"
         private const val KEY_NAV_LABEL = "nav_label"
@@ -130,6 +151,7 @@ class SettingsRepositoryImpl(
         private const val KEY_TWO_PANEL_LAYOUT_PORTRAIT = "two_panel_layout_portrait"
         private const val KEY_USE_EXTERNAL_BROWSER = "use_external_browser"
         private const val KEY_GLOBAL_SHORTCUTS = "keyboard.global_shortcuts"
+        private const val KEY_START_IN_BACKGROUND = "start_in_background"
         private const val KEY_CLOSE_TO_TRAY = "close_to_tray"
         private const val KEY_MINIMIZE_ON_COPY = "minimize_on_copy"
         private const val KEY_UI_SCALE = "ui_scale"
@@ -272,6 +294,19 @@ class SettingsRepositoryImpl(
     private val webDavTransactionsPref =
         store.getBoolean(KEY_WEBDAV_TRANSACTIONS, true)
 
+    private val attachmentsOfflineAllPref =
+        store.getBoolean(KEY_ATTACHMENTS_OFFLINE_ALL, false)
+
+    private val attachmentsOfflineMaxSizePref =
+        store.getLong(KEY_ATTACHMENTS_OFFLINE_MAX_SIZE, AttachmentsOfflineMaxSize.DEFAULT)
+
+    private val attachmentsOfflineNetworkPref = store.getObject(
+        key = KEY_ATTACHMENTS_OFFLINE_NETWORK,
+        defaultValue = AttachmentsOfflineNetwork.DEFAULT,
+        serialize = AttachmentsOfflineNetwork::code,
+        deserialize = AttachmentsOfflineNetwork::of,
+    )
+
     private val sshAgentPref =
         store.getBoolean(KEY_SSH_AGENT, false)
 
@@ -302,6 +337,19 @@ class SettingsRepositoryImpl(
     private val gpgAgentPref =
         store.getBoolean(KEY_GPG_AGENT, false)
 
+    private val browserExtensionPref =
+        store.getBoolean(KEY_BROWSER_EXTENSION, true)
+
+    private val browserExtensionWebSocketPref =
+        store.getBoolean(KEY_BROWSER_EXTENSION_WEBSOCKET, false)
+
+    private val browserExtensionRemovedConnectorsPref =
+        store.getSerializable<Set<String>>(
+            json,
+            KEY_BROWSER_EXTENSION_REMOVED_CONNECTORS,
+            defaultValue = emptySet(),
+        )
+
     private val gpgAgentApproval = AgentApprovalPreferences(
         store = store,
         windowKey = KEY_GPG_AGENT_APPROVAL_WINDOW,
@@ -327,6 +375,18 @@ class SettingsRepositoryImpl(
         defaultWindow = Duration.INFINITE,
     )
 
+    // A browser keeps the approval of an item on a site. The cache policy
+    // has no setting: the approvals are keyed by the pairing, the site,
+    // and the item, not by the caller's application. By default a paired
+    // browser fills matching items without asking, as other password
+    // managers do; re-prompt items and unmatched items still ask.
+    private val browserExtensionApproval = AgentApprovalPreferences(
+        store = store,
+        windowKey = KEY_BROWSER_EXTENSION_APPROVAL_WINDOW,
+        cachePolicyKey = KEY_BROWSER_EXTENSION_APPROVAL_CACHE_POLICY,
+        defaultWindow = AGENT_APPROVAL_WINDOW_NEVER_ASK,
+    )
+
     // An infinite timeout is stored as Long.MAX_VALUE, which
     // reads back as infinite.
     private val sshAgentApprovalTimeoutPref =
@@ -340,6 +400,9 @@ class SettingsRepositoryImpl(
 
     private val cliApprovalTimeoutPref =
         store.getLong(KEY_CLI_APPROVAL_TIMEOUT, AGENT_APPROVAL_PROMPT_TIMEOUT.inWholeMilliseconds)
+
+    private val browserExtensionApprovalTimeoutPref =
+        store.getLong(KEY_BROWSER_EXTENSION_APPROVAL_TIMEOUT, AGENT_APPROVAL_PROMPT_TIMEOUT.inWholeMilliseconds)
 
     private val gpgAgentDisplayKeyNamesPref =
         store.getBoolean(KEY_GPG_AGENT_DISPLAY_KEY_NAMES, false)
@@ -368,6 +431,37 @@ class SettingsRepositoryImpl(
                 7L.days
             }.inWholeMilliseconds,
         )
+
+    private val agentHistoryRetentionPref =
+        store.getLong(
+            key = KEY_AGENT_HISTORY_RETENTION,
+            Duration.INFINITE.inWholeMilliseconds,
+        )
+
+    private val generatorHistoryRetentionPref =
+        store.getLong(
+            key = KEY_GENERATOR_HISTORY_RETENTION,
+            Duration.INFINITE.inWholeMilliseconds,
+        )
+
+    private val appUpdateLevelPref =
+        store.getEnumNullable(KEY_APP_UPDATE_LEVEL, lens = AppUpdateLevel::key)
+
+    private val appUpdateDelayPref =
+        store.getLong(
+            key = KEY_APP_UPDATE_DELAY,
+            AppUpdateDelay.DEFAULT.inWholeMilliseconds,
+        )
+
+    private val appUpdateCachePref =
+        store.getSerializable<AppReleaseCache?>(
+            json,
+            KEY_APP_UPDATE_CACHE,
+            defaultValue = null,
+        )
+
+    private val appUpdateNotifiedTagPref =
+        store.getString(KEY_APP_UPDATE_NOTIFIED_TAG, "")
 
     private val gpgKeyserverLastRefreshInstantPref =
         store.getObject<Instant?>(
@@ -441,6 +535,9 @@ class SettingsRepositoryImpl(
             },
             delete = globalShortcutsConfigState::update,
         )
+
+    private val startInBackgroundPref =
+        store.getBoolean(KEY_START_IN_BACKGROUND, true)
 
     private val closeToTrayPref =
         store.getBoolean(KEY_CLOSE_TO_TRAY, false)
@@ -530,6 +627,8 @@ class SettingsRepositoryImpl(
         KEY_DATABASE_EXPOSED_KEY,
         KEY_CONTENT_PUBLIC_KEY,
         KEY_GPG_KEYSERVER_LAST_REFRESH,
+        KEY_APP_UPDATE_CACHE,
+        KEY_APP_UPDATE_NOTIFIED_TAG,
     )
 
     private val allPrefs by lazy {
@@ -564,6 +663,9 @@ class SettingsRepositoryImpl(
             websiteIconsPref,
             markdownPref,
             webDavTransactionsPref,
+            attachmentsOfflineAllPref,
+            attachmentsOfflineMaxSizePref,
+            attachmentsOfflineNetworkPref,
             autotypeSpeedPref,
             sshAgentPref,
             sshAgentApproval.windowPref,
@@ -578,10 +680,20 @@ class SettingsRepositoryImpl(
             gpgAgentApprovalTimeoutPref,
             gpgAgentDisplayKeyNamesPref,
             gpgAgentFilterPref,
+            browserExtensionPref,
+            browserExtensionWebSocketPref,
+            browserExtensionApproval.windowPref,
+            browserExtensionApprovalTimeoutPref,
             gpgKeyserverConfigPref,
             gpgKeyserverAutoRefreshPref,
             gpgKeyserverRefreshIntervalPref,
             gpgKeyserverLastRefreshInstantPref,
+            agentHistoryRetentionPref,
+            generatorHistoryRetentionPref,
+            appUpdateLevelPref,
+            appUpdateDelayPref,
+            appUpdateCachePref,
+            appUpdateNotifiedTagPref,
             themeUseAmoledDarkPref,
             keepScreenOnPref,
             gravatarPref,
@@ -592,6 +704,7 @@ class SettingsRepositoryImpl(
             allowTwoPanelLayoutInPortraitPref,
             useExternalBrowserPref,
             globalShortcutsPref,
+            startInBackgroundPref,
             closeToTrayPref,
             minimizeOnCopyPref,
             uiScalePref,
@@ -831,6 +944,22 @@ class SettingsRepositoryImpl(
 
     override fun getWebDavTransactions() = webDavTransactionsPref
 
+    override fun setAttachmentsOfflineAll(attachmentsOfflineAll: Boolean) = attachmentsOfflineAllPref
+        .setAndCommit(attachmentsOfflineAll)
+
+    override fun getAttachmentsOfflineAll() = attachmentsOfflineAllPref
+
+    override fun setAttachmentsOfflineMaxSize(maxSize: Long) = attachmentsOfflineMaxSizePref
+        .setAndCommit(maxSize)
+
+    override fun getAttachmentsOfflineMaxSize() = attachmentsOfflineMaxSizePref
+        .map { maxSize -> maxSize.takeIf { it > 0L } ?: AttachmentsOfflineMaxSize.DEFAULT }
+
+    override fun setAttachmentsOfflineNetwork(network: AttachmentsOfflineNetwork) = attachmentsOfflineNetworkPref
+        .setAndCommit(network)
+
+    override fun getAttachmentsOfflineNetwork() = attachmentsOfflineNetworkPref
+
     override fun setAutotypeSpeed(speed: AutotypeSpeed) = autotypeSpeedPref
         .setAndCommit(speed)
 
@@ -881,6 +1010,21 @@ class SettingsRepositoryImpl(
         .setAndCommit(gpgAgent)
 
     override fun getGpgAgent() = gpgAgentPref
+
+    override fun setBrowserExtensionEnabled(enabled: Boolean) = browserExtensionPref
+        .setAndCommit(enabled)
+
+    override fun getBrowserExtensionEnabled() = browserExtensionPref
+
+    override fun setBrowserExtensionWebSocket(enabled: Boolean) = browserExtensionWebSocketPref
+        .setAndCommit(enabled)
+
+    override fun getBrowserExtensionWebSocket() = browserExtensionWebSocketPref
+
+    override fun setBrowserExtensionRemovedConnectors(ids: Set<String>) = browserExtensionRemovedConnectorsPref
+        .setAndCommit(ids)
+
+    override fun getBrowserExtensionRemovedConnectors() = browserExtensionRemovedConnectorsPref
 
     override fun setGpgAgentApprovalWindow(duration: Duration) = gpgAgentApproval.windowPref
         .setAndCommit(duration)
@@ -933,6 +1077,21 @@ class SettingsRepositoryImpl(
     override fun getCliApprovalCacheConfig(): AgentApprovalCacheConfigProvider<AgentApprovalCachePolicy> =
         cliApproval.config
 
+    override fun setBrowserExtensionApprovalWindow(duration: Duration) = browserExtensionApproval.windowPref
+        .setAndCommit(duration)
+
+    override fun getBrowserExtensionApprovalWindow() = browserExtensionApproval.config
+        .approvalWindow()
+
+    override fun setBrowserExtensionApprovalTimeout(duration: Duration) = browserExtensionApprovalTimeoutPref
+        .setAndCommit(duration)
+
+    override fun getBrowserExtensionApprovalTimeout() = browserExtensionApprovalTimeoutPref
+        .asApprovalTimeout()
+
+    override fun getBrowserExtensionApprovalCacheConfig(): AgentApprovalCacheConfigProvider<AgentApprovalCachePolicy> =
+        browserExtensionApproval.config
+
     override fun setGpgAgentDisplayKeyNames(displayKeyNames: Boolean) = gpgAgentDisplayKeyNamesPref
         .setAndCommit(displayKeyNames)
 
@@ -959,6 +1118,46 @@ class SettingsRepositoryImpl(
     override fun getGpgKeyserverRefreshInterval() = gpgKeyserverRefreshIntervalPref
         .asDuration()
         .map { it ?: Duration.ZERO }
+
+    override fun setAgentHistoryRetention(duration: Duration) = agentHistoryRetentionPref
+        .setAndCommit(duration)
+
+    override fun getAgentHistoryRetention() = agentHistoryRetentionPref
+        .asDuration()
+        .map { it ?: Duration.INFINITE }
+
+    override fun setGeneratorHistoryRetention(duration: Duration) = generatorHistoryRetentionPref
+        .setAndCommit(duration)
+
+    override fun getGeneratorHistoryRetention() = generatorHistoryRetentionPref
+        .asDuration()
+        .map { it ?: Duration.INFINITE }
+
+    override fun setAppUpdateLevel(level: AppUpdateLevel) = appUpdateLevelPref
+        .setAndCommit(level)
+
+    override fun getAppUpdateLevel() = appUpdateLevelPref
+        .map { it ?: AppUpdateLevel.DEFAULT }
+
+    override fun setAppUpdateDelay(duration: Duration) = appUpdateDelayPref
+        .setAndCommit(duration)
+
+    override fun getAppUpdateDelay() = appUpdateDelayPref
+        .asDuration()
+        .map { it?.coerceAtLeast(Duration.ZERO) ?: AppUpdateDelay.DEFAULT }
+
+    override fun setAppUpdateCache(cache: AppReleaseCache?) = appUpdateCachePref
+        .setAndCommit(cache)
+
+    override fun getAppUpdateCache() = appUpdateCachePref
+
+    override fun setAppUpdateNotifiedTag(tag: String?) = appUpdateNotifiedTagPref
+        .setAndCommit(tag.orEmpty())
+
+    override fun getAppUpdateNotifiedTag() = appUpdateNotifiedTagPref
+        .map { tag ->
+            tag.takeUnless { it.isEmpty() }
+        }
 
     override fun setGpgKeyserverLastRefresh(instant: Instant?) = gpgKeyserverLastRefreshInstantPref
         .setAndCommit(instant)
@@ -1055,6 +1254,13 @@ class SettingsRepositoryImpl(
 
     override fun getGlobalShortcuts() = globalShortcutsConfigState
         .config()
+
+    override fun setStartInBackground(
+        startInBackground: Boolean,
+    ) = startInBackgroundPref
+        .setAndCommit(startInBackground)
+
+    override fun getStartInBackground() = startInBackgroundPref
 
     override fun setCloseToTray(
         closeToTray: Boolean,

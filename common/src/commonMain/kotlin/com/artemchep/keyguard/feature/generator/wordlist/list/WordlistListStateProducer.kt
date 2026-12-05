@@ -18,7 +18,9 @@ import com.artemchep.keyguard.common.util.flow.persistingStateIn
 import com.artemchep.keyguard.feature.attachments.SelectableItemState
 import com.artemchep.keyguard.feature.attachments.SelectableItemStateRaw
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
+import com.artemchep.keyguard.feature.confirmation.toConfirmationFile
 import com.artemchep.keyguard.feature.crashlytics.crashlyticsAttempt
+import com.artemchep.keyguard.feature.filepicker.FilePickerResult
 import com.artemchep.keyguard.feature.generator.emailrelay.EmailRelayListState
 import com.artemchep.keyguard.feature.generator.wordlist.WordlistsRoute
 import com.artemchep.keyguard.feature.generator.wordlist.util.WordlistUtil
@@ -38,6 +40,8 @@ import com.artemchep.keyguard.ui.Selection
 import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.icons.KeyguardWebsite
 import com.artemchep.keyguard.ui.icons.icon
+import com.artemchep.keyguard.ui.selection.SelectionItem
+import com.artemchep.keyguard.ui.selection.deselect
 import com.artemchep.keyguard.ui.selection.removeMissingSelection
 import com.artemchep.keyguard.ui.selection.selectionHandle
 import kotlinx.collections.immutable.toImmutableList
@@ -49,6 +53,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import org.koin.compose.currentKoinScope
+import com.artemchep.keyguard.ui.theme.toColor
 
 private class WordlistListUiException(
     msg: String,
@@ -116,6 +121,14 @@ suspend fun RememberStateFlowScope.wordlistListStateProducer(
         navigate(intent)
     }
 
+    fun onFileDrop(file: FilePickerResult) = action {
+        WordlistUtil.onNewFromFile(
+            confirmationRouteFactory = confirmationRouteFactory,
+            addWordlist = addWordlist,
+            initialFile = file.toConfirmationFile(),
+        )
+    }
+
     val itemsRawFlow = getWordlists()
     selectionHandle.removeMissingSelection(
         scope = screenScope,
@@ -168,6 +181,23 @@ suspend fun RememberStateFlowScope.wordlistListStateProducer(
                     )
                 }
             }
+            val selectionItems = selectedItems
+                .map {
+                    val quantity = it.wordCount.toInt()
+                    val counter = translate(
+                        Res.plurals.word_count_plural,
+                        quantity,
+                        numberFormatter.formatNumber(quantity),
+                    )
+                    SelectionItem(
+                        key = it.id,
+                        title = it.name,
+                        text = counter,
+                        icon = VaultItemIcon.TextIcon.short(it.name),
+                        accent = it.accentColor,
+                    )
+                }
+                .toPersistentList()
             Selection(
                 count = selectedItems.size,
                 actions = actions.toPersistentList(),
@@ -182,6 +212,10 @@ suspend fun RememberStateFlowScope.wordlistListStateProducer(
                     null
                 },
                 onClear = selectionHandle::clearSelection,
+                // Word counts need a suspending translation,
+                // and a user has a handful of wordlists.
+                items = { selectionItems },
+                onDeselect = selectionHandle::deselect,
             )
         }
     val itemsFlow = itemsRawFlow
@@ -238,8 +272,8 @@ suspend fun RememberStateFlowScope.wordlistListStateProducer(
                         counter = counter,
                         icon = icon,
                         wordlistId = it.idRaw,
-                        accentLight = it.accentColor.light,
-                        accentDark = it.accentColor.dark,
+                        accentLight = it.accentColor.light.toColor(),
+                        accentDark = it.accentColor.dark.toColor(),
                         selectableState = selectableStateFlow,
                         onClick = ::onView
                             .partially1(it),
@@ -295,6 +329,10 @@ suspend fun RememberStateFlowScope.wordlistListStateProducer(
                     items = items,
                     selection = selection,
                     primaryActions = primaryActions,
+                    // Like the Send list, a drop does nothing
+                    // while you select items.
+                    onFileDrop = ::onFileDrop
+                        .takeIf { selection == null },
                 )
             }
         Loadable.Ok(contentOrException)

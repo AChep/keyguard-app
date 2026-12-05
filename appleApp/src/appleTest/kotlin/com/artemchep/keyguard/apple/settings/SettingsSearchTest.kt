@@ -49,7 +49,7 @@ class SettingsSearchTest {
     @Test
     fun filtersUnsupportedHardwareAndPlatformSpecificControls() = runTest {
         val ios = catalog(macOS = false)
-        assertFalse(ios.any { it.categoryId in setOf("macos_general", "developer") })
+        assertFalse(ios.any { it.categoryId == "developer" })
         val hardwareTargets = setOf(
             SettingsSearchTarget.BIOMETRIC, SettingsSearchTarget.BIOMETRIC_TIMEOUT,
             SettingsSearchTarget.FIDO2, SettingsSearchTarget.YUBIKEY,
@@ -57,6 +57,7 @@ class SettingsSearchTest {
         assertFalse(ios.any { it.target in hardwareTargets })
         assertTrue(ios.any { it.target == SettingsSearchTarget.EXTERNAL_BROWSER })
         assertFalse(ios.any { it.target == SettingsSearchTarget.MINIMIZE })
+        assertFalse(ios.any { it.target == SettingsSearchTarget.LAUNCH_AT_LOGIN })
 
         val mac = catalog(macOS = true, biometric = true, fido2 = true, yubiKey = true)
         assertTrue(mac.any { it.target == SettingsSearchTarget.LAUNCH_AT_LOGIN })
@@ -64,7 +65,11 @@ class SettingsSearchTest {
         assertTrue(mac.any { it.target == SettingsSearchTarget.GPG_SCOPE })
         assertFalse(mac.any { it.target == SettingsSearchTarget.KEEP_AWAKE })
         val allTargets = (ios + mac).mapNotNull { it.target }.toSet()
-        assertEquals(SettingsSearchTarget.entries.toSet(), allTargets)
+        assertFalse(SettingsSearchTarget.LOCK_REBOOT in allTargets)
+        assertEquals(
+            SettingsSearchTarget.entries.filter { it.availability != SettingsSearchTarget.Availability.NONE }.toSet(),
+            allTargets,
+        )
         assertEquals(mac.size, mac.map { it.id }.distinct().size)
     }
 
@@ -124,6 +129,12 @@ class SettingsSearchTest {
             Res.string.settingssearch_backup_location_keywords to "destination folder server WebDAV S3 bucket",
             Res.string.settingssearch_backup_password_keywords to "encryption password configured",
             Res.string.settingssearch_ssh_socket_keywords to "SSH_AUTH_SOCK socket path environment client",
+            Res.string.pref_item_generator_history_retention_title to "Delete generator history after",
+            Res.string.settingssearch_history_retention_keywords to "retention cleanup",
+            Res.string.pref_item_app_update_level_title to "Notify about updates",
+            Res.string.settingssearch_app_update_level_keywords to "update release new version notification",
+            Res.string.pref_item_app_update_delay_title to "Wait after a release",
+            Res.string.settingssearch_app_update_delay_keywords to "update release new version delay",
             Res.string.settingssearch_build_ref_keywords to "revision commit source build reference",
             Res.string.pref_item_autofill_default_match_detection_title to "Default match detection",
             Res.string.uri to "URI",
@@ -137,6 +148,9 @@ class SettingsSearchTest {
         )
         val queries = mapOf(
             "app version" to SettingsSearchTarget.APP_VERSION,
+            "generator cleanup" to SettingsSearchTarget.GENERATOR_HISTORY_RETENTION,
+            "update notification" to SettingsSearchTarget.APP_UPDATE_LEVEL,
+            "release delay" to SettingsSearchTarget.APP_UPDATE_DELAY,
             "last backup" to SettingsSearchTarget.BACKUP_LAST_SUCCESS,
             "destination webdav" to SettingsSearchTarget.BACKUP_LOCATION,
             "s3 bucket" to SettingsSearchTarget.BACKUP_LOCATION,
@@ -162,7 +176,8 @@ class SettingsSearchTest {
         text: suspend (org.jetbrains.compose.resources.StringResource) -> String = { "Setting" },
     ) = SettingsSearchCatalog.entries(
         categories = listOf(
-            "security", "display", "autofill", "automatic_backups", "watchtower", "debug", "about", "subscription",
+            "security", "display", "behavior", "autofill", "automatic_backups",
+            "watchtower", "debug", "about", "subscription",
         )
             .let { if (macOS) it + "developer" else it }
             .map(::category),

@@ -25,6 +25,9 @@ internal object VaultActionSymbols {
         "vaultList.item.copyEmail" to "envelope",
         "vaultList.item.copyPassportNumber" to "person.text.rectangle",
         "vaultList.item.copyLicenseNumber" to "doc.text",
+        "vaultList.item.copyAccountNumber" to "building.columns",
+        "vaultList.item.copyRoutingNumber" to "number",
+        "vaultList.item.copyIban" to "globe",
 
         // Per-row mode menus (buildVaultItemModeMenu; Pick / Save modes).
         "vaultList.pick.autofill" to "wand.and.stars",
@@ -64,6 +67,9 @@ internal object VaultActionSymbols {
         "vaultList.create.Login" to "person.badge.key",
         "vaultList.create.Card" to "creditcard",
         "vaultList.create.Identity" to "person.text.rectangle",
+        "vaultList.create.BankAccount" to "building.columns",
+        "vaultList.create.DriversLicense" to "car",
+        "vaultList.create.Passport" to "globe",
         "vaultList.create.SecureNote" to "note.text",
         "vaultList.create.SshKey" to "terminal",
         "vaultList.create.GpgKey" to "lock.shield",

@@ -31,6 +31,11 @@ class PatchSendByIdImpl(
     ) = modifySendById(
         sendIds = patch.patch.keys,
     ) { model ->
+        // Keyguard shows item sends, but does not change them. An
+        // unchanged send is not written.
+        if (model.data_.type == BitwardenSend.Type.Item) {
+            return@modifySendById model
+        }
         val p = patch.patch.getValue(model.sendId)
 
         val data = model.data_

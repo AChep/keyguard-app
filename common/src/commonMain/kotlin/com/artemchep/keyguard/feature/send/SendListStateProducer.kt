@@ -7,7 +7,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.Key
 import arrow.core.identity
 import arrow.core.partially1
 import com.artemchep.keyguard.AppMode
@@ -16,8 +15,9 @@ import com.artemchep.keyguard.common.io.nullable
 import com.artemchep.keyguard.common.io.parallelSearch
 import com.artemchep.keyguard.common.model.AccountTask
 import com.artemchep.keyguard.common.model.DSend
+import com.artemchep.keyguard.common.model.GlobalShortcutKey
 import com.artemchep.keyguard.common.model.LockReason
-import com.artemchep.keyguard.common.model.iconImageVector
+import com.artemchep.keyguard.ui.icons.iconImageVector
 import com.artemchep.keyguard.common.model.titleH
 import com.artemchep.keyguard.common.service.clipboard.ClipboardService
 import com.artemchep.keyguard.common.usecase.ClearVaultSession
@@ -80,6 +80,7 @@ import com.artemchep.keyguard.ui.SwitchExpressive
 import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.icons.SyncIcon
 import com.artemchep.keyguard.ui.icons.icon
+import com.artemchep.keyguard.ui.selection.removeMissingSelection
 import com.artemchep.keyguard.ui.selection.selectionHandle
 import kotlin.time.measureTimedValue
 import kotlinx.collections.immutable.persistentListOf
@@ -94,7 +95,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -302,7 +302,7 @@ suspend fun RememberStateFlowScope.sendListScreenStateProducer(
     interceptKeyEvents(
         // Ctrl+Alt+F: Focus search field
         KeyShortcut(
-            key = Key.F,
+            key = GlobalShortcutKey.F,
             isCtrlPressed = true,
             isAltPressed = true,
         ) to flowOf(true)
@@ -319,7 +319,7 @@ suspend fun RememberStateFlowScope.sendListScreenStateProducer(
             },
         // Ctrl+N: Create new send
         KeyShortcut(
-            key = Key.N,
+            key = GlobalShortcutKey.N,
             isCtrlPressed = true,
         ) to combine(
             getAccounts()
@@ -350,19 +350,10 @@ suspend fun RememberStateFlowScope.sendListScreenStateProducer(
     val selectionHandle = selectionHandle("selection")
     // Automatically remove selection from ciphers
     // that do not exist anymore.
-    ciphersRawFlow
-        .onEach { ciphers ->
-            val selectedItemIds = selectionHandle.idsFlow.value
-            val filteredSelectedItemIds = selectedItemIds
-                .filter { itemId ->
-                    ciphers.any { it.id == itemId }
-                }
-                .toSet()
-            if (filteredSelectedItemIds.size < selectedItemIds.size) {
-                selectionHandle.setSelection(filteredSelectedItemIds)
-            }
-        }
-        .launchIn(this)
+    selectionHandle.removeMissingSelection(
+        scope = this,
+        itemsFlow = ciphersRawFlow,
+    ) { it.id }
 
     val canEditFlow = SendUtil.canEditFlow(
         accountsFlow = getAccounts(),

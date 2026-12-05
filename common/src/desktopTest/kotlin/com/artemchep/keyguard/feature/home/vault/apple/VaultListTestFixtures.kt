@@ -10,7 +10,7 @@ import com.artemchep.keyguard.common.model.DTag
 import com.artemchep.keyguard.feature.home.vault.search.benchmark.BenchmarkCorpusSize
 import com.artemchep.keyguard.feature.home.vault.search.benchmark.VaultSearchBenchmarkFixtures
 import com.artemchep.keyguard.feature.home.vault.search.engine.VaultSearchIndexMetadata
-import com.artemchep.keyguard.ui.icons.generateAccentColors
+import com.artemchep.keyguard.common.model.generateAccentColors
 import kotlinx.coroutines.flow.MutableStateFlow
 
 internal data class VaultListFixtures(

@@ -60,6 +60,20 @@ object CliAgentMessages {
             @Serializable
             @SerialName("cli")
             data class Cli(@ProtoNumber(7) val value: CliRequest) : Kind
+
+            /** The last request of its connection: once answered, the connection becomes a stream. */
+            @Serializable
+            @SerialName("browser_open")
+            data class BrowserOpen(@ProtoNumber(8) val value: BrowserOpenRequest) : Kind
+
+            /** Answered once the transports differ from the agent's, or after a timeout, as [WatchMounts] is. */
+            @Serializable
+            @SerialName("browser_transports")
+            data class BrowserTransports(@ProtoNumber(9) val value: BrowserTransportsRequest) : Kind
+
+            @Serializable
+            @SerialName("browser_listener_status")
+            data class BrowserListenerStatus(@ProtoNumber(10) val value: BrowserListenerStatusRequest) : Kind
         }
     }
 
@@ -94,6 +108,18 @@ object CliAgentMessages {
             @Serializable
             @SerialName("cli")
             data class Cli(@ProtoNumber(7) val value: CliResponse) : Kind
+
+            @Serializable
+            @SerialName("browser_open")
+            data class BrowserOpen(@ProtoNumber(8) val value: Empty) : Kind
+
+            @Serializable
+            @SerialName("browser_transports")
+            data class BrowserTransports(@ProtoNumber(9) val value: BrowserTransportsResponse) : Kind
+
+            @Serializable
+            @SerialName("browser_listener_status")
+            data class BrowserListenerStatus(@ProtoNumber(10) val value: Empty) : Kind
 
             @Serializable
             @SerialName("error")
@@ -381,4 +407,112 @@ object CliAgentMessages {
         @ProtoNumber(1)
         val result: ByteArray = byteArrayOf(),
     )
+
+    /**
+     * Opens the stream of a browser extension: for the browser connector
+     * `keyguard-browser-host` that its browser started, or for the agent's
+     * WebSocket listener.
+     *
+     * After a successful [Response.Kind.BrowserOpen], no further message is sent on
+     * the connection. It carries opaque frames in both directions instead,
+     * each a big-endian `u32` length and then 1 to 65,535 bytes of one Noise
+     * message, until either side closes it.
+     *
+     * None of these fields authenticates the extension: any process of the
+     * user can start the bundled connector with any origin, or connect to the
+     * WebSocket listener. Grant access only through the Noise pairing that
+     * the stream carries.
+     */
+    @Serializable
+    class BrowserOpenRequest(
+        /**
+         * The browser: the process that started the connector, for display
+         * only. `null` when the agent can't find that process, and over
+         * WebSocket.
+         */
+        @ProtoNumber(1)
+        val caller: CallerIdentity? = null,
+        /**
+         * Over native messaging, as the connector names it:
+         * `chrome-extension://<id>/` for a Chromium browser, or the ID of a
+         * Firefox extension. Over WebSocket, the `Origin` header verbatim:
+         * `chrome-extension://<id>` or `moz-extension://<host>`. The agent
+         * checked its syntax only.
+         */
+        @ProtoNumber(3)
+        val origin: String = "",
+        /**
+         * Whether the agent verified, as the stream opened, that the peer runs
+         * the bundled connector. The relay does not watch the peer afterwards.
+         * `false` only when the agent can't see the connector's process: the
+         * agent runs inside Flatpak, or a Flatpak browser's copy runs in a
+         * sandbox hidden from it. Always `false` over WebSocket.
+         */
+        @ProtoNumber(4)
+        val verifiedHost: Boolean = false,
+        /**
+         * The revision of the connector, so that the app can ask for an
+         * update. `0` over WebSocket, which `/v1` versions instead.
+         */
+        @ProtoNumber(5)
+        val hostRevision: Int = 0,
+        @ProtoNumber(6)
+        val transport: BrowserTransport = BrowserTransport.NATIVE_MESSAGING,
+    )
+
+    @Serializable
+    enum class BrowserTransport {
+        @ProtoNumber(0)
+        NATIVE_MESSAGING,
+
+        @ProtoNumber(1)
+        WEBSOCKET,
+    }
+
+    /** Answered once the transports differ from [revision], the last the agent applied, or after a timeout. */
+    @Serializable
+    data class BrowserTransportsRequest(
+        @ProtoNumber(1)
+        val revision: String = "",
+    )
+
+    @Serializable
+    data class BrowserTransportsResponse(
+        /** An opaque revision of these transports. */
+        @ProtoNumber(1)
+        val revision: String = "",
+        /** Whether the agent listens for WebSocket connections. */
+        @ProtoNumber(2)
+        val websocket: Boolean = false,
+    )
+
+    /** The state of the agent's WebSocket listener, for the app's settings. */
+    @Serializable
+    data class BrowserListenerStatusRequest(
+        @ProtoNumber(1)
+        val status: BrowserListenerStatus = BrowserListenerStatus.UNSPECIFIED,
+        /** The port the listener binds, or tried to. */
+        @ProtoNumber(2)
+        val port: Int = 0,
+    )
+
+    @Serializable
+    enum class BrowserListenerStatus {
+        @ProtoNumber(0)
+        UNSPECIFIED,
+
+        @ProtoNumber(1)
+        LISTENING,
+
+        /** Another program holds the port. The agent retries. */
+        @ProtoNumber(2)
+        PORT_IN_USE,
+
+        /** Any other failure to bind. The agent retries. */
+        @ProtoNumber(3)
+        FAILED,
+
+        @ProtoNumber(4)
+        STOPPED,
+    }
 }

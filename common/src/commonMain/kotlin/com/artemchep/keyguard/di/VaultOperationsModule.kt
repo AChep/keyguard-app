@@ -11,6 +11,8 @@ import com.artemchep.keyguard.common.service.filter.impl.AddCipherFilterImpl
 import com.artemchep.keyguard.common.service.filter.impl.GetCipherFiltersImpl
 import com.artemchep.keyguard.common.service.filter.impl.RemoveCipherFilterByIdImpl
 import com.artemchep.keyguard.common.service.filter.impl.RenameCipherFilterImpl
+import com.artemchep.keyguard.common.service.history.HistoryRetentionWorker
+import com.artemchep.keyguard.common.service.history.impl.HistoryRetentionWorkerImpl
 import com.artemchep.keyguard.common.service.gpgkeyserver.GpgKeyserverRefreshWorker
 import com.artemchep.keyguard.common.service.gpgkeyserver.impl.GpgKeyserverRefreshWorkerImpl
 import com.artemchep.keyguard.common.service.keyvalue.VaultSettingsKeyValueStore
@@ -43,10 +45,10 @@ import com.artemchep.keyguard.common.usecase.CipherUnsecureUrlAutoFix
 import com.artemchep.keyguard.common.usecase.CopyCipherById
 import com.artemchep.keyguard.common.usecase.FavouriteCipherById
 import com.artemchep.keyguard.common.usecase.GetAccountHasError
-import com.artemchep.keyguard.common.usecase.GetAccountStatus
 import com.artemchep.keyguard.common.usecase.GetAccounts
 import com.artemchep.keyguard.common.usecase.GetAccountsHasError
 import com.artemchep.keyguard.common.usecase.GetCanAddAccount
+import com.artemchep.keyguard.common.usecase.GetDefaultDeviceLabel
 import com.artemchep.keyguard.common.usecase.GetCipherOpenedCount
 import com.artemchep.keyguard.common.usecase.GetCipherSnapshots
 import com.artemchep.keyguard.common.usecase.GetCiphers
@@ -63,10 +65,12 @@ import com.artemchep.keyguard.common.usecase.GetHibpApiToken
 import com.artemchep.keyguard.common.usecase.GetLocalNetworkAccessHint
 import com.artemchep.keyguard.common.usecase.GetMetas
 import com.artemchep.keyguard.common.usecase.GetNavItemsConfig
+import com.artemchep.keyguard.common.usecase.GetNetworkProxy
 import com.artemchep.keyguard.common.usecase.GetOrganizations
 import com.artemchep.keyguard.common.usecase.GetPrivilegedApps
 import com.artemchep.keyguard.common.usecase.GetProfiles
 import com.artemchep.keyguard.common.usecase.GetSends
+import com.artemchep.keyguard.common.usecase.GetSyncStatus
 import com.artemchep.keyguard.common.usecase.GetShouldRequestAppReview
 import com.artemchep.keyguard.common.usecase.GetTags
 import com.artemchep.keyguard.common.usecase.GetUrlBlocks
@@ -80,6 +84,7 @@ import com.artemchep.keyguard.common.usecase.PutAccountColorById
 import com.artemchep.keyguard.common.usecase.PutAccountMasterPasswordHintById
 import com.artemchep.keyguard.common.usecase.PutAccountNameById
 import com.artemchep.keyguard.common.usecase.PutHibpApiToken
+import com.artemchep.keyguard.common.usecase.PutNetworkProxy
 import com.artemchep.keyguard.common.usecase.PutProfileHidden
 import com.artemchep.keyguard.common.usecase.RePromptCipherById
 import com.artemchep.keyguard.common.usecase.RefreshGpgPublicKeys
@@ -106,17 +111,20 @@ import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.common.usecase.impl.AddUrlBlockImpl
 import com.artemchep.keyguard.common.usecase.impl.AddUrlOverrideImpl
 import com.artemchep.keyguard.common.usecase.impl.CheckHibpApiTokenImpl
-import com.artemchep.keyguard.common.usecase.impl.GetAccountStatusImpl
+import com.artemchep.keyguard.common.usecase.impl.GetSyncStatusImpl
 import com.artemchep.keyguard.common.usecase.impl.GetCanAddAccountImpl
+import com.artemchep.keyguard.common.usecase.impl.GetDefaultDeviceLabelImpl
 import com.artemchep.keyguard.common.usecase.impl.GetEnvSendUrlImpl
 import com.artemchep.keyguard.common.usecase.impl.GetGpgKeyserverStateImpl
 import com.artemchep.keyguard.common.usecase.impl.GetHibpApiTokenImpl
 import com.artemchep.keyguard.common.usecase.impl.GetLocalNetworkAccessHintImpl
 import com.artemchep.keyguard.common.usecase.impl.GetNavItemsConfigImpl
+import com.artemchep.keyguard.common.usecase.impl.GetNetworkProxyImpl
 import com.artemchep.keyguard.common.usecase.impl.GetShouldRequestAppReviewImpl
 import com.artemchep.keyguard.common.usecase.impl.GetVaultSearchIndexImpl
 import com.artemchep.keyguard.common.usecase.impl.GetVaultSearchQualifierCatalogImpl
 import com.artemchep.keyguard.common.usecase.impl.PutHibpApiTokenImpl
+import com.artemchep.keyguard.common.usecase.impl.PutNetworkProxyImpl
 import com.artemchep.keyguard.common.usecase.impl.VerifyGpgPublicKeyImpl
 import com.artemchep.keyguard.common.usecase.impl.WindowCoroutineScopeImpl
 import com.artemchep.keyguard.feature.home.vault.search.engine.Bm25SearchScorer
@@ -223,6 +231,37 @@ import com.artemchep.keyguard.provider.bitwarden.usecase.internal.ImportCompanio
 import com.artemchep.keyguard.provider.bitwarden.usecase.internal.ImportCompanionBitwardenAccountImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.internal.ImportCompanionKeePassAccountImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.internal.ImportCompanionKeePassAccountUseCase
+import com.artemchep.keyguard.common.usecase.GetKeyguardDevices
+import com.artemchep.keyguard.common.usecase.GetKeyguardNetworkSettings
+import com.artemchep.keyguard.common.usecase.GetKeyguardSyncStatus
+import com.artemchep.keyguard.common.usecase.LeaveKeyguardGroup
+import com.artemchep.keyguard.common.usecase.PutKeyguardDeviceLabel
+import com.artemchep.keyguard.common.usecase.PutKeyguardNetworkSettings
+import com.artemchep.keyguard.common.usecase.RevokeKeyguardDevice
+import com.artemchep.keyguard.provider.bitwarden.usecase.GetKeyguardDevicesImpl
+import com.artemchep.keyguard.provider.bitwarden.usecase.GetKeyguardNetworkSettingsImpl
+import com.artemchep.keyguard.provider.bitwarden.usecase.GetKeyguardSyncStatusImpl
+import com.artemchep.keyguard.provider.bitwarden.usecase.LeaveKeyguardGroupImpl
+import com.artemchep.keyguard.provider.bitwarden.usecase.PutKeyguardDeviceLabelImpl
+import com.artemchep.keyguard.provider.bitwarden.usecase.PutKeyguardNetworkSettingsImpl
+import com.artemchep.keyguard.provider.bitwarden.usecase.RevokeKeyguardDeviceImpl
+import com.artemchep.keyguard.common.usecase.GetAppLinkState
+import com.artemchep.keyguard.common.usecase.GetAppLinkSyncCategories
+import com.artemchep.keyguard.common.usecase.GetAppLinkThisDevice
+import com.artemchep.keyguard.common.usecase.PutAppLinkDeviceLabel
+import com.artemchep.keyguard.common.usecase.PutAppLinkNetwork
+import com.artemchep.keyguard.common.usecase.PutAppLinkSyncCategory
+import com.artemchep.keyguard.provider.keyguard.P2pGroupHosts
+import com.artemchep.keyguard.provider.keyguard.P2pMembershipStore
+import com.artemchep.keyguard.provider.keyguard.applink.AppLinkSync
+import com.artemchep.keyguard.provider.keyguard.applink.GetAppLinkStateImpl
+import com.artemchep.keyguard.provider.keyguard.applink.GetAppLinkSyncCategoriesImpl
+import com.artemchep.keyguard.provider.keyguard.applink.GetAppLinkThisDeviceImpl
+import com.artemchep.keyguard.provider.keyguard.applink.PutAppLinkDeviceLabelImpl
+import com.artemchep.keyguard.provider.keyguard.applink.PutAppLinkNetworkImpl
+import com.artemchep.keyguard.provider.keyguard.applink.PutAppLinkSyncCategoryImpl
+import com.artemchep.keyguard.provider.keyguard.session.KeyguardSessionLauncher
+import com.artemchep.keyguard.provider.keyguard.session.KeyguardSessionRegistry
 import com.artemchep.keyguard.provider.bitwarden.usecase.internal.SaveBitwardenAccount
 import com.artemchep.keyguard.provider.bitwarden.usecase.internal.SaveBitwardenAccountImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifyCipherById
@@ -246,6 +285,10 @@ internal class VaultOperationsModule {
             scoped<GetHibpApiTokenImpl>() bind GetHibpApiToken::class
 
             scoped<PutHibpApiTokenImpl>() bind PutHibpApiToken::class
+
+            scoped<GetNetworkProxyImpl>() bind GetNetworkProxy::class
+
+            scoped<PutNetworkProxyImpl>() bind PutNetworkProxy::class
 
             scoped<CheckHibpApiTokenImpl>() bind CheckHibpApiToken::class
 
@@ -292,7 +335,7 @@ internal class VaultOperationsModule {
                 )
             } bind GetAccounts::class
 
-            scoped<GetAccountStatusImpl>() bind GetAccountStatus::class
+            scoped<GetSyncStatusImpl>() bind GetSyncStatus::class
 
             scoped<GetLocalNetworkAccessHint> {
                 GetLocalNetworkAccessHintImpl(
@@ -330,6 +373,17 @@ internal class VaultOperationsModule {
                     logRepository = get(),
                 )
             } bind GpgKeyserverRefreshWorker::class
+
+            scoped<HistoryRetentionWorkerImpl> {
+                HistoryRetentionWorkerImpl(
+                    getAgentHistoryRetention = get(),
+                    removeAgentHistoryOlderThan = get(),
+                    getGeneratorHistoryRetention = get(),
+                    removeGeneratorHistoryOlderThan = get(),
+                    removeCipherUsageHistoryOlderThan = get(),
+                    logRepository = get(),
+                )
+            } bind HistoryRetentionWorker::class
 
             scoped<VerifyGpgPublicKeyImpl>() bind VerifyGpgPublicKey::class
             scoped<GetGpgKeyserverStateImpl>() bind GetGpgKeyserverState::class
@@ -504,6 +558,7 @@ internal class VaultOperationsModule {
                     base64Service = get(),
                     webDavClientFactory = get(),
                     s3ClientFactory = get(),
+                    googleDriveClientFactory = get(),
                     stagingSpoolFactory = get(),
                     db = get(),
                 )
@@ -514,6 +569,71 @@ internal class VaultOperationsModule {
             scoped<ImportCompanionKeePassAccountUseCase> {
                 ImportCompanionKeePassAccountImpl(
                     addKeePassAccount = get(),
+                )
+            }
+
+            scoped<GetDefaultDeviceLabelImpl>() bind GetDefaultDeviceLabel::class
+
+            scoped<P2pMembershipStore>()
+
+            scoped<GetKeyguardDevicesImpl>() bind GetKeyguardDevices::class
+
+            scoped<GetKeyguardSyncStatusImpl>() bind GetKeyguardSyncStatus::class
+
+            scoped<GetKeyguardNetworkSettingsImpl>() bind GetKeyguardNetworkSettings::class
+
+            scoped<PutKeyguardNetworkSettingsImpl>() bind PutKeyguardNetworkSettings::class
+
+            scoped<PutKeyguardDeviceLabel> {
+                PutKeyguardDeviceLabelImpl(
+                    db = get(),
+                    membershipStore = get(),
+                    crypto = get(),
+                    queueSync = get(),
+                    windowCoroutineScope = get(),
+                )
+            }
+
+            scoped<RevokeKeyguardDevice> {
+                RevokeKeyguardDeviceImpl(
+                    db = get(),
+                    crypto = get(),
+                    authorityKeys = get(),
+                    queueSync = get(),
+                    windowCoroutineScope = get(),
+                )
+            }
+
+            scoped<GetAppLinkStateImpl>() bind GetAppLinkState::class
+
+            scoped<GetAppLinkSyncCategoriesImpl>() bind GetAppLinkSyncCategories::class
+
+            scoped<GetAppLinkThisDeviceImpl>() bind GetAppLinkThisDevice::class
+
+            scoped<PutAppLinkDeviceLabelImpl>() bind PutAppLinkDeviceLabel::class
+
+            scoped<PutAppLinkNetworkImpl>() bind PutAppLinkNetwork::class
+
+            scoped<PutAppLinkSyncCategory> {
+                val scope = this
+                PutAppLinkSyncCategoryImpl(
+                    switches = get(),
+                    queueSync = { scope.get<AppLinkSync>().queueSync() },
+                    sessions = { scope.get<KeyguardSessionLauncher>() },
+                )
+            }
+
+            scoped<LeaveKeyguardGroup> {
+                val registry = get<KeyguardSessionRegistry>()
+                val hosts = get<P2pGroupHosts>()
+                LeaveKeyguardGroupImpl(
+                    db = get(),
+                    crypto = get(),
+                    authorityKeys = get(),
+                    dissolve = { groupId ->
+                        hosts.forGroup(groupId).dissolve(groupId)
+                    },
+                    retainLive = registry::retainForPublication,
                 )
             }
 

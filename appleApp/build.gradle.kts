@@ -18,13 +18,6 @@ plugins {
     alias(libs.plugins.kotlin.plugin.compose)
 }
 
-// On Kotlin/Native the compiler plugin cannot read definitions from other modules' klibs and
-// reports false KOIN-D002 errors for every common binding (koin-compiler-plugin issues #105,
-// #106), so this root relies on IosKoinGraphTest until upstream fixes cross-module hints for Native.
-koinCompiler {
-    compileSafety.set(false)
-}
-
 kotlin {
     val xcframework = XCFramework("KeyguardShared")
     listOf(iosArm64(), iosSimulatorArm64(), macosArm64()).forEach { target ->
@@ -46,8 +39,10 @@ kotlin {
             dependencies {
                 implementation(libs.koin.core)
                 implementation(project(":common"))
+                // Device-to-device sync over WebRTC; `common` stays without it for Wear OS.
+                implementation(project(":util:webrtc"))
+                implementation(project(":feature:p2p-webrtc"))
                 implementation(libs.jetbrains.compose.runtime)
-                implementation(libs.jetbrains.compose.material3)
                 implementation(libs.jetbrains.compose.components.resources)
                 implementation(libs.kotlinx.coroutines.core)
                 implementation(libs.kotlinx.serialization.json)
@@ -58,6 +53,9 @@ kotlin {
         // The macOS agents' transport; iOS never links it.
         getByName("macosMain").dependencies {
             implementation(project(":util:agent-ipc"))
+            implementation(project(":util:launch-at-login"))
+            implementation(project(":util:instance"))
+            implementation(project(":standard:presentation"))
         }
 
         // Runtime tests for the Apple bridge; `iosTest` holds the graph tests

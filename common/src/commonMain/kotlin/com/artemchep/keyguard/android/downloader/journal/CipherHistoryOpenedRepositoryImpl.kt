@@ -75,6 +75,23 @@ class CipherHistoryOpenedRepositoryImpl(
                 entity?.createdAt
             }
 
+    override fun getLastUsed(
+        cipherIds: Collection<String>,
+        types: Collection<Long>,
+    ): Flow<Map<String, Instant>> =
+        daoEffect { dao ->
+            dao.getLastUsedByCipherIds(
+                cipherIds = cipherIds,
+                types = types,
+            )
+        }
+            .flatMapQueryToList(dispatcher)
+            .map { entities ->
+                entities.associate { entity ->
+                    entity.cipherId to entity.createdAt
+                }
+            }
+
     override fun put(model: DCipherOpenedHistory): IO<Unit> =
         daoEffect { dao ->
             TODO()
@@ -83,6 +100,11 @@ class CipherHistoryOpenedRepositoryImpl(
     override fun removeAll(): IO<Unit> =
         daoEffect { dao ->
             dao.deleteAll()
+        }
+
+    override fun removeOlderThan(cutoff: Instant): IO<Unit> =
+        databaseManager.mutate("CipherHistoryOpenedRepository.removeOlderThan") { db ->
+            db.cipherUsageHistoryQueries.deleteOlderThan(cutoff)
         }
 
     private inline fun <T> daoEffect(

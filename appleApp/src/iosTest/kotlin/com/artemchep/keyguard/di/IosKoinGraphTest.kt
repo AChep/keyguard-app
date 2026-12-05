@@ -6,6 +6,9 @@ import com.artemchep.keyguard.common.model.MasterKdfVersion
 import com.artemchep.keyguard.common.model.MasterKey
 import com.artemchep.keyguard.common.service.androidipc.AndroidIpcRegistrationService
 import com.artemchep.keyguard.common.service.androidipc.AndroidIpcRegistrationServiceNone
+import com.artemchep.keyguard.common.service.browser.BrowserExtensionService
+import com.artemchep.keyguard.common.service.browser.BrowserExtensionStreams
+import com.artemchep.keyguard.common.service.browser.UnsupportedBrowserExtension
 import com.artemchep.keyguard.common.service.database.DatabaseDispatcher
 import com.artemchep.keyguard.common.service.directorywatcher.FileWatcherService
 import com.artemchep.keyguard.common.service.cli.CliRuntimeHost
@@ -22,7 +25,11 @@ import com.artemchep.keyguard.common.service.logging.PlatformLogSinkRegistry
 import com.artemchep.keyguard.common.service.logging.kotlin.LogRepositoryKotlin
 import com.artemchep.keyguard.common.service.text.Base32Service
 import com.artemchep.keyguard.common.service.vault.VaultSessionFactory
+import com.artemchep.keyguard.common.usecase.GetAppLinkState
+import com.artemchep.keyguard.common.usecase.GetAppLinkSyncCategories
 import com.artemchep.keyguard.common.usecase.GetCiphers
+import com.artemchep.keyguard.common.usecase.GetPurchased
+import com.artemchep.keyguard.common.usecase.PutAppLinkSyncCategory
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.common.worker.WorkerRegistry
 import com.artemchep.keyguard.copy.FileWatcherServiceApple
@@ -36,6 +43,13 @@ import com.artemchep.keyguard.provider.bitwarden.transport.BitwardenHttpClientPr
 import com.artemchep.keyguard.provider.bitwarden.usecase.PutAccountMutualTls
 import com.artemchep.keyguard.provider.bitwarden.transport.MutualTlsService
 import com.artemchep.keyguard.provider.bitwarden.usecase.internal.RequestEmailTfa
+import com.artemchep.keyguard.provider.keyguard.P2pMembershipStore
+import com.artemchep.keyguard.provider.keyguard.applink.AppLinkWorker
+import com.artemchep.keyguard.provider.keyguard.enroll.KeyguardEnrollmentCoordinator
+import com.artemchep.keyguard.provider.keyguard.session.KeyguardRoomConnector
+import com.artemchep.keyguard.provider.keyguard.session.KeyguardSessionRegistry
+import com.artemchep.keyguard.provider.keyguard.sync.KeyguardSyncExchange
+import com.artemchep.keyguard.provider.keyguard.transport.KeyguardTransportFactory
 import com.artemchep.keyguard.util.webauthn.WebAuthnAuthenticator
 import com.artemchep.keyguard.util.webauthn.crypto.NativePasskeyCrypto
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeyCrypto
@@ -63,7 +77,7 @@ class IosKoinGraphTest {
     fun `attachment export resolves inside the native vault scope`() = runTest {
         withTestAppleStorage { directories ->
             directories.withKoin { koin ->
-                val key = MasterKey(MasterKdfVersion.LATEST, ByteArray(32))
+                val key = MasterKey(MasterKdfVersion.V1, ByteArray(32))
                 koin.withVaultSession(key) { session ->
                     assertNotNull(session.resolve { get<PrepareAttachmentContent>() })
                     assertNotNull(session.resolve { get<RequestEmailTfa>() })
@@ -92,7 +106,7 @@ class IosKoinGraphTest {
         val application = createIosKoinApplication()
         try {
             val factory = application.koin.get<VaultSessionFactory>()
-            val key = MasterKey(MasterKdfVersion.LATEST, byteArrayOf(1))
+            val key = MasterKey(MasterKdfVersion.V1, byteArrayOf(1))
             val first = factory.create(key)
             val second = factory.create(key)
             val rootWindow = application.koin.get<WindowCoroutineScope>()
@@ -125,6 +139,30 @@ class IosKoinGraphTest {
             assertFalse(secondWindow.coroutineContext[Job]!!.isActive)
         } finally {
             application.close()
+        }
+    }
+
+    @Test
+    fun `Linked devices and P2P sync services resolve in a vault scope`() = runTest {
+        withTestAppleStorage { directories ->
+            directories.withKoin { koin ->
+                val masterKey = MasterKey(MasterKdfVersion.V1, byteArrayOf(1))
+                koin.withVaultSession(masterKey) { session ->
+                    assertNotNull(session.resolve { get<KeyguardSessionRegistry>() })
+                    assertNotNull(session.resolve { get<KeyguardSyncExchange>() })
+                    assertNotNull(session.resolve { get<AppLinkWorker>() })
+                    assertNotNull(session.resolve { get<KeyguardEnrollmentCoordinator>() })
+                    assertNotNull(session.resolve { get<P2pMembershipStore>() })
+                    // The linked devices settings.
+                    assertNotNull(session.resolve { get<GetAppLinkState>() })
+                    assertNotNull(session.resolve { get<GetAppLinkSyncCategories>() })
+                    assertNotNull(session.resolve { get<PutAppLinkSyncCategory>() })
+                    assertNotNull(session.resolve { get<GetPurchased>() })
+                    // The app prefers WebRTC; only the AutoFill extension relays only.
+                    assertNotSame(KeyguardTransportFactory.RelayOnly, koin.get<KeyguardTransportFactory>())
+                    assertNotNull(koin.get<KeyguardRoomConnector>())
+                }
+            }
         }
     }
 
@@ -163,6 +201,10 @@ class IosKoinGraphTest {
                 assertSame(koin.get<CliService>(), host.cli)
                 assertSame(koin.get<EnvironmentMounts>(), host.mounts)
                 assertSame(koin.get<EnvironmentMcp>(), host.mcp)
+                // Only the desktop app serves browser extensions.
+                assertSame(UnsupportedBrowserExtension, host.browser)
+                assertSame(UnsupportedBrowserExtension, koin.get<BrowserExtensionService>())
+                assertSame(UnsupportedBrowserExtension, koin.get<BrowserExtensionStreams>())
                 // The icon loader reads the icon settings from the store.
                 assertNotNull(koin.get<GetIconImage>())
             }

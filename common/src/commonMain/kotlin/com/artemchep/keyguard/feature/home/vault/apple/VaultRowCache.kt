@@ -120,7 +120,7 @@ internal val vaultRowFingerprintInputs: List<Pair<String, (DSecret) -> Any?>> = 
     "login.password" to { it.login?.password },
     "login.passwordStrength" to { it.login?.passwordStrength },
     "login.passwordRevisionDate" to { it.login?.passwordRevisionDate },
-    "login.totp" to { it.login?.totp?.raw },
+    "login.totp" to { it.login?.totpRaw },
     "login.fido2Credentials" to { secret ->
         secret.login?.fido2Credentials
             ?.map { "${it.credentialId}|${it.rpId}|${it.userDisplayName}|${it.userName}" }
@@ -129,6 +129,13 @@ internal val vaultRowFingerprintInputs: List<Pair<String, (DSecret) -> Any?>> = 
     "card.number" to { it.card?.number },
     "identity.firstName" to { it.identity?.firstName },
     "sshKey.fingerprint" to { it.sshKey?.fingerprint },
+    "bankAccount.bankName" to { it.bankAccount?.bankName },
+    "driversLicense.firstName" to { it.driversLicense?.firstName },
+    "driversLicense.lastName" to { it.driversLicense?.lastName },
+    "driversLicense.issuingState" to { it.driversLicense?.issuingState },
+    "passport.givenName" to { it.passport?.givenName },
+    "passport.surname" to { it.passport?.surname },
+    "passport.issuingCountry" to { it.passport?.issuingCountry },
     "gpgKey.fingerprint" to { it.gpgKey?.fingerprint },
     // The payload redacts its toString(), which would hide
     // every change of it, so its stored form is used.

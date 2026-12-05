@@ -11,6 +11,7 @@ CREATE TABLE cipherUsageHistory (
 
 CREATE INDEX idx_cipherUsageHistory_cipherId_createdAt ON cipherUsageHistory(cipherId, createdAt DESC);
 CREATE INDEX idx_cipherUsageHistory_type_cipherId_credentialId ON cipherUsageHistory(type, cipherId, credentialId);
+CREATE INDEX idx_cipherUsageHistory_createdAt ON cipherUsageHistory(createdAt);
 
 insert:
 INSERT INTO cipherUsageHistory(cipherId, credentialId, type, createdAt)
@@ -44,6 +45,17 @@ GROUP BY
 ORDER BY createdAt DESC
 LIMIT :limit;
 
+getLastUsedByCipherIds:
+SELECT
+    cipherId,
+    max(createdAt) AS createdAt
+FROM cipherUsageHistory
+WHERE
+    cipherId IN :cipherIds AND
+    type IN :types
+GROUP BY
+    cipherId;
+
 getDistinctPopular:
 SELECT
     id,
@@ -61,6 +73,10 @@ getCount:
 SELECT
     COUNT(*) AS count
 FROM cipherUsageHistory;
+
+deleteOlderThan:
+DELETE FROM cipherUsageHistory
+WHERE createdAt < :cutoff;
 
 deleteAll:
 DELETE FROM cipherUsageHistory;

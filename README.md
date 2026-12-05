@@ -39,6 +39,7 @@ _Can be used with any Bitwarden® installation. This product is not associated w
 - a support for [shortcuts](https://keyguard.dev/docs/shortcuts/), [placeholders](https://keyguard.dev/docs/placeholders/) and [URL overrides](https://keyguard.dev/docs/url-overrides/);
 - a support for an [SSH agent](https://keyguard.dev/docs/ssh-agent/) - interacting with SSH-based services on Android and Desktop platform;
 - a support for a [GPG agent](https://keyguard.dev/docs/gpg-agent/) - interacting with GPG-based services on Android ([OpenKeychain-compatible](https://github.com/open-keychain/open-keychain) provider) and Desktop platform; GPG tools are available on all platforms;
+- a [browser extension](https://keyguard.dev/docs/browser-extension/) for Chrome, Edge, Firefox and other browsers - fills logins, one-time passwords and passkeys from the desktop app;
 - a support for [Environments](https://keyguard.dev/docs/environments/) - store environment variables, such as API keys and database URLs on Desktop platforms;
 - a support for the [credential exchange](https://keyguard.dev/docs/credential-exchange/) protocol on Android;
 - a built-in [CLI and MCP server](https://keyguard.dev/docs/cli/);
@@ -53,10 +54,11 @@ Keyguard is written using Kotlin Multiplatform + Compose Multiplatform + native 
 - [Android](#android), including Wear OS;
 - [Linux](#linux);
 - [Windows](#windows);
-- [macOS](#macos).
+- [macOS](#macos);
+- [Browsers](#browsers), through an extension that works with the desktop app.
 
 > [!NOTE]
-> There are currently no Keyguard browser extension nor an iOS app, please beware of downloading similar named apps as I'm not affiliated with those in any way.
+> There is currently no Keyguard iOS app. Please beware of downloading similar named apps as I'm not affiliated with those in any way.
 
 #### Accounts
 Keyguard is focusing to provide a full support of the Bitwarden® platform, while the KeePass support is implemented through a prism of Bitwarden's features. 
@@ -80,6 +82,10 @@ Read more about implementation details:
 |:---------------------------------------------------------------------------------------:|:---------------------------------------------------------------------------------------:|:-------------------------------------------------------------------------------------------:|
 | ![1](https://github.com/AChep/keyguard-app/blob/master/screenshots/wear/vault_list.png) | ![2](https://github.com/AChep/keyguard-app/blob/master/screenshots/wear/vault_info.png) | ![3](https://github.com/AChep/keyguard-app/blob/master/screenshots/wear/vault_info_2fa.png) | 
 
+|                                                                                         |
+|:---------------------------------------------------------------------------------------:|
+| ![1](https://github.com/AChep/keyguard-app/blob/master/server/web/src/assets/screenshots/browser.png) |
+
 ## Localisation
 
  [Help us to translate the app](https://crowdin.com/project/keyguard). Even a short glance is helpful. 
@@ -102,6 +108,13 @@ You can find the `.flatpak` and `.AppImage` binaries on the [releases page](http
 ##### [AUR](https://aur.archlinux.org/) Keyguard [package](https://aur.archlinux.org/packages/keyguard-bin)
 ```sh
 yay -S keyguard-bin
+```
+
+##### [AM](https://github.com/ivan-hc/AM) Keyguard [script](https://github.com/ivan-hc/AM/blob/main/programs/x86_64/keyguard)
+```sh
+am -i keyguard
+# or, without root:
+appman -i keyguard
 ```
 
 ### macOS
@@ -134,6 +147,12 @@ scoop install keyguard
 ```pwsh
 winget install --id ArtemChepurnyi.Keyguard
 ```
+
+### Browsers
+The extension needs the Keyguard desktop app. See the [setup guide](https://keyguard.dev/docs/browser-extension/).
+- [Chrome Web Store](https://chromewebstore.google.com/detail/pbgoonibllaljhcpadklliddccmhdehh), also for Chromium, Brave and others;
+- [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/jmiinenokkmkljkgaahelgacgkjemebb);
+- [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/browser@keyguard.dev/).
 
 ## License
 

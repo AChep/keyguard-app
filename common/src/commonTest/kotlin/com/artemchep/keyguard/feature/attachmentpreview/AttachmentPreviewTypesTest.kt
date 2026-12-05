@@ -87,8 +87,17 @@ class AttachmentPreviewTypesTest {
         assertEquals(AttachmentPreviewKind.GpgKey, attachmentPreviewKindByFileName("KEY.GPG"))
         assertEquals(AttachmentPreviewKind.GpgKey, attachmentPreviewKindByFileName("dir/secret.pgp"))
         assertEquals(AttachmentPreviewKind.Text, attachmentPreviewKindByFileName("private.key"))
-        assertEquals(AttachmentPreviewKind.Text, attachmentPreviewKindByFileName("cert.pem"))
         assertNull(attachmentPreviewSyntaxLanguageByFileName("public.asc"))
+    }
+
+    @Test
+    fun `pem extensions are previewable case insensitively`() {
+        assertEquals(AttachmentPreviewKind.Pem, attachmentPreviewKindByFileName("cert.pem"))
+        assertEquals(AttachmentPreviewKind.Pem, attachmentPreviewKindByFileName("FULLCHAIN.PEM"))
+        assertEquals(AttachmentPreviewKind.Pem, attachmentPreviewKindByFileName("dir/client.pem"))
+        assertEquals(AttachmentPreviewKind.Pem, attachmentPreviewKindByFileName("bundle.pem.gz"))
+        assertEquals(true, isAttachmentPreviewSupported("cert.pem"))
+        assertNull(attachmentPreviewSyntaxLanguageByFileName("cert.pem"))
     }
 
     @Test

@@ -36,8 +36,10 @@ fun rememberSettingsOtherItems(
                 list = persistentListOf(
                     SettingPaneItem.Item(Setting.URL_OVERRIDE),
                     SettingPaneItem.Item(Setting.WEBDAV_TRANSACTIONS),
-                    SettingPaneItem.Item(Setting.AUTOTYPE_SPEED),
-                    SettingPaneItem.Item(Setting.KEYBOARD_SHORTCUTS),
+                    SettingPaneItem.Item(Setting.ATTACHMENTS_OFFLINE_ALL),
+                    SettingPaneItem.Item(Setting.ATTACHMENTS_OFFLINE_MAX_SIZE),
+                    SettingPaneItem.Item(Setting.ATTACHMENTS_OFFLINE_NETWORK),
+                    SettingPaneItem.Item(Setting.NETWORK_PROXY),
                 ),
             ),
             SettingPaneItem.Group(
@@ -60,6 +62,13 @@ fun rememberSettingsOtherItems(
                     SettingPaneItem.Item(Setting.FEEDBACK_APP),
                     SettingPaneItem.Item(Setting.OPEN_SOURCE_LICENSES),
                     SettingPaneItem.Item(Setting.PRIVACY_POLICY),
+                ),
+            ),
+            SettingPaneItem.Group(
+                key = "updates",
+                list = persistentListOf(
+                    SettingPaneItem.Item(Setting.APP_UPDATE_LEVEL),
+                    SettingPaneItem.Item(Setting.APP_UPDATE_DELAY),
                 ),
             ),
             SettingPaneItem.Item(Setting.ABOUT_APP),

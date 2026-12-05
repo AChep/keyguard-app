@@ -3,8 +3,8 @@ package com.artemchep.keyguard.feature.home.vault.screen
 import androidx.compose.material.icons.outlined.Keyboard
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.Key
 import arrow.core.identity
 import com.artemchep.keyguard.AppMode
 import com.artemchep.keyguard.autofillTarget
@@ -15,6 +15,7 @@ import com.artemchep.keyguard.common.model.CipherFilterContext
 import com.artemchep.keyguard.common.model.DFilter
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.EquivalentDomainsBuilderFactory
+import com.artemchep.keyguard.common.model.GlobalShortcutKey
 import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.common.service.clipboard.ClipboardService
 import com.artemchep.keyguard.common.service.deeplink.DeeplinkService
@@ -80,12 +81,14 @@ import com.artemchep.keyguard.feature.navigation.registerRouteResultReceiver
 import com.artemchep.keyguard.feature.navigation.state.PersistedStorage
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
+import com.artemchep.keyguard.feature.passkeys.PasskeyHybridRouteFactory
 import com.artemchep.keyguard.feature.passkeys.PasskeysCredentialViewRouteFactory
 import com.artemchep.keyguard.leof
 import com.artemchep.keyguard.platform.parcelize.LeParcelable
 import com.artemchep.keyguard.platform.parcelize.LeParcelize
 import com.artemchep.keyguard.platform.util.isRelease
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.ui.selection.removeMissingSelection
 import com.artemchep.keyguard.ui.selection.selectionHandle
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentSet
@@ -203,6 +206,8 @@ internal fun vaultListScreenState(
         clipboardService = get(),
         bitwardenLoginRouteFactory = get(),
         passkeysCredentialViewRouteFactory = get(),
+        // Bound only on some platforms. Resolve once: Koin reports a missing binding by throwing.
+        passkeyHybridRouteFactory = remember(this) { getOrNull<PasskeyHybridRouteFactory>() },
     )
 }
 
@@ -247,6 +252,7 @@ internal fun vaultListScreenState(
     clipboardService: ClipboardService,
     bitwardenLoginRouteFactory: BitwardenLoginRouteFactory,
     passkeysCredentialViewRouteFactory: PasskeysCredentialViewRouteFactory,
+    passkeyHybridRouteFactory: PasskeyHybridRouteFactory?,
 ): VaultListState = produceScreenState(
     key = VaultListPersistence.SCREEN_COMPOSE,
     initial = VaultListState(),
@@ -298,6 +304,7 @@ internal fun vaultListScreenState(
         clipboardService = clipboardService,
         bitwardenLoginRouteFactory = bitwardenLoginRouteFactory,
         passkeysCredentialViewRouteFactory = passkeysCredentialViewRouteFactory,
+        passkeyHybridRouteFactory = passkeyHybridRouteFactory,
     )
 }
 
@@ -341,6 +348,7 @@ internal suspend fun RememberStateFlowScope.vaultListScreenStateProducer(
     clipboardService: ClipboardService,
     bitwardenLoginRouteFactory: BitwardenLoginRouteFactory,
     passkeysCredentialViewRouteFactory: PasskeysCredentialViewRouteFactory,
+    passkeyHybridRouteFactory: PasskeyHybridRouteFactory? = null,
 ): Flow<VaultListState> {
     // Start all repository-backed session sources before the disk restore. The
     // hub invokes each use case once and owns replay only for this screen/session
@@ -452,7 +460,7 @@ internal suspend fun RememberStateFlowScope.vaultListScreenStateProducer(
     interceptKeyEvents(
         // Ctrl+Alt+F: Focus search field
         KeyShortcut(
-            key = Key.F,
+            key = GlobalShortcutKey.F,
             isCtrlPressed = true,
             isAltPressed = true,
         ) to flowOf(true)
@@ -469,7 +477,7 @@ internal suspend fun RememberStateFlowScope.vaultListScreenStateProducer(
             },
         // Ctrl+N: Create new cipher
         KeyShortcut(
-            key = Key.N,
+            key = GlobalShortcutKey.N,
             isCtrlPressed = true,
         ) to canWriteFlow
             .map { enabled ->
@@ -531,32 +539,18 @@ internal suspend fun RememberStateFlowScope.vaultListScreenStateProducer(
         onToggleSelection = selectionHandle::toggleSelection,
     )
     // Automatically remove selection from ciphers
-    // that do not exist anymore.
-    ciphersRawFlow
-        .onEach { ciphers ->
-            val selectedItemIds = selectionHandle.idsFlow.value
-            val filteredSelectedItemIds = selectedItemIds
-                .filter { itemId ->
-                    val cipher = ciphers.firstOrNull { it.id == itemId }
-                    if (cipher == null) return@filter false
-                    val passesTrashFilter = when (args.trash) {
-                        true -> cipher.deletedDate != null
-                        false -> cipher.deletedDate == null
-                        null -> true
-                    }
-                    val passesArchiveFilter = when (args.archive) {
-                        true -> cipher.archivedDate != null
-                        false -> cipher.archivedDate == null
-                        null -> true
-                    }
-                    passesTrashFilter && passesArchiveFilter
-                }
-                .toSet()
-            if (filteredSelectedItemIds.size < selectedItemIds.size) {
-                selectionHandle.setSelection(filteredSelectedItemIds)
-            }
+    // that do not exist anymore, or left this list.
+    selectionHandle.removeMissingSelection(
+        scope = this,
+        itemsFlow = ciphersRawFlow,
+    ) { cipher ->
+        cipher.id.takeIf {
+            cipher.matchesTrashAndArchive(
+                trash = args.trash,
+                archive = args.archive,
+            )
         }
-        .launchIn(this)
+    }
 
     val showKeyboardSink = mutablePersistedFlow(
         key = VaultListPersistence.KEY_KEYBOARD,
@@ -632,6 +626,7 @@ internal suspend fun RememberStateFlowScope.vaultListScreenStateProducer(
         foldersFlow = foldersFlow,
         queueSyncAll = queueSyncAll,
         clearVaultSession = clearVaultSession,
+        passkeyHybridRouteFactory = passkeyHybridRouteFactory.takeIf { mode == AppMode.Main && args.main },
         onRename = { folders ->
             vaultRenameFoldersAction(
                 folders = folders,
@@ -860,6 +855,8 @@ internal suspend fun RememberStateFlowScope.vaultListScreenStateProducer(
         canWriteFlow = canWriteFlow,
         confirmationRouteFactory = confirmationRouteFactory,
         toolbox = toolbox,
+        appIconsFlow = sessionInputs.appIcons,
+        websiteIconsFlow = sessionInputs.websiteIcons,
     )
 
     val itemsFlow = ciphersFilteredFlow
@@ -1323,4 +1320,26 @@ internal fun pruneVaultListItemPresentation(
             else -> item
         }
     }
+}
+
+/**
+ * `true` if the cipher belongs to a list that shows only the
+ * trashed or archived ciphers (`true`), only the others (`false`)
+ * or both (`null`).
+ */
+internal fun DSecret.matchesTrashAndArchive(
+    trash: Boolean?,
+    archive: Boolean?,
+): Boolean {
+    val passesTrashFilter = when (trash) {
+        true -> deletedDate != null
+        false -> deletedDate == null
+        null -> true
+    }
+    val passesArchiveFilter = when (archive) {
+        true -> archivedDate != null
+        false -> archivedDate == null
+        null -> true
+    }
+    return passesTrashFilter && passesArchiveFilter
 }

@@ -33,7 +33,6 @@ class VaultItemReferenceTest {
                     ),
                 ),
             ),
-            notesText = null,
             leContext = LeContext(),
             actionHandlers = handlers,
         ).single()
@@ -63,7 +62,6 @@ class VaultItemReferenceTest {
                     ),
                 ),
             ),
-            notesText = null,
             leContext = LeContext(),
             actionHandlers = mutableMapOf(),
             revealedIds = emptySet(),
@@ -92,7 +90,6 @@ class VaultItemReferenceTest {
                     ),
                 ),
             ),
-            notesText = null,
             leContext = LeContext(),
             actionHandlers = mutableMapOf(),
         ).single()

@@ -46,6 +46,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import org.koin.compose.currentKoinScope
+import com.artemchep.keyguard.ui.icons.imageVector
 
 @Composable
 fun produceCipherFilterViewState(
@@ -213,7 +214,7 @@ suspend fun RememberStateFlowScope.cipherFilterViewStateProducer(
                                 filter = f,
                                 leading = f.content.icon
                                     ?.let {
-                                        iconSmall(it)
+                                        iconSmall(it.imageVector())
                                     },
                                 title = translate(f.content.title),
                             ).let(::flowOf)

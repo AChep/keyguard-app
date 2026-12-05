@@ -34,6 +34,76 @@ class MsixPasskeyProviderTest(unittest.TestCase):
                 verify.inspect_msix_passkey_provider(root)
 
 
+class MsixBrowserHostAliasTest(unittest.TestCase):
+    def test_requires_an_alias_of_the_bundled_connector(self):
+        template = (verify.REPOSITORY / "desktopApp/msix/AppxManifest.xml").read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "AppxManifest.xml").write_text(template, encoding="utf-8")
+            with self.assertRaisesRegex(verify.InspectionError, "does not start a bundled"):
+                verify.inspect_msix_browser_host_alias(root)
+            host = root / "app/resources/keyguard-browser-host.exe"
+            host.parent.mkdir(parents=True)
+            host.touch()
+            verify.inspect_msix_browser_host_alias(root)
+            (root / "AppxManifest.xml").write_text(
+                template.replace('Alias="keyguard-browser-host.exe"', 'Alias="keyguard.exe"'), encoding="utf-8")
+            with self.assertRaisesRegex(verify.InspectionError, "expected one"):
+                verify.inspect_msix_browser_host_alias(root)
+
+
+class MsixCliAliasTest(unittest.TestCase):
+    def test_requires_a_hidden_full_trust_console_alias_of_the_bundled_cli(self):
+        template = (verify.REPOSITORY / "desktopApp/msix/AppxManifest.xml").read_text(encoding="utf-8")
+        changes = (
+            ('Alias="keyguard.exe"', 'Alias="other.exe"'),
+            (r'Executable="app\resources\keyguard.exe"', 'Executable="Keyguard.exe"'),
+            ('AppListEntry="none"', 'AppListEntry="default"'),
+            ('desktop4:Subsystem="console"', 'desktop4:Subsystem="windows"'),
+            ('desktop4:SupportsMultipleInstances="true"', 'desktop4:SupportsMultipleInstances="false"'),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest = root / "AppxManifest.xml"
+            manifest.write_text(template, encoding="utf-8")
+            with self.assertRaisesRegex(verify.InspectionError, "must start the bundled CLI"):
+                verify.inspect_msix_cli_alias(root)
+            cli = root / "app/resources/keyguard.exe"
+            cli.parent.mkdir(parents=True)
+            cli.touch()
+            verify.inspect_msix_cli_alias(root)
+            for before, after in changes:
+                with self.subTest(change=after):
+                    manifest.write_text(template.replace(before, after), encoding="utf-8")
+                    with self.assertRaisesRegex(verify.InspectionError, "invalid MSIX CLI alias"):
+                        verify.inspect_msix_cli_alias(root)
+
+
+class StartupMetadataTest(unittest.TestCase):
+    def test_msix_requires_opt_in_and_login_intent(self):
+        template = (verify.REPOSITORY / "desktopApp/msix/AppxManifest.xml").read_text(encoding="utf-8")
+        changes = (
+            ('Enabled="false"', 'Enabled="true"'),
+            ('TaskId="KeyguardStartup"', 'TaskId="AnotherTask"'),
+            ('uap10:Parameters="--launch-at-login"', 'uap10:Parameters="--background"'),
+            ('uap10:Parameters="--launch-at-login"', ''),
+            ('Category="windows.startupTask"', 'Category="windows.otherTask"'),
+            ('Executable="Keyguard.exe"', 'Executable="helper.exe"'),
+            ('<uap5:StartupTask TaskId="KeyguardStartup" Enabled="false" DisplayName="Keyguard" />',
+             '<uap5:StartupTask TaskId="KeyguardStartup" Enabled="false" DisplayName="Keyguard" />' * 2),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest = root / "AppxManifest.xml"
+            manifest.write_text(template, encoding="utf-8")
+            verify.inspect_msix_startup(root)
+            for before, after in changes:
+                with self.subTest(change=after):
+                    manifest.write_text(template.replace(before, after), encoding="utf-8")
+                    with self.assertRaisesRegex(verify.InspectionError, "invalid MSIX startup task"):
+                        verify.inspect_msix_startup(root)
+
+
 def elf(abi: str = "arm64-v8a", exports: frozenset[str] = frozenset(), alignment: int = 16384) -> bytes:
     elf_class, machine = android.ABI_ELF[abi]
     strings = b"\0" + b"".join(symbol.encode() + b"\0" for symbol in sorted(exports))
@@ -109,10 +179,11 @@ def pe_exports(
 
 
 def apk(path: Path, abis: tuple[str, ...] = ("arm64-v8a",),
-        omit: str | None = None, compressed: bool = False, aligned: bool = True) -> None:
+        omit: str | None = None, compressed: bool = False, aligned: bool = True,
+        modules: tuple[str, ...] = verify.ANDROID_MODULES) -> None:
     with zipfile.ZipFile(path, "w") as package:
         for abi in abis:
-            for name in verify.ANDROID_MODULES:
+            for name in modules:
                 if name == omit:
                     continue
                 info = zipfile.ZipInfo(f"lib/{abi}/libkeyguard_{name}_jni.so")
@@ -132,7 +203,7 @@ def desktop_exports(platform: str, modules, bridge: str):
 
     def exports(path, *_args):
         if path.name == bridge:
-            return set(verify.BRIDGE_EXPORTS)
+            return verify.BRIDGE_EXPORTS | verify.PLATFORM_BRIDGE_EXPORTS.get(platform, set())
         return libraries[path.name]
 
     return exports
@@ -152,6 +223,44 @@ class NativeBundleTest(unittest.TestCase):
             verify.inspect_android([complete], ["arm64-v8a"])
             with self.assertRaisesRegex(verify.InspectionError, "zxcvbn ABI coverage"):
                 verify.inspect_android([complete, missing], ["arm64-v8a"])
+
+    def test_device_sync_libraries_ship_everywhere_but_webrtc_on_wear(self) -> None:
+        # Noise runs in the crypto library, which every package bundles.
+        self.assertNotIn("noise", verify.MODULES)
+        for modules in (verify.DESKTOP_MODULES, verify.ANDROID_MODULES, verify.APPLE_APP_MODULES):
+            self.assertIn("webrtc", modules)
+        self.assertIn("crypto", verify.WEAR_MODULES)
+        self.assertNotIn("webrtc", verify.WEAR_MODULES)
+        self.assertEqual(("webrtc",), verify.WEAR_FORBIDDEN_MODULES)
+        self.assertEqual((13, 13), (len(verify.MODULES["webrtc"].exports("jni")), len(verify.MODULES["webrtc"].exports("c"))))
+
+    def test_wear_requires_crypto_and_rejects_webrtc(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            watch, phone = Path(tmp, "wear.apk"), Path(tmp, "phone.apk")
+            apk(watch, modules=verify.WEAR_MODULES)
+            apk(phone)
+            verify.inspect_android([watch], ["arm64-v8a"], wear=True)
+            self.assertEqual(0, verify.main(["wear", str(watch), "--expected-abi", "arm64-v8a"]))
+            with self.assertRaisesRegex(verify.InspectionError, "Wear package bundles webrtc"):
+                verify.inspect_android([phone], ["arm64-v8a"], wear=True)
+            with self.assertRaisesRegex(verify.InspectionError, "webrtc ABI coverage"):
+                verify.inspect_android([watch], ["arm64-v8a"])
+            apk(watch, modules=verify.WEAR_MODULES, omit="crypto")
+            with self.assertRaisesRegex(verify.InspectionError, "crypto ABI coverage"):
+                verify.inspect_android([watch], ["arm64-v8a"], wear=True)
+
+    def test_device_sync_archives_hold_exactly_the_reviewed_c_abi(self) -> None:
+        for name in ("webrtc",):
+            module = verify.MODULES[name]
+            with self.subTest(module=name), tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp, f"libkeyguard_{name}_c.a")
+                path.write_bytes(archive(macho()))
+                with patch.object(verify, "read_exports", return_value=set(module.exports("c"))):
+                    verify.inspect_apple([path], "aarch64", False)
+                unreviewed = f"keyguard_{name}_unreviewed"
+                with patch.object(verify, "read_exports", return_value=set(module.exports("c")) | {unreviewed}):
+                    with self.assertRaisesRegex(verify.InspectionError, f"unreviewed API exports: {unreviewed}"):
+                        verify.inspect_apple([path], "aarch64", False)
 
     def test_android_default_contract_covers_all_four_abis(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -285,7 +394,7 @@ class NativeBundleTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             names = [verify.library_filename(name, "macos") for name in verify.DESKTOP_MODULES]
-            names += ["keyguard-lib", "keyguard-ssh-agent", "keyguard-gpg-agent", "keyguard-cli-agent", "keyguard"]
+            names += ["keyguard-lib", *verify.DESKTOP_HELPERS]
             for name in names:
                 (root / name).write_bytes(macho())
                 (root / name).chmod(0o755)
@@ -311,7 +420,7 @@ class NativeBundleTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             names = [verify.library_filename(name, "windows") for name in verify.WINDOWS_DESKTOP_MODULES]
-            names += ["keyguard-lib.dll", "keyguard-ssh-agent.exe", "keyguard-gpg-agent.exe", "keyguard-cli-agent.exe", "keyguard.exe"]
+            names += ["keyguard-lib.dll", *(helper + ".exe" for helper in verify.DESKTOP_HELPERS)]
             for name in names:
                 (root / name).write_bytes(b"MZ")
 
@@ -335,7 +444,7 @@ class NativeBundleTest(unittest.TestCase):
                 root = Path(tmp)
                 modules = verify.WINDOWS_DESKTOP_MODULES if platform == "windows" else verify.DESKTOP_MODULES
                 names = [verify.library_filename(name, platform) for name in modules] + [bridge]
-                names += [helper + suffix for helper in ("keyguard-ssh-agent", "keyguard-gpg-agent", "keyguard-cli-agent", "keyguard")]
+                names += [helper + suffix for helper in verify.DESKTOP_HELPERS]
                 for name in names:
                     (root / name).write_bytes(b"")
                     (root / name).chmod(0o755)
@@ -362,6 +471,40 @@ class NativeBundleTest(unittest.TestCase):
                     verify.inspect_apple([path], "aarch64", False)
             with self.assertRaisesRegex(verify.InspectionError, "truncated"):
                 verify.archive_members(path, archive(macho())[:-10])
+
+    def test_launch_at_login_is_desktop_only_and_has_a_reviewed_bridge_contract(self) -> None:
+        module = verify.MODULES["launch_at_login"]
+        self.assertIn("launch_at_login", verify.DESKTOP_MODULES)
+        self.assertIn("launch_at_login", verify.WINDOWS_DESKTOP_MODULES)
+        self.assertNotIn("launch_at_login", verify.ANDROID_MODULES)
+        self.assertEqual(module.jni_methods, ("abiVersion", "execute", "lastError"))
+        self.assertEqual(module.c_methods, ("abi_version", "execute", "last_error"))
+        for interface, prefix in (("jni", module.jni_prefix), ("c", "keyguard_launch_at_login_")):
+            required = module.exports(interface)
+            verify.require_exports("fixture", set(required), required, prefix)
+            with self.subTest(interface=interface), self.assertRaisesRegex(verify.InspectionError, "missing exports"):
+                verify.require_exports("fixture", set(), required, prefix)
+            with self.subTest(interface=interface), self.assertRaisesRegex(verify.InspectionError, "unreviewed API exports"):
+                verify.require_exports("fixture", set(required) | {prefix + "unreviewed"}, required, prefix)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "libkeyguard_launch_at_login_c.a"
+            path.write_bytes(archive(macho()))
+            with patch.object(verify, "read_exports", return_value=set(module.exports("c"))):
+                verify.inspect_apple([path], "aarch64", False)
+
+    def test_network_cost_is_desktop_jni_only_and_has_a_reviewed_bridge_contract(self) -> None:
+        module = verify.MODULES["network_cost"]
+        self.assertIn("network_cost", verify.WINDOWS_DESKTOP_MODULES)
+        # Android and the Apple apps read the platform APIs in Kotlin.
+        self.assertNotIn("network_cost", verify.ANDROID_MODULES)
+        self.assertNotIn("network_cost", verify.APPLE_APP_MODULES)
+        required = module.exports("jni")
+        self.assertEqual(
+            {module.jni_prefix + name for name in ("abiVersion", "open", "waitChange", "close")},
+            required,
+        )
+        with self.assertRaisesRegex(verify.InspectionError, "unreviewed API exports"):
+            verify.require_exports("fixture", set(required) | {module.jni_prefix + "unreviewed"}, required, module.jni_prefix)
 
     def test_agent_ipc_archive_holds_exactly_the_reviewed_c_abi(self) -> None:
         module = verify.MODULES["agent_ipc"]

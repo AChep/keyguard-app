@@ -1,9 +1,7 @@
 package com.artemchep.keyguard.common.service.keyboard
 
-import androidx.compose.ui.InternalComposeUiApi
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEvent
-import androidx.compose.ui.input.key.KeyEventType
+import com.artemchep.keyguard.common.model.GlobalShortcutKey
+import com.artemchep.keyguard.feature.navigation.keyboard.KeyPress
 import com.artemchep.keyguard.platform.WindowId
 import com.artemchep.keyguard.test.TestCryptoGenerator
 import kotlin.test.Test
@@ -11,9 +9,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-@OptIn(InternalComposeUiApi::class)
 class KeyboardShortcutsServiceTest {
-    private val copy = KeyEvent(Key.C, KeyEventType.KeyDown, isCtrlPressed = true)
+    private val copy = KeyPress(GlobalShortcutKey.C, isCtrlPressed = true)
 
     @Test
     fun `copy shortcuts target only their window regardless of registration order`() {

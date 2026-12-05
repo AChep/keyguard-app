@@ -12,10 +12,10 @@ final class CliAccessModel: SnapshotObserving {
     init(core: KeyguardCore) { self.core = core }
 
     func start() {
-        startObservation(\.observation, into: \.requests, observe: core.observeCliApprovals)
+        startObservation(\.observation, into: \.requests, observe: core.agents.observeCliApprovals)
     }
 
     func respond(id: String, approved: Bool) {
-        core.resolveCliRequest(id: id, approved: approved)
+        core.agents.resolveCliRequest(id: id, approved: approved)
     }
 }

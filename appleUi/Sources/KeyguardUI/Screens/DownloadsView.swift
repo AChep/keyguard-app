@@ -70,9 +70,28 @@ struct DownloadsView: View {
                     .foregroundStyle(.orange)
                     .accessibilityLabel(L10n.fileStatusDownloadingFailed)
             }
+            if let offline = item.offline {
+                offlineStatus(offline)
+            }
         }
         .font(.caption)
         .foregroundStyle(.secondary)
+        .lineLimit(1)
+    }
+
+    @ViewBuilder
+    private func offlineStatus(_ offline: AttachmentOfflineSnapshot) -> some View {
+        let kind = offline.status
+        if let systemImage = kind.systemImage {
+            let label = Label(kind.title, systemImage: systemImage)
+            if kind == AttachmentOfflineStatusKind.failed {
+                label.foregroundStyle(.orange)
+            } else {
+                label
+            }
+        } else {
+            Text(kind.title)
+        }
     }
 
     @ViewBuilder

@@ -2,7 +2,7 @@ package com.artemchep.keyguard.feature.send
 
 import androidx.compose.ui.text.AnnotatedString
 import com.artemchep.keyguard.common.model.DSend
-import com.artemchep.keyguard.common.model.iconImageVector
+import com.artemchep.keyguard.ui.icons.iconImageVector
 import com.artemchep.keyguard.common.usecase.CopyText
 import com.artemchep.keyguard.common.usecase.DateFormatter
 import com.artemchep.keyguard.feature.filepicker.humanReadableByteCountSI
@@ -10,6 +10,7 @@ import com.artemchep.keyguard.feature.home.vault.model.VaultItemIcon
 import com.artemchep.keyguard.feature.home.vault.model.short
 import com.artemchep.keyguard.ui.FlatItemAction
 import kotlinx.coroutines.flow.StateFlow
+import com.artemchep.keyguard.ui.theme.toColor
 
 suspend fun DSend.toVaultListItem(
     copy: CopyText,
@@ -23,6 +24,7 @@ suspend fun DSend.toVaultListItem(
     val d = when {
         text != null -> text.createText()
         file != null -> file.createFile()
+        item != null -> item.createItem()
         else -> {
             TypeSpecific(
                 text = notes,
@@ -39,8 +41,8 @@ suspend fun DSend.toVaultListItem(
     return SendItem.Item(
         id = id,
         source = this,
-        accentLight = accentLight,
-        accentDark = accentDark,
+        accentLight = accentLight.toColor(),
+        accentDark = accentDark.toColor(),
         accountId = accountId,
         groupId = groupId,
         revisionDate = revisionDate,
@@ -84,6 +86,13 @@ private fun DSend.Text.createText(
 ): TypeSpecific {
     return TypeSpecific(
         text = text.orEmpty(),
+    )
+}
+
+private fun DSend.Item.createItem(
+): TypeSpecific {
+    return TypeSpecific(
+        text = content?.name.orEmpty(),
     )
 }
 

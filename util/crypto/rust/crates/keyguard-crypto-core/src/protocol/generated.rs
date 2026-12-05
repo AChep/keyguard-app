@@ -8,7 +8,7 @@ pub struct NativeRequest {
     pub protocol_version: u32,
     #[prost(
         oneof = "native_request::Operation",
-        tags = "10, 11, 12, 13, 15, 16, 17, 18, 20, 21, 23, 24, 25, 26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 48, 49, 50, 51, 52, 54, 55, 57, 58, 59, 60, 61, 62"
+        tags = "10, 11, 12, 13, 15, 16, 17, 18, 20, 21, 23, 24, 25, 26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 48, 49, 50, 51, 52, 54, 55, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89"
     )]
     pub operation: ::core::option::Option<native_request::Operation>,
 }
@@ -112,7 +112,112 @@ pub mod native_request {
         SshCertificateDescribe(super::SshCertificateDescribeRequest),
         #[prost(message, tag = "62")]
         Pkcs12(super::Pkcs12Request),
+        #[prost(message, tag = "63")]
+        HybridHandshake(super::HybridHandshakeRequest),
+        #[prost(message, tag = "64")]
+        HybridTraffic(super::HybridTrafficRequest),
+        #[prost(message, tag = "65")]
+        CtapPrfKeyGenerate(super::CtapPrfKeyGenerateRequest),
+        #[prost(message, tag = "66")]
+        CtapPrfSaltsOpen(super::CtapPrfSaltsOpenRequest),
+        #[prost(message, tag = "67")]
+        CtapPrfOutputSeal(super::CtapPrfOutputSealRequest),
+        #[prost(message, tag = "68")]
+        Ed25519KeyGenerate(super::Ed25519KeyGenerateRequest),
+        #[prost(message, tag = "69")]
+        Ed25519Sign(super::Ed25519SignRequest),
+        #[prost(message, tag = "70")]
+        Ed25519Verify(super::Ed25519VerifyRequest),
+        #[prost(message, tag = "71")]
+        NoiseKeyPair(super::NoiseKeyPairRequest),
+        #[prost(message, tag = "72")]
+        NoiseHandshakeWrite(super::NoiseHandshakeWriteRequest),
+        #[prost(message, tag = "73")]
+        NoiseHandshakeRead(super::NoiseHandshakeReadRequest),
+        #[prost(message, tag = "74")]
+        NoiseHandshakeStatus(super::NoiseHandshakeStatusRequest),
+        #[prost(message, tag = "75")]
+        NoiseIntoTransport(super::NoiseIntoTransportRequest),
+        #[prost(message, tag = "76")]
+        NoiseTransportWrite(super::NoiseTransportWriteRequest),
+        #[prost(message, tag = "77")]
+        NoiseTransportRead(super::NoiseTransportReadRequest),
+        #[prost(message, tag = "78")]
+        X25519Agree(super::X25519AgreeRequest),
+        #[prost(message, tag = "79")]
+        MlKemKeyGenerate(super::MlKemKeyGenerateRequest),
+        #[prost(message, tag = "80")]
+        MlKemEncapsulate(super::MlKemEncapsulateRequest),
+        #[prost(message, tag = "81")]
+        MlKemDecapsulate(super::MlKemDecapsulateRequest),
+        #[prost(message, tag = "82")]
+        PemInspect(super::PemInspectRequest),
+        #[prost(message, tag = "83")]
+        Xchacha20Poly1305(super::XChaCha20Poly1305Request),
+        #[prost(message, tag = "84")]
+        BitwardenEncStringOpen(super::BitwardenEncStringOpenRequest),
+        #[prost(message, tag = "85")]
+        BitwardenEncStringSeal(super::BitwardenEncStringSealRequest),
+        #[prost(message, tag = "86")]
+        BitwardenDataEnvelopeOpen(super::BitwardenDataEnvelopeOpenRequest),
+        #[prost(message, tag = "87")]
+        BitwardenDataEnvelopeSeal(super::BitwardenDataEnvelopeSealRequest),
+        #[prost(message, tag = "88")]
+        BitwardenKeyInspect(super::BitwardenKeyInspectRequest),
+        #[prost(message, tag = "89")]
+        BitwardenAccountStateVerify(super::BitwardenAccountStateVerifyRequest),
     }
+}
+/// FIDO CTAP 2.2 section 11.5: QR Noise responder handshake.
+/// Returns message2 (81 bytes), receive key (32), send key (32).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HybridHandshakeRequest {
+    #[prost(bytes = "vec", tag = "1")]
+    pub psk: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "2")]
+    pub peer_identity: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "3")]
+    pub message: ::prost::alloc::vec::Vec<u8>,
+}
+/// Encrypts or decrypts one padded hybrid frame using a per-direction counter.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HybridTrafficRequest {
+    #[prost(enumeration = "CipherDirection", tag = "1")]
+    pub direction: i32,
+    #[prost(bytes = "vec", tag = "2")]
+    pub key: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint32, tag = "3")]
+    pub counter: u32,
+    #[prost(bytes = "vec", tag = "4")]
+    pub data: ::prost::alloc::vec::Vec<u8>,
+}
+/// CTAP PIN/UV protocols 1 and 2, used only for hmac-secret key agreement.
+/// Returns private scalar (32) || public point (65).
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CtapPrfKeyGenerateRequest {}
+/// Authenticates and decrypts salts; returns HMAC key (32) || AES key (32) || salts.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CtapPrfSaltsOpenRequest {
+    #[prost(uint32, tag = "1")]
+    pub protocol: u32,
+    #[prost(bytes = "vec", tag = "2")]
+    pub private_key: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "3")]
+    pub peer_public_key: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "4")]
+    pub salt_enc: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "5")]
+    pub salt_auth: ::prost::alloc::vec::Vec<u8>,
+}
+/// Encrypts PRF results for the platform.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CtapPrfOutputSealRequest {
+    #[prost(uint32, tag = "1")]
+    pub protocol: u32,
+    #[prost(bytes = "vec", tag = "2")]
+    pub shared_secret: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "3")]
+    pub results: ::prost::alloc::vec::Vec<u8>,
 }
 /// Ends a decryption session's input and returns one bounded output chunk.
 /// Repeat until bytes_value is empty, then stream_finish returns final metadata.
@@ -127,7 +232,7 @@ pub struct NativeStreamOpenRequest {
     pub protocol_version: u32,
     #[prost(
         oneof = "native_stream_open_request::Operation",
-        tags = "11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22"
+        tags = "11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23"
     )]
     pub operation: ::core::option::Option<native_stream_open_request::Operation>,
 }
@@ -163,6 +268,8 @@ pub mod native_stream_open_request {
         OpenPgpClearSign(super::OpenPgpClearSignStreamOpenRequest),
         #[prost(message, tag = "22")]
         OpenPgpClearVerify(super::OpenPgpClearVerifyStreamOpenRequest),
+        #[prost(message, tag = "23")]
+        NoiseHandshake(super::NoiseHandshakeStreamOpenRequest),
     }
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -477,6 +584,336 @@ pub struct SshPrivateKeyImportRequest {
     /// Kotlin callers can erase the owned passphrase buffer after the call.
     #[prost(bytes = "vec", optional, tag = "2")]
     pub passphrase_utf8: ::core::option::Option<::prost::alloc::vec::Vec<u8>>,
+}
+/// RFC 8032 Ed25519. A private key is the 32-byte seed; a public key is the
+/// 32-byte encoded point.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Ed25519KeyGenerateRequest {}
+/// Domain payload returned inside NativeResponse.bytes_value.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Ed25519KeyGenerateResult {
+    #[prost(bytes = "vec", tag = "1")]
+    pub private_key: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "2")]
+    pub public_key: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Ed25519SignRequest {
+    #[prost(bytes = "vec", tag = "1")]
+    pub private_key: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "2")]
+    pub data: ::prost::alloc::vec::Vec<u8>,
+}
+/// Domain payload returned inside NativeResponse.bytes_value.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Ed25519SignResult {
+    #[prost(bytes = "vec", tag = "1")]
+    pub signature: ::prost::alloc::vec::Vec<u8>,
+}
+/// Verification is strict: small-order public keys and non-canonical
+/// signatures are invalid. A signature that is not 64 bytes is invalid; a
+/// public key that is not 32 bytes is an invalid argument.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Ed25519VerifyRequest {
+    #[prost(bytes = "vec", tag = "1")]
+    pub public_key: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "2")]
+    pub data: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "3")]
+    pub signature: ::prost::alloc::vec::Vec<u8>,
+}
+/// Domain payload returned inside NativeResponse.bytes_value.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Ed25519VerifyResult {
+    #[prost(bool, tag = "1")]
+    pub valid: bool,
+}
+/// Generates a Curve25519 static key pair, or derives the public key of a
+/// 32-byte private_key.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct NoiseKeyPairRequest {
+    #[prost(bytes = "vec", tag = "1")]
+    pub private_key: ::prost::alloc::vec::Vec<u8>,
+}
+/// Domain payload returned inside NativeResponse.bytes_value.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct NoiseKeyPairResult {
+    #[prost(bytes = "vec", tag = "1")]
+    pub private_key: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "2")]
+    pub public_key: ::prost::alloc::vec::Vec<u8>,
+}
+/// XX_PSK3 takes a 32-byte psk and no remote_public_key. KK_HFS takes the pinned
+/// 32-byte remote_public_key and no psk. XX takes neither. Both sides pass the
+/// same prologue, at most 65535 bytes.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct NoiseHandshakeStreamOpenRequest {
+    #[prost(enumeration = "NoisePattern", tag = "1")]
+    pub pattern: i32,
+    #[prost(bool, tag = "2")]
+    pub initiator: bool,
+    #[prost(bytes = "vec", tag = "3")]
+    pub local_private_key: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "4")]
+    pub remote_public_key: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "5")]
+    pub psk: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "6")]
+    pub prologue: ::prost::alloc::vec::Vec<u8>,
+}
+/// Writes the next handshake message; bytes_value holds it. The payload is at
+/// most 65439 bytes.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct NoiseHandshakeWriteRequest {
+    #[prost(uint64, tag = "1")]
+    pub handle: u64,
+    #[prost(bytes = "vec", tag = "2")]
+    pub payload: ::prost::alloc::vec::Vec<u8>,
+}
+/// Reads the next handshake message, at most 65535 bytes; bytes_value holds
+/// its payload.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct NoiseHandshakeReadRequest {
+    #[prost(uint64, tag = "1")]
+    pub handle: u64,
+    #[prost(bytes = "vec", tag = "2")]
+    pub message: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct NoiseHandshakeStatusRequest {
+    #[prost(uint64, tag = "1")]
+    pub handle: u64,
+}
+/// Domain payload returned inside NativeResponse.bytes_value. The remote static
+/// key is empty while unknown, and the handshake hash until the handshake is
+/// finished.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct NoiseHandshakeStatusResult {
+    #[prost(bool, tag = "1")]
+    pub finished: bool,
+    #[prost(bytes = "vec", tag = "2")]
+    pub remote_static_key: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "3")]
+    pub handshake_hash: ::prost::alloc::vec::Vec<u8>,
+}
+/// Turns a finished handshake into a transport; uint64_value holds the
+/// transport's handle. The handshake handle is spent whatever the outcome.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct NoiseIntoTransportRequest {
+    #[prost(uint64, tag = "1")]
+    pub handle: u64,
+}
+/// Encrypts one transport message; bytes_value holds it. The payload is at most
+/// 65519 bytes.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct NoiseTransportWriteRequest {
+    #[prost(uint64, tag = "1")]
+    pub handle: u64,
+    #[prost(bytes = "vec", tag = "2")]
+    pub payload: ::prost::alloc::vec::Vec<u8>,
+}
+/// Decrypts the next transport message, at most 65535 bytes; bytes_value holds
+/// its payload. Messages must arrive in the order they were written.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct NoiseTransportReadRequest {
+    #[prost(uint64, tag = "1")]
+    pub handle: u64,
+    #[prost(bytes = "vec", tag = "2")]
+    pub message: ::prost::alloc::vec::Vec<u8>,
+}
+/// RFC 7748 X25519. private_key is a raw 32-byte scalar, as in a Noise key
+/// pair; public_key is a 32-byte u-coordinate. A key of another size is an
+/// invalid argument. A low-order public_key, whose shared secret is all zeros,
+/// fails authentication.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct X25519AgreeRequest {
+    #[prost(bytes = "vec", tag = "1")]
+    pub private_key: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "2")]
+    pub public_key: ::prost::alloc::vec::Vec<u8>,
+}
+/// Domain payload returned inside NativeResponse.bytes_value.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct X25519AgreeResult {
+    #[prost(bytes = "vec", tag = "1")]
+    pub shared_secret: ::prost::alloc::vec::Vec<u8>,
+}
+/// FIPS 203 ML-KEM-1024. A private key is the 3168-byte decapsulation key, a
+/// public key the 1568-byte encapsulation key.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MlKemKeyGenerateRequest {}
+/// Domain payload returned inside NativeResponse.bytes_value.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MlKemKeyGenerateResult {
+    #[prost(bytes = "vec", tag = "1")]
+    pub private_key: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "2")]
+    pub public_key: ::prost::alloc::vec::Vec<u8>,
+}
+/// A public_key of the wrong size, or one that fails the FIPS 203 modulus
+/// check, is an invalid argument.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MlKemEncapsulateRequest {
+    #[prost(bytes = "vec", tag = "1")]
+    pub public_key: ::prost::alloc::vec::Vec<u8>,
+}
+/// Domain payload returned inside NativeResponse.bytes_value: the 1568-byte
+/// ciphertext and the 32-byte shared secret.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MlKemEncapsulateResult {
+    #[prost(bytes = "vec", tag = "1")]
+    pub ciphertext: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "2")]
+    pub shared_secret: ::prost::alloc::vec::Vec<u8>,
+}
+/// A private_key or ciphertext of the wrong size, or a private key that fails
+/// the FIPS 203 hash check, is an invalid argument. A forged ciphertext yields
+/// a pseudorandom shared secret, as ML-KEM rejects it implicitly.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MlKemDecapsulateRequest {
+    #[prost(bytes = "vec", tag = "1")]
+    pub private_key: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "2")]
+    pub ciphertext: ::prost::alloc::vec::Vec<u8>,
+}
+/// Domain payload returned inside NativeResponse.bytes_value.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MlKemDecapsulateResult {
+    #[prost(bytes = "vec", tag = "1")]
+    pub shared_secret: ::prost::alloc::vec::Vec<u8>,
+}
+/// XChaCha20-Poly1305 (draft-irtf-cfrg-xchacha-03): a 32-byte key and a
+/// 24-byte nonce. ENCRYPT returns ciphertext || 16-byte tag in bytes_value,
+/// DECRYPT the plaintext. A plaintext of more than 1 MiB, or associated_data of
+/// more than 64 KiB, is a resource limit. A key or nonce of the wrong size is an
+/// invalid argument; a ciphertext that does not open, a short one included,
+/// fails authentication.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct XChaCha20Poly1305Request {
+    #[prost(enumeration = "CipherDirection", tag = "1")]
+    pub direction: i32,
+    #[prost(bytes = "vec", tag = "2")]
+    pub key: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "3")]
+    pub nonce: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "4")]
+    pub associated_data: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "5")]
+    pub data: ::prost::alloc::vec::Vec<u8>,
+}
+/// Opens the COSE_Encrypt0 of a type 7 EncString. An XAES-256-GCM or an
+/// XChaCha20-Poly1305 key opens a message of its own algorithm; a 64-byte key
+/// opens the AES-256-CBC-HMAC-SHA256 AEAD profile, whose key ID is derived
+/// from the key.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct BitwardenEncStringOpenRequest {
+    #[prost(bytes = "vec", tag = "1")]
+    pub key: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "2")]
+    pub cose_encrypt0: ::prost::alloc::vec::Vec<u8>,
+}
+/// Domain payload returned inside NativeResponse.bytes_value.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct BitwardenEncStringOpenResult {
+    #[prost(bytes = "vec", tag = "1")]
+    pub plaintext: ::prost::alloc::vec::Vec<u8>,
+    #[prost(enumeration = "BitwardenContentFormat", tag = "2")]
+    pub content_format: i32,
+}
+/// Seals the COSE_Encrypt0 of a type 7 EncString under a fresh nonce. Only an
+/// XAES-256-GCM key that allows encryption seals. A plaintext of the UTF8
+/// format must be UTF-8, and one of the SYMMETRIC_KEY format an encoded key.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct BitwardenEncStringSealRequest {
+    #[prost(bytes = "vec", tag = "1")]
+    pub key: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "2")]
+    pub plaintext: ::prost::alloc::vec::Vec<u8>,
+    #[prost(enumeration = "BitwardenContentFormat", tag = "3")]
+    pub content_format: i32,
+}
+/// Domain payload returned inside NativeResponse.bytes_value.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct BitwardenEncStringSealResult {
+    #[prost(bytes = "vec", tag = "1")]
+    pub cose_encrypt0: ::prost::alloc::vec::Vec<u8>,
+}
+/// Opens a DataEnvelope with its content-encryption key, an AES-256-GCM,
+/// XChaCha20-Poly1305 or XAES-256-GCM COSE key, and removes the padding of the
+/// CBOR document inside.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct BitwardenDataEnvelopeOpenRequest {
+    #[prost(bytes = "vec", tag = "1")]
+    pub content_encryption_key: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "2")]
+    pub cose_encrypt0: ::prost::alloc::vec::Vec<u8>,
+    #[prost(enumeration = "BitwardenDataEnvelopeNamespace", tag = "3")]
+    pub expected_namespace: i32,
+}
+/// Domain payload returned inside NativeResponse.bytes_value.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct BitwardenDataEnvelopeOpenResult {
+    #[prost(bytes = "vec", tag = "1")]
+    pub cbor: ::prost::alloc::vec::Vec<u8>,
+}
+/// Seals a CBOR document into a DataEnvelope under a fresh AES-256-GCM
+/// content-encryption key, which the caller wraps with the key of its item.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct BitwardenDataEnvelopeSealRequest {
+    #[prost(bytes = "vec", tag = "1")]
+    pub cbor: ::prost::alloc::vec::Vec<u8>,
+    #[prost(enumeration = "BitwardenDataEnvelopeNamespace", tag = "2")]
+    pub namespace: i32,
+}
+/// Domain payload returned inside NativeResponse.bytes_value.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct BitwardenDataEnvelopeSealResult {
+    #[prost(bytes = "vec", tag = "1")]
+    pub cose_encrypt0: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "2")]
+    pub content_encryption_key: ::prost::alloc::vec::Vec<u8>,
+}
+/// Validates an encoded symmetric key and names its algorithm.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct BitwardenKeyInspectRequest {
+    #[prost(bytes = "vec", tag = "1")]
+    pub key: ::prost::alloc::vec::Vec<u8>,
+}
+/// Domain payload returned inside NativeResponse.bytes_value.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct BitwardenKeyInspectResult {
+    #[prost(enumeration = "BitwardenKeyAlgorithm", tag = "1")]
+    pub algorithm: i32,
+    /// Whether the key seals type 7 EncStrings.
+    #[prost(bool, tag = "2")]
+    pub can_seal_enc_string: bool,
+}
+/// Verifies the signed state of a v2 account at
+/// unlock. The user key must be an XAES-256-GCM key. It opens the signing key,
+/// an Ed25519 or ML-DSA-44 COSE key, whose verifying half then checks the
+/// signed public key and the signed security state, each a COSE_Sign1 in its
+/// own signing namespace. The signing key never leaves the core. A state that
+/// does not verify fails authentication.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct BitwardenAccountStateVerifyRequest {
+    #[prost(bytes = "vec", tag = "1")]
+    pub user_key: ::prost::alloc::vec::Vec<u8>,
+    /// The COSE_Encrypt0 of the wrapped signing key, a type 7 EncString.
+    #[prost(bytes = "vec", tag = "2")]
+    pub wrapped_signing_key: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "3")]
+    pub signed_public_key: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "4")]
+    pub signed_security_state: ::prost::alloc::vec::Vec<u8>,
+}
+/// Domain payload returned inside NativeResponse.bytes_value.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct BitwardenAccountStateVerifyResult {
+    /// The SubjectPublicKeyInfo DER the account signed.
+    #[prost(bytes = "vec", tag = "1")]
+    pub public_key_spki: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag = "2")]
+    pub security_version: u64,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct PasskeyKeyGenerateRequest {
@@ -805,8 +1242,10 @@ pub struct OpenPgpPublicKeyInfo {
     pub expires_at_epoch_seconds: ::core::option::Option<u64>,
     #[prost(bool, tag = "10")]
     pub revoked: bool,
+    /// Certificate-wide: true when the primary key or any usable subkey can sign.
     #[prost(bool, tag = "11")]
     pub can_sign: bool,
+    /// Certificate-wide: true when the primary key or any usable subkey can encrypt.
     #[prost(bool, tag = "12")]
     pub can_encrypt: bool,
     #[prost(string, tag = "13")]
@@ -846,6 +1285,12 @@ pub struct OpenPgpPublicKeyInfo {
     pub user_id_history: ::prost::alloc::vec::Vec<OpenPgpUserIdInfo>,
     #[prost(bool, tag = "22")]
     pub can_modify_user_ids: bool,
+    /// The primary key's own capabilities, unlike the certificate-wide
+    /// `can_sign` and `can_encrypt`.
+    #[prost(bool, tag = "23")]
+    pub primary_can_sign: bool,
+    #[prost(bool, tag = "24")]
+    pub primary_can_encrypt: bool,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct OpenPgpUserIdInfo {
@@ -1028,11 +1473,12 @@ pub struct OpenPgpKeyMaterial {
 pub struct OpenPgpKeyImportRequest {
     #[prost(bytes = "vec", tag = "1")]
     pub key_data: ::prost::alloc::vec::Vec<u8>,
-    /// UTF-8 bytes allow both sides to erase the owned passphrase copy.
-    #[prost(bytes = "vec", optional, tag = "2")]
-    pub passphrase_utf8: ::core::option::Option<::prost::alloc::vec::Vec<u8>>,
     #[prost(uint64, optional, tag = "3")]
     pub reference_time_epoch_seconds: ::core::option::Option<u64>,
+    /// Tried in order on every encrypted component. UTF-8 bytes allow both sides to
+    /// erase owned copies. At most 16 entries.
+    #[prost(bytes = "vec", repeated, tag = "4")]
+    pub passphrases_utf8: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct OpenPgpKeyImportSuccess {
@@ -1043,6 +1489,13 @@ pub struct OpenPgpKeyImportSuccess {
 pub struct OpenPgpKeyImportNeedsPassphrase {
     #[prost(string, tag = "1")]
     pub format_label: ::prost::alloc::string::String,
+    /// Uppercase hex fingerprints of encrypted components that no passphrase unlocked,
+    /// in packet order (primary first).
+    #[prost(string, repeated, tag = "2")]
+    pub locked_fingerprints: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Indexes into passphrases_utf8 that unlocked at least one component.
+    #[prost(uint32, repeated, tag = "3")]
+    pub unlocking_passphrase_indexes: ::prost::alloc::vec::Vec<u32>,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct OpenPgpKeyImportError {
@@ -1761,6 +2214,121 @@ pub struct Pkcs12Result {
     #[prost(string, tag = "12")]
     pub key_type: ::prost::alloc::string::String,
 }
+/// Inspects RFC 7468 / RFC 1421 PEM blocks for public metadata without requiring
+/// passphrases or returning secret key material.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PemInspectRequest {
+    #[prost(bytes = "vec", tag = "1")]
+    pub data: ::prost::alloc::vec::Vec<u8>,
+    /// Maximum number of blocks to inspect; 0 uses the backend default.
+    #[prost(uint32, tag = "2")]
+    pub max_blocks: u32,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct PemInspectResult {
+    #[prost(message, repeated, tag = "1")]
+    pub blocks: ::prost::alloc::vec::Vec<PemBlock>,
+    /// Number of additional complete framed PEM blocks skipped after the block cap
+    /// (their bodies are not decoded or validated).
+    #[prost(uint32, tag = "2")]
+    pub skipped_blocks: u32,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PemBlock {
+    /// PEM encapsulation label as written in the header, e.g. `CERTIFICATE` or `PRIVATE KEY`.
+    #[prost(string, tag = "1")]
+    pub label: ::prost::alloc::string::String,
+    /// Length in bytes of the decoded block body.
+    #[prost(uint32, tag = "2")]
+    pub byte_length: u32,
+    #[prost(oneof = "pem_block::Payload", tags = "10, 11, 12, 13, 14")]
+    pub payload: ::core::option::Option<pem_block::Payload>,
+}
+/// Nested message and enum types in `PemBlock`.
+pub mod pem_block {
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum Payload {
+        #[prost(message, tag = "10")]
+        Certificate(super::PemCertificate),
+        #[prost(message, tag = "11")]
+        PublicKey(super::PemPublicKey),
+        #[prost(message, tag = "12")]
+        PrivateKey(super::PemPrivateKey),
+        #[prost(message, tag = "13")]
+        Opaque(super::PemOpaque),
+        #[prost(message, tag = "14")]
+        Malformed(super::PemMalformed),
+    }
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PemCertificate {
+    /// RFC 2253 distinguished names.
+    #[prost(string, tag = "1")]
+    pub subject: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub subject_common_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub issuer: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub issuer_common_name: ::prost::alloc::string::String,
+    /// Validity window in Unix seconds.
+    #[prost(int64, tag = "5")]
+    pub not_before: i64,
+    #[prost(int64, tag = "6")]
+    pub not_after: i64,
+    /// Big-endian serial number magnitude.
+    #[prost(bytes = "vec", tag = "7")]
+    pub serial_number: ::prost::alloc::vec::Vec<u8>,
+    /// SHA-256 digest of the DER-encoded certificate.
+    #[prost(bytes = "vec", tag = "8")]
+    pub sha256_fingerprint: ::prost::alloc::vec::Vec<u8>,
+    /// For example `RSA 2048`, `EC P-256`, or `Ed25519`; empty when unknown.
+    #[prost(string, tag = "9")]
+    pub key_type: ::prost::alloc::string::String,
+    /// Signature algorithm short name; empty when unknown.
+    #[prost(string, tag = "10")]
+    pub signature_algorithm: ::prost::alloc::string::String,
+    /// 1-based X.509 version (1, 2, or 3); 0 when unknown.
+    #[prost(uint32, tag = "11")]
+    pub version: u32,
+    #[prost(bool, tag = "12")]
+    pub is_ca: bool,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PemPublicKey {
+    #[prost(enumeration = "PemKeyFormat", tag = "1")]
+    pub format: i32,
+    /// For example `RSA 2048`, `EC P-256`, or `Ed25519`; empty when unknown.
+    #[prost(string, tag = "2")]
+    pub key_type: ::prost::alloc::string::String,
+    /// SHA-256 digest of the canonical SubjectPublicKeyInfo (SPKI) DER encoding.
+    #[prost(bytes = "vec", tag = "3")]
+    pub sha256_fingerprint: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PemPrivateKey {
+    #[prost(enumeration = "PemKeyFormat", tag = "1")]
+    pub format: i32,
+    #[prost(bool, tag = "2")]
+    pub encrypted: bool,
+    /// For example `RSA 2048`, `EC P-256`, or `Ed25519`; empty when encrypted or unknown.
+    #[prost(string, tag = "3")]
+    pub key_type: ::prost::alloc::string::String,
+    /// Cipher / scheme description for encrypted keys, e.g. `AES-256-CBC` or `PBES2, AES-256-CBC`; empty if unknown.
+    #[prost(string, tag = "4")]
+    pub encryption_algorithm: ::prost::alloc::string::String,
+    /// SHA-256 digest of the corresponding public key when derivable without decrypting:
+    /// canonical SPKI DER for X.509-family keys, or OpenSSH wire public key for `OPENSSH`.
+    #[prost(bytes = "vec", tag = "5")]
+    pub public_sha256_fingerprint: ::prost::alloc::vec::Vec<u8>,
+    /// Optional key comment (e.g. from OpenSSH private keys).
+    #[prost(string, tag = "6")]
+    pub comment: ::prost::alloc::string::String,
+}
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PemOpaque {}
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PemMalformed {}
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
 pub enum Argon2Mode {
@@ -1940,6 +2508,177 @@ impl SshKeyType {
             "SSH_KEY_TYPE_UNSPECIFIED" => Some(Self::Unspecified),
             "SSH_KEY_TYPE_RSA" => Some(Self::Rsa),
             "SSH_KEY_TYPE_ED25519" => Some(Self::Ed25519),
+            _ => None,
+        }
+    }
+}
+/// Noise handshakes and transports of device-to-device sync and of the browser
+/// extension. Every pattern uses Curve25519, ChaCha20-Poly1305 and SHA-256;
+/// KK_HFS adds ML-KEM-1024, which snow names Kyber1024. A handshake is a stream
+/// session:
+/// stream_open starts it, the requests below that take its handle drive it,
+/// and stream_close releases it and wipes its keys.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum NoisePattern {
+    Unspecified = 0,
+    /// Noise_XXpsk3_25519_ChaChaPoly_SHA256: pairing. Each side learns the
+    /// other's static key, and a pre-shared key authenticates the exchange.
+    XxPsk3 = 1,
+    /// Noise_KKhfs_25519+Kyber1024_ChaChaPoly_SHA256: sessions between paired
+    /// devices. Each side pins the other's static key, and an ephemeral
+    /// ML-KEM-1024 exchange joins the Diffie-Hellman ones, so a recorded session
+    /// stays sealed against a quantum computer.
+    KkHfs = 2,
+    /// Noise_XX_25519_ChaChaPoly_SHA256: the browser extension. Each side learns
+    /// the other's static key; the caller checks it against the one it pinned.
+    Xx = 3,
+}
+impl NoisePattern {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "NOISE_PATTERN_UNSPECIFIED",
+            Self::XxPsk3 => "NOISE_PATTERN_XX_PSK3",
+            Self::KkHfs => "NOISE_PATTERN_KK_HFS",
+            Self::Xx => "NOISE_PATTERN_XX",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "NOISE_PATTERN_UNSPECIFIED" => Some(Self::Unspecified),
+            "NOISE_PATTERN_XX_PSK3" => Some(Self::XxPsk3),
+            "NOISE_PATTERN_KK_HFS" => Some(Self::KkHfs),
+            "NOISE_PATTERN_XX" => Some(Self::Xx),
+            _ => None,
+        }
+    }
+}
+/// Bitwarden account encryption v2: COSE messages under typed symmetric keys.
+///
+/// Every symmetric key below is a Bitwarden encoded key, which tells its kind
+/// by its length: the 64 raw bytes of an AES-256-CBC-HMAC key (encryption key,
+/// then MAC key), or a COSE_Key padded to at least 65 bytes with bytes that
+/// each hold the padding length. The native core owns that padding: it never
+/// returns and never accepts an unpadded COSE_Key.
+///
+/// The core builds and checks every COSE header and the Enc_structure itself;
+/// callers never supply associated data. A key or message of the wrong shape
+/// is an invalid argument, a message under another key or with a failed tag
+/// fails authentication, and a key that lacks the operation it is asked for
+/// is no usable key.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum BitwardenContentFormat {
+    Unspecified = 0,
+    /// UTF-8 text, padded to the next multiple of 32 bytes inside the message.
+    Utf8 = 1,
+    Pkcs8PrivateKey = 2,
+    SpkiPublicKey = 3,
+    /// An encoded symmetric key. On the wire a 64-byte key is the legacy-key
+    /// content type and a COSE_Key is the COSE_Key content format, unpadded.
+    SymmetricKey = 4,
+    OctetStream = 5,
+    Cbor = 6,
+}
+impl BitwardenContentFormat {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "BITWARDEN_CONTENT_FORMAT_UNSPECIFIED",
+            Self::Utf8 => "BITWARDEN_CONTENT_FORMAT_UTF8",
+            Self::Pkcs8PrivateKey => "BITWARDEN_CONTENT_FORMAT_PKCS8_PRIVATE_KEY",
+            Self::SpkiPublicKey => "BITWARDEN_CONTENT_FORMAT_SPKI_PUBLIC_KEY",
+            Self::SymmetricKey => "BITWARDEN_CONTENT_FORMAT_SYMMETRIC_KEY",
+            Self::OctetStream => "BITWARDEN_CONTENT_FORMAT_OCTET_STREAM",
+            Self::Cbor => "BITWARDEN_CONTENT_FORMAT_CBOR",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "BITWARDEN_CONTENT_FORMAT_UNSPECIFIED" => Some(Self::Unspecified),
+            "BITWARDEN_CONTENT_FORMAT_UTF8" => Some(Self::Utf8),
+            "BITWARDEN_CONTENT_FORMAT_PKCS8_PRIVATE_KEY" => Some(Self::Pkcs8PrivateKey),
+            "BITWARDEN_CONTENT_FORMAT_SPKI_PUBLIC_KEY" => Some(Self::SpkiPublicKey),
+            "BITWARDEN_CONTENT_FORMAT_SYMMETRIC_KEY" => Some(Self::SymmetricKey),
+            "BITWARDEN_CONTENT_FORMAT_OCTET_STREAM" => Some(Self::OctetStream),
+            "BITWARDEN_CONTENT_FORMAT_CBOR" => Some(Self::Cbor),
+            _ => None,
+        }
+    }
+}
+/// What a DataEnvelope holds. The value is authenticated with the envelope,
+/// so an envelope sealed for one use does not open as another.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum BitwardenDataEnvelopeNamespace {
+    Unspecified = 0,
+    VaultItem = 1,
+}
+impl BitwardenDataEnvelopeNamespace {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "BITWARDEN_DATA_ENVELOPE_NAMESPACE_UNSPECIFIED",
+            Self::VaultItem => "BITWARDEN_DATA_ENVELOPE_NAMESPACE_VAULT_ITEM",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "BITWARDEN_DATA_ENVELOPE_NAMESPACE_UNSPECIFIED" => Some(Self::Unspecified),
+            "BITWARDEN_DATA_ENVELOPE_NAMESPACE_VAULT_ITEM" => Some(Self::VaultItem),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum BitwardenKeyAlgorithm {
+    Unspecified = 0,
+    /// A 64-byte key: AES-256-CBC with HMAC-SHA256.
+    Aes256CbcHmacSha256 = 1,
+    Xaes256Gcm = 2,
+    Xchacha20Poly1305 = 3,
+    Aes256Gcm = 4,
+}
+impl BitwardenKeyAlgorithm {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "BITWARDEN_KEY_ALGORITHM_UNSPECIFIED",
+            Self::Aes256CbcHmacSha256 => {
+                "BITWARDEN_KEY_ALGORITHM_AES_256_CBC_HMAC_SHA256"
+            }
+            Self::Xaes256Gcm => "BITWARDEN_KEY_ALGORITHM_XAES_256_GCM",
+            Self::Xchacha20Poly1305 => "BITWARDEN_KEY_ALGORITHM_XCHACHA20_POLY1305",
+            Self::Aes256Gcm => "BITWARDEN_KEY_ALGORITHM_AES_256_GCM",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "BITWARDEN_KEY_ALGORITHM_UNSPECIFIED" => Some(Self::Unspecified),
+            "BITWARDEN_KEY_ALGORITHM_AES_256_CBC_HMAC_SHA256" => {
+                Some(Self::Aes256CbcHmacSha256)
+            }
+            "BITWARDEN_KEY_ALGORITHM_XAES_256_GCM" => Some(Self::Xaes256Gcm),
+            "BITWARDEN_KEY_ALGORITHM_XCHACHA20_POLY1305" => Some(Self::Xchacha20Poly1305),
+            "BITWARDEN_KEY_ALGORITHM_AES_256_GCM" => Some(Self::Aes256Gcm),
             _ => None,
         }
     }
@@ -3196,6 +3935,8 @@ pub enum NativeErrorCode {
     Internal = 9,
     UnsupportedKeyVersion = 10,
     NoUsableKey = 11,
+    /// The backend does not advertise the capability required for this operation.
+    UnsupportedOperation = 12,
 }
 impl NativeErrorCode {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -3216,6 +3957,7 @@ impl NativeErrorCode {
             Self::Internal => "NATIVE_ERROR_CODE_INTERNAL",
             Self::UnsupportedKeyVersion => "NATIVE_ERROR_CODE_UNSUPPORTED_KEY_VERSION",
             Self::NoUsableKey => "NATIVE_ERROR_CODE_NO_USABLE_KEY",
+            Self::UnsupportedOperation => "NATIVE_ERROR_CODE_UNSUPPORTED_OPERATION",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -3235,6 +3977,45 @@ impl NativeErrorCode {
                 Some(Self::UnsupportedKeyVersion)
             }
             "NATIVE_ERROR_CODE_NO_USABLE_KEY" => Some(Self::NoUsableKey),
+            "NATIVE_ERROR_CODE_UNSUPPORTED_OPERATION" => Some(Self::UnsupportedOperation),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum PemKeyFormat {
+    Unspecified = 0,
+    Pkcs8 = 1,
+    Pkcs1 = 2,
+    Sec1 = 3,
+    Spki = 4,
+    Openssh = 5,
+}
+impl PemKeyFormat {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "PEM_KEY_FORMAT_UNSPECIFIED",
+            Self::Pkcs8 => "PEM_KEY_FORMAT_PKCS8",
+            Self::Pkcs1 => "PEM_KEY_FORMAT_PKCS1",
+            Self::Sec1 => "PEM_KEY_FORMAT_SEC1",
+            Self::Spki => "PEM_KEY_FORMAT_SPKI",
+            Self::Openssh => "PEM_KEY_FORMAT_OPENSSH",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "PEM_KEY_FORMAT_UNSPECIFIED" => Some(Self::Unspecified),
+            "PEM_KEY_FORMAT_PKCS8" => Some(Self::Pkcs8),
+            "PEM_KEY_FORMAT_PKCS1" => Some(Self::Pkcs1),
+            "PEM_KEY_FORMAT_SEC1" => Some(Self::Sec1),
+            "PEM_KEY_FORMAT_SPKI" => Some(Self::Spki),
+            "PEM_KEY_FORMAT_OPENSSH" => Some(Self::Openssh),
             _ => None,
         }
     }

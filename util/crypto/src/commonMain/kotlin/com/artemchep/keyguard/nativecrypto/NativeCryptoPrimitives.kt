@@ -39,6 +39,28 @@ public data class NativeAesCbcHmacSha256Result(
     val mac: ByteArray,
 )
 
+/** An RFC 8032 Ed25519 key pair. */
+public class NativeEd25519KeyPair(
+    /** The 32-byte private key: the RFC 8032 seed. */
+    val privateKey: ByteArray,
+    /** The 32-byte encoded public key. */
+    val publicKey: ByteArray,
+)
+
+/** A FIPS 203 ML-KEM-1024 key pair. */
+public class NativeMlKemKeyPair(
+    /** The 3168-byte decapsulation key. */
+    val privateKey: ByteArray,
+    /** The 1568-byte encapsulation key. */
+    val publicKey: ByteArray,
+)
+
+/** A secret encapsulated with ML-KEM-1024: its 1568-byte [ciphertext] and the 32-byte [sharedSecret]. */
+public class NativeMlKemEncapsulation(
+    val ciphertext: ByteArray,
+    val sharedSecret: ByteArray,
+)
+
 public interface NativeAesCbcPkcs7HmacSha256EncryptSession : AutoCloseable {
     /** Encrypts and authenticates the next plaintext chunk. */
     public fun update(
@@ -597,6 +619,221 @@ public object NativeCryptoPrimitives {
         ).requireBytes("rsa_pkcs8_to_spki")
     }
 
+    /** Generates a random RFC 8032 Ed25519 key pair. */
+    public fun ed25519Generate(): NativeEd25519KeyPair {
+        val payload = NativeCrypto.call(
+            operationName = ED25519_KEY_GENERATE_OPERATION,
+            operation = Ed25519KeyGenerateOperationProto(Ed25519KeyGenerateRequestProto()),
+        ).requireBytes(ED25519_KEY_GENERATE_OPERATION)
+        val result = decodeNativeCryptoPayload<Ed25519KeyGenerateResultProto>(
+            operation = ED25519_KEY_GENERATE_OPERATION,
+            payload = payload,
+        )
+        requireNativeCryptoKeyPairSizes(
+            operation = ED25519_KEY_GENERATE_OPERATION,
+            privateKey = result.privateKey,
+            privateKeySize = ED25519_PRIVATE_KEY_BYTES,
+            publicKey = result.publicKey,
+            publicKeySize = ED25519_PUBLIC_KEY_BYTES,
+        )
+        return NativeEd25519KeyPair(
+            privateKey = result.privateKey,
+            publicKey = result.publicKey,
+        )
+    }
+
+    /**
+     * Signs [data] with an RFC 8032 Ed25519 private key, the 32-byte seed, and
+     * returns the 64-byte signature. Signatures are deterministic.
+     */
+    public fun ed25519Sign(
+        privateKey: ByteArray,
+        data: ByteArray,
+    ): ByteArray {
+        require(privateKey.size == ED25519_PRIVATE_KEY_BYTES) {
+            "Ed25519 private key must contain $ED25519_PRIVATE_KEY_BYTES bytes"
+        }
+        val payload = NativeCrypto.call(
+            operationName = ED25519_SIGN_OPERATION,
+            operation = Ed25519SignOperationProto(
+                Ed25519SignRequestProto(
+                    privateKey = privateKey,
+                    data = data,
+                ),
+            ),
+        ).requireBytes(ED25519_SIGN_OPERATION)
+        return decodeNativeCryptoPayload<Ed25519SignResultProto>(ED25519_SIGN_OPERATION, payload)
+            .signature
+            .requireNativeCryptoOutputSize(ED25519_SIGN_OPERATION, ED25519_SIGNATURE_BYTES)
+    }
+
+    /**
+     * Verifies an RFC 8032 Ed25519 [signature] of [data] under a 32-byte public key.
+     *
+     * Verification is strict: small-order public keys and non-canonical signatures
+     * do not verify. Returns `false` for any signature that does not verify,
+     * including one that is not 64 bytes long.
+     */
+    public fun ed25519Verify(
+        publicKey: ByteArray,
+        data: ByteArray,
+        signature: ByteArray,
+    ): Boolean {
+        require(publicKey.size == ED25519_PUBLIC_KEY_BYTES) {
+            "Ed25519 public key must contain $ED25519_PUBLIC_KEY_BYTES bytes"
+        }
+        val payload = NativeCrypto.call(
+            operationName = ED25519_VERIFY_OPERATION,
+            operation = Ed25519VerifyOperationProto(
+                Ed25519VerifyRequestProto(
+                    publicKey = publicKey,
+                    data = data,
+                    signature = signature,
+                ),
+            ),
+        ).requireBytes(ED25519_VERIFY_OPERATION)
+        return decodeNativeCryptoPayload<Ed25519VerifyResultProto>(ED25519_VERIFY_OPERATION, payload)
+            .valid
+    }
+
+    /**
+     * RFC 7748 X25519: the 32-byte shared secret of a 32-byte private key and a 32-byte public key.
+     * The private key is a raw scalar, as in a [NativeNoiseKeyPair].
+     *
+     * Throws [NativeCryptoException] with [NativeCryptoErrorCode.INVALID_ARGUMENT] for keys of
+     * the wrong size, and with [NativeCryptoErrorCode.AUTHENTICATION_FAILED] for a low-order
+     * public key, whose shared secret is all zeros.
+     */
+    public fun x25519(
+        privateKey: ByteArray,
+        publicKey: ByteArray,
+    ): ByteArray {
+        val payload = NativeCrypto.call(
+            operationName = X25519_AGREE_OPERATION,
+            operation = X25519AgreeOperationProto(
+                X25519AgreeRequestProto(
+                    privateKey = privateKey,
+                    publicKey = publicKey,
+                ),
+            ),
+        ).requireBytes(X25519_AGREE_OPERATION)
+        return decodeNativeCryptoPayload<X25519AgreeResultProto>(X25519_AGREE_OPERATION, payload)
+            .sharedSecret
+            .requireNativeCryptoOutputSize(X25519_AGREE_OPERATION, X25519_SHARED_SECRET_BYTES)
+    }
+
+    /** Generates a random FIPS 203 ML-KEM-1024 key pair. */
+    public fun mlKemGenerate(): NativeMlKemKeyPair {
+        val payload = NativeCrypto.call(
+            operationName = ML_KEM_KEY_GENERATE_OPERATION,
+            operation = MlKemKeyGenerateOperationProto(MlKemKeyGenerateRequestProto()),
+        ).requireBytes(ML_KEM_KEY_GENERATE_OPERATION)
+        val result = decodeNativeCryptoPayload<MlKemKeyGenerateResultProto>(
+            operation = ML_KEM_KEY_GENERATE_OPERATION,
+            payload = payload,
+        )
+        requireNativeCryptoKeyPairSizes(
+            operation = ML_KEM_KEY_GENERATE_OPERATION,
+            privateKey = result.privateKey,
+            privateKeySize = ML_KEM_PRIVATE_KEY_BYTES,
+            publicKey = result.publicKey,
+            publicKeySize = ML_KEM_PUBLIC_KEY_BYTES,
+        )
+        return NativeMlKemKeyPair(
+            privateKey = result.privateKey,
+            publicKey = result.publicKey,
+        )
+    }
+
+    /**
+     * Encapsulates a fresh secret to the ML-KEM-1024 [publicKey].
+     *
+     * Throws [NativeCryptoException] with [NativeCryptoErrorCode.INVALID_ARGUMENT] for a key of
+     * the wrong size, or one that fails the FIPS 203 modulus check.
+     */
+    public fun mlKemEncapsulate(publicKey: ByteArray): NativeMlKemEncapsulation {
+        val payload = NativeCrypto.call(
+            operationName = ML_KEM_ENCAPSULATE_OPERATION,
+            operation = MlKemEncapsulateOperationProto(MlKemEncapsulateRequestProto(publicKey)),
+        ).requireBytes(ML_KEM_ENCAPSULATE_OPERATION)
+        val result = decodeNativeCryptoPayload<MlKemEncapsulateResultProto>(ML_KEM_ENCAPSULATE_OPERATION, payload)
+        return NativeMlKemEncapsulation(
+            ciphertext = result.ciphertext
+                .requireNativeCryptoOutputSize(ML_KEM_ENCAPSULATE_OPERATION, ML_KEM_CIPHERTEXT_BYTES),
+            sharedSecret = result.sharedSecret
+                .requireNativeCryptoOutputSize(ML_KEM_ENCAPSULATE_OPERATION, ML_KEM_SHARED_SECRET_BYTES),
+        )
+    }
+
+    /**
+     * Returns the 32-byte secret the [ciphertext] encapsulates to the ML-KEM-1024 [privateKey].
+     * A forged ciphertext yields a pseudorandom secret: ML-KEM rejects it implicitly, so what
+     * the secret keys does not open.
+     *
+     * Throws [NativeCryptoException] with [NativeCryptoErrorCode.INVALID_ARGUMENT] for a key or
+     * ciphertext of the wrong size, or a key that fails the FIPS 203 hash check.
+     */
+    public fun mlKemDecapsulate(
+        privateKey: ByteArray,
+        ciphertext: ByteArray,
+    ): ByteArray {
+        val payload = NativeCrypto.call(
+            operationName = ML_KEM_DECAPSULATE_OPERATION,
+            operation = MlKemDecapsulateOperationProto(
+                MlKemDecapsulateRequestProto(
+                    privateKey = privateKey,
+                    ciphertext = ciphertext,
+                ),
+            ),
+        ).requireBytes(ML_KEM_DECAPSULATE_OPERATION)
+        return decodeNativeCryptoPayload<MlKemDecapsulateResultProto>(ML_KEM_DECAPSULATE_OPERATION, payload)
+            .sharedSecret
+            .requireNativeCryptoOutputSize(ML_KEM_DECAPSULATE_OPERATION, ML_KEM_SHARED_SECRET_BYTES)
+    }
+
+    /**
+     * Seals [plaintext] with XChaCha20-Poly1305 under a 32-byte [key] and a 24-byte [nonce],
+     * and returns the ciphertext followed by the 16-byte tag. The plaintext is at most 1 MiB and
+     * the associated data at most 64 KiB.
+     */
+    public fun xChaCha20Poly1305Seal(
+        key: ByteArray,
+        nonce: ByteArray,
+        associatedData: ByteArray,
+        plaintext: ByteArray,
+    ): ByteArray = xChaCha20Poly1305(
+        direction = CipherDirectionProto.ENCRYPT,
+        key = key,
+        nonce = nonce,
+        associatedData = associatedData,
+        data = plaintext,
+    ).requireNativeCryptoOutputSize(
+        XCHACHA20_POLY1305_OPERATION,
+        plaintext.size + CHACHA20_POLY1305_TAG_BYTES,
+    )
+
+    /**
+     * Opens what [xChaCha20Poly1305Seal] sealed and returns the plaintext.
+     *
+     * Throws [NativeCryptoException] with [NativeCryptoErrorCode.AUTHENTICATION_FAILED] for a
+     * ciphertext that does not open, a short one included.
+     */
+    public fun xChaCha20Poly1305Open(
+        key: ByteArray,
+        nonce: ByteArray,
+        associatedData: ByteArray,
+        ciphertext: ByteArray,
+    ): ByteArray = xChaCha20Poly1305(
+        direction = CipherDirectionProto.DECRYPT,
+        key = key,
+        nonce = nonce,
+        associatedData = associatedData,
+        data = ciphertext,
+    ).requireNativeCryptoOutputSize(
+        XCHACHA20_POLY1305_OPERATION,
+        ciphertext.size - CHACHA20_POLY1305_TAG_BYTES,
+    )
+
     public fun sshAgentTcpChaCha20Poly1305Encrypt(
         key: ByteArray,
         nonce: ByteArray,
@@ -724,6 +961,25 @@ public object NativeCryptoPrimitives {
         ).requireBytes(STREAM_CIPHER_OPERATION)
         return output.requireNativeCryptoOutputSize(STREAM_CIPHER_OPERATION, data.size)
     }
+
+    private fun xChaCha20Poly1305(
+        direction: CipherDirectionProto,
+        key: ByteArray,
+        nonce: ByteArray,
+        associatedData: ByteArray,
+        data: ByteArray,
+    ): ByteArray = NativeCrypto.call(
+        operationName = XCHACHA20_POLY1305_OPERATION,
+        operation = XChaCha20Poly1305OperationProto(
+            XChaCha20Poly1305RequestProto(
+                direction = direction,
+                key = key,
+                nonce = nonce,
+                associatedData = associatedData,
+                data = data,
+            ),
+        ),
+    ).requireBytes(XCHACHA20_POLY1305_OPERATION)
 
     private fun sshAgentTcpChaCha20Poly1305(
         direction: CipherDirectionProto,
@@ -990,6 +1246,14 @@ public object NativeCryptoPrimitives {
     private const val SALSA20_NONCE_BYTES: Int = 8
     private const val CHACHA20_NONCE_BYTES: Int = 12
     private const val HMAC_SHA256_BYTES: Int = 32
+    private const val ED25519_PRIVATE_KEY_BYTES: Int = 32
+    private const val ED25519_PUBLIC_KEY_BYTES: Int = 32
+    private const val ED25519_SIGNATURE_BYTES: Int = 64
+    private const val X25519_SHARED_SECRET_BYTES: Int = 32
+    private const val ML_KEM_PRIVATE_KEY_BYTES: Int = 3168
+    private const val ML_KEM_PUBLIC_KEY_BYTES: Int = 1568
+    private const val ML_KEM_CIPHERTEXT_BYTES: Int = 1568
+    private const val ML_KEM_SHARED_SECRET_BYTES: Int = 32
     private const val CHACHA20_POLY1305_KEY_BYTES: Int = 32
     private const val CHACHA20_POLY1305_NONCE_BYTES: Int = 12
     private const val CHACHA20_POLY1305_TAG_BYTES: Int = 16
@@ -1007,6 +1271,14 @@ public object NativeCryptoPrimitives {
         "aes_cbc_pkcs7_hmac_sha256_encrypt"
     private const val AES_CBC_HMAC_SHA256_DECRYPT_OPERATION: String =
         "aes_cbc_pkcs7_hmac_sha256_decrypt"
+    private const val ED25519_KEY_GENERATE_OPERATION: String = "ed25519_key_generate"
+    private const val ED25519_SIGN_OPERATION: String = "ed25519_sign"
+    private const val ED25519_VERIFY_OPERATION: String = "ed25519_verify"
+    private const val X25519_AGREE_OPERATION: String = "x25519_agree"
+    private const val ML_KEM_KEY_GENERATE_OPERATION: String = "ml_kem_key_generate"
+    private const val ML_KEM_ENCAPSULATE_OPERATION: String = "ml_kem_encapsulate"
+    private const val ML_KEM_DECAPSULATE_OPERATION: String = "ml_kem_decapsulate"
+    private const val XCHACHA20_POLY1305_OPERATION: String = "xchacha20_poly1305"
 
     private class NativeAesCbcPkcs7HmacSha256EncryptSessionImpl(
         private val delegate: NativeCryptoSession,

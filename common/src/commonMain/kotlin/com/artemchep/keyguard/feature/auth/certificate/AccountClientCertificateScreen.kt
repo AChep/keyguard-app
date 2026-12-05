@@ -4,7 +4,6 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -14,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.PhonelinkLock
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -23,15 +23,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.ShapeState
 import com.artemchep.keyguard.common.model.getOrNull
-import com.artemchep.keyguard.feature.filepicker.FileDropOverlay
-import com.artemchep.keyguard.feature.filepicker.FileDropTargetBox
+import com.artemchep.keyguard.feature.filepicker.ContentFileDropTarget
 import com.artemchep.keyguard.feature.filepicker.FilePickerEffect
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
 import com.artemchep.keyguard.feature.home.vault.component.Section
@@ -48,6 +46,9 @@ import com.artemchep.keyguard.res.client_certificate_remove
 import com.artemchep.keyguard.res.client_certificate_remove_note
 import com.artemchep.keyguard.res.client_certificate_remove_title
 import com.artemchep.keyguard.res.client_certificate_replace
+import com.artemchep.keyguard.res.client_certificate_system_choose
+import com.artemchep.keyguard.res.client_certificate_system_choose_text
+import com.artemchep.keyguard.res.client_certificate_system_note
 import com.artemchep.keyguard.res.save
 import com.artemchep.keyguard.ui.DefaultFab
 import com.artemchep.keyguard.ui.DefaultProgressBar
@@ -56,6 +57,7 @@ import com.artemchep.keyguard.ui.FlatSimpleNote
 import com.artemchep.keyguard.ui.KeyguardLoadingIndicator
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
+import com.artemchep.keyguard.ui.focus.focusOnDialogOpen
 import com.artemchep.keyguard.ui.icons.icon
 import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.theme.combineAlpha
@@ -76,7 +78,6 @@ fun AccountClientCertificateScreen(accountId: String) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AccountClientCertificateContent(state: AccountClientCertificateState?) {
-    val onFileDrop by rememberUpdatedState(state?.onFileDrop)
     val scrollBehavior = ToolbarBehavior.behavior()
     ScaffoldLazyColumn(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -110,20 +111,9 @@ fun AccountClientCertificateContent(state: AccountClientCertificateState?) {
         },
         overlay = {
             DefaultProgressBar(visible = state == null || state.busy)
-            FileDropTargetBox(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(contentPadding.value),
-                enabled = onFileDrop != null,
-                onFileDrop = { file -> onFileDrop?.invoke(file) },
-                overlay = {
-                    FileDropOverlay(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .padding(horizontal = Dimens.contentPadding),
-                        text = stringResource(Res.string.client_certificate_drop_here),
-                    )
-                },
+            ContentFileDropTarget(
+                text = stringResource(Res.string.client_certificate_drop_here),
+                onFileDrop = state?.onFileDrop,
             )
         },
     ) {
@@ -147,6 +137,8 @@ private fun LazyListScope.certificateItems(state: AccountClientCertificateState)
             ClientCertificateEmptyCard(
                 modifier = Modifier.animateItem(),
                 onAdd = state.onImport,
+                systemStore = state.systemStore,
+                onChooseSystem = state.onChooseSystem,
             )
         }
     } else {
@@ -155,6 +147,7 @@ private fun LazyListScope.certificateItems(state: AccountClientCertificateState)
     item("footer") {
         ClientCertificateNote(
             modifier = Modifier.animateItem(),
+            system = certificate?.system == true,
         )
     }
 }
@@ -179,6 +172,18 @@ private fun LazyListScope.configuredCertificateItems(
             text = { Text(stringResource(Res.string.client_certificate_file_types)) },
             onClick = state.onImport,
         )
+    }
+    if (state.systemStore) {
+        item("choose_system") {
+            FlatItemSimpleExpressive(
+                modifier = Modifier.animateItem(),
+                shapeState = ShapeState.CENTER,
+                leading = icon<RowScope>(Icons.Outlined.PhonelinkLock),
+                title = { Text(stringResource(Res.string.client_certificate_system_choose)) },
+                text = { Text(stringResource(Res.string.client_certificate_system_choose_text)) },
+                onClick = state.onChooseSystem,
+            )
+        }
     }
     item("remove") {
         FlatItemSimpleExpressive(
@@ -208,6 +213,8 @@ private fun LazyListScope.configuredCertificateItems(
 
 @Composable
 private fun ClientCertificateNote(
+    /** The private key stays in the certificate store of the system. */
+    system: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -231,7 +238,10 @@ private fun ClientCertificateNote(
         Text(
             modifier = Modifier
                 .padding(horizontal = Dimens.textHorizontalPadding),
-            text = stringResource(Res.string.client_certificate_note),
+            text = stringResource(
+                if (system) Res.string.client_certificate_system_note
+                else Res.string.client_certificate_note,
+            ),
             style = MaterialTheme.typography.bodyMedium,
             color = LocalContentColor.current.combineAlpha(alpha = MediumEmphasisAlpha),
         )
@@ -251,7 +261,12 @@ private fun RemovalDialog(state: AccountClientCertificateState) {
             }
         },
         dismissButton = {
-            TextButton(onClick = state.onDismissRemoval) { Text(stringResource(Res.string.cancel)) }
+            TextButton(
+                modifier = Modifier.focusOnDialogOpen(),
+                onClick = state.onDismissRemoval,
+            ) {
+                Text(stringResource(Res.string.cancel))
+            }
         },
     )
 }

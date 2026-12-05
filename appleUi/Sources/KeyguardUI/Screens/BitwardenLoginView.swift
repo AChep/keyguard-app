@@ -93,6 +93,8 @@ struct BitwardenLoginView: View {
         .navigationTitle(L10n.addaccountMethodHeaderTitle)
         .navigationDestination(isPresented: $loginModel.ssoActive) {
             BitwardenSsoView()
+                .environment(loginModel)
+                .reservesNavigationOverflowBarSpace()
         }
         // The SSO step keeps running under its 2FA screen, so it
         // stops only once its own screen is popped.
@@ -101,6 +103,8 @@ struct BitwardenLoginView: View {
         }
         .navigationDestination(isPresented: loginTwofaActive) {
             BitwardenTwofaView()
+                .environment(loginModel)
+                .reservesNavigationOverflowBarSpace()
         }
         .onChange(of: loginModel.loginDidSucceed) { _, succeeded in
             if succeeded { dismiss() }
@@ -238,6 +242,9 @@ struct BitwardenLoginView: View {
                         Button(action.title) { loginModel.invokeLoginAction(id: action.id) }
                     }
                 }
+            }
+            .fileDropTarget(text: item.dropText) { url in
+                loginModel.dropLoginFile(id: item.id, url: url)
             }
         } else if item.kind == LoginItemKind.add {
             addButton(item)

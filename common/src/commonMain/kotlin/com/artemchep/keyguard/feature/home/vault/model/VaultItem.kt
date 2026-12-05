@@ -17,18 +17,19 @@ import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.feature.home.vault.search.query.compiler.VaultTextField
 import com.artemchep.keyguard.ui.ContextItem
 import com.artemchep.keyguard.ui.FlatItemAction
-import com.artemchep.keyguard.ui.icons.AccentColors
+import com.artemchep.keyguard.common.model.AccentColors
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentSet
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
+import com.artemchep.keyguard.ui.theme.toColor
 
 @Immutable
 interface VaultItemPresentation {
     val source: DSecret
-    val accentLight: Color get() = source.accentLight
-    val accentDark: Color get() = source.accentDark
+    val accentLight: Color get() = source.accentLight.toColor()
+    val accentDark: Color get() = source.accentDark.toColor()
     val icon: VaultItemIcon
     val title: AnnotatedString
     val text: String?

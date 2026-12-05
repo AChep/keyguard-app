@@ -9,7 +9,7 @@ import com.artemchep.keyguard.feature.environments.EnvironmentPayload
 import com.artemchep.keyguard.feature.environments.EnvironmentValueSource
 import com.artemchep.keyguard.feature.environments.isWritable
 import com.artemchep.keyguard.feature.environments.withoutReferences
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenTransportFields
+import com.artemchep.keyguard.provider.bitwarden.codec.transport.BitwardenTransportFields
 import com.artemchep.keyguard.provider.bitwarden.mapper.toDomain
 
 /**

@@ -13,7 +13,7 @@ androidNdk = "27.0.12077973"
 jdk = "21"
 # After changing appVersionName, run ./gradlew generateAppVersions and commit the output.
 # @keep
-appVersionName = "3.7.0"
+appVersionName = "3.12.0"
 # @keep
 appVersionCode = "7"
 # @keep
@@ -26,74 +26,75 @@ androidBillingClient = "9.1.0"
 # https://mvnrepository.com/artifact/com.android.tools/desugar_jdk_libs
 androidDesugar = "2.1.5"
 # https://mvnrepository.com/artifact/com.android.tools.build/gradle?repo=google
-androidPlugin = "9.4.1"
+androidPlugin = "9.5.1"
 androidxActivity = "1.13.0"
 androidxAnnotation = "1.11.0"
 androidxAppCompat = "1.8.0"
 androidxAutofill = "1.3.0"
 androidxBaselineProfile = "1.5.0"
 androidxBenchmarkMacroJUnit4 = "1.5.0"
-androidxBiometric = "1.4.0-alpha07"
+androidxBiometric = "1.4.0-beta01"
 androidxBrowser = "1.10.0"
 androidxCamera = "1.6.2"
-androidxCoreKtx = "1.19.0"
+androidxCoreKtx = "1.19.1"
 androidxCoreSplash = "1.2.0"
 androidxCoreShortcuts = "1.1.0"
 androidxCredentials = "1.6.0"
 androidxCredentialsProviderEvents = "1.0.0-beta01"
-androidxDatastore = "1.2.1"
+androidxDatastore = "1.3.0"
 androidxLifecycle = "2.11.0"
-androidxNavigationEvent = "1.1.1"
+androidxNavigationEvent = "1.2.0"
 androidxProfileInstaller = "1.4.1"
 androidxRoom = "2.8.5"
 androidxSecurityCryptoKtx = "1.1.0"
-androidxWearCompose = "1.6.2"
-androidxWearComposeMaterial3 = "1.6.2"
+androidxWearCompose = "1.7.1"
+androidxWearComposeMaterial3 = "1.7.1"
 androidxWearRemoteInteractions = "1.2.0"
 androidxTestEspresso = "3.7.0"
 coreTestingVersion = "2.2.0"
 androidxTestCore = "1.7.0"
-androidxTestUiAutomator = "2.4.0"
+androidxTestUiAutomator = "2.4.1"
 androidxTestRunner = "1.7.0"
 androidxTestRule = "1.7.0"
 androidxTestJUnit = "1.3.0"
 androidxTestOrchestrator = "1.6.1"
-androidxWork = "2.11.2"
-horologist = "0.8.3-alpha"
+androidxWebkit = "1.15.0"
+androidxWork = "2.12.0"
+horologist = "0.8.4-alpha"
 # https://github.com/harawata/appdirs
 appDirs = "1.5.0"
 # https://github.com/arrow-kt/arrow
-arrow = "2.2.3"
+arrow = "2.3.0.1"
 # https://github.com/AChep/bindin
 bindIn = "1.4.0"
 # https://github.com/yshrsmz/BuildKonfig
-buildkonfigPlugin = "0.23.0"
+buildkonfigPlugin = "0.24.0"
 # https://mvnrepository.com/artifact/commons-codec/commons-codec
-commonsCodec = "1.22.1"
+commonsCodec = "1.23.0"
 # https://mvnrepository.com/artifact/org.apache.commons/commons-lang3
-commonsLang3 = "3.20.0"
+commonsLang3 = "3.21.0"
 # https://github.com/JetBrains/compose-multiplatform
-composeMultiplatform = "1.13.0-beta01"
-composeRuntime = "1.13.0-beta01"
-composeUi = "1.13.0-beta01"
-composeFoundation = "1.13.0-beta01"
-composeMaterial = "1.13.0-beta01"
-composeMaterial3 = "1.13.0-beta01"
+composeMultiplatform = "1.13.0-rc01"
+composeRuntime = "1.13.0-rc01"
+composeUi = "1.13.0-rc01"
+composeFoundation = "1.13.0-rc01"
+composeMaterial = "1.13.0-rc01"
+composeMaterial3 = "1.13.0-rc01"
 composeMaterialIconsExtended = "1.7.3"
 # https://github.com/DevSrSouza/compose-icons
 composeOpenIcons = "1.1.1"
 # https://github.com/coil-kt/coil
 coil3 = "3.6.3"
 # https://github.com/NucleusFramework/ComposeNativeTray
-composeNativeTray = "2.1.6"
+composeNativeTray = "2.1.7"
 conscrypt = "2.6.1"
-crashlyticsPlugin = "3.0.7"
-dbusJava = "5.2.0"
+crashlyticsPlugin = "3.0.8"
+dbusJava = "5.2.2"
 # https://github.com/gmethvin/directory-watcher
 directoryWatcher = "0.19.1"
 # https://github.com/diglol/crypto
 diglolCrypto = "0.2.0"
-firebase = "34.16.0"
+firebase = "35.1.0"
 # https://github.com/ionspin/kotlin-multiplatform-bignum
 ionspinBignum = "0.3.10"
 # https://github.com/tfcporciuncula/flow-preferences
@@ -102,24 +103,24 @@ googleServicesPlugin = "4.5.0"
 # https://github.com/ch4rl3x/HtmlText
 htmlText = "3.0.0-beta02"
 # https://chrisbanes.github.io/haze/latest/
-haze = "2.0.0"
+haze = "2.1.0"
 # https://unicode-org.github.io/icu/userguide/icu4j/
-icu4j = "75.1"
+icu4j = "79.1"
 junit = "4.13.2"
 # https://github.com/junit-team/junit-framework/releases
-# Only used by :detektRules — detekt-test-junit is JUnit 5 based.
-junit5 = "5.14.1"
-junit5Platform = "1.14.1"
+# Only used by :detektRules. detekt-test-junit is built against JUnit 5; JUnit 6 keeps
+# that API, and the BOM aligns kotlin-test-junit5's API with the engine.
+junit5 = "6.1.3"
 # https://github.com/kdrag0n/colorkt
 kdrag0nColorKt = "1.0.5"
 # https://github.com/Kyant0/m3color
-m3color = "2025.4"
+m3color = "2026.1"
 # https://github.com/InsertKoinIO/koin
 koin = "4.2.2"
 # https://github.com/InsertKoinIO/koin-compiler-plugin
-koinCompiler = "1.2.1"
+koinCompiler = "1.2.3"
 # https://github.com/JetBrains/kotlin
-kotlin = "2.4.20"
+kotlin = "2.4.21"
 # https://github.com/Kotlin/kotlinx-atomicfu
 atomicfu = "0.33.0"
 # https://github.com/Kotlin/kotlinx.collections.immutable
@@ -129,7 +130,7 @@ kotlinCoroutines = "1.11.0"
 # https://github.com/Kotlin/kotlinx-datetime
 kotlinDatetime = "0.8.0"
 # https://github.com/Kotlin/kotlinx-io
-kotlinIo = "0.9.1"
+kotlinIo = "0.9.2"
 # https://github.com/Kotlin/kotlinx.serialization
 kotlinSerialization = "1.11.0"
 # https://github.com/esensar/kotlinx-serialization-msgpack/releases
@@ -138,26 +139,26 @@ kotlinSerializationMsgpack = "0.6.1"
 # @keep
 detekt = "2.0.0-alpha.6"
 # https://github.com/google/ksp/releases
-kspPlugin = "2.3.9"
+kspPlugin = "2.3.12"
 # https://github.com/pinterest/ktlint/releases
 # @keep
 ktlint = "0.50.0"
 # https://github.com/JLLeitschuh/ktlint-gradle
 ktlintPlugin = "14.2.0"
 # https://github.com/ktorio/ktor
-ktor = "3.6.0"
+ktor = "3.6.1"
 # https://github.com/MohamedRejeb/Ksoup
 ksoup = "0.6.0"
 # https://github.com/pdvrieze/xmlutil
 xmlutil = "1.0.2.1"
 # https://github.com/java-native-access/jna
-jna = "5.18.1"
+jna = "5.19.1"
 # https://github.com/kdroidFilter/Platform-Tool
 platformtools = "0.7.5"
 # https://github.com/osipxd/encrypted-datastore
 osipxdCryptoDatastore = "1.1.1-beta03"
 # https://github.com/SnipMeDev/Highlights/
-highlights = "1.1.0"
+highlights = "1.2.0"
 # https://github.com/cashapp/licensee
 licenseCheckPlugin = "1.14.1"
 # https://github.com/tony19/logback-android
@@ -165,7 +166,7 @@ logback = "3.0.0"
 # https://developers.google.com/android/guides/setup
 mlkitBarcodeScanning = "18.3.1"
 # https://square.github.io/okhttp/changelogs/changelog/
-okHttp = "5.5.0"
+okHttp = "5.5.1"
 okio = "3.18.2"
 # https://github.com/open-keychain/openpgp-api
 # v5.7.1
@@ -173,18 +174,22 @@ openKeychainApi = "43b85e12ea6c3e269b8dcafb21f1d04b7b61af72"
 # https://mvnrepository.com/artifact/com.google.android.play/review-ktx
 playReviewKtx = "2.0.2"
 # https://developers.google.com/android/guides/setup
-playServicesBase = "18.10.0"
+playServicesAuth = "22.0.0"
+playServicesBase = "18.11.1"
 playServicesWearable = "20.0.1"
 # https://github.com/halilozercan/compose-richtext/releases
 richtext = "1.0.0-alpha05"
 # https://mvnrepository.com/artifact/org.slf4j/slf4j-api
-slf4j = "2.0.18"
+slf4j = "2.0.20"
 # https://github.com/bcgit/bc-java
+# Test-only oracle; production classpaths reject it. Differential tests pin this
+# version, and 1.86 rejects out-of-range Argon2 parameters the native code accepts.
+# @keep
 bouncycastle = "1.84"
 # https://github.com/sqlcipher/sqlcipher-android
-sqlcipherAndroid = "4.19.0"
+sqlcipherAndroid = "4.20.0"
 # https://github.com/cashapp/sqldelight
-sqldelight = "2.4.0"
+sqldelight = "2.4.1"
 # https://github.com/Willena/sqlite-jdbc-crypt
 sqliteJdbcCrypt = "3.53.4.0"
 # https://github.com/vinceglb/FileKit
@@ -192,13 +197,13 @@ filekit = "0.16.0"
 # https://github.com/testcontainers/testcontainers-java
 testcontainers = "2.0.5"
 # https://github.com/littlerobots/version-catalog-update-plugin
-versionCatalogPlugin = "1.1.1"
+versionCatalogPlugin = "1.1.2"
 # https://github.com/ben-manes/gradle-versions-plugin
-versionsPlugin = "0.54.0"
+versionsPlugin = "0.67.0"
 # https://github.com/MayakaApps/ComposeWindowStyler
 windowStyler = "0.3.2"
 # https://github.com/Yubico/yubikit-android
-yubiKit = "3.2.1"
+yubiKit = "3.3.0"
 # https://github.com/srikanth-lingala/zip4j
 zip4j = "2.11.6"
 # https://github.com/zxing/zxing
@@ -216,6 +221,7 @@ androidx-autofill = { module = "androidx.autofill:autofill", version.ref = "andr
 androidx-benchmark-macro-junit4 = { module = "androidx.benchmark:benchmark-macro-junit4", version.ref = "androidxBenchmarkMacroJUnit4" }
 androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "androidxBiometric" }
 androidx-browser = { module = "androidx.browser:browser", version.ref = "androidxBrowser" }
+androidx-webkit = { module = "androidx.webkit:webkit", version.ref = "androidxWebkit" }
 androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "androidxCamera" }
 androidx-camera-core = { module = "androidx.camera:camera-core", version.ref = "androidxCamera" }
 androidx-camera-extensions = { module = "androidx.camera:camera-extensions", version.ref = "androidxCamera" }
@@ -238,8 +244,6 @@ androidx-lifecycle-runtime-ktx = { module = "androidx.lifecycle:lifecycle-runtim
 androidx-lifecycle-viewmodel-ktx = { module = "androidx.lifecycle:lifecycle-viewmodel-ktx", version.ref = "androidxLifecycle" }
 androidx-navigationevent-compose = { module = "androidx.navigationevent:navigationevent-compose", version.ref = "androidxNavigationEvent" }
 androidx-profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version.ref = "androidxProfileInstaller" }
-androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "androidxRoom" }
-androidx-room-ktx = { module = "androidx.room:room-ktx", version.ref = "androidxRoom" }
 androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "androidxRoom" }
 androidx-security-crypto-ktx = { module = "androidx.security:security-crypto-ktx", version.ref = "androidxSecurityCryptoKtx" }
 androidx-wear-compose-foundation = { module = "androidx.wear.compose:compose-foundation", version.ref = "androidxWearCompose" }
@@ -305,6 +309,7 @@ google-accompanist-navigation-material = { module = "com.google.accompanist:acco
 google-accompanist-permissions = { module = "com.google.accompanist:accompanist-permissions", version.ref = "accompanist" }
 google-accompanist-systemuicontroller = { module = "com.google.accompanist:accompanist-systemuicontroller", version.ref = "accompanist" }
 google-play-review-ktx = { module = "com.google.android.play:review-ktx", version.ref = "playReviewKtx" }
+google-play-services-auth = { module = "com.google.android.gms:play-services-auth", version.ref = "playServicesAuth" }
 google-play-services-base = { module = "com.google.android.gms:play-services-base", version.ref = "playServicesBase" }
 google-play-services-mlkit-barcode-scanning = { module = "com.google.android.gms:play-services-mlkit-barcode-scanning", version.ref = "mlkitBarcodeScanning" }
 google-zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
@@ -319,8 +324,9 @@ icu4j = { module = "com.ibm.icu:icu4j", version.ref = "icu4j" }
 haze-core = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
 haze-blur = { module = "dev.chrisbanes.haze:haze-blur", version.ref = "haze" }
 junit = { module = "junit:junit", version.ref = "junit" }
-junit5-jupiter-engine = { module = "org.junit.jupiter:junit-jupiter-engine", version.ref = "junit5" }
-junit5-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junit5Platform" }
+junit5-bom = { module = "org.junit:junit-bom", version.ref = "junit5" }
+junit5-jupiter-engine = { module = "org.junit.jupiter:junit-jupiter-engine" }
+junit5-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
 kdrag0n-colorkt = { module = "dev.kdrag0n:colorkt", version.ref = "kdrag0nColorKt" }
 kyant0-m3color = { module = "com.github.Kyant0:m3color", version.ref = "m3color" }
 koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
@@ -401,4 +407,4 @@ ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlintPlugin" }
 license-check = { id = "app.cash.licensee", version.ref = "licenseCheckPlugin" }
 sqldelight = { id = "app.cash.sqldelight", version.ref = "sqldelight" }
 version-catalog-update = { id = "nl.littlerobots.version-catalog-update", version.ref = "versionCatalogPlugin" }
-versions = { id = "com.github.ben-manes.versions", version.ref = "versionsPlugin" }
+versions = { id = "io.github.ben-manes.versions", version.ref = "versionsPlugin" }

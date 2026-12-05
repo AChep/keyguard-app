@@ -51,8 +51,9 @@ final class SettingsSearchTests: XCTestCase {
         }
     }
 
-    func testEverySearchControlHasExactlyOneNativeAnchor() throws {
-        // Guard against adding searchable metadata without implementing its destination.
+    func testEverySearchControlHasANativeAnchor() throws {
+        // Guard against adding searchable metadata without implementing its destination. A control is
+        // anchored directly at most once; a `searchTarget:` argument forwarded to a component counts too.
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Sources/KeyguardUI")
         let files = try XCTUnwrap(
@@ -64,8 +65,11 @@ final class SettingsSearchTests: XCTestCase {
         for target in SettingsSearchTarget.entries {
             let parts = target.name.lowercased().split(separator: "_")
             let swiftName = String(parts[0]) + parts.dropFirst().map { $0.capitalized }.joined()
-            let anchor = ".settingsSearchTarget(.\(swiftName))"
-            XCTAssertEqual(sources.components(separatedBy: anchor).count - 1, 1, target.name)
+            let direct = sources.components(separatedBy: ".settingsSearchTarget(.\(swiftName))").count - 1
+            let forwarded = try NSRegularExpression(pattern: "searchTarget: \\.\(swiftName)\\b")
+                .numberOfMatches(in: sources, range: NSRange(sources.startIndex..., in: sources))
+            XCTAssertLessThanOrEqual(direct, 1, target.name)
+            XCTAssertGreaterThanOrEqual(direct + forwarded, 1, target.name)
         }
     }
 }

@@ -42,7 +42,10 @@ data class CipherFilterDetailSnapshot(
     val loaded: Boolean,
     val title: String,
     val items: List<CipherFilterDetailItemSnapshot>,
-    /** Toolbar actions, routed by id via [com.artemchep.keyguard.apple.KeyguardCore.invokeEntryAction]. */
+    /**
+     * Toolbar actions, routed by id via
+     * [com.artemchep.keyguard.apple.core.KeyguardNavigationCore.invokeEntryAction].
+     */
     val actions: List<VaultActionSnapshot>,
 ) {
     companion object {

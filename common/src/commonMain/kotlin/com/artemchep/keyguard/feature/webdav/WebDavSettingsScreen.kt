@@ -21,7 +21,7 @@ import com.artemchep.keyguard.PLACEHOLDER_URL_WEBDAV_COLLECTION
 import com.artemchep.keyguard.PLACEHOLDER_URL_WEBDAV_KEEPASS_DATABASE
 import com.artemchep.keyguard.common.model.ShapeState
 import com.artemchep.keyguard.common.model.UsernameVariation
-import com.artemchep.keyguard.common.model.icon
+import com.artemchep.keyguard.ui.icon
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.feature.navigation.RouteResultTransmitter

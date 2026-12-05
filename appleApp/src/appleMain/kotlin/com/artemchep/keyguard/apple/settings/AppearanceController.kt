@@ -4,10 +4,16 @@ import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.model.AppColors
 import com.artemchep.keyguard.common.model.AppFont
 import com.artemchep.keyguard.common.model.AppTheme
+import com.artemchep.keyguard.common.model.AttachmentsOfflineNetwork
 import com.artemchep.keyguard.common.model.NavAnimation
 import com.artemchep.keyguard.common.usecase.GetAllowTwoPanelLayoutInLandscape
 import com.artemchep.keyguard.common.usecase.GetAllowTwoPanelLayoutInPortrait
+import com.artemchep.keyguard.common.usecase.GetAttachmentsOfflineAll
+import com.artemchep.keyguard.common.usecase.GetAttachmentsOfflineMaxSize
+import com.artemchep.keyguard.common.usecase.GetAttachmentsOfflineMaxSizeVariants
+import com.artemchep.keyguard.common.usecase.GetAttachmentsOfflineNetwork
 import com.artemchep.keyguard.common.usecase.GetCloseToTray
+import com.artemchep.keyguard.common.usecase.GetStartInBackground
 import com.artemchep.keyguard.common.usecase.GetColors
 import com.artemchep.keyguard.common.usecase.GetColorsVariants
 import com.artemchep.keyguard.common.usecase.GetFont
@@ -30,7 +36,11 @@ import com.artemchep.keyguard.common.usecase.GetWebDavTransactions
 import com.artemchep.keyguard.common.usecase.GetWebsiteIcons
 import com.artemchep.keyguard.common.usecase.PutAllowTwoPanelLayoutInLandscape
 import com.artemchep.keyguard.common.usecase.PutAllowTwoPanelLayoutInPortrait
+import com.artemchep.keyguard.common.usecase.PutAttachmentsOfflineAll
+import com.artemchep.keyguard.common.usecase.PutAttachmentsOfflineMaxSize
+import com.artemchep.keyguard.common.usecase.PutAttachmentsOfflineNetwork
 import com.artemchep.keyguard.common.usecase.PutCloseToTray
+import com.artemchep.keyguard.common.usecase.PutStartInBackground
 import com.artemchep.keyguard.common.usecase.PutColors
 import com.artemchep.keyguard.common.usecase.PutFont
 import com.artemchep.keyguard.common.usecase.PutKeepScreenOn
@@ -45,6 +55,8 @@ import com.artemchep.keyguard.common.usecase.PutThemeUseAmoledDark
 import com.artemchep.keyguard.common.usecase.PutUseExternalBrowser
 import com.artemchep.keyguard.common.usecase.PutWebDavTransactions
 import com.artemchep.keyguard.copy.CopyEventsSource
+import com.artemchep.keyguard.feature.home.settings.component.formatAttachmentsOfflineMaxSize
+import com.artemchep.keyguard.feature.home.settings.component.titleRes
 import com.artemchep.keyguard.feature.localization.textResource
 import com.artemchep.keyguard.apple.core.CoreContext
 import com.artemchep.keyguard.apple.core.KeyguardCancellable
@@ -54,8 +66,10 @@ import com.artemchep.keyguard.platform.LeContext
 import com.artemchep.keyguard.platform.LeLocale
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 internal class AppearanceController(
@@ -85,12 +99,21 @@ internal class AppearanceController(
     private val putUseExternalBrowser: PutUseExternalBrowser by lazy { ctx.koin.get() }
     private val getWebDavTransactions: GetWebDavTransactions by lazy { ctx.koin.get() }
     private val putWebDavTransactions: PutWebDavTransactions by lazy { ctx.koin.get() }
+    private val getAttachmentsOfflineAll: GetAttachmentsOfflineAll by lazy { ctx.koin.get() }
+    private val putAttachmentsOfflineAll: PutAttachmentsOfflineAll by lazy { ctx.koin.get() }
+    private val getAttachmentsOfflineMaxSize: GetAttachmentsOfflineMaxSize by lazy { ctx.koin.get() }
+    private val getAttachmentsOfflineMaxSizeVariants: GetAttachmentsOfflineMaxSizeVariants by lazy { ctx.koin.get() }
+    private val putAttachmentsOfflineMaxSize: PutAttachmentsOfflineMaxSize by lazy { ctx.koin.get() }
+    private val getAttachmentsOfflineNetwork: GetAttachmentsOfflineNetwork by lazy { ctx.koin.get() }
+    private val putAttachmentsOfflineNetwork: PutAttachmentsOfflineNetwork by lazy { ctx.koin.get() }
     private val getKeepScreenOn: GetKeepScreenOn by lazy { ctx.koin.get() }
     private val putKeepScreenOn: PutKeepScreenOn by lazy { ctx.koin.get() }
     private val getMinimizeOnCopy: GetMinimizeOnCopy by lazy { ctx.koin.get() }
     private val putMinimizeOnCopy: PutMinimizeOnCopy by lazy { ctx.koin.get() }
     private val getCloseToTray: GetCloseToTray by lazy { ctx.koin.get() }
     private val putCloseToTray: PutCloseToTray by lazy { ctx.koin.get() }
+    private val getStartInBackground: GetStartInBackground by lazy { ctx.koin.get() }
+    private val putStartInBackground: PutStartInBackground by lazy { ctx.koin.get() }
     private val getLocale: GetLocale by lazy { ctx.koin.get() }
     private val getLocaleVariants: GetLocaleVariants by lazy { ctx.koin.get() }
     private val putLocale: PutLocale by lazy { ctx.koin.get() }
@@ -228,9 +251,12 @@ internal class AppearanceController(
     fun setNavLabel(value: Boolean) { putNavLabel(value).launchIn(ctx.scope) }
     fun setUseExternalBrowser(value: Boolean) { putUseExternalBrowser(value).launchIn(ctx.scope) }
     fun setWebDavTransactions(value: Boolean) { putWebDavTransactions(value).launchIn(ctx.scope) }
+    fun setAttachmentsOfflineAll(value: Boolean) { putAttachmentsOfflineAll(value).launchIn(ctx.scope) }
     fun setKeepScreenOn(value: Boolean) { putKeepScreenOn(value).launchIn(ctx.scope) }
     fun setMinimizeOnCopy(value: Boolean) { putMinimizeOnCopy(value).launchIn(ctx.scope) }
     fun setCloseToTray(value: Boolean) { putCloseToTray(value).launchIn(ctx.scope) }
+
+    fun setStartInBackground(value: Boolean) { putStartInBackground(value).launchIn(ctx.scope) }
     fun setTwoPanelPortrait(value: Boolean) { putTwoPanelPortrait(value).launchIn(ctx.scope) }
     fun setTwoPanelLandscape(value: Boolean) { putTwoPanelLandscape(value).launchIn(ctx.scope) }
 
@@ -266,9 +292,26 @@ internal class AppearanceController(
         putNavAnimation(value).launchIn(ctx.scope)
     }
 
+    /** The option id is the size in bytes. */
+    fun setAttachmentsOfflineMaxSize(optionId: String) {
+        val value = optionId.toLongOrNull() ?: return
+        putAttachmentsOfflineMaxSize(value).launchIn(ctx.scope)
+    }
+
+    /** The option id is the name of the network. */
+    fun setAttachmentsOfflineNetwork(optionId: String) {
+        val value = AttachmentsOfflineNetwork.entries.firstOrNull { it.optionId() == optionId } ?: return
+        putAttachmentsOfflineNetwork(value).launchIn(ctx.scope)
+    }
+
     fun observeAppPreferences(
         onChange: (AppPreferencesSnapshot) -> Unit,
     ): KeyguardCancellable {
+        val leContext = ctx.koin.get<LeContext>()
+        val attachmentsOfflineMaxSizeFlow = combine(
+            getAttachmentsOfflineMaxSize(),
+            getAttachmentsOfflineMaxSizeVariants(),
+        ) { current, variants -> current to variants }
         val job = ctx.scope.launch {
             combine(
                 getTheme(),
@@ -295,9 +338,47 @@ internal class AppearanceController(
                 preferences.copy(useExternalBrowser = useExternalBrowser)
             }.combine(getWebDavTransactions()) { preferences, webDavTransactions ->
                 preferences.copy(webDavTransactions = webDavTransactions)
+            }.combine(getAttachmentsOfflineAll()) { preferences, attachmentsOfflineAll ->
+                preferences.copy(attachmentsOfflineAll = attachmentsOfflineAll)
+            }.combine(attachmentsOfflineMaxSizeFlow) { preferences, (maxSize, variants) ->
+                preferences.copy(
+                    attachmentsOfflineMaxSizeTitle = formatAttachmentsOfflineMaxSize(maxSize, leContext),
+                    attachmentsOfflineMaxSizeOptions = variants.map { bytes ->
+                        SettingOptionSnapshot(
+                            id = bytes.toString(),
+                            title = formatAttachmentsOfflineMaxSize(bytes, leContext),
+                            selected = bytes == maxSize,
+                        )
+                    },
+                )
+            }.combine(attachmentsOfflineNetworkFlow(leContext)) { preferences, (title, options) ->
+                preferences.copy(
+                    attachmentsOfflineNetworkTitle = title,
+                    attachmentsOfflineNetworkOptions = options,
+                )
+            }.combine(getStartInBackground()) { preferences, startInBackground ->
+                preferences.copy(startInBackground = startInBackground)
             }.collect { onChange(it) }
         }
         return KeyguardCancellable(job)
+    }
+
+    /**
+     * The title and the options of the networks the offline copies download
+     * over. Formats them once per change of the network, not on each change
+     * of the other preferences.
+     */
+    private fun attachmentsOfflineNetworkFlow(
+        leContext: LeContext,
+    ): Flow<Pair<String, List<SettingOptionSnapshot>>> = getAttachmentsOfflineNetwork().map { network ->
+        val options = AttachmentsOfflineNetwork.entries.map { value ->
+            SettingOptionSnapshot(
+                id = value.optionId(),
+                title = textResource(value.titleRes(), leContext),
+                selected = value == network,
+            )
+        }
+        options.first { it.selected }.title to options
     }
 
     fun observeMinimizeOnCopy(

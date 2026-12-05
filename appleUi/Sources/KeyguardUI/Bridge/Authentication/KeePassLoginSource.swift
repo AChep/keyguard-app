@@ -6,7 +6,8 @@ protocol KeePassLoginSource: AnyObject {
         onChange: @escaping (KeePassLoginSnapshot) -> Void,
         onClose: @escaping () -> Void,
         onWebDavChange: @escaping (WebDavSettingsSnapshot?) -> Void,
-        onS3Change: @escaping (S3SettingsSnapshot?) -> Void
+        onS3Change: @escaping (S3SettingsSnapshot?) -> Void,
+        onGoogleDriveChange: @escaping (GoogleDriveSettingsSnapshot?) -> Void
     ) -> BridgeObservation
     func close()
     func selectKeePassTab(key: String)
@@ -17,7 +18,7 @@ protocol KeePassLoginSource: AnyObject {
     func clearKeePassKeyFile()
     func setKeePassPassword(text: String)
     func submitKeePassLogin()
-    /// The WebDAV and S3 settings sheets of a remote database.
+    /// The WebDAV, S3 and Google Drive settings sheets of a remote database.
     var remoteSettings: any RemoteSettingsSource { get }
     func setKeePassFilePickerRequestHandler(handler: ((KeePassFilePickerRequest) -> Void)?)
     func resolveKeePassFilePicker(requestId: String, uri: String, name: String?, size: Int64, accessToken: String?)
@@ -31,10 +32,17 @@ extension KeePassLoginSession: KeePassLoginSource {
         onChange: @escaping (KeePassLoginSnapshot) -> Void,
         onClose: @escaping () -> Void,
         onWebDavChange: @escaping (WebDavSettingsSnapshot?) -> Void,
-        onS3Change: @escaping (S3SettingsSnapshot?) -> Void
+        onS3Change: @escaping (S3SettingsSnapshot?) -> Void,
+        onGoogleDriveChange: @escaping (GoogleDriveSettingsSnapshot?) -> Void
     ) -> BridgeObservation {
         BridgeObservation(
-            observe(onChange: onChange, onClose: onClose, onWebDavChange: onWebDavChange, onS3Change: onS3Change)
+            observe(
+                onChange: onChange,
+                onClose: onClose,
+                onWebDavChange: onWebDavChange,
+                onS3Change: onS3Change,
+                onGoogleDriveChange: onGoogleDriveChange
+            )
         )
     }
 }

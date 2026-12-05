@@ -3,6 +3,7 @@ package com.artemchep.keyguard.common.usecase
 import com.artemchep.keyguard.common.model.Password
 import com.artemchep.keyguard.core.store.bitwarden.FileLocation
 import com.artemchep.keyguard.core.store.bitwarden.OAuthAccount
+import com.artemchep.keyguard.core.store.bitwarden.OAuthGrant
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -22,7 +23,10 @@ class SyncNetworkRequirementTest {
 
     @Test
     fun `remote database transports require a network`() {
-        val oauth = OAuthAccount(providerAccountId = "user", refreshToken = "refresh")
+        val oauth = OAuthAccount(
+            providerAccountId = "user",
+            grant = OAuthGrant.RefreshToken(clientId = "client", refreshToken = Password("refresh")),
+        )
         listOf(
             FileLocation.WebDav(url = "https://example.com/vault.kdbx", displayName = "vault.kdbx"),
             FileLocation.S3(

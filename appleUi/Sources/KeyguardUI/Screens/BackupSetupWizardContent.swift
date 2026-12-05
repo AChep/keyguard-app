@@ -36,6 +36,8 @@ struct BackupSetupWizardContent: View {
     let setRetention: (Int32) -> Void
     let submit: () -> Void
     let pickLocation: () -> Void
+    /// Opens the Google Drive settings sheet, which signs in and picks the folder.
+    let chooseGoogleDriveFolder: () -> Void
     let isValidWebDavURL: (String) -> Bool
     /// Returns the `S3FormError` name of the first invalid field.
     let s3ErrorKind: (BackupS3Fields) -> String?
@@ -53,6 +55,7 @@ struct BackupSetupWizardContent: View {
         setRetention: @escaping (Int32) -> Void,
         submit: @escaping () -> Void,
         pickLocation: @escaping () -> Void,
+        chooseGoogleDriveFolder: @escaping () -> Void,
         isValidWebDavURL: @escaping (String) -> Bool,
         s3ErrorKind: @escaping (BackupS3Fields) -> String?,
         keepsS3Secret: @escaping (BackupS3Fields) -> Bool
@@ -67,6 +70,7 @@ struct BackupSetupWizardContent: View {
         self.setRetention = setRetention
         self.submit = submit
         self.pickLocation = pickLocation
+        self.chooseGoogleDriveFolder = chooseGoogleDriveFolder
         self.isValidWebDavURL = isValidWebDavURL
         self.s3ErrorKind = s3ErrorKind
         self.keepsS3Secret = keepsS3Secret
@@ -179,6 +183,12 @@ struct BackupSetupWizardContent: View {
             destinationChoice(
                 kind: "s3", title: L10n.prefItemAutomaticBackupsS3Title,
                 detail: L10n.prefItemAutomaticBackupsWizardS3Detail, symbol: "shippingbox")
+            // A saved Google Drive destination stays visible in a build without it.
+            if s.isGoogleDriveAvailable || s.storeKind == "googledrive" {
+                destinationChoice(
+                    kind: "googledrive", title: L10n.prefItemAutomaticBackupsGoogleDriveTitle,
+                    detail: L10n.googleDriveSettingsNote, symbol: "externaldrive")
+            }
         }
         switch s.storeKind {
         case "webdav":
@@ -195,6 +205,16 @@ struct BackupSetupWizardContent: View {
             BackupS3Sections(
                 fields: $s3, focusedField: $locationField, errorKind: currentS3ErrorKind,
                 keepsSecret: keepsSavedS3Secret)
+        case "googledrive":
+            Section {
+                if let location = reviewLocation {
+                    BackupLocationLabel(kind: "googledrive", location: location)
+                }
+                Button(L10n.prefItemAutomaticBackupsGoogleDriveTitle) { chooseGoogleDriveFolder() }
+                    .accessibilityIdentifier("backup.googleDrive.choose")
+            } footer: {
+                Text(L10n.googleDriveSettingsFolderNote)
+            }
         default:
             Section {
                 if let folder = s.localPath, !folder.isEmpty {
@@ -219,7 +239,8 @@ struct BackupSetupWizardContent: View {
     private var reviewLocation: String? {
         BackupLocationLabel.location(
             kind: s.storeKind, localPath: s.localPath, webDavUrl: s.webDavUrl, s3Location: s.s3Location,
-            s3EndpointHost: s.s3EndpointHost)
+            s3EndpointHost: s.s3EndpointHost, googleDriveFolderName: s.googleDriveFolderName,
+            googleDriveAccountEmail: s.googleDriveAccountEmail)
     }
 
     private func destinationChoice(kind: String, title: String, detail: String, symbol: String) -> some View {
@@ -333,6 +354,7 @@ struct BackupSetupWizardContent: View {
             switch s.storeKind {
             case "webdav": isValidWebDavURL(webDavURL)
             case "s3": currentS3ErrorKind == nil
+            case "googledrive": !(s.googleDriveFolderName ?? "").isEmpty
             default: !(s.localPath ?? "").isEmpty
             }
         case .protection:

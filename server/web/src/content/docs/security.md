@@ -20,26 +20,28 @@ protection.
 | --- | --- |
 | Someone copies Keyguard's files, or takes the device while the vault is locked | Protected. They need the app password or another unlock method you set up. |
 | Your Bitwarden server or your KeePass storage is breached | Protected by your account's own encryption. See [Account encryption](#account-encryption). |
+| The relay or TURN server of your linked devices is breached | Protected. They forward end-to-end encrypted traffic and see connection metadata. With relay storage, the relay also keeps encrypted items. See [Data the relay sees](/docs/linked-devices/#data-the-relay-sees). |
 | Someone uses the device while the vault is unlocked | Not protected. They can see what you can. |
-| Malware runs as your user while the vault is unlocked | Not protected. It can read Keyguard's memory, the screen and the clipboard. |
+| Malware runs as your user while the vault is unlocked | Not protected. It may be able to read the screen, the clipboard or Keyguard's memory. |
 | An attacker controls the operating system, or the device is rooted | Not protected. They can capture the app password as you enter it. |
 | Someone knows your app password | Not protected. Treat it like the master password of an account. |
 
 ## App password
 
-The app password never touches the disk or the network. Keyguard derives a
-secret key from it and a random 512-bit salt with Argon2id: 64 MB of memory,
-3 passes and 4 lanes. Argon2id is memory-hard, which makes brute-force
-guessing expensive.
+The app password never touches the disk or the network. One Argon2id run turns
+it and a random 512-bit salt into a key that encrypts the vault key, a random
+256-bit key. By default Argon2id uses 64 MiB of memory, 3 passes and 4 lanes.
+Memory and passes make each guess expensive; lanes only split the work. See
+[Key derivation](/docs/security-settings/#key-derivation).
 
-App passwords set in older versions of Keyguard use PBKDF2 with 10,000
-iterations, which is far cheaper to guess. Changing the app password moves it
-to Argon2id. See
+Vaults from older versions of Keyguard derive the vault key from the app
+password, some with PBKDF2, which is far cheaper to guess. Changing the app
+password moves them to the new scheme. See
 [Change the app password](/docs/lock-and-unlock/#change-the-app-password).
 
 ## Encrypted database
 
-The derived key encrypts Keyguard's local database in the SQLCipher format.
+The vault key encrypts Keyguard's local database in the SQLCipher format.
 The database holds, among other data:
 
 - vault items
@@ -111,7 +113,7 @@ Keyguard asks for an Android permission when a feature first needs it.
 | --- | --- |
 | **Camera** | Scan QR codes |
 | **Post notifications** | Show download progress. Android 13 and later. |
-| **Local network** | Reach self-hosted Bitwarden, WebDAV and S3 servers on your local network |
+| **Local network** | Sync linked devices on the same network, and reach self-hosted Bitwarden, WebDAV and S3 servers on your local network |
 | **Write external storage** | Save exports to the Downloads folder. Android 10 and earlier. |
 
 The screen also lists the other permissions the app holds.

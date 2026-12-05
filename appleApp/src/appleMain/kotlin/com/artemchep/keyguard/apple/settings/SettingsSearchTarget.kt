@@ -18,18 +18,6 @@ enum class SettingsSearchTarget(
     /** Passed as the argument to the [title], [section] and [description] templates. */
     internal val protocol: StringResource? = null,
 ) {
-    LAUNCH_AT_LOGIN(
-        GENERAL_CATEGORY_ID,
-        Res.string.pref_item_launch_at_login_title,
-        section = Res.string.settings_startup_header_title,
-        keywords = listOf(Res.string.settingssearch_startup_keywords),
-    ),
-    MENU_BAR(
-        GENERAL_CATEGORY_ID,
-        Res.string.pref_item_menu_bar_only_title,
-        section = Res.string.settings_menu_bar_header_title,
-        description = Res.string.pref_item_menu_bar_only_text,
-    ),
     BIOMETRIC(
         SettingsDestination.SECURITY.id,
         Res.string.unlock_biometric_title,
@@ -76,6 +64,7 @@ enum class SettingsSearchTarget(
         SettingsDestination.SECURITY.id,
         Res.string.pref_item_lock_vault_after_reboot_text,
         section = Res.string.home_vault_label,
+        availability = Availability.NONE,
     ),
     LOCK(
         SettingsDestination.SECURITY.id,
@@ -88,6 +77,12 @@ enum class SettingsSearchTarget(
         section = Res.string.settings_clipboard_header_title,
         keywords = listOf(Res.string.settingssearch_clipboard_keywords),
     ),
+    GENERATOR_HISTORY_RETENTION(
+        SettingsDestination.SECURITY.id,
+        Res.string.pref_item_generator_history_retention_title,
+        section = Res.string.settings_privacy_header_title,
+        keywords = listOf(Res.string.settingssearch_history_retention_keywords),
+    ),
     CONCEAL(
         SettingsDestination.SECURITY.id,
         Res.string.pref_item_conceal_fields_title,
@@ -97,6 +92,19 @@ enum class SettingsSearchTarget(
         SettingsDestination.SECURITY.id,
         Res.string.pref_item_change_master_password_action,
         section = Res.string.password,
+    ),
+    MASTER_KDF(
+        SettingsDestination.SECURITY.id,
+        Res.string.masterkdf_title,
+        section = Res.string.password,
+        description = Res.string.masterkdf_note,
+        // The field names, and the legacy key derivation the summary may name.
+        keywords = listOf(
+            Res.string.masterkdf_iterations_label,
+            Res.string.masterkdf_memory_label,
+            Res.string.masterkdf_parallelism_label,
+            Res.string.masterkdf_summary_pbkdf2_legacy,
+        ),
     ),
     LOCALE(
         SettingsDestination.DISPLAY.id,
@@ -140,26 +148,51 @@ enum class SettingsSearchTarget(
         Res.string.pref_item_load_gravatar_icons_title,
         section = Res.string.settings_icons_header_title,
     ),
+    LAUNCH_AT_LOGIN(
+        SettingsDestination.BEHAVIOR.id,
+        Res.string.pref_item_launch_at_login_title,
+        section = Res.string.settings_startup_header_title,
+        keywords = listOf(Res.string.settingssearch_startup_keywords),
+        // The Behavior page shows it on macOS only.
+        availability = Availability.MACOS,
+    ),
+    START_IN_BACKGROUND(
+        SettingsDestination.BEHAVIOR.id,
+        Res.string.pref_item_start_in_background_title,
+        section = Res.string.settings_startup_header_title,
+        description = Res.string.pref_item_start_in_background_text,
+        keywords = listOf(Res.string.settingssearch_startup_keywords),
+        // The Behavior page shows it on macOS only.
+        availability = Availability.MACOS,
+    ),
+    MENU_BAR(
+        SettingsDestination.BEHAVIOR.id,
+        Res.string.pref_item_menu_bar_only_title,
+        section = Res.string.settings_menu_bar_header_title,
+        description = Res.string.pref_item_menu_bar_only_text,
+        // The Behavior page shows it on macOS only.
+        availability = Availability.MACOS,
+    ),
     EXTERNAL_BROWSER(
-        SettingsDestination.DISPLAY.id,
+        SettingsDestination.BEHAVIOR.id,
         Res.string.pref_item_open_links_in_external_browser_title,
         section = Res.string.settings_experience_header_title,
         availability = Availability.IOS,
     ),
     KEEP_AWAKE(
-        SettingsDestination.DISPLAY.id,
+        SettingsDestination.BEHAVIOR.id,
         Res.string.pref_item_keep_screen_on_title,
         section = Res.string.settings_experience_header_title,
         availability = Availability.IOS,
     ),
     MINIMIZE(
-        SettingsDestination.DISPLAY.id,
+        SettingsDestination.BEHAVIOR.id,
         Res.string.pref_item_minimize_on_copy_title,
         section = Res.string.settings_experience_header_title,
         availability = Availability.MACOS,
     ),
     CLOSE_TO_TRAY(
-        SettingsDestination.DISPLAY.id,
+        SettingsDestination.BEHAVIOR.id,
         Res.string.pref_item_close_to_menu_bar_title,
         section = Res.string.settings_experience_header_title,
         availability = Availability.MACOS,
@@ -368,6 +401,13 @@ enum class SettingsSearchTarget(
         section = Res.string.protocol_mcp,
         availability = Availability.MACOS,
     ),
+    AGENT_HISTORY_RETENTION(
+        SettingsDestination.DEVELOPER.id,
+        Res.string.pref_item_agent_history_retention_title,
+        section = Res.string.pref_item_agent_history_title,
+        description = Res.string.pref_item_agent_history_retention_note,
+        availability = Availability.MACOS,
+    ),
     PWNED_PASSWORDS(
         SettingsDestination.WATCHTOWER.id,
         Res.string.pref_item_check_pwned_passwords_title,
@@ -449,6 +489,16 @@ enum class SettingsSearchTarget(
         Res.string.pref_item_debug_premium_title,
         description = Res.string.pref_item_debug_premium_text,
     ),
+    APP_UPDATE_LEVEL(
+        SettingsDestination.ABOUT.id,
+        Res.string.pref_item_app_update_level_title,
+        keywords = listOf(Res.string.settingssearch_app_update_level_keywords),
+    ),
+    APP_UPDATE_DELAY(
+        SettingsDestination.ABOUT.id,
+        Res.string.pref_item_app_update_delay_title,
+        keywords = listOf(Res.string.settingssearch_app_update_delay_keywords),
+    ),
     APP_VERSION(
         SettingsDestination.ABOUT.id,
         Res.string.pref_item_app_version_title,
@@ -512,12 +562,18 @@ enum class SettingsSearchTarget(
     WEBDAV_TRANSACTIONS(
         SettingsDestination.ABOUT.id,
         Res.string.pref_item_webdav_transactions_title,
+    ),
+    ATTACHMENTS_OFFLINE_ALL(
+        SettingsDestination.ABOUT.id,
+        Res.string.pref_item_attachments_offline_all_title,
+        description = Res.string.pref_item_attachments_offline_all_text,
     );
 
     internal enum class Availability {
-        ALL, MACOS, IOS, BIOMETRIC, FIDO2, YUBIKEY, STORE, BUILD_DATE, BUILD_REF, CHANGELOG;
+        NONE, ALL, MACOS, IOS, BIOMETRIC, FIDO2, YUBIKEY, STORE, BUILD_DATE, BUILD_REF, CHANGELOG;
 
         fun supported(capabilities: SettingsSearchCapabilities): Boolean = when (this) {
+            NONE -> false
             ALL -> true
             MACOS -> capabilities.macOS
             IOS -> !capabilities.macOS

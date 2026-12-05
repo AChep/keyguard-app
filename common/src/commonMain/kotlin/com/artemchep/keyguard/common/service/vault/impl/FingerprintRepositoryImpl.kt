@@ -4,6 +4,7 @@ import com.artemchep.keyguard.common.model.Fingerprint
 import com.artemchep.keyguard.common.model.FingerprintBiometric
 import com.artemchep.keyguard.common.model.FingerprintPassword
 import com.artemchep.keyguard.common.model.FingerprintYubiKey
+import com.artemchep.keyguard.common.model.MasterKdf
 import com.artemchep.keyguard.common.model.MasterKdfVersion
 import com.artemchep.keyguard.common.model.MasterPasswordHash
 import com.artemchep.keyguard.common.model.MasterPasswordSalt
@@ -16,6 +17,7 @@ import com.artemchep.keyguard.common.service.text.Base64Service
 import com.artemchep.keyguard.common.service.vault.FingerprintReadWriteRepository
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.ioEffect
+import com.artemchep.keyguard.util.foundation.crypto.KdfLimits
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -45,11 +47,9 @@ class FingerprintRepositoryImpl(
 
             val entity = kotlin.run {
                 // Convert the model to the entity
-                val masterHashBase64 = base64Service.encodeToString(tokens.master.hash.byteArray)
-                val masterSaltBase64 = base64Service.encodeToString(tokens.master.salt.byteArray)
-                val master = FingerprintEntity.Master(
-                    hashBase64 = masterHashBase64,
-                    saltBase64 = masterSaltBase64,
+                val master = encodeMaster(
+                    base64Service = base64Service,
+                    tokens = tokens,
                 )
                 val biometric = tokens.biometric?.let {
                     val ivBase64 = base64Service.encodeToString(it.iv)
@@ -152,14 +152,10 @@ private fun parseFingerprintJsonStringOrNull(
     val version = MasterKdfVersion.fromRaw(entity.version)
 
     // Convert the entity back to a domain model
-    val masterHashBytes = base64Service.decode(entity.master.hashBase64)
-    val masterSaltBytes = base64Service.decode(entity.master.saltBase64)
-    val master = FingerprintPassword(
-        hash = MasterPasswordHash(
-            version = version,
-            byteArray = masterHashBytes,
-        ),
-        salt = MasterPasswordSalt(masterSaltBytes),
+    val master = decodeMaster(
+        version = version,
+        hash = base64Service.decode(entity.master.hashBase64),
+        salt = base64Service.decode(entity.master.saltBase64),
     )
     val biometric = entity.biometric?.let {
         val iv = base64Service.decode(it.ivBase64)
@@ -182,7 +178,6 @@ private fun parseFingerprintJsonStringOrNull(
         )
     }
     return Fingerprint(
-        version = version,
         master = master,
         biometric = biometric,
         yubiKey = yubiKey,
@@ -219,12 +214,12 @@ private fun parseFingerprintRawStringOrNull(
     } else {
         null
     }
-    val version = MasterKdfVersion.V0 // old format doesn't have a version field
+    val kdf = MasterKdf.Pbkdf2Legacy // old format doesn't have a version field
     return Fingerprint(
-        version = version,
-        master = FingerprintPassword(
+        master = FingerprintPassword.Derived(
+            kdf = kdf,
             hash = MasterPasswordHash(
-                version = version,
+                kdf = kdf,
                 byteArray = masterHash,
             ),
             salt = MasterPasswordSalt(masterSalt),
@@ -232,6 +227,126 @@ private fun parseFingerprintRawStringOrNull(
         biometric = biometric,
         yubiKey = null,
     )
+}
+
+// Version 2 wraps a random master key: see [FingerprintPassword.Wrapped].
+// It reuses the two fields of the master password:
+//
+// - `master.hashBase64` holds the wrapped master key;
+// - `master.saltBase64` holds the key derivation parameters, as a fixed
+//   header in front of the random salt:
+//
+//   u32 BE iterations | u32 BE memory, KiB | u32 BE parallelism | salt
+//
+// Why not separate fields: older builds rewrite the fingerprint, for
+// example when they enable or disable biometric unlock, through the
+// domain model. That rewrite drops every JSON key the build does not
+// know, so a separate field would vanish and the vault would never
+// unlock again. Both fields are copied verbatim, so the wrapped key and
+// the parameters survive.
+//
+// Versions 0 and 1 derive the master key from the password, and keep
+// their format byte for byte.
+
+private const val ARGON2ID_HEADER_SIZE = 3 * Int.SIZE_BYTES
+
+private fun encodeMaster(
+    base64Service: Base64Service,
+    tokens: Fingerprint,
+): FingerprintEntity.Master {
+    val (hash, salt) = when (val master = tokens.master) {
+        is FingerprintPassword.Derived -> master.hash.byteArray to master.salt.byteArray
+        is FingerprintPassword.Wrapped -> {
+            val salt = when (val kdf = master.kdf) {
+                is MasterKdf.Argon2id -> encodeArgon2idHeader(kdf) + master.salt.byteArray
+                // A header that could not be read keeps the bytes
+                // it was read with, so a rewrite does not change them.
+                else -> master.salt.byteArray
+            }
+            master.wrappedKey to salt
+        }
+    }
+    return FingerprintEntity.Master(
+        hashBase64 = base64Service.encodeToString(hash),
+        saltBase64 = base64Service.encodeToString(salt),
+    )
+}
+
+private fun encodeArgon2idHeader(kdf: MasterKdf.Argon2id): ByteArray {
+    val header = ByteArray(ARGON2ID_HEADER_SIZE)
+    intArrayOf(kdf.iterations, kdf.memoryKib, kdf.parallelism).forEachIndexed { field, value ->
+        for (i in 0 until Int.SIZE_BYTES) {
+            val shift = Byte.SIZE_BITS * (Int.SIZE_BYTES - 1 - i)
+            header[field * Int.SIZE_BYTES + i] = (value ushr shift).toByte()
+        }
+    }
+    return header
+}
+
+/**
+ * Turns the stored [hash] and [salt] fields into the master password. Never
+ * throws: a derivation it can not read becomes [MasterKdf.Unsupported], so
+ * the vault still exists.
+ */
+private fun decodeMaster(
+    version: MasterKdfVersion,
+    hash: ByteArray,
+    salt: ByteArray,
+): FingerprintPassword {
+    if (version != MasterKdfVersion.V2) {
+        val kdf = MasterKdf.fromVersion(version)
+        return FingerprintPassword.Derived(
+            kdf = kdf,
+            hash = MasterPasswordHash(
+                kdf = kdf,
+                byteArray = hash,
+            ),
+            salt = MasterPasswordSalt(salt),
+        )
+    }
+
+    val kdf = decodeArgon2idHeaderOrNull(salt)
+    return if (kdf != null) {
+        FingerprintPassword.Wrapped(
+            kdf = kdf,
+            salt = MasterPasswordSalt(salt.copyOfRange(ARGON2ID_HEADER_SIZE, salt.size)),
+            wrappedKey = hash,
+        )
+    } else {
+        FingerprintPassword.Wrapped(
+            kdf = MasterKdf.Unsupported(version),
+            salt = MasterPasswordSalt(salt),
+            wrappedKey = hash,
+        )
+    }
+}
+
+private fun decodeArgon2idHeaderOrNull(bytes: ByteArray): MasterKdf.Argon2id? {
+    if (bytes.size <= ARGON2ID_HEADER_SIZE) {
+        return null
+    }
+
+    // Accept what the native derivation accepts, not the
+    // bounds of the form: those may change.
+    fun readField(field: Int, max: Long): Int? = (0 until Int.SIZE_BYTES)
+        .fold(0L) { acc, i ->
+            (acc shl Byte.SIZE_BITS) or bytes[field * Int.SIZE_BYTES + i].toUByte().toLong()
+        }
+        .takeIf { it in 1L..max }
+        ?.toInt()
+
+    val iterations = readField(0, KdfLimits.MaxArgon2Iterations.toLong())
+    val memoryKib = readField(1, (KdfLimits.MaxArgon2Memory / MasterKdf.Argon2id.KIB_PER_MIB.toULong()).toLong())
+    val parallelism = readField(2, KdfLimits.MaxArgon2Parallelism.toLong())
+    return if (iterations != null && memoryKib != null && parallelism != null) {
+        MasterKdf.Argon2id(
+            iterations = iterations,
+            memoryKib = memoryKib,
+            parallelism = parallelism,
+        )
+    } else {
+        null
+    }
 }
 
 @Serializable

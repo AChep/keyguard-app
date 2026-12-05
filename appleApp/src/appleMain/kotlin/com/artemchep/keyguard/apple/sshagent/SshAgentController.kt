@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.apple.sshagent
 
+import com.artemchep.keyguard.apple.core.CoreControllers
 import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.model.AgentStatus
 import com.artemchep.keyguard.common.model.Loadable
@@ -13,6 +14,8 @@ import com.artemchep.keyguard.common.service.sshagent.SshAgentPublicKeyRepositor
 import com.artemchep.keyguard.common.service.sshagent.SshAgentRequestProcessorImpl
 import com.artemchep.keyguard.common.service.sshagent.SshAgentStatusService
 import com.artemchep.keyguard.common.usecase.GetAgentApprovalTimeoutVariants
+import com.artemchep.keyguard.common.usecase.GetAgentHistoryRetention
+import com.artemchep.keyguard.common.usecase.GetHistoryRetentionVariants
 import com.artemchep.keyguard.common.usecase.GetSshAgent
 import com.artemchep.keyguard.common.usecase.GetSshAgentApprovalTimeout
 import com.artemchep.keyguard.common.usecase.GetSshAgentApprovalWindow
@@ -21,6 +24,7 @@ import com.artemchep.keyguard.common.usecase.GetSshAgentDisplayKeyNames
 import com.artemchep.keyguard.common.usecase.GetSshAgentFilter
 import com.artemchep.keyguard.common.usecase.GetSshAgentStatus
 import com.artemchep.keyguard.common.usecase.GetVaultSession
+import com.artemchep.keyguard.common.usecase.PutAgentHistoryRetention
 import com.artemchep.keyguard.common.usecase.PutSshAgent
 import com.artemchep.keyguard.common.usecase.PutSshAgentApprovalTimeout
 import com.artemchep.keyguard.common.usecase.PutSshAgentApprovalWindow
@@ -28,7 +32,6 @@ import com.artemchep.keyguard.common.usecase.PutSshAgentDisplayKeyNames
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.sshagent.filter.SshAgentFiltersState
 import com.artemchep.keyguard.feature.sshagent.filter.sshAgentFiltersStateProducer
-import com.artemchep.keyguard.apple.KeyguardCore
 import com.artemchep.keyguard.apple.core.sessionKoin
 import com.artemchep.keyguard.apple.agent.AgentApprovalQueue
 import com.artemchep.keyguard.apple.agent.snapshotCallerName
@@ -45,6 +48,8 @@ import com.artemchep.keyguard.apple.core.newHeadlessStateFlowScope
 import com.artemchep.keyguard.apple.model.SettingOptionSnapshot
 import com.artemchep.keyguard.feature.home.settings.component.agentApprovalTimeoutTitle
 import com.artemchep.keyguard.feature.home.settings.component.agentApprovalWindowTitle
+import com.artemchep.keyguard.apple.settings.historyRetentionOptions
+import com.artemchep.keyguard.feature.home.settings.component.formatHistoryRetention
 import com.artemchep.keyguard.platform.LeContext
 import com.artemchep.keyguard.res.*
 import kotlin.time.Duration
@@ -64,7 +69,7 @@ import org.koin.core.scope.Scope
 
 /**
  * The on/off state is the shared persisted "ssh_agent" preference; [startSshAgentApplier] reacts to it.
- * Deliberately NOT started from [KeyguardCore] init — the AutoFill appex builds its own core and must
+ * Deliberately NOT started from [CoreControllers] init — the AutoFill appex builds its own core and must
  * never spawn the agent.
  */
 internal class SshAgentController(
@@ -83,6 +88,11 @@ internal class SshAgentController(
     private val getSshAgentDisplayKeyNames: GetSshAgentDisplayKeyNames by lazy { ctx.koin.get() }
     private val putSshAgentDisplayKeyNames: PutSshAgentDisplayKeyNames by lazy { ctx.koin.get() }
     private val getSshAgentFilter: GetSshAgentFilter by lazy { ctx.koin.get() }
+    private val getAgentHistoryRetention: GetAgentHistoryRetention by lazy { ctx.koin.get() }
+    private val getHistoryRetentionVariants: GetHistoryRetentionVariants by lazy {
+        ctx.koin.get()
+    }
+    private val putAgentHistoryRetention: PutAgentHistoryRetention by lazy { ctx.koin.get() }
     private val getSshAgentStatus: GetSshAgentStatus by lazy { ctx.koin.get() }
     private val sshAgentStatusService: SshAgentStatusService by lazy { ctx.koin.get() }
     private val sshAgentPublicKeyRepository: SshAgentPublicKeyRepository by lazy { ctx.koin.get() }
@@ -102,6 +112,7 @@ internal class SshAgentController(
 
     private var latestSshApprovalWindowVariants: List<Duration> = emptyList()
     private var latestSshApprovalTimeoutVariants: List<Duration> = emptyList()
+    private var latestAgentHistoryRetentionVariants: List<Duration> = emptyList()
 
     fun startSshAgentApplier() {
         if (sshAgentApplierJob != null) return
@@ -241,16 +252,22 @@ internal class SshAgentController(
             getSshAgentApprovalTimeout(),
             getAgentApprovalTimeoutVariants(),
         ) { current, variants -> current to variants }
+        val filterAndHistoryRetentionFlow = combine(
+            getSshAgentFilter(),
+            getAgentHistoryRetention(),
+            getHistoryRetentionVariants(),
+        ) { filter, current, variants -> filter to (current to variants) }
         val job = ctx.scope.launch {
             combine(
                 getSshAgent(),
                 approvalWindowFlow,
                 approvalTimeoutFlow,
                 getSshAgentDisplayKeyNames(),
-                getSshAgentFilter(),
-            ) { enabled, approvalWindow, approvalTimeout, displayKeyNames, filter ->
+                filterAndHistoryRetentionFlow,
+            ) { enabled, approvalWindow, approvalTimeout, displayKeyNames, (filter, historyRetention) ->
                 latestSshApprovalWindowVariants = approvalWindow.second
                 latestSshApprovalTimeoutVariants = approvalTimeout.second
+                latestAgentHistoryRetentionVariants = historyRetention.second
                 SshAgentSettingsSnapshot(
                     loaded = true,
                     enabled = enabled,
@@ -272,6 +289,12 @@ internal class SshAgentController(
                     },
                     displayKeyNames = displayKeyNames,
                     filterActive = filter.normalize().isActive,
+                    historyRetentionTitle = formatHistoryRetention(historyRetention.first, leContext),
+                    historyRetentionOptions = historyRetentionOptions(
+                        historyRetention.first,
+                        historyRetention.second,
+                        leContext,
+                    ),
                 )
             }.collect { onChange(it) }
         }
@@ -290,6 +313,13 @@ internal class SshAgentController(
             .firstOrNull { it.inWholeMilliseconds.toString() == optionId }
             ?: return
         putSshAgentApprovalTimeout(duration).launchIn(ctx.scope)
+    }
+
+    fun setAgentHistoryRetention(optionId: String) {
+        val duration = latestAgentHistoryRetentionVariants
+            .firstOrNull { it.inWholeMilliseconds.toString() == optionId }
+            ?: return
+        putAgentHistoryRetention(duration).launchIn(ctx.scope)
     }
 
     fun setSshAgentDisplayKeyNames(value: Boolean) {

@@ -44,6 +44,7 @@ import com.artemchep.keyguard.ui.DialogPopup
 import com.artemchep.keyguard.ui.diff.PreparedTextDiff
 import com.artemchep.keyguard.ui.diff.TextDiff
 import com.artemchep.keyguard.ui.diff.rememberTextDiff
+import com.artemchep.keyguard.ui.focus.focusOnDialogOpen
 import com.artemchep.keyguard.ui.icons.IconBox
 import com.artemchep.keyguard.ui.screenMaxWidth
 import com.artemchep.keyguard.ui.theme.Dimens
@@ -137,7 +138,12 @@ internal fun AgentSetupFileDiffDialogContent(
                 Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                 Text(stringResource(Res.string.text_diff_copy))
             }
-            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.close)) }
+            TextButton(
+                modifier = Modifier.focusOnDialogOpen(),
+                onClick = onDismiss,
+            ) {
+                Text(stringResource(Res.string.close))
+            }
         },
     )
 }

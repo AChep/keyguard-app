@@ -23,11 +23,12 @@ import com.artemchep.keyguard.common.io.map
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.PasswordStrength
 import com.artemchep.keyguard.common.model.alertScore
-import com.artemchep.keyguard.common.model.formatLocalized
+import com.artemchep.keyguard.common.model.formatH
 import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.common.usecase.GetPasswordStrength
 import com.artemchep.keyguard.feature.crashlytics.crashlyticsTap
 import kotlinx.coroutines.Dispatchers
+import org.jetbrains.compose.resources.stringResource
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -160,3 +161,6 @@ private fun producePasswordStrengthBadgeState(
 
     return state
 }
+
+@Composable
+fun PasswordStrength.Score.formatLocalized() = stringResource(formatH())

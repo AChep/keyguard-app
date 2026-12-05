@@ -1,0 +1,331 @@
+# Login pages the harness tests: popular sites, one per company, picked to cover the
+# kinds of forms Keyguard meets.
+#
+# id          stable key: names the vault entry and the report rows
+# url         where a case starts
+# vault_urls  what the vault entry holds; defaults to the origin of `url`. Use the
+#             origin that a real save would record, the page the form is on.
+# flow        `single`: username and password on one page. `username-first`: only
+#             the first page is tested, the second needs a real account. `negative`:
+#             a field that is not a login, which must get no suggestion.
+# field       the id or name of the field to tap, when the runner should not pick the
+#             username field itself. Negative cases need it.
+# steps       what a user does before the form shows, replayed in order:
+#             { tap_text = "Log in" } taps the element with that label,
+#             { wait = 2 } waits seconds. Never a step that submits a form.
+
+# Username and password on one page.
+
+[[site]]
+id = "wikipedia"
+name = "Wikipedia"
+url = "https://en.wikipedia.org/w/index.php?title=Special:UserLogin"
+vault_urls = ["https://auth.wikimedia.org"]
+
+[[site]]
+id = "github"
+name = "GitHub"
+url = "https://github.com/login"
+
+[[site]]
+id = "stackoverflow"
+name = "Stack Overflow"
+url = "https://stackoverflow.com/users/login"
+
+[[site]]
+id = "reddit"
+name = "Reddit"
+url = "https://www.reddit.com/login/"
+
+[[site]]
+id = "linkedin"
+name = "LinkedIn"
+url = "https://www.linkedin.com/login"
+
+[[site]]
+id = "instagram"
+name = "Instagram"
+url = "https://www.instagram.com/accounts/login/"
+
+[[site]]
+id = "facebook"
+name = "Facebook"
+url = "https://www.facebook.com/login/"
+# Its own dialog offers to continue with another Meta app.
+steps = [{ tap_text = "Cancel" }]
+
+[[site]]
+id = "netflix"
+name = "Netflix"
+url = "https://www.netflix.com/login"
+
+[[site]]
+id = "discord"
+name = "Discord"
+url = "https://discord.com/login"
+
+[[site]]
+id = "pinterest"
+name = "Pinterest"
+url = "https://www.pinterest.com/login/"
+
+[[site]]
+id = "tiktok"
+name = "TikTok"
+url = "https://www.tiktok.com/login/phone-or-email/email"
+
+[[site]]
+id = "steam"
+name = "Steam"
+url = "https://store.steampowered.com/login/"
+
+[[site]]
+id = "roblox"
+name = "Roblox"
+url = "https://www.roblox.com/login"
+
+[[site]]
+id = "gitlab"
+name = "GitLab"
+url = "https://gitlab.com/users/sign_in"
+
+[[site]]
+id = "npm"
+name = "npm"
+url = "https://www.npmjs.com/login"
+
+[[site]]
+id = "cloudflare"
+name = "Cloudflare"
+url = "https://dash.cloudflare.com/login"
+
+[[site]]
+id = "digitalocean"
+name = "DigitalOcean"
+url = "https://cloud.digitalocean.com/login"
+
+[[site]]
+id = "heroku"
+name = "Heroku"
+url = "https://id.heroku.com/login"
+
+[[site]]
+id = "figma"
+name = "Figma"
+url = "https://www.figma.com/login"
+
+[[site]]
+id = "naver"
+name = "Naver"
+url = "https://nid.naver.com/nidlogin.login"
+
+[[site]]
+id = "hackernews"
+name = "Hacker News"
+url = "https://news.ycombinator.com/login"
+
+[[site]]
+id = "archive"
+name = "Internet Archive"
+url = "https://archive.org/account/login"
+
+[[site]]
+id = "quora"
+name = "Quora"
+url = "https://www.quora.com/"
+steps = [{ tap_text = "Login" }]
+
+[[site]]
+id = "ok"
+name = "Odnoklassniki"
+url = "https://ok.ru/"
+
+[[site]]
+id = "craigslist"
+name = "Craigslist"
+url = "https://accounts.craigslist.org/login"
+
+[[site]]
+id = "namecheap"
+name = "Namecheap"
+url = "https://www.namecheap.com/myaccount/login/"
+
+# Username first, password on a later page.
+
+[[site]]
+id = "amazon"
+name = "Amazon"
+url = "https://www.amazon.com/ap/signin?openid.pape.max_auth_age=0&openid.return_to=https%3A%2F%2Fwww.amazon.com%2F&openid.identity=http%3A%2F%2Fspecs.openid.net%2Fauth%2F2.0%2Fidentifier_select&openid.assoc_handle=usflex&openid.mode=checkid_setup&openid.claimed_id=http%3A%2F%2Fspecs.openid.net%2Fauth%2F2.0%2Fidentifier_select&openid.ns=http%3A%2F%2Fspecs.openid.net%2Fauth%2F2.0"
+flow = "username-first"
+
+[[site]]
+id = "microsoft"
+name = "Microsoft"
+url = "https://login.live.com/"
+flow = "username-first"
+
+[[site]]
+id = "google"
+name = "Google"
+url = "https://accounts.google.com/"
+flow = "username-first"
+
+[[site]]
+id = "apple"
+name = "Apple"
+url = "https://account.apple.com/sign-in"
+flow = "username-first"
+
+[[site]]
+id = "yahoo"
+name = "Yahoo"
+url = "https://login.yahoo.com/"
+flow = "username-first"
+
+[[site]]
+id = "paypal"
+name = "PayPal"
+url = "https://www.paypal.com/signin"
+flow = "username-first"
+
+[[site]]
+id = "ebay"
+name = "eBay"
+url = "https://signin.ebay.com/"
+flow = "username-first"
+
+[[site]]
+id = "dropbox"
+name = "Dropbox"
+url = "https://www.dropbox.com/login"
+flow = "username-first"
+
+[[site]]
+id = "adobe"
+name = "Adobe"
+url = "https://account.adobe.com/"
+flow = "username-first"
+
+[[site]]
+id = "x"
+name = "X"
+url = "https://x.com/i/flow/login"
+flow = "username-first"
+
+[[site]]
+id = "spotify"
+name = "Spotify"
+url = "https://accounts.spotify.com/en/login"
+flow = "username-first"
+
+[[site]]
+id = "zoom"
+name = "Zoom"
+url = "https://zoom.us/signin"
+flow = "username-first"
+# A cookie dialog covers the form where the browser does not hide it.
+steps = [{ tap_text = "Close" }]
+
+[[site]]
+id = "atlassian"
+name = "Atlassian"
+url = "https://id.atlassian.com/login"
+flow = "username-first"
+
+[[site]]
+id = "yandex"
+name = "Yandex"
+url = "https://passport.yandex.com/auth"
+flow = "username-first"
+
+[[site]]
+id = "vk"
+name = "VK"
+url = "https://vk.com/login"
+flow = "username-first"
+
+[[site]]
+id = "mailru"
+name = "Mail.ru"
+url = "https://account.mail.ru/login"
+flow = "username-first"
+
+[[site]]
+id = "booking"
+name = "Booking.com"
+url = "https://account.booking.com/sign-in"
+flow = "username-first"
+
+[[site]]
+id = "wordpress"
+name = "WordPress.com"
+url = "https://wordpress.com/log-in"
+flow = "username-first"
+
+[[site]]
+id = "notion"
+name = "Notion"
+url = "https://www.notion.so/login"
+flow = "username-first"
+steps = [{ tap_text = "Email" }]
+
+[[site]]
+id = "openai"
+name = "OpenAI"
+url = "https://auth.openai.com/log-in"
+flow = "username-first"
+steps = [{ tap_text = "Log in" }]
+
+[[site]]
+id = "shopify"
+name = "Shopify"
+url = "https://accounts.shopify.com/lookup"
+flow = "username-first"
+
+[[site]]
+id = "bbc"
+name = "BBC"
+url = "https://account.bbc.com/signin"
+flow = "username-first"
+
+[[site]]
+id = "twitch"
+name = "Twitch"
+url = "https://www.twitch.tv/login"
+flow = "username-first"
+
+[[site]]
+id = "proton"
+name = "Proton"
+url = "https://account.proton.me/login"
+flow = "username-first"
+
+# Not logins: a suggestion here is a false positive.
+
+[[site]]
+id = "duckduckgo-search"
+name = "DuckDuckGo search"
+url = "https://duckduckgo.com/"
+flow = "negative"
+field = "q"
+
+[[site]]
+id = "bing-search"
+name = "Bing search"
+url = "https://www.bing.com/"
+flow = "negative"
+field = "q"
+
+[[site]]
+id = "amazon-search"
+name = "Amazon search"
+url = "https://www.amazon.com/"
+flow = "negative"
+field = "k"
+
+# Served by the harness itself: a control case without a site's own scripts.
+
+[[site]]
+id = "local-login"
+name = "Local login"
+url = "http://127.0.0.1:8732/login.html"

@@ -556,7 +556,7 @@
     "approved": 0,
     "voted": 0,
     "positiveVotes": 24,
-    "negativeVotes": 6,
+    "negativeVotes": 24,
     "winning": 0
   },
   {
@@ -732,7 +732,7 @@
     "approved": 0,
     "voted": 14,
     "positiveVotes": 2,
-    "negativeVotes": 0,
+    "negativeVotes": 5,
     "winning": 0
   },
   {
@@ -783,10 +783,10 @@
         "name": "Chinese Simplified"
       }
     ],
-    "translated": 7187,
-    "target": 12008,
+    "translated": 10424,
+    "target": 17096,
     "approved": 0,
-    "voted": 32,
+    "voted": 153,
     "positiveVotes": 13,
     "negativeVotes": 0,
     "winning": 0
@@ -964,7 +964,7 @@
     "approved": 0,
     "voted": 4,
     "positiveVotes": 8,
-    "negativeVotes": 1,
+    "negativeVotes": 3,
     "winning": 0
   },
   {
@@ -1583,12 +1583,12 @@
         "name": "Chinese Simplified"
       }
     ],
-    "translated": 278,
-    "target": 497,
+    "translated": 2790,
+    "target": 4456,
     "approved": 0,
-    "voted": 0,
+    "voted": 3,
     "positiveVotes": 0,
-    "negativeVotes": 3,
+    "negativeVotes": 72,
     "winning": 0
   },
   {
@@ -1922,7 +1922,7 @@
     "approved": 0,
     "voted": 1,
     "positiveVotes": 0,
-    "negativeVotes": 0,
+    "negativeVotes": 1,
     "winning": 0
   },
   {
@@ -2032,7 +2032,7 @@
     "approved": 0,
     "voted": 6,
     "positiveVotes": 0,
-    "negativeVotes": 8,
+    "negativeVotes": 21,
     "winning": 0
   },
   {
@@ -2054,7 +2054,7 @@
     "approved": 0,
     "voted": 0,
     "positiveVotes": 0,
-    "negativeVotes": 0,
+    "negativeVotes": 1,
     "winning": 0
   },
   {
@@ -2115,12 +2115,12 @@
         "name": "Chinese Simplified"
       }
     ],
-    "translated": 224,
-    "target": 386,
+    "translated": 275,
+    "target": 459,
     "approved": 0,
     "voted": 0,
-    "positiveVotes": 0,
-    "negativeVotes": 1,
+    "positiveVotes": 1,
+    "negativeVotes": 6,
     "winning": 0
   },
   {
@@ -2203,8 +2203,8 @@
         "name": "Portuguese"
       }
     ],
-    "translated": 14437,
-    "target": 16539,
+    "translated": 14527,
+    "target": 16646,
     "approved": 0,
     "voted": 0,
     "positiveVotes": 0,

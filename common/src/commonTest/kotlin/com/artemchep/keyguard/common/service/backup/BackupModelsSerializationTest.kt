@@ -1,6 +1,8 @@
 package com.artemchep.keyguard.common.service.backup
 
 import com.artemchep.keyguard.common.model.Password
+import com.artemchep.keyguard.core.store.bitwarden.OAuthAccount
+import com.artemchep.keyguard.core.store.bitwarden.OAuthGrant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -426,5 +428,33 @@ class BackupModelsSerializationTest {
         assertEquals(BackupStoreKind.S3, sanitized.kind)
         assertEquals(true, BackupConfig(enabled = true, store = sanitized).canRun())
         assertEquals(false, BackupConfig(enabled = true, store = BackupStoreConfig.S3(bucket = "backups")).canRun())
+    }
+
+    @Test
+    fun `google drive store round trips and redacts the refresh token`() {
+        val store = BackupStoreConfig.GoogleDrive(
+            account = OAuthAccount(
+                providerAccountId = "p1",
+                email = "user@example.com",
+                grant = OAuthGrant.RefreshToken(
+                    clientId = "client1",
+                    refreshToken = Password("refresh-secret"),
+                ),
+                scopes = setOf("https://www.googleapis.com/auth/drive.file"),
+            ),
+            folderId = "folder1",
+            folderName = "Keyguard backups",
+        )
+        val encoded = json.encodeToString<BackupStoreConfig>(store)
+
+        assertEquals("google_drive", json.parseToJsonElement(encoded).jsonObject["type"]?.jsonPrimitive?.content)
+        assertEquals(store, json.decodeFromString<BackupStoreConfig>(encoded))
+        assertFalse(store.toString().contains("refresh-secret"))
+        assertEquals(store, BackupConfig(store = store).sanitized().store)
+        assertEquals(BackupStoreKind.GoogleDrive, store.kind)
+        assertEquals(true, BackupConfig(enabled = true, store = store).canRun())
+        assertEquals(true, BackupConfig(enabled = true, store = store).requiresNetwork())
+        val signedOut = BackupStoreConfig.GoogleDrive(folderId = "folder1")
+        assertEquals(false, BackupConfig(enabled = true, store = signedOut).canRun())
     }
 }

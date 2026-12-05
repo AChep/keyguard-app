@@ -2,16 +2,16 @@
 layout: ../layouts/LegalLayout.astro
 title: Privacy policy
 description: "How Keyguard, its website and license service process and retain personal information."
-updated: "2026-10-25"
+updated: "2026-11-29"
 ---
 
-Effective date: October 25, 2026
+Effective date: November 29, 2026
 
 Artem Chepurnyi (the "operator") provides Keyguard, a commercial password manager. The operator is the data controller for personal information received through Keyguard-controlled services.
 
-This Privacy Policy explains what information is processed, why it is processed, who receives it, how long it is kept, and what rights may apply. It covers the official Keyguard applications, their bundled components, the website at `keyguard.dev`, and the Keyguard license service at `license.keyguard.dev`.
+This Privacy Policy explains what information is processed, why it is processed, who receives it, how long it is kept, and what rights may apply. It covers the official Keyguard applications, their bundled components, the Keyguard browser extension, the website at `keyguard.dev`, the Keyguard license service at `license.keyguard.dev`, and the Keyguard relay service at `relay.keyguard.dev`.
 
-Most information is processed on your device. When a network feature is used, information may be sent directly to a service you configure or to a provider described below. Keyguard does not operate a vault synchronization service and the operator does not receive your vault synchronization traffic.
+Most information is processed on your device. When a network feature is used, information may be sent directly to a service you configure or to a provider described below. The operator does not store your vault and does not receive its contents. Device sync uses a relay described in Services You Choose. The relay receives connection metadata and, while relay storage is on, encrypted sync data it cannot read.
 
 Features and data handling may vary by platform, distribution, and configuration.
 
@@ -25,9 +25,23 @@ Biometric information is handled by the operating system. Keyguard receives only
 
 The operator does not receive information that remains only on your device.
 
+## Browser Extension
+
+The Keyguard browser extension works with the Keyguard desktop app on the same device. The browser starts Keyguard's connector, which passes messages between the extension and the app. If you turn on WebSocket in the extension and the app, the extension instead connects to the app at 127.0.0.1, an address that stays on your device. You pair the extension with the app by confirming a code in Keyguard. Messages between the paired extension and the app are encrypted end to end. The extension does not send information to the operator. It contacts no other server, except to load a website's icon in Firefox, as described below.
+
+To suggest and fill logins, the extension reads the addresses of web pages and their frames, and the attributes and labels of form fields. It sends page addresses, and the search terms you enter in its popup, to the app. The app answers with the names, usernames, and account names of matching items. Passwords and one-time codes reach the extension only to fill or copy them. Depending on your approval settings, Keyguard asks you to approve the request first. For passkey requests, the extension passes the website's request and its origin to the app, and returns the app's answer to the website.
+
+To offer to save a login, the extension checks on your device when you sign in or sign up. When you submit a form with a password you typed, it reads that password and the username. It also reads them when the page goes away within 5 seconds after you click or press Enter in that form, for example when you select Cancel and leave the page. A username you submit on its own, as on the first step of a sign-in, is kept for the password step. The extension keeps this information in memory for a few minutes and sends it to the app only if you select Save. The extension never saves a login itself.
+
+The extension stores its settings and pairing keys in the browser's storage for the extension. For a few minutes after a fill, it keeps a reference to the filled item in memory, to offer it on the next sign-in step. When you copy a value, the extension writes it to the clipboard. The app keeps a log of the extension's requests on your device, with the website, the type of request, and the time. The app does not log requests from private browser windows, and they do not change the item's usage history. You can review the log and set how long it is kept in Keyguard's settings.
+
+The extension shows the icon of the current website. In Chrome and other Chromium browsers, the icon comes from the browser's own cache. In Firefox, the extension may load it from the address the website sets for its icon, such as the website itself or a content delivery network. If you grant the optional privacy permission in the extension's options, the extension turns off the browser's own password saving.
+
+The operator does not receive information through the extension. The extension contains no analytics, advertising, or remote code. Information it handles is used only to provide its features. It is not sold, used for advertising, or transferred to third parties, except for the icon requests in Firefox described above.
+
 ## Services You Choose
 
-Keyguard can connect directly to services and storage locations you choose, including Bitwarden, Vaultwarden, KeePass files, and WebDAV. The application sends the account information, authentication material, and content required to perform the requested operation. Vault content is encrypted before synchronization where required by the selected protocol. The selected service may still receive account, authentication, protocol, and network information.
+Keyguard can connect directly to services and storage locations you choose, including Bitwarden, Vaultwarden, KeePass files, WebDAV, S3-compatible storage, and Google Drive. The application sends the account information, authentication material, and content required to perform the requested operation. Vault content is encrypted before synchronization where required by the selected protocol. The selected service may still receive account, authentication, protocol, and network information.
 
 The operator does not proxy, receive, or store this traffic. Remote services process and retain information under their own privacy policies.
 
@@ -38,6 +52,7 @@ Keyguard also supports the following network features:
 - An icon provider or saved website may receive a domain or URL stored in your vault.
 - Services you configure for email relay, public keys, application information, or related sites receive the credentials, identifiers, and request content required for the requested operation.
 - Platform services may receive device, network, service, and account information required for paired-device, credential-provider, and AutoFill features.
+- Linked devices sync between your devices through a relay and, when devices cannot connect directly, a TURN server. Unless you configure your own in the relay settings of the link, the operator runs them. They receive IP addresses, connection times, the sizes of encrypted messages, a room identifier for each pair of linked devices, which rooms each connection joins, and a random identifier for each connection. One connection of a device joins the rooms of all its pairs, so the relay can tell which rooms belong to one device. Devices encrypt sync traffic end to end, so the relay and the TURN server do not receive synced data, device names, or account information. This information is used only to connect your devices and to prevent abuse. The relay keeps this information in memory only. Relay storage is on by default, and you can turn it off in the relay settings of the link. While it is on, the relay also stores encrypted sync data on disk, so that a device that is offline can collect it later. Until every linked device has it on, this data is limited to the list of linked devices. Each stored item is encrypted so that only your linked devices can read it: the relay cannot read or change it, and stored items contain no IP addresses. The relay deletes stored items after at most 7 days, or earlier when it needs disk space. IP-based abuse-prevention records can remain after a connection closes, until later cleanup or a relay restart. The TURN server records IP addresses in operational logs, which follow the configured hosting retention settings.
 
 Password-breach checks, avatars, and website icons are enabled by default where supported. You can manage these features in Keyguard's settings. Disabling a feature stops future requests but does not delete information already retained by a recipient.
 
@@ -51,9 +66,29 @@ Relevant third-party privacy policies include:
 
 Other configured or self-hosted services are governed by the policies of their operators.
 
+### Google Drive
+
+You can store a KeePass database in Google Drive. Keyguard requests only Google's `drive.file` permission. It lets Keyguard see and change only two kinds of files in your Drive: the files and folders that Keyguard created, and the files you choose for Keyguard in Google's file picker.
+
+Keyguard uses information received from Google only to:
+
+- show which Google account a storage location uses, by reading the account's identifier, email address, and name;
+- find, read, create, and update the KeePass databases and folders that Keyguard created;
+- read and update the KeePass databases that you choose in Google's file picker, and mark them so that Keyguard lists them on your other devices.
+
+To show Google's file picker, Keyguard opens a page in your browser that the app serves from your device. The page loads the picker from Google and gives it a short-lived access token.
+
+Keyguard connects to Google directly from your device. The operator does not receive your Google account information, sign-in tokens, or files. Google stores the KeePass databases that Keyguard uploads, encrypted with their own password, key file, or both.
+
+Keyguard stores the Google sign-in token on your device with your other account credentials and keeps access tokens in memory only. On Android builds from Google Play, Google Play services handles the sign-in and its tokens.
+
+Keyguard does not transfer information received from Google APIs to the operator or to third parties, except in exports and backups you create, and in the network features described above, such as password-breach checks and website icons. It does not use this information for advertising or to train artificial intelligence or machine learning models. Keyguard's use and transfer of information received from Google APIs adheres to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.
+
+To remove Keyguard's access, remove Keyguard from the [third-party connections of your Google Account](https://myaccount.google.com/connections). This signs Keyguard out of Google Drive on all your devices. Removing a storage location in Keyguard does not remove this access or delete its files from your Drive.
+
 ## Information Received by the Operator
 
-Keyguard-controlled services receive personal information for purchases and license validation, website and service operation, optional crash reporting, and messages you send to the operator.
+Keyguard-controlled services receive personal information for purchases and license validation, website and service operation, device sync connections as described in Services You Choose, optional crash reporting, and messages you send to the operator.
 
 ### License Data
 

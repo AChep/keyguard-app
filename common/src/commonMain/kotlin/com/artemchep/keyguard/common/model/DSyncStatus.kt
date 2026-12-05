@@ -1,0 +1,148 @@
+package com.artemchep.keyguard.common.model
+
+import com.artemchep.keyguard.common.service.permission.PermissionState
+import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
+import kotlin.time.Instant
+
+/**
+ * The sync status of the vault: one row per account and the problems
+ * that need the user, each with its own fix.
+ *
+ * @property lastSyncTimestamp the most recent sync of any account, or `null`
+ *   if no account has synced yet.
+ * @property pendingTotal the most changes that waited to be uploaded since the
+ *   running sync started, so the upload can show how far it got.
+ */
+data class DSyncStatus(
+    val accounts: List<Account> = emptyList(),
+    val issues: List<Issue> = emptyList(),
+    val lastSyncTimestamp: Instant? = null,
+    val pendingTotal: Int = 0,
+) {
+    enum class State {
+        UP_TO_DATE,
+        SYNCING,
+        FAILED,
+    }
+
+    /** The number of issues that stop the sync, permissions excluded. */
+    val problemCount: Int = issues.count { it.problem }
+
+    /** The number of changes on this device that wait to be uploaded. */
+    val pendingCount: Int = accounts.sumOf { it.pendingCount }
+
+    /**
+     * The share of the changes that a running sync has uploaded, or `null` if
+     * it is not uploading. Only the upload is counted: a sync does not report
+     * how much is left to download.
+     */
+    val uploadProgress: Float? = if (accounts.any { it.syncing } && pendingTotal > 0) {
+        (pendingTotal - pendingCount).coerceAtLeast(0).toFloat() / pendingTotal
+    } else {
+        null
+    }
+
+    /**
+     * A running sync wins over a problem, so a retry shows its progress. Changes
+     * that wait to be uploaded count as syncing once nothing has failed.
+     */
+    val state: State = when {
+        accounts.any { it.syncing } -> State.SYNCING
+        problemCount > 0 -> State.FAILED
+        pendingCount > 0 -> State.SYNCING
+        else -> State.UP_TO_DATE
+    }
+
+    /**
+     * @property syncing `true` while a sync of the account runs.
+     * @property pendingCount the changes on this device that the server does not have yet.
+     * @property failedItemCount the items the server rejected.
+     * @property failedFolderCount the folders the server rejected.
+     * @property failure the last sync of the account, if it failed.
+     */
+    data class Account(
+        val id: AccountId,
+        val type: AccountType,
+        val title: String,
+        val host: String,
+        val lastSyncTimestamp: Instant?,
+        val syncing: Boolean,
+        val pendingCount: Int,
+        val failedItemCount: Int,
+        val failedFolderCount: Int,
+        val failure: DMeta.LastSyncResult.Failure?,
+    ) {
+        enum class Status {
+            UP_TO_DATE,
+            SYNCING,
+            SIGNED_OUT,
+            FAILED,
+        }
+
+        val failed: Boolean
+            get() = failure != null ||
+                    failedItemCount > 0 ||
+                    failedFolderCount > 0
+
+        /** One word for the account, the way the sync status lists it. */
+        val status: Status
+            get() = when {
+                syncing -> Status.SYNCING
+                failure?.requiresAuthentication == true -> Status.SIGNED_OUT
+                failed -> Status.FAILED
+                pendingCount > 0 -> Status.SYNCING
+                else -> Status.UP_TO_DATE
+            }
+    }
+
+    sealed interface Issue {
+        /** Stable across emissions, so the UI can animate an issue that goes away. */
+        val key: String
+
+        /** `true` if the issue stops the sync, `false` for a suggestion. */
+        val problem: Boolean
+
+        /** The session of the account expired; sign in again to resume the sync. */
+        data class SignIn(
+            val accountId: AccountId,
+        ) : Issue {
+            override val key: String get() = "sign_in:${accountId.id}"
+            override val problem: Boolean get() = true
+        }
+
+        /** The last sync of the account failed for another reason. */
+        data class SyncFailed(
+            val accountId: AccountId,
+            val reason: String?,
+        ) : Issue {
+            override val key: String get() = "sync_failed:${accountId.id}"
+            override val problem: Boolean get() = true
+        }
+
+        /** The server rejected changes to some items of the account. */
+        data class FailedItems(
+            val accountId: AccountId,
+            val count: Int,
+        ) : Issue {
+            override val key: String get() = "failed_items:${accountId.id}"
+            override val problem: Boolean get() = true
+        }
+
+        /** The server rejected changes to some folders of the account. */
+        data class FailedFolders(
+            val accountId: AccountId,
+            val count: Int,
+        ) : Issue {
+            override val key: String get() = "failed_folders:${accountId.id}"
+            override val problem: Boolean get() = true
+        }
+
+        /** A permission that sync or its alerts rely on is declined. */
+        data class Permission(
+            val state: PermissionState.Declined,
+        ) : Issue {
+            override val key: String get() = "permission:${state.permission.name}"
+            override val problem: Boolean get() = false
+        }
+    }
+}

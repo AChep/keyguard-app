@@ -1,6 +1,5 @@
 package com.artemchep.keyguard.common.model
 
-import com.artemchep.keyguard.ui.icons.AccentColors
 
 data class DProfile(
     val accountId: String,

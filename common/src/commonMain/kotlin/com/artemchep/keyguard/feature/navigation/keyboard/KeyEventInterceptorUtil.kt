@@ -1,20 +1,19 @@
 package com.artemchep.keyguard.feature.navigation.keyboard
 
-import androidx.compose.ui.input.key.KeyEvent
 import com.artemchep.keyguard.feature.navigation.util.interceptEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 
 fun KeyEventInterceptorHost.interceptKeyEvent(
     scope: CoroutineScope,
-    interceptorFlow: Flow<((KeyEvent) -> Boolean)?>,
+    interceptorFlow: Flow<((KeyPress) -> Boolean)?>,
 ) = interceptEvent(
     scope,
     interceptorFlow = interceptorFlow,
 ) { callbackProvider ->
-    interceptKeyEvent { keyEvent ->
+    interceptKeyEvent { keyPress ->
         val cb = callbackProvider()
             ?: return@interceptKeyEvent false
-        cb.invoke(keyEvent)
+        cb.invoke(keyPress)
     }
 }

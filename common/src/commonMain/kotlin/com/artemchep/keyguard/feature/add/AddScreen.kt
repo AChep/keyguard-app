@@ -82,13 +82,13 @@ import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.GetPasswordResult
 import com.artemchep.keyguard.common.model.ShapeState
-import com.artemchep.keyguard.common.model.UsernameVariationIcon
+import com.artemchep.keyguard.ui.UsernameVariationIcon
 import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.common.model.titleH
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.feature.auth.common.VisibilityState
 import com.artemchep.keyguard.feature.auth.common.VisibilityToggle
-import com.artemchep.keyguard.feature.filepicker.FileDropOverlay
+import com.artemchep.keyguard.feature.filepicker.FileDrop
 import com.artemchep.keyguard.feature.filepicker.FileDropTargetBox
 import com.artemchep.keyguard.feature.gpgkey.userids.GpgUserIdsDialog
 import com.artemchep.keyguard.feature.home.vault.component.CompactVaultItem
@@ -158,6 +158,7 @@ import com.artemchep.keyguard.ui.util.HorizontalDivider
 import org.jetbrains.compose.resources.stringResource
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toPersistentList
+import com.artemchep.keyguard.ui.theme.toColor
 
 private val paddingValues = PaddingValues(
     horizontal = 8.dp,
@@ -209,7 +210,9 @@ fun getAnyFieldShapeState(
         is AddStateItem.Password<*>,
             -> ::getAnyFieldShapeStateUsernamePasswordPredicate
         is AddStateItem.Totp<*> -> ::getAnyFieldShapeStateTotpPredicate
-        is AddStateItem.Text<*> -> ::getAnyFieldShapeStateTextPredicate
+        is AddStateItem.Text<*>,
+        is AddStateItem.Date<*>,
+            -> ::getAnyFieldShapeStateTextPredicate
         is AddStateItem.Passkey<*> -> ::getAnyFieldShapeStatePasskeyPredicate
         is AddStateItem.Attachment<*> -> ::getAnyFieldShapeStateAttachmentPredicate
         is AddStateItem.Url<*> -> ::getAnyFieldShapeStateUrlPredicate
@@ -243,7 +246,7 @@ private fun getAnyFieldShapeStateTotpPredicate(
 private fun getAnyFieldShapeStateTextPredicate(
     item: AddStateItem,
     index: Int,
-) = item is AddStateItem.Text<*>
+) = item is AddStateItem.Text<*> || item is AddStateItem.Date<*>
 
 private fun getAnyFieldShapeStatePasskeyPredicate(
     item: AddStateItem,
@@ -391,6 +394,14 @@ fun AnyField(
         )
     }
 
+    is AddStateItem.Date<*> -> {
+        DateField(
+            modifier = modifier,
+            item = item,
+            shapeState = shapeState,
+        )
+    }
+
     is AddStateItem.DateTime<*> -> {
         DateTimeField(
             modifier = modifier,
@@ -456,42 +467,21 @@ fun AnyField(
 private fun FileDropField(
     modifier: Modifier = Modifier,
     containerPadding: PaddingValues = PaddingValues(0.dp),
-    fileDrop: AddStateItem.FileDrop?,
+    fileDrop: FileDrop?,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    if (fileDrop == null) {
-        Box(
-            modifier = modifier,
-        ) {
-            Box(
-                modifier = Modifier
-                    .padding(containerPadding),
-                content = content,
-            )
-        }
-        return
-    }
-
     FileDropTargetBox(
         modifier = modifier,
-        enabled = true,
-        onFileDrop = fileDrop.onFileDrop,
-        content = {
-            Box(
-                modifier = Modifier
-                    .padding(containerPadding),
-                content = content,
-            )
-        },
-        overlay = {
-            FileDropOverlay(
-                modifier = Modifier
-                    .matchParentSize()
-                    .padding(containerPadding),
-                text = fileDrop.text,
-            )
-        },
-    )
+        text = fileDrop?.text.orEmpty(),
+        onFileDrop = fileDrop?.onFileDrop,
+        overlayPadding = containerPadding,
+    ) {
+        Box(
+            modifier = Modifier
+                .padding(containerPadding),
+            content = content,
+        )
+    }
 }
 
 context(addScope: AddScreenScope)
@@ -1696,6 +1686,29 @@ private fun DateMonthYearField(
 
 context(addScope: AddScreenScope)
 @Composable
+private fun DateField(
+    modifier: Modifier = Modifier,
+    item: AddStateItem.Date<*>,
+    shapeState: Int,
+) {
+    val state by item.state.flow.collectAsState()
+    FakeFlatTextField(
+        modifier = modifier
+            .padding(horizontal = Dimens.fieldHorizontalPadding),
+        label = item.label,
+        value = {
+            Text(
+                text = state.text,
+            )
+        },
+        onClick = state.onClick,
+        onClear = state.onClear,
+        shapeState = shapeState,
+    )
+}
+
+context(addScope: AddScreenScope)
+@Composable
 private fun DateTimeField(
     modifier: Modifier = Modifier,
     item: AddStateItem.DateTime<*>,
@@ -2138,7 +2151,7 @@ fun ToolbarContent(
                             accentColors.dark
                         } else {
                             accentColors.light
-                        }
+                        }.toColor()
                         Box(
                             modifier = Modifier
                                 .size(24.dp)

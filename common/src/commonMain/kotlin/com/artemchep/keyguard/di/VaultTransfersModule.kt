@@ -1,5 +1,15 @@
 package com.artemchep.keyguard.di
 
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentFetcher
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentNetworkGate
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentReader
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentReconciler
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentService
+import com.artemchep.keyguard.common.service.attachment.offline.impl.OfflineAttachmentFetcherImpl
+import com.artemchep.keyguard.common.service.attachment.offline.impl.OfflineAttachmentNetworkGateImpl
+import com.artemchep.keyguard.common.service.attachment.offline.impl.OfflineAttachmentReaderImpl
+import com.artemchep.keyguard.common.service.attachment.offline.impl.OfflineAttachmentReconcilerImpl
+import com.artemchep.keyguard.common.service.attachment.offline.impl.OfflineAttachmentServiceImpl
 import com.artemchep.keyguard.common.service.download.BitwardenAttachmentSourceLoader
 import com.artemchep.keyguard.common.service.download.BitwardenAttachmentHttpClientProvider
 import com.artemchep.keyguard.common.service.download.BitwardenAttachmentHttpClientProviderImpl
@@ -27,17 +37,27 @@ import com.artemchep.keyguard.common.usecase.CanPreviewAttachment
 import com.artemchep.keyguard.common.usecase.DownloadAttachment
 import com.artemchep.keyguard.common.usecase.DownloadAttachmentMetadata
 import com.artemchep.keyguard.common.usecase.ExportLogs
+import com.artemchep.keyguard.common.usecase.GetAttachmentOfflineStatus
 import com.artemchep.keyguard.common.usecase.GetAttachmentPreview
 import com.artemchep.keyguard.common.usecase.PrepareAttachmentContent
 import com.artemchep.keyguard.common.usecase.impl.PrepareAttachmentContentImpl
 import com.artemchep.keyguard.common.usecase.MarkBackupAsDirty
+import com.artemchep.keyguard.common.usecase.PinAttachmentOffline
+import com.artemchep.keyguard.common.usecase.RetryAttachmentOffline
+import com.artemchep.keyguard.common.usecase.UnpinAttachmentOffline
 import com.artemchep.keyguard.common.usecase.UploadGpgPublicKey
+import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.common.usecase.impl.BackupSettingsImpl
 import com.artemchep.keyguard.common.usecase.impl.CanPreviewAttachmentImpl
 import com.artemchep.keyguard.common.usecase.impl.DownloadAttachmentImpl2
 import com.artemchep.keyguard.common.usecase.impl.DownloadAttachmentMetadataImpl2
+import com.artemchep.keyguard.common.usecase.impl.GetAttachmentOfflineStatusImpl
 import com.artemchep.keyguard.common.usecase.impl.GetAttachmentPreviewImpl
 import com.artemchep.keyguard.common.usecase.impl.MarkBackupAsDirtyImpl
+import com.artemchep.keyguard.common.usecase.impl.OfflineFirstDownloadAttachmentMetadata
+import com.artemchep.keyguard.common.usecase.impl.PinAttachmentOfflineImpl
+import com.artemchep.keyguard.common.usecase.impl.RetryAttachmentOfflineImpl
+import com.artemchep.keyguard.common.usecase.impl.UnpinAttachmentOfflineImpl
 import com.artemchep.keyguard.common.usecase.impl.UploadGpgPublicKeyImpl
 import com.artemchep.keyguard.provider.bitwarden.repository.BitwardenCipherRepository
 import com.artemchep.keyguard.provider.bitwarden.repository.ServiceTokenRepository
@@ -76,6 +96,7 @@ internal class VaultTransfersModule {
                             fileService = get<FileService>(),
                             webDavClientFactory = get(),
                             s3ClientFactory = get(),
+                            googleDriveClientFactory = get(),
                         ),
                         stagingSpoolFactory = get<StagingSpoolFactory>(),
                     ),
@@ -118,13 +139,85 @@ internal class VaultTransfersModule {
 
             scoped<DownloadAttachmentImpl2>() bind DownloadAttachment::class
 
-            scoped<DownloadAttachmentMetadataImpl2>() bind DownloadAttachmentMetadata::class
+            // Resolvable by itself for the readers that must reach the real source.
+            scoped<DownloadAttachmentMetadataImpl2>()
+
+            scoped<DownloadAttachmentMetadata> {
+                OfflineFirstDownloadAttachmentMetadata(
+                    delegate = get<DownloadAttachmentMetadataImpl2>(),
+                    repository = get(),
+                    cipherRepository = get(),
+                    fileStore = get(),
+                    logRepository = get(),
+                )
+            }
 
             scoped<PrepareAttachmentContentImpl>() bind PrepareAttachmentContent::class
 
             scoped<GetAttachmentPreviewImpl>() bind GetAttachmentPreview::class
 
             scoped<CanPreviewAttachmentImpl>() bind CanPreviewAttachment::class
+
+            scoped<OfflineAttachmentNetworkGate> {
+                OfflineAttachmentNetworkGateImpl(
+                    scope = get<WindowCoroutineScope>(),
+                    getAttachmentsOfflineAll = get(),
+                    getAttachmentsOfflineNetwork = get(),
+                    networkCostMonitor = get(),
+                )
+            }
+
+            scoped<OfflineAttachmentFetcher> {
+                OfflineAttachmentFetcherImpl(
+                    scope = get<WindowCoroutineScope>(),
+                    repository = get(),
+                    cipherRepository = get(),
+                    // The real source, never the offline-first decorator:
+                    // a fetch must not read back the copy it replaces.
+                    downloadAttachmentMetadata = get<DownloadAttachmentMetadataImpl2>(),
+                    sourceLoader = get(),
+                    fileStore = get(),
+                    base64Service = get(),
+                    networkGate = get(),
+                    logRepository = get(),
+                )
+            }
+
+            scoped<OfflineAttachmentReader> {
+                OfflineAttachmentReaderImpl(
+                    repository = get(),
+                    cipherRepository = get(),
+                    fileStore = get(),
+                    fetcher = get(),
+                    // The fallback reaches the real source, never the copy.
+                    downloadAttachmentMetadata = get<DownloadAttachmentMetadataImpl2>(),
+                    sourceLoader = get(),
+                    base64Service = get(),
+                    logRepository = get(),
+                )
+            }
+
+            scoped<OfflineAttachmentService> {
+                OfflineAttachmentServiceImpl(
+                    scope = get<WindowCoroutineScope>(),
+                    repository = get(),
+                    cipherRepository = get(),
+                    fileStore = get(),
+                    fetcher = get(),
+                    networkGate = get(),
+                    cryptoGenerator = get(),
+                )
+            }
+
+            scoped<OfflineAttachmentReconcilerImpl>() bind OfflineAttachmentReconciler::class
+
+            scoped<PinAttachmentOfflineImpl>() bind PinAttachmentOffline::class
+
+            scoped<UnpinAttachmentOfflineImpl>() bind UnpinAttachmentOffline::class
+
+            scoped<RetryAttachmentOfflineImpl>() bind RetryAttachmentOffline::class
+
+            scoped<GetAttachmentOfflineStatusImpl>() bind GetAttachmentOfflineStatus::class
 
             scoped<BackupSettingsImpl>() bind BackupSettings::class
 

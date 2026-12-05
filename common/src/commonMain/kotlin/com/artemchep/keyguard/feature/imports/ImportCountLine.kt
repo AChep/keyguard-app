@@ -19,6 +19,9 @@ data class ImportCountLine(
         Otp,
         Card,
         Identity,
+        BankAccount,
+        DriversLicense,
+        Passport,
         Note,
         SshKey,
         GpgKey,
@@ -30,6 +33,8 @@ data class ImportCountLine(
 /**
  * The count lines of the review, leaving out the kinds it has none of.
  */
+// One entry per kind.
+@Suppress("LongMethod")
 fun ImportState.Stage.Review.countLines(): List<ImportCountLine> = listOf(
     ImportCountLine(
         kind = ImportCountLine.Kind.Login,
@@ -55,6 +60,21 @@ fun ImportState.Stage.Review.countLines(): List<ImportCountLine> = listOf(
         kind = ImportCountLine.Kind.Identity,
         count = counts.identityCount,
         res = Res.plurals.import_review_identities_note,
+    ),
+    ImportCountLine(
+        kind = ImportCountLine.Kind.BankAccount,
+        count = counts.bankAccountCount,
+        res = Res.plurals.import_review_bank_accounts_note,
+    ),
+    ImportCountLine(
+        kind = ImportCountLine.Kind.DriversLicense,
+        count = counts.driversLicenseCount,
+        res = Res.plurals.import_review_drivers_licenses_note,
+    ),
+    ImportCountLine(
+        kind = ImportCountLine.Kind.Passport,
+        count = counts.passportCount,
+        res = Res.plurals.import_review_passports_note,
     ),
     ImportCountLine(
         kind = ImportCountLine.Kind.Note,

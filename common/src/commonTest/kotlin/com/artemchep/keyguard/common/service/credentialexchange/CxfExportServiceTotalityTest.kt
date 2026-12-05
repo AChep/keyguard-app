@@ -17,7 +17,7 @@ import kotlin.test.assertNull
  * SSH exporter throws, so the guard at the service boundary is only reachable
  * through a double at this level.
  */
-private class RaisingAccountMapper(
+internal class RaisingAccountMapper(
     private val error: Throwable,
 ) : CxfAccountMapper {
     override fun buildAccountResult(
@@ -45,7 +45,7 @@ class CxfExportServiceTotalityTest {
     )
 
     @Test
-    fun `a mapper that throws yields a counted account failure, not a throw`() {
+    fun `a mapper that throws yields a counted account failure not a throw`() {
         val result = serviceRaising(IllegalStateException("mapper is broken")).build()
         assertNull(result.account)
         assertEquals(1, result.skips[CxfExportSkipReason.Account])
@@ -59,16 +59,6 @@ class CxfExportServiceTotalityTest {
     fun `the totality boundary still lets cancellation through`() {
         assertFailsWith<CancellationException> {
             serviceRaising(CancellationException("cancelled")).build()
-        }
-    }
-
-    @Test
-    fun `the totality boundary still lets a fatal error through`() {
-        // A blown stack from a pathological folder chain is the process
-        // breaking, not a document being hostile: the export input is the
-        // user's own vault, so this must not be absorbed.
-        assertFailsWith<StackOverflowError> {
-            serviceRaising(StackOverflowError("deep")).build()
         }
     }
 

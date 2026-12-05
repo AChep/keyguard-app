@@ -6,14 +6,21 @@ mod biometrics;
 mod drag;
 #[cfg(any(target_os = "macos", windows))]
 mod drag_jni;
+#[cfg(windows)]
+mod error_reporting;
 mod ffi;
 #[cfg(target_os = "macos")]
 mod file_promise;
 mod hotkey;
+mod keyboard;
 mod keychain;
 mod notification;
+#[cfg(windows)]
+mod package_identity;
 mod power;
 mod virtual_file;
+#[cfg(target_os = "linux")]
+mod x11;
 
 use ffi::{
     AutoTypeActiveCallback, BiometricsResultCallback, BiometricsVerifyCallback,
@@ -23,6 +30,18 @@ use std::ffi::c_char;
 use std::ffi::c_int;
 use std::ffi::c_void;
 use std::ptr;
+
+#[cfg(target_os = "linux")]
+#[cfg_attr(not(test), no_mangle)]
+pub extern "C" fn disableLinuxProcessDumps() {
+    ffi::with_ffi_boundary("disableLinuxProcessDumps", (), || {
+        // SAFETY: PR_SET_DUMPABLE takes an integer flag and no pointers.
+        match unsafe { libc::prctl(libc::PR_SET_DUMPABLE, 0_usize, 0_usize, 0_usize, 0_usize) } {
+            0 => Ok(()),
+            _ => Err(std::io::Error::last_os_error().to_string()),
+        }
+    })
+}
 
 #[cfg_attr(not(test), no_mangle)]
 pub extern "C" fn autoTypeCaptureTarget() -> u64 {
@@ -70,6 +89,16 @@ pub unsafe extern "C" fn autoTypeLogin(
 pub extern "C" fn getSystemAccentColor() -> c_int {
     ffi::with_ffi_boundary("getSystemAccentColor", 0, || {
         Ok(accent::get_system_accent_color() as c_int)
+    })
+}
+
+#[cfg_attr(not(test), no_mangle)]
+/// Returns the language of the active keyboard layout, or null when unknown.
+/// The caller releases a non-null result with `freePointer`.
+pub extern "C" fn getKeyboardInputLanguage() -> *mut c_char {
+    ffi::with_ffi_boundary("getKeyboardInputLanguage", ptr::null_mut(), || {
+        Ok(keyboard::input_language()
+            .map_or(ptr::null_mut(), |language| ffi::malloc_cstring(&language)))
     })
 }
 

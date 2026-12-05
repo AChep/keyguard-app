@@ -21,6 +21,83 @@ class NativeChangeClassificationTest(unittest.TestCase):
                 for flag in ("desktop_run", "apple_regressions", "android_run"):
                     self.assertTrue(result[flag], flag)
 
+    def test_network_proxy_changes_run_the_android_proxy_checks(self):
+        for path in (
+            "common/src/networkProxyJvmTest/kotlin/com/artemchep/keyguard/common/service/http/proxy/NetworkProxyTransportContract.kt",
+            "common/src/jvmMain/kotlin/com/artemchep/keyguard/common/service/http/proxy/KeyguardNetworkProxyJvm.kt",
+            "common/src/commonMain/kotlin/com/artemchep/keyguard/common/service/http/proxy/NetworkProxyState.kt",
+            "common/src/androidMain/kotlin/com/artemchep/keyguard/android/webview/AndroidWebViewProxy.kt",
+            "androidApp/src/androidTest/kotlin/com/artemchep/keyguard/test/transport/NetworkProxyAndroidTest.kt",
+            "common/src/androidMain/kotlin/com/artemchep/keyguard/feature/auth/bitwarden/twofactor/LoginOtpScreen.android.kt",
+        ):
+            with self.subTest(path=path):
+                result = classify([path])
+                self.assertTrue(result["android_run"])
+                self.assertFalse(result["apple_regressions"])
+                self.assertIn({"api": 30}, result["android_matrix"]["include"])
+
+    def test_startup_adapters_and_package_metadata_select_their_consumers(self):
+        result = classify(["desktopApp/src/jvmMain/kotlin/com/artemchep/keyguard/desktop/startup/DesktopLaunchAtLoginService.kt"])
+        self.assertTrue(result["desktop"])
+        self.assertTrue(result["desktop_regressions"])
+        self.assertTrue(result["launch_at_login"])
+        self.assertTrue(classify(["desktopApp/msix/AppxManifest.xml"])["desktop"])
+        result = classify(["standard/presentation/src/commonMain/kotlin/com/artemchep/keyguard/presentation/startup/DesktopLaunchReason.kt"])
+        self.assertTrue(result["desktop_regressions"])
+        self.assertTrue(result["apple_regressions"])
+
+    def test_launch_at_login_native_and_kmp_changes_select_desktop_without_mobile(self):
+        for path in (
+            "util/launch-at-login/rust/crates/keyguard-launch-at-login-core/src/macos.m",
+            "util/launch-at-login/rust/crates/keyguard-launch-at-login-core/src/portal.rs",
+            "util/launch-at-login/src/commonMain/kotlin/LaunchAtLogin.kt",
+            "util/launch-at-login/build.gradle.kts",
+        ):
+            with self.subTest(path=path):
+                result = classify([path])
+                for flag in ("launch_at_login", "desktop", "desktop_regressions", "apple", "apple_regressions"):
+                    self.assertTrue(result[flag], flag)
+                for flag in ("android", "android_runtime", "wear", "crypto"):
+                    self.assertFalse(result[flag], flag)
+                self.assertEqual(result["native_quality"], "/rust/" in path)
+
+    def test_launch_at_login_tests_keep_regressions_without_package_builds(self):
+        for path in (
+            "util/launch-at-login/src/commonTest/kotlin/LaunchAtLoginTargetTest.kt",
+            "util/launch-at-login/src/macosArm64Test/kotlin/NativeLaunchAtLoginTest.kt",
+            "util/launch-at-login/rust/crates/keyguard-launch-at-login-core/tests/registration.rs",
+        ):
+            with self.subTest(path=path):
+                result = classify([path])
+                self.assertTrue(result["launch_at_login"])
+                self.assertTrue(result["desktop_regressions"])
+                self.assertTrue(result["apple_regressions"])
+                self.assertFalse(result["desktop"])
+                self.assertFalse(result["apple"])
+                self.assertFalse(result["android"])
+
+    def test_launch_at_login_fixtures_select_only_their_runner(self):
+        for path in ("util/launch-at-login/tests/macos/service_test.m", "util/launch-at-login/tests/macos/run.sh"):
+            with self.subTest(path=path):
+                result = classify([path])
+                enabled = {flag for flag in FLAGS if result[flag]}
+                self.assertEqual(enabled, {"launch_at_login", "apple_regressions"})
+                self.assertEqual(["macos"], [host["platform"] for host in result["desktop_matrix"]["include"]])
+        for path in ("util/launch-at-login/tests/test_stage_fixture.py", "util/launch-at-login/tests/stage_fixture.py"):
+            with self.subTest(path=path):
+                result = classify([path])
+                self.assertEqual(set(), {flag for flag in FLAGS if result[flag]})
+                self.assertFalse(result["desktop_run"])
+
+    def test_launch_at_login_platform_adapters_select_their_package_consumers(self):
+        for source_set, expected in (("desktopMain", (True, False)), ("appleInteropMain", (False, True)),
+                                     ("nativeInterop", (False, True))):
+            with self.subTest(source_set=source_set):
+                result = classify([f"util/launch-at-login/src/{source_set}/kotlin/NativeLaunchAtLogin.kt"])
+                self.assertEqual((result["desktop"], result["apple"]), expected)
+                self.assertTrue(result["launch_at_login"])
+                self.assertFalse(result["android"])
+
     def test_docs_translations_and_ui_do_not_build_native_packages(self):
         result = classify([
             "docs/architecture/native-crypto.md",
@@ -35,7 +112,7 @@ class NativeChangeClassificationTest(unittest.TestCase):
         result = classify(["util/crypto/rust/crates/keyguard-crypto-core/src/lib.rs"])
         for flag in ("crypto", "fuzz", "desktop", "android", "apple"):
             self.assertTrue(result[flag], flag)
-        self.assertEqual([row["os"] for row in result["desktop_matrix"]["include"]], ["ubuntu-24.04", "macos-15", "windows-2025"])
+        self.assertEqual([row["os"] for row in result["desktop_matrix"]["include"]], ["ubuntu-24.04", "macos-26", "windows-2025"])
         self.assertEqual(result["android_matrix"], {"include": [{"api": 26}]})
         self.assertFalse(result["wear"])
 
@@ -151,6 +228,25 @@ class NativeChangeClassificationTest(unittest.TestCase):
         enabled = {flag for flag in FLAGS if result[flag]}
         self.assertEqual(enabled, {"desktop_regressions", "native_quality"})
 
+    def test_network_cost_selects_the_platform_that_uses_each_source(self):
+        cases = {
+            "rust/crates/keyguard-network-cost-core/src/linux.rs": {"desktop", "desktop_regressions", "native_quality"},
+            "rust/crates/keyguard-network-cost-core/src/linux_tests.rs": {"desktop_regressions", "native_quality"},
+            "src/desktopMain/kotlin/DesktopNetworkCostMonitor.kt": {"desktop", "desktop_regressions"},
+            "src/desktopTest/kotlin/DesktopNetworkCostMonitorTest.kt": {"desktop_regressions"},
+            "src/androidMain/kotlin/AndroidNetworkCostMonitor.kt": {"android"},
+            "src/androidHostTest/kotlin/AndroidNetworkCostTest.kt": set(),
+            "src/appleMain/kotlin/AppleNetworkCostMonitor.kt": {"apple", "apple_regressions"},
+            "src/appleTest/kotlin/AppleNetworkCostTest.kt": {"apple_regressions"},
+            "src/commonMain/kotlin/NetworkCost.kt": {"desktop", "desktop_regressions", "android", "apple", "apple_regressions"},
+            "build.gradle.kts": {"desktop", "desktop_regressions", "android", "apple", "apple_regressions"},
+            "README.md": set(),
+        }
+        for relative, expected in cases.items():
+            with self.subTest(relative=relative):
+                result = classify([f"util/network-cost/{relative}"])
+                self.assertEqual({flag for flag in FLAGS if result[flag]}, expected)
+
     def test_protocol_generator_selects_only_the_drift_checks(self):
         for path in (
             "scripts/native_protocol.py",
@@ -163,9 +259,10 @@ class NativeChangeClassificationTest(unittest.TestCase):
                 self.assertEqual(enabled, {"crypto", "native_quality"})
 
     def test_ffi_selects_every_native_bridge_consumer(self):
-        consumers = ("io", "instance", "agent_ipc", "desktop", "desktop_regressions", "android", "apple", "apple_regressions")
+        consumers = ("io", "instance", "agent_ipc", "launch_at_login", "desktop", "desktop_regressions", "android", "apple", "apple_regressions")
         for path in (
             "util/ffi/rust/crates/keyguard-ffi/src/operation.rs",
+            "util/ffi/rust/crates/keyguard-ffi/src/java.rs",
             "util/ffi/src/jvmMain/kotlin/com/artemchep/keyguard/util/ffi/JniLibrary.kt",
         ):
             with self.subTest(path=path):
@@ -195,6 +292,20 @@ class NativeChangeClassificationTest(unittest.TestCase):
         for path in ("thirdParty/rust/Cargo.toml", "thirdParty/rust/Cargo.lock"):
             self.assertTrue(classify([path])["native_quality"])
 
+    def test_browser_vectors_select_the_crypto_and_cli_checks(self):
+        for path in (
+            "browserExtension/protocol/vectors/noise_xx.json",
+            "browserExtension/protocol/vectors/websocket.json",
+        ):
+            with self.subTest(path=path):
+                result = classify([path])
+                # The same checks as a commonCli/ change, and the crypto ones.
+                self.assertEqual(
+                    {flag for flag in FLAGS if result[flag]},
+                    {flag for flag in FLAGS if classify(["commonCli/src/browser.rs"])[flag]} | {"crypto"},
+                )
+                self.assertFalse(result["android"])
+
     def test_fuzz_only_edit_does_not_rebuild_apps(self):
         result = classify(["util/crypto/rust/fuzz/fuzz_targets/dispatch.rs"])
         self.assertTrue(result["fuzz"])
@@ -204,6 +315,7 @@ class NativeChangeClassificationTest(unittest.TestCase):
 
     def test_native_dependencies_are_not_silently_omitted(self):
         cases = {
+            "util/age/rust/crates/keyguard-age-core/Cargo.toml": (True, True, True),
             "util/zxcvbn/rust/crates/keyguard-zxcvbn-core/Cargo.toml": (True, True, True),
             "util/zip/rust/crates/keyguard-zip-core/Cargo.toml": (False, False, True),
             "util/instance/rust/crates/keyguard-instance-core/Cargo.toml": (True, False, False),
@@ -215,6 +327,69 @@ class NativeChangeClassificationTest(unittest.TestCase):
                 result = classify([path])
                 self.assertEqual(tuple(result[flag] for flag in ("desktop", "android", "apple")), expected)
                 self.assertTrue(result["native_quality"])
+
+    def test_device_sync_modules_select_their_consumers(self):
+        # WebRTC ships on desktop, Android and Apple; Wear is covered by the
+        # full manual matrix, as for the other modules. Noise runs in util/crypto.
+        for module in ("webrtc",):
+            cases = {
+                f"util/{module}/rust/crates/keyguard-{module}-core/src/lib.rs": (True, True, True, True),
+                f"util/{module}/rust/crates/keyguard-{module}-core/tests/round_trip.rs": (True, False, False, False),
+                f"util/{module}/src/commonMain/kotlin/Native.kt": (False, True, True, True),
+                f"util/{module}/src/jvmMain/kotlin/NativeJni.kt": (False, True, True, False),
+                f"util/{module}/src/appleInteropMain/kotlin/Native.kt": (False, False, False, True),
+                f"util/{module}/src/commonTest/kotlin/LoopbackTest.kt": (False, False, False, False),
+            }
+            for path, expected in cases.items():
+                with self.subTest(path=path):
+                    result = classify([path])
+                    self.assertEqual(
+                        tuple(result[flag] for flag in ("native_quality", "desktop", "android", "apple")),
+                        expected,
+                    )
+                    self.assertFalse(result["wear"])
+
+    def test_sync_protocol_transport_relay_server_and_e2e_select_no_native_jobs(self):
+        result = classify([
+            "feature/p2p-sync/build.gradle.kts",
+            "feature/p2p-sync/src/commonMain/kotlin/com/artemchep/keyguard/feature/p2psync/Hlc.kt",
+            "feature/p2p-sync/src/commonTest/kotlin/com/artemchep/keyguard/feature/p2psync/HlcTest.kt",
+            "server/relay/Cargo.toml",
+            "server/relay/Cargo.lock",
+            "server/relay/Dockerfile",
+            "server/relay/src/main.rs",
+            "server/relay/tests/rooms.rs",
+            ".github/workflows/check_relay.yml",
+            ".github/workflows/new_release_deploy_relay.yml",
+            "feature/p2p-webrtc/build.gradle.kts",
+            "feature/p2p-webrtc/src/commonMain/kotlin/com/artemchep/keyguard/feature/p2pwebrtc/WebRtcTransport.kt",
+            "feature/p2p-webrtc/src/commonTest/kotlin/com/artemchep/keyguard/feature/p2pwebrtc/WebRtcTransportTest.kt",
+            "integration/p2pE2eTest/build.gradle.kts",
+            "integration/p2pE2eTest/src/p2pE2eTest/kotlin/com/artemchep/keyguard/integration/p2p/RelayServer.kt",
+            ".github/workflows/check_p2p_e2e.yaml",
+        ])
+        self.assertFalse(any(result[flag] for flag in FLAGS))
+        self.assertFalse(result["desktop_run"])
+        self.assertFalse(result["android_run"])
+
+    def test_device_sync_supply_chain_policy_selects_rust_quality(self):
+        result = classify([".github/native-p2p-deny.toml"])
+        for flag in FLAGS:
+            self.assertEqual(result[flag], flag == "native_quality", flag)
+
+    def test_cargo_tools_select_their_consuming_jobs(self):
+        result = classify([".github/actions/setup_cargo_tools/action.yml"])
+        for flag in FLAGS:
+            self.assertEqual(result[flag], flag in {"crypto", "fuzz", "native_quality"}, flag)
+        self.assertFalse(result["desktop_run"])
+        self.assertFalse(result["android_run"])
+
+    def test_xcode_selection_selects_only_the_native_apple_checks(self):
+        result = classify([".github/actions/setup_xcode/action.yml"])
+        for flag in FLAGS:
+            self.assertEqual(result[flag], flag in {"apple", "apple_regressions"}, flag)
+        self.assertEqual([(row["platform"], row["arch"]) for row in result["desktop_matrix"]["include"]], [("macos", "aarch64")])
+        self.assertFalse(result["android_run"])
 
     def test_jni_source_sets_select_only_their_consuming_platforms(self):
         cases = {
@@ -539,6 +714,23 @@ class NativeChangeClassificationTest(unittest.TestCase):
                 for flag in ("desktop", "desktop_native", "apple", "native_quality"):
                     self.assertTrue(result[flag])
 
+    def test_browser_host_changes_build_only_desktop_consumers(self):
+        for path in (
+            "desktopBrowserHost/src/src/host.rs",
+            "desktopBrowserHost/src/Cargo.toml",
+            "desktopBrowserHost/build.gradle.kts",
+        ):
+            with self.subTest(path=path):
+                result = classify([path])
+                self.assertEqual(
+                    {flag for flag in FLAGS if result[flag]},
+                    {"desktop", "desktop_native", "native_quality"},
+                )
+        # Tests run in Rust quality and on Windows, without building packages.
+        result = classify(["desktopBrowserHost/src/tests/browser_host.rs"])
+        self.assertEqual({flag for flag in FLAGS if result[flag]}, {"desktop_native", "native_quality"})
+        self.assertTrue(result["desktop_run"])
+
     def test_agent_ipc_replays_the_cli_and_helper_clients(self):
         for path in (
             "commonCli/src/transport.rs",
@@ -561,6 +753,7 @@ class NativeChangeClassificationTest(unittest.TestCase):
             "common/src/desktopMain/kotlin/com/artemchep/keyguard/common/service/agent/AgentManager.kt": False,
             "common/src/jvmMain/kotlin/com/artemchep/keyguard/common/service/sshagent/SshAgentTcpProtocol.kt": False,
             "common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/gpgagent/GpgAgentIpcAuthenticationTest.kt": False,
+            "common/src/jvmTest/kotlin/com/artemchep/keyguard/common/service/sshagent/SshAgentProtocolTest.kt": False,
         }
         for path, native_macos in cases.items():
             with self.subTest(path=path):
@@ -633,6 +826,7 @@ class NativeGitComparisonTest(unittest.TestCase):
         self.git("init", "--quiet")
         self.git("config", "user.name", "Native CI Test")
         self.git("config", "user.email", "native-ci@example.invalid")
+        self.git("config", "commit.gpgsign", "false")
         source = self.root / "util/io/rust/Cargo.toml"
         source.parent.mkdir(parents=True)
         source.write_text("native fixture\n")

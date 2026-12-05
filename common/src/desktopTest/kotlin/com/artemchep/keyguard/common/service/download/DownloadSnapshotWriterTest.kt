@@ -110,6 +110,21 @@ class DownloadSnapshotWriterTest {
     }
 
     @Test
+    fun `a failed capture lets another producer write the destination`() {
+        val key = ByteArray(64) { it.toByte() }
+        val frame = codec.encrypt(ByteArray(1024) { it.toByte() }, key)
+        val badMac = frame.copyOf().apply { this[17] = (this[17].toInt() xor 1).toByte() }
+        val bytes = "fallback".encodeToByteArray()
+        val factory = DefaultStagingSpoolFactory()
+
+        DownloadSnapshotWriter(factory).use { writer ->
+            assertFails { writer.writeSource(Buffer().apply { write(badMac) }, key, codec, factory) }
+            writer.writeVerifiedSource(Buffer().apply { write(bytes) })
+            writer.takeSnapshot().use { snapshot -> assertContentEquals(bytes, snapshot.readBytes()) }
+        }
+    }
+
+    @Test
     fun `partial plaintext remains private until producer validation finishes even for fatal errors`() {
         val storage = TestPrivateTemporaryStorage()
         val factory = recordingFactory(storage)

@@ -25,23 +25,23 @@ final class GpgAgentModel: SnapshotObserving {
     @ObservationIgnored private let historyObservation = SharedObservation()
 
     func startGpgAgentObservation() {
-        startObservation(\.requestsSubscription, into: \.gpgAgentRequests, observe: core.observeGpgAgentRequests)
-        startObservation(\.statusSubscription, into: \.gpgAgentStatus, observe: core.observeGpgAgentStatus)
+        startObservation(\.requestsSubscription, into: \.gpgAgentRequests, observe: core.agents.observeGpgAgentRequests)
+        startObservation(\.statusSubscription, into: \.gpgAgentStatus, observe: core.agents.observeGpgAgentStatus)
     }
 
     func setGpgAgentEnabled(_ value: Bool) {
-        core.setGpgAgentEnabled(value: value)
+        core.agents.setGpgAgentEnabled(value: value)
     }
 
     func retryGpgAgent() {
-        core.retryGpgAgent()
+        core.agents.retryGpgAgent()
     }
 
     func startGpgAgentSettingsObservation() {
         settingsObservation.acquire {
             sharedSnapshotObservation(
                 \.settingsSubscription, into: \.gpgAgentSettings, empty: GpgAgentSettingsSnapshot.companion.empty,
-                observe: core.observeGpgAgentSettings)
+                observe: core.agents.observeGpgAgentSettings)
         }
     }
 
@@ -50,34 +50,34 @@ final class GpgAgentModel: SnapshotObserving {
     }
 
     func setGpgAgentApprovalWindow(optionId: String) {
-        core.setGpgAgentApprovalWindow(optionId: optionId)
+        core.agents.setGpgAgentApprovalWindow(optionId: optionId)
     }
 
     func setGpgAgentApprovalTimeout(optionId: String) {
-        core.setGpgAgentApprovalTimeout(optionId: optionId)
+        core.agents.setGpgAgentApprovalTimeout(optionId: optionId)
     }
 
     func setGpgAgentApprovalCachePolicy(optionId: String) {
-        core.setGpgAgentApprovalCachePolicy(optionId: optionId)
+        core.agents.setGpgAgentApprovalCachePolicy(optionId: optionId)
     }
 
     func setGpgAgentDisplayKeyNames(_ value: Bool) {
-        core.setGpgAgentDisplayKeyNames(value: value)
+        core.agents.setGpgAgentDisplayKeyNames(value: value)
     }
 
     func makeFiltersSession() -> AgentFiltersSession {
-        core.makeGpgAgentFiltersSession()
+        core.agents.makeGpgAgentFiltersSession()
     }
 
     func resolveGpgAgentRequest(id: String, approved: Bool) {
-        core.resolveGpgAgentRequest(id: id, approved: approved)
+        core.agents.resolveGpgAgentRequest(id: id, approved: approved)
     }
 
     func startGpgAgentHistoryObservation() {
         historyObservation.acquire {
             sharedSnapshotObservation(
                 \.historySubscription, into: \.gpgAgentHistory, empty: GpgAgentHistorySnapshot.companion.empty,
-                observe: core.observeGpgAgentHistory)
+                observe: core.agents.observeGpgAgentHistory)
         }
     }
 
@@ -86,5 +86,5 @@ final class GpgAgentModel: SnapshotObserving {
     }
 
     /// The history view obtains confirmation before invoking this action.
-    func clearGpgAgentHistory() { core.clearGpgAgentHistory() }
+    func clearGpgAgentHistory() { core.agents.clearGpgAgentHistory() }
 }

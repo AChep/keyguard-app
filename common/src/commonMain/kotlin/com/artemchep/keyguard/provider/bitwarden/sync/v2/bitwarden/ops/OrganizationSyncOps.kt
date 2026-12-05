@@ -1,12 +1,12 @@
 package com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.ops
 
+import com.artemchep.keyguard.common.service.text.Base64Service
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenOrganization
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.platform.recordException
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrCta
-import com.artemchep.keyguard.provider.bitwarden.crypto.encrypted
-import com.artemchep.keyguard.provider.bitwarden.crypto.transform
+import com.artemchep.keyguard.provider.bitwarden.codec.decode
+import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenKeyring
 import com.artemchep.keyguard.provider.bitwarden.entity.OrganizationEntity
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.EntitySyncOps
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.LocalUpdateEntry
@@ -25,12 +25,13 @@ import kotlin.time.Instant
  * those actions because organizations use [Instant.DISTANT_FUTURE]
  * as their revision date and are never locally modified.
  *
- * Decryption uses the user's key ([BitwardenCrKey.UserToken]).
+ * The key of an organization is the one the [keyring] unwrapped.
  */
 class OrganizationSyncOps(
     private val accountId: String,
     private val db: Database,
-    private val codec: BitwardenCrCta,
+    private val keyring: BitwardenKeyring,
+    private val base64Service: Base64Service,
 ) : EntitySyncOps<BitwardenOrganization, OrganizationEntity> {
     override suspend fun readLocal(localId: String): BitwardenOrganization? =
         db.organizationQueries
@@ -89,11 +90,12 @@ class OrganizationSyncOps(
 
     private fun decodeServerOrganization(server: OrganizationEntity): BitwardenOrganization =
         BitwardenOrganization
-            .encrypted(
+            .decode(
                 accountId = accountId,
                 entity = server,
+                keyring = keyring,
+                base64Service = base64Service,
             )
-            .transform(codec)
 
     private fun OrganizationEntity.toDecodingFailedService(now: Instant) =
         createDecodingFailedService(

@@ -1,9 +1,13 @@
 package com.artemchep.keyguard.di
 
+import com.artemchep.keyguard.build.BuildKonfig
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentFileStore
+import com.artemchep.keyguard.common.service.attachment.offline.impl.OfflineAttachmentFileStoreImpl
 import com.artemchep.keyguard.common.service.backup.BackupDiagnostics
 import com.artemchep.keyguard.common.service.backup.BackupRepository
 import com.artemchep.keyguard.common.service.backup.BackupRepositoryZipImpl
 import com.artemchep.keyguard.common.service.backup.BackupRunService
+import com.artemchep.keyguard.common.service.backup.GoogleDriveBackupObjectStoreFactory
 import com.artemchep.keyguard.common.service.backup.S3BackupObjectStoreFactory
 import com.artemchep.keyguard.common.service.credentialexchange.CxfExportService
 import com.artemchep.keyguard.common.service.credentialexchange.impl.CxfExportServiceImpl
@@ -17,6 +21,15 @@ import com.artemchep.keyguard.common.service.dragout.PreparedContentStore
 import com.artemchep.keyguard.common.service.download.DownloadTaskImpl
 import com.artemchep.keyguard.common.service.export.JsonExportService
 import com.artemchep.keyguard.common.service.export.impl.JsonExportServiceImpl
+import com.artemchep.keyguard.common.service.googledrive.GoogleDriveAuthService
+import com.artemchep.keyguard.common.service.googledrive.GoogleDriveAuthServiceImpl
+import com.artemchep.keyguard.common.service.googledrive.GoogleDriveClientFactory
+import com.artemchep.keyguard.common.service.googledrive.GoogleDrivePicker
+import com.artemchep.keyguard.common.service.googledrive.GoogleDrivePickerConfig
+import com.artemchep.keyguard.common.service.googledrive.GoogleDrivePickerImpl
+import com.artemchep.keyguard.common.service.googledrive.KtorGoogleDriveClientFactory
+import com.artemchep.keyguard.common.service.googledrive.identifyGoogleDriveUser
+import com.artemchep.keyguard.common.service.http.StorageHttpClient
 import com.artemchep.keyguard.common.service.imports.BackupImportService
 import com.artemchep.keyguard.common.service.imports.ImportService
 import com.artemchep.keyguard.common.service.imports.impl.ImportServiceImpl
@@ -34,7 +47,9 @@ import com.artemchep.keyguard.common.usecase.KeyCertificateExport
 import com.artemchep.keyguard.common.usecase.KeyPairExport
 import com.artemchep.keyguard.common.usecase.KeyPrivateExport
 import com.artemchep.keyguard.common.usecase.KeyPublicExport
+import com.artemchep.keyguard.common.usecase.ListGoogleDriveItems
 import com.artemchep.keyguard.common.usecase.ListS3Directory
+import com.artemchep.keyguard.common.usecase.PrepareGoogleDriveLocation
 import com.artemchep.keyguard.common.usecase.RemoveAttachment
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.common.usecase.impl.CheckS3ConnectionImpl
@@ -45,15 +60,19 @@ import com.artemchep.keyguard.common.usecase.impl.KeyCertificateExportImpl
 import com.artemchep.keyguard.common.usecase.impl.KeyPairExportImpl
 import com.artemchep.keyguard.common.usecase.impl.KeyPrivateExportImpl
 import com.artemchep.keyguard.common.usecase.impl.KeyPublicExportImpl
+import com.artemchep.keyguard.common.usecase.impl.ListGoogleDriveItemsImpl
 import com.artemchep.keyguard.common.usecase.impl.ListS3DirectoryImpl
+import com.artemchep.keyguard.common.usecase.impl.PrepareGoogleDriveLocationImpl
 import com.artemchep.keyguard.common.usecase.impl.RemoveAttachmentImpl
 import com.artemchep.keyguard.crypto.NativeSshKeyPkcs8Exporter
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.upload.impl.PendingUploadCoordinatorImpl
+import com.artemchep.keyguard.util.googledrive.KtorGoogleOAuthClient
 import org.koin.dsl.bind
 import org.koin.dsl.module
 import org.koin.dsl.onClose
 import org.koin.plugin.module.dsl.single
+import kotlin.time.Clock
 
 internal class ApplicationTransfersModule {
     val module = module {
@@ -76,9 +95,43 @@ internal class ApplicationTransfersModule {
 
         single<KtorWebDavClientFactory>() bind WebDavClientFactory::class
 
+        single<StorageHttpClient>()
+
         single<KtorS3ClientFactory>() bind S3ClientFactory::class
 
+        single<GoogleDriveAuthService> {
+            val httpClient = get<StorageHttpClient>()
+            GoogleDriveAuthServiceImpl(
+                tokenSource = get(),
+                oauthClient = lazy { KtorGoogleOAuthClient(httpClient.client) },
+                identify = { accessToken -> identifyGoogleDriveUser(httpClient.client, accessToken) },
+                cryptoGenerator = get(),
+                base64Service = get(),
+                clock = Clock.System,
+            )
+        }
+
+        single<KtorGoogleDriveClientFactory>() bind GoogleDriveClientFactory::class
+
+        single<GoogleDrivePicker> {
+            GoogleDrivePickerImpl(
+                authService = get(),
+                clientFactory = get(),
+                cryptoGenerator = get(),
+                config = GoogleDrivePickerConfig.of(
+                    apiKey = BuildKonfig.googleDrivePickerApiKey,
+                    appId = BuildKonfig.googleDrivePickerAppId,
+                ),
+            )
+        }
+
+        single<ListGoogleDriveItemsImpl>() bind ListGoogleDriveItems::class
+
+        single<PrepareGoogleDriveLocationImpl>() bind PrepareGoogleDriveLocation::class
+
         single<S3BackupObjectStoreFactory>()
+
+        single<GoogleDriveBackupObjectStoreFactory>()
 
         single<CheckS3ConnectionImpl>() bind CheckS3Connection::class
 
@@ -93,6 +146,8 @@ internal class ApplicationTransfersModule {
         single<RemoveAttachmentImpl>() bind RemoveAttachment::class
 
         single<PendingUploadCoordinatorImpl>() bind PendingUploadCoordinator::class
+
+        single<OfflineAttachmentFileStoreImpl>() bind OfflineAttachmentFileStore::class
 
         single<ImportServiceImpl>() bind ImportService::class
 

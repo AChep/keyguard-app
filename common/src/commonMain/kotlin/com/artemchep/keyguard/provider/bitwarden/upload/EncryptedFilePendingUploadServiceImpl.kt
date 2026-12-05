@@ -21,7 +21,7 @@ import com.artemchep.keyguard.util.io.atomic.AtomicPathComponent
 import com.artemchep.keyguard.util.io.atomic.AtomicWriteReceipt
 import com.artemchep.keyguard.util.io.atomic.SyncLevel
 import com.artemchep.keyguard.util.io.atomic.SynchronizationPolicy
-import com.artemchep.keyguard.util.io.lastModifiedMillis
+import com.artemchep.keyguard.util.io.isStaleAt
 import com.artemchep.keyguard.util.io.source
 import com.artemchep.keyguard.util.io.spool.buildSnapshot
 import com.artemchep.keyguard.util.io.toFileUriString
@@ -229,18 +229,6 @@ internal class EncryptedFilePendingUploadServiceImpl(
             .flatten()
             .forEach(deleteArtifact)
     }
-}
-
-/**
- * Treats an artifact whose timestamp cannot be read as not stale, so an
- * unreadable file is kept rather than deleted.
- */
-private fun LocalPath.isStaleAt(
-    olderThan: Instant,
-): Boolean {
-    val lastModifiedMillis = lastModifiedMillis()
-        ?: return false
-    return lastModifiedMillis <= olderThan.toEpochMilliseconds()
 }
 
 private fun uploadedMarkerPath(

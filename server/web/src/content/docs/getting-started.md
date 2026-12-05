@@ -38,7 +38,7 @@ your Bitwarden or KeePass password.
 2. Sign in to your Bitwarden account, or open your `.kdbx` file. Your items
    appear in the vault.
 
-For a self-hosted server, SSO, or a database on WebDAV or S3, see
+For a self-hosted server, SSO, or a database on WebDAV, S3 or Google Drive, see
 [Connect to a Bitwarden server](/docs/bitwarden/self-hosted/) or
 [KeePass databases](/docs/keepass/).
 

@@ -2,6 +2,7 @@ package com.artemchep.keyguard.common.service.backup
 
 import com.artemchep.keyguard.common.model.Password
 import com.artemchep.keyguard.common.service.file.FileAccessToken
+import com.artemchep.keyguard.crypto.PrivateTemporaryDirProvider
 import com.artemchep.keyguard.platform.appleBookmarkCreationOptions
 import com.artemchep.keyguard.platform.toSecurityScopedBookmarkToken
 import com.artemchep.keyguard.util.zip.createZipService
@@ -163,13 +164,14 @@ class AppleFolderBackupObjectStoreTest {
                         ignoreUnknownKeys = true
                     },
                     createZipService(),
+                    PrivateTemporaryDirProvider.Default,
                 )
                 val now = Instant.fromEpochMilliseconds(1234)
                 val metadata = repository.getOrCreateMetadata(store, password, { now }, { "repo-1" })
                 assertEquals(metadata, repository.getOrCreateMetadata(store, password, { now }, { "repo-2" }))
                 val index = BackupIndex(indexId = "index-1", generation = 1, updatedAt = now)
-                repository.writeIndex(store, password, index)
-                assertEquals(listOf(index), repository.readIndexes(store, password))
+                repository.writeIndex(store, metadata, password, index)
+                assertEquals(listOf(index), repository.readIndexes(store, metadata, password))
                 val blobPath = "blobs/ab/attachment.zip"
                 val bytes = ByteArray(128 * 1024 + 5) { (it % 251).toByte() }
                 repository.writeBlob(store, password, blobPath) { it.write(bytes) }

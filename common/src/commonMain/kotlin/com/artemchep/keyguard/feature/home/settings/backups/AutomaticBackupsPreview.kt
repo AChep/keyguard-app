@@ -133,6 +133,7 @@ internal fun automaticBackupsSetupPreviewState(data: BackupSetupData): Automatic
             onChange = { _: String -> }.takeIf { editable },
         ),
         filePickerIntentFlow = emptyFlow(),
+        isGoogleDriveAvailable = true,
         onStoreKindChange = {},
         onLocationClick = {}.takeIf { editable },
         onIncludeAttachmentsChange = { _: Boolean -> }.takeIf { editable },

@@ -65,7 +65,7 @@ final class CipherDetailSessionModelTests: XCTestCase {
         sources[1].onChange?(snapshot("same"))
         sources[1].onTotpChange?(totp("same"))
         try await settle()
-        XCTAssertNotNil(model.detail?.totp.state(cipherId: "same", rowId: "otp"))
+        XCTAssertNotNil(model.detail?.totp.state(itemId: "same", rowId: "otp"))
         oldActions { $0.invokeAction(id: "copy") }
         oldActions { $0.toggleFavorite() }
         XCTAssertTrue(sources[1].actions.isEmpty)
@@ -76,7 +76,7 @@ final class CipherDetailSessionModelTests: XCTestCase {
         try await settle()
         XCTAssertEqual(model.detail?.detail.cipherId, "same")
         XCTAssertEqual(model.detail?.totp.value?.cipherId, "same")
-        XCTAssertNil(model.detail?.totp.state(cipherId: "late", rowId: "otp"))
+        XCTAssertNil(model.detail?.totp.state(itemId: "late", rowId: "otp"))
         model.setTarget(nil)
         sources[1].onChange?(snapshot("late"))
         sources[1].onTotpChange?(totp("late"))

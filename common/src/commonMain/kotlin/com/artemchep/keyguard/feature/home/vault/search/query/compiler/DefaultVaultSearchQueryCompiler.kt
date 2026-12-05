@@ -2,7 +2,6 @@ package com.artemchep.keyguard.feature.home.vault.search.query.compiler
 
 import com.artemchep.keyguard.feature.home.vault.VaultRoute
 import com.artemchep.keyguard.feature.home.vault.search.engine.SearchTokenizer
-import com.artemchep.keyguard.feature.home.vault.search.engine.SearchTokenizerProfile
 import com.artemchep.keyguard.feature.home.vault.search.engine.SearchTokenization
 import com.artemchep.keyguard.feature.home.vault.search.engine.profile
 import com.artemchep.keyguard.feature.home.vault.search.query.VaultSearchQualifierCatalog
@@ -234,20 +233,10 @@ class DefaultVaultSearchQueryCompiler(
         value: QueryValueNode,
         field: VaultTextField,
     ): CompiledColdTextClause? {
-        val profile =
-            when (field) {
-                VaultTextField.Ssh,
-                VaultTextField.Gpg,
-                VaultTextField.Password,
-                VaultTextField.CardNumber,
-                -> SearchTokenizerProfile.SENSITIVE
-
-                else -> SearchTokenizerProfile.TEXT
-            }
         val tokenization =
             tokenizer.tokenize(
                 value = value.value,
-                profile = profile,
+                profile = field.profile(),
             ).forCompiledQuery()
         if (tokenization.terms.isEmpty()) {
             return null

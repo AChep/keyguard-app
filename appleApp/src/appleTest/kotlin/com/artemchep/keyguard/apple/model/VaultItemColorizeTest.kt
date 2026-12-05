@@ -35,7 +35,6 @@ class VaultItemColorizeTest {
                     ),
                 ),
             ),
-            notesText = null,
             leContext = LeContext(),
             actionHandlers = handlers,
         )
@@ -85,7 +84,6 @@ class VaultItemColorizeTest {
         val requested = mutableListOf<String>()
         suspend fun snapshot(revealed: Set<String>) = buildVaultItemSnapshots(
             items = listOf(secret, locked),
-            notesText = null,
             leContext = LeContext(),
             actionHandlers = mutableMapOf(),
             revealedIds = revealed,
@@ -113,7 +111,6 @@ class VaultItemColorizeTest {
 
     private suspend fun project(items: List<VaultViewItem>) = buildVaultItemSnapshots(
         items = items,
-        notesText = null,
         leContext = LeContext(),
         actionHandlers = mutableMapOf(),
     )

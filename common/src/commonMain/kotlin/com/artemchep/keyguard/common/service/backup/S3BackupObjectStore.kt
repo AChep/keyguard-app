@@ -7,8 +7,6 @@ import com.artemchep.keyguard.common.service.s3.requireConditionalWrites
 import com.artemchep.keyguard.common.service.s3.stripS3Prefix
 import com.artemchep.keyguard.common.service.s3.toS3ClientConfig
 import com.artemchep.keyguard.common.service.s3.toS3LocationOrNull
-import com.artemchep.keyguard.common.service.staging.SpoolLimits
-import com.artemchep.keyguard.common.service.staging.StagingPurpose
 import com.artemchep.keyguard.common.service.staging.StagingSpoolFactory
 import com.artemchep.keyguard.util.io.spool.copyTo
 import com.artemchep.keyguard.util.s3.S3ByteRange
@@ -18,7 +16,6 @@ import com.artemchep.keyguard.util.s3.S3Object
 import com.artemchep.keyguard.util.s3.S3WritePrecondition
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
-import kotlinx.io.IOException
 import kotlinx.io.Sink
 import kotlinx.io.Source
 import kotlinx.io.buffered
@@ -75,22 +72,7 @@ class S3BackupObjectStore internal constructor(
     ) {
         // A single PUT needs the length and a replayable body up front, so
         // the object is staged first.
-        val writer = stagingSpoolFactory.create(
-            purpose = StagingPurpose.BackupObjectUpload,
-            limits = SpoolLimits(
-                memoryBytes = MAX_IN_MEMORY_UPLOAD_BYTES,
-                maximumBytes = MAX_UPLOAD_BYTES,
-            ),
-            limitExceeded = { limit ->
-                IOException("Backup object exceeds the S3 single-upload limit of $limit bytes")
-            },
-        )
-        val snapshot = writer.use {
-            writer.sink().use { sink ->
-                write(sink)
-            }
-            writer.seal()
-        }
+        val snapshot = stagingSpoolFactory.stageBackupObject("S3 single-upload", write)
         snapshot.use {
             client.putObject(
                 key = joinS3Key(prefix, key.value),
@@ -217,12 +199,7 @@ class S3BackupObjectStore internal constructor(
     }.buffered()
 
     private companion object {
-        private const val MAX_IN_MEMORY_UPLOAD_BYTES = 8L * 1024L * 1024L
-
         private val CONDITIONAL_WRITES_TEST_PAYLOAD = "keyguard-object-store-test\n".encodeToByteArray()
-
-        /** The largest object a single S3 PUT may upload. */
-        private const val MAX_UPLOAD_BYTES = 5L * 1024L * 1024L * 1024L
     }
 }
 
@@ -252,6 +229,12 @@ private fun S3Exception.toBackupObjectStoreException(
 
     this is S3Exception.AuthenticationFailed -> BackupObjectStoreException.AuthenticationFailed(
         operation = operation,
+        cause = this,
+    )
+
+    this is S3Exception.InsufficientStorage -> BackupObjectStoreException.InsufficientStorage(
+        operation = operation,
+        key = key,
         cause = this,
     )
 

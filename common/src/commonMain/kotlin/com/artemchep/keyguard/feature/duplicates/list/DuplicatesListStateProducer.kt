@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import arrow.core.partially1
 import com.artemchep.keyguard.common.io.effectMap
 import com.artemchep.keyguard.common.io.launchIn
+import com.artemchep.keyguard.common.model.AccentColors
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.CipherFilterContext
 import com.artemchep.keyguard.common.model.DCollection
@@ -33,6 +34,7 @@ import com.artemchep.keyguard.common.usecase.GetProfiles
 import com.artemchep.keyguard.common.usecase.GetTotpCode
 import com.artemchep.keyguard.common.usecase.GetWebsiteIcons
 import com.artemchep.keyguard.common.usecase.filterHiddenProfiles
+import com.artemchep.keyguard.common.util.StringComparatorIgnoreCase
 import com.artemchep.keyguard.common.util.flow.persistingStateIn
 import com.artemchep.keyguard.feature.attachments.SelectableItemState
 import com.artemchep.keyguard.feature.attachments.SelectableItemStateRaw
@@ -43,6 +45,7 @@ import com.artemchep.keyguard.feature.generator.history.mapLatestScoped
 import com.artemchep.keyguard.feature.home.vault.add.hasGenericEditor
 import com.artemchep.keyguard.feature.home.vault.model.VaultItem2
 import com.artemchep.keyguard.feature.home.vault.screen.VaultViewRoute
+import com.artemchep.keyguard.feature.home.vault.screen.toVaultItemPresentation
 import com.artemchep.keyguard.feature.home.vault.screen.toVaultListItem
 import com.artemchep.keyguard.feature.home.vault.screen.verify
 import com.artemchep.keyguard.feature.home.vault.search.sort.AlphabeticalSort
@@ -77,6 +80,8 @@ import com.artemchep.keyguard.ui.icons.KeyguardFavourite
 import com.artemchep.keyguard.ui.icons.KeyguardFavouriteOutline
 import com.artemchep.keyguard.ui.icons.icon
 import com.artemchep.keyguard.ui.selection.SelectionHandle
+import com.artemchep.keyguard.ui.selection.SelectionItem
+import com.artemchep.keyguard.ui.selection.deselect
 import com.artemchep.keyguard.ui.selection.selectionHandle
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentSet
@@ -406,6 +411,8 @@ suspend fun RememberStateFlowScope.duplicatesListStateProducer(
         canWriteFlow = getCanWrite(),
         confirmationRouteFactory = confirmationRouteFactory,
         toolbox = cipherToolbox,
+        appIconsFlow = getAppIcons(),
+        websiteIconsFlow = getWebsiteIcons(),
     )
         .persistingStateIn(this, SharingStarted.WhileSubscribed())
 
@@ -476,6 +483,8 @@ fun RememberStateFlowScope.createCipherSelectionFlow(
     confirmationRouteFactory: ConfirmationRouteFactory,
     //
     toolbox: CipherToolbox,
+    appIconsFlow: Flow<Boolean>,
+    websiteIconsFlow: Flow<Boolean>,
 ) = selectionHandle.idsFlow.flatMapLatest { selectedCipherIds ->
     if (selectedCipherIds.isEmpty()) {
         return@flatMapLatest flowOf<Selection?>(null)
@@ -488,6 +497,8 @@ fun RememberStateFlowScope.createCipherSelectionFlow(
         canWriteFlow = canWriteFlow,
         confirmationRouteFactory = confirmationRouteFactory,
         toolbox = toolbox,
+        appIconsFlow = appIconsFlow,
+        websiteIconsFlow = websiteIconsFlow,
         selectedCipherIds = selectedCipherIds,
     )
 }
@@ -499,19 +510,21 @@ private fun RememberStateFlowScope.createCipherSelectionFlow(
     canWriteFlow: Flow<Boolean>,
     confirmationRouteFactory: ConfirmationRouteFactory,
     toolbox: CipherToolbox,
+    appIconsFlow: Flow<Boolean>,
+    websiteIconsFlow: Flow<Boolean>,
     selectedCipherIds: Set<String>,
 ) = combine(
     ciphersFlow,
     collectionsFlow,
     canWriteFlow,
-) { ciphers, collections, canWrite ->
+    appIconsFlow,
+    websiteIconsFlow,
+) { ciphers, collections, canWrite, appIcons, websiteIcons ->
     val selectedCiphers = ciphers
         .filter { it.id in selectedCipherIds }
     val existingSelectedCipherIds = selectedCiphers
         .mapTo(mutableSetOf()) { it.id }
-    if (existingSelectedCipherIds.size < selectedCipherIds.size) {
-        selectionHandle.setSelection(existingSelectedCipherIds)
-    }
+    selectionHandle.deselect(selectedCipherIds - existingSelectedCipherIds)
     if (selectedCiphers.isEmpty()) {
         return@combine null
     }
@@ -737,5 +750,37 @@ private fun RememberStateFlowScope.createCipherSelectionFlow(
         actions = actions.toPersistentList(),
         onClear = selectionHandle::clearSelection,
         selectedIds = existingSelectedCipherIds.toPersistentSet(),
+        items = {
+            selectedCiphers
+                .map { cipher ->
+                    cipher.toSelectionItem(
+                        appIcons = appIcons,
+                        websiteIcons = websiteIcons,
+                    )
+                }
+                .sortedWith(StringComparatorIgnoreCase { it.title })
+                .toPersistentList()
+        },
+        onDeselect = selectionHandle::deselect,
+    )
+}
+
+private fun DSecret.toSelectionItem(
+    appIcons: Boolean,
+    websiteIcons: Boolean,
+): SelectionItem {
+    val presentation = toVaultItemPresentation(
+        appIcons = appIcons,
+        websiteIcons = websiteIcons,
+    )
+    return SelectionItem(
+        key = id,
+        title = presentation.title.text,
+        text = presentation.text,
+        icon = presentation.icon,
+        accent = AccentColors(
+            light = accentLight,
+            dark = accentDark,
+        ),
     )
 }

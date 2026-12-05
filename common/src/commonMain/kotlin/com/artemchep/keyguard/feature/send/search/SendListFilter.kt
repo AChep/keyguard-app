@@ -17,7 +17,7 @@ import com.artemchep.keyguard.common.model.DSendFilter
 import com.artemchep.keyguard.common.model.DSendFilterPresence
 import com.artemchep.keyguard.common.model.displayName
 import com.artemchep.keyguard.common.model.existsIn
-import com.artemchep.keyguard.common.model.iconImageVector
+import com.artemchep.keyguard.ui.icons.iconImageVector
 import com.artemchep.keyguard.common.model.titleH
 import com.artemchep.keyguard.feature.home.vault.component.rememberSecretAccentColor
 import com.artemchep.keyguard.feature.navigation.state.PersistedStorage
@@ -26,7 +26,7 @@ import com.artemchep.keyguard.feature.send.search.filter.FilterSendHolder
 import com.artemchep.keyguard.feature.send.search.filter.SendFilterItem
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
-import com.artemchep.keyguard.ui.icons.AccentColors
+import com.artemchep.keyguard.common.model.AccentColors
 import com.artemchep.keyguard.ui.icons.IconBox
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -334,6 +334,9 @@ suspend fun <
         ),
         DSend.Type.File to createTypeFilterAction(
             type = DSend.Type.File,
+        ),
+        DSend.Type.Item to createTypeFilterAction(
+            type = DSend.Type.Item,
         ),
     )
 

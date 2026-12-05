@@ -5,6 +5,7 @@ enum class AttachmentPreviewKind {
     GpgKey,
     Image,
     Markdown,
+    Pem,
     Table,
     Text,
 }

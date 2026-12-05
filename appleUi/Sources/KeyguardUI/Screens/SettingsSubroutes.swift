@@ -20,6 +20,7 @@ private func poweredByFooter(_ provider: String, url: String) -> Text {
 }
 
 struct SettingsSubroute: View {
+    @Environment(SessionFactory.self) private var sessions
     let item: SettingsItemSnapshot
 
     var body: some View {
@@ -27,10 +28,12 @@ struct SettingsSubroute: View {
         case "subscription": SubscriptionsSettingsView(title: item.title)
         case "autofill": AutofillSettingsView(item: item)
         case "automatic_backups": AutomaticBackupsSettingsView(item: item)
+        case "app_link": AppLinkSettingsView(title: item.title, sessions: sessions)
         case "security": SecuritySettingsView(item: item)
         case "developer": DeveloperSettingsView(item: item)
         case "watchtower": WatchtowerSettingsView(item: item)
         case "display": DisplaySettingsView(item: item)
+        case "behavior": BehaviorSettingsView(item: item)
         case "debug": DebugSettingsView(item: item)
         case "about": AboutSettingsView(item: item)
         default: SettingsPlaceholder(item: item)
@@ -38,42 +41,52 @@ struct SettingsSubroute: View {
     }
 }
 
-// MARK: - General (macOS-only: launch-at-login + menu-bar mode)
+// MARK: - Behavior
 
-#if os(macOS)
-struct GeneralSettingsView: View {
+struct BehaviorSettingsView: View {
+    @Environment(AppPreferencesModel.self) private var preferencesModel
+    #if os(macOS)
     @Environment(LaunchAtLoginModel.self) private var launchAtLoginModel
     @AppStorage(DockIconMode.menuBarOnlyKey) private var menuBarOnly = false
+    #endif
+    let item: SettingsItemSnapshot
 
+    private var s: AppearanceSettingsSnapshot { preferencesModel.appearanceSettings }
+
+    #if os(macOS)
     private var launch: LaunchAtLoginSnapshot { launchAtLoginModel.launchAtLogin }
+    #endif
 
-    private var launchBinding: Binding<Bool> {
+    private func boolBinding(
+        _ get: @escaping @MainActor @Sendable () -> Bool,
+        _ set: @escaping @MainActor @Sendable (Bool) -> Void
+    ) -> Binding<Bool> {
         Binding(
-            get: { launch.enabled },
-            set: { launchAtLoginModel.setLaunchAtLogin($0) }
+            get: { get() },
+            set: { value in set(value) }
         )
     }
 
     var body: some View {
-        SettingsForm {
-            Section(L10n.settingsStartupHeaderTitle) {
-                Toggle(L10n.prefItemLaunchAtLoginTitle, isOn: launchBinding)
-                    .disabled(!launch.available)
-                    .settingsSearchTarget(.launchAtLogin)
-                if launch.requiresApproval {
-                    HStack(spacing: 8) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.yellow)
-                        Text(L10n.prefItemLaunchAtLoginApprovalNote)
+        SettingsForm(ready: s.loaded) {
+            #if os(macOS)
+            if launch.shown {
+                Section(L10n.settingsStartupHeaderTitle) {
+                    LaunchAtLoginRows(searchTarget: .launchAtLogin)
+                    // The preference only applies to a launch at login.
+                    if launch.enabled {
+                        Toggle(
+                            L10n.prefItemStartInBackgroundTitle,
+                            isOn: Binding(
+                                get: { preferencesModel.appPreferences.startInBackground },
+                                set: { preferencesModel.setStartInBackground($0) }
+                            )
+                        )
+                        .settingsSearchTarget(.startInBackground)
+                        Text(L10n.prefItemStartInBackgroundText)
                             .font(.callout)
                             .foregroundStyle(.secondary)
-                        Button(L10n.openAction) { launchAtLoginModel.openLoginItemsSettings() }
-                            .buttonStyle(.link)
                     }
-                } else if !launch.available {
-                    Text(L10n.prefItemLaunchAtLoginUnavailableText)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
                 }
             }
             Section(L10n.settingsMenuBarHeaderTitle) {
@@ -83,12 +96,109 @@ struct GeneralSettingsView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
+            #endif
+            Section(L10n.settingsExperienceHeaderTitle) {
+                #if os(iOS)
+                Toggle(
+                    L10n.prefItemOpenLinksInExternalBrowserTitle,
+                    isOn: boolBinding({ s.useExternalBrowser }, { preferencesModel.setUseExternalBrowser($0) })
+                )
+                .disabled(!s.loaded)
+                .settingsSearchTarget(.externalBrowser)
+                Toggle(
+                    L10n.prefItemKeepScreenOnTitle,
+                    isOn: boolBinding({ s.keepScreenOn }, { preferencesModel.setKeepScreenOn($0) })
+                )
+                .disabled(!s.loaded)
+                .settingsSearchTarget(.keepAwake)
+                #else
+                Toggle(
+                    L10n.prefItemMinimizeOnCopyTitle,
+                    isOn: boolBinding({ s.minimizeOnCopy }, { preferencesModel.setMinimizeOnCopy($0) })
+                )
+                .settingsSearchTarget(.minimize)
+                Toggle(
+                    L10n.prefItemCloseToMenuBarTitle,
+                    isOn: boolBinding({ s.closeToTray }, { preferencesModel.setCloseToTray($0) })
+                )
+                .settingsSearchTarget(.closeToTray)
+                #endif
+            }
         }
-        .navigationTitle(L10n.settingsGeneralHeaderTitle)
+        .navigationTitle(item.title)
+        .observing(
+            start: { preferencesModel.startAppearanceSettingsObservation() },
+            stop: { preferencesModel.stopAppearanceSettingsObservation() }
+        )
+        #if os(macOS)
         .observing(
             start: { launchAtLoginModel.startLaunchAtLoginObservation() },
             stop: { launchAtLoginModel.stopLaunchAtLoginObservation() }
         )
+        #endif
+    }
+}
+
+#if os(macOS)
+/// The launch-at-login toggle, its status message and its recovery actions.
+/// The host observes `LaunchAtLoginModel`.
+struct LaunchAtLoginRows: View {
+    @Environment(LaunchAtLoginModel.self) private var launchAtLoginModel
+    /// Only Behavior › Startup anchors the search target, so search keeps one destination.
+    var searchTarget: SettingsSearchTarget?
+
+    private var launch: LaunchAtLoginSnapshot { launchAtLoginModel.launchAtLogin }
+
+    var body: some View {
+        if let searchTarget {
+            toggle.settingsSearchTarget(searchTarget)
+        } else {
+            toggle
+        }
+        if let message = launch.message {
+            HStack(spacing: 8) {
+                if launch.requiresApproval {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.yellow)
+                }
+                Text(message)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        if launch.failed {
+            Button(L10n.retry) { launchAtLoginModel.refresh() }
+                .disabled(launch.busy)
+        }
+        if launch.canOpenSettings {
+            Button(L10n.prefItemLaunchAtLoginOpenSettings) { launchAtLoginModel.openLoginItemsSettings() }
+                .disabled(launch.busy)
+        }
+    }
+
+    private var toggle: some View {
+        Toggle(
+            L10n.prefItemLaunchAtLoginTitle,
+            isOn: Binding(
+                get: { launch.enabled },
+                set: { launchAtLoginModel.setLaunchAtLogin($0) }
+            )
+        )
+        .disabled(!launch.available || launch.busy)
+    }
+}
+
+/// The Startup section the agent settings screens show above their request log.
+struct LaunchAtLoginSection: View {
+    @Environment(LaunchAtLoginModel.self) private var launchAtLoginModel
+
+    var body: some View {
+        // A hidden section never appears, so the host screen observes the model.
+        if launchAtLoginModel.launchAtLogin.shown {
+            Section(L10n.settingsStartupHeaderTitle) {
+                LaunchAtLoginRows()
+            }
+        }
     }
 }
 #endif
@@ -166,6 +276,7 @@ struct SecuritySettingsView: View {
     let item: SettingsItemSnapshot
 
     @State private var changingPassword = false
+    @State private var changingKdf = false
     @State private var choosingYubiKeySlot = false
     /// Set to the chosen slot once we've probed it and found it already
     /// configured, which presents the "use existing vs overwrite" dialog.
@@ -201,7 +312,7 @@ struct SecuritySettingsView: View {
                     )
                     .settingsSearchTarget(.biometric)
                     if s.biometricUnlockEnabled {
-                        durationPicker(
+                        optionPicker(
                             L10n.prefItemBiometricUnlockTimeoutTitle,
                             options: s.biometricTimeoutOptions,
                             currentTitle: s.biometricTimeoutTitle,
@@ -255,7 +366,7 @@ struct SecuritySettingsView: View {
                     isOn: boolBinding({ s.vaultPersist }, { securityModel.setVaultPersist($0) })
                 )
                 .settingsSearchTarget(.persist)
-                durationPicker(
+                optionPicker(
                     L10n.prefItemVaultLockTimeoutTitle,
                     options: s.lockTimeoutOptions,
                     currentTitle: s.lockTimeoutTitle,
@@ -284,7 +395,7 @@ struct SecuritySettingsView: View {
                 }
             }
             Section(L10n.settingsClipboardHeaderTitle) {
-                durationPicker(
+                optionPicker(
                     L10n.prefItemClipboardAutoClearTitle,
                     options: s.clipboardAutoClearOptions,
                     currentTitle: s.clipboardAutoClearTitle,
@@ -293,6 +404,13 @@ struct SecuritySettingsView: View {
                 .settingsSearchTarget(.clipboard)
             }
             Section {
+                optionPicker(
+                    L10n.prefItemGeneratorHistoryRetentionTitle,
+                    options: s.generatorHistoryRetentionOptions,
+                    currentTitle: s.generatorHistoryRetentionTitle,
+                    set: { securityModel.setGeneratorHistoryRetention($0) }
+                )
+                .settingsSearchTarget(.generatorHistoryRetention)
                 Toggle(
                     L10n.prefItemConcealFieldsTitle,
                     isOn: boolBinding({ s.conceal }, { securityModel.setConcealFields($0) })
@@ -310,6 +428,8 @@ struct SecuritySettingsView: View {
             Section(L10n.password) {
                 Button(L10n.prefItemChangeMasterPasswordAction) { changingPassword = true }
                     .settingsSearchTarget(.changePassword)
+                masterKdfRow
+                    .settingsSearchTarget(.masterKdf)
             }
         }
         .navigationTitle(item.title)
@@ -319,6 +439,9 @@ struct SecuritySettingsView: View {
         )
         .sheet(isPresented: $changingPassword) {
             ChangePasswordSheet(makeSession: sessions.makeChangePasswordSession)
+        }
+        .sheet(isPresented: $changingKdf) {
+            ChangeKdfSheet(makeSession: sessions.makeChangeKdfSession)
         }
         .confirmationDialog(
             L10n.yubikeySlotPickerTitle,
@@ -353,6 +476,18 @@ struct SecuritySettingsView: View {
         }
     }
 
+    /// Opens the key derivation editor; the summary names the current key derivation.
+    private var masterKdfRow: some View {
+        SheetEditRow(title: L10n.masterkdfTitle, action: { changingKdf = true }) {
+            if let summary = s.masterKdfSummary {
+                Text(summary)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityValue(s.masterKdfSummary ?? "")
+    }
+
     private func beginYubiKeyEnroll(slot: Int) {
         Task {
             let configured = await securityModel.inspectYubiKeySlot(slot)
@@ -364,40 +499,13 @@ struct SecuritySettingsView: View {
             }
         }
     }
-
-    @ViewBuilder
-    private func durationPicker(
-        _ title: String,
-        options: [SettingOptionSnapshot],
-        currentTitle: String,
-        set: @escaping (String) -> Void
-    ) -> some View {
-        if options.isEmpty {
-            HStack {
-                Text(title)
-                Spacer()
-                Text(currentTitle).foregroundStyle(.secondary)
-            }
-        } else {
-            Picker(
-                title,
-                selection: Binding(
-                    get: { options.first(where: { $0.selected })?.id ?? options.first?.id ?? "" },
-                    set: { set($0) }
-                )
-            ) {
-                ForEach(options, id: \.id) { option in
-                    Text(option.title).tag(option.id)
-                }
-            }
-        }
-    }
 }
 
 struct DeveloperSettingsView: View {
     @Environment(SshAgentModel.self) private var sshAgentModel
     #if os(macOS)
     @Environment(GpgAgentModel.self) private var gpgAgentModel
+    @Environment(LaunchAtLoginModel.self) private var launchAtLoginModel
     @Environment(SessionFactory.self) private var sessions
     @State private var cli = FormPresentation<CliModel>(stop: { $0.close() })
     #endif
@@ -441,15 +549,28 @@ struct DeveloperSettingsView: View {
             if cli.model?.snapshot?.path != nil {
                 Section(L10n.cliTitle) {
                     // Search reveals the row that opens the page with the request log.
-                    NavigationLink(L10n.cliTitle) { CliScreen() }
+                    NavigationLink(L10n.cliTitle) { CliScreen().reservesNavigationOverflowBarSpace() }
                         .settingsSearchTarget(.cliHistory)
                     Text(L10n.cliNote).foregroundStyle(.secondary)
                 }
             }
             Section(L10n.environmentsTitle) {
-                NavigationLink(L10n.environmentsTitle) { EnvironmentsScreen() }
+                NavigationLink(L10n.environmentsTitle) { EnvironmentsScreen().reservesNavigationOverflowBarSpace() }
                     .settingsSearchTarget(.envHistory)
                 Text(L10n.environmentsDescription).foregroundStyle(.secondary)
+            }
+            Section {
+                optionPicker(
+                    L10n.prefItemAgentHistoryRetentionTitle,
+                    options: s.historyRetentionOptions,
+                    currentTitle: s.historyRetentionTitle,
+                    set: { sshAgentModel.setAgentHistoryRetention(optionId: $0) }
+                )
+                .settingsSearchTarget(.agentHistoryRetention)
+            } header: {
+                Text(L10n.prefItemAgentHistoryTitle)
+            } footer: {
+                Text(L10n.prefItemAgentHistoryRetentionNote)
             }
             #else
             Section(L10n.agentTitle(L10n.protocolSsh)) {
@@ -466,11 +587,13 @@ struct DeveloperSettingsView: View {
                 sshAgentModel.startSshAgentObservation()
                 gpgAgentModel.startGpgAgentObservation()
                 gpgAgentModel.startGpgAgentSettingsObservation()
+                launchAtLoginModel.startLaunchAtLoginObservation()
                 cli.start(makeModel: sessions.makeCliModel)
             },
             stop: {
                 sshAgentModel.stopSshAgentSettingsObservation()
                 gpgAgentModel.stopGpgAgentSettingsObservation()
+                launchAtLoginModel.stopLaunchAtLoginObservation()
                 cli.close()
             }
         )
@@ -557,14 +680,14 @@ struct DeveloperSettingsView: View {
     @ViewBuilder
     private var approvalsSection: some View {
         Section {
-            durationPicker(
+            optionPicker(
                 L10n.prefItemAgentApprovalWindowTitle,
                 options: s.approvalWindowOptions,
                 currentTitle: s.approvalWindowTitle,
                 set: { sshAgentModel.setSshAgentApprovalWindow(optionId: $0) }
             )
             .settingsSearchTarget(.sshApproval)
-            durationPicker(
+            optionPicker(
                 L10n.prefItemAgentApprovalTimeoutTitle,
                 options: s.approvalTimeoutOptions,
                 currentTitle: s.approvalTimeoutTitle,
@@ -578,6 +701,7 @@ struct DeveloperSettingsView: View {
         }
     }
 
+    #if os(macOS)
     @ViewBuilder
     private var keysSection: some View {
         // Display-key-names toggle in its own section so its explanation renders as
@@ -612,6 +736,9 @@ struct DeveloperSettingsView: View {
                 }
             }
             .settingsSearchTarget(.sshFilters)
+        }
+        LaunchAtLoginSection()
+        Section {
             Button {
                 dialog = .history
             } label: {
@@ -620,34 +747,7 @@ struct DeveloperSettingsView: View {
             .settingsSearchTarget(.sshHistory)
         }
     }
-
-    @ViewBuilder
-    private func durationPicker(
-        _ title: String,
-        options: [SettingOptionSnapshot],
-        currentTitle: String,
-        set: @escaping (String) -> Void
-    ) -> some View {
-        if options.isEmpty {
-            HStack {
-                Text(title)
-                Spacer()
-                Text(currentTitle).foregroundStyle(.secondary)
-            }
-        } else {
-            Picker(
-                title,
-                selection: Binding(
-                    get: { options.first(where: { $0.selected })?.id ?? options.first?.id ?? "" },
-                    set: { set($0) }
-                )
-            ) {
-                ForEach(options, id: \.id) { option in
-                    Text(option.title).tag(option.id)
-                }
-            }
-        }
-    }
+    #endif
 }
 
 struct WatchtowerSettingsView: View {
@@ -726,40 +826,21 @@ struct WatchtowerSettingsView: View {
         }
     }
 
-    @ViewBuilder
     private var hibpTokenRow: some View {
-        Button {
-            editingToken = true
-        } label: {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(L10n.apiKey)
-                        .foregroundStyle(.primary)
-                    if let token = s.hibpApiToken, !token.isEmpty {
-                        HStack(spacing: 6) {
-                            Text(Self.maskedToken(token))
-                                .font(.caption.monospaced())
-                                .foregroundStyle(.secondary)
-                            hibpStatusBadge
-                        }
-                    } else {
-                        Text(L10n.prefItemHibpApiTokenNote)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
+        SheetEditRow(title: L10n.apiKey, action: { editingToken = true }) {
+            if let token = s.hibpApiToken, !token.isEmpty {
+                HStack(spacing: 6) {
+                    Text(Self.maskedToken(token))
+                        .font(.caption.monospaced())
+                        .foregroundStyle(.secondary)
+                    hibpStatusBadge
                 }
-                Spacer()
-                // The row opens a sheet (not a push), so a navigation chevron would
-                // mislead (and chevron.right points the wrong way in RTL). A pencil
-                // glyph signals an editable value and is direction-neutral.
-                Image(systemName: "pencil")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.tertiary)
+            } else {
+                Text(L10n.prefItemHibpApiTokenNote)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(L10n.apiKey)
         .accessibilityHint(L10n.prefItemHibpApiTokenNote)
     }
 
@@ -892,6 +973,7 @@ struct DisplaySettingsView: View {
             Section(L10n.settingsNavigationHeaderTitle) {
                 NavigationLink {
                     NavigationItemsSettingsView()
+                        .reservesNavigationOverflowBarSpace()
                 } label: {
                     Label(L10n.settingsNavigationItemsHeaderTitle, systemImage: "list.bullet.rectangle")
                 }
@@ -919,33 +1001,6 @@ struct DisplaySettingsView: View {
                 )
                 .settingsSearchTarget(.gravatar)
             }
-            Section(L10n.settingsExperienceHeaderTitle) {
-                #if os(iOS)
-                Toggle(
-                    L10n.prefItemOpenLinksInExternalBrowserTitle,
-                    isOn: boolBinding({ s.useExternalBrowser }, { preferencesModel.setUseExternalBrowser($0) })
-                )
-                .disabled(!s.loaded)
-                .settingsSearchTarget(.externalBrowser)
-                Toggle(
-                    L10n.prefItemKeepScreenOnTitle,
-                    isOn: boolBinding({ s.keepScreenOn }, { preferencesModel.setKeepScreenOn($0) })
-                )
-                .disabled(!s.loaded)
-                .settingsSearchTarget(.keepAwake)
-                #else
-                Toggle(
-                    L10n.prefItemMinimizeOnCopyTitle,
-                    isOn: boolBinding({ s.minimizeOnCopy }, { preferencesModel.setMinimizeOnCopy($0) })
-                )
-                .settingsSearchTarget(.minimize)
-                Toggle(
-                    L10n.prefItemCloseToMenuBarTitle,
-                    isOn: boolBinding({ s.closeToTray }, { preferencesModel.setCloseToTray($0) })
-                )
-                .settingsSearchTarget(.closeToTray)
-                #endif
-            }
         }
         .navigationTitle(item.title)
         .observing(
@@ -956,9 +1011,13 @@ struct DisplaySettingsView: View {
 }
 
 /// Forwards the chosen opaque option id; falls back to a static row until the options have loaded.
+///
+/// A stored value that is none of the options shows as an extra `currentTitle` row,
+/// so it does not show as the first option. Picking that row does nothing.
+/// With an empty `currentTitle` the picker shows the first option instead.
 @MainActor
 @ViewBuilder
-private func optionPicker(
+func optionPicker(
     _ title: String,
     options: [SettingOptionSnapshot],
     currentTitle: String,
@@ -971,15 +1030,23 @@ private func optionPicker(
             Text(currentTitle).foregroundStyle(.secondary)
         }
     } else {
+        let selectedId = options.first(where: { $0.selected })?.id
+        let showsCurrent = selectedId == nil && !currentTitle.isEmpty
+        // The `nil` tag is the extra row of the current value.
         Picker(
             title,
-            selection: Binding(
-                get: { options.first(where: { $0.selected })?.id ?? options.first?.id ?? "" },
-                set: { set($0) }
+            selection: Binding<String?>(
+                get: { selectedId ?? (showsCurrent ? nil : options.first?.id) },
+                set: { id in
+                    if let id { set(id) }
+                }
             )
         ) {
+            if showsCurrent {
+                Text(currentTitle).tag(String?.none)
+            }
             ForEach(options, id: \.id) { option in
-                Text(option.title).tag(option.id)
+                Text(option.title).tag(String?.some(option.id))
             }
         }
     }

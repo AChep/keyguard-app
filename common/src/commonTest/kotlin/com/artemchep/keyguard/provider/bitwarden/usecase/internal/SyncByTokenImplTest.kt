@@ -2,6 +2,7 @@ package com.artemchep.keyguard.provider.bitwarden.usecase.internal
 
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentReconciler
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenToken
 import com.artemchep.keyguard.core.store.bitwarden.KeePassToken
 import com.artemchep.keyguard.core.store.bitwarden.ServiceToken
@@ -9,6 +10,7 @@ import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadGarbageColl
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
@@ -187,10 +189,12 @@ class SyncByTokenImplTest {
     fun `successful sync sweeps pending uploads for that account`() = runTest {
         val delegate = ControlledSync()
         val garbageCollector = RecordingPendingUploadGarbageCollector()
+        val offlineAttachments = RecordingOfflineAttachmentReconciler()
         val sync = syncByToken(
             delegate = delegate,
             syncScope = this,
             pendingUploadGarbageCollector = garbageCollector,
+            offlineAttachmentReconciler = offlineAttachments,
         )
         val job = async {
             sync(keePassToken(id = "keepass-account")).bind()
@@ -202,16 +206,20 @@ class SyncByTokenImplTest {
         job.await()
 
         assertEquals(listOf("keepass-account"), garbageCollector.accountIds)
+        // A sync makes the failed offline copies of its account retryable again.
+        assertEquals(listOf<Pair<String?, Boolean>>("keepass-account" to true), offlineAttachments.reconciles)
     }
 
     @Test
     fun `failed sync does not sweep pending uploads`() = runTest {
         val delegate = ControlledSync()
         val garbageCollector = RecordingPendingUploadGarbageCollector()
+        val offlineAttachments = RecordingOfflineAttachmentReconciler()
         val sync = syncByToken(
             delegate = delegate,
             syncScope = this,
             pendingUploadGarbageCollector = garbageCollector,
+            offlineAttachmentReconciler = offlineAttachments,
         )
         val job = async {
             runCatching {
@@ -225,6 +233,7 @@ class SyncByTokenImplTest {
         assertTrue(job.await().isFailure)
 
         assertTrue(garbageCollector.accountIds.isEmpty())
+        assertTrue(offlineAttachments.reconciles.isEmpty())
     }
 
     private fun syncByToken(
@@ -232,6 +241,8 @@ class SyncByTokenImplTest {
         syncScope: CoroutineScope,
         pendingUploadGarbageCollector: PendingUploadGarbageCollector =
             RecordingPendingUploadGarbageCollector(),
+        offlineAttachmentReconciler: OfflineAttachmentReconciler =
+            RecordingOfflineAttachmentReconciler(),
     ) = SyncByTokenImpl(
         syncByBitwardenToken =
             object : SyncByBitwardenToken {
@@ -242,6 +253,7 @@ class SyncByTokenImplTest {
                 override fun invoke(user: KeePassToken): IO<Unit> = delegate.sync(user)
             },
         pendingUploadGarbageCollector = pendingUploadGarbageCollector,
+        offlineAttachmentReconciler = offlineAttachmentReconciler,
         syncScope = syncScope,
     )
 
@@ -264,6 +276,25 @@ class SyncByTokenImplTest {
         val token: ServiceToken,
         val result: CompletableDeferred<Unit> = CompletableDeferred(),
     )
+
+    private class RecordingOfflineAttachmentReconciler : OfflineAttachmentReconciler {
+        val reconciles = mutableListOf<Pair<String?, Boolean>>()
+
+        override fun launch(
+            scope: CoroutineScope,
+        ): Job = error("Not used by this test")
+
+        override fun reconcile(
+            accountId: String?,
+            resetAttempts: Boolean,
+        ): IO<Unit> = {
+            reconciles += accountId to resetAttempts
+        }
+
+        override fun purge(
+            accountId: String,
+        ): IO<Unit> = error("Not used by this test")
+    }
 
     private class RecordingPendingUploadGarbageCollector : PendingUploadGarbageCollector {
         val accountIds = mutableListOf<String>()

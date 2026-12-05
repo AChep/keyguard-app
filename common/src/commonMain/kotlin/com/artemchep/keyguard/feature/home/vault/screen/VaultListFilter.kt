@@ -28,7 +28,7 @@ import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.DTag
 import com.artemchep.keyguard.common.model.displayName
 import com.artemchep.keyguard.common.model.existsIn
-import com.artemchep.keyguard.common.model.iconImageVector
+import com.artemchep.keyguard.ui.icons.iconImageVector
 import com.artemchep.keyguard.common.model.titleH
 import com.artemchep.keyguard.common.service.filter.AddCipherFilter
 import com.artemchep.keyguard.common.service.filter.GetCipherFilters
@@ -49,7 +49,7 @@ import com.artemchep.keyguard.feature.navigation.state.translate
 import com.artemchep.keyguard.feature.search.filter.model.FilterItemModel
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
-import com.artemchep.keyguard.ui.icons.AccentColors
+import com.artemchep.keyguard.common.model.AccentColors
 import com.artemchep.keyguard.ui.icons.IconBox
 import com.artemchep.keyguard.ui.icons.KeyguardAuthReprompt
 import com.artemchep.keyguard.ui.icons.KeyguardCipherFilter
@@ -69,6 +69,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
+import com.artemchep.keyguard.ui.icons.imageVector
 
 private fun <T, R> mapCiphers(
     flow: Flow<List<T>>,
@@ -987,6 +988,15 @@ suspend fun <
         DSecret.Type.SshKey to createTypeFilterAction(
             type = DSecret.Type.SshKey,
         ),
+        DSecret.Type.BankAccount to createTypeFilterAction(
+            type = DSecret.Type.BankAccount,
+        ),
+        DSecret.Type.DriversLicense to createTypeFilterAction(
+            type = DSecret.Type.DriversLicense,
+        ),
+        DSecret.Type.Passport to createTypeFilterAction(
+            type = DSecret.Type.Passport,
+        ),
         DSecret.Type.GpgKey to createTypeFilterAction(
             type = DSecret.Type.GpgKey,
         ),
@@ -1230,7 +1240,7 @@ suspend fun <
             ),
             filterSectionId = "${FilterSection.MISC.id}.otp",
             title = translate(DFilter.ByOtp.content.title),
-            icon = DFilter.ByOtp.content.icon,
+            icon = DFilter.ByOtp.content.icon?.imageVector(),
         ),
         createListFilterAction(
             sectionId = FilterSection.MISC.id,
@@ -1239,7 +1249,7 @@ suspend fun <
             ),
             filterSectionId = "${FilterSection.MISC.id}.attachments",
             title = translate(DFilter.ByAttachments.content.title),
-            icon = DFilter.ByAttachments.content.icon,
+            icon = DFilter.ByAttachments.content.icon?.imageVector(),
         ),
         createListFilterAction(
             sectionId = FilterSection.MISC.id,
@@ -1248,7 +1258,7 @@ suspend fun <
             ),
             filterSectionId = "${FilterSection.MISC.id}.passkeys",
             title = translate(DFilter.ByPasskeys.content.title),
-            icon = DFilter.ByPasskeys.content.icon,
+            icon = DFilter.ByPasskeys.content.icon?.imageVector(),
         ),
         createListFilterAction(
             sectionId = FilterSection.MISC.id,
@@ -1329,7 +1339,7 @@ suspend fun <
                         ),
                         leading = filter.icon
                             ?.let {
-                                iconSmall(it)
+                                iconSmall(it.imageVector())
                             },
                         title = filter.name,
                         text = null,

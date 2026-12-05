@@ -80,7 +80,7 @@ class KeyguardTypesImportTest {
     }
 
     @Test
-    fun `an environment the vault would not write is counted, not imported`() = runTest {
+    fun `an environment the vault would not write is counted not imported`() = runTest {
         val plan = importExport(
             environmentSecret("Newer", EnvironmentPayload.Unsupported("""{"version": 2, "variables": []}""")),
             environmentSecret("Invalid", environmentPayload(definitionOf(LITERAL, LITERAL))),

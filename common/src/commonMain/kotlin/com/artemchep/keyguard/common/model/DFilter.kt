@@ -1,60 +1,33 @@
 package com.artemchep.keyguard.common.model
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Key
-import androidx.compose.material.icons.outlined.Password
-import androidx.compose.material.icons.outlined.Star
-import androidx.compose.ui.graphics.vector.ImageVector
 import arrow.core.Either
 import arrow.core.getOrElse
 import arrow.core.partially1
 import com.artemchep.keyguard.common.io.attempt
 import com.artemchep.keyguard.common.io.bind
-import com.artemchep.keyguard.common.io.handleError
 import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.io.map
 import com.artemchep.keyguard.common.io.measure
 import com.artemchep.keyguard.common.service.tld.TldService
 import com.artemchep.keyguard.common.usecase.CheckPasswordSetLeak
-import com.artemchep.keyguard.common.usecase.CipherBreachCheck
 import com.artemchep.keyguard.common.usecase.CipherExpiringCheck
 import com.artemchep.keyguard.common.usecase.CipherIncompleteCheck
 import com.artemchep.keyguard.common.usecase.CipherSshKeyWeakCheck
 import com.artemchep.keyguard.common.usecase.CipherUnsecureUrlCheck
 import com.artemchep.keyguard.common.usecase.CipherUrlBroadCheck
 import com.artemchep.keyguard.common.usecase.CipherUrlDuplicateCheck
-import com.artemchep.keyguard.common.usecase.GetAutofillDefaultMatchDetection
-import com.artemchep.keyguard.common.usecase.GetBreaches
 import com.artemchep.keyguard.common.usecase.GetPasskeys
 import com.artemchep.keyguard.common.usecase.GetTwoFa
 import com.artemchep.keyguard.common.usecase.GetWatchtowerAlerts
+import com.artemchep.keyguard.common.usecase.findBreachedCipherIds
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerInactivePasskey
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerInactiveTfa
 import com.artemchep.keyguard.core.store.bitwarden.exists
 import com.artemchep.keyguard.feature.crashlytics.crashlyticsTap
 import com.artemchep.keyguard.feature.home.vault.component.obscurePassword
 import com.artemchep.keyguard.feature.localization.TextHolder
-import com.artemchep.keyguard.provider.bitwarden.entity.HibpBreachGroup
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
-import com.artemchep.keyguard.ui.icons.KeyguardAttachment
-import com.artemchep.keyguard.ui.icons.KeyguardAuthReprompt
-import com.artemchep.keyguard.ui.icons.KeyguardBroadWebsites
-import com.artemchep.keyguard.ui.icons.KeyguardDuplicateWebsites
-import com.artemchep.keyguard.ui.icons.KeyguardExpiringItems
-import com.artemchep.keyguard.ui.icons.KeyguardFailedItems
-import com.artemchep.keyguard.ui.icons.KeyguardIgnoredAlerts
-import com.artemchep.keyguard.ui.icons.KeyguardIncompleteItems
-import com.artemchep.keyguard.ui.icons.KeyguardPasskey
-import com.artemchep.keyguard.ui.icons.KeyguardPendingSyncItems
-import com.artemchep.keyguard.ui.icons.KeyguardPwnedPassword
-import com.artemchep.keyguard.ui.icons.KeyguardPwnedWebsites
-import com.artemchep.keyguard.ui.icons.KeyguardReusedPassword
-import com.artemchep.keyguard.ui.icons.KeyguardSshKey
-import com.artemchep.keyguard.ui.icons.KeyguardTwoFa
-import com.artemchep.keyguard.ui.icons.KeyguardUnsecureWebsites
-import com.artemchep.keyguard.ui.icons.KeyguardUnusableGpgKey
-import com.artemchep.keyguard.ui.icons.KeyguardWeakGpgKey
 import kotlin.collections.Collection
 import kotlin.collections.List
 import kotlin.collections.Map
@@ -252,7 +225,7 @@ sealed interface DFilter {
     sealed interface PrimitiveSimple : Primitive {
         data class Content(
             val title: TextHolder,
-            val icon: ImageVector? = null,
+            val icon: FilterIcon? = null,
         )
 
         @Transient
@@ -463,7 +436,7 @@ sealed interface DFilter {
         override val content = PrimitiveSimple.Content(
             title = Res.string.home_favorites_label
                 .let(TextHolder::Res),
-            icon = Icons.Outlined.Star,
+            icon = FilterIcon.Glyph.Favorite,
         )
 
         override suspend fun prepare(
@@ -489,7 +462,7 @@ sealed interface DFilter {
         override val content = PrimitiveSimple.Content(
             title = type.titleH()
                 .let(TextHolder::Res),
-            icon = type.iconImageVector(),
+            icon = FilterIcon.CipherType(type),
         )
 
         override suspend fun prepare(
@@ -512,7 +485,7 @@ sealed interface DFilter {
         override val content = PrimitiveSimple.Content(
             title = Res.string.one_time_password
                 .let(TextHolder::Res),
-            icon = Icons.Outlined.KeyguardTwoFa,
+            icon = FilterIcon.Glyph.TwoFa,
         )
 
         override suspend fun prepare(
@@ -535,7 +508,7 @@ sealed interface DFilter {
         override val content = PrimitiveSimple.Content(
             title = Res.string.attachments
                 .let(TextHolder::Res),
-            icon = Icons.Outlined.KeyguardAttachment,
+            icon = FilterIcon.Glyph.Attachment,
         )
 
         override suspend fun prepare(
@@ -558,7 +531,7 @@ sealed interface DFilter {
         override val content = PrimitiveSimple.Content(
             title = Res.string.passkeys
                 .let(TextHolder::Res),
-            icon = Icons.Outlined.Key,
+            icon = FilterIcon.Glyph.Key,
         )
 
         override suspend fun prepare(
@@ -583,7 +556,7 @@ sealed interface DFilter {
         override val content = PrimitiveSimple.Content(
             title = value?.let(::obscurePassword).orEmpty()
                 .let(TextHolder::Value),
-            icon = Icons.Outlined.Password,
+            icon = FilterIcon.Glyph.Password,
         )
 
         override suspend fun prepare(
@@ -614,7 +587,7 @@ sealed interface DFilter {
                 PasswordStrength.Score.VeryStrong -> Res.string.passwords_very_strong_label
             }
                 .let(TextHolder::Res),
-            icon = Icons.Outlined.Password,
+            icon = FilterIcon.Glyph.Password,
         )
 
         override suspend fun prepare(
@@ -638,7 +611,7 @@ sealed interface DFilter {
             get() = PrimitiveSimple.Content(
                 title = Res.string.watchtower_item_weak_ssh_keys_title
                     .let(TextHolder::Res),
-                icon = Icons.Outlined.KeyguardSshKey,
+                icon = FilterIcon.Glyph.SshKey,
             )
 
         override suspend fun prepare(
@@ -689,7 +662,7 @@ sealed interface DFilter {
             get() = PrimitiveSimple.Content(
                 title = Res.string.watchtower_item_unusable_ssh_certificates_title
                     .let(TextHolder::Res),
-                icon = Icons.Outlined.KeyguardSshKey,
+                icon = FilterIcon.Glyph.SshKey,
             )
 
         override suspend fun prepare(
@@ -723,7 +696,7 @@ sealed interface DFilter {
             get() = PrimitiveSimple.Content(
                 title = Res.string.watchtower_item_unusable_gpg_keys_title
                     .let(TextHolder::Res),
-                icon = Icons.Outlined.KeyguardUnusableGpgKey,
+                icon = FilterIcon.Glyph.UnusableGpgKey,
             )
 
         override suspend fun prepare(
@@ -757,7 +730,7 @@ sealed interface DFilter {
             get() = PrimitiveSimple.Content(
                 title = Res.string.watchtower_item_weak_gpg_keys_title
                     .let(TextHolder::Res),
-                icon = Icons.Outlined.KeyguardWeakGpgKey,
+                icon = FilterIcon.Glyph.WeakGpgKey,
             )
 
         override suspend fun prepare(
@@ -791,7 +764,7 @@ sealed interface DFilter {
             get() = PrimitiveSimple.Content(
                 title = Res.string.watchtower_item_gpg_key_publishing_title
                     .let(TextHolder::Res),
-                icon = Icons.Outlined.Key,
+                icon = FilterIcon.Glyph.Key,
             )
 
         override suspend fun prepare(
@@ -824,7 +797,7 @@ sealed interface DFilter {
         override val content = PrimitiveSimple.Content(
             title = Res.string.watchtower_item_reused_passwords_title
                 .let(TextHolder::Res),
-            icon = Icons.Outlined.KeyguardReusedPassword,
+            icon = FilterIcon.Glyph.ReusedPassword,
         )
 
         private data class DuplicatesState(
@@ -908,7 +881,7 @@ sealed interface DFilter {
         override val content = PrimitiveSimple.Content(
             title = Res.string.watchtower_item_pwned_passwords_title
                 .let(TextHolder::Res),
-            icon = Icons.Outlined.KeyguardPwnedPassword,
+            icon = FilterIcon.Glyph.PwnedPassword,
         )
 
         override suspend fun prepare(
@@ -984,7 +957,7 @@ sealed interface DFilter {
         override val content = PrimitiveSimple.Content(
             title = Res.string.watchtower_item_vulnerable_accounts_title
                 .let(TextHolder::Res),
-            icon = Icons.Outlined.KeyguardPwnedWebsites,
+            icon = FilterIcon.Glyph.PwnedWebsites,
         )
 
         override suspend fun prepare(
@@ -1005,43 +978,12 @@ sealed interface DFilter {
         private suspend fun buildDuplicatesState(
             context: CipherFilterContext,
             ciphers: List<DSecret>,
-        ): Set<String> = ioEffect {
-            val getAutofillDefaultMatchDetection =
-                context.getAutofillDefaultMatchDetection
-            val check: CipherBreachCheck = context.cipherBreachCheck
-            val equivalentDomainsBuilderFactory = context.equivalentDomainsBuilderFactory
-            val getBreaches: GetBreaches = context.getBreaches
-
-            val breaches = getBreaches(false)
-                .handleError {
-                    HibpBreachGroup(emptyList())
-                }
-                .bind()
-
-            val equivalentDomainsBuilder = equivalentDomainsBuilderFactory
-                .build()
-            val defaultMatchDetection = getAutofillDefaultMatchDetection()
-                .first()
-            ciphers
-                .filter { cipher ->
-                    val shouldIgnore = shouldIgnore(cipher)
-                    if (shouldIgnore) {
-                        return@filter false
-                    }
-
-                    val equivalentDomains = equivalentDomainsBuilder
-                        .getAndCache(cipher.accountId)
-                    check(cipher, breaches, defaultMatchDetection, equivalentDomains)
-                        .handleError { false }
-                        .bind()
-                }
-                .map { cipher -> cipher.id }
-                .toSet()
-        }
-            .measure { duration, mutableMap ->
-                println("pwned accounts calculated in $duration")
-            }
-            .bind()
+        ): Set<String> = context.cipherBreachCheck.findBreachedCipherIds(
+            ciphers = ciphers.filter { cipher -> !shouldIgnore(cipher) },
+            getBreaches = context.getBreaches,
+            getAutofillDefaultMatchDetection = context.getAutofillDefaultMatchDetection,
+            equivalentDomainsBuilderFactory = context.equivalentDomainsBuilderFactory,
+        )
 
         private fun predicate(
             cipherIds: Set<String>,
@@ -1063,7 +1005,7 @@ sealed interface DFilter {
         override val content = PrimitiveSimple.Content(
             title = Res.string.watchtower_item_incomplete_items_title
                 .let(TextHolder::Res),
-            icon = Icons.Outlined.KeyguardIncompleteItems,
+            icon = FilterIcon.Glyph.IncompleteItems,
         )
 
         override suspend fun prepare(
@@ -1120,7 +1062,7 @@ sealed interface DFilter {
         override val content = PrimitiveSimple.Content(
             title = Res.string.watchtower_item_expiring_items_title
                 .let(TextHolder::Res),
-            icon = Icons.Outlined.KeyguardExpiringItems,
+            icon = FilterIcon.Glyph.ExpiringItems,
         )
 
         override suspend fun prepare(
@@ -1178,7 +1120,7 @@ sealed interface DFilter {
         override val content = PrimitiveSimple.Content(
             title = Res.string.watchtower_item_unsecure_websites_title
                 .let(TextHolder::Res),
-            icon = Icons.Outlined.KeyguardUnsecureWebsites,
+            icon = FilterIcon.Glyph.UnsecureWebsites,
         )
 
         override suspend fun prepare(
@@ -1237,7 +1179,7 @@ sealed interface DFilter {
         override val content = PrimitiveSimple.Content(
             title = Res.string.watchtower_item_inactive_2fa_title
                 .let(TextHolder::Res),
-            icon = Icons.Outlined.KeyguardTwoFa,
+            icon = FilterIcon.Glyph.TwoFa,
         )
 
         override suspend fun prepare(
@@ -1297,6 +1239,39 @@ sealed interface DFilter {
     }
 
     @Serializable
+    @SerialName("by_unusable_tfa")
+    data object ByUnusableTfa : PrimitiveSimple {
+        @Transient
+        override val key: String = "unusable_tfa"
+
+        @Transient
+        override val content = PrimitiveSimple.Content(
+            title = Res.string.watchtower_item_unusable_2fa_title
+                .let(TextHolder::Res),
+            icon = FilterIcon.Glyph.TwoFa,
+        )
+
+        override suspend fun prepare(
+            context: CipherFilterContext,
+            ciphers: List<DSecret>,
+        ) = kotlin.run {
+            val ids = filterWatchtowerAlert(
+                context = context,
+                ciphers = ciphers,
+                type = DWatchtowerAlertType.TWO_FA_UNUSABLE,
+            )
+                .map { it.id }
+                .toSet()
+            ::predicate.partially1(ids)
+        }
+
+        private fun predicate(
+            ids: Set<String>,
+            cipher: DSecret,
+        ) = cipher.id in ids
+    }
+
+    @Serializable
     @SerialName("by_passkey_websites")
     data object ByPasskeyWebsites : PrimitiveSimple {
         @Transient
@@ -1306,7 +1281,7 @@ sealed interface DFilter {
         override val content = PrimitiveSimple.Content(
             title = Res.string.watchtower_item_inactive_passkey_title
                 .let(TextHolder::Res),
-            icon = Icons.Outlined.KeyguardPasskey,
+            icon = FilterIcon.Glyph.Passkey,
         )
 
         override suspend fun prepare(
@@ -1373,7 +1348,7 @@ sealed interface DFilter {
         override val content = PrimitiveSimple.Content(
             title = Res.string.watchtower_item_duplicate_websites_title
                 .let(TextHolder::Res),
-            icon = Icons.Outlined.KeyguardDuplicateWebsites,
+            icon = FilterIcon.Glyph.DuplicateWebsites,
         )
 
         override suspend fun prepare(
@@ -1467,7 +1442,7 @@ sealed interface DFilter {
         override val content = PrimitiveSimple.Content(
             title = Res.string.watchtower_item_broad_websites_title
                 .let(TextHolder::Res),
-            icon = Icons.Outlined.KeyguardBroadWebsites,
+            icon = FilterIcon.Glyph.BroadWebsites,
         )
 
         override suspend fun prepare(
@@ -1538,7 +1513,7 @@ sealed interface DFilter {
         override val content = PrimitiveSimple.Content(
             title = Res.string.filter_pending_items
                 .let(TextHolder::Res),
-            icon = Icons.Outlined.KeyguardPendingSyncItems,
+            icon = FilterIcon.Glyph.PendingSyncItems,
         )
 
         override suspend fun prepare(
@@ -1572,7 +1547,7 @@ sealed interface DFilter {
         override val content = PrimitiveSimple.Content(
             title = Res.string.filter_auth_reprompt_items
                 .let(TextHolder::Res),
-            icon = Icons.Outlined.KeyguardAuthReprompt,
+            icon = FilterIcon.Glyph.AuthReprompt,
         )
 
         override suspend fun prepare(
@@ -1597,7 +1572,7 @@ sealed interface DFilter {
         override val content = PrimitiveSimple.Content(
             title = Res.string.filter_failed_items
                 .let(TextHolder::Res),
-            icon = Icons.Outlined.KeyguardFailedItems,
+            icon = FilterIcon.Glyph.FailedItems,
         )
 
         override suspend fun prepare(
@@ -1629,7 +1604,7 @@ sealed interface DFilter {
         override val content = PrimitiveSimple.Content(
             title = Res.string.ignored_alerts
                 .let(TextHolder::Res),
-            icon = Icons.Outlined.KeyguardIgnoredAlerts,
+            icon = FilterIcon.Glyph.IgnoredAlerts,
         )
 
         override suspend fun prepare(

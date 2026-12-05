@@ -28,7 +28,8 @@ import com.artemchep.keyguard.provider.bitwarden.api.generateKeyConnectorSecrets
 import com.artemchep.keyguard.provider.bitwarden.api.generateSecrets
 import com.artemchep.keyguard.provider.bitwarden.api.obtainSecrets
 import com.artemchep.keyguard.provider.bitwarden.api.postConnectToken
-import com.artemchep.keyguard.provider.bitwarden.crypto.SymmetricCryptoKey2
+import com.artemchep.keyguard.common.service.crypto.SymmetricCryptoKey2
+import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenSymmetricKey
 import com.artemchep.keyguard.provider.bitwarden.entity.AccountPreLoginResponse
 import com.artemchep.keyguard.provider.bitwarden.entity.ConnectTokenResponse
 import com.artemchep.keyguard.provider.bitwarden.entity.KeyConnectorUserKeyResponse
@@ -50,7 +51,6 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.json.Json
 
-private const val USER_KEY_BYTES = 64
 private const val MASTER_KEY_BYTES = 32
 
 class SsoAuthenticated(
@@ -201,7 +201,7 @@ class BitwardenSsoService(
         } catch (_: Exception) {
             throw SsoException(failure)
         }
-        val isUserKey = decrypted.size == USER_KEY_BYTES
+        val isUserKey = BitwardenSymmetricKey.isUserKey(decrypted)
         decrypted.fill(0)
         if (!isUserKey) throw SsoException(failure)
         currentCoroutineContext().ensureActive()

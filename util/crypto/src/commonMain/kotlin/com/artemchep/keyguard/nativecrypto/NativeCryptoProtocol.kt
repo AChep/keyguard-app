@@ -6,11 +6,13 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.decodeFromByteArray
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.protobuf.ProtoBuf
 import kotlinx.serialization.protobuf.ProtoIntegerType
 import kotlinx.serialization.protobuf.ProtoNumber
 import kotlinx.serialization.protobuf.ProtoOneOf
@@ -204,6 +206,153 @@ internal data class SshCertificateDescribeOperationProto(
 ) : NativeRequestOperationProto
 
 @Serializable
+@SerialName("ed25519_key_generate")
+internal data class Ed25519KeyGenerateOperationProto(
+    @ProtoNumber(68)
+    val value: Ed25519KeyGenerateRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+@SerialName("ed25519_sign")
+internal data class Ed25519SignOperationProto(
+    @ProtoNumber(69)
+    val value: Ed25519SignRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+@SerialName("ed25519_verify")
+internal data class Ed25519VerifyOperationProto(
+    @ProtoNumber(70)
+    val value: Ed25519VerifyRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+@SerialName("noise_key_pair")
+internal data class NoiseKeyPairOperationProto(
+    @ProtoNumber(71)
+    val value: NoiseKeyPairRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+@SerialName("noise_handshake_write")
+internal data class NoiseHandshakeWriteOperationProto(
+    @ProtoNumber(72)
+    val value: NoiseHandshakeWriteRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+@SerialName("noise_handshake_read")
+internal data class NoiseHandshakeReadOperationProto(
+    @ProtoNumber(73)
+    val value: NoiseHandshakeReadRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+@SerialName("noise_handshake_status")
+internal data class NoiseHandshakeStatusOperationProto(
+    @ProtoNumber(74)
+    val value: NoiseHandshakeStatusRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+@SerialName("noise_into_transport")
+internal data class NoiseIntoTransportOperationProto(
+    @ProtoNumber(75)
+    val value: NoiseIntoTransportRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+@SerialName("noise_transport_write")
+internal data class NoiseTransportWriteOperationProto(
+    @ProtoNumber(76)
+    val value: NoiseTransportWriteRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+@SerialName("noise_transport_read")
+internal data class NoiseTransportReadOperationProto(
+    @ProtoNumber(77)
+    val value: NoiseTransportReadRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+@SerialName("x25519_agree")
+internal data class X25519AgreeOperationProto(
+    @ProtoNumber(78)
+    val value: X25519AgreeRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+@SerialName("ml_kem_key_generate")
+internal data class MlKemKeyGenerateOperationProto(
+    @ProtoNumber(79)
+    val value: MlKemKeyGenerateRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+@SerialName("ml_kem_encapsulate")
+internal data class MlKemEncapsulateOperationProto(
+    @ProtoNumber(80)
+    val value: MlKemEncapsulateRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+@SerialName("ml_kem_decapsulate")
+internal data class MlKemDecapsulateOperationProto(
+    @ProtoNumber(81)
+    val value: MlKemDecapsulateRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+@SerialName("xchacha20_poly1305")
+internal data class XChaCha20Poly1305OperationProto(
+    @ProtoNumber(83)
+    val value: XChaCha20Poly1305RequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+@SerialName("bitwarden_enc_string_open")
+internal data class BitwardenEncStringOpenOperationProto(
+    @ProtoNumber(84)
+    val value: BitwardenEncStringOpenRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+@SerialName("bitwarden_enc_string_seal")
+internal data class BitwardenEncStringSealOperationProto(
+    @ProtoNumber(85)
+    val value: BitwardenEncStringSealRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+@SerialName("bitwarden_data_envelope_open")
+internal data class BitwardenDataEnvelopeOpenOperationProto(
+    @ProtoNumber(86)
+    val value: BitwardenDataEnvelopeOpenRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+@SerialName("bitwarden_data_envelope_seal")
+internal data class BitwardenDataEnvelopeSealOperationProto(
+    @ProtoNumber(87)
+    val value: BitwardenDataEnvelopeSealRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+@SerialName("bitwarden_key_inspect")
+internal data class BitwardenKeyInspectOperationProto(
+    @ProtoNumber(88)
+    val value: BitwardenKeyInspectRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+@SerialName("bitwarden_account_state_verify")
+internal data class BitwardenAccountStateVerifyOperationProto(
+    @ProtoNumber(89)
+    val value: BitwardenAccountStateVerifyRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
 @SerialName("passkey_key_generate")
 internal data class PasskeyKeyGenerateOperationProto(
     @ProtoNumber(48)
@@ -271,6 +420,13 @@ internal data class OpenPgpSignOperationProto(
 internal data class OpenPgpEncryptOperationProto(
     @ProtoNumber(40)
     val value: OpenPgpEncryptRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+@SerialName("open_pgp_decrypt")
+internal data class OpenPgpDecryptOperationProto(
+    @ProtoNumber(41)
+    val value: OpenPgpDecryptRequestProto,
 ) : NativeRequestOperationProto
 
 @Serializable
@@ -345,6 +501,13 @@ internal data class NativeStreamOpenRequestProto(
 
 @Serializable
 internal sealed interface NativeStreamOpenOperationProto
+
+@Serializable
+@SerialName("noise_handshake")
+internal data class NoiseHandshakeStreamOpenOperationProto(
+    @ProtoNumber(23)
+    val value: NoiseHandshakeStreamOpenRequestProto,
+) : NativeStreamOpenOperationProto
 
 @Serializable
 @SerialName("digest")
@@ -892,6 +1055,363 @@ internal data class SshCertificateDescriptionProto(
 )
 
 @Serializable
+internal class Ed25519KeyGenerateRequestProto
+
+@Serializable
+internal data class Ed25519KeyGenerateResultProto(
+    @ProtoNumber(1)
+    val privateKey: ByteArray = byteArrayOf(),
+    @ProtoNumber(2)
+    val publicKey: ByteArray = byteArrayOf(),
+)
+
+@Serializable
+internal data class Ed25519SignRequestProto(
+    @ProtoNumber(1)
+    val privateKey: ByteArray,
+    @ProtoNumber(2)
+    val data: ByteArray,
+)
+
+@Serializable
+internal data class Ed25519SignResultProto(
+    @ProtoNumber(1)
+    val signature: ByteArray = byteArrayOf(),
+)
+
+@Serializable
+internal data class Ed25519VerifyRequestProto(
+    @ProtoNumber(1)
+    val publicKey: ByteArray,
+    @ProtoNumber(2)
+    val data: ByteArray,
+    @ProtoNumber(3)
+    val signature: ByteArray,
+)
+
+@Serializable
+internal data class Ed25519VerifyResultProto(
+    @ProtoNumber(1)
+    val valid: Boolean = false,
+)
+
+@Serializable
+internal enum class NoisePatternProto {
+    @ProtoNumber(0)
+    UNSPECIFIED,
+
+    @ProtoNumber(1)
+    XX_PSK3,
+
+    @ProtoNumber(2)
+    KK_HFS,
+
+    @ProtoNumber(3)
+    XX,
+}
+
+/** An empty private key asks for a generated key pair. */
+@Serializable
+internal data class NoiseKeyPairRequestProto(
+    @ProtoNumber(1)
+    val privateKey: ByteArray = byteArrayOf(),
+)
+
+@Serializable
+internal data class NoiseKeyPairResultProto(
+    @ProtoNumber(1)
+    val privateKey: ByteArray = byteArrayOf(),
+    @ProtoNumber(2)
+    val publicKey: ByteArray = byteArrayOf(),
+)
+
+@Serializable
+internal data class NoiseHandshakeStreamOpenRequestProto(
+    @ProtoNumber(1)
+    val pattern: NoisePatternProto,
+    @ProtoNumber(2)
+    val initiator: Boolean,
+    @ProtoNumber(3)
+    val localPrivateKey: ByteArray,
+    @ProtoNumber(4)
+    val remotePublicKey: ByteArray = byteArrayOf(),
+    @ProtoNumber(5)
+    val psk: ByteArray = byteArrayOf(),
+    @ProtoNumber(6)
+    val prologue: ByteArray = byteArrayOf(),
+)
+
+@Serializable
+internal data class NoiseHandshakeWriteRequestProto(
+    @ProtoNumber(1)
+    val handle: Long,
+    @ProtoNumber(2)
+    val payload: ByteArray = byteArrayOf(),
+)
+
+@Serializable
+internal data class NoiseHandshakeReadRequestProto(
+    @ProtoNumber(1)
+    val handle: Long,
+    @ProtoNumber(2)
+    val message: ByteArray = byteArrayOf(),
+)
+
+@Serializable
+internal data class NoiseHandshakeStatusRequestProto(
+    @ProtoNumber(1)
+    val handle: Long,
+)
+
+@Serializable
+internal data class NoiseIntoTransportRequestProto(
+    @ProtoNumber(1)
+    val handle: Long,
+)
+
+@Serializable
+internal data class NoiseTransportWriteRequestProto(
+    @ProtoNumber(1)
+    val handle: Long,
+    @ProtoNumber(2)
+    val payload: ByteArray = byteArrayOf(),
+)
+
+@Serializable
+internal data class NoiseTransportReadRequestProto(
+    @ProtoNumber(1)
+    val handle: Long,
+    @ProtoNumber(2)
+    val message: ByteArray = byteArrayOf(),
+)
+
+@Serializable
+internal data class NoiseHandshakeStatusResultProto(
+    @ProtoNumber(1)
+    val finished: Boolean = false,
+    @ProtoNumber(2)
+    val remoteStaticKey: ByteArray = byteArrayOf(),
+    @ProtoNumber(3)
+    val handshakeHash: ByteArray = byteArrayOf(),
+)
+
+@Serializable
+internal data class X25519AgreeRequestProto(
+    @ProtoNumber(1)
+    val privateKey: ByteArray,
+    @ProtoNumber(2)
+    val publicKey: ByteArray,
+)
+
+@Serializable
+internal data class X25519AgreeResultProto(
+    @ProtoNumber(1)
+    val sharedSecret: ByteArray = byteArrayOf(),
+)
+
+@Serializable
+internal class MlKemKeyGenerateRequestProto
+
+@Serializable
+internal data class MlKemKeyGenerateResultProto(
+    @ProtoNumber(1)
+    val privateKey: ByteArray = byteArrayOf(),
+    @ProtoNumber(2)
+    val publicKey: ByteArray = byteArrayOf(),
+)
+
+@Serializable
+internal data class MlKemEncapsulateRequestProto(
+    @ProtoNumber(1)
+    val publicKey: ByteArray,
+)
+
+@Serializable
+internal data class MlKemEncapsulateResultProto(
+    @ProtoNumber(1)
+    val ciphertext: ByteArray = byteArrayOf(),
+    @ProtoNumber(2)
+    val sharedSecret: ByteArray = byteArrayOf(),
+)
+
+@Serializable
+internal data class MlKemDecapsulateRequestProto(
+    @ProtoNumber(1)
+    val privateKey: ByteArray,
+    @ProtoNumber(2)
+    val ciphertext: ByteArray,
+)
+
+@Serializable
+internal data class MlKemDecapsulateResultProto(
+    @ProtoNumber(1)
+    val sharedSecret: ByteArray = byteArrayOf(),
+)
+
+@Serializable
+internal data class XChaCha20Poly1305RequestProto(
+    @ProtoNumber(1)
+    val direction: CipherDirectionProto,
+    @ProtoNumber(2)
+    val key: ByteArray,
+    @ProtoNumber(3)
+    val nonce: ByteArray,
+    @ProtoNumber(4)
+    val associatedData: ByteArray,
+    @ProtoNumber(5)
+    val data: ByteArray,
+)
+
+@Serializable
+internal enum class BitwardenContentFormatProto {
+    @ProtoNumber(0)
+    UNSPECIFIED,
+
+    @ProtoNumber(1)
+    UTF8,
+
+    @ProtoNumber(2)
+    PKCS8_PRIVATE_KEY,
+
+    @ProtoNumber(3)
+    SPKI_PUBLIC_KEY,
+
+    @ProtoNumber(4)
+    SYMMETRIC_KEY,
+
+    @ProtoNumber(5)
+    OCTET_STREAM,
+
+    @ProtoNumber(6)
+    CBOR,
+}
+
+@Serializable
+internal data class BitwardenEncStringOpenRequestProto(
+    @ProtoNumber(1)
+    val key: ByteArray,
+    @ProtoNumber(2)
+    val coseEncrypt0: ByteArray,
+)
+
+@Serializable
+internal data class BitwardenEncStringOpenResultProto(
+    @ProtoNumber(1)
+    val plaintext: ByteArray = byteArrayOf(),
+    @ProtoNumber(2)
+    val contentFormat: BitwardenContentFormatProto = BitwardenContentFormatProto.UNSPECIFIED,
+)
+
+@Serializable
+internal data class BitwardenEncStringSealRequestProto(
+    @ProtoNumber(1)
+    val key: ByteArray,
+    @ProtoNumber(2)
+    val plaintext: ByteArray,
+    @ProtoNumber(3)
+    val contentFormat: BitwardenContentFormatProto,
+)
+
+@Serializable
+internal data class BitwardenEncStringSealResultProto(
+    @ProtoNumber(1)
+    val coseEncrypt0: ByteArray = byteArrayOf(),
+)
+
+@Serializable
+internal enum class BitwardenDataEnvelopeNamespaceProto {
+    @ProtoNumber(0)
+    UNSPECIFIED,
+
+    @ProtoNumber(1)
+    VAULT_ITEM,
+}
+
+@Serializable
+internal data class BitwardenDataEnvelopeOpenRequestProto(
+    @ProtoNumber(1)
+    val contentEncryptionKey: ByteArray,
+    @ProtoNumber(2)
+    val coseEncrypt0: ByteArray,
+    @ProtoNumber(3)
+    val expectedNamespace: BitwardenDataEnvelopeNamespaceProto,
+)
+
+@Serializable
+internal data class BitwardenDataEnvelopeOpenResultProto(
+    @ProtoNumber(1)
+    val cbor: ByteArray = byteArrayOf(),
+)
+
+@Serializable
+internal data class BitwardenDataEnvelopeSealRequestProto(
+    @ProtoNumber(1)
+    val cbor: ByteArray,
+    @ProtoNumber(2)
+    val namespace: BitwardenDataEnvelopeNamespaceProto,
+)
+
+@Serializable
+internal data class BitwardenDataEnvelopeSealResultProto(
+    @ProtoNumber(1)
+    val coseEncrypt0: ByteArray = byteArrayOf(),
+    @ProtoNumber(2)
+    val contentEncryptionKey: ByteArray = byteArrayOf(),
+)
+
+@Serializable
+internal enum class BitwardenKeyAlgorithmProto {
+    @ProtoNumber(0)
+    UNSPECIFIED,
+
+    @ProtoNumber(1)
+    AES_256_CBC_HMAC_SHA256,
+
+    @ProtoNumber(2)
+    XAES_256_GCM,
+
+    @ProtoNumber(3)
+    XCHACHA20_POLY1305,
+
+    @ProtoNumber(4)
+    AES_256_GCM,
+}
+
+@Serializable
+internal data class BitwardenKeyInspectRequestProto(
+    @ProtoNumber(1)
+    val key: ByteArray,
+)
+
+@Serializable
+internal data class BitwardenKeyInspectResultProto(
+    @ProtoNumber(1)
+    val algorithm: BitwardenKeyAlgorithmProto = BitwardenKeyAlgorithmProto.UNSPECIFIED,
+    @ProtoNumber(2)
+    val canSealEncString: Boolean = false,
+)
+
+@Serializable
+internal data class BitwardenAccountStateVerifyRequestProto(
+    @ProtoNumber(1)
+    val userKey: ByteArray,
+    @ProtoNumber(2)
+    val wrappedSigningKey: ByteArray,
+    @ProtoNumber(3)
+    val signedPublicKey: ByteArray,
+    @ProtoNumber(4)
+    val signedSecurityState: ByteArray,
+)
+
+@Serializable
+internal data class BitwardenAccountStateVerifyResultProto(
+    @ProtoNumber(1)
+    val publicKeySpki: ByteArray = byteArrayOf(),
+    @ProtoNumber(2)
+    val securityVersion: Long = 0,
+)
+
+@Serializable
 internal enum class PasskeyAlgorithmProto {
     @ProtoNumber(0)
     UNSPECIFIED,
@@ -1290,6 +1810,10 @@ internal data class OpenPgpPublicKeyInfoProto(
     val userIdHistory: List<OpenPgpUserIdInfoProto> = emptyList(),
     @ProtoNumber(22)
     val canModifyUserIds: Boolean = false,
+    @ProtoNumber(23)
+    val primaryCanSign: Boolean = false,
+    @ProtoNumber(24)
+    val primaryCanEncrypt: Boolean = false,
 )
 
 @Serializable
@@ -1542,10 +2066,10 @@ internal data class OpenPgpKeyMaterialProto(
 internal data class OpenPgpKeyImportRequestProto(
     @ProtoNumber(1)
     val keyData: ByteArray,
-    @ProtoNumber(2)
-    val passphraseUtf8: ByteArray? = null,
     @ProtoNumber(3)
     val referenceTimeEpochSeconds: Long? = null,
+    @ProtoNumber(4)
+    val passphrasesUtf8: List<ByteArray> = emptyList(),
 )
 
 @Serializable
@@ -1576,6 +2100,11 @@ internal data class OpenPgpKeyImportSuccessProto(
 internal data class OpenPgpKeyImportNeedsPassphraseProto(
     @ProtoNumber(1)
     val formatLabel: String = "",
+    @ProtoNumber(2)
+    val lockedFingerprints: List<String> = emptyList(),
+    @ProtoNumber(3)
+    @ProtoPacked
+    val unlockingPassphraseIndexes: List<Int> = emptyList(),
 )
 
 @Serializable
@@ -1751,6 +2280,20 @@ internal data class OpenPgpEncryptFinalProto(
     val data: ByteArray = byteArrayOf(),
     @ProtoNumber(2)
     val protectionMode: OpenPgpProtectionModeProto = OpenPgpProtectionModeProto.UNSPECIFIED,
+)
+
+@Serializable
+internal data class OpenPgpDecryptRequestProto(
+    @ProtoNumber(1)
+    val content: ByteArray,
+    @ProtoNumber(2)
+    val privateKeys: List<ByteArray>,
+    @ProtoNumber(3)
+    val verificationPublicKeys: List<ByteArray>,
+    @ProtoNumber(4)
+    val referenceTimeEpochSeconds: Long? = null,
+    @ProtoNumber(5)
+    val allowSignedOnly: Boolean? = null,
 )
 
 @Serializable
@@ -2466,6 +3009,9 @@ internal enum class NativeErrorCodeProto {
 
     @ProtoNumber(11)
     NO_USABLE_KEY,
+
+    @ProtoNumber(12)
+    UNSUPPORTED_OPERATION,
 }
 
 /** Maps a non-OK wire status to its public error code; OK never reaches callers as a failure. */
@@ -2484,6 +3030,7 @@ internal fun NativeErrorCodeProto.toErrorCode(): NativeCryptoErrorCode = when (t
     NativeErrorCodeProto.PANIC -> NativeCryptoErrorCode.PANIC
     NativeErrorCodeProto.UNSUPPORTED_KEY_VERSION -> NativeCryptoErrorCode.UNSUPPORTED_KEY_VERSION
     NativeErrorCodeProto.NO_USABLE_KEY -> NativeCryptoErrorCode.NO_USABLE_KEY
+    NativeErrorCodeProto.UNSUPPORTED_OPERATION -> NativeCryptoErrorCode.UNSUPPORTED_OPERATION
 }
 
 @Serializable
@@ -2493,6 +3040,25 @@ internal data class NativeStatusProto(
     @ProtoNumber(2)
     val operation: String = "",
 )
+
+/**
+ * Decodes a domain payload returned inside `bytes_value`, then wipes [payload].
+ * A payload that does not decode is a malformed response.
+ */
+internal inline fun <reified T> decodeNativeCryptoPayload(
+    operation: String,
+    payload: ByteArray,
+): T = try {
+    ProtoBuf.decodeFromByteArray<T>(payload)
+} catch (_: IllegalArgumentException) {
+    // Also covers SerializationException, which extends IllegalArgumentException.
+    throw NativeCryptoException(
+        operation = operation,
+        code = NativeCryptoErrorCode.MALFORMED_RESPONSE,
+    )
+} finally {
+    payload.fill(0)
+}
 
 internal fun NativeResponseResultProto.requireBytes(operation: String): ByteArray =
     (this as? BytesResultProto)?.value
@@ -2590,3 +3156,71 @@ internal data class Pkcs12ResultProto(
     @ProtoNumber(11) val sha256Fingerprint: ByteArray = byteArrayOf(),
     @ProtoNumber(12) val keyType: String = "",
 )
+
+@Serializable
+@SerialName("pem_inspect")
+internal data class PemInspectOperationProto(
+    @ProtoNumber(82) val value: PemInspectRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+internal data class PemInspectRequestProto(
+    @ProtoNumber(1) val data: ByteArray,
+    @ProtoNumber(2) val maxBlocks: Int = 0,
+)
+
+@Serializable
+internal data class PemInspectResultProto(
+    @ProtoNumber(1) val blocks: List<PemBlockProto> = emptyList(),
+    @ProtoNumber(2) val skippedBlocks: Int = 0,
+)
+
+@Serializable
+internal data class PemBlockProto(
+    @ProtoNumber(1) val label: String = "",
+    @ProtoNumber(2) val byteLength: Int = 0,
+    @ProtoNumber(10) val certificate: PemCertificateProto? = null,
+    @ProtoNumber(11) val publicKey: PemPublicKeyProto? = null,
+    @ProtoNumber(12) val privateKey: PemPrivateKeyProto? = null,
+    @ProtoNumber(13) val opaque: PemOpaqueProto? = null,
+    @ProtoNumber(14) val malformed: PemMalformedProto? = null,
+)
+
+@Serializable
+internal data class PemCertificateProto(
+    @ProtoNumber(1) val subject: String = "",
+    @ProtoNumber(2) val subjectCommonName: String = "",
+    @ProtoNumber(3) val issuer: String = "",
+    @ProtoNumber(4) val issuerCommonName: String = "",
+    @ProtoNumber(5) val notBefore: Long = 0L,
+    @ProtoNumber(6) val notAfter: Long = 0L,
+    @ProtoNumber(7) val serialNumber: ByteArray = byteArrayOf(),
+    @ProtoNumber(8) val sha256Fingerprint: ByteArray = byteArrayOf(),
+    @ProtoNumber(9) val keyType: String = "",
+    @ProtoNumber(10) val signatureAlgorithm: String = "",
+    @ProtoNumber(11) val version: Int = 0,
+    @ProtoNumber(12) val isCa: Boolean = false,
+)
+
+@Serializable
+internal data class PemPublicKeyProto(
+    @ProtoNumber(1) val format: Int = 0,
+    @ProtoNumber(2) val keyType: String = "",
+    @ProtoNumber(3) val sha256Fingerprint: ByteArray = byteArrayOf(),
+)
+
+@Serializable
+internal data class PemPrivateKeyProto(
+    @ProtoNumber(1) val format: Int = 0,
+    @ProtoNumber(2) val encrypted: Boolean = false,
+    @ProtoNumber(3) val keyType: String = "",
+    @ProtoNumber(4) val encryptionAlgorithm: String = "",
+    @ProtoNumber(5) val publicSha256Fingerprint: ByteArray = byteArrayOf(),
+    @ProtoNumber(6) val comment: String = "",
+)
+
+@Serializable
+internal class PemOpaqueProto
+
+@Serializable
+internal class PemMalformedProto

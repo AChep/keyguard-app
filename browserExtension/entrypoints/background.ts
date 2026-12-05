@@ -1,0 +1,392 @@
+import { browser, type Browser, type PublicPath } from "wxt/browser";
+import { defineBackground } from "wxt/utils/define-background";
+import {
+  POPUP_PAGE,
+  POPUP_PORT,
+  type BackgroundMessage,
+  type CallArgs,
+  type CallHandlers,
+  type CallMethod,
+  type CallResult,
+  type ExtensionStatus,
+  type PopupMessage,
+} from "../src/lib/background/api";
+import {
+  ClipboardWriter,
+  clipboardRoute,
+  OFFSCREEN_PAGE,
+  type ClipboardDeps,
+  type OffscreenApi,
+} from "../src/lib/background/clipboard";
+import { callErrorOf } from "../src/lib/background/calls";
+import { BackgroundController } from "../src/lib/background/controller";
+import { isOwnPage, TabWatch } from "../src/lib/background/frames";
+import { HostAccessRequests } from "../src/lib/background/hostAccess";
+import { PageController, type PagePort } from "../src/lib/background/pages";
+import { PasskeyController } from "../src/lib/background/passkeys";
+import { siteIconSource, siteIconUrl, type SiteIconEnv } from "../src/lib/background/siteIcon";
+import { ThemeSync, type FirefoxThemeApi } from "../src/lib/background/theme";
+import { ExtensionUpdater, reinjectContentScripts } from "../src/lib/background/update";
+import { extensionWasmOptions, loadNoise } from "../src/lib/crypto/wasm";
+import type { NativePort } from "../src/lib/native/connection";
+import { hasSiteAccess, WEB_PAGES } from "../src/lib/options/siteAccess";
+import { OPTIONS_KEY, OptionsStore, parseOptions, transportOf } from "../src/lib/options/store";
+import type { ContentCommand } from "../src/lib/page/messages";
+import { isCancelled } from "../src/lib/protocol/session";
+import { IndexedDbArea } from "../src/lib/storage/indexedDb";
+import type { WebSocketLike } from "../src/lib/transport/webSocket";
+import { needsAttention, statusTitle } from "../src/lib/ui/statusText";
+import { browserName, extensionOrigin } from "../src/lib/util/browserInfo";
+import { isObject } from "../src/lib/util/json";
+import { WEBAUTHN_PORT } from "../src/lib/webauthn/bridge";
+
+/** The command of the fill shortcut, see wxt.config.ts. */
+const FILL_COMMAND = "fill-login";
+/** The content script, as WXT outputs it. */
+const CONTENT_SCRIPT = "/content-scripts/content.js";
+
+/** An event that takes a filter, as Firefox's `tabs.onUpdated` does. */
+interface FilteredEvent<T> {
+  addListener(callback: T, filter: { properties: string[] }): void;
+}
+
+/** A popup's call of a method that [calls] answers. */
+function isCall(message: unknown, calls: CallHandlers): message is PopupMessage {
+  if (!isObject(message)) return false;
+  const { kind, id, method, args } = message;
+  return (
+    kind === "call" &&
+    Number.isSafeInteger(id) &&
+    typeof method === "string" &&
+    Object.hasOwn(calls, method) &&
+    isObject(args)
+  );
+}
+
+/** Answers a popup's call. */
+function answer<M extends CallMethod>(calls: CallHandlers, method: M, args: CallArgs<M>): Promise<CallResult<M>> {
+  return calls[method](args);
+}
+
+function post(port: Browser.runtime.Port, message: BackgroundMessage) {
+  try {
+    port.postMessage(message);
+  } catch {
+    // The popup closed.
+  }
+}
+
+function showStatus(status: ExtensionStatus) {
+  // The badge carries no words: a mark for statuses that need the user, and
+  // the localized status as the button's title. Colors: error and primary of
+  // the light scheme, src/lib/ui/theme.css.
+  void browser.action.setBadgeText({ text: needsAttention(status) ? "!" : "" });
+  void browser.action.setBadgeBackgroundColor({
+    color: status.kind === "pinned_key_mismatch" || status.kind === "unverified_host" ? "#cc0808" : "#006689",
+  });
+  void browser.action.setTitle({ title: statusTitle(status) });
+}
+
+function createClipboard(): ClipboardWriter {
+  const offscreen = (browser as unknown as { offscreen?: OffscreenApi }).offscreen;
+  const route = clipboardRoute({
+    firefox: import.meta.env.FIREFOX,
+    offscreen: offscreen !== undefined,
+    document: typeof document !== "undefined" && typeof navigator.clipboard?.writeText === "function",
+  });
+  const deps: ClipboardDeps =
+    route === "offscreen" && offscreen !== undefined
+      ? {
+          route,
+          offscreen,
+          offscreenUrl: browser.runtime.getURL(OFFSCREEN_PAGE as PublicPath),
+          sendMessage: (message) => browser.runtime.sendMessage(message),
+        }
+      : route === "document"
+        ? { route, writeText: (text) => navigator.clipboard.writeText(text) }
+        : { route: null };
+  return new ClipboardWriter(deps);
+}
+
+/**
+ * Firefox: stores the colors of the browser's theme for the extension's pages,
+ * now and as the theme changes. The listener goes in as the event page starts,
+ * as its listeners must; each start also reads the theme again, for changes
+ * made while the page was suspended.
+ */
+function syncTheme() {
+  new ThemeSync({
+    theme: (browser as unknown as { theme?: FirefoxThemeApi }).theme,
+    // Imported here, so the color library stays out of other browsers' builds.
+    themeTokens: async (theme) => (await import("../src/lib/ui/browserTheme")).themeTokens(theme),
+    area: browser.storage.local,
+    // The event page's DOM, see src/lib/background/clipboard.ts.
+    mirror: () => localStorage,
+  }).start();
+}
+
+export default defineBackground(() => {
+  if (import.meta.env.FIREFOX) syncTheme();
+  const popups = new Set<Browser.runtime.Port>();
+  const clipboard = createClipboard();
+  const options = new OptionsStore(browser.storage.local);
+  const extensionId = browser.runtime.id;
+  const getTab = (tabId: number) => browser.tabs.get(tabId);
+  // Chromium serves icons with the `favicon` permission, see wxt.config.ts.
+  const siteIcons: SiteIconEnv = {
+    source: siteIconSource({
+      firefox: import.meta.env.FIREFOX,
+      permissions: browser.runtime.getManifest().permissions ?? [],
+    }),
+    getURL: (path) => browser.runtime.getURL(path as PublicPath),
+  };
+
+  // Cancels the requests of fills that have no port to the page when their
+  // tab closes or leaves the page. Tab updates wake the worker only while it
+  // watches one.
+  const onUpdated = (tabId: number, change: Browser.tabs.OnUpdatedInfo) => {
+    if (change.url !== undefined) tabs.navigated(tabId, change.url);
+  };
+  const tabs = new TabWatch((watching) => {
+    const updates = browser.tabs.onUpdated;
+    if (!watching) {
+      updates.removeListener(onUpdated);
+    } else if (import.meta.env.FIREFOX) {
+      // Firefox sends only the updates asked for.
+      (updates as unknown as FilteredEvent<typeof onUpdated>).addListener(onUpdated, { properties: ["url", "status"] });
+    } else {
+      updates.addListener(onUpdated);
+    }
+  });
+
+  const controller: BackgroundController = new BackgroundController({
+    connectNative: (application) => browser.runtime.connectNative(application) as unknown as NativePort,
+    lastError: () => browser.runtime.lastError?.message,
+    // The cast: `send` takes no SharedArrayBuffer views, which no frame is.
+    openWebSocket: (url) => new WebSocket(url) as WebSocketLike,
+    // Firefox suspends the event page after 30 seconds with only WebSocket
+    // traffic; an extension API call on each ping keeps it running.
+    keepAlive: () => void browser.runtime.getPlatformInfo().catch(() => undefined),
+    // The Wasm loads from the extension's files: wxt.config.ts copies the file there, outside the typed public paths.
+    loadNoise: () => loadNoise(extensionWasmOptions((path) => browser.runtime.getURL(path as PublicPath))),
+    // Content scripts can read `storage.local`, but not the extension origin's IndexedDB.
+    storage: new IndexedDbArea(indexedDB),
+    // Native messaging: what the browser passes to the host. WebSocket: the
+    // upgrade's `Origin`, as the browser sends it (protocol §2).
+    origin: (transport) => (transport === "websocket" ? self.location.origin : extensionOrigin(browser.runtime)),
+    browserName: browserName(),
+    tab: getTab,
+    copyText: (text) => clipboard.write(text),
+    mayCopyPassword: (tabId, handle) => pages.mayCopyPassword(tabId, handle),
+    onStatus: (status) => {
+      showStatus(status);
+      for (const port of popups) post(port, { kind: "status", status });
+      passkeys.statusChanged();
+      pages.statusChanged();
+      hostAccess?.statusChanged();
+      updater.statusChanged(status);
+    },
+  });
+
+  // Chromium 133+: the toolbar asks for access to a site with logins, see
+  // src/lib/background/hostAccess.ts. Firefox has no such request.
+  const onNavigated = (tabId: number, change: Browser.tabs.OnUpdatedInfo, tab: Browser.tabs.Tab) => {
+    if (change.url !== undefined) void hostAccess?.navigated(tabId, change.url, tab.incognito);
+  };
+  const hostAccess =
+    !import.meta.env.FIREFOX && typeof browser.permissions.addHostAccessRequest === "function"
+      ? new HostAccessRequests({
+          api: {
+            add: (tabId) => browser.permissions.addHostAccessRequest({ tabId }),
+            remove: (tabId) => browser.permissions.removeHostAccessRequest({ tabId }),
+          },
+          hasAccess: (url) => hasSiteAccess(browser, url),
+          allSites: () => hasSiteAccess(browser),
+          app: controller,
+          tabs: () => browser.tabs.query({ url: [...WEB_PAGES], discarded: false }),
+          tab: getTab,
+          watch: (active) => {
+            if (active) browser.tabs.onUpdated.addListener(onNavigated);
+            else browser.tabs.onUpdated.removeListener(onNavigated);
+          },
+        })
+      : null;
+  void hostAccess?.accessChanged();
+
+  const passkeys = new PasskeyController({
+    extensionId,
+    app: controller,
+    options,
+    conditionalChanged: (frame) => pages.conditionalChanged(frame),
+  });
+
+  const pages: PageController = new PageController({
+    extensionId,
+    app: controller,
+    options,
+    passkeys,
+    sendToFrame: (tabId, message: ContentCommand, target) => browser.tabs.sendMessage(tabId, message, target),
+    sendToTab: (tabId, message: ContentCommand) => browser.tabs.sendMessage(tabId, message),
+    injectContentScript: async (tabId) => {
+      await browser.scripting.executeScript({ target: { tabId, frameIds: [0] }, files: [CONTENT_SCRIPT as never] });
+    },
+    tab: getTab,
+    siteIcon: async (tabId, url) => {
+      const tab = await browser.tabs.get(tabId);
+      return siteIconUrl({ url, tabUrl: tab.url, favIconUrl: tab.favIconUrl }, siteIcons);
+    },
+    tabs,
+    // Called before anything awaits: Firefox before 149 opens the popup only
+    // while it handles the user's input.
+    openPopup: () => browser.action.openPopup(),
+    // The card beside the inline menu copies as the popup does: through the background.
+    copyText: (text) => clipboard.write(text),
+    // Firefox has no `documentId` in `tabs.sendMessage`, and rejects it.
+    documentIds: !import.meta.env.FIREFOX,
+  });
+
+  const updater = new ExtensionUpdater({
+    idle: () => popups.size === 0 && !controller.busy && !pages.busy && !passkeys.busy,
+    reload: () => browser.runtime.reload(),
+    // Firefox has none.
+    requestUpdateCheck: import.meta.env.FIREFOX ? undefined : () => browser.runtime.requestUpdateCheck(),
+  });
+
+  /**
+   * Starts the content scripts in open tabs, only those of [origins] when set,
+   * past those of [exclude].
+   */
+  const reinject = (origins?: readonly string[], exclude?: readonly string[]) =>
+    reinjectContentScripts({
+      contentScripts: browser.runtime.getManifest().content_scripts ?? [],
+      origins,
+      exclude,
+      tabs: (query) => browser.tabs.query(query),
+      inject: (tabId, files, allFrames) =>
+        browser.scripting.executeScript({ target: { tabId, allFrames }, files: files as never[] }),
+    });
+
+  const calls: CallHandlers = { ...controller.calls, ...pages.calls };
+
+  browser.runtime.onConnect.addListener((port) => {
+    if (port.name === WEBAUTHN_PORT) {
+      // A passkey request of a content script: PasskeyController checks the sender.
+      passkeys.connect(port as unknown as PagePort);
+      return;
+    }
+    if (port.name !== POPUP_PORT) {
+      // The inline menu and the save bar: PageController checks the sender.
+      pages.connect(port as unknown as PagePort);
+      return;
+    }
+    // Only the popup: not content scripts, and not the inline menu or the save
+    // bar, which on Firefox are extension pages a web page can load.
+    if (!isOwnPage(port.sender, browser.runtime.id, POPUP_PAGE)) {
+      port.disconnect();
+      return;
+    }
+    popups.add(port);
+    port.onDisconnect.addListener(() => popups.delete(port));
+    port.onMessage.addListener((message: unknown) => {
+      if (!isCall(message, calls)) return;
+      updater.track(answer(calls, message.method, message.args as never)).then(
+        (value) => post(port, { kind: "result", id: message.id, ok: true, value }),
+        (error: unknown) => post(port, { kind: "result", id: message.id, ok: false, error: callErrorOf(error) }),
+      );
+    });
+    post(port, { kind: "status", status: controller.snapshot });
+  });
+
+  // Content scripts. Extension pages get no answer here.
+  browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    if (sender.tab === undefined) return false;
+    updater.track(pages.onContentMessage(message, sender)).then(sendResponse, (error: unknown) => {
+      console.warn("Keyguard: a content script request failed", error);
+      sendResponse(null);
+    });
+    return true;
+  });
+
+  browser.commands.onCommand.addListener((command, tab) => {
+    if (command !== FILL_COMMAND || tab?.id === undefined) return;
+    // At once, in the handler of the user's key: it may open the popup, see PageController.fillCommand.
+    pages.fillCommand(tab.id).catch((error: unknown) => {
+      // The tab closed or left the page while the app asked.
+      if (!isCancelled(error)) console.warn("Keyguard: the fill shortcut failed", error);
+    });
+  });
+
+  browser.tabs.onRemoved.addListener((tabId) => {
+    tabs.removed(tabId);
+    pages.tabRemoved(tabId);
+  });
+
+  // Turning passkeys off hands the waiting conditional requests to the browser.
+  // The event's value applies at once: a pick that comes next must see it.
+  // The transport switches too; before the controller starts, the change is
+  // newer than the startup read.
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area !== "local" || !(OPTIONS_KEY in changes)) return;
+    options.invalidate();
+    const changed = parseOptions(changes[OPTIONS_KEY]?.newValue);
+    passkeys.optionsChanged(changed);
+    controller.setTransport(transportOf(changed));
+  });
+
+  // Coming back to the browser reconnects a dropped port at once.
+  browser.windows.onFocusChanged.addListener((windowId) => {
+    if (windowId !== browser.windows.WINDOW_ID_NONE) controller.focused();
+  });
+
+  // A downloaded update installs once the extension is idle, see src/lib/background/update.ts.
+  browser.runtime.onUpdateAvailable.addListener(() => updater.updateAvailable());
+  browser.runtime.onSuspend.addListener(() => updater.suspending());
+
+  browser.runtime.onInstalled.addListener(({ reason }) => {
+    // The extension creates its static key on install (protocol §2).
+    controller.ensureStaticKey().catch((error: unknown) => console.error("Keyguard: no static key", error));
+    // Open tabs get this version's content scripts in place of the copies the
+    // update orphaned. Firefox starts the manifest's content scripts in open
+    // tabs itself as the extension starts.
+    if (reason === "update" && !import.meta.env.FIREFOX) void reinject();
+  });
+  // A grant of site access doesn't start the content scripts in tabs already
+  // open, so the inline menu would wait for a reload. Where the browser starts
+  // them too, the older copy tears down as the new one starts. Tabs of the
+  // access held before the grant keep theirs, so "Allow on all websites"
+  // closes no menu open on a site allowed earlier. With access to every
+  // website, the toolbar has no access to ask for; as a site's access goes,
+  // its open tabs may ask again.
+  // The origins held, changed in the order of the events. A worker woken by a
+  // grant reads them after it, so the grant's own origins never count as held
+  // before.
+  let held = browser.permissions.getAll().then(
+    ({ origins = [] }) => new Set(origins),
+    () => new Set<string>(),
+  );
+  browser.permissions.onAdded.addListener(({ origins = [] }) => {
+    held = held.then((before) => {
+      if (origins.length) {
+        // `tabs.query` takes web patterns only.
+        const exclude = [...before].filter((it) => !origins.includes(it) && /^(\*|https?):\/\//.test(it));
+        void reinject(origins, exclude);
+      }
+      return new Set([...before, ...origins]);
+    });
+    void hostAccess?.accessChanged();
+  });
+  browser.permissions.onRemoved.addListener(({ origins = [] }) => {
+    held = held.then((before) => new Set([...before].filter((it) => !origins.includes(it))));
+    void hostAccess?.accessChanged({ recheck: true });
+  });
+  // A startup listener starts the worker with the browser, so the toolbar
+  // button shows the status before the popup opens.
+  browser.runtime.onStartup.addListener(() => undefined);
+
+  showStatus(controller.snapshot);
+  // Over the transport of the options; native messaging if they can't be read.
+  void options
+    .options()
+    .then(transportOf, () => "native" as const)
+    .then((transport) => controller.start(transport));
+});

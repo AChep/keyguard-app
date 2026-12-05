@@ -60,8 +60,9 @@ locked, Android sees only a cached list of accounts that holds no credentials.
 ## What transfers
 
 Both directions carry passwords, passkeys, one-time passwords, cards,
-identities, notes, SSH keys and custom fields. Items keep their folder,
-favorite status, tags, and website and app matching.
+identities, driver's licenses, passports, notes, SSH keys and custom fields. Items keep their folder,
+favorite status, tags, and website and app matching. Export sends a bank
+account as custom fields.
 
 The receiving app chooses which kinds of credential it asks for, and Keyguard
 sends only those. Kinds it doesn't ask for are left out without a warning. An

@@ -10,7 +10,7 @@ final class NotificationsModel: SnapshotObserving {
 
     convenience init(core: KeyguardCore) {
         self.init(
-            observeMessages: { BridgeObservation(core.observeMessages(onMessage: $0)) },
+            observeMessages: { BridgeObservation(core.app.observeMessages(onMessage: $0)) },
             scheduleDismiss: Self.scheduleDismiss
         )
     }

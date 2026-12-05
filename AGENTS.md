@@ -22,6 +22,8 @@ Main modules for different platforms:
 
 Apple specific modules: `appleApp/` the Kotlin bridge both Apple apps run on, and the producer of `KeyguardShared.xcframework`; `appleUi/` is the shared SwiftUI layer and `appleAutofill/` the shared AutoFill extension sources; `xcode/` is the shared Xcode infrastructure.
 
+Browser specific modules: `browserExtension/` is the Chrome and Firefox extension (TypeScript + Svelte, built with pnpm); `desktopBrowserHost/` the Rust native messaging host that relays it to the desktop app; `feature/browser-extension/` the app side. `browserExtension/protocol/README.md` specifies the protocol, which the Rust, Kotlin and TypeScript code all follow.
+
 The shared-module split is incremental:
 - `standard/presentation/` contains full-app state producers without Compose dependencies;
 - `feature/*/` contain the optional features.
@@ -72,6 +74,7 @@ Run the checks relevant to the changed language, for each affected module:
 - **Kotlin:** `./gradlew :<module>:detekt` for static analysis, and `./gradlew :<module>:detektCustomRules` for Keyguard-specific rules;
 - **Rust:** Run `cargo fmt --all -- --check` and Clippy for the affected crate or workspace;
 - **Swift:** `xcode/scripts/lint-swift.sh` runs strict `swift format` checks; add `--fix` to format sources.
+- **TypeScript:** in `browserExtension/`, run `pnpm typecheck`, `pnpm lint`, `pnpm format:check` and `pnpm test`. `browserExtension/BUILDING.md` lists the setup they need.
 
 Run the checks relevant to the changed platform:
 
@@ -81,6 +84,9 @@ Run the checks relevant to the changed platform:
 
 We only edit the base translations directly in the repo, as the localization of the app is managed
 by a Crowdin localization platform.
+
+The browser extension reuses the app's strings: add each key it uses to `browserExtension/strings.allowlist`.
+`pnpm generate:strings` exports them; the output is not committed.
 
 ### Documentation
 
@@ -104,11 +110,12 @@ Platform entrypoints bootstrap DI and platform services:
 
 We use Koin with the compiler plugin. Apply `keyguard.koin` to modules that own DI wiring, group definitions into explicit modules per domain, and prefer the compiler DSL for constructor injection. Keep domain and presentation constructors free of Koin; resolve dependencies at composition boundaries. Vault-scoped definitions live in a typed scope that is created on unlock and closed on lock.
 
-Keep module holders as `val module = module { ... }` referenced directly from `modules(...)`/`includes(...)`, avoid runtime module loading and blanket `@Provided`, and treat `KOIN-W003` as a failed build. Only compiling an application root validates the full graph; the iOS root is covered by `IosKoinGraphTest` instead.
+Keep module holders as `val module = module { ... }` referenced directly from `modules(...)`/`includes(...)`, avoid runtime module loading and blanket `@Provided`, and treat `KOIN-W003` at a production entry point as a failed build. Test fixtures that load caller-supplied override modules can't be verified and may report it. Only compiling an application root validates the full graph, Apple roots included.
 
 #### Navigation + screens
 
 - Navigation is route-driven (`Route`, `NavigationIntent`, `NavigationNode`) and hosts screen content in a stack-based router.
+- A router keeps its stacks in a `NavigationPile`. A pure reducer (`NavigationReducer.kt`) turns an intent into a new stack state, then the pile creates and destroys entries to match it.
 - Screen state is usually produced via `produceScreenState(...)`, which connects a feature state flow to navigation lifecycle and persisted screen state.
 - `RememberScreenStateFlow` and `RememberStateFlowScopeImpl` provide:
     - lifecycle-aware flow sharing,

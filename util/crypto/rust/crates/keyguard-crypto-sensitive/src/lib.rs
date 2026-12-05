@@ -11,6 +11,7 @@
 mod bcrypt_pbkdf;
 pub mod pkcs12;
 pub mod rsa;
+pub mod x509;
 
 pub use bcrypt_pbkdf::bcrypt_pbkdf;
 pub use rsa::{

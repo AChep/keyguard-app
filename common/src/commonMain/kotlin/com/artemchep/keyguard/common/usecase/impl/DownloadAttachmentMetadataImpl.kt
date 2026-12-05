@@ -9,7 +9,6 @@ import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.DownloadAttachmentRequest
 import com.artemchep.keyguard.common.model.DownloadAttachmentRequestData
 import com.artemchep.keyguard.common.service.crypto.CipherEncryptor
-import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.service.text.Base64Service
 import com.artemchep.keyguard.common.usecase.DownloadAttachmentMetadata
@@ -33,7 +32,6 @@ class DownloadAttachmentMetadataImpl2(
     private val organizationRepository: BitwardenOrganizationRepository,
     private val databaseManager: VaultDatabaseManager,
     private val cipherEncryptor: CipherEncryptor,
-    private val cryptoGenerator: CryptoGenerator,
     private val base64Service: Base64Service,
     private val json: Json,
     private val httpClientProvider: BitwardenHttpClientProvider,
@@ -45,7 +43,6 @@ class DownloadAttachmentMetadataImpl2(
         organizationRepository = organizationRepository,
         databaseManager = databaseManager,
         cipherEncryptor = cipherEncryptor,
-        cryptoGenerator = cryptoGenerator,
         base64Service = base64Service,
         json = json,
         httpClientProvider = httpClientProvider,

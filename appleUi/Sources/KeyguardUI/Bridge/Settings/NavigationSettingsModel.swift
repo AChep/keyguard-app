@@ -23,7 +23,7 @@ final class NavigationSettingsModel: SnapshotObserving {
             sharedSnapshotObservation(
                 \.navItemsSettingsSubscription, into: \.navItemsSettings,
                 empty: NavItemsSettingsSnapshot.companion.empty,
-                observe: core.observeNavItemsSettings)
+                observe: core.settings.observeNavItemsSettings)
         }
     }
 
@@ -31,19 +31,19 @@ final class NavigationSettingsModel: SnapshotObserving {
         navItemsSettingsObservation.release()
     }
 
-    func toggleNavItemVisibility(key: String) { core.toggleNavItemVisibility(key: key) }
+    func toggleNavItemVisibility(key: String) { core.settings.toggleNavItemVisibility(key: key) }
 
-    func moveNavItemUp(key: String) { core.moveNavItemUp(key: key) }
+    func moveNavItemUp(key: String) { core.settings.moveNavItemUp(key: key) }
 
-    func moveNavItemDown(key: String) { core.moveNavItemDown(key: key) }
+    func moveNavItemDown(key: String) { core.settings.moveNavItemDown(key: key) }
 
-    func removeNavItem(key: String) { core.removeNavItem(key: key) }
+    func removeNavItem(key: String) { core.settings.removeNavItem(key: key) }
 
-    func addNavItem(key: String) { core.addNavItem(key: key) }
+    func addNavItem(key: String) { core.settings.addNavItem(key: key) }
 
     /// Commits a drag-reorder; `keys` is the full row order the user dropped.
-    func reorderNavItems(keys: [String]) { core.reorderNavItems(keys: keys) }
+    func reorderNavItems(keys: [String]) { core.settings.reorderNavItems(keys: keys) }
 
     /// Fires the reset flow (native confirmation dialog, then defaults).
-    func resetNavItems() { core.resetNavItems() }
+    func resetNavItems() { core.settings.resetNavItems() }
 }

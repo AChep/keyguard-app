@@ -102,6 +102,40 @@ class CliAgentProtocolTest {
         "resolve_mount" to Request.Kind.ResolveMount(CliAgentMessages.ResolveMountRequest("m", "g")),
         "cli_run" to run(account = null),
         "cli_run_in_account" to run(account = "Work"),
+    ).apply { putAll(browserRequests()) }
+
+    private fun browserRequests() = linkedMapOf(
+        "browser_open" to Request.Kind.BrowserOpen(
+            CliAgentMessages.BrowserOpenRequest(
+                caller = verifiedCaller(),
+                origin = "chrome-extension://abcdefghijklmnopabcdefghijklmnop/",
+                verifiedHost = true,
+                hostRevision = 1,
+            ),
+        ),
+        // Inside Flatpak, nothing about the connector's process is known.
+        "browser_open_unverified" to Request.Kind.BrowserOpen(
+            CliAgentMessages.BrowserOpenRequest(
+                caller = CallerIdentity(),
+                origin = "keyguard@artemchep.com",
+                verifiedHost = false,
+                hostRevision = 1,
+            ),
+        ),
+        // Over WebSocket, nothing about the browser's process is known.
+        "browser_open_websocket" to Request.Kind.BrowserOpen(
+            CliAgentMessages.BrowserOpenRequest(
+                caller = null,
+                origin = "moz-extension://01234567-89ab-4cde-8f01-23456789abcd",
+                verifiedHost = false,
+                hostRevision = 0,
+                transport = CliAgentMessages.BrowserTransport.WEBSOCKET,
+            ),
+        ),
+        "browser_transports" to Request.Kind.BrowserTransports(CliAgentMessages.BrowserTransportsRequest("r1")),
+        "browser_listener_status" to Request.Kind.BrowserListenerStatus(
+            CliAgentMessages.BrowserListenerStatusRequest(CliAgentMessages.BrowserListenerStatus.PORT_IN_USE, 27584),
+        ),
     )
 
     private fun responses() = linkedMapOf(
@@ -157,6 +191,11 @@ class CliAgentProtocolTest {
         "cli_run" to Response.Kind.Cli(
             CliAgentMessages.CliResponse(cliSuccessBody(EnvironmentRunCliResult.serializer(), runResult)),
         ),
+        "browser_open" to Response.Kind.BrowserOpen(CliAgentMessages.Empty),
+        "browser_transports" to Response.Kind.BrowserTransports(
+            CliAgentMessages.BrowserTransportsResponse(revision = "r2", websocket = true),
+        ),
+        "browser_listener_status" to Response.Kind.BrowserListenerStatus(CliAgentMessages.Empty),
     )
 
     private val runResult = EnvironmentRunCliResult(linkedMapOf("TOKEN" to "secret", "EMPTY" to ""))

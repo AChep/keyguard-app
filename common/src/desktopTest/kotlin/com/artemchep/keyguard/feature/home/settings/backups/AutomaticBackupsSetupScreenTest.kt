@@ -113,7 +113,8 @@ class AutomaticBackupsSetupScreenTest {
 
     private fun assertDestinationChoices(nodes: List<SemanticsNode>) {
         val choices = nodes.filter { it.config.getOrNull(SemanticsProperties.Selected) != null }
-        assertEquals(3, choices.size)
+        // Local, WebDAV, S3, and Google Drive, which the preview offers.
+        assertEquals(4, choices.size)
         choices.forEach { choice ->
             assertTrue(choice.config.getOrNull(SemanticsActions.OnClick)?.action != null)
             assertTrue(!choice.config.getOrNull(SemanticsProperties.Text).isNullOrEmpty())

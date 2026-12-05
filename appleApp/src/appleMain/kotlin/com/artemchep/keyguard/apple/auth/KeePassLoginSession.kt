@@ -1,7 +1,9 @@
 package com.artemchep.keyguard.apple.auth
 
+import com.artemchep.keyguard.apple.core.GoogleDriveSettingsSnapshot
 import com.artemchep.keyguard.apple.core.sessionKoin
 import com.artemchep.keyguard.common.model.getOrNull
+import com.artemchep.keyguard.common.service.googledrive.GoogleDriveAuthService
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.feature.auth.keepass.KeePassLoginState
 import com.artemchep.keyguard.feature.auth.keepass.keePassLoginStateProducer
@@ -36,6 +38,7 @@ import com.artemchep.keyguard.apple.core.WebDavSettingsSnapshot
 private const val LOCATION_LOCAL = "local"
 private const val LOCATION_WEBDAV = "webdav"
 private const val LOCATION_S3 = "s3"
+private const val LOCATION_GOOGLE_DRIVE = "googledrive"
 
 /** One KeePass sign-in form, including its files and its WebDAV and S3 children. Main-confined. */
 class KeePassLoginSession internal constructor(
@@ -58,13 +61,22 @@ class KeePassLoginSession internal constructor(
         onClose: () -> Unit,
         onWebDavChange: (WebDavSettingsSnapshot?) -> Unit,
         onS3Change: (S3SettingsSnapshot?) -> Unit,
+        onGoogleDriveChange: (GoogleDriveSettingsSnapshot?) -> Unit,
     ): KeyguardCancellable = form.observe(onChange, onClose) { publish, complete ->
         val onSuccess = form.gated<Unit> {
             onWebDavChange(null)
             onS3Change(null)
+            onGoogleDriveChange(null)
             complete()
         }
-        observeLogin(publish, onSuccess, form.gated(::handleFilePickerIntent), onWebDavChange, onS3Change)
+        observeLogin(
+            publish,
+            onSuccess,
+            form.gated(::handleFilePickerIntent),
+            onWebDavChange,
+            onS3Change,
+            onGoogleDriveChange,
+        )
     }
 
     fun close() = form.close()
@@ -82,6 +94,7 @@ class KeePassLoginSession internal constructor(
         onFilePickerIntent: (FilePickerIntent<*>) -> Unit,
         onWebDavChange: (WebDavSettingsSnapshot?) -> Unit,
         onS3Change: (S3SettingsSnapshot?) -> Unit,
+        onGoogleDriveChange: (GoogleDriveSettingsSnapshot?) -> Unit,
     ): KeyguardCancellable {
         val leContext = ctx.koin.get<LeContext>()
         return ctx.launchSessionObserver(
@@ -102,11 +115,13 @@ class KeePassLoginSession internal constructor(
                     sessionKoin = state.sessionKoin,
                     onWebDavChange = onWebDavChange,
                     onS3Change = onS3Change,
+                    onGoogleDriveChange = onGoogleDriveChange,
                 )
             }
             val producerFlow = ctx.koin.newHeadlessStateFlowScope("keepasslogin", this, interceptor)
                 .keePassLoginStateProducer(
                     addKeepassAccount = addKeepassAccount,
+                    isGoogleDriveAvailable = ctx.koin.get<GoogleDriveAuthService>().isAvailable,
                 )
             // Single shared copy of the latest top-level state. The producer is
             // cold and double-collecting it would run the form twice, so fan
@@ -219,6 +234,7 @@ class KeePassLoginSession internal constructor(
         KeePassLoginState.DatabaseLocation.Type.Local -> LOCATION_LOCAL
         KeePassLoginState.DatabaseLocation.Type.WebDav -> LOCATION_WEBDAV
         KeePassLoginState.DatabaseLocation.Type.S3 -> LOCATION_S3
+        KeePassLoginState.DatabaseLocation.Type.GoogleDrive -> LOCATION_GOOGLE_DRIVE
     }
 
     private fun KeePassLoginState.FileItem.File.toFileSnapshot() = KeePassFileSnapshot(

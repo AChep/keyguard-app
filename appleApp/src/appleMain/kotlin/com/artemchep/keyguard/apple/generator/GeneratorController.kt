@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.apple.generator
 
 import com.artemchep.keyguard.AppMode
+import com.artemchep.keyguard.apple.core.CoreControllers
 import com.artemchep.keyguard.apple.core.sessionKoin
 import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.common.service.relays.EmailRelayRegistry
@@ -31,7 +32,7 @@ internal class GeneratorController(
 ) {
     /**
      * Lets the producer's "create login / SSH key" actions (an `AddRoute`) reach the stack interceptor instead of
-     * the NoOp controller. Late-bound by [KeyguardCore].
+     * the NoOp controller. Late-bound by [CoreControllers].
      */
     var navigationInterceptorProvider: ((Scope) -> ((NavigationIntent) -> Boolean))? = null
     /**

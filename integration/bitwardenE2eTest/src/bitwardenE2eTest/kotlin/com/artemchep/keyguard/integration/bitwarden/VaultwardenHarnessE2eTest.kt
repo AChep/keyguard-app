@@ -2,7 +2,6 @@ package com.artemchep.keyguard.integration.bitwarden
 
 import com.artemchep.keyguard.crypto.CryptoGeneratorJvm
 import com.artemchep.keyguard.provider.bitwarden.ServerTwoFactorToken
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrKey
 import com.artemchep.keyguard.provider.bitwarden.model.TwoFactorProviderType
 import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
@@ -64,7 +63,7 @@ class VaultwardenHarnessE2eTest {
         val sync = keyguardSync(session)
         val collection = sync.collections.orEmpty().single { it.organizationId == org.id }
         assertEquals(org.collectionId, collection.id)
-        val name = decryptWith(crypto(session, sync), BitwardenCrKey.OrganizationToken(org.id), collection.name)
+        val name = decryptWith(crypto(session, sync), org.id, collection.name)
         assertEquals(VaultwardenOrganizations.DEFAULT_COLLECTION_NAME, name.decodeToString())
     }
 

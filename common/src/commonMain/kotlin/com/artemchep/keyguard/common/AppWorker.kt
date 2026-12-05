@@ -4,14 +4,19 @@ import com.artemchep.keyguard.common.io.attempt
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.model.MasterSession
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentReconciler
+import com.artemchep.keyguard.common.service.history.HistoryRetentionWorker
 import com.artemchep.keyguard.common.service.exposedaccount.ExposedAccountSyncer
 import com.artemchep.keyguard.common.service.gpgagent.GpgPublicKeySyncer
 import com.artemchep.keyguard.common.service.gpgkeyserver.GpgKeyserverRefreshWorker
 import com.artemchep.keyguard.common.service.licensekey.impl.LicenseSyncer
 import com.artemchep.keyguard.common.service.pendinghistory.PendingUsageHistoryFlushRunner
+import com.artemchep.keyguard.common.service.release.AppUpdateWorker
 import com.artemchep.keyguard.common.service.session.AppWorkerSessionAccess
+import com.artemchep.keyguard.common.service.session.AppWorkerSessionDependencies
 import com.artemchep.keyguard.common.service.session.PendingUsageHistorySessionAccess
 import com.artemchep.keyguard.common.service.sshagent.SshAgentPublicKeySyncer
+import com.artemchep.keyguard.common.service.urlblock.UrlBlockExposedSyncer
 import com.artemchep.keyguard.common.usecase.GetVaultSession
 import com.artemchep.keyguard.common.usecase.UpdateVersionLog
 import com.artemchep.keyguard.platform.CurrentPlatform
@@ -19,6 +24,7 @@ import com.artemchep.keyguard.platform.Platform
 import com.artemchep.keyguard.platform.lifecycle.LeLifecycleState
 import com.artemchep.keyguard.platform.lifecycle.onState
 import com.artemchep.keyguard.platform.util.hasWatch
+import com.artemchep.keyguard.provider.keyguard.applink.AppLinkWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -37,6 +43,7 @@ class AppWorkerIm(
     private val pendingUsageHistorySessionAccess: PendingUsageHistorySessionAccess,
     private val updateVersionLog: UpdateVersionLog,
     private val temporaryArtifactMaintenance: TemporaryArtifactMaintenance,
+    private val appUpdateWorker: AppUpdateWorker,
     private val pendingUsageHistoryEnabled: Boolean,
 ) : AppWorker {
     companion object {
@@ -51,12 +58,16 @@ class AppWorkerIm(
         // while it is visible to a user.
         flow
             .onState(LeLifecycleState.STARTED) {
-                launchSyncManagerWhenAvailable(this)
-                launchSyncExposedAccountsWhenAvailable(this)
-                launchSyncSshAgentWhenAvailable(this)
-                launchSyncGpgAgentWhenAvailable(this)
-                launchRefreshGpgKeyserverWhenAvailable(this)
-                launchSyncLicenseWhenAvailable(this)
+                launchWhenAvailable(this, { it.notificationsWorker }, NotificationsWorker::launch)
+                launchWhenAvailable(this, { it.exposedAccountSyncer }, ExposedAccountSyncer::launch)
+                launchWhenAvailable(this, { it.sshAgentPublicKeySyncer }, SshAgentPublicKeySyncer::launch)
+                launchWhenAvailable(this, { it.urlBlockExposedSyncer }, UrlBlockExposedSyncer::launch)
+                launchWhenAvailable(this, { it.gpgPublicKeySyncer }, GpgPublicKeySyncer::launch)
+                launchWhenAvailable(this, { it.gpgKeyserverRefreshWorker }, GpgKeyserverRefreshWorker::launch)
+                launchWhenAvailable(this, { it.historyRetentionWorker }, HistoryRetentionWorker::launch)
+                launchWhenAvailable(this, { it.licenseSyncer }, LicenseSyncer::launch)
+                launchWhenAvailable(this, { it.appLinkWorker }, AppLinkWorker::launch)
+                launchWhenAvailable(this, { it.offlineAttachmentReconciler }, OfflineAttachmentReconciler::launch)
 
                 launchPendingUsageHistoryFlushWhenAvailable(
                     scope = this,
@@ -64,6 +75,13 @@ class AppWorkerIm(
                     sessionAccess = pendingUsageHistorySessionAccess,
                     enabled = pendingUsageHistoryEnabled,
                 )
+            }
+            .launchIn(this)
+        // The app checks for new releases even
+        // while the vault is locked.
+        flow
+            .onState(LeLifecycleState.STARTED) {
+                appUpdateWorker.launch(this)
             }
             .launchIn(this)
         // The app should keep a log of last installed versions,
@@ -92,86 +110,18 @@ class AppWorkerIm(
             .launchIn(this)
     }
 
-    private fun launchSyncManagerWhenAvailable(scope: CoroutineScope) = getVaultSession()
+    /**
+     * Launches the worker that [select] picks from the dependencies of the vault session
+     * while the vault is unlocked, until the worker changes.
+     */
+    private fun <T : Any> launchWhenAvailable(
+        scope: CoroutineScope,
+        select: (AppWorkerSessionDependencies) -> T,
+        start: (T, CoroutineScope) -> Job,
+    ) = getVaultSession()
         .map { session ->
             val key = session as? MasterSession.Key
-            key?.let(appWorkerSessionAccess::invoke)?.notificationsWorker
-        }
-        .distinctUntilChanged { old, new -> old === new }
-        .mapLatest { syncManager ->
-            if (syncManager == null) {
-                return@mapLatest
-            }
-
-            // Launch the sync manager forever until the
-            // sync manager changes.
-            coroutineScope {
-                syncManager.launch(this)
-            }
-        }
-        .launchIn(scope)
-
-    private fun launchSyncExposedAccountsWhenAvailable(scope: CoroutineScope) = getVaultSession()
-        .map { session ->
-            val key = session as? MasterSession.Key
-            key?.let(appWorkerSessionAccess::invoke)?.exposedAccountSyncer
-        }
-        .distinctUntilChanged { old, new -> old === new }
-        .mapLatest { syncManager ->
-            if (syncManager == null) {
-                return@mapLatest
-            }
-
-            // Launch the sync manager forever until the
-            // sync manager changes.
-            coroutineScope {
-                syncManager.launch(this)
-            }
-        }
-        .launchIn(scope)
-
-    private fun launchSyncSshAgentWhenAvailable(scope: CoroutineScope) = getVaultSession()
-        .map { session ->
-            val key = session as? MasterSession.Key
-            key?.let(appWorkerSessionAccess::invoke)?.sshAgentPublicKeySyncer
-        }
-        .distinctUntilChanged { old, new -> old === new }
-        .mapLatest { syncManager ->
-            if (syncManager == null) {
-                return@mapLatest
-            }
-
-            // Launch the sync manager forever until the
-            // sync manager changes.
-            coroutineScope {
-                syncManager.launch(this)
-            }
-        }
-        .launchIn(scope)
-
-    private fun launchSyncGpgAgentWhenAvailable(scope: CoroutineScope) = getVaultSession()
-        .map { session ->
-            val key = session as? MasterSession.Key
-            key?.let(appWorkerSessionAccess::invoke)?.gpgPublicKeySyncer
-        }
-        .distinctUntilChanged { old, new -> old === new }
-        .mapLatest { syncManager ->
-            if (syncManager == null) {
-                return@mapLatest
-            }
-
-            // Launch the sync manager forever until the
-            // sync manager changes.
-            coroutineScope {
-                syncManager.launch(this)
-            }
-        }
-        .launchIn(scope)
-
-    private fun launchRefreshGpgKeyserverWhenAvailable(scope: CoroutineScope) = getVaultSession()
-        .map { session ->
-            val key = session as? MasterSession.Key
-            key?.let(appWorkerSessionAccess::invoke)?.gpgKeyserverRefreshWorker
+            key?.let(appWorkerSessionAccess::invoke)?.let(select)
         }
         .distinctUntilChanged { old, new -> old === new }
         .mapLatest { worker ->
@@ -182,26 +132,7 @@ class AppWorkerIm(
             // Launch the worker forever until the
             // worker changes.
             coroutineScope {
-                worker.launch(this)
-            }
-        }
-        .launchIn(scope)
-
-    private fun launchSyncLicenseWhenAvailable(
-        scope: CoroutineScope,
-    ) = getVaultSession()
-        .map { session ->
-            val key = session as? MasterSession.Key
-            key?.let(appWorkerSessionAccess::invoke)?.licenseSyncer
-        }
-        .distinctUntilChanged { old, new -> old === new }
-        .mapLatest { worker ->
-            if (worker == null) {
-                return@mapLatest
-            }
-
-            coroutineScope {
-                worker.launch(this)
+                start(worker, this)
             }
         }
         .launchIn(scope)

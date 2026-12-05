@@ -45,6 +45,12 @@ data class BitwardenService(
             const val CODE_PROTOCOL_EXCEPTION = -3000
             const val CODE_UNKNOWN_HOST = -2000
             const val CODE_DECODING_FAILED = -1000
+
+            /**
+             * The server sent an item of the account's own without its
+             * content: the item is sealed, but the server lost its data.
+             */
+            const val CODE_CONTENT_MISSING = -1001
         }
     }
 

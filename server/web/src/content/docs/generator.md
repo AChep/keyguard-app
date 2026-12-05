@@ -55,6 +55,8 @@ wordlist instead of the built-in one.
 2. Add a list with **Load from a file** or **Load from a URL**.
 3. In the **Passphrase** or **Username** type, set **Wordlist** to your list.
 
+To add, edit or delete words, open the list.
+
 :::note
 The strength rating checks passphrases against the built-in list only, so it
 misjudges passphrases from a custom wordlist.
@@ -64,7 +66,7 @@ misjudges passphrases from a custom wordlist.
 
 A plain text file with one word per line. Keyguard skips empty lines and lines
 that start with `#`, `;`, `-` or `/`. Every other line is a word, kept as is.
-On desktop, the file picker shows `.txt` and `.wordlist` files.
+On desktop, the file picker shows `.txt`, `.wordlist` and `.asc` files.
 
 ```text
 # my wordlist: this line is skipped
@@ -73,6 +75,10 @@ horse
 battery
 staple
 ```
+
+Keyguard also reads Diceware lists, such as EFF's. If most lines start with dice
+numbers, such as `11111 abacus`, Keyguard keeps the word after the numbers and
+skips lines without them, such as a PGP signature.
 
 ### Recommended wordlists
 
@@ -85,8 +91,7 @@ These lists load as is:
 
 The built-in list is the
 [EFF long wordlist](https://www.eff.org/files/2016/07/18/eff_large_wordlist.txt)
-of 7,776 words. EFF's lists, including its shorter ones, put dice numbers
-before each word. Remove the numbers before you load one.
+of 7,776 words.
 
 ## Find a generated value
 
@@ -100,6 +105,12 @@ history stays in the encrypted vault on this device and doesn't sync.
 To delete values, select them and choose **Remove from the history**. To delete
 them all, open the menu and select **Clear history**. **Generator history**
 lists the newest 1,000 values. You can't turn the history off.
+
+To delete older values automatically, choose a period in
+**Settings > Security > Delete generator history after**. The default is **Never**.
+Keyguard checks shortly after you unlock or return to the app, then hourly
+while the vault stays unlocked and the app is active. Cleanup also covers
+values older than the newest 1,000.
 
 ## Add a Quick Settings tile
 

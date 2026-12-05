@@ -1,7 +1,6 @@
 package com.artemchep.keyguard.feature.agent
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -32,22 +31,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.service.agent.AgentRequest
 import com.artemchep.keyguard.common.usecase.GetCiphers
-import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.cancel
 import com.artemchep.keyguard.res.ok
-import com.artemchep.keyguard.ui.ExpandedIfNotEmpty
 import com.artemchep.keyguard.ui.FingerprintPlaneta
-import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.focus.FocusRequester2
 import com.artemchep.keyguard.ui.focus.focusRequester2
-import com.artemchep.keyguard.ui.icons.DropdownIcon
 import com.artemchep.keyguard.ui.icons.icon
 import com.artemchep.keyguard.ui.rememberCountdownText
 import com.artemchep.keyguard.ui.text.annotatedResource
 import com.artemchep.keyguard.ui.theme.combineAlpha
-import kotlinx.coroutines.delay
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.StringResource
@@ -86,10 +80,6 @@ fun AgentApprovalContent(
     keyIcon: @Composable RowScope.() -> Unit = icon<RowScope>(Icons.Outlined.Terminal, Icons.Outlined.Key),
     onDecision: (approved: Boolean, reason: String) -> Unit,
 ) {
-    var showKeyDetails by remember {
-        mutableStateOf(false)
-    }
-
     val protocolName = stringResource(protocol)
     val callerInfo = rememberAgentApprovalCallerInfo(request.caller)
     AgentApprovalDialog(
@@ -128,43 +118,20 @@ fun AgentApprovalContent(
             onDecision(true, "approval_dialog_confirm")
         },
     ) {
-        FlatItemLayoutExpressive(
+        val cipherName = rememberCipherName(
+            cipherId = cipherId,
+            initialValue = keyName,
+        )
+        AgentApprovalItem(
             leading = keyIcon,
-            content = {
-                val cipherName = rememberCipherName(
-                    cipherId = cipherId,
-                    initialValue = keyName,
+            title = cipherName,
+            details = {
+                Text(
+                    text = keyFingerprint,
+                    fontFamily = FontFamily.Monospace,
+                    color = LocalContentColor.current
+                        .combineAlpha(MediumEmphasisAlpha),
                 )
-                FlatItemTextContent(
-                    title = {
-                        Text(
-                            text = cipherName,
-                        )
-                    },
-                )
-                ExpandedIfNotEmpty(
-                    keyFingerprint.takeIf { showKeyDetails },
-                ) { fingerprint ->
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth(),
-                    ) {
-                        Text(
-                            text = fingerprint,
-                            fontFamily = FontFamily.Monospace,
-                            color = LocalContentColor.current
-                                .combineAlpha(MediumEmphasisAlpha),
-                        )
-                    }
-                }
-            },
-            trailing = {
-                DropdownIcon(
-                    expanded = showKeyDetails,
-                )
-            },
-            onClick = {
-                showKeyDetails = !showKeyDetails
             },
         )
     }
@@ -172,7 +139,13 @@ fun AgentApprovalContent(
 
 /**
  * The cancel and confirm buttons of an approval window. The confirm
- * button takes the initial focus and counts down to [expiresAt].
+ * button counts down to [expiresAt]. Both stay disabled until the
+ * [AgentApprovalInputGuard] arms them; the first time it does, the
+ * confirm button takes focus.
+ *
+ * @param nextStep `true` for the buttons of a later step of the prompt,
+ *   which the user reached with its armed buttons: they keep the guard
+ *   as it is, and leave the focus to the step's own content.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -183,14 +156,11 @@ fun AgentApprovalButtons(
     confirmEnabled: Boolean = true,
     onCancel: () -> Unit,
     onConfirm: () -> Unit,
+    nextStep: Boolean = false,
 ) {
-    val focusRequester = remember {
-        FocusRequester2()
-    }
-    LaunchedEffect(focusRequester) {
-        delay(200L)
-        focusRequester.requestFocus()
-    }
+    // Restarts the wait when the buttons appear, for example after an unlock.
+    val armed = rememberAgentApprovalArmed(restart = !nextStep)
+    val focusRequester = rememberFirstArmedFocusRequester(armed && !nextStep)
 
     Row(
         modifier = Modifier
@@ -200,6 +170,7 @@ fun AgentApprovalButtons(
         TextButton(
             modifier = Modifier
                 .weight(1f, fill = true),
+            enabled = armed,
             onClick = onCancel,
             shapes = ButtonDefaults.shapes(),
         ) {
@@ -212,7 +183,7 @@ fun AgentApprovalButtons(
             modifier = Modifier
                 .focusRequester2(focusRequester)
                 .weight(1f, fill = true),
-            enabled = confirmEnabled,
+            enabled = armed && confirmEnabled,
             onClick = onConfirm,
             shapes = ButtonDefaults.shapes(),
         ) {
@@ -238,6 +209,29 @@ fun AgentApprovalButtons(
             }
         }
     }
+}
+
+/**
+ * Requests focus the first time [armed] turns `true`, as a disabled button
+ * can't hold focus. Arming again, for example after the window regains
+ * focus, leaves the focus where the user put it, so a Space meant for
+ * another element can't approve.
+ */
+@Composable
+private fun rememberFirstArmedFocusRequester(armed: Boolean): FocusRequester2 {
+    val focusRequester = remember {
+        FocusRequester2()
+    }
+    var requested by remember {
+        mutableStateOf(false)
+    }
+    LaunchedEffect(armed) {
+        if (armed && !requested) {
+            requested = true
+            focusRequester.requestFocus()
+        }
+    }
+    return focusRequester
 }
 
 @Composable

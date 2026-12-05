@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.common.service.settings
 
+import com.artemchep.keyguard.common.model.NetworkProxyConfig
 import com.artemchep.keyguard.common.service.settings.entity.LocalClaimedLicenseStateEntity
 import com.artemchep.keyguard.common.service.settings.entity.LocalLicenseClaimFailureEntity
 import com.artemchep.keyguard.common.service.settings.entity.LocalRedeemedLicenseStateEntity
@@ -13,4 +14,6 @@ interface VaultSettingsReadRepository {
     fun getClaimedLicenseState(): Flow<LocalClaimedLicenseStateEntity?>
 
     fun getLicenseClaimFailure(): Flow<LocalLicenseClaimFailureEntity?>
+
+    fun getNetworkProxy(): Flow<NetworkProxyConfig>
 }

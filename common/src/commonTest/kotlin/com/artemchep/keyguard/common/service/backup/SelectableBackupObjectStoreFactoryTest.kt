@@ -16,6 +16,7 @@ class SelectableBackupObjectStoreFactoryTest {
             localFactory = localFactory,
             webDavFactory = webDavFactory,
             s3Factory = s3Factory,
+            googleDriveFactory = RecordingBackupObjectStoreFactory(),
         )
         val store = BackupStoreConfig.Local(
             path = "/tmp/keyguard-backups",
@@ -39,6 +40,7 @@ class SelectableBackupObjectStoreFactoryTest {
             localFactory = localFactory,
             webDavFactory = webDavFactory,
             s3Factory = s3Factory,
+            googleDriveFactory = RecordingBackupObjectStoreFactory(),
         )
         val store = BackupStoreConfig.WebDav(
             url = "https://example.com/dav/",
@@ -62,6 +64,7 @@ class SelectableBackupObjectStoreFactoryTest {
             localFactory = localFactory,
             webDavFactory = webDavFactory,
             s3Factory = s3Factory,
+            googleDriveFactory = RecordingBackupObjectStoreFactory(),
         )
         val store = BackupStoreConfig.S3(
             bucket = "backups",
@@ -74,6 +77,29 @@ class SelectableBackupObjectStoreFactoryTest {
         assertEquals(listOf<BackupStoreConfig>(store), s3Factory.openedStores)
         assertEquals(s3Factory.store.result, result)
         assertEquals(1, s3Factory.store.closeCalls)
+    }
+
+    @Test
+    fun `routes google drive configs to google drive factory`() = runTest {
+        val s3Factory = RecordingBackupObjectStoreFactory()
+        val googleDriveFactory = RecordingBackupObjectStoreFactory()
+        val factory = SelectableBackupObjectStoreFactory(
+            localFactory = RecordingBackupObjectStoreFactory(),
+            webDavFactory = RecordingBackupObjectStoreFactory(),
+            s3Factory = s3Factory,
+            googleDriveFactory = googleDriveFactory,
+        )
+        val store = BackupStoreConfig.GoogleDrive(
+            folderId = "folder1",
+            folderName = "Keyguard backups",
+        )
+
+        val result = factory.test(store)
+
+        assertEquals(emptyList<BackupStoreConfig>(), s3Factory.openedStores)
+        assertEquals(listOf<BackupStoreConfig>(store), googleDriveFactory.openedStores)
+        assertEquals(googleDriveFactory.store.result, result)
+        assertEquals(1, googleDriveFactory.store.closeCalls)
     }
 }
 

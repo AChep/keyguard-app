@@ -37,11 +37,12 @@ import com.artemchep.keyguard.ui.theme.selectedContainer
 @Composable
 fun DropdownScope.DropdownMenuItemFlat(
     action: ContextItem,
+    modifier: Modifier = Modifier,
 ) {
     when (action) {
         is ContextItem.Section -> {
             Section(
-                modifier = Modifier
+                modifier = modifier
                     .fillMaxWidth(),
                 text = action.title,
             )
@@ -49,7 +50,7 @@ fun DropdownScope.DropdownMenuItemFlat(
 
         is ContextItem.Custom -> {
             Column(
-                modifier = Modifier
+                modifier = modifier
                     .widthIn(max = DropdownMinWidth),
             ) {
                 action.content()
@@ -57,7 +58,10 @@ fun DropdownScope.DropdownMenuItemFlat(
         }
 
         is FlatItemAction -> {
-            DropdownMenuItemFlat(action)
+            DropdownMenuItemFlat(
+                action = action,
+                modifier = modifier,
+            )
         }
     }
 }
@@ -65,9 +69,10 @@ fun DropdownScope.DropdownMenuItemFlat(
 @Composable
 fun DropdownScope.DropdownMenuItemFlat(
     action: FlatItemAction,
+    modifier: Modifier = Modifier,
 ) {
     DropdownMenuItemFlatLayout(
-        modifier = Modifier
+        modifier = modifier
             .padding(
                 horizontal = 8.dp,
                 vertical = 1.dp,
@@ -136,9 +141,11 @@ fun DropdownScope.DropdownMenuItemFlatLayout(
 @Composable
 fun OptionsButton(
     actions: List<ContextItem> = emptyList(),
+    modifier: Modifier = Modifier,
 ) {
     if (actions.isNotEmpty()) {
         OptionsButton(
+            modifier = modifier,
             enabled = actions.isNotEmpty(),
         ) {
             actions.forEachIndexed { index, action ->
@@ -152,6 +159,7 @@ fun OptionsButton(
 
 @Composable
 fun OptionsButton(
+    modifier: Modifier = Modifier,
     enabled: Boolean = true,
     icon: ImageVector = Icons.Outlined.MoreVert,
     contentDescription: String? = null,
@@ -169,6 +177,7 @@ fun OptionsButton(
 
     Box {
         IconButton(
+            modifier = modifier,
             enabled = enabled,
             onClick = {
                 isAutofillWindowShowing = !isAutofillWindowShowing

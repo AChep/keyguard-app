@@ -69,6 +69,41 @@ fn run(account: Option<&str>) -> request::Request {
 /// The answer to `keyguard run`, as the app writes it.
 const RUN_RESULT: &[u8] = br#"{"ok":true,"variables":{"TOKEN":"secret","EMPTY":""}}"#;
 
+/// The stream of a browser extension: of a Chromium extension for the
+/// verified connector, or of a Firefox extension inside Flatpak, where
+/// nothing about the connector's process is known.
+fn browser_open(verified: bool) -> request::Request {
+    request::Request::BrowserOpen(if verified {
+        BrowserOpenRequest {
+            caller: Some(verified_caller()),
+            origin: "chrome-extension://abcdefghijklmnopabcdefghijklmnop/".into(),
+            verified_host: true,
+            host_revision: 1,
+            transport: BrowserTransport::NativeMessaging.into(),
+        }
+    } else {
+        BrowserOpenRequest {
+            caller: Some(CallerIdentity::default()),
+            origin: "keyguard@artemchep.com".into(),
+            verified_host: false,
+            host_revision: 1,
+            transport: BrowserTransport::NativeMessaging.into(),
+        }
+    })
+}
+
+/// The stream of a browser extension over WebSocket: its origin is the
+/// `Origin` header, and nothing about the browser's process is known.
+fn browser_open_websocket() -> request::Request {
+    request::Request::BrowserOpen(BrowserOpenRequest {
+        caller: None,
+        origin: "moz-extension://01234567-89ab-4cde-8f01-23456789abcd".into(),
+        verified_host: false,
+        host_revision: 0,
+        transport: BrowserTransport::Websocket.into(),
+    })
+}
+
 fn requests() -> Vec<(&'static str, Request)> {
     vec![
         request(
@@ -138,6 +173,22 @@ fn requests() -> Vec<(&'static str, Request)> {
         ),
         request("cli_run", run(None)),
         request("cli_run_in_account", run(Some("Work"))),
+        request("browser_open", browser_open(true)),
+        request("browser_open_unverified", browser_open(false)),
+        request("browser_open_websocket", browser_open_websocket()),
+        request(
+            "browser_transports",
+            request::Request::BrowserTransports(BrowserTransportsRequest {
+                revision: "r1".into(),
+            }),
+        ),
+        request(
+            "browser_listener_status",
+            request::Request::BrowserListenerStatus(BrowserListenerStatusRequest {
+                status: BrowserListenerStatus::PortInUse.into(),
+                port: 27584,
+            }),
+        ),
     ]
 }
 
@@ -258,6 +309,21 @@ fn responses() -> Vec<(&'static str, Response)> {
             response::Response::Cli(CliResponse {
                 result: RUN_RESULT.to_vec(),
             }),
+        ),
+        response(
+            "browser_open",
+            response::Response::BrowserOpen(BrowserOpenResponse {}),
+        ),
+        response(
+            "browser_transports",
+            response::Response::BrowserTransports(BrowserTransportsResponse {
+                revision: "r2".into(),
+                websocket: true,
+            }),
+        ),
+        response(
+            "browser_listener_status",
+            response::Response::BrowserListenerStatus(BrowserListenerStatusResponse {}),
         ),
     ]
 }

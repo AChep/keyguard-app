@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.provider.bitwarden.sync.v2
 
+import com.artemchep.keyguard.provider.bitwarden.codec.newPasswordHash
 import com.artemchep.keyguard.provider.bitwarden.transport.BitwardenHttpClientProvider
 import com.artemchep.keyguard.common.service.logging.LogRepositoryBridge
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenMeta
@@ -19,10 +20,7 @@ import com.artemchep.keyguard.provider.bitwarden.api.builder.getFileUploadTarget
 import com.artemchep.keyguard.provider.bitwarden.api.builder.postFileV2
 import com.artemchep.keyguard.provider.bitwarden.api.builder.put
 import com.artemchep.keyguard.provider.bitwarden.api.builder.uploadSendFile
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrCta
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenCrImpl
-import com.artemchep.keyguard.provider.bitwarden.crypto.appendProfileToken2
-import com.artemchep.keyguard.provider.bitwarden.crypto.transform
+import com.artemchep.keyguard.provider.bitwarden.codec.transform
 import com.artemchep.keyguard.provider.bitwarden.entity.SendEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.SendFileEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.SendTypeEntity
@@ -32,7 +30,6 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.SyncByBitward
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.hasHttpStatusCode
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.core.EntityTypeOutcome
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.ops.SendSyncOps
-import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.ops.buildSendCodecPair
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.EntitySyncConfig
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.EntitySyncOps
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.LocalUpdateEntry
@@ -41,6 +38,8 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.RemoteWriteOut
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.SyncCoordinator
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.strategy.SendSyncStrategy
 import com.artemchep.keyguard.test.IdentityBase64Service
+import com.artemchep.keyguard.provider.bitwarden.codec.sendEncryptors
+import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenAccountCrypto
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import kotlin.test.Test
@@ -150,19 +149,10 @@ class SyncV2SendUploadIntegrationTest {
             val database = createUploadTestDatabase().apply { insertUploadTestAccount() }
             val cryptoGenerator = CryptoGeneratorJvm()
             val base64Service = Base64ServiceJvm()
-            val crypto = BitwardenCrImpl(
-                cipherEncryptor = CipherEncryptorImpl(
-                    cryptoGenerator = cryptoGenerator,
-                    base64Service = base64Service,
-                ),
+            val crypto = createUploadTestCrypto(
                 cryptoGenerator = cryptoGenerator,
                 base64Service = base64Service,
-            ).apply {
-                appendProfileToken2(
-                    keyData = ByteArray(64) { index -> (index + 11).toByte() },
-                    privateKey = ByteArray(1),
-                )
-            }
+            )
             val coordinator = UploadTestPendingUploadCoordinator()
             val local =
                 testSend(
@@ -777,19 +767,10 @@ class SyncV2SendUploadIntegrationTest {
                 val database = createUploadTestDatabase().apply { insertUploadTestAccount() }
                 val cryptoGenerator = CryptoGeneratorJvm()
                 val base64Service = Base64ServiceJvm()
-                val crypto = BitwardenCrImpl(
-                    cipherEncryptor = CipherEncryptorImpl(
-                        cryptoGenerator = cryptoGenerator,
-                        base64Service = base64Service,
-                    ),
+                val crypto = createUploadTestCrypto(
                     cryptoGenerator = cryptoGenerator,
                     base64Service = base64Service,
-                ).apply {
-                    appendProfileToken2(
-                        keyData = ByteArray(64) { index -> (index + 11).toByte() },
-                        privateKey = ByteArray(1),
-                    )
-                }
+                )
                 val coordinator = UploadTestPendingUploadCoordinator()
                 val sendKeyBase64 = base64Service.encodeToString(ByteArray(64) { index -> (index + 65).toByte() })
                 val localA =
@@ -957,6 +938,7 @@ class SyncV2SendUploadIntegrationTest {
                         lastSyncResult = BitwardenMeta.LastSyncResult.Success,
                         lastServerRevisionDate = "rev-stable",
                         lastSyncServiceVersion = BitwardenService.VERSION,
+                        lastSyncKnownTypesVersion = BitwardenMeta.KNOWN_TYPES_VERSION,
                     ),
             )
             val sync = SyncByBitwardenTokenV2Impl(
@@ -1702,16 +1684,14 @@ private class SendUploadIntegrationOps(
 }
 
 private fun BitwardenSend.toEncryptedSendEntity(
-    crypto: BitwardenCrImpl,
+    crypto: BitwardenAccountCrypto,
     cryptoGenerator: CryptoGeneratorJvm,
     base64Service: Base64ServiceJvm,
 ): SendEntity {
     val itemKey = requireNotNull(keyBase64).let(base64Service::decode)
-    val (itemCrypto, globalCrypto) = buildSendCodecPair(
-        crypto = crypto,
+    val (itemCrypto, globalCrypto) = crypto.sendEncryptors(
         cryptoGenerator = cryptoGenerator,
-        mode = BitwardenCrCta.Mode.ENCRYPT,
-        key = itemKey,
+        keyMaterial = itemKey,
     )
     val encrypted = transform(
         itemCrypto = itemCrypto,
@@ -1745,11 +1725,11 @@ private fun BitwardenSend.toEncryptedSendEntity(
     )
 }
 
-private fun BitwardenSend.toSendRequest(): SendRequest = with(UploadTestCryptoGenerator) {
-    with(IdentityBase64Service) {
-        SendRequest.of(
-            model = this@toSendRequest,
-            key = "account-key".encodeToByteArray(),
-        )
-    }
-}
+private fun BitwardenSend.toSendRequest(): SendRequest = SendRequest.of(
+    model = this,
+    passwordHash = newPasswordHash(
+        cryptoGenerator = UploadTestCryptoGenerator,
+        base64Service = IdentityBase64Service,
+        keyMaterial = "account-key".encodeToByteArray(),
+    ),
+)

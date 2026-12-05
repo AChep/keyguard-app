@@ -108,7 +108,7 @@ private object CipherKeyTestCryptoGenerator : TestCryptoGenerator() {
         parallelism: Int,
     ): ByteArray = byteArrayOf()
 
-    override fun seed(length: Int): ByteArray = "generated-cipher-key".toByteArray()
+    override fun seed(length: Int): ByteArray = "generated-cipher-key".encodeToByteArray()
 
     override fun hmac(
         key: ByteArray,

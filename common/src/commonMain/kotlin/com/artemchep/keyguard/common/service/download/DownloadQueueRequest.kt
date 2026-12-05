@@ -48,6 +48,16 @@ data class DownloadQueueRequest(
             override val urlIsOneTime: Boolean = false
         }
 
+        /**
+         * The offline copy of the attachment, see
+         * [com.artemchep.keyguard.common.service.attachment.offline.offlineAttachmentUrl].
+         */
+        data class Offline(
+            override val url: String,
+        ) : Source {
+            override val urlIsOneTime: Boolean = false
+        }
+
         data class Direct(
             override val url: String,
             override val urlIsOneTime: Boolean,

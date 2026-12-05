@@ -9,7 +9,11 @@ import com.artemchep.keyguard.common.service.imports.impl.ImportServiceImpl
 import com.artemchep.keyguard.common.service.text.impl.Base64ServiceImpl
 import com.artemchep.keyguard.crypto.NativeCipherEncryptor
 import com.artemchep.keyguard.crypto.NativeCryptoGenerator
+import com.artemchep.keyguard.crypto.PrivateTemporaryDirProvider
 import com.artemchep.keyguard.feature.environments.isWritable
+import com.artemchep.keyguard.util.io.LocalPath
+import com.artemchep.keyguard.util.webauthn.crypto.NativePasskeyCrypto
+import kotlin.random.Random
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -18,6 +22,9 @@ import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.io.Buffer
 import kotlinx.io.Source
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.files.SystemTemporaryDirectory
 
 internal val IMPORT_TEST_NOW = Instant.fromEpochSeconds(1_700_000_000)
 
@@ -35,6 +42,18 @@ internal class BytesImportInput(
     }
 }
 
+/**
+ * A fresh temporary directory, created on first use, so tests do not
+ * depend on the platform's private storage.
+ */
+internal fun importTestTemporaryDirProvider(): PrivateTemporaryDirProvider {
+    val directory by lazy {
+        Path(SystemTemporaryDirectory, "keyguard-import-test-${Random.nextLong()}")
+            .also(SystemFileSystem::createDirectories)
+    }
+    return PrivateTemporaryDirProvider { LocalPath(directory.toString()) }
+}
+
 internal fun importTestService(
     sshKeyImportService: SshKeyImportService = FakeSshKeyImportService(),
 ) = ImportServiceImpl(
@@ -44,6 +63,8 @@ internal fun importTestService(
         base64Service = Base64ServiceImpl(),
     ),
     sshKeyImportService = sshKeyImportService,
+    passkeyCrypto = NativePasskeyCrypto,
+    temporaryDirProvider = importTestTemporaryDirProvider(),
 )
 
 /**

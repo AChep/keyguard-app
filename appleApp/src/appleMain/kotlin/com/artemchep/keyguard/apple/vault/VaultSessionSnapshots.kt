@@ -93,7 +93,7 @@ data class VaultRowSnapshot(
     val flags: Int,
     /** SF Symbol name of the cipher-type fallback icon; `""` for non-item rows. */
     val typeSymbol: String,
-    /** The website icon, loaded with `KeyguardCore.loadIcon`; `""` when the row renders the initials / type icon. */
+    /** The website icon, loaded with `KeyguardAppCore.loadIcon`; `""` when the row renders the initials / type icon. */
     val iconKey: String,
     /** The initials shown when [iconKey] is empty or fails; `""` if none. */
     val iconInitials: String,

@@ -30,6 +30,7 @@ import com.artemchep.keyguard.common.usecase.GetFont
 import com.artemchep.keyguard.common.usecase.GetTheme
 import com.artemchep.keyguard.common.usecase.GetThemeExpressive
 import com.artemchep.keyguard.common.usecase.GetThemeUseAmoledDark
+import com.artemchep.keyguard.feature.navigation.state.ScreenAppearance
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.theme.hasDarkThemeEnabled
 import com.artemchep.keyguard.res.*
@@ -70,6 +71,13 @@ val ColorScheme.isDark
 inline val ColorScheme.searchHighlightBackgroundColor get() = tertiaryContainer
 
 inline val ColorScheme.searchHighlightContentColor get() = onTertiaryContainer
+
+/** The parts of this color scheme that state producers read. */
+fun ColorScheme.toScreenAppearance() = ScreenAppearance(
+    isDark = isDark,
+    searchHighlightBackground = searchHighlightBackgroundColor.toArgbColor(),
+    searchHighlightContent = searchHighlightContentColor.toArgbColor(),
+)
 
 // We use this property to replace the error
 // of the color scheme.

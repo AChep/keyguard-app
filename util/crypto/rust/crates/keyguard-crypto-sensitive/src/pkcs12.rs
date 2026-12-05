@@ -1,9 +1,11 @@
 //! PKCS#12 client identities, using the same backend on every platform.
 
-use std::{ffi::CStr, ptr, slice};
+use std::{ptr, slice};
 
 use aws_lc_sys as lc;
 use zeroize::Zeroizing;
+
+use crate::x509;
 
 /// The largest bundle, or DER key, that is read or written.
 const MAX_BYTES: usize = 4 * 1024 * 1024;
@@ -180,16 +182,16 @@ pub fn import_with_output_password(
         }
         let subject_name = lc::X509_get_subject_name(leaf);
         let issuer_name = lc::X509_get_issuer_name(leaf);
-        let subject = name(subject_name)?;
-        let issuer = name(issuer_name)?;
+        let subject = x509::name(subject_name).map_err(|_| ImportError::Invalid)?;
+        let issuer = x509::name(issuer_name).map_err(|_| ImportError::Invalid)?;
         let mut alias_len = 0;
         let alias = lc::X509_alias_get0(leaf, &mut alias_len);
         let display_name = if !alias.is_null() && alias_len > 0 {
             String::from_utf8_lossy(slice::from_raw_parts(alias, alias_len as usize)).into_owned()
         } else {
-            common_name(subject_name).unwrap_or_else(|| subject.clone())
+            x509::common_name(subject_name).unwrap_or_else(|| subject.clone())
         };
-        let issuer_common_name = common_name(issuer_name).unwrap_or_default();
+        let issuer_common_name = x509::common_name(issuer_name).unwrap_or_default();
         let mut not_before = 0;
         let mut expires_at = 0;
         if lc::ASN1_TIME_to_posix(lc::X509_get0_notBefore(leaf), &mut not_before) != 1
@@ -198,7 +200,7 @@ pub fn import_with_output_password(
             return Err(ImportError::Invalid);
         }
         let serial = lc::X509_get0_serialNumber(leaf);
-        let serial_number = asn1_bytes(serial).to_vec();
+        let serial_number = x509::asn1_bytes(serial).to_vec();
         let mut fingerprint = [0u8; lc::EVP_MAX_MD_SIZE as usize];
         let mut fingerprint_len = 0;
         if lc::X509_digest(
@@ -211,7 +213,7 @@ pub fn import_with_output_password(
             return Err(ImportError::Invalid);
         }
         let sha256_fingerprint = fingerprint[..fingerprint_len as usize].to_vec();
-        let key_type = key_type(key.0);
+        let key_type = x509::key_type(key.0);
         let bundle = if normalize {
             // The temporary stack borrows certificates; the owning stack outlives it.
             let chain = lc::OPENSSL_sk_new_null();
@@ -305,116 +307,6 @@ fn encode(bundle: &Bundle) -> Result<Zeroizing<Vec<u8>>, ImportError> {
             return Err(ImportError::Invalid);
         }
         Ok(bytes)
-    }
-}
-
-struct MemoryBio(*mut lc::BIO);
-impl Drop for MemoryBio {
-    fn drop(&mut self) {
-        // SAFETY: this guard uniquely owns the memory BIO.
-        unsafe { lc::BIO_free(self.0) };
-    }
-}
-
-/// Formats a name as RFC 2253, keeping UTF-8 instead of escaping it.
-fn name(name: *const lc::X509_NAME) -> Result<String, ImportError> {
-    // SAFETY: callers borrow the name from a live certificate. The memory BIO
-    // owns the printed text until the guard frees it after we copy it.
-    unsafe {
-        let bio = MemoryBio(lc::BIO_new(lc::BIO_s_mem()));
-        if bio.0.is_null() {
-            return Err(ImportError::Invalid);
-        }
-        let flags = (lc::XN_FLAG_RFC2253 & !lc::ASN1_STRFLGS_ESC_MSB) as _;
-        if lc::X509_NAME_print_ex(bio.0, name, 0, flags) < 0 {
-            return Err(ImportError::Invalid);
-        }
-        let mut contents = ptr::null();
-        let mut length = 0;
-        if lc::BIO_mem_contents(bio.0, &mut contents, &mut length) != 1 {
-            return Err(ImportError::Invalid);
-        }
-        if length == 0 {
-            return Ok(String::new());
-        }
-        Ok(String::from_utf8_lossy(slice::from_raw_parts(contents, length)).into_owned())
-    }
-}
-
-/// Returns the most specific common name in `name`, if any.
-fn common_name(name: *const lc::X509_NAME) -> Option<String> {
-    // SAFETY: callers borrow the name from a live certificate. Entries and
-    // their data are borrowed; the UTF-8 copy is owned and released here.
-    unsafe {
-        let mut index = -1;
-        let mut last = -1;
-        loop {
-            index = lc::X509_NAME_get_index_by_NID(name, lc::NID_commonName, index);
-            if index < 0 {
-                break;
-            }
-            last = index;
-        }
-        if last < 0 {
-            return None;
-        }
-        let data = lc::X509_NAME_ENTRY_get_data(lc::X509_NAME_get_entry(name, last));
-        let mut utf8 = ptr::null_mut();
-        let length = lc::ASN1_STRING_to_UTF8(&mut utf8, data);
-        if length < 0 || utf8.is_null() {
-            return None;
-        }
-        let result = String::from_utf8_lossy(slice::from_raw_parts(utf8, length as usize))
-            .trim()
-            .to_owned();
-        lc::OPENSSL_free(utf8.cast());
-        Some(result).filter(|it| !it.is_empty())
-    }
-}
-
-/// Borrows the content bytes of an ASN.1 string.
-///
-/// # Safety
-/// `value` must be null or a live ASN.1 string that outlives the result.
-unsafe fn asn1_bytes<'a>(value: *const lc::ASN1_STRING) -> &'a [u8] {
-    // SAFETY: guaranteed by the caller.
-    unsafe {
-        if value.is_null() {
-            return &[];
-        }
-        let data = lc::ASN1_STRING_get0_data(value);
-        let length = lc::ASN1_STRING_length(value);
-        if data.is_null() || length <= 0 {
-            return &[];
-        }
-        slice::from_raw_parts(data, length as usize)
-    }
-}
-
-/// Describes a key as its algorithm and size, e.g. `RSA 2048` or `EC P-256`,
-/// or returns an empty string for an algorithm without a known name.
-fn key_type(key: *const lc::EVP_PKEY) -> String {
-    // SAFETY: callers pass a live key. Curve names are static strings.
-    unsafe {
-        match lc::EVP_PKEY_id(key) {
-            lc::EVP_PKEY_RSA => format!("RSA {}", lc::EVP_PKEY_bits(key)),
-            lc::EVP_PKEY_EC => {
-                let group = lc::EC_KEY_get0_group(lc::EVP_PKEY_get0_EC_KEY(key));
-                let curve = if group.is_null() {
-                    ptr::null()
-                } else {
-                    lc::EC_curve_nid2nist(lc::EC_GROUP_get_curve_name(group))
-                };
-                if curve.is_null() {
-                    format!("EC {}", lc::EVP_PKEY_bits(key))
-                } else {
-                    format!("EC {}", CStr::from_ptr(curve).to_string_lossy())
-                }
-            }
-            lc::EVP_PKEY_ED25519 => "Ed25519".to_owned(),
-            lc::EVP_PKEY_ED448 => "Ed448".to_owned(),
-            _ => String::new(),
-        }
     }
 }
 

@@ -1,11 +1,13 @@
 package com.artemchep.keyguard.core.session
 
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentDirProvider
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentDirProviderDesktop
+import com.artemchep.keyguard.common.service.backup.GoogleDriveBackupObjectStoreFactory
 import com.artemchep.keyguard.util.fido2.NativeFido2Client
 
 import com.artemchep.keyguard.common.usecase.Fido2UnlockAvailability
 
 import arrow.core.partially1
-import arrow.optics.Getter
 import com.artemchep.autotype.biometricsIsSupported
 import com.artemchep.keyguard.common.PlatformTemporaryArtifactRootRegistry
 import com.artemchep.keyguard.common.TemporaryArtifactRoot
@@ -17,10 +19,7 @@ import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.io.ioRaise
 import com.artemchep.keyguard.common.io.map
 import com.artemchep.keyguard.common.io.parallel
-import com.artemchep.keyguard.common.model.AutofillTarget
 import com.artemchep.keyguard.common.model.BiometricStatus
-import com.artemchep.keyguard.common.model.DSecret
-import com.artemchep.keyguard.common.model.EquivalentDomainsBuilderFactory
 import com.artemchep.keyguard.common.model.Premium
 import com.artemchep.keyguard.common.model.Product
 import com.artemchep.keyguard.common.model.RichResult
@@ -38,6 +37,10 @@ import com.artemchep.keyguard.common.service.backup.SelectableBackupObjectStoreF
 import com.artemchep.keyguard.common.service.backup.S3BackupObjectStoreFactory
 import com.artemchep.keyguard.common.service.backup.WebDavBackupObjectStoreFactory
 import com.artemchep.keyguard.common.service.biometrics.BiometricKeyRepository
+import com.artemchep.keyguard.common.service.googledrive.GoogleTokenSource
+import com.artemchep.keyguard.common.service.googledrive.desktopGoogleTokenSource
+import com.artemchep.keyguard.common.service.secretscan.PlaintextSecretScanner
+import com.artemchep.keyguard.common.service.secretscan.impl.PlaintextSecretScannerImpl
 import com.artemchep.keyguard.common.service.sshagent.bookmarks.SshBookmarksConfigSyncer
 import com.artemchep.keyguard.common.service.sshagent.bookmarks.SshBookmarksConfigStore
 import com.artemchep.keyguard.common.service.sshagent.bookmarks.impl.SshBookmarksConfigStoreImpl
@@ -59,6 +62,7 @@ import com.artemchep.keyguard.common.service.download.store.DownloadFileStoreDes
 import com.artemchep.keyguard.common.service.extract.PlatformLinkInfoExtractorRegistry
 import com.artemchep.keyguard.common.service.file.FileService
 import com.artemchep.keyguard.common.service.file.FileServiceImpl
+import com.artemchep.keyguard.common.service.flavor.AppDistribution
 import com.artemchep.keyguard.common.service.flavor.FlavorConfig
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentStatusService
 import com.artemchep.keyguard.common.service.gpgagent.impl.GpgAgentStatusServiceImpl
@@ -76,17 +80,19 @@ import com.artemchep.keyguard.common.service.power.PowerService
 import com.artemchep.keyguard.common.service.review.ReviewService
 import com.artemchep.keyguard.common.service.sshagent.SshAgentStatusService
 import com.artemchep.keyguard.common.service.sshagent.impl.SshAgentStatusServiceImpl
+import com.artemchep.keyguard.common.service.startup.LaunchAtLoginClearDataHook
+import com.artemchep.keyguard.common.service.startup.LaunchAtLoginService
 import com.artemchep.keyguard.common.service.subscription.SubscriptionService
 import com.artemchep.keyguard.common.service.text.TextService
 import com.artemchep.keyguard.common.service.text.impl.TextServiceImpl
 import com.artemchep.keyguard.common.usecase.BiometricStatusUseCase
 import com.artemchep.keyguard.common.usecase.CleanUpAttachment
 import com.artemchep.keyguard.common.usecase.ClearData
+import com.artemchep.keyguard.common.usecase.ClearDataHook
 import com.artemchep.keyguard.common.usecase.ClearDataHookRegistry
-import com.artemchep.keyguard.common.usecase.GetBarcodeImage
+import com.artemchep.keyguard.feature.barcodetype.GetBarcodeImage
 import com.artemchep.keyguard.common.usecase.GetLocale
 import com.artemchep.keyguard.common.usecase.GetPurchased
-import com.artemchep.keyguard.common.usecase.GetSuggestions
 import com.artemchep.keyguard.common.usecase.PutLocale
 import com.artemchep.keyguard.common.usecase.WatchtowerSyncer
 import com.artemchep.keyguard.util.yubikey.NativeYubiKeyClient
@@ -97,6 +103,7 @@ import com.artemchep.keyguard.common.usecase.impl.PutLocaleImpl
 import com.artemchep.keyguard.common.worker.WorkerRegistry
 import com.artemchep.keyguard.common.worker.Wrker
 import com.artemchep.keyguard.copy.ClipboardServiceJvm
+import com.artemchep.keyguard.feature.browser.BrowserConnectorModule
 import com.artemchep.keyguard.copy.ConnectivityServiceJvm
 import com.artemchep.keyguard.copy.DataDirectory
 import com.artemchep.keyguard.copy.DesktopKeyValueStoreFactory
@@ -108,6 +115,7 @@ import com.artemchep.keyguard.copy.ReviewServiceJvm
 import com.artemchep.keyguard.copy.atomicDataDirectory
 import com.artemchep.keyguard.core.store.DatabaseSqlManagerInFileJvm
 import com.artemchep.keyguard.dataexposed.DatabaseExposed
+import com.artemchep.keyguard.di.ApplicationBrowserExtensionModule
 import com.artemchep.keyguard.di.GlobalModuleJvm
 import com.artemchep.keyguard.feature.biometric.BiometricKeyRepositoryDesktop
 import com.artemchep.keyguard.feature.biometric.BiometricPromptHost
@@ -123,8 +131,11 @@ import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadDirProvider
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadDirProviderDesktop
 import com.artemchep.keyguard.util.io.atomic.AtomicPathComponent
 import com.artemchep.keyguard.util.io.resolve
+import com.artemchep.keyguard.util.networkcost.DesktopNetworkCostMonitor
+import com.artemchep.keyguard.util.networkcost.NetworkCostMonitor
 import com.artemchep.keyguard.util.traverse
 import java.io.File
+import java.nio.file.Path
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -158,18 +169,6 @@ class BiometricStatusUseCaseImpl(
             BiometricStatus.Unavailable
         }
         emit(event)
-    }
-}
-
-class GetSuggestionsImpl : GetSuggestions<Any?> {
-    override fun invoke(
-        p1: List<Any?>,
-        p2: Getter<Any?, DSecret>,
-        p3: AutofillTarget,
-        p4: EquivalentDomainsBuilderFactory,
-    ): IO<List<Any?>> = kotlin.run {
-        val msg = "Autofill suggestions are not supported on desktop."
-        ioRaise(RuntimeException(msg))
     }
 }
 
@@ -263,6 +262,8 @@ class PlatformApplicationModule {
     val module = module {
         includes(GlobalModuleJvm().module)
         includes(WindowsPasskeyModule().module)
+        includes(BrowserConnectorModule().module)
+        includes(ApplicationBrowserExtensionModule().module)
         single { PlatformLinkInfoExtractorRegistry(emptyList()) }
         single { PlatformLogSinkRegistry(listOf(get<LogRepositoryKotlin>())) }
         single {
@@ -277,15 +278,26 @@ class PlatformApplicationModule {
         single<SshBookmarksConfigSyncer>()
         single {
             ClearDataHookRegistry(
-                when (CurrentPlatform) {
-                    is Platform.Desktop.Windows -> listOf(get<WindowsPasskeyService>())
-                    else -> emptyList()
-                } + get<SshBookmarksConfigStoreImpl>(),
+                // Runs first: a refused removal aborts the erase before anything is torn down.
+                listOf<ClearDataHook>(LaunchAtLoginClearDataHook(get<LaunchAtLoginService>())) +
+                    when (CurrentPlatform) {
+                        is Platform.Desktop.Windows -> listOf(get<WindowsPasskeyService>())
+                        else -> emptyList()
+                    } + get<SshBookmarksConfigStoreImpl>(),
             )
         }
         single<SshBookmarksConfigStoreImpl> {
             SshBookmarksConfigStoreImpl.ofPlatform(CurrentPlatform)
         } bind SshBookmarksConfigStore::class
+        single<PlaintextSecretScanner> {
+            PlaintextSecretScannerImpl(
+                sshKeyImportService = get(),
+                environmentMounts = get(),
+                cryptoGenerator = get(),
+                platform = CurrentPlatform,
+                homeDir = Path.of(System.getProperty("user.home")),
+            )
+        }
         single {
             val dataDirectory: DataDirectory = get()
             PlatformTemporaryArtifactRootRegistry(
@@ -312,6 +324,9 @@ class PlatformApplicationModule {
         single<AndroidIpcRegistrationService> {
             AndroidIpcRegistrationServiceNone
         }
+        single<GoogleTokenSource> {
+            desktopGoogleTokenSource()
+        }
         single<BackupObjectStoreFactory>(qualifier = named(BackupLocalObjectStoreFactoryTag)) {
             LocalFolderBackupObjectStoreFactory()
         }
@@ -322,11 +337,19 @@ class PlatformApplicationModule {
                     webDavClientFactory = get(),
                 ),
                 s3Factory = get<S3BackupObjectStoreFactory>(),
+                googleDriveFactory = get<GoogleDriveBackupObjectStoreFactory>(),
             )
         }
         single {
             FlavorConfig(
                 isFreeAsBeer = false,
+            )
+        }
+        single {
+            // The Microsoft Store package sets the property,
+            // see the MSIX tasks of the desktop app.
+            AppDistribution(
+                isStore = System.getProperty("keyguard.distribution") == "msix-store",
             )
         }
         single<BiometricStatusUseCase> {
@@ -374,6 +397,11 @@ class PlatformApplicationModule {
                 dataDirectory = get(),
             )
         }
+        single<OfflineAttachmentDirProvider> {
+            OfflineAttachmentDirProviderDesktop(
+                dataDirectory = get(),
+            )
+        }
 
         single<GetLocale> {
             GetLocaleImpl(
@@ -416,6 +444,9 @@ class PlatformApplicationModule {
         }
         single<ConnectivityService> {
             ConnectivityServiceJvm()
+        }
+        single<NetworkCostMonitor> {
+            DesktopNetworkCostMonitor()
         }
         single<FileWatcherService> {
             FileWatcherServiceJvm()

@@ -10,6 +10,7 @@ import com.artemchep.keyguard.buildplugins.testing.benchmarkReport
 import com.artemchep.keyguard.buildplugins.testing.flightRecorder
 import com.artemchep.keyguard.buildplugins.testing.forwardSystemProperties
 import com.artemchep.keyguard.buildplugins.testing.registerJvmBenchmark
+import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.BOOLEAN
 import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.INT
 import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING
 import com.artemchep.keyguard.buildplugins.version.keyguardVersionInfo
@@ -37,6 +38,7 @@ plugins {
     id("keyguard.resources-common")
     id("keyguard.native-crypto-consumer")
     id("keyguard.native-io-consumer")
+    id("keyguard.native-age-consumer")
     id("keyguard.native-zxcvbn-consumer")
     id("keyguard.detekt-custom-rules")
     id("keyguard.crypto-dependency-check")
@@ -48,7 +50,6 @@ plugins {
 // modules validate the full graph instead.
 koinCompiler {
     strictSafety = false
-    strictSafetyForceOff = true
 }
 
 // `android`/`main` covers commonMain plus androidMain; `desktop`/`main` covers commonMain plus
@@ -62,6 +63,7 @@ detektCustomRules {
     kmpCompilation(targetName = "desktop", compilationName = "main")
     // Host-only tests do not become part of an Android artifact.
     excludeSourcePathFromCoverage("src/commonTest")
+    excludeSourcePathFromCoverage("src/jvmTest")
     excludeSourcePathFromCoverage("src/desktopTest")
 }
 
@@ -71,8 +73,9 @@ detektCustomRules {
 
 val versionInfo = keyguardVersionInfo()
 
+// Bounds a hung test. The whole desktop suite takes 8-10 minutes on a CI runner.
 tasks.withType<Test>().configureEach {
-    timeout.set(Duration.ofMinutes(10))
+    timeout.set(Duration.ofMinutes(20))
 }
 
 // Real-network tests are explicitly run by scripts/run_mtls_tests.py, which owns
@@ -167,6 +170,7 @@ kotlin {
         getByName("commonMain") {
             dependencies {
                 implementation(project(":standard:presentation"))
+                implementation(project(":feature:passkey-hybrid-presentation"))
                 implementation(libs.jetbrains.compose.runtime)
                 implementation(libs.jetbrains.compose.foundation)
                 implementation(libs.jetbrains.compose.material)
@@ -201,14 +205,20 @@ kotlin {
                 api(project(":util:io"))
                 api(project(":util:zxcvbn"))
                 api(project(":util:zip"))
+                api(project(":util:age"))
                 api(project(":util:kdbx"))
                 api(project(":util:crypto"))
+                api(project(":feature:p2p-sync"))
                 api(project(":feature:agent-setup"))
                 implementation(project(":util:csv"))
                 implementation(project(":util:gzip"))
+                implementation(project(":util:messagepack"))
+                implementation(project(":util:network-cost"))
                 api(project(":feature:cli"))
                 api(project(":feature:environments"))
+                api(project(":feature:browser-extension"))
                 api(project(":util:dns"))
+                api(project(":util:googledrive"))
                 api(project(":util:s3"))
                 api(project(":util:signalr"))
                 api(project(":util:webdav"))
@@ -230,21 +240,19 @@ kotlin {
         // html-text-material3 does not publish macOS klibs; the HtmlText
         // composable is provided via expect/actual instead (macOS gets a
         // plain-text fallback in macosMain).
-        val commonTest = getByName("commonTest") {
-            kotlin.setSrcDirs(emptyList<String>())
+
+        // Shared by the JVM and Apple tests. Tests that need the JVM go to `jvmTest`.
+        getByName("commonTest") {
             dependencies {
                 implementation(libs.kotlinx.coroutines.test)
+                implementation(libs.ktor.ktor.client.mock)
             }
         }
 
-        sharedJvmTest(name = "jvmTest").apply {
-            kotlin.srcDir("src/commonTest/kotlin")
-            dependencies {
-                implementation(libs.bouncycastle.bcpkix)
-                implementation(libs.bouncycastle.bcpg)
-                implementation(libs.bouncycastle.bcprov)
-                implementation(libs.ktor.ktor.client.mock)
-            }
+        sharedJvmTest(name = "jvmTest").dependencies {
+            implementation(libs.bouncycastle.bcpkix)
+            implementation(libs.bouncycastle.bcpg)
+            implementation(libs.bouncycastle.bcprov)
         }
 
         sharedAppleMain()
@@ -257,57 +265,7 @@ kotlin {
             api(libs.html.text)
         }
 
-        // The shared test sources that also compile for Apple targets. The include
-        // filter applies to every source directory, so it lives on its own source set.
-        val appleCommonTest = create("appleCommonTest") {
-            dependsOn(commonTest)
-            kotlin.setSrcDirs(listOf("src/commonTest/kotlin"))
-            kotlin.include("com/artemchep/keyguard/common/model/TestCipherFilterContext.kt")
-            kotlin.include("com/artemchep/keyguard/common/service/backup/**")
-            kotlin.include("com/artemchep/keyguard/common/service/s3/InMemoryS3Client.kt")
-            kotlin.include("com/artemchep/keyguard/common/service/directorywatcher/**")
-            kotlin.include("com/artemchep/keyguard/common/service/agent/AgentIpcAuthenticatorTest.kt")
-            kotlin.include("com/artemchep/keyguard/common/service/agent/AgentIpcFramingTest.kt")
-            kotlin.include("com/artemchep/keyguard/common/service/agent/CliAgentConnectionTest.kt")
-            kotlin.include("com/artemchep/keyguard/common/service/agent/FakeAgentConnection.kt")
-            kotlin.include("com/artemchep/keyguard/common/service/agent/FramedAgentPacketChannelTest.kt")
-            kotlin.include("com/artemchep/keyguard/common/service/gpgagent/GpgAgentPacketSessionTest.kt")
-            kotlin.include("com/artemchep/keyguard/common/service/licensekey/Kg2LicenseKeyDecoderTest.kt")
-            kotlin.include("com/artemchep/keyguard/common/service/text/impl/Base32ServiceImplTest.kt")
-            kotlin.include("com/artemchep/keyguard/common/service/serialization/ApplicationJsonTest.kt")
-            kotlin.include("com/artemchep/keyguard/feature/home/settings/SettingsCatalogTest.kt")
-            kotlin.include("com/artemchep/keyguard/feature/datasafety/DataSafetyCatalogTest.kt")
-            kotlin.include("com/artemchep/keyguard/provider/bitwarden/usecase/NotificationsImplTest.kt")
-            kotlin.include("com/artemchep/keyguard/feature/gpgagent/tools/GpgToolsInputErrorTest.kt")
-            kotlin.include("com/artemchep/keyguard/common/service/download/TestDownloadAttachmentSourceLoader.kt")
-            kotlin.include("com/artemchep/keyguard/common/service/vault/TestVaultSession.kt")
-            kotlin.include("com/artemchep/keyguard/test/RecordingLogRepository.kt")
-            kotlin.include("com/artemchep/keyguard/test/MemoryStagingSpoolFactory.kt")
-            kotlin.include("com/artemchep/keyguard/test/TestCryptoGenerator.kt")
-            kotlin.include("com/artemchep/keyguard/test/IdentityBase64Service.kt")
-            kotlin.include("com/artemchep/keyguard/test/TestBitwardenCr.kt")
-            kotlin.include("com/artemchep/keyguard/test/ModelFixtures.kt")
-            kotlin.include("com/artemchep/keyguard/common/usecase/impl/GetAppBuildDateImplTest.kt")
-            kotlin.include("com/artemchep/keyguard/common/usecase/impl/GetPurchasedImplTest.kt")
-            kotlin.include("com/artemchep/keyguard/common/usecase/impl/GetVaultSessionLicensePremiumImplTest.kt")
-            kotlin.include("com/artemchep/keyguard/common/service/licensekey/impl/LicenseSyncerTest.kt")
-            kotlin.include("com/artemchep/keyguard/provider/bitwarden/api/builder/ServerEnvApiAzureUploadValidationTest.kt")
-            kotlin.include("com/artemchep/keyguard/provider/bitwarden/api/builder/ServerEnvApiMultipartFilenameParameterTest.kt")
-            kotlin.include("com/artemchep/keyguard/feature/fileupload/FileUploadTest.kt")
-            kotlin.include("com/artemchep/keyguard/provider/bitwarden/entity/SendFileUploadEntityTest.kt")
-            kotlin.include("com/artemchep/keyguard/provider/bitwarden/sync/v2/SyncV2PipelineFixtures.kt")
-            kotlin.include("com/artemchep/keyguard/provider/bitwarden/sync/v2/SyncV2UploadReconciliationPolicyTest.kt")
-            kotlin.include("com/artemchep/keyguard/provider/bitwarden/sync/v2/bitwarden/ops/UploadFailureClassificationTest.kt")
-            kotlin.include("com/artemchep/keyguard/provider/bitwarden/upload/**")
-            kotlin.include("com/artemchep/keyguard/provider/bitwarden/usecase/AddCipherPendingUploadPreparationTest.kt")
-            kotlin.include("com/artemchep/keyguard/provider/bitwarden/usecase/AddSendPendingUploadPreparationTest.kt")
-            kotlin.include("com/artemchep/keyguard/provider/bitwarden/usecase/DiscoverBitwardenServerImplTest.kt")
-            dependencies {
-                implementation(libs.ktor.ktor.client.mock)
-            }
-        }
-
-        sharedAppleTest(parent = appleCommonTest)
+        sharedAppleTest()
         getByName("appleTest").kotlin.srcDir("src/appleTestFixtures/kotlin")
         if (mtlsTests) {
             getByName("appleTest").kotlin.srcDirs("src/mtlsTest/kotlin", "src/mtlsAppleTest/kotlin")
@@ -321,16 +279,25 @@ kotlin {
         }
 
         getByName("desktopTest") {
+            // The network proxy contract, which the Android app's
+            // instrumented tests run on the Android socket stack too.
+            kotlin.srcDir("src/networkProxyJvmTest/kotlin")
             // The golden fixtures of the agents' private channels, fixtures/,
             // which their Rust tests check as well.
             resources.srcDir("../commonSshAgent/proto")
             resources.srcDir("../commonGpgAgent/proto")
             resources.srcDir("../desktopCliAgent/proto")
             resources.srcDir("../commonAgent/android-bridge/tests")
+            // The Noise vectors of the browser extension protocol, which the
+            // Rust and TypeScript tests read as well.
+            resources.srcDir("../browserExtension/protocol/vectors")
+            resources.srcDir("../browserExtension/protocol/compatibility")
             dependencies {
                 // The backup tests inspect the archives the repository wrote
                 // with zip4j's own reader, independently of `util/zip`.
                 implementation(libs.lingala.zip4j)
+                // Keyboard scene tests route Escape to Back, as a desktop window does.
+                implementation(libs.androidx.navigationevent.compose)
             }
         }
 
@@ -381,10 +348,14 @@ kotlin {
                 api(libs.firebase.crashlytics)
                 api(libs.achep.bindin)
                 api(libs.androidx.activity.compose)
+                // Activity and Compose bring 1.1, which crashes if a popup
+                // closes during a Back gesture. 1.2 ignores a removed input.
+                implementation(libs.androidx.navigationevent.compose)
                 api(libs.androidx.appcompat)
                 api(libs.androidx.autofill)
                 api(libs.androidx.biometric)
                 api(libs.androidx.browser)
+                implementation(libs.androidx.webkit)
                 api(libs.androidx.core.ktx)
                 api(libs.androidx.core.splashscreen)
                 api(libs.androidx.core.shortcuts)
@@ -395,8 +366,9 @@ kotlin {
                 api(libs.androidx.lifecycle.process)
                 api(libs.androidx.lifecycle.runtime.ktx)
                 api(libs.androidx.lifecycle.viewmodel.ktx)
-                api(libs.androidx.room.ktx)
-                api(libs.androidx.room.runtime)
+                // We don't use Room. WorkManager does, internally; this pins its
+                // Room to a newer version than the one WorkManager declares.
+                implementation(libs.androidx.room.runtime)
                 api(libs.androidx.security.crypto.ktx)
                 api(libs.androidx.work.runtime)
                 api(libs.androidx.work.runtime.ktx)
@@ -429,8 +401,8 @@ compose.resources {
     generateResClass = always
 }
 
-ksp {
-    arg("room.schemaLocation", "$projectDir/schemas")
+composeCompiler {
+    stabilityConfigurationFiles.add(layout.settingsDirectory.file("config/compose/stability.conf"))
 }
 
 // Generate KSP code for the common code:
@@ -575,8 +547,6 @@ dependencies {
     // Adds KSP generated code to the common module, therefore
     // to each of the platform.
     add("kspCommonMainMetadata", libs.arrow.arrow.optics.ksp.plugin)
-
-    add("kspAndroid", libs.androidx.room.compiler)
     add("coreLibraryDesugaring", libs.android.desugarjdklibs)
 }
 
@@ -584,6 +554,11 @@ enum class BuildType {
     DEV,
     RELEASE,
 }
+
+fun googleDriveProperty(name: String): String = providers.gradleProperty(name)
+    .orNull
+    ?.trim()
+    .orEmpty()
 
 buildkonfig {
     packageName = "com.artemchep.keyguard.build"
@@ -594,6 +569,23 @@ buildkonfig {
         buildConfigField(STRING, "buildRef", versionInfo.buildRef)
         buildConfigField(STRING, "versionName", versionInfo.marketingVersion)
         buildConfigField(INT, "versionCode", versionInfo.logicalVersion.toString())
+        // The Google OAuth clients of official builds. Without them, Google
+        // Drive is not available. Set them in ~/.gradle/gradle.properties, or
+        // as ORG_GRADLE_PROJECT_ variables in CI. Google does not treat the
+        // secret of a desktop client as confidential.
+        buildConfigField(STRING, "googleDriveDesktopClientId", googleDriveProperty("googleDriveDesktopClientId"))
+        buildConfigField(STRING, "googleDriveDesktopClientSecret", googleDriveProperty("googleDriveDesktopClientSecret"))
+        // The iOS client, which the iOS and macOS apps share.
+        buildConfigField(STRING, "googleDriveAppleClientId", googleDriveProperty("googleDriveAppleClientId"))
+        // Google's file picker, which opens files that Keyguard did not
+        // create: a browser key of the Picker API, and the number of the
+        // Cloud project of the clients above.
+        buildConfigField(STRING, "googleDrivePickerApiKey", googleDriveProperty("googleDrivePickerApiKey"))
+        buildConfigField(STRING, "googleDrivePickerAppId", googleDriveProperty("googleDrivePickerAppId"))
+        // Off: the Drive API Terms of Service require Google's written consent
+        // to back up an app's content to Drive. Set it in
+        // ~/.gradle/gradle.properties to try Drive backups in a dev build.
+        buildConfigField(BOOLEAN, "googleDriveBackupsEnabled", googleDriveProperty("googleDriveBackupsEnabled").toBoolean().toString())
     }
     defaultConfigs("release") {
         buildConfigField(STRING, "buildType", BuildType.RELEASE.name)
@@ -613,6 +605,13 @@ sqldelight {
         create("DatabaseExposed") {
             packageName.set("com.artemchep.keyguard.dataexposed")
             srcDirs.setFrom("$srcDirPrefix/sqldelightExposed")
+        }
+
+        // The journal of attachment downloads. It's encrypted with the device
+        // key, not the master key, so it opens while the vault is locked.
+        create("DatabaseDownload") {
+            packageName.set("com.artemchep.keyguard.datadownload")
+            srcDirs.setFrom("$srcDirPrefix/sqldelightDownload")
         }
     }
     linkSqlite.set(false)

@@ -1,11 +1,11 @@
 package com.artemchep.keyguard.feature.colorpicker
 
-import androidx.compose.ui.graphics.Color
+import com.artemchep.keyguard.common.model.ArgbColor
 
 sealed interface ColorPickerResult {
     data object Deny : ColorPickerResult
 
     data class Confirm(
-        val color: Color,
+        val color: ArgbColor,
     ) : ColorPickerResult
 }

@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
@@ -23,6 +24,7 @@ import com.artemchep.keyguard.res.yubikey_error_title
 import com.artemchep.keyguard.res.yubikey_usb_text
 import com.artemchep.keyguard.res.yubikey_usb_touch_the_gold_sensor_note
 import com.artemchep.keyguard.ui.CollectedEffect
+import com.artemchep.keyguard.ui.focus.focusOnDialogOpen
 import com.artemchep.keyguard.util.yubikey.NativeYubiKeyClient
 import com.artemchep.keyguard.util.yubikey.YubiKeyException
 import com.artemchep.keyguard.util.yubikey.YubiKeyFailure
@@ -127,7 +129,12 @@ private fun NativePromptEffect(flow: Flow<NativePrompt>) {
         title = { Text(stringResource(Res.string.yubikey_usb_touch_the_gold_sensor_note)) },
         text = { Text(stringResource(Res.string.yubikey_usb_text)) },
         confirmButton = {
-            TextButton(onClick = { pending = null }) { Text(stringResource(Res.string.cancel)) }
+            TextButton(
+                modifier = Modifier.focusOnDialogOpen(),
+                onClick = { pending = null },
+            ) {
+                Text(stringResource(Res.string.cancel))
+            }
         },
     )
 }

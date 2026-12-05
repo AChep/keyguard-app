@@ -29,7 +29,7 @@ class GpgKeyIdTest {
     }
 
     @Test
-    fun `whitespace, colons and dashes may separate the digits`() {
+    fun `whitespace colons and dashes may separate the digits`() {
         val fingerprint = "A".repeat(24) + "0123456789ABCDEF"
         listOf(" ", ":", "-")
             .map { fingerprint.chunked(2).joinToString(it) }

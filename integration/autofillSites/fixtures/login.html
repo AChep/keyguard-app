@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Local login</title>
+  <style>
+    body { font-family: sans-serif; margin: 0 auto; max-width: 28rem; padding: 2rem 1rem; }
+    label { display: block; margin-top: 1rem; }
+    input { box-sizing: border-box; font-size: 1rem; padding: 0.75rem; width: 100%; }
+    button { font-size: 1rem; margin-top: 1.5rem; padding: 0.75rem; width: 100%; }
+  </style>
+</head>
+<body>
+  <!-- A plain login form with no scripts of its own: a control case for the harness. -->
+  <h1>Sign in</h1>
+  <form id="login" action="#" onsubmit="return false">
+    <label for="username">Email or username</label>
+    <input id="username" name="username" type="text" autocomplete="username">
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password">
+    <button type="submit">Sign in</button>
+  </form>
+</body>
+</html>

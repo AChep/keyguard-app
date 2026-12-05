@@ -222,7 +222,7 @@ class CredentialExchangeExportStateProducerTest {
     }
 
     @Test
-    fun `every account failing is an error, not an empty review`() {
+    fun `every account failing is an error not an empty review`() {
         // An empty list next to a Cancel button would report an internal failure
         // to the requesting app as the user declining.
         val recorder = CompleteRecorder()
@@ -390,7 +390,7 @@ class CredentialExchangeExportStateProducerTest {
     }
 
     @Test
-    fun `an unknown account is unavailable, not an empty review`() {
+    fun `an unknown account is unavailable not an empty review`() {
         // An empty review would read "There are no credentials to transfer", which is
         // the right sentence for a real account that happens to be empty and the
         // wrong one for an account that is gone.
@@ -405,7 +405,7 @@ class CredentialExchangeExportStateProducerTest {
     }
 
     @Test
-    fun `the unavailable stage reports a cancellation, never a failure`() {
+    fun `the unavailable stage reports a cancellation never a failure`() {
         // The distinction the stage exists for: nothing malfunctioned, so the
         // requesting app must hear the user's own withdrawal rather than an error.
         val recorder = CompleteRecorder()
@@ -421,7 +421,7 @@ class CredentialExchangeExportStateProducerTest {
     }
 
     @Test
-    fun `the un-verified gate renders the verification stage, not a spinner`() {
+    fun `the un-verified gate renders the verification stage not a spinner`() {
         // The stage carries the verification form itself, so it can never be a
         // `Loadable.Loading` — a spinner cannot collect a password, and the screen
         // would have no way forward and no way to answer the requesting app.

@@ -42,10 +42,6 @@ import com.artemchep.keyguard.res.select_file
 import com.artemchep.keyguard.res.webdav_picker_choose_folder
 import com.artemchep.keyguard.res.webdav_picker_empty
 import com.artemchep.keyguard.res.webdav_picker_error
-import com.artemchep.keyguard.res.webdav_picker_filename_exists
-import com.artemchep.keyguard.res.webdav_picker_filename_extension
-import com.artemchep.keyguard.res.webdav_picker_filename_invalid
-import com.artemchep.keyguard.res.webdav_picker_filename_required
 import com.artemchep.keyguard.res.webdav_picker_refresh
 import com.artemchep.keyguard.ui.DefaultFab
 import com.artemchep.keyguard.ui.FabScope
@@ -168,24 +164,7 @@ private fun LazyListScope.remotePickerFileName(
     val fileNameState = state.fileName
         ?: return
     item("filename") {
-        val error = when (state.fileNameError) {
-            RemotePickerState.FileNameError.Required ->
-                stringResource(Res.string.webdav_picker_filename_required)
-
-            RemotePickerState.FileNameError.Invalid ->
-                stringResource(Res.string.webdav_picker_filename_invalid)
-
-            RemotePickerState.FileNameError.ExtensionRequired ->
-                stringResource(
-                    Res.string.webdav_picker_filename_extension,
-                    KEEPASS_DATABASE_EXTENSION,
-                )
-
-            RemotePickerState.FileNameError.AlreadyExists ->
-                stringResource(Res.string.webdav_picker_filename_exists)
-
-            null -> null
-        }
+        val error = state.fileNameError?.let { remotePickerFileNameErrorText(it) }
         FlatTextField(
             modifier = Modifier
                 .padding(horizontal = Dimens.fieldHorizontalPadding),
@@ -208,6 +187,14 @@ private fun LazyListScope.remotePickerFileName(
     }
 }
 
+@Composable
+private fun remotePickerFileNameErrorText(
+    error: RemotePickerState.FileNameError,
+): String {
+    val (res, args) = error.messageRes()
+    return stringResource(res, *args)
+}
+
 private fun LazyListScope.remotePickerDirectoryContent(
     content: Loadable<Either<Throwable, List<RemotePickerState.Item>>>,
     onRefresh: () -> Unit,
@@ -221,7 +208,8 @@ private fun LazyListScope.remotePickerDirectoryContent(
                 ifLeft = { exception ->
                     item("error") {
                         RemotePickerError(
-                            exception = exception,
+                            message = exception.message
+                                ?: stringResource(Res.string.webdav_picker_error),
                             onRetry = onRefresh,
                         )
                     }
@@ -302,9 +290,10 @@ private fun RemotePickerItem(
     )
 }
 
+/** A list that could not load, and a button that loads it again. */
 @Composable
-private fun RemotePickerError(
-    exception: Throwable,
+internal fun RemotePickerError(
+    message: String,
     onRetry: () -> Unit,
 ) {
     Column(
@@ -316,8 +305,7 @@ private fun RemotePickerError(
         ErrorView(
             text = {
                 Text(
-                    text = exception.message
-                        ?: stringResource(Res.string.webdav_picker_error),
+                    text = message,
                 )
             },
         )

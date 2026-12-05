@@ -1,0 +1,54 @@
+import kotlin.Boolean;
+import kotlin.time.Instant;
+
+-- The journal of attachment downloads. The columns keep the order
+-- of the Room table this database was migrated from.
+CREATE TABLE downloadInfo (
+  id TEXT NOT NULL PRIMARY KEY,
+  localCipherId TEXT NOT NULL,
+  remoteCipherId TEXT,
+  attachmentId TEXT NOT NULL,
+  url TEXT NOT NULL,
+  urlIsOneTime INTEGER AS Boolean NOT NULL,
+  name TEXT NOT NULL,
+  createdDate INTEGER AS Instant NOT NULL,
+  revisionDate INTEGER AS Instant NOT NULL,
+  encryptionKeyBase64 TEXT,
+  code INTEGER,
+  attempt INTEGER,
+  message TEXT
+);
+
+upsert:
+INSERT OR REPLACE INTO downloadInfo
+VALUES ?;
+
+getAll:
+SELECT *
+FROM downloadInfo;
+
+getById:
+SELECT *
+FROM downloadInfo
+WHERE id = :id;
+
+-- Room compared the remote id with '=', which never matches NULL, so
+-- journals it wrote can hold several rows of one tag. Return the latest.
+getByTag:
+SELECT *
+FROM downloadInfo
+WHERE localCipherId = :localCipherId
+  AND remoteCipherId IS :remoteCipherId
+  AND attachmentId = :attachmentId
+ORDER BY revisionDate DESC
+LIMIT 1;
+
+deleteById:
+DELETE FROM downloadInfo
+WHERE id = :id;
+
+deleteByTag:
+DELETE FROM downloadInfo
+WHERE localCipherId = :localCipherId
+  AND remoteCipherId IS :remoteCipherId
+  AND attachmentId = :attachmentId;

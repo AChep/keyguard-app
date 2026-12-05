@@ -49,6 +49,7 @@ internal data class BackupSetupData(
             is BackupStoreConfig.Local -> store.isConfigured
             is BackupStoreConfig.WebDav -> isValidWebDavCollectionUrl(store.url.orEmpty())
             is BackupStoreConfig.S3 -> isValidS3BackupStore(store)
+            is BackupStoreConfig.GoogleDrive -> store.isConfigured
         }
 
     val canContinue: Boolean

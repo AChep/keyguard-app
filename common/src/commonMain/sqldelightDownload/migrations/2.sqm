@@ -1,0 +1,5 @@
+-- Versions 1 and 2 were created by Room. Drop the tables only Room
+-- used and give the journal the name the schema declares.
+DROP TABLE IF EXISTS GeneratorEntity;
+DROP TABLE IF EXISTS room_master_table;
+ALTER TABLE DownloadInfoEntity RENAME TO downloadInfo;

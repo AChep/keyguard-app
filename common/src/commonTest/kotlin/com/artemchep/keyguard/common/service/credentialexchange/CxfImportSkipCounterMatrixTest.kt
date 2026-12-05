@@ -286,7 +286,7 @@ class CxfImportSkipCounterMatrixTest {
     }
 
     @Test
-    fun `an items member counts the same whether it is absent, null, or not an array`() {
+    fun `an items member counts the same whether it is absent null or not an array`() {
         // CXF v1.0 §2.1.2 requires a required array to be present even when
         // empty, so `[]` is the only conforming spelling of an account with no
         // items; absent, null and non-array are one violation with one policy —
@@ -775,7 +775,7 @@ private val itemCases = listOf(
         expected = importSkips(ImportSkipReason.Item to 1),
     ),
     SkipCase(
-        // The identity analogue of the two rows above: every member of the five
+        // The identity analogue of the two rows above: every member of the three
         // identity-shaped kinds is optional, so this decodes cleanly and maps to
         // a wholly empty identity, which the identity gate must refuse rather
         // than let it materialise a blank record and suppress this counter.

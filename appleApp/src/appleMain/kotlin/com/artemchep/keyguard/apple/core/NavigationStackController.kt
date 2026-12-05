@@ -35,6 +35,8 @@ import com.artemchep.keyguard.feature.generator.wordlist.WordlistsRoute
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.feature.home.vault.VaultRoute
 import com.artemchep.keyguard.feature.home.vault.add.AddRouteImpl
+import com.artemchep.keyguard.feature.home.vault.folders.FoldersRoute
+import com.artemchep.keyguard.feature.home.vault.folders.toFoldersRouteArgs
 import com.artemchep.keyguard.feature.home.vault.search.sort.Sort
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.NavigationStackPersistence
@@ -42,7 +44,11 @@ import com.artemchep.keyguard.feature.navigation.Route
 import com.artemchep.keyguard.feature.navigation.RouteDescriptor
 import com.artemchep.keyguard.feature.navigation.RouteResultReceiver
 import com.artemchep.keyguard.feature.navigation.routeDescriptorFromDeepLink
+import com.artemchep.keyguard.feature.navigation.toRoute
+import com.artemchep.keyguard.feature.send.SendRoute
 import com.artemchep.keyguard.feature.send.add.SendAddRoute
+import com.artemchep.keyguard.apple.send.SendListController
+import com.artemchep.keyguard.apple.send.SendListSession
 import com.artemchep.keyguard.apple.add.AddItemController
 import com.artemchep.keyguard.apple.dialog.DialogController
 import com.artemchep.keyguard.apple.filter.CipherFilterDetailSnapshot
@@ -204,6 +210,15 @@ internal sealed interface ScreenKind {
         override val defaultTitle get() = ""
     }
 
+    /** A filtered Send list, such as an account's Sends; the unfiltered list is the Send section root. */
+    data class SendList(
+        val args: SendRoute.Args,
+        val title: String,
+    ) : ScreenKind {
+        override val entryKind get() = ScreenEntryKind.SEND_LIST
+        override val defaultTitle get() = title
+    }
+
     data class OrganizationsList(
         val accountId: String,
         val title: String,
@@ -222,14 +237,10 @@ internal sealed interface ScreenKind {
     }
 
     data class FoldersList(
-        // Null for the watchtower "empty folders" maintenance list (no account scope).
-        val accountId: String?,
-        val title: String,
-        // Lists only the empty folders.
-        val empty: Boolean = false,
+        val args: FoldersRoute.Args,
     ) : ScreenKind {
         override val entryKind get() = ScreenEntryKind.FOLDERS_LIST
-        override val defaultTitle get() = title
+        override val defaultTitle get() = "Folders"
     }
 
     data class AccountClientCertificate(val accountId: String) : ScreenKind {
@@ -326,6 +337,7 @@ enum class ScreenEntryKind {
     SSH_AGENT_HISTORY,
     CLI_AGENT_HISTORY,
     SEND_DETAIL,
+    SEND_LIST,
     ORGANIZATIONS_LIST,
     COLLECTIONS_LIST,
     FOLDERS_LIST,
@@ -389,6 +401,8 @@ data class ScreenEntrySnapshot(
     val webDavSettings: WebDavSettingsSnapshot? = null,
     /** The S3 settings sheet the screen opened; answered through its [RemoteSettingsSheets]. */
     val s3Settings: S3SettingsSnapshot? = null,
+    /** The Google Drive settings sheet the screen opened; answered through its [RemoteSettingsSheets]. */
+    val googleDriveSettings: GoogleDriveSettingsSnapshot? = null,
 )
 
 /**
@@ -415,6 +429,7 @@ internal class NavigationStackController(
     private val downloadsController: DownloadsController,
     private val feedbackController: FeedbackController,
     private val addItemController: AddItemController,
+    private val sendListController: SendListController,
 ) {
     private inner class ScreenEntry(
         val instanceId: Long,
@@ -464,6 +479,7 @@ internal class NavigationStackController(
         val settingsSheets = RemoteSettingsSheets(ctx)
         var webDavSettings: WebDavSettingsSnapshot? = null
         var s3Settings: S3SettingsSnapshot? = null
+        var googleDriveSettings: GoogleDriveSettingsSnapshot? = null
 
         /** Stops replaceable producers; independent vault/duplicates sessions remain alive. */
         fun stop() {
@@ -538,6 +554,7 @@ internal class NavigationStackController(
             createEnvironment = (kind as? ScreenKind.Environments)?.create == true,
             webDavSettings = webDavSettings,
             s3Settings = s3Settings,
+            googleDriveSettings = googleDriveSettings,
         )
     }
 
@@ -1005,6 +1022,21 @@ internal class NavigationStackController(
         entry.emailRelayListSession?.clearSelection()
     }
 
+    /**
+     * A new session for a [ScreenKind.SendList] entry; Swift observes and drops it like the root Send list.
+     * A popped entry gets a session that never publishes. Main-confined.
+     */
+    fun makeEntrySendListSession(instanceId: Long): SendListSession {
+        val entry = entry(instanceId)
+        val kind = entry?.kind as? ScreenKind.SendList
+            ?: return SendListSession { KeyguardCancellable {} }
+        return sendListController.makeSession(
+            args = kind.args,
+            persistenceScope = stackedSendListScope(kind),
+            interceptorProvider = { sessionKoin -> entryInterceptor(sessionKoin, entry) },
+        )
+    }
+
     fun selectAllEntryListItems(instanceId: Long) = onMain {
         val entry = entry(instanceId) ?: return@onMain
         entry.wordlistListSession?.selectAll()
@@ -1103,6 +1135,10 @@ internal class NavigationStackController(
                 },
                 onS3Change = { snapshot ->
                     entry.s3Settings = snapshot
+                    emitFor(entry)
+                },
+                onGoogleDriveChange = { snapshot ->
+                    entry.googleDriveSettings = snapshot
                     emitFor(entry)
                 },
             )
@@ -1248,6 +1284,8 @@ internal class NavigationStackController(
         is RouteDescriptor.SendView ->
             ScreenKind.SendDetail(sendId = descriptor.sendId, accountId = descriptor.accountId)
 
+        is RouteDescriptor.SendList -> descriptor.toStackedSendList()
+
         is RouteDescriptor.PasswordHistory ->
             ScreenKind.PasswordHistory(itemId = descriptor.itemId)
 
@@ -1307,10 +1345,7 @@ internal class NavigationStackController(
             ScreenKind.ServiceDirectoryList(DIRECTORY_KIND_DELETE_ACCOUNT, "")
 
         is RouteDescriptor.Folders -> {
-            val accountId = DFilter.findOne<DFilter.ById>(descriptor.filter ?: DFilter.All) {
-                it.what == DFilter.ById.What.ACCOUNT
-            }?.id
-            ScreenKind.FoldersList(accountId = accountId, title = "Folders", empty = descriptor.empty)
+            ScreenKind.FoldersList(args = descriptor.toFoldersRouteArgs())
         }
 
         is RouteDescriptor.Duplicates ->
@@ -1332,7 +1367,6 @@ internal class NavigationStackController(
 
         // Root nav sections, not stack entries: SwiftUI owns the section switch, so there
         // is nothing to push; null records the attempt instead of pushing a duplicate root.
-        is RouteDescriptor.SendList,
         is RouteDescriptor.Generator,
 
         RouteDescriptor.GpgTools,
@@ -1342,6 +1376,13 @@ internal class NavigationStackController(
         // A dialog, not a stack entry — and the descriptor intentionally carries no
         // password, so there is nothing to reconstruct it from.
         RouteDescriptor.PasswordMemory -> null
+
+        // Linked devices is a settings section, and its pairing flows are
+        // native screens it opens itself.
+        RouteDescriptor.AppLink,
+        is RouteDescriptor.AppLinkPair,
+        RouteDescriptor.AppLinkConnection,
+        -> null
 
         is RouteDescriptor.Unmapped -> null
     }
@@ -1363,6 +1404,17 @@ internal class NavigationStackController(
             append('|').append(args.appBar?.title.orEmpty())
         }
         return "vaultlist.stacked." + discriminator.hashCode().toUInt().toString(HEXADECIMAL_RADIX)
+    }
+
+    /** Per-stacked-Send-list persistence namespace, derived from the route identity. */
+    private fun stackedSendListScope(kind: ScreenKind.SendList): String {
+        val args = kind.args
+        val discriminator = buildString {
+            append(args.filter?.toString().orEmpty())
+            append('|').append(args.trash)
+            append('|').append(args.appBar?.title.orEmpty())
+        }
+        return "sendlist.stacked." + discriminator.hashCode().toUInt().toString(HEXADECIMAL_RADIX)
     }
 
     private fun startEntry(entry: ScreenEntry) {
@@ -1493,8 +1545,7 @@ internal class NavigationStackController(
                     foldersController.produceFoldersInto(
                         scope = this,
                         sessionKoin = di,
-                        accountId = kind.accountId,
-                        empty = kind.empty,
+                        args = kind.args,
                         interceptor = entryInterceptor(di, entry),
                     ) { snapshot, handlers ->
                         entry.folders = snapshot
@@ -1683,6 +1734,7 @@ internal class NavigationStackController(
             is ScreenKind.SshAgentHistory,
             is ScreenKind.CliAgentHistory,
             is ScreenKind.SendDetail,
+            is ScreenKind.SendList,
             is ScreenKind.AccountClientCertificate,
             is ScreenKind.AccountDetail,
             -> Unit
@@ -1752,3 +1804,12 @@ internal class NavigationStackController(
 }
 
 private const val HEXADECIMAL_RADIX = 16
+
+/**
+ * Pushes a filtered Send list (an account's Sends). The unfiltered list is the Send section
+ * root that SwiftUI owns, so it maps to null instead of pushing a duplicate root.
+ */
+internal fun RouteDescriptor.SendList.toStackedSendList(): ScreenKind.SendList? =
+    (toRoute() as? SendRoute)
+        ?.takeIf { filter != null || title != null }
+        ?.let { route -> ScreenKind.SendList(args = route.args, title = title.orEmpty()) }

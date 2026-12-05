@@ -21,7 +21,7 @@ final class SubscriptionsModel: SnapshotObserving {
         subscriptionsObservation.acquire {
             sharedSnapshotObservation(
                 \.subscriptionsSubscription, into: \.subscriptions, empty: SubscriptionsSnapshot.companion.empty,
-                observe: core.observeSubscriptions)
+                observe: core.billing.observeSubscriptions)
         }
     }
 
@@ -31,25 +31,25 @@ final class SubscriptionsModel: SnapshotObserving {
 
     /// Launches the StoreKit purchase flow for a subscription or product id.
     func purchase(id: String) {
-        core.purchaseSubscription(id: id)
+        core.billing.purchaseSubscription(id: id)
     }
 
     /// Restores past purchases (`AppStore.sync()`).
     func restorePurchases() {
-        core.restorePurchases()
+        core.billing.restorePurchases()
     }
 
     func manageSubscriptions() {
-        core.manageSubscriptions()
+        core.billing.manageSubscriptions()
     }
 
-    func refreshBilling() { core.refreshBilling() }
+    func refreshBilling() { core.billing.refreshBilling() }
 
-    func syncAppleLicense() { core.syncAppleLicense() }
+    func syncAppleLicense() { core.billing.syncAppleLicense() }
 
-    func linkAppleLicense(_ value: String) { core.linkAppleLicense(value: value) }
+    func linkAppleLicense(_ value: String) { core.billing.linkAppleLicense(value: value) }
 
-    func removeAppleLicense() { core.removeAppleLicense() }
+    func removeAppleLicense() { core.billing.removeAppleLicense() }
 
-    func refreshAppleLicense() { core.refreshAppleLicense() }
+    func refreshAppleLicense() { core.billing.refreshAppleLicense() }
 }

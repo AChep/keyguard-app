@@ -28,8 +28,8 @@ import com.artemchep.keyguard.feature.environments.EnvironmentFieldReference
 import com.artemchep.keyguard.feature.environments.EnvironmentFormat
 import com.artemchep.keyguard.feature.environments.EnvironmentValueSource
 import com.artemchep.keyguard.feature.environments.EnvironmentVariable
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenEnvironmentFieldCodec
-import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenGpgKeyFieldCodec
+import com.artemchep.keyguard.provider.bitwarden.codec.transport.BitwardenEnvironmentFieldCodec
+import com.artemchep.keyguard.provider.bitwarden.codec.transport.BitwardenGpgKeyFieldCodec
 import com.artemchep.keyguard.test.FakeSshKeyImportService
 import com.artemchep.keyguard.test.fakeSshKeyPair
 import com.artemchep.keyguard.test.sshKeyImportFailure
@@ -56,7 +56,7 @@ class CxfImportMapperTest {
     }
 
     @Test
-    fun `an oversized credential id or rp id is a counted skip, not a wedged passkey`() {
+    fun `an oversized credential id or rp id is a counted skip not a wedged passkey`() {
         // A megabyte-scale member imports as a "successful" passkey that can
         // never assert and that Bitwarden sync will choke on, so it has to be
         // refused here — and `buildMappedLogin` counts every null as a skip.
@@ -151,7 +151,7 @@ class CxfImportMapperTest {
     }
 
     @Test
-    fun `passkey with an empty user handle is kept, with no user handle`() {
+    fun `passkey with an empty user handle is kept with no user handle`() {
         // Deliberately asymmetric with the export direction: `""` on the wire is
         // how a producer with no way to spell absence says "no user handle", and
         // reading it as a failure would throw away a credential id, a private key
@@ -343,17 +343,18 @@ class CxfImportMapperTest {
                 country = plain("US"),
                 tel = plain("555-0100"),
             ),
-            passport = CxfCredential.Passport(
-                passportNumber = concealed("P123456"),
-                nationalIdentificationNumber = concealed("078-05-1120"),
+            identityDocument = CxfCredential.IdentityDocument(
+                issuingCountry = plain("CA"),
+                identificationNumber = concealed("078-05-1120"),
                 sex = plain("F"),
-            ),
-            driversLicense = CxfCredential.DriversLicense(
-                licenseNumber = concealed("DL123456"),
-                territory = plain("CA"),
             ),
         ),
         customFields = listOf(
+            CxfEditableField(
+                fieldType = CxfEditableField.FIELD_TYPE_CONCEALED_STRING,
+                value = "P123456",
+                label = "Passport Number",
+            ),
             CxfEditableField(
                 fieldType = CxfEditableField.FIELD_TYPE_EMAIL,
                 value = "alice@example.com",
@@ -390,13 +391,12 @@ class CxfImportMapperTest {
         assertEquals("555-0100", identity.phone)
         assertEquals("P123456", identity.passportNumber)
         assertEquals("078-05-1120", identity.ssn)
-        assertEquals("DL123456", identity.licenseNumber)
         // The labelled custom fields are absorbed into their free identity slots.
         assertEquals("alice@example.com", identity.email)
         assertEquals("Acme", identity.company)
-        // The license territory lost the state slot to the address and is
-        // preserved as a field, together with the passport sex member.
-        assertTrue(imported.fields.any { it.name == "License territory" && it.value == "CA" })
+        // The document issuing country lost the country slot to the address and
+        // is preserved as a field, together with the document sex member.
+        assertTrue(imported.fields.any { it.name == "Document issuing country" && it.value == "CA" })
         assertTrue(imported.fields.any { it.name == "Sex" && it.value == "F" })
         // Not a recognized identity label -> passes through.
         assertEquals("Other", imported.remainingCustomFields.single().label)
@@ -406,7 +406,7 @@ class CxfImportMapperTest {
     fun `identity splits a document full name when no person name exists`() {
         val imported = mapImportIdentity(
             credentials = CxfIdentityCredentials(
-                passport = CxfCredential.Passport(
+                identityDocument = CxfCredential.IdentityDocument(
                     fullName = plain("Alice Betty Example"),
                 ),
             ),
@@ -597,9 +597,10 @@ class CxfImportMapperTest {
     fun `a content-free identity credential produces no identity request`() {
         // The identity needs the post-mapping gate `buildCard` and
         // `buildMappedLogin` have: `CxfIdentityCredentials.isEmpty` only asks
-        // whether one of the five identity-shaped credential OBJECTS was present,
+        // whether one of the three identity-shaped credential OBJECTS was present,
         // so without it a member-less one materialises a wholly blank Identity in
-        // the vault and keeps the item alive, suppressing the Item counter.
+        // the vault and keeps the item alive, suppressing the Item counter. A
+        // member-less drivers-license or passport is gated the same way.
         val mapper = CxfImportSecretMapper(FakeSshKeyImportService())
         listOf(
             CxfCredential.PersonName(),
@@ -790,11 +791,6 @@ private fun keyguardTransportFields(
             label = field.name,
         )
     },
-)
-
-private fun plain(value: String) = CxfEditableField(
-    fieldType = CxfEditableField.FIELD_TYPE_STRING,
-    value = value,
 )
 
 private fun concealed(value: String) = CxfEditableField(

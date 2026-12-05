@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.common.service.imports.impl.keyguardbackup
 
+import com.artemchep.keyguard.common.exception.GoogleDriveBackupFolderMissingException
 import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.common.io.runCatchingUntrustedInput
 import com.artemchep.keyguard.common.model.Password
@@ -14,6 +15,7 @@ import com.artemchep.keyguard.common.service.backup.mergeBackupIndexes
 import com.artemchep.keyguard.common.service.backup.toPassword
 import com.artemchep.keyguard.common.service.crypto.CipherEncryptor
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
+import com.artemchep.keyguard.common.service.crypto.SshKeyImportService
 import com.artemchep.keyguard.common.service.imports.BackupImportError
 import com.artemchep.keyguard.common.service.imports.BackupImportService
 import com.artemchep.keyguard.common.service.imports.ImportAttachmentSink
@@ -54,11 +56,13 @@ class BackupImportServiceImpl(
     private val backupRepository: BackupRepository,
     cryptoGenerator: CryptoGenerator,
     cipherEncryptor: CipherEncryptor,
+    sshKeyImportService: SshKeyImportService,
 ) : BackupImportService {
     private val json = BitwardenJsonImporter(
         format = keyguardImportFormat,
         cryptoGenerator = cryptoGenerator,
         cipherEncryptor = cipherEncryptor,
+        sshKeyImportService = sshKeyImportService,
     )
 
     // Every call reads the backup location — a folder, or a server — so it
@@ -99,9 +103,9 @@ class BackupImportServiceImpl(
     ): ImportOpenResult {
         // Read first: it fails on a wrong password, while reading the indexes
         // without one would answer an empty repository.
-        backupRepository.readMetadata(store, password)
+        val metadata = backupRepository.readMetadata(store, password)
             ?: return ImportOpenResult.Failure(BackupImportError.NotFound)
-        val indexes = backupRepository.readIndexes(store, password)
+        val indexes = backupRepository.readIndexes(store, metadata, password)
         val index = mergeBackupIndexes(indexes).index
         val snapshots = index.snapshots
             .map { (id, snapshot) ->
@@ -252,9 +256,12 @@ private fun Throwable.toOpenError(
 
     is BackupObjectStoreException.AuthenticationFailed,
     is BackupObjectStoreException.PermissionDenied,
+    is BackupObjectStoreException.InsufficientStorage,
     -> BackupImportError.AccessDenied
 
-    is BackupObjectStoreException.NotFound -> BackupImportError.NotFound
+    is BackupObjectStoreException.NotFound,
+    is GoogleDriveBackupFolderMissingException,
+    -> BackupImportError.NotFound
 
     is BackupObjectStoreException.Transient,
     is IOException,

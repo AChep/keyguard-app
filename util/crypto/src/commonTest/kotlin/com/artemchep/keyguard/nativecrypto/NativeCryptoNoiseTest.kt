@@ -37,6 +37,50 @@ class NativeCryptoNoiseTest {
     }
 
     @Test
+    fun xxHfsPsk3HandshakeAndTransportRoundTrip() {
+        val alice = noise.generateKeyPair()
+        val bob = noise.generateKeyPair()
+        noise.xxHfsPsk3(true, alice.privateKey, PSK, PROLOGUE).use { initiator ->
+            noise.xxHfsPsk3(false, bob.privateKey, PSK, PROLOGUE).use { responder ->
+                assertEquals(NativeNoisePattern.XX_HFS_PSK3, initiator.pattern)
+                assertNull(initiator.remoteStaticKey())
+
+                // -> e, e1 and <- e, ee, ekem1, s, es: an ML-KEM-1024 key, then a ciphertext.
+                val first = initiator.writeMessage()
+                assertEquals(1632, first.size)
+                assertContentEquals(EMPTY, responder.readMessage(first))
+                val second = responder.writeMessage()
+                assertEquals(1680, second.size)
+                assertContentEquals(EMPTY, initiator.readMessage(second))
+                assertContentEquals(bob.publicKey, initiator.remoteStaticKey())
+                assertContentEquals(HELLO, responder.readMessage(initiator.writeMessage(HELLO)))
+                assertContentEquals(alice.publicKey, responder.remoteStaticKey())
+
+                assertTransportsTalk(initiator, responder)
+            }
+        }
+    }
+
+    @Test
+    fun xxHfsPsk3HasItsOwnLargestHandshakePayload() {
+        assertEquals(63_903, NativeCryptoNoise.MAX_HANDSHAKE_PAYLOAD_SIZE)
+        assertEquals(63_855, NativeCryptoNoise.MAX_XX_HFS_PSK3_HANDSHAKE_PAYLOAD_SIZE)
+        val payload = ByteArray(NativeCryptoNoise.MAX_XX_HFS_PSK3_HANDSHAKE_PAYLOAD_SIZE) { 7 }
+        noise.xxHfsPsk3(true, noise.generateKeyPair().privateKey, PSK, PROLOGUE).use { initiator ->
+            noise.xxHfsPsk3(false, noise.generateKeyPair().privateKey, PSK, PROLOGUE).use { responder ->
+                val tooLarge = assertFailsWith<NativeCryptoException> {
+                    initiator.writeMessage(ByteArray(payload.size + 1))
+                }
+                assertEquals(NativeCryptoErrorCode.INVALID_ARGUMENT, tooLarge.code)
+                responder.readMessage(initiator.writeMessage())
+                val second = responder.writeMessage(payload)
+                assertEquals(NativeCryptoNoise.MAX_MESSAGE_SIZE, second.size)
+                assertContentEquals(payload, initiator.readMessage(second))
+            }
+        }
+    }
+
+    @Test
     fun kkHandshakeAndTransportRoundTrip() {
         val alice = noise.generateKeyPair()
         val bob = noise.generateKeyPair()

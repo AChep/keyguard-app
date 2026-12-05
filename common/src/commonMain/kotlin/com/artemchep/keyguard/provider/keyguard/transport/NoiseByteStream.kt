@@ -58,7 +58,7 @@ class NoiseByteStream private constructor(
          * failure, or after [timeoutMs], closes [stream] and throws.
          *
          * @param remotePublicKey the peer's static key, required for [NoiseSuite.KK_HFS].
-         * @param psk the pre-shared key, required for [NoiseSuite.XX_PSK3].
+         * @param psk the pre-shared key, required for [NoiseSuite.XX_PSK3] and [NoiseSuite.XX_HFS_PSK3].
          *   [NoiseSuite.XX] takes neither key: it checks the peer with [pinnedRemoteStatic].
          * @param pinnedRemoteStatic the static key the peer must have, such as the one of a
          *   pairing code: checked as soon as the peer sends its key. An initiator checks it
@@ -154,6 +154,13 @@ class NoiseByteStream private constructor(
                 initiator = initiator,
                 localPrivateKey = localPrivateKey,
                 psk = requireNotNull(psk) { "XXpsk3 needs a pre-shared key" },
+                prologue = prologue,
+            )
+
+            NativeNoisePattern.XX_HFS_PSK3 -> NativeCrypto.noise.xxHfsPsk3(
+                initiator = initiator,
+                localPrivateKey = localPrivateKey,
+                psk = requireNotNull(psk) { "XXhfs+psk3 needs a pre-shared key" },
                 prologue = prologue,
             )
 
@@ -296,6 +303,12 @@ enum class NoiseSuite(
      * with the prologue of `browserExtension/protocol/README.md`.
      */
     XX(id = 3, pattern = NativeNoisePattern.XX),
+
+    /**
+     * The pairings of native accounts: `Noise_XXhfs+psk3_25519+Kyber1024_ChaChaPoly_SHA256`,
+     * [XX_PSK3] with ML-KEM-1024 (native accounts format, choice F34).
+     */
+    XX_HFS_PSK3(id = 4, pattern = NativeNoisePattern.XX_HFS_PSK3),
 }
 
 /** The initiator of a handshake named another suite than the one the responder takes. */

@@ -4,6 +4,7 @@
 //! clamped when used. A public key is a 32-byte u-coordinate. A low-order
 //! public key yields the all-zero shared secret, which is rejected, as the
 //! Noise resolver, libsodium and WireGuard do; the check is constant time.
+//! [`is_usable_public_key`] tells such a key apart before it is used.
 
 use prost::Message;
 use x25519_dalek::{PublicKey, StaticSecret};
@@ -12,7 +13,45 @@ use zeroize::Zeroizing;
 use crate::{primitives::PrimitiveError, protocol::X25519AgreeResult};
 
 /// Length of a private key, a public key, and a shared secret.
-const KEY_BYTES: usize = 32;
+pub(crate) const KEY_BYTES: usize = 32;
+
+/// Whether `public_key` is the canonical encoding of a u-coordinate, its top
+/// bit clear and u below p, that is not of small order on the curve or its
+/// twist. A key of another size is not usable.
+///
+/// X25519 itself ignores the top bit and reduces u modulo p, so other bytes
+/// can name the same key. A key is hashed as the bytes it was given, which
+/// must then be the bytes its owner derives, so only the canonical encoding
+/// is usable.
+///
+/// A clamped scalar is a multiple of 8, the larger cofactor, and below eight
+/// times either prime subgroup order, so it maps a point to the identity,
+/// which X25519 encodes as zero, exactly when the point is of small order.
+/// So any fixed scalar decides it.
+pub(crate) fn is_usable_public_key(public_key: &[u8]) -> bool {
+    let Ok(public_key) = <[u8; KEY_BYTES]>::try_from(public_key) else {
+        return false;
+    };
+    if !is_canonical(&public_key) {
+        return false;
+    }
+    StaticSecret::from([0x5a; KEY_BYTES])
+        .diffie_hellman(&PublicKey::from(public_key))
+        .was_contributory()
+}
+
+/// Whether the little-endian `u` has its top bit clear and is below
+/// p = 2^255 - 19. The values from p to 2^255 - 1 are 0x7f, then 30 bytes of
+/// 0xff, then a lowest byte from 0xed.
+fn is_canonical(u: &[u8; KEY_BYTES]) -> bool {
+    let top = u[KEY_BYTES - 1];
+    if top & 0x80 != 0 {
+        return false;
+    }
+    let at_least_p =
+        top == 0x7f && u[1..KEY_BYTES - 1].iter().all(|&byte| byte == 0xff) && u[0] >= 0xed;
+    !at_least_p
+}
 
 pub(crate) fn agree(private_key: Vec<u8>, public_key: Vec<u8>) -> Result<Vec<u8>, PrimitiveError> {
     // The dispatcher moves the secret out of the protobuf request, so the

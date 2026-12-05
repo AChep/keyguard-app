@@ -82,6 +82,30 @@ public enum class NativeCryptoCapability(
 
     /** Bitwarden account encryption v2: COSE EncStrings, DataEnvelopes and the signed account state. */
     BITWARDEN_V2(bit = 1L shl 47),
+
+    /** The Ed25519 public key of a private key, the seed. */
+    ED25519_PUBLIC_KEY(bit = 1L shl 48),
+
+    /** ML-KEM-1024 key pairs from a 64-byte seed, FIPS 203 `KeyGen_internal`. */
+    ML_KEM_SEED(bit = 1L shl 49),
+
+    /**
+     * Checks of Ed25519, X25519 and ML-KEM-1024 public keys, and Ed25519 verification that
+     * refuses a public key that is not encoded canonically.
+     */
+    PUBLIC_KEY_CHECK(bit = 1L shl 50),
+
+    /** Sealing to an X25519 and ML-KEM-1024 public key, and opening, each in one call. */
+    X25519_ML_KEM_SEAL(bit = 1L shl 51),
+
+    /** Wrapping a secret under an app password with Argon2id, and opening it. */
+    PASSWORD_WRAP(bit = 1L shl 52),
+
+    /**
+     * ML-DSA-87 public keys and signatures by the key pair of a 32-byte seed, FIPS 204
+     * `KeyGen_internal`, and verification.
+     */
+    ML_DSA(bit = 1L shl 53),
 }
 
 internal val nativeCryptoCapabilitiesMask: Long = NativeCryptoCapability.entries

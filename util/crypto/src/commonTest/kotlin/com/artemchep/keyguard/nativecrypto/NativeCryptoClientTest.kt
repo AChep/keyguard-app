@@ -104,6 +104,12 @@ class NativeCryptoClientTest {
             NativeCryptoCapability.ML_KEM,
             NativeCryptoCapability.XCHACHA20_POLY1305,
             NativeCryptoCapability.BITWARDEN_V2,
+            NativeCryptoCapability.ED25519_PUBLIC_KEY,
+            NativeCryptoCapability.ML_KEM_SEED,
+            NativeCryptoCapability.PUBLIC_KEY_CHECK,
+            NativeCryptoCapability.X25519_ML_KEM_SEAL,
+            NativeCryptoCapability.PASSWORD_WRAP,
+            NativeCryptoCapability.ML_DSA,
             NativeCryptoCapability.SSH_PUBLIC_KEY_DECODE,
             NativeCryptoCapability.OPENPGP_CLEAR_VERIFY,
             NativeCryptoCapability.OPENPGP_EXTERNAL_REVOCATION_POLICY,
@@ -1345,7 +1351,7 @@ class NativeCryptoClientTest {
             )
         }
         assertEquals(1L shl 35, NativeCryptoCapability.OPENPGP_V6_GENERATION_MUTATION.bit)
-        assertEquals(0xFFFF_7FFF_FFFFL, allNativeCryptoCapabilitiesMask)
+        assertEquals(0x3F_FFFF_7FFF_FFFFL, allNativeCryptoCapabilitiesMask)
     }
 
     private fun openPgpProtocolExtensions(): List<

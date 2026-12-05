@@ -4,8 +4,8 @@ private val EMPTY = ByteArray(0)
 
 /**
  * The Noise handshake patterns of device-to-device sync and of the browser
- * extension. All use Curve25519, ChaCha20-Poly1305 and SHA-256; [KK_HFS] adds
- * ML-KEM-1024.
+ * extension. All use Curve25519, ChaCha20-Poly1305 and SHA-256; [KK_HFS] and
+ * [XX_HFS_PSK3] add ML-KEM-1024.
  */
 public enum class NativeNoisePattern(
     internal val proto: NoisePatternProto,
@@ -55,6 +55,15 @@ public enum class NativeNoisePattern(
      *   without a payload.
      */
     XX(NoisePatternProto.XX),
+
+    /**
+     * `Noise_XXhfs+psk3_25519+Kyber1024_ChaChaPoly_SHA256`, for the pairings of
+     * native accounts: [XX_PSK3] with the ephemeral ML-KEM-1024 exchange of
+     * [KK_HFS], so a recorded pairing stays sealed against a quantum computer
+     * also to whoever later learns the pre-shared key. What [XX_PSK3] says of
+     * payloads and of the remote key holds here too.
+     */
+    XX_HFS_PSK3(NoisePatternProto.XX_HFS_PSK3),
 }
 
 /** A Curve25519 static key pair. The arrays are used as given, not copied. */
@@ -113,11 +122,20 @@ public object NativeCryptoNoise {
     private const val KEM_SIZE: Int = 1568
 
     /**
-     * Largest payload of one handshake message, which also carries an
-     * ephemeral key, an encrypted ML-KEM key or ciphertext, and two tags.
+     * Largest payload of one handshake message of [NativeNoisePattern.XX_PSK3],
+     * [NativeNoisePattern.KK_HFS] or [NativeNoisePattern.XX], which also carries
+     * an ephemeral key, an encrypted ML-KEM key or ciphertext, and two tags.
      */
     public const val MAX_HANDSHAKE_PAYLOAD_SIZE: Int =
         MAX_MESSAGE_SIZE - NativeNoiseKeyPair.KEY_SIZE - KEM_SIZE - 2 * TAG_SIZE
+
+    /**
+     * Largest payload of one handshake message of [NativeNoisePattern.XX_HFS_PSK3],
+     * whose second message also carries an ephemeral key, an encrypted ML-KEM
+     * ciphertext, an encrypted static key, and the payload's tag.
+     */
+    public const val MAX_XX_HFS_PSK3_HANDSHAKE_PAYLOAD_SIZE: Int =
+        MAX_MESSAGE_SIZE - 2 * NativeNoiseKeyPair.KEY_SIZE - KEM_SIZE - 3 * TAG_SIZE
 
     /** Largest payload of one transport message. */
     public const val MAX_TRANSPORT_PAYLOAD_SIZE: Int = MAX_MESSAGE_SIZE - TAG_SIZE
@@ -148,6 +166,24 @@ public object NativeCryptoNoise {
         prologue: ByteArray = EMPTY,
     ): NativeNoiseHandshake = open(
         pattern = NativeNoisePattern.XX_PSK3,
+        initiator = initiator,
+        localPrivateKey = localPrivateKey,
+        remotePublicKey = EMPTY,
+        psk = psk,
+        prologue = prologue,
+    )
+
+    /**
+     * Starts a [NativeNoisePattern.XX_HFS_PSK3] handshake for pairing a device
+     * into a native account. Both sides pass the same [psk] and [prologue].
+     */
+    public fun xxHfsPsk3(
+        initiator: Boolean,
+        localPrivateKey: ByteArray,
+        psk: ByteArray,
+        prologue: ByteArray = EMPTY,
+    ): NativeNoiseHandshake = open(
+        pattern = NativeNoisePattern.XX_HFS_PSK3,
         initiator = initiator,
         localPrivateKey = localPrivateKey,
         remotePublicKey = EMPTY,
@@ -268,7 +304,9 @@ public class NativeNoiseHandshake internal constructor(
 
     /**
      * Writes the next handshake message carrying [payload], at most
-     * [NativeCryptoNoise.MAX_HANDSHAKE_PAYLOAD_SIZE] bytes.
+     * [NativeCryptoNoise.MAX_HANDSHAKE_PAYLOAD_SIZE] bytes, or
+     * [NativeCryptoNoise.MAX_XX_HFS_PSK3_HANDSHAKE_PAYLOAD_SIZE] for
+     * [NativeNoisePattern.XX_HFS_PSK3].
      */
     public fun writeMessage(payload: ByteArray = EMPTY): ByteArray = NativeCrypto.call(
         operationName = NativeCryptoNoise.HANDSHAKE_WRITE_OPERATION,

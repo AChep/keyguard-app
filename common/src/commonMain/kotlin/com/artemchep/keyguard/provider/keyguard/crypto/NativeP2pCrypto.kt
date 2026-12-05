@@ -34,17 +34,11 @@ class NativeP2pCrypto(
         publicKey: ByteArray,
         data: ByteArray,
         signature: ByteArray,
-    ): Boolean = publicKey.size == ED25519_PUBLIC_KEY_SIZE &&
-        NativeCryptoPrimitives.ed25519Verify(
-            publicKey = publicKey,
-            data = data,
-            signature = signature,
-        )
+    ): Boolean = NativeCryptoPrimitives.ed25519Verify(
+        publicKey = publicKey,
+        data = data,
+        signature = signature,
+    )
 
     override fun randomBytes(count: Int): ByteArray = cryptoGenerator.seed(length = count)
-
-    private companion object {
-        /** The native verifier requires a 32-byte key; anything else never verifies. */
-        const val ED25519_PUBLIC_KEY_SIZE = 32
-    }
 }

@@ -1,9 +1,11 @@
 //! The Noise contract, driven through the protobuf dispatcher as the bridges
 //! drive it.
 
-// KKhfs runs ML-KEM, which needs `full`.
+// KKhfs and XXhfs+psk3 run ML-KEM, which needs `full`.
 #[cfg(feature = "full")]
 mod kk_hfs;
+#[cfg(feature = "full")]
+mod xx_hfs_psk3;
 
 use prost::Message;
 
@@ -467,7 +469,7 @@ fn invalid_arguments_leave_the_session_usable() {
         protocol_version: PROTOCOL_VERSION,
         operation: Some(native_stream_open_request::Operation::NoiseHandshake(
             NoiseHandshakeStreamOpenRequest {
-                pattern: 4,
+                pattern: 5,
                 initiator: true,
                 local_private_key: alice.private.clone(),
                 remote_public_key: bob.public.clone(),
@@ -487,6 +489,8 @@ fn invalid_arguments_leave_the_session_usable() {
         write(initiator, &vec![0; MAX_HANDSHAKE_PAYLOAD_BYTES + 1]),
         Err(InvalidArgument)
     );
+    // XXhfs+psk3's larger overhead does not lower the limit of the others.
+    assert_eq!(MAX_HANDSHAKE_PAYLOAD_BYTES, 63_903);
     assert_eq!(
         read(responder, &vec![0; MAX_MESSAGE_BYTES + 1]),
         Err(InvalidArgument)
@@ -553,7 +557,7 @@ fn handles_of_the_wrong_kind_or_never_issued_are_rejected() {
 /// ML-KEM needs `full`, while XX still opens.
 #[cfg(not(feature = "full"))]
 #[test]
-fn a_noise_only_build_refuses_kk_hfs() {
+fn a_noise_only_build_refuses_kk_hfs_and_xx_hfs_psk3() {
     assert_eq!(crate::CAPABILITIES, crate::CAPABILITY_NOISE);
     let (alice, bob) = (keys(), keys());
     for initiator in [true, false] {
@@ -564,6 +568,17 @@ fn a_noise_only_build_refuses_kk_hfs() {
                 &alice.private,
                 &bob.public,
                 &[],
+                PROLOGUE,
+            ),
+            Err(NativeErrorCode::UnsupportedOperation)
+        );
+        assert_eq!(
+            open(
+                NoisePattern::XxHfsPsk3,
+                initiator,
+                &alice.private,
+                &[],
+                &PSK,
                 PROLOGUE,
             ),
             Err(NativeErrorCode::UnsupportedOperation)

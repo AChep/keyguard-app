@@ -5,28 +5,46 @@
 //! the static key of its peer. A private key is the 3168-byte decapsulation
 //! key, a public key the 1568-byte encapsulation key.
 //!
+//! A key pair also comes from a 64-byte seed, by FIPS 203
+//! `KeyGen_internal(d, z)`; `aws-lc-rs` has no call for it, so the
+//! sensitive crate calls AWS-LC.
+//!
 //! Decapsulation does not fail on a ciphertext of the right size: ML-KEM
 //! rejects a forged one implicitly, with a pseudorandom secret that opens
 //! nothing.
 
 use aws_lc_rs::kem::{Ciphertext, DecapsulationKey, EncapsulationKey, ML_KEM_1024};
+use keyguard_crypto_sensitive::ml_kem::ML_KEM_1024_PUBLIC_KEY_BYTES;
+#[cfg(feature = "full")]
+use keyguard_crypto_sensitive::ml_kem::ml_kem_1024_key_pair_from_seed;
+#[cfg(feature = "full")]
+use keyguard_crypto_sensitive::ml_kem::{ML_KEM_1024_PRIVATE_KEY_BYTES, ML_KEM_1024_SEED_BYTES};
 #[cfg(feature = "full")]
 use prost::Message;
 use zeroize::Zeroizing;
 
+#[cfg(feature = "full")]
+use crate::primitives;
 use crate::primitives::PrimitiveError;
 #[cfg(feature = "full")]
 use crate::protocol::{MlKemDecapsulateResult, MlKemEncapsulateResult, MlKemKeyGenerateResult};
 
 /// Length of an encapsulation key.
-pub(crate) const PUBLIC_KEY_BYTES: usize = 1568;
+pub(crate) const PUBLIC_KEY_BYTES: usize = ML_KEM_1024_PUBLIC_KEY_BYTES;
 /// Length of a decapsulation key.
 #[cfg(feature = "full")]
-pub(crate) const PRIVATE_KEY_BYTES: usize = 3168;
+pub(crate) const PRIVATE_KEY_BYTES: usize = ML_KEM_1024_PRIVATE_KEY_BYTES;
 /// Length of a ciphertext.
 pub(crate) const CIPHERTEXT_BYTES: usize = 1568;
 /// Length of a shared secret.
 pub(crate) const SHARED_SECRET_BYTES: usize = 32;
+/// Length of a key generation seed, d || z.
+#[cfg(feature = "full")]
+pub(crate) const SEED_BYTES: usize = ML_KEM_1024_SEED_BYTES;
+/// Where the encapsulation key starts inside a decapsulation key: after
+/// dk_PKE, 384 bytes for each of the 4 polynomials.
+#[cfg(feature = "full")]
+const PUBLIC_KEY_OFFSET: usize = 384 * 4;
 
 /// A shared secret, wiped when it is dropped.
 pub(crate) type SharedSecret = Zeroizing<[u8; SHARED_SECRET_BYTES]>;
@@ -81,6 +99,64 @@ fn decapsulate(
     shared_secret(secret.as_ref())
 }
 
+#[cfg(feature = "full")]
+/// Returns the secret a `ciphertext` encapsulates to the decapsulation key
+/// `private_key`. A ciphertext of the wrong size, or a key that fails the
+/// FIPS 203 hash check, is an invalid argument.
+pub(crate) fn decapsulate_with(
+    private_key: &[u8; PRIVATE_KEY_BYTES],
+    ciphertext: &[u8],
+) -> Result<SharedSecret, PrimitiveError> {
+    let secret = DecapsulationKey::new(&ML_KEM_1024, private_key)
+        .map_err(|_| PrimitiveError::InvalidArgument)?;
+    decapsulate(&secret, ciphertext)
+}
+
+#[cfg(feature = "full")]
+/// The encapsulation key inside a decapsulation key, which FIPS 203 lays out
+/// as dk_PKE || ek || H(ek) || z.
+pub(crate) fn public_key_of(private_key: &[u8; PRIVATE_KEY_BYTES]) -> &[u8] {
+    &private_key[PUBLIC_KEY_OFFSET..PUBLIC_KEY_OFFSET + PUBLIC_KEY_BYTES]
+}
+
+#[cfg(feature = "full")]
+/// Whether `public_key` passes the encapsulation key check of FIPS 203,
+/// section 7.2: the type check, its size, and the modulus check, that
+/// ByteEncode12(ByteDecode12(ek[0:1536])) gives the same bytes back, which
+/// holds exactly when each 12-bit coefficient is below q = 3329.
+pub(crate) fn is_usable_public_key(public_key: &[u8]) -> bool {
+    const Q: u16 = 3329;
+    public_key.len() == PUBLIC_KEY_BYTES
+        && public_key[..PUBLIC_KEY_OFFSET]
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .all(|&[first, second, third]| {
+                let low = u16::from(first) | (u16::from(second & 0x0f) << 8);
+                let high = (u16::from(second) >> 4) | (u16::from(third) << 4);
+                low < Q && high < Q
+            })
+}
+
+#[cfg(feature = "full")]
+/// FIPS 203 `ML-KEM.KeyGen_internal(d, z)` of a 64-byte `d || z`; returns an
+/// encoded [`MlKemKeyGenerateResult`].
+pub(crate) fn key_from_seed_op(seed: Vec<u8>) -> Result<Vec<u8>, PrimitiveError> {
+    // The dispatcher moves the secret out of the protobuf request, so the
+    // local must own it under a zeroizing guard before any early return.
+    let seed = Zeroizing::new(seed);
+    let pair = ml_kem_1024_key_pair_from_seed(primitives::fixed::<SEED_BYTES>(&seed)?)
+        .map_err(|_| PrimitiveError::CryptoFailure)?;
+    if pair.private_key.len() != PRIVATE_KEY_BYTES || pair.public_key.len() != PUBLIC_KEY_BYTES {
+        return Err(PrimitiveError::CryptoFailure);
+    }
+    Ok(MlKemKeyGenerateResult {
+        private_key: pair.private_key.to_vec(),
+        public_key: pair.public_key,
+    }
+    .encode_to_vec())
+}
+
 /// Generates a key pair; returns an encoded [`MlKemKeyGenerateResult`].
 #[cfg(feature = "full")]
 pub(crate) fn key_generate() -> Result<Vec<u8>, PrimitiveError> {
@@ -121,12 +197,7 @@ pub(crate) fn decapsulate_op(
     // The dispatcher moves the secret out of the protobuf request, so the
     // local must own it under a zeroizing guard before any early return.
     let private_key = Zeroizing::new(private_key);
-    if private_key.len() != PRIVATE_KEY_BYTES {
-        return Err(PrimitiveError::InvalidArgument);
-    }
-    let secret = DecapsulationKey::new(&ML_KEM_1024, &private_key)
-        .map_err(|_| PrimitiveError::InvalidArgument)?;
-    let shared = decapsulate(&secret, ciphertext)?;
+    let shared = decapsulate_with(primitives::fixed(&private_key)?, ciphertext)?;
     Ok(MlKemDecapsulateResult {
         shared_secret: shared.to_vec(),
     }
@@ -229,5 +300,72 @@ mod tests {
             encapsulate(&[0xff; PUBLIC_KEY_BYTES]),
             Err(PrimitiveError::InvalidArgument)
         ));
+    }
+
+    #[cfg(feature = "full")]
+    fn acvp(name: &str) -> Vec<u8> {
+        crate::test_support::fixture(include_str!("../tests/fixtures/ml_kem_1024_acvp.hex"), name)
+    }
+
+    #[cfg(feature = "full")]
+    #[test]
+    fn a_seed_gives_the_acvp_key_pair() {
+        let seed = [acvp("keygen_d"), acvp("keygen_z")].concat();
+        let pair = MlKemKeyGenerateResult::decode(
+            key_from_seed_op(seed.clone())
+                .expect("from seed")
+                .as_slice(),
+        )
+        .expect("result");
+        assert_eq!(pair.public_key, acvp("keygen_ek"));
+        assert_eq!(pair.private_key, acvp("keygen_dk"));
+        let private_key = pair.private_key.as_slice().try_into().expect("size");
+        assert_eq!(public_key_of(private_key), pair.public_key.as_slice());
+
+        // The pair works with the operations that take keys.
+        let (ciphertext, sent) = encapsulate(&pair.public_key).expect("encapsulate");
+        let received = decapsulate_with(private_key, &ciphertext).expect("decapsulate");
+        assert_eq!(*sent, *received);
+
+        for length in [0, SEED_BYTES - 1, SEED_BYTES + 1] {
+            assert!(matches!(
+                key_from_seed_op(vec![0; length]),
+                Err(PrimitiveError::InvalidArgument)
+            ));
+        }
+    }
+
+    #[cfg(feature = "full")]
+    #[test]
+    fn the_key_check_matches_the_acvp_vectors() {
+        let valid = acvp("check_valid_ek");
+        let invalid = acvp("check_invalid_ek");
+        assert!(is_usable_public_key(&valid));
+        assert!(!is_usable_public_key(&invalid));
+        // AWS-LC refuses the same key when it encapsulates.
+        assert!(encapsulate(&valid).is_ok());
+        assert!(matches!(
+            encapsulate(&invalid),
+            Err(PrimitiveError::InvalidArgument)
+        ));
+
+        assert!(is_usable_public_key(&acvp("keygen_ek")));
+        assert!(!is_usable_public_key(&valid[1..]));
+        assert!(!is_usable_public_key(&[valid.as_slice(), &[0]].concat()));
+        assert!(!is_usable_public_key(&[0xff; PUBLIC_KEY_BYTES]));
+        // Each 12-bit half of a byte triple is checked: q - 1 passes, q fails.
+        for (bytes, usable) in [
+            ([0x00, 0x0d, 0xd0], true),  // 3328, 3328
+            ([0x01, 0x0d, 0xd0], false), // 3329, 3328
+            ([0x00, 0x1d, 0xd0], false), // 3328, 3329
+        ] {
+            let mut key = valid.clone();
+            key[300..303].copy_from_slice(&bytes);
+            assert_eq!(is_usable_public_key(&key), usable, "{bytes:02x?}");
+        }
+        // The 32 bytes of rho after the coefficients are not checked.
+        let mut key = valid;
+        key[PUBLIC_KEY_BYTES - 1] = 0xff;
+        assert!(is_usable_public_key(&key));
     }
 }

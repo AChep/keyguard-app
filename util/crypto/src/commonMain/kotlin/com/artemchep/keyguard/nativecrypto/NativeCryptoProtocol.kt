@@ -353,6 +353,76 @@ internal data class BitwardenAccountStateVerifyOperationProto(
 ) : NativeRequestOperationProto
 
 @Serializable
+@SerialName("ed25519_public_key")
+internal data class Ed25519PublicKeyOperationProto(
+    @ProtoNumber(90)
+    val value: Ed25519PublicKeyRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+@SerialName("ml_kem_key_from_seed")
+internal data class MlKemKeyFromSeedOperationProto(
+    @ProtoNumber(91)
+    val value: MlKemKeyFromSeedRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+@SerialName("public_key_check")
+internal data class PublicKeyCheckOperationProto(
+    @ProtoNumber(92)
+    val value: PublicKeyCheckRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+@SerialName("x25519_ml_kem_seal")
+internal data class X25519MlKemSealOperationProto(
+    @ProtoNumber(93)
+    val value: X25519MlKemSealRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+@SerialName("x25519_ml_kem_open")
+internal data class X25519MlKemOpenOperationProto(
+    @ProtoNumber(94)
+    val value: X25519MlKemOpenRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+@SerialName("password_wrap")
+internal data class PasswordWrapOperationProto(
+    @ProtoNumber(95)
+    val value: PasswordWrapRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+@SerialName("password_unwrap")
+internal data class PasswordUnwrapOperationProto(
+    @ProtoNumber(96)
+    val value: PasswordUnwrapRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+@SerialName("ml_dsa_public_key_from_seed")
+internal data class MlDsaPublicKeyFromSeedOperationProto(
+    @ProtoNumber(97)
+    val value: MlDsaPublicKeyFromSeedRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+@SerialName("ml_dsa_sign")
+internal data class MlDsaSignOperationProto(
+    @ProtoNumber(98)
+    val value: MlDsaSignRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+@SerialName("ml_dsa_verify")
+internal data class MlDsaVerifyOperationProto(
+    @ProtoNumber(99)
+    val value: MlDsaVerifyRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
 @SerialName("passkey_key_generate")
 internal data class PasskeyKeyGenerateOperationProto(
     @ProtoNumber(48)
@@ -1108,6 +1178,9 @@ internal enum class NoisePatternProto {
 
     @ProtoNumber(3)
     XX,
+
+    @ProtoNumber(4)
+    XX_HFS_PSK3,
 }
 
 /** An empty private key asks for a generated key pair. */
@@ -1409,6 +1482,175 @@ internal data class BitwardenAccountStateVerifyResultProto(
     val publicKeySpki: ByteArray = byteArrayOf(),
     @ProtoNumber(2)
     val securityVersion: Long = 0,
+)
+
+@Serializable
+internal data class Ed25519PublicKeyRequestProto(
+    @ProtoNumber(1)
+    val privateKey: ByteArray,
+)
+
+@Serializable
+internal data class Ed25519PublicKeyResultProto(
+    @ProtoNumber(1)
+    val publicKey: ByteArray = byteArrayOf(),
+)
+
+@Serializable
+internal data class MlKemKeyFromSeedRequestProto(
+    @ProtoNumber(1)
+    val seed: ByteArray,
+)
+
+@Serializable
+internal data class MlDsaPublicKeyFromSeedRequestProto(
+    @ProtoNumber(1)
+    val seed: ByteArray,
+)
+
+@Serializable
+internal data class MlDsaPublicKeyFromSeedResultProto(
+    @ProtoNumber(1)
+    val publicKey: ByteArray = byteArrayOf(),
+)
+
+@Serializable
+internal data class MlDsaSignRequestProto(
+    @ProtoNumber(1)
+    val seed: ByteArray,
+    @ProtoNumber(2)
+    val message: ByteArray,
+)
+
+@Serializable
+internal data class MlDsaSignResultProto(
+    @ProtoNumber(1)
+    val signature: ByteArray = byteArrayOf(),
+)
+
+@Serializable
+internal data class MlDsaVerifyRequestProto(
+    @ProtoNumber(1)
+    val publicKey: ByteArray,
+    @ProtoNumber(2)
+    val message: ByteArray,
+    @ProtoNumber(3)
+    val signature: ByteArray,
+)
+
+@Serializable
+internal data class MlDsaVerifyResultProto(
+    @ProtoNumber(1)
+    val valid: Boolean = false,
+)
+
+@Serializable
+internal enum class PublicKeyKindProto {
+    @ProtoNumber(0)
+    UNSPECIFIED,
+
+    @ProtoNumber(1)
+    ED25519,
+
+    @ProtoNumber(2)
+    X25519,
+
+    @ProtoNumber(3)
+    ML_KEM_1024,
+}
+
+@Serializable
+internal data class PublicKeyCheckRequestProto(
+    @ProtoNumber(1)
+    val kind: PublicKeyKindProto,
+    @ProtoNumber(2)
+    val publicKey: ByteArray,
+)
+
+@Serializable
+internal data class PublicKeyCheckResultProto(
+    @ProtoNumber(1)
+    val usable: Boolean = false,
+)
+
+@Serializable
+internal data class X25519MlKemSealRequestProto(
+    @ProtoNumber(1)
+    val labelPrefix: ByteArray,
+    @ProtoNumber(2)
+    val label: ByteArray,
+    @ProtoNumber(3)
+    val context: ByteArray,
+    @ProtoNumber(4)
+    val publicKey: ByteArray,
+    @ProtoNumber(5)
+    val plaintext: ByteArray,
+)
+
+@Serializable
+internal data class X25519MlKemOpenRequestProto(
+    @ProtoNumber(1)
+    val labelPrefix: ByteArray,
+    @ProtoNumber(2)
+    val label: ByteArray,
+    @ProtoNumber(3)
+    val context: ByteArray,
+    @ProtoNumber(4)
+    val x25519PrivateKey: ByteArray,
+    @ProtoNumber(5)
+    val mlKemPrivateKey: ByteArray,
+    @ProtoNumber(6)
+    val sealed: ByteArray,
+)
+
+@Serializable
+internal data class PasswordWrapRequestProto(
+    @ProtoNumber(1)
+    val labelPrefix: ByteArray,
+    @ProtoNumber(2)
+    val password: ByteArray,
+    @ProtoNumber(4)
+    val hw: ByteArray,
+    @ProtoNumber(5)
+    val context: ByteArray,
+    @ProtoNumber(6)
+    val memoryKib: Int,
+    @ProtoNumber(7)
+    val iterations: Int,
+    @ProtoNumber(8)
+    val parallelism: Int,
+    @ProtoNumber(9)
+    val secret: ByteArray,
+)
+
+@Serializable
+internal data class PasswordWrapResultProto(
+    @ProtoNumber(1)
+    val salt: ByteArray = byteArrayOf(),
+    @ProtoNumber(2)
+    val wrapped: ByteArray = byteArrayOf(),
+)
+
+@Serializable
+internal data class PasswordUnwrapRequestProto(
+    @ProtoNumber(1)
+    val labelPrefix: ByteArray,
+    @ProtoNumber(2)
+    val password: ByteArray,
+    @ProtoNumber(3)
+    val salt: ByteArray,
+    @ProtoNumber(4)
+    val hw: ByteArray,
+    @ProtoNumber(5)
+    val context: ByteArray,
+    @ProtoNumber(6)
+    val memoryKib: Int,
+    @ProtoNumber(7)
+    val iterations: Int,
+    @ProtoNumber(8)
+    val parallelism: Int,
+    @ProtoNumber(9)
+    val wrapped: ByteArray,
 )
 
 @Serializable

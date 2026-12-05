@@ -7,8 +7,9 @@ Multiplatform `:util:crypto` module.
   primitives, policy limits, and generation-tagged session registry.
 - `keyguard-crypto-sensitive` owns heap-stable AWS-LC digest/HMAC contexts and
   the narrowly audited, volatile-wipe adapter for pinned RustCrypto BLAKE2
-  state, plus PKCS#12 client-identity parsing and normalization. It is the only
-  non-FFI crate that contains reviewed unsafe code.
+  state, plus PKCS#12 client-identity parsing and normalization and ML-KEM-1024
+  key generation from a seed. It is the only non-FFI crate that contains
+  reviewed unsafe code.
 - `keyguard-crypto-jni` exports the nine methods on
   `com.artemchep.keyguard.nativecrypto.NativeCryptoJni`.
 - `keyguard-crypto-c` exports the Apple C ABI declared in
@@ -79,8 +80,9 @@ Noise handshakes and transports of device-to-device sync and of the browser
 extension run in the same session registry, at most 256 at once. `snow` 0.10
 provides only the state machine: only its `hfs` feature is on, and the core
 resolves `Noise_XXpsk3_25519_ChaChaPoly_SHA256`,
-`Noise_KKhfs_25519+Kyber1024_ChaChaPoly_SHA256` and
-`Noise_XX_25519_ChaChaPoly_SHA256` to its own primitives.
+`Noise_KKhfs_25519+Kyber1024_ChaChaPoly_SHA256`,
+`Noise_XXhfs+psk3_25519+Kyber1024_ChaChaPoly_SHA256` (the pairing of native
+accounts) and `Noise_XX_25519_ChaChaPoly_SHA256` to its own primitives.
 ChaCha20-Poly1305, ML-KEM-1024 and random bytes come from AWS-LC, SHA-256 and
 HMAC run in the cleansed AWS-LC contexts, and X25519 comes from
 `x25519-dalek`. snow names its one KEM `Kyber1024`; the core backs it with
@@ -100,11 +102,12 @@ rewrite them with
 
 The extension's Wasm builds `keyguard-crypto-c` without the default `full`
 feature: the envelope, the session registry and Noise. Other operations, the
-data-plane exports and KKhfs answer `UNSUPPORTED_OPERATION`, and the capability
-mask holds Noise only. KKhfs needs ML-KEM, which AWS-LC runs through
-`EVP_PKEY`, and that links every AWS-LC key type: without it, the Wasm is
-a third of the size. The tests of the core and of `keyguard-crypto-c` also run
-without `full`; the ones that need it are gated on it.
+data-plane exports, KKhfs and XXhfs+psk3 answer `UNSUPPORTED_OPERATION`, and
+the capability mask holds Noise only. The `hfs` patterns need ML-KEM, which
+AWS-LC runs through `EVP_PKEY`, and that links every AWS-LC key type: without
+it, the Wasm is a third of the size. The tests of the core and of
+`keyguard-crypto-c` also run without `full`; the ones that need it are gated
+on it.
 
 XChaCha20-Poly1305 is HChaCha20 of the pinned RustCrypto `chacha20`, then
 AWS-LC's ChaCha20-Poly1305.
@@ -124,6 +127,22 @@ the signing key of an account never leaves the core. The vectors of
 a test account captured from an official client checks the formats byte for
 byte, the draft vector checks XChaCha20-Poly1305, and the C2SP vectors check
 XAES-256-GCM.
+
+Native accounts get one-call operations, so that their keys stay here: the
+Ed25519 public key of a seed; ML-KEM-1024 key pairs from a 64-byte seed, FIPS
+203 `KeyGen_internal`, through AWS-LC's `EVP_PKEY_keygen_deterministic`;
+ML-DSA-87 of a 32-byte seed, FIPS 204 `KeyGen_internal`, through `aws-lc-rs`'s
+`PqdsaKeyPair::from_seed`: its public key, a hedged signature with an empty
+context, made with a key pair that lives for the one call, and verification;
+checks of Ed25519, X25519 and ML-KEM-1024 public keys; a seal to an X25519 +
+ML-KEM-1024 key and its opening; and a secret wrapped under an app password
+(Argon2id at no less than 64 MiB, 3 passes and 4 lanes, then HKDF-SHA256 and
+XChaCha20-Poly1305, with a salt and a nonce drawn here) and its opening, which
+refuses more than 1 GiB, 10,000 passes, 64 lanes or 16 times the least cost
+before Argon2id runs but not less than the floor, so that the floor can rise. Their labels
+follow a prefix the caller gives, and a seal's label starts with it. Ed25519
+verification also refuses a public key that is not encoded canonically, which
+`verify_strict` alone accepts.
 
 Streaming digest, HMAC, AES-CBC-PKCS#7, and fused AES-CBC/HMAC sessions accept
 raw chunks of at most 64 KiB. Registry lookup is short-lived and each handle

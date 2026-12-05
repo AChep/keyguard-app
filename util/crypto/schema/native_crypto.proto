@@ -82,6 +82,16 @@ message NativeRequest {
     BitwardenDataEnvelopeSealRequest bitwarden_data_envelope_seal = 87;
     BitwardenKeyInspectRequest bitwarden_key_inspect = 88;
     BitwardenAccountStateVerifyRequest bitwarden_account_state_verify = 89;
+    Ed25519PublicKeyRequest ed25519_public_key = 90;
+    MlKemKeyFromSeedRequest ml_kem_key_from_seed = 91;
+    PublicKeyCheckRequest public_key_check = 92;
+    X25519MlKemSealRequest x25519_ml_kem_seal = 93;
+    X25519MlKemOpenRequest x25519_ml_kem_open = 94;
+    PasswordWrapRequest password_wrap = 95;
+    PasswordUnwrapRequest password_unwrap = 96;
+    MlDsaPublicKeyFromSeedRequest ml_dsa_public_key_from_seed = 97;
+    MlDsaSignRequest ml_dsa_sign = 98;
+    MlDsaVerifyRequest ml_dsa_verify = 99;
   }
 }
 
@@ -423,9 +433,11 @@ message Ed25519SignResult {
   bytes signature = 1;
 }
 
-// Verification is strict: small-order public keys and non-canonical
-// signatures are invalid. A signature that is not 64 bytes is invalid; a
-// public key that is not 32 bytes is an invalid argument.
+// Verification is strict: S must be below the group order, the public key A
+// and R must each be the canonical encoding of a curve point that is not of
+// small order, and [S]B = R + [k]A must hold without the cofactor. A public
+// key that is not 32 bytes, or a signature that is not 64, is an invalid
+// signature (RFC 8032 section 5.1.7: a failed decoding), not an error.
 message Ed25519VerifyRequest {
   bytes public_key = 1;
   bytes data = 2;
@@ -439,10 +451,10 @@ message Ed25519VerifyResult {
 
 // Noise handshakes and transports of device-to-device sync and of the browser
 // extension. Every pattern uses Curve25519, ChaCha20-Poly1305 and SHA-256;
-// KK_HFS adds ML-KEM-1024, which snow names Kyber1024. A handshake is a stream
-// session:
-// stream_open starts it, the requests below that take its handle drive it,
-// and stream_close releases it and wipes its keys.
+// KK_HFS and XX_HFS_PSK3 add ML-KEM-1024, which snow names Kyber1024. A
+// handshake is a stream session: stream_open starts it, the requests below
+// that take its handle drive it, and stream_close releases it and wipes its
+// keys.
 enum NoisePattern {
   NOISE_PATTERN_UNSPECIFIED = 0;
   // Noise_XXpsk3_25519_ChaChaPoly_SHA256: pairing. Each side learns the
@@ -456,6 +468,11 @@ enum NoisePattern {
   // Noise_XX_25519_ChaChaPoly_SHA256: the browser extension. Each side learns
   // the other's static key; the caller checks it against the one it pinned.
   NOISE_PATTERN_XX = 3;
+  // Noise_XXhfs+psk3_25519+Kyber1024_ChaChaPoly_SHA256: pairing of native
+  // accounts. XX_PSK3 with an ephemeral ML-KEM-1024 exchange, so a recorded
+  // pairing stays sealed against a quantum computer also to whoever later
+  // learns the pre-shared key.
+  NOISE_PATTERN_XX_HFS_PSK3 = 4;
 }
 
 // Generates a Curve25519 static key pair, or derives the public key of a
@@ -470,8 +487,8 @@ message NoiseKeyPairResult {
   bytes public_key = 2;
 }
 
-// XX_PSK3 takes a 32-byte psk and no remote_public_key. KK_HFS takes the pinned
-// 32-byte remote_public_key and no psk. XX takes neither. Both sides pass the
+// XX_PSK3 and XX_HFS_PSK3 take a 32-byte psk and no remote_public_key. KK_HFS
+// takes the pinned 32-byte remote_public_key and no psk. XX takes neither. Both sides pass the
 // same prologue, at most 65535 bytes.
 message NoiseHandshakeStreamOpenRequest {
   NoisePattern pattern = 1;
@@ -483,7 +500,7 @@ message NoiseHandshakeStreamOpenRequest {
 }
 
 // Writes the next handshake message; bytes_value holds it. The payload is at
-// most 65439 bytes.
+// most 63855 bytes for XX_HFS_PSK3 and 63903 for the other patterns.
 message NoiseHandshakeWriteRequest {
   uint64 handle = 1;
   bytes payload = 2;
@@ -722,6 +739,175 @@ message BitwardenAccountStateVerifyResult {
   // The SubjectPublicKeyInfo DER the account signed.
   bytes public_key_spki = 1;
   uint64 security_version = 2;
+}
+
+// The RFC 8032 public key of a 32-byte Ed25519 private key, the seed.
+message Ed25519PublicKeyRequest {
+  bytes private_key = 1;
+}
+
+// Domain payload returned inside NativeResponse.bytes_value.
+message Ed25519PublicKeyResult {
+  bytes public_key = 1;
+}
+
+// FIPS 203 ML-KEM-1024 KeyGen_internal(d, z) of a 64-byte seed: d is its
+// first 32 bytes, z its last 32. bytes_value holds an MlKemKeyGenerateResult.
+// A seed of another size is an invalid argument.
+message MlKemKeyFromSeedRequest {
+  bytes seed = 1;
+}
+
+// FIPS 204 ML-DSA-87 KeyGen_internal(xi) of a 32-byte seed xi: the public key
+// only. bytes_value holds an MlDsaPublicKeyFromSeedResult. A seed of another
+// size is an invalid argument.
+message MlDsaPublicKeyFromSeedRequest {
+  bytes seed = 1;
+}
+
+// Domain payload returned inside NativeResponse.bytes_value: the 2592-byte
+// ML-DSA-87 public key.
+message MlDsaPublicKeyFromSeedResult {
+  bytes public_key = 1;
+}
+
+// FIPS 204 ML-DSA-87 Sign of message, hedged, with an empty context, by the key
+// pair of the 32-byte seed xi (KeyGen_internal). bytes_value holds an
+// MlDsaSignResult. A seed of another size is an invalid argument.
+message MlDsaSignRequest {
+  bytes seed = 1;
+  bytes message = 2;
+}
+
+// Domain payload returned inside NativeResponse.bytes_value: the 4627-byte
+// signature.
+message MlDsaSignResult {
+  bytes signature = 1;
+}
+
+// FIPS 204 ML-DSA-87 Verify of signature over message, with an empty context,
+// under a 2592-byte public_key. A key or a signature of another size, or a
+// key that does not decode, is an invalid signature, not an error, as in
+// Ed25519VerifyRequest. bytes_value holds an MlDsaVerifyResult.
+message MlDsaVerifyRequest {
+  bytes public_key = 1;
+  bytes message = 2;
+  bytes signature = 3;
+}
+
+// Domain payload returned inside NativeResponse.bytes_value.
+message MlDsaVerifyResult {
+  bool valid = 1;
+}
+
+enum PublicKeyKind {
+  PUBLIC_KEY_KIND_UNSPECIFIED = 0;
+  // Usable if it is the canonical encoding of a curve point that is not one of
+  // the eight points of small order.
+  PUBLIC_KEY_KIND_ED25519 = 1;
+  // Usable if it is the canonical encoding of u, its top bit clear and u below
+  // p, and not of small order on the curve or its twist.
+  PUBLIC_KEY_KIND_X25519 = 2;
+  // Usable if it passes the encapsulation key check of FIPS 203, section 7.2.
+  PUBLIC_KEY_KIND_ML_KEM_1024 = 3;
+}
+
+// Says whether a public key is usable. A key of the wrong size is not.
+message PublicKeyCheckRequest {
+  PublicKeyKind kind = 1;
+  bytes public_key = 2;
+}
+
+// Domain payload returned inside NativeResponse.bytes_value.
+message PublicKeyCheckResult {
+  bool usable = 1;
+}
+
+// A label is 1 to 255 ASCII bytes, none of them zero; label_prefix is joined
+// in front of the fixed labels `seal`, `seal/keys` and `wrap`. Anything else
+// is an invalid argument. A context of more than 64 KiB is a resource limit.
+//
+// Seals plaintext, at most 1 MiB, to the 1600-byte public_key X || M: an
+// X25519 public key and an ML-KEM-1024 encapsulation key. With an ephemeral
+// X25519 key pair e, E, sx = X25519(e, X) and (C, sm) = Encaps(M):
+//   k = HKDF-SHA256(ikm = sm || sx, salt = empty,
+//         info = prefix "seal" 0x00 SHA-256(prefix "seal/keys" 0x00 E || C || X || M)
+//                || label 0x00 || context, 32)
+// bytes_value holds E || C || XChaCha20-Poly1305(k, 24 zero bytes,
+// aad = label 0x00 context, plaintext). label is the full label of the use:
+// label_prefix followed by at least one byte.
+// A public key of the wrong size, an X that is not encoded canonically or is
+// of small order, or an M that fails the FIPS 203 check is an invalid argument.
+message X25519MlKemSealRequest {
+  bytes label_prefix = 1;
+  bytes label = 2;
+  bytes context = 3;
+  bytes public_key = 4;
+  bytes plaintext = 5;
+}
+
+// Opens what X25519MlKemSealRequest sealed with the receiver's 32-byte X25519
+// private key and 3168-byte ML-KEM-1024 decapsulation key; bytes_value holds
+// the plaintext. Keys of the wrong size, or a decapsulation key that fails
+// the FIPS 203 hash check, are invalid arguments, as is a malformed label. A
+// context or sealed bytes above their limit are a resource limit. Well-formed
+// sealed bytes that do not open under these keys, label and context fail
+// authentication.
+message X25519MlKemOpenRequest {
+  bytes label_prefix = 1;
+  bytes label = 2;
+  bytes context = 3;
+  bytes x25519_private_key = 4;
+  bytes ml_kem_private_key = 5;
+  bytes sealed = 6;
+}
+
+// Wraps secret, at most 1 MiB, under an app password:
+//   pw      = Argon2id v1.3(password, salt, memory_kib, iterations, parallelism) -> 32 bytes
+//   K       = HKDF-SHA256(ikm = pw || hw, salt = empty, info = prefix "wrap" 0x00 context, 32)
+//   wrapped = nonce || XChaCha20-Poly1305(K, nonce, aad = prefix "wrap" 0x00 context, secret)
+// with a 16-byte salt and a 24-byte nonce, both random and made here;
+// bytes_value holds a PasswordWrapResult. hw is empty or 32 bytes. Argon2id
+// below 65536 KiB, 3 iterations or 4 lanes is an invalid argument. Above
+// 1048576 KiB, 10000 iterations, 64 lanes, or memory_kib times iterations
+// above 3145728 (16 times the least cost) is a resource limit. A password of more than 64 KiB
+// is a resource limit.
+message PasswordWrapRequest {
+  reserved 3;
+  reserved "salt";
+  bytes label_prefix = 1;
+  bytes password = 2;
+  bytes hw = 4;
+  bytes context = 5;
+  uint32 memory_kib = 6;
+  uint32 iterations = 7;
+  uint32 parallelism = 8;
+  bytes secret = 9;
+}
+
+// What PasswordWrapRequest made: the salt to store beside wrapped.
+message PasswordWrapResult {
+  bytes salt = 1;
+  bytes wrapped = 2;
+}
+
+// Opens what PasswordWrapRequest wrapped, with the salt and the Argon2id
+// parameters stored beside it; bytes_value holds the secret. The least cost
+// is not checked here, so that a later build may raise it, but the largest
+// is, before Argon2id runs. A wrong password, hw, context, salt or
+// parameters, and wrapped bytes that do not open, fail authentication; a salt
+// that is not 16 bytes, or parameters Argon2id refuses, such as memory below
+// 8 KiB per lane, are an invalid argument.
+message PasswordUnwrapRequest {
+  bytes label_prefix = 1;
+  bytes password = 2;
+  bytes salt = 3;
+  bytes hw = 4;
+  bytes context = 5;
+  uint32 memory_kib = 6;
+  uint32 iterations = 7;
+  uint32 parallelism = 8;
+  bytes wrapped = 9;
 }
 
 enum PasskeyAlgorithm {

@@ -12,8 +12,8 @@ publish = false
 default = ["full"]
 # Every operation. Without it, the crate holds the envelope, the session
 # registry and Noise only, for the browser extension's Wasm: the other
-# operations, the data-plane calls of `fast` and the KKhfs pattern, whose
-# ML-KEM needs this feature, answer UNSUPPORTED_OPERATION.
+# operations, the data-plane calls of `fast` and the KKhfs and XXhfs+psk3
+# patterns, whose ML-KEM needs this feature, answer UNSUPPORTED_OPERATION.
 full = [
     "dep:aes",
     "dep:argon2",

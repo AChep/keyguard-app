@@ -1,11 +1,14 @@
 //! Noise handshakes and transports of device-to-device sync and of the browser
 //! extension.
 //!
-//! [`snow`] runs the three Keyguard patterns over the primitives of this crate
+//! [`snow`] runs the four Keyguard patterns over the primitives of this crate
 //! (see [`resolver`]); snow's own primitives stay disabled.
 //!
 //! - `Noise_XXpsk3_25519_ChaChaPoly_SHA256` pairs two devices. Each side learns
 //!   the other's static key, and a pre-shared key authenticates the exchange.
+//! - `Noise_XXhfs+psk3_25519+Kyber1024_ChaChaPoly_SHA256` pairs a device into a
+//!   native account: XXpsk3 with the `hfs` exchange below, so a recorded
+//!   pairing stays sealed also to whoever later learns the pre-shared key.
 //! - `Noise_KKhfs_25519+Kyber1024_ChaChaPoly_SHA256` runs sessions between
 //!   paired devices. Each side pins the other's static key. The `hfs` modifier
 //!   adds an ephemeral ML-KEM-1024 exchange to the Diffie-Hellman ones (snow
@@ -60,12 +63,18 @@ const PSK_BYTES: usize = 32;
 const TAG_BYTES: usize = 16;
 /// Largest Noise message.
 const MAX_MESSAGE_BYTES: usize = 65_535;
-/// Largest number of bytes a handshake message of any pattern adds to its
-/// payload: an ephemeral key, an encrypted ML-KEM key or ciphertext, and two
-/// tags. An encrypted static key of XX or XXpsk3 is shorter than the ML-KEM
-/// part.
+/// Largest number of bytes a handshake message of XXpsk3, KKhfs or XX adds to
+/// its payload: an ephemeral key, an encrypted ML-KEM key or ciphertext, and
+/// two tags. An encrypted static key of XX or XXpsk3 is shorter than the
+/// ML-KEM part.
 const HANDSHAKE_OVERHEAD_BYTES: usize = KEY_BYTES + KEM_BYTES + TAG_BYTES + TAG_BYTES;
-/// Largest payload of a handshake message.
+/// Largest number of bytes a handshake message of XXhfs+psk3 adds to its
+/// payload: its second message carries an ephemeral key, an encrypted ML-KEM
+/// ciphertext, an encrypted static key, and the payload's tag.
+const XX_HFS_PSK3_HANDSHAKE_OVERHEAD_BYTES: usize =
+    KEY_BYTES + KEM_BYTES + TAG_BYTES + KEY_BYTES + TAG_BYTES + TAG_BYTES;
+/// Largest payload of a handshake message of XXpsk3, KKhfs or XX.
+#[cfg(test)]
 const MAX_HANDSHAKE_PAYLOAD_BYTES: usize = MAX_MESSAGE_BYTES - HANDSHAKE_OVERHEAD_BYTES;
 /// Largest payload of a transport message.
 const MAX_TRANSPORT_PAYLOAD_BYTES: usize = MAX_MESSAGE_BYTES - TAG_BYTES;
@@ -73,7 +82,7 @@ const MAX_TRANSPORT_PAYLOAD_BYTES: usize = MAX_MESSAGE_BYTES - TAG_BYTES;
 const MAX_PROLOGUE_BYTES: usize = MAX_MESSAGE_BYTES;
 /// Most handshakes and transports live at once.
 pub(crate) const MAX_LIVE_SESSIONS: usize = 256;
-/// Position of the PSK token in `XXpsk3`.
+/// Position of the PSK token in `XXpsk3` and `XXhfs+psk3`.
 const PSK_LOCATION: u8 = 3;
 
 static LIVE_SESSIONS: AtomicUsize = AtomicUsize::new(0);
@@ -182,6 +191,7 @@ fn protocol_name(pattern: NoisePattern) -> Option<&'static str> {
     match pattern {
         NoisePattern::XxPsk3 => Some("Noise_XXpsk3_25519_ChaChaPoly_SHA256"),
         NoisePattern::KkHfs => Some("Noise_KKhfs_25519+Kyber1024_ChaChaPoly_SHA256"),
+        NoisePattern::XxHfsPsk3 => Some("Noise_XXhfs+psk3_25519+Kyber1024_ChaChaPoly_SHA256"),
         NoisePattern::Xx => Some("Noise_XX_25519_ChaChaPoly_SHA256"),
         NoisePattern::Unspecified => None,
     }
@@ -194,12 +204,14 @@ pub(crate) struct Handshake {
     state: Option<(HandshakeState, LiveSession)>,
     /// Whether snow holds a PSK that must be wiped.
     psk: bool,
+    /// The most bytes a message of this pattern adds to its payload.
+    overhead: usize,
 }
 
 /// Starts a handshake.
 ///
-/// XXpsk3 takes a PSK and no remote key; KKhfs takes the pinned remote key and
-/// no PSK; XX takes neither. An empty key counts as absent.
+/// XXpsk3 and XXhfs+psk3 take a PSK and no remote key; KKhfs takes the pinned
+/// remote key and no PSK; XX takes neither. An empty key counts as absent.
 pub(crate) fn open_handshake(
     mut request: NoiseHandshakeStreamOpenRequest,
 ) -> Result<Handshake, SessionError> {
@@ -215,7 +227,9 @@ pub(crate) fn open_handshake(
     let psk: Option<&[u8; PSK_BYTES]> = psk_bytes.as_slice().try_into().ok();
     // No wildcard: a new pattern must state the keys it takes.
     let valid = match pattern {
-        NoisePattern::XxPsk3 => remote_public_key.is_empty() && psk.is_some(),
+        NoisePattern::XxPsk3 | NoisePattern::XxHfsPsk3 => {
+            remote_public_key.is_empty() && psk.is_some()
+        }
         NoisePattern::KkHfs => remote_public_key.len() == KEY_BYTES && psk_bytes.is_empty(),
         NoisePattern::Xx => remote_public_key.is_empty() && psk_bytes.is_empty(),
         NoisePattern::Unspecified => false,
@@ -240,7 +254,18 @@ pub(crate) fn open_handshake(
     Ok(Handshake {
         state: Some((state, live)),
         psk: psk.is_some(),
+        overhead: handshake_overhead(pattern),
     })
+}
+
+/// The most bytes a handshake message of `pattern` adds to its payload.
+fn handshake_overhead(pattern: NoisePattern) -> usize {
+    match pattern {
+        NoisePattern::XxHfsPsk3 => XX_HFS_PSK3_HANDSHAKE_OVERHEAD_BYTES,
+        NoisePattern::XxPsk3 | NoisePattern::KkHfs | NoisePattern::Xx => HANDSHAKE_OVERHEAD_BYTES,
+        // Refused before a handshake opens.
+        NoisePattern::Unspecified => MAX_MESSAGE_BYTES,
+    }
 }
 
 /// A builder over the primitives of [`resolver`]. An empty remote key is
@@ -287,12 +312,10 @@ impl Handshake {
 
     /// Writes the next handshake message carrying `payload`.
     pub(crate) fn write(&mut self, payload: &[u8]) -> Result<Vec<u8>, Failure> {
-        write_message(
-            payload,
-            MAX_HANDSHAKE_PAYLOAD_BYTES,
-            HANDSHAKE_OVERHEAD_BYTES,
-            |message| self.state()?.write_message(payload, message).map_err(ended),
-        )
+        let overhead = self.overhead;
+        write_message(payload, MAX_MESSAGE_BYTES - overhead, overhead, |message| {
+            self.state()?.write_message(payload, message).map_err(ended)
+        })
     }
 
     /// Reads the next handshake message and returns its payload.
@@ -489,6 +512,8 @@ mod tests {
         Handshake {
             state: Some((state, LiveSession::acquire(&TEST_SESSIONS).expect("live"))),
             psk: psk.is_some(),
+            // The largest of every pattern; the vectors' payloads are short.
+            overhead: XX_HFS_PSK3_HANDSHAKE_OVERHEAD_BYTES,
         }
     }
 

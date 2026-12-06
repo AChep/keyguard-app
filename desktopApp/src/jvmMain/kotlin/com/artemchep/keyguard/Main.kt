@@ -153,6 +153,8 @@ import com.artemchep.keyguard.feature.navigation.NavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationHost
 import com.artemchep.keyguard.feature.navigation.NavigationModule
 import com.artemchep.keyguard.feature.navigation.NavigationNode
+import com.artemchep.keyguard.feature.navigation.keyboard.ProvideShortcutHints
+import com.artemchep.keyguard.feature.navigation.keyboard.ShortcutHints
 import com.artemchep.keyguard.feature.navigation.keyboard.toKeyPress
 import com.artemchep.keyguard.feature.navigation.state.TranslatorScope
 import com.artemchep.keyguard.platform.CurrentPlatform
@@ -744,12 +746,21 @@ private fun ApplicationScope.KeyguardMainWindow(
     val state = stateManager.rememberWindowState()
     val windowIdState = remember { mutableStateOf<WindowId?>(null) }
     val keyboardShortcutsService = koinInject<KeyboardShortcutsService>()
+    val shortcutHintsScope = rememberCoroutineScope()
+    val shortcutHints = remember(shortcutHintsScope) {
+        ShortcutHints(shortcutHintsScope)
+    }
     Window(
         onCloseRequest = onCloseRequest,
         icon = painterResource(Res.drawable.ic_keyguard),
         state = state,
         visible = visible,
         title = "Keyguard",
+        // Before the content, so a focused text field can not hide the modifier.
+        onPreviewKeyEvent = { event ->
+            shortcutHints.onKeyEvent(event)
+            false
+        },
         onKeyEvent = { event ->
             val windowId = windowIdState.value
             val keyPress = event.toKeyPress()
@@ -783,14 +794,16 @@ private fun ApplicationScope.KeyguardMainWindow(
                 }
             }
         }
-        KeyguardWindowEssentials(
-            windowId = windowId,
-            processLifecycleProvider = processLifecycleProvider,
-            onMinimizeRequest = {
-                state.isMinimized = true
-            },
-            content = content,
-        )
+        ProvideShortcutHints(shortcutHints) {
+            KeyguardWindowEssentials(
+                windowId = windowId,
+                processLifecycleProvider = processLifecycleProvider,
+                onMinimizeRequest = {
+                    state.isMinimized = true
+                },
+                content = content,
+            )
+        }
     }
 }
 

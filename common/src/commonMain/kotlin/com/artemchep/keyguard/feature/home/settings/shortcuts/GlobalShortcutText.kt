@@ -19,7 +19,7 @@ internal fun GlobalShortcutBinding.displayText(platform: Platform = CurrentPlatf
     ).text
 
 // Platform key names spell some symbols out, e.g. "Back Slash" on desktop.
-private fun GlobalShortcutKey.displayText(): String =
+internal fun GlobalShortcutKey.displayText(): String =
     when (this) {
         GlobalShortcutKey.Backslash -> "\\"
         else -> shortcutKeys.getValue(this).toText()

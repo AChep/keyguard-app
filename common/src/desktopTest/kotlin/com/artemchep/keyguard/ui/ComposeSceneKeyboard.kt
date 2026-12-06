@@ -40,7 +40,10 @@ import kotlinx.coroutines.Dispatchers
 
 private const val FRAME_NANOS = 16_000_000L
 
-private class SceneState {
+private class SceneState(
+    /** Like a desktop window's `onKeyEvent`: gets the key events the content did not consume. */
+    val onKeyEvent: (KeyEvent) -> Boolean,
+) {
     /** It only moves in [advanceTimeBy]. */
     var frameTimeNanos = 0L
 
@@ -66,8 +69,9 @@ private val ImageComposeScene.state: SceneState
     get() = checkNotNull(sceneStates[this]) { "Not a scene from keyboardScene" }
 
 /**
- * A scene that hosts [content] like a desktop window: an Escape that
- * nothing consumed goes Back. The helpers below need a scene from here.
+ * A scene that hosts [content] like a desktop window: a key event that
+ * nothing consumed goes to [onKeyEvent], then an Escape goes Back. The
+ * helpers below need a scene from here.
  */
 internal fun keyboardScene(
     width: Int,
@@ -75,9 +79,10 @@ internal fun keyboardScene(
     density: Density = Density(1f),
     layoutDirection: LayoutDirection = LayoutDirection.Ltr,
     coroutineContext: CoroutineContext = Dispatchers.Unconfined,
+    onKeyEvent: (KeyEvent) -> Boolean = { false },
     content: @Composable () -> Unit,
 ): ImageComposeScene {
-    val state = SceneState()
+    val state = SceneState(onKeyEvent)
     val scene = ImageComposeScene(width, height, density, layoutDirection, coroutineContext) {
         state.inputModeManager = LocalInputModeManager.current
         val dispatcher = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher
@@ -134,8 +139,14 @@ internal fun ImageComposeScene.advanceTimeBy(millis: Long) {
 }
 
 /** Presses and releases [key]. Like a desktop window, an unconsumed Escape goes Back. */
-internal fun ImageComposeScene.press(key: Key, shift: Boolean = false, alt: Boolean = false) {
-    sendKeyPress(key, shift = shift, alt = alt)
+internal fun ImageComposeScene.press(
+    key: Key,
+    shift: Boolean = false,
+    alt: Boolean = false,
+    ctrl: Boolean = false,
+    meta: Boolean = false,
+) {
+    sendKeyPress(key, shift = shift, alt = alt, ctrl = ctrl, meta = meta)
     draw()
 }
 
@@ -146,10 +157,24 @@ internal fun ImageComposeScene.mouseClick(position: Offset) {
 }
 
 /** Like [press], but renders nothing. */
-internal fun ImageComposeScene.sendKeyPress(key: Key, shift: Boolean = false, alt: Boolean = false) {
+internal fun ImageComposeScene.sendKeyPress(
+    key: Key,
+    shift: Boolean = false,
+    alt: Boolean = false,
+    ctrl: Boolean = false,
+    meta: Boolean = false,
+) {
+    val state = state
     listOf(KeyEventType.KeyDown, KeyEventType.KeyUp).forEach { type ->
-        val event = KeyEvent(key, type, isAltPressed = alt, isShiftPressed = shift)
-        if (!sendKeyEvent(event)) {
+        val event = KeyEvent(
+            key = key,
+            type = type,
+            isCtrlPressed = ctrl,
+            isMetaPressed = meta,
+            isAltPressed = alt,
+            isShiftPressed = shift,
+        )
+        if (!sendKeyEvent(event) && !state.onKeyEvent(event)) {
             state.backInput.onKeyEvent(event)
         }
     }

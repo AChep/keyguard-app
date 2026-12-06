@@ -55,6 +55,7 @@ Auto-type types into the app you used before opening Quick search. See
 | Esc | Esc | Close a popup, clear the search field, or go back |
 | Ctrl+Alt+F | Cmd+Option+F | Clear and focus the search field |
 | Ctrl+N | Cmd+N | Create an item in the vault list, or a send in the send list |
+| Ctrl+1 to Ctrl+9 | Cmd+1 to Cmd+9 | Open the navigation item with that number. Hold Ctrl or Cmd to show the numbers. |
 
 ## Item view
 

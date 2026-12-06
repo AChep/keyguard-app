@@ -2,6 +2,7 @@ package com.artemchep.keyguard.provider.keyguard.session
 
 import com.artemchep.keyguard.common.model.DKeyguardPeerStatus
 import com.artemchep.keyguard.common.model.P2pGroupId
+import com.artemchep.keyguard.feature.p2psync.session.SyncSessionTimings
 import com.artemchep.keyguard.feature.p2psync.transport.ByteStream
 import com.artemchep.keyguard.feature.p2psync.transport.ConnectRole
 import com.artemchep.keyguard.feature.p2psync.transport.Transport
@@ -9,6 +10,7 @@ import com.artemchep.keyguard.feature.p2psync.transport.TransportKind
 import com.artemchep.keyguard.provider.keyguard.transport.KeyguardTransportFactory
 import com.artemchep.keyguard.provider.keyguard.transport.TransportException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
@@ -20,9 +22,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.Volatile
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
@@ -34,6 +39,7 @@ import kotlin.time.TimeSource
  * connection of a peer replaces the session it dropped. Linked apps with real Noise
  * handshakes and the real sync pass on in-memory databases.
  */
+@Suppress("TooManyFunctions") // One test per handover and the helpers that set them up.
 class KeyguardSessionHandoverTest {
     @Test
     fun `a sync pass shares the session the app holds`() = realTime {
@@ -118,16 +124,7 @@ class KeyguardSessionHandoverTest {
 
     @Test
     fun `a new connection of a peer replaces the session it dropped without a word`() = realTime {
-        val switchboard = SilentSwitchboard()
-        // The founder has the larger id, so it waits for the other device to dial.
-        val (low, high) = List(2) { newTestDevice("Device $it") }.sortedBy { it.deviceId }
-        KeyguardSessionTestGroup(
-            size = 2,
-            timings = SLOW_DEATH,
-            transportFactory = switchboard.factory,
-            identities = listOf(high, low),
-        ).use { group ->
-            val (responder, initiator) = group.devices
+        respondingPair(SLOW_DEATH) { _, responder, initiator ->
             responder.startLive()
             // A session that drops without a word, unlike a held one.
             val first = initiator.startBareSession()
@@ -152,16 +149,7 @@ class KeyguardSessionHandoverTest {
 
     @Test
     fun `a newer connection that never says HELLO does not replace the running session`() = realTime {
-        val switchboard = SilentSwitchboard()
-        // The founder has the larger id, so it waits for the other device to dial.
-        val (low, high) = List(2) { newTestDevice("Device $it") }.sortedBy { it.deviceId }
-        KeyguardSessionTestGroup(
-            size = 2,
-            timings = SLOW_DEATH,
-            transportFactory = switchboard.factory,
-            identities = listOf(high, low),
-        ).use { group ->
-            val (responder, initiator) = group.devices
+        respondingPair(SLOW_DEATH) { switchboard, responder, initiator ->
             responder.startLive()
             initiator.startLive()
             awaitConnected(responder, initiator)
@@ -170,7 +158,7 @@ class KeyguardSessionHandoverTest {
             // message, as a new connection: the handshake of the responder completes on it.
             val opening = switchboard.openings.value.getValue(initiator.deviceId to responder.deviceId)
             val replay = switchboard.replay(from = initiator.deviceId, to = responder.deviceId, opening)
-            assertNotNull(withTimeout(SESSION_TIMEOUT) { replay.read() })
+            assertNotNull(withTimeout(SESSION_TIMEOUT) { replay.stream.read() })
 
             // No HELLO ever comes on it: the running session goes on, then and after the wait.
             initiator.addForwarder("While the replay waits")
@@ -182,9 +170,144 @@ class KeyguardSessionHandoverTest {
         }
     }
 
+    @Test
+    fun `a newer connection that waits for its HELLO is closed once the session it would replace ends`() =
+        realTime {
+            awaitingHello { _, initiator, replay ->
+                // The initiator says BYE, which ends the responder's session.
+                val ended = TimeSource.Monotonic.markNow()
+                initiator.cancelAndJoin()
+                assertClosedSoon(replay.offered, since = ended)
+            }
+        }
+
+    @Test
+    fun `a newer connection that waits for its HELLO is closed once the app lets the session go`() = realTime {
+        awaitingHello { responder, _, replay ->
+            // The sessions of the responder close for good.
+            val released = TimeSource.Monotonic.markNow()
+            responder.cancelAndJoin()
+            assertClosedSoon(replay.offered, since = released)
+        }
+    }
+
+    @Test
+    fun `a newer connection that waits for its HELLO is closed once the session manager stops`() = realTime {
+        awaitingHello(bareResponder = true) { responder, _, replay ->
+            val stopped = TimeSource.Monotonic.markNow()
+            responder.cancelAndJoin()
+            assertClosedSoon(replay.offered, since = stopped)
+        }
+    }
+
+    @Test
+    fun `a connection whose session fails to start is closed while the device runs on`() = realTime {
+        respondingPair(FAST_TIMINGS) { switchboard, responder, initiator ->
+            // The first session of the responder fails as it starts: its blobs can not be read
+            // once it took its connection. Its mailbox reads them first, as it starts: the
+            // initiator dials only after that, so no session comes first.
+            val mailboxRead = CompletableDeferred<Unit>()
+            val failed = AtomicBoolean(false)
+            val responderJob = responder.startBareSession(
+                dependencies = responder.withBlobs {
+                    mailboxRead.complete(Unit) ||
+                        switchboard.taken.value.isEmpty() ||
+                        !failed.compareAndSet(false, true)
+                },
+            )
+            withTimeout(SESSION_TIMEOUT) { mailboxRead.await() }
+            initiator.startLive()
+
+            val first = withTimeout(SESSION_TIMEOUT) { switchboard.taken.first { it.isNotEmpty() }.first() }
+            val taken = TimeSource.Monotonic.markNow()
+            assertClosedSoon(first, since = taken)
+            assertTrue(failed.get(), "the session did not start")
+            // The device runs on, and its next connection syncs.
+            assertTrue(responderJob.isActive)
+            awaitStatus(initiator) { status ->
+                status.peers[responder.deviceId] is DKeyguardPeerStatus.Connection.Connected
+            }
+        }
+    }
+
+    /**
+     * Runs [block] on two devices that connect through a [SilentSwitchboard], with [timings]:
+     * the founder has the larger id, so as the responder it waits for the initiator to dial.
+     */
+    private suspend fun respondingPair(
+        timings: SyncSessionTimings,
+        block: suspend (
+            switchboard: SilentSwitchboard,
+            responder: SessionTestDevice,
+            initiator: SessionTestDevice,
+        ) -> Unit,
+    ) {
+        val switchboard = SilentSwitchboard()
+        val (low, high) = List(2) { newTestDevice("Device $it") }.sortedBy { it.deviceId }
+        KeyguardSessionTestGroup(
+            size = 2,
+            timings = timings,
+            transportFactory = switchboard.factory,
+            identities = listOf(high, low),
+        ).use { group ->
+            val (responder, initiator) = group.devices
+            block(switchboard, responder, initiator)
+        }
+    }
+
+    /**
+     * Connects a responder and an initiator, then replays the opening of the initiator to the
+     * responder as a newer connection, as in the test above: the responder takes it and waits
+     * for a HELLO that never comes. Runs [block] once the responder waits for it, with the
+     * jobs that run the sessions of the responder and the initiator, and the replay. A
+     * [bareResponder] runs its session manager with no app that holds it.
+     */
+    private suspend fun awaitingHello(
+        bareResponder: Boolean = false,
+        block: suspend (responder: Job, initiator: Job, replay: Replay) -> Unit,
+    ) {
+        respondingPair(SLOW_DEATH) { switchboard, responder, initiator ->
+            val responderJob = if (bareResponder) responder.startBareSession() else responder.startLive()
+            val initiatorJob = initiator.startLive()
+            awaitStatus(initiator) { status ->
+                status.peers[responder.deviceId] is DKeyguardPeerStatus.Connection.Connected
+            }
+
+            val opening = switchboard.openings.value.getValue(initiator.deviceId to responder.deviceId)
+            val replay = switchboard.replay(from = initiator.deviceId, to = responder.deviceId, opening)
+            // The responder read the opening, completed the handshake, and reads again: it
+            // waits for the HELLO now.
+            eventually { replay.offered.reads > opening.size }
+            assertFalse(replay.offered.isClosed)
+            block(responderJob, initiatorJob, replay)
+        }
+    }
+
+    /**
+     * The device closed [stream] within [CLOSE_BOUND] [since] what should close it: well
+     * before the wait for a HELLO runs out, and before the registry gives up on a session
+     * that does not close and cancels it.
+     */
+    private suspend fun assertClosedSoon(stream: SilentStream, since: TimeSource.Monotonic.ValueTimeMark) {
+        withTimeoutOrNull(CLOSE_BOUND) {
+            while (!stream.isClosed) delay(POLL_MS)
+        }
+        // Timed by the stream: what the test waited for after it, such as the device stopping,
+        // does not count.
+        val closedAt = assertNotNull(stream.closedAt, "the stream is still open after ${since.elapsedNow()}")
+        val waited = closedAt - since
+        assertTrue(waited < CLOSE_BOUND, "closed only after $waited")
+    }
+
     private companion object {
         /** Far below [SLOW_DEATH]: the handover did not wait for a timeout. */
         val HANDOVER_BOUND = 15.seconds
+
+        /**
+         * Below the registry's wait for the sessions to close, 3 seconds, and far below the
+         * wait for a HELLO, see [KeyguardSessionManager.REPLACEMENT_HELLO_TIMEOUT_MS].
+         */
+        val CLOSE_BOUND = 2.seconds
     }
 }
 
@@ -197,12 +320,15 @@ internal class SilentSwitchboard {
     private class Offer(
         val from: String,
         val to: String,
-        val stream: ByteStream,
+        val stream: SilentStream,
     ) {
         val taken = CompletableDeferred<Unit>()
     }
 
     private val offers = MutableStateFlow<List<Offer>>(emptyList())
+
+    /** The streams the devices took, as they took them. */
+    val taken = MutableStateFlow<List<SilentStream>>(emptyList())
 
     /**
      * The first [OPENING_SIZE] messages each device wrote on the first stream it offered, by
@@ -213,13 +339,13 @@ internal class SilentSwitchboard {
 
     /**
      * Offers [to] a stream as if [from] dialed it, on which [messages] arrive and nothing
-     * more; returns the other end, which reads what [to] writes.
+     * more; returns it with the other end, which reads what [to] writes.
      */
-    suspend fun replay(from: String, to: String, messages: List<ByteArray>): ByteStream {
+    suspend fun replay(from: String, to: String, messages: List<ByteArray>): Replay {
         val (replayer, offered) = SilentStream.pair()
         messages.forEach { replayer.write(it) }
         offers.update { it + Offer(from = from, to = to, stream = offered) }
-        return replayer
+        return Replay(stream = replayer, offered = offered)
     }
 
     val factory = KeyguardTransportFactory { context ->
@@ -258,6 +384,7 @@ internal class SilentSwitchboard {
                 .filterNotNull()
                 .first()
                 .stream
+                .also { stream -> taken.update { it + stream } }
         } ?: throw TransportException("The device did not offer a stream")
     }
 
@@ -265,6 +392,15 @@ internal class SilentSwitchboard {
         const val CONNECT_TIMEOUT_MS = 2_000L
     }
 }
+
+/**
+ * TEST ONLY: a connection that [SilentSwitchboard.replay] made: [stream] is the end of the one
+ * who replays, which reads what the device writes; the device took the [offered] end.
+ */
+internal class Replay(
+    val stream: ByteStream,
+    val offered: SilentStream,
+)
 
 /** TEST ONLY: a stream that hands its first [OPENING_SIZE] written messages to [onOpening]. */
 private class OpeningStream(
@@ -291,20 +427,33 @@ internal class SilentStream private constructor(
     private val incoming: Channel<ByteArray>,
     private val outgoing: Channel<ByteArray>,
 ) : ByteStream {
+    /** When this end was first closed, if it was; the other end never notices. */
     @Volatile
-    private var closed = false
+    var closedAt: TimeSource.Monotonic.ValueTimeMark? = null
+        private set
 
-    override suspend fun read(): ByteArray? = if (closed) null else incoming.receiveCatching().getOrNull()
+    /** Whether this end was closed; the other end never notices. */
+    val isClosed: Boolean get() = closedAt != null
+
+    /** How many reads began on this end, a pending one included. */
+    val reads: Int get() = readCount.get()
+
+    private val readCount = AtomicInteger()
+
+    override suspend fun read(): ByteArray? {
+        readCount.incrementAndGet()
+        return if (isClosed) null else incoming.receiveCatching().getOrNull()
+    }
 
     override suspend fun write(bytes: ByteArray) {
-        if (closed) throw TransportException("The stream is closed")
+        if (isClosed) throw TransportException("The stream is closed")
         outgoing.trySend(bytes)
     }
 
     override suspend fun awaitWritable() = Unit
 
     override suspend fun close() {
-        closed = true
+        if (closedAt == null) closedAt = TimeSource.Monotonic.markNow()
         // Ends a pending read here; the other end keeps waiting.
         incoming.close()
     }

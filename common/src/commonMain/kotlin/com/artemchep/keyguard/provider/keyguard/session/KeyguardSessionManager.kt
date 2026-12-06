@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.provider.keyguard.session
 
 import com.artemchep.keyguard.common.io.bind
+import com.artemchep.keyguard.common.io.closeQuietly
 import com.artemchep.keyguard.common.io.runCatchingUnlessCancelled
 import com.artemchep.keyguard.common.model.DKeyguardPeerStatus
 import com.artemchep.keyguard.common.model.DKeyguardRelayStatus
@@ -43,14 +44,11 @@ import com.artemchep.keyguard.provider.keyguard.transport.RelayEndpoint
 import com.artemchep.keyguard.provider.keyguard.transport.RelayRoom
 import com.artemchep.keyguard.provider.keyguard.transport.NoiseByteStream
 import com.artemchep.keyguard.provider.keyguard.transport.NoiseSuite
-import com.artemchep.keyguard.provider.keyguard.transport.PrefetchedStream
 import com.artemchep.keyguard.provider.keyguard.transport.RelayError
 import com.artemchep.keyguard.provider.keyguard.transport.RelayState
-import com.artemchep.keyguard.provider.keyguard.transport.SelectedStream
 import com.artemchep.keyguard.provider.keyguard.transport.TransportException
 import com.artemchep.keyguard.provider.keyguard.transport.monotonicMs
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -75,7 +73,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -222,11 +219,18 @@ class KeyguardSessionManager internal constructor(
 
     private val syncRequests = Channel<Unit>(Channel.CONFLATED)
 
-    /** The sessions that run, see [closeSessions]. */
-    private val running = MutableStateFlow<Set<KeyguardPeerSession>>(emptySet())
+    /** The sessions that run, and whether they close for good, see [closeSessions]. */
+    private val running = KeyguardRunningSessions()
 
-    /** `true` once [closeSessions] was called: no connection is made or taken after it. */
-    private val closing = MutableStateFlow(false)
+    /**
+     * Makes the connection of a session, and takes a newer one of a peer in place of its
+     * session; none once the sessions close for good.
+     */
+    private val peerStreams = PeerStreams<AcceptedStream>(
+        close = { it.stream.close() },
+        retryPause = { delay(RESPONDER_RETRY_MS) },
+        closing = running.closing,
+    )
 
     /** Tells the removed devices that show up in their rooms so. */
     private val revokedPeers = KeyguardRevokedPeers(
@@ -313,7 +317,7 @@ class KeyguardSessionManager internal constructor(
 
     /** Captures the sessions before an operation changes the roster and they start closing. */
     internal fun publication(): suspend (Long) -> Boolean {
-        val sessions = running.value.filter { it.wasEstablished }
+        val sessions = running.sessions.filter { it.wasEstablished }
         return { timeoutMs ->
             withTimeoutOrNull(timeoutMs) {
                 val envelope = refreshLocalEnvelope()
@@ -359,7 +363,7 @@ class KeyguardSessionManager internal constructor(
      * the roster and envelope of their peer again, within the budget of each session.
      */
     suspend fun requestResend(peers: Set<String>? = null) {
-        running.value
+        running.sessions
             .filter { peers == null || it.peerId in peers }
             .forEach { it.requestResend() }
         mailbox.requestResend(peers)
@@ -367,16 +371,11 @@ class KeyguardSessionManager internal constructor(
 
     /**
      * Ends every running session, telling each peer, and waits until the last frames left;
-     * no connection is made or taken after it, see [connectUnlessClosing]. The registry
+     * no connection is made or taken after it, see [PeerStreams]. The registry
      * calls it before the session ends: otherwise a peer keeps the session until it times
      * out.
      */
-    suspend fun closeSessions() {
-        closing.value = true
-        val sessions = running.value
-        sessions.forEach { it.close() }
-        running.first { current -> sessions.none { it in current } }
-    }
+    suspend fun closeSessions() = running.closeAll()
 
     private suspend fun pairRooms(): PairRooms {
         val groupKey = P2pEncoding.base64UrlOrNull(membership.groupKeyBase64)
@@ -594,10 +593,7 @@ class KeyguardSessionManager internal constructor(
                 dialedIds.first { peer.id !in it }
                 // Let the session finish writing its roster and BYE before cancelling
                 // its dialer. The timeout bounds a stalled or failed transport.
-                val sessions = running.value.filter { it.peerId == peer.id }.toSet()
-                withTimeoutOrNull(REVOKED_GRACE_MS) {
-                    running.first { current -> sessions.none { it in current } }
-                }
+                withTimeoutOrNull(REVOKED_GRACE_MS) { running.awaitEnded(peer.id) }
                 dialer.cancelAndJoin()
                 // What this device left on the relay for the removed peer goes too.
                 mailbox.awaitRetired(storage)
@@ -642,24 +638,16 @@ class KeyguardSessionManager internal constructor(
     private suspend fun dial(room: KeyguardRoom, peer: RosterDevice) {
         val initiator = membership.device.deviceId < peer.id
         val backoff = ReconnectBackoff(maxDelayMs = INITIATOR_MAX_RETRY_MS)
-        // The connection the peer opened while the last session ran, which replaces it.
-        var replacement: AcceptedStream? = null
         while (true) {
-            val accepted = replacement
-            if (accepted == null) awaitDialable(room, peer)
-            // Taken before the session connects: a peer that comes back meanwhile is told again.
-            val visit = room.signaling.relayPeerOf(peer.id)
-            val end = attempt { session(room, peer, initiator, accepted) }
-            replacement = end?.replacement
-            if (replacement != null && !closing.value) continue
-            replacement?.stream?.close()
+            awaitDialable(room, peer)
+            val end = attempt { session(room, peer, initiator) }
             // A device that ended the session to connect again does so at once.
             val reconnect = end?.established == true && end.reason == CloseReason.RECONNECT
             setPeer(
                 peer.id,
                 if (reconnect) DKeyguardPeerStatus.Connection.Connecting else DKeyguardPeerStatus.Connection.Offline,
             )
-            onSessionEnd(peer, end, visit)
+            onSessionEnd(peer, end)
             if (end?.established == true) backoff.reset()
             if (!reconnect) delay(if (initiator) backoff.nextDelayMs() else RESPONDER_RETRY_MS)
         }
@@ -681,12 +669,13 @@ class KeyguardSessionManager internal constructor(
     }
 
     /**
-     * Records how the session with [peer], in its [visit] of the room, ended; suspends for
-     * good if no session may follow.
+     * Records how the session with [peer] ended, in its [visit][SessionEnd.visit] of the room;
+     * suspends for good if no session may follow.
      */
-    private suspend fun onSessionEnd(peer: RosterDevice, end: SessionEnd?, visit: String?) {
+    private suspend fun onSessionEnd(peer: RosterDevice, end: SessionEnd?) {
         // The removed peer was told, unless it was gone already: then it is told once it
         // comes back, under a new relay id, see servePeer.
+        val visit = end?.visit
         if (end?.toldRevoked == true && visit != null) {
             revokedPeers.toldVisits.update { it + (peer.id to visit) }
         }
@@ -702,205 +691,136 @@ class KeyguardSessionManager internal constructor(
             CloseReason.PEER_REVOKED -> if (peer.id !in dialedIds.value) awaitCancellation()
             else -> Unit
         }
-        if (closing.value) awaitCancellation()
+        if (running.closing.value) awaitCancellation()
     }
 
     /**
-     * How a session ended: whether it got [established], the [reason], if any, and whether
-     * its BYE [went out][byeSent]. A session that a newer connection of the peer took over
-     * hands that over as [replacement].
+     * How a session ended: whether it got [established], the [reason], if any, whether its
+     * BYE [went out][byeSent], and the [visit] of the peer it ran with, see
+     * [AcceptedStream.visit].
      */
     private class SessionEnd(
         val established: Boolean,
         val reason: CloseReason?,
         val byeSent: Boolean = false,
-        val replacement: AcceptedStream? = null,
+        val visit: String? = null,
     ) {
         /** The established session told the peer it was removed: the roster and BYE went out. */
         val toldRevoked: Boolean get() = established && reason == CloseReason.PEER_REVOKED && byeSent
     }
 
     /**
-     * An authenticated stream of [kind], and the ICE servers this device gave its
-     * connection, if any.
+     * An authenticated stream of [kind], the ICE servers this device gave its connection, if
+     * any, and the relay id of the peer's [visit] to the room, read before the connection
+     * began: a peer that comes back meanwhile is told again.
      */
     private class AcceptedStream(
         val kind: TransportKind,
         val stream: ByteStream,
-        val iceServers: IceServersGrant? = null,
+        val iceServers: IceServersGrant?,
+        val visit: String?,
     )
 
     /**
-     * Runs one session with [peer] until it ends: over [accepted], or else over a new
-     * connection, unless the sessions close for good. A responder takes a connection the
-     * peer opens meanwhile instead.
+     * Runs a session with [peer] over a new connection, unless the sessions close for good.
+     * A responder takes a connection the peer opens meanwhile, which replaces the session:
+     * the next one runs on it. Returns how the last one ended.
      */
     private suspend fun session(
         room: KeyguardRoom,
         peer: RosterDevice,
         initiator: Boolean,
-        accepted: AcceptedStream?,
     ): SessionEnd {
-        val connection = accepted ?: connectUnlessClosing {
+        val connection = peerStreams.connectUnlessClosing {
             val role = if (initiator) ConnectRole.INITIATOR else ConnectRole.RESPONDER
+            val visit = room.signaling.relayPeerOf(peer.id)
             val selected = room.connect(peer.id, role)
-            AcceptedStream(selected.kind, handshake(selected.stream, peer, initiator), selected.iceServers)
-        }
-        return when {
-            connection == null -> SessionEnd(established = false, reason = null)
+            AcceptedStream(selected.kind, handshake(selected.stream, peer, initiator), selected.iceServers, visit)
+        } ?: return SessionEnd(established = false, reason = null)
+        return peerStreams.run(
+            first = connection,
+            session = { runSession(peer, it) },
             // The device with the smaller id dials; only its peer sees it dial again.
-            initiator -> runSession(peer, connection)
-            else -> respondedSession(room, peer, connection)
-        }
+            takeNewer = if (initiator) null else ({ acceptOnce(room, peer) }),
+        )
     }
 
     /**
-     * Runs the session of a responder with [peer] over [connection] until it ends, or until
-     * the peer opens a newer connection, which replaces it.
+     * Waits until [peer] is in the room and takes a connection it opens to this device, as
+     * the responder, once the peer confirmed its keys within [REPLACEMENT_HELLO_TIMEOUT_MS],
+     * see [confirmedByFirstMessage]: `null` where it did not in time, a failure where the
+     * connection or its first read failed. The peer dials only when it holds no session with
+     * this device: the session that runs is stale then.
      */
-    private suspend fun respondedSession(
-        room: KeyguardRoom,
-        peer: RosterDevice,
-        connection: AcceptedStream,
-    ): SessionEnd = coroutineScope {
-        val current = async { runSession(peer, connection) }
-        val newer = async { acceptAgain(room, peer) }
-        var adopted = false
-        try {
-            select<SessionEnd> {
-                current.onAwait { end -> end }
-                newer.onAwait { stream ->
-                    current.cancelAndJoin()
-                    adopted = true
-                    SessionEnd(established = true, reason = null, replacement = stream)
-                }
-            }
-        } finally {
-            // A connection of the peer that no session takes holds a native Noise session
-            // until it is closed: also one accepted just as the current session ended.
-            if (!adopted) withContext(NonCancellable) { closeAccepted(newer) }
-        }
-    }
-
-    /** Stops [accepting], and closes the stream accepted already, if any. */
-    private suspend fun closeAccepted(accepting: Deferred<AcceptedStream?>) {
-        accepting.cancelAndJoin()
-        if (!accepting.isCancelled) accepting.await()?.stream?.close()
+    private suspend fun acceptOnce(room: KeyguardRoom, peer: RosterDevice): AcceptedStream? {
+        room.signaling.presence.first { peer.id in it }
+        val visit = room.signaling.relayPeerOf(peer.id)
+        val selected = room.connect(peer.id, ConnectRole.RESPONDER)
+        val stream = handshake(selected.stream, peer, initiator = false)
+        return confirmedByFirstMessage(stream, REPLACEMENT_HELLO_TIMEOUT_MS)
+            ?.let { AcceptedStream(selected.kind, it, selected.iceServers, visit) }
     }
 
     /**
-     * Waits until [peer] opens another connection to this device, as the responder, and
-     * returns it once the peer confirmed its keys, see [confirmed]. The peer dials only
-     * when it holds no session with this device: the session that runs is stale then.
+     * Runs one session with [peer] over the authenticated [connection] until it ends. Closes
+     * the connection however it ends, also if it ends before the session took it.
      */
-    private suspend fun acceptAgain(room: KeyguardRoom, peer: RosterDevice): AcceptedStream {
-        while (true) {
-            room.signaling.presence.first { peer.id in it }
-            // The peer may well not dial.
-            val accepted = runCatchingUnlessCancelled {
-                connectUnlessClosing {
-                    val selected = room.connect(peer.id, ConnectRole.RESPONDER)
-                    confirmed(selected, handshake(selected.stream, peer, initiator = false))
-                }
-            }.getOrNull()
-            if (accepted != null) return accepted
-            // A session that ends for good takes no newer connection: it would close it unread.
-            if (closing.value) awaitCancellation()
-            delay(RESPONDER_RETRY_MS)
-        }
-    }
-
-    /**
-     * Returns the authenticated connection that [connect] makes or takes, or `null` once the
-     * sessions close for good, see [closeSessions]: a peer would count what it sent on a
-     * connection taken then as delivered, though no session reads it. Stops [connect] then,
-     * and closes a connection it completed just as the sessions closed.
-     */
-    private suspend fun connectUnlessClosing(
-        connect: suspend () -> AcceptedStream?,
-    ): AcceptedStream? = coroutineScope {
-        val connection = async { connect() }
-        val closed = async { closing.first { it } }
-        val connected = select<Boolean> {
-            connection.onAwait { true }
-            closed.onAwait { false }
-        }
-        closed.cancel()
-        if (connected) {
-            connection.await()
-        } else {
-            closeAccepted(connection)
-            null
-        }
-    }
-
-    /**
-     * Returns the authenticated [stream] of the [selected] connection once its first
-     * message, the HELLO of the peer, arrived within [REPLACEMENT_HELLO_TIMEOUT_MS], with
-     * that message to read again; else closes it and returns `null`. Noise KKhfs confirms the
-     * keys of the responder only with the first message of the initiator: a replayed
-     * handshake message completes the handshake, but never brings a message that decrypts.
-     */
-    private suspend fun confirmed(selected: SelectedStream, stream: ByteStream): AcceptedStream? {
-        var first: ByteArray? = null
-        try {
-            first = withTimeoutOrNull(REPLACEMENT_HELLO_TIMEOUT_MS) { stream.read() }
-        } finally {
-            if (first == null) withContext(NonCancellable) { stream.close() }
-        }
-        return first?.let { AcceptedStream(selected.kind, PrefetchedStream(stream, it), selected.iceServers) }
-    }
-
-    /** Runs one session with [peer] over the authenticated [connection] until it ends. */
     private suspend fun runSession(
         peer: RosterDevice,
         connection: AcceptedStream,
     ): SessionEnd {
-        val envelope = localEnvelope.value ?: refreshLocalEnvelope()
-        val blobs = dependencies.store.blobs(groupId)
-        val machine = SyncSessionStateMachine(
-            config = SyncSessionConfig(
-                localDeviceId = membership.device.deviceId,
-                peerDeviceId = peer.id,
-                peerNoisePub = peer.noisePub,
-                groupId = membership.groupId,
-                timings = dependencies.timings,
-                blobs = blobs?.config ?: BlobExchangeConfig(),
-                maxEnvelopeSize = dependencies.maxEnvelopeSize,
-            ),
-            roster = validated(envelope.roster),
-            crypto = crypto,
-            compressor = dependencies.compressor,
-        )
-        val session = KeyguardPeerSession(
-            peerId = peer.id,
-            stream = connection.stream,
-            machine = machine,
-            listener = PeerListener(peer.id),
-            clock = clock,
-            blobs = blobs?.let {
-                KeyguardPeerBlobs(
-                    peerId = peer.id,
-                    blobs = it,
-                    changes = dependencies.store.changes(groupId),
-                )
-            },
-        )
-        running.update { it + session }
-        val reason = try {
-            // The sessions may be closing already.
-            if (closing.value) session.close()
-            runWatched(session, peer.id, connection, envelope)
+        // The session closes the connection once it runs; until then, this does.
+        var handedOver = false
+        try {
+            val envelope = localEnvelope.value ?: refreshLocalEnvelope()
+            val blobs = dependencies.store.blobs(groupId)
+            val machine = SyncSessionStateMachine(
+                config = SyncSessionConfig(
+                    localDeviceId = membership.device.deviceId,
+                    peerDeviceId = peer.id,
+                    peerNoisePub = peer.noisePub,
+                    groupId = membership.groupId,
+                    timings = dependencies.timings,
+                    blobs = blobs?.config ?: BlobExchangeConfig(),
+                    maxEnvelopeSize = dependencies.maxEnvelopeSize,
+                ),
+                roster = validated(envelope.roster),
+                crypto = crypto,
+                compressor = dependencies.compressor,
+            )
+            val session = KeyguardPeerSession(
+                peerId = peer.id,
+                stream = connection.stream,
+                machine = machine,
+                listener = PeerListener(peer.id),
+                clock = clock,
+                blobs = blobs?.let {
+                    KeyguardPeerBlobs(
+                        peerId = peer.id,
+                        blobs = it,
+                        changes = dependencies.store.changes(groupId),
+                    )
+                },
+            )
+            val reason = try {
+                // Closed first if the sessions close already.
+                running.register(session) {
+                    handedOver = true
+                    runWatched(session, peer.id, connection, envelope)
+                }
+            } finally {
+                progress.update { it - peer.id }
+                updateTooLarge()
+            }
+            return SessionEnd(
+                established = session.wasEstablished,
+                reason = reason,
+                byeSent = session.byeSent,
+                visit = connection.visit,
+            )
         } finally {
-            running.update { it - session }
-            progress.update { it - peer.id }
-            updateTooLarge()
+            if (!handedOver) closeQuietly { connection.stream.close() }
         }
-        return SessionEnd(
-            established = session.wasEstablished,
-            reason = reason,
-            byeSent = session.byeSent,
-        )
     }
 
     /**

@@ -252,8 +252,12 @@ class NoiseByteStream private constructor(
 
     override suspend fun close() {
         withContext(NonCancellable) {
-            inner.close()
-            withContext(Dispatchers.IO) { transport.close() }
+            try {
+                inner.close()
+            } finally {
+                // Released even if the connection fails to close, which still reaches the caller.
+                withContext(Dispatchers.IO) { transport.close() }
+            }
         }
     }
 

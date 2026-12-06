@@ -63,6 +63,26 @@ class NoiseByteStreamTest {
     }
 
     @Test
+    fun `a stream whose connection fails to close still releases its Noise session`() = realTime {
+        val (pa, pb) = TestPipe.pair()
+        val failing = object : ByteStream by pa {
+            override suspend fun close() = throw TransportException("The connection failed to close")
+        }
+        val (a, b) = handshakes(
+            { stream -> kk(stream, initiator = true, keyPair = alice, remote = bob.publicKey) },
+            { stream -> kk(stream, initiator = false, keyPair = bob, remote = alice.publicKey) },
+            failing,
+            pb,
+        )
+        // The failure to close reaches the caller...
+        assertFailsWith<TransportException> { a.close() }
+        // ...and the Noise session is released all the same: nothing more can be sealed with it,
+        // though the connection under it still takes messages.
+        assertFailsWith<NativeCryptoException> { a.write(byteArrayOf(1)) }
+        b.close()
+    }
+
+    @Test
     fun `xx learns both statics and carries messages both ways`() = realTime {
         val (pa, pb) = TestPipe.pair()
         val (a, b) = handshakes(

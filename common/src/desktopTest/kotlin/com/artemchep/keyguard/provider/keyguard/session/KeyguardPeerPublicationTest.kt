@@ -8,11 +8,8 @@ import com.artemchep.keyguard.feature.p2psync.model.Roster
 import com.artemchep.keyguard.feature.p2psync.roster.RosterSigner
 import com.artemchep.keyguard.feature.p2psync.session.FrameCodec
 import com.artemchep.keyguard.feature.p2psync.session.FrameType
-import com.artemchep.keyguard.feature.p2psync.session.SyncSessionConfig
-import com.artemchep.keyguard.feature.p2psync.session.SyncSessionStateMachine
 import com.artemchep.keyguard.feature.p2psync.transport.ByteStream
 import com.artemchep.keyguard.provider.keyguard.signPrivateKey
-import com.artemchep.keyguard.provider.keyguard.transport.GzipCompressor
 import com.artemchep.keyguard.provider.keyguard.transport.TransportException
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -138,24 +135,10 @@ class KeyguardPeerPublicationTest {
         val (a, b) = group.devices
         val (aStream, bStream) = SilentStream.pair()
         val stream = BlockedRosterStream(aStream)
-        val initial = LocalEnvelope(group.roster, Envelope(entries = emptyList()), group.crypto::sha256)
-        fun session(self: SessionTestDevice, peer: SessionTestDevice, connection: ByteStream) = KeyguardPeerSession(
-            peerId = peer.deviceId,
-            stream = connection,
-            machine = SyncSessionStateMachine(
-                SyncSessionConfig(
-                    self.deviceId, peer.deviceId, peer.membership.device.noisePublicKeyBase64, group.groupId,
-                ),
-                group.roster, group.crypto, GzipCompressor,
-            ),
-            listener = object : KeyguardPeerListener {
-                override fun onEnvelope(envelope: Envelope, hash: String) = Unit
-                override fun onRoster(roster: Roster) = Unit
-            },
-            clock = { testScheduler.currentTime },
-        )
-        val sender = session(a, b, stream)
-        val receiver = session(b, a, bStream)
+        val initial = group.emptyEnvelope()
+        val clock = { testScheduler.currentTime }
+        val sender = group.peerSession(a, b, stream, clock)
+        val receiver = group.peerSession(b, a, bStream, clock)
         backgroundScope.launch { sender.run(initial, emptyFlow()) }
         backgroundScope.launch { receiver.run(initial, emptyFlow()) }
         sender.progress.first { it.established && it.upToDate }

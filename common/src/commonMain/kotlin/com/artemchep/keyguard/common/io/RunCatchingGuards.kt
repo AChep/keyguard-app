@@ -2,8 +2,10 @@ package com.artemchep.keyguard.common.io
 
 import arrow.core.throwIfFatal
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 
 /**
  * [runCatching] minus the two throwables that must never be swallowed: a
@@ -19,13 +21,23 @@ inline fun <R> runCatchingNonFatal(block: () -> R): Result<R> =
  * [runCatching] for suspending work that may end with a [CancellationException] of
  * its own, such as a network library ending a broken connection: that one becomes
  * a failure like any other. The cancellation of the caller, and a fatal error,
- * still propagate.
+ * still propagate; a fatal error does even if the caller was cancelled too.
  */
 suspend inline fun <R> runCatchingUnlessCancelled(block: () -> R): Result<R> =
     runCatching(block).onFailure { e ->
-        currentCoroutineContext().ensureActive()
         if (e !is CancellationException) e.throwIfFatal()
+        currentCoroutineContext().ensureActive()
     }
+
+/**
+ * Runs [close], also if the caller is cancelled, and ignores a failure of it: a resource that
+ * fails to close must not hide how what used it ended. A fatal error still propagates.
+ */
+suspend fun closeQuietly(close: suspend () -> Unit) {
+    withContext(NonCancellable) {
+        runCatchingUnlessCancelled { close() }
+    }
+}
 
 /**
  * [runCatchingNonFatal] with exactly two deliberate exceptions: a

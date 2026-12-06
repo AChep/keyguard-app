@@ -152,17 +152,26 @@ internal class KeyguardPeerSession(
     /**
      * Runs the session from the [initial] local envelope, taking every later one from
      * [updates], until either side ends it. Returns why it ended, or `null` if the stream
-     * closed without a reason. Closes the stream.
+     * closed without a reason. Closes the stream. A session [closed][close] before it runs
+     * returns at once and writes nothing.
      */
     suspend fun run(
         initial: LocalEnvelope,
         updates: Flow<LocalEnvelope>,
     ): CloseReason? = try {
         coroutineScope {
+            var started = false
             step {
                 local = initial
-                machine.start(clock(), initial)
+                // A session closed before it ran says nothing, and does nothing more.
+                if (ended.isCompleted) {
+                    emptyList()
+                } else {
+                    started = true
+                    machine.start(clock(), initial)
+                }
             }
+            if (!started) return@coroutineScope ended.await()
             val writer = launch { write() }
             val reader = launch { read() }
             launch { tick() }
@@ -243,8 +252,13 @@ internal class KeyguardPeerSession(
      * [run] returns soon after. Ends a session that did not start yet at once.
      */
     suspend fun close(reason: CloseReason = CloseReason.LOCAL_CLOSED) {
-        step { machine.close(reason) }
-        ended.complete(reason)
+        mutex.withLock {
+            handle(machine.close(reason))
+            updateProgress()
+            // Under the lock of the steps, so a session that did not start yet never does: it
+            // would say HELLO after it ended, see run.
+            ended.complete(reason)
+        }
     }
 
     private suspend fun step(block: () -> List<SessionEffect>) {

@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.feature.p2pwebrtc
 
 import com.artemchep.keyguard.feature.p2psync.transport.ByteStream
+import com.artemchep.keyguard.feature.p2psync.transport.PathReportingStream
 import com.artemchep.keyguard.feature.p2psync.transport.TransportPath
 import com.artemchep.keyguard.util.webrtc.WebRtcConnectionState
 import com.artemchep.keyguard.util.webrtc.WebRtcEvent
@@ -16,8 +17,11 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ClosedSendChannelException
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /** Why a WebRTC connection could not be used. */
@@ -56,6 +60,11 @@ internal class WebRtcPeerConnection(
     val inbox = Channel<ByteArray>(INBOX_CAPACITY)
 
     private val opened = CompletableDeferred<Unit>()
+
+    private val pathSink = MutableStateFlow<TransportPath?>(null)
+
+    /** The path this connection settled on, `null` before it did. */
+    val path: StateFlow<TransportPath?> = pathSink.asStateFlow()
 
     /** The data channel; it opens later, see [awaitOpen]. */
     val stream = WebRtcByteStream(this, peer)
@@ -136,6 +145,7 @@ internal class WebRtcPeerConnection(
             WebRtcEvent.ChannelClose -> finish(null)
             is WebRtcEvent.SelectedPair -> {
                 val path = TransportPath.of(event.pair.localType, event.pair.remoteType)
+                pathSink.value = path
                 // A failing observer must not end the connection.
                 runCatching { onPath(path) }
             }
@@ -179,7 +189,7 @@ internal class WebRtcPeerConnection(
 class WebRtcByteStream internal constructor(
     private val connection: WebRtcPeerConnection,
     private val peer: WebRtcPeer,
-) : ByteStream {
+) : PathReportingStream {
     companion object {
         /** The largest message of a data channel. */
         const val MAX_MESSAGE_SIZE: Int = 64 * 1024
@@ -187,6 +197,8 @@ class WebRtcByteStream internal constructor(
         /** [awaitWritable] waits while more than this is buffered. */
         private const val HIGH_WATER_BYTES: Long = 512L * 1024L
     }
+
+    override val path: StateFlow<TransportPath?> get() = connection.path
 
     override suspend fun read(): ByteArray? = connection.inbox.receiveCatching().getOrNull()
 

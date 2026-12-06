@@ -710,13 +710,15 @@ class KeyguardSessionManager internal constructor(
     }
 
     /**
-     * An authenticated stream of [kind], the ICE servers this device gave its connection, if
-     * any, and the relay id of the peer's [visit] to the room, read before the connection
-     * began: a peer that comes back meanwhile is told again.
+     * An authenticated stream of [kind], the path its own connection settled on, the ICE
+     * servers this device gave that connection, if any, and the relay id of the peer's
+     * [visit] to the room, read before the connection began: a peer that comes back
+     * meanwhile is told again.
      */
     private class AcceptedStream(
         val kind: TransportKind,
         val stream: ByteStream,
+        val path: StateFlow<TransportPath?>,
         val iceServers: IceServersGrant?,
         val visit: String?,
     )
@@ -735,7 +737,13 @@ class KeyguardSessionManager internal constructor(
             val role = if (initiator) ConnectRole.INITIATOR else ConnectRole.RESPONDER
             val visit = room.signaling.relayPeerOf(peer.id)
             val selected = room.connect(peer.id, role)
-            AcceptedStream(selected.kind, handshake(selected.stream, peer, initiator), selected.iceServers, visit)
+            AcceptedStream(
+                kind = selected.kind,
+                stream = handshake(selected.stream, peer, initiator),
+                path = selected.path,
+                iceServers = selected.iceServers,
+                visit = visit,
+            )
         } ?: return SessionEnd(established = false, reason = null)
         return peerStreams.run(
             first = connection,
@@ -758,7 +766,7 @@ class KeyguardSessionManager internal constructor(
         val selected = room.connect(peer.id, ConnectRole.RESPONDER)
         val stream = handshake(selected.stream, peer, initiator = false)
         return confirmedByFirstMessage(stream, REPLACEMENT_HELLO_TIMEOUT_MS)
-            ?.let { AcceptedStream(selected.kind, it, selected.iceServers, visit) }
+            ?.let { AcceptedStream(selected.kind, it, selected.path, selected.iceServers, visit) }
     }
 
     /**
@@ -839,7 +847,9 @@ class KeyguardSessionManager internal constructor(
             reconnectBeforeTurnExpires(
                 kind = connection.kind,
                 iceServers = connection.iceServers,
-                overTurn = paths.map { it[peerId] == TransportPath.RELAY },
+                // This connection's own path: another one to the peer, such as one that is
+                // to replace it, settles on its own.
+                overTurn = connection.path.map { it == TransportPath.RELAY },
             ) {
                 session.close(CloseReason.RECONNECT)
             }

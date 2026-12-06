@@ -2,21 +2,11 @@ package com.artemchep.keyguard.provider.keyguard.session
 
 import com.artemchep.keyguard.common.model.DKeyguardPeerStatus
 import com.artemchep.keyguard.common.model.DKeyguardTransport
-import com.artemchep.keyguard.feature.p2psync.transport.ByteStream
-import com.artemchep.keyguard.feature.p2psync.transport.ConnectRole
-import com.artemchep.keyguard.feature.p2psync.transport.Transport
-import com.artemchep.keyguard.feature.p2psync.transport.TransportKind
 import com.artemchep.keyguard.feature.p2psync.transport.TransportPath
-import com.artemchep.keyguard.provider.keyguard.transport.KeyguardIceServers
-import com.artemchep.keyguard.provider.keyguard.transport.KeyguardTransportContext
 import com.artemchep.keyguard.provider.keyguard.transport.KeyguardTransportFactory
 import com.artemchep.keyguard.provider.keyguard.transport.NeverOpeningTransport
-import io.ktor.client.HttpClient
-import io.ktor.client.engine.mock.MockEngine
-import io.ktor.client.engine.mock.respond
-import io.ktor.http.ContentType
-import io.ktor.http.HttpHeaders
-import io.ktor.http.headersOf
+import com.artemchep.keyguard.provider.keyguard.transport.SettledTransport
+import com.artemchep.keyguard.provider.keyguard.transport.turnIceServers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
@@ -101,6 +91,31 @@ class KeyguardSessionTransportsTest {
     }
 
     @Test
+    fun `a session over TURN moves before its credentials expire, whatever path another connection took`() =
+        realTime {
+            val connections = AtomicInteger()
+            // The room hears of a direct path, as it would of another connection to the peer:
+            // the path of the session's own connection decides.
+            val factory = KeyguardTransportFactory { context ->
+                listOf(SettledTransport(context, TransportPath.RELAY, connections, roomPath = TransportPath.SRFLX))
+            }
+            val group = KeyguardSessionTestGroup(
+                size = 2,
+                transportFactory = factory,
+                iceServers = { turnIceServers(ttlSeconds = 2) },
+            )
+            group.use {
+                val (a, b) = group.devices
+                a.startLive()
+                b.startLive()
+                awaitConnected(a, b)
+                awaitStatus(a) { status -> status.transportOf(b) == DKeyguardTransport.STUN }
+                // Credentials of 2 seconds: a session lasts 1.8 seconds of them.
+                eventually { connections.get() >= 6 }
+            }
+        }
+
+    @Test
     fun `a direct session never moves for its TURN credentials`() = realTime {
         val connections = AtomicInteger()
         val factory = KeyguardTransportFactory { context ->
@@ -125,40 +140,4 @@ class KeyguardSessionTransportsTest {
 
     private fun KeyguardSessionStatus.transportOf(peer: SessionTestDevice): DKeyguardTransport? =
         (peers[peer.deviceId] as? DKeyguardPeerStatus.Connection.Connected)?.transport
-
-    /** ICE servers with TURN credentials of [ttlSeconds]. */
-    private fun turnIceServers(ttlSeconds: Int): KeyguardIceServers {
-        val body = """
-            {
-              "iceServers": [{ "urls": ["turn:turn.test:3478"], "username": "u", "credential": "c" }],
-              "ttlSeconds": $ttlSeconds
-            }
-        """.trimIndent()
-        val client = HttpClient(
-            MockEngine {
-                respond(body, headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
-            },
-        )
-        return KeyguardIceServers(client)
-    }
-}
-
-/**
- * Relay forwarding that passes for a WebRTC connection settled on [path]: it takes ICE
- * servers, as WebRTC does, and reports the path. Counts the [connections] it opened.
- */
-private class SettledTransport(
-    private val context: KeyguardTransportContext,
-    private val path: TransportPath,
-    private val connections: AtomicInteger,
-) : Transport {
-    override val kind: TransportKind get() = TransportKind.WEBRTC
-
-    override suspend fun connect(peerId: String, role: ConnectRole): ByteStream {
-        context.session.iceServers()
-        val stream = context.relayForward.connect(peerId, role)
-        context.session.onSelectedPath(peerId, path)
-        connections.incrementAndGet()
-        return stream
-    }
 }

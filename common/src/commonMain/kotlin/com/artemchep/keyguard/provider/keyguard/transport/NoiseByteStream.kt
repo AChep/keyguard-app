@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.provider.keyguard.transport
 
+import com.artemchep.keyguard.common.io.closeQuietly
 import com.artemchep.keyguard.feature.p2psync.transport.ByteStream
 import com.artemchep.keyguard.feature.p2psync.transport.NOISE_HANDSHAKE_TIMEOUT_MS
 import com.artemchep.keyguard.nativecrypto.NativeCrypto
@@ -231,9 +232,10 @@ class NoiseByteStream private constructor(
 
     override suspend fun read(): ByteArray? = readLock.withLock {
         val message = inner.read() ?: return@withLock null
-        // A failed decrypt ends the Noise session, so it ends the stream too.
+        // A failed decrypt ends the Noise session, so it ends the stream too, also where the
+        // connection fails to close: the Noise session is let go all the same.
         decryptOrNull(message) ?: run {
-            close()
+            closeQuietly { close() }
             null
         }
     }

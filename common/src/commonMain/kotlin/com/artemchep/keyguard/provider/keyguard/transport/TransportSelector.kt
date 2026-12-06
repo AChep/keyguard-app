@@ -4,12 +4,15 @@ import com.artemchep.keyguard.common.io.runCatchingUnlessCancelled
 import com.artemchep.keyguard.feature.p2psync.transport.ByteStream
 import com.artemchep.keyguard.feature.p2psync.transport.ConnectRole
 import com.artemchep.keyguard.feature.p2psync.transport.NOISE_HANDSHAKE_TIMEOUT_MS
+import com.artemchep.keyguard.feature.p2psync.transport.PathReportingStream
 import com.artemchep.keyguard.feature.p2psync.transport.Transport
 import com.artemchep.keyguard.feature.p2psync.transport.TransportKind
+import com.artemchep.keyguard.feature.p2psync.transport.TransportPath
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
@@ -19,14 +22,23 @@ import kotlinx.coroutines.withTimeoutOrNull
 /**
  * A stream and the transport that opened it.
  *
+ * @property path the path this stream's own connection settled on, `null` before it did and
+ *   for a transport that reports none, see [PathReportingStream].
  * @property iceServers the ICE servers the connection was given, if the transport took
  *   some, see [KeyguardRoom.connect][com.artemchep.keyguard.provider.keyguard.session.KeyguardRoom.connect].
  */
 class SelectedStream(
     val kind: TransportKind,
     val stream: ByteStream,
+    val path: StateFlow<TransportPath?>,
     val iceServers: IceServersGrant? = null,
 )
+
+/** The path [stream] reports, see [PathReportingStream]; none for another stream, or a wrapper of one. */
+private fun pathOf(stream: ByteStream): StateFlow<TransportPath?> =
+    (stream as? PathReportingStream)?.path ?: NO_PATH
+
+private val NO_PATH: StateFlow<TransportPath?> = MutableStateFlow(null)
 
 /**
  * Races the [transports] of a session for each connection, in the order the application
@@ -137,7 +149,7 @@ class TransportSelector(
 
         private suspend fun initiate(transport: Transport) {
             val stream = transport.connect(peerId, ConnectRole.INITIATOR)
-            if (!winner.complete(SelectedStream(transport.kind, stream))) {
+            if (!winner.complete(SelectedStream(transport.kind, stream, pathOf(stream)))) {
                 withContext(NonCancellable) { stream.close() }
             }
         }
@@ -148,7 +160,8 @@ class TransportSelector(
             try {
                 val first = withTimeoutOrNull(firstMessageTimeoutMs) { stream.read() }
                     ?: throw TransportException("The device sent nothing on the stream")
-                kept = winner.complete(SelectedStream(transport.kind, PrefetchedStream(stream, first)))
+                val selected = SelectedStream(transport.kind, PrefetchedStream(stream, first), pathOf(stream))
+                kept = winner.complete(selected)
             } finally {
                 if (!kept) withContext(NonCancellable) { stream.close() }
             }

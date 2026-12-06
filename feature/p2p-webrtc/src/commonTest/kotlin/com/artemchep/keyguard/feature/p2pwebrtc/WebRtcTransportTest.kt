@@ -60,6 +60,9 @@ class WebRtcTransportTest {
 
                 withTimeout(TIMEOUT) { paths.first { it.isNotEmpty() } }
                 assertEquals(listOf(TransportPath.HOST), paths.value.distinct())
+                // Each stream reports the path of its own connection, with no room to tell it.
+                assertEquals(TransportPath.HOST, withTimeout(TIMEOUT) { a.path.first { it != null } })
+                assertEquals(TransportPath.HOST, withTimeout(TIMEOUT) { b.path.first { it != null } })
 
                 // Closing one end ends the other.
                 a.close()

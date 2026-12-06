@@ -65,13 +65,10 @@ class NoiseByteStreamTest {
     @Test
     fun `a stream whose connection fails to close still releases its Noise session`() = realTime {
         val (pa, pb) = TestPipe.pair()
-        val failing = object : ByteStream by pa {
-            override suspend fun close() = throw TransportException("The connection failed to close")
-        }
         val (a, b) = handshakes(
             { stream -> kk(stream, initiator = true, keyPair = alice, remote = bob.publicKey) },
             { stream -> kk(stream, initiator = false, keyPair = bob, remote = alice.publicKey) },
-            failing,
+            failsToClose(pa),
             pb,
         )
         // The failure to close reaches the caller...
@@ -234,6 +231,27 @@ class NoiseByteStreamTest {
     }
 
     @Test
+    fun `a tampered message ends the stream also where its connection fails to close`() = realTime {
+        var count = 0
+        val (pa, pb) = TestPipe.pair { bytes ->
+            count += 1
+            if (count == 3) bytes.copyOf().also { it[it.size - 1] = (it[it.size - 1] + 1).toByte() } else bytes
+        }
+        val (a, b) = handshakes(
+            { stream -> kk(stream, initiator = true, keyPair = alice, remote = bob.publicKey) },
+            { stream -> kk(stream, initiator = false, keyPair = bob, remote = alice.publicKey) },
+            pa,
+            failsToClose(pb),
+        )
+        a.write(byteArrayOf(1, 2, 3))
+        // The end of the stream, not the failure to close it...
+        assertNull(withTimeout(TIMEOUT) { b.read() })
+        // ...and the Noise session is released all the same.
+        assertFailsWith<NativeCryptoException> { b.write(byteArrayOf(1)) }
+        a.close()
+    }
+
+    @Test
     fun `a responder takes no other suite than its own`() = realTime {
         val (pa, pb) = TestPipe.pair()
         coroutineScope {
@@ -282,6 +300,11 @@ class NoiseByteStreamTest {
             )
         }
         assertNull(pa.read())
+    }
+
+    /** [stream], whose close fails and closes nothing: a connection that fails to close. */
+    private fun failsToClose(stream: ByteStream): ByteStream = object : ByteStream by stream {
+        override suspend fun close() = throw TransportException("The connection failed to close")
     }
 
     private suspend fun exchange(a: NoiseByteStream, b: NoiseByteStream) = coroutineScope {

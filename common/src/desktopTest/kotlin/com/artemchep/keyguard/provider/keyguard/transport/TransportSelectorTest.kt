@@ -2,14 +2,18 @@ package com.artemchep.keyguard.provider.keyguard.transport
 
 import com.artemchep.keyguard.feature.p2psync.transport.ByteStream
 import com.artemchep.keyguard.feature.p2psync.transport.ConnectRole
+import com.artemchep.keyguard.feature.p2psync.transport.PathReportingStream
 import com.artemchep.keyguard.feature.p2psync.transport.Transport
 import com.artemchep.keyguard.feature.p2psync.transport.TransportKind
+import com.artemchep.keyguard.feature.p2psync.transport.TransportPath
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
@@ -20,6 +24,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -41,6 +46,21 @@ class TransportSelectorTest {
             closed = true
             incoming.close()
         }
+    }
+
+    /** A [FakeStream] whose connection settled on [settled]. */
+    private class SettledFakeStream(settled: TransportPath) : PathReportingStream {
+        val inner = FakeStream()
+
+        override val path: StateFlow<TransportPath?> = MutableStateFlow(settled)
+
+        override suspend fun read(): ByteArray? = inner.read()
+
+        override suspend fun write(bytes: ByteArray) = inner.write(bytes)
+
+        override suspend fun awaitWritable() = inner.awaitWritable()
+
+        override suspend fun close() = inner.close()
     }
 
     private class FakeTransport(
@@ -212,5 +232,23 @@ class TransportSelectorTest {
         attempt.cancel()
         assertFailsWith<CancellationException> { attempt.await() }
         assertEquals(2, stopped)
+    }
+
+    @Test
+    fun `a stream reports the path of its own connection, also as the responder reads its first message again`() =
+        runTest {
+            for (role in ConnectRole.entries) {
+                val stream = SettledFakeStream(TransportPath.RELAY)
+                stream.inner.incoming.send(byteArrayOf(1))
+                val selected = selector(FakeTransport(TransportKind.WEBRTC) { stream }).connect("peer", role)
+                assertSame(stream.path, selected.path, "As the $role")
+            }
+        }
+
+    @Test
+    fun `a stream of a transport that reports no path has none`() = runTest {
+        val relay = FakeTransport(TransportKind.RELAY) { FakeStream() }
+        val selected = selector(relay).connect("peer", ConnectRole.INITIATOR)
+        assertNull(selected.path.value)
     }
 }

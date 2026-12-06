@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="22 21 65 65">
+<defs><linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stop-color="#F4BE73"/><stop offset="69%" stop-color="#D68C39"/></linearGradient></defs>
+<rect x="22" y="21" width="65" height="65" rx="14.3" fill="url(#tile)"/>
+<path fill="#422800" fill-rule="evenodd" d="M56,31C64.28,31 71,37.72 71,46L71,53L65,53L65,46C65,41.12 61.11,37.14 56.27,37L56,37L53,37C48.12,37 44.14,40.89 44,45.73L44,46L44,53L38,53L38,46C38,37.72 44.72,31 53,31L56,31Z"/>
+<path fill="#FFF0D4" fill-rule="evenodd" d="M67,50C69.14,50 70.89,51.68 71,53.8L71,54L71,63.33C71,71.43 64.43,78 56.33,78L52.67,78C44.57,78 38,71.43 38,63.33L38,54C38,51.79 39.79,50 42,50L67,50Z"/>
+<path fill="#422800" fill-rule="evenodd" d="M50.4375,55.53125L58.5625,55.53125L58.5625,65.6875L50.4375,65.6875ZM50.4375,69.75L58.5625,69.75L58.5625,73.8125L50.4375,73.8125Z"/>
+</svg>

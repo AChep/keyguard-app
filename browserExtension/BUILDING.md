@@ -221,12 +221,15 @@ To set it up:
 
 ## Icons
 
-The toolbar and store icons, `public/icon/<size>.png`, are checked in. They
-and `../artwork/browser-extension-icon.svg` come from the logo in
-`src/lib/ui/logo.ts`. After you change the logo, render them again:
+The extension's icons, `public/icon/<size>.png`, are checked in. They and
+`../artwork/browser-extension-icon.svg` come from the logo in
+`src/lib/ui/logo.ts`. The toolbar's state icons,
+`public/toolbar/<state>-<size>.png`, and
+`../artwork/browser-extension-toolbar-<state>.svg` come from
+`src/lib/ui/toolbarIconArt.ts`. After you change either file, render them again:
 
 ```sh
-pnpm exec playwright install --only-shell chromium
+pnpm exec playwright install chromium
 pnpm render:icons
 ```
 

@@ -1,9 +1,11 @@
 // The texts of call errors (src/lib/ui/statusText.ts): each refusal of a
-// page has its own.
+// page has its own. And the toolbar button's icon of each status.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
+import type { ExtensionStatus, PairingProgress } from "../src/lib/background/api";
 import { FILL_REFUSALS, parseDocumentResult } from "../src/lib/page/messages";
-import { errorText, needsAttention, statusTitle } from "../src/lib/ui/statusText";
+import { errorText, statusTitle, toolbarIcon } from "../src/lib/ui/statusText";
+import type { ToolbarIcon } from "../src/lib/ui/toolbarIcons";
 
 beforeEach(() => {
   // The key as the message: the texts tell which key they are.
@@ -37,10 +39,63 @@ describe("error texts", () => {
 });
 
 describe("status texts", () => {
-  it("titles an unreachable WebSocket without marking the toolbar button, as an app that isn't running", () => {
+  it("titles an unreachable WebSocket and shows it off, as an app that isn't running", () => {
     expect(statusTitle({ kind: "websocket_unavailable" })).toBe("browser_extension_websocket_unavailable_title");
-    expect(needsAttention({ kind: "websocket_unavailable" })).toBe(false);
-    expect(needsAttention({ kind: "app_unavailable" })).toBe(false);
-    expect(needsAttention({ kind: "not_paired", pairing: { phase: "idle" }, webSocket: true })).toBe(true);
+    expect(toolbarIcon({ kind: "websocket_unavailable" })).toBe("off");
+    expect(toolbarIcon({ kind: "app_unavailable" })).toBe("off");
+  });
+});
+
+/** A status of every kind, with the toolbar icon it shows. */
+const ICONS: { [K in ExtensionStatus["kind"]]: [Extract<ExtensionStatus, { kind: K }>, ToolbarIcon | null] } = {
+  starting: [{ kind: "starting" }, null],
+  connecting: [{ kind: "connecting" }, null],
+  connector_missing: [{ kind: "connector_missing" }, "problem"],
+  app_unavailable: [{ kind: "app_unavailable" }, "off"],
+  websocket_unavailable: [{ kind: "websocket_unavailable" }, "off"],
+  integration_disabled: [{ kind: "integration_disabled" }, "off"],
+  update_required: [{ kind: "update_required" }, "problem"],
+  extension_update_required: [{ kind: "extension_update_required" }, "problem"],
+  app_update_required: [{ kind: "app_update_required" }, "problem"],
+  unverified_host: [{ kind: "unverified_host" }, "security"],
+  too_many_sessions: [{ kind: "too_many_sessions" }, "problem"],
+  wasm_unavailable: [{ kind: "wasm_unavailable" }, "problem"],
+  protocol_error: [{ kind: "protocol_error" }, "problem"],
+  not_paired: [{ kind: "not_paired", pairing: { phase: "idle" }, webSocket: false }, "not_paired"],
+  pinned_key_mismatch: [{ kind: "pinned_key_mismatch" }, "security"],
+  locked: [{ kind: "locked", unlocking: false }, "locked"],
+  unlocked: [{ kind: "unlocked" }, "ready"],
+};
+
+describe("toolbar icons", () => {
+  it("shows the icon of every status kind", () => {
+    for (const [kind, [status, icon]] of Object.entries(ICONS)) {
+      expect(toolbarIcon(status), kind).toBe(icon);
+    }
+  });
+
+  it("keeps the icon shown while starting and connecting", () => {
+    expect(toolbarIcon({ kind: "starting" })).toBeNull();
+    expect(toolbarIcon({ kind: "connecting" })).toBeNull();
+  });
+
+  it("shows a vault as locked while it unlocks and after an unlock fails", () => {
+    expect(toolbarIcon({ kind: "locked", unlocking: true })).toBe("locked");
+    expect(toolbarIcon({ kind: "locked", unlocking: false, error: "user_denied" })).toBe("locked");
+  });
+
+  it("shows not paired in every phase of pairing, on both transports", () => {
+    const phases: PairingProgress[] = [
+      { phase: "idle" },
+      { phase: "starting" },
+      { phase: "confirm", code: "123456", matched: false },
+      { phase: "confirm", code: "123456", matched: true },
+      { phase: "failed", error: "user_denied" },
+    ];
+    for (const pairing of phases) {
+      for (const webSocket of [false, true]) {
+        expect(toolbarIcon({ kind: "not_paired", pairing, webSocket }), JSON.stringify(pairing)).toBe("not_paired");
+      }
+    }
   });
 });

@@ -7,6 +7,7 @@ import { defineConfig } from "wxt";
 import { NOTICES_FILE, thirdPartyNotices } from "./scripts/third-party-notices";
 import { WEB_PAGES } from "./src/lib/options/siteAccess";
 import { webSocketCspSource } from "./src/lib/transport/endpoint";
+import { toolbarIconPaths } from "./src/lib/ui/toolbarIcons";
 
 // The add-on ID on Firefox, which is also the origin the app sees.
 const GECKO_ID = "browser@keyguard.dev";
@@ -239,6 +240,10 @@ export default defineConfig({
     },
     action: {
       default_title: "__MSG_browser_extension_name__",
+      // "Off" until the first session's status, so the toolbar never claims
+      // "ready" before the app answers. The store's `icons` stay the logo of
+      // public/icon/.
+      default_icon: toolbarIconPaths("off"),
     },
     ...(browser === "firefox"
       ? {

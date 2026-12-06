@@ -35,7 +35,8 @@ import type { ContentCommand } from "../src/lib/page/messages";
 import { isCancelled } from "../src/lib/protocol/session";
 import { IndexedDbArea } from "../src/lib/storage/indexedDb";
 import type { WebSocketLike } from "../src/lib/transport/webSocket";
-import { needsAttention, statusTitle } from "../src/lib/ui/statusText";
+import { statusTitle, toolbarIcon } from "../src/lib/ui/statusText";
+import { toolbarIconPaths, type ToolbarIcon } from "../src/lib/ui/toolbarIcons";
 import { browserName, extensionOrigin } from "../src/lib/util/browserInfo";
 import { isObject } from "../src/lib/util/json";
 import { WEBAUTHN_PORT } from "../src/lib/webauthn/bridge";
@@ -76,15 +77,20 @@ function post(port: Browser.runtime.Port, message: BackgroundMessage) {
   }
 }
 
-function showStatus(status: ExtensionStatus) {
-  // The badge carries no words: a mark for statuses that need the user, and
-  // the localized status as the button's title. Colors: error and primary of
-  // the light scheme, src/lib/ui/theme.css.
-  void browser.action.setBadgeText({ text: needsAttention(status) ? "!" : "" });
-  void browser.action.setBadgeBackgroundColor({
-    color: status.kind === "pinned_key_mismatch" || status.kind === "unverified_host" ? "#cc0808" : "#006689",
-  });
-  void browser.action.setTitle({ title: statusTitle(status) });
+/** Shows each status on the toolbar button. */
+function createShowStatus(): (status: ExtensionStatus) => void {
+  // The icon this worker set last. A new worker sets its first icon again,
+  // even if the browser still shows it.
+  let shown: ToolbarIcon | null = null;
+  return (status) => {
+    // The icon carries the state; the title is the localized status.
+    const icon = toolbarIcon(status);
+    if (icon !== null && icon !== shown) {
+      shown = icon;
+      void browser.action.setIcon({ path: toolbarIconPaths(icon) });
+    }
+    void browser.action.setTitle({ title: statusTitle(status) });
+  };
 }
 
 function createClipboard(): ClipboardWriter {
@@ -127,6 +133,7 @@ function syncTheme() {
 
 export default defineBackground(() => {
   if (import.meta.env.FIREFOX) syncTheme();
+  const showStatus = createShowStatus();
   const popups = new Set<Browser.runtime.Port>();
   const clipboard = createClipboard();
   const options = new OptionsStore(browser.storage.local);

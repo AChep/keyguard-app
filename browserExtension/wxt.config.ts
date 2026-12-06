@@ -220,6 +220,11 @@ export default defineConfig({
     // Web pages only, as the content scripts: not file: or other schemes.
     host_permissions: [...WEB_PAGES],
     commands: {
+      // Opens the popup, as Bitwarden's key does: a way in from the keyboard
+      // when the browser gives the fill key to something else.
+      _execute_action: {
+        suggested_key: { default: "Ctrl+Shift+Y", mac: "Command+Shift+Y" },
+      },
       "fill-login": {
         suggested_key: { default: "Ctrl+Shift+L", mac: "Command+Shift+L" },
         description: "__MSG_browser_extension_command_fill_login__",

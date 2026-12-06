@@ -247,7 +247,7 @@ export default defineBackground(() => {
     // input: the fill shortcut calls it before anything awaits, or else as a
     // best effort, see PageController.fillCommand.
     openPopup: (windowId) => browser.action.openPopup(windowId === undefined ? undefined : { windowId }),
-    // The card beside the inline menu copies as the popup does: through the background.
+    // The card beside the inline menu, and a login fill's one-time password, copy as the popup does: through the background.
     copyText: (text) => clipboard.write(text),
     // Firefox has no `documentId` in `tabs.sendMessage`, and rejects it.
     documentIds: !import.meta.env.FIREFOX,

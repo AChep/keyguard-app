@@ -38,6 +38,7 @@ import com.artemchep.keyguard.common.usecase.AddUrlBlock
 import com.artemchep.keyguard.common.usecase.BlockedUrlCheck
 import com.artemchep.keyguard.common.usecase.GetAccounts
 import com.artemchep.keyguard.common.usecase.CipherUrlCheck
+import com.artemchep.keyguard.common.usecase.GetAutofillCopyTotp
 import com.artemchep.keyguard.common.usecase.GetAutofillDefaultMatchDetection
 import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.common.usecase.GetLicensePremium
@@ -171,6 +172,8 @@ class BrowserExtensionSessionDependencies(
     val blockedUrlCheck: BlockedUrlCheck,
     val cipherUrlCheck: CipherUrlCheck,
     val getAutofillDefaultMatchDetection: GetAutofillDefaultMatchDetection,
+    /** Whether a login fill also releases the item's current one-time password. */
+    val getAutofillCopyTotp: GetAutofillCopyTotp,
     val getTotpCode: GetTotpCode,
     val addCipherUsedAutofillHistory: AddCipherUsedAutofillHistory,
     /** Orders the logins of a page by their last use on this device. */

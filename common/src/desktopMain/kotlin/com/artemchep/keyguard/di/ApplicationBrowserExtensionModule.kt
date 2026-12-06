@@ -53,6 +53,7 @@ class ApplicationBrowserExtensionModule {
                         blockedUrlCheck = get(),
                         cipherUrlCheck = get(),
                         getAutofillDefaultMatchDetection = get(),
+                        getAutofillCopyTotp = get(),
                         getTotpCode = get(),
                         addCipherUsedAutofillHistory = get(),
                         getCipherLastUsed = get(),

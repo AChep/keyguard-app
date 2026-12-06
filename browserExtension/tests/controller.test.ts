@@ -887,7 +887,7 @@ describe("BackgroundController", () => {
     await expect(context.pages.calls.fill({ tabId: 1, handle: "h1", origin: LOGIN_ORIGIN })).resolves.toBeNull();
     // The content script of the top frame fills, with the tab's URL from the browser.
     expect(app.requests.filter((it) => it.type === "fill")).toMatchObject([
-      { handle: "h1", url: "https://login.example.com/sign-in?next=1" },
+      { handle: "h1", url: "https://login.example.com/sign-in?next=1", totp: true },
     ]);
     expect(context.fills).toEqual([[1, "https://login.example.com", { username: "ann", password: "secret" }]]);
     // The background copies: the popup may close while the app prompts.
@@ -895,6 +895,9 @@ describe("BackgroundController", () => {
       context.controller.calls.copy_password({ tabId: 1, handle: "h1", origin: LOGIN_ORIGIN }),
     ).resolves.toBeNull();
     expect(context.copies).toEqual(["secret"]);
+    // A copy is no login fill: it asks for no one-time password.
+    expect(app.requests.at(-1)).toMatchObject({ type: "fill", handle: "h1" });
+    expect(app.requests.at(-1)).not.toHaveProperty("totp");
     await expect(
       context.controller.calls.copy_totp({ tabId: 1, handle: "h1", origin: LOGIN_ORIGIN }),
     ).rejects.toMatchObject({

@@ -465,7 +465,7 @@ describe("inline menu", () => {
       username: "ann",
       password: "secret-h1",
     });
-    expect(requests.at(-1)).toEqual({ type: "fill", handle: "h1", url: LOGIN_URL });
+    expect(requests.at(-1)).toEqual({ type: "fill", handle: "h1", url: LOGIN_URL, totp: true });
   });
 
   it("asks the app for nothing when the page covers or fades the field or the menu", async () => {
@@ -1801,7 +1801,7 @@ describe("shortcut and popup", () => {
     await command;
     expect(context.requests).toEqual([
       { type: "suggest", url: "https://login.example.com/frame" },
-      { type: "fill", handle: "h3", url: "https://login.example.com/frame" },
+      { type: "fill", handle: "h3", url: "https://login.example.com/frame", totp: true },
     ]);
     expect(context.sent.at(-1)).toEqual({
       tabId: 7,
@@ -2010,7 +2010,7 @@ describe("shortcut and popup", () => {
     const page = menuSetup();
     page.state.suggest = [item("s1", { matched: false }), item("m1")];
     await finish(page.pages.fillCommand(7));
-    expect(page.requests.at(-1)).toEqual({ type: "fill", handle: "m1", url: LOGIN_URL });
+    expect(page.requests.at(-1)).toEqual({ type: "fill", handle: "m1", url: LOGIN_URL, totp: true });
     expect(menuCommands(page)).toEqual([]);
     expect(page.state.popups).toBe(0);
     expect(page.fills().at(-1)).toMatchObject({ message: { target: "page" }, target: { frameId: 0 } });
@@ -2152,7 +2152,7 @@ describe("the popup's fill", () => {
     ];
     await context.fillFromPopup("h1");
     expect(context.requests).toEqual([
-      { type: "fill", handle: "h1", url: SIGN_IN.url, top_origin: "https://login.example.com" },
+      { type: "fill", handle: "h1", url: SIGN_IN.url, top_origin: "https://login.example.com", totp: true },
     ]);
     expect(context.fills()).toEqual([
       {
@@ -2202,7 +2202,7 @@ describe("the popup's fill", () => {
     context.state.forms.push(form(SIGN_IN, 1_000));
     await context.fillFromPopup("h1");
     expect(context.requests).toEqual([
-      { type: "fill", handle: "h1", url: SIGN_IN.url, top_origin: "https://login.example.com" },
+      { type: "fill", handle: "h1", url: SIGN_IN.url, top_origin: "https://login.example.com", totp: true },
     ]);
     expect(context.fills().map((it) => it.target)).toEqual([{ frameId: 4, documentId: "doc-4" }]);
   });
@@ -2219,7 +2219,7 @@ describe("the popup's fill", () => {
     expect(context.requests).toEqual([]);
     // Another page of the same origin is the same.
     await expect(context.pages.calls.fill({ tabId: 7, handle: "h1", origin: LOGIN_ORIGIN })).resolves.toBeNull();
-    expect(context.requests).toEqual([{ type: "fill", handle: "h1", url: LOGIN_URL }]);
+    expect(context.requests).toEqual([{ type: "fill", handle: "h1", url: LOGIN_URL, totp: true }]);
   });
 
   it("asks the app to release nothing when no frame has a form", async () => {
@@ -2235,7 +2235,7 @@ describe("the popup's fill", () => {
     const context = setup();
     context.state.forms = [form(SIGN_IN, 5_000), topForm()];
     await context.fillFromPopup("h1");
-    expect(context.requests).toEqual([{ type: "fill", handle: "h1", url: LOGIN_URL }]);
+    expect(context.requests).toEqual([{ type: "fill", handle: "h1", url: LOGIN_URL, totp: true }]);
     expect(context.fills().map((it) => it.target)).toEqual([{ frameId: 0, documentId: "doc-0" }]);
   });
 
@@ -2245,7 +2245,7 @@ describe("the popup's fill", () => {
     context.state.forms = [topForm(false), form(SIGN_IN, null)];
     await context.fillFromPopup("h1");
     expect(context.requests).toEqual([
-      { type: "fill", handle: "h1", url: SIGN_IN.url, top_origin: "https://login.example.com" },
+      { type: "fill", handle: "h1", url: SIGN_IN.url, top_origin: "https://login.example.com", totp: true },
     ]);
     expect(context.fills().map((it) => it.target)).toEqual([{ frameId: 4, documentId: "doc-4" }]);
   });
@@ -2254,7 +2254,7 @@ describe("the popup's fill", () => {
     const context = setup();
     context.state.forms = [form(SIGN_IN, 5_000, false), topForm(false)];
     await context.fillFromPopup("h1");
-    expect(context.requests).toEqual([{ type: "fill", handle: "h1", url: LOGIN_URL }]);
+    expect(context.requests).toEqual([{ type: "fill", handle: "h1", url: LOGIN_URL, totp: true }]);
     expect(context.fills().map((it) => it.target)).toEqual([{ frameId: 0, documentId: "doc-0" }]);
   });
 });
@@ -2398,6 +2398,16 @@ async function afterUsernameStep(handle = "h2", context = setup(), sender = cont
   return context;
 }
 
+/** A login fill from the menu, the popup and the shortcut, in turn; the menu's port. */
+async function loginFills(context: ReturnType<typeof setup>) {
+  const { port } = await context.openMenu("current-password");
+  port.emit({ kind: "fill", handle: "h1" });
+  await settle();
+  await context.fillFromPopup("h1");
+  await shortcut(context, "current-password", contentSender());
+  return port;
+}
+
 /** Presses the shortcut with focus in a field of [role] in the frame of [sender]; the handle it filled. */
 async function shortcut(context: ReturnType<typeof setup>, role: string | null, sender: MessageSenderLike) {
   const command = context.pages.fillCommand(7);
@@ -2427,7 +2437,7 @@ describe("the next step of a sign-in", () => {
     expect(context.requests.at(-1)).toEqual({ type: "suggest", url: NEXT_URL });
     password.port.emit({ kind: "fill", handle: "h2" });
     await settle();
-    expect(context.requests.at(-1)).toEqual({ type: "fill", handle: "h2", url: NEXT_URL });
+    expect(context.requests.at(-1)).toEqual({ type: "fill", handle: "h2", url: NEXT_URL, totp: true });
   });
 
   it("fills the login filled last with the shortcut on the next page of the site", async () => {
@@ -2435,7 +2445,7 @@ describe("the next step of a sign-in", () => {
     expect(await shortcut(context, "current-password", NEXT)).toBe("h2");
     expect(context.requests.slice(-2)).toEqual([
       { type: "suggest", url: NEXT_URL },
-      { type: "fill", handle: "h2", url: NEXT_URL },
+      { type: "fill", handle: "h2", url: NEXT_URL, totp: true },
     ]);
     expect(context.fills().at(-1)).toMatchObject({
       message: { kind: "fill", target: "focused", password: "secret-h2" },
@@ -2623,7 +2633,7 @@ describe("matched and suggested logins", () => {
     const { port } = await context.openMenu("username");
     port.emit({ kind: "fill", handle: "s1" });
     await settle();
-    expect(context.requests.at(-1)).toEqual({ type: "fill", handle: "s1", url: LOGIN_URL });
+    expect(context.requests.at(-1)).toEqual({ type: "fill", handle: "s1", url: LOGIN_URL, totp: true });
   });
 
   /** The login the shortcut fills on a sign-in step, in a tab that filled none, from [suggest]. */
@@ -2761,8 +2771,8 @@ describe("the password step", () => {
       },
     ]);
     expect(releases(context)).toEqual([
-      { type: "fill", handle: "h1", url: LOGIN_URL },
-      { type: "fill", handle: "h1", url: NEXT_URL },
+      { type: "fill", handle: "h1", url: LOGIN_URL, totp: true },
+      { type: "fill", handle: "h1", url: NEXT_URL, totp: true },
     ]);
     // Fill TOTP follows, for the login filled.
     expect((await context.openMenu("otp", PASSWORD_STEP)).port.lastView()).toMatchObject({ totp: { handle: "h1" } });
@@ -2978,25 +2988,43 @@ describe("the password step", () => {
       }),
     ]);
   });
+
+  it("copies the one-time password after the password too, and nothing when the fill doesn't go", async () => {
+    const context = setup();
+    context.state.app = (request) =>
+      request.type === "fill"
+        ? { username: "ann", password: "secret-h1", totp: request.url === NEXT_URL ? "222222" : "111111" }
+        : undefined;
+    await usernameStep(context);
+    expect(await passwordStep(context)).toHaveLength(1);
+    expect(context.state.copies).toEqual(["111111", "222222"]);
+
+    const left = await usernameStep(setup());
+    left.state.app = (request) => {
+      if (request.type !== "fill") return undefined;
+      // The user leaves the tab while the app asks.
+      left.state.active = false;
+      return { password: "secret-h1", totp: "222222" };
+    };
+    expect(await passwordStep(left)).toEqual([]);
+    expect(releases(left)).toHaveLength(2);
+    expect(left.state.copies).toEqual([]);
+  });
 });
 
 describe("sign in after filling", () => {
   const submitAfterFill = (on: boolean) =>
     new OptionsStore(fakeBrowser.storage.local).setOptions({ submitAfterFill: on });
 
-  /** A login fill from the menu, the popup and the shortcut, in turn; the commands that each sent. */
-  async function loginFills(context: ReturnType<typeof setup>) {
-    const { port } = await context.openMenu("current-password");
-    port.emit({ kind: "fill", handle: "h1" });
-    await settle();
-    await context.fillFromPopup("h1");
-    await shortcut(context, "current-password", contentSender());
+  /** The commands that each fill of [loginFills] sent. */
+  async function fillCommands(context: ReturnType<typeof setup>) {
+    await loginFills(context);
     return context.fills().map((it) => it.message);
   }
 
   it("asks the document to sign in after each login fill, with the option on, in the tab the user is on", async () => {
     await submitAfterFill(true);
-    expect(await loginFills(setup())).toEqual([
+    expect(await fillCommands(setup())).toEqual([
       expect.objectContaining({ kind: "fill", target: "menu", password: "secret-h1", submit: true }),
       expect.objectContaining({ kind: "fill", target: "page", password: "secret-h1", submit: true }),
       expect.objectContaining({ kind: "fill", target: "focused", password: "secret-h1", submit: true }),
@@ -3025,14 +3053,14 @@ describe("sign in after filling", () => {
   });
 
   it("doesn't with the option off, or in a tab in the background", async () => {
-    const off = await loginFills(setup());
+    const off = await fillCommands(setup());
     expect(off).toHaveLength(3);
     for (const message of off) expect(message, (message as { target: string }).target).not.toHaveProperty("submit");
 
     await submitAfterFill(true);
     const context = setup();
     context.state.active = false;
-    const background = await loginFills(context);
+    const background = await fillCommands(context);
     expect(background).toHaveLength(3);
     for (const message of background)
       expect(message, (message as { target: string }).target).not.toHaveProperty("submit");
@@ -3057,6 +3085,77 @@ describe("sign in after filling", () => {
     expect(fills.map((it) => it.kind)).toEqual(["fill", "fill_totp", "fill_totp", "fill_password"]);
     expect(fills[0]).toHaveProperty("submit", true);
     for (const message of fills.slice(1)) expect(message, message.kind).not.toHaveProperty("submit");
+  });
+});
+
+describe("the one-time password after a login fill", () => {
+  /** The app sends the login's code with each release, as with the user's auto-copy on. */
+  function withCode(context = setup()) {
+    context.state.app = (request) =>
+      request.type === "fill"
+        ? { username: "ann", password: `secret-${request.handle as string}`, totp: "492039" }
+        : undefined;
+    return context;
+  }
+
+  it("asks for it with each login fill, and copies it once the document filled", async () => {
+    const context = withCode();
+    await loginFills(context);
+    expect(context.requests.filter((it) => it.type === "fill")).toEqual(
+      Array(3).fill({ type: "fill", handle: "h1", url: LOGIN_URL, totp: true }),
+    );
+    expect(context.fills().map((it) => it.message)).toEqual(
+      Array(3).fill(expect.objectContaining({ kind: "fill", username: "ann", password: "secret-h1" })),
+    );
+    // Never to a document.
+    expect(JSON.stringify(context.sent)).not.toContain("492039");
+    expect(context.state.copies).toEqual(["492039", "492039", "492039"]);
+  });
+
+  it("copies nothing when the app sends no code, or the document didn't fill", async () => {
+    const context = setup();
+    await loginFills(context);
+    expect(context.fills()).toHaveLength(3);
+    expect(context.state.copies).toEqual([]);
+
+    const refused = withCode();
+    refused.state.contentScript = (message) =>
+      message.kind === "guard" ? { ok: true } : { ok: false, reason: "nothing_to_fill" };
+    const { port } = await refused.openMenu("current-password");
+    port.emit({ kind: "fill", handle: "h1" });
+    await settle();
+    expect(port.posted.at(-2)).toEqual({ kind: "error", error: "nothing_to_fill" });
+    expect(refused.state.copies).toEqual([]);
+  });
+
+  it("doesn't hold up the fill, and counts the copy in flight as busy", async () => {
+    const context = withCode();
+    let land!: () => void;
+    context.state.copyGate = new Promise((resolve) => (land = resolve));
+    await context.fillFromPopup("h1");
+    expect(context.fills()).toHaveLength(1);
+    expect(context.state.copies).toEqual([]);
+    expect(context.pages.busy, "a copy in flight").toBe(true);
+    land();
+    await settle();
+    expect(context.state.copies).toEqual(["492039"]);
+    expect(context.pages.busy).toBe(false);
+  });
+
+  it("still fills when the copy fails", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      const context = withCode();
+      context.state.copyError = new Error("The clipboard is unavailable");
+      const port = await loginFills(context);
+      expect(context.fills()).toHaveLength(3);
+      expect(port.posted.filter((it) => it.kind === "error")).toEqual([]);
+      expect(warn).toHaveBeenCalledTimes(3);
+      // The tab remembers the fill: Fill TOTP follows.
+      expect((await context.openMenu("otp")).port.lastView()).toMatchObject({ totp: { handle: "h1" } });
+    } finally {
+      warn.mockRestore();
+    }
   });
 });
 
@@ -3091,7 +3190,7 @@ describe("the top-level site", () => {
     port.emit({ kind: "totp", handle: "h1" });
     await settle();
     expect(context.requests.filter((it) => it.type !== "suggest")).toEqual([
-      { type: "fill", handle: "h1", url: EMBEDDED.url, top_origin: "https://login.example.com" },
+      { type: "fill", handle: "h1", url: EMBEDDED.url, top_origin: "https://login.example.com", totp: true },
       { type: "totp", handle: "h1", url: EMBEDDED.url, top_origin: "https://login.example.com" },
     ]);
 
@@ -3107,8 +3206,8 @@ describe("the top-level site", () => {
     await fromContent(context.pages, { kind: "focus_report", probe, role: "username" }, contentSender(EMBEDDED));
     await shortcut;
     expect(context.requests.filter((it) => it.type === "fill")).toEqual([
-      { type: "fill", handle: "h1", url: sameSite.url, top_origin: "https://login.example.com" },
-      { type: "fill", handle: "h1", url: EMBEDDED.url, top_origin: "https://login.example.com" },
+      { type: "fill", handle: "h1", url: sameSite.url, top_origin: "https://login.example.com", totp: true },
+      { type: "fill", handle: "h1", url: EMBEDDED.url, top_origin: "https://login.example.com", totp: true },
     ]);
   });
 
@@ -3127,6 +3226,7 @@ describe("the top-level site", () => {
         type: "fill",
         handle: "h1",
         url: LOGIN_URL,
+        totp: true,
       });
     }
   });
@@ -3146,14 +3246,15 @@ describe("the top-level site", () => {
       await context.fillFromPopup("h1");
       const top = sender.url === EMBEDDED.url ? { top_origin: "https://login.example.com" } : {};
       expect(context.requests.filter((it) => it.type !== "suggest")).toEqual([
-        { type: "fill", handle: "h1", url: sender.url, ...top },
+        { type: "fill", handle: "h1", url: sender.url, ...top, totp: true },
         { type: "totp", handle: "h1", url: sender.url, ...top },
-        { type: "fill", handle: "h1", url: sender.url, ...top },
+        { type: "fill", handle: "h1", url: sender.url, ...top, totp: true },
         {
           type: "fill",
           handle: "h1",
           url: "https://idmsa.example.com/signin",
           top_origin: "https://login.example.com",
+          totp: true,
         },
       ]);
       expect(topProbes(context)).toEqual([]);
@@ -3204,10 +3305,10 @@ describe("the top-level site", () => {
       await context.fillFromPopup("h1");
       const top = "https://attacker.example";
       expect(context.requests.filter((it) => it.type !== "suggest")).toEqual([
-        { type: "fill", handle: "h1", url: BANK.url, top_origin: top },
+        { type: "fill", handle: "h1", url: BANK.url, top_origin: top, totp: true },
         { type: "totp", handle: "h1", url: BANK.url, top_origin: top },
-        { type: "fill", handle: "h1", url: BANK.url, top_origin: top },
-        { type: "fill", handle: "h1", url: SIGN_IN.url, top_origin: top },
+        { type: "fill", handle: "h1", url: BANK.url, top_origin: top, totp: true },
+        { type: "fill", handle: "h1", url: SIGN_IN.url, top_origin: top, totp: true },
       ]);
       // Once per release, to the tab's top frame, whatever its document.
       expect(topProbes(context).map((it) => [it.tabId, it.target])).toEqual(Array(4).fill([7, { frameId: 0 }]));
@@ -3270,6 +3371,7 @@ describe("the top-level site", () => {
         handle: "h1",
         url: BANK.url,
         top_origin: "https://attacker.example",
+        totp: true,
       });
     });
 
@@ -3285,8 +3387,8 @@ describe("the top-level site", () => {
           context.requests.filter((it) => it.type === "fill"),
           JSON.stringify(tab),
         ).toEqual([
-          { type: "fill", handle: "h1", url: "https://attacker.example/" },
-          { type: "fill", handle: "h1", url: "https://attacker.example/" },
+          { type: "fill", handle: "h1", url: "https://attacker.example/", totp: true },
+          { type: "fill", handle: "h1", url: "https://attacker.example/", totp: true },
         ]);
         expect(topProbes(context)).toEqual([]);
       }

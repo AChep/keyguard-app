@@ -3,6 +3,7 @@
 package com.artemchep.keyguard.common.service.browser
 
 import arrow.core.Either
+import arrow.core.left
 import arrow.core.right
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
@@ -56,6 +57,7 @@ import com.artemchep.keyguard.common.usecase.AddCredentialCipher
 import com.artemchep.keyguard.common.usecase.AddUriCipher
 import com.artemchep.keyguard.common.usecase.AddUrlBlock
 import com.artemchep.keyguard.common.usecase.CipherUrlCheck
+import com.artemchep.keyguard.common.usecase.GetAutofillCopyTotp
 import com.artemchep.keyguard.common.usecase.GetAutofillDefaultMatchDetection
 import com.artemchep.keyguard.common.usecase.GetBrowserExtensionEnabled
 import com.artemchep.keyguard.common.usecase.GetBrowserExtensionRemovedConnectors
@@ -214,8 +216,15 @@ internal class BrowserFixture(
     @Volatile
     var addUrlBlockFails = false
 
+    /** Fails the generation of each one-time password. */
+    @Volatile
+    var totpCodeFails = false
+
     /** Whether the user may write to the vault. */
     val canWrite = MutableStateFlow(true)
+
+    /** Whether the user turned on auto-copy of one-time passwords. */
+    val copyTotp = MutableStateFlow(true)
 
     /** The collections of the accounts. */
     val collections = MutableStateFlow<List<DCollection>>(emptyList())
@@ -318,16 +327,23 @@ internal class BrowserFixture(
         blockedUrlCheck = BlockedUrlCheckImpl(cipherUrlCheck),
         cipherUrlCheck = cipherUrlCheck,
         getAutofillDefaultMatchDetection = defaultMatchDetection,
+        getAutofillCopyTotp = object : GetAutofillCopyTotp {
+            override fun invoke(): Flow<Boolean> = copyTotp
+        },
         getTotpCode = object : GetTotpCode {
             override fun invoke(token: TotpToken): Flow<Either<Throwable, TotpCode>> = flowOf(
-                TotpCode(
-                    code = "123456",
-                    counter = TotpCode.TimeBasedCounter(
-                        timestamp = Clock.System.now(),
-                        expiration = Clock.System.now() + 20.seconds,
-                        duration = 30.seconds,
-                    ),
-                ).right(),
+                if (totpCodeFails) {
+                    IllegalStateException("The code can't be generated").left()
+                } else {
+                    TotpCode(
+                        code = "123456",
+                        counter = TotpCode.TimeBasedCounter(
+                            timestamp = Clock.System.now(),
+                            expiration = Clock.System.now() + 20.seconds,
+                            duration = 30.seconds,
+                        ),
+                    ).right()
+                },
             )
         },
         addCipherUsedAutofillHistory = object : AddCipherUsedAutofillHistory {

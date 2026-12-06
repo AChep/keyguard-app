@@ -51,7 +51,7 @@ These options are in **Settings > Autofill**.
 | **Inline suggestions** | Shows suggestions in compatible keyboards | On | Android 11 and later |
 | **Manual selection** | Adds an option to search the vault next to the suggested items | On | Android |
 | **Respect Autofill disabled flag** | Skips browser fields that have autofill turned off | Off | Android |
-| **Auto-copy one-time passwords** | Copies the item's one-time password after you fill a login | On | Android |
+| **Auto-copy one-time passwords** | Copies the item's one-time password after you fill a login | On | Android, Linux, macOS, Windows |
 | **Ask to save data** | Offers to update your vault after you fill in a form | On | Android |
 | **Auto-save app or website info** | Adds the app or website to the item you fill | Off | Android |
 | **Block autofill** | Turns off autofill for the URIs you list. See [Blocked URIs](/docs/blocked-uris/). | None blocked | Android, Linux, macOS, Windows |

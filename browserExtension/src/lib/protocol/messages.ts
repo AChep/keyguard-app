@@ -205,13 +205,20 @@ export interface HandleRequest extends FramePage {
   handle: string;
 }
 
+export interface FillRequest extends HandleRequest {
+  /** `true` asks for the item's current one-time password too, see [FillResponse.totp]. */
+  totp?: boolean;
+}
+
 export interface FillResponse {
   username?: string;
   password?: string;
+  /** The item's current one-time password, for a [FillRequest.totp]. */
+  totp?: string;
 }
 
-/** The values of a `fill` response, without the response's `id` and `ok`. */
-export function fillValues(response: FillResponse): FillResponse {
+/** The values a document fills of a `fill` response: not the response's `id`, `ok` or `totp`. */
+export function fillValues(response: FillResponse): Pick<FillResponse, "username" | "password"> {
   return {
     ...(response.username !== undefined ? { username: response.username } : {}),
     ...(response.password !== undefined ? { password: response.password } : {}),
@@ -271,7 +278,7 @@ export interface Requests {
   unlock: [Record<string, never>, VaultResponse];
   suggest: [SuggestRequest, SuggestResponse];
   search: [SearchRequest, SearchResponse];
-  fill: [HandleRequest, FillResponse];
+  fill: [FillRequest, FillResponse];
   totp: [HandleRequest, TotpResponse];
   generate: [GenerateRequest, GenerateResponse];
   save: [SaveRequest, Record<string, never>];
@@ -348,7 +355,7 @@ const RESPONSE_SHAPES: { [T in RequestType]: Check } = {
   unlock: shape({ vault: isString }),
   suggest: shape({ blocked: isBoolean, save_blocked: isBoolean, truncated: isBoolean, items: arrayOf(isItem) }),
   search: shape({ blocked: isBoolean, truncated: isBoolean, items: arrayOf(isSearchItem) }),
-  fill: shape({ username: optional(isString), password: optional(isString) }),
+  fill: shape({ username: optional(isString), password: optional(isString), totp: optional(isString) }),
   totp: shape({ code: isString }),
   generate: shape({ password: isString }),
   save: shape({}),

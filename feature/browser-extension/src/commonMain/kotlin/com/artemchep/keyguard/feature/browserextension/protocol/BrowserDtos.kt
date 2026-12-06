@@ -178,12 +178,23 @@ data class HandleRequest(
     /** As for [SuggestRequest.privateWindow]. */
     @SerialName("private_window")
     val privateWindow: Boolean? = null,
+    /**
+     * `fill` only: `true` asks for the item's current one-time password too,
+     * see [FillResponse.totp]. The `totp` request ignores it.
+     */
+    val totp: Boolean? = null,
 )
 
 @Serializable
 data class FillResponse(
     val username: String? = null,
     val password: String? = null,
+    /**
+     * The item's current one-time password, when the request asks for it, see
+     * [HandleRequest.totp], the item has a time-based one-time password and
+     * the user turned on auto-copy of one-time passwords; absent otherwise.
+     */
+    val totp: String? = null,
 )
 
 @Serializable

@@ -99,6 +99,12 @@ private fun desktopAutofillItems(
         ),
     ),
     SettingPaneItem.Group(
+        key = "totp",
+        list = persistentListOf(
+            SettingPaneItem.Item(Setting.AUTOFILL_COPY_TOTP),
+        ),
+    ),
+    SettingPaneItem.Group(
         key = "other",
         list = persistentListOf(
             SettingPaneItem.Item(Setting.AUTOFILL_BLOCK_URI),

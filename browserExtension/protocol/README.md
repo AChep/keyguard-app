@@ -633,6 +633,7 @@ Gate: approval.
 | `url`            | string   | The URL to fill, from the sender. It must be on the same [site](#pages-and-sites) as the URL of the request that issued the handle, and not be [blocked](#blocked-uris); otherwise `not_allowed`.                                                                                                                                                                                                                                                           |
 | `top_origin`     | string?  | The origin of the tab's top frame, such as `https://example.com`, when the frame of `url` has another origin. The background takes it from the browser, never from page content: from the tab's URL or, when that isn't `http` or `https`, from the sender of a message of the top frame's content script, as for an `about:blank` popup. It sends no `fill` or `totp` when neither tells. Anything but an `http` or `https` origin gets `invalid_request`. |
 | `private_window` | boolean? | `true` for a page of a [private window](#private-windows).                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `totp`           | boolean? | `fill` only: `true` asks for the item's current one-time password too, see the `fill` response. The `totp` request ignores it.                                                                                                                                                                                                                                                                                                                              |
 
 A frame of another site, whose `top_origin` isn't on the site of `url`:
 
@@ -657,10 +658,11 @@ A handle that isn't matched, see [Handles](#7-handles):
 
 `fill` response, with each field absent when empty:
 
-| Field      | Type    |
-| ---------- | ------- |
-| `username` | string? |
-| `password` | string? |
+| Field      | Type    |                                                                                                                                                                                                                |
+| ---------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `username` | string? |                                                                                                                                                                                                                |
+| `password` | string? |                                                                                                                                                                                                                |
+| `totp`     | string? | The item's current one-time password, when the request has `totp: true`, the item has a TOTP and the user turned on **Auto-copy one-time passwords**. The extension copies it to the clipboard after the fill. |
 
 `totp` response: `code`, string.
 

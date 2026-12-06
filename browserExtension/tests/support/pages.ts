@@ -234,6 +234,10 @@ export function setup(options: { documentIds?: boolean; status?: ExtensionStatus
     tabLookup: null as (() => Promise<void>) | null,
     /** What the background wrote to the clipboard, see PageDeps.copyText. */
     copies: [] as string[],
+    /** What a clipboard write throws, as when the clipboard is unavailable. */
+    copyError: null as Error | null,
+    /** What a clipboard write waits for before it lands. */
+    copyGate: null as Promise<void> | null,
   };
 
   const app: AppAccess = {
@@ -334,7 +338,11 @@ export function setup(options: { documentIds?: boolean; status?: ExtensionStatus
       state.popups++;
       state.popupWindow = windowId;
     },
-    copyText: async (text) => void state.copies.push(text),
+    copyText: async (text) => {
+      if (state.copyGate !== null) await state.copyGate;
+      if (state.copyError !== null) throw state.copyError;
+      state.copies.push(text);
+    },
     documentIds: options.documentIds ?? true,
     now: () => clock,
     randomToken: () => (++tokens).toString(16).padStart(32, "0"),

@@ -18,9 +18,10 @@
 //   password step of a sign-in one of those started, see
 //   [PageController.passwordStep]. Save and Never of the save bar, and the
 //   copies of the card beside the menu, take the same checks.
-// - The card's copies go to the clipboard from here ([PageDeps.copyText]):
-//   neither the card's page nor the content script gets the value. A linked
-//   URI, which the card shows, goes the same way, after the same checks.
+// - The card's copies, and a login fill's one-time password, go to the
+//   clipboard from here ([PageDeps.copyText]): neither the card's page nor
+//   the content script gets the value. A linked URI, which the card shows,
+//   goes the same way, after the same checks.
 // - What the background remembers of a page, as the login filled last on a
 //   tab, is kept by the page's exact origin.
 // - A request for a page in a private window says so (`private_window`): the
@@ -178,7 +179,7 @@ export interface PageDeps {
    * it before anything awaits, or else as a best effort.
    */
   openPopup(windowId?: number): Promise<void>;
-  /** Writes [text] to the clipboard, for a copy of the card beside the menu, see ./clipboard.ts. */
+  /** Writes [text] to the clipboard, for a copy of the card beside the menu or a login fill's one-time password, see ./clipboard.ts. */
   copyText(text: string): Promise<void>;
   /** Whether `tabs.sendMessage` takes a `documentId`: Chromium does, Firefox doesn't. */
   documentIds: boolean;
@@ -445,6 +446,8 @@ export class PageController {
   private searching: AbortController | null = null;
   /** The last [PendingSave.offer]. */
   private offers = 0;
+  /** The copies of [copyTotp] in flight, which a reload would cut. */
+  private copying = 0;
   private readonly now: () => number;
   private readonly randomToken: () => string;
   /** The cards beside the menus. */
@@ -511,12 +514,13 @@ export class PageController {
   /**
    * Whether the user is in the middle of something here, which a reload of
    * the extension would cut: an inline menu or a save bar open or about to
-   * bind, a save offered, a probe, or a fill or list of the shortcut or the
-   * popup.
+   * bind, a save offered, a probe, a fill or list of the shortcut or the
+   * popup, or the copy of a one-time password after a fill.
    */
   get busy(): boolean {
     const now = this.now();
     return (
+      this.copying > 0 ||
       this.menus.size > 0 ||
       this.saveBars.size > 0 ||
       this.saves.size > 0 ||
@@ -1249,8 +1253,9 @@ export class PageController {
   /**
    * A login fill into [frame]: the app releases [handle] for the frame's page
    * (see [pageOf], which may refuse first), its document gets the values, and
-   * the tab remembers the fill, with [item] for "Fill TOTP". See
-   * [submitsAfterFill] for the sign-in that may follow.
+   * the tab remembers the fill, with [item] for "Fill TOTP". Then the
+   * one-time password, if the app sent it, goes to the clipboard, see
+   * [copyTotp]. See [submitsAfterFill] for the sign-in that may follow.
    */
   private async fillLogin(
     frame: FrameRef,
@@ -1259,14 +1264,40 @@ export class PageController {
     target: FillTarget,
     signal?: AbortSignal,
   ) {
-    const page = await this.pageOf(frame);
-    const values = fillValues(await this.deps.app.request("fill", { handle, ...page }, signal));
+    const response = await this.releaseLogin(frame, handle, signal);
+    const values = fillValues(response);
     const submit = await this.submitsAfterFill(frame);
     const usernameAlone = await this.fill(frame, { kind: "fill", target, ...values, ...(submit ? { submit } : {}) });
     // The username alone of a login with a password, in the top frame, as on a username-first step.
     const passwordStep =
       frame.frameId === 0 && values.password !== undefined && usernameAlone ? (values.username ?? null) : null;
     this.rememberFill(frame, handle, item, passwordStep);
+    void this.copyTotp(response.totp);
+  }
+
+  /**
+   * The app's release of [handle] for a login fill of [frame] (see [pageOf]),
+   * with the item's one-time password for [copyTotp].
+   */
+  private async releaseLogin(frame: FrameRef, handle: string, signal?: AbortSignal) {
+    return this.deps.app.request("fill", { handle, ...(await this.pageOf(frame)), totp: true }, signal);
+  }
+
+  /**
+   * Copies [totp], the one-time password of a login fill's response, once
+   * the document filled: the app sends it when the user wants it copied. The
+   * fill doesn't wait for it, and a failed copy doesn't fail the fill.
+   */
+  private async copyTotp(totp: string | undefined) {
+    if (totp === undefined) return;
+    this.copying++;
+    try {
+      await this.deps.copyText(totp);
+    } catch (error) {
+      console.warn("Keyguard: the one-time password's copy failed", error);
+    } finally {
+      this.copying--;
+    }
   }
 
   /**
@@ -1624,11 +1655,11 @@ export class PageController {
   /**
    * The fill of the password step [token] of [frame] with the password of
    * [memory]'s login, as for [fillLogin]: the document fills the field it
-   * reported, if [stepHolds] once the app released the password.
+   * reported, if [stepHolds] once the app released the password, and the
+   * one-time password goes to the clipboard.
    */
   private async fillStep(frame: FrameRef, memory: FillMemory, token: string, signal: AbortSignal) {
-    const page = await this.pageOf(frame);
-    const { password } = await this.deps.app.request("fill", { handle: memory.handle, ...page }, signal);
+    const { password, totp } = await this.releaseLogin(frame, memory.handle, signal);
     const submit = await this.submitsAfterFill(frame);
     if (!(await this.stepHolds(frame, memory))) return;
     await this.fill(frame, {
@@ -1639,6 +1670,7 @@ export class PageController {
       ...(submit ? { submit } : {}),
     });
     this.rememberFill(frame, memory.handle, memory.totp ?? undefined, null);
+    void this.copyTotp(totp);
   }
 
   /**

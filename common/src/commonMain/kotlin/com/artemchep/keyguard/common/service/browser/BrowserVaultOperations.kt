@@ -288,14 +288,25 @@ internal class BrowserVaultOperations(
         )
     }
 
-    /** The username and the password of the item of the handle, once the user approves. */
+    /**
+     * The username and the password of the item of the handle, once the user
+     * approves. Also its current one-time password, if the request asks for
+     * it and the user turned on auto-copy of one-time passwords.
+     */
     suspend fun fill(request: HandleRequest): BrowserReply =
-        release(request, CliAgentUsageHistoryRequestType.BROWSER_FILL, BrowserOperation::Fill) { _, cipher ->
+        release(request, CliAgentUsageHistoryRequestType.BROWSER_FILL, BrowserOperation::Fill) { dependencies, cipher ->
             val login = cipher.login
+            // A code that can't be generated is left out: it never fails the fill.
+            val totp = if (request.totp == true && dependencies.getAutofillCopyTotp().first()) {
+                currentTotpCode(dependencies, cipher)
+            } else {
+                null
+            }
             browserOk(
                 FillResponse(
                     username = login?.username?.takeIf { it.isNotEmpty() },
                     password = login?.password?.takeIf { it.isNotEmpty() },
+                    totp = totp,
                 ),
             )
         }
@@ -303,14 +314,22 @@ internal class BrowserVaultOperations(
     /** The current one-time password of the item of the handle, once the user approves. */
     suspend fun totp(request: HandleRequest): BrowserReply =
         release(request, CliAgentUsageHistoryRequestType.BROWSER_TOTP, BrowserOperation::Totp) { dependencies, cipher ->
-            val token = cipher.totpToken()
+            val code = currentTotpCode(dependencies, cipher)
                 ?: return@release BrowserReply.Error(BrowserError.INVALID_REQUEST)
-            val code = dependencies.getTotpCode(token)
-                .first()
-                .getOrNull()
-                ?: return@release BrowserReply.Error(BrowserError.INVALID_REQUEST)
-            browserOk(TotpResponse(code = code.code))
+            browserOk(TotpResponse(code = code))
         }
+
+    /** The current time-based one-time password of [cipher], or `null` if it has none or it can't be generated. */
+    private suspend fun currentTotpCode(
+        dependencies: BrowserExtensionSessionDependencies,
+        cipher: DSecret,
+    ): String? {
+        val token = cipher.totpToken() ?: return null
+        return dependencies.getTotpCode(token)
+            .first()
+            .getOrNull()
+            ?.code
+    }
 
     /** A new password with the user's generator settings. Works while the vault is locked. */
     suspend fun generate(request: GenerateRequest): BrowserReply {

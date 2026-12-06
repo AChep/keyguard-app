@@ -193,8 +193,12 @@ export class FakeApp {
       this.vault = "unlocked";
       return { vault: this.vault };
     }
-    // The fixture's response, whatever the request names.
-    return Object.hasOwn(exchanges, type) ? responseFields(type) : { error: "not_supported" };
+    // The fixture's response, whatever the request names. A `fill` has its
+    // one-time password only when it asks for it, as the app's does.
+    if (!Object.hasOwn(exchanges, type)) return { error: "not_supported" };
+    const fields = responseFields(type);
+    if (type === "fill" && request.totp !== true) delete fields.totp;
+    return fields;
   }
 
   private pairCommit(request: JsonObject): Reply {

@@ -160,18 +160,12 @@ internal class KeyguardPeerSession(
         updates: Flow<LocalEnvelope>,
     ): CloseReason? = try {
         coroutineScope {
-            var started = false
-            step {
+            val hello = step {
                 local = initial
-                // A session closed before it ran says nothing, and does nothing more.
-                if (ended.isCompleted) {
-                    emptyList()
-                } else {
-                    started = true
-                    machine.start(clock(), initial)
-                }
+                machine.start(clock(), initial)
             }
-            if (!started) return@coroutineScope ended.await()
+            // A session closed before it ran says nothing, and runs nothing.
+            if (hello.isEmpty()) return@coroutineScope ended.await()
             val writer = launch { write() }
             val reader = launch { read() }
             launch { tick() }
@@ -252,18 +246,13 @@ internal class KeyguardPeerSession(
      * [run] returns soon after. Ends a session that did not start yet at once.
      */
     suspend fun close(reason: CloseReason = CloseReason.LOCAL_CLOSED) {
-        mutex.withLock {
-            handle(machine.close(reason))
-            updateProgress()
-            // Under the lock of the steps, so a session that did not start yet never does: it
-            // would say HELLO after it ended, see run.
-            ended.complete(reason)
-        }
+        step { machine.close(reason) }
     }
 
-    private suspend fun step(block: () -> List<SessionEffect>) {
-        mutex.withLock {
-            handle(block())
+    /** Runs [block] on the state machine under [mutex], carries out what it returns, and returns that. */
+    private suspend fun step(block: () -> List<SessionEffect>): List<SessionEffect> = mutex.withLock {
+        block().also { effects ->
+            handle(effects)
             updateProgress()
         }
     }

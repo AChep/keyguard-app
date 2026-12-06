@@ -35,6 +35,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -205,6 +206,31 @@ class SyncSessionStateMachineTest {
         val effects = machine.onFrame(FrameCodec.encode(unpadded))
         assertEquals(SessionEffect.Close(CloseReason.PROTOCOL_ERROR), effects.last())
         assertTrue(machine.isClosed)
+    }
+
+    @Test
+    fun `a session closed before it starts ends at once and starts no more`() {
+        val group = TestGroup(crypto, size = 2, random = random)
+        val machine = machine(group)
+        // Not even a BYE: the peer heard nothing of the session.
+        assertEquals(listOf<SessionEffect>(SessionEffect.Close(CloseReason.LOCAL_CLOSED)), machine.close())
+        assertTrue(machine.isClosed)
+        assertEquals(emptyList(), machine.start(BASE_TIME, founderEnvelope(group)))
+        assertEquals(emptyList(), machine.close(CloseReason.TIMEOUT))
+        assertEquals(emptyList(), deliver(machine, FrameType.HELLO, hello(group)))
+        assertEquals(emptyList(), machine.onTick(BASE_TIME + 60_000))
+        assertFalse(machine.isEstablished)
+        // It was started once all the same.
+        assertFailsWith<IllegalStateException> { machine.start(BASE_TIME, founderEnvelope(group)) }
+    }
+
+    @Test
+    fun `a session starts only once also after it closed`() {
+        val group = TestGroup(crypto, size = 2, random = random)
+        val machine = machine(group)
+        machine.start(BASE_TIME, founderEnvelope(group))
+        machine.close()
+        assertFailsWith<IllegalStateException> { machine.start(BASE_TIME, founderEnvelope(group)) }
     }
 
     @Test

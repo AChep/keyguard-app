@@ -482,6 +482,12 @@ val watchtowerBenchmarkProperties = listOf(
     "keyguard.watchtower.benchmark.measurement-iterations",
 )
 
+tasks.named<Test>("desktopTest") {
+    val stress = providers.environmentVariable("KEYGUARD_WATCHTOWER_STRESS").getOrElse("0")
+    inputs.property("KEYGUARD_WATCHTOWER_STRESS", stress)
+    environment("KEYGUARD_WATCHTOWER_STRESS", stress)
+}
+
 registerJvmBenchmark(
     "watchtowerBenchmark",
     "Benchmarks every Watchtower check on the JVM.",

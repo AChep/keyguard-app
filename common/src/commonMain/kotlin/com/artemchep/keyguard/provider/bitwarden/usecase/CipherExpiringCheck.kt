@@ -2,6 +2,7 @@ package com.artemchep.keyguard.provider.bitwarden.usecase
 
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.usecase.CipherExpiringCheck
+import com.artemchep.keyguard.common.usecase.expirationField
 import com.artemchep.keyguard.common.util.toIsoLocalDateOrNull
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
@@ -20,30 +21,22 @@ class CipherExpiringCheckImpl : CipherExpiringCheck {
     override fun invoke(secret: DSecret, now: Instant): Instant? {
         val soon = now
             .plus(3, DateTimeUnit.MONTH, timeZone)
-        return when (secret.type) {
-            DSecret.Type.Login -> null
-            DSecret.Type.Card -> expiringCard(secret, soon)
-            DSecret.Type.Identity -> null
-            DSecret.Type.SecureNote -> null
-            DSecret.Type.SshKey -> null
-            DSecret.Type.BankAccount -> null
-            DSecret.Type.DriversLicense -> expiringIsoDate(secret.driversLicense?.expirationDate, soon)
-            DSecret.Type.Passport -> expiringIsoDate(secret.passport?.expirationDate, soon)
-            DSecret.Type.GpgKey -> null
-            DSecret.Type.Environment -> null
-            DSecret.Type.None -> null
+        val expirationField = secret.expirationField ?: return null
+        return if (secret.type == DSecret.Type.Card) {
+            expiringCard(secret.card?.expMonth, expirationField, soon)
+        } else {
+            expiringIsoDate(expirationField, soon)
         }
     }
 
-    private fun expiringCard(secret: DSecret, now: Instant): Instant? {
+    private fun expiringCard(expMonth: String?, expYear: String, now: Instant): Instant? {
         val cardDate = kotlin.runCatching {
-            val card = secret.card ?: return null
-            val month = card.expMonth
+            val month = expMonth
                 ?.trim()
                 ?.toIntOrNull()
-            val year = card.expYear
-                ?.trim()
-                ?.toIntOrNull()
+            val year = expYear
+                .trim()
+                .toIntOrNull()
             // If the year is unknown then there's no way
             // we know when the card is expiring.
                 ?: return null
@@ -66,11 +59,11 @@ class CipherExpiringCheckImpl : CipherExpiringCheck {
      * The end of the [expirationDate] of a document, such as a driver's
      * license or a passport, or `null` if that is after [now].
      */
-    private fun expiringIsoDate(expirationDate: String?, now: Instant): Instant? {
+    private fun expiringIsoDate(expirationDate: String, now: Instant): Instant? {
         // Bitwarden writes the date as YYYY-MM-DD; a document with a date in
         // any other format is reported as not expiring.
         val date = expirationDate
-            ?.toIsoLocalDateOrNull()
+            .toIsoLocalDateOrNull()
             ?: return null
         val expirationInstant = date
             // The expiration date is inclusive, so the document expires

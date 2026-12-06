@@ -22,19 +22,21 @@ upsert {
   SET
     value = :value,
     threat = :threat,
-    reportedAt = :reportedAt,
+    reportedAt = CASE
+      WHEN value IS NOT :value OR threat != :threat THEN :reportedAt
+      ELSE reportedAt
+    END,
     version = :version,
     cipherDataRevCounter = :cipherDataRevCounter,
     read = CASE
-      WHEN value != :value OR threat != :threat THEN 0
+      WHEN value IS NOT :value OR threat != :threat THEN 0
       ELSE read
     END
   WHERE
     (
-      value != :value OR
+      value IS NOT :value OR
       version != :version OR
       threat != :threat OR
-      reportedAt != :reportedAt OR
       cipherDataRevCounter != :cipherDataRevCounter
     ) AND
     cipherId = :cipherId AND
@@ -63,6 +65,28 @@ upsert {
     c.cipherId = :cipherId AND
     c.dataRevCounter = :cipherDataRevCounter;
 }
+
+getScanRows:
+SELECT cipherId, type, version, cipherDataRevCounter, threat
+FROM watchtowerThreat
+WHERE cipherId IN :cipherIds AND type IN :types;
+
+getAlertsByType:
+SELECT cipherId, value AS alertValue, version, cipherDataRevCounter
+FROM watchtowerThreat
+WHERE type = :type AND threat > 0;
+
+deleteAlertsByType:
+DELETE FROM watchtowerThreat
+WHERE type = :type AND threat > 0 AND cipherId IN :cipherIds;
+
+clearInapplicable:
+DELETE FROM watchtowerThreat
+WHERE cipherId = :cipherId AND type = :type AND threat > 0
+AND EXISTS (
+  SELECT 1 FROM cipher c
+  WHERE c.cipherId = :cipherId AND c.dataRevCounter = :cipherDataRevCounter
+);
 
 markAllAsNotRead {
   UPDATE watchtowerThreat
@@ -105,35 +129,6 @@ LEFT JOIN cipher ON cipher.cipherId = watchtowerThreat.cipherId
 WHERE
   watchtowerThreat.threat > 0
 ORDER BY watchtowerThreat.reportedAt DESC;
-
-getPendingCipherKeys:
-SELECT
-  c.cipherId,
-  c.dataRevCounter
-FROM
-  cipher c
-LEFT JOIN watchtowerThreat t ON
-  c.cipherId = t.cipherId AND
-  t.type = :type AND
-  t.version = :version
-WHERE
-  t.cipherId IS NULL OR
-  c.dataRevCounter != t.cipherDataRevCounter
-ORDER BY c.cipherId
-LIMIT :limit;
-
-hasPendingCiphers:
-SELECT EXISTS (
-  SELECT 1
-  FROM cipher c
-  LEFT JOIN watchtowerThreat t ON
-    c.cipherId = t.cipherId AND
-    t.type = :type AND
-    t.version = :version
-  WHERE
-    t.cipherId IS NULL OR
-    c.dataRevCounter != t.cipherDataRevCounter
-) AS hasPending;
 
 deleteAll:
 DELETE FROM watchtowerThreat;

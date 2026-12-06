@@ -5,6 +5,7 @@ import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.DWatchtowerAlertType
 import com.artemchep.keyguard.common.model.GpgKeyserverVerificationStatus
 import com.artemchep.keyguard.common.model.ignores
+import com.artemchep.keyguard.common.model.isWatchtowerEligible
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpPublicKey
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyInfo
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParseError
@@ -57,6 +58,9 @@ class WatchtowerGpgKeyUnusable internal constructor(
     override val type: Long
         get() = DWatchtowerAlertType.GPG_KEY_UNUSABLE.value
 
+    override fun appliesTo(cipher: DSecret): Boolean =
+        cipher.isGpgWatchtowerTarget(DWatchtowerAlertType.GPG_KEY_UNUSABLE)
+
     override fun version(): Flow<String> = gpgWatchtowerDailyVersion(GPG_KEYS_VERSION)
 
     override suspend fun process(
@@ -85,6 +89,9 @@ class WatchtowerWeakGpgKey internal constructor(
 ) : WatchtowerClientTyped {
     override val type: Long
         get() = DWatchtowerAlertType.WEAK_GPG_KEY.value
+
+    override fun appliesTo(cipher: DSecret): Boolean =
+        cipher.isGpgWatchtowerTarget(DWatchtowerAlertType.WEAK_GPG_KEY)
 
     // Weakness can be expiry-driven, so re-evaluate daily like the sibling
     // WatchtowerGpgKeyUnusable rather than emitting a single static version.
@@ -121,6 +128,9 @@ class WatchtowerGpgKeyPublishing internal constructor(
 ) : WatchtowerClientTyped {
     override val type: Long
         get() = DWatchtowerAlertType.GPG_KEY_PUBLISHING.value
+
+    override fun appliesTo(cipher: DSecret): Boolean =
+        cipher.isGpgWatchtowerTarget(DWatchtowerAlertType.GPG_KEY_PUBLISHING)
 
     // Resolve with the entire vault, not the current processing batch: a designated
     // revoker can be a different cipher, including a cipher with private material.
@@ -443,6 +453,9 @@ private fun gpgKeyPublishingIssue(
         "stale".takeIf { ageSeconds == null || ageSeconds >= GPG_KEYSERVER_STALE_DAYS * SECONDS_IN_DAY }
     }
 }
+
+private fun DSecret.isGpgWatchtowerTarget(type: DWatchtowerAlertType): Boolean =
+    isWatchtowerEligible && !ignores(type) && isGpgWatchtowerTarget()
 
 internal fun DSecret.isGpgWatchtowerTarget(): Boolean =
     type == DSecret.Type.GpgKey ||

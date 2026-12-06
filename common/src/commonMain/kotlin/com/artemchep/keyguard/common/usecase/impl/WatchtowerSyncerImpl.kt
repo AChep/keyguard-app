@@ -1,8 +1,6 @@
 package com.artemchep.keyguard.common.usecase.impl
 
 import app.cash.sqldelight.coroutines.asFlow
-import app.cash.sqldelight.coroutines.mapToList
-import app.cash.sqldelight.coroutines.mapToOne
 import arrow.core.getOrElse
 import com.artemchep.keyguard.build.FileHashes
 import com.artemchep.keyguard.common.io.attempt
@@ -12,7 +10,6 @@ import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.io.map
 import com.artemchep.keyguard.common.io.measure
 import com.artemchep.keyguard.common.io.throwIfFatalOrCancellation
-import com.artemchep.keyguard.common.model.AccountTask
 import com.artemchep.keyguard.common.model.CheckPasswordSetLeakRequest
 import com.artemchep.keyguard.common.model.DNotification
 import com.artemchep.keyguard.common.model.DNotificationChannel
@@ -28,8 +25,6 @@ import com.artemchep.keyguard.common.model.PasswordStrength
 import com.artemchep.keyguard.common.model.ignores
 import com.artemchep.keyguard.common.model.isWatchtowerEligible
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
-import com.artemchep.keyguard.common.service.database.DatabaseDispatcher
-import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.service.logging.LogRepository
 import com.artemchep.keyguard.common.service.passkey.PassKeyService
 import com.artemchep.keyguard.common.service.passkey.PassKeyServiceInfo
@@ -41,8 +36,6 @@ import com.artemchep.keyguard.common.usecase.CheckPasswordSetLeak
 import com.artemchep.keyguard.common.usecase.CipherBreachCheck
 import com.artemchep.keyguard.common.usecase.CipherExpiringCheck
 import com.artemchep.keyguard.common.usecase.CipherIncompleteCheck
-import com.artemchep.keyguard.common.usecase.CipherSnapshot
-import com.artemchep.keyguard.common.usecase.CipherSnapshotKey
 import com.artemchep.keyguard.common.usecase.CipherSshKeyWeakCheck
 import com.artemchep.keyguard.common.usecase.CipherUnsecureUrlCheck
 import com.artemchep.keyguard.common.usecase.CipherUrlBroadCheck
@@ -54,7 +47,6 @@ import com.artemchep.keyguard.common.usecase.GetCheckPasskeys
 import com.artemchep.keyguard.common.usecase.GetCheckPwnedPasswords
 import com.artemchep.keyguard.common.usecase.GetCheckPwnedServices
 import com.artemchep.keyguard.common.usecase.GetCheckTwoFA
-import com.artemchep.keyguard.common.usecase.GetCipherSnapshots
 import com.artemchep.keyguard.common.usecase.GetEquivalentDomains
 import com.artemchep.keyguard.common.usecase.GetPasskeys
 import com.artemchep.keyguard.common.usecase.GetProfiles
@@ -62,36 +54,29 @@ import com.artemchep.keyguard.common.usecase.GetTwoFa
 import com.artemchep.keyguard.common.usecase.GetVaultSession
 import com.artemchep.keyguard.common.usecase.GetWatchtowerUnreadAlerts
 import com.artemchep.keyguard.common.usecase.ShowNotification
-import com.artemchep.keyguard.common.usecase.SupervisorRead
 import com.artemchep.keyguard.common.usecase.WatchtowerSyncer
-import com.artemchep.keyguard.common.usecase.findBreachedCipherIds
+import com.artemchep.keyguard.common.usecase.expirationField
+import com.artemchep.keyguard.common.usecase.newBreachedCipherFinder
 import com.artemchep.keyguard.common.util.int
 import com.artemchep.keyguard.common.util.parseHttpUrlHostOrNull
 import com.artemchep.keyguard.common.util.withLogTimeOfFirstEvent
-import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.feature.crashlytics.crashlyticsTap
 import com.artemchep.keyguard.feature.localization.textResource
 import com.artemchep.keyguard.platform.LeContext
 import com.artemchep.keyguard.platform.lifecycle.LeLifecycleState
 import com.artemchep.keyguard.platform.lifecycle.onState
-import com.artemchep.keyguard.platform.recordException
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
 import io.ktor.http.*
 import kotlin.time.Clock
 import kotlin.time.Instant
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -110,7 +95,6 @@ import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.runningReduce
-import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.toSet
 import kotlinx.coroutines.launch
 
@@ -220,231 +204,6 @@ internal class WatchtowerNotifications(
     }
 }
 
-internal class WatchtowerClient(
-    private val getBreaches: GetBreaches,
-    private val getCipherSnapshots: GetCipherSnapshots,
-    private val databaseManager: VaultDatabaseManager,
-    private val logRepository: LogRepository,
-    private val syncSupervisor: SupervisorRead,
-    private val list: List<WatchtowerClientTyped>,
-    private val defaultDispatcher: CoroutineDispatcher,
-    private val dbDispatcher: CoroutineDispatcher,
-) {
-    companion object {
-        private const val TAG = "WatchtowerAlertClient"
-    }
-
-    fun launch(scope: CoroutineScope) = scope.launch {
-        val processingAllowedFlow = syncSupervisor
-            .get(AccountTask.SYNC)
-            .watchtowerProcessingAllowedFlow()
-            .shareIn(this, SharingStarted.Eagerly, replay = 1)
-
-        val db = databaseManager.get()
-            .bind()
-        val cipherSnapshotsFlow = getCipherSnapshots()
-            .map(::CipherSnapshotIndex)
-            .shareIn(this, SharingStarted.Eagerly, replay = 1)
-        list.forEach { processor ->
-            val type = processor.type
-            // For how long we want to wait
-            // between the requests
-            val debounceTimeoutMs = when (processor.mode) {
-                WatchtowerClientMode.CHANGED_ONLY -> 1000L
-                WatchtowerClientMode.ALL -> 3000L
-            }
-
-            val requestsFlow = processor.version()
-                .distinctUntilChanged()
-                .flatMapLatest { version ->
-                    val ciphersFlow = when (processor.mode) {
-                        WatchtowerClientMode.CHANGED_ONLY -> {
-                            // Only emit the changed ciphers, this
-                            // helps a LOT because we avoid processing
-                            // of non-changed ciphers.
-                            getPendingCiphersFlow(
-                                db = db,
-                                type = type,
-                                version = version,
-                                cipherSnapshotsFlow = cipherSnapshotsFlow,
-                            )
-                        }
-
-                        WatchtowerClientMode.ALL -> {
-                            getAllCiphersFlow(
-                                db = db,
-                                type = type,
-                                version = version,
-                                cipherSnapshotsFlow = cipherSnapshotsFlow,
-                            )
-                        }
-                    }
-                    ciphersFlow
-                        .map { ciphers ->
-                            WatchtowerProcessingRequest(
-                                version = version,
-                                ciphers = ciphers,
-                            )
-                        }
-                }
-            requestsFlow
-                .mapLatestWhenAllowed(
-                    allowedFlow = processingAllowedFlow,
-                    debounceMs = debounceTimeoutMs,
-                ) { request ->
-                    if (request.ciphers.isEmpty()) {
-                        return@mapLatestWhenAllowed
-                    }
-
-                    val version = request.version
-                    val ciphers = request.ciphers
-                        .map(CipherSnapshot::cipher)
-                    val message = "Processing watchtower alert [$type/$version]: ${ciphers.size} items"
-                    logRepository.add(TAG, message)
-
-                    val now = Clock.System.now()
-                    val results = try {
-                        processor.processActiveCiphers(ciphers)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        // If there's a bug in the watchtower processor then we
-                        // just want to report that and not crash the app. The
-                        // watchtower crashes might be quite annoying because they
-                        // soft-lock you out of the app.
-                        recordException(e)
-                        return@mapLatestWhenAllowed
-                    }
-                    if (!processingAllowedFlow.first()) {
-                        return@mapLatestWhenAllowed
-                    }
-                    currentCoroutineContext().ensureActive()
-
-                    db.transaction {
-                        if (processor.mode == WatchtowerClientMode.ALL) {
-                            val requestKeys = request.ciphers
-                                .map(CipherSnapshot::key)
-                                .sortedBy(CipherSnapshotKey::cipherId)
-                            val currentKeys = db.cipherQueries
-                                .getCipherSnapshotKeys()
-                                .executeAsList()
-                                .map { row ->
-                                    CipherSnapshotKey(
-                                        cipherId = row.cipherId,
-                                        dataRevCounter = row.dataRevCounter,
-                                    )
-                                }
-                            if (requestKeys != currentKeys) {
-                                return@transaction
-                            }
-                        }
-
-                        val snapshotByCipherId = request.ciphers
-                            .associateBy { snapshot -> snapshot.key.cipherId }
-                        results.forEach { r ->
-                            val snapshot = snapshotByCipherId[r.cipher.id]
-                                ?: return@forEach
-                            // We might be inserting a threat report on a cipher that
-                            // does not exist anymore. This is fine, just ignore it.
-                            runCatching {
-                                db.watchtowerThreatQueries.upsert(
-                                    value = r.value,
-                                    threat = r.threat,
-                                    cipherId = r.cipher.id,
-                                    type = type,
-                                    reportedAt = now,
-                                    version = version,
-                                    cipherDataRevCounter = snapshot.key.dataRevCounter,
-                                )
-                            }
-                        }
-                    }
-                }
-                .flowOn(defaultDispatcher)
-                .launchIn(this)
-        }
-
-        // Auto-refresh the list of breaches, it's required
-        // for the watchtower to know when to re-compute some
-        // of the clients.
-        getBreaches(true) // force refresh
-            .attempt()
-            .launchIn(this)
-    }
-
-    private fun getAllCiphersFlow(
-        db: Database,
-        type: Long,
-        version: String,
-        cipherSnapshotsFlow: Flow<CipherSnapshotIndex>,
-    ): Flow<List<CipherSnapshot>> = db.watchtowerThreatQueries
-        .hasPendingCiphers(
-            type = type,
-            version = version,
-        )
-        .asFlow()
-        .mapToOne(dbDispatcher)
-        .distinctUntilChanged()
-        .combine(cipherSnapshotsFlow) { hasPending, cipherSnapshots ->
-            if (hasPending) {
-                cipherSnapshots.snapshots
-            } else {
-                emptyList()
-            }
-        }
-        .distinctUntilChanged()
-
-    private fun getPendingCiphersFlow(
-        db: Database,
-        type: Long,
-        version: String,
-        cipherSnapshotsFlow: Flow<CipherSnapshotIndex>,
-    ): Flow<List<CipherSnapshot>> = db.watchtowerThreatQueries
-        .getPendingCipherKeys(
-            type = type,
-            version = version,
-            limit = 500L,
-        )
-        .asFlow()
-        .mapToList(dbDispatcher)
-        .map { rows ->
-            rows.map { row ->
-                WatchtowerPendingCipherKey(
-                    cipherId = row.cipherId,
-                    dataRevCounter = row.dataRevCounter,
-                )
-            }
-        }
-        .distinctUntilChanged()
-        .combine(cipherSnapshotsFlow, ::resolvePendingCipherSnapshots)
-        .distinctUntilChanged()
-}
-
-private data class WatchtowerProcessingRequest(
-    val version: String,
-    val ciphers: List<CipherSnapshot>,
-)
-
-internal class CipherSnapshotIndex(
-    val snapshots: List<CipherSnapshot>,
-) {
-    val byCipherId = snapshots
-        .associateBy { snapshot -> snapshot.key.cipherId }
-}
-
-internal data class WatchtowerPendingCipherKey(
-    val cipherId: String,
-    val dataRevCounter: Long,
-)
-
-internal fun resolvePendingCipherSnapshots(
-    keys: List<WatchtowerPendingCipherKey>,
-    index: CipherSnapshotIndex,
-): List<CipherSnapshot> = keys.mapNotNull { key ->
-    index.byCipherId[key.cipherId]
-        ?.takeIf { snapshot -> snapshot.key.dataRevCounter == key.dataRevCounter }
-}
-
 private const val WATCHTOWER_PROCESSING_RESUME_DELAY_MS = 2_000L
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -515,18 +274,27 @@ interface WatchtowerClientTyped {
 
     fun version(): Flow<String>
 
+    fun appliesTo(cipher: DSecret): Boolean = true
+
     suspend fun process(
         ciphers: List<DSecret>,
     ): List<WatchtowerClientResult>
+
+    /** Returns a processor for the serial batches of one scan. */
+    fun newBatchProcessor(): suspend (List<DSecret>) -> List<WatchtowerClientResult> = { process(it) }
 }
 
 internal suspend fun WatchtowerClientTyped.processActiveCiphers(
     ciphers: List<DSecret>,
+): List<WatchtowerClientResult> = processActiveCiphers(ciphers, newBatchProcessor())
+
+internal suspend fun processActiveCiphers(
+    ciphers: List<DSecret>,
+    processBatch: suspend (List<DSecret>) -> List<WatchtowerClientResult>,
 ): List<WatchtowerClientResult> {
     val (active, inactive) = ciphers.partition { it.isWatchtowerEligible }
-    val results = if (active.isEmpty()) emptyList() else process(active)
-    // Still record the current revision for excluded items so old threats are
-    // cleared and the pending-cipher query does not repeatedly schedule them.
+    val results = if (active.isEmpty()) emptyList() else processBatch(active)
+    // Record a clean result so the old alert clears and item checks can skip the same revision.
     return results + inactive.map { cipher ->
         WatchtowerClientResult(threat = false, cipher = cipher)
     }
@@ -692,15 +460,17 @@ class WatchtowerWebsitePwned(
 
     override suspend fun process(
         ciphers: List<DSecret>,
-    ): List<WatchtowerClientResult> {
-        val set = cipherBreachCheck.findBreachedCipherIds(
-            ciphers = ciphers.filter { cipher -> !shouldIgnore(cipher) },
+    ): List<WatchtowerClientResult> = newBatchProcessor()(ciphers)
+
+    override fun newBatchProcessor(): suspend (List<DSecret>) -> List<WatchtowerClientResult> {
+        val findBreachedCipherIds = cipherBreachCheck.newBreachedCipherFinder(
             getBreaches = getBreaches,
             getAutofillDefaultMatchDetection = getAutofillDefaultMatchDetection,
             equivalentDomainsBuilderFactory = equivalentDomainsBuilderFactory,
         )
-        return ciphers
-            .map { cipher ->
+        return { ciphers ->
+            val set = findBreachedCipherIds(ciphers.filter { cipher -> !shouldIgnore(cipher) })
+            ciphers.map { cipher ->
                 val value = sequence<String> {
                     val revisionDate = cipher.login?.passwordRevisionDate
                     if (revisionDate != null) {
@@ -718,6 +488,7 @@ class WatchtowerWebsitePwned(
                     cipher = cipher,
                 )
             }
+        }
     }
 
     private fun shouldIgnore(
@@ -887,6 +658,8 @@ class WatchtowerInactivePasskey(
     override val type: Long
         get() = DWatchtowerAlertType.PASSKEY_WEBSITE.value
 
+    override fun appliesTo(cipher: DSecret): Boolean = canHaveAlert(cipher)
+
     override fun version() = combineJoinToVersion(
         flowOf(passKeyService.version),
         flowOf(tldService.version),
@@ -1055,6 +828,9 @@ class WatchtowerExpiring(
 ) : WatchtowerClientTyped {
     override val type: Long
         get() = DWatchtowerAlertType.EXPIRING.value
+
+    override fun appliesTo(cipher: DSecret): Boolean =
+        cipher.isWatchtowerEligible && !shouldIgnore(cipher) && !cipher.expirationField.isNullOrBlank()
 
     override fun version() = flow {
         // Refresh daily
@@ -1324,6 +1100,8 @@ class WatchtowerInactiveTfa(
     override val type: Long
         get() = DWatchtowerAlertType.TWO_FA_WEBSITE.value
 
+    override fun appliesTo(cipher: DSecret): Boolean = canHaveAlert(cipher)
+
     override fun version() = combineJoinToVersion(
         flowOf(tfaService.version),
         flowOf(tldService.version),
@@ -1385,6 +1163,8 @@ class WatchtowerDuplicateUris(
     override val type: Long
         get() = DWatchtowerAlertType.DUPLICATE_URIS.value
 
+    override fun appliesTo(cipher: DSecret): Boolean = cipher.uris.size >= 2 && !shouldIgnore(cipher)
+
     override fun version() = combineJoinToVersion(
         getAutofillDefaultMatchDetection()
             .map { it.name },
@@ -1418,8 +1198,7 @@ class WatchtowerDuplicateUris(
         defaultMatchDetection: DSecret.Uri.MatchType,
         equivalentDomainsBuilder: EquivalentDomainsBuilder,
     ): String? {
-        val shouldIgnore = shouldIgnore(cipher)
-        if (shouldIgnore) {
+        if (!appliesTo(cipher)) {
             return null
         }
 
@@ -1432,10 +1211,6 @@ class WatchtowerDuplicateUris(
         equivalentDomainsBuilder: EquivalentDomainsBuilder,
     ) = kotlin.run {
         val uris = cipher.uris
-        if (uris.isEmpty()) {
-            return null
-        }
-
         val equivalentDomains = equivalentDomainsBuilder
             .getAndCache(cipher.accountId)
         val out = mutableSetOf<String>()

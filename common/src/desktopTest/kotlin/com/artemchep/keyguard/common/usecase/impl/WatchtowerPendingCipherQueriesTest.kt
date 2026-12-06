@@ -7,115 +7,24 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.insertUploadTestAccount
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.testCipher
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class WatchtowerPendingCipherQueriesTest {
     @Test
-    fun `matching report is not pending and the next cipher write increments its counter`() {
+    fun `an unchanged alert keeps its read state and original date across a rescan`() {
         val db = createUploadTestDatabase().apply { insertUploadTestAccount() }
         val original = cipher(id = "cipher-1")
         db.insertCipher(original, updatedAt = T0)
-        db.report(
-            cipher = original,
-            cipherDataRevCounter = 0L,
-            threat = true,
-            reportedAt = T1,
-        )
+        db.report(cipher = original, threat = true, reportedAt = T1)
+        db.watchtowerThreatQueries.markAsRead(original.cipherId)
 
-        assertTrue(
-            db.watchtowerThreatQueries
-                .getPendingCipherKeys(TYPE, VERSION, 500L)
-                .executeAsList()
-                .isEmpty(),
-        )
+        db.report(cipher = original, threat = true, reportedAt = T2, version = "2")
 
-        db.insertCipher(original.copy(name = "Updated"), updatedAt = T0)
-
-        val pending = db.watchtowerThreatQueries
-            .getPendingCipherKeys(TYPE, VERSION, 500L)
-            .executeAsOne()
-        assertEquals(original.cipherId, pending.cipherId)
-        assertEquals(1L, pending.dataRevCounter)
-    }
-
-    @Test
-    fun `pending key query returns only cipher id and counter`() {
-        val db = createUploadTestDatabase().apply { insertUploadTestAccount() }
-        val original = cipher(id = "cipher-1")
-        db.insertCipher(original, updatedAt = T0)
-        db.report(
-            cipher = original,
-            threat = true,
-            reportedAt = T1,
-        )
-
-        val ignored = original.copy(
-            ignoredAlerts = mapOf(
-                BitwardenCipher.IgnoreAlertType.UNSECURE_WEBSITE to BitwardenCipher.IgnoreAlertData(
-                    createdAt = T2,
-                ),
-            ),
-        )
-        db.insertCipher(ignored, updatedAt = T2)
-
-        val pending = db.watchtowerThreatQueries
-            .getPendingCipherKeys(
-                type = TYPE,
-                version = VERSION,
-                limit = 500L,
-            )
-            .executeAsList()
-
-        assertEquals(1, pending.size)
-        assertEquals(ignored.cipherId, pending.single().cipherId)
-        assertEquals(1L, pending.single().dataRevCounter)
-    }
-
-    @Test
-    fun `all pending signal uses the shared current vault snapshot`() {
-        val db = createUploadTestDatabase().apply { insertUploadTestAccount() }
-        val first = cipher(id = "cipher-1")
-        val second = cipher(id = "cipher-2")
-        listOf(first, second).forEach { cipher ->
-            db.insertCipher(cipher, updatedAt = T0)
-            db.report(
-                cipher = cipher,
-                threat = true,
-                reportedAt = T1,
-            )
-        }
-
-        assertFalse(
-            db.watchtowerThreatQueries
-                .hasPendingCiphers(TYPE, VERSION)
-                .executeAsOne(),
-        )
-
-        val updatedFirst = first.copy(name = "Updated")
-        db.insertCipher(updatedFirst, updatedAt = T2)
-
-        assertTrue(
-            db.watchtowerThreatQueries
-                .hasPendingCiphers(TYPE, VERSION)
-                .executeAsOne(),
-        )
-        val snapshot = db.cipherQueries
-            .getCipherSnapshots()
-            .executeAsList()
-
-        assertEquals(
-            mapOf(
-                updatedFirst.cipherId to updatedFirst.name,
-                second.cipherId to second.name,
-            ),
-            snapshot.associate { row -> row.cipherId to row.data_.name },
-        )
-        assertEquals(
-            mapOf(updatedFirst.cipherId to 1L, second.cipherId to 0L),
-            snapshot.associate { row -> row.cipherId to row.dataRevCounter },
-        )
+        val alert = db.watchtowerThreatQueries.getThreats().executeAsOne()
+        assertTrue(alert.read)
+        assertEquals(T1, alert.reportedAt)
+        assertEquals("2", alert.version)
     }
 
     @Test
@@ -147,11 +56,9 @@ class WatchtowerPendingCipherQueriesTest {
         )
 
         assertEquals(1, db.watchtowerThreatQueries.getThreats().executeAsList().size)
-        val pending = db.watchtowerThreatQueries
-            .getPendingCipherKeys(TYPE, VERSION, 500L)
-            .executeAsOne()
-        assertEquals(ignored.cipherId, pending.cipherId)
-        assertEquals(1L, pending.dataRevCounter)
+        val saved = db.watchtowerThreatQueries.getScanRows(listOf(ignored.cipherId), listOf(TYPE)).executeAsOne()
+        assertEquals(0L, saved.cipherDataRevCounter)
+        assertEquals(1L, db.currentDataRevCounter(ignored.cipherId))
 
         db.report(
             cipher = ignored,
@@ -161,12 +68,8 @@ class WatchtowerPendingCipherQueriesTest {
         )
 
         assertTrue(db.watchtowerThreatQueries.getThreats().executeAsList().isEmpty())
-        assertTrue(
-            db.watchtowerThreatQueries
-                .getPendingCipherKeys(TYPE, VERSION, 500L)
-                .executeAsList()
-                .isEmpty(),
-        )
+        val updated = db.watchtowerThreatQueries.getScanRows(listOf(ignored.cipherId), listOf(TYPE)).executeAsOne()
+        assertEquals(1L, updated.cipherDataRevCounter)
     }
 
     @Test

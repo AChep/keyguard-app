@@ -1353,9 +1353,7 @@ internal fun createUploadTestDatabase(
             updatedAtAdapter = InstantToLongAdapter,
             data_Adapter = ObjectToStringAdapter<HibpBreachGroup>(json),
         ),
-        watchtowerThreatAdapter = WatchtowerThreat.Adapter(
-            reportedAtAdapter = InstantToLongAdapter,
-        ),
+        watchtowerThreatAdapter = WatchtowerThreat.Adapter(InstantToLongAdapter),
         privilegedAppAdapter = PrivilegedApp.Adapter(
             createdAtAdapter = InstantToLongAdapter,
         ),

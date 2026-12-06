@@ -15,6 +15,8 @@ import com.artemchep.keyguard.common.util.PROTOCOL_IOS_APP
 import com.artemchep.keyguard.common.util.ensureUrlScheme
 import com.artemchep.keyguard.common.util.parseHttpUrlHostOrNull
 import io.ktor.http.Url
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /**
  * @author Artem Chepurnyi
@@ -37,7 +39,9 @@ class CipherUrlBroadCheckImpl(
         // is likely too broad.
         val domainsWithHostDetection = mutableSetOf<String>()
         val equivalentDomainsByAccount = mutableMapOf<String, EquivalentDomains>()
+        val context = currentCoroutineContext()
         ciphers.forEach { cipher ->
+            context.ensureActive()
             cipher.uris.forEach uriForEach@{ uri ->
                 val matchDetection = uri.match
                     ?: defaultMatchDetection
@@ -69,6 +73,7 @@ class CipherUrlBroadCheckImpl(
         }
         return@ioEffect ciphers
             .flatMap cipherFlatMap@{ cipher ->
+                context.ensureActive()
                 cipher
                     .uris
                     .mapNotNull uriMap@{ uri ->

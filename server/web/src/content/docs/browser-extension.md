@@ -67,16 +67,15 @@ The sandbox hides the connector's process from Keyguard. Prompts show
 
 ![The inline menu under an email field, with the selected login's details beside it](../../assets/screenshots/browser-extension-inline-menu.png)
 
-You can also select a login in the popup, then **Fill**. Or press
-Ctrl+Shift+L (Cmd+Shift+L on macOS). The browser's shortcut settings change
-the key.
+In the popup, select a login, then **Fill**. Or press Ctrl+Shift+L
+(Cmd+Shift+L on macOS). Browser shortcut settings change it.
 
 ![The popup with the site's logins, the selected login's details and its actions](../../assets/screenshots/browser-extension-popup.png)
 
-Matching logins come first, then **Suggested** ones, whose name or username
-looks like the site. **Last used** marks the login filled in this tab and
-origin within 5 minutes, or else on this device. The shortcut fills it,
-preferring matches.
+Matches come first, then **Suggested** logins whose name or username looks
+like the site. **Last used** marks the login filled in this tab and
+origin within 5 minutes, else on this device. The shortcut fills a match,
+**Last used** first, else opens the inline menu.
 
 Logins match as in [URL matching](/docs/url-matching/); on an `http` page,
 only `http://` URLs match. Sites in [Blocked URIs](/docs/blocked-uris/) get

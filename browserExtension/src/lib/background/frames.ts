@@ -10,6 +10,8 @@ export interface TabInfo {
   incognito?: boolean;
   /** The selected tab of its window. */
   active?: boolean;
+  /** Its window. */
+  windowId?: number;
 }
 
 /** The parts of `runtime.MessageSender` the background reads. */

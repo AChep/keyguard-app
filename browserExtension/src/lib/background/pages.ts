@@ -173,10 +173,11 @@ export interface PageDeps {
    */
   tabs: TabWatch;
   /**
-   * `action.openPopup()`. Firefox before 149 opens it only while it handles
-   * the user's input: call it before anything awaits.
+   * `action.openPopup()`, in window [windowId] or else the current one.
+   * Firefox before 149 opens it only while it handles the user's input: call
+   * it before anything awaits, or else as a best effort.
    */
-  openPopup(): Promise<void>;
+  openPopup(windowId?: number): Promise<void>;
   /** Writes [text] to the clipboard, for a copy of the card beside the menu, see ./clipboard.ts. */
   copyText(text: string): Promise<void>;
   /** Whether `tabs.sendMessage` takes a `documentId`: Chromium does, Firefox doesn't. */
@@ -1351,6 +1352,11 @@ export class PageController {
    * code of the login filled on this tab within TOTP_WINDOW_MS. Its prompts
    * close when the tab closes or leaves the page.
    *
+   * Matched logins only: with none, or on a blocked page, it opens the inline
+   * menu of the focused login field, with focus in it; else, or when the menu
+   * doesn't open, it tries the popup, which lists the suggested ones. See
+   * [openPicker].
+   *
    * Without a vault to fill from, as when Keyguard isn't paired or running,
    * it opens the popup instead: at once, before anything awaits, so call it
    * from the command's handler. A locked vault asks to unlock first.
@@ -1374,10 +1380,9 @@ export class PageController {
       // No content script has focus, as in a tab opened before the install:
       // the best login form of the tab, as for the popup.
       const url = tab.url;
-      if (url === undefined || webUrl(url) === null) return;
-      const best = await this.bestItem(url, tab.incognito, signal);
-      if (best === null) return;
-      await this.fillLogin(await this.formFrame(tabId, url), best.handle, best, "page", signal);
+      const best = url === undefined || webUrl(url) === null ? null : await this.bestItem(url, tab.incognito, signal);
+      if (best === null || url === undefined) await this.openPicker(tabId, null, signal);
+      else await this.fillLogin(await this.formFrame(tabId, url), best.handle, best, "page", signal);
       return;
     }
     const { frame, role } = report;
@@ -1387,15 +1392,15 @@ export class PageController {
       return;
     }
     const best = await this.bestItem(frame.url, frame.privateWindow, signal, isSignInRole(role) ? tabId : undefined);
-    if (best === null) return;
-    await this.fillLogin(frame, best.handle, best, "focused", signal);
+    if (best === null) await this.openPicker(tabId, role === null ? null : frame, signal);
+    else await this.fillLogin(frame, best.handle, best, "focused", signal);
   }
 
   /**
-   * The match for [url], a page in a private window or not, to fill: on a
-   * sign-in step of tab [tabId], the login used last, see [lastFirst], then
-   * one with a password, then the first. Matched logins first: a suggested
-   * one only when none matches, and the app prompts for it.
+   * The matched login for [url], a page in a private window or not, to fill:
+   * on a sign-in step of tab [tabId], the login used last, see [lastFirst],
+   * then one with a password, then the first. `null` for none, or when the
+   * page is blocked: a suggested login isn't one to fill without a look.
    */
   private async bestItem(
     url: string,
@@ -1405,10 +1410,35 @@ export class PageController {
   ): Promise<SuggestItem | null> {
     const response = await this.deps.app.request("suggest", { url, ...privateWindow(isPrivate) }, signal);
     if (response.blocked) return null;
-    const last = tabId === undefined ? null : this.lastFirst(tabId, url, response.items).last;
     const matched = response.items.filter((item) => item.matched);
-    const items = matched.length > 0 ? matched : response.items;
-    return items.find((item) => item.handle === last) ?? items.find((item) => item.has_password) ?? items[0] ?? null;
+    const last = tabId === undefined ? null : this.lastFirst(tabId, url, matched).last;
+    return (
+      matched.find((item) => item.handle === last) ?? matched.find((item) => item.has_password) ?? matched[0] ?? null
+    );
+  }
+
+  /**
+   * The shortcut with nothing to fill: the inline menu of the focused login
+   * field of [focused], with focus in it; else, or when it doesn't open, the
+   * popup, best effort, see [PageDeps.openPopup]: only while tab [tabId] is
+   * still the selected one, and in its window, as the popup shows the selected
+   * tab's page. Nothing once [signal] aborts.
+   */
+  private async openPicker(tabId: number, focused: FrameRef | null, signal: AbortSignal): Promise<void> {
+    if (signal.aborted) return;
+    if (focused !== null && (await this.openFocusedMenu(focused))) return;
+    const tab = await this.deps.tab(tabId).catch(() => null);
+    if (signal.aborted || tab?.active !== true) return;
+    await this.deps.openPopup(tab.windowId).catch(() => undefined);
+  }
+
+  /** Has the content script of [frame] open the menu of its focused field, see `menu_open_focused`; whether it did. */
+  private async openFocusedMenu(frame: FrameRef): Promise<boolean> {
+    try {
+      return parseDocumentResult(await this.send(frame, { kind: "menu_open_focused" }), "field_gone").ok;
+    } catch {
+      return false;
+    }
   }
 
   /** Asks every frame of a tab which one has focus. */

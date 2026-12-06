@@ -219,6 +219,7 @@ describe("the document token", () => {
       { kind: "focus_popup", popup: "menu_details" },
       { kind: "focus_popup", popup: "menu" },
       { kind: "has_focus" },
+      { kind: "menu_open_focused" },
     ];
     for (const stamp of [
       { doc: STALE, origin },
@@ -267,7 +268,7 @@ describe("the document token", () => {
   });
 
   it("checks every command for one document, and answers those that expect it", () => {
-    for (const kind of ["fill", "fill_totp", "fill_password", "guard", "focus_popup", "has_focus"])
+    for (const kind of ["fill", "fill_totp", "fill_password", "guard", "focus_popup", "has_focus", "menu_open_focused"])
       expect(documentCommandOf(kind), kind).toBe("answer");
     for (const kind of [
       "menu_resize",
@@ -535,6 +536,164 @@ describe("the icon", () => {
     byId("username").focus();
     await scanned();
     expect(page.shown()).toBe(true);
+  });
+});
+
+describe("the shortcut's menu", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  /**
+   * happy-dom has no layout: the username field gets a box at the top, and
+   * is what's on top there, unless the returned page's `cover` is.
+   */
+  function fakeLayout() {
+    const page = { cover: null as Element | null };
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return this.id === "username" ? new DOMRect(10, 10, 200, 32) : new DOMRect(10, 60, 300, 200);
+    });
+    vi.spyOn(document, "elementFromPoint").mockImplementation((_x, y) =>
+      y < 50 ? (page.cover ?? byId("username")) : null,
+    );
+    return page;
+  }
+
+  /** The content script's `menu_open` requests. */
+  const menuRequests = () => messages.filter((it) => it.kind === "menu_open");
+
+  /** The shortcut's command, for the document of [doc]. */
+  const openFocused = (doc: string) => deliver({ kind: "menu_open_focused", doc, origin: ORIGIN });
+
+  it("opens the menu of the focused login field, and keeps the one open there", async () => {
+    fakeLayout();
+    startDocument();
+    const doc = await ownToken();
+    byId("username").focus();
+    // The options are read.
+    await scanned();
+    expect(await openFocused(doc)).toEqual({ ok: true });
+    expect(menuRequests()).toMatchObject([{ kind: "menu_open", role: "username" }]);
+    // The menu is the focused field's: the guard of the menu gets past `field_gone`.
+    expect(await deliver({ kind: "guard", popup: "menu", doc, origin: ORIGIN })).not.toEqual({
+      ok: false,
+      reason: "field_gone",
+    });
+
+    expect(await openFocused(doc)).toEqual({ ok: true });
+    expect(menuRequests()).toHaveLength(1);
+  });
+
+  it("reads the options first for a field focused before the script ran", async () => {
+    fakeLayout();
+    render(FORM);
+    byId("username").focus();
+    const invalidated: (() => void)[] = [];
+    contentScript.main({
+      onInvalidated: (callback: () => void) => void invalidated.push(callback),
+    } as unknown as ContentScriptContext);
+    stops.push(() => {
+      for (const callback of invalidated.splice(0)) callback();
+    });
+    const doc = await ownToken();
+    expect(await openFocused(doc)).toEqual({ ok: true });
+    expect(menuRequests()).toHaveLength(1);
+  });
+
+  it("refuses without a focused field, on a covered field, and with the inline menu off", async () => {
+    const page = fakeLayout();
+    startDocument(`${FORM}<input id="search" type="search">`);
+    const doc = await ownToken();
+    expect(await openFocused(doc)).toEqual({ ok: false, reason: "field_gone" });
+
+    byId("username").focus();
+    await scanned();
+    page.cover = byId("search");
+    expect(await openFocused(doc)).toEqual({ ok: false, reason: "field_covered" });
+
+    page.cover = null;
+    await fakeBrowser.storage.local.set({ options: { version: 1, inlineMenu: false } });
+    await scanned();
+    expect(await openFocused(doc)).toEqual({ ok: false, reason: "no_form" });
+    expect(menuRequests()).toEqual([]);
+  });
+
+  it("refuses on a field without a login role", async () => {
+    fakeLayout();
+    startDocument(`${FORM}<input id="search" type="search">`);
+    const doc = await ownToken();
+    byId("search").focus();
+    await scanned();
+    expect(await openFocused(doc)).toMatchObject({ ok: false });
+    expect(menuRequests()).toEqual([]);
+  });
+
+  /** The background answers `menu_open` with [answer]'s result, given its real answer; else as before. */
+  function answerMenuOpen(answer: (real: () => Promise<unknown>) => unknown) {
+    const onContentMessage = pages.onContentMessage.bind(pages);
+    vi.spyOn(pages, "onContentMessage").mockImplementation(async (message, sender) =>
+      (message as { kind?: string }).kind === "menu_open"
+        ? answer(() => onContentMessage(message, sender))
+        : onContentMessage(message, sender),
+    );
+  }
+
+  /** No menu is open in the document of [doc]: its guard finds none. */
+  async function expectNoMenu(doc: string) {
+    expect(await deliver({ kind: "guard", popup: "menu", doc, origin: ORIGIN })).toEqual({
+      ok: false,
+      reason: "field_gone",
+    });
+  }
+
+  it("refuses when the background fails or refuses the menu", async () => {
+    fakeLayout();
+    let answer: unknown = null;
+    answerMenuOpen(() => answer);
+    startDocument();
+    const doc = await ownToken();
+    byId("username").focus();
+    await scanned();
+    for (const it of [null, { error: "vault_locked" }]) {
+      answer = it;
+      expect(await openFocused(doc), JSON.stringify(it)).toMatchObject({ ok: false });
+      await expectNoMenu(doc);
+    }
+    expect(menuRequests()).toHaveLength(2);
+  });
+
+  it("opens no menu when focus leaves the field, or the page covers it, while the background answers", async () => {
+    const page = fakeLayout();
+    let release: () => void = () => undefined;
+    answerMenuOpen((real) => new Promise((resolve) => (release = () => resolve(real()))));
+    startDocument();
+    const doc = await ownToken();
+    // Into another field of the page, a cover over the field, and into another frame.
+    const leaves = [
+      () => byId("password").focus(),
+      () => void (page.cover = byId("password")),
+      () => vi.spyOn(document, "hasFocus").mockReturnValue(false),
+    ];
+    for (const [i, leave] of leaves.entries()) {
+      page.cover = null;
+      byId("username").focus();
+      await scanned();
+      const answer = openFocused(doc);
+      await vi.waitFor(() => expect(menuRequests()).toHaveLength(i + 1));
+      leave();
+      release();
+      expect(await answer, `${i}`).toMatchObject({ ok: false });
+      await expectNoMenu(doc);
+    }
+  });
+
+  it("refuses while the document lacks focus, as with focus in another frame", async () => {
+    fakeLayout();
+    startDocument();
+    const doc = await ownToken();
+    byId("username").focus();
+    await scanned();
+    vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    expect(await openFocused(doc)).toEqual({ ok: false, reason: "field_gone" });
+    expect(menuRequests()).toEqual([]);
   });
 });
 

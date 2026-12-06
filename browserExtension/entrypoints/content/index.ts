@@ -135,7 +135,7 @@ function startContentScript(ctx: ContentScriptContext) {
     doc,
     {
       iconClicked: (field) => toggleMenu(field),
-      arrowDownPressed: (field) => openMenu(field, true),
+      arrowDownPressed: (field) => openMenu(field, true) !== null,
       menuFocused: () => void send({ kind: "menu_focus" }),
       menuDismissed: () => ui.closeMenu(),
       popupShown: (report) => void send({ kind: "popup_shown", ...report }),
@@ -361,29 +361,35 @@ function startContentScript(ctx: ContentScriptContext) {
 
   function toggleMenu(field: HTMLInputElement) {
     if (ui.menuField === field) ui.closeMenu();
-    else openMenu(field, false);
+    else void openMenu(field, false);
   }
 
-  /** Opens the menu of [field], with focus in it for [keyboard]. False when the field gets none. */
-  function openMenu(field: HTMLInputElement, keyboard: boolean): boolean {
+  /**
+   * Opens the menu of [field], with focus in it for [keyboard]. `null` when
+   * the field gets none; else resolves with whether it opened.
+   */
+  function openMenu(field: HTMLInputElement, keyboard: boolean): Promise<boolean> | null {
     const found = roleOf(field);
-    if (found === null || !options?.inlineMenu || fieldShown(field, layout) !== null) return false;
-    void requestMenu(field, found, keyboard);
-    return true;
+    if (found === null || !options?.inlineMenu || fieldShown(field, layout) !== null) return null;
+    return requestMenu(field, found, keyboard);
   }
 
   async function requestMenu(
     field: HTMLInputElement,
     { form, role }: { form: DetectedForm; role: FieldRole },
     keyboard: boolean,
-  ) {
+  ): Promise<boolean> {
     const result = await send<MenuOpenResult>({
       kind: "menu_open",
       role,
       webauthn: form.webauthn.includes(field),
       url: location.href,
     });
-    if (result === undefined || !("token" in result) || signal.aborted || !field.isConnected) return;
+    // `null` when the background failed.
+    if (!result || !("token" in result) || signal.aborted || !field.isConnected) return false;
+    // Focus left the field, or the page covered it, while the background
+    // answered: no menu that would take focus back or show over the cover.
+    if (keyboard && (focusedInput() !== field || fieldShown(field, layout) !== null)) return false;
     ui.openMenu(
       field,
       result.token,
@@ -392,6 +398,31 @@ function startContentScript(ctx: ContentScriptContext) {
     );
     topLayer.start();
     if (keyboard) ui.focusMenu();
+    // The UI may have had no place for it.
+    return ui.menuField === field;
+  }
+
+  /** The input with focus, while this document has it: not after focus moved to another frame. */
+  function focusedInput(): HTMLInputElement | null {
+    return doc.hasFocus() ? inputOf(deepActiveElement()) : null;
+  }
+
+  /**
+   * The fill shortcut's menu, see PageController.fillCommand: of the focused
+   * field, with focus in it. The one open there already takes focus.
+   */
+  async function openFocusedMenu(): Promise<DocumentResult> {
+    // The options: a field focused before this script ran didn't read them.
+    if (options === null && !signal.aborted) await readOptions();
+    const field = focusedInput();
+    if (field === null) return { ok: false, reason: "field_gone" };
+    if (ui.menuField === field) {
+      ui.focusMenu();
+      return { ok: true };
+    }
+    const opened = openMenu(field, true);
+    if (opened !== null && (await opened)) return { ok: true };
+    return { ok: false, reason: fieldShown(field, layout) ?? "no_form" };
   }
 
   // endregion
@@ -739,6 +770,12 @@ function startContentScript(ctx: ContentScriptContext) {
             ),
           0,
         );
+        return true;
+      case "menu_open_focused":
+        openFocusedMenu().then(sendResponse, (error: unknown) => {
+          console.warn("Keyguard: the menu failed to open", error);
+          sendResponse(null);
+        });
         return true;
       case "menu_resize":
         if (typeof command.height === "number") ui.resizeMenu(command.height);

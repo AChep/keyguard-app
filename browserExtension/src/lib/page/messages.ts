@@ -211,6 +211,12 @@ export type DocumentCommand =
    * when it has; else `popup_covered`. See [MenuRequest] `blurred`.
    */
   | { kind: "has_focus" }
+  /**
+   * The fill shortcut found nothing to fill: opens the menu of the focused
+   * field, or keeps the one open there, and moves focus into it. Answers a
+   * [DocumentResult]: `ok` once the menu is open.
+   */
+  | { kind: "menu_open_focused" }
   | { kind: "save_bar_resize"; height: number }
   | { kind: "save_bar_close" };
 
@@ -250,6 +256,7 @@ const DOCUMENT_COMMANDS: { readonly [K in DocumentCommand["kind"]]: "answer" | "
   menu_details_hide: "notify",
   focus_popup: "answer",
   has_focus: "answer",
+  menu_open_focused: "answer",
   save_bar_resize: "notify",
   save_bar_close: "notify",
 };

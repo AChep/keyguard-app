@@ -625,8 +625,9 @@ export class ContentUi {
   private passFocus(menu: Menu) {
     if (!menu.focus || !menu.ready || !menu.shown) return;
     menu.focus = false;
-    // Not when the user went on from the field since.
-    if ((menu.field.getRootNode() as Document | ShadowRoot).activeElement === menu.field) {
+    // Not when the user went on from the field since, also to another frame:
+    // this document keeps its active element then.
+    if (this.doc.hasFocus() && (menu.field.getRootNode() as Document | ShadowRoot).activeElement === menu.field) {
       menu.frame.focus({ preventScroll: true });
       this.callbacks.menuFocused();
     }

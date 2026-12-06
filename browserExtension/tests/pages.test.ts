@@ -10,6 +10,7 @@ import { TabWatch, type FrameRef, type MessageSenderLike } from "../src/lib/back
 import {
   CONTINUE_WINDOW_MS,
   PageController,
+  type PageDeps,
   PASSKEY_WAIT_MS,
   PASSWORD_STEP_WINDOW_MS,
   SAVE_TTL_MS,
@@ -42,6 +43,7 @@ import {
   item,
   LOGIN_ORIGIN,
   LOGIN_URL,
+  TAB_WINDOW,
   pageSender,
   settle,
   setup,
@@ -1838,6 +1840,8 @@ describe("shortcut and popup", () => {
     const command = unpaired.pages.fillCommand(7);
     // At once, in the handler of the user's key: Firefox before 149 opens it only then.
     expect(unpaired.state.popups).toBe(1);
+    // In the current window: nothing awaits to read the tab's.
+    expect(unpaired.state.popupWindow).toBeUndefined();
     await command;
     expect(unpaired.state.popups).toBe(1);
     expect(unpaired.requests).toEqual([]);
@@ -1883,6 +1887,216 @@ describe("shortcut and popup", () => {
       context.tabs.removed(7);
       expect(context.signalOf("suggest")?.aborted, `focused: ${focused}`).toBe(true);
       await expect(command, `focused: ${focused}`).rejects.toMatchObject({ code: "cancelled" });
+    }
+  });
+
+  /** A frame with focus in a login field, as in the shortcut's first test. */
+  const FOCUSED = contentSender({
+    frameId: 5,
+    documentId: "doc-5",
+    url: "https://login.example.com/frame",
+    origin: "https://login.example.com",
+  });
+
+  /** A context where the content scripts answer `menu_open_focused` with [answer]'s result. */
+  function menuSetup(answer: () => unknown = () => ({ ok: true })) {
+    const context = setup();
+    const answers = context.state.contentScript;
+    context.state.contentScript = (message, target) =>
+      message.kind === "menu_open_focused" ? answer() : answers(message, target);
+    return context;
+  }
+
+  /** The `menu_open_focused` commands of [context]. */
+  const menuCommands = (context: ReturnType<typeof setup>) =>
+    context.sent.filter((it) => it.message.kind === "menu_open_focused");
+
+  /** The shortcut found nothing to fill in [context], and opened the menu of FOCUSED: no popup. */
+  function expectMenu(context: ReturnType<typeof setup>) {
+    expect(menuCommands(context)).toEqual([
+      {
+        tabId: 7,
+        message: { kind: "menu_open_focused", doc: docOf(FOCUSED), origin: "https://login.example.com" },
+        target: { frameId: 5, documentId: "doc-5" },
+      },
+    ]);
+    expect(context.requests.filter((it) => it.type === "fill")).toEqual([]);
+    expect(context.fills()).toEqual([]);
+    expect(context.state.popups).toBe(0);
+  }
+
+  it("opens the menu of the focused login field when Keyguard has no login for the page", async () => {
+    const context = menuSetup();
+    context.state.suggest = [];
+    expect(await shortcut(context, "username", FOCUSED)).toBeUndefined();
+    expect(context.requests).toEqual([{ type: "suggest", url: "https://login.example.com/frame" }]);
+    expectMenu(context);
+  });
+
+  it("opens the menu of the focused login field when only suggested logins come", async () => {
+    const context = menuSetup();
+    context.state.suggest = [item("s1", { matched: false, last_used: true }), item("s2", { matched: false })];
+    expect(await shortcut(context, "current-password", FOCUSED)).toBeUndefined();
+    expectMenu(context);
+  });
+
+  it("opens the menu of the focused login field on a blocked page, even with matches", async () => {
+    const context = menuSetup();
+    context.state.app = (request) =>
+      request.type === "suggest"
+        ? { blocked: true, save_blocked: false, truncated: false, items: [item("h1")] }
+        : undefined;
+    expect(await shortcut(context, "username", FOCUSED)).toBeUndefined();
+    expectMenu(context);
+  });
+
+  it("opens the popup once when the focused frame opens no menu: a refusal, no answer, or a failed send", async () => {
+    for (const [name, answer] of [
+      ["refusal", () => ({ ok: false, reason: "field_covered" })],
+      ["null", () => null],
+      ["no answer", () => undefined],
+      ["malformed", () => ({ ok: "yes" })],
+      ["throws", () => new Error("Could not establish connection. Receiving end does not exist.")],
+    ] as const) {
+      const context = menuSetup(answer);
+      context.state.suggest = [];
+      await shortcut(context, "username", FOCUSED);
+      expect(menuCommands(context), name).toHaveLength(1);
+      expect(context.state.popups, name).toBe(1);
+      expect(context.fills(), name).toEqual([]);
+    }
+  });
+
+  it("opens the popup, not a menu, when the focused field isn't a login field and nothing matches", async () => {
+    const context = menuSetup();
+    context.state.suggest = [item("s1", { matched: false })];
+    expect(await shortcut(context, null, FOCUSED)).toBeUndefined();
+    expect(context.requests).toEqual([{ type: "suggest", url: "https://login.example.com/frame" }]);
+    expect(menuCommands(context)).toEqual([]);
+    expect(context.state.popups).toBe(1);
+    expect(context.fills()).toEqual([]);
+  });
+
+  it("opens the popup when no frame reports focus and nothing matches, or the page is blocked", async () => {
+    for (const blocked of [false, true]) {
+      const context = menuSetup();
+      context.state.suggest = blocked ? [item("h1")] : [item("s1", { matched: false })];
+      context.state.app = (request) =>
+        blocked && request.type === "suggest"
+          ? { blocked: true, save_blocked: false, truncated: false, items: [item("h1")] }
+          : undefined;
+      await finish(context.pages.fillCommand(7));
+      expect(context.requests, `blocked: ${blocked}`).toEqual([{ type: "suggest", url: LOGIN_URL }]);
+      // No form probe either: nothing to fill.
+      expect(
+        context.sent.map((it) => it.message.kind),
+        `blocked: ${blocked}`,
+      ).toEqual(["focus_probe"]);
+      expect(context.state.popups, `blocked: ${blocked}`).toBe(1);
+      // In the tab's window: another one may have focus by now.
+      expect(context.state.popupWindow, `blocked: ${blocked}`).toBe(TAB_WINDOW);
+    }
+  });
+
+  it("still fills a matched login, with no menu and no popup", async () => {
+    // Into the focused field, and into the page's best form when no frame reports focus.
+    const focused = menuSetup();
+    focused.state.suggest = [item("s1", { matched: false }), item("m1")];
+    expect(await shortcut(focused, "username", FOCUSED)).toBe("m1");
+    expect(menuCommands(focused)).toEqual([]);
+    expect(focused.state.popups).toBe(0);
+    expect(focused.fills().at(-1)).toMatchObject({ message: { target: "focused" }, target: { frameId: 5 } });
+
+    const page = menuSetup();
+    page.state.suggest = [item("s1", { matched: false }), item("m1")];
+    await finish(page.pages.fillCommand(7));
+    expect(page.requests.at(-1)).toEqual({ type: "fill", handle: "m1", url: LOGIN_URL });
+    expect(menuCommands(page)).toEqual([]);
+    expect(page.state.popups).toBe(0);
+    expect(page.fills().at(-1)).toMatchObject({ message: { target: "page" }, target: { frameId: 0 } });
+  });
+
+  it("opens neither the menu nor the popup once the tab closed or left the page's origin", async () => {
+    // While the suggest waits.
+    const suggesting = menuSetup();
+    suggesting.state.app = (request) => (request.type === "suggest" ? new Promise(() => undefined) : undefined);
+    const command = suggesting.pages.fillCommand(7);
+    await settle();
+    const probe = (suggesting.sent[0]!.message as { probe: string }).probe;
+    await fromContent(suggesting.pages, { kind: "focus_report", probe, role: "username" }, FOCUSED);
+    await settle();
+    suggesting.tabs.removed(7);
+    await expect(command).rejects.toMatchObject({ code: "cancelled" });
+    expect(menuCommands(suggesting)).toEqual([]);
+    expect(suggesting.state.popups).toBe(0);
+
+    // While the focused frame opens no menu: no popup after its answer.
+    for (const leave of [
+      (context: ReturnType<typeof setup>) => context.tabs.removed(7),
+      (context: ReturnType<typeof setup>) => context.tabs.navigated(7, "https://elsewhere.example/"),
+    ]) {
+      let refuse: () => void = () => undefined;
+      const refused = new Promise((resolve) => (refuse = () => resolve({ ok: false, reason: "field_gone" })));
+      const context = menuSetup(() => refused);
+      context.state.suggest = [];
+      const shortcutDone = shortcut(context, "username", FOCUSED);
+      await settle();
+      expect(menuCommands(context)).toHaveLength(1);
+      leave(context);
+      refuse();
+      await shortcutDone;
+      expect(context.state.popups).toBe(0);
+    }
+  });
+
+  it("opens the menu of a focused one-time-code field without a code filled on the tab, not the popup", async () => {
+    const context = menuSetup();
+    context.state.suggest = [];
+    expect(await shortcut(context, "otp", FOCUSED)).toBeUndefined();
+    expectMenu(context);
+  });
+
+  it("opens no popup once the tab isn't the selected one, or its lookup fails", async () => {
+    const leaves = {
+      "not selected": (context: ReturnType<typeof setup>) => void (context.state.active = false),
+      "lookup fails": (context: ReturnType<typeof setup>) =>
+        void (context.state.tabLookup = () => Promise.reject(new Error("No tab with id: 7"))),
+    };
+    for (const [name, leave] of Object.entries(leaves)) {
+      // While the focused frame refuses the menu.
+      const focused: ReturnType<typeof setup> = menuSetup(() => {
+        leave(focused);
+        return { ok: false, reason: "field_gone" };
+      });
+      focused.state.suggest = [];
+      await shortcut(focused, "username", FOCUSED);
+      expect(menuCommands(focused), name).toHaveLength(1);
+      expect(focused.state.popups, name).toBe(0);
+
+      // While the app looks for logins, with no frame reporting focus.
+      const page = menuSetup();
+      page.state.suggest = [];
+      page.state.app = (request) => {
+        if (request.type === "suggest") leave(page);
+        return undefined;
+      };
+      await finish(page.pages.fillCommand(7));
+      expect(page.requests, name).toEqual([{ type: "suggest", url: LOGIN_URL }]);
+      expect(page.state.popups, name).toBe(0);
+    }
+  });
+
+  it("opens the popup, asking for no logins, when no frame reports focus on a page that isn't a website", async () => {
+    for (const url of ["chrome://newtab/", "about:blank", undefined]) {
+      const context = menuSetup();
+      (context.pages as unknown as { deps: PageDeps }).deps.tab = async () => ({ url, active: true });
+      await finish(context.pages.fillCommand(7));
+      expect(context.requests, `${url}`).toEqual([]);
+      expect(
+        context.sent.map((it) => it.message.kind),
+        `${url}`,
+      ).toEqual(["focus_probe"]);
+      expect(context.state.popups, `${url}`).toBe(1);
     }
   });
 
@@ -2185,7 +2399,7 @@ async function afterUsernameStep(handle = "h2", context = setup(), sender = cont
 }
 
 /** Presses the shortcut with focus in a field of [role] in the frame of [sender]; the handle it filled. */
-async function shortcut(context: ReturnType<typeof setup>, role: string, sender: MessageSenderLike) {
+async function shortcut(context: ReturnType<typeof setup>, role: string | null, sender: MessageSenderLike) {
   const command = context.pages.fillCommand(7);
   await settle();
   const probe = context.sent.findLast((it) => it.message.kind === "focus_probe")!.message as { probe: string };
@@ -2435,12 +2649,28 @@ describe("matched and suggested logins", () => {
     expect(await shortcut(context, "current-password", NEXT)).toBe("m1");
   });
 
-  it("fills a suggested login with the shortcut only when none matches, as before", async () => {
+  it("fills the matched login used last with the shortcut, past a suggested one used or filled last", async () => {
+    expect(
+      await best([item("m1"), item("m2", { last_used: true }), item("s1", { matched: false, last_used: true })]),
+    ).toBe("m2");
+    expect(
+      await best([item("s1", { matched: false, last_used: true }), item("m1"), item("m2", { last_used: true })]),
+    ).toBe("m2");
+    // The suggested login filled on the username step, within the window.
+    const context = setup();
+    context.state.suggest = [item("s1", { matched: false }), item("m1"), item("m2", { last_used: true })];
+    await afterUsernameStep("s1", context);
+    expect(await shortcut(context, "current-password", NEXT)).toBe("m2");
+  });
+
+  it("fills no suggested login with the shortcut, even when none matches", async () => {
     const suggested = (handle: string, fields: Partial<SuggestItem> = {}) =>
       item(handle, { matched: false, ...fields });
-    expect(await best([suggested("s1", { has_password: false }), suggested("s2")])).toBe("s2");
-    expect(await best([suggested("s1", { has_password: false, last_used: true }), suggested("s2")])).toBe("s1");
-    expect(await best([suggested("s1", { has_password: false }), suggested("s2", { has_password: false })])).toBe("s1");
+    expect(await best([suggested("s1", { has_password: false }), suggested("s2")])).toBeUndefined();
+    expect(await best([suggested("s1", { has_password: false, last_used: true }), suggested("s2")])).toBeUndefined();
+    expect(
+      await best([suggested("s1", { has_password: false }), suggested("s2", { has_password: false })]),
+    ).toBeUndefined();
   });
 });
 

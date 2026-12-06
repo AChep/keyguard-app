@@ -18,6 +18,8 @@ import { abortable } from "./fakeApp";
 
 export const ID = "abcdefghijklmnopabcdefghijklmnop";
 export const LOGIN_URL = "https://login.example.com/sign-in";
+/** The window of the tab `tabs.get` tells of. */
+export const TAB_WINDOW = 3;
 export const LOGIN_ORIGIN = "https://login.example.com";
 
 /** The site icon the fake browser has for page [url] of tab [tabId], see PageDeps.siteIcon. */
@@ -190,6 +192,8 @@ export function setup(options: { documentIds?: boolean; status?: ExtensionStatus
     suggest: [item("h1", { has_totp: true }), item("h2", { username: undefined })] as SuggestItem[],
     unlocks: 0,
     popups: 0,
+    /** The window of the last popup the background opened; `undefined` for the current one. */
+    popupWindow: undefined as number | undefined,
     /** Whether the tab is in a private window, as `tabs.get` tells the popup's calls and the shortcut. */
     incognito: false,
     /** Whether the tab is the selected one of its window, as `tabs.get` tells. */
@@ -322,11 +326,14 @@ export function setup(options: { documentIds?: boolean; status?: ExtensionStatus
       const meanwhile = state.tabLookup;
       state.tabLookup = null;
       await meanwhile?.();
-      return { url: LOGIN_URL, incognito: state.incognito, active: state.active };
+      return { url: LOGIN_URL, incognito: state.incognito, active: state.active, windowId: TAB_WINDOW };
     },
     siteIcon: async (tabId, url) => state.siteIcon(tabId, url),
     tabs: new TabWatch(),
-    openPopup: async () => void state.popups++,
+    openPopup: async (windowId) => {
+      state.popups++;
+      state.popupWindow = windowId;
+    },
     copyText: async (text) => void state.copies.push(text),
     documentIds: options.documentIds ?? true,
     now: () => clock,

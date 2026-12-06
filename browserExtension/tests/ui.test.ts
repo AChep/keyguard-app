@@ -581,6 +581,25 @@ describe("keyboard", () => {
     expect(document.activeElement).toBe(ui.host);
   });
 
+  it("takes no focus into the menu once focus went on to another frame", () => {
+    render(`<input id="field">`);
+    const field = byId("field");
+    const { ui } = setup();
+    ui.showIcon(field);
+    field.focus();
+    ui.openMenu(field, "token", "inline-menu.html");
+    ui.focusMenu();
+    // This document keeps the field as its active element while another frame has focus.
+    const hasFocus = vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    try {
+      loadMenu(ui);
+      ui.resizeMenu(200);
+      expect(document.activeElement).toBe(field);
+    } finally {
+      hasFocus.mockRestore();
+    }
+  });
+
   it("puts focus back on the field when the menu closes with focus in it: Escape, Tab or an action", () => {
     render(`<input id="field"><input id="other">`);
     const field = byId("field");

@@ -209,7 +209,6 @@ private suspend fun vaultItemRows(
     actionHandlers: MutableMap<String, () -> Unit>,
 ): List<AuthRequestRowSnapshot> = buildVaultItemSnapshots(
     items = listOf(item),
-    notesText = null,
     leContext = leContext,
     actionHandlers = actionHandlers,
 ).map { snapshot ->

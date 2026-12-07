@@ -241,6 +241,7 @@ internal class AccountsController(
                         organizationsRouteFactory = get(),
                         mutualTlsService = get(),
                         db = get(),
+                        getAuthRequests = get(),
                         accountId = AccountId(accountId),
                     )
             }

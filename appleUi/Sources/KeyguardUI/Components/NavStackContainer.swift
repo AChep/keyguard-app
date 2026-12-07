@@ -212,6 +212,17 @@ struct NavStackContainer<Content: View>: View {
                     accountId: entry.accountDetailId ?? "", makeSession: accountsModel.makeDetailSession
                 )
                 .id(entry.instanceId)
+            } else if entry.kind == ScreenEntryKind.authRequests {
+                AuthRequestsScreen(
+                    accountId: entry.accountDetailId ?? "", makeModel: accountsModel.makeAuthRequestsModel
+                )
+                .id(entry.instanceId)
+            } else if entry.kind == ScreenEntryKind.authRequest {
+                AuthRequestScreen(
+                    accountId: entry.accountDetailId ?? "", requestId: entry.authRequestId ?? "",
+                    makeModel: accountsModel.makeAuthRequestModel
+                )
+                .id(entry.instanceId)
             } else if entry.kind == ScreenEntryKind.equivalentDomains {
                 EquivalentDomainsView(entry: entry)
             } else if entry.kind == ScreenEntryKind.duplicates {

@@ -12,6 +12,7 @@ import com.artemchep.keyguard.apple.core.sessionKoin
 import com.artemchep.keyguard.apple.dialog.FormDialogsSession
 import com.artemchep.keyguard.apple.model.VaultAlertSeverity
 import com.artemchep.keyguard.apple.model.VaultItemSnapshot
+import com.artemchep.keyguard.apple.model.alertSeverity
 import com.artemchep.keyguard.apple.model.buildVaultItemSnapshots
 import com.artemchep.keyguard.apple.model.invokeAction
 import com.artemchep.keyguard.common.model.getOrNull
@@ -23,7 +24,6 @@ import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.platform.LeContext
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.client_certificate_drop_here
-import com.artemchep.keyguard.ui.SimpleNote
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
@@ -162,14 +162,7 @@ private suspend fun AccountClientCertificateState.toSnapshot(
         ),
         unsaved = unsaved,
         note = note?.text,
-        noteSeverity = when (note?.type) {
-            SimpleNote.Type.ERROR -> VaultAlertSeverity.ERROR
-            SimpleNote.Type.WARNING -> VaultAlertSeverity.WARNING
-            SimpleNote.Type.OK,
-            SimpleNote.Type.INFO,
-            -> VaultAlertSeverity.INFO
-            null -> null
-        },
+        noteSeverity = note?.type?.alertSeverity,
         busy = busy,
         canImport = onImport != null,
         canRemove = onRemove != null,

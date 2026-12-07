@@ -73,6 +73,9 @@ private fun RouteDescriptor.canPersist(): Boolean = when (this) {
     // Linking a device is a one-off flow; a restored one would
     // start a new pairing.
     is RouteDescriptor.AppLinkPair -> false
+    // A login request expires within minutes and is
+    // answered once; a restored one would be stale.
+    is RouteDescriptor.AuthRequest -> false
     RouteDescriptor.AppLink,
     RouteDescriptor.AppLinkConnection,
     -> true
@@ -94,6 +97,7 @@ private fun RouteDescriptor.canPersist(): Boolean = when (this) {
     is RouteDescriptor.Organizations,
     is RouteDescriptor.Collections,
     is RouteDescriptor.EquivalentDomains,
+    is RouteDescriptor.AuthRequests,
     is RouteDescriptor.CipherFilterView,
     RouteDescriptor.Downloads,
     RouteDescriptor.CipherFilters,

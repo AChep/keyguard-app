@@ -26,7 +26,8 @@ enum DetailRowsPreviewFixtures {
             cardNumberFormatted: kind == .card && visible ? "4111 1111 1111 1111" : nil,
             cardNumberObscured: kind == .card ? "•••• •••• •••• 1111" : nil,
             isVisible: visible, revealActionId: reveal, revealLocked: locked, alertSeverity: severity,
-            colorize: colorize, uriIcon: uriIcon, uriOverrides: uriOverrides, reference: reference, label: label
+            colorize: colorize, uriIcon: uriIcon, uriOverrides: uriOverrides, reference: reference, label: label,
+            badgeCount: nil
         )
     }
 

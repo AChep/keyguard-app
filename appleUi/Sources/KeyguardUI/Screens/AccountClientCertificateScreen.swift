@@ -71,7 +71,7 @@ struct AccountClientCertificateScreen: View {
             Form {
                 if let note = state.note, let severity = state.noteSeverity {
                     Section {
-                        ClientCertificateNoteRow(text: note, severity: severity)
+                        DetailNoteRow(text: note, severity: severity)
                     }
                 }
                 if state.configured {
@@ -271,26 +271,5 @@ private struct ClientCertificateValidity: View {
                 .font(.subheadline)
         }
         .accessibilityElement(children: .combine)
-    }
-}
-
-private struct ClientCertificateNoteRow: View {
-    let text: String
-    let severity: VaultAlertSeverity
-
-    var body: some View {
-        let appearance = DetailAlertAppearance(severity: severity)
-        Label {
-            Text(text)
-                .font(.subheadline)
-                .fixedSize(horizontal: false, vertical: true)
-        } icon: {
-            Image(systemName: appearance.symbol)
-                .foregroundStyle(appearance.color)
-        }
-        .accessibilityValue(appearance.accessibilityLabel)
-        #if os(iOS)
-        .listRowBackground(appearance.color.opacity(0.10))
-        #endif
     }
 }

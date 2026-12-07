@@ -29,8 +29,8 @@ import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.ColorLens
 import androidx.compose.material.icons.outlined.Domain
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.PhonelinkLock
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.BadgedBox
@@ -62,6 +62,7 @@ import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.usecase.CopyText
 import com.artemchep.keyguard.common.usecase.DateFormatter
 import com.artemchep.keyguard.common.usecase.GetAccounts
+import com.artemchep.keyguard.common.usecase.GetAuthRequests
 import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.common.usecase.GetCollections
 import com.artemchep.keyguard.common.usecase.GetEquivalentDomains
@@ -81,6 +82,8 @@ import com.artemchep.keyguard.common.usecase.RemoveAccountById
 import com.artemchep.keyguard.common.usecase.SupervisorRead
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenToken
 import com.artemchep.keyguard.feature.auth.bitwarden.BitwardenLoginRoute
+import com.artemchep.keyguard.feature.authrequest.AuthRequestsRoute
+import com.artemchep.keyguard.feature.authrequest.dropExpired
 import com.artemchep.keyguard.feature.auth.bitwarden.BitwardenLoginRouteFactory
 import com.artemchep.keyguard.feature.auth.bitwarden.sso.BitwardenSsoRoute
 import com.artemchep.keyguard.feature.colorpicker.ColorPickerRoute
@@ -138,6 +141,7 @@ import com.artemchep.keyguard.ui.icons.SyncIcon
 import com.artemchep.keyguard.ui.icons.icon
 import com.artemchep.keyguard.ui.icons.iconSmall
 import com.artemchep.keyguard.ui.theme.isDark
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -148,6 +152,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.toList
 import org.koin.compose.currentKoinScope
 import com.artemchep.keyguard.ui.theme.toColor
@@ -186,6 +191,7 @@ fun accountState(
         organizationsRouteFactory = get(),
         mutualTlsService = get(),
         db = get(),
+        getAuthRequests = get(),
         accountId = accountId,
     )
 }
@@ -197,6 +203,8 @@ private data class AccountCounters(
     val collections: Int,
     val equivalentDomains: Int,
     val folders: Int,
+    /** The pending access requests, null if the account has none to answer. */
+    val authRequests: Int? = null,
 )
 
 @Composable
@@ -230,6 +238,7 @@ fun accountState(
     organizationsRouteFactory: OrganizationsRouteFactory,
     mutualTlsService: MutualTlsService,
     db: VaultDatabaseManager,
+    getAuthRequests: GetAuthRequests,
     accountId: AccountId,
 ): AccountViewState = produceScreenState(
     initial = AccountViewState(),
@@ -268,6 +277,7 @@ fun accountState(
         organizationsRouteFactory = organizationsRouteFactory,
         mutualTlsService = mutualTlsService,
         db = db,
+        getAuthRequests = getAuthRequests,
         accountId = accountId,
     )
 }
@@ -302,6 +312,7 @@ suspend fun RememberStateFlowScope.accountStateProducer(
     organizationsRouteFactory: OrganizationsRouteFactory,
     mutualTlsService: MutualTlsService,
     db: VaultDatabaseManager,
+    getAuthRequests: GetAuthRequests,
     accountId: AccountId,
 ): Flow<AccountViewState> {
     fun doReLogin(
@@ -426,6 +437,29 @@ suspend fun RememberStateFlowScope.accountStateProducer(
         val organizationsCountFlow = getOrganizations()
             .mapCount { it.accountId == accountId.id }
 
+        // Loads the requests every time the screen opens, as the
+        // server does not tell about the requests of an account
+        // that is not connected.
+        @OptIn(ExperimentalCoroutinesApi::class)
+        val authRequestsCountFlow = if (!CurrentPlatform.hasWatch()) {
+            accountFlow
+                .map { account -> account?.type == AccountType.BITWARDEN }
+                .distinctUntilChanged()
+                .flatMapLatest { bitwarden ->
+                    if (!bitwarden) {
+                        return@flatMapLatest flowOf(null)
+                    }
+                    getAuthRequests(accountId)
+                        .dropExpired()
+                        .map { result -> result.getOrNull().orEmpty().size }
+                        // Do not hold the screen until the server answers.
+                        .onStart { emit(0) }
+                }
+                .distinctUntilChanged()
+        } else {
+            flowOf(null)
+        }
+
         combine(
             ciphersCountFlow,
             sendsCountFlow,
@@ -447,6 +481,10 @@ suspend fun RememberStateFlowScope.accountStateProducer(
                 collections = collectionsCount,
                 equivalentDomains = equivalentDomainsCount,
                 folders = foldersCount,
+            )
+        }.combine(authRequestsCountFlow) { counters, authRequestsCount ->
+            counters.copy(
+                authRequests = authRequestsCount,
             )
         }
     }
@@ -1027,6 +1065,11 @@ private fun buildItemsFlow(
             confirmationRouteFactory = confirmationRouteFactory,
             putAccountMasterPasswordHintById = putAccountMasterPasswordHintById,
         )
+        emitAuthRequests(
+            scope = scope,
+            accountId = accountId,
+            counters = counters,
+        )
     }
 
     //
@@ -1391,6 +1434,45 @@ private suspend fun FlowCollector<VaultViewItem>.emitPremium(
     emit(premiumItem)
 }
 
+private suspend fun FlowCollector<VaultViewItem>.emitAuthRequests(
+    scope: RememberStateFlowScope,
+    accountId: AccountId,
+    counters: AccountCounters,
+) {
+    if (counters.authRequests == null) {
+        return
+    }
+
+    val authRequestsItem = VaultViewItem.Action(
+        id = "auth_requests",
+        title = scope.translate(Res.string.auth_requests_title),
+        leading = {
+            BadgedBox(
+                badge = {
+                    AnimatedTotalCounterBadge(
+                        count = counters.authRequests,
+                        predicate = { it > 0 },
+                    )
+                },
+            ) {
+                Icon(Icons.Outlined.PhonelinkLock, null)
+            }
+        },
+        trailing = {
+            ChevronIcon()
+        },
+        counter = counters.authRequests,
+        onClick = {
+            val route = AuthRequestsRoute(
+                accountId = accountId,
+            )
+            val intent = NavigationIntent.NavigateToRoute(route)
+            scope.navigate(intent)
+        },
+    )
+    emit(authRequestsItem)
+}
+
 private suspend fun FlowCollector<VaultViewItem>.emitMasterPasswordHint(
     scope: RememberStateFlowScope,
     profile: DProfile,
@@ -1480,55 +1562,12 @@ private suspend fun FlowCollector<VaultViewItem>.emitFingerprint(
         .attempt()
         .bind()
     val fingerprint = fingerprintOrException.getOrNull().orEmpty()
-    val id = "fingerprint"
     if (fingerprint.isNotBlank()) {
-        val item = VaultViewItem.Value(
-            id = id,
-            title = scope.translate(Res.string.fingerprint_phrase),
-            value = fingerprint,
-            monospace = true,
-            colorize = true,
-            leading = {
-                Icon(Icons.Outlined.Fingerprint, null)
-            },
-            dropdown = buildContextItems {
-                section {
-                    this += copyText.FlatItemAction(
-                        id = "account.fingerprint.copy",
-                        title = Res.string.copy.wrap(),
-                        value = fingerprint,
-                    )
-                }
-                section {
-                    this += LargeTypeRoute.showInLargeTypeActionOrNull(
-                        translator = scope,
-                        text = fingerprint,
-                        colorize = true,
-                        navigate = scope::navigate,
-                    )
-                    this += LargeTypeRoute.showInLargeTypeActionAndLockOrNull(
-                        translator = scope,
-                        text = fingerprint,
-                        colorize = true,
-                        navigate = scope::navigate,
-                    )
-                }
-                section {
-                    this += FlatItemAction(
-                        id = "account.fingerprint.help",
-                        icon = Icons.AutoMirrored.Outlined.HelpOutline,
-                        title = Res.string.fingerprint_phrase_help_title.wrap(),
-                        trailing = {
-                            ChevronIcon()
-                        },
-                        onClick = {
-                            val url = "https://bitwarden.com/help/fingerprint-phrase/"
-                            val intent = NavigationIntent.NavigateToBrowser(url)
-                            scope.navigate(intent)
-                        },
-                    )
-                }
-            },
+        val item = scope.fingerprintPhraseItem(
+            id = "fingerprint",
+            actionIdPrefix = "account.fingerprint",
+            fingerprint = fingerprint,
+            copyText = copyText,
         )
         emit(item)
     }

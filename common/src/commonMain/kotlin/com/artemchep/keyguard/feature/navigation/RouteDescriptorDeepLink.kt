@@ -61,6 +61,8 @@ fun RouteDescriptor.toDeepLink(): String? {
         RouteDescriptor.AppLink,
         is RouteDescriptor.AppLinkPair,
         RouteDescriptor.AppLinkConnection,
+        is RouteDescriptor.AuthRequests,
+        is RouteDescriptor.AuthRequest,
         is RouteDescriptor.Unmapped,
         -> null
     }

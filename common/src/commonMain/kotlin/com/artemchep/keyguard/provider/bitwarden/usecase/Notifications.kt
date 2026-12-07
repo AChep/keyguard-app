@@ -3,8 +3,10 @@ package com.artemchep.keyguard.provider.bitwarden.usecase
 import com.artemchep.keyguard.common.NotificationsWorker
 import com.artemchep.keyguard.common.io.attempt
 import com.artemchep.keyguard.common.io.bind
+import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.model.AccountId
+import com.artemchep.keyguard.common.service.authrequest.AuthRequestRepository
 import com.artemchep.keyguard.common.service.connectivity.ConnectivityService
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.service.directorywatcher.FileWatchEvent
@@ -69,6 +71,7 @@ class NotificationsImpl internal constructor(
     db: VaultDatabaseManager,
     private val queueSyncById: QueueSyncById,
     private val queueSyncAll: QueueSyncAll,
+    private val authRequestRepository: AuthRequestRepository,
     private val hubConnector: NotificationsHubConnector = NotificationsHubConnector { user, onConnected, onMessage ->
         notificationsHub(
             user = user,
@@ -198,6 +201,12 @@ class NotificationsImpl internal constructor(
                     .launchIn(accountScope)
             }
 
+            fun launchRefreshAuthRequests() {
+                ioEffect { authRequestRepository.refresh(accountId) }
+                    .attempt()
+                    .launchIn(accountScope)
+            }
+
             val currentDeviceId = runCatching {
                 deviceIdUseCase().bind()
             }.getOrNull()
@@ -216,6 +225,10 @@ class NotificationsImpl internal constructor(
                     // sync the account. We do not know what has happened in-between
                     // the syncs.
                     launchSyncById()
+                    // The server does not repeat the access requests
+                    // it announced while the app was not connected,
+                    // so reload them.
+                    launchRefreshAuthRequests()
                 },
                 onMessage = {
                     val action = resolveNotificationsHubMessageAction(
@@ -223,11 +236,11 @@ class NotificationsImpl internal constructor(
                         currentDeviceId = currentDeviceId,
                     )
                     when (action) {
-                        NotificationsHubMessageAction.SYNC -> {
+                        NotificationsHubMessageAction.Sync -> {
                             launchSyncById()
                         }
 
-                        NotificationsHubMessageAction.LOG_OUT -> {
+                        NotificationsHubMessageAction.LogOut -> {
                             logRepository.post(
                                 tag = TAG,
                                 message = "Received log out notification.",
@@ -235,7 +248,11 @@ class NotificationsImpl internal constructor(
                             launchSyncById()
                         }
 
-                        NotificationsHubMessageAction.IGNORE -> Unit
+                        NotificationsHubMessageAction.Ignore -> Unit
+
+                        is NotificationsHubMessageAction.AuthRequest,
+                        is NotificationsHubMessageAction.AuthResponse,
+                        -> launchRefreshAuthRequests()
                     }
                 },
                 timeSource = hubTimeSource,

@@ -2,6 +2,9 @@ package com.artemchep.keyguard.di
 
 import com.artemchep.keyguard.common.model.EquivalentDomainsBuilderFactory
 import com.artemchep.keyguard.common.model.MasterKey
+import com.artemchep.keyguard.common.service.authrequest.AuthRequestRemoteDataSource
+import com.artemchep.keyguard.common.service.authrequest.AuthRequestRepository
+import com.artemchep.keyguard.common.service.authrequest.impl.AuthRequestRepositoryImpl
 import com.artemchep.keyguard.common.service.crypto.GpgKeyExpirationServiceUnsupported
 import com.artemchep.keyguard.common.service.filter.AddCipherFilter
 import com.artemchep.keyguard.common.service.filter.GetCipherFilters
@@ -47,10 +50,13 @@ import com.artemchep.keyguard.common.usecase.FavouriteCipherById
 import com.artemchep.keyguard.common.usecase.GetAccountHasError
 import com.artemchep.keyguard.common.usecase.GetAccounts
 import com.artemchep.keyguard.common.usecase.GetAccountsHasError
+import com.artemchep.keyguard.common.usecase.GetAuthRequestById
+import com.artemchep.keyguard.common.usecase.GetAuthRequests
 import com.artemchep.keyguard.common.usecase.GetCanAddAccount
 import com.artemchep.keyguard.common.usecase.GetDefaultDeviceLabel
 import com.artemchep.keyguard.common.usecase.GetCipherOpenedCount
 import com.artemchep.keyguard.common.usecase.GetCipherSnapshots
+import com.artemchep.keyguard.common.usecase.RespondToAuthRequest
 import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.common.usecase.GetCollections
 import com.artemchep.keyguard.common.usecase.GetEnvSendUrl
@@ -87,6 +93,7 @@ import com.artemchep.keyguard.common.usecase.PutHibpApiToken
 import com.artemchep.keyguard.common.usecase.PutNetworkProxy
 import com.artemchep.keyguard.common.usecase.PutProfileHidden
 import com.artemchep.keyguard.common.usecase.RePromptCipherById
+import com.artemchep.keyguard.common.usecase.RefreshAuthRequests
 import com.artemchep.keyguard.common.usecase.RefreshGpgPublicKeys
 import com.artemchep.keyguard.common.usecase.RemoveAccountById
 import com.artemchep.keyguard.common.usecase.RemoveAccounts
@@ -171,6 +178,8 @@ import com.artemchep.keyguard.provider.bitwarden.usecase.FavouriteCipherByIdImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.GetAccountHasErrorImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.GetAccountsHasErrorImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.GetAccountsImpl
+import com.artemchep.keyguard.provider.bitwarden.usecase.GetAuthRequestByIdImpl
+import com.artemchep.keyguard.provider.bitwarden.usecase.GetAuthRequestsImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.GetCipherOpenedCountImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.GetCipherSnapshotsImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.GetCiphersImpl
@@ -192,6 +201,8 @@ import com.artemchep.keyguard.provider.bitwarden.usecase.GetUrlOverridesImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.MergeFolderByIdImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.MoveCipherToFolderByIdImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.PatchSendByIdImpl
+import com.artemchep.keyguard.provider.bitwarden.usecase.BitwardenAuthRequestClient
+import com.artemchep.keyguard.provider.bitwarden.usecase.RespondToAuthRequestImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.PutAccountColorByIdImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.PutAccountMasterPasswordHintByIdImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.PutAccountNameByIdImpl
@@ -206,6 +217,7 @@ import com.artemchep.keyguard.provider.bitwarden.usecase.PutKeePassAccountNameBy
 import com.artemchep.keyguard.provider.bitwarden.usecase.PutKeePassAccountNameByIdImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.PutProfileHiddenImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.RePromptCipherByIdImpl
+import com.artemchep.keyguard.provider.bitwarden.usecase.RefreshAuthRequestsImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.RefreshGpgPublicKeysImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.RemoveAccountByIdImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.RemoveAccountsImpl
@@ -435,6 +447,18 @@ internal class VaultOperationsModule {
                     getFingerprint = get(),
                 )
             } bind GetFingerprintByAccount::class
+
+            scoped<BitwardenAuthRequestClient>() bind AuthRequestRemoteDataSource::class
+
+            scoped<AuthRequestRepositoryImpl>() bind AuthRequestRepository::class
+
+            scoped<GetAuthRequestsImpl>() bind GetAuthRequests::class
+
+            scoped<GetAuthRequestByIdImpl>() bind GetAuthRequestById::class
+
+            scoped<RefreshAuthRequestsImpl>() bind RefreshAuthRequests::class
+
+            scoped<RespondToAuthRequestImpl>() bind RespondToAuthRequest::class
 
             scoped<GetEquivalentDomainsImpl> {
                 GetEquivalentDomainsImpl(

@@ -131,6 +131,21 @@ sealed interface RouteDescriptor {
         val accountId: String,
     ) : RouteDescriptor
 
+    /** The access requests of other devices that wait for an answer of an account. */
+    @Serializable
+    @SerialName("account.auth_requests")
+    data class AuthRequests(
+        val accountId: String,
+    ) : RouteDescriptor
+
+    /** Confirms or denies one access request of another device. */
+    @Serializable
+    @SerialName("account.auth_request")
+    data class AuthRequest(
+        val accountId: String,
+        val requestId: String,
+    ) : RouteDescriptor
+
     @Serializable
     @SerialName("vault.folders")
     data class Folders(

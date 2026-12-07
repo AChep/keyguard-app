@@ -1,12 +1,15 @@
 package com.artemchep.keyguard.provider.bitwarden.usecase
 
 import com.artemchep.keyguard.provider.bitwarden.transport.BitwardenHttpClientProvider
+import arrow.core.Either
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.io.ioUnit
 import com.artemchep.keyguard.common.model.AccountId
+import com.artemchep.keyguard.common.model.DAuthRequest
 import com.artemchep.keyguard.common.model.MasterKey
+import com.artemchep.keyguard.common.service.authrequest.AuthRequestRepository
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.service.directorywatcher.FileWatchEvent
 import com.artemchep.keyguard.common.service.directorywatcher.FileWatcherService
@@ -46,7 +49,9 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.test.TestScope
@@ -340,6 +345,7 @@ private class NotificationsFixture(
         db = UnusedVaultDatabaseManager,
         queueSyncById = queueSyncById,
         queueSyncAll = NoopQueueSyncAll,
+        authRequestRepository = NoopAuthRequestRepository,
         hubConnector = hubConnector,
         hubTokenProvider = NotificationsHubTokenProvider { user, force ->
             if (force) {
@@ -436,6 +442,16 @@ private class RecordingQueueSyncById : QueueSyncById {
 
 private object NoopQueueSyncAll : QueueSyncAll {
     override fun invoke(): IO<Unit> = ioUnit()
+}
+
+private object NoopAuthRequestRepository : AuthRequestRepository {
+    override val state: StateFlow<Map<AccountId, Either<Throwable, List<DAuthRequest>>>> =
+        MutableStateFlow(emptyMap())
+
+    override fun observe(accountId: AccountId): Flow<Either<Throwable, List<DAuthRequest>>> =
+        emptyFlow()
+
+    override suspend fun refresh(accountId: AccountId): List<DAuthRequest> = emptyList()
 }
 
 private object NoopIdRepository : IdRepository {

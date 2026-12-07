@@ -21,6 +21,14 @@ final class AccountsModel: SnapshotObserving {
         core.accounts.makeAccountDetailSession(accountId: accountId)
     }
 
+    func makeAuthRequestsModel(accountId: String) -> AuthRequestModel {
+        AuthRequestModel(session: core.accounts.makeAuthRequestsSession(accountId: accountId))
+    }
+
+    func makeAuthRequestModel(accountId: String, requestId: String) -> AuthRequestModel {
+        AuthRequestModel(session: core.accounts.makeAuthRequestSession(accountId: accountId, requestId: requestId))
+    }
+
     /// Only live while the Settings screen is on screen.
     private(set) var accountList: AccountListSnapshot = AccountListSnapshot.companion.empty
 

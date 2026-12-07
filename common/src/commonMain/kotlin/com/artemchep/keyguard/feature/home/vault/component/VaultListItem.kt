@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalance
@@ -1310,8 +1311,8 @@ fun rememberSecretAccentColor(
 )
 
 @Composable
-fun surfaceShape(shapeState: Int, expressive: Boolean): Shape {
-    val shape: Shape
+fun surfaceShape(shapeState: Int, expressive: Boolean): CornerBasedShape {
+    val shape: CornerBasedShape
     if (expressive) {
         val shapeSrc = MaterialTheme.shapes.large
         shape = when (shapeState) {

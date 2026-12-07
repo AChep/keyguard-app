@@ -2,6 +2,7 @@ package com.artemchep.keyguard.feature.home.settings
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -18,8 +19,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -27,7 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
@@ -37,6 +40,8 @@ import com.artemchep.keyguard.common.model.Premium
 import com.artemchep.keyguard.common.usecase.GetPurchased
 import com.artemchep.keyguard.feature.home.settings.component.rememberAppUpdateOnClick
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
+import com.artemchep.keyguard.feature.home.vault.component.rememberFlatSurfaceExpressiveColor
+import com.artemchep.keyguard.feature.home.vault.component.surfaceShape
 import com.artemchep.keyguard.feature.localization.textResource
 import com.artemchep.keyguard.feature.onboarding.OnboardingItem
 import com.artemchep.keyguard.feature.onboarding.onboardingItemsPremium
@@ -48,6 +53,8 @@ import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.FlatSimpleNote
 import com.artemchep.keyguard.ui.SimpleNote
 import com.artemchep.keyguard.ui.icons.ChevronIcon
+import com.artemchep.keyguard.ui.shape.LerpCornerShape
+import com.artemchep.keyguard.ui.theme.LocalExpressive
 import com.artemchep.keyguard.ui.theme.info
 import com.artemchep.keyguard.ui.theme.selectedContainer
 import kotlinx.coroutines.delay
@@ -57,7 +64,7 @@ import org.koin.compose.koinInject
 
 /**
  * A settings category: a colored icon tile and a title. A selected row,
- * the one shown in the detail pane, is a pill.
+ * the one shown in the detail pane, morphs into a pill.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -67,14 +74,36 @@ fun SettingListItem(
     showChevron: Boolean,
     onClick: () -> Unit,
 ) {
+    // Starts at its target, so a row that is selected
+    // on first composition does not animate.
+    val progress by animateFloatAsState(
+        targetValue = if (selected) 1f else 0f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+    )
+    val fraction = progress.coerceIn(0f, 1f)
+    val backgroundColor = lerp(
+        start = rememberFlatSurfaceExpressiveColor(),
+        stop = MaterialTheme.colorScheme.selectedContainer,
+        fraction = fraction,
+    )
+    val contentColor = lerp(
+        start = LocalContentColor.current,
+        stop = contentColorFor(MaterialTheme.colorScheme.selectedContainer),
+        fraction = fraction,
+    )
+    val shape = LerpCornerShape(
+        start = surfaceShape(
+            shapeState = item.shapeState,
+            expressive = LocalExpressive.current,
+        ),
+        stop = CircleShape,
+        fraction = progress,
+    )
     FlatItemLayoutExpressive(
-        backgroundColor = if (selected) {
-            MaterialTheme.colorScheme.selectedContainer
-        } else {
-            Color.Unspecified
-        },
+        backgroundColor = backgroundColor,
+        contentColor = contentColor,
         shapeState = item.shapeState,
-        shape = if (selected) CircleShape else null,
+        shape = shape,
         leading = {
             SettingsIconTile(
                 icon = item.icon,

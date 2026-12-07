@@ -12,9 +12,9 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.fold
 import com.artemchep.keyguard.common.model.getOrNull
-import com.artemchep.keyguard.feature.applink.AppLinkInfoSection
 import com.artemchep.keyguard.feature.applink.appLinkRelayInfo
 import com.artemchep.keyguard.feature.auth.keyguard.KeyguardNetworkFields
+import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesInfoSection
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.app_link_connection_title
@@ -110,7 +110,7 @@ private fun AppLinkConnectionBody(
     KeyguardNetworkFields(
         network = state.network,
     )
-    AppLinkInfoSection(
+    KeyguardDevicesInfoSection(
         notes = appLinkRelayInfo,
     )
 }

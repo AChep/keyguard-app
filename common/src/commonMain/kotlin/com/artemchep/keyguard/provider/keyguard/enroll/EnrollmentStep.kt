@@ -14,7 +14,10 @@ sealed interface EnrollmentStep {
     data class ShowCode(
         val code: String,
         val expiresAt: Instant,
-    ) : EnrollmentStep
+    ) : EnrollmentStep {
+        /** The code holds its secret: it is left out. */
+        override fun toString(): String = "ShowCode(expiresAt=$expiresAt)"
+    }
 
     /** Waiting for the code of the other device, scanned or pasted. */
     data object Scanning : EnrollmentStep
@@ -37,6 +40,8 @@ sealed interface EnrollmentStep {
      * @property display whether this device showed the code or scanned it.
      * @property confirmed `true` once this device's user confirmed the digits.
      * @property misses how many typed digits did not match.
+     * @property bothShow `true` where both devices show the digits and each user confirms
+     * that the other device shows the same, whichever showed the code. Nothing is typed then.
      */
     data class Verify(
         val sas: String,
@@ -45,14 +50,19 @@ sealed interface EnrollmentStep {
         val display: DisplayMode,
         val confirmed: Boolean = false,
         val misses: Int = 0,
+        val bothShow: Boolean = false,
     ) : EnrollmentStep
 
     /** Moving the data of the sync group to the joining device. */
     data object Transferring : EnrollmentStep
 
-    /** The devices are paired; [groupId] is the sync group on this device. */
+    /**
+     * The devices are paired; [groupId] is the sync group on this device. A [notice], where
+     * there is one, says what the screens should add.
+     */
     data class Done(
         val groupId: P2pGroupId,
+        val notice: KeyguardPairingNotice? = null,
     ) : EnrollmentStep
 
     /**
@@ -111,4 +121,10 @@ enum class KeyguardPairingError {
 
     /** The data of the sync group could not be stored or read on this device. */
     FAILED,
+}
+
+/** What the screens add to the end of a pairing, see [EnrollmentStep.Done.notice]. */
+enum class KeyguardPairingNotice {
+    /** The other device may not have heard the last of the pairing: it may not know this device yet. */
+    UNHEARD,
 }

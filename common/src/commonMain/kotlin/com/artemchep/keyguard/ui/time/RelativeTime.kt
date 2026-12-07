@@ -12,13 +12,33 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
 import kotlin.time.Instant
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
 
 @Composable
 fun rememberLocalizedRelativeTime(
     instant: Instant,
-): String {
+): String = localizedRelativeTime(rememberRelativeTime(instant))
+
+/**
+ * Returns [format] with the time since [instant] in it, for example "Checked 5m ago"; [justNow]
+ * while that is under a minute, for example "Checked just now", where "now" alone would not read.
+ */
+@Composable
+fun rememberLocalizedRelativeTime(
+    instant: Instant,
+    format: StringResource,
+    justNow: StringResource,
+): String = when (val value = rememberRelativeTime(instant)) {
+    is RelativeTime.JustNow -> stringResource(justNow)
+    is RelativeTime.Ago -> stringResource(format, localizedRelativeTime(value))
+}
+
+@Composable
+private fun rememberRelativeTime(
+    instant: Instant,
+): RelativeTime {
     val relativeTimeState = remember(instant) {
         flowOfTime()
             .map { now ->
@@ -29,7 +49,14 @@ fun rememberLocalizedRelativeTime(
             }
             .distinctUntilChanged()
     }.collectAsState(initial = RelativeTime.ofNow(instant))
-    return when (val value = relativeTimeState.value) {
+    return relativeTimeState.value
+}
+
+@Composable
+private fun localizedRelativeTime(
+    value: RelativeTime,
+): String {
+    return when (value) {
         is RelativeTime.JustNow -> {
             stringResource(Res.string.relative_time_just_now_short)
         }

@@ -218,6 +218,15 @@ private fun PairingDone(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        val notice = step.notice
+        if (notice != null) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = notice,
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
     Spacer(Modifier.height(24.dp))
     actions()

@@ -12,6 +12,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -32,10 +32,12 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableIntStateOf
@@ -45,15 +47,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.app_link_pairing_sas_compare_text
+import com.artemchep.keyguard.res.app_link_pairing_sas_compare_title
 import com.artemchep.keyguard.res.app_link_pairing_sas_enter_label
 import com.artemchep.keyguard.res.app_link_pairing_sas_enter_title
 import com.artemchep.keyguard.res.app_link_pairing_sas_match_yes
@@ -80,8 +86,9 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Shows the digits both devices must agree on. Until its user confirmed, this device
  * scanned the code: the user enters the digits on the other device, then confirms that
- * both show the same, or rejects. Once confirmed, it shows the digits as matching and
- * waits for the other device.
+ * both show the same, or rejects. Where [PairingStep.Verify.bothShow], both devices show
+ * the digits, whichever showed the code, and the user only compares them. Once confirmed,
+ * it shows the digits as matching and waits for the other device.
  */
 @Composable
 fun SasPanel(
@@ -96,8 +103,13 @@ fun SasPanel(
         if (step.confirmed) {
             SasMatched()
         } else {
+            val title = if (step.bothShow) {
+                Res.string.app_link_pairing_sas_compare_title
+            } else {
+                Res.string.app_link_pairing_sas_title
+            }
             Text(
-                text = stringResource(Res.string.app_link_pairing_sas_title),
+                text = stringResource(title),
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center,
             )
@@ -303,7 +315,8 @@ private const val SAS_STAGGER_MILLIS = 70L
 
 /**
  * The digits of a pairing as two groups of tiles. Each tile rolls through a few digits
- * before it lands on its own, one after another, with a tick.
+ * before it lands on its own, one after another, with a tick. They read left to right in
+ * every language, as the other device shows them.
  */
 @Composable
 fun PairingSasDigits(
@@ -315,26 +328,28 @@ fun PairingSasDigits(
 ) {
     // Read out one digit at a time.
     val description = sas.toList().joinToString(separator = " ")
-    Row(
-        modifier = modifier
-            .clearAndSetSemantics {
-                contentDescription = description
-            },
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        sas.forEachIndexed { index, digit ->
-            if (index > 0) {
-                val gap = if (index % SAS_GROUP == 0) 16.dp else 6.dp
-                Spacer(Modifier.width(gap))
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(
+            modifier = modifier
+                .clearAndSetSemantics {
+                    contentDescription = description
+                },
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            sas.forEachIndexed { index, digit ->
+                if (index > 0) {
+                    val gap = if (index % SAS_GROUP == 0) 16.dp else 6.dp
+                    Spacer(Modifier.width(gap))
+                }
+                PairingSasTile(
+                    digit = digit,
+                    index = index,
+                    animate = animate,
+                    matched = matched,
+                    modifier = if (animate) Modifier else Modifier.weight(1f, fill = false),
+                )
             }
-            PairingSasTile(
-                digit = digit,
-                index = index,
-                animate = animate,
-                matched = matched,
-                modifier = if (animate) Modifier else Modifier.weight(1f, fill = false),
-            )
         }
     }
 }
@@ -399,29 +414,15 @@ private fun PairingSasTile(
     modifier: Modifier,
 ) {
     val roll = rememberSasTileRoll(digit, index, animate)
-    val containerColor = if (matched) {
-        MaterialTheme.colorScheme.okContainer
-    } else {
-        MaterialTheme.colorScheme.secondaryContainer
-    }
-    val contentColor = if (matched) {
-        MaterialTheme.colorScheme.onOkContainer
-    } else {
-        MaterialTheme.colorScheme.onSecondaryContainer
-    }
-    Box(
+    PairingDigitTile(
         modifier = modifier
-            .size(width = SasTileWidth, height = SasTileHeight)
+            .width(SasTileWidth)
             .graphicsLayer {
                 val scale = roll.scale.value
                 scaleX = scale
                 scaleY = scale
-            }
-            .background(
-                color = containerColor,
-                shape = SasTileShape,
-            ),
-        contentAlignment = Alignment.Center,
+            },
+        matched = matched,
     ) {
         AnimatedContent(
             targetState = roll.shown.value,
@@ -434,12 +435,49 @@ private fun PairingSasTile(
         ) { value ->
             Text(
                 text = value.toString(),
-                fontFamily = monoFontFamily,
-                style = MaterialTheme.typography.headlineLarge,
-                color = contentColor,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
             )
+        }
+    }
+}
+
+/**
+ * A tile of digits two people compare, as [PairingSasDigits] draws each of its own: in the ok
+ * colors once they [matched]. Text in the [content] is drawn in the tile's colors, in a
+ * monospace [style]. It grows taller with a large font, never shorter.
+ */
+@Composable
+fun PairingDigitTile(
+    modifier: Modifier = Modifier,
+    matched: Boolean = false,
+    style: TextStyle = MaterialTheme.typography.headlineLarge,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val containerColor = if (matched) {
+        MaterialTheme.colorScheme.okContainer
+    } else {
+        MaterialTheme.colorScheme.secondaryContainer
+    }
+    val contentColor = if (matched) {
+        MaterialTheme.colorScheme.onOkContainer
+    } else {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    }
+    Box(
+        modifier = modifier
+            .heightIn(min = SasTileHeight)
+            .background(
+                color = containerColor,
+                shape = SasTileShape,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        CompositionLocalProvider(
+            LocalContentColor provides contentColor,
+            LocalTextStyle provides style.copy(fontFamily = monoFontFamily),
+        ) {
+            content()
         }
     }
 }

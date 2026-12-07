@@ -3,9 +3,7 @@
 package com.artemchep.keyguard.feature.applink
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,23 +17,14 @@ import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
-import androidx.graphics.shapes.RoundedPolygon
 import com.artemchep.keyguard.common.model.DAppLinkSyncCategory
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.fold
@@ -45,6 +34,8 @@ import com.artemchep.keyguard.feature.home.vault.component.SwitchItem
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesHeader
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesLeaveItem
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesList
+import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesMesh
+import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesPairCard
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesRemovedNote
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
 import com.artemchep.keyguard.feature.localization.textResource
@@ -57,17 +48,11 @@ import com.artemchep.keyguard.res.app_link_premium_note
 import com.artemchep.keyguard.res.app_link_sync_section_title
 import com.artemchep.keyguard.res.pref_item_app_link_title
 import com.artemchep.keyguard.ui.ContextItem
-import com.artemchep.keyguard.ui.DisabledEmphasisAlpha
-import com.artemchep.keyguard.ui.DropdownMenuItemFlat
 import com.artemchep.keyguard.ui.FlatSimpleNote
-import com.artemchep.keyguard.ui.KeyguardDropdownMenu
-import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.ScaffoldColumn
 import com.artemchep.keyguard.ui.SimpleNote
-import com.artemchep.keyguard.ui.icons.ShapedIcon
 import com.artemchep.keyguard.ui.skeleton.SkeletonItem
 import com.artemchep.keyguard.ui.theme.Dimens
-import com.artemchep.keyguard.ui.theme.combineAlpha
 import com.artemchep.keyguard.ui.toolbar.LargeToolbar
 import com.artemchep.keyguard.ui.toolbar.util.ToolbarBehavior
 import org.jetbrains.compose.resources.stringResource
@@ -170,8 +155,10 @@ private fun AppLinkLinked(
         ifOk = { devices ->
             val thisDevice = devices.devices.firstOrNull { it.isThisDevice }
             val otherDevices = devices.devices.filterNot { it.isThisDevice }
-            AppLinkMesh(
-                thisDevice = state.thisDevice,
+            KeyguardDevicesMesh(
+                thisLabel = state.thisDevice.label,
+                thisPlatform = state.thisDevice.platform,
+                thisDropdown = state.thisDevice.dropdown,
                 peers = otherDevices,
             )
             Box(
@@ -240,7 +227,7 @@ private fun AppLinkOtherDevices(
 private fun AppLinkPairActions(
     linkActions: List<ContextItem>,
 ) {
-    AppLinkPairCard(
+    KeyguardDevicesPairCard(
         modifier = Modifier
             .padding(horizontal = Dimens.horizontalPadding)
             .fillMaxWidth(),
@@ -253,76 +240,6 @@ private fun AppLinkPairActions(
         actions = linkActions,
     )
 }
-
-@Suppress("LongParameterList") // The looks of a card.
-@Composable
-private fun AppLinkPairCard(
-    modifier: Modifier,
-    icon: ImageVector,
-    shape: RoundedPolygon,
-    title: String,
-    text: String,
-    containerColor: Color,
-    contentColor: Color,
-    actions: List<ContextItem>,
-) {
-    val enabled = actions.isNotEmpty()
-    var expanded by remember { mutableStateOf(false) }
-    Box(
-        modifier = modifier,
-    ) {
-        Surface(
-            modifier = Modifier
-                .fillMaxSize(),
-            onClick = {
-                expanded = true
-            },
-            enabled = enabled,
-            shape = MaterialTheme.shapes.extraLarge,
-            color = if (enabled) containerColor else containerColor.combineAlpha(DisabledEmphasisAlpha),
-            contentColor = if (enabled) contentColor else contentColor.combineAlpha(DisabledEmphasisAlpha),
-        ) {
-            Column(
-                modifier = Modifier
-                    .padding(20.dp),
-            ) {
-                ShapedIcon(
-                    icon = icon,
-                    shape = shape,
-                    containerColor = contentColor.copy(alpha = PAIR_CARD_ICON_ALPHA),
-                    contentColor = contentColor,
-                    size = 48.dp,
-                )
-                Spacer(Modifier.height(16.dp))
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = text,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = LocalContentColor.current
-                        .combineAlpha(MediumEmphasisAlpha),
-                )
-            }
-        }
-        KeyguardDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = {
-                expanded = false
-            },
-        ) {
-            actions.forEach { action ->
-                DropdownMenuItemFlat(
-                    action = action,
-                )
-            }
-        }
-    }
-}
-
-private const val PAIR_CARD_ICON_ALPHA = 0.12f
 
 @Composable
 private fun AppLinkCategories(

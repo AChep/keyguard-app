@@ -21,6 +21,7 @@ import com.artemchep.keyguard.feature.auth.keyguard.pairing.keyguardPlatformIcon
 import com.artemchep.keyguard.feature.home.vault.component.FlatDropdownSimpleExpressive
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.app_link_device_last_seen
+import com.artemchep.keyguard.res.app_link_device_last_seen_at
 import com.artemchep.keyguard.res.app_link_this_device
 import com.artemchep.keyguard.ui.theme.monoFontFamily
 import com.artemchep.keyguard.ui.theme.ok
@@ -97,23 +98,34 @@ private fun KeyguardDeviceTitle(
             overflow = TextOverflow.Ellipsis,
         )
         if (device.isThisDevice) {
-            Text(
-                modifier = Modifier
-                    .background(
-                        MaterialTheme.colorScheme.secondaryContainer,
-                        MaterialTheme.shapes.small,
-                    )
-                    .padding(
-                        horizontal = 6.dp,
-                        vertical = 2.dp,
-                    ),
+            KeyguardDeviceBadge(
                 text = stringResource(Res.string.app_link_this_device),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                maxLines = 1,
             )
         }
     }
+}
+
+/** A small chip after a title, such as "This device". */
+@Composable
+internal fun KeyguardDeviceBadge(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        modifier = modifier
+            .background(
+                MaterialTheme.colorScheme.secondaryContainer,
+                MaterialTheme.shapes.small,
+            )
+            .padding(
+                horizontal = 6.dp,
+                vertical = 2.dp,
+            ),
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSecondaryContainer,
+        maxLines = 1,
+    )
 }
 
 @Composable
@@ -121,13 +133,19 @@ private fun KeyguardDeviceText(
     device: KeyguardDevicesState.Device,
 ) {
     Column {
-        Text(
-            text = device.fingerprint,
-            fontFamily = monoFontFamily,
-        )
-        Text(
-            text = device.addedText,
-        )
+        val fingerprint = device.fingerprint
+        if (fingerprint != null) {
+            Text(
+                text = fingerprint,
+                fontFamily = monoFontFamily,
+            )
+        }
+        val addedText = device.addedText
+        if (addedText != null) {
+            Text(
+                text = addedText,
+            )
+        }
         val statusText = keyguardDeviceStatusText(device)
         if (statusText != null) {
             Text(
@@ -143,9 +161,11 @@ internal fun keyguardDeviceStatusText(
     device: KeyguardDevicesState.Device,
 ): String? = device.statusText
     ?: device.lastSeen?.let { lastSeen ->
-        stringResource(
-            Res.string.app_link_device_last_seen,
-            rememberLocalizedRelativeTime(lastSeen.at),
-            lastSeen.transportText,
-        )
+        val time = rememberLocalizedRelativeTime(lastSeen.at)
+        val transportText = lastSeen.transportText
+        if (transportText != null) {
+            stringResource(Res.string.app_link_device_last_seen, time, transportText)
+        } else {
+            stringResource(Res.string.app_link_device_last_seen_at, time)
+        }
     }

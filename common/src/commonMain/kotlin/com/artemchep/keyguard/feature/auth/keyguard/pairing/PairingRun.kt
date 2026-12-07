@@ -16,6 +16,7 @@ import com.artemchep.keyguard.provider.keyguard.enroll.EnrollmentStep
 import com.artemchep.keyguard.provider.keyguard.enroll.KeyguardPairingError
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.app_link_pairing_error_invalid_code
+import com.artemchep.keyguard.res.app_link_pairing_error_wrong_kind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.job
+import org.jetbrains.compose.resources.StringResource
 
 /**
  * One pairing a screen started, in its [mode]. It lives until it is cancelled
@@ -143,6 +145,7 @@ internal fun RememberStateFlowScope.launchPairing(
  * @param enterSas builds the step that types the digits of the other device, with the
  *   digits field of the screen.
  * @param causeMessage says what went wrong, from the [PairingProgress.cause].
+ * @param doneNotice says what the end adds, from its [EnrollmentStep.Done.notice].
  * @param onCopy copies a code.
  * @param onRestart starts a new pairing in the same mode.
  */
@@ -152,6 +155,7 @@ internal fun PairingProgress.toPairingStep(
     scan: () -> PairingStep.Scan,
     enterSas: (EnrollmentStep.Verify) -> PairingStep.EnterSas,
     causeMessage: String? = null,
+    doneNotice: String? = null,
     onCopy: (String) -> Unit,
     onRestart: () -> Unit,
 ): PairingStep = when (val s = step) {
@@ -168,7 +172,7 @@ internal fun PairingProgress.toPairingStep(
     EnrollmentStep.Connecting -> PairingStep.Connecting
     // The device that showed the code types the digits of the other one,
     // and shows them only once they match.
-    is EnrollmentStep.Verify -> if (s.display == DisplayMode.DISPLAYER && !s.confirmed) {
+    is EnrollmentStep.Verify -> if (s.display == DisplayMode.DISPLAYER && !s.confirmed && !s.bothShow) {
         enterSas(s)
     } else {
         s.toVerifyStep(run)
@@ -177,6 +181,7 @@ internal fun PairingProgress.toPairingStep(
     EnrollmentStep.Transferring -> PairingStep.Transferring
     is EnrollmentStep.Done -> PairingStep.Done(
         peerLabel = peerLabel,
+        notice = doneNotice,
     )
 
     is EnrollmentStep.Failed -> {
@@ -206,21 +211,22 @@ internal fun PairingProgress.toPairingStep(
 }
 
 /**
- * `true` if [text] can be handed to a pairing: a pairing code, or a code of
- * another version, which the pairing reports as [KeyguardPairingError.UPDATE_REQUIRED]
- * or [KeyguardPairingError.PEER_UPDATE_REQUIRED].
+ * Returns why [text] is not handed to a pairing of linked devices, or `null` if it is: a
+ * pairing code, or a code of another version, which the pairing reports as
+ * [KeyguardPairingError.UPDATE_REQUIRED] or [KeyguardPairingError.PEER_UPDATE_REQUIRED].
+ * A code of another kind of pairing is a Keyguard code all the same: its error says so.
  */
-internal fun isAcceptedPairingCode(text: String): Boolean = when (val decoded = PairingCode.decode(text)) {
-    is PairingCodeDecoding.Valid -> true
+internal fun pairingCodeError(text: String): StringResource? = when (val decoded = PairingCode.decode(text)) {
+    is PairingCodeDecoding.Valid -> null
     is PairingCodeDecoding.Invalid -> when (decoded.error) {
         PairingCodeError.NEWER_VERSION,
         PairingCodeError.OLDER_VERSION,
-        -> true
+        -> null
 
+        PairingCodeError.WRONG_SCOPE -> Res.string.app_link_pairing_error_wrong_kind
         PairingCodeError.WRONG_PREFIX,
         PairingCodeError.MALFORMED,
-        PairingCodeError.WRONG_SCOPE,
-        -> false
+        -> Res.string.app_link_pairing_error_invalid_code
     }
 }
 
@@ -240,7 +246,8 @@ private fun EnrollmentStep.Verify.toVerifyStep(run: PairingRun): PairingStep.Ver
     },
     onReject = if (confirmed) run.pairing::cancel else run::rejectAsMismatch,
     confirmed = confirmed,
-    entered = display == DisplayMode.DISPLAYER,
+    entered = display == DisplayMode.DISPLAYER && !bothShow,
+    bothShow = bothShow,
 )
 
 /**
@@ -321,8 +328,14 @@ internal fun sasDigitsOf(text: String): String? = text
     .filterNot(Char::isWhitespace)
     .takeIf { digits -> digits.length == SAS_LENGTH && digits.all { it in '0'..'9' } }
 
-/** The field a pairing code is pasted into. The code is a secret, so it is never persisted. */
-internal class PairingCodeInput {
+/**
+ * The field a pairing code is pasted into. The code is a secret, so it is never persisted.
+ * Only text in which [codeError] finds no error is handed over; the field shows the error of
+ * the rest.
+ */
+internal class PairingCodeInput(
+    private val codeError: (String) -> StringResource? = ::pairingCodeError,
+) {
     private val handle = TextFieldHandle(
         sink = MutableStateFlow(TextCell(text = "")),
         id = "pairing_code",
@@ -331,12 +344,15 @@ internal class PairingCodeInput {
     fun modelFlow(translator: TranslatorScope): Flow<TextFieldModel> = handle
         .modelFlow { text ->
             val code = text.trim()
-            if (code.isEmpty() || isAcceptedPairingCode(code)) {
+            val error = code
+                .takeIf { it.isNotEmpty() }
+                ?.let(codeError)
+            if (error == null) {
                 Validated.Success(code)
             } else {
                 Validated.Failure(
                     model = code,
-                    error = translator.translate(Res.string.app_link_pairing_error_invalid_code),
+                    error = translator.translate(error),
                 )
             }
         }
@@ -349,7 +365,7 @@ internal class PairingCodeInput {
         run: PairingRun,
     ): PairingStep.Scan {
         val text = model.text.trim()
-        val onSubmit = if (text.isNotEmpty() && isAcceptedPairingCode(text)) {
+        val onSubmit = if (text.isNotEmpty() && codeError(text) == null) {
             // lambda
             {
                 run.pairing.submitCode(text)
@@ -364,7 +380,7 @@ internal class PairingCodeInput {
                 // Show what was scanned, with an error
                 // if it is not a pairing code.
                 handle.setText(code)
-                if (isAcceptedPairingCode(code)) {
+                if (codeError(code) == null) {
                     run.pairing.submitCode(code)
                 }
             },

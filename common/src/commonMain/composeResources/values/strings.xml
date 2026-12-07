@@ -3590,6 +3590,7 @@
     <string name="app_link_device_added_on">Added <xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g></string>
     <string name="app_link_device_added_by">Added <xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g> by <xliff:g id="device" example="Work laptop">%2$s</xliff:g></string>
     <string name="app_link_device_last_seen">Last seen <xliff:g id="time" example="5m ago">%1$s</xliff:g> via <xliff:g id="transport" example="relay">%2$s</xliff:g></string>
+    <string name="app_link_device_last_seen_at">Last seen <xliff:g id="time" example="5m ago">%1$s</xliff:g></string>
     <string name="app_link_device_connected_via">Connected via <xliff:g id="transport" example="relay">%1$s</xliff:g></string>
     <string name="app_link_device_never_seen">Never connected</string>
     <string name="app_link_transport_lan">local network</string>
@@ -3657,6 +3658,7 @@
     <string name="app_link_pairing_connecting_text">Connecting to the other device…</string>
     <string name="app_link_pairing_transferring_text">Copying the data…</string>
     <string name="app_link_pairing_sas_title">Enter these digits on the other device</string>
+    <string name="app_link_pairing_sas_compare_title">Check that the other device shows the same digits</string>
     <string name="app_link_pairing_sas_compare_text">Once the other device shows the same digits, select Yes, they match.</string>
     <string name="app_link_pairing_sas_match_yes">Yes, they match</string>
     <string name="app_link_pairing_sas_enter_title">Enter the digits shown on the other device</string>
@@ -3666,6 +3668,7 @@
     <string name="app_link_pairing_sas_matched_text">Now select Yes, they match on the other device.</string>
     <string name="app_link_pairing_sas_waiting_text">Waiting for the other device…</string>
     <string name="app_link_pairing_done_title">Devices linked</string>
+    <string name="app_link_pairing_done_unheard">The other device may not know this device yet.</string>
     <string name="app_link_pairing_failed_title">Failed to link the devices</string>
     <string name="app_link_pairing_error_expired">The code expired.</string>
     <string name="app_link_pairing_error_rejected">The other device rejected the pairing.</string>

@@ -49,16 +49,23 @@ internal fun KeyguardDevicesRemovedNote(
 }
 
 /**
- * The [devices] of the group, and what adds one: a popup asks which of the two devices
- * shows the code, see [addDeviceActions]. Without actions there is no add item.
+ * The [devices] of the group, and what adds one: [onAddDevice] if there is one, else a
+ * popup that asks which of the two devices shows the code, see [addDeviceActions]. With
+ * neither there is no add item. A [leading] item, such as the person the devices are of,
+ * goes first; it, the devices and the add item read as one group.
  */
 @Composable
 internal fun KeyguardDevicesList(
     devices: List<KeyguardDevicesState.Device>,
     addDeviceTitle: String,
     addDeviceActions: List<ContextItem>,
+    onAddDevice: (() -> Unit)? = null,
+    leading: (@Composable () -> Unit)? = null,
 ) {
     ItemGroup {
+        if (leading != null) {
+            item("leading", leading)
+        }
         devices.forEach { device ->
             item(device.id) {
                 KeyguardDeviceItem(
@@ -66,21 +73,24 @@ internal fun KeyguardDevicesList(
                 )
             }
         }
-        if (addDeviceActions.isNotEmpty()) {
+        if (onAddDevice != null || addDeviceActions.isNotEmpty()) {
             item("add") {
                 KeyguardDevicesAddItem(
                     title = addDeviceTitle,
                     actions = addDeviceActions,
+                    onClick = onAddDevice,
                 )
             }
         }
     }
 }
 
+/** Adds a device: a click runs [onClick] if there is one, else opens the popup of [actions]. */
 @Composable
 private fun KeyguardDevicesAddItem(
     title: String,
     actions: List<ContextItem>,
+    onClick: (() -> Unit)?,
 ) {
     FlatDropdownSimpleExpressive(
         elevation = 1.dp,
@@ -96,6 +106,7 @@ private fun KeyguardDevicesAddItem(
             )
         },
         dropdown = actions,
+        onClick = onClick,
     )
 }
 
@@ -151,14 +162,17 @@ internal fun KeyguardDevicesHeader(
                     style = MaterialTheme.typography.titleMedium,
                 )
             }
-            Text(
-                text = header.relayText,
-                style = if (upToDateText != null) {
-                    MaterialTheme.typography.bodyMedium
-                } else {
-                    MaterialTheme.typography.titleMedium
-                },
-            )
+            val relayText = header.relayText
+            if (relayText != null) {
+                Text(
+                    text = relayText,
+                    style = if (upToDateText != null) {
+                        MaterialTheme.typography.bodyMedium
+                    } else {
+                        MaterialTheme.typography.titleMedium
+                    },
+                )
+            }
             val storageText = header.storageText
             if (storageText != null) {
                 Text(

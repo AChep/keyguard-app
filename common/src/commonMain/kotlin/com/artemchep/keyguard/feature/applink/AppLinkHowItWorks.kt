@@ -1,9 +1,7 @@
 package com.artemchep.keyguard.feature.applink
 
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesInfoSection
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.app_link_how_pair_text
 import com.artemchep.keyguard.res.app_link_how_pair_title
@@ -17,10 +15,7 @@ import com.artemchep.keyguard.res.app_link_relay_how_text
 import com.artemchep.keyguard.res.app_link_relay_how_title
 import com.artemchep.keyguard.res.app_link_relay_sees_text
 import com.artemchep.keyguard.res.app_link_relay_sees_title
-import com.artemchep.keyguard.ui.InfoNote
-import com.artemchep.keyguard.ui.InfoParagraph
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringResource
 
 /** How linked devices work, a title and a text each. */
 private val appLinkHowItWorks: List<Pair<StringResource, StringResource>>
@@ -41,19 +36,7 @@ internal val appLinkRelayInfo: List<Pair<StringResource, StringResource>>
 /** How linked devices work, as the info notes of the backups and feedback screens. */
 @Composable
 internal fun AppLinkHowItWorks() {
-    AppLinkInfoSection(
+    KeyguardDevicesInfoSection(
         notes = appLinkHowItWorks,
     )
-}
-
-/** The [notes], a title and a text each, under an info icon. */
-@Composable
-internal fun AppLinkInfoSection(
-    notes: List<Pair<StringResource, StringResource>>,
-) {
-    InfoNote(modifier = Modifier.padding(top = 32.dp)) {
-        notes.forEach { (title, text) ->
-            InfoParagraph(stringResource(title), stringResource(text))
-        }
-    }
 }

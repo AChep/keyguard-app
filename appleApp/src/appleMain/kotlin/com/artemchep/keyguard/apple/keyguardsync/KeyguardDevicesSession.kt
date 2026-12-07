@@ -79,7 +79,8 @@ class KeyguardDevicesSession internal constructor(
             loaded = true,
             header = KeyguardDevicesSnapshot.Header(
                 status = header.health.toStatus(),
-                relayText = header.relayText,
+                // The linked apps always have one.
+                relayText = header.relayText.orEmpty(),
                 upToDate = header.upToDate,
                 total = header.total,
                 upToDateText = header.upToDateText,
@@ -112,9 +113,10 @@ private fun KeyguardDevicesState.Device.toSnapshot() = KeyguardDevicesSnapshot.D
     id = id,
     label = label,
     platform = platform,
-    fingerprint = fingerprint,
+    // The linked apps always have both.
+    fingerprint = fingerprint.orEmpty(),
     isThisDevice = isThisDevice,
-    addedText = addedText,
+    addedText = addedText.orEmpty(),
     status = health?.toStatus(),
     statusText = statusText,
     // Swift formats the time since the last session, so it stays current.

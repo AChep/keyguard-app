@@ -21,7 +21,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.provider.keyguard.enroll.KeyguardPairingError
+import com.artemchep.keyguard.provider.keyguard.enroll.KeyguardPairingNotice
 import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.res.app_link_pairing_done_unheard
 import com.artemchep.keyguard.res.app_link_pairing_error_already_linked
 import com.artemchep.keyguard.res.app_link_pairing_error_cancelled
 import com.artemchep.keyguard.res.app_link_pairing_error_expired
@@ -56,6 +58,12 @@ val KeyguardPairingError.textRes: StringResource
         KeyguardPairingError.LINKED_TOGETHER -> Res.string.app_link_pairing_error_linked_together
         KeyguardPairingError.TOO_LARGE -> Res.string.app_link_pairing_error_too_large
         KeyguardPairingError.FAILED -> Res.string.app_link_pairing_error_failed
+    }
+
+/** The text that a pairing adds to its end. */
+val KeyguardPairingNotice.textRes: StringResource
+    get() = when (this) {
+        KeyguardPairingNotice.UNHEARD -> Res.string.app_link_pairing_done_unheard
     }
 
 /**

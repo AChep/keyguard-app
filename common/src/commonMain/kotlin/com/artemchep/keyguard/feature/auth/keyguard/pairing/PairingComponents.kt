@@ -1,5 +1,7 @@
 package com.artemchep.keyguard.feature.auth.keyguard.pairing
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -15,11 +17,17 @@ import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.PhoneIphone
 import androidx.compose.material.icons.outlined.Watch
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.artemchep.keyguard.platform.LocalAnimationFactor
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.first
+import kotlin.math.roundToInt
 
 // The pieces the linked devices screens build with: their motion clock and the icons of
 // the devices.
@@ -50,6 +58,44 @@ internal fun rememberLoop(
         ),
         label = "loop",
     )
+}
+
+/**
+ * Returns a clock like [rememberLoop] that goes on only while [running], and stops where it is:
+ * what it turns does not jump back, and turns on from there the next time, see [turn].
+ */
+@Composable
+internal fun rememberTurn(
+    durationMillis: Int,
+    running: Boolean,
+): State<Float> {
+    val turn = remember { Animatable(0f) }
+    LaunchedEffect(running) {
+        if (running) turn.turn(durationMillis)
+    }
+    return turn.asState()
+}
+
+/**
+ * Turns this clock from where it is to 1, then on from 0, once every [durationMillis], until it is
+ * cancelled. While the system runs animations in no time, it waits where it is until they take time
+ * again, as [rememberLoop] does: a turn would end every frame.
+ */
+internal suspend fun Animatable<Float, AnimationVector1D>.turn(
+    durationMillis: Int,
+): Nothing {
+    val motion = currentCoroutineContext()[MotionDurationScale]
+    while (true) {
+        if (motion != null && motion.scaleFactor == 0f) {
+            snapshotFlow { motion.scaleFactor }.first { it > 0f }
+        }
+        val left = 1f - value
+        animateTo(
+            targetValue = 1f,
+            animationSpec = tween((left * durationMillis).roundToInt(), easing = LinearEasing),
+        )
+        snapTo(0f)
+    }
 }
 
 /** Returns the icon of the [platform] a device record names, see `keyguardPlatformName`. */

@@ -12,6 +12,7 @@ import com.artemchep.keyguard.res.app_link_authority_password_text
 import com.artemchep.keyguard.res.app_link_authority_password_title
 import com.artemchep.keyguard.res.app_password
 import com.artemchep.keyguard.res.error_incorrect_password
+import org.jetbrains.compose.resources.StringResource
 
 /**
  * Asks for the master password, which adding or removing a linked device needs: only it
@@ -19,10 +20,13 @@ import com.artemchep.keyguard.res.error_incorrect_password
  * [com.artemchep.keyguard.provider.keyguard.KeyguardAuthorityKeys]. Biometrics and other
  * unlock factors do not. Asks again after a wrong password; returns `null` if the user
  * cancels.
+ *
+ * @param text what the password is needed for, shown in the dialog.
  */
 suspend fun RememberStateFlowScope.awaitKeyguardAuthorityPassword(
     confirmationRouteFactory: ConfirmationRouteFactory,
     confirmAccessByPassword: ConfirmAccessByPasswordUseCase,
+    text: StringResource = Res.string.app_link_authority_password_text,
 ): String? {
     var attempt = 0
     while (true) {
@@ -38,7 +42,7 @@ suspend fun RememberStateFlowScope.awaitKeyguardAuthorityPassword(
             ),
             title = translate(Res.string.app_link_authority_password_title),
             message = translate(
-                if (attempt > 0) Res.string.error_incorrect_password else Res.string.app_link_authority_password_text,
+                if (attempt > 0) Res.string.error_incorrect_password else text,
             ),
         ) ?: return null
         if (confirmAccessByPassword(password).bind()) return password

@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import org.jetbrains.compose.resources.StringResource
 
 /** The pairing of a screen: in which [mode] it started, and its [step]. */
 internal data class PairingState(
@@ -23,11 +24,13 @@ internal data class PairingState(
 
 /**
  * The pairings of a [screen], one at a time. A code works once, so every
- * attempt is a new pairing.
+ * attempt is a new pairing. A pasted or scanned code is handed over only if
+ * [codeError] finds no error in it; by default, see [pairingCodeError].
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class PairingController(
     private val screen: RememberStateFlowScope,
+    codeError: (String) -> StringResource? = ::pairingCodeError,
 ) {
     /** A pairing, and what starts it again. */
     private class Attempt(
@@ -37,7 +40,7 @@ internal class PairingController(
 
     private val copyText = screen.copier()
 
-    private val codeInput = PairingCodeInput()
+    private val codeInput = PairingCodeInput(codeError)
 
     private val sasInput = PairingSasInput()
 
@@ -65,6 +68,8 @@ internal class PairingController(
                 // Says what went wrong, as the other screens do.
                 val causeMessage = progress.cause
                     ?.let { getErrorReadableMessage(it, screen).title }
+                val doneNotice = (progress.step as? EnrollmentStep.Done)?.notice
+                    ?.let { screen.translate(it.textRes) }
                 val wrongSasText = if (progress.step is EnrollmentStep.Verify) {
                     screen.translate(Res.string.app_link_pairing_sas_enter_error_wrong)
                 } else {
@@ -86,6 +91,7 @@ internal class PairingController(
                         )
                     },
                     causeMessage = causeMessage,
+                    doneNotice = doneNotice,
                     onCopy = { code ->
                         copyText.copy(code, hidden = true)
                     },

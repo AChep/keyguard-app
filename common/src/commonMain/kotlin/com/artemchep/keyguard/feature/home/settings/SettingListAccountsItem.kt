@@ -368,7 +368,7 @@ fun SettingListAddAccountIconButton(
 
 private val ACCOUNT_GRID_SPACING = 8.dp
 
-// Two columns on a phone, three in a wide list pane.
-private val ACCOUNT_GRID_MIN_CELL_WIDTH = 160.dp
+// The same cells as the GPG tools grid: two columns from about 410 dp.
+private val ACCOUNT_GRID_MIN_CELL_WIDTH = 188.dp
 
 private val ACCOUNT_CARD_MIN_HEIGHT = 104.dp

@@ -8,3 +8,4 @@ Terminal=false
 Type=Application
 Icon=com.artemchep.keyguard
 Categories=Utility;
+StartupWMClass=com-artemchep-keyguard-MainKt

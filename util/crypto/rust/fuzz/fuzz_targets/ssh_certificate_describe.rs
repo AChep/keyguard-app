@@ -15,19 +15,47 @@ fuzz_target!(|data: &[u8]| {
     // without first guessing a well-formed OpenSSH line.
     let selector = data.first().copied().unwrap_or_default();
     let body = data.get(1..).unwrap_or_default();
-    let algorithm = if selector & 1 == 0 {
-        "ssh-ed25519-cert-v01@openssh.com"
-    } else {
-        "ssh-rsa-cert-v01@openssh.com"
+    let algorithm = match selector & 0b101 {
+        0b000 => "ssh-ed25519-cert-v01@openssh.com",
+        0b001 => "ssh-rsa-cert-v01@openssh.com",
+        _ => "ssh-mldsa44-ed25519-cert",
     };
     let mut blob = Vec::with_capacity(4 + algorithm.len() + body.len());
     blob.extend_from_slice(&(algorithm.len() as u32).to_be_bytes());
     blob.extend_from_slice(algorithm.as_bytes());
     blob.extend_from_slice(body);
     let certificate = format!("{algorithm} {}", Base64::encode_string(&blob));
-    let public_key = (selector & 2 != 0).then(|| String::from_utf8_lossy(body).into_owned());
+    let public_key = (selector & 2 != 0).then(|| match algorithm {
+        // A composite key line over the certificate's own subject bytes, so
+        // the match and the composite subject validation are reachable.
+        "ssh-mldsa44-ed25519-cert" => composite_public_key(body),
+        _ => String::from_utf8_lossy(body).into_owned(),
+    });
     describe(certificate, public_key);
 });
+
+/// An `ssh-mldsa44-ed25519` public key line whose key bytes are the
+/// certificate subject: the second SSH string of `body`, after the nonce, or
+/// `body` itself when it holds no such string.
+fn composite_public_key(body: &[u8]) -> String {
+    const ALGORITHM: &str = "ssh-mldsa44-ed25519";
+    let key = ssh_string(body)
+        .and_then(|(_nonce, rest)| ssh_string(rest))
+        .map_or(body, |(key, _rest)| key);
+    let mut blob = Vec::with_capacity(8 + ALGORITHM.len() + key.len());
+    for field in [ALGORITHM.as_bytes(), key] {
+        blob.extend_from_slice(&(field.len() as u32).to_be_bytes());
+        blob.extend_from_slice(field);
+    }
+    format!("{ALGORITHM} {}", Base64::encode_string(&blob))
+}
+
+/// The leading SSH string of `bytes` and what follows it.
+fn ssh_string(bytes: &[u8]) -> Option<(&[u8], &[u8])> {
+    let (length, rest) = bytes.split_first_chunk::<4>()?;
+    let length = usize::try_from(u32::from_be_bytes(*length)).ok()?;
+    rest.split_at_checked(length)
+}
 
 fn describe(certificate_openssh: String, public_key_openssh: Option<String>) {
     let request = NativeRequest {

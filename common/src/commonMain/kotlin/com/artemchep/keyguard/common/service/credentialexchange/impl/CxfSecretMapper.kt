@@ -382,10 +382,12 @@ internal class CxfSecretMapper(
             null
         } else {
             try {
-                CxfCredential.SshKey(
-                    keyType = export.type.toCxfSshKeyType(),
-                    privateKey = PasskeyBase64.encodeToString(export.der),
-                )
+                export.type.toCxfSshKeyTypeOrNull()?.let { keyType ->
+                    CxfCredential.SshKey(
+                        keyType = keyType,
+                        privateKey = PasskeyBase64.encodeToString(export.der),
+                    )
+                }
             } finally {
                 export.der.fill(0)
             }
@@ -476,9 +478,12 @@ private fun mapDocumentCredentials(
     }
 }
 
-private fun KeyPair.Type.toCxfSshKeyType(): String = when (this) {
+private fun KeyPair.Type.toCxfSshKeyTypeOrNull(): String? = when (this) {
     KeyPair.Type.RSA -> NativeCryptoSsh.ALGORITHM_SSH_RSA
     KeyPair.Type.ED25519 -> NativeCryptoSsh.ALGORITHM_SSH_ED25519
+    // CXF carries SSH keys as PKCS#8. Keyguard does not support the PKCS#8
+    // form of this composite key.
+    KeyPair.Type.MLDSA44_ED25519 -> null
 }
 
 internal fun encodeIdToB64Url(

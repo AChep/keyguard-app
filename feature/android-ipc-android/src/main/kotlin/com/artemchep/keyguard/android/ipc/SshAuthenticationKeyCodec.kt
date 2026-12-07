@@ -14,6 +14,11 @@ import org.openintents.ssh.authentication.SshAuthenticationApi
 internal fun NativeSshPublicKey.toSshAuthenticationApiAlgorithm(): Int = when (type) {
     NativeSshKeyType.RSA -> SshAuthenticationApi.RSA
     NativeSshKeyType.ED25519 -> SshAuthenticationApi.EDDSA
+    // The API has no constant for it, and [NativeCryptoSsh.decodePublicKey]
+    // refuses it, as Keyguard does not support its SubjectPublicKeyInfo
+    // form, so such keys never reach this point.
+    NativeSshKeyType.MLDSA44_ED25519 ->
+        throw IllegalArgumentException("ssh-mldsa44-ed25519 has no SSH Authentication API algorithm")
 }
 
 /** Every hash selector declared by SSH Authentication API v1. */

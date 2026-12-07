@@ -52,3 +52,14 @@ Regression tests check both borrowed and owned conversions, exact component
 round trips, and RSA certificate signing and verification. CI exercises these
 paths with `crypto,std`; the application's `keyguard-decryption,std` feature
 selection remains unchanged and does not enable this conversion.
+
+`AlgorithmName` also accepts `ssh-mldsa44-ed25519`, OpenSSH's ML-DSA-44 and
+Ed25519 composite, although it has no `@domain`. Its keys, signatures and
+certificates (`ssh-mldsa44-ed25519-cert`) decode as opaque `Other` values;
+Keyguard's native crypto core validates and uses them. Other unqualified
+names are still rejected. The `tests/examples/*mldsa44*` fixtures were
+generated with OpenSSH_10.6p1: `ssh-keygen -t mldsa44-ed25519` (with
+`-N keyguard` for the AES-256-CTR copy), a certificate signed by a throwaway
+ML-DSA-44 and Ed25519 CA (`mldsa44-ed25519-ca.pub`) with
+`ssh-keygen -s <ca> -I keyguard-mldsa44-ed25519-user -n test-user -z 7`, and
+`ssh-keygen -Y sign -n file` of `sshsig_mldsa44_ed25519.message`.

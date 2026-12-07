@@ -526,7 +526,7 @@ pub struct SshAgentTcpChaCha20Poly1305Request {
 pub struct SshKeyGenerateRequest {
     #[prost(enumeration = "SshKeyType", tag = "1")]
     pub r#type: i32,
-    /// Required for RSA and ignored for Ed25519.
+    /// Required for RSA and zero for the other types.
     #[prost(uint32, tag = "2")]
     pub rsa_bits: u32,
 }
@@ -2711,6 +2711,8 @@ pub enum SshKeyType {
     Unspecified = 0,
     Rsa = 1,
     Ed25519 = 2,
+    /// OpenSSH `ssh-mldsa44-ed25519`: ML-DSA-44 and Ed25519 composite.
+    Mldsa44Ed25519 = 3,
 }
 impl SshKeyType {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -2722,6 +2724,7 @@ impl SshKeyType {
             Self::Unspecified => "SSH_KEY_TYPE_UNSPECIFIED",
             Self::Rsa => "SSH_KEY_TYPE_RSA",
             Self::Ed25519 => "SSH_KEY_TYPE_ED25519",
+            Self::Mldsa44Ed25519 => "SSH_KEY_TYPE_MLDSA44_ED25519",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -2730,6 +2733,7 @@ impl SshKeyType {
             "SSH_KEY_TYPE_UNSPECIFIED" => Some(Self::Unspecified),
             "SSH_KEY_TYPE_RSA" => Some(Self::Rsa),
             "SSH_KEY_TYPE_ED25519" => Some(Self::Ed25519),
+            "SSH_KEY_TYPE_MLDSA44_ED25519" => Some(Self::Mldsa44Ed25519),
             _ => None,
         }
     }

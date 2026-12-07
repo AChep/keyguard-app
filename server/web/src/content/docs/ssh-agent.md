@@ -19,9 +19,11 @@ approval.
 
 ### Before you begin
 
-- An **SSH Key** item in your vault, holding an Ed25519 or RSA key. The
-  [Generator](/docs/generator/) creates one, and Keyguard imports OpenSSH and
-  PEM keys, with or without a passphrase. To import the keys in `~/.ssh`, see
+- An **SSH Key** item in your vault, holding an Ed25519, RSA or
+  ML-DSA-44 + Ed25519 key. The [Generator](/docs/generator/) creates one, and
+  Keyguard imports OpenSSH and PEM keys, with or without a passphrase.
+  ML-DSA-44 + Ed25519 keys import in OpenSSH format only. To
+  import the keys in `~/.ssh`, see
   [Find plaintext secrets](/docs/environments/#find-plaintext-secrets).
 - **SSH agent** turned on in **Settings > Developer > SSH agent**.
 
@@ -120,6 +122,7 @@ When `ssh` uses a key, Keyguard asks for your approval.
 
 Apps that support the OpenKeychain SSH Authentication API use Keyguard
 directly, without Termux. They see Keyguard only while **SSH agent** is on.
+The API supports Ed25519 and RSA keys only.
 
 1. In the other app, select **Keyguard** as the SSH key provider. The
    setting's name depends on the app.

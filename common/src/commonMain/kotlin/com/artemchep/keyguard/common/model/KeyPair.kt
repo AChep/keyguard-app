@@ -63,6 +63,11 @@ data class KeyPair(
             key = "rsa",
             title = "RSA",
             shortDescription = TextHolder.Res(Res.string.generator_key_rsa_text),
+        ),
+        MLDSA44_ED25519(
+            key = "mldsa44-ed25519",
+            title = "ML-DSA-44 + Ed25519",
+            shortDescription = TextHolder.Res(Res.string.generator_key_mldsa44_ed25519_text),
         );
 
         companion object {

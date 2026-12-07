@@ -9,6 +9,8 @@ use ssh_key::sha2::{Digest, Sha256};
 use ssh_key::{Algorithm, Certificate, Signature};
 use thiserror::Error;
 
+use super::mldsa44_ed25519;
+
 pub(super) const SESSION_BIND_EXTENSION: &str = "session-bind@openssh.com";
 pub(super) const MAX_SESSION_BINDINGS: usize = 16;
 pub(super) const MAX_SESSION_ID_LEN: usize = 128;
@@ -238,6 +240,14 @@ pub(super) struct ParsedSessionBinding {
 
 impl ParsedSessionBinding {
     pub(super) fn verify_signature(&self) -> Result<(), SessionBindError> {
+        if let KeyData::Other(key) = &self.verification_key {
+            // ssh-key carries the post-quantum composite as an opaque key.
+            if mldsa44_ed25519::is_algorithm(&key.algorithm()) {
+                return mldsa44_ed25519::verify(key.as_ref(), &self.session_id, &self.signature)
+                    .then_some(())
+                    .ok_or(SessionBindError::SignatureVerification);
+            }
+        }
         let mut signature = self.signature.clone();
         if let (KeyData::Rsa(key), Algorithm::Rsa { hash: Some(_) }) =
             (&self.verification_key, signature.algorithm())
@@ -376,6 +386,9 @@ fn validate_userauth_key(
         "ssh-rsa-cert-v01@openssh.com"
         | "rsa-sha2-256-cert-v01@openssh.com"
         | "rsa-sha2-512-cert-v01@openssh.com" => Some(Algorithm::Rsa { hash: None }),
+        // OpenSSH names this certificate type without a `-v01@openssh.com`
+        // suffix; it must not be read as a plain key algorithm.
+        mldsa44_ed25519::CERTIFICATE_ALGORITHM => Some(mldsa44_ed25519::algorithm()),
         _ if algorithm.ends_with("-cert-v01@openssh.com") => {
             return Err(SessionBindError::InvalidBoundUserauth(
                 "unsupported certificate algorithm",

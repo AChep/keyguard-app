@@ -57,37 +57,44 @@ class AddStateProducerSshKeyImportTest {
 
     @Test
     fun `a certificate file fills the certificate instead of importing a key`() = kotlinx.coroutines.test.runTest {
-        val info = FilePickerResult(
-            uri = leParseUri("content://ssh/key-cert.pub"),
-            name = "id_ed25519-cert.pub",
-            size = 1024L,
+        val lines = listOf(
+            "ssh-ed25519-cert-v01@openssh.com AAAA user@example.com",
+            // OpenSSH names this certificate type without the -cert-v01 suffix.
+            "ssh-mldsa44-ed25519-cert AAAA user@example.com",
         )
-        var certificate: String? = null
+        for (line in lines) {
+            val info = FilePickerResult(
+                uri = leParseUri("content://ssh/key-cert.pub"),
+                name = "id_key-cert.pub",
+                size = 1024L,
+            )
+            var certificate: String? = null
 
-        handleSshKeyFileImport(
-            info = info,
-            readBytes = {
-                "\nssh-ed25519-cert-v01@openssh.com AAAA user@example.com\n".encodeToByteArray()
-            },
-            importSshKey = {
-                fail("A certificate is not a private key.")
-            },
-            onSuccess = {
-                fail("Success path should not be used for a certificate.")
-            },
-            onNeedsPassphrase = { _, _, _ ->
-                fail("Encrypted-key path should not be used for a certificate.")
-            },
-            onImportError = { _ ->
-                fail("Import error path should not be used for a certificate.")
-            },
-            onReadError = {
-                fail("Read error path should not be used for a certificate.")
-            },
-            onCertificate = { certificate = it },
-        )
+            handleSshKeyFileImport(
+                info = info,
+                readBytes = {
+                    "\n$line\n".encodeToByteArray()
+                },
+                importSshKey = {
+                    fail("A certificate is not a private key.")
+                },
+                onSuccess = {
+                    fail("Success path should not be used for a certificate.")
+                },
+                onNeedsPassphrase = { _, _, _ ->
+                    fail("Encrypted-key path should not be used for a certificate.")
+                },
+                onImportError = { _ ->
+                    fail("Import error path should not be used for a certificate.")
+                },
+                onReadError = {
+                    fail("Read error path should not be used for a certificate.")
+                },
+                onCertificate = { certificate = it },
+            )
 
-        assertEquals("ssh-ed25519-cert-v01@openssh.com AAAA user@example.com", certificate)
+            assertEquals(line, certificate)
+        }
     }
 
     @Test

@@ -54,6 +54,8 @@ mod ssh_certificates;
 mod ssh_import;
 #[cfg(feature = "full")]
 mod ssh_keys;
+#[cfg(feature = "full")]
+mod ssh_mldsa44_ed25519;
 #[cfg(all(test, feature = "full"))]
 mod test_support;
 #[cfg(feature = "full")]

@@ -5,6 +5,11 @@ const val SSH_CERTIFICATE_FILE_SUFFIX = "-cert.pub"
 
 private const val CERTIFICATE_ALGORITHM_SUFFIX = "-cert-v01@openssh.com"
 
+// OpenSSH names this certificate without the `-v01@openssh.com` suffix.
+private const val MLDSA44_ED25519_CERTIFICATE_ALGORITHM = "ssh-mldsa44-ed25519-cert"
+
+private const val MLDSA44_ED25519_ALGORITHM = "ssh-mldsa44-ed25519"
+
 private const val MAX_ALGORITHM_LENGTH = 64
 
 /**
@@ -84,16 +89,31 @@ fun isSshCertificateFile(content: ByteArray): Boolean {
     ) {
         end++
     }
-    return content
-        .decodeToString(startIndex = start, endIndex = end)
-        .endsWith(CERTIFICATE_ALGORITHM_SUFFIX)
+    val algorithm = content.decodeToString(startIndex = start, endIndex = end)
+    return isSshCertificateAlgorithm(algorithm)
 }
 
 /** Whether the OpenSSH [line] holds a certificate rather than a plain key. */
 fun isSshCertificate(line: String): Boolean = line
     .trimStart()
     .takeWhile { !it.isWhitespace() }
-    .endsWith(CERTIFICATE_ALGORITHM_SUFFIX)
+    .let(::isSshCertificateAlgorithm)
+
+/** Whether the OpenSSH [algorithm] is of a certificate rather than a plain key. */
+fun isSshCertificateAlgorithm(algorithm: String): Boolean =
+    sshCertificateKeyAlgorithm(algorithm) != null
+
+/**
+ * The algorithm of the key that a certificate of the [algorithm] certifies,
+ * such as `ssh-ed25519` for `ssh-ed25519-cert-v01@openssh.com`, or `null`
+ * if the [algorithm] is not of a certificate.
+ */
+fun sshCertificateKeyAlgorithm(algorithm: String): String? = when {
+    algorithm == MLDSA44_ED25519_CERTIFICATE_ALGORITHM -> MLDSA44_ED25519_ALGORITHM
+    algorithm.endsWith(CERTIFICATE_ALGORITHM_SUFFIX) ->
+        algorithm.removeSuffix(CERTIFICATE_ALGORITHM_SUFFIX)
+    else -> null
+}
 
 private fun Byte.isAsciiWhitespace(): Boolean =
     this == ' '.code.toByte() ||

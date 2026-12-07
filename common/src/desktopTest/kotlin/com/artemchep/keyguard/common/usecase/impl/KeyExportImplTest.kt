@@ -57,6 +57,36 @@ class KeyExportImplTest {
     }
 
     @Test
+    fun `key exports name a composite key like the key pair export`() {
+        val type = KeyPair.Type.MLDSA44_ED25519
+        val dirsService = RecordingDirsService()
+        KeyPrivateExportImpl(dirsService, FixedDateFormatter)(keyParameter(type, ssh = "private ssh"))
+            .bindBlocking()
+        KeyPublicExportImpl(dirsService, FixedDateFormatter)(keyParameter(type, ssh = "public ssh"))
+            .bindBlocking()
+        KeyPairExportImpl(dirsService, createZipService(), FixedDateFormatter)(
+            KeyPair(
+                type = type,
+                privateKey = keyParameter(type, ssh = "private ssh"),
+                publicKey = keyParameter(type, ssh = "public ssh"),
+            ),
+        ).bindBlocking()
+
+        assertEquals(
+            listOf(
+                "id_mldsa44_ed25519_20260312T030405",
+                "id_mldsa44_ed25519_20260312T030405.pub",
+                "id_mldsa44_ed25519_20260312T030405.zip",
+            ),
+            dirsService.saved.map { it.fileName },
+        )
+        assertEquals(
+            setOf("id_mldsa44_ed25519", "id_mldsa44_ed25519.pub"),
+            unzipTexts(dirsService.saved.last().bytes).keys,
+        )
+    }
+
+    @Test
     fun `gpg public export writes armored text into asc file`() {
         val dirsService = RecordingDirsService()
         val useCase = GpgKeyPublicExportImpl(

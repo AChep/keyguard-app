@@ -54,6 +54,23 @@ class NativeKeyPairGeneratorTest {
     }
 
     @Test
+    fun mldsa44Ed25519GenerationRoundTripsThroughPersistedRepresentation() {
+        val generated = generator.populate(generator.mldsa44Ed25519())
+
+        assertEquals(KeyPair.Type.MLDSA44_ED25519, generated.type)
+        assertTrue(generated.publicKey.ssh.startsWith("ssh-mldsa44-ed25519 "))
+        assertTrue(generated.publicKey.fingerprint.startsWith("SHA256:"))
+        assertTrue(generated.privateKey.ssh.startsWith("-----BEGIN OPENSSH PRIVATE KEY-----\n"))
+        assertNull(generator.getPrivateKeyLengthOrNull(generated))
+        assertNull(generator.getPrivateKeyLengthOrNull(generated.privateKey.ssh))
+
+        val parsed = generator.parse(generated.privateKey.ssh, generated.publicKey.ssh)
+        assertEquals(KeyPair.Type.MLDSA44_ED25519, parsed.type)
+        assertContentEquals(generated.privateKey.encoded, parsed.privateKey.encoded)
+        assertContentEquals(generated.publicKey.encoded, parsed.publicKey.encoded)
+    }
+
+    @Test
     fun rsaGenerationRoundTripsThroughPersistedRepresentation() {
         val generated = generator.populate(
             generator.rsa(KeyPairGenerator.RsaLength.B2048),

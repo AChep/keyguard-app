@@ -20,13 +20,13 @@ intentionally public and must never be reused.
   boundary: 14 accepted PBES2 combinations (seven PBKDF2 HMAC PRFs times
   AES-128/256-CBC) and seven classic-PBE candidates that resolve to
   `MalformedKey` before key import.
-- `checksums.sha256` makes all 90 private/public fixture files immutable.
+- `checksums.sha256` makes all 94 private/public fixture files immutable.
 
 ## Container coverage
 
-- `openssh/` covers RSA and Ed25519 success, valid DSA/ECDSA rejection, and
-  SSHJ's complete OpenSSH-v1 bcrypt/cipher matrix: 3DES-CBC, AES CBC/CTR/GCM,
-  and ChaCha20-Poly1305.
+- `openssh/` covers RSA, Ed25519 and ML-DSA-44 + Ed25519 success, valid
+  DSA/ECDSA rejection, and SSHJ's complete OpenSSH-v1 bcrypt/cipher matrix:
+  3DES-CBC, AES CBC/CTR/GCM, and ChaCha20-Poly1305.
 - `pem/` contains upstream PKCS#1/PKCS#8 RSA success fixtures and valid
   DSA/ECDSA rejection fixtures.
 - `legacy-pem/` contains the deterministic 42-row decrypt-only legacy PEM
@@ -52,7 +52,10 @@ OpenSSH fixtures originate in the repository's pinned, patched `ssh-key`
 0.6.7 test corpus at
 `thirdParty/rust/ssh-key-0.6.7-keyguard/tests/examples`. The
 encrypted RSA case is a fixed `ssh-keygen` AES-256-CTR conversion of that
-upstream RSA key. Its test passphrase is `hunter42`.
+upstream RSA key. Its test passphrase is `hunter42`. The
+`id_mldsa44_ed25519*` keys come from the same corpus and were generated with
+OpenSSH 10.6p1 `ssh-keygen -t mldsa44-ed25519`; the AES-256-CTR copy uses the
+passphrase `keyguard`.
 
 The representative PEM and PuTTY fixtures originate in SSHJ tag `v0.40.0`
 under `src/test/resources/keyformats`, `src/test/resources/keytypes`, and

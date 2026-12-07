@@ -41,6 +41,9 @@ interface KeyPairGenerator {
     fun ed25519(
     ): KeyParameterRawZero
 
+    fun mldsa44Ed25519(
+    ): KeyParameterRawZero
+
     fun parse(
         privateKey: String,
         publicKey: String,

@@ -1522,6 +1522,15 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
             navigate(intent)
         },
     )
+    val keyPairMldsa44Ed25519FilterTip = GeneratorState.Filter.Tip(
+        text = translate(Res.string.generator_key_mldsa44_ed25519_note),
+        onHide = ::hideTip,
+        onLearnMore = {
+            val url = "https://datatracker.ietf.org/doc/draft-ietf-sshm-composite-sigs/"
+            val intent = NavigationIntent.NavigateToBrowser(url)
+            navigate(intent)
+        },
+    )
 
     suspend fun createFilter(
         config: PasswordGeneratorConfigBuilder2.KeyPair,
@@ -1529,6 +1538,7 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
         val tip = when (config.config) {
             is KeyPairConfig.Rsa -> keyPairRsaFilterTip
             is KeyPairConfig.Ed25519 -> keyPairEd25519FilterTip
+            is KeyPairConfig.Mldsa44Ed25519 -> keyPairMldsa44Ed25519FilterTip
         }
 
         val items = mutableListOf<GeneratorState.Filter.Item>(
@@ -1554,7 +1564,9 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
                 )
             }
 
-            is KeyPairConfig.Ed25519 -> {
+            is KeyPairConfig.Ed25519,
+            is KeyPairConfig.Mldsa44Ed25519,
+                -> {
                 // Do nothing
             }
         }
@@ -1898,6 +1910,7 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
                                 }
 
                             KeyPair.Type.ED25519 -> KeyPairConfig.Ed25519
+                            KeyPair.Type.MLDSA44_ED25519 -> KeyPairConfig.Mldsa44Ed25519
                         }
                         val model = PasswordGeneratorConfigBuilder2.KeyPair(
                             config = config,

@@ -7,8 +7,9 @@ Multiplatform `:util:crypto` module.
   primitives, policy limits, and generation-tagged session registry.
 - `keyguard-crypto-sensitive` owns heap-stable AWS-LC digest/HMAC contexts and
   the narrowly audited, volatile-wipe adapter for pinned RustCrypto BLAKE2
-  state, plus PKCS#12 client-identity parsing and normalization and ML-KEM-1024
-  key generation from a seed. It is the only non-FFI crate that contains
+  state, plus PKCS#12 client-identity parsing and normalization, ML-KEM-1024
+  key generation from a seed, and ML-DSA-44 signing and verification with a
+  context string. It is the only non-FFI crate that contains
   reviewed unsafe code.
 - `keyguard-crypto-jni` exports the nine methods on
   `com.artemchep.keyguard.nativecrypto.NativeCryptoJni`.

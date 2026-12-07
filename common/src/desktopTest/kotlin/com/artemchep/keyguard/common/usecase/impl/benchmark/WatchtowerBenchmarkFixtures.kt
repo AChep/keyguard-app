@@ -613,6 +613,8 @@ private object BenchmarkKeyPairGenerator : KeyPairGenerator {
 
     override fun ed25519(): KeyParameterRawZero = unsupported()
 
+    override fun mldsa44Ed25519(): KeyParameterRawZero = unsupported()
+
     override fun parse(privateKey: String, publicKey: String): KeyParameterRawZero = unsupported()
 
     override fun populate(keyPair: KeyParameterRawZero): KeyPair = unsupported()

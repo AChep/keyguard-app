@@ -21,7 +21,7 @@ class KeyPairExportImpl(
     override fun invoke(
         keyPair: KeyPair,
     ): IO<String?> = ioEffect {
-        val filePrefix = "id_${keyPair.type.key}"
+        val filePrefix = sshKeyFileName(keyPair.type)
         val fileName = kotlin.run {
             val now = Clock.System.now()
             val dt = dateFormatter.formatDateTimeMachine(now)
@@ -52,3 +52,7 @@ class KeyPairExportImpl(
         }.bind()
     }
 }
+
+/** Matches the default file names of `ssh-keygen`, e.g. id_mldsa44_ed25519. */
+internal fun sshKeyFileName(type: KeyPair.Type): String =
+    "id_${type.key.replace('-', '_')}"

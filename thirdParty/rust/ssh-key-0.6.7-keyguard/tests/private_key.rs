@@ -46,6 +46,11 @@ const OPENSSH_RSA_4096_EXAMPLE: &str = include_str!("examples/id_rsa_4096");
 #[cfg(feature = "alloc")]
 const OPENSSH_OPAQUE_EXAMPLE: &str = include_str!("examples/id_opaque");
 
+/// Keyguard: ML-DSA-44 + Ed25519 OpenSSH-formatted private key, an opaque
+/// keypair to this crate.
+#[cfg(feature = "alloc")]
+const OPENSSH_MLDSA44_ED25519_EXAMPLE: &str = include_str!("examples/id_mldsa44_ed25519");
+
 /// Get a path into the `tests/scratch` directory.
 #[cfg(feature = "std")]
 pub fn scratch_path(filename: &str) -> PathBuf {
@@ -399,6 +404,21 @@ fn decode_custom_algorithm_openssh() {
     );
 
     assert_eq!(key.comment(), "comment@example.com");
+}
+
+#[cfg(feature = "alloc")]
+#[test]
+fn decode_mldsa44_ed25519_openssh() {
+    let key = PrivateKey::from_openssh(OPENSSH_MLDSA44_ED25519_EXAMPLE).unwrap();
+    assert!(
+        matches!(key.algorithm(), Algorithm::Other(name) if name.as_str() == "ssh-mldsa44-ed25519")
+    );
+    let opaque_keypair = key.key_data().other().unwrap();
+    // ML-DSA-44 public key || Ed25519 public key, then both 32-byte seeds.
+    assert_eq!(1312 + 32, opaque_keypair.public.as_ref().len());
+    assert_eq!(32 + 32, opaque_keypair.private.as_ref().len());
+    assert_eq!(key.comment(), "keyguard-mldsa44-ed25519");
+    encoding_test(OPENSSH_MLDSA44_ED25519_EXAMPLE)
 }
 
 #[cfg(all(feature = "alloc"))]

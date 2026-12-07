@@ -3,7 +3,8 @@
 //! Splits input into RFC 7468 / RFC 1421 blocks and dispatches each recognized
 //! label to a dedicated inspector module. Unrecognized labels are returned as
 //! opaque blocks and malformed bodies degrade per-block without hiding valid
-//! sibling blocks in the same file.
+//! sibling blocks in the same file. A backend (AWS-LC) failure while checking
+//! a composite `OPENSSH PRIVATE KEY` block fails the whole call instead.
 
 mod certificate;
 mod framing;
@@ -22,6 +23,9 @@ use crate::{
 use self::framing::{FramedPemBlock, MAX_INSPECTED_BLOCKS, MAX_PEM_INPUT_BYTES};
 
 /// Inspects a PEM byte buffer and returns an encoded [`PemInspectResult`].
+///
+/// A malformed block is reported as such; a backend (AWS-LC) failure in a
+/// composite `OPENSSH PRIVATE KEY` block fails the whole call.
 pub(crate) fn inspect(data: Vec<u8>, max_blocks: u32) -> Result<Vec<u8>, PrimitiveError> {
     let data = Zeroizing::new(data);
     if data.len() > MAX_PEM_INPUT_BYTES {
@@ -34,7 +38,11 @@ pub(crate) fn inspect(data: Vec<u8>, max_blocks: u32) -> Result<Vec<u8>, Primiti
         n => n as usize,
     };
     let doc = framing::parse_blocks(&data, limit);
-    let blocks = doc.blocks.iter().map(inspect_block).collect();
+    let blocks = doc
+        .blocks
+        .iter()
+        .map(inspect_block)
+        .collect::<Result<_, _>>()?;
 
     Ok(PemInspectResult {
         blocks,
@@ -43,12 +51,15 @@ pub(crate) fn inspect(data: Vec<u8>, max_blocks: u32) -> Result<Vec<u8>, Primiti
     .encode_to_vec())
 }
 
-fn inspect_block(block: &FramedPemBlock<'_>) -> PemBlock {
+/// Inspects one block. A malformed body degrades to [`PemMalformed`]; only a
+/// crypto backend failure is an error.
+fn inspect_block(block: &FramedPemBlock<'_>) -> Result<PemBlock, PrimitiveError> {
     let body = block.body.as_deref().map(Vec::as_slice);
     let byte_length = body.and_then(|b| u32::try_from(b.len()).ok()).unwrap_or(0);
 
-    let payload = body
-        .and_then(|der| match block.label {
+    let payload = match (body, block.label) {
+        (Some(der), "OPENSSH PRIVATE KEY") => private_key::inspect_openssh(der)?,
+        _ => body.and_then(|der| match block.label {
             "CERTIFICATE" | "X509 CERTIFICATE" | "X.509 CERTIFICATE" => certificate::inspect(der),
             "TRUSTED CERTIFICATE" => certificate::inspect_trusted(der),
             "PUBLIC KEY" => public_key::inspect_spki(der),
@@ -57,16 +68,16 @@ fn inspect_block(block: &FramedPemBlock<'_>) -> PemBlock {
             "ENCRYPTED PRIVATE KEY" => private_key::inspect_encrypted_pkcs8(der),
             "RSA PRIVATE KEY" => private_key::inspect_pkcs1_rsa(block, der),
             "EC PRIVATE KEY" => private_key::inspect_sec1_ec(block, der),
-            "OPENSSH PRIVATE KEY" => private_key::inspect_openssh(der),
             _ => Some(pem_block::Payload::Opaque(PemOpaque {})),
-        })
-        .unwrap_or(pem_block::Payload::Malformed(PemMalformed {}));
+        }),
+    }
+    .unwrap_or(pem_block::Payload::Malformed(PemMalformed {}));
 
-    PemBlock {
+    Ok(PemBlock {
         label: block.label.to_owned(),
         byte_length,
         payload: Some(payload),
-    }
+    })
 }
 
 pub(super) fn sha256(data: &[u8]) -> Option<Vec<u8>> {
@@ -800,5 +811,75 @@ mod tests {
             Some(pem_block::Payload::PrivateKey(ref k))
                 if k.encrypted && k.encryption_algorithm == "PBES2"
         ));
+    }
+
+    #[test]
+    fn rejects_encrypted_mldsa44_ed25519_key_with_malformed_public_key() {
+        const ENCRYPTED: &str = include_str!(
+            "../../../../../../../thirdParty/rust/ssh-key-0.6.7-keyguard/tests/examples/id_mldsa44_ed25519.aes256-ctr.enc"
+        );
+        fn read_string(data: &[u8], offset: usize) -> (usize, usize) {
+            let len = u32::from_be_bytes(data[offset..offset + 4].try_into().unwrap()) as usize;
+            (offset + 4, offset + 4 + len)
+        }
+        fn wire_string(out: &mut Vec<u8>, data: &[u8]) {
+            out.extend_from_slice(&u32::try_from(data.len()).unwrap().to_be_bytes());
+            out.extend_from_slice(data);
+        }
+        fn to_pem(der: &[u8]) -> String {
+            format!(
+                "-----BEGIN OPENSSH PRIVATE KEY-----\n{}\n-----END OPENSSH PRIVATE KEY-----\n",
+                Base64::encode_string(der),
+            )
+        }
+
+        let body: String = ENCRYPTED
+            .lines()
+            .filter(|line| !line.starts_with("-----"))
+            .collect();
+        let der = Base64::decode_vec(&body).expect("fixture base64");
+
+        let result = decode_result(to_pem(&der).as_bytes(), 0);
+        assert!(matches!(
+            result.blocks[0].payload,
+            Some(pem_block::Payload::PrivateKey(ref k))
+                if k.encrypted && k.key_type == "ssh-mldsa44-ed25519"
+        ));
+
+        // Skip magic, cipher, KDF name, KDF options and the key count.
+        let mut offset = b"openssh-key-v1\0".len();
+        for _ in 0..3 {
+            offset = read_string(&der, offset).1;
+        }
+        offset += 4;
+        let (blob_start, blob_end) = read_string(&der, offset);
+        let blob = &der[blob_start..blob_end];
+        let (_, algorithm_end) = read_string(blob, 0);
+        let (key_start, key_end) = read_string(blob, algorithm_end);
+
+        let key = &blob[key_start..key_end];
+        // A truncated key, and a right-length key whose Ed25519 half is the
+        // small-order identity point.
+        let mut small_order = key.to_vec();
+        let ed25519 = small_order.len() - 32;
+        small_order[ed25519..].fill(0);
+        small_order[ed25519] = 1;
+        for malformed in [&key[..key.len() - 1], &small_order[..]] {
+            let mut tampered_blob = blob[..algorithm_end].to_vec();
+            wire_string(&mut tampered_blob, malformed);
+            let mut tampered = der[..offset].to_vec();
+            wire_string(&mut tampered, &tampered_blob);
+            tampered.extend_from_slice(&der[blob_end..]);
+
+            let result = decode_result(to_pem(&tampered).as_bytes(), 0);
+            assert!(
+                matches!(
+                    result.blocks[0].payload,
+                    Some(pem_block::Payload::Malformed(_))
+                ),
+                "got {:?}",
+                result.blocks[0].payload
+            );
+        }
     }
 }

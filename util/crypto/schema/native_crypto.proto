@@ -349,11 +349,13 @@ enum SshKeyType {
   SSH_KEY_TYPE_UNSPECIFIED = 0;
   SSH_KEY_TYPE_RSA = 1;
   SSH_KEY_TYPE_ED25519 = 2;
+  // OpenSSH `ssh-mldsa44-ed25519`: ML-DSA-44 and Ed25519 composite.
+  SSH_KEY_TYPE_MLDSA44_ED25519 = 3;
 }
 
 message SshKeyGenerateRequest {
   SshKeyType type = 1;
-  // Required for RSA and ignored for Ed25519.
+  // Required for RSA and zero for the other types.
   uint32 rsa_bits = 2;
 }
 

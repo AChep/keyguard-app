@@ -17,6 +17,7 @@ use std::sync::Mutex;
 use tracing::instrument::WithSubscriber;
 
 mod certificate_userauth;
+mod mldsa44_ed25519;
 mod rsa_session_binding;
 
 async fn capture_logs<T>(action: impl std::future::Future<Output = T>) -> (T, String) {

@@ -6,11 +6,13 @@
 //! provides explicit cleansing APIs. The pinned RustCrypto BLAKE2 state and
 //! block buffer are flat, heap-resident values erased with volatile writes.
 //! ML-KEM-1024 key generation from a seed calls AWS-LC directly, as
-//! `aws-lc-rs` offers none.
+//! `aws-lc-rs` offers none, and so do ML-DSA-44 signing and verification
+//! with a context string.
 
 #![deny(unsafe_op_in_unsafe_fn)]
 
 mod bcrypt_pbkdf;
+pub mod ml_dsa;
 pub mod ml_kem;
 pub mod pkcs12;
 pub mod rsa;

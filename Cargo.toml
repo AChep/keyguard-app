@@ -78,6 +78,9 @@ ciborium = "0.2.2"
 chacha20poly1305 = "0.10"
 clap = "4"
 dirs = "7"
+# Strict verification of the Ed25519 half of `ssh-mldsa44-ed25519` host
+# signatures in the SSH agent; the version `ssh-key` already uses.
+ed25519-dalek = { version = "2.2.0", default-features = false }
 futures = "0.3"
 futures-util = { version = "0.3", default-features = false }
 getrandom = "0.4.3"
@@ -89,6 +92,9 @@ jni = { version = "0.22.4", default-features = false }
 # feature of nix 0.31 on iOS, which util/webrtc pulls in through rtc-shared.
 # After `cargo update`, restore it with `cargo update -p libc --precise 0.2.189`.
 libc = "0.2.186"
+# Verify-only: the SSH agent checks ML-DSA-44 halves of `ssh-mldsa44-ed25519`
+# session-bind host signatures. No key generation, randomness, or PKCS#8.
+ml-dsa = { version = "=0.1.2", default-features = false }
 # Keep runtime and code generation aligned with the crypto workspace and native-protocol.
 prost = "=0.14.4"
 prost-build = "=0.14.4"

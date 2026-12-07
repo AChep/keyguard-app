@@ -18,6 +18,10 @@ class NativeKeyPairGenerator(
         .generate(type = NativeSshKeyType.ED25519)
         .toDomain()
 
+    override fun mldsa44Ed25519(): KeyParameterRawZero = NativeCrypto.ssh
+        .generate(type = NativeSshKeyType.MLDSA44_ED25519)
+        .toDomain()
+
     override fun rsa(
         length: KeyPairGenerator.RsaLength,
     ): KeyParameterRawZero = NativeCrypto.ssh

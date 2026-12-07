@@ -117,6 +117,8 @@ private object UnusedKeyPairGenerator : KeyPairGenerator {
 
     override fun ed25519(): KeyParameterRawZero = error("unused")
 
+    override fun mldsa44Ed25519(): KeyParameterRawZero = error("unused")
+
     override fun parse(
         privateKey: String,
         publicKey: String,

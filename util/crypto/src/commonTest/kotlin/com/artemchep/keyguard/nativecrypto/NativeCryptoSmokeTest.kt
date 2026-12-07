@@ -403,6 +403,58 @@ class NativeCryptoSmokeTest {
     }
 
     @Test
+    fun generatesParsesAndSignsMldsa44Ed25519KeysThroughTheRealNativeLibrary() {
+        val message = "native-crypto-mldsa-smoke".encodeToByteArray()
+        val material = NativeCrypto.ssh.generate(NativeSshKeyType.MLDSA44_ED25519)
+        var signature: ByteArray? = null
+        try {
+            assertEquals(NativeSshKeyType.MLDSA44_ED25519, material.type)
+            assertEquals(null, NativeCrypto.ssh.privateKeyRsaBits(material.privateKey))
+            val description = NativeCrypto.ssh.describe(
+                type = material.type,
+                privateKey = material.privateKey,
+                publicKey = material.publicKey,
+            )
+            assertTrue(description.privateKeyPem.startsWith("-----BEGIN OPENSSH PRIVATE KEY-----\n"))
+            assertTrue(description.publicKeyOpenSsh.startsWith("ssh-mldsa44-ed25519 "))
+            val parsed = NativeCrypto.ssh.parse(
+                privateKeyPem = description.privateKeyPem,
+                publicKeyOpenSsh = description.publicKeyOpenSsh,
+            )
+            try {
+                assertEquals(NativeSshKeyType.MLDSA44_ED25519, parsed.type)
+                assertContentEquals(material.publicKey, parsed.publicKey)
+            } finally {
+                parsed.privateKey.fill(0)
+            }
+            val signed = NativeCrypto.ssh.sign(
+                privateKeyPem = description.privateKeyPem,
+                publicKeyOpenSsh = description.publicKeyOpenSsh,
+                data = message,
+                flags = 0,
+            )
+            signature = signed.signature
+            assertEquals(NativeCryptoSsh.ALGORITHM_SSH_MLDSA44_ED25519, signed.algorithm)
+            assertEquals(2420 + 64, signed.signature.size)
+
+            // Keyguard does not support the PKCS#8 or SubjectPublicKeyInfo forms of the composite key.
+            assertFailsWith<NativeCryptoException> {
+                NativeCrypto.ssh.exportCxf(
+                    privateKeyPem = description.privateKeyPem,
+                    publicKeyOpenSsh = description.publicKeyOpenSsh,
+                )
+            }
+            assertFailsWith<NativeCryptoException> {
+                NativeCrypto.ssh.decodePublicKey(description.publicKeyOpenSsh)
+            }
+        } finally {
+            material.privateKey.fill(0)
+            signature?.fill(0)
+            message.fill(0)
+        }
+    }
+
+    @Test
     fun exportsValidatedEd25519AndRsaPairsForCxfThroughTheRealNativeLibrary() {
         listOf(
             NativeSshKeyType.ED25519 to null,

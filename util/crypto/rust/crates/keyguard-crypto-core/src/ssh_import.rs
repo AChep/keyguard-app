@@ -42,7 +42,7 @@ use crate::{
         SshPrivateKeyImportErrorReason, SshPrivateKeyImportNeedsPassphrase,
         SshPrivateKeyImportResult, SshPrivateKeyImportSuccess, ssh_private_key_import_result,
     },
-    ssh_keys,
+    ssh_keys, ssh_mldsa44_ed25519,
 };
 
 const MAX_IMPORT_TEXT_BYTES: usize = 1024 * 1024;
@@ -314,6 +314,15 @@ fn parse_openssh_outer_public(decoded: &[u8]) -> Result<Vec<u8>, ImportError> {
             validate_rsa_public_components(&modulus, &public_exponent)?;
         }
         ssh_key::public::KeyData::Ed25519(_) => {}
+        ssh_key::public::KeyData::Other(key)
+            if key.algorithm().as_str() == ssh_mldsa44_ed25519::ALGORITHM =>
+        {
+            if !ssh_mldsa44_ed25519::is_usable_public_key(key.as_ref())
+                .map_err(map_primitive_error)?
+            {
+                return Err(ImportError::MalformedKey);
+            }
+        }
         _ => return Err(ImportError::UnsupportedAlgorithm),
     };
     public.to_bytes().map_err(map_ssh_parse_error)
@@ -374,6 +383,15 @@ fn normalize_openssh_key(
                 return Err(ImportError::MalformedKey);
             }
             material
+        }
+        KeypairData::Other(keypair)
+            if keypair.algorithm().as_str() == ssh_mldsa44_ed25519::ALGORITHM =>
+        {
+            // Lengths, and that both seeds derive the stored public key.
+            let keypair =
+                ssh_keys::mldsa44_ed25519_keypair(keypair).map_err(map_primitive_error)?;
+            ssh_keys::encode_mldsa44_ed25519_material(&keypair, random_checkint()?)
+                .map_err(map_primitive_error)?
         }
         KeypairData::Dsa(_)
         | KeypairData::Other(_)

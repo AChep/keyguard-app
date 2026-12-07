@@ -399,6 +399,29 @@ class CxfSecretMapperTest {
     }
 
     @Test
+    fun `an ml-dsa-44 + ed25519 ssh key is skipped and its der is wiped`() {
+        // CXF names no key type for the composite key, so even a DER the
+        // exporter hands back must not reach the file.
+        val exporter = RecordingSshKeyPkcs8Exporter(
+            der = fixedDer.copyOf(),
+            type = KeyPair.Type.MLDSA44_ED25519,
+        )
+        val sshMapper = CxfSecretMapper(sshKeyPkcs8Exporter = exporter)
+        val secret = cxfSecret(
+            type = DSecret.Type.SshKey,
+            sshKey = DSecret.SshKey(
+                privateKey = "-----BEGIN OPENSSH PRIVATE KEY-----\nx\n-----END OPENSSH PRIVATE KEY-----",
+                publicKey = "ssh-mldsa44-ed25519 AAAA",
+                fingerprint = "SHA256:abc",
+            ),
+        )
+        val result = sshMapper.buildItem(secret, CxfCredentialType.ALL)
+        assertNull(result.item)
+        assertEquals(1, result.skips[CxfExportSkipReason.SshKey])
+        assertTrue(exporter.handedOut.all { it == 0.toByte() })
+    }
+
+    @Test
     fun `ssh key is skipped when the private key is missing`() {
         val secret = cxfSecret(
             type = DSecret.Type.SshKey,

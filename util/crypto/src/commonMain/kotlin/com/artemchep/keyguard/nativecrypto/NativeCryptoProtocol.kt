@@ -988,6 +988,9 @@ internal enum class SshKeyTypeProto {
 
     @ProtoNumber(2)
     ED25519,
+
+    @ProtoNumber(3)
+    MLDSA44_ED25519,
 }
 
 @Serializable

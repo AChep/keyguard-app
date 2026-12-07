@@ -54,3 +54,26 @@ fn invalid_algorithm_name() {
         );
     }
 }
+
+/// Keyguard: OpenSSH names its ML-DSA-44 + Ed25519 composite without a domain.
+#[test]
+fn unqualified_mldsa44_ed25519_algorithm_name() {
+    const NAME: &str = "ssh-mldsa44-ed25519";
+    const CERT_STR: &str = "ssh-mldsa44-ed25519-cert";
+
+    let name = AlgorithmName::from_str(NAME).unwrap();
+    assert_eq!(name.as_str(), NAME);
+    assert_eq!(name.certificate_type(), CERT_STR);
+
+    let name = AlgorithmName::from_certificate_type(CERT_STR).unwrap();
+    assert_eq!(name.as_str(), NAME);
+
+    for invalid in [
+        "ssh-mldsa44",
+        "ssh-mldsa44-ed25519-cert",
+        "ssh-mldsa65-ed25519",
+    ] {
+        assert!(AlgorithmName::from_str(invalid).is_err(), "{invalid:?}");
+    }
+    assert!(AlgorithmName::from_certificate_type(NAME).is_err());
+}

@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.common.service.sshagent
 
+import com.artemchep.keyguard.common.service.crypto.SshCertificateParser
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -124,6 +125,43 @@ class SshAgentCertificateProcessingTest {
         )
 
         val result = processor.signData(certificateSignRequest(TEST_ED25519_USER_CERTIFICATE))
+
+        // The approval does not unlock this test vault.
+        assertIs<SshAgentRequestProcessor.SignDataResult.VaultLocked>(result)
+        assertEquals("certified", approvedCipher)
+    }
+
+    @Test
+    fun `locked signing finds a cached composite key certificate`() = runTest {
+        // OpenSSH names this certificate type without the -cert-v01 suffix.
+        var approvedCipher: String? = null
+        val processor = certificateTestProcessor(
+            vaultSession = lockedVaultSession,
+            catalog = certifiedCatalog(
+                certifiedRow(
+                    certificate = TEST_MLDSA44_ED25519_CERTIFICATE_HEAD,
+                    publicKey = TEST_MLDSA44_ED25519_PUBLIC_KEY,
+                    keyType = "ssh-mldsa44-ed25519",
+                    fingerprint = TEST_MLDSA44_ED25519_FINGERPRINT,
+                ),
+            ),
+            // The certificate certifies the cached composite key.
+            parser = object : SshCertificateParser {
+                override fun parse(certificate: String, publicKey: String?) =
+                    testSshCertificate(publicKeyMatches = publicKey == TEST_MLDSA44_ED25519_PUBLIC_KEY)
+            },
+            onApprovalRequest = { approvedCipher = it.cipherId; true },
+        )
+
+        // The agent offers the composite key while the vault is locked.
+        assertEquals(
+            listOf(
+                TEST_MLDSA44_ED25519_CERTIFICATE_HEAD to "ssh-mldsa44-ed25519-cert",
+                TEST_MLDSA44_ED25519_PUBLIC_KEY to "ssh-mldsa44-ed25519",
+            ),
+            processor.listedKeys().map { it.publicKey to it.keyType },
+        )
+        val result = processor.signData(certificateSignRequest(TEST_MLDSA44_ED25519_CERTIFICATE_HEAD))
 
         // The approval does not unlock this test vault.
         assertIs<SshAgentRequestProcessor.SignDataResult.VaultLocked>(result)

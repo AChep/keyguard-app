@@ -138,6 +138,10 @@ class GetPasswordImpl(
                     is KeyPairConfig.Ed25519 -> {
                         keyPairGenerator.ed25519()
                     }
+
+                    is KeyPairConfig.Mldsa44Ed25519 -> {
+                        keyPairGenerator.mldsa44Ed25519()
+                    }
                 }
             }
                 .effectMap {

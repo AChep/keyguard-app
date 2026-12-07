@@ -8,12 +8,14 @@ use prost::Message;
 use ssh_key::{
     Certificate, HashAlg, PublicKey,
     certificate::{CertType, OptionsMap},
+    public::KeyData,
 };
 
 use crate::{
     primitives::PrimitiveError,
     protocol::{SshCertificateDescription, SshCertificateOption, SshCertificateType},
     ssh_keys::bound_text,
+    ssh_mldsa44_ed25519,
 };
 
 pub(crate) fn describe(
@@ -23,12 +25,16 @@ pub(crate) fn describe(
     bound_text(&certificate_openssh)?;
     let certificate = Certificate::from_openssh(certificate_openssh.trim())
         .map_err(|_| PrimitiveError::InvalidArgument)?;
+    if !is_well_formed_signature(&certificate)? {
+        return Err(PrimitiveError::InvalidArgument);
+    }
     let public_key_matches = match public_key_openssh {
         Some(public_key_openssh) => {
             bound_text(&public_key_openssh)?;
             // A malformed item key cannot be certified.
             PublicKey::from_openssh(public_key_openssh.trim())
                 .is_ok_and(|public_key| public_key.key_data() == certificate.public_key())
+                && is_usable_key(certificate.public_key())?
         }
         None => false,
     };
@@ -52,6 +58,32 @@ pub(crate) fn describe(
         public_key_matches,
     }
     .encode_to_vec())
+}
+
+/// Whether a certified or CA key is usable. `ssh-mldsa44-ed25519` keys are opaque
+/// bytes to `ssh-key`, so equal bytes alone do not make a valid key; other
+/// algorithms were validated when they were parsed.
+fn is_usable_key(key: &KeyData) -> Result<bool, PrimitiveError> {
+    match key {
+        KeyData::Other(key) if key.algorithm().as_str() == ssh_mldsa44_ed25519::ALGORITHM => {
+            ssh_mldsa44_ed25519::is_usable_public_key(key.as_ref())
+        }
+        _ => Ok(true),
+    }
+}
+
+/// Whether the CA key and the CA signature have well-formed composite sizes.
+/// `ssh-key` accepts any non-empty `ssh-mldsa44-ed25519` signature and key,
+/// while OpenSSH rejects a certificate whose CA key or signature has the
+/// wrong length. The signature itself is not verified.
+fn is_well_formed_signature(certificate: &Certificate) -> Result<bool, PrimitiveError> {
+    let signature = certificate.signature();
+    if signature.algorithm().as_str() == ssh_mldsa44_ed25519::ALGORITHM
+        && signature.as_bytes().len() != ssh_mldsa44_ed25519::SIGNATURE_BYTES
+    {
+        return Ok(false);
+    }
+    is_usable_key(certificate.signature_key())
 }
 
 fn saturating_i64(value: u64) -> i64 {

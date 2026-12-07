@@ -159,6 +159,8 @@ class SshImportCompatibilityCorpusTest {
     fun `frozen fixture checksums prevent accidental corpus drift`() {
         val expectedResources = manifestRows().map { it.required("resource") }.toSet() + setOf(
             "openssh/id_ed25519.pub",
+            "openssh/id_mldsa44_ed25519.pub",
+            "openssh/id_mldsa44_ed25519.aes256-ctr.enc.pub",
             "openssh/id_rsa_3072.pub",
         )
         val checksums = resourceText("checksums.sha256")
@@ -215,6 +217,13 @@ class SshImportCompatibilityCorpusTest {
                         expectedComment = expected.required("ed25519_comment")
                             .takeUnless { it == "<empty>" }
                             .orEmpty(),
+                    )
+
+                    KeyPair.Type.MLDSA44_ED25519 -> assertMldsa44Ed25519OpenSshPrivateKey(
+                        caseId = caseId,
+                        privateKeyPem = success.keyPair.privateKey.ssh,
+                        publicKeyBlob = success.keyPair.publicKey.encoded,
+                        expectedSeedHex = expected.required("mldsa44_ed25519_seed_hex"),
                     )
                 }
             }
@@ -338,6 +347,55 @@ class SshImportCompatibilityCorpusTest {
 
         val padding = private.readRemaining()
         assertTrue(padding.isNotEmpty(), "$caseId: missing deterministic padding")
+        padding.forEachIndexed { index, byte ->
+            assertEquals(index + 1, byte.toInt() and 0xff, "$caseId: padding byte $index")
+        }
+    }
+
+    /**
+     * The import re-encodes the key as an unencrypted openssh-key-v1 record
+     * with an empty comment; the 64-byte private key is the ML-DSA-44 seed
+     * followed by the Ed25519 seed.
+     */
+    private fun assertMldsa44Ed25519OpenSshPrivateKey(
+        caseId: String,
+        privateKeyPem: String,
+        publicKeyBlob: ByteArray,
+        expectedSeedHex: String,
+    ) {
+        val encoded = Base64.getMimeDecoder().decode(
+            privateKeyPem.lineSequence()
+                .filterNot { it.startsWith("-----") }
+                .joinToString(separator = ""),
+        )
+        val magic = "openssh-key-v1\u0000".encodeToByteArray()
+        assertContentEquals(magic, encoded.copyOfRange(0, magic.size), "$caseId: OpenSSH magic")
+        val envelope = SshCursor(encoded, magic.size)
+        assertEquals("none", envelope.readString().decodeToString(), "$caseId: cipher")
+        assertEquals("none", envelope.readString().decodeToString(), "$caseId: KDF")
+        assertContentEquals(byteArrayOf(), envelope.readString(), "$caseId: KDF options")
+        assertEquals(1L, envelope.readUInt32(), "$caseId: public-key count")
+        val outerPublic = envelope.readString()
+        val privateBlock = envelope.readString()
+        assertTrue(envelope.isExhausted(), "$caseId: trailing envelope bytes")
+        assertContentEquals(publicKeyBlob, outerPublic, "$caseId: outer public blob")
+
+        val private = SshCursor(privateBlock)
+        val firstCheckint = private.readUInt32()
+        assertEquals(firstCheckint, private.readUInt32(), "$caseId: duplicated checkint")
+        assertEquals("ssh-mldsa44-ed25519", private.readString().decodeToString(), "$caseId: key type")
+        val public = private.readString()
+        val seeds = private.readString()
+        assertEquals(1344, public.size, "$caseId: public-key length")
+        assertEquals(expectedSeedHex, seeds.toHex(), "$caseId: seeds")
+        assertEquals("", private.readString().decodeToString(), "$caseId: comment")
+
+        val publicCursor = SshCursor(outerPublic)
+        assertEquals("ssh-mldsa44-ed25519", publicCursor.readString().decodeToString(), "$caseId: public type")
+        assertContentEquals(public, publicCursor.readString(), "$caseId: public blob key")
+        assertTrue(publicCursor.isExhausted(), "$caseId: trailing public bytes")
+
+        val padding = private.readRemaining()
         padding.forEachIndexed { index, byte ->
             assertEquals(index + 1, byte.toInt() and 0xff, "$caseId: padding byte $index")
         }

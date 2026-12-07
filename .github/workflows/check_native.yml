@@ -19,18 +19,36 @@ on:
         required: false
         default: false
         type: boolean
-  # Always produce the aggregate check, even when no native paths changed.
+  # Skip changes that scripts/classify_native_changes.py never selects a
+  # check for: docs, the website, store listings, translations, bundled data
+  # and the browser extension (except its Noise vectors). Not a required
+  # check, so a skipped run blocks nothing.
   push:
     branches: [master]
+    paths: &native-paths
+      - "**"
+      - "!**/*.md"
+      - "!browserExtension/**"
+      - "!common/src/commonMain/composeResources/files/**"
+      - "!common/src/commonMain/composeResources/values-*/**"
+      - "!listing/**"
+      - "!server/web/**"
+      - ".github/native-crypto-*"
+      - "docs/security/native-crypto-*"
+      - "browserExtension/protocol/vectors/**"
   pull_request:
     branches: [master]
+    paths: *native-paths
 
 permissions:
   contents: read
 
+# Each master push diffs against its own `before` commit, so a cancelled push
+# run would leave its commits unchecked. PR and manual runs still cancel
+# older runs on the same ref.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 
 jobs:
   changes:

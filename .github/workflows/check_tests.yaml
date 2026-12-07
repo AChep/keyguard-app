@@ -9,7 +9,9 @@ on:
         default: false
         type: boolean
   # Skip changes that no Linux test reads: docs, store assets, packaging
-  # manifests, Apple-only sources, unrelated CI files and bot-updated data.
+  # manifests, Apple-only sources, unrelated CI files, bundled data,
+  # translations (Check Apple Localizations parses them) and the browser
+  # extension. Keep the protocol vectors and fixtures the app's tests read.
   push:
     branches:
       - master
@@ -26,8 +28,10 @@ on:
       - '!appleAutofill/**'
       - '!appleUi/**'
       - '!artwork/**'
+      - '!browserExtension/**'
       - '!cla/**'
-      - '!common/src/commonMain/composeResources/files/*.json'
+      - '!common/src/commonMain/composeResources/files/**'
+      - '!common/src/commonMain/composeResources/values-*/**'
       - '!config/detekt/**'
       - '!desktopApp/appimage/**'
       - '!desktopApp/flatpak/**'
@@ -50,6 +54,9 @@ on:
       - '.github/actions/setup_python/**'
       - '.github/actions/setup_rust/**'
       - '.github/workflows/check_tests.yaml'
+      - 'browserExtension/protocol/compatibility/**'
+      - 'browserExtension/protocol/fixtures/**'
+      - 'browserExtension/protocol/vectors/**'
   pull_request:
     branches:
       - master
@@ -66,8 +73,10 @@ on:
       - '!appleAutofill/**'
       - '!appleUi/**'
       - '!artwork/**'
+      - '!browserExtension/**'
       - '!cla/**'
-      - '!common/src/commonMain/composeResources/files/*.json'
+      - '!common/src/commonMain/composeResources/files/**'
+      - '!common/src/commonMain/composeResources/values-*/**'
       - '!config/detekt/**'
       - '!desktopApp/appimage/**'
       - '!desktopApp/flatpak/**'
@@ -90,6 +99,9 @@ on:
       - '.github/actions/setup_python/**'
       - '.github/actions/setup_rust/**'
       - '.github/workflows/check_tests.yaml'
+      - 'browserExtension/protocol/compatibility/**'
+      - 'browserExtension/protocol/fixtures/**'
+      - 'browserExtension/protocol/vectors/**'
 
 permissions:
   contents: read
@@ -102,6 +114,7 @@ jobs:
   check-build-plugins:
     name: Check Build Plugins
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -125,6 +138,7 @@ jobs:
   check-release-scripts:
     name: Check Release Scripts
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -137,6 +151,8 @@ jobs:
   check-desktop-gui:
     name: Desktop window lifecycle (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    # About twice the slowest passing run on each host.
+    timeout-minutes: ${{ matrix.os == 'macos-15' && 45 || matrix.os == 'windows-latest' && 35 || 25 }}
     strategy:
       fail-fast: false
       matrix:
@@ -187,6 +203,7 @@ jobs:
   check-kmp-host-tests:
     name: Check KMP Host Tests (${{ matrix.name }})
     runs-on: ${{ matrix.runner || 'ubuntu-latest' }}
+    timeout-minutes: ${{ matrix.timeout }}
     strategy:
       fail-fast: false
       matrix:
@@ -195,6 +212,7 @@ jobs:
           # (GnuPG 2.4.8, libgcrypt 1.12.0) fails to decrypt cv25519, so they stay on 24.04.
           - id: common-desktop
             name: Common Desktop
+            timeout: 45
             runner: ubuntu-24.04
             max_workers: 2
             tasks: >-
@@ -224,6 +242,7 @@ jobs:
               :desktopApp:checkBouncyCastleProductionDependencies
           - id: common-android-host
             name: Common Android Host
+            timeout: 30
             max_workers: 2
             tasks: >-
               :common:testAndroidHostTest
@@ -235,6 +254,7 @@ jobs:
               :standard:presentation:testAndroidHostTest
           - id: util-desktop
             name: Util Desktop
+            timeout: 25
             runner: ubuntu-24.04
             max_workers: 2
             tasks: >-
@@ -286,6 +306,7 @@ jobs:
               :util:age:desktopTest
           - id: util-android-host
             name: Util Android Host
+            timeout: 20
             max_workers: 2
             tasks: >-
               :util:crypto:testAndroidHostTest
@@ -341,6 +362,7 @@ jobs:
   check-android-unit-tests:
     name: Check Android Unit Tests
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:

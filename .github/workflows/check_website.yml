@@ -2,22 +2,29 @@ name: "✔️ Check website"
 
 on:
   workflow_dispatch:
-  # The website, and the app sources and README that link into its docs.
+  # The website, and the files outside it that link into its docs (see
+  # server/web/scripts/check-app-links.mjs). App docs URLs live in Urls.kt.
   push:
     branches:
       - master
     paths:
       - 'server/web/**'
-      - 'common/src/**'
       - 'README.md'
+      - 'common/src/commonMain/kotlin/com/artemchep/keyguard/Urls.kt'
+      - 'browserExtension/amo-metadata.json'
+      - 'browserExtension/edge-certification-notes.txt'
+      - 'browserExtension/entrypoints/popup/StatusView.svelte'
       - '.github/workflows/check_website.yml'
   pull_request:
     branches:
       - master
     paths:
       - 'server/web/**'
-      - 'common/src/**'
       - 'README.md'
+      - 'common/src/commonMain/kotlin/com/artemchep/keyguard/Urls.kt'
+      - 'browserExtension/amo-metadata.json'
+      - 'browserExtension/edge-certification-notes.txt'
+      - 'browserExtension/entrypoints/popup/StatusView.svelte'
       - '.github/workflows/check_website.yml'
 
 permissions:

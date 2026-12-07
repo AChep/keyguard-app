@@ -10,7 +10,7 @@ on:
         type: boolean
   # Kotlin tests only: skip Android, desktop JVM, Swift, Xcode, agent helper
   # and agent IPC (desktop and macOS only) changes, and changes that no test
-  # reads. Check Tests already compiles the translations.
+  # reads. Check Apple Localizations already parses the translations.
   push:
     branches:
       - master
@@ -29,8 +29,9 @@ on:
       - '!androidSshAgent/**'
       - '!androidTest/**'
       - '!artwork/**'
+      - '!browserExtension/**'
       - '!cla/**'
-      - '!common/src/commonMain/composeResources/files/*.json'
+      - '!common/src/commonMain/composeResources/files/**'
       - '!common/src/commonMain/composeResources/values-*/**'
       - '!config/detekt/**'
       - '!desktopApp/**'
@@ -82,8 +83,9 @@ on:
       - '!androidSshAgent/**'
       - '!androidTest/**'
       - '!artwork/**'
+      - '!browserExtension/**'
       - '!cla/**'
-      - '!common/src/commonMain/composeResources/files/*.json'
+      - '!common/src/commonMain/composeResources/files/**'
       - '!common/src/commonMain/composeResources/values-*/**'
       - '!config/detekt/**'
       - '!desktopApp/**'

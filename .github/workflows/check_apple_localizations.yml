@@ -1,0 +1,96 @@
+name: "✔️ Check Apple Localizations"
+
+on:
+  workflow_dispatch:
+    inputs:
+      cache-write-only:
+        description: 'Cache write only'
+        required: false
+        default: false
+        type: boolean
+  # The shared strings, the generator and verifier of the Apple catalogs,
+  # and the Swift and Kotlin sources the verifier scans for lookups.
+  push:
+    branches:
+      - master
+    paths:
+      - 'common/src/commonMain/composeResources/values*/**'
+      - 'appleApp/src/**/*.kt'
+      - 'appleApp/src/**/*.swift'
+      - 'appleAutofill/*.swift'
+      - 'appleUi/Sources/KeyguardUI/**/*.swift'
+      - 'buildPlugins/**'
+      - 'build.gradle.kts'
+      - 'common/build.gradle.kts'
+      - 'settings.gradle'
+      - 'gradle.properties'
+      - 'gradle/libs.versions.toml'
+      - 'gradle/gradle-daemon-jvm.properties'
+      - 'gradle/wrapper/**'
+      - 'gradlew'
+      - 'xcode/scripts/generate-info-plist-strings.py'
+      - 'xcode/scripts/generate-strings.sh'
+      - 'xcode/scripts/verify-apple-strings.py'
+      - '.github/actions/setup_gradle/**'
+      - '.github/workflows/check_apple_localizations.yml'
+  pull_request:
+    branches:
+      - master
+    paths:
+      - 'common/src/commonMain/composeResources/values*/**'
+      - 'appleApp/src/**/*.kt'
+      - 'appleApp/src/**/*.swift'
+      - 'appleAutofill/*.swift'
+      - 'appleUi/Sources/KeyguardUI/**/*.swift'
+      - 'buildPlugins/**'
+      - 'build.gradle.kts'
+      - 'common/build.gradle.kts'
+      - 'settings.gradle'
+      - 'gradle.properties'
+      - 'gradle/libs.versions.toml'
+      - 'gradle/gradle-daemon-jvm.properties'
+      - 'gradle/wrapper/**'
+      - 'gradlew'
+      - 'xcode/scripts/generate-info-plist-strings.py'
+      - 'xcode/scripts/generate-strings.sh'
+      - 'xcode/scripts/verify-apple-strings.py'
+      - '.github/actions/setup_gradle/**'
+      - '.github/workflows/check_apple_localizations.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check-apple-localizations:
+    name: Check Compiled Apple Localizations
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup_gradle
+        with:
+          cache-write-only: ${{ inputs.cache-write-only || false }}
+      - name: Generate Apple catalogs
+        run: xcode/scripts/generate-strings.sh
+      - name: Compile and verify the generated Apple catalog
+        env:
+          UNLOCALIZED_RESOURCES_FOLDER_PATH: apple-localizations
+        run: |
+          export BUILT_PRODUCTS_DIR="$RUNNER_TEMP"
+          mkdir -p "$BUILT_PRODUCTS_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
+          xcrun xcstringstool compile \
+            --output-directory "$BUILT_PRODUCTS_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH" \
+            appleUi/Sources/KeyguardUI/Resources/Localizable.xcstrings
+          python3 xcode/scripts/verify-apple-strings.py
+      - name: Compile the generated Info.plist catalog
+        run: |
+          mkdir -p "$RUNNER_TEMP/info-plist-localizations"
+          xcrun xcstringstool compile \
+            --output-directory "$RUNNER_TEMP/info-plist-localizations" \
+            iosApp/Resources/InfoPlist.xcstrings

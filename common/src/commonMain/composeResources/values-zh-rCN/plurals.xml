@@ -105,6 +105,15 @@
     <plurals name="import_review_identities_note">
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> 身份</item>
     </plurals>
+    <plurals name="import_review_bank_accounts_note">
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> bank accounts</item>
+    </plurals>
+    <plurals name="import_review_drivers_licenses_note">
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> driver's licenses</item>
+    </plurals>
+    <plurals name="import_review_passports_note">
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> passports</item>
+    </plurals>
     <plurals name="import_review_notes_note">
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> 条笔记</item>
     </plurals>
@@ -172,6 +181,9 @@
     <plurals name="attachment_preview_gpg_skipped_certificates_plural">
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> 个证书无法读取</item>
     </plurals>
+    <plurals name="attachment_preview_pem_skipped_blocks_plural">
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> additional blocks not shown</item>
+    </plurals>
     <plurals name="attachment_preview_json_properties">
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> 属性</item>
     </plurals>
@@ -191,11 +203,11 @@
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> 台设备上的中继存储已关闭</item>
     </plurals>
     <plurals name="masterkdf_summary_iterations_plural">
-        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> iterations</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> 次迭代</item>
     </plurals>
     <!-- The parallelism of the Argon2id key derivation: the number of lanes of its memory -->
     <plurals name="masterkdf_summary_parallelism_plural">
-        <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> lanes</item>
+        <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> 条通道</item>
     </plurals>
     <plurals name="changepassword_authority_not_resealed_plural">
         <item quantity="other">此设备无法再在 <xliff:g id="count" example="2">%1$d</xliff:g> 个组中添加、移除或取消关联设备。</item>
@@ -206,22 +218,43 @@
     <plurals name="browser_extension_search_truncated_plural">
         <item quantity="other">仅显示前 <xliff:g id="count" example="20">%1$d</xliff:g> 条登录。输入更多内容以缩小搜索范围。</item>
     </plurals>
+    <plurals name="browser_extension_not_paired_websocket_text_plural">
+        <item quantity="other">In the Keyguard desktop app, select Pair over WebSocket in Settings → Autofill → Browser extension. Then pair here within <xliff:g id="count" example="5">%1$d</xliff:g> minutes.</item>
+    </plurals>
     <plurals name="browser_extension_pairings_count_plural">
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> 个已配对的浏览器</item>
     </plurals>
     <plurals name="browser_extension_connected_count_plural">
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> 个已连接</item>
     </plurals>
+    <plurals name="browser_extension_websocket_pair_text_plural">
+        <item quantity="other">Allows pairing over WebSocket for <xliff:g id="count" example="5">%1$d</xliff:g> minutes</item>
+    </plurals>
     <plurals name="secret_scan_checked_plural">
-        <item quantity="other">Checked <xliff:g id="count" example="1200">%1$d</xliff:g> files</item>
+        <item quantity="other">已检查 <xliff:g id="count" example="1200">%1$d</xliff:g> 个文件</item>
     </plurals>
     <plurals name="secret_scan_variables_plural">
-        <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> variables</item>
+        <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> 个变量</item>
     </plurals>
     <plurals name="secret_scan_skipped_plural">
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> files skipped</item>
+        <item quantity="other">已跳过 <xliff:g id="count" example="2">%1$d</xliff:g> 个文件</item>
     </plurals>
     <plurals name="secret_scan_changed_files_plural">
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> files changed since the scan and were skipped</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> 个文件在扫描后发生变化，已跳过</item>
+    </plurals>
+    <plurals name="syncstatus_problems_plural">
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> problems to fix</item>
+    </plurals>
+    <plurals name="syncstatus_syncing_accounts_plural">
+        <item quantity="other">Updating <xliff:g id="number" example="2">%1$d</xliff:g> accounts</item>
+    </plurals>
+    <plurals name="syncstatus_pending_changes_plural">
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> changes waiting to upload</item>
+    </plurals>
+    <plurals name="syncstatus_issue_failed_items_plural">
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> items failed to sync</item>
+    </plurals>
+    <plurals name="syncstatus_issue_failed_folders_plural">
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> folders failed to sync</item>
     </plurals>
 </resources>

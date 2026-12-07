@@ -7630,7 +7630,7 @@
     "tfa": [
       "totp"
     ],
-    "documentation": "https://hellostake.com/au/support/wall-st/articles/35000152372",
+    "documentation": "https://hellostake.com/support/account-management/settings/53013254361113",
     "name": "Stake"
   },
   {
@@ -14238,6 +14238,15 @@
     ],
     "documentation": "https://rewind.com/blog/how-to-set-up-a-2fa-for-rewind/",
     "name": "Rewind"
+  },
+  {
+    "domain": "ridibooks.com",
+    "tfa": [
+      "email",
+      "totp"
+    ],
+    "documentation": "https://ridihelp.ridibooks.com/support/solutions/articles/154000244249",
+    "name": "RIDI"
   },
   {
     "domain": "rightcapital.com",

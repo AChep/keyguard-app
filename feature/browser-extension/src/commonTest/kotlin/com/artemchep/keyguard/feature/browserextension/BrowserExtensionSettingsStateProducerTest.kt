@@ -230,7 +230,7 @@ class BrowserExtensionSettingsStateProducerTest {
     }
 
     @Test
-    fun `on Windows, one row turns every browser on and off`() = runTest {
+    fun `on Windows one row turns every browser on and off`() = runTest {
         val service = service(enabled = false, removedConnectors = setOf(BrowserConnectorBrowser.EDGE))
         val connectors = connectors(*windowsConnectorStatuses().toTypedArray())
         val state = state(service, connectors)
@@ -255,7 +255,7 @@ class BrowserExtensionSettingsStateProducerTest {
     }
 
     @Test
-    fun `on Windows, the integration turns the row on`() = runTest {
+    fun `on Windows the integration turns the row on`() = runTest {
         val connectors = connectors(*windowsConnectorStatuses().toTypedArray())
         val state = state(service(), connectors).value!!
         // The sync still installs a connector per manifest.
@@ -266,7 +266,7 @@ class BrowserExtensionSettingsStateProducerTest {
     }
 
     @Test
-    fun `on Windows, the row is on while any connector is there`() = runTest {
+    fun `on Windows the row is on while any connector is there`() = runTest {
         val service = service(enabled = false)
         val connectors = connectors(*windowsChromeInstalled().toTypedArray())
         val state = state(service, connectors)
@@ -281,7 +281,7 @@ class BrowserExtensionSettingsStateProducerTest {
     }
 
     @Test
-    fun `on Windows, a manifest that fails leaves the others changed`() = runTest {
+    fun `on Windows a manifest that fails leaves the others changed`() = runTest {
         val service = service(enabled = false)
         val connectors = connectors(*windowsConnectorStatuses().toTypedArray())
         val error = BrowserConnectorError(kind = BrowserConnectorError.Kind.FOREIGN_FILE)
@@ -307,7 +307,7 @@ class BrowserExtensionSettingsStateProducerTest {
     }
 
     @Test
-    fun `on Windows, a stale connector needs a repair of the row`() = runTest {
+    fun `on Windows a stale connector needs a repair of the row`() = runTest {
         val connectors = connectors(
             *windowsConnectorStatuses()
                 .map { status ->
@@ -595,7 +595,7 @@ class BrowserExtensionSettingsStateProducerTest {
     }
 
     @Test
-    fun `links every store without connectors, before the report, or when no browser is found`() = runTest {
+    fun `links every store without connectors before the report or when no browser is found`() = runTest {
         assertEquals(
             BrowserExtensionStore.entries,
             state(service(), connectors = null).value!!.stores,

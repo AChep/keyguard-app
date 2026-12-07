@@ -14,6 +14,7 @@ class KeyguardRuleSetProvider : RuleSetProvider {
             ::ComposeFreeSource,
             ::MutablePersistedFlowTypeSafety,
             ::MutablePersistedFlowDuplicateKey,
+            ::NativeIdentifierName,
         ),
     )
 }

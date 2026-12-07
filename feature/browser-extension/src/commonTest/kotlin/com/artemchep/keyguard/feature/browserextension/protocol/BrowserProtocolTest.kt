@@ -20,7 +20,7 @@ class BrowserProtocolTest {
     }
 
     @Test
-    fun `a session takes the lower of both sides' highest versions, if the app speaks it`() {
+    fun `a session takes the lower of both sides' highest versions if the app speaks it`() {
         // The extension's highest, the app's versions, the version of the session.
         for ((extensionMax, versions, expected) in listOf(
             Triple(1, 1..1, 1),

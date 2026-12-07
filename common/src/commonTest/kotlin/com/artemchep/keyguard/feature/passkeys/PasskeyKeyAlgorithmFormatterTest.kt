@@ -14,7 +14,7 @@ class PasskeyKeyAlgorithmFormatterTest {
     }
 
     @Test
-    fun `padded key profile is not signable, so it shows the stored parts`() {
+    fun `padded key profile is not signable so it shows the stored parts`() {
         assertEquals(
             "ECDSA P-256",
             formatPasskeyKeyAlgorithm(keyAlgorithm = " ECDSA ", keyCurve = "P-256\n"),

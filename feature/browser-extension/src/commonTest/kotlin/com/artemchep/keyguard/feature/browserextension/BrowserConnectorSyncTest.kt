@@ -69,7 +69,7 @@ class BrowserConnectorSyncTest {
     }
 
     @Test
-    fun `installs a shared manifest once, for the browsers found`() = runTest {
+    fun `installs a shared manifest once for the browsers found`() = runTest {
         val client = FakeBrowserConnectorClient(
             browsers = listOf(
                 connectorStatus(
@@ -98,7 +98,7 @@ class BrowserConnectorSyncTest {
     }
 
     @Test
-    fun `on Windows, installs a connector per manifest without finding the browsers`() = runTest {
+    fun `on Windows installs a connector per manifest without finding the browsers`() = runTest {
         val client = FakeBrowserConnectorClient(windowsConnectorStatuses())
         val result = syncBrowserConnectors(client, removed = { emptySet() })
         assertEquals(BrowserConnectorBrowser.entries.filterNot { it.flatpak }.toSet(), result.installed)
@@ -116,7 +116,7 @@ class BrowserConnectorSyncTest {
     }
 
     @Test
-    fun `on Windows, a removed browser skips every connector`() = runTest {
+    fun `on Windows a removed browser skips every connector`() = runTest {
         val client = FakeBrowserConnectorClient(windowsConnectorStatuses())
         // Edge falls back to Chromium's and Chrome's keys.
         val result = syncBrowserConnectors(client, removed = { setOf(BrowserConnectorBrowser.EDGE) })
@@ -126,7 +126,7 @@ class BrowserConnectorSyncTest {
     }
 
     @Test
-    fun `inside Flatpak, installs like the native build`() = runTest {
+    fun `inside Flatpak installs like the native build`() = runTest {
         val client = FakeBrowserConnectorClient(
             browsers = listOf(
                 // Inside Flatpak, found if the sandbox sees the browser's manifest directory.
@@ -253,7 +253,7 @@ class BrowserConnectorSyncTest {
     }
 
     @Test
-    fun `with nothing to do, the report is the status`() = runTest {
+    fun `with nothing to do the report is the status`() = runTest {
         val browsers = listOf(
             connectorStatus(BrowserConnectorBrowser.CHROME, State.INSTALLED),
             connectorStatus(BrowserConnectorBrowser.FIREFOX, State.BROWSER_ABSENT),

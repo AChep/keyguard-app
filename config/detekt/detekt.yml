@@ -48,3 +48,14 @@ style:
       # Generated Compose resource accessors; a screen references dozens of the string
       # resources, so we usually collapse those to the wildcard.
       - 'com.artemchep.keyguard.res.*'
+
+keyguard:
+  # Kotlin/Native rejects names such as a test name with a comma. Only the source sets that
+  # compile for native are included; JVM and Android ones may use those names.
+  NativeIdentifierName:
+    active: true
+    severity: error
+    includes:
+      - '**/src/{common,native,apple,ios,macos}*/**'
+      # Added to the native test compilations by util/crypto and common.
+      - '**/src/{threadedTest,mtlsTest,mtlsAppleTest}/**'

@@ -40,6 +40,9 @@ final class StoreKitBillingBridge: AppleBillingBridge {
     private var statusTask: Task<Void, Never>?
     private var catalogTask: Task<Void, Never>?
     private var entitlementRevision = 0
+    /// Grants from verified purchases that StoreKit's cached reads have not shown yet.
+    /// A refresh that finds no transaction for such a product keeps the grant.
+    private var deliveredEntitlements: [String: AppleBillingEntitlement] = [:]
 
     func start(productIDs: [String]) {
         self.productIDs.formUnion(productIDs)
@@ -199,6 +202,7 @@ final class StoreKitBillingBridge: AppleBillingBridge {
         guard case .verified(let transaction) = result else {
             if case .unverified(let transaction, _) = result, productIDs.contains(transaction.productID) {
                 entitlementRevision += 1
+                deliveredEntitlements[transaction.productID] = nil
                 entitlementState.reject(productID: transaction.productID)
                 publish()
             }
@@ -232,6 +236,7 @@ final class StoreKitBillingBridge: AppleBillingBridge {
                 renewalKnown: previous?.renewalKnown ?? false
             )
         }
+        deliveredEntitlements[transaction.productID] = entitlement
         entitlementState.update(productID: transaction.productID, entitlement: entitlement)
         resolvePendingPurchase()
         publish()
@@ -306,6 +311,7 @@ final class StoreKitBillingBridge: AppleBillingBridge {
         entitlementRevision += 1
         let revision = entitlementRevision
         var current: [String: (Transaction, String)] = [:]
+        var seen = Set<String>()
         var groups = Set<String>()
         var unverifiedProductIDs = Set<String>()
         for await result in Transaction.currentEntitlements {
@@ -325,6 +331,8 @@ final class StoreKitBillingBridge: AppleBillingBridge {
         // a just-completed purchase/restore, without relying on product metadata.
         for id in productIDs {
             guard let result = await Transaction.latest(for: id) else { continue }
+            // StoreKit now has a record of this product, so it decides access.
+            seen.insert(id)
             guard case .verified(let transaction) = result else {
                 unverifiedProductIDs.insert(id)
                 continue
@@ -359,17 +367,19 @@ final class StoreKitBillingBridge: AppleBillingBridge {
             }
         }
         guard revision == entitlementRevision else { return }
+        for id in seen { deliveredEntitlements[id] = nil }
+        let verified = current.values.map { transaction, jws in
+            AppleBillingEntitlement(
+                productId: transaction.productID,
+                originalTransactionId: String(transaction.originalID),
+                environment: transaction.environment.rawValue,
+                signedTransactionInfo: jws,
+                willRenew: renewal[transaction.productID] ?? false,
+                renewalKnown: renewal[transaction.productID] != nil
+            )
+        }
         entitlementState.refresh(
-            verified: current.values.map { transaction, jws in
-                AppleBillingEntitlement(
-                    productId: transaction.productID,
-                    originalTransactionId: String(transaction.originalID),
-                    environment: transaction.environment.rawValue,
-                    signedTransactionInfo: jws,
-                    willRenew: renewal[transaction.productID] ?? false,
-                    renewalKnown: renewal[transaction.productID] != nil
-                )
-            },
+            verified: deliveredEntitlements.values.filter { current[$0.productId] == nil } + verified,
             unverifiedProductIDs: unverifiedProductIDs
         )
         if !entitlementState.verificationFailed { resolvePendingPurchase() }

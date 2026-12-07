@@ -69,8 +69,8 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> GPG-Schlüssel</item>
     </plurals>
     <plurals name="skipped_unsupported_environments_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> unsupported environment</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> unsupported environments</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> nicht unterstützte Umgebung</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> nicht unterstützte Umgebungen</item>
     </plurals>
     <plurals name="skipped_attachments_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> Anhang</item>
@@ -81,8 +81,8 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> zuvor gespeicherte Passwörter</item>
     </plurals>
     <plurals name="skipped_environment_variable_references_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> item reference in an environment</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> item references in environments</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> Elementreferenz in einer Umgebung</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> Elementreferenz in Umgebungen</item>
     </plurals>
     <plurals name="skipped_environment_references_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> Umgebung mit nicht übertragbaren Verweisen auf Elemente</item>
@@ -101,12 +101,12 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> Elemente</item>
     </plurals>
     <plurals name="skipped_import_files_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> unrecognized export file</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> unrecognized export files</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> nicht erkannte Exportdatei</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> nicht erkannte Exportdateien</item>
     </plurals>
     <plurals name="skipped_malformed_csv_records_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> malformed CSV record. The import may be incomplete.</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> malformed CSV records. The import may be incomplete.</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> fehlerhafter CSV-Datensatz. Der Import ist möglicherweise unvollständig.</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> fehlerhafte CSV-Datensätze. Der Import ist möglicherweise unvollständig.</item>
     </plurals>
     <plurals name="skipped_accounts_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> Konto</item>
@@ -117,44 +117,56 @@
         <item quantity="other">Die empfangenen Daten enthalten <xliff:g id="number">%1$d</xliff:g> Konten; alle darin enthaltenen Elemente werden in dieses Konto importiert.</item>
     </plurals>
     <plurals name="import_review_folders_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> folder</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> folders</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> Ordner</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> Ordner</item>
     </plurals>
     <plurals name="import_review_logins_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> login</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> logins</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> Anmeldung</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> Anmeldungen</item>
     </plurals>
     <plurals name="import_review_passkeys_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> passkey</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> passkeys</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> Passkey</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> Passkeys</item>
     </plurals>
     <plurals name="import_review_otp_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> one-time password</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> one-time passwords</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> Einmalpasswort</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> Einmalpasswörter</item>
     </plurals>
     <plurals name="import_review_cards_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> card</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> cards</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> Karte</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> Karten</item>
     </plurals>
     <plurals name="import_review_identities_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> identity</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> identities</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> Identität</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> Identitäten</item>
+    </plurals>
+    <plurals name="import_review_bank_accounts_note">
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> Bankkonto</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> Bankkonten</item>
+    </plurals>
+    <plurals name="import_review_drivers_licenses_note">
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> Führerschein</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> Führerscheine</item>
+    </plurals>
+    <plurals name="import_review_passports_note">
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> Ausweis</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> Ausweise</item>
     </plurals>
     <plurals name="import_review_notes_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> note</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> notes</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> Notiz</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> Notizen</item>
     </plurals>
     <plurals name="import_review_ssh_keys_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> SSH key</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> SSH keys</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> SSH-Schlüssel</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> SSH-Schlüssel</item>
     </plurals>
     <plurals name="import_review_gpg_keys_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> GPG key</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> GPG keys</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> GPG-Schlüssel</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> GPG-Schlüssel</item>
     </plurals>
     <plurals name="import_review_environments_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> environment</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> environments</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> Umgebung</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> Umgebungen</item>
     </plurals>
     <plurals name="skipped_unsupported_credentials_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> nicht unterstützte Anmeldeinformation</item>
@@ -173,8 +185,8 @@
         <item quantity="other">und <xliff:g id="number">%1$d</xliff:g> weitere Elemente</item>
     </plurals>
     <plurals name="import_success_text">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> item has been added to the account.</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> items have been added to the account.</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> Element wurde dem Konto hinzugefügt.</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> Elemente wurden dem Konto hinzugefügt.</item>
     </plurals>
     <plurals name="years_plural">
         <item quantity="one"><xliff:g id="number" example="1">%1$s</xliff:g> Jahr</item>
@@ -185,12 +197,12 @@
         <item quantity="other">Verifizierungs-E-Mails für <xliff:g id="number">%1$s</xliff:g> Adressen angefordert</item>
     </plurals>
     <plurals name="import_backup_snapshot_items">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> item</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> items</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> Element</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> Elemente</item>
     </plurals>
     <plurals name="import_backup_snapshot_attachments">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> attachment</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> attachments</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> Anhang</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> Anhänge</item>
     </plurals>
     <!-- Automatic backups -->
     <plurals name="pref_item_automatic_backups_retention_keep_snapshot_count">
@@ -210,8 +222,8 @@
         <item quantity="other">Läuft in <xliff:g id="seconds" example="30">%1$d</xliff:g> Sekunden ab</item>
     </plurals>
     <plurals name="agent_approval_expires_in_minutes_plural">
-        <item quantity="one">Expires in <xliff:g id="minutes" example="1">%1$d</xliff:g> minute</item>
-        <item quantity="other">Expires in <xliff:g id="minutes" example="5">%1$d</xliff:g> minutes</item>
+        <item quantity="one">Läuft in <xliff:g id="minutes" example="1">%1$d</xliff:g> Minute ab</item>
+        <item quantity="other">Läuft in <xliff:g id="minutes" example="5">%1$d</xliff:g> Minuten ab</item>
     </plurals>
     <plurals name="gpg_user_ids_count_plural">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> aktive Benutzer-ID</item>
@@ -226,76 +238,108 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> Elemente</item>
     </plurals>
     <plurals name="attachment_preview_gpg_skipped_certificates_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> certificate could not be read</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> certificates could not be read</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Zertifikat konnte nicht gelesen werden</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> Zertifikate konnten nicht gelesen werden</item>
+    </plurals>
+    <plurals name="attachment_preview_pem_skipped_blocks_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> weiterer Block wird nicht angezeigt</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> weitere Blöcke werden nicht angezeigt</item>
     </plurals>
     <plurals name="attachment_preview_json_properties">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> property</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> properties</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Eigenschaft</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> Eigenschaften</item>
     </plurals>
     <plurals name="attachment_preview_json_items">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> item</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> items</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Element</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> Elemente</item>
     </plurals>
     <plurals name="pref_item_ssh_agent_bookmarks_config_hosts_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> host pinned</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> hosts pinned</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Host angeheftet</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> Hosts angeheftet</item>
     </plurals>
     <plurals name="pref_item_ssh_agent_bookmarks_config_skipped_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> bookmark skipped: its URL is invalid, or the agent doesn't offer its key</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> bookmarks skipped: their URLs are invalid, or the agent doesn't offer their keys</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Lesezeichen übersprungen: Die URL ist ungültig oder der Agent stellt den zugehörigen Schlüssel nicht bereit</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> Lesezeichen wurden übersprungen: Ihre URLs sind ungültig oder der Agent stellt die zugehörigen Schlüssel nicht bereit</item>
     </plurals>
     <plurals name="app_link_status_devices_up_to_date_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> of <xliff:g id="total" example="1">%2$d</xliff:g> device up to date</item>
-        <item quantity="other"><xliff:g id="count" example="1">%1$d</xliff:g> of <xliff:g id="total" example="2">%2$d</xliff:g> devices up to date</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> von <xliff:g id="total" example="1">%2$d</xliff:g> Geräten ist auf dem neuesten Stand</item>
+        <item quantity="other"><xliff:g id="count" example="1">%1$d</xliff:g> von <xliff:g id="total" example="2">%2$d</xliff:g> Geräten sind auf dem neuesten Stand</item>
     </plurals>
     <plurals name="app_link_status_relay_storage_waiting_plural">
-        <item quantity="one">Relay storage is off on <xliff:g id="count" example="1">%1$d</xliff:g> device</item>
-        <item quantity="other">Relay storage is off on <xliff:g id="count" example="2">%1$d</xliff:g> devices</item>
+        <item quantity="one">Die Relay-Speicherung ist auf <xliff:g id="count" example="1">%1$d</xliff:g> Gerät deaktiviert</item>
+        <item quantity="other">Die Relay-Speicherung ist auf <xliff:g id="count" example="2">%1$d</xliff:g> Geräten deaktiviert</item>
     </plurals>
     <plurals name="masterkdf_summary_iterations_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> iteration</item>
-        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> iterations</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Iteration</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> Iterationen</item>
     </plurals>
     <!-- The parallelism of the Argon2id key derivation: the number of lanes of its memory -->
     <plurals name="masterkdf_summary_parallelism_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> lane</item>
-        <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> lanes</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Lane</item>
+        <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> Lanes</item>
     </plurals>
     <plurals name="changepassword_authority_not_resealed_plural">
-        <item quantity="one">This device can no longer add, remove or unlink linked devices.</item>
-        <item quantity="other">This device can no longer add, remove or unlink linked devices in <xliff:g id="count" example="2">%1$d</xliff:g> groups.</item>
+        <item quantity="one">Dieses Gerät kann keine verknüpften Geräte mehr hinzufügen, entfernen oder die Verknüpfung mit ihnen aufheben.</item>
+        <item quantity="other">Dieses Gerät kann in <xliff:g id="count" example="2">%1$d</xliff:g> Gruppen keine verknüpften Geräte mehr hinzufügen, entfernen oder deren Verknüpfung aufheben.</item>
     </plurals>
     <plurals name="browser_extension_logins_truncated_plural">
-        <item quantity="one">Showing the first <xliff:g id="count" example="1">%1$d</xliff:g> login. Open Keyguard to see the rest.</item>
-        <item quantity="other">Showing the first <xliff:g id="count" example="50">%1$d</xliff:g> logins. Open Keyguard to see the rest.</item>
+        <item quantity="one">Erster <xliff:g id="count" example="1">%1$d</xliff:g> Anmeldevorgang wird angezeigt. Öffne Keyguard, um den Rest zu sehen.</item>
+        <item quantity="other">Es werden die ersten <xliff:g id="count" example="50">%1$d</xliff:g> Anmeldungen angezeigt. Öffne Keyguard, um den Rest zu sehen.</item>
     </plurals>
     <plurals name="browser_extension_search_truncated_plural">
-        <item quantity="one">Showing the first <xliff:g id="count" example="1">%1$d</xliff:g> login. Type more to narrow the search.</item>
-        <item quantity="other">Showing the first <xliff:g id="count" example="20">%1$d</xliff:g> logins. Type more to narrow the search.</item>
+        <item quantity="one">Anzeige der ersten <xliff:g id="count" example="1">%1$d</xliff:g> Anmeldungen. Geben Sie weitere Zeichen ein, um die Suche einzugrenzen.</item>
+        <item quantity="other">Es werden die ersten <xliff:g id="count" example="20">%1$d</xliff:g> Anmeldungen angezeigt. Gib weitere Zeichen ein, um die Suche einzugrenzen.</item>
+    </plurals>
+    <plurals name="browser_extension_not_paired_websocket_text_plural">
+        <item quantity="one">Wählen Sie in der Keyguard-Desktop-App unter Einstellungen → Autofüllen → Browser-Erweiterung die Option „Über WebSocket koppeln“ aus. Führen Sie die Kopplung anschließend innerhalb von <xliff:g id="count" example="1">%1$d</xliff:g> Minute durch.</item>
+        <item quantity="other">Wählen Sie in der Keyguard-Desktop-App unter Einstellungen → Autofüllen → Browser-Erweiterung die Option „Über WebSocket koppeln“ aus. Führen Sie die Kopplung anschließend innerhalb von <xliff:g id="count" example="5">%1$d</xliff:g> Minuten durch.</item>
     </plurals>
     <plurals name="browser_extension_pairings_count_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> paired browser</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> paired browsers</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> gekoppelter Browser</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> gekoppelte Browser</item>
     </plurals>
     <plurals name="browser_extension_connected_count_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> connected</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> connected</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> verbunden</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> verbunden</item>
+    </plurals>
+    <plurals name="browser_extension_websocket_pair_text_plural">
+        <item quantity="one">Ermöglicht die Kopplung über WebSocket für <xliff:g id="count" example="1">%1$d</xliff:g> Minute</item>
+        <item quantity="other">Ermöglicht die Kopplung über WebSocket für <xliff:g id="count" example="5">%1$d</xliff:g> Minuten</item>
     </plurals>
     <plurals name="secret_scan_checked_plural">
-        <item quantity="one">Checked <xliff:g id="count" example="1">%1$d</xliff:g> file</item>
-        <item quantity="other">Checked <xliff:g id="count" example="1200">%1$d</xliff:g> files</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Datei überprüft</item>
+        <item quantity="other"><xliff:g id="count" example="1200">%1$d</xliff:g> Dateien überprüft</item>
     </plurals>
     <plurals name="secret_scan_variables_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> variable</item>
-        <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> variables</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Variable</item>
+        <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> Variablen</item>
     </plurals>
     <plurals name="secret_scan_skipped_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> file skipped</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> files skipped</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Datei übersprungen</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> Dateien übersprungen</item>
     </plurals>
     <plurals name="secret_scan_changed_files_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> file changed since the scan and was skipped</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> files changed since the scan and were skipped</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Datei wurde seit dem Scan geändert und wurde übersprungen</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> Dateien wurden seit dem Scan geändert und übersprungen</item>
+    </plurals>
+    <plurals name="syncstatus_problems_plural">
+        <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> Problem zu beheben</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> Probleme zu beheben</item>
+    </plurals>
+    <plurals name="syncstatus_syncing_accounts_plural">
+        <item quantity="one">Aktualisiere <xliff:g id="number" example="2">%1$d</xliff:g> Konto</item>
+        <item quantity="other">Aktualisiere <xliff:g id="number" example="2">%1$d</xliff:g> Konten</item>
+    </plurals>
+    <plurals name="syncstatus_pending_changes_plural">
+        <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> Änderung wartet auf den Upload</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> Änderungen warten auf den Upload</item>
+    </plurals>
+    <plurals name="syncstatus_issue_failed_items_plural">
+        <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> Element konnte nicht synchronisiert werden</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> Elemente konnten nicht synchronisiert werden</item>
+    </plurals>
+    <plurals name="syncstatus_issue_failed_folders_plural">
+        <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> Ordner konnte nicht synchronisiert werden</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> Ordner konnten nicht synchronisiert werden</item>
     </plurals>
 </resources>

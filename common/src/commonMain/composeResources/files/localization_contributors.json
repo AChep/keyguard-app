@@ -253,6 +253,28 @@
   },
   {
     "user": {
+      "id": "12673562",
+      "username": "VoynovAR",
+      "fullName": "\u0410\u0440\u0442\u0451\u043c \u0412\u043e\u0439\u043d\u043e\u0432 (VoynovAR)",
+      "avatarUrl": "https://crowdin-static.cf-downloads.crowdin.com/avatar/12673562/medium/90872c575205cd09360fa53999f372a9_default.png",
+      "joined": "2026-11-30 04:33:28"
+    },
+    "languages": [
+      {
+        "id": "ru",
+        "name": "Russian"
+      }
+    ],
+    "translated": 227,
+    "target": 199,
+    "approved": 0,
+    "voted": 0,
+    "positiveVotes": 0,
+    "negativeVotes": 0,
+    "winning": 0
+  },
+  {
+    "user": {
       "id": "12828263",
       "username": "ArnyminerZ",
       "fullName": "Arnau Mora (ArnyminerZ)",
@@ -375,8 +397,8 @@
         "name": "Korean"
       }
     ],
-    "translated": 9993,
-    "target": 8675,
+    "translated": 10225,
+    "target": 8888,
     "approved": 0,
     "voted": 1,
     "positiveVotes": 0,
@@ -783,8 +805,8 @@
         "name": "Chinese Simplified"
       }
     ],
-    "translated": 10424,
-    "target": 17096,
+    "translated": 11156,
+    "target": 18209,
     "approved": 0,
     "voted": 153,
     "positiveVotes": 13,
@@ -906,7 +928,7 @@
       "id": "15755905",
       "username": "dontobi",
       "fullName": "Tobias 'dontobi' Schug (dontobi)",
-      "avatarUrl": "https://crowdin-static.cf-downloads.crowdin.com/avatar/15755905/medium/c3deb3e7482dca6f4eaca103a87f722f.png",
+      "avatarUrl": "https://crowdin-static.cf-downloads.crowdin.com/avatar/15755905/medium/eca1b64ec5e65119e5298ae0e0db2331.png",
       "joined": "2024-01-31 00:50:18"
     },
     "languages": [
@@ -915,8 +937,8 @@
         "name": "German"
       }
     ],
-    "translated": 1979,
-    "target": 1877,
+    "translated": 4696,
+    "target": 4654,
     "approved": 0,
     "voted": 0,
     "positiveVotes": 1,
@@ -1172,9 +1194,9 @@
   {
     "user": {
       "id": "16075040",
-      "username": "mctaylors",
-      "fullName": "mctaylors",
-      "avatarUrl": "https://crowdin-static.cf-downloads.crowdin.com/avatar/16075040/medium/54dc43c6c4780edc9390b67aee71c4d6.jpg",
+      "username": "makuraslvt",
+      "fullName": "makuraslvt",
+      "avatarUrl": "https://crowdin-static.cf-downloads.crowdin.com/avatar/16075040/medium/ed01e79a7db743e47e6bb8017d78205a.png",
       "joined": "2025-07-04 06:47:47"
     },
     "languages": [
@@ -2071,8 +2093,8 @@
         "name": "French"
       }
     ],
-    "translated": 5631,
-    "target": 6819,
+    "translated": 11889,
+    "target": 13825,
     "approved": 0,
     "voted": 0,
     "positiveVotes": 0,

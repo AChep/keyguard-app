@@ -28,16 +28,25 @@ class BrowserWebSocketVectorsTest {
     @Test
     fun `the origins of the vectors have the form of WebSocket`() {
         val origins = file.getValue("origins").jsonObject
+        val sessionOrigins = file.getValue("session_origins").jsonObject
         for ((name, cases) in origins) {
-            for (origin in cases.jsonObject.strings("valid")) {
-                assertTrue(BrowserOrigin.isValidWebSocket(origin), "$name $origin")
-                assertEquals(BrowserTransport.WEBSOCKET, BrowserOrigin.transportOf(origin), origin)
+            for (header in cases.jsonObject.strings("valid")) {
+                // The app gets the origin that the agent passes.
+                val origin = sessionOrigins[header]?.jsonPrimitive?.content
+                if (origin != null) {
+                    assertFalse(BrowserOrigin.isValidWebSocket(header), "$name $header")
+                }
+                val session = origin ?: header
+                assertTrue(BrowserOrigin.isValidWebSocket(session), "$name $session")
+                assertEquals(BrowserTransport.WEBSOCKET, BrowserOrigin.transportOf(session), session)
                 // Never an origin of native messaging.
-                assertFalse(BrowserOrigin.isValid(origin), origin)
+                assertFalse(BrowserOrigin.isValid(session), session)
             }
             for (origin in cases.jsonObject.strings("invalid")) {
-                // Of the form, but not an extension of the channel: only the agent refuses it.
-                val allowlistOnly = CHROMIUM_WEBSOCKET_FORM.matches(origin)
+                // Of the form, but not an extension of the channel, or the
+                // origin that the agent passes for Safari: only the agent refuses it.
+                val allowlistOnly = CHROMIUM_WEBSOCKET_FORM.matches(origin) ||
+                    origin == BrowserOrigin.SAFARI_WEBSOCKET
                 assertEquals(allowlistOnly, BrowserOrigin.isValidWebSocket(origin), "$name $origin")
                 if (!allowlistOnly && !BrowserOrigin.isValid(origin)) {
                     assertNull(BrowserOrigin.transportOf(origin), origin)

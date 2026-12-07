@@ -69,6 +69,13 @@ enum class BrowserTransport {
 
 /** The origins of the extensions, as the agent validates them. */
 object BrowserOrigin {
+    /**
+     * The origin of every Safari extension over WebSocket: the scheme
+     * without a host. Safari picks a new host on every launch, so the agent
+     * passes this instead of the header, and a pairing outlives the launch.
+     */
+    const val SAFARI_WEBSOCKET = "safari-web-extension://"
+
     private const val CHROME_PREFIX = "chrome-extension://"
     private const val MOZ_PREFIX = "moz-extension://"
     private const val CHROME_ID_LENGTH = 32
@@ -94,23 +101,26 @@ object BrowserOrigin {
     }
 
     /**
-     * An origin of WebSocket, the `Origin` header as written:
-     * `chrome-extension://` with 32 letters `a` to `p`, without a trailing
-     * `/`; or `moz-extension://` with 1 to 64 characters of `0`-`9`, `a`-`z`
-     * and `-`. Only the form: the agent checks which extensions may connect.
-     * No origin of native messaging passes.
+     * An origin of WebSocket, as the agent passes it: the `Origin` header
+     * as written, `chrome-extension://` with 32 letters `a` to `p`, without
+     * a trailing `/`, or `moz-extension://` with 1 to 64 characters of
+     * `0`-`9`, `a`-`z` and `-`; or [SAFARI_WEBSOCKET] for any Safari
+     * extension. Only the form: the agent checks which extensions may
+     * connect. No origin of native messaging passes.
      */
     fun isValidWebSocket(origin: String): Boolean = when {
         origin.startsWith(CHROME_PREFIX) -> isChromiumId(origin.removePrefix(CHROME_PREFIX))
         origin.startsWith(MOZ_PREFIX) -> isMozExtensionHost(origin.removePrefix(MOZ_PREFIX))
-        else -> false
+        else -> origin == SAFARI_WEBSOCKET
     }
 
     /**
-     * Whether [origin] is of a Firefox extension over WebSocket. Firefox picks
-     * its host at random per profile, so it names no extension.
+     * Whether [origin], over WebSocket, names no extension: Firefox picks its
+     * `moz-extension` host at random per profile, and every Safari extension
+     * has [SAFARI_WEBSOCKET].
      */
-    fun isMozExtension(origin: String): Boolean = origin.startsWith(MOZ_PREFIX)
+    fun namesNoExtension(origin: String): Boolean =
+        origin.startsWith(MOZ_PREFIX) || origin == SAFARI_WEBSOCKET
 
     private fun isChromiumId(id: String): Boolean =
         id.length == CHROME_ID_LENGTH && id.all { it in 'a'..'p' }

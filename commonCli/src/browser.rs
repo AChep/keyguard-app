@@ -294,19 +294,34 @@ pub fn is_firefox_extension_id(id: &str) -> bool {
 
 /// How the origin of a Firefox extension starts over WebSocket.
 const MOZ_EXTENSION_ORIGIN_PREFIX: &str = "moz-extension://";
-/// Bounds the host of a `moz-extension` origin, in bytes.
-const MAX_MOZ_EXTENSION_HOST: usize = 64;
+/// How the origin of a Safari extension starts over WebSocket, and, without
+/// a host, the session origin of every Safari extension.
+const SAFARI_EXTENSION_ORIGIN: &str = "safari-web-extension://";
+/// Bounds the host of a `moz-extension` or `safari-web-extension` origin, in
+/// bytes.
+const MAX_EXTENSION_HOST: usize = 64;
 
-/// The `Origin` header of a WebSocket upgrade, if `channel` allows it: one of
-/// the channel's Chromium extensions, `chrome-extension://<id>` without a
-/// trailing `/`, or `moz-extension://<host>` with 1 to 64 characters of `0`-`9`,
-/// `a`-`z` and `-`. Compared as written. The result is the header verbatim:
-/// the origin of the session's Noise prologue.
+/// The session origin of the `Origin` header of a WebSocket upgrade, if
+/// `channel` allows it. Compared as written, it is one of:
 ///
-/// Firefox picks the `moz-extension` host at random per profile, so it names
-/// no extension: only its form is checked. The native messaging forms,
-/// [`is_extension_origin`], never pass.
+/// - the channel's Chromium extensions, `chrome-extension://<id>` without a
+///   trailing `/`;
+/// - `moz-extension://<host>` with 1 to 64 characters of `0`-`9`, `a`-`z` and
+///   `-`;
+/// - `safari-web-extension://<host>` with 1 to 64 characters of `0`-`9`,
+///   `a`-`f`, `A`-`F` and `-`.
+///
+/// The result is the origin of the session's Noise prologue: the header
+/// verbatim, or `safari-web-extension://` for Safari.
+///
+/// Firefox picks the `moz-extension` host at random per profile, and Safari
+/// picks a new host on every launch, so neither names an extension: only the
+/// form is checked. Safari's host is dropped so that a pairing outlives the
+/// launch. The native messaging forms, [`is_extension_origin`], never pass.
 pub fn websocket_origin(channel: Channel, header: &str) -> Option<&str> {
+    if is_safari_extension_origin(header) {
+        return Some(SAFARI_EXTENSION_ORIGIN);
+    }
     let allowed = channel
         .chromium_origins()
         .iter()
@@ -315,16 +330,26 @@ pub fn websocket_origin(channel: Channel, header: &str) -> Option<&str> {
     allowed.then_some(header)
 }
 
+/// `safari-web-extension://` with 1 to 64 characters of `0`-`9`, `a`-`f`,
+/// `A`-`F` and `-`.
+fn is_safari_extension_origin(origin: &str) -> bool {
+    has_extension_host(origin, SAFARI_EXTENSION_ORIGIN, |byte| {
+        byte.is_ascii_hexdigit() || byte == b'-'
+    })
+}
+
 /// `moz-extension://` with 1 to 64 characters of `0`-`9`, `a`-`z` and `-`.
 fn is_moz_extension_origin(origin: &str) -> bool {
-    origin
-        .strip_prefix(MOZ_EXTENSION_ORIGIN_PREFIX)
-        .is_some_and(|host| {
-            (1..=MAX_MOZ_EXTENSION_HOST).contains(&host.len())
-                && host
-                    .bytes()
-                    .all(|byte| byte.is_ascii_digit() || byte.is_ascii_lowercase() || byte == b'-')
-        })
+    has_extension_host(origin, MOZ_EXTENSION_ORIGIN_PREFIX, |byte| {
+        byte.is_ascii_digit() || byte.is_ascii_lowercase() || byte == b'-'
+    })
+}
+
+/// `prefix` and a host of 1 to [`MAX_EXTENSION_HOST`] bytes, each one `allowed`.
+fn has_extension_host(origin: &str, prefix: &str, allowed: impl Fn(u8) -> bool) -> bool {
+    origin.strip_prefix(prefix).is_some_and(|host| {
+        (1..=MAX_EXTENSION_HOST).contains(&host.len()) && host.bytes().all(allowed)
+    })
 }
 
 /// The request target of a WebSocket upgrade, see [`websocket_path`].
@@ -532,19 +557,28 @@ mod tests {
     fn websocket_origins_match_the_vectors() {
         let vectors = websocket_vectors();
         let channels = vectors["origins"].as_object().expect("origins");
+        let session_origins = vectors["session_origins"]
+            .as_object()
+            .expect("session_origins");
+        assert!(!session_origins.is_empty());
         assert_eq!(channels.len(), Channel::ALL.len());
         for (name, origins) in channels {
             let channel = channel_named(name);
             for origin in strings(&origins["valid"]) {
-                // Verbatim: the prologue of the session.
+                // The prologue of the session: verbatim, unless the vectors
+                // name another.
+                let session = session_origins
+                    .get(origin)
+                    .map_or(origin, |session| session.as_str().expect("a string"));
                 assert_eq!(
                     websocket_origin(channel, origin),
-                    Some(origin),
+                    Some(session),
                     "{name} {origin}"
                 );
                 // Never a form of native messaging, which today's apps
                 // would read as another extension.
                 assert!(!is_extension_origin(origin), "{origin}");
+                assert!(!is_extension_origin(session), "{session}");
             }
             for origin in strings(&origins["invalid"]) {
                 assert_eq!(websocket_origin(channel, origin), None, "{name} {origin:?}");

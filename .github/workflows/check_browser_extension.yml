@@ -93,6 +93,9 @@ jobs:
       # Expected warnings are listed in browserExtension/BUILDING.md.
       - name: "Lint the Firefox build"
         run: pnpm lint:firefox
+      # The app extension of the macOS app embeds this build.
+      - name: "Build for Safari"
+        run: pnpm build:safari
       - name: "Zip for Chromium"
         run: pnpm zip
       - name: "Zip for Firefox"

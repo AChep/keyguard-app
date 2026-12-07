@@ -3531,7 +3531,7 @@
     <string name="browser_extension_approval_unverified">Unverified connector: Keyguard couldn’t check the program that connected.</string>
     <!-- Browser extension: the prompt line for an extension that connected over WebSocket, without the browser connector -->
     <string name="browser_extension_approval_websocket">Connected over WebSocket. Keyguard can’t verify the browser.</string>
-    <!-- Browser extension: Firefox gives each extension a random origin over WebSocket, which names no extension -->
+    <!-- Browser extension: Firefox gives each extension a random origin over WebSocket, and Safari one origin for all extensions, so the origin names no extension -->
     <string name="browser_extension_approval_unidentified_extension">Keyguard can’t identify the extension.</string>
     <string name="browser_extension_approval_origin">Extension: <xliff:g id="origin" example="chrome-extension://abcdefghijklmnop/">%1$s</xliff:g></string>
     <string name="browser_extension_approval_fill_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wants to fill a login on <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
@@ -3566,6 +3566,8 @@
     <string name="browser_extension_connector_installed">Installed</string>
     <string name="browser_extension_connector_not_installed">Not installed</string>
     <string name="browser_extension_connector_needs_repair">Needs repair</string>
+    <!-- Browser extension: a note after the list of browser connectors, on macOS. "Connect over WebSocket" is the name of the switch below the list; Safari → Settings → Extensions is a path in Safari -->
+    <string name="browser_extension_safari_note">Safari needs no connector: its extension connects over WebSocket. Turn on Connect over WebSocket below, and the extension in Safari → Settings → Extensions.</string>
     <string name="browser_extension_connector_error_host_missing">This copy of Keyguard has no browser connector. Reinstall Keyguard.</string>
     <!-- Windows doesn't start Keyguard's browser connector through its alias. "App execution aliases" is the name of a page in Windows Settings -->
     <string name="browser_extension_connector_error_host_alias">Windows doesn’t start Keyguard’s browser connector. In Windows Settings, open App execution aliases and turn on <xliff:g id="alias" example="keyguard-browser-host.exe">%1$s</xliff:g> for Keyguard, then try again.</string>

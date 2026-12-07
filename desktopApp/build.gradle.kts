@@ -315,22 +315,140 @@ tasks.withType<AbstractNotarizationTask>().configureEach {
     }
 }
 
-// The AppCDS training run writes app.jsa into the app bundle after Compose
-// has signed it, and jpackage packs a signed bundle as is. Sign it again.
-if (hostPlatform.isMacOs && macCertIdentity != null) {
-    val resign = objects.newInstance<CodesignAction>().apply {
+// Signs a macOS app bundle again, with the hardened runtime and the app's
+// entitlements, without --deep, which keeps the signatures inside it. Ad hoc
+// signatures ("-") can't have a secure timestamp.
+fun macAppResign(identity: String, appBundle: Provider<String>): CodesignAction =
+    objects.newInstance<CodesignAction>().apply {
         arguments.addAll(
-            "--timestamp",
+            if (identity == "-") "--timestamp=none" else "--timestamp",
             "--options", "runtime",
             "--entitlements", project.file("default.entitlements").absolutePath,
-            "--sign", macCertIdentity,
+            "--sign", identity,
         )
-        arguments.add(
-            layout.buildDirectory
-                .dir("compose/binaries/main-release/app/Keyguard.app")
-                .map { it.asFile.absolutePath },
+        arguments.add(appBundle)
+    }
+
+// The Safari extension: an app extension, KeyguardSafari.appex, in
+// Keyguard.app/Contents/PlugIns, see browserExtension/safari/build-appex.sh.
+// jpackage's --app-content can't carry it: with signing on, jpackage re-signs
+// every executable in the bundle with the app's entitlements, the appex's too.
+// So it goes in after Compose has signed the app image, and the app is signed
+// again around it, without --deep, which keeps the appex's own signature.
+// -Pkeyguard.safariExtension=false skips it, for builds without pnpm or Xcode.
+val safariExtensionEnabled = hostPlatform.isMacOs &&
+    providers.gradleProperty("keyguard.safariExtension").map { it.toBoolean() }.getOrElse(true)
+if (safariExtensionEnabled) {
+    val browserExtensionDir = layout.settingsDirectory.dir("browserExtension")
+    // A DEV app's agent listens on the DEV port, which WXT's development mode dials.
+    val safariWebExtensionMode = if (isReleaseFlavor.get()) "production" else "development"
+    val safariWebExtensionDir = browserExtensionDir.dir(
+        if (safariWebExtensionMode == "production") ".output/safari-mv3" else ".output/safari-mv3-dev",
+    )
+    val buildSafariWebExtension = tasks.register<Exec>("buildSafariWebExtension") {
+        description = "Builds the Safari web extension into browserExtension/.output."
+        inputs.files(
+            browserExtensionDir.asFileTree.matching {
+                exclude("node_modules/**", ".output/**", ".wxt/**", "safari/**", "tests/**")
+            },
+        )
+            .withPropertyName("sources")
+            .withPathSensitivity(PathSensitivity.RELATIVE)
+        // The Wasm crypto that package.json links, and the version.
+        inputs.files(
+            layout.settingsDirectory.dir("util/crypto/build/wasm/npm-noise"),
+            layout.settingsDirectory.file("gradle/libs.versions.toml"),
+        )
+            .withPropertyName("externalInputs")
+            .withPathSensitivity(PathSensitivity.RELATIVE)
+        inputs.property("mode", safariWebExtensionMode)
+        outputs.dir(safariWebExtensionDir)
+        workingDir(browserExtensionDir)
+        commandLine(
+            "sh",
+            "-c",
+            """
+            if ! command -v pnpm >/dev/null 2>&1 || [ ! -d node_modules ]; then
+                echo "error: the Safari extension needs pnpm and the setup of browserExtension/BUILDING.md." >&2
+                echo "Build without it: -Pkeyguard.safariExtension=false" >&2
+                exit 1
+            fi
+            exec pnpm build:safari --mode $safariWebExtensionMode
+            """.trimIndent(),
         )
     }
+
+    val safariDir = browserExtensionDir.dir("safari")
+    val safariAppexDir = layout.buildDirectory.dir("safari")
+    // Ad hoc without a Developer ID, like the rest of the app.
+    val safariIdentity = macCertIdentity ?: "-"
+    val buildSafariAppex = tasks.register<Exec>("buildSafariAppex") {
+        description = "Builds and signs the Safari app extension, KeyguardSafari.appex."
+        inputs.files(buildSafariWebExtension)
+            .withPropertyName("webExtension")
+            .withPathSensitivity(PathSensitivity.RELATIVE)
+        inputs.files(
+            safariDir.asFileTree.matching { exclude("*.xcodeproj/**") },
+            layout.settingsDirectory.dir("xcode").asFileTree.matching { include("*.xcconfig") },
+        )
+            .withPropertyName("sources")
+            .withPathSensitivity(PathSensitivity.RELATIVE)
+        inputs.property("hostBundleId", appId)
+        inputs.property("version", libs.versions.appVersionName)
+        inputs.property("identity", safariIdentity)
+        outputs.dir(safariAppexDir)
+        commandLine(
+            "sh",
+            safariDir.file("build-appex.sh").asFile.absolutePath,
+            "--host-bundle-id", appId,
+            "--version", libs.versions.appVersionName.get(),
+            "--web-extension", safariWebExtensionDir.asFile.absolutePath,
+            safariAppexDir.get().asFile.absolutePath,
+            safariIdentity,
+        )
+    }
+
+    // Task actions capture locals only: the configuration cache cannot store the script.
+    val appex = safariAppexDir.map { it.dir("KeyguardSafari.appex") }
+    tasks.withType<AbstractJPackageTask>().configureEach {
+        if (targetFormat != TargetFormat.AppImage) {
+            return@configureEach
+        }
+
+        inputs.files(buildSafariAppex)
+            .withPropertyName("safariAppex")
+            .withPathSensitivity(PathSensitivity.RELATIVE)
+        val appBundle = destinationDir.zip(packageName) { dir, name -> dir.dir("$name.app") }
+        // Before the release AppCDS training run, whose re-sign keeps the appex too.
+        doLast {
+            val app = appBundle.get().asFile
+            val target = app.resolve("Contents/PlugIns/KeyguardSafari.appex")
+            target.deleteRecursively()
+            target.parentFile.mkdirs()
+            // ditto keeps the bundle's symlinks and file modes.
+            val ditto = ProcessBuilder("ditto", appex.get().asFile.absolutePath, target.absolutePath)
+                .redirectErrorStream(true)
+                .start()
+            val output = ditto.inputStream.bufferedReader().readText()
+            check(ditto.waitFor() == 0) {
+                "Could not embed the Safari extension:\n$output"
+            }
+        }
+        doLast(macAppResign(safariIdentity, appBundle.map { it.asFile.absolutePath }))
+    }
+}
+
+// The AppCDS training run writes app.jsa into the app bundle after Compose
+// has signed it, and jpackage packs a signed bundle as is. Sign it again:
+// with the Developer ID, or ad hoc when the Safari extension's doLast has
+// signed the bundle ad hoc.
+if (hostPlatform.isMacOs && (macCertIdentity != null || safariExtensionEnabled)) {
+    val resign = macAppResign(
+        identity = macCertIdentity ?: "-",
+        appBundle = layout.buildDirectory
+            .dir("compose/binaries/main-release/app/Keyguard.app")
+            .map { it.asFile.absolutePath },
+    )
     tasks.named { it == "createReleaseAotArchive" }.configureEach {
         doLast(resign)
     }

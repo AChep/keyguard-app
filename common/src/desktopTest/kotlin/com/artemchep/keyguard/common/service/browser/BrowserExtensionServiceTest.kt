@@ -111,10 +111,16 @@ class BrowserExtensionServiceTest {
     @Test
     fun `the origin of a stream must have the form of its transport`() = serviceTest { fixture ->
         fixture.service.setWebSocketEnabled(true)
-        for (origin in listOf(CHROME_ORIGIN, FIREFOX_ORIGIN, "chrome-extension://pbgoonibllaljhcpadklliddccmhdehh/")) {
+        for (origin in listOf(
+            CHROME_ORIGIN,
+            FIREFOX_ORIGIN,
+            "chrome-extension://pbgoonibllaljhcpadklliddccmhdehh/",
+            // The agent passes Safari's origin without its host.
+            "safari-web-extension://01234567-89AB-4CDE-8F01-23456789ABCD",
+        )) {
             assertEquals("invalid_request", fixture.open(fixture.webSocketRequest(origin)), origin)
         }
-        for (origin in listOf(CHROME_WS_ORIGIN, FIREFOX_WS_ORIGIN)) {
+        for (origin in listOf(CHROME_WS_ORIGIN, FIREFOX_WS_ORIGIN, SAFARI_WS_ORIGIN)) {
             assertEquals("invalid_request", fixture.open(fixture.openRequest(origin)), origin)
         }
         assertTrue(fixture.service.state.value.sessions.isEmpty())
@@ -133,6 +139,16 @@ class BrowserExtensionServiceTest {
 
         // Native messaging still checks its connector.
         assertEquals("update_required", fixture.open(fixture.openRequest(hostRevision = 0)))
+    }
+
+    @Test
+    fun `a Safari stream has the origin of every Safari extension`() = serviceTest { fixture ->
+        fixture.service.setWebSocketEnabled(true)
+        val answer = fixture.service.open(fixture.webSocketRequest(SAFARI_WS_ORIGIN))
+        val session = fixture.service.state.value.sessions.single()
+        assertEquals("safari-web-extension://", session.origin)
+        assertEquals(BrowserTransport.WEBSOCKET, session.transport)
+        assertNotNull(answer.upgrade).close()
     }
 
     @Test

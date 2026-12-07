@@ -634,6 +634,7 @@ jobs:
         run: >-
           ${{ matrix.gradle }} --max-workers=1
           "-Pkeyguard.nativeCargo.cargoOffline=true"
+          "-Pkeyguard.safariExtension=false"
           :desktopApp:createDistributable
       - name: "Verify desktop bundle"
         if: needs.changes.outputs.desktop == 'true'

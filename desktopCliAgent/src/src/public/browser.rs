@@ -679,6 +679,7 @@ mod tests {
     fn upgrades_match_the_vectors() {
         let vectors = websocket_vectors();
         let upgrades = vectors["upgrades"].as_array().unwrap();
+        let session_origins = vectors["session_origins"].as_object().unwrap();
         assert!(!upgrades.is_empty());
         for case in upgrades {
             let channel = match case["channel"].as_str().unwrap() {
@@ -688,7 +689,14 @@ mod tests {
             };
             let request = upgrade_request(case["origin"].as_str(), case["path"].as_str().unwrap());
             let expected = match case["result"].as_str().unwrap() {
-                "accept" => Upgrade::Session(case["origin"].as_str().unwrap().to_owned()),
+                "accept" => {
+                    // The header as written, unless the vectors name another.
+                    let origin = case["origin"].as_str().unwrap();
+                    let session = session_origins
+                        .get(origin)
+                        .map_or(origin, |session| session.as_str().unwrap());
+                    Upgrade::Session(session.to_owned())
+                }
                 "update_required" => Upgrade::UpdateRequired,
                 "403" => Upgrade::Refused(StatusCode::FORBIDDEN),
                 "404" => Upgrade::Refused(StatusCode::NOT_FOUND),

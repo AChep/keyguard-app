@@ -80,6 +80,7 @@ import com.artemchep.keyguard.common.usecase.PutBrowserExtensionWebSocket
 import com.artemchep.keyguard.common.usecase.impl.GetSuggestionsImpl
 import com.artemchep.keyguard.crypto.NativeCryptoGenerator
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserFragments
+import com.artemchep.keyguard.feature.browserextension.protocol.BrowserOrigin
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserProtocol
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserReassembler
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserVaultState
@@ -149,6 +150,9 @@ internal const val FIREFOX_ORIGIN = "keyguard@artemchep.com"
 /** The Chrome Web Store extension over WebSocket, which the production channel allows. */
 internal const val CHROME_WS_ORIGIN = "chrome-extension://pbgoonibllaljhcpadklliddccmhdehh"
 internal const val FIREFOX_WS_ORIGIN = "moz-extension://0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0"
+
+/** Any Safari extension over WebSocket, as the agent passes it to the app. */
+internal const val SAFARI_WS_ORIGIN = BrowserOrigin.SAFARI_WEBSOCKET
 internal const val TIMEOUT = 10_000L
 internal const val ACCOUNT_ID = "account"
 

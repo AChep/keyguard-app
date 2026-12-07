@@ -77,6 +77,7 @@ import {
 } from "../../src/lib/page/messages";
 import { MIN_VISIBLE_MS, tracksVisibility } from "../../src/lib/ui/clickGate";
 import { frameColors, watchTheme } from "../../src/lib/ui/storedTheme";
+import { extensionPageOrigin } from "../../src/lib/util/browserInfo";
 import { isObject } from "../../src/lib/util/json";
 
 export default defineContentScript({
@@ -129,8 +130,8 @@ function startContentScript(ctx: ContentScriptContext) {
   // The extension's pages run as its own origin; Chromium may load them by a
   // dynamic URL (`use_dynamic_url`), which is what `getURL` returns here.
   const extensionOrigins = [
-    ...new Set([new URL(browser.runtime.getURL("/" as never)).origin, `chrome-extension://${browser.runtime.id}`]),
-  ];
+    ...new Set([extensionPageOrigin(browser.runtime.getURL("/" as never)), `chrome-extension://${browser.runtime.id}`]),
+  ].filter((it) => it !== null);
   const ui = new ContentUi(
     doc,
     {

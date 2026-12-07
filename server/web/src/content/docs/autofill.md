@@ -34,7 +34,7 @@ installed browsers that have this setting, marked **Enabled** or **Disabled**.
 ### Linux, macOS and Windows
 
 Set up the [browser extension](/docs/browser-extension/). It fills logins in
-Chrome, Edge, Firefox and other browsers.
+Chrome, Edge, Firefox, Safari and other browsers.
 
 ## Verify
 

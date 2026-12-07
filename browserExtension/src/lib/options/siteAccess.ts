@@ -27,8 +27,9 @@ export interface SiteAccessApi {
   permissions: {
     contains(permissions: PermissionSet): Promise<boolean>;
     request(permissions: PermissionSet): Promise<boolean>;
-    onAdded: PermissionsEvent;
-    onRemoved: PermissionsEvent;
+    /** Optional: Safari may lack the events. */
+    onAdded?: PermissionsEvent;
+    onRemoved?: PermissionsEvent;
   };
 }
 
@@ -87,13 +88,13 @@ export function observeSiteAccess(
       () => {},
     );
   };
-  api.permissions.onAdded.addListener(check);
-  api.permissions.onRemoved.addListener(check);
+  api.permissions.onAdded?.addListener(check);
+  api.permissions.onRemoved?.addListener(check);
   check();
   return () => {
     checks++;
-    api.permissions.onAdded.removeListener(check);
-    api.permissions.onRemoved.removeListener(check);
+    api.permissions.onAdded?.removeListener(check);
+    api.permissions.onRemoved?.removeListener(check);
   };
 }
 

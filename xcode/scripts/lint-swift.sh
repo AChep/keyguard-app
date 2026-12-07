@@ -21,6 +21,7 @@ appleUi/Package.swift \
 appleUi/Sources \
 appleUi/Tests \
 appleAutofill \
+browserExtension/safari \
 iosApp/iosApp \
 macosApp/macosApp \
 integration/iosNativeE2eTest/Host \

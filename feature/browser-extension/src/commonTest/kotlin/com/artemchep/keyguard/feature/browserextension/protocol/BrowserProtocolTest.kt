@@ -82,13 +82,22 @@ class BrowserProtocolTest {
         assertEquals(BrowserTransport.WEBSOCKET, BrowserOrigin.transportOf("moz-extension://a"))
         assertNull(BrowserOrigin.transportOf("moz-extension://a/"))
         assertNull(BrowserOrigin.transportOf("chrome-extension://abcdefghijklmnopabcdefghijklmnoq"))
+        // Safari's origin reaches the app without its host, as the agent passes it.
+        assertEquals(BrowserTransport.WEBSOCKET, BrowserOrigin.transportOf("safari-web-extension://"))
+        assertNull(BrowserOrigin.transportOf("safari-web-extension://01234567-89AB-4CDE-8F01-23456789ABCD"))
+        assertNull(BrowserOrigin.transportOf("safari-web-extension:/"))
+        assertNull(BrowserOrigin.transportOf("SAFARI-WEB-EXTENSION://"))
     }
 
     @Test
-    fun `only a WebSocket origin of Firefox is a moz-extension`() {
-        assertTrue(BrowserOrigin.isMozExtension("moz-extension://0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0"))
-        assertFalse(BrowserOrigin.isMozExtension("chrome-extension://abcdefghijklmnopabcdefghijklmnop"))
-        assertFalse(BrowserOrigin.isMozExtension("browser@keyguard.dev"))
+    fun `only the WebSocket origins of Firefox and Safari name no extension`() {
+        assertTrue(BrowserOrigin.namesNoExtension("moz-extension://0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0"))
+        assertTrue(BrowserOrigin.namesNoExtension("safari-web-extension://"))
+        assertFalse(BrowserOrigin.namesNoExtension("safari-web-extension://01234567-89AB-4CDE-8F01-23456789ABCD"))
+        assertFalse(BrowserOrigin.namesNoExtension("chrome-extension://abcdefghijklmnopabcdefghijklmnop"))
+        assertFalse(BrowserOrigin.namesNoExtension("browser@keyguard.dev"))
+        // Never an origin of native messaging.
+        assertFalse(BrowserOrigin.isValid(BrowserOrigin.SAFARI_WEBSOCKET))
     }
 
     @Test

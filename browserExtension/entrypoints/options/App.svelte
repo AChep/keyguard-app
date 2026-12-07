@@ -3,6 +3,8 @@
   untitled segmented groups of the app's Autofill settings (general, save,
   other), with a note on where "Never for this site" goes under the save group,
   then the connection to the app.
+  Safari has neither the browser's saving switch (no `privacy` API) nor the
+  choice of connection (WebSocket only).
   Chromium embeds it in the dialog of chrome://extensions, about 400px wide;
   Firefox, in the add-on's page of about:addons. Opened in a tab, it's a
   centered column.
@@ -36,6 +38,9 @@
 
   const storage = browser.storage.local as unknown as ObservableStorageArea;
   const store = new OptionsStore(storage);
+  // Safari: WebSocket only, and no `privacy` permission for the browser's saving (wxt.config.ts).
+  const safari = import.meta.env.SAFARI;
+  const browserSavingSupported = browser.runtime.getManifest().optional_permissions?.includes("privacy") ?? false;
 
   let options = $state<ExtensionOptions>({ ...DEFAULT_OPTIONS });
 
@@ -111,9 +116,12 @@
   const connection = $derived(connections.find((it) => it.kind === transportOf(options))!);
 
   $effect(() => watchOptions(storage, (next) => (options = next)));
-  // A grant from the button comes back through `permissions.onAdded`.
+  // A grant from the button comes back through `permissions.onAdded`, and
+  // from the request itself, where Safari lacks the event.
   $effect(() => observeSiteAccess(browser, undefined, (granted) => (allSites = granted)));
-  onMount(() => void loadBrowserSaving());
+  onMount(() => {
+    if (browserSavingSupported) void loadBrowserSaving();
+  });
 
   async function loadBrowserSaving() {
     browserSaving = await browserSavingState(privacy).catch(() => "error" as const);
@@ -199,7 +207,13 @@
               <button
                 class="btn btn-filled btn-xs"
                 type="button"
-                onclick={() => void requestAllSites(browser).catch(() => {})}
+                onclick={() =>
+                  void requestAllSites(browser).then(
+                    (ok) => {
+                      if (ok) allSites = true;
+                    },
+                    () => {},
+                  )}
               >
                 {t("browser_extension_site_access_allow_all_button")}
               </button>
@@ -217,26 +231,28 @@
         {#each saveToggles as toggle (toggle.key)}
           {@render toggleRow(toggle)}
         {/each}
-        <!-- A note explains when someone else controls the setting. -->
-        <label class={["row setting", { disabled: browserSavingUnavailable }]}>
-          <span class="leading"><Icon name="password" /></span>
-          <span class="row-content">
-            <span class="body-large">{t("browser_extension_options_browser_saving_title")}</span>
-            <span class="body-medium medium">{t("browser_extension_options_browser_saving_text")}</span>
-            {#if browserSavingNoteKey}
-              <span class="note body-small">{t(browserSavingNoteKey)}</span>
-            {/if}
-          </span>
-          <input
-            class="switch"
-            type="checkbox"
-            role="switch"
-            checked={browserSaving === "on"}
-            disabled={browserSavingBusy || browserSavingUnavailable}
-            aria-busy={browserSavingBusy || browserSaving === "loading"}
-            onchange={(event) => void onBrowserSavingChange(event.currentTarget)}
-          />
-        </label>
+        {#if browserSavingSupported}
+          <!-- A note explains when someone else controls the setting. -->
+          <label class={["row setting", { disabled: browserSavingUnavailable }]}>
+            <span class="leading"><Icon name="password" /></span>
+            <span class="row-content">
+              <span class="body-large">{t("browser_extension_options_browser_saving_title")}</span>
+              <span class="body-medium medium">{t("browser_extension_options_browser_saving_text")}</span>
+              {#if browserSavingNoteKey}
+                <span class="note body-small">{t(browserSavingNoteKey)}</span>
+              {/if}
+            </span>
+            <input
+              class="switch"
+              type="checkbox"
+              role="switch"
+              checked={browserSaving === "on"}
+              disabled={browserSavingBusy || browserSavingUnavailable}
+              aria-busy={browserSavingBusy || browserSaving === "loading"}
+              onchange={(event) => void onBrowserSavingChange(event.currentTarget)}
+            />
+          </label>
+        {/if}
       </div>
 
       {#if browserSaving === "error"}
@@ -259,31 +275,33 @@
       {/each}
     </div>
 
-    <div class="group">
-      <!-- Not a label: a click on the row would only focus the dropdown, not open it. -->
-      <div class="row setting">
-        <span class="leading"><Icon name="link" /></span>
-        <span class="row-content">
-          <span class="body-large" id="connection-title">{t("browser_extension_options_connection_title")}</span>
-          <span class="body-medium medium">{t(connection.text)}</span>
-          <!-- Under the text, so that the text keeps its width in the narrow dialog of chrome://extensions. -->
-          <span class="row-actions">
-            <span class="choice">
-              <select
-                aria-labelledby="connection-title"
-                value={connection.kind}
-                onchange={(event) => onConnectionChange(event.currentTarget)}
-              >
-                {#each connections as choice (choice.kind)}
-                  <option value={choice.kind}>{t(choice.title)}</option>
-                {/each}
-              </select>
-              <Icon name="expand_more" class="chevron" />
+    {#if !safari}
+      <div class="group">
+        <!-- Not a label: a click on the row would only focus the dropdown, not open it. -->
+        <div class="row setting">
+          <span class="leading"><Icon name="link" /></span>
+          <span class="row-content">
+            <span class="body-large" id="connection-title">{t("browser_extension_options_connection_title")}</span>
+            <span class="body-medium medium">{t(connection.text)}</span>
+            <!-- Under the text, so that the text keeps its width in the narrow dialog of chrome://extensions. -->
+            <span class="row-actions">
+              <span class="choice">
+                <select
+                  aria-labelledby="connection-title"
+                  value={connection.kind}
+                  onchange={(event) => onConnectionChange(event.currentTarget)}
+                >
+                  {#each connections as choice (choice.kind)}
+                    <option value={choice.kind}>{t(choice.title)}</option>
+                  {/each}
+                </select>
+                <Icon name="expand_more" class="chevron" />
+              </span>
             </span>
           </span>
-        </span>
+        </div>
       </div>
-    </div>
+    {/if}
   </div>
 
   <!-- The licenses of the bundled third-party code, see scripts/third-party-notices.ts. -->

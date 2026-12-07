@@ -48,7 +48,35 @@ pnpm zip:firefox  # .output/keyguard-<version>-firefox.zip
 ```
 
 `pnpm build` and `pnpm build:firefox` write the unpacked extension to
-`.output/chrome-mv3/` and `.output/firefox-mv3/`.
+`.output/chrome-mv3/` and `.output/firefox-mv3/`. `pnpm build:safari` writes
+`.output/safari-mv3/`. Safari 18.4 can load it as a temporary extension, but
+the clipboard and the popover need the app extension below.
+
+### Safari
+
+`safari/` packages `.output/safari-mv3/` as an app extension,
+`KeyguardSafari.appex`: an XcodeGen project, the Swift handler of
+`runtime.sendNativeMessage`, and a stub host app for runs from Xcode. It needs
+macOS, Xcode and XcodeGen (`brew install xcodegen`).
+
+```sh
+pnpm build:safari
+safari/build-appex.sh [--web-extension <dir>] <output dir> [<codesign identity>]
+```
+
+Without an identity, the script signs the appex ad hoc. Safari loads it only
+with Develop > Developer Settings > Allow unsigned extensions. To run it from
+Xcode, run `../xcode/scripts/generate-projects.sh`, then the
+`KeyguardSafariHost` scheme of `safari/KeyguardSafari.xcodeproj`.
+
+On macOS, the desktop app's packaging tasks, such as
+`./gradlew :desktopApp:createDistributable`, run `pnpm build:safari` and the
+script, and embed the appex in `Keyguard.app/Contents/PlugIns/`. A DEV build,
+without `buildkonfig.flavor=release`, packages the development build,
+`.output/safari-mv3-dev/`, which dials the DEV app's port. They sign it
+with the app's `cert_identity`, or ad hoc. The release ships it in the
+Developer ID-signed, notarized DMG: Safari 18.4 and newer run such extensions
+outside the App Store. `-Pkeyguard.safariExtension=false` skips the appex.
 
 ## Release
 
@@ -267,7 +295,7 @@ Run `pnpm format` to apply Prettier formatting to the extension source.
 The build fails when it bundles an npm package under a license outside the
 allowlist in `wxt.config.ts`.
 
-Both builds include `THIRD_PARTY_NOTICES.txt`, which the options page links: the
+Every build includes `THIRD_PARTY_NOTICES.txt`, which the options page links: the
 license texts of the bundled npm packages, the Material icons and the Rust
 crates. A package that publishes no license file fails the build; add its
 texts to `licenses/npm/<package>/`.

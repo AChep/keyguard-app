@@ -209,7 +209,8 @@ data class BrowserExtensionSession(
     /**
      * Over native messaging, `chrome-extension://<id>/` for a Chromium
      * browser, or the ID of a Firefox extension. Over WebSocket,
-     * `chrome-extension://<id>` or `moz-extension://<host>`.
+     * `chrome-extension://<id>`, `moz-extension://<host>`, or
+     * `safari-web-extension://` for any Safari extension.
      */
     val origin: String,
     /** The browser process that started the connector, for display; empty over WebSocket. */

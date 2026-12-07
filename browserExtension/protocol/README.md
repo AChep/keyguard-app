@@ -24,8 +24,9 @@ Conventions:
 ## 1. Transports
 
 The extension reaches the app by native messaging by default. WebSocket is off
-until the user turns it on in both the app and the extension. A session uses one
-transport.
+until the user turns it on in both the app and the extension. On Safari the
+extension uses WebSocket only, so only the app's switch matters. A session uses
+one transport.
 
 ### 1.1 Native messaging
 
@@ -110,9 +111,11 @@ subprotocol. It never dials `localhost`.
 | Production  | 27584 | `chrome-extension://pbgoonibllaljhcpadklliddccmhdehh` (Chrome Web Store), `chrome-extension://jmiinenokkmkljkgaahelgacgkjemebb` (Edge Add-ons) |
 | Development | 27585 | `chrome-extension://ngjnjkolmoemeghbpilkeiimhacfmkdp`                                                                                          |
 | Both        |       | `moz-extension://<host>`, where `<host>` is 1 to 64 characters of `0`–`9`, `a`–`z` and `-`                                                     |
+| Both        |       | `safari-web-extension://<host>`, where `<host>` is 1 to 64 characters of `0`–`9`, `a`–`f`, `A`–`F` and `-`                                     |
 
-Firefox picks the `moz-extension` host at random per profile, so it names no
-extension: the agent checks only its form.
+Firefox picks the `moz-extension` host at random per profile. Safari picks a
+new `safari-web-extension` host on every launch. Neither names an extension:
+the agent checks only their form.
 
 The agent:
 
@@ -140,7 +143,9 @@ The agent:
 
 - Answers 403 and 404 with plain HTTP: no body, no CORS headers.
 - Tells the app that the session came over WebSocket, with its origin, and
-  waits up to 30 seconds for it to open the session. With no answer, it sends
+  waits up to 30 seconds for it to open the session. For a
+  `safari-web-extension` origin, it passes `safari-web-extension://`, with no
+  host, see [Noise](#2-noise). With no answer, it sends
   `app_unavailable`.
 - Relays the app's refusals as over native messaging. The app serves at most 4
   WebSocket sessions, counted apart from native messaging, and refuses another
@@ -236,6 +241,11 @@ trailing slash: `chrome-extension://<id>` or `moz-extension://<host>`. Firefox's
 host is random per profile and names no extension. The extension gets the
 origin from `self.location.origin`.
 
+On Safari, the origin is the constant `safari-web-extension://`, with no host.
+Safari changes the host on every launch, and a pairing belongs to its origin;
+without the host, the pairing outlives the launch. The agent passes this
+constant for any `safari-web-extension` header.
+
 The app takes the origin from the host or the agent, which take it from the
 browser. If the two sides disagree, the initiator fails to decrypt message 2.
 
@@ -244,7 +254,8 @@ browser. If the two sides disagree, the initiator fails to decrypt message 2.
 - The extension creates one X25519 static key pair on install. It keeps the key
   pair and the pinned app key in the IndexedDB of its extension origin. Content
   scripts run in the page's origin and can't open it; browsers expose
-  `storage.local` to them.
+  `storage.local` to them. Safari keeps the extension origin's IndexedDB across
+  launches, though it changes the origin on every launch.
 - An extension keeps a stored record of a later format as it is: it neither
   uses nor replaces it, and starts no session.
 - The app has one static key pair, shared by all extensions.
@@ -268,6 +279,9 @@ browser. If the two sides disagree, the initiator fails to decrypt message 2.
   user or sandbox with loopback access, can open a session and send any
   `Origin`. The header check stops web pages only.
 - Any Firefox extension passes the `Origin` check. Pairing is the only gate.
+- Any Safari extension passes the `Origin` check. Pairing is the only gate.
+  All Safari extensions share one origin: a pairing names no extension, but
+  still binds the extension's static key.
 - A program can listen on the port while Keyguard doesn't. The pinned key
   protects a paired extension. An unpaired one relies on the browser-side
   confirmation of [Pairing](#8-pairing).
@@ -281,6 +295,7 @@ Threats to the WebSocket transport:
 | Port probing                           | 403 and 404 have no body and no CORS headers.                                                        | A page may learn that something listens, so Keyguard runs.                               |
 | Another Chromium extension             | Only Keyguard's IDs pass.                                                                            | One that rewrites request headers can pass; pairing still gates it.                      |
 | Another Firefox extension              | Pairing: the pairing window and confirmation on both sides.                                          | During the window, it can ask to pair and show its own copy of the code.                 |
+| Another Safari extension               | As for a Firefox extension.                                                                          | As above. It shares the origin of Keyguard's pairing, but not its static key.            |
 | Program of the same user, or sandboxed | As for a Firefox extension, and the pinned key.                                                      | It can open sessions with any `Origin` and ask to pair during the window.                |
 | Program of another OS user             | As above. The agent doesn't look up the peer process.                                                | As above: loopback has no per-user access control.                                       |
 | Pairing prompt spam                    | The pairing window, one prompt per session, and a count of 3 unseen attempts.                        | During the window, a program can show a prompt from each of its sessions.                |
@@ -931,8 +946,8 @@ nonces that make both codes match, so it succeeds with a chance of 1 in 10^6.
    compare it with the browser and to name the browser. The name is prefilled
    from the verified browser process, or else from `name`. Over WebSocket, it
    comes from `name`, and the prompt says the session came over WebSocket. For
-   a `moz-extension` origin, it also says that Keyguard can't identify the
-   extension.
+   a `moz-extension` or `safari-web-extension` origin, it also says that
+   Keyguard can't identify the extension.
 5. The app answers:
    - `{vault}` once the user confirms. It stores the extension's static key and
      the name under an ID of its own, see [Storage](#storage). The extension
@@ -1083,6 +1098,8 @@ cargo test -p keyguard-crypto-core --lib -- --ignored write_browser_vectors
 the cases of [section 1.2](#12-websocket):
 
 - `origins`: for each channel, `Origin` headers that pass and that fail.
+- `session_origins`: the origin the agent passes the app for a header that
+  passes, where it isn't the header as written.
 - `upgrades`: an upgrade's channel, `Origin` and path, and its result:
   `accept`, `403`, `404` or `update_required`. A `null` header is absent.
 - `control`: the status messages and the close each one brings, the ping, text

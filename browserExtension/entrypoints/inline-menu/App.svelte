@@ -1,6 +1,7 @@
 <script lang="ts">
   import { browser } from "wxt/browser";
   import { t, tp } from "../../src/lib/i18n";
+  import { openActionPopup } from "../../src/lib/native/appex";
   import {
     itemIcon,
     type DetailsSide,
@@ -158,12 +159,12 @@
   /**
    * Opens the popup from the click itself: Firefox before 149 opens it only
    * while it handles the user's input, which a message to the background
-   * isn't any more.
+   * isn't any more. Safari may open its popover instead.
    */
   function openPopup(event: MouseEvent) {
     if (busy || !gate.allows(event)) return;
     error = null;
-    browser.action.openPopup().catch(() => undefined);
+    openActionPopup(browser, import.meta.env.SAFARI).catch(() => undefined);
   }
 
   function pick(event: MouseEvent, item: MenuItem) {

@@ -5,6 +5,7 @@ import {
   frameOf,
   frameTarget,
   isOwnPage,
+  safariFrameTarget,
   sameSite,
   TabWatch,
   type MessageSenderLike,
@@ -152,6 +153,11 @@ describe("frameTarget", () => {
     expect(frameTarget({ frameId: 3, documentId: "doc-3" }, false)).toEqual({ frameId: 3 });
     expect(frameTarget({ frameId: 3 }, true)).toEqual({ frameId: 3 });
   });
+
+  it("targets the document alone on Safari, which rejects both", () => {
+    expect(safariFrameTarget({ frameId: 3, documentId: "doc-3" })).toEqual({ documentId: "doc-3" });
+    expect(safariFrameTarget({ frameId: 3 })).toEqual({ frameId: 3 });
+  });
 });
 
 describe("isOwnPage", () => {
@@ -161,6 +167,9 @@ describe("isOwnPage", () => {
       isOwnPage({ id: ID, url: "chrome-extension://3f1c9e0a-dynamic/inline-menu.html" }, ID, "/inline-menu.html"),
     ).toBe(true);
     expect(isOwnPage({ id: ID, url: "moz-extension://5a5c4a3e-uuid/save-bar.html" }, ID, "/save-bar.html")).toBe(true);
+    expect(
+      isOwnPage({ id: ID, url: "safari-web-extension://0B5A3E3C-UUID/inline-menu.html" }, ID, "/inline-menu.html"),
+    ).toBe(true);
   });
 
   it("refuses content scripts, other pages and other extensions", () => {

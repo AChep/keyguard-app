@@ -2,8 +2,8 @@
 <html>
   <head>
     <meta charset="UTF-8" />
-    <!-- Chromium only: Firefox's background writes the clipboard itself. -->
-    <meta name="manifest.exclude" content="['firefox']" />
+    <!-- Chromium only: Firefox's background writes the clipboard itself, Safari's app extension does. -->
+    <meta name="manifest.exclude" content="['firefox', 'safari']" />
   </head>
   <body>
     <script type="module" src="./main.ts"></script>

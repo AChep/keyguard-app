@@ -24,11 +24,12 @@ export class WasmUnavailable extends Error {
  * [extensionWasmOptions]; in Node, the loader reads the file next to the module.
  * Rejects with [WasmUnavailable] when the browser offers no WebAssembly.
  */
-export function loadNoise(options?: InitializeOptions): Promise<NativeCryptoNoise> {
+export function loadNoise(options?: () => InitializeOptions | Promise<InitializeOptions>): Promise<NativeCryptoNoise> {
   // Checked on each call: the global doesn't come back within a worker.
   if (typeof WebAssembly !== "object") return Promise.reject(new WasmUnavailable());
-  loading ??= wasm
-    .initialize(options)
+  loading ??= Promise.resolve()
+    .then(options)
+    .then(wasm.initialize)
     .then(() => {
       const client = new NativeCryptoClient(wasm);
       client.ensureReady();
@@ -42,8 +43,15 @@ export function loadNoise(options?: InitializeOptions): Promise<NativeCryptoNois
 }
 
 /** Loads the Wasm from the extension's own files, through `getURL(path)`. */
-export function extensionWasmOptions(getURL: (path: string) => string): InitializeOptions {
-  return {
-    locateFile: (path) => getURL(`/${path}`),
-  };
+export async function extensionWasmOptions(
+  getURL: (path: string) => string,
+  safari: boolean,
+): Promise<InitializeOptions> {
+  const locateFile = (path: string) => getURL(`/${path}`);
+  if (!safari) return { locateFile };
+
+  // Safari can serve bundled Wasm with a MIME type that streaming compilation rejects.
+  const response = await fetch(locateFile("keyguard_crypto.wasm"), { credentials: "same-origin" });
+  if (!response.ok) throw new Error(`Failed to fetch extension Wasm (${response.status})`);
+  return { locateFile, wasmBinary: await response.arrayBuffer() };
 }

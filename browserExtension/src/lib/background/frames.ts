@@ -135,6 +135,24 @@ export function frameTarget(
 }
 
 /**
+ * Safari's form of a [frameTarget]: it rejects `frameId` beside `documentId`,
+ * and the document alone names the frame.
+ */
+export function safariFrameTarget(target: { frameId: number; documentId?: string }): {
+  frameId?: number;
+  documentId?: string;
+} {
+  return target.documentId !== undefined ? { documentId: target.documentId } : { frameId: target.frameId };
+}
+
+/** The schemes of extension pages: Chromium's, Firefox's and Safari's. */
+const EXTENSION_SCHEMES: ReadonlySet<string> = new Set([
+  "chrome-extension:",
+  "moz-extension:",
+  "safari-web-extension:",
+]);
+
+/**
  * Whether a port or message comes from one of the extension's own pages at
  * [path]: our extension, an extension URL (the host may be Chromium's dynamic
  * ID of `use_dynamic_url`), and that page.
@@ -142,9 +160,7 @@ export function frameTarget(
 export function isOwnPage(sender: MessageSenderLike | undefined, extensionId: string, path: string): boolean {
   if (sender?.id !== extensionId) return false;
   const url = parseUrl(sender.url);
-  return (
-    url !== null && (url.protocol === "chrome-extension:" || url.protocol === "moz-extension:") && url.pathname === path
-  );
+  return url !== null && EXTENSION_SCHEMES.has(url.protocol) && url.pathname === path;
 }
 
 /** The same frame of a tab, whatever document it shows. */

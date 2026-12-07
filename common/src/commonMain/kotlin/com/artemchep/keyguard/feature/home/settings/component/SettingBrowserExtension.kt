@@ -139,6 +139,7 @@ internal val browserExtensionSearchTokens = listOf(
     "chrome",
     "firefox",
     "edge",
+    "safari",
 )
 
 internal inline fun browserExtensionSettingProvider(

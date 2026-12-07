@@ -17,6 +17,7 @@ import { OptionsStore } from "../src/lib/options/store";
 import { PROTOCOL_VERSIONS, type FramePage } from "../src/lib/protocol/messages";
 import { SessionClosed } from "../src/lib/protocol/session";
 import type { TransportKind } from "../src/lib/transport/transport";
+import { prologueOrigin, SAFARI_WEBSOCKET_ORIGIN } from "../src/lib/util/browserInfo";
 import { fromBase64, toHex } from "../src/lib/util/bytes";
 import {
   FakeAgent,
@@ -95,6 +96,8 @@ function setup(
     transport?: TransportKind;
     /** The transport the options change to before it starts. */
     changedTransport?: TransportKind;
+    /** Safari's UUID of this launch: WebSocket only, with Safari's constant origin. */
+    safari?: string;
   } = {},
 ) {
   const ports: FakeNativePort[] = [];
@@ -111,9 +114,17 @@ function setup(
     pairedKeys: new Set<string>(),
     webSocketPairedKeys: new Set<string>(),
   };
+  const safari = options.safari !== undefined;
+  // What the agent passes the app: the constant for Safari's origins.
+  const webSocketOrigin = safari ? SAFARI_WEBSOCKET_ORIGIN : WS_ORIGIN;
+  // As entrypoints/background.ts composes the prologue's origin: the runtime and the page's origin.
+  const runtime = safari
+    ? { id: "com.artemchep.keyguard.safari", getURL: () => `safari-web-extension://${options.safari}/` }
+    : { id: EXTENSION_ID, getURL: () => ORIGIN };
+  const locationOrigin = safari ? `safari-web-extension://${options.safari}` : WS_ORIGIN;
   const appOptions = (transport: TransportKind): FakeAppOptions => ({
     noise,
-    origin: transport === "websocket" ? WS_ORIGIN : ORIGIN,
+    origin: transport === "websocket" ? webSocketOrigin : ORIGIN,
     keys: app.keys,
     pairedKeys: transport === "websocket" ? app.webSocketPairedKeys : app.pairedKeys,
     ...(options.handler ? { handler: options.handler } : {}),
@@ -171,8 +182,9 @@ function setup(
     loadNoise: () =>
       options.noiseError ? Promise.reject(options.noiseError) : Promise.resolve(options.noise ?? noise),
     storage,
-    origin: (transport) => (transport === "websocket" ? WS_ORIGIN : ORIGIN),
-    browserName: "Chrome",
+    ...(safari ? { webSocketOnly: true } : {}),
+    origin: (transport) => prologueOrigin(transport, runtime, locationOrigin, safari),
+    browserName: safari ? "Safari" : "Chrome",
     tab: tabOf,
     copyText: async (text) => {
       copies.push(text);
@@ -1315,6 +1327,25 @@ describe("BackgroundController", () => {
       });
       return { app, pairing };
     }
+
+    it("Safari: connects over WebSocket only, with an origin that survives a relaunch", async () => {
+      const context = setup({ safari: "0B5A3E3C-5D2E-4BFA-9C1E-1B2C3D4E5F60" });
+      expect(context.controller.transport).toBe("websocket");
+      expect(context.ports).toHaveLength(0);
+      // The native option changes nothing.
+      context.controller.setTransport("native");
+      expect(context.controller.transport).toBe("websocket");
+      expect(context.ports).toHaveLength(0);
+      await pair(context);
+      expect((await stored())!.webSocketPairing).toBeDefined();
+
+      // A relaunch: a new origin, the same pairing.
+      const relaunched = setup({ safari: "6E1F7A1B-2C3D-4E5F-8091-A2B3C4D5E6F7" });
+      relaunched.app.keys = context.app.keys;
+      for (const key of context.app.webSocketPairedKeys) relaunched.app.webSocketPairedKeys.add(key);
+      relaunched.agent().ready();
+      await relaunched.waitFor("locked");
+    });
 
     it("connects over the transport the options changed to before it started", async () => {
       // The change is newer than the startup read.

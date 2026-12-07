@@ -20,7 +20,7 @@ import {
 } from "../src/lib/background/clipboard";
 import { callErrorOf } from "../src/lib/background/calls";
 import { BackgroundController } from "../src/lib/background/controller";
-import { isOwnPage, TabWatch } from "../src/lib/background/frames";
+import { isOwnPage, safariFrameTarget, TabWatch } from "../src/lib/background/frames";
 import { HostAccessRequests } from "../src/lib/background/hostAccess";
 import { PageController, type PagePort } from "../src/lib/background/pages";
 import { PasskeyController } from "../src/lib/background/passkeys";
@@ -28,6 +28,7 @@ import { siteIconSource, siteIconUrl, type SiteIconEnv } from "../src/lib/backgr
 import { ThemeSync, type FirefoxThemeApi } from "../src/lib/background/theme";
 import { ExtensionUpdater, reinjectContentScripts } from "../src/lib/background/update";
 import { extensionWasmOptions, loadNoise } from "../src/lib/crypto/wasm";
+import { openActionPopup, type SendNativeMessage } from "../src/lib/native/appex";
 import type { NativePort } from "../src/lib/native/connection";
 import { hasSiteAccess, WEB_PAGES } from "../src/lib/options/siteAccess";
 import { OPTIONS_KEY, OptionsStore, parseOptions, transportOf } from "../src/lib/options/store";
@@ -37,7 +38,7 @@ import { IndexedDbArea } from "../src/lib/storage/indexedDb";
 import type { WebSocketLike } from "../src/lib/transport/webSocket";
 import { statusTitle, toolbarIcon } from "../src/lib/ui/statusText";
 import { toolbarIconPaths, type ToolbarIcon } from "../src/lib/ui/toolbarIcons";
-import { browserName, extensionOrigin } from "../src/lib/util/browserInfo";
+import { browserName, prologueOrigin } from "../src/lib/util/browserInfo";
 import { isObject } from "../src/lib/util/json";
 import { WEBAUTHN_PORT } from "../src/lib/webauthn/bridge";
 
@@ -45,6 +46,13 @@ import { WEBAUTHN_PORT } from "../src/lib/webauthn/bridge";
 const FILL_COMMAND = "fill-login";
 /** The content script, as WXT outputs it. */
 const CONTENT_SCRIPT = "/content-scripts/content.js";
+
+/** Safari, which has WebSocket only and an app extension for what its background can't do. */
+const SAFARI = import.meta.env.SAFARI;
+
+/** `runtime.sendNativeMessage` to Safari's app extension, see src/lib/native/appex.ts. */
+const sendNativeMessage: SendNativeMessage = (application, message) =>
+  browser.runtime.sendNativeMessage(application, message);
 
 /** An event that takes a filter, as Firefox's `tabs.onUpdated` does. */
 interface FilteredEvent<T> {
@@ -97,6 +105,7 @@ function createClipboard(): ClipboardWriter {
   const offscreen = (browser as unknown as { offscreen?: OffscreenApi }).offscreen;
   const route = clipboardRoute({
     firefox: import.meta.env.FIREFOX,
+    safari: SAFARI,
     offscreen: offscreen !== undefined,
     document: typeof document !== "undefined" && typeof navigator.clipboard?.writeText === "function",
   });
@@ -110,7 +119,9 @@ function createClipboard(): ClipboardWriter {
         }
       : route === "document"
         ? { route, writeText: (text) => navigator.clipboard.writeText(text) }
-        : { route: null };
+        : route === "native"
+          ? { route, sendNativeMessage }
+          : { route: null };
   return new ClipboardWriter(deps);
 }
 
@@ -175,12 +186,15 @@ export default defineBackground(() => {
     // traffic; an extension API call on each ping keeps it running.
     keepAlive: () => void browser.runtime.getPlatformInfo().catch(() => undefined),
     // The Wasm loads from the extension's files: wxt.config.ts copies the file there, outside the typed public paths.
-    loadNoise: () => loadNoise(extensionWasmOptions((path) => browser.runtime.getURL(path as PublicPath))),
+    loadNoise: () =>
+      loadNoise(() => extensionWasmOptions((path) => browser.runtime.getURL(path as PublicPath), SAFARI)),
+    // Safari's app extension can't reach the agent's socket.
+    webSocketOnly: SAFARI,
     // Content scripts can read `storage.local`, but not the extension origin's IndexedDB.
     storage: new IndexedDbArea(indexedDB),
     // Native messaging: what the browser passes to the host. WebSocket: the
-    // upgrade's `Origin`, as the browser sends it (protocol §2).
-    origin: (transport) => (transport === "websocket" ? self.location.origin : extensionOrigin(browser.runtime)),
+    // upgrade's `Origin`, as the browser sends it, or Safari's constant (protocol §2).
+    origin: (transport) => prologueOrigin(transport, browser.runtime, self.location.origin, SAFARI),
     browserName: browserName(),
     tab: getTab,
     copyText: (text) => clipboard.write(text),
@@ -232,7 +246,8 @@ export default defineBackground(() => {
     app: controller,
     options,
     passkeys,
-    sendToFrame: (tabId, message: ContentCommand, target) => browser.tabs.sendMessage(tabId, message, target),
+    sendToFrame: (tabId, message: ContentCommand, target) =>
+      browser.tabs.sendMessage(tabId, message, SAFARI ? safariFrameTarget(target) : target),
     sendToTab: (tabId, message: ContentCommand) => browser.tabs.sendMessage(tabId, message),
     injectContentScript: async (tabId) => {
       await browser.scripting.executeScript({ target: { tabId, frameIds: [0] }, files: [CONTENT_SCRIPT as never] });
@@ -245,8 +260,9 @@ export default defineBackground(() => {
     tabs,
     // Firefox before 149 opens the popup only while it handles the user's
     // input: the fill shortcut calls it before anything awaits, or else as a
-    // best effort, see PageController.fillCommand.
-    openPopup: (windowId) => browser.action.openPopup(windowId === undefined ? undefined : { windowId }),
+    // best effort, see PageController.fillCommand. Safari may open its
+    // popover instead.
+    openPopup: (windowId) => openActionPopup(browser, SAFARI, windowId),
     // The card beside the inline menu, and a login fill's one-time password, copy as the popup does: through the background.
     copyText: (text) => clipboard.write(text),
     // Firefox has no `documentId` in `tabs.sendMessage`, and rejects it.
@@ -256,8 +272,11 @@ export default defineBackground(() => {
   const updater = new ExtensionUpdater({
     idle: () => popups.size === 0 && !controller.busy && !pages.busy && !passkeys.busy,
     reload: () => browser.runtime.reload(),
-    // Firefox has none.
-    requestUpdateCheck: import.meta.env.FIREFOX ? undefined : () => browser.runtime.requestUpdateCheck(),
+    // Firefox and Safari have none.
+    requestUpdateCheck:
+      import.meta.env.FIREFOX || typeof browser.runtime.requestUpdateCheck !== "function"
+        ? undefined
+        : () => browser.runtime.requestUpdateCheck(),
   });
 
   /**
@@ -347,8 +366,9 @@ export default defineBackground(() => {
   });
 
   // A downloaded update installs once the extension is idle, see src/lib/background/update.ts.
-  browser.runtime.onUpdateAvailable.addListener(() => updater.updateAvailable());
-  browser.runtime.onSuspend.addListener(() => updater.suspending());
+  // Optional: Safari has no `onUpdateAvailable`, the app's update brings the extension's.
+  browser.runtime.onUpdateAvailable?.addListener(() => updater.updateAvailable());
+  browser.runtime.onSuspend?.addListener(() => updater.suspending());
 
   browser.runtime.onInstalled.addListener(({ reason }) => {
     // The extension creates its static key on install (protocol §2).
@@ -372,7 +392,8 @@ export default defineBackground(() => {
     ({ origins = [] }) => new Set(origins),
     () => new Set<string>(),
   );
-  browser.permissions.onAdded.addListener(({ origins = [] }) => {
+  // Optional calls: Safari may lack the events.
+  browser.permissions.onAdded?.addListener(({ origins = [] }) => {
     held = held.then((before) => {
       if (origins.length) {
         // `tabs.query` takes web patterns only.
@@ -383,7 +404,7 @@ export default defineBackground(() => {
     });
     void hostAccess?.accessChanged();
   });
-  browser.permissions.onRemoved.addListener(({ origins = [] }) => {
+  browser.permissions.onRemoved?.addListener(({ origins = [] }) => {
     held = held.then((before) => new Set([...before].filter((it) => !origins.includes(it))));
     void hostAccess?.accessChanged({ recheck: true });
   });

@@ -2,18 +2,23 @@
 // needed an approval: the app's prompt takes focus, the popup closes, and its
 // write is lost. The background has no clipboard of its own on Chromium (a
 // service worker), so it writes through an offscreen document; Firefox runs
-// the background as an event page with a DOM, which writes directly.
+// the background as an event page with a DOM, which writes directly. Safari
+// writes through the native handler of its app extension (../native/appex.ts),
+// which marks the value concealed.
+import { sendToAppex, type SendNativeMessage } from "../native/appex";
 import { isObject } from "../util/json";
 import { SerialQueue } from "../util/serial";
 
-export type ClipboardRoute = "offscreen" | "document";
+export type ClipboardRoute = "offscreen" | "document" | "native";
 
 /** Where the background writes the clipboard, or `null` when it can't. */
 export function clipboardRoute(env: {
   firefox: boolean;
+  safari?: boolean;
   offscreen: boolean;
   document: boolean;
 }): ClipboardRoute | null {
+  if (env.safari) return "native";
   if (env.firefox) return env.document ? "document" : null;
   if (env.offscreen) return "offscreen";
   return env.document ? "document" : null;
@@ -53,6 +58,8 @@ export type ClipboardDeps =
     }
   /** `navigator.clipboard.writeText` of a page with a DOM. */
   | { route: "document"; writeText(text: string): Promise<void> }
+  /** `runtime.sendNativeMessage`, which reaches Safari's app extension. */
+  | { route: "native"; sendNativeMessage: SendNativeMessage }
   | { route: null };
 
 export class ClipboardUnavailable extends Error {
@@ -76,6 +83,10 @@ export class ClipboardWriter {
     const deps = this.deps;
     if (deps.route === "document") {
       await deps.writeText(text);
+      return;
+    }
+    if (deps.route === "native") {
+      if (!(await sendToAppex(deps.sendNativeMessage, { command: "copy", text }))) throw new ClipboardUnavailable();
       return;
     }
     if (deps.route === null) throw new ClipboardUnavailable();

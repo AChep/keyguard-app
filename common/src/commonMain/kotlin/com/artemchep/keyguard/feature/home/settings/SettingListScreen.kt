@@ -32,6 +32,7 @@ import com.artemchep.keyguard.feature.auth.keepass.KeePassLoginRoute
 import com.artemchep.keyguard.feature.home.settings.accounts.AccountListState
 import com.artemchep.keyguard.feature.home.settings.accounts.AccountsSelection
 import com.artemchep.keyguard.feature.home.settings.accounts.accountListScreenState
+import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountItem
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.feature.home.settings.autofill.AutofillSettingsRouteFactory
 import com.artemchep.keyguard.feature.home.settings.display.UiSettingsRouteFactory
@@ -308,6 +309,14 @@ internal fun SettingListScreenContent(
                     NavigationIcon()
                 },
                 actions = {
+                    val accounts = accountsState.value
+                    if (accounts.items.any { it is AccountItem.Item }) {
+                        SettingListAddAccountIconButton(
+                            // A side entry into the list skips it.
+                            modifier = focus.target(ADD_ACCOUNT_FOCUS_KEY, inList = false),
+                            options = accounts.addNewAccountOptions,
+                        )
+                    }
                     IconButton(
                         // A side entry into the list skips it.
                         modifier = focus.target(SEARCH_FOCUS_KEY, inList = false),
@@ -401,3 +410,5 @@ internal fun SettingListScreenContent(
 }
 
 private const val SEARCH_FOCUS_KEY = "search"
+
+private const val ADD_ACCOUNT_FOCUS_KEY = "add_account"

@@ -276,6 +276,7 @@ class ApprovalPromptNavigationTest {
                 width = 320,
                 height = 420,
                 density = Density(1f),
+                coroutineContext = Dispatchers.Main,
                 content = {
                     ApprovalContent(koin, scope, host, request)
                 },
@@ -410,6 +411,7 @@ class ApprovalPromptNavigationTest {
                 width = 320,
                 height = 420,
                 density = Density(1f),
+                coroutineContext = Dispatchers.Main,
                 content = {
                     KoinContext(koin) {
                         MaterialTheme {

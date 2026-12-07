@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.feature.imports
 
 import androidx.compose.runtime.Composable
+import com.artemchep.keyguard.URL_DOCS_MIGRATING
 import com.artemchep.keyguard.common.exception.PremiumException
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.ioEffect
@@ -46,8 +47,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.StringResource
 import org.koin.compose.currentKoinScope
-
-internal const val IMPORT_DOCS_URL = "https://keyguard.dev/docs/migrating/"
 
 @Composable
 fun produceImportScreenState(
@@ -353,7 +352,7 @@ suspend fun RememberStateFlowScope.importScreenStateProducer(
         onLearnMore = {
             navigate(
                 NavigationIntent.NavigateToBrowser(
-                    url = IMPORT_DOCS_URL,
+                    url = URL_DOCS_MIGRATING,
                 ),
             )
         },

@@ -36,6 +36,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.artemchep.keyguard.URL_DOCS_URL_OVERRIDES
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.flatMap
 import com.artemchep.keyguard.common.model.getOrNull
@@ -111,7 +112,7 @@ fun UrlOverrideListScreen(
                     IconButton(
                         onClick = {
                             val intent = NavigationIntent.NavigateToBrowser(
-                                url = "https://keyguard.dev/docs/url-overrides/",
+                                url = URL_DOCS_URL_OVERRIDES,
                             )
                             navigationController.queue(intent)
                         },

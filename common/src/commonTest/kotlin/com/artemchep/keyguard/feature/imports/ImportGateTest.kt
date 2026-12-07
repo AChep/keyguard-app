@@ -40,10 +40,6 @@ class ImportGateTest {
         val start = assertIs<ImportState.Stage.Start>(stage)
         assertNotNull(start.onLearnMore).invoke()
         assertTrue(opened)
-        assertEquals(
-            "https://keyguard.dev/docs/migrating/",
-            IMPORT_DOCS_URL,
-        )
     }
 
     @Test

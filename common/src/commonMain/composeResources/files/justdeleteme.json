@@ -151,6 +151,15 @@
     "notes": "It is not possible to delete your account. Even if the account is banned, it will still exist, but in the 'Banned' group."
   },
   {
+    "name": "4pvs.su",
+    "domains": [
+      "4vps.su"
+    ],
+    "url": "https://4vps.su/tickets/newticket",
+    "difficulty": "hard",
+    "notes": "Need to send a ticket with topic \"Account deletion request\""
+  },
+  {
     "name": "4shared",
     "domains": [
       "4shared.com"
@@ -194,15 +203,6 @@
     "url": "https://support.7plus.com.au/hc/articles/27058368473741",
     "difficulty": "easy",
     "notes": "Deletable through account management."
-  },
-  {
-    "name": "8tracks",
-    "domains": [
-      "8tracks.com"
-    ],
-    "url": "https://8tracks.com/privacy",
-    "difficulty": "easy",
-    "notes": "Login, go to your account settings and click the delete button. That's it."
   },
   {
     "name": "99app",
@@ -603,15 +603,6 @@
     "url": "https://www.agoda.com/en-au/info/privacy.html",
     "difficulty": "hard",
     "email": "privacy@agoda.com"
-  },
-  {
-    "name": "AgoraDesk",
-    "domains": [
-      "agoradesk.com"
-    ],
-    "url": "https://agoradesk.com/account/settings",
-    "difficulty": "easy",
-    "notes": "Go to account settings and click, scroll down and click 'Delete Account'"
   },
   {
     "name": "AI Bank Statement converter",
@@ -1724,14 +1715,6 @@
     "email": "privacy@ashampoo.com"
   },
   {
-    "name": "Ask.fm",
-    "domains": [
-      "ask.fm"
-    ],
-    "url": "https://ask.fm/account/settings/optout",
-    "difficulty": "easy"
-  },
-  {
     "name": "Asocks",
     "domains": [
       "asocks.com",
@@ -1910,13 +1893,21 @@
     "notes": "Click on \"Delete account\", provide your current password twice, and then click on \"I'm sure I want to delete my profile\"."
   },
   {
+    "name": "Auntie Annes",
+    "domains": [
+      "auntieannes.com"
+    ],
+    "url": "https://www.auntieannes.com/account/personal-info",
+    "difficulty": "easy"
+  },
+  {
     "name": "Auth0",
     "domains": [
       "auth0.com"
     ],
-    "url": "https://community.auth0.com/t/how-can-i-delete-my-auth0-auth0-community-forum-account/34689",
+    "url": "https://support.auth0.com/center/s/article/how-to-delete-an-auth0-community-forum-account",
     "difficulty": "hard",
-    "notes": "Delete all tenants on the Auth0 dashboard then send a private message to a support moment on the forums."
+    "notes": "Send a private message to @support on the Auth0 Community forum. Ask to delete your Auth0 account and include the email address used to register and your reason. Deleting your forum profile is a separate request."
   },
   {
     "name": "Authier",
@@ -2241,6 +2232,15 @@
     "url": "https://bandcamp.com/settings?pane=fan",
     "difficulty": "easy",
     "notes": "To terminate an artist account, you must click on the 'Artists' pane, click on the desired artist's profile, and click the termination link there."
+  },
+  {
+    "name": "BandwagonHost",
+    "domains": [
+      "bandwagonhost.com"
+    ],
+    "url": "https://bandwagonhost.com/",
+    "difficulty": "impossible",
+    "notes": "Account deletion is not possible, despite what their privacy policy states. They claim to keep customer records for legal reasons. Be cautious when registering."
   },
   {
     "name": "Bang & Olufsen",
@@ -2931,16 +2931,6 @@
     "url": "https://secure.bluebird.com/manage/settings/ProfileSettings",
     "difficulty": "medium",
     "notes": "Remove all funds from your account. Then go to settings in your account, click on the profile tab, and click close account."
-  },
-  {
-    "name": "Bluejeans",
-    "domains": [
-      "bluejeans.com",
-      "support.bluejeans.com"
-    ],
-    "url": "https://support.bluejeans.com/s/contactsupport",
-    "difficulty": "hard",
-    "notes": "Contact support via the contact form and request deletion of your account."
   },
   {
     "name": "Bluesky",
@@ -4281,6 +4271,14 @@
     "email": "privacy@cineplex.com"
   },
   {
+    "name": "Cinnabon",
+    "domains": [
+      "cinnabon.com"
+    ],
+    "url": "https://www.cinnabon.com/account/personal-info",
+    "difficulty": "easy"
+  },
+  {
     "name": "CircleCI",
     "domains": [
       "circleci.com",
@@ -4420,6 +4418,15 @@
     "url": "https://my.clippings.io/settings/account",
     "difficulty": "easy",
     "notes": "Visit the linked page and click \"Delete Account\""
+  },
+  {
+    "name": "Cloaked",
+    "domains": [
+      "cloaked.com"
+    ],
+    "url": "https://help.cloaked.com/en/articles/13274441-delete-your-cloaked-account",
+    "difficulty": "medium",
+    "notes": "Update any logins that send recovery codes to a Cloaked address or phone number. Cancel your subscription separately. On desktop, open Settings, then Account and Manage Account to schedule deletion. You can wait 30 days or return to Account settings and confirm immediate deletion with your password."
   },
   {
     "name": "Clockify",
@@ -4758,20 +4765,6 @@
     "url": "https://www.coinbase.com/settings/privacy-rights",
     "difficulty": "medium",
     "notes": "Sign in then visit [their website](https://www.coinbase.com/settings/privacy-rights) and request the deletion of all of your data. You will then be directed to [their account activity page](https://www.coinbase.com/settings/account_activity) where you must close your account after withdrawing all funds."
-  },
-  {
-    "name": "CoinBR/Stratum",
-    "domains": [
-      "stratum.hk",
-      "coinbr.net",
-      "coinbr.io"
-    ],
-    "url": "https://stratum.hk/support",
-    "difficulty": "hard",
-    "notes": "Contact the customer support via email and request the deletion of your account. In order for them to identify your account, make the request through the same email address that you have used to create your CoinBR/Stratum account.",
-    "email": "support@stratum.hk",
-    "email_subject": "[ Permanently Account Deletion Request ]",
-    "email_body": "I have no further interest in using the services provided by Stratum, so I would like my account to be permanently deleted."
   },
   {
     "name": "CoinEx",
@@ -5307,15 +5300,27 @@
     "notes": "Select \"Remove Account,\" confirm your email, then select \"DELETE MY ACCOUNT.\""
   },
   {
-    "name": "CubieCloud",
+    "name": "CubieID",
     "domains": [
-      "cloud.cubie.com.br",
-      "sso.cubie.com.br"
+      "cubie.com.br",
+      "id.cubie.com.br",
+      "sso.cubie.com.br",
+      "account.cubie.com.br"
     ],
-    "url": "https://sso.cubie.com.br/delacc",
-    "difficulty": "hard",
-    "notes": "Send an email asking to delete your account, providing your private id and other evidence.",
-    "email": "suporte@cubie.com.br"
+    "url": "https://cubie.com.br/account/settings",
+    "difficulty": "easy",
+    "notes": "Go to link above, log in, click 'Advanced' and then 'Delete'. The account is deactivated instantly after you confirm via email."
+  },
+  {
+    "name": "Culma",
+    "domains": [
+      "culma.eu",
+      "app.culma.eu",
+      "hub.culma.eu"
+    ],
+    "url": "https://culma.eu/account?delete=1",
+    "difficulty": "easy",
+    "notes": "Sign in, then confirm 'Delete account'. A paid plan must be canceled and have ended first. The app used on one device without sync has no account to delete."
   },
   {
     "name": "Cults3d",
@@ -5551,6 +5556,15 @@
     ],
     "url": "https://dayone.me/user/request-account-deletion",
     "difficulty": "easy"
+  },
+  {
+    "name": "Dazn",
+    "domains": [
+      "dazn.com"
+    ],
+    "url": "https://www.dazn.com/en-DE/help",
+    "difficulty": "medium",
+    "notes": "You need to log in, open the chat and request account deletion."
   },
   {
     "name": "dbrand",
@@ -6295,6 +6309,14 @@
     "difficulty": "easy",
     "notes": "You can delete it in the settings page",
     "email": "feedback@downapp.com"
+  },
+  {
+    "name": "dpdgroup",
+    "domains": [
+      "dpdgroup.com"
+    ],
+    "url": "https://www.dpdgroup.com/nl/mydpd/profile",
+    "difficulty": "easy"
   },
   {
     "name": "Dr. Martens",
@@ -7079,6 +7101,15 @@
     "notes": "Scroll down on the configurations of your profile and click on 'Delete Account'. An e-mail will be sent for you to confirm the deletion by clicking a link."
   },
   {
+    "name": "Enpass",
+    "domains": [
+      "enpass.io"
+    ],
+    "url": "https://help.enpass.io/personal/latest/all/deleting-an-enpass-account-duplicate",
+    "difficulty": "easy",
+    "notes": "On iOS or Android, open Settings, tap your registered email address and select Delete Account. The Mac App Store version also offers account deletion. Contact support for other versions. Cancel your subscription and remove any local or cloud vaults separately."
+  },
+  {
     "name": "Enphase",
     "domains": [
       "enphase.com",
@@ -7095,6 +7126,16 @@
     ],
     "url": "https://www.right.com.cn/",
     "difficulty": "impossible"
+  },
+  {
+    "name": "Ente",
+    "domains": [
+      "ente.com",
+      "ente.io"
+    ],
+    "url": "https://ente.com/help/auth/faq/#how-can-i-delete-my-account",
+    "difficulty": "easy",
+    "notes": "Select Delete account in the app settings. Deletion covers Ente Photos, Auth and Locker. Before deleting, verify that you can still sign in to services that use your Auth codes with another authenticator or recovery method."
   },
   {
     "name": "Envato",
@@ -7602,6 +7643,15 @@
     "email": "support@fanfiction.com"
   },
   {
+    "name": "Fantia",
+    "domains": [
+      "fantia.jp"
+    ],
+    "url": "https://fantia.jp/mypage/leave",
+    "difficulty": "easy",
+    "notes": "If you have a fan club, you need to cancel it before deleting your account."
+  },
+  {
     "name": "Fastcompany",
     "domains": [
       "fastcompany.com",
@@ -7629,16 +7679,6 @@
     "url": "https://faq.faucetpay.io/knowledge-base/i-want-to-delete-my-account-how-can-i-do-it/",
     "difficulty": "impossible",
     "notes": "Accounts cannot be deleted by the users, they can only be suspended by writing at Customer Support"
-  },
-  {
-    "name": "Fauna",
-    "domains": [
-      "fauna.com",
-      "support.fauna.com"
-    ],
-    "url": "https://support.fauna.com/hc/en-us/articles/1260807007229-How-do-I-delete-my-account-entirely-",
-    "difficulty": "hard",
-    "notes": "In the Fauna dashboard, create a new database named 'delete-request-{today's date in DDMMYYY}'. Then open a support ticket to request deletion."
   },
   {
     "name": "FC2ID",
@@ -7843,14 +7883,6 @@
     "notes": "Login, click profile link, scroll down to delete and confirm."
   },
   {
-    "name": "Fitocracy",
-    "domains": [
-      "fitocracy.com"
-    ],
-    "url": "https://www.fitocracy.com/account/deletion/",
-    "difficulty": "easy"
-  },
-  {
     "name": "Fiverr",
     "domains": [
       "fiverr.com"
@@ -7926,15 +7958,6 @@
     "url": "https://www.flaticon.com/profile/me",
     "difficulty": "easy",
     "notes": "Scroll down to the bottom of the linked page and click 'Close my account'."
-  },
-  {
-    "name": "Flattr",
-    "domains": [
-      "flattr.com"
-    ],
-    "url": "https://flattr.com/settings/account/delete",
-    "difficulty": "easy",
-    "notes": "Type your password and confirm your action by clicking \"Permanently delete account\"."
   },
   {
     "name": "Fleek",
@@ -8481,16 +8504,6 @@
     "notes": "You will need to request account deletion throught chat or email."
   },
   {
-    "name": "Funimation",
-    "domains": [
-      "funimation.com",
-      "help.funimation.com"
-    ],
-    "url": "https://help.funimation.com/hc/en-us/articles/360046541711-How-do-I-delete-or-close-my-account-",
-    "difficulty": "hard",
-    "notes": "In the Submit a Request form, under \"How can we help you?,\" choose \"Subscription\u201d, then \"Cancel or Delete Account\", and enter a brief description of your request in the \u201cDescription\u201d field."
-  },
-  {
     "name": "Fur Affinity",
     "domains": [
       "furaffinity.net"
@@ -8517,15 +8530,6 @@
     "url": "https://www.futurelearn.com/account/delete",
     "difficulty": "easy",
     "notes": "Scroll down to the bottom of the page and click 'Delete my account'."
-  },
-  {
-    "name": "FXhome",
-    "domains": [
-      "fxhome.com"
-    ],
-    "url": "https://fxhome.com",
-    "difficulty": "hard",
-    "email": "support@fxhome.com"
   },
   {
     "name": "G-Portal",
@@ -8828,16 +8832,6 @@
     "difficulty": "easy"
   },
   {
-    "name": "Gearbest",
-    "domains": [
-      "gearbest.com",
-      "wap-support.gearbest.com"
-    ],
-    "url": "https://wap-support.gearbest.com/ticket/ticket/ticket-add",
-    "difficulty": "hard",
-    "notes": "You will need to open a ticket. In the first field, select \"Account Management \u2b95 Advanced Account Information\" and then send your message requesting the deletion of the account. Within 48 hours, the customer support will return your message asking if you confirm the deletion of the account. You can also contact them [via email](mailto:support@gearbest.com)."
-  },
-  {
     "name": "GeekHunter",
     "domains": [
       "geekhunter.com.br"
@@ -9116,6 +9110,16 @@
     "notes": "Fill out the form using the email address of your account and click on the verification link that is sent."
   },
   {
+    "name": "Glanced",
+    "domains": [
+      "glanced.io",
+      "app.glanced.io"
+    ],
+    "url": "https://app.glanced.io/settings/account",
+    "difficulty": "easy",
+    "notes": "Click 'Delete' at the bottom of the account settings page and confirm. An active subscription must be cancelled first. See [this page](https://www.glanced.io/account-deletion) for details."
+  },
+  {
     "name": "Glassdoor",
     "domains": [
       "glassdoor.com",
@@ -9230,17 +9234,6 @@
     "url": "https://extensions.gnome.org/accounts/settings",
     "difficulty": "easy",
     "notes": "In the section Account removal, you need to accept the option delete your account, and input your password."
-  },
-  {
-    "name": "Gocatch",
-    "domains": [
-      "gocatch.com",
-      "gocatch.zendesk.com"
-    ],
-    "url": "https://gocatch.zendesk.com/hc/en-us/articles/115005902046-How-to-deactivate-or-reactivate-your-GoCatch-account",
-    "difficulty": "hard",
-    "notes": "Either submit a request via the Gocatch support site or send an email to them and ask for your account to be permanently deleted (specify that you do not want it to be able to be reactivated at a later date). Although the information on the support page only mentions account 'deactivation', the company appears to honour requests for deletion.",
-    "email": "support@gocatch.com"
   },
   {
     "name": "GoDaddy",
@@ -10011,6 +10004,16 @@
     "notes": "Scroll to the bottom of the webpage, and click the red \"Delete Account\" button"
   },
   {
+    "name": "H2.NEXUS",
+    "domains": [
+      "my.h2.nexus",
+      "h2.nexus"
+    ],
+    "url": "https://my.h2.nexus/billmgr?startform=gdpr_remove_personaldata",
+    "difficulty": "hard",
+    "notes": "There's an option to delete account from user settings, but it redirects you to send a ticket with \"Elimination of personal data\" ticket. Be careful and choose \"Customer Service Department\" in Department option before sending ticket, because AI Assistant can't do that."
+  },
+  {
     "name": "Habbo",
     "domains": [
       "habbo.com",
@@ -10318,17 +10321,6 @@
     "difficulty": "impossible"
   },
   {
-    "name": "Heroes and Generals",
-    "domains": [
-      "heroesandgenerals.com",
-      "account.heroesandgenerals.com",
-      "support.heroesandgenerals.com"
-    ],
-    "url": "https://account.heroesandgenerals.com/deleteaccount.aspx/",
-    "difficulty": "medium",
-    "notes": "You need to fill the form and submit it. There is a 30 days period in which you can reverse your decision. After that your account will be deleted."
-  },
-  {
     "name": "Heroforge",
     "domains": [
       "heroforge.com"
@@ -10418,6 +10410,15 @@
     "notes": "Click \"Account settings\" and then the red button \"Delete my account\" at the bottom of the page."
   },
   {
+    "name": "Higgsfield",
+    "domains": [
+      "higgsfield.ai"
+    ],
+    "url": "https://higgsfield.ai/me/settings",
+    "difficulty": "medium",
+    "notes": "On the settings page, scroll to the bottom, expand the account deletion panel, select all the checkboxes and click the Delete button. You will then be asked to type \"Delete\" to confirm the request. Once confirmed, your account will enter the deletion process. You have 30 days to reactivate your account before it is permanently deleted."
+  },
+  {
     "name": "HigherMe",
     "domains": [
       "higherme.com"
@@ -10462,16 +10463,6 @@
     "url": "https://support.hitbtc.com/en/support/tickets/new",
     "difficulty": "hard",
     "notes": "Contact the customer support using the contact form and request the deletion of your account. After receiving a response from support, confirm the deletion by replying to that email. Note: Your balance must be empty before doing this process."
-  },
-  {
-    "name": "HitFilm",
-    "domains": [
-      "fxhome.com"
-    ],
-    "url": "https://fxhome.com/privacy",
-    "difficulty": "hard",
-    "notes": "Must email them in order to get personal data deleted.",
-    "email": "privacy@fxhome.com"
   },
   {
     "name": "HITHIT",
@@ -11190,6 +11181,15 @@
     "notes": "Click the 'Delete my ImmiAccount' link and follow the instructions sent to your email."
   },
   {
+    "name": "ImmobilienScout24",
+    "domains": [
+      "immobilienscout24.de"
+    ],
+    "url": "https://sso.immobilienscout24.de/account/verwaltung",
+    "difficulty": "easy",
+    "notes": "Log in, click 'Konto l\u00f6schen' at the bottom of the page and confirm with 'Endg\u00fcltig l\u00f6schen'. This also deletes your data on vermietet.de."
+  },
+  {
     "name": "Immomio",
     "domains": [
       "immomio.com",
@@ -11392,6 +11392,15 @@
     ],
     "url": "https://www.instacart.com/user_privacy/form/",
     "difficulty": "easy"
+  },
+  {
+    "name": "InstAddr",
+    "domains": [
+      "kuku.lu"
+    ],
+    "url": "https://m.kuku.lu/config.php",
+    "difficulty": "medium",
+    "notes": "If you have 2-factor authentication activated you will need to deactivate it first"
   },
   {
     "name": "Instagram",
@@ -11602,16 +11611,6 @@
     "url": "https://redirect.invidious.io/preferences",
     "difficulty": "easy",
     "notes": "Login through your instance, go to your preferences and click 'Delete account' at the bottom of the page."
-  },
-  {
-    "name": "Invision",
-    "domains": [
-      "invisionapp.com",
-      "support.invisionapp.com"
-    ],
-    "url": "https://support.invisionapp.com/hc/en-us/requests/new",
-    "difficulty": "hard",
-    "notes": "You need to request them through the support form providing the email you signed up with. All files deleted will not be restorable."
   },
   {
     "name": "IO Interactive",
@@ -12192,15 +12191,6 @@
     "notes": "Use the linked contact form to request account deletion."
   },
   {
-    "name": "KBin",
-    "domains": [
-      "kbin.social"
-    ],
-    "url": "https://kbin.social/settings/general",
-    "difficulty": "easy",
-    "notes": "You can go to the account page, scroll to the bottom and click the account deletion request button. It can take some time for the account to be deleted."
-  },
-  {
     "name": "KDE Bugtracking System",
     "domains": [
       "bugs.kde.org"
@@ -12235,10 +12225,9 @@
       "keeper.io",
       "keepersecurity.com"
     ],
-    "url": "https://www.keepersecurity.com/privacypolicy.html?t=v#:~:text=You%20may%20deactivate%20your%20Keeper%20Security%20account%20and%20delete%20your%20personally%20identifiable%20information%20at%20any%20time%20by%20contacting%20us%20at%20support%40keepersecurity.com%20clearly%20indicating%20that%20you%20wish%20to%20deactivate%20and%20delete%20such%20information.",
-    "difficulty": "hard",
-    "notes": "You may deactivate your Keeper Security account and delete your personally identifiable information at any time by contacting their support at support@keepersecurity.com clearly indicating that you wish to delete your account.",
-    "email": "support@keepersecurity.com"
+    "url": "https://help.keeper.io/article/264-how-do-i-cancel-my-keeper-subscription",
+    "difficulty": "easy",
+    "notes": "For a personal or family account, open Help in the iOS app, Android app or Safari extension and select Delete Keeper Account. Save any vault data you still need. If you cannot sign in, email deleteme@keepersecurity.com."
   },
   {
     "name": "Kendall County History",
@@ -12250,6 +12239,15 @@
     "notes": "You can also use the google form in contact us page and ask them to remove your profile.",
     "email": "contact@kendallcountyhistory.org",
     "email_subject": "Delete My Profile"
+  },
+  {
+    "name": "Kendor",
+    "domains": [
+      "kendor.io"
+    ],
+    "url": "https://kendor.io/account",
+    "difficulty": "easy",
+    "notes": "Account \u2b95 Delete account \u2b95 confirm. Organizations where you are the only member are deleted with your account. Candidates can delete theirs from Settings in the candidate app."
   },
   {
     "name": "Keybase.io",
@@ -12303,7 +12301,8 @@
     ],
     "url": "https://help.kijiji.ca/helpdesk/contact-us-step/other",
     "difficulty": "hard",
-    "notes": "Must contact customer service using the online form. Once completed, wait for e-mail from them. You will need you to reply to this e-mail confirming that the account you e-mailed from should be closed."
+    "notes": "Send them a request by contacting the Support-Inbox e-mail and stating Privacy - Delete Information. You may also initiate a request via the Kijiji app by selecting \u2018account settings\u2019 \u2b95 \u2018manage account\u2019 \u2b95 \u2018request account deletion\u2019",
+    "email": "gp.kijijij-community-connect@adevinta.com"
   },
   {
     "name": "Kik",
@@ -12533,9 +12532,9 @@
       "kraken.com",
       "support.kraken.com"
     ],
-    "url": "https://support.kraken.com/hc/en-us/articles/203727206-How-can-I-delete-my-Kraken-account-",
-    "difficulty": "hard",
-    "notes": "To close your account, you need to submit a request to support, which may take up to 24 hours to process."
+    "url": "https://support.kraken.com/articles/203727206-how-to-close-your-kraken-account",
+    "difficulty": "easy",
+    "notes": "Go to Account and then Account details, scroll to the bottom and you will see Close account. This will send an email that automatically closes your account."
   },
   {
     "name": "Kucoin",
@@ -14349,6 +14348,15 @@
     "difficulty": "impossible"
   },
   {
+    "name": "Medibang",
+    "domains": [
+      "medibang.com"
+    ],
+    "url": "https://medibang.com/auth/leave/",
+    "difficulty": "easy",
+    "notes": "Press \"Withdraw\" button to send deletion request to Medibang"
+  },
+  {
     "name": "Medium",
     "domains": [
       "medium.com"
@@ -14799,6 +14807,14 @@
     "notes": "Go to your account page, scroll down to the 'How can I delete my account?' section in the FAQ and click on the 'Click here' button."
   },
   {
+    "name": "Mighty Ape",
+    "domains": [
+      "mightyape.co.nz"
+    ],
+    "url": "https://help.mightyape.co.nz/hc/en-nz/articles/5872695531791-I-want-to-delete-my-Mighty-Ape-Account",
+    "difficulty": "hard"
+  },
+  {
     "name": "Mikan Project",
     "domains": [
       "mikanani.me"
@@ -15176,17 +15192,6 @@
     "url": "https://support.monday.com/hc/en-us/articles/360018133779-How-to-cancel-and-close-your-account",
     "difficulty": "easy",
     "notes": "Close all active product subscriptions in the Billing section of the Administration page, then click \"Close my account\"."
-  },
-  {
-    "name": "Money Dashboard",
-    "domains": [
-      "moneydashboard.com",
-      "help.moneydashboard.com"
-    ],
-    "url": "https://help.moneydashboard.com/hc/requests/new",
-    "difficulty": "hard",
-    "notes": "If you wish to delete your account and its belonging data and bank accounts held within it, you have to submit a request to the user support (or send an e-mail to support@moneydashboard.com). Make it clear that you require the full deletion of your account, not simply the deletion of one of your bank accounts. If you only want to delete/remove a bank account, but keep your Money Dashboard account open, please visit [https://help.moneydashboard.com/entries/21936798](https://help.moneydashboard.com/entries/21936798)",
-    "email": "support@moneydashboard.com"
   },
   {
     "name": "Money Lover",
@@ -15738,16 +15743,6 @@
     "url": "https://www.myparcel.nl/en/blog/sending/prepare-your-shipping-process-optimally-for-the-end-of-year-period/?article=kA167000000Xl74CAC",
     "difficulty": "hard",
     "notes": "You have to create a support case to delete your account"
-  },
-  {
-    "name": "MyPlate",
-    "domains": [
-      "livestrong.com",
-      "livestrong.zendesk.com"
-    ],
-    "url": "https://livestrong.zendesk.com/hc/en-us/articles/205147450-How-do-I-delete-my-account-",
-    "difficulty": "hard",
-    "notes": "Send a request to the customer service team, including your account username or email address."
   },
   {
     "name": "MyScript",
@@ -16330,6 +16325,14 @@
     "notes": "Deactivating your account in account settings does not fully remove your data. To delete your data, you need to file a deletion request at the linked page."
   },
   {
+    "name": "Nicovideo",
+    "domains": [
+      "nicovideo.jp"
+    ],
+    "url": "https://account.nicovideo.jp/unregister",
+    "difficulty": "easy"
+  },
+  {
     "name": "Nike",
     "domains": [
       "nike.com.br"
@@ -16448,10 +16451,9 @@
     "domains": [
       "nordpass.com"
     ],
-    "url": "https://nordpass.com/privacy-policy/#choices-related-to-your-data",
+    "url": "https://support.nordpass.com/hc/en-us/articles/360006668297-How-to-delete-my-NordPass-account",
     "difficulty": "hard",
-    "notes": "\"If you\u2019d like to delete your account or data, please contact us at support@nordpass.com\"",
-    "email": "support@nordpass.com"
+    "notes": "To delete only NordPass, open Settings from your profile in the mobile app, choose Delete account and submit the request. Support will email you to finish. Deleting your entire Nord Account also affects other Nord services."
   },
   {
     "name": "NordVPN",
@@ -16566,6 +16568,15 @@
     "notes": "Go to your account settings and press 'Delete your account'."
   },
   {
+    "name": "NRI Dating",
+    "domains": [
+      "nri.dating"
+    ],
+    "url": "https://nri.dating/delete-account",
+    "difficulty": "easy",
+    "notes": "Sign in, open My Account (Me \u2b95 My Account in the iOS and Android apps), scroll to the bottom and choose 'Delete Account', then confirm. If you can't sign in, request deletion through the Contact Us page using your account's email address."
+  },
+  {
     "name": "NS (Nederlandse Spoorwegen)",
     "domains": [
       "ns.nl"
@@ -16624,15 +16635,6 @@
     "difficulty": "hard",
     "email": "shop@nudiejeans.com",
     "email_subject": "Terminate my membership"
-  },
-  {
-    "name": "Nulled",
-    "domains": [
-      "nulled.to"
-    ],
-    "url": "https://www.nulled.to/topic/1418075-delete-account/",
-    "difficulty": "impossible",
-    "notes": "They DO NOT delete accounts, just log out."
   },
   {
     "name": "Numista",
@@ -18016,6 +18018,15 @@
     "notes": "In the danger zone section at the bottom of the page, confirm your choice and click 'Delete my organization'."
   },
   {
+    "name": "Pharmacy2u",
+    "domains": [
+      "pharmacy2u.co.uk"
+    ],
+    "url": "https://www.pharmacy2u.co.uk/help-and-support/articles/my-account/how-do-i-close-my-pharmacy2u-account/69b7bfb8d35a877f3b6f36ff",
+    "difficulty": "hard",
+    "notes": "You must call 0113 265 0222, they are open Mon-Friday 9AM-5PM. Select options 1, 2, 1, put in your birthday DD-MM-YYYY, select option 3 and wait in the queue till it's your turn and ask for your account to be deleted. It can take between 30 minutes to 1 hour to get a support assistant"
+  },
+  {
     "name": "Philips Hue",
     "domains": [
       "meethue.com",
@@ -18200,16 +18211,6 @@
     "notes": "You must send an email to remove your account. This service \"may still retain certain information associated with your account\" for any of the reasons outlined in section 7 of their [privacy policy](https://www.discoveryeducation.com/privacy-policy/).",
     "email": "info@pivotinteractives.com",
     "email_subject": "Privacy Rights Request"
-  },
-  {
-    "name": "PivotalTracker",
-    "domains": [
-      "pivotaltracker.com"
-    ],
-    "url": "https://www.pivotaltracker.com",
-    "difficulty": "medium",
-    "notes": "You can delete your account using the website, but it is only fully deleted after e-mailing",
-    "email": "tracker@pivotal.io"
   },
   {
     "name": "Pix",
@@ -18564,6 +18565,15 @@
     "url": "https://www.points.com/pdccontent/salesforce/",
     "difficulty": "hard",
     "notes": "Must contact support through contact form or online chat."
+  },
+  {
+    "name": "PointsFly",
+    "domains": [
+      "pointsfly.ai"
+    ],
+    "url": "https://pointsfly.ai/delete-account",
+    "difficulty": "easy",
+    "notes": "Delete your account in the app under Settings \u2b95 Delete Account, or request deletion by email from the linked page. Deleting your account does not cancel a paid subscription, so cancel it in Google Play or Apple Subscriptions first."
   },
   {
     "name": "PokeMMO",
@@ -19022,6 +19032,15 @@
     "url": "https://account.prusa3d.com/extra-login/?next=/delete-account/",
     "difficulty": "easy",
     "notes": "Using the link, your account will be deleted in 3 days. If you want to cancel it, log-in before that period to cancel the deletion."
+  },
+  {
+    "name": "Psono",
+    "domains": [
+      "psono.com"
+    ],
+    "url": "https://doc.psono.com/user/other/delete-account.html",
+    "difficulty": "easy",
+    "notes": "Open Account, select the Delete Account tab, then confirm with your password. Data already shared with other people remains available to them."
   },
   {
     "name": "PTC (MathCad, Vuforia Chalk Community)",
@@ -19484,6 +19503,15 @@
     "notes": "On the linked page confirm your username and select 'Delete Account'."
   },
   {
+    "name": "ReadableResume",
+    "domains": [
+      "readableresume.com"
+    ],
+    "url": "https://readableresume.com/account",
+    "difficulty": "easy",
+    "notes": "Sign in, open \"Delete account\" at the bottom of the account page and type DELETE to confirm. Purchase records are kept for accounting."
+  },
+  {
     "name": "Readernaut",
     "domains": [
       "readernaut.com"
@@ -19592,6 +19620,14 @@
     "url": "https://www.recreation.gov/account/delete-account",
     "difficulty": "easy",
     "notes": "Login and go to the link to click the button to delete account. Confirm your password and you'll receive an e-mail with the deletion completion."
+  },
+  {
+    "name": "Recurbate",
+    "domains": [
+      "rec-ur-bate.com"
+    ],
+    "url": "https://rec-ur-bate.com/account/delete",
+    "difficulty": "easy"
   },
   {
     "name": "Red Hat",
@@ -19707,15 +19743,6 @@
     "url": "https://account.redirhub.com/user/profile#delete-account",
     "difficulty": "medium",
     "notes": "Open your profile and click 'Delete account'. Cancel any recurring subscription on your personal workspace first. If you own multiple workspaces, remove the additional ones before deleting your account. Confirm with your password if your account has one. Account deletion also deletes your owned workspaces and their resources. Billing records may be retained as required by law."
-  },
-  {
-    "name": "RedPen.io",
-    "domains": [
-      "redpen.io"
-    ],
-    "url": "https://redpen.io/account",
-    "difficulty": "hard",
-    "notes": "You would need to email the team by clicking feedback to have your account removed."
   },
   {
     "name": "RedShelf",
@@ -20939,15 +20966,6 @@
     "notes": "Go to the app and select Account Settings. Navigate to Account Information. Select 'Delete My Account'."
   },
   {
-    "name": "Shorte.st",
-    "domains": [
-      "shorte.st"
-    ],
-    "url": "https://shorte.st/profile/remove-account",
-    "difficulty": "medium",
-    "notes": "Log in to your account, access the account deletion link specified above, access the confirmation link received by email and select 'Remove Account'. Note: Your created links will remain working and you will not be able to use the same email for creating a new account. So remember to manually delete all your created links first."
-  },
-  {
     "name": "ShortsMonkey",
     "domains": [
       "shortsmonkey.com"
@@ -21051,6 +21069,16 @@
     ],
     "url": "https://signalrgb.com/account/delete-account/",
     "difficulty": "easy"
+  },
+  {
+    "name": "SignOps",
+    "domains": [
+      "signops.dev",
+      "app.signops.dev"
+    ],
+    "url": "https://app.signops.dev/delete-account",
+    "difficulty": "easy",
+    "notes": "Sign in, ask for a code by email, enter it and press 'Delete my account'. Organisations you are the only owner of are deleted with the account. Invoices are kept as tax records."
   },
   {
     "name": "Similarweb",
@@ -21390,6 +21418,15 @@
     "notes": "Click on your name at the top right of the website, which opens a dropdown. Then, click Settings and click the Delete Account button at the bottom of the page."
   },
   {
+    "name": "Smoothie King",
+    "domains": [
+      "smoothieking.com"
+    ],
+    "url": "https://smoothieking-privacy.my.onetrust.com/webform/2a11c1d9-6ae7-4066-8d54-7adc8fc20e82/71c6a715-30de-48fb-b752-02b8985c2e14",
+    "difficulty": "hard",
+    "notes": "You have to submit a request for account deletion."
+  },
+  {
     "name": "SMS-MAN",
     "domains": [
       "sms-man.com"
@@ -21470,6 +21507,15 @@
     "url": "https://app.snov.io/account#/security-settings",
     "difficulty": "easy",
     "notes": "Click \"Delete Account\" and follow the instructions"
+  },
+  {
+    "name": "Snyk",
+    "domains": [
+      "snyk.io"
+    ],
+    "url": "https://app.snyk.io/account",
+    "difficulty": "easy",
+    "notes": "Sign in with the login method for the account you want to delete, then delete it from your account settings. Assign another administrator to a shared organization first. Snyk deletes organizations where you were the last remaining user."
   },
   {
     "name": "Social Blade",
@@ -21751,15 +21797,6 @@
     "url": "https://support.spielerplus.de/hc/en-us/articles/4402733049105-How-can-I-delete-my-account",
     "difficulty": "easy",
     "notes": "Go to: Profile \u2b95 Edit Teams. Under \"Manage membership\", click on \"Delete \"{NAME}\" from \"{TEAM}\" irrevocably\". Repeat for every team."
-  },
-  {
-    "name": "Spieletipps",
-    "domains": [
-      "spieletipps.de"
-    ],
-    "url": "https://www.spieletipps.de/m/resign/",
-    "difficulty": "easy",
-    "notes": "Confirm password and click the delete button."
   },
   {
     "name": "SpigotMC",
@@ -22191,15 +22228,6 @@
     "notes": "Go to your account options and click on 'Mark Account for Deletion'."
   },
   {
-    "name": "Stocard",
-    "domains": [
-      "stocardapp.com"
-    ],
-    "url": "https://stocardapp.com/privacy",
-    "difficulty": "medium",
-    "notes": "From the app: Account \u2b95 Manage Account \u2b95 Delete account."
-  },
-  {
     "name": "Stock Informer",
     "domains": [
       "stockinformer.com"
@@ -22543,15 +22571,6 @@
     "notes": "You have to contact support in order to delete your account."
   },
   {
-    "name": "StumbleUpon",
-    "domains": [
-      "stumbleupon.com"
-    ],
-    "url": "https://www.stumbleupon.com/settings/delete-account",
-    "difficulty": "easy",
-    "notes": "You can reactivate within 14 days. After that the account is deleted."
-  },
-  {
     "name": "Subaru Maps",
     "domains": [
       "subaru-maps.com"
@@ -22824,6 +22843,14 @@
     "notes": "On your account information page, click on \"Supprimer mon compte\", confirm your email address and your password, and click on \"Supprimer mon compte\"."
   },
   {
+    "name": "Tableau",
+    "domains": [
+      "tableau.com"
+    ],
+    "url": "https://www.salesforce.com/company/legal/privacy/data-subject-request/?d=afx",
+    "difficulty": "hard"
+  },
+  {
     "name": "Tablondeanuncios.com",
     "domains": [
       "tablondeanuncios.com"
@@ -22877,9 +22904,9 @@
     "domains": [
       "tailscale.com"
     ],
-    "url": "https://tailscale.com/kb/1237/delete-tailnet",
-    "difficulty": "limited",
-    "notes": "Tailscale uses Single Sign-on with identity providers. As such, deleting the account can only be done through the identity provider itself. (apparently, accounts made with Passkeys cannot be deleted)"
+    "url": "https://tailscale.com/contact/support?type=accountdeletion",
+    "difficulty": "hard",
+    "notes": "Use the support form to request deletion of your Tailscale account. If you only want to leave a shared network, ask its administrator to remove you. Owners can delete an entire network from the admin console."
   },
   {
     "name": "The Takeout",
@@ -23735,16 +23762,6 @@
     "url": "https://www.topuniversities.com/user/account-details#accountSettings",
     "difficulty": "easy",
     "notes": "Click on 'Close Your Account' near the bottom of the page and follow the instructions."
-  },
-  {
-    "name": "Topcoder",
-    "domains": [
-      "topcoder.com"
-    ],
-    "url": "https://www.topcoder.com",
-    "difficulty": "impossible",
-    "notes": "You can't delete your account, but you can contact them via email to deactivate it.",
-    "email": "support@topcoder.com"
   },
   {
     "name": "Topface",
@@ -24618,6 +24635,15 @@
     "difficulty": "easy"
   },
   {
+    "name": "UpSkill Community",
+    "domains": [
+      "upskillcommunity.net"
+    ],
+    "url": "https://www.upskillcommunity.net/settings#your-data",
+    "difficulty": "easy",
+    "notes": "Go to Settings \u2b95 Your Data (GDPR), click 'Delete my account', and tick the confirmation box to proceed. Deletion is permanent and cannot be undone. Payment records required for tax and accounting may be retained in anonymized form. You can download a copy of your data first from the same page."
+  },
+  {
     "name": "Uptime Observer",
     "domains": [
       "uptimeobserver.com",
@@ -24817,15 +24843,6 @@
     "url": "https://veii.ai/data-deletion",
     "difficulty": "easy",
     "notes": "Sign in, open Settings and choose to delete your account. People who never signed up but appear in a workspace's prospecting data can use the removal form on the same page, without an account."
-  },
-  {
-    "name": "Velo Hero",
-    "domains": [
-      "velohero.com",
-      "app.velohero.com"
-    ],
-    "url": "https://app.velohero.com/settings/terminate",
-    "difficulty": "easy"
   },
   {
     "name": "Velo'v",
@@ -25167,11 +25184,11 @@
   {
     "name": "VK/\u0412\u041a\u043e\u043d\u0442\u0430\u043a\u0442\u0435",
     "domains": [
-      "vk.com"
+      "vk.ru"
     ],
-    "url": "https://vk.com/settings?act=deactivate",
+    "url": "https://vk.ru/settings?act=deactivate",
     "difficulty": "impossible",
-    "notes": "Though easy to deactivate, some of your data is never deleted"
+    "notes": "Though easy to deactivate, some of your data is never deleted to comply with Russian law."
   },
   {
     "name": "Voi",
@@ -25861,6 +25878,15 @@
     "difficulty": "hard",
     "notes": "Submit a request to delete your account using the contact form provided.",
     "email": "support@whizlabs.com"
+  },
+  {
+    "name": "Who Gives a Crap",
+    "domains": [
+      "whogivesacrap.org"
+    ],
+    "url": "https://who-gives-a-crap.privacy.saymine.io/Who_Gives_a_Crap",
+    "difficulty": "hard",
+    "notes": "Deletions have to be run by a human first. You'll be sent an email to confirm. Then another email stating that they've received the request."
   },
   {
     "name": "Whoisfreaks",
@@ -26871,15 +26897,6 @@
     "difficulty": "impossible"
   },
   {
-    "name": "Wilds.io",
-    "domains": [
-      "wilds.io"
-    ],
-    "url": "http://wilds.io",
-    "difficulty": "easy",
-    "notes": "Go to 'Settings and controls', then scroll to 'Delete my account'."
-  },
-  {
     "name": "Wilson epark",
     "domains": [
       "myaccount.epark.com.au"
@@ -27036,6 +27053,15 @@
     "url": "https://www.wizbii.com/account/privacy/deletion",
     "difficulty": "easy",
     "notes": "Click on 'Delete my account'"
+  },
+  {
+    "name": "Wizz Air",
+    "domains": [
+      "wizzair.com"
+    ],
+    "url": "https://www.wizzair.com/en-gb/information-and-services/compliments-and-complaints",
+    "difficulty": "easy",
+    "notes": "Log in and click the 'Delete Account' button at the bottom of the compliments and complaints page."
   },
   {
     "name": "WKV",
@@ -27789,6 +27815,15 @@
     ],
     "url": "https://accounts.zoho.com/u/h#setting/closeaccount",
     "difficulty": "easy"
+  },
+  {
+    "name": "Zola",
+    "domains": [
+      "zola.com"
+    ],
+    "url": "https://privacy.zola.com/",
+    "difficulty": "easy",
+    "notes": "Choose \"Erase your data\" and follow the prompts to verify your email address."
   },
   {
     "name": "ZombieLink",

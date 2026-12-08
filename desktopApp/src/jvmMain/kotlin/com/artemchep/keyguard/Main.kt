@@ -178,7 +178,7 @@ import com.artemchep.keyguard.ui.theme.LocalExpressive
 import com.artemchep.keyguard.ui.theme.combineAlpha
 import com.artemchep.keyguard.util.foundation.crypto.ensurePlatformCryptoReady
 import com.artemchep.keyguard.util.windowspasskeys.WindowsPasskeys
-import dev.nucleusframework.composenativetray.tray.api.Tray
+import dev.nucleusframework.tray.Tray
 import java.util.Locale
 import kotlin.system.exitProcess
 import kotlin.time.Duration.Companion.seconds

@@ -162,6 +162,12 @@
 # name, and WebRTC calls block, poll and close across threads. Keep its method
 # bodies as written, as for agent IPC above.
 -keep,allowshrinking,allowobfuscation class com.artemchep.keyguard.util.webrtc.** { *; }
+# The tray's native libraries look these callbacks up by JNI name and
+# signature, on the interface, so no bytecode calls them.
+-keep interface dev.nucleusframework.tray.internal.linux.LinuxNativeBridge$ClickCallback { <methods>; }
+-keep interface dev.nucleusframework.tray.internal.macos.MacNativeBridge$ThemeChangeCallback { <methods>; }
+-keepclassmembers class * implements dev.nucleusframework.tray.internal.linux.LinuxNativeBridge$ClickCallback { <methods>; }
+-keepclassmembers class * implements dev.nucleusframework.tray.internal.macos.MacNativeBridge$ThemeChangeCallback { <methods>; }
 
 # OkHttp supports optional TLS providers and GraalVM native-image integrations
 # that are not part of the Desktop application runtime.

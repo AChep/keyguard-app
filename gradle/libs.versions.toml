@@ -85,8 +85,8 @@ composeMaterialIconsExtended = "1.7.3"
 composeOpenIcons = "1.1.1"
 # https://github.com/coil-kt/coil
 coil3 = "3.6.3"
-# https://github.com/NucleusFramework/ComposeNativeTray
-composeNativeTray = "2.1.7"
+# https://github.com/NucleusFramework/Nucleus
+nucleusTray = "3.0.4"
 conscrypt = "2.6.1"
 crashlyticsPlugin = "3.0.8"
 dbusJava = "5.2.2"
@@ -359,7 +359,7 @@ ktor-ktor-client-websockets = { module = "io.ktor:ktor-client-websockets", versi
 ktor-ktor-serialization-kotlinx = { module = "io.ktor:ktor-serialization-kotlinx", version.ref = "ktor" }
 ksoup-html = { module = "com.mohamedrejeb.ksoup:ksoup-html", version.ref = "ksoup" }
 java-jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
-nucleusframework-composenativetray = { module = "dev.nucleusframework:composenativetray", version.ref = "composeNativeTray" }
+nucleusframework-tray = { module = "dev.nucleusframework:nucleus.tray", version.ref = "nucleusTray" }
 kdroidfilter-platformtools-darkmodedetector = { module = "io.github.kdroidfilter:platformtools.darkmodedetector", version.ref = "platformtools" }
 osipxd-security-crypto-datastore-preferences = { module = "io.github.osipxd:security-crypto-datastore-preferences", version.ref = "osipxdCryptoDatastore" }
 snipme-highlights = { module = "dev.snipme:highlights", version.ref = "highlights" }

@@ -44,7 +44,7 @@ kotlin {
                 implementation(libs.jetbrains.compose.material3)
                 implementation(libs.jetbrains.compose.material.icons.extended)
                 implementation(libs.jetbrains.compose.components.resources)
-                implementation(libs.nucleusframework.composenativetray)
+                implementation(libs.nucleusframework.tray)
                 implementation(libs.kotlin.stdlib)
                 implementation(project.dependencies.platform(libs.squareup.okhttp.bom))
                 implementation(libs.squareup.okhttp)

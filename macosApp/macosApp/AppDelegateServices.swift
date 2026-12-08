@@ -29,7 +29,7 @@ struct AppDelegateServices {
         return StartupPreferences(
             loaded: preferences?.loaded == true,
             startInBackground: preferences?.startInBackground ?? true,
-            closeToTray: preferences?.closeToTray ?? false)
+            closeToTray: preferences?.closeToTray ?? true)
     }
     var menuBarOnly: () -> Bool = { UserDefaults.standard.bool(forKey: DockIconMode.menuBarOnlyKey) }
     var applyDockMode: (Bool) -> Void = { DockIconMode.apply(menuBarOnly: $0) }

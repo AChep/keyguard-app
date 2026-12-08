@@ -14,8 +14,8 @@ queries as [Search](/docs/search/).
 
 ### Before you begin
 
-Keyguard must be running. To keep it running after you close its window, turn
-on [Close to system tray](/docs/behavior/#close-to-system-tray).
+Keyguard must be running. Closing its window keeps it running while
+[Close to system tray](/docs/behavior/#close-to-system-tray) is on.
 
 ## Open Quick search
 

@@ -540,7 +540,7 @@ class SettingsRepositoryImpl(
         store.getBoolean(KEY_START_IN_BACKGROUND, true)
 
     private val closeToTrayPref =
-        store.getBoolean(KEY_CLOSE_TO_TRAY, false)
+        store.getBoolean(KEY_CLOSE_TO_TRAY, true)
 
     private val minimizeOnCopyPref =
         store.getBoolean(KEY_MINIMIZE_ON_COPY, false)

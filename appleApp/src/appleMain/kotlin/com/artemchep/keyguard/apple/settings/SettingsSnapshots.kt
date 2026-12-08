@@ -111,7 +111,7 @@ data class AppearanceSettingsSnapshot(
     val useExternalBrowser: Boolean = false,
     val keepScreenOn: Boolean = false,
     val minimizeOnCopy: Boolean = false,
-    val closeToTray: Boolean = false,
+    val closeToTray: Boolean = true,
     val websiteIcons: Boolean = false,
     val gravatar: Boolean = false,
     val twoPanelPortrait: Boolean = false,
@@ -144,7 +144,7 @@ data class AppPreferencesSnapshot(
     /** True when navigation tab/rail labels should be shown. */
     val navLabel: Boolean = true,
     /** True when closing the last window keeps the app running in the menu bar; false quits the app. */
-    val closeToTray: Boolean = false,
+    val closeToTray: Boolean = true,
     /** Starts login launches without constructing the main window. */
     val startInBackground: Boolean = true,
     /** Keeps supported iOS detail views awake while foreground and unlocked. */

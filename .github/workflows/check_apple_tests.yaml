@@ -129,7 +129,7 @@ jobs:
         run: bash xcode/scripts/prepare-sqlcipher-tests.sh
       - name: Build Apple billing and license tests
         run: >-
-          ./gradlew --max-workers=1 :appleApp:macosArm64Test :appleApp:assembleKeyguardSharedDebugXCFramework
+          ./gradlew :appleApp:macosArm64Test :appleApp:assembleKeyguardSharedDebugXCFramework
           -PsqlCipherXcframeworkDir="$PWD/build/sqlcipher-tests/SQLCipher.xcframework"
           :common:macosArm64SqlCipherTest
           :util:s3:macosArm64Test

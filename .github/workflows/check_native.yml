@@ -666,7 +666,7 @@ jobs:
       - name: "Run macOS native consumer regressions"
         if: matrix.platform == 'macos' && matrix.arch == 'aarch64' && (needs.changes.outputs.apple == 'true' || needs.changes.outputs.apple_regressions == 'true')
         run: >-
-          python3 scripts/run_mtls_tests.py -- ./gradlew --continue --max-workers=1
+          python3 scripts/run_mtls_tests.py -- ./gradlew --continue
           -Pkeyguard.nativeCargo.cargoOffline=true
           :util:agent-ipc:macosArm64Test
           :util:crypto:macosArm64Test
@@ -688,7 +688,7 @@ jobs:
       - name: "Link native consumers for device and simulator"
         if: matrix.platform == 'macos' && matrix.arch == 'aarch64' && needs.changes.outputs.apple == 'true'
         run: >-
-          ./gradlew --max-workers=1
+          ./gradlew
           -Pkeyguard.nativeCargo.cargoOffline=true
           :appleApp:linkDebugTestIosArm64
           :appleApp:linkDebugTestIosSimulatorArm64
@@ -792,7 +792,7 @@ jobs:
       - name: "Run iOS native smoke on full manual checks"
         if: github.event_name == 'workflow_dispatch' && inputs.coverage == 'full' && matrix.platform == 'macos' && matrix.arch == 'aarch64'
         run: >-
-          ./gradlew --max-workers=1
+          ./gradlew
           -Pkeyguard.nativeCargo.cargoOffline=true
           :appleApp:iosSimulatorArm64Test
       - name: "Verify final Apple consumers and C archives"

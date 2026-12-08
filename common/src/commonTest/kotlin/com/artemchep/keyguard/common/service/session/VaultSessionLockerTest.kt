@@ -5,6 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
@@ -82,6 +83,29 @@ class VaultSessionLockerTest {
         assertEquals(emptyList(), locks)
 
         foreground.cancelAndJoin()
+        runCurrent()
+        advanceTimeBy(1000)
+        runCurrent()
+        assertEquals(listOf(LockReason.TIMEOUT), locks)
+    }
+
+    @Test
+    fun `a system prompt keeps the vault alive under immediate locking until it returns`() = runTest {
+        val locks = mutableListOf<LockReason>()
+        val locker = locker(locks, Duration.ZERO)
+        val prompt = CompletableDeferred<Unit>()
+        val window = backgroundScope.launch { locker.keepAlive() }
+        val promptJob = backgroundScope.launch { locker.keepAliveWhile { prompt.await() } }
+        runCurrent()
+        // The prompt takes the focus and pauses the window.
+        window.cancelAndJoin()
+        runCurrent()
+        advanceTimeBy(10.seconds)
+        runCurrent()
+        assertEquals(emptyList(), locks)
+
+        prompt.complete(Unit)
+        promptJob.join()
         runCurrent()
         advanceTimeBy(1000)
         runCurrent()

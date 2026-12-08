@@ -13,10 +13,7 @@ import com.artemchep.keyguard.common.usecase.GetVaultSession
 import com.artemchep.keyguard.feature.localization.TextHolder
 import kotlin.time.Clock
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -212,22 +209,7 @@ class BackupRunService(
     private suspend fun <T> runWithSessionKeepAlive(
         keepSessionAlive: Boolean,
         block: suspend () -> T,
-    ): T {
-        if (!keepSessionAlive) {
-            return block()
-        }
-
-        return coroutineScope {
-            val keepAliveJob = launch {
-                vaultSessionLocker.keepAlive()
-            }
-            try {
-                block()
-            } finally {
-                keepAliveJob.cancelAndJoin()
-            }
-        }
-    }
+    ): T = if (keepSessionAlive) vaultSessionLocker.keepAliveWhile(block) else block()
 
     private suspend fun SessionPolicy.getSession(): MasterSession.Key? = when (this) {
         SessionPolicy.AnyUnlocked -> getVaultSession()

@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import com.artemchep.keyguard.common.service.session.VaultSessionLocker
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.Platform
 import com.artemchep.keyguard.platform.requireSecurityKeyAccess
@@ -30,6 +31,7 @@ import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.CollectedEffect
 import com.artemchep.keyguard.ui.LocalWindowSystemPrompts
 import com.artemchep.keyguard.ui.PasswordKeyboardHint
+import com.artemchep.keyguard.ui.track
 import com.artemchep.keyguard.ui.focus.focusOnDialogOpen
 import com.artemchep.keyguard.util.fido2.Fido2Exception
 import com.artemchep.keyguard.util.fido2.Fido2Failure
@@ -37,11 +39,13 @@ import com.artemchep.keyguard.util.fido2.NativeFido2Client
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
 @Composable
 actual fun Fido2PromptEffect(flow: Flow<Fido2Prompt>) {
     var pending by remember { mutableStateOf<Fido2Prompt?>(null) }
     val systemPrompts = LocalWindowSystemPrompts.current
+    val sessionLocker = koinInject<VaultSessionLocker>()
     CollectedEffect(flow) { prompt ->
         pending?.cancel()
         pending = prompt
@@ -55,7 +59,7 @@ actual fun Fido2PromptEffect(flow: Flow<Fido2Prompt>) {
         // focus of the window; other platforms talk to the key directly,
         // so losing focus there means the user has left.
         if (CurrentPlatform is Platform.Desktop.Windows) {
-            systemPrompts.track { client.execute(prompt.operation, pin) }
+            systemPrompts.track(sessionLocker) { client.execute(prompt.operation, pin) }
         } else {
             client.execute(prompt.operation, pin)
         }

@@ -138,15 +138,10 @@ open class ExportManagerBase(
         // so cancellation completes progress and removes the registered entry.
         sharedScope.launch(start = CoroutineStart.UNDISPATCHED) {
             try {
-                coroutineScope {
-                    val keepAlive = launch { vaultSessionLocker.keepAlive() }
-                    try {
-                        channelFlow {
-                            send(invoke(filter, password, exportAttachments, format))
-                        }.collect { progress.value = it }
-                    } finally {
-                        keepAlive.cancel()
-                    }
+                vaultSessionLocker.keepAliveWhile {
+                    channelFlow {
+                        send(invoke(filter, password, exportAttachments, format))
+                    }.collect { progress.value = it }
                 }
             } catch (e: Throwable) {
                 progress.value = DownloadProgress.Complete(e.left())

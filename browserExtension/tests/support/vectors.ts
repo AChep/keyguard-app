@@ -18,14 +18,18 @@ export interface KeyguardVector {
   resp_static_public: string;
   handshake_hash: string;
   messages: VectorMessage[];
-  pairing: {
-    extension_nonce: string;
-    commit: string;
-    app_nonce: string;
-    sas_info: string;
-    sas_okm: string;
-    code: string;
-  };
+  pairing: CodeVector;
+  /** The confirmation of a new run, with the nonces and the handshake of [pairing]. */
+  authorization: CodeVector;
+}
+
+export interface CodeVector {
+  extension_nonce: string;
+  commit: string;
+  app_nonce: string;
+  sas_info: string;
+  sas_okm: string;
+  code: string;
 }
 
 /** A handshake of a WebSocket origin, with the keys of {@link KeyguardVector}. */

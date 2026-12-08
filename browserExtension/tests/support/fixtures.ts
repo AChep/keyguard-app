@@ -1,8 +1,6 @@
-// protocol/fixtures/, the golden messages that the app's tests check as well:
-// `<type>.json` holds a request and its response, `events.json` the events and
-// `errors.json` the error responses. protocol/compatibility/ freezes them per
-// protocol version.
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+// The extension can support a newer protocol than the desktop app in this checkout.
+// Use the versioned compatibility snapshots for its wire messages.
+import { existsSync, readFileSync } from "node:fs";
 import type { JsonObject } from "../../src/lib/protocol/framing";
 import { PROTOCOL_VERSIONS } from "../../src/lib/protocol/messages";
 
@@ -18,24 +16,7 @@ export interface Corpus {
   errors: JsonObject[];
 }
 
-const directory = new URL("../../protocol/fixtures/", import.meta.url);
-const read = (file: string): unknown => JSON.parse(readFileSync(new URL(file, directory), "utf8"));
-
-export const EVENTS_FILE = "events.json";
-export const ERRORS_FILE = "errors.json";
-
-/** The names of the fixture files. */
-export const fixtureFiles: string[] = readdirSync(directory).sort();
-
-/** The request and response of each request type. */
-export const exchanges: Record<string, Exchange> = Object.fromEntries(
-  fixtureFiles
-    .filter((file) => file !== EVENTS_FILE && file !== ERRORS_FILE)
-    .map((file) => [file.replace(/\.json$/, ""), read(file) as Exchange]),
-);
-
-export const events = read(EVENTS_FILE) as JsonObject[];
-export const errors = read(ERRORS_FILE) as JsonObject[];
+export const { exchanges, events, errors } = frozen(PROTOCOL_VERSIONS.max);
 
 /** The protocol versions the extension speaks, PROTOCOL_VERSIONS.min to max. */
 export const supportedVersions: number[] = Array.from(
@@ -45,11 +26,11 @@ export const supportedVersions: number[] = Array.from(
 
 /** The frozen messages of protocol [version]. */
 export function frozen(version: number): Corpus {
-  const file = `../compatibility/v${version}.json`;
-  if (!existsSync(new URL(file, directory))) {
+  const file = new URL(`../../protocol/compatibility/v${version}.json`, import.meta.url);
+  if (!existsSync(file)) {
     throw new Error(`No compatibility snapshot of protocol v${version}: add protocol/compatibility/v${version}.json`);
   }
-  return read(file) as Corpus;
+  return JSON.parse(readFileSync(file, "utf8")) as Corpus;
 }
 
 /** A copy of the fields of the request of [type], as the extension passes them: without `id` and `type`. */

@@ -21,6 +21,7 @@ const TITLES: Record<ExtensionStatus["kind"], I18nKey> = {
   wasm_unavailable: "browser_extension_wasm_unavailable_title",
   protocol_error: "browser_extension_error_disconnected",
   not_paired: "browser_extension_not_paired_title",
+  unconfirmed: "browser_extension_unconfirmed_title",
   pinned_key_mismatch: "browser_extension_key_mismatch_title",
   locked: "autofill_unlock_keyguard",
   unlocked: "browser_extension_name",
@@ -49,6 +50,7 @@ const ICONS: Record<ExtensionStatus["kind"], ToolbarIcon | null> = {
   wasm_unavailable: "problem",
   protocol_error: "problem",
   not_paired: "not_paired",
+  unconfirmed: "not_paired",
   pinned_key_mismatch: "security",
   locked: "locked",
   unlocked: "ready",
@@ -86,6 +88,7 @@ const ERRORS: Partial<Record<CallError, I18nKey>> = {
   busy: "browser_extension_error_busy",
   disconnected: "browser_extension_error_disconnected",
   pairing_mismatch: "browser_extension_error_pairing_mismatch",
+  unauthorized: "browser_extension_error_unauthorized",
   unsupported_page: "browser_extension_page_unsupported_text",
 };
 

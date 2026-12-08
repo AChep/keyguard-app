@@ -1,6 +1,6 @@
 // A stand-in for the Keyguard app's side of the protocol: a Noise XX responder
 // through the same Wasm, with the pairing code derived independently with
-// node:crypto, that answers with the shapes of protocol/fixtures/. Plus a fake
+// node:crypto, that answers with the shapes in the protocol snapshots. Plus a fake
 // native messaging port and host, and their WebSocket twins.
 import nodeCrypto from "node:crypto";
 import type { NativeCryptoNoise, NoiseHandshake, NoiseKeyPair, NoiseTransport } from "../../src/lib/crypto/noise";
@@ -27,6 +27,10 @@ export interface FakeAppOptions {
   keys?: NoiseKeyPair;
   /** Hex of the extension keys the app paired with. */
   pairedKeys?: Set<string>;
+  /** The run token of each paired extension key, by its hex; the app keeps them until it restarts. */
+  runTokens?: Map<string, string>;
+  /** The protocol versions the app speaks. Default: the version of the `hello` fixture only. */
+  versions?: { min: number; max: number };
   vault?: VaultState;
   /** The optional features the app supports; it agrees to those the extension offers. Default: all. */
   capabilities?: string[];
@@ -46,10 +50,12 @@ export function nodePairingCode(input: {
   keys: [Uint8Array, Uint8Array];
   appNonce: Uint8Array;
   extensionNonce: Uint8Array;
+  /** The confirmation of a new run, with its own domain. */
+  authorize?: boolean;
 }): string {
   const [first, second] = [...input.keys].sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)));
   const info = Buffer.concat([
-    Buffer.from("keyguard-browser-sas/v1"),
+    Buffer.from(input.authorize === true ? "keyguard-browser-authorize-sas/v1" : "keyguard-browser-sas/v1"),
     first!,
     second!,
     input.appNonce,
@@ -63,11 +69,18 @@ export class FakeApp {
   readonly keys: NoiseKeyPair;
   readonly requests: JsonObject[] = [];
   readonly pairedKeys: Set<string>;
+  readonly runTokens: Map<string, string>;
   vault: VaultState;
   extensionKey: Uint8Array | null = null;
   handshakeHash: Uint8Array | null = null;
   paired = false;
+  /** Whether the session holds the current run token of its key, from version 2 on. */
+  authorized = false;
+  /** The protocol version `hello` agreed on. */
+  version: number | null = null;
   pairingCode: string | null = null;
+  /** The code of the last confirmation of a new run. */
+  authorizationCode: string | null = null;
   closed = false;
   /** The targets of `cancel` requests, in order; `cancel` itself isn't in [requests]. */
   readonly cancels: number[] = [];
@@ -78,7 +91,8 @@ export class FakeApp {
   private handshake: NoiseHandshake | null = null;
   private transport: NoiseTransport | null = null;
   private readonly reassembler = new Reassembler();
-  private pairing: { commit: Uint8Array; appNonce: Uint8Array } | null = null;
+  private pairing: PendingCode | null = null;
+  private authorization: PendingCode | null = null;
 
   constructor(
     private readonly options: FakeAppOptions,
@@ -86,6 +100,8 @@ export class FakeApp {
   ) {
     this.keys = options.keys ?? options.noise.generateKeyPair();
     this.pairedKeys = options.pairedKeys ?? new Set();
+    // The sessions that share the paired keys share their run tokens too, as one app.
+    this.runTokens = options.runTokens ?? runTokensOf(this.pairedKeys);
     this.vault = options.vault ?? "locked";
   }
 
@@ -173,8 +189,15 @@ export class FakeApp {
   private defaultReply(request: JsonObject): Reply {
     const type = request.type as string;
     if (type === "hello") {
+      const versions = this.options.versions ?? {
+        min: responseFields("hello").protocol as number,
+        max: responseFields("hello").protocol as number,
+      };
+      const version = Math.min(request.protocol as number, versions.max);
+      if (version < versions.min) return { error: "not_supported" };
+      this.version = version;
       return {
-        protocol: responseFields("hello").protocol,
+        protocol: version,
         capabilities: ((request.capabilities as string[] | undefined) ?? []).filter((it) =>
           (this.options.capabilities ?? ["passkeys", "save"]).includes(it),
         ),
@@ -186,9 +209,20 @@ export class FakeApp {
       if (this.paired) return { error: "invalid_request" };
       // Pairing needs an unlocked vault (protocol §8).
       if (this.vault === "locked") return { error: "vault_locked" };
-      return type === "pair_commit" ? this.pairCommit(request) : this.pairReveal(request);
+      return type === "pair_commit" ? this.receiveCommit(request, "pairing") : this.pairReveal(request);
     }
     if (!this.paired) return { error: "unpaired" };
+    if (type === "authorize_commit" || type === "authorize_reveal" || type === "authorize") {
+      if (this.authorized) return { error: "invalid_request" };
+      if (type === "authorize") {
+        const current = this.runTokens.get(toHex(this.extensionKey!));
+        if (current === undefined || current !== request.token) return { error: "unauthorized" };
+        this.authorized = true;
+        return { vault: this.vault };
+      }
+      return type === "authorize_commit" ? this.receiveCommit(request, "authorization") : this.authorizeReveal(request);
+    }
+    if ((this.version ?? 1) >= 2 && !this.authorized) return { error: "unauthorized" };
     if (type === "unlock") {
       this.vault = "unlocked";
       return { vault: this.vault };
@@ -201,38 +235,84 @@ export class FakeApp {
     return fields;
   }
 
-  private pairCommit(request: JsonObject): Reply {
+  private receiveCommit(request: JsonObject, purpose: PendingPurpose): Reply {
     const commit = fromBase64(request.commit as string);
     if (commit?.length !== 32) return { error: "invalid_request" };
     const appNonce = new Uint8Array(nodeCrypto.randomBytes(32));
-    this.pairing = { commit, appNonce };
+    this[purpose] = { commit, appNonce };
     return { nonce: toBase64(appNonce) };
   }
 
   private pairReveal(request: JsonObject): Reply {
-    const pairing = this.pairing;
-    const extensionNonce = fromBase64(request.nonce as string);
-    if (pairing === null || extensionNonce === null) return { error: "invalid_request" };
-    this.pairing = null;
-    const expected = nodeCrypto
-      .createHash("sha256")
-      .update(Buffer.concat([Buffer.from("keyguard-browser-commit/v1\n"), extensionNonce]))
-      .digest();
-    if (!nodeCrypto.timingSafeEqual(expected, commitBuffer(pairing.commit))) return { error: "security" };
-    this.pairingCode = nodePairingCode({
-      handshakeHash: this.handshakeHash!,
-      keys: [this.keys.publicKey, this.extensionKey!],
-      appNonce: pairing.appNonce,
-      extensionNonce,
-    });
+    const code = this.revealCode(request, "pairing");
+    if (typeof code !== "string") return code;
+    this.pairingCode = code;
     this.paired = true;
     this.pairedKeys.add(toHex(this.extensionKey!));
-    return { vault: this.vault };
+    if ((this.version ?? 1) < 2) return { vault: this.vault };
+    return { vault: this.vault, token: this.mintRunToken() };
+  }
+
+  /** Ends the run token of this session's key, as a restart of the app does. */
+  forgetRunToken(): void {
+    this.runTokens.delete(toHex(this.extensionKey!));
+  }
+
+  private authorizeReveal(request: JsonObject): Reply {
+    const code = this.revealCode(request, "authorization");
+    if (typeof code !== "string") return code;
+    this.authorizationCode = code;
+    return { vault: this.vault, token: this.mintRunToken() };
+  }
+
+  /** Checks a reveal against its pending commitment and derives the code for that purpose. */
+  private revealCode(request: JsonObject, purpose: PendingPurpose): string | Reply {
+    const pending = this[purpose];
+    const extensionNonce = fromBase64(request.nonce as string);
+    if (pending === null || extensionNonce === null) return { error: "invalid_request" };
+    this[purpose] = null;
+    const authorize = purpose === "authorization";
+    const domain = authorize ? "keyguard-browser-authorize-commit/v1\n" : "keyguard-browser-commit/v1\n";
+    const expected = nodeCrypto
+      .createHash("sha256")
+      .update(Buffer.concat([Buffer.from(domain), extensionNonce]))
+      .digest();
+    if (!nodeCrypto.timingSafeEqual(expected, pending.commit)) return { error: "security" };
+    return nodePairingCode({
+      handshakeHash: this.handshakeHash!,
+      keys: [this.keys.publicKey, this.extensionKey!],
+      appNonce: pending.appNonce,
+      extensionNonce,
+      authorize,
+    });
+  }
+
+  /** A new run token of this session's key, which replaces its earlier one. */
+  private mintRunToken(): string {
+    const token = toBase64(new Uint8Array(nodeCrypto.randomBytes(32)));
+    this.runTokens.set(toHex(this.extensionKey!), token);
+    this.authorized = true;
+    return token;
   }
 }
 
-function commitBuffer(commit: Uint8Array): Buffer {
-  return Buffer.from(commit);
+const runTokensByPairings = new WeakMap<Set<string>, Map<string, string>>();
+
+function runTokensOf(pairedKeys: Set<string>): Map<string, string> {
+  let tokens = runTokensByPairings.get(pairedKeys);
+  if (tokens === undefined) {
+    tokens = new Map();
+    runTokensByPairings.set(pairedKeys, tokens);
+  }
+  return tokens;
+}
+
+type PendingPurpose = "pairing" | "authorization";
+
+/** The extension's commitment and the app's nonce for the exchange. */
+interface PendingCode {
+  commit: Uint8Array;
+  appNonce: Uint8Array;
 }
 
 /**

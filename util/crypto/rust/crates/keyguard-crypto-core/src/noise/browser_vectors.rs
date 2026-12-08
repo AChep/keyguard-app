@@ -88,6 +88,10 @@ mod profile {
     /// Followed by the sorted static keys, the app's nonce and the
     /// extension's nonce.
     pub(super) const SAS_INFO: &str = "keyguard-browser-sas/v1";
+    /// The domains of the confirmation of a new run of a paired browser,
+    /// used as [`COMMIT_DOMAIN`] and [`SAS_INFO`] are.
+    pub(super) const AUTHORIZE_COMMIT_DOMAIN: &str = "keyguard-browser-authorize-commit/v1\n";
+    pub(super) const AUTHORIZE_SAS_INFO: &str = "keyguard-browser-authorize-sas/v1";
     pub(super) const SAS_BYTES: u32 = 4;
     pub(super) const SAS_MODULUS: u32 = 1_000_000;
     /// The flags byte of a message that fits one fragment.
@@ -265,6 +269,9 @@ struct KeyguardVector {
     handshake_hash: String,
     messages: Vec<KeyguardMessage>,
     pairing: Pairing,
+    /// The code of the confirmation of a new run, with the nonces and the
+    /// handshake of [`KeyguardVector::pairing`].
+    authorization: Pairing,
 }
 
 /// A handshake of a WebSocket origin, with the keys of [`KeyguardVector`].
@@ -450,28 +457,22 @@ fn keyguard_vector() -> KeyguardVector {
         &messages,
     );
 
-    let (first, second) = if init_public <= resp_public {
-        (init_public, resp_public)
-    } else {
-        (resp_public, init_public)
+    let code_of = |commit_domain: &str, info_domain: &str| {
+        code_vector(
+            commit_domain,
+            info_domain,
+            &transcript.handshake_hash,
+            (&init_public, &resp_public),
+            &app_nonce,
+            &extension_nonce,
+        )
     };
-    let sas_info = [
-        profile::SAS_INFO.as_bytes(),
-        &first,
-        &second,
-        &app_nonce,
-        &extension_nonce,
-    ]
-    .concat();
-    let sas_okm = primitives::hkdf_sha256(
-        Vec::new(),
-        Some(transcript.handshake_hash.clone()),
-        Some(sas_info.clone()),
-        profile::SAS_BYTES,
-    )
-    .expect("pairing code");
-    let code =
-        u32::from_be_bytes(sas_okm.as_slice().try_into().expect("4 bytes")) % profile::SAS_MODULUS;
+    let pairing = code_of(profile::COMMIT_DOMAIN, profile::SAS_INFO);
+    let authorization = code_of(
+        profile::AUTHORIZE_COMMIT_DOMAIN,
+        profile::AUTHORIZE_SAS_INFO,
+    );
+    assert_eq!(pairing.commit, to_hex(commit.as_ref()));
 
     let mut texts = texts.into_iter();
     let messages = transcript
@@ -498,14 +499,54 @@ fn keyguard_vector() -> KeyguardVector {
         resp_ephemeral: to_hex(&resp_ephemeral),
         handshake_hash: to_hex(&transcript.handshake_hash),
         messages,
-        pairing: Pairing {
-            extension_nonce: to_hex(&extension_nonce),
-            commit: to_hex(commit.as_ref()),
-            app_nonce: to_hex(&app_nonce),
-            sas_info: to_hex(&sas_info),
-            sas_okm: to_hex(&sas_okm),
-            code: format!("{code:06}"),
-        },
+        pairing,
+        authorization,
+    }
+}
+
+/// The commitment and the code of [`profile`]'s pairing derivation, with
+/// the domains [`commit_domain`] and [`info_domain`].
+fn code_vector(
+    commit_domain: &str,
+    info_domain: &str,
+    handshake_hash: &[u8],
+    (init_public, resp_public): (&[u8; KEY_BYTES], &[u8; KEY_BYTES]),
+    app_nonce: &[u8],
+    extension_nonce: &[u8],
+) -> Pairing {
+    let commit = digest(
+        &SHA256,
+        &[commit_domain.as_bytes(), extension_nonce].concat(),
+    );
+    let (first, second) = if init_public <= resp_public {
+        (init_public, resp_public)
+    } else {
+        (resp_public, init_public)
+    };
+    let sas_info = [
+        info_domain.as_bytes(),
+        first,
+        second,
+        app_nonce,
+        extension_nonce,
+    ]
+    .concat();
+    let sas_okm = primitives::hkdf_sha256(
+        Vec::new(),
+        Some(handshake_hash.to_vec()),
+        Some(sas_info.clone()),
+        profile::SAS_BYTES,
+    )
+    .expect("pairing code");
+    let code =
+        u32::from_be_bytes(sas_okm.as_slice().try_into().expect("4 bytes")) % profile::SAS_MODULUS;
+    Pairing {
+        extension_nonce: to_hex(extension_nonce),
+        commit: to_hex(commit.as_ref()),
+        app_nonce: to_hex(app_nonce),
+        sas_info: to_hex(&sas_info),
+        sas_okm: to_hex(&sas_okm),
+        code: format!("{code:06}"),
     }
 }
 

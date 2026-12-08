@@ -34,6 +34,7 @@ import { hasSiteAccess, WEB_PAGES } from "../src/lib/options/siteAccess";
 import { OPTIONS_KEY, OptionsStore, parseOptions, transportOf } from "../src/lib/options/store";
 import type { ContentCommand } from "../src/lib/page/messages";
 import { isCancelled } from "../src/lib/protocol/session";
+import type { SessionArea } from "../src/lib/pairing/runToken";
 import { IndexedDbArea } from "../src/lib/storage/indexedDb";
 import type { WebSocketLike } from "../src/lib/transport/webSocket";
 import { statusTitle, toolbarIcon } from "../src/lib/ui/statusText";
@@ -192,6 +193,8 @@ export default defineBackground(() => {
     webSocketOnly: SAFARI,
     // Content scripts can read `storage.local`, but not the extension origin's IndexedDB.
     storage: new IndexedDbArea(indexedDB),
+    // The run token lives as long as this run of the browser (protocol §8).
+    sessionStorage: runTokenArea(),
     // Native messaging: what the browser passes to the host. WebSocket: the
     // upgrade's `Origin`, as the browser sends it, or Safari's constant (protocol §2).
     origin: (transport) => prologueOrigin(transport, browser.runtime, self.location.origin, SAFARI),
@@ -419,3 +422,21 @@ export default defineBackground(() => {
     .then(transportOf, () => "native" as const)
     .then((transport) => controller.start(transport));
 });
+
+/**
+ * `storage.session`, which the browser clears when it quits, restricted to
+ * the extension's own pages: content scripts never read the run token.
+ * Chromium and Safari restrict it so by default, and Firefox exposes it to
+ * no content script; the call makes sure. `null` where the browser has none.
+ */
+async function runTokenArea(): Promise<SessionArea | null> {
+  const area = (browser.storage as { session?: typeof browser.storage.session }).session;
+  if (area === undefined) return null;
+  try {
+    await area.setAccessLevel?.({ accessLevel: "TRUSTED_CONTEXTS" });
+  } catch {
+    // If the browser offers access control but refuses it, use background memory.
+    return null;
+  }
+  return area;
+}

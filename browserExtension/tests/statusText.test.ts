@@ -62,6 +62,7 @@ const ICONS: { [K in ExtensionStatus["kind"]]: [Extract<ExtensionStatus, { kind:
   wasm_unavailable: [{ kind: "wasm_unavailable" }, "problem"],
   protocol_error: [{ kind: "protocol_error" }, "problem"],
   not_paired: [{ kind: "not_paired", pairing: { phase: "idle" }, webSocket: false }, "not_paired"],
+  unconfirmed: [{ kind: "unconfirmed", confirmation: { phase: "idle" } }, "not_paired"],
   pinned_key_mismatch: [{ kind: "pinned_key_mismatch" }, "security"],
   locked: [{ kind: "locked", unlocking: false }, "locked"],
   unlocked: [{ kind: "unlocked" }, "ready"],

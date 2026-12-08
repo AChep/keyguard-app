@@ -48,6 +48,7 @@
 
   const RETRY = { label: "retry", method: "retry", icon: "refresh" } as const;
   const PAIR = { label: "browser_extension_pair_button", method: "pair", icon: "link" } as const;
+  const CONFIRM = { label: "browser_extension_confirm_button", method: "confirm", icon: "check" } as const;
 
   function content(status: ExtensionStatus): Content {
     switch (status.kind) {
@@ -98,6 +99,16 @@
             return { text: pairText, action: PAIR };
         }
       }
+      case "unconfirmed":
+        // Asked in the app only once the user starts it here (protocol §8).
+        switch (status.confirmation.phase) {
+          case "starting":
+            return { progress: true };
+          case "confirm":
+            return { text: "browser_extension_confirm_code_text" };
+          default:
+            return { text: "browser_extension_unconfirmed_text", action: CONFIRM };
+        }
       case "pinned_key_mismatch":
         return {
           text: "browser_extension_key_mismatch_text",
@@ -117,14 +128,19 @@
   }
 
   const view = $derived(content(status));
-  const code = $derived(
-    status.kind === "not_paired" && status.pairing.phase === "confirm" ? status.pairing.code : null,
+  /** The code comparison of a pairing, or of the confirmation of a new run. */
+  const codeProgress = $derived(
+    status.kind === "not_paired" ? status.pairing : status.kind === "unconfirmed" ? status.confirmation : null,
   );
+  const code = $derived(codeProgress?.phase === "confirm" ? codeProgress.code : null);
   const title = $derived(code !== null ? t("browser_extension_pairing_code_title") : statusTitle(status));
   // An error the background keeps in the status, or one of the last call.
   const shownError = $derived.by(() => {
-    if (status.kind === "not_paired" && status.pairing.phase === "failed") {
-      return status.pairing.error === "vault_locked" ? null : errorText(status.pairing.error);
+    if (codeProgress?.phase === "failed") {
+      // A locked vault has its own text, see [content].
+      return status.kind === "not_paired" && codeProgress.error === "vault_locked"
+        ? null
+        : errorText(codeProgress.error);
     }
     if (status.kind === "locked" && status.error !== undefined) return errorText(status.error);
     return error?.revision === statusRevision ? error.text : null;

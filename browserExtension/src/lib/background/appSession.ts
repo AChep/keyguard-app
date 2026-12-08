@@ -5,7 +5,7 @@ import type { VaultState } from "../protocol/messages";
 import type { Handshake, ProtocolSession } from "../protocol/session";
 import type { Pairing } from "../pairing/store";
 import type { TransportKind } from "../transport/transport";
-import type { ExtensionStatus, PairingProgress } from "./api";
+import type { ConfirmationProgress, ExtensionStatus, PairingProgress } from "./api";
 
 export interface ActiveSession {
   /** Counts sessions: handles die with theirs. */
@@ -18,6 +18,12 @@ export interface ActiveSession {
   handshake: Handshake | null;
   /** Whether the app knows this extension's key, after `hello` or pairing. */
   paired: boolean;
+  /**
+   * Identity of the current authorization. An unanswered request keeps the identity
+   * it started with, so an old error cannot clear a newer grant. The run token
+   * (protocol §8) grants access in v2. Pairing grants access in v1.
+   */
+  authorization: symbol | null;
   /** The protocol version the app answered `hello` with; `null` before. */
   version: number | null;
   /** The offered capabilities the app agreed to in `hello`. */
@@ -37,6 +43,11 @@ export interface ActiveSession {
 
 export function vaultStatus(vault: VaultState): ExtensionStatus {
   return vault === "unlocked" ? { kind: "unlocked" } : { kind: "locked", unlocking: false };
+}
+
+/** The status while the run of a paired browser waits for the user's confirmation. */
+export function unconfirmed(confirmation: ConfirmationProgress): ExtensionStatus {
+  return { kind: "unconfirmed", confirmation };
 }
 
 /** The status of [active] while unpaired. */

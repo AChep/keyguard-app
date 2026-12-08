@@ -2,17 +2,26 @@
 import { compareBytes, concatBytes, utf8 } from "../util/bytes";
 
 export const NONCE_SIZE = 32;
-const COMMIT_DOMAIN = "keyguard-browser-commit/v1\n";
-const CODE_DOMAIN = "keyguard-browser-sas/v1";
 const CODE_DIGITS = 6;
+
+/**
+ * What a code confirms: pairing, or a new run of a paired browser, protocol
+ * §8. Each has its own domain strings, so one never stands in for the other.
+ */
+export type CodePurpose = "pair" | "authorize";
+
+const DOMAINS: Record<CodePurpose, { commit: string; code: string }> = {
+  pair: { commit: "keyguard-browser-commit/v1\n", code: "keyguard-browser-sas/v1" },
+  authorize: { commit: "keyguard-browser-authorize-commit/v1\n", code: "keyguard-browser-authorize-sas/v1" },
+};
 
 async function sha256(data: Uint8Array): Promise<Uint8Array> {
   return new Uint8Array(await crypto.subtle.digest("SHA-256", data as BufferSource));
 }
 
-/** `SHA-256("keyguard-browser-commit/v1\n" || extension_nonce)` */
-export function pairingCommit(extensionNonce: Uint8Array): Promise<Uint8Array> {
-  return sha256(concatBytes(utf8(COMMIT_DOMAIN), extensionNonce));
+/** `SHA-256("keyguard-browser-commit/v1\n" || extension_nonce)`, or the domain of [purpose]. */
+export function pairingCommit(extensionNonce: Uint8Array, purpose: CodePurpose = "pair"): Promise<Uint8Array> {
+  return sha256(concatBytes(utf8(DOMAINS[purpose].commit), extensionNonce));
 }
 
 export interface PairingCodeInput {
@@ -22,6 +31,8 @@ export interface PairingCodeInput {
   appPublicKey: Uint8Array;
   appNonce: Uint8Array;
   extensionNonce: Uint8Array;
+  /** `pair` when absent. */
+  purpose?: CodePurpose;
 }
 
 /** `"keyguard-browser-sas/v1" || first || second || app_nonce || extension_nonce` */
@@ -30,7 +41,8 @@ export function pairingCodeInfo(input: PairingCodeInput): Uint8Array {
     compareBytes(input.extensionPublicKey, input.appPublicKey) <= 0
       ? [input.extensionPublicKey, input.appPublicKey]
       : [input.appPublicKey, input.extensionPublicKey];
-  return concatBytes(utf8(CODE_DOMAIN), first, second, input.appNonce, input.extensionNonce);
+  const domain = DOMAINS[input.purpose ?? "pair"].code;
+  return concatBytes(utf8(domain), first, second, input.appNonce, input.extensionNonce);
 }
 
 async function hmacSha256(key: Uint8Array, data: Uint8Array): Promise<Uint8Array> {

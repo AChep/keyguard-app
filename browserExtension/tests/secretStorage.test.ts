@@ -1,9 +1,10 @@
 // The static key and the pairing in the IndexedDB of the extension's origin,
 // where content scripts can't read them.
 import { IDBFactory } from "fake-indexeddb";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { NativeCryptoNoise } from "../src/lib/crypto/noise";
 import { loadNoise } from "../src/lib/crypto/wasm";
+import { RunTokenStore } from "../src/lib/pairing/runToken";
 import { PairingStore, UnsupportedStoreVersion } from "../src/lib/pairing/store";
 import { IndexedDbArea } from "../src/lib/storage/indexedDb";
 import { toBase64 } from "../src/lib/util/bytes";
@@ -149,6 +150,63 @@ describe("PairingStore", () => {
         version: 1,
         publicKey: toBase64(keys.publicKey),
       });
+    }
+  });
+});
+
+describe("RunTokenStore", () => {
+  it("isolates transports and rotating keys even without a usable session area", async () => {
+    const key = new Uint8Array(32);
+    const other = key.slice().fill(1);
+    const token = toBase64(key);
+    for (const area of [null, Promise.reject(new Error("unavailable"))]) {
+      const store = new RunTokenStore(area);
+      await store.save("native", key, token);
+      expect(await store.load("native", key)).toBe(token);
+      expect(await store.load("websocket", key)).toBeNull();
+      expect(await store.load("native", other)).toBeNull();
+      expect(await store.load("native", key)).toBeNull();
+    }
+  });
+
+  it("keeps a validated session token in the resumed worker", async () => {
+    const key = new Uint8Array(32);
+    const token = toBase64(key.slice().fill(1));
+    const get = vi
+      .fn()
+      .mockResolvedValueOnce({
+        keyguardRun: { version: 1, publicKey: toBase64(key), token },
+      })
+      .mockRejectedValue(new Error("session storage unavailable"));
+    const store = new RunTokenStore({ get, set: vi.fn(), remove: vi.fn() });
+    expect(await store.load("native", key)).toBe(token);
+    expect(await store.load("native", key)).toBe(token);
+    expect(get).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a failed write or removal ahead of an older session record", async () => {
+    const key = new Uint8Array(32);
+    const old = toBase64(new Uint8Array(32).fill(1));
+    const fresh = toBase64(new Uint8Array(32).fill(2));
+    const area = {
+      get: async (name: string) => ({ [name]: { version: 1, publicKey: toBase64(key), token: old } }),
+      set: async () => {
+        throw new Error("unavailable");
+      },
+      remove: vi.fn().mockRejectedValueOnce(new Error("unavailable")).mockResolvedValue(undefined),
+    };
+    const store = new RunTokenStore(area);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      expect(await store.load("native", key)).toBe(old);
+      await store.save("native", key, fresh);
+      expect(await store.load("native", key)).toBe(fresh);
+      await store.forget("native");
+      expect(await store.load("native", key)).toBeNull();
+      await store.forget("native");
+      expect(area.remove).toHaveBeenCalledTimes(2);
+    } finally {
+      warn.mockRestore();
     }
   });
 });

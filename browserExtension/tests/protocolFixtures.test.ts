@@ -1,5 +1,5 @@
-// protocol/fixtures/, which the app's tests check as well, against the
-// extension: the TypeScript compiler checks that each fixture `satisfies` its
+// Check the protocol compatibility snapshots against the extension. The
+// TypeScript compiler checks that each fixture `satisfies` its
 // message type, excess properties included, and the runtime checks read each
 // response, credential and event. Every protocol version the extension speaks
 // has a frozen snapshot.
@@ -115,6 +115,13 @@ describe("protocol fixtures", () => {
       .update(JSON.stringify(frozen(1)))
       .digest("hex");
     expect(digest).toBe("f827486734aafe619e7957fe3509e781ab9c1e4069b24abea5ad12351e1a46a8");
+  });
+
+  it("keeps the v2 compatibility snapshot fixed independently of the current fixtures", () => {
+    const digest = createHash("sha256")
+      .update(JSON.stringify(frozen(2)))
+      .digest("hex");
+    expect(digest).toBe("2415b70a62468d450306127039cea6e0355f78eefe299e384bfdf013b40fa523");
   });
 
   it("have a compatibility snapshot of every protocol version the extension speaks", () => {

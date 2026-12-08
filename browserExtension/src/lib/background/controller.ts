@@ -9,6 +9,7 @@ import {
   checkVersion,
   privateWindow,
   PROTOCOL_VERSIONS,
+  RUN_TOKEN_VERSION,
   type Capability,
   type HelloResponse,
   type PagePrivacy,
@@ -18,6 +19,7 @@ import {
   type ResponseOf,
 } from "../protocol/messages";
 import { isCancelled, ProtocolError, ProtocolSession, SessionClosed, type SessionEnd } from "../protocol/session";
+import { RunTokenStore, type SessionArea } from "../pairing/runToken";
 import { PairingStore, type Pairing, type StorageArea } from "../pairing/store";
 import { TransportSwitch, type TransportSwitchOptions } from "../transport/switch";
 import type { Disconnect, HostStatus, TransportKind, TransportListener } from "../transport/transport";
@@ -33,6 +35,11 @@ export interface ControllerDeps extends Omit<TransportSwitchOptions, "listener">
   loadNoise(): Promise<NativeCryptoNoise>;
   /** Where the static key and the pairing live: content scripts mustn't reach it. */
   storage: StorageArea;
+  /**
+   * Where the run token lives for this run of the browser: `storage.session`,
+   * restricted to the extension's pages; `null` keeps it in memory only.
+   */
+  sessionStorage: SessionArea | null | Promise<SessionArea | null>;
   /** The extension origin of the prologue over [transport], protocol §2. */
   origin(transport: TransportKind): string;
   /** The browser's name: the `name` of `pair_commit`. */
@@ -62,6 +69,7 @@ export class BackgroundController implements TransportListener {
   readonly calls: Omit<CallHandlers, PageCallMethod> = {
     retry: () => this.retry(),
     pair: () => this.pairingFlow.pair(this.session),
+    confirm: () => this.pairingFlow.confirmRun(this.session),
     pair_confirm: async () => this.pairingFlow.confirm(this.session, true),
     pair_reject: async () => this.pairingFlow.confirm(this.session, false),
     repair: () => this.repair(),
@@ -89,7 +97,7 @@ export class BackgroundController implements TransportListener {
     this.store = new PairingStore(deps.storage);
     this.transports = new TransportSwitch({ ...deps, listener: this });
     const current = () => this.current;
-    this.pairingFlow = new PairingFlow(this.store, deps.browserName, {
+    this.pairingFlow = new PairingFlow(this.store, new RunTokenStore(deps.sessionStorage), deps.browserName, {
       get status() {
         return current();
       },
@@ -236,12 +244,15 @@ export class BackgroundController implements TransportListener {
     if (this.current.kind === "unlocked") return null;
     if (this.current.kind !== "locked") throw new CallFailure("disconnected");
     const active = this.session;
+    const authorization = active?.authorization;
+    if (active === null || authorization == null) throw new CallFailure("disconnected");
+    const stillAuthorized = () => this.session === active && active.authorization === authorization;
     this.setStatus({ kind: "locked", unlocking: true });
     try {
       const { vault } = await this.request("unlock", {}, signal);
-      if (this.session === active) this.setStatus(vaultStatus(vault));
+      if (stillAuthorized()) this.setStatus(vaultStatus(vault));
     } catch (error) {
-      if (this.session === active && this.current.kind === "locked") {
+      if (stillAuthorized() && this.current.kind === "locked") {
         this.setStatus(
           isCancelled(error)
             ? { kind: "locked", unlocking: false }
@@ -273,6 +284,7 @@ export class BackgroundController implements TransportListener {
   async request<T extends RequestType>(type: T, fields: RequestOf<T>, signal?: AbortSignal): Promise<ResponseOf<T>> {
     const active = this.session;
     if (active === null || !active.paired) throw new CallFailure("disconnected");
+    if (active.authorization === null) throw new CallFailure("unauthorized");
     return this.sessionRequest(active, type, fields, signal);
   }
 
@@ -284,6 +296,7 @@ export class BackgroundController implements TransportListener {
     signal?: AbortSignal,
   ): Promise<ResponseOf<T>> {
     const pairing = active.pairing;
+    const authorization = active.authorization;
     try {
       return await active.protocol.request(type, fields, signal);
     } catch (error) {
@@ -291,6 +304,9 @@ export class BackgroundController implements TransportListener {
         if (error.code === "update_required") this.halt({ kind: "app_update_required" });
         if (error.code === "unpaired" && active.paired && active.pairing === pairing)
           await this.pairingFlow.unpaired(active);
+        // Another run of the browser confirmed itself since: the token ended.
+        if (error.code === "unauthorized" && authorization !== null && active.authorization === authorization)
+          await this.pairingFlow.unauthorized(active);
       }
       throw error;
     }
@@ -346,6 +362,7 @@ export class BackgroundController implements TransportListener {
       pairing,
       handshake: null,
       paired: false,
+      authorization: null,
       version: null,
       capabilities: new Set(),
       codeConfirmation: null,
@@ -359,12 +376,15 @@ export class BackgroundController implements TransportListener {
         protocol: PROTOCOL_VERSIONS.max,
         capabilities: CAPABILITIES,
       });
-      if (this.session === active) await this.afterHello(active, hello);
+      if (this.session !== active) return;
+      await this.afterHello(active, hello);
+      // A successful handshake can still be followed by a failed run authorization.
+      if (this.session === active) this.transports.current.resetBackoff();
     } catch (error) {
       if (this.session !== active || error instanceof SessionClosed) return;
       // `hello` failed: an app whose lowest version is above our highest
       // answers `not_supported`, so the extension needs an update.
-      if (error instanceof ProtocolError && error.code === "not_supported") {
+      if (active.version === null && error instanceof ProtocolError && error.code === "not_supported") {
         this.halt({ kind: "extension_update_required" });
       } else {
         console.warn("Keyguard: the session failed to start", error);
@@ -391,9 +411,6 @@ export class BackgroundController implements TransportListener {
       case "ok":
         active.version = version.version;
     }
-    // Not at the host's `ready`, which each new port gets: sessions that
-    // fail right after it must back off.
-    this.transports.current.resetBackoff();
     active.capabilities = new Set(hello.capabilities.filter((it) => (CAPABILITIES as readonly string[]).includes(it)));
     const unpaired = this.pairingFlow.afterHello(active, hello.paired);
     if (unpaired !== null) {
@@ -401,6 +418,12 @@ export class BackgroundController implements TransportListener {
       return;
     }
     active.paired = true;
+    if (version.version >= RUN_TOKEN_VERSION) {
+      // Resumes with the run token of this run of the browser, if it has one.
+      await this.pairingFlow.resume(active);
+      return;
+    }
+    active.authorization = Symbol();
     this.setStatus(vaultStatus(hello.vault));
   }
 
@@ -418,6 +441,7 @@ export class BackgroundController implements TransportListener {
         await this.pairingFlow.unpaired(active);
         return;
       case "disabled":
+        this.endSession();
         this.setStatus({ kind: "integration_disabled" });
         return;
     }

@@ -3449,6 +3449,11 @@
     <string name="browser_extension_error_busy">Keyguard is busy. Try again.</string>
     <string name="browser_extension_error_disconnected">Lost the connection to Keyguard.</string>
     <string name="browser_extension_pair_locked_text">Unlock Keyguard in the app, then pair.</string>
+    <string name="browser_extension_unconfirmed_title">Confirm this browser</string>
+    <string name="browser_extension_unconfirmed_text">Keyguard asks to confirm this browser each time it starts.</string>
+    <string name="browser_extension_confirm_button">Confirm</string>
+    <string name="browser_extension_confirm_code_text">Keyguard shows a confirmation request. Approve it only if it shows the same code.</string>
+    <string name="browser_extension_error_unauthorized">Confirm this browser in the Keyguard popup first.</string>
     <!-- Browser extension: the description of the keyboard shortcut in the browser's shortcut settings -->
     <string name="browser_extension_command_fill_login">Fill the login</string>
     <string name="browser_extension_menu_generate_password">Generate password</string>

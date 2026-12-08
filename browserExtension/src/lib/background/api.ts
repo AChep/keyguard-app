@@ -18,6 +18,16 @@ export type PairingProgress =
   | { phase: "confirm"; code: string; matched: boolean }
   | { phase: "failed"; error: CallError };
 
+/**
+ * The confirmation of a new run of a paired browser, protocol §8: the user
+ * compares `code` with the one the app shows, and approves it there.
+ */
+export type ConfirmationProgress =
+  | { phase: "idle" }
+  | { phase: "starting" }
+  | { phase: "confirm"; code: string }
+  | { phase: "failed"; error: CallError };
+
 export type ExtensionStatus =
   | { kind: "starting" }
   | { kind: "connector_missing" }
@@ -38,6 +48,11 @@ export type ExtensionStatus =
   | { kind: "connecting" }
   /** `webSocket`: the session is over WebSocket, which the app pairs only after the user asks there. */
   | { kind: "not_paired"; pairing: PairingProgress; webSocket: boolean }
+  /**
+   * Paired, but this run of the browser holds no run token: the user
+   * confirms it in the popup. Nothing of the vault is reachable meanwhile.
+   */
+  | { kind: "unconfirmed"; confirmation: ConfirmationProgress }
   | { kind: "pinned_key_mismatch" }
   | { kind: "locked"; unlocking: boolean; error?: CallError }
   | { kind: "unlocked" };
@@ -92,6 +107,8 @@ export interface Calls {
   pair_confirm: [Record<string, never>, null];
   /** Over WebSocket, the app's code differs: the pairing fails. */
   pair_reject: [Record<string, never>, null];
+  /** Confirms this run of the paired browser with a code that the app shows too. */
+  confirm: [Record<string, never>, null];
   /** After a pinned-key mismatch: forgets the pairing and pairs again. */
   repair: [Record<string, never>, null];
   unlock: [Record<string, never>, null];

@@ -65,6 +65,7 @@ function errorResult(error: unknown): WebAuthnResult {
   if (error instanceof ProtocolError) {
     switch (error.code) {
       case "not_supported":
+      case "unauthorized":
         return FALLBACK;
       // The page aborted; its port is gone, so this goes nowhere.
       case "cancelled":

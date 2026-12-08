@@ -3696,6 +3696,7 @@ describe("with the app session", () => {
     let host: FakeHost | null = null;
     const statuses: ExtensionStatus[] = [];
     const controller = new BackgroundController({
+      sessionStorage: null,
       connectNative: () => {
         const port = new FakeNativePort();
         host = new FakeHost(port, () => ({

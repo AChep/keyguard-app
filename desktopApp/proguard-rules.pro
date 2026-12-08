@@ -162,8 +162,13 @@
 # name, and WebRTC calls block, poll and close across threads. Keep its method
 # bodies as written, as for agent IPC above.
 -keep,allowshrinking,allowobfuscation class com.artemchep.keyguard.util.webrtc.** { *; }
-# The tray's native libraries look these callbacks up by JNI name and
-# signature, on the interface, so no bytecode calls them.
+# Nucleus native libraries (tray, dark mode) call back into these by JNI name
+# and signature, so no bytecode calls them. The first two rules follow
+# Nucleus's own ProGuard defaults; the rest are the tray's callback interfaces.
+-keep class dev.nucleusframework.**Bridge { *; }
+-keep class dev.nucleusframework.core.runtime.JniExceptionReporter {
+    public static void report(java.lang.Throwable);
+}
 -keep interface dev.nucleusframework.tray.internal.linux.LinuxNativeBridge$ClickCallback { <methods>; }
 -keep interface dev.nucleusframework.tray.internal.macos.MacNativeBridge$ThemeChangeCallback { <methods>; }
 -keepclassmembers class * implements dev.nucleusframework.tray.internal.linux.LinuxNativeBridge$ClickCallback { <methods>; }

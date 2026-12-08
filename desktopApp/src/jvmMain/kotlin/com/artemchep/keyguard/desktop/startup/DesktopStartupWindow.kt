@@ -8,57 +8,39 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import com.artemchep.keyguard.presentation.startup.DesktopLaunchReason
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.transformLatest
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/** How long a background start waits for a tray host before it shows the main window. */
+/** How long a hidden app waits for a tray host before it shows the main window. */
 internal val TRAY_HOST_GRACE = 10.seconds
 
-private enum class TrayHostEvent {
-    AVAILABLE,
-    ABSENT,
-    UNKNOWN,
-    GRACE_ENDED,
-}
-
 /**
- * Returns once a hidden app needs its window: no tray host within [grace], or the
- * host was lost after it appeared. `null` availability means not known yet.
+ * Returns once a hidden app needs its window: no tray host for [grace], because none
+ * appeared or because the host was lost. A panel that restarts within [grace] keeps the
+ * app hidden. `null` availability means not known yet.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 internal suspend fun Flow<Boolean?>.awaitTrayHostAbsence(grace: Duration = TRAY_HOST_GRACE) {
-    var hostSeen = false
-    merge(
-        map { available ->
-            when (available) {
-                true -> TrayHostEvent.AVAILABLE
-                false -> TrayHostEvent.ABSENT
-                null -> TrayHostEvent.UNKNOWN
+    // An unknown host that turns out absent keeps the grace that started with it.
+    map { it == true }
+        .distinctUntilChanged()
+        .transformLatest { available ->
+            if (!available) {
+                delay(grace)
+                emit(Unit)
             }
-        },
-        flow {
-            delay(grace)
-            emit(TrayHostEvent.GRACE_ENDED)
-        },
-    ).firstOrNull { event ->
-        when (event) {
-            TrayHostEvent.AVAILABLE -> {
-                hostSeen = true
-                false
-            }
-            // A host may still appear within the grace period.
-            TrayHostEvent.ABSENT -> hostSeen
-            TrayHostEvent.UNKNOWN -> false
-            TrayHostEvent.GRACE_ENDED -> !hostSeen
         }
-    }
+        .first()
 }
 
 @Stable
@@ -86,9 +68,12 @@ internal fun rememberDesktopStartupWindow(
     /** Whether a tray host is available, `null` until known. */
     trayHost: Flow<Boolean?>,
     trayHostGrace: Duration = TRAY_HOST_GRACE,
+    /** Brings a window that was minimized before it hid back to the front. */
+    requestForeground: () -> Unit,
 ): DesktopStartupWindow {
     val state = remember { DesktopStartupWindow(reason.showsMainWindow(null) == true) }
     val currentTrayHost by rememberUpdatedState(trayHost)
+    val currentRequestForeground by rememberUpdatedState(requestForeground)
     LaunchedEffect(reason, startInBackground) {
         val startInBackgroundValue = if (reason == DesktopLaunchReason.LOGIN) startInBackground.first() else null
         if (reason.showsMainWindow(startInBackgroundValue) == true) {
@@ -102,6 +87,17 @@ internal fun rememberDesktopStartupWindow(
     LaunchedEffect(closeToTray) {
         // Turning off the tray must not construct an unlock screen during a background start.
         if (!closeToTray && state.created) state.open()
+    }
+    LaunchedEffect(state) {
+        // A window hidden in the tray has no way back once the host is gone for good.
+        snapshotFlow { state.created && !state.visible }
+            .collectLatest { hidden ->
+                if (hidden) {
+                    currentTrayHost.awaitTrayHostAbsence(trayHostGrace)
+                    state.open()
+                    currentRequestForeground()
+                }
+            }
     }
     return state
 }

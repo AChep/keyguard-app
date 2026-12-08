@@ -74,8 +74,13 @@ public struct MenuBarPopover: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            Image(systemName: "lock.shield")
+            // The template image lives in the macOS app's asset catalog.
+            Image("KeyguardLogo")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 18, height: 18)
                 .foregroundStyle(.tint)
+                .accessibilityHidden(true)
             Text("Keyguard")
                 .font(.headline)
             Spacer()

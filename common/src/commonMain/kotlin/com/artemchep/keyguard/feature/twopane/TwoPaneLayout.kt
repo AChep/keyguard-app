@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -49,6 +48,7 @@ import com.artemchep.keyguard.ui.surface.splitHigh
 import com.artemchep.keyguard.ui.surface.splitLow
 import com.artemchep.keyguard.ui.surface.surfaceElevationColor
 import com.artemchep.keyguard.ui.text.AutoSizeText
+import com.artemchep.keyguard.ui.icons.KeyguardLogo
 import org.koin.compose.koinInject
 
 @Composable
@@ -240,7 +240,7 @@ fun EmptyKeyguardBox(
             Icon(
                 modifier = Modifier
                     .size(48.dp),
-                imageVector = Icons.Outlined.Lock,
+                imageVector = Icons.Outlined.KeyguardLogo,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onBackground,
             )

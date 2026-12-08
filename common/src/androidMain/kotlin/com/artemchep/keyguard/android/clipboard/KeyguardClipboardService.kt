@@ -415,7 +415,7 @@ class KeyguardClipboardService : Service(), KeyguardKoinOwner {
         ongoing: Boolean = true,
     ): Notification {
         val icon = when (expiration?.inWholeSeconds) {
-            null -> R.drawable.ic_lock_outline
+            null -> R.drawable.ic_keyguard_logo
             0L -> R.drawable.ic_number_0
             1L -> R.drawable.ic_number_1
             2L -> R.drawable.ic_number_2

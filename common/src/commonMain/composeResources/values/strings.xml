@@ -8,6 +8,8 @@
     <string name="no">No</string>
     <!-- On click brings Keyguard app to the front -->
     <string name="show_keyguard">Show Keyguard</string>
+    <!-- On click closes the Keyguard app -->
+    <string name="quit_keyguard">Quit Keyguard</string>
     <string name="loading">Loading…</string>
     <string name="select">Select</string>
     <string name="open_action">Open</string>
@@ -2273,6 +2275,8 @@
     <string name="pref_item_color_scheme_selection_title">Color scheme</string>
     <string name="pref_item_open_links_in_external_browser_title">Open links in external browser</string>
     <string name="pref_item_close_to_tray_title">Close to system tray</string>
+    <!-- Shown under Close to system tray while it is off, above the list of services that are turned on -->
+    <string name="pref_item_close_to_tray_services_text">Closing the window quits Keyguard and stops these services until you open it again.</string>
     <string name="pref_item_close_to_menu_bar_title">Close to the menu bar</string>
     <string name="pref_item_minimize_on_copy_title">Minimize on copy</string>
     <string name="pref_item_ui_scale_title">Interface scale</string>

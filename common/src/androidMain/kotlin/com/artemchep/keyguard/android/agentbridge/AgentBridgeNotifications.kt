@@ -86,7 +86,7 @@ internal object AgentBridgeNotifications {
         val channelId = createStatusChannel(context)
         val text = agentBridgeStatusText(bridges)
         return NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(R.drawable.ic_lock_outline)
+            .setSmallIcon(R.drawable.ic_keyguard_logo)
             .setContentTitle(context.getString(text.title))
             .setContentText(context.getString(text.content))
             .setContentIntent(createMainActivityIntent(context))
@@ -109,7 +109,7 @@ internal object AgentBridgeNotifications {
             appName = appName,
         )
         return NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(R.drawable.ic_lock_outline)
+            .setSmallIcon(R.drawable.ic_keyguard_logo)
             .setContentTitle(context.getString(bridge.text.title))
             .setContentText(contentText)
             .setContentIntent(createRequestActivityIntent(context))
@@ -146,7 +146,7 @@ internal object AgentBridgeNotifications {
             appName = appName,
         )
         return NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(R.drawable.ic_lock_outline)
+            .setSmallIcon(R.drawable.ic_keyguard_logo)
             .setContentTitle(context.getString(bridge.text.title))
             .setContentText(contentText)
             .setContentIntent(createRecoveryActivityIntent(context, serviceIntent))
@@ -176,7 +176,7 @@ internal object AgentBridgeNotifications {
     ): Notification {
         val channelId = createRequestChannel(context, bridge)
         return NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(R.drawable.ic_lock_outline)
+            .setSmallIcon(R.drawable.ic_keyguard_logo)
             .setContentTitle(context.getString(bridge.text.disabled))
             .setContentIntent(createMainActivityIntent(context))
             .setPriority(NotificationCompat.PRIORITY_HIGH)

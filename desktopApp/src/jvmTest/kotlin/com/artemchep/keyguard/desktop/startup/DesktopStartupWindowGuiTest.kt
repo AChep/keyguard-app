@@ -165,6 +165,33 @@ class DesktopStartupWindowGuiTest {
     }
 
     @Test
+    fun hiddenWindowReopensWhenTrayHostStaysAway() = guiTest {
+        val fixture = Fixture(DesktopLaunchReason.USER)
+        val app = fixture.start(this)
+        try {
+            val state = fixture.ready.await()
+            val window = fixture.window.await()
+            withContext(MainUIDispatcher) {
+                snapshotFlow { state.visible }.first { it }
+                window.dispatchEvent(WindowEvent(window, WindowEvent.WINDOW_CLOSING))
+                snapshotFlow { state.visible }.first { !it }
+            }
+            // Only the hidden window watches the host on a user launch. A panel that
+            // restarts within the grace is covered by DesktopTrayHostTest.
+            fixture.awaitTrayHostObserved()
+            delay(fixture.grace * 3)
+            withContext(MainUIDispatcher) { assertFalse(state.visible) }
+            // For example, the GNOME tray extension was turned off.
+            fixture.trayHost.value = false
+            withContext(MainUIDispatcher) {
+                snapshotFlow { state.visible }.first { it }
+                assertEquals(1, fixture.constructions)
+                assertEquals(1, fixture.foregroundRequests)
+            }
+        } finally { app.cancelAndJoin() }
+    }
+
+    @Test
     fun backgroundWaitsForATrayHostThatIsNotKnownYet() = guiTest {
         val fixture = Fixture(DesktopLaunchReason.BACKGROUND, trayHost = null)
         val app = fixture.start(this)
@@ -235,6 +262,7 @@ class DesktopStartupWindowGuiTest {
         val trayDisabled = CompletableDeferred<Unit>()
         var constructions = 0
         var exits = 0
+        var foregroundRequests = 0
 
         suspend fun awaitTrayHostObserved() {
             trayHost.subscriptionCount.first { it > 0 }
@@ -248,6 +276,7 @@ class DesktopStartupWindowGuiTest {
                 closeToTray = closeToTray.value,
                 trayHost = trayHost,
                 trayHostGrace = grace,
+                requestForeground = { foregroundRequests++ },
             )
             SideEffect {
                 ready.complete(state)

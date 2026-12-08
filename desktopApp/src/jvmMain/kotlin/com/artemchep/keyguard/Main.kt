@@ -4,8 +4,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Surface
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
@@ -14,7 +12,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -66,9 +63,10 @@ import com.artemchep.keyguard.di.ApplicationCoroutineScope
 import kotlinx.coroutines.CoroutineScope
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentStatusService
 import com.artemchep.keyguard.common.service.keyboard.KeyboardShortcutsService
-import com.artemchep.keyguard.common.io.launchIn
+import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.model.GlobalShortcutAction
 import com.artemchep.keyguard.common.model.LockReason
+import com.artemchep.keyguard.common.model.MasterSession
 import com.artemchep.keyguard.common.model.UI_SCALE_MAX
 import com.artemchep.keyguard.common.model.UI_SCALE_MIN
 import com.artemchep.keyguard.common.service.startup.LaunchAtLoginService
@@ -77,7 +75,8 @@ import com.artemchep.keyguard.desktop.startup.macosLoginActivation
 import com.artemchep.keyguard.desktop.startup.withDesktopForegroundServices
 import com.artemchep.keyguard.desktop.startup.rememberDesktopStartupWindow
 import com.artemchep.keyguard.desktop.startup.DesktopStartupWindowHost
-import com.artemchep.dbus.tray.StatusNotifierHost
+import com.artemchep.keyguard.desktop.tray.rememberTrayGlyph
+import com.artemchep.keyguard.desktop.tray.rememberWindowsTrayIcon
 import com.artemchep.dbus.tray.observeStatusNotifierHost
 import com.artemchep.keyguard.common.service.settings.SettingsReadWriteRepository
 import com.artemchep.keyguard.common.service.shortcut.GlobalShortcutController
@@ -179,6 +178,9 @@ import com.artemchep.keyguard.ui.theme.combineAlpha
 import com.artemchep.keyguard.util.foundation.crypto.ensurePlatformCryptoReady
 import com.artemchep.keyguard.util.windowspasskeys.WindowsPasskeys
 import dev.nucleusframework.tray.Tray
+import dev.nucleusframework.tray.menu.ComposableTrayMenuScope
+import dev.nucleusframework.tray.menu.Key
+import dev.nucleusframework.tray.menu.KeyShortcut
 import java.util.Locale
 import kotlin.system.exitProcess
 import kotlin.time.Duration.Companion.seconds
@@ -187,18 +189,17 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
@@ -423,15 +424,12 @@ private fun runKeyguardApplication(desktopInstance: DesktopInstance, launchReaso
 
     // Linux trays show StatusNotifier icons only while a host is registered.
     // Null until the first D-Bus read; one connection serves the whole process.
-    val trayWatcher: StateFlow<StatusNotifierHost?> = if (CurrentPlatform is Platform.Desktop.Linux) {
+    val trayHost: StateFlow<Boolean?> = if (CurrentPlatform is Platform.Desktop.Linux) {
         observeStatusNotifierHost()
             .stateIn(GlobalScope, SharingStarted.Eagerly, null)
     } else {
-        MutableStateFlow(StatusNotifierHost(available = true, watcherGeneration = 0))
+        MutableStateFlow(true)
     }
-    val trayHost: Flow<Boolean?> = trayWatcher
-        .map { it?.available }
-        .distinctUntilChanged()
     GlobalScope.launch {
         val available = trayHost.filterNotNull().first()
         logRepository.post(
@@ -470,6 +468,7 @@ private fun runKeyguardApplication(desktopInstance: DesktopInstance, launchReaso
                 startInBackground = remember { getStartInBackground() },
                 closeToTray = getCloseToTrayState.value,
                 trayHost = trayHost,
+                requestForeground = { windowStateManager.requestForeground() },
             )
             WindowsPasskeyRequestHost(
                 service = windowsPasskeys,
@@ -539,6 +538,20 @@ private fun runKeyguardApplication(desktopInstance: DesktopInstance, launchReaso
                 } else null
             }
             val clearVaultSession = koinInject<ClearVaultSession>()
+            val onLockVault = remember(clearVaultSession) {
+                // lambda
+                {
+                    GlobalScope.launch {
+                        // A tray menu opened before an automatic lock must not replace
+                        // its reason, which decides whether biometrics prompt at once.
+                        if (getVaultSession().first() !is MasterSession.Key) return@launch
+                        val reason = TextHolder.Res(Res.string.lock_reason_manually)
+                        clearVaultSession(LockReason.LOCK, reason)
+                            .bind()
+                    }
+                    Unit
+                }
+            }
             val globalShortcutController = koinInject<DesktopGlobalShortcutController>()
             LaunchedEffect(globalShortcutController) {
                 globalShortcutController.run()
@@ -547,7 +560,7 @@ private fun runKeyguardApplication(desktopInstance: DesktopInstance, launchReaso
                 globalShortcutController,
                 quickSearchWindowManager,
                 autotypeController,
-                clearVaultSession,
+                onLockVault,
             ) {
                 // Handle presses off the UI thread, like the native callbacks did.
                 withContext(Dispatchers.IO) {
@@ -558,11 +571,7 @@ private fun runKeyguardApplication(desktopInstance: DesktopInstance, launchReaso
                                 quickSearchWindowManager.requestOpen()
                             }
 
-                            GlobalShortcutAction.LockVault -> {
-                                val reason = TextHolder.Res(Res.string.lock_reason_manually)
-                                clearVaultSession(LockReason.LOCK, reason)
-                                    .launchIn(GlobalScope)
-                            }
+                            GlobalShortcutAction.LockVault -> onLockVault()
                         }
                     }
                 }
@@ -661,32 +670,18 @@ private fun runKeyguardApplication(desktopInstance: DesktopInstance, launchReaso
             )
 
             // This uses the native tray backend, not AWT's XEmbed-only capability probe.
-            // The Linux tray registers with the watcher only when created, so recreate it per
-            // watcher generation.
+            // Keep the tray while a Linux host comes and goes: the library registers it
+            // again with a new watcher, and shows an XEmbed icon while there is no host.
+            // Recreating it would change its Id, which the host keeps the user's choices by.
             // A background start without a host shows the main window instead.
             val showTray = getCloseToTrayState.value || launchReason.keepsProcessAlive
-            val trayWatcherState = trayWatcher.collectAsState()
-            val trayHostState = trayWatcherState.value
-            if (showTray && trayHostState?.available == true) key(trayHostState.watcherGeneration) {
-                val showKeyguardLabel = stringResource(Res.string.show_keyguard)
-                val quitLabel = stringResource(Res.string.quit)
-                Tray(
-                    windowsIcon = painterResource(Res.drawable.ic_keyguard),
-                    macLinuxIcon = Icons.Outlined.Lock,
-                    tooltip = "Keyguard",
-                    primaryAction = onWindowOpen,
-                ) {
-                    Item(
-                        label = showKeyguardLabel,
-                    ) { onWindowOpen() }
-                    Divider()
-                    Item(
-                        label = quitLabel,
-                    ) {
-                        dispose()
-                        exitApplication()
-                    }
-                }
+            val trayHostState = trayHost.collectAsState()
+            if (showTray) {
+                KeyguardSystemTray(
+                    getVaultSession = getVaultSession,
+                    onWindowOpen = onWindowOpen,
+                    onLockVault = onLockVault,
+                )
             }
             if (passkeyActivation) {
                 // Without a window or the tray, nothing would ever end this process.
@@ -699,7 +694,10 @@ private fun runKeyguardApplication(desktopInstance: DesktopInstance, launchReaso
             }
             // Once opened, retain the main window when closing to the tray so its
             // navigation state survives subsequent passkey requests and reopenings.
-            DesktopStartupWindowHost(startupWindow, getCloseToTrayState.value, ::exitApplication) { visible, onClose ->
+            // Without a tray host, closing quits, as with the setting off: no icon would
+            // show that the app still runs.
+            val closeToTray = getCloseToTrayState.value && trayHostState.value != false
+            DesktopStartupWindowHost(startupWindow, closeToTray, ::exitApplication) { visible, onClose ->
                 KeyguardMainWindow(
                     processLifecycleProvider = processLifecycleProvider,
                     stateManager = windowStateManager,
@@ -708,6 +706,59 @@ private fun runKeyguardApplication(desktopInstance: DesktopInstance, launchReaso
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun ApplicationScope.KeyguardSystemTray(
+    getVaultSession: GetVaultSession,
+    onWindowOpen: () -> Unit,
+    onLockVault: () -> Unit,
+) {
+    val showKeyguardLabel = stringResource(Res.string.show_keyguard)
+    val lockVaultLabel = stringResource(Res.string.vault_action_lock_vault_title)
+    val quitLabel = stringResource(Res.string.quit_keyguard)
+    val vaultUnlockedState = remember(getVaultSession) {
+        getVaultSession()
+            .map { it is MasterSession.Key }
+            .distinctUntilChanged()
+    }.collectAsState(false)
+    val menuContent: @Composable ComposableTrayMenuScope.() -> Unit = {
+        Item(
+            label = showKeyguardLabel,
+        ) { onWindowOpen() }
+        Item(
+            label = lockVaultLabel,
+            isEnabled = vaultUnlockedState.value,
+        ) { onLockVault() }
+        Divider()
+        Item(
+            label = quitLabel,
+            // A hint only: macOS menus show the app's quit shortcut.
+            shortcut = if (CurrentPlatform is Platform.Desktop.MacOS) {
+                KeyShortcut(Key.Q, meta = true)
+            } else {
+                null
+            },
+        ) {
+            exitApplication()
+        }
+    }
+    // Windows shows the colored app icon, the others a monochrome glyph.
+    if (CurrentPlatform is Platform.Desktop.Windows) {
+        Tray(
+            icon = rememberWindowsTrayIcon(),
+            tooltip = "Keyguard",
+            primaryAction = onWindowOpen,
+            menuContent = menuContent,
+        )
+    } else {
+        Tray(
+            icon = rememberTrayGlyph(),
+            tooltip = "Keyguard",
+            primaryAction = onWindowOpen,
+            menuContent = menuContent,
+        )
     }
 }
 

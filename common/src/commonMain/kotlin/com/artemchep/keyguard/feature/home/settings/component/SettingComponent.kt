@@ -43,9 +43,12 @@ internal inline fun platformSettingProvider(
     platformClasses: List<KClass<out Platform>>,
     provider: () -> SettingComponent,
 ): SettingComponent {
-    if (platformClasses.none { it.isInstance(CurrentPlatform) }) return flowOf(null)
+    if (!platformClasses.includesCurrentPlatform()) return flowOf(null)
     return provider()
 }
+
+internal fun List<KClass<out Platform>>.includesCurrentPlatform(): Boolean =
+    any { it.isInstance(CurrentPlatform) }
 
 @Composable
 fun getSettingsButtonStartPadding(): Dp {

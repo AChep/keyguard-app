@@ -18,7 +18,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -69,6 +68,7 @@ import com.artemchep.keyguard.ui.skeleton.SkeletonCheckbox
 import com.artemchep.keyguard.ui.skeleton.SkeletonText
 import com.artemchep.keyguard.ui.skeleton.SkeletonTextField
 import com.artemchep.keyguard.ui.theme.Dimens
+import com.artemchep.keyguard.ui.icons.KeyguardLogo
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -361,7 +361,7 @@ fun ColumnScope.SetupScreenCreateVaultTitle() {
             modifier = Modifier
                 .padding(top = 2.dp) // balance the icon
                 .size(18.dp),
-            imageVector = Icons.Outlined.Lock,
+            imageVector = Icons.Outlined.KeyguardLogo,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onBackground,
         )

@@ -1,0 +1,12 @@
+{
+  "request": {
+    "id": 2,
+    "type": "authorize_commit",
+    "commit": "MAPvuESQX1vR9+sS8qmkrj1VV3zKtTRRrAeyVOayi+o="
+  },
+  "response": {
+    "id": 2,
+    "ok": true,
+    "nonce": "oKGio6SlpqeoqaqrrK2ur7CxsrO0tba3uLm6u7y9vr8="
+  }
+}

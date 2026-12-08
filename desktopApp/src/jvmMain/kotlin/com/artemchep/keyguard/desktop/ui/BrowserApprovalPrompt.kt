@@ -33,6 +33,7 @@ internal fun BrowserApprovalPrompt(
         )
 
         is BrowserOperation.Pair,
+        is BrowserOperation.Authorize,
         is BrowserOperation.Release,
         -> BrowserRequestPrompt(
             service = service,

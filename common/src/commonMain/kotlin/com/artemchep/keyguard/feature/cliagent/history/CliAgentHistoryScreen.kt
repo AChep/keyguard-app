@@ -268,6 +268,7 @@ private fun CliAgentUsageHistoryRequestType.icon(): ImageVector = when (this) {
 
     CliAgentUsageHistoryRequestType.READ_LOCAL_ENV_FILE -> Icons.Outlined.Description
     CliAgentUsageHistoryRequestType.BROWSER_PAIR -> Icons.Outlined.Devices
+    CliAgentUsageHistoryRequestType.BROWSER_AUTHORIZE -> Icons.Outlined.Devices
     CliAgentUsageHistoryRequestType.BROWSER_UNLOCK -> Icons.Outlined.LockOpen
     CliAgentUsageHistoryRequestType.BROWSER_FILL -> Icons.Outlined.Password
     CliAgentUsageHistoryRequestType.BROWSER_TOTP -> Icons.Outlined.Pin

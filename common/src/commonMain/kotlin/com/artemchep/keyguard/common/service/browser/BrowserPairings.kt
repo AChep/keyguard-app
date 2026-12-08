@@ -67,6 +67,20 @@ internal class BrowserPairings(
         return mutex.withLock { checkConfirmation(id, publicKey, origin) }
     }
 
+    /** Issues a run token only while both the pairing and its grant can be committed before removal. */
+    suspend fun <T> withConfirmedPairing(
+        pairing: BrowserPairing?,
+        publicKey: ByteArray,
+        origin: String,
+        issue: (BrowserPairing) -> T,
+    ): T = mutex.withLock {
+        if (pairing == null || store.find(publicKey, origin)?.id != pairing.id) {
+            throw BrowserRequestException(BrowserError.UNPAIRED)
+        }
+        checkConfirmation(pairing.id, publicKey, origin)?.let { throw BrowserRequestException(it) }
+        issue(pairing)
+    }
+
     private suspend fun checkConfirmation(id: String?, publicKey: ByteArray, origin: String): BrowserError? {
         val vault = vaultAccess.dependencies()?.vaultPairings()
             ?: return BrowserError.UNPAIRED.takeIf { id == null }
@@ -87,10 +101,16 @@ internal class BrowserPairings(
      * Pairs the extension with [publicKey] at [origin], named [name], replacing
      * its earlier pairing there. Writes the record in the vault first, then
      * the one outside of it, and takes the first back if the second fails.
+     * [onStored] issues the first run token before the pairing can be removed.
      *
      * @throws BrowserRequestException as [writeVaultFirst] does.
      */
-    suspend fun add(name: String, publicKey: ByteArray, origin: String): BrowserPairing {
+    suspend fun <T : Any> add(
+        name: String,
+        publicKey: ByteArray,
+        origin: String,
+        onStored: (BrowserPairing) -> T,
+    ): T {
         val identity = BrowserPairingIdentity(
             id = cryptoGenerator.uuid(),
             publicKey = Base64.encode(publicKey),
@@ -101,7 +121,10 @@ internal class BrowserPairings(
             transform = { records ->
                 records.filterNot { it.publicKey == identity.publicKey && it.origin == origin } + identity
             },
-            write = { runCatchingUnlessCancelled { store.add(identity.id, name, publicKey, origin) }.getOrNull() },
+            write = {
+                val stored = runCatchingUnlessCancelled { store.add(identity.id, name, publicKey, origin) }
+                stored.getOrNull()?.let(onStored)
+            },
         )
     }
 
@@ -165,9 +188,9 @@ internal class BrowserPairings(
         store.rename(id, name)
     }
 
-    private fun BrowserExtensionSessionDependencies.vaultPairings() = BrowserVaultPairingStore(vaultSettings)
-
     /** Without the records that have no record outside of the vault. */
     private fun List<BrowserPairingIdentity>.pruned(outside: List<BrowserPairingRecord>) =
         filter { record -> outside.any { it.identity == record } }
 }
+
+private fun BrowserExtensionSessionDependencies.vaultPairings() = BrowserVaultPairingStore(vaultSettings)

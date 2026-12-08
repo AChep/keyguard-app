@@ -234,6 +234,11 @@ private fun browserExpectation(operation: BrowserOperation): Expectation = when 
         item = "Browser name",
     )
 
+    is BrowserOperation.Authorize -> Expectation(
+        title = "Confirm a browser",
+        item = "Approve only if the browser shows the same code.",
+    )
+
     is BrowserOperation.Release -> Expectation(
         title = "Browser extension request",
         item = operation.release.name,
@@ -320,6 +325,7 @@ private fun BrowserSampleContent(request: BrowserApprovalRequest) {
         }
 
         is BrowserOperation.Pair,
+        is BrowserOperation.Authorize,
         is BrowserOperation.Release,
         -> {
             var name by remember {

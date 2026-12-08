@@ -75,7 +75,7 @@ class BrowserSessionTest {
         val hello = client.hello()
         assertEquals(setOf("id", "ok", "protocol", "capabilities", "paired", "vault"), hello.keys)
         assertEquals(true, hello.bool("ok"))
-        assertEquals(1, hello.int("protocol"))
+        assertEquals(2, hello.int("protocol"))
         assertEquals(false, hello.bool("paired"))
         assertEquals("unlocked", hello.string("vault"))
         // Of the optional features, this version of the app serves passkeys and saving.
@@ -128,12 +128,12 @@ class BrowserSessionTest {
         val fixture = BrowserFixture(scope)
         val client = fixture.connect()
         // A failed hello may be retried.
-        assertEquals("invalid_request", client.call("""{"id":1,"type":"hello","protocol":1}""").string("error"))
-        val hello = client.call("""{"id":2,"type":"hello","protocol":1,"capabilities":["save"]}""")
+        assertEquals("invalid_request", client.call("""{"id":1,"type":"hello","protocol":2}""").string("error"))
+        val hello = client.call("""{"id":2,"type":"hello","protocol":2,"capabilities":["save"]}""")
         assertEquals("[\"save\"]", hello["capabilities"].toString())
 
         // Another one is refused, and changes nothing.
-        val again = client.call("""{"id":3,"type":"hello","protocol":1,"capabilities":["passkeys","save"]}""")
+        val again = client.call("""{"id":3,"type":"hello","protocol":2,"capabilities":["passkeys","save"]}""")
         assertEquals("invalid_request", again.string("error"))
         assertEquals("not_supported", client.call("""{"id":4,"type":"passkey_get"}""").string("error"))
         assertEquals("unpaired", client.call("""{"id":5,"type":"save","url":"https://example.com"}""").string("error"))
@@ -149,9 +149,10 @@ class BrowserSessionTest {
             fixture.service.namePairing(request.id, "  Work browser ")
             fixture.service.respondToApproval(request.id, approved = true)
         }
-        // The vault's state; the pairing's ID stays in the app.
-        assertEquals(setOf("id", "ok", "vault"), response.keys)
+        // The vault's state and the run token; the pairing's ID stays in the app.
+        assertEquals(setOf("id", "ok", "vault", "token"), response.keys)
         assertEquals("unlocked", response.string("vault"))
+        assertEquals(32, Base64.decode(checkNotNull(response.string("token"))).size)
         // The verified browser prefills the name.
         assertEquals("Google Chrome", (prompt.operation as BrowserOperation.Pair).suggestedName)
         assertNull(prompt.pairingName)
@@ -262,6 +263,10 @@ class BrowserSessionTest {
         val again = second.connect(keyPair, pinned = appKey)
         assertEquals(true, again.hello().bool("paired"))
         assertEquals(pairingId, second.service.state.value.sessions.single().pairingId)
+        // The run token died with the app: the static key alone reaches nothing.
+        assertEquals("unauthorized", again.authorize(checkNotNull(client.runToken)).string("error"))
+        assertEquals("unauthorized", again.call("""{"id":2,"type":"unlock"}""").string("error"))
+        confirmRun(second, again, first = 3) { second.service.respondToApproval(it.id, true) }
         assertEquals("unlocked", again.call("""{"id":2,"type":"unlock"}""").string("vault"))
 
         // The same key at another origin is not paired there.
@@ -387,7 +392,7 @@ class BrowserSessionTest {
         val hello = checkNotNull(client.receive())
         assertEquals(true, hello.bool("ok"))
         // The lower of both sides' highest versions.
-        assertEquals(1, hello.int("protocol"))
+        assertEquals(2, hello.int("protocol"))
 
         // Many small fragments of one message.
         client.send("""{"id":2,"type":"pair_reveal","nonce":"${Base64.encode(ByteArray(32))}"}""", maxData = 4)
@@ -501,6 +506,8 @@ class BrowserSessionTest {
         fixture.lock()
         val client = fixture.connect(keyPair)
         assertEquals(true, client.hello().bool("paired"))
+        // The user confirms the run while the vault is locked.
+        confirmRun(fixture, client) { fixture.service.respondToApproval(it.id, true) }
 
         client.send("""{"id":10,"type":"unlock"}""")
         val prompt = fixture.service.approvals.first { it.isNotEmpty() }.single()

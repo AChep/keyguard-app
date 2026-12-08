@@ -218,7 +218,7 @@ class BrowserVaultOperationsTest {
         assertTrue(fixture.urlBlocks.value.isEmpty())
 
         val other = fixture.connect()
-        other.call("""{"id":1,"type":"hello","protocol":1,"capabilities":[]}""")
+        other.call("""{"id":1,"type":"hello","protocol":2,"capabilities":[]}""")
         assertEquals("not_supported", other.call(neverSave(2, PAGE)).string("error"))
     }
 
@@ -1119,7 +1119,7 @@ class BrowserVaultOperationsTest {
     fun `save needs the capability`() = browserTest { scope ->
         val fixture = BrowserFixture(scope)
         val client = fixture.connect()
-        client.call("""{"id":1,"type":"hello","protocol":1,"capabilities":[]}""")
+        client.call("""{"id":1,"type":"hello","protocol":2,"capabilities":[]}""")
         assertEquals("not_supported", client.call(save(2, PAGE, "bob")).string("error"))
     }
 

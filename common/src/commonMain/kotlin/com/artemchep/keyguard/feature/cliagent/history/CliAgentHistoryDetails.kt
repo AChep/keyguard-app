@@ -199,6 +199,7 @@ private fun CliAgentUsageHistoryRequestType.detailsIcon() = when (this) {
 
     CliAgentUsageHistoryRequestType.READ_LOCAL_ENV_FILE -> AgentHistoryDetailsIcon.ENV_FILE
     CliAgentUsageHistoryRequestType.BROWSER_PAIR,
+    CliAgentUsageHistoryRequestType.BROWSER_AUTHORIZE,
     CliAgentUsageHistoryRequestType.BROWSER_UNLOCK,
     CliAgentUsageHistoryRequestType.BROWSER_FILL,
     CliAgentUsageHistoryRequestType.BROWSER_TOTP,

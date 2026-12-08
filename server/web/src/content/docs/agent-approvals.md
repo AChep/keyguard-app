@@ -39,13 +39,12 @@ others **Remember approvals**.
 **Never ask** skips the prompt while the vault is unlocked. **Auth re-prompt**
 items and most passkeys still verify your identity.
 
-A remembered approval covers one key and the callers that the scope allows.
-For the GPG agent, signing and decryption need separate approvals. Locking the
-vault clears every remembered approval. Changing an approval setting clears
-the approvals it governs.
+Each approval covers one key for callers within scope. GPG signing and decryption
+need separate approvals. Locking the vault clears all approvals. Changing a
+setting clears the approvals it governs.
 
-A browser's approval covers one item on one site. Pairing and fills in another
-site's frame always ask.
+Browser approvals cover one item on one site until restart or reconfirmation.
+Pairing, browser confirmation, and fills in another site's frame always ask.
 
 ## Approval scope
 

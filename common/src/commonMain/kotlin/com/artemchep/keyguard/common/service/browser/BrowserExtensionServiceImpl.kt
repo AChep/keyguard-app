@@ -34,6 +34,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -138,6 +139,9 @@ class BrowserExtensionServiceImpl(
         cryptoGenerator = cryptoGenerator,
     )
 
+    /** The run tokens of the pairings; in memory, so a restart of the app ends them. */
+    private val runGrants = BrowserRunGrants(cryptoGenerator)
+
     /** Serializes the changes of the removed connectors, which read the set and write it back. */
     private val removedConnectorsMutex = Mutex()
 
@@ -157,7 +161,7 @@ class BrowserExtensionServiceImpl(
                         removedConnectors = removedConnectors,
                     )
                 }
-                if (previous != enabled) browserApprovals.invalidate()
+                if (previous != enabled) invalidateApprovals(enabled)
             }
         }
         scope.launch {
@@ -215,6 +219,12 @@ class BrowserExtensionServiceImpl(
     override suspend fun setEnabled(enabled: Boolean) {
         putBrowserExtensionEnabled(enabled).bind()
         updateState { it.copy(enabled = enabled) }
+        if (!enabled) invalidateApprovals(enabled)
+    }
+
+    private suspend fun invalidateApprovals(enabled: Boolean) {
+        // End every run before approval-cache cleanup can suspend or be cancelled.
+        if (!enabled) runGrants.clear()
         browserApprovals.invalidate()
     }
 
@@ -256,6 +266,7 @@ class BrowserExtensionServiceImpl(
 
     override suspend fun removePairing(id: String) {
         pairings.remove(id)
+        runGrants.revoke(id)
     }
 
     override suspend fun renamePairing(id: String, name: String) {
@@ -291,6 +302,7 @@ class BrowserExtensionServiceImpl(
             verifiedHost = request.verifiedHost,
             transport = transport,
         )
+        val generation = runGrants.generation
         val refusal = when {
             !slot.serves(state.value) -> "integration_disabled"
             slot.checksHostRevision && request.hostRevision != HOST_REVISION -> "update_required"
@@ -303,7 +315,7 @@ class BrowserExtensionServiceImpl(
         if (refusal != null) {
             return CliAgentAnswer(cliAgentError(refusal))
         }
-        return CliAgentAnswer.opened(SessionDuplex(session, slot))
+        return CliAgentAnswer.opened(SessionDuplex(session, slot, generation))
     }
 
     /**
@@ -357,9 +369,15 @@ class BrowserExtensionServiceImpl(
         updateState { state -> state.copy(sessions = state.sessions.filterNot { it.id == id }) }
     }
 
-    private fun newSession(session: BrowserExtensionSession, slot: TransportSlot) = BrowserSession(
+    private fun newSession(
+        session: BrowserExtensionSession,
+        slot: TransportSlot,
+        generation: Deferred<Unit>,
+    ) = BrowserSession(
         initial = session,
         pairings = pairings,
+        runGrants = runGrants,
+        grantGeneration = generation,
         vaultAccess = vaultAccess,
         approvals = browserApprovals,
         pairingAttempts = slot.attempts,
@@ -380,11 +398,13 @@ class BrowserExtensionServiceImpl(
     private inner class SessionDuplex(
         private val session: BrowserExtensionSession,
         private val slot: TransportSlot,
+        private val generation: Deferred<Unit>,
     ) : AgentDuplex {
         override val maxPacketSize: Int get() = BrowserProtocol.MAX_FRAME_SIZE
 
         override suspend fun serve(channel: AgentDuplexChannel) {
-            newSession(session, slot).run(BrowserDuplexStream(channel))
+            if (generation.isCompleted) return
+            newSession(session, slot, generation).run(BrowserDuplexStream(channel))
         }
 
         override fun close() = release(session.id)

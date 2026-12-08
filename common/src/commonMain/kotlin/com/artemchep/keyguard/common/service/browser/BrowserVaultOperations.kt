@@ -79,6 +79,8 @@ internal class BrowserVaultOperations(
     private val logRepository: LogRepository,
     private val session: () -> BrowserExtensionSession,
     private val pairing: () -> BrowserPairing?,
+    /** The run token of the session, which the approvals of the run belong to; `null` without one. */
+    private val runId: () -> String?,
     private val handles: BrowserHandles = BrowserHandles(cryptoGenerator),
 ) {
     /**
@@ -507,6 +509,7 @@ internal class BrowserVaultOperations(
      * item that isn't [matched] always asks, and offers to add the page to
      * it. A frame of another site's page always asks too.
      */
+    @Suppress("ReturnCount") // Each refusal has its own error code.
     private suspend fun approve(
         vault: BrowserVault,
         handle: BrowserItemHandle,
@@ -518,6 +521,8 @@ internal class BrowserVaultOperations(
     ): Either<BrowserError, BrowserApproval.Approved> {
         val pairing = pairing()
             ?: return BrowserError.UNPAIRED.left()
+        val runId = runId()
+            ?: return BrowserError.UNAUTHORIZED.left()
         val accountName = vault.dependencies.accountNames()[cipher.accountId]
         // What `AddUriCipher` writes; offered only for an item the user can edit.
         val addUri = "${page.scheme}://${page.host}"
@@ -527,7 +532,7 @@ internal class BrowserVaultOperations(
             ?.site(tldService)
             ?.takeIf { it != handle.site }
         val grant = BrowserGrant(
-            pairingId = pairing.id,
+            runId = runId,
             site = handle.site,
             accountId = handle.accountId,
             cipherId = handle.cipherId,
@@ -536,6 +541,7 @@ internal class BrowserVaultOperations(
             key = vault.key,
             session = session(),
             pairing = pairing,
+            runId = runId,
             grant = grant,
             reprompt = cipher.reprompt,
             matched = matched,

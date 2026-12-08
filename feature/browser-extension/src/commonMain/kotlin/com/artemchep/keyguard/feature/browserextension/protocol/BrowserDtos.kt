@@ -53,10 +53,30 @@ data class PairRevealRequest(
     val nonce: String,
 )
 
-/** The response to `pair_reveal` and `unlock`. */
+/** The response to `unlock` and `authorize`. */
 @Serializable
 data class VaultResponse(
     val vault: BrowserVaultState,
+)
+
+/** The response to `pair_reveal` and `authorize_reveal`: the session holds the new run token from then on. */
+@Serializable
+data class AuthorizedResponse(
+    val vault: BrowserVaultState,
+    /** Base64 of the 32-byte run token of the browser's run. */
+    val token: String,
+)
+
+@Serializable
+data class AuthorizeCommitRequest(
+    /** Base64 of the 32-byte commitment to the extension's nonce. */
+    val commit: String,
+)
+
+@Serializable
+data class AuthorizeRequest(
+    /** Base64 of the 32-byte run token. */
+    val token: String,
 )
 
 @Serializable

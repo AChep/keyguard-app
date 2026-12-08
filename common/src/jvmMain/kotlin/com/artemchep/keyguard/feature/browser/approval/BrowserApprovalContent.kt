@@ -42,6 +42,9 @@ import com.artemchep.keyguard.platform.LocalLeContext
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.browser_extension_approval_add_uri
 import com.artemchep.keyguard.res.browser_extension_approval_always_ask_note
+import com.artemchep.keyguard.res.browser_extension_approval_authorize_message_known_app
+import com.artemchep.keyguard.res.browser_extension_approval_authorize_message_unknown_app
+import com.artemchep.keyguard.res.browser_extension_approval_authorize_title
 import com.artemchep.keyguard.res.browser_extension_approval_fill_message
 import com.artemchep.keyguard.res.browser_extension_approval_origin_note
 import com.artemchep.keyguard.res.browser_extension_approval_pair_code_note
@@ -96,11 +99,14 @@ fun BrowserApprovalContent(
     val operation = request.operation
     BrowserApprovalDialog(
         request = request,
-        icon = if (operation is BrowserOperation.Pair) Icons.Outlined.Devices else Icons.Outlined.Language,
-        title = if (operation is BrowserOperation.Pair) {
-            stringResource(Res.string.browser_extension_approval_pair_title)
-        } else {
-            stringResource(Res.string.browser_extension_approval_title)
+        icon = when (operation) {
+            is BrowserOperation.Pair, is BrowserOperation.Authorize -> Icons.Outlined.Devices
+            else -> Icons.Outlined.Language
+        },
+        title = when (operation) {
+            is BrowserOperation.Pair -> stringResource(Res.string.browser_extension_approval_pair_title)
+            is BrowserOperation.Authorize -> stringResource(Res.string.browser_extension_approval_authorize_title)
+            else -> stringResource(Res.string.browser_extension_approval_title)
         },
         message = { who -> browserApprovalMessage(operation, who = who) },
         confirmEnabled = !busy && (operation !is BrowserOperation.Pair || name.isNotBlank()),
@@ -113,6 +119,8 @@ fun BrowserApprovalContent(
                 name = name,
                 onNameChange = onNameChange.takeUnless { busy },
             )
+
+            is BrowserOperation.Authorize -> BrowserCodeContent(code = operation.code)
 
             is BrowserOperation.Release -> BrowserReleaseContent(
                 release = operation.release,
@@ -158,6 +166,19 @@ internal fun browserApprovalMessage(
         release = operation.choices.first().release,
     )
 
+    is BrowserOperation.Authorize -> if (who != null) {
+        annotatedResource(
+            Res.string.browser_extension_approval_authorize_message_known_app,
+            who to SpanStyle(
+                fontWeight = FontWeight.Bold,
+            ),
+        )
+    } else {
+        annotatedResource(
+            Res.string.browser_extension_approval_authorize_message_unknown_app,
+        )
+    }
+
     is BrowserOperation.Pair,
     BrowserOperation.Unlock,
     -> if (who != null) {
@@ -196,24 +217,7 @@ private fun BrowserPairContent(
     name: String,
     onNameChange: ((String) -> Unit)?,
 ) {
-    // Grouped in threes, like the browser shows it.
-    val code = remember(operation.code) {
-        operation.code.chunked(3).joinToString(separator = " ")
-    }
-    Text(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = Dimens.textHorizontalPadding),
-        text = code,
-        fontFamily = FontFamily.Monospace,
-        style = MaterialTheme.typography.displaySmall,
-        letterSpacing = 2.sp,
-        textAlign = TextAlign.Center,
-    )
-    Spacer(modifier = Modifier.height(8.dp))
-    BrowserApprovalNote(
-        text = stringResource(Res.string.browser_extension_approval_pair_code_note),
-    )
+    BrowserCodeContent(code = operation.code)
     Spacer(modifier = Modifier.height(12.dp))
     FlatTextField(
         modifier = Modifier
@@ -224,6 +228,31 @@ private fun BrowserPairContent(
             onChange = onNameChange,
         ),
         singleLine = true,
+    )
+}
+
+/** The code to compare with the browser's. */
+@Composable
+private fun BrowserCodeContent(
+    code: String,
+) {
+    // Grouped in threes, like the browser shows it.
+    val grouped = remember(code) {
+        code.chunked(3).joinToString(separator = " ")
+    }
+    Text(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Dimens.textHorizontalPadding),
+        text = grouped,
+        fontFamily = FontFamily.Monospace,
+        style = MaterialTheme.typography.displaySmall,
+        letterSpacing = 2.sp,
+        textAlign = TextAlign.Center,
+    )
+    Spacer(modifier = Modifier.height(8.dp))
+    BrowserApprovalNote(
+        text = stringResource(Res.string.browser_extension_approval_pair_code_note),
     )
 }
 

@@ -558,6 +558,27 @@ class BrowserPasskeyTest {
     }
 
     @Test
+    fun `confirming another run starts a fresh identity check and preserves other browsers' checks`() =
+        browserTest { scope ->
+            val time = TestTimeSource()
+            val fixture = BrowserFixture(scope, timeSource = time)
+            val login = fixture.passkeyLogin("a")
+            val first = paired(fixture)
+            val second = paired(fixture)
+            val required = getOptions(userVerification = "required")
+            val handle = second.passkeyHandle(10)
+            fixture.verify(first, passkeyGet(11, handle = first.passkeyHandle(10), options = required))
+            fixture.verify(second, passkeyGet(11, handle = handle, options = required))
+            time += 5.seconds
+
+            val fresh = fixture.connect(first.keyPair, pinned = first.noise.remoteStatic)
+            fresh.hello()
+            confirmRun(fixture, fresh) { fixture.service.respondToApproval(it.id, true) }
+            fixture.verify(fresh, passkeyGet(11, handle = fresh.passkeyHandle(10), options = required))
+            assertTrue(login.signed(second.call(passkeyGet(12, handle = handle, options = required)).credential()))
+        }
+
+    @Test
     fun `an identity check lasts for a shorter approval window`() = browserTest { scope ->
         val time = TestTimeSource()
         val fixture = BrowserFixture(scope, approvalWindow = 10.seconds, timeSource = time)
@@ -626,15 +647,24 @@ class BrowserPasskeyTest {
 
         // Another vault session: the prompt of an item without an approval asks for the identity.
         fixture.lock()
+        assertEquals("locked", original.receive()?.string("state"))
         fixture.unlock()
+        assertEquals("unlocked", original.receive()?.string("state"))
         val bobHandle = original.passkeyHandle(13, userName = "bob")
         fixture.verify(original, passkeyGet(12, handle = bobHandle, options = required))
 
         // The same pairing, after the integration was off.
         fixture.service.setEnabled(false)
+        original.awaitEnd()
         fixture.service.setEnabled(true)
         val client = fixture.connect(original.keyPair, pinned = original.noise.remoteStatic)
         assertEquals(true, client.hello().bool("paired"))
+        // Turning the integration off ended the run token too.
+        assertEquals("unauthorized", client.authorize(checkNotNull(original.runToken)).string("error"))
+        val (_, confirmation) = confirmRun(fixture, client, first = 20) {
+            fixture.service.respondToApproval(it.id, true)
+        }
+        assertEquals("unlocked", confirmation.string("vault"))
         fixture.verify(client, passkeyGet(14, handle = client.passkeyHandle(15), options = required))
     }
 
@@ -928,7 +958,7 @@ class BrowserPasskeyTest {
     fun `passkeys need the capability`() = browserTest { scope ->
         val fixture = BrowserFixture(scope)
         val client = fixture.connect()
-        client.call("""{"id":1,"type":"hello","protocol":1,"capabilities":["save"]}""")
+        client.call("""{"id":1,"type":"hello","protocol":2,"capabilities":["save"]}""")
         assertEquals("not_supported", client.call(passkeyGet(2)).string("error"))
         assertEquals("not_supported", client.call(passkeyCreate(3)).string("error"))
     }

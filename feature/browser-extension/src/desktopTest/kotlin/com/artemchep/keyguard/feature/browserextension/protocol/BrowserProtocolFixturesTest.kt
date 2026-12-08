@@ -101,7 +101,11 @@ class BrowserProtocolFixturesTest {
         // Answered with no fields.
         BrowserRequestType.CANCEL -> read<CancelRequest>(request) to BrowserReply.Ok(NO_FIELDS)
         BrowserRequestType.PAIR_COMMIT -> read<PairCommitRequest>(request) to write<PairCommitResponse>(response)
-        BrowserRequestType.PAIR_REVEAL -> read<PairRevealRequest>(request) to write<VaultResponse>(response)
+        BrowserRequestType.PAIR_REVEAL -> read<PairRevealRequest>(request) to write<AuthorizedResponse>(response)
+        BrowserRequestType.AUTHORIZE_COMMIT ->
+            read<AuthorizeCommitRequest>(request) to write<PairCommitResponse>(response)
+        BrowserRequestType.AUTHORIZE_REVEAL -> read<PairRevealRequest>(request) to write<AuthorizedResponse>(response)
+        BrowserRequestType.AUTHORIZE -> read<AuthorizeRequest>(request) to write<VaultResponse>(response)
         // Takes no fields.
         BrowserRequestType.UNLOCK -> NO_FIELDS to write<VaultResponse>(response)
 

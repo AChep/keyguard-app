@@ -59,9 +59,10 @@ internal class BrowserApprovals(
     private val inputs = MutableStateFlow<Map<String, PromptInput>>(emptyMap())
 
     /**
-     * The releases a pairing may repeat without asking, for the approval
-     * window. The cache policy of the configuration is unused: the grants
-     * are keyed by the pairing, the site and the item.
+     * The releases a run of a paired browser may repeat without asking, for
+     * the approval window. The cache policy of the configuration is unused:
+     * the grants are keyed by the run token, the site and the item, so a new
+     * run of the browser starts without any.
      */
     private val grants = AgentApprovalWindowMemory<BrowserGrant, AgentApprovalCachePolicy>(
         approvalCacheConfig = approvalCacheConfig,
@@ -73,7 +74,7 @@ internal class BrowserApprovals(
     /** Replaced whenever the grants are revoked; an approval given meanwhile is never remembered. */
     private val generation = MutableStateFlow(cryptoGenerator.uuid())
 
-    /** The last identity check of each pairing, by pairing id, see [hasRecentIdentityCheck]. */
+    /** The last identity check of each run, by run token id, see [hasRecentIdentityCheck]. */
     private val identityChecks = MutableStateFlow<Map<String, IdentityCheck>>(emptyMap())
 
     init {
@@ -202,7 +203,7 @@ internal class BrowserApprovals(
      * @param key The vault session of the release; it must be the current
      *   one before and after the prompt.
      * @param verify The page wants user verification. A
-     *   [recent identity check][hasRecentIdentityCheck] of the pairing
+     *   [recent identity check][hasRecentIdentityCheck] of this browser run
      *   verifies the user: a grant covers the release, otherwise the prompt
      *   doesn't ask for the identity. Without one, the release prompts and
      *   requires the user to confirm their identity, which starts a check.
@@ -222,6 +223,7 @@ internal class BrowserApprovals(
         key: MasterSession.Key,
         session: BrowserExtensionSession,
         pairing: BrowserPairing,
+        runId: String,
         grant: BrowserGrant,
         reprompt: Boolean,
         verify: Boolean = false,
@@ -234,7 +236,7 @@ internal class BrowserApprovals(
         // Neither "Never ask" nor a grant covers these, and approving them grants nothing.
         val coverable = matched && !crossSite
         val access = if (coverable) grants.getOrGenerateSession(key).access { grant } else null
-        val requiresIdentity = !isIdentityCovered(key, pairing.id, reprompt, verify)
+        val requiresIdentity = !isIdentityCovered(key, runId, reprompt, verify)
         if (access?.isRemembered == true && !requiresIdentity) return BrowserApproval.Approved(name = null).right()
         val approvalWindow = if (coverable) approvalCacheConfig.get().approvalWindow else Duration.ZERO
         val approval = ask(
@@ -245,7 +247,7 @@ internal class BrowserApprovals(
         ).settled(key, epoch).getOrElse { return it.left() }
         if (!reprompt) access?.remember()
         // A re-prompt confirms the identity as well.
-        if (requiresIdentity) rememberIdentityCheck(key, pairing.id, epoch)
+        if (requiresIdentity) rememberIdentityCheck(key, runId, epoch)
         return approval.right()
     }
 
@@ -270,13 +272,14 @@ internal class BrowserApprovals(
         key: MasterSession.Key,
         session: BrowserExtensionSession,
         pairing: BrowserPairing,
+        runId: String,
         verify: Boolean,
         releases: (approvalWindow: Duration) -> List<BrowserRelease>,
     ): Either<BrowserError, BrowserApproval.Approved> {
         if (!vaultAccess.isCurrent(key)) return BrowserError.VAULT_LOCKED.left()
         val epoch = generation.value
         // The same for every passkey; see isIdentityCovered.
-        val verified = !verify || hasRecentIdentityCheck(key, pairing.id)
+        val verified = !verify || hasRecentIdentityCheck(key, runId)
         val choices = releases(approvalCacheConfig.get().approvalWindow).map { release ->
             BrowserPasskeyChoice(release, requiresIdentity = release.reprompt || !verified)
         }
@@ -289,7 +292,7 @@ internal class BrowserApprovals(
         val chosen = choices[approval.choice]
         if (!chosen.release.reprompt) {
             val grant = BrowserGrant(
-                pairingId = pairing.id,
+                runId = runId,
                 site = chosen.release.site,
                 accountId = chosen.release.accountId,
                 cipherId = chosen.release.cipherId,
@@ -297,12 +300,12 @@ internal class BrowserApprovals(
             grants.getOrGenerateSession(key).access { grant }.remember()
         }
         // A re-prompt confirms the identity as well.
-        if (chosen.requiresIdentity) rememberIdentityCheck(key, pairing.id, epoch)
+        if (chosen.requiresIdentity) rememberIdentityCheck(key, runId, epoch)
         return approval.right()
     }
 
     /**
-     * Whether a release of an item to the pairing [pairingId] in the vault
+     * Whether a release of an item to the run [runId] in the vault
      * session [key] may go without the user confirming their identity: never
      * for an item with master-password [reprompt]; for a page that wants
      * user verification, [verify], only with a
@@ -310,41 +313,44 @@ internal class BrowserApprovals(
      */
     suspend fun isIdentityCovered(
         key: MasterSession.Key,
-        pairingId: String,
+        runId: String,
         reprompt: Boolean,
         verify: Boolean,
-    ): Boolean = !reprompt && (!verify || hasRecentIdentityCheck(key, pairingId))
+    ): Boolean = !reprompt && (!verify || hasRecentIdentityCheck(key, runId))
 
     /**
-     * Whether the user of the pairing [pairingId] confirmed their identity in
+     * Whether the user of the run [runId] confirmed their identity in
      * the vault session [key], with the grants of now, within the
      * [identity check window][identityCheckWindow]. Checked when deciding
      * whether to ask, with the window of now.
      */
     private suspend fun hasRecentIdentityCheck(
         key: MasterSession.Key,
-        pairingId: String,
+        runId: String,
     ): Boolean {
-        val check = identityChecks.value[pairingId]
+        val check = identityChecks.value[runId]
             ?: return false
         val current = vaultAccess.isCurrent(key) && check.key === key && check.epoch == generation.value
         return current && check.at.elapsedNow() < identityCheckWindow()
     }
 
     /**
-     * Remembers that the user of the pairing [pairingId] confirmed their
+     * Remembers that the user of the run [runId] confirmed their
      * identity now: in a prompt, in the vault window, or by unlocking the
      * vault. Nothing is remembered once the vault [key] or the grants of
      * [epoch] were replaced.
      */
     fun rememberIdentityCheck(
         key: MasterSession.Key,
-        pairingId: String,
+        runId: String,
         epoch: String,
     ) {
         if (!vaultAccess.isCurrent(key) || generation.value != epoch) return
         val check = IdentityCheck(key = key, epoch = epoch, at = timeSource.markNow())
-        identityChecks.update { it + (pairingId to check) }
+        identityChecks.update { checks ->
+            // A vault may stay unlocked across many browser runs.
+            checks.filterValues { it.at.elapsedNow() < BROWSER_IDENTITY_CHECK_MAX_WINDOW } + (runId to check)
+        }
     }
 
     /**
@@ -397,15 +403,16 @@ internal class BrowserApprovals(
 
 /**
  * The longest time an identity check verifies the user for the passkey
- * requests of the same pairing that want user verification. Short: the
+ * requests of the same run that want user verification. Short: the
  * check stands in for the user verification that WebAuthn reports to the
  * page, and the approval window may be hours or "Never ask".
  */
 internal val BROWSER_IDENTITY_CHECK_MAX_WINDOW: Duration = 30.seconds
 
-/** An approval to release one item on one site to one pairing. */
+/** An approval to release one item on one site to one run of a paired browser. */
 internal data class BrowserGrant(
-    val pairingId: String,
+    /** The id of the run token, see [BrowserRunGrants.Grant.id]. */
+    val runId: String,
     /** See [BrowserPage.site]. */
     val site: String,
     val accountId: String,

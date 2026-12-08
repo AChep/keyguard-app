@@ -3515,6 +3515,7 @@
     <!-- Browser extension: the integration in the app's settings and request log -->
     <string name="browser_extension_title">Browser extension</string>
     <string name="cli_agent_history_request_browser_pair">Pair a browser</string>
+    <string name="cli_agent_history_request_browser_authorize">Confirm a browser</string>
     <string name="cli_agent_history_request_browser_unlock">Unlock the vault</string>
     <string name="cli_agent_history_request_browser_fill">Fill a login</string>
     <string name="cli_agent_history_request_browser_totp">Fill a one-time password</string>
@@ -3533,6 +3534,9 @@
     <string name="browser_extension_approval_pair_message_unknown_app">A browser wants to pair with Keyguard.</string>
     <string name="browser_extension_approval_pair_code_note">Approve only if the browser shows the same code.</string>
     <string name="browser_extension_approval_pair_name_label">Browser name</string>
+    <string name="browser_extension_approval_authorize_title">Confirm a browser</string>
+    <string name="browser_extension_approval_authorize_message_known_app"><xliff:g id="who" example="Chrome on the laptop">%1$s</xliff:g> started again and wants to use Keyguard.</string>
+    <string name="browser_extension_approval_authorize_message_unknown_app">A paired browser started again and wants to use Keyguard.</string>
     <string name="browser_extension_approval_unverified">Unverified connector: Keyguard couldn’t check the program that connected.</string>
     <!-- Browser extension: the prompt line for an extension that connected over WebSocket, without the browser connector -->
     <string name="browser_extension_approval_websocket">Connected over WebSocket. Keyguard can’t verify the browser.</string>

@@ -45,6 +45,9 @@ class BrowserPairingConfirmationTest {
         assertEquals(true, hello.bool("paired"))
         assertEquals("locked", hello.string("vault"))
         assertEquals(FORGED_ID, fixture.service.state.value.sessions.single().pairingId)
+        // The outside record alone reaches nothing; the user confirms the run.
+        assertEquals("unauthorized", client.call("""{"id":3,"type":"generate"}""").string("error"))
+        confirmRun(fixture, client, first = 6) { fixture.service.respondToApproval(it.id, true) }
         assertNotNull(client.call("""{"id":3,"type":"generate"}""").string("password"))
 
         // Unlocked, the vault confirms nothing.
@@ -126,6 +129,7 @@ class BrowserPairingConfirmationTest {
         val client = fixture.connect(original.keyPair, pinned = original.noise.remoteStatic)
         assertEquals(true, client.hello().bool("paired"))
         assertEquals(stored.id, fixture.service.state.value.sessions.last().pairingId)
+        assertEquals("unlocked", client.authorize(checkNotNull(original.runToken)).string("vault"))
         assertEquals("unlocked", client.call("""{"id":2,"type":"unlock"}""").string("vault"))
         assertEquals(listOf(stored), fixture.store.pairings())
         assertTrue(fixture.log.messages.any { it.startsWith("Failed to note the use of a pairing") })
@@ -140,6 +144,13 @@ class BrowserPairingConfirmationTest {
         fixture.lock()
         val client = fixture.connect(keyPair)
         assertEquals(true, client.hello().bool("paired"))
+        // The static key alone shows no prompt.
+        val passkeyGet = """{"id":5,"type":"passkey_get","origin":"https://example.com",""" +
+            """"options":{"challenge":"AAAA","rpId":"example.com"},""" +
+            """"mediation":"optional","same_origin_with_ancestors":true}"""
+        assertEquals("unauthorized", client.call(passkeyGet).string("error"))
+        assertTrue(fixture.service.approvals.value.isEmpty())
+        confirmRun(fixture, client) { fixture.service.respondToApproval(it.id, true) }
 
         client.send(
             """{"id":5,"type":"passkey_get","origin":"https://example.com",""" +
@@ -449,6 +460,8 @@ class BrowserPairingConfirmationTest {
         assertEquals("update_required", client.hello().string("error"))
         older.lock()
         assertEquals(true, client.hello(2).bool("paired"))
+        // The restarted app holds no run token.
+        confirmRun(older, client, first = 5) { older.service.respondToApproval(it.id, true) }
         client.send("""{"id":3,"type":"unlock"}""")
         older.service.approvals.first { it.isNotEmpty() }
         older.unlock()

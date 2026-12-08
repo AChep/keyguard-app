@@ -12,7 +12,7 @@ The Keyguard extension fills logins, one-time passwords and passkeys in your
 browser from the Keyguard desktop app. A connector bundled with Keyguard
 relays the extension's end-to-end encrypted traffic to the running app.
 
-A paired browser gets matching logins and their secrets while the vault is
+A paired and confirmed browser gets matching logins and their secrets while the vault is
 unlocked. Keyguard still asks for items with **Auth re-prompt**, logins that
 don't match the site, and fills in another site's frame.
 [Agent approvals](/docs/agent-approvals/#approval-window) covers how to make
@@ -44,6 +44,15 @@ Keyguard ask.
 
 Pairing needs an unlocked vault. After you reset or replace the vault, pair
 each browser again.
+
+After the browser or Keyguard restarts, the popup shows **Confirm this
+browser**. Select **Confirm**, then approve Keyguard's **Confirm a browser**
+prompt if it shows the same code. You can confirm a paired browser while
+the vault is locked. Remembered approvals start over.
+
+Update the extension first. It works with the previous desktop app using the
+existing pairing. Once both are updated, confirm the browser once to keep using
+that pairing. If you update Keyguard first, update the extension to reconnect.
 
 ### Safari
 

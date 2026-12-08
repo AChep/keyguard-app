@@ -197,6 +197,17 @@ enum class ApprovalPromptSample(
             ),
         )
     },
+    BrowserAuthorize("Browser: confirm a new run") {
+        override fun build(id: String, expiresAt: Instant): AgentPrompt = AgentPrompt.Browser(
+            BrowserApprovalRequest(
+                id = id,
+                session = sampleChromeSession,
+                pairingName = "Chrome on the laptop",
+                expiresAt = expiresAt,
+                operation = BrowserOperation.Authorize(code = "604281"),
+            ),
+        )
+    },
     BrowserFill("Browser: fill, with warnings") {
         override fun build(id: String, expiresAt: Instant): AgentPrompt = AgentPrompt.Browser(
             BrowserApprovalRequest(

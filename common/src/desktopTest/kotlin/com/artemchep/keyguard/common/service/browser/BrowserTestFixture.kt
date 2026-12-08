@@ -30,6 +30,7 @@ import com.artemchep.keyguard.common.model.MasterSession
 import com.artemchep.keyguard.common.model.PasswordGeneratorConfig
 import com.artemchep.keyguard.common.model.TotpCode
 import com.artemchep.keyguard.common.model.TotpToken
+import com.artemchep.keyguard.common.service.agent.AgentApprovalCacheConfigProvider
 import com.artemchep.keyguard.common.service.agent.AgentApprovalCachePolicy
 import com.artemchep.keyguard.common.service.agent.AgentDuplexChannel
 import com.artemchep.keyguard.common.service.agent.CallerIdentity
@@ -183,6 +184,8 @@ internal class BrowserFixture(
     approvalTimeout: Duration = 1.minutes,
     /** The clock of the approval windows, the pairing attempts and the WebSocket pairing window. */
     timeSource: TimeSource = TimeSource.Monotonic,
+    approvalCacheConfig: AgentApprovalCacheConfigProvider<AgentApprovalCachePolicy> =
+        fixedAgentApprovalCacheConfig(approvalWindow, AgentApprovalCachePolicy.Default),
 ) {
     /** The items of the vault. */
     val ciphers = MutableStateFlow<List<DSecret>>(emptyList())
@@ -309,6 +312,9 @@ internal class BrowserFixture(
         override val valueOrNull: MasterSession get() = session.value
         override fun invoke(): Flow<MasterSession> = session
     }
+    @Volatile
+    var beforeVaultSettingRead: suspend () -> Unit = {}
+
     private val dependencies = BrowserExtensionSessionDependencies(
         getCiphers = object : GetCiphers {
             override fun invoke(): Flow<List<DSecret>> = ciphers
@@ -406,7 +412,12 @@ internal class BrowserFixture(
                 synchronized(passkeyHistory) { passkeyHistory += request }
             }
         },
-        vaultSettings = object : VaultSettingsKeyValueStore, KeyValueStore by JsonKeyValueStore(vaultStorage) {},
+        vaultSettings = object : VaultSettingsKeyValueStore, KeyValueStore by JsonKeyValueStore(vaultStorage) {
+            override fun getByKey(key: String): IO<Any?> = ioEffect {
+                beforeVaultSettingRead()
+                getAll().bind()[key]
+            }
+        },
     )
 
     /** The vault's record of the pairings. */
@@ -499,7 +510,7 @@ internal class BrowserFixture(
             json = Json,
             logRepository = RecordingLogRepository(),
         ),
-        approvalCacheConfig = fixedAgentApprovalCacheConfig(approvalWindow, AgentApprovalCachePolicy.Default),
+        approvalCacheConfig = approvalCacheConfig,
         approvalTimeout = {
             beforePrompt()
             approvalTimeout
@@ -721,6 +732,9 @@ internal class BrowserClient(
 ) {
     private val reassembler = BrowserReassembler()
 
+    /** The run token the app gave the extension last, which it keeps for the browser's run. */
+    var runToken: String? = null
+
     /** Sends [text], split into fragments of at most [maxData] bytes. */
     suspend fun send(text: String, maxData: Int = BrowserFragments.MAX_FRAGMENT_DATA) {
         BrowserFragments.split(text.encodeToByteArray(), maxData).forEach { noise.write(it) }
@@ -745,8 +759,12 @@ internal class BrowserClient(
         return checkNotNull(receive()) { "The session ended" }
     }
 
-    suspend fun hello(id: Int = 1): JsonObject =
-        call("""{"id":$id,"type":"hello","protocol":1,"capabilities":["passkeys","save"]}""")
+    suspend fun hello(id: Int = 1, protocol: Int = BrowserProtocol.VERSIONS.last): JsonObject =
+        call("""{"id":$id,"type":"hello","protocol":$protocol,"capabilities":["passkeys","save"]}""")
+
+    /** Presents the run [token], as an extension does after `hello` in the same run of the browser. */
+    suspend fun authorize(token: String, id: Int = 2): JsonObject =
+        call("""{"id":$id,"type":"authorize","token":"$token"}""")
 
     /** Waits until the app ends the session, skipping what it sends meanwhile. */
     suspend fun awaitEnd() {
@@ -824,18 +842,13 @@ internal suspend fun pair(
     client.send(reveal(3, nonce))
     val prompt = fixture.service.approvals.first { it.isNotEmpty() }.single()
     // The user compares the code with the one the extension shows.
-    val code = BrowserPairingCode.code(
-        handshakeHash = client.noise.handshakeHash,
-        appStatic = client.noise.remoteStatic,
-        extensionStatic = client.keyPair.publicKey,
-        appNonce = appNonce,
-        extensionNonce = nonce,
-        crypto = fixture.crypto,
-    )
+    val code = extensionCode(fixture, client, appNonce, nonce, BrowserPairingCode.Purpose.PAIR)
     assertEquals(code, (prompt.operation as BrowserOperation.Pair).code)
     assertEquals(client.origin, prompt.session.origin)
     answer(prompt)
-    return prompt to checkNotNull(client.receive())
+    val response = checkNotNull(client.receive())
+    response.string("token")?.let { client.runToken = it }
+    return prompt to response
 }
 
 internal suspend fun paired(fixture: BrowserFixture): BrowserClient {
@@ -844,6 +857,58 @@ internal suspend fun paired(fixture: BrowserFixture): BrowserClient {
     pair(fixture, client) { fixture.service.respondToApproval(it.id, true) }
     return client
 }
+
+/**
+ * Confirms a new run of the paired [client] through a prompt that [answer]
+ * answers, with requests [first] and `first + 1`; returns the prompt and the
+ * response.
+ */
+internal suspend fun confirmRun(
+    fixture: BrowserFixture,
+    client: BrowserClient,
+    first: Int = 2,
+    answer: (BrowserApprovalRequest) -> Unit,
+): Pair<BrowserApprovalRequest, JsonObject> {
+    val nonce = ByteArray(32) { (it + 0x40).toByte() }
+    val commit = client.call(authorizeCommit(first, nonce))
+    val appNonce = Base64.decode(checkNotNull(commit.string("nonce")) { "$commit" })
+    client.send(authorizeReveal(first + 1, nonce))
+    val prompt = fixture.service.approvals
+        .first { requests -> requests.any { it.operation is BrowserOperation.Authorize } }
+        .single { it.operation is BrowserOperation.Authorize }
+    // The user compares the code with the one the extension shows.
+    val code = extensionCode(fixture, client, appNonce, nonce, BrowserPairingCode.Purpose.AUTHORIZE)
+    assertEquals(code, (prompt.operation as BrowserOperation.Authorize).code)
+    answer(prompt)
+    val response = checkNotNull(client.receive())
+    response.string("token")?.let { client.runToken = it }
+    return prompt to response
+}
+
+/** The code of [purpose] that the extension of [client] shows. */
+private fun extensionCode(
+    fixture: BrowserFixture,
+    client: BrowserClient,
+    appNonce: ByteArray,
+    extensionNonce: ByteArray,
+    purpose: BrowserPairingCode.Purpose,
+) = BrowserPairingCode.code(
+    handshakeHash = client.noise.handshakeHash,
+    appStatic = client.noise.remoteStatic,
+    extensionStatic = client.keyPair.publicKey,
+    appNonce = appNonce,
+    extensionNonce = extensionNonce,
+    crypto = fixture.crypto,
+    purpose = purpose,
+)
+
+internal fun authorizeCommit(id: Int, nonce: ByteArray): String {
+    val commit = BrowserPairingCode.commit(nonce, NativeCryptoGenerator(), BrowserPairingCode.Purpose.AUTHORIZE)
+    return """{"id":$id,"type":"authorize_commit","commit":"${Base64.encode(commit)}"}"""
+}
+
+internal fun authorizeReveal(id: Int, nonce: ByteArray) =
+    """{"id":$id,"type":"authorize_reveal","nonce":"${Base64.encode(nonce)}"}"""
 
 /** The paired extensions outside of the vault, oldest first. */
 internal suspend fun BrowserPairingStore.pairings(): List<BrowserPairing> =

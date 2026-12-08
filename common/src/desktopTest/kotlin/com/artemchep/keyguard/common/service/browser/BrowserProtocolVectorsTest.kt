@@ -20,6 +20,7 @@ import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** The app against `browserExtension/protocol/vectors/noise_xx.json`, which the extension reads too. */
@@ -60,6 +61,26 @@ class BrowserProtocolVectorsTest {
                 crypto = crypto,
             ),
         )
+    }
+
+    @Test
+    fun `the confirmation of a new run has a code of its own`() {
+        val authorization = vectors.getValue("authorization").jsonObject
+        val purpose = BrowserPairingCode.Purpose.AUTHORIZE
+        val extensionNonce = authorization.hex("extension_nonce")
+        assertContentEquals(authorization.hex("commit"), BrowserPairingCode.commit(extensionNonce, crypto, purpose))
+        // A pairing commitment doesn't open a confirmation.
+        assertFalse(BrowserPairingCode.matches(pairing.hex("commit"), extensionNonce, crypto, purpose))
+        val code = BrowserPairingCode.code(
+            handshakeHash = vectors.hex("handshake_hash"),
+            appStatic = vectors.hex("resp_static_public"),
+            extensionStatic = vectors.hex("init_static_public"),
+            appNonce = authorization.hex("app_nonce"),
+            extensionNonce = extensionNonce,
+            crypto = crypto,
+            purpose = purpose,
+        )
+        assertEquals(authorization.getValue("code").jsonPrimitive.content, code)
     }
 
     @Test

@@ -261,6 +261,15 @@ sealed interface BrowserOperation {
         val suggestedName: String,
     ) : BrowserOperation
 
+    /**
+     * Confirming a new run of a paired browser. The user compares the
+     * [code] with the one the extension shows.
+     */
+    data class Authorize(
+        /** Six decimal digits. */
+        val code: String,
+    ) : BrowserOperation
+
     /** Unlocking the vault; the prompt resolves itself once the vault unlocks. */
     data object Unlock : BrowserOperation
 

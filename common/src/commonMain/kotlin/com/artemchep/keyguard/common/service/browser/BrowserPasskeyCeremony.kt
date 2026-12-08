@@ -80,7 +80,9 @@ internal class BrowserPasskeyCeremony(
     private val handles: BrowserHandles,
     private val session: () -> BrowserExtensionSession,
     private val pairing: () -> BrowserPairing?,
-    /** Checks the pairing against the unlocked vault before the ceremony. */
+    /** The run token of the session, which the approvals of the run belong to; `null` without one. */
+    private val runId: () -> String?,
+    /** Checks the pairing against the unlocked vault, and the run token, before the ceremony. */
     private val requirePairing: suspend () -> Unit,
     /** Shows the unlock prompt while the vault is locked; `null` once it is unlocked. */
     private val awaitUnlock: suspend () -> BrowserApproval?,
@@ -235,6 +237,8 @@ internal class BrowserPasskeyCeremony(
     ): Pair<Pick, Boolean> {
         val pairing = pairing()
             ?: fail(BrowserError.UNPAIRED)
+        val runId = runId()
+            ?: fail(BrowserError.UNAUTHORIZED)
         val found = vault.dependencies.logins()
             .availablePasskeys()
             .filter { (_, credential) -> credential.toWebAuthnCredential().canAnswer(target.rpId, target.allowed) }
@@ -254,6 +258,7 @@ internal class BrowserPasskeyCeremony(
                 key = vault.key,
                 session = session,
                 pairing = pairing,
+                runId = runId,
                 verify = verify,
             ) { approvalWindow ->
                 candidates.map { (cipher, credential) ->
@@ -298,11 +303,13 @@ internal class BrowserPasskeyCeremony(
     ): Boolean {
         val pairing = pairing()
             ?: fail(BrowserError.UNPAIRED)
+        val runId = runId()
+            ?: fail(BrowserError.UNAUTHORIZED)
         val (cipher, credential) = vault.passkey(pick)
             ?: fail(BrowserError.INVALID_REQUEST)
         val verify = vault.verifies(userVerification)
         val grant = BrowserGrant(
-            pairingId = pairing.id,
+            runId = runId,
             site = site,
             accountId = cipher.accountId,
             cipherId = cipher.id,
@@ -312,6 +319,7 @@ internal class BrowserPasskeyCeremony(
             key = vault.key,
             session = session(),
             pairing = pairing,
+            runId = runId,
             grant = grant,
             reprompt = cipher.reprompt,
             verify = verify,
@@ -358,8 +366,9 @@ internal class BrowserPasskeyCeremony(
             userVerification = true,
         ).copy(otherSiteRpId = otherSiteRpId)
         val pairing = pairing()
-        val verified = pairing != null &&
-            approvals.isIdentityCovered(vault.key, pairing.id, cipher.reprompt, verify = true)
+        val runId = runId()
+        val verified = runId != null &&
+            approvals.isIdentityCovered(vault.key, runId, cipher.reprompt, verify = true)
         val approval = approvals.ask(
             session = session(),
             pairingName = pairing?.name,
@@ -367,7 +376,7 @@ internal class BrowserPasskeyCeremony(
             requiresIdentity = !verified,
         )
         if (approval is BrowserApproval.Refused) fail(approval.error)
-        if (!verified && pairing != null) approvals.rememberIdentityCheck(vault.key, pairing.id, vault.grantsEpoch)
+        if (!verified && runId != null) approvals.rememberIdentityCheck(vault.key, runId, vault.grantsEpoch)
     }
 
     /**
@@ -440,7 +449,7 @@ internal class BrowserPasskeyCeremony(
             grantsEpoch = approvals.grantsEpoch(),
         )
         if (vault.freshUnlock) {
-            pairing()?.let { approvals.rememberIdentityCheck(key, it.id, vault.grantsEpoch) }
+            runId()?.let { approvals.rememberIdentityCheck(key, it, vault.grantsEpoch) }
         }
         return try {
             passkeys.vaultSessionLocker.withSessionLease(key) { block(vault) }

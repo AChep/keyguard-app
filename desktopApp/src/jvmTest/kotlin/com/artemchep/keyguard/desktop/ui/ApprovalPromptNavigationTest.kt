@@ -31,6 +31,7 @@ import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.model.BiometricPurpose
 import com.artemchep.keyguard.common.model.BiometricStatus
 import com.artemchep.keyguard.common.model.Loadable
+import com.artemchep.keyguard.common.model.LockReason
 import com.artemchep.keyguard.common.model.NavAnimation
 import com.artemchep.keyguard.common.model.ToastMessage
 import com.artemchep.keyguard.common.service.agent.AgentPrompt
@@ -39,7 +40,9 @@ import com.artemchep.keyguard.common.service.clipboard.ClipboardService
 import com.artemchep.keyguard.common.service.keyboard.KeyboardShortcutsService
 import com.artemchep.keyguard.common.service.keyboard.KeyboardShortcutsServiceHost
 import com.artemchep.keyguard.common.service.keyvalue.impl.JsonKeyValueStore
+import com.artemchep.keyguard.common.service.session.VaultSessionLocker
 import com.artemchep.keyguard.common.usecase.BiometricStatusUseCase
+import com.artemchep.keyguard.common.usecase.ClearVaultSession
 import com.artemchep.keyguard.common.usecase.ConfirmAccessByPasswordUseCase
 import com.artemchep.keyguard.common.usecase.ConfirmAccessByYubiKeyRequest
 import com.artemchep.keyguard.common.usecase.ConfirmAccessByYubiKeyUseCase
@@ -47,6 +50,7 @@ import com.artemchep.keyguard.common.usecase.GetBiometricRequireConfirmation
 import com.artemchep.keyguard.common.usecase.GetDebugScreenDelay
 import com.artemchep.keyguard.common.usecase.GetNavAnimation
 import com.artemchep.keyguard.common.usecase.GetScreenState
+import com.artemchep.keyguard.common.usecase.GetVaultLockAfterTimeout
 import com.artemchep.keyguard.common.usecase.PutScreenState
 import com.artemchep.keyguard.common.usecase.ShowMessage
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
@@ -57,6 +61,7 @@ import com.artemchep.keyguard.feature.agent.LocalAgentApprovalInputGuard
 import com.artemchep.keyguard.feature.agent.sample.ApprovalPromptSample
 import com.artemchep.keyguard.feature.biometric.BiometricPromptHost
 import com.artemchep.keyguard.feature.biometric.BiometricPromptRequest
+import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.feature.navigation.DialogRoute
 import com.artemchep.keyguard.feature.navigation.LocalNavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationController
@@ -79,6 +84,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
@@ -675,6 +681,18 @@ class ApprovalPromptNavigationTest {
                 }
             }
             single<BiometricPromptHost> { NoBiometricPromptHost }
+            // The biometric prompt keeps the vault session while it is up.
+            single {
+                VaultSessionLocker(
+                    getVaultLockAfterTimeout = object : GetVaultLockAfterTimeout {
+                        override fun invoke() = flowOf(Duration.INFINITE)
+                    },
+                    clearVaultSession = object : ClearVaultSession {
+                        override fun invoke(reason: LockReason, text: TextHolder): IO<Unit> = {}
+                    },
+                    scope = scope,
+                )
+            }
         }
     }
 }

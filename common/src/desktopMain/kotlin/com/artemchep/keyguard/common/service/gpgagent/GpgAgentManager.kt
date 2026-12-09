@@ -94,13 +94,12 @@ class GpgAgentManager(
             scope = scope,
             sessionId = sessionId,
             onApprovalRequest = { prompt ->
-                val result = approvals.request(deadline = prompt.expiresAt) { expiresAt ->
+                approvals.request(deadline = prompt.expiresAt) { expiresAt ->
                     prompt.toApprovalRequest(
                         id = cryptoGenerator.uuid(),
                         expiresAt = expiresAt,
                     )
                 }
-                result == AgentApprovalBroker.Result.Approved
             },
             approvalTimeout = ::approvalTimeout,
         )

@@ -8,6 +8,7 @@ import com.artemchep.keyguard.common.model.GpgAgentFilter
 import com.artemchep.keyguard.common.model.MasterKdfVersion
 import com.artemchep.keyguard.common.model.MasterKey
 import com.artemchep.keyguard.common.model.MasterSession
+import com.artemchep.keyguard.common.service.agent.AgentApprovalBroker
 import com.artemchep.keyguard.common.service.agent.AgentApprovalCacheConfigState
 import com.artemchep.keyguard.common.service.agent.AgentApprovalCachePolicy
 import com.artemchep.keyguard.common.service.agent.AgentCallerAuthorizationSchema
@@ -80,7 +81,7 @@ internal class GpgAgentRequestTestFixture(
         loadCachePolicy = { policy },
     )
     val approvals get() = prompts.size
-    var onApproval: suspend () -> Boolean = { true }
+    var onApproval: suspend () -> AgentApprovalBroker.Result = { AgentApprovalBroker.Result.Approved }
     private val getApprovalWindow = object : GetGpgAgentApprovalWindow {
         override fun invoke() = config.approvalWindow()
     }
@@ -173,7 +174,7 @@ internal class GpgAgentRequestTestFixture(
         onApproval = {
             started.complete(Unit)
             finish.await()
-            true
+            AgentApprovalBroker.Result.Approved
         }
         val pending = async { request(operation, caller(connection = 1)) }
         started.await()

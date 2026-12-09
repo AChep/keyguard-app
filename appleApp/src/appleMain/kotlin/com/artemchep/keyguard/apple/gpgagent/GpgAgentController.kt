@@ -152,7 +152,7 @@ internal class GpgAgentController(
                 sessionId = cryptoGenerator.seedHex(length = 16),
                 json = di.get(),
                 onApprovalRequest = { prompt ->
-                    requests.await(prompt, deadline = prompt.expiresAt)
+                    requests.request(prompt, deadline = prompt.expiresAt)
                 },
                 approvalTimeout = ::approvalTimeout,
             )

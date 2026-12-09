@@ -63,5 +63,8 @@ object AgentIpcMessages {
 
         /** Only the GPG agent answers with this one. */
         const val UNSUPPORTED = 6
+
+        /** No one answered the approval prompt in time. Only the GPG agent answers with this one. */
+        const val APPROVAL_TIMEOUT = 7
     }
 }

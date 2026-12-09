@@ -3,6 +3,7 @@ package com.artemchep.keyguard.common.service.agent
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
@@ -71,6 +72,19 @@ class AgentApprovalBrokerTest {
         runCurrent()
         assertEquals(AgentApprovalBroker.Result.Expired, result.await())
         assertTrue(broker.pending.value.isEmpty())
+    }
+
+    @Test
+    fun `an answer accepted at the deadline still counts`() = runTest {
+        val broker = broker()
+        // Started first, so at the deadline it answers before the timeout runs.
+        val answered = async {
+            delay(AGENT_APPROVAL_PROMPT_TIMEOUT)
+            broker.respond("a", false)
+        }
+        val result = async { broker.request { Prompt("a", it) } }
+        assertTrue(answered.await())
+        assertEquals(AgentApprovalBroker.Result.Denied, result.await())
     }
 
     @Test

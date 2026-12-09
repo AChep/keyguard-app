@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.apple.gpgagent
 
+import com.artemchep.keyguard.common.service.agent.AgentApprovalBroker
 import com.artemchep.keyguard.common.service.agent.CallerIdentity
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentApprovalPrompt
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentOperation
@@ -39,14 +40,14 @@ class GpgAgentApprovalQueueTest {
     }
 
     @Test
-    fun expiryDeniesAndRemovesThePrompt() = runTest {
+    fun expiryEndsThePromptAsExpiredAndRemovesIt() = runTest {
         val queue = gpgAgentApprovalQueue(timeout = { 1.seconds })
-        val result = async { queue.await(prompt(GpgAgentOperation.SIGN)) }
+        val result = async { queue.request(prompt(GpgAgentOperation.SIGN)) }
         runCurrent()
         assertEquals(1, queue.requests.value.size)
         advanceTimeBy(1_000L)
         runCurrent()
-        assertFalse(result.await())
+        assertEquals(AgentApprovalBroker.Result.Expired, result.await())
         assertTrue(queue.requests.value.isEmpty())
     }
 

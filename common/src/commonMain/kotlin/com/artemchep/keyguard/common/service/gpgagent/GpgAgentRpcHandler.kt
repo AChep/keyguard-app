@@ -137,6 +137,12 @@ internal class GpgAgentRpcHandler(
                 code = AgentIpcMessages.ErrorCode.USER_DENIED,
             )
 
+            GpgAgentOperationResult.ApprovalTimeout -> errorResponse(
+                requestId = requestId,
+                message = "The approval request timed out",
+                code = AgentIpcMessages.ErrorCode.APPROVAL_TIMEOUT,
+            )
+
             GpgAgentOperationResult.KeyNotFound -> errorResponse(
                 requestId = requestId,
                 message = "Key not found for the requested keygrip",

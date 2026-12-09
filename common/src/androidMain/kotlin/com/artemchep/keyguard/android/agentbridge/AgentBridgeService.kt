@@ -490,13 +490,13 @@ class AgentBridgeService : Service(), KeyguardKoinOwner {
                     notificationTag = notificationTag,
                 )
             }
-        }
+        } == AgentApprovalBroker.Result.Approved
     }
 
     private suspend fun requestGpgApproval(
         prompt: GpgAgentApprovalPrompt,
         notificationTag: String,
-    ): Boolean {
+    ): AgentApprovalBroker.Result {
         logRepository.post(TAG, "Waiting for user approval for a GPG operation", LogLevel.INFO)
         return requestApproval(
             bridge = AgentBridge.GPG,
@@ -519,7 +519,7 @@ class AgentBridgeService : Service(), KeyguardKoinOwner {
         notificationTag: String,
         caller: CallerIdentity?,
         enqueue: suspend () -> AgentApprovalBroker.Result,
-    ): Boolean {
+    ): AgentApprovalBroker.Result {
         return coroutineScope {
             var notification: Job? = null
             try {
@@ -542,7 +542,7 @@ class AgentBridgeService : Service(), KeyguardKoinOwner {
                         caller = caller,
                     )
                 }
-                result.await() == AgentApprovalBroker.Result.Approved
+                result.await()
             } finally {
                 // A notification being posted on the main thread
                 // must be posted before it can be cancelled.

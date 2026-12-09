@@ -38,22 +38,27 @@ internal class AgentApprovalQueue<P, S : Any>(
 
     val requests: StateFlow<List<S>> = broker.pending
 
+    /** Whether the user approved the prompt; see [request]. */
+    suspend fun await(
+        prompt: P,
+        deadline: Instant? = null,
+    ): Boolean = request(prompt, deadline) == AgentApprovalBroker.Result.Approved
+
     /**
      * Waits for the user's decision, until [deadline]; by default, one
      * timeout from now. An infinite timeout never expires.
      */
-    suspend fun await(
+    suspend fun request(
         prompt: P,
         deadline: Instant? = null,
-    ): Boolean {
+    ): AgentApprovalBroker.Result {
         val id = "$idPrefix-${counter.updateAndGet { it + 1 }}"
         val timeout = timeout()
         val expiresAt = deadline
             ?: (Instant.fromEpochMilliseconds(nowEpochMs()) + timeout)
-        val result = broker.request(deadline = expiresAt) {
+        return broker.request(deadline = expiresAt) {
             prompt.toSnapshot(id, timeout.inWholeMilliseconds, it.toEpochMilliseconds())
         }
-        return result == AgentApprovalBroker.Result.Approved
     }
 
     fun resolve(id: String, approved: Boolean) {

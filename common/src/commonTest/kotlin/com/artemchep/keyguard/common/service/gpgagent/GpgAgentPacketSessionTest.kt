@@ -4,6 +4,7 @@ import com.artemchep.keyguard.common.service.agent.AgentIpcFraming
 import com.artemchep.keyguard.common.service.agent.AgentIpcMessages
 import com.artemchep.keyguard.common.service.agent.AgentPacketReply
 import com.artemchep.keyguard.common.service.agent.CallerIdentity
+import com.artemchep.keyguard.common.service.gpgagent.GpgAgentRequestProcessor.GpgAgentOperationResult
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runCurrent
@@ -121,6 +122,32 @@ class GpgAgentPacketSessionTest {
     }
 
     @Test
+    fun operationFailuresKeepTheirErrorCodes() = runTest {
+        val cases = listOf(
+            GpgAgentOperationResult.VaultLocked to AgentIpcMessages.ErrorCode.VAULT_LOCKED,
+            GpgAgentOperationResult.UserDenied to AgentIpcMessages.ErrorCode.USER_DENIED,
+            GpgAgentOperationResult.ApprovalTimeout to AgentIpcMessages.ErrorCode.APPROVAL_TIMEOUT,
+        )
+        for ((result, code) in cases) {
+            val session = GpgAgentPacketSession(
+                rpcHandler = GpgAgentRpcHandler(Processor(signResult = result)),
+                authenticatedByTransport = true,
+            )
+            try {
+                val reply = session.process(encode(GpgAgentMessages.IpcRequest(
+                    id = 5,
+                    signHash = GpgAgentMessages.SignHashRequest(keygrip = "sign-key"),
+                )))
+                assertEquals(5L, decode(reply).id)
+                assertEquals(code, decode(reply).error?.code, "$result")
+                assertFalse(reply.close)
+            } finally {
+                session.close()
+            }
+        }
+    }
+
+    @Test
     fun malformedAuthenticationCannotAuthenticateOrDispatchItsSecondVariant() = runTest {
         val processor = Processor()
         val session = GpgAgentPacketSession(processor, token)
@@ -218,6 +245,9 @@ class GpgAgentPacketSessionTest {
         private val beforeSign: suspend () -> Unit = {},
         /** Lists one key of this name, or none. */
         private val keyName: String? = null,
+        /** The answer to every signing request. */
+        private val signResult: GpgAgentOperationResult<GpgAgentMessages.SignHashResponse> =
+            GpgAgentOperationResult.Success(GpgAgentMessages.SignHashResponse(sexp = "signature")),
     ) : GpgAgentRequestProcessor {
         var calls = 0
         var sign: GpgAgentMessages.SignHashRequest? = null
@@ -233,15 +263,11 @@ class GpgAgentPacketSessionTest {
 
         override suspend fun signHash(
             request: GpgAgentMessages.SignHashRequest,
-        ): GpgAgentRequestProcessor.GpgAgentOperationResult<
-            GpgAgentMessages.SignHashResponse,
-        > {
+        ): GpgAgentOperationResult<GpgAgentMessages.SignHashResponse> {
             calls++
             sign = request
             beforeSign()
-            return GpgAgentRequestProcessor.GpgAgentOperationResult.Success(
-                GpgAgentMessages.SignHashResponse(sexp = "signature"),
-            )
+            return signResult
         }
 
         override suspend fun decrypt(

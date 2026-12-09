@@ -648,6 +648,7 @@ private fun runKeyguardApplication(desktopInstance: DesktopInstance, launchReaso
                 cli = remember { koin.get<CliService>() },
                 browser = remember { koin.get<BrowserExtensionService>() },
                 passkeys = windowsPasskeys,
+                logRepository = logRepository,
             )
             // A window for each login that a browser extension asks to save.
             BrowserSaveLoginHost(

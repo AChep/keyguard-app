@@ -13,27 +13,50 @@ import com.artemchep.keyguard.platform.recordLogDebug
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 private const val POPUP_SESSION_ATTEMPTS = 10
-private const val POPUP_SESSION_RETRY_DELAY_MS = 100L
+private val POPUP_SESSION_RETRY_DELAY = 100.milliseconds
+
+/**
+ * How long a popup waits for its overlay session before it shows without
+ * one, so a failing or stuck activation-policy switch can't hide it.
+ */
+internal val POPUP_SESSION_FALLBACK_DELAY = 1.seconds
 
 /**
  * Owns the macOS popup overlay activation-policy session for as long as the
- * popup is [visible]. Returns whether the overlay session is currently held;
- * the dialog should only be shown once the session is active.
+ * popup is [visible]. Returns whether the popup may be shown: once the
+ * session is held, or after [POPUP_SESSION_FALLBACK_DELAY] without one.
+ *
+ * @param onProblem Reports a session that does not start, in words safe to log.
  */
 @Composable
 internal fun rememberMacPopupOverlaySession(
     visible: Boolean,
     requestKey: Any? = visible,
+    onProblem: (String) -> Unit = {},
     beginSession: suspend () -> AutoCloseable? = macPopupOverlayManager::beginPopupSession,
 ): State<Boolean> {
     val currentVisible = rememberUpdatedState(visible)
+    val currentOnProblem = rememberUpdatedState(onProblem)
     val overlaySessionState = remember {
         mutableStateOf<AutoCloseable?>(null)
     }
-    val sessionActive = remember {
-        derivedStateOf { overlaySessionState.value != null }
+    val showWithoutSession = remember { mutableStateOf(false) }
+    val canShow = remember {
+        derivedStateOf { overlaySessionState.value != null || showWithoutSession.value }
+    }
+
+    LaunchedEffect(visible) {
+        showWithoutSession.value = false
+        if (!visible) return@LaunchedEffect
+        delay(POPUP_SESSION_FALLBACK_DELAY)
+        if (overlaySessionState.value == null) {
+            currentOnProblem.value("Shown without a macOS overlay session after $POPUP_SESSION_FALLBACK_DELAY")
+            showWithoutSession.value = true
+        }
     }
 
     LaunchedEffect(visible, requestKey) {
@@ -64,11 +87,9 @@ internal fun rememberMacPopupOverlaySession(
                     }
                     return@LaunchedEffect
                 }
-                if (attempt + 1 < POPUP_SESSION_ATTEMPTS) delay(POPUP_SESSION_RETRY_DELAY_MS)
+                if (attempt + 1 < POPUP_SESSION_ATTEMPTS) delay(POPUP_SESSION_RETRY_DELAY)
             }
-            recordLogDebug {
-                "PopupComposeWindow failed to start macOS popup overlay session after $POPUP_SESSION_ATTEMPTS attempts."
-            }
+            currentOnProblem.value("Failed to start a macOS overlay session after $POPUP_SESSION_ATTEMPTS attempts")
         } finally {
             acquiredSession?.close()
         }
@@ -81,5 +102,5 @@ internal fun rememberMacPopupOverlaySession(
         }
     }
 
-    return sessionActive
+    return canShow
 }

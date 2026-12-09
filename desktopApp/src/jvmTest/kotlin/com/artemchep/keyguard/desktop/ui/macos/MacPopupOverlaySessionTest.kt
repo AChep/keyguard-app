@@ -16,7 +16,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -31,9 +33,10 @@ class MacPopupOverlaySessionTest {
         withHarness {
             var attempts = 0
             var closed = 0
+            val problems = mutableListOf<String>()
             lateinit var active: State<Boolean>
             val composition = compose {
-                active = rememberMacPopupOverlaySession(visible = true) {
+                active = rememberMacPopupOverlaySession(visible = true, onProblem = { problems += it }) {
                     if (++attempts == 1) null else AutoCloseable { closed++ }
                 }
             }
@@ -44,6 +47,7 @@ class MacPopupOverlaySessionTest {
 
             assertTrue(active.value)
             assertEquals(2, attempts)
+            assertEquals(emptyList(), problems)
             composition.dispose()
             frame()
             assertEquals(1, closed)
@@ -56,9 +60,8 @@ class MacPopupOverlaySessionTest {
             val requestKey = mutableStateOf("first")
             var attempts = 0
             var available = false
-            lateinit var active: State<Boolean>
             compose {
-                active = rememberMacPopupOverlaySession(true, requestKey.value) {
+                rememberMacPopupOverlaySession(true, requestKey.value) {
                     attempts++
                     if (available) AutoCloseable {} else null
                 }
@@ -66,7 +69,6 @@ class MacPopupOverlaySessionTest {
             frame()
             advanceTimeBy(10_000)
             frame()
-            assertFalse(active.value)
             val exhaustedAttempts = attempts
             assertTrue(exhaustedAttempts in 2..10)
             advanceTimeBy(10_000)
@@ -76,13 +78,50 @@ class MacPopupOverlaySessionTest {
             available = true
             requestKey.value = "next"
             frame()
-            assertTrue(active.value)
             assertEquals(exhaustedAttempts + 1, attempts)
 
             requestKey.value = "later"
             frame()
-            assertTrue(active.value)
             assertEquals(exhaustedAttempts + 1, attempts)
+        }
+    }
+
+    @Test
+    fun `a session that never starts shows the popup after the fallback delay`() = runTest {
+        withHarness {
+            val problems = mutableListOf<String>()
+            lateinit var active: State<Boolean>
+            compose {
+                active = rememberMacPopupOverlaySession(visible = true, onProblem = { problems += it }) { null }
+            }
+            frame()
+            advanceTimeBy(POPUP_SESSION_FALLBACK_DELAY - 1.milliseconds)
+            frame()
+            assertFalse(active.value)
+            assertEquals(1, problems.size, "The failed attempts are reported once")
+
+            advanceTimeBy(1.milliseconds)
+            frame()
+            assertTrue(active.value)
+            assertEquals(2, problems.size, "Showing without a session is reported")
+        }
+    }
+
+    @Test
+    fun `a session start that hangs shows the popup after the fallback delay`() = runTest {
+        withHarness {
+            val problems = mutableListOf<String>()
+            lateinit var active: State<Boolean>
+            compose {
+                active = rememberMacPopupOverlaySession(visible = true, onProblem = { problems += it }) {
+                    awaitCancellation()
+                }
+            }
+            frame()
+            advanceTimeBy(POPUP_SESSION_FALLBACK_DELAY)
+            frame()
+            assertTrue(active.value)
+            assertEquals(1, problems.size, "Showing without a session is reported")
         }
     }
 

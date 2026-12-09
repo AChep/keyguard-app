@@ -5,6 +5,9 @@ import PlatformDialog from '../components/download/PlatformDialog.astro';
 import PlatformLogo from '../components/download/PlatformLogo.astro';
 import { PLATFORMS, RELEASES_URL } from '../consts';
 import { PLATFORM_VISUALS } from '../platformVisuals';
+
+// Full literals, so Tailwind's scanner keeps them.
+const SPANS = { half: 'sm:col-span-3', full: 'sm:col-span-6' };
 ---
 
 <BaseLayout title="Download" description="Get Keyguard for Android, Wear OS, Linux, macOS, and Windows.">
@@ -40,7 +43,7 @@ import { PLATFORM_VISUALS } from '../platformVisuals';
             title={platform.name}
             href={`#${platform.id}`}
             visual={PLATFORM_VISUALS[platform.id]}
-            class={platform.wide ? 'sm:col-span-3' : 'sm:col-span-2'}
+            class={platform.span ? SPANS[platform.span] : 'sm:col-span-2'}
             data-platform-open={platform.id}
             aria-haspopup="dialog"
           >

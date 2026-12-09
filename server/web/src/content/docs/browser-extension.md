@@ -34,7 +34,7 @@ Keyguard ask.
 2. While **Enable browser extension** is on, the default, Keyguard installs
    a connector for each browser found, or for every supported browser on
    Windows.
-3. Install the Keyguard extension from the store link on this screen.
+3. Install the Keyguard extension from the [Download](/download/#browser) page.
 4. In the browser, select the Keyguard icon in the toolbar, then select
    **Pair**. The popup shows a 6-digit code.
 5. Compare it with the code in Keyguard's **Pair a browser** prompt. If the

@@ -37,4 +37,9 @@ export const PLATFORM_VISUALS: Record<DownloadPlatform['id'], PlatformVisual> = 
     ink: 'text-blue-600 dark:text-blue-400',
     button: 'bg-blue-500/15 text-blue-800 hover:bg-blue-500/25 dark:text-blue-300',
   },
+  browser: {
+    chip: 'bg-cyan-500/15',
+    ink: 'text-cyan-600 dark:text-cyan-400',
+    button: 'bg-cyan-500/15 text-cyan-800 hover:bg-cyan-500/25 dark:text-cyan-300',
+  },
 };

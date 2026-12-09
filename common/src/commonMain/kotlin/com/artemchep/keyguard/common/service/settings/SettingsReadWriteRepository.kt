@@ -136,6 +136,10 @@ interface SettingsReadWriteRepository : SettingsReadRepository {
         checkTwoFA: Boolean,
     ): IO<Unit>
 
+    fun setCheckPinPasswords(
+        checkPinPasswords: Boolean,
+    ): IO<Unit>
+
     fun setCheckPasskeys(
         checkPasskeys: Boolean,
     ): IO<Unit>

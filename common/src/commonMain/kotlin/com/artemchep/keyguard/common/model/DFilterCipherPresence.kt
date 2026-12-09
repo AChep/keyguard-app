@@ -125,6 +125,8 @@ fun DFilter.Primitive.existsIn(
     is DFilter.ByOtp -> presence.hasOtp
     is DFilter.ByAttachments -> presence.hasAttachments
     is DFilter.ByPasskeys -> presence.hasPasskeys
+    // With the PIN checks off this over-approximates: a score that
+    // only PIN passwords have still counts as present.
     is DFilter.ByPasswordStrength -> score in presence.passwordScores
     is DFilter.BySync -> synced in presence.synced
     is DFilter.ByReprompt -> reprompt in presence.reprompt

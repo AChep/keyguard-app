@@ -55,6 +55,7 @@ import com.artemchep.keyguard.common.usecase.GetAutofillSaveUri
 import com.artemchep.keyguard.common.usecase.GetAutotypeSpeed
 import com.artemchep.keyguard.common.usecase.GetCanWrite
 import com.artemchep.keyguard.common.usecase.GetCheckPasskeys
+import com.artemchep.keyguard.common.usecase.GetCheckPinPasswords
 import com.artemchep.keyguard.common.usecase.GetCheckPwnedServices
 import com.artemchep.keyguard.common.usecase.GetCheckTwoFA
 import com.artemchep.keyguard.common.usecase.GetCliApprovalTimeout
@@ -150,6 +151,7 @@ import com.artemchep.keyguard.common.usecase.PutAutofillSaveRequest
 import com.artemchep.keyguard.common.usecase.PutAutofillSaveUri
 import com.artemchep.keyguard.common.usecase.PutAutotypeSpeed
 import com.artemchep.keyguard.common.usecase.PutCheckPasskeys
+import com.artemchep.keyguard.common.usecase.PutCheckPinPasswords
 import com.artemchep.keyguard.common.usecase.PutCheckPwnedServices
 import com.artemchep.keyguard.common.usecase.PutCheckTwoFA
 import com.artemchep.keyguard.common.usecase.PutCliApprovalTimeout
@@ -236,6 +238,7 @@ import com.artemchep.keyguard.common.usecase.impl.GetAutofillSaveUriImpl
 import com.artemchep.keyguard.common.usecase.impl.GetAutotypeSpeedImpl
 import com.artemchep.keyguard.common.usecase.impl.GetCanWriteImpl
 import com.artemchep.keyguard.common.usecase.impl.GetCheckPasskeysImpl
+import com.artemchep.keyguard.common.usecase.impl.GetCheckPinPasswordsImpl
 import com.artemchep.keyguard.common.usecase.impl.GetCheckPwnedServicesImpl
 import com.artemchep.keyguard.common.usecase.impl.GetCheckTwoFAImpl
 import com.artemchep.keyguard.common.usecase.impl.GetCliApprovalTimeoutImpl
@@ -331,6 +334,7 @@ import com.artemchep.keyguard.common.usecase.impl.PutAutofillSaveRequestImpl
 import com.artemchep.keyguard.common.usecase.impl.PutAutofillSaveUriImpl
 import com.artemchep.keyguard.common.usecase.impl.PutAutotypeSpeedImpl
 import com.artemchep.keyguard.common.usecase.impl.PutCheckPasskeysImpl
+import com.artemchep.keyguard.common.usecase.impl.PutCheckPinPasswordsImpl
 import com.artemchep.keyguard.common.usecase.impl.PutCheckPwnedServicesImpl
 import com.artemchep.keyguard.common.usecase.impl.PutCheckTwoFAImpl
 import com.artemchep.keyguard.common.usecase.impl.PutCliApprovalTimeoutImpl
@@ -428,11 +432,15 @@ internal class ApplicationSettingsModule {
 
         single<GetCheckTwoFAImpl>() bind GetCheckTwoFA::class
 
+        single<GetCheckPinPasswordsImpl>() bind GetCheckPinPasswords::class
+
         single<GetCheckPasskeysImpl>() bind GetCheckPasskeys::class
 
         single<PutCheckPwnedServicesImpl>() bind PutCheckPwnedServices::class
 
         single<PutCheckTwoFAImpl>() bind PutCheckTwoFA::class
+
+        single<PutCheckPinPasswordsImpl>() bind PutCheckPinPasswords::class
 
         single<PutCheckPasskeysImpl>() bind PutCheckPasskeys::class
 

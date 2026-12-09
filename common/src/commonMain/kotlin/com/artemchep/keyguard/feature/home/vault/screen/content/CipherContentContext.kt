@@ -206,6 +206,8 @@ internal class CipherContentSecrecy(
 internal class CipherContentVaultContext(
     val mode: AppMode,
     val checkPasswordLeak: CheckPasswordLeak,
+    /** `false` to skip the strength and leak checks of a PIN password. */
+    val checkPinPasswords: Boolean,
     val getTwoFa: GetTwoFa,
     val getPasskeys: GetPasskeys,
     val tldService: TldService,

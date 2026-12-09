@@ -4,6 +4,7 @@ import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.DWatchtowerAlertType
 import com.artemchep.keyguard.provider.bitwarden.usecase.ResetAllWatchtowerAlertImpl
+import com.artemchep.keyguard.test.TestGetCheckPinPasswords
 import com.artemchep.keyguard.test.withTempDirectory
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -93,7 +94,7 @@ class WatchtowerFileBackedRecoveryTest {
     @Test
     fun `reset rejects writes from the previous scan generation and schedules a new scan`() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
-        val processor = WatchtowerPasswordStrength()
+        val processor = WatchtowerPasswordStrength(TestGetCheckPinPasswords(true))
         withTempDirectory("watchtower-reset") { path ->
             val fixture = WatchtowerFileBackedFixture(path.resolve("vault.db").toFile(), this, dispatcher, dispatcher)
             try {

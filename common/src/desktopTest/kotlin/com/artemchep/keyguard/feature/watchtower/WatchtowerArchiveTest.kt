@@ -17,6 +17,7 @@ import com.artemchep.keyguard.feature.home.vault.VaultRoute
 import com.artemchep.keyguard.feature.home.vault.VaultRouteFactoryDefault
 import com.artemchep.keyguard.feature.home.vault.folders.FoldersRouteFactoryDefault
 import com.artemchep.keyguard.test.TEST_INSTANT
+import com.artemchep.keyguard.test.TestGetCheckPinPasswords
 import com.artemchep.keyguard.test.createSecret
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.state.DiskHandle
@@ -53,15 +54,7 @@ class WatchtowerArchiveTest {
         val trashed = active.copy(id = "trashed", deletedDate = TEST_INSTANT)
         val ciphers = MutableStateFlow(listOf(active, archived, trashed))
         val alerts = listOf(active, archived, trashed).map { cipher ->
-            DWatchtowerAlert(
-                alertId = cipher.id,
-                cipherId = CipherId(cipher.id),
-                accountId = AccountId(cipher.accountId),
-                type = DWatchtowerAlertType.PWNED_PASSWORD,
-                reportedAt = TEST_INSTANT,
-                read = false,
-                version = "old",
-            )
+            unreadAlert(cipher, DWatchtowerAlertType.PWNED_PASSWORD)
         }
         val folders = listOf("occupied", "empty").map { id ->
             cxfFolder(id = id, name = id, accountId = active.accountId)
@@ -92,6 +85,60 @@ class WatchtowerArchiveTest {
         val predicate = assertNotNull(route.args.filter).prepare(context, ciphers.value)
         assertEquals(restored.count, ciphers.value.count(predicate))
     }
+
+    @Test
+    fun `password strength leaves out PINs when PIN checks are off`() = runTest {
+        val weak = PasswordStrength(crackTimeSeconds = 1L, version = 1L)
+        val pin = createSecret(
+            id = "pin",
+            login = DSecret.Login(password = "1234", passwordStrength = weak),
+        )
+        val password = createSecret(
+            id = "password",
+            login = DSecret.Login(password = "hunter2", passwordStrength = weak),
+        )
+        val ciphers = listOf(pin, password)
+        val alerts = ciphers.map { cipher ->
+            unreadAlert(cipher, DWatchtowerAlertType.WEAK_PASSWORD)
+        }
+
+        suspend fun weakItem(
+            context: CipherFilterContext,
+            navigation: MutableList<NavigationIntent>,
+        ): WatchtowerState.Content.PasswordStrength.Item {
+            val screen = testScreenScope(backgroundScope, navigation)
+            val content = screen.watchtowerContent(
+                context = context,
+                ciphers = flowOf(ciphers),
+                alerts = alerts,
+                folders = emptyList(),
+            )
+            val strength = content.strength.first { it is Loadable.Ok }.getOrNull()
+            return assertNotNull(strength).items
+                .single { it.score == PasswordStrength.Score.Weak }
+        }
+
+        fun context(checkPinPasswords: Boolean) = testCipherFilterContext(
+            getCheckPinPasswords = TestGetCheckPinPasswords(checkPinPasswords),
+        )
+
+        val all = weakItem(context(checkPinPasswords = true), navigation = mutableListOf())
+        assertEquals(2, all.count)
+        assertEquals(2, all.new)
+
+        val navigation = mutableListOf<NavigationIntent>()
+        val noPinsContext = context(checkPinPasswords = false)
+        val noPins = weakItem(noPinsContext, navigation = navigation)
+        assertEquals(1, noPins.count)
+        assertEquals(1, noPins.new)
+
+        // The list behind the bar shows the same items.
+        assertNotNull(noPins.onClick).invoke()
+        runCurrent()
+        val route = (navigation.single() as NavigationIntent.NavigateToRoute).route as VaultRoute
+        val predicate = assertNotNull(route.args.filter).prepare(noPinsContext, ciphers)
+        assertEquals(listOf(password), ciphers.filter(predicate))
+    }
 }
 
 // Runs the real producer with every collaborator either constant or unused.
@@ -118,6 +165,7 @@ private suspend fun RememberStateFlowScope.watchtowerContent(
         getCheckPwnedServices = constant(flowOf(true)),
         getCheckTwoFA = constant(flowOf(false)),
         getCheckPasskeys = constant(flowOf(false)),
+        getCheckPinPasswords = context.getCheckPinPasswords,
         getWatchtowerAlerts = constant(flowOf(alerts)),
         getWatchtowerUnreadAlerts = constant(flowOf(alerts)),
         cipherDuplicatesCheck = unused(),
@@ -127,6 +175,19 @@ private suspend fun RememberStateFlowScope.watchtowerContent(
     ).first()
     return assertNotNull(state.content.getOrNull())
 }
+
+private fun unreadAlert(
+    cipher: DSecret,
+    type: DWatchtowerAlertType,
+) = DWatchtowerAlert(
+    alertId = cipher.id,
+    cipherId = CipherId(cipher.id),
+    accountId = AccountId(cipher.accountId),
+    type = type,
+    reportedAt = TEST_INSTANT,
+    read = false,
+    version = "old",
+)
 
 // Only the screen lifecycle, persistence and translations are faked. The test
 // executes the real producer, counters and navigation factory.

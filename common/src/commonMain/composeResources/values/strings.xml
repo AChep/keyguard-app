@@ -2330,6 +2330,7 @@
     <string name="pref_item_hibp_api_token_input_note">Paste a personal API key to raise the breach-check rate limit. Leave empty to remove it.</string>
     <string name="pref_item_check_inactive_2fa_title">Check for inactive two-factor authentication</string>
     <string name="pref_item_check_inactive_passkeys_title">Check for inactive passkeys</string>
+    <string name="pref_item_check_pin_passwords_title">Check PINs</string>
     <string name="pref_item_conceal_fields_title">Conceal fields</string>
     <string name="pref_item_conceal_fields_text">Conceal sensitive info, such as passwords and credit card numbers</string>
     <!--

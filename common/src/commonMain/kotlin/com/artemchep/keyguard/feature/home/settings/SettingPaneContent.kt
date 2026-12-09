@@ -54,6 +54,7 @@ import com.artemchep.keyguard.feature.home.settings.component.settingBackupSetti
 import com.artemchep.keyguard.feature.home.settings.component.settingBiometricsProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingBiometricsRequireConfirmationProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingCheckPasskeysProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingCheckPinPasswordsProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingCheckPwnedPasswordsProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingCheckPwnedServicesProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingCheckTwoFAProvider
@@ -371,6 +372,7 @@ object Setting {
     const val HIBP_API_TOKEN = "hibp_api_token"
     const val CHECK_TWO_FA = "check_two_fa"
     const val CHECK_PASSKEYS = "check_passkeys"
+    const val CHECK_PIN_PASSWORDS = "check_pin_passwords"
     const val CLEAR_CACHE = "clear_cache"
     const val RESET_WATCHTOWER_ALERTS = "reset_watchtower_alerts"
     const val UNREAD_WATCHTOWER_ALERTS = "unread_watchtower_alerts"
@@ -555,6 +557,7 @@ val hub = mapOf<String, (Scope) -> SettingComponent>(
     Setting.HIBP_API_TOKEN to ::settingHibpApiTokenProvider,
     Setting.CHECK_TWO_FA to ::settingCheckTwoFAProvider,
     Setting.CHECK_PASSKEYS to ::settingCheckPasskeysProvider,
+    Setting.CHECK_PIN_PASSWORDS to ::settingCheckPinPasswordsProvider,
     Setting.CLEAR_CACHE to ::settingClearCache,
     Setting.RESET_WATCHTOWER_ALERTS to ::settingResetWatchtowerAlerts,
     Setting.UNREAD_WATCHTOWER_ALERTS to ::settingUnreadWatchtowerAlerts,

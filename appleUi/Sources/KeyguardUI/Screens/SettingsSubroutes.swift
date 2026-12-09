@@ -772,6 +772,15 @@ struct WatchtowerSettingsView: View {
         SettingsForm(ready: s.loaded) {
             Section {
                 Toggle(
+                    L10n.prefItemCheckPinPasswordsTitle,
+                    isOn: boolBinding({ s.checkPinPasswords }, { watchtowerModel.setCheckPinPasswords($0) })
+                )
+                .settingsSearchTarget(.pinPasswords)
+            } footer: {
+                Text(L10n.prefItemCheckPinPasswordsText(Int(KeyguardConstants.shared.PIN_CODE_MAX_LENGTH)))
+            }
+            Section {
+                Toggle(
                     L10n.prefItemCheckPwnedPasswordsTitle,
                     isOn: boolBinding({ s.checkPwnedPasswords }, { watchtowerModel.setCheckPwnedPasswords($0) })
                 )

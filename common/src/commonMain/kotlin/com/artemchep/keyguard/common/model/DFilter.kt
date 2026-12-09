@@ -593,11 +593,17 @@ sealed interface DFilter {
         override suspend fun prepare(
             context: CipherFilterContext,
             ciphers: List<DSecret>,
-        ) = ::predicate
+        ) = kotlin.run {
+            val checkPinPasswords = context.getCheckPinPasswords()
+                .first()
+            ::predicate.partially1(checkPinPasswords)
+        }
 
         private fun predicate(
+            checkPinPasswords: Boolean,
             cipher: DSecret,
-        ) = cipher.login?.passwordStrength?.score == score
+        ) = cipher.login?.passwordStrength?.score == score &&
+                !cipher.login?.password.isSkippedPinCode(checkPinPasswords)
     }
 
     @Serializable

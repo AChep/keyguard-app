@@ -19,6 +19,7 @@ import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.provider.bitwarden.entity.HibpBreachGroup
 import com.artemchep.keyguard.provider.bitwarden.entity.HibpBreachResponse
 import com.artemchep.keyguard.provider.bitwarden.usecase.CipherBreachCheckImpl
+import com.artemchep.keyguard.test.TestGetCheckPinPasswords
 import com.artemchep.keyguard.test.withTempDirectory
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -140,7 +141,7 @@ class WatchtowerLocalEditDuringScanTest {
         val evaluatedNames = mutableListOf<String>()
         val processor = object : WatchtowerClientTyped {
             override val mode = scanMode
-            override val type = WatchtowerPasswordStrength().type
+            override val type = WatchtowerPasswordStrength(TestGetCheckPinPasswords(true)).type
             override fun version() = flowOf("1")
 
             override suspend fun process(ciphers: List<DSecret>): List<WatchtowerClientResult> {

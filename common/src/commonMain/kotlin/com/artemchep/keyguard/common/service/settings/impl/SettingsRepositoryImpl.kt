@@ -94,6 +94,7 @@ class SettingsRepositoryImpl(
         private const val KEY_CHECK_PWNED_PASSWORDS = "watchtower_check_pwned_passwords"
         private const val KEY_CHECK_PWNED_SERVICES = "watchtower_check_pwned_services"
         private const val KEY_CHECK_TWO_FA = "watchtower_check_two_fa"
+        private const val KEY_CHECK_PIN_PASSWORDS = "watchtower_check_pin_passwords"
         private const val KEY_CHECK_PASSKEYS = "watchtower_check_passkeys"
         private const val KEY_WRITE_ACCESS = "exp.22.write_access"
         private const val KEY_DEBUG_PREMIUM = "debug_premium"
@@ -247,6 +248,9 @@ class SettingsRepositoryImpl(
 
     private val checkTwoFAPref =
         store.getBoolean(KEY_CHECK_TWO_FA, !isWatch)
+
+    private val checkPinPasswordsPref =
+        store.getBoolean(KEY_CHECK_PIN_PASSWORDS, true)
 
     private val checkPasskeysPref =
         store.getBoolean(KEY_CHECK_PASSKEYS, !isWatch)
@@ -663,6 +667,7 @@ class SettingsRepositoryImpl(
             checkPwnedPasswordsPref,
             checkPwnedServicesPref,
             checkTwoFAPref,
+            checkPinPasswordsPref,
             checkPasskeysPref,
             writeAccessPref,
             debugPremiumPref,
@@ -910,6 +915,11 @@ class SettingsRepositoryImpl(
         .setAndCommit(checkTwoFA)
 
     override fun getCheckTwoFA() = checkTwoFAPref
+
+    override fun setCheckPinPasswords(checkPinPasswords: Boolean) = checkPinPasswordsPref
+        .setAndCommit(checkPinPasswords)
+
+    override fun getCheckPinPasswords() = checkPinPasswordsPref
 
     override fun setCheckPasskeys(checkPasskeys: Boolean) = checkPasskeysPref
         .setAndCommit(checkPasskeys)

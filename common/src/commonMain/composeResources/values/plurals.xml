@@ -417,6 +417,10 @@
         <item quantity="one">Enter a <xliff:g id="length" example="1">%1$d</xliff:g>-character hexadecimal HIBP API token</item>
         <item quantity="other">Enter a <xliff:g id="length" example="32">%1$d</xliff:g>-character hexadecimal HIBP API token</item>
     </plurals>
+    <plurals name="pref_item_check_pin_passwords_text">
+        <item quantity="one">Include passwords of up to <xliff:g id="length" example="1">%1$d</xliff:g> digit, such as bank card PINs, in the weak and pwned password checks</item>
+        <item quantity="other">Include passwords of up to <xliff:g id="length" example="12">%1$d</xliff:g> digits, such as bank card PINs, in the weak and pwned password checks</item>
+    </plurals>
     <plurals name="ciphers_action_trash_confirmation_text_plural">
         <item quantity="one">Items that have been in Trash for more than <xliff:g id="days" example="1">%1$d</xliff:g> day will be automatically deleted.</item>
         <item quantity="other">Items that have been in Trash for more than <xliff:g id="days" example="30">%1$d</xliff:g> days will be automatically deleted.</item>

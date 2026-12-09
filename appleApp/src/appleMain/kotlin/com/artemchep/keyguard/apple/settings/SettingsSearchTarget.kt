@@ -408,6 +408,10 @@ enum class SettingsSearchTarget(
         description = Res.string.pref_item_agent_history_retention_note,
         availability = Availability.MACOS,
     ),
+    PIN_PASSWORDS(
+        SettingsDestination.WATCHTOWER.id,
+        Res.string.pref_item_check_pin_passwords_title,
+    ),
     PWNED_PASSWORDS(
         SettingsDestination.WATCHTOWER.id,
         Res.string.pref_item_check_pwned_passwords_title,

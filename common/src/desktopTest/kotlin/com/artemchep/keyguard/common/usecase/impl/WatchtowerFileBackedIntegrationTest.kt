@@ -15,6 +15,7 @@ import com.artemchep.keyguard.common.usecase.GetBreachesLatestDate
 import com.artemchep.keyguard.common.usecase.GetCheckPwnedPasswords
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.provider.bitwarden.usecase.CipherExpiringCheckImpl
+import com.artemchep.keyguard.test.TestGetCheckPinPasswords
 import com.artemchep.keyguard.test.withTempDirectory
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -54,7 +55,7 @@ import kotlin.time.measureTime
 class WatchtowerFileBackedIntegrationTest {
     @Test
     fun `foreground reads and history writes complete during a multi-batch scan`() =
-        exerciseForegroundDuringScan(WatchtowerPasswordStrength())
+        exerciseForegroundDuringScan(WatchtowerPasswordStrength(TestGetCheckPinPasswords(true)))
 
     @Test
     fun `a whole-vault scan publishes many alerts in one transaction`() =
@@ -124,7 +125,7 @@ class WatchtowerFileBackedIntegrationTest {
             val resumeSync = CompletableDeferred<Unit>()
             val evaluatedNames = mutableListOf<String>()
             val processor = object : WatchtowerClientTyped {
-                override val type = WatchtowerPasswordStrength().type
+                override val type = WatchtowerPasswordStrength(TestGetCheckPinPasswords(true)).type
                 override fun version() = flowOf("1")
 
                 override suspend fun process(ciphers: List<DSecret>): List<WatchtowerClientResult> {
@@ -213,7 +214,7 @@ class WatchtowerFileBackedIntegrationTest {
     fun `whole-vault checks recheck surviving entries after a peer is deleted`() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val processor = object : WatchtowerClientTyped {
-            override val type = WatchtowerPasswordStrength().type
+            override val type = WatchtowerPasswordStrength(TestGetCheckPinPasswords(true)).type
             override val mode = WatchtowerClientMode.ALL
             override fun version() = flowOf("1")
 
@@ -246,7 +247,7 @@ class WatchtowerFileBackedIntegrationTest {
             for (scan in listOf(false, true)) {
                 val file = path.resolve("vault-$scan.db").toFile()
                 val fixture = WatchtowerFileBackedFixture(file, this, Dispatchers.Default.limitedParallelism(1))
-                val strength = WatchtowerPasswordStrength()
+                val strength = WatchtowerPasswordStrength(TestGetCheckPinPasswords(true))
                 val broad = wholeVaultCheck(threat = false)
                 val breach = watchtowerStressBreachCheck()
                 val expiry = WatchtowerExpiring(CipherExpiringCheckImpl())
@@ -343,6 +344,7 @@ private fun watchtowerStressBreachCheck() = WatchtowerPasswordPwned(
     getCheckPwnedPasswords = object : GetCheckPwnedPasswords {
         override fun invoke() = flowOf(true)
     },
+    getCheckPinPasswords = TestGetCheckPinPasswords(true),
 )
 
 private fun wholeVaultCheck(threat: Boolean) = object : WatchtowerClientTyped {

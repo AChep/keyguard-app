@@ -9,11 +9,13 @@ import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.common.service.hibp.HIBP_API_TOKEN_REGEX
 import com.artemchep.keyguard.common.usecase.CheckHibpApiToken
 import com.artemchep.keyguard.common.usecase.GetCheckPasskeys
+import com.artemchep.keyguard.common.usecase.GetCheckPinPasswords
 import com.artemchep.keyguard.common.usecase.GetCheckPwnedPasswords
 import com.artemchep.keyguard.common.usecase.GetCheckPwnedServices
 import com.artemchep.keyguard.common.usecase.GetCheckTwoFA
 import com.artemchep.keyguard.common.usecase.GetHibpApiToken
 import com.artemchep.keyguard.common.usecase.PutCheckPasskeys
+import com.artemchep.keyguard.common.usecase.PutCheckPinPasswords
 import com.artemchep.keyguard.common.usecase.PutCheckPwnedPasswords
 import com.artemchep.keyguard.common.usecase.PutCheckPwnedServices
 import com.artemchep.keyguard.common.usecase.PutCheckTwoFA
@@ -68,6 +70,8 @@ internal class WatchtowerController(
     private val putCheckTwoFA: PutCheckTwoFA by lazy { ctx.koin.get() }
     private val getCheckPasskeys: GetCheckPasskeys by lazy { ctx.koin.get() }
     private val putCheckPasskeys: PutCheckPasskeys by lazy { ctx.koin.get() }
+    private val getCheckPinPasswords: GetCheckPinPasswords by lazy { ctx.koin.get() }
+    private val putCheckPinPasswords: PutCheckPinPasswords by lazy { ctx.koin.get() }
 
     /** Navigation interceptor for dashboard routes; null drops unhandled routes. */
     var navigationInterceptorProvider: ((Scope) -> ((NavigationIntent) -> Boolean))? = null
@@ -112,6 +116,7 @@ internal class WatchtowerController(
                         getCheckPwnedServices = get(),
                         getCheckTwoFA = get(),
                         getCheckPasskeys = get(),
+                        getCheckPinPasswords = get(),
                         getWatchtowerAlerts = get(),
                         getWatchtowerUnreadAlerts = get(),
                         cipherDuplicatesCheck = get(),
@@ -656,19 +661,27 @@ internal class WatchtowerController(
             val hibpFlow = getHibpApiToken()
                 .distinctUntilChanged()
                 .flatMapLatest { token -> hibpCheckStateFlow(token, checkHibpApiToken) }
-            combine(
+            val checksFlow = combine(
                 getCheckPwnedPasswords(),
                 getCheckPwnedServices(),
                 getCheckTwoFA(),
                 getCheckPasskeys(),
-                hibpFlow,
-            ) { pwnedPasswords, pwnedServices, twoFa, passkeys, hibp ->
+                getCheckPinPasswords(),
+            ) { pwnedPasswords, pwnedServices, twoFa, passkeys, pinPasswords ->
                 WatchtowerSettingsSnapshot(
                     loaded = true,
                     checkPwnedPasswords = pwnedPasswords,
                     checkPwnedServices = pwnedServices,
                     checkTwoFa = twoFa,
                     checkPasskeys = passkeys,
+                    checkPinPasswords = pinPasswords,
+                )
+            }
+            combine(
+                checksFlow,
+                hibpFlow,
+            ) { checks, hibp ->
+                checks.copy(
                     hibpApiToken = hibp.first,
                     hibpCheckState = hibp.second,
                 )
@@ -718,6 +731,10 @@ internal class WatchtowerController(
 
     fun setCheckPasskeys(value: Boolean) {
         putCheckPasskeys(value).launchIn(ctx.scope)
+    }
+
+    fun setCheckPinPasswords(value: Boolean) {
+        putCheckPinPasswords(value).launchIn(ctx.scope)
     }
 
     fun setHibpApiToken(token: String) {

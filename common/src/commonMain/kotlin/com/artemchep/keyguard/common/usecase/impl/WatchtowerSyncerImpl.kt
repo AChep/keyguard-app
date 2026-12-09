@@ -23,6 +23,7 @@ import com.artemchep.keyguard.common.model.EquivalentDomainsBuilderFactory
 import com.artemchep.keyguard.common.model.MasterSession
 import com.artemchep.keyguard.common.model.PasswordStrength
 import com.artemchep.keyguard.common.model.ignores
+import com.artemchep.keyguard.common.model.isSkippedPinCode
 import com.artemchep.keyguard.common.model.isWatchtowerEligible
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.logging.LogRepository
@@ -44,6 +45,7 @@ import com.artemchep.keyguard.common.usecase.GetAutofillDefaultMatchDetection
 import com.artemchep.keyguard.common.usecase.GetBreaches
 import com.artemchep.keyguard.common.usecase.GetBreachesLatestDate
 import com.artemchep.keyguard.common.usecase.GetCheckPasskeys
+import com.artemchep.keyguard.common.usecase.GetCheckPinPasswords
 import com.artemchep.keyguard.common.usecase.GetCheckPwnedPasswords
 import com.artemchep.keyguard.common.usecase.GetCheckPwnedServices
 import com.artemchep.keyguard.common.usecase.GetCheckTwoFA
@@ -300,19 +302,30 @@ internal suspend fun processActiveCiphers(
     }
 }
 
-class WatchtowerPasswordStrength : WatchtowerClientTyped {
+class WatchtowerPasswordStrength(
+    private val getCheckPinPasswords: GetCheckPinPasswords,
+) : WatchtowerClientTyped {
     override val type: Long
         get() = DWatchtowerAlertType.WEAK_PASSWORD.value
 
-    override fun version() = flowOf("1")
+    override fun version() = combineJoinToVersion(
+        getCheckPinPasswords()
+            .map {
+                it.int.toString()
+            },
+        version = "1",
+    )
 
     override suspend fun process(
         ciphers: List<DSecret>,
     ): List<WatchtowerClientResult> {
+        val checkPinPasswords = getCheckPinPasswords()
+            .first()
         return ciphers
             .map { cipher ->
                 val value = cipher.login?.password
-                val threat = cipher.login?.passwordStrength?.score == PasswordStrength.Score.Weak
+                val threat = cipher.login?.passwordStrength?.score == PasswordStrength.Score.Weak &&
+                        !value.isSkippedPinCode(checkPinPasswords)
                 WatchtowerClientResult(
                     value = value,
                     threat = threat,
@@ -354,6 +367,7 @@ class WatchtowerPasswordPwned(
     private val checkPasswordSetLeak: CheckPasswordSetLeak,
     private val getBreachesLatestDate: GetBreachesLatestDate,
     private val getCheckPwnedPasswords: GetCheckPwnedPasswords,
+    private val getCheckPinPasswords: GetCheckPinPasswords,
 ) : WatchtowerClientTyped {
     override val type: Long
         get() = DWatchtowerAlertType.PWNED_PASSWORD.value
@@ -361,6 +375,12 @@ class WatchtowerPasswordPwned(
     override fun version() = combineJoinToVersion(
         getDatabaseVersionFlow(),
         getCheckPwnedPasswords()
+            .map {
+                it.int.toString()
+            },
+        // PIN passwords are left out of the leak check
+        // when the setting is off, see CheckPasswordSetLeakImpl.
+        getCheckPinPasswords()
             .map {
                 it.int.toString()
             },

@@ -20,6 +20,7 @@ import com.artemchep.keyguard.common.model.UsernameVariation2
 import com.artemchep.keyguard.common.model.alertScore
 import com.artemchep.keyguard.common.model.formatH
 import com.artemchep.keyguard.common.model.ignores
+import com.artemchep.keyguard.common.model.isSkippedPinCode
 import com.artemchep.keyguard.common.model.isWatchtowerEligible
 import com.artemchep.keyguard.common.service.placeholder.create
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerInactivePasskey
@@ -134,10 +135,19 @@ private fun RememberStateFlowScope.loginPasswordItems(
     val secrecy = context.secrecy
     val vault = context.vault
     val cipherLoginPassword = login.password ?: return@flow
-    val scoreRaw =
+    // With the PIN checks off, a PIN password gets neither
+    // the strength badge nor the leak lookup.
+    val skipPinChecks = cipherLoginPassword.isSkippedPinCode(
+        checkPinPasswords = vault?.checkPinPasswords ?: true,
+    )
+    val scoreRaw = if (skipPinChecks) {
+        null
+    } else {
         services.getPasswordStrength(cipherLoginPassword).attempt().bind().getOrNull()?.score
+    }
 
     val pwnage = vault?.checkPasswordLeak
+        ?.takeUnless { skipPinChecks }
         ?.invoke(CheckPasswordLeakRequest(cipherLoginPassword))
         ?.attempt()
         ?.asFlow()

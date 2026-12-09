@@ -175,6 +175,7 @@ import com.artemchep.keyguard.common.usecase.FavouriteCipherById
 import com.artemchep.keyguard.common.usecase.GetAccounts
 import com.artemchep.keyguard.common.usecase.GetAppIcons
 import com.artemchep.keyguard.common.usecase.GetCanWrite
+import com.artemchep.keyguard.common.usecase.GetCheckPinPasswords
 import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.common.usecase.GetCollections
 import com.artemchep.keyguard.common.usecase.GetConcealFields
@@ -426,6 +427,7 @@ fun vaultViewScreenState(
         changeCipherPasswordById = get(),
         changeGpgKeyExpirationById = get(),
         checkPasswordLeak = get(),
+        getCheckPinPasswords = get(),
         uploadGpgPublicKey = get(),
         getGpgKeyserverConfig = get(),
         getGpgKeyserverState = get(),
@@ -531,6 +533,7 @@ fun vaultViewScreenState(
     changeCipherPasswordById: ChangeCipherPasswordById,
     changeGpgKeyExpirationById: ChangeGpgKeyExpirationById,
     checkPasswordLeak: CheckPasswordLeak,
+    getCheckPinPasswords: GetCheckPinPasswords,
     uploadGpgPublicKey: UploadGpgPublicKey,
     getGpgKeyserverConfig: GetGpgKeyserverConfig,
     getGpgKeyserverState: GetGpgKeyserverState,
@@ -644,6 +647,7 @@ fun vaultViewScreenState(
         changeCipherPasswordById = changeCipherPasswordById,
         changeGpgKeyExpirationById = changeGpgKeyExpirationById,
         checkPasswordLeak = checkPasswordLeak,
+        getCheckPinPasswords = getCheckPinPasswords,
         uploadGpgPublicKey = uploadGpgPublicKey,
         getGpgKeyserverConfig = getGpgKeyserverConfig,
         getGpgKeyserverState = getGpgKeyserverState,
@@ -736,6 +740,7 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
     changeCipherPasswordById: ChangeCipherPasswordById,
     changeGpgKeyExpirationById: ChangeGpgKeyExpirationById,
     checkPasswordLeak: CheckPasswordLeak,
+    getCheckPinPasswords: GetCheckPinPasswords,
     uploadGpgPublicKey: UploadGpgPublicKey,
     getGpgKeyserverConfig: GetGpgKeyserverConfig,
     getGpgKeyserverState: GetGpgKeyserverState,
@@ -1371,6 +1376,7 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
         environmentMountsFlow,
         environmentCollectionsFlow,
         gpgKeyserverStateFlow,
+        getCheckPinPasswords(),
     ) { array ->
         val accountOrNull = array[0] as DAccount?
         val secretSauceOrNull = array[1] as CipherSauce?
@@ -1387,6 +1393,7 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
         val mountsSection = array[11] as EnvironmentMountsSection
         val allCollections = array[12] as List<DCollection>
         val gpgKeyserverState = array[13] as DGpgKeyserverState?
+        val checkPinPasswords = array[14] as Boolean
 
         val content = when {
             accountOrNull == null || secretOrNull == null -> VaultViewState.Content.NotFound
@@ -1435,6 +1442,7 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
                     vault = CipherContentVaultContext(
                         mode = mode,
                         checkPasswordLeak = checkPasswordLeak,
+                        checkPinPasswords = checkPinPasswords,
                         getTwoFa = getTwoFa,
                         getPasskeys = getPasskeys,
                         tldService = tldService,

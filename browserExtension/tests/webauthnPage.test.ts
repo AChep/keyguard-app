@@ -2,8 +2,9 @@
 // and the isolated bridge (src/lib/content/webauthnBridge.ts) in a happy-dom
 // window, with a fake background behind the bridge's ports and fake browser
 // WebAuthn classes.
+import { create, get } from "@github/webauthn-json/browser-ponyfill";
 import { Window as HappyWindow } from "happy-dom";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   MAX_REQUESTS,
   sameOriginWithAncestors,
@@ -813,5 +814,34 @@ describe("isolated bridge", () => {
     void win.navigator.credentials.get(getOptions());
     await settle();
     expect(fromBase64Url(challengeOf(requests()[0]!))).toEqual(challenge);
+  });
+});
+
+// GitHub signs in with @github/webauthn-json's ponyfill, which assigns
+// `toJSON` to the browser's credential in strict code: a read-only one threw
+// (#1742).
+describe("@github/webauthn-json", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("registers and signs in with the page's library", async () => {
+    const { win } = setup();
+    vi.stubGlobal("navigator", win.navigator);
+    const created = await create(createOptions());
+    const registration = registrationJSON(ORIGIN, "AQIDBAUGBwg");
+    const { response } = registration as { response: Record<string, unknown> };
+    expect(created.toJSON()).toEqual({
+      ...registration,
+      response: {
+        clientDataJSON: response.clientDataJSON,
+        attestationObject: response.attestationObject,
+        transports: ["internal", "hybrid"],
+      },
+      clientExtensionResults: { credProps: { rk: true } },
+    });
+
+    const got = await get(getOptions());
+    expect(got.toJSON()).toEqual({ ...authenticationJSON(ORIGIN, "AQIDBAUGBwg"), clientExtensionResults: {} });
   });
 });

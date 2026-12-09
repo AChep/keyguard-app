@@ -38,6 +38,7 @@
     "@bufbuild/buf": "1.75.0",
     "@bufbuild/protoc-gen-es": "2.17.0",
     "@eslint/js": "10.0.1",
+    "@github/webauthn-json": "2.1.1",
     "@playwright/test": "1.65.1",
     "@types/node": "24.19.2",
     "@wxt-dev/module-svelte": "2.0.5",

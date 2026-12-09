@@ -4,7 +4,8 @@
   other), with a note on where "Never for this site" goes under the save group,
   then the connection to the app.
   Safari has neither the browser's saving switch (no `privacy` API) nor the
-  choice of connection (WebSocket only).
+  choice of connection (WebSocket only); a note under the general group says
+  how to hide Safari's own AutoFill list, which no API turns off.
   Chromium embeds it in the dialog of chrome://extensions, about 400px wide;
   Firefox, in the add-on's page of about:addons. Opened in a tab, it's a
   centered column.
@@ -186,44 +187,50 @@
   </header>
 
   <div class="groups">
-    <div class="group">
-      <!-- Without it the content script doesn't run, so the inline menu and save prompts depend on it. -->
-      <div class="row setting" aria-busy={allSites === undefined}>
-        <span class="leading"><Icon name="public" /></span>
-        <span class="row-content">
-          <span class="body-large">{t("browser_extension_site_access_title")}</span>
-          <!-- Announced as a grant changes it: the focused button goes away. -->
-          <span class="body-medium medium" role="status">
-            {#if allSites}
-              {t("browser_extension_site_access_all_text")}
-            {:else if allSites === false}
-              {t("browser_extension_site_access_missing_text")}
+    <!-- In Safari, a note under the group, as under the save group. -->
+    <div>
+      <div class="group">
+        <!-- Without it the content script doesn't run, so the inline menu and save prompts depend on it. -->
+        <div class="row setting" aria-busy={allSites === undefined}>
+          <span class="leading"><Icon name="public" /></span>
+          <span class="row-content">
+            <span class="body-large">{t("browser_extension_site_access_title")}</span>
+            <!-- Announced as a grant changes it: the focused button goes away. -->
+            <span class="body-medium medium" role="status">
+              {#if allSites}
+                {t("browser_extension_site_access_all_text")}
+              {:else if allSites === false}
+                {t("browser_extension_site_access_missing_text")}
+              {/if}
+            </span>
+            {#if allSites === false}
+              <span class="note body-small">{t("browser_extension_site_access_guide")}</span>
+              <span class="row-actions">
+                <!-- The request starts in the click itself: it needs the user's gesture. -->
+                <button
+                  class="btn btn-filled btn-xs"
+                  type="button"
+                  onclick={() =>
+                    void requestAllSites(browser).then(
+                      (ok) => {
+                        if (ok) allSites = true;
+                      },
+                      () => {},
+                    )}
+                >
+                  {t("browser_extension_site_access_allow_all_button")}
+                </button>
+              </span>
             {/if}
           </span>
-          {#if allSites === false}
-            <span class="note body-small">{t("browser_extension_site_access_guide")}</span>
-            <span class="row-actions">
-              <!-- The request starts in the click itself: it needs the user's gesture. -->
-              <button
-                class="btn btn-filled btn-xs"
-                type="button"
-                onclick={() =>
-                  void requestAllSites(browser).then(
-                    (ok) => {
-                      if (ok) allSites = true;
-                    },
-                    () => {},
-                  )}
-              >
-                {t("browser_extension_site_access_allow_all_button")}
-              </button>
-            </span>
-          {/if}
-        </span>
+        </div>
+        {#each generalToggles as toggle (toggle.key)}
+          {@render toggleRow(toggle)}
+        {/each}
       </div>
-      {#each generalToggles as toggle (toggle.key)}
-        {@render toggleRow(toggle)}
-      {/each}
+      {#if safari}
+        <p class="footnote body-medium medium">{t("browser_extension_options_safari_autofill_text")}</p>
+      {/if}
     </div>
 
     <div>

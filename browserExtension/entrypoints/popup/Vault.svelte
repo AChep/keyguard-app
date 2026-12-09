@@ -20,6 +20,7 @@
   import { callErrorCode, type PopupClient } from "../../src/lib/ui/popupClient";
   import { moveSelection, popupActions, popupKey, runsOnMac, type PopupAction } from "../../src/lib/ui/popupKeys";
   import { PopupSearch, type SearchView } from "../../src/lib/ui/popupSearch";
+  import { enter } from "../../src/lib/ui/motion";
   import { errorText } from "../../src/lib/ui/statusText";
   import ActionStrip from "./ActionStrip.svelte";
   import { PASSWORD_GENERATOR } from "../../src/lib/ui/features";
@@ -38,6 +39,10 @@
   /** Matches the layout's media queries below. */
   const NARROW_QUERY = "(max-width: 559px)";
   const mac = runsOnMac();
+  /** The details of another item come in. */
+  const detailEnter = enter({ opacity: 0, translate: "0 8px" }, 180);
+  /** Narrow: the details slide in over the list; as --duration-long of theme.css. */
+  const drillIn = enter({ opacity: 0, translate: "32px 0" }, 300);
 
   let page = $state.raw<PageSuggestions | null>(null);
   let pageError = $state<string | null>(null);
@@ -395,7 +400,11 @@
       <ItemList view={list} listboxId={LISTBOX_ID} selected={selected?.handle ?? null} {last} {iconOf} onpick={pick} />
     </div>
 
-    <section class="detail-pane" aria-label={generatorOpen ? t("generator_header_password_title") : selected?.name}>
+    <section
+      class="detail-pane"
+      {@attach narrow.current && drilled ? drillIn : undefined}
+      aria-label={generatorOpen ? t("generator_header_password_title") : selected?.name}
+    >
       <div class="back-bar">
         <button
           class="icon-btn"
@@ -408,7 +417,7 @@
       </div>
       <!-- The flag first: while it's off, the build drops the generator's code (its styles stay, with the import). -->
       {#if PASSWORD_GENERATOR && generatorOpen}
-        <div class="detail-content">
+        <div {@attach detailEnter}>
           <Generator {client} {tabId} oncopied={copied} />
         </div>
       {:else if selected !== null}
@@ -416,7 +425,7 @@
           <p class="banner" role="alert"><Icon name="error_outline" />{selectedError}</p>
         {/if}
         {#key selected.handle}
-          <div class="detail-content">
+          <div {@attach detailEnter}>
             <ItemDetail
               item={itemViewOf(selected, pageIcon, selected.handle === last)}
               busy={selectedBusy}
@@ -554,17 +563,6 @@
     margin: 8px 16px;
   }
 
-  .detail-content {
-    animation: detail-enter 180ms var(--ease-emphasized-decelerate) both;
-  }
-
-  @keyframes detail-enter {
-    from {
-      opacity: 0;
-      translate: 0 8px;
-    }
-  }
-
   .watermark {
     position: absolute;
     inset: 0;
@@ -589,7 +587,6 @@
 
     .drilled .detail-pane {
       padding-top: 0;
-      animation: drill-in var(--duration-long) var(--ease-emphasized-decelerate) both;
     }
 
     .back-bar {
@@ -600,13 +597,6 @@
       margin: 0 -16px 8px;
       padding: 4px 8px;
       background: var(--surface);
-    }
-  }
-
-  @keyframes drill-in {
-    from {
-      opacity: 0;
-      translate: 32px 0;
     }
   }
 </style>

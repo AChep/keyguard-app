@@ -61,6 +61,9 @@ that pairing. If you update Keyguard first, update the extension to reconnect.
    **Connect over WebSocket**. Safari needs no connector.
 3. Select **Pair over WebSocket**, then pair within 5 minutes as in steps 4–7,
    selecting **Keyguard shows this code** in the popup before you approve.
+4. Optional: in Safari, open **Settings > AutoFill**, then turn off
+   **User names and passwords**. Safari's own AutoFill list otherwise opens
+   over Keyguard's menu.
 
 ### Flatpak
 

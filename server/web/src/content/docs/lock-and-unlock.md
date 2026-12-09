@@ -42,14 +42,13 @@ per device. Your app password still works if a key is lost or reset.
 Provisioning a YubiKey slot overwrites its current configuration. Keyguard
 asks first.
 
-### Android
-
+:::platform{android #android}
 Keyguard accepts only strong (Class 3) biometrics, such as most fingerprint
 sensors. Weak biometrics can't protect encryption keys. If your phone has only
 weak biometrics, Keyguard hides **Biometric unlock**.
+:::
 
-### Linux
-
+:::platform{linux #linux}
 **System authentication unlock** shows the desktop's polkit dialog. Whether it
 accepts a fingerprint or your login password depends on the system's PAM setup.
 Keyguard offers the option only when polkit and protected memory
@@ -67,6 +66,7 @@ The key lives in memory only. After Keyguard restarts, the first unlock needs th
 app password, unless the vault key is persisted. While the key is held in
 memfd_secret, the kernel blocks hibernation: turn off the option or quit
 Keyguard before you hibernate.
+:::
 
 ## Lock the vault
 
@@ -87,7 +87,7 @@ On desktop, you can also use the lock shortcut from
 | --- | --- | --- |
 | **Biometric unlock** | Android, macOS | Strong biometrics on Android. Touch ID on macOS. |
 | **Windows Hello unlock** | Windows | The Windows Hello prompt. |
-| **System authentication unlock** | Linux | The polkit dialog. See [Linux](#linux). |
+| **System authentication unlock** | Linux | The polkit dialog. See [Turn on an unlock method](#turn-on-an-unlock-method). |
 | **YubiKey unlock** | Android, Linux, macOS, Windows | HMAC-SHA1 challenge-response in slot 1 or 2. USB, or NFC on Android. On desktop, connect one YubiKey at a time. On Linux, Keyguard needs access to the key's HID device. |
 | **Security key (FIDO2)** | Android, Linux, macOS, Windows | A USB key with PRF (hmac-secret) and user verification: a FIDO2 PIN, set in the key maker's app, or built-in biometrics. Windows needs WebAuthn PRF support (Windows 11 22H2 or newer). On Linux, Keyguard needs access to the key's HID device. |
 

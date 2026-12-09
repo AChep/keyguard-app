@@ -39,8 +39,11 @@ git config --local gpg.program gpg
 ```
 
 Git clients such as VS Code can use a different `PATH` or `GNUPGHOME` from
-your terminal. On Linux and macOS, use a wrapper to select the same GnuPG
-executable and home directory for every Git invocation:
+your terminal.
+
+:::platform{linux macos}
+Use a wrapper to select the same GnuPG executable and home directory for every
+Git invocation:
 
 1. In the terminal where signing works, find both paths:
 
@@ -72,9 +75,9 @@ executable and home directory for every Git invocation:
 `--no-autostart` prevents GnuPG from starting its own agent when Keyguard is
 unavailable. Setting an absolute `gpg.program` alone doesn't select Keyguard's
 home directory.
+:::
 
-### Windows
-
+:::platform{windows #windows}
 Git for Windows bundles its own `gpg`, which doesn't work with Keyguard. In
 PowerShell, point Git at native GnuPG instead:
 
@@ -89,6 +92,7 @@ git config --local gpg.program "$gpgProgram"
 For GUI clients, also set `GNUPGHOME` in your Windows user environment
 variables to the home from [Set up the agent on desktop](/docs/gpg-agent/#set-up-the-agent-on-desktop).
 Restart the Git client afterward.
+:::
 
 ## Configure Git for an SSH key
 
@@ -110,8 +114,7 @@ echo "<EMAIL> <PUBLIC_KEY>" >> ~/.ssh/allowed_signers
 git config --global gpg.ssh.allowedSignersFile ~/.ssh/allowed_signers
 ```
 
-### Windows
-
+:::platform{windows #windows-1}
 In PowerShell, point Git at Windows OpenSSH's `ssh-keygen`:
 
 ```powershell
@@ -121,6 +124,7 @@ if ($sshKeygen -like "*\Git\usr\bin\ssh-keygen.exe") {
 }
 git config --local gpg.ssh.program "$sshKeygen"
 ```
+:::
 
 ## Sign a commit
 

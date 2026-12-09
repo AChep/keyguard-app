@@ -39,8 +39,10 @@ to review the file changes, then select **Apply changes**. The wizard checks
 the agent connection after applying. Open a new terminal and test remote
 authentication with your chosen key.
 
+:::platform[Flatpak]{linux}
 The Flatpak build can't edit host files, so the wizard shows a command instead.
 Run it in a host terminal. It shows the file changes and asks before applying them.
+:::
 
 Setup supports Bash, Zsh, Fish, PowerShell 7 and Windows PowerShell 5.1.
 It adds Keyguard's settings to the end of each file and leaves your lines unchanged.
@@ -78,20 +80,23 @@ For manual setup:
 3. Run `ssh-add -L`. It lists the public keys that Keyguard serves.
 
 Instead of `SSH_AUTH_SOCK`, you can set `IdentityAgent` in `~/.ssh/config`.
-In this file, write environment variables in braces, such as `${HOME}`. On
-macOS:
+In this file, write environment variables in braces, such as `${HOME}`.
 
+:::platform{macos}
 ```sshconfig
 Host *
   IdentityAgent "${HOME}/.keyguard/ssh-agent.sock"
 ```
+:::
 
-On Windows, use forward slashes in the SSH configuration:
+:::platform{windows}
+Use forward slashes in the SSH configuration:
 
 ```sshconfig
 Host *
   IdentityAgent "//./pipe/keyguard-ssh-agent"
 ```
+:::
 
 `ssh-add` reads `SSH_AUTH_SOCK`, not `IdentityAgent`. Select a terminal
 environment or set the variable explicitly before using `ssh-add -L`.
@@ -170,8 +175,10 @@ A pinned host gets only its own keys.
    off. Select **Run SSH client setup**, or add the line below yourself. Then
    turn the setting on again.
 
+:::platform[Flatpak]{linux}
 The Flatpak build can't read `~/.ssh/config`, so the setting turns on without
 this check. Then follow [Set up the agent on desktop](#set-up-the-agent-on-desktop) again.
+:::
 
 For manual setup, add this line to the top of `~/.ssh/config`, with your
 platform's directory:

@@ -13,6 +13,7 @@ import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 import { visit } from 'unist-util-visit';
 import { parse as parseYaml } from 'yaml';
+import { ALL_PLATFORMS_EXPANSION, DOC_PLATFORM_IDS } from '../src/consts.ts';
 
 const webRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const docsRoot = join(webRoot, 'src/content/docs');
@@ -91,8 +92,8 @@ for (const doc of docs) {
     report(doc, h2s[troubleIndex].node, '"Troubleshooting" must be the last H2');
   }
 
-  // Callouts
-  const isCallout = (node) => node?.type === 'containerDirective' && node.name !== 'details';
+  // Callouts. Collapsed and platform blocks are not callouts.
+  const isCallout = (node) => node?.type === 'containerDirective' && !['details', 'platform'].includes(node.name);
   const callouts = body.filter(isCallout);
   if (callouts.length > MAX_CALLOUTS) {
     report(doc, callouts[MAX_CALLOUTS], `${callouts.length} callouts; at most ${MAX_CALLOUTS} per page`);
@@ -102,9 +103,41 @@ for (const doc of docs) {
       report(doc, body[i + 1], 'Adjacent callouts');
     }
   });
+  // Platform blocks hold a platform's steps; other containers never do.
+  // A block's `#id` keeps the anchor of a heading it replaced, so it can't
+  // clash with a heading or another block. Links still point to headings.
+  const pagePlatforms = data.platforms === 'all' ? ALL_PLATFORMS_EXPANSION : data.platforms ?? [];
+  const blockIds = new Set();
   visit(tree, 'containerDirective', (container) => {
-    visit(container, 'list', (list) => {
-      if (list.ordered) report(doc, list, `Steps inside ":::${container.name}"`);
+    const blockId = container.attributes?.id;
+    if (blockId) {
+      if (doc.ids.has(blockId) || blockIds.has(blockId)) report(doc, container, `Duplicate id "#${blockId}"`);
+      blockIds.add(blockId);
+    }
+    if (container.name === 'platform') {
+      for (const id of Object.keys(container.attributes ?? {}).filter((key) => !['description', 'id'].includes(key))) {
+        if (!DOC_PLATFORM_IDS.includes(id)) report(doc, container, `Unknown platform "${id}" in ":::platform"`);
+        else if (!pagePlatforms.includes(id)) report(doc, container, `":::platform" for ${id}, which the page doesn't list`);
+      }
+    } else {
+      visit(container, 'list', (list) => {
+        if (list.ordered) report(doc, list, `Steps inside ":::${container.name}"`);
+      });
+    }
+    visit(container, 'heading', (heading) => {
+      report(doc, heading, `Heading inside ":::${container.name}"`);
+    });
+  });
+  // Adjacent platform blocks follow the platform order.
+  const firstPlatform = (node) =>
+    Math.min(...Object.keys(node.attributes ?? {}).map((id) => DOC_PLATFORM_IDS.indexOf(id)).filter((i) => i >= 0));
+  const isPlatformBlock = (node) => node?.type === 'containerDirective' && node.name === 'platform';
+  visit(tree, (parent) => {
+    parent.children?.forEach((node, i) => {
+      const previous = parent.children[i - 1];
+      if (isPlatformBlock(node) && isPlatformBlock(previous) && firstPlatform(node) < firstPlatform(previous)) {
+        report(doc, node, `Platform blocks out of order; list ${DOC_PLATFORM_IDS.join(', ')} in that order`);
+      }
     });
   });
   visit(tree, 'blockquote', (node) => {

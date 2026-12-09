@@ -54,19 +54,7 @@ Update the extension first. It works with the previous desktop app using the
 existing pairing. Once both are updated, confirm the browser once to keep using
 that pairing. If you update Keyguard first, update the extension to reconnect.
 
-### Safari
-
-1. In Safari, open **Settings > Extensions**, then turn on **Keyguard**.
-2. In Keyguard, while **Enable browser extension** is on, turn on
-   **Connect over WebSocket**. Safari needs no connector.
-3. Select **Pair over WebSocket**, then pair within 5 minutes as in steps 4–7,
-   selecting **Keyguard shows this code** in the popup before you approve.
-4. Optional: in Safari, open **Settings > AutoFill**, then turn off
-   **User names and passwords**. Safari's own AutoFill list otherwise opens
-   over Keyguard's menu.
-
-### Flatpak
-
+:::platform[Flatpak]{linux #flatpak}
 Inside Flatpak, Keyguard finds a browser only if its connector folder exists
 on the host. For Firefox, that's `~/.mozilla/native-messaging-hosts`; for
 other browsers, `NativeMessagingHosts` in their `~/.config` folder, such as
@@ -78,6 +66,18 @@ Zen Browser and Floorp use Firefox's folder and show as Firefox.
 
 Prompts show "Unverified connector: Keyguard couldn’t check the program that
 connected." because the sandbox hides the connector's process.
+:::
+
+:::platform[Safari]{macos #safari}
+1. In Safari, open **Settings > Extensions**, then turn on **Keyguard**.
+2. In Keyguard, while **Enable browser extension** is on, turn on
+   **Connect over WebSocket**. Safari needs no connector.
+3. Select **Pair over WebSocket**, then pair within 5 minutes as in steps 4–7,
+   selecting **Keyguard shows this code** in the popup before you approve.
+4. Optional: in Safari, open **Settings > AutoFill**, then turn off
+   **User names and passwords**. Safari's own AutoFill list otherwise opens
+   over Keyguard's menu.
+:::
 
 ## Fill a login
 
@@ -204,7 +204,7 @@ When the extension can't use Keyguard, the popup shows one of these.
 | --- | --- |
 | Mac App Store, native macOS app | No browser extension. Use the DMG build. |
 | Microsoft Store, MSIX | Keep the `keyguard-browser-host.exe` app execution alias on. |
-| Linux | Snap browsers can't start the connector. Turn on **Connect over WebSocket**, set the extension's **Connection** to **WebSocket**, then pair as in step 3 of [Safari](#safari). |
+| Linux | Snap browsers can't start the connector. Turn on **Connect over WebSocket**, set the extension's **Connection** to **WebSocket**, then pair as in the Safari steps of [Set up the extension](#set-up-the-extension). |
 | Safari | No **Connection** or **Turn off browser password saving** option. |
 
 ## Troubleshooting

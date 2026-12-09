@@ -50,14 +50,14 @@ Keyguard types into the app that was in front when you pressed the Quick
 search shortcut. It does this once: for the next auto-type, press the shortcut
 again. Typing stops if you press a key or a mouse button, or switch windows.
 
-### macOS
-
+:::platform{macos #macos}
 Auto-type needs Accessibility access. The first auto-type opens the system
 prompt.
 
 1. In **System Settings > Privacy & Security > Accessibility**, turn on
    Keyguard.
 2. Switch to the other app and press the Quick search shortcut again.
+:::
 
 ## Results
 
@@ -104,7 +104,7 @@ Keyguard keeps them in the database.
 ### "Accessibility access required"
 
 macOS hasn't given Keyguard Accessibility access. Turn it on as in
-[macOS](#macos).
+[Auto-type a login](#auto-type-a-login).
 
 ### "Could not focus the destination"
 

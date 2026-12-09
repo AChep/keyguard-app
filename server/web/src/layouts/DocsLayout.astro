@@ -34,6 +34,9 @@ const search = import.meta.env.PROD;
   <div class="mx-auto flex max-w-6xl flex-col gap-10 px-6 py-12 md:flex-row">
     <aside class="md:w-60 md:shrink-0">
       <div id="docs-search" class="mb-4" data-pagefind-ignore>
+        {/* Result links carry the query as `?highlight=`, which the script
+            below uses to open the collapsed blocks that match. */}
+        {search && <pagefind-config highlight-param="highlight" />}
         {search && <pagefind-modal-trigger placeholder="Search docs" />}
         {search && <pagefind-modal />}
         <p class="docs-search-missing rounded-xl border border-dashed border-outline-variant px-4 py-2 text-sm text-on-surface-variant">
@@ -106,6 +109,55 @@ const search = import.meta.env.PROD;
       }
     </article>
   </div>
+
+  <script is:inline>
+    // Open the collapsed blocks (src/lib/remark-blocks.mjs) the reader needs:
+    // platform blocks for the visitor's platform, a block the URL's fragment
+    // points to, and blocks holding a word of the search that led here. Runs
+    // right after the article, before it paints, so the blocks don't jump
+    // open. Without JS, every block stays collapsed.
+    (function () {
+      // Order matters: Android UAs also contain "Linux", and iPadOS reports
+      // itself as a Mac (but real Macs have no touch screen).
+      const ua = navigator.userAgent;
+      const platform =
+        /iPhone|iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ios'
+        : /Android|CrOS/.test(ua) ? 'android' // Chromebooks run the Android app
+        : /Macintosh|Mac OS X/.test(ua) ? 'macos'
+        : /Windows/.test(ua) ? 'windows'
+        : /Linux/.test(ua) ? 'linux'
+        : null;
+      const blocks = Array.from(document.querySelectorAll('.prose-doc details.details'));
+      blocks.forEach((block) => {
+        if (platform && block.dataset.platforms?.split(' ').includes(platform)) {
+          block.open = true;
+          block.dataset.current = '';
+        }
+      });
+
+      // A block's id keeps the anchor of the heading it replaced.
+      const openTarget = () => {
+        const target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+        if (target && blocks.includes(target)) target.open = true;
+      };
+      openTarget();
+      window.addEventListener('hashchange', openTarget);
+
+      // Search matches word stems, so drop a plural "s" before comparing.
+      const url = new URL(location.href);
+      const words = url.searchParams.getAll('highlight')
+        .map((word) => word.toLowerCase().replace(/(.{3})s$/, '$1'))
+        .filter((word) => word.length >= 3);
+      if (url.searchParams.has('highlight')) {
+        blocks.forEach((block) => {
+          const text = block.textContent.toLowerCase();
+          if (words.some((word) => text.includes(word))) block.open = true;
+        });
+        url.searchParams.delete('highlight');
+        history.replaceState(history.state, '', url);
+      }
+    })();
+  </script>
 
   {search && <script is:inline type="module" src="/pagefind/pagefind-component-ui.js" onerror="document.getElementById('docs-search').dataset.missing = ''"></script>}
 

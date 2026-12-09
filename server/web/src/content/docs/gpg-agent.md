@@ -37,8 +37,10 @@ shells, continue to review the files, then select **Apply changes**. The wizard
 checks the agent connection after applying. Open a new terminal afterward.
 Bash, Zsh, Fish, PowerShell 7 and Windows PowerShell 5.1 are supported.
 
+:::platform[Flatpak]{linux}
 The Flatpak build can't edit host files, so the wizard shows a command instead.
 Run it in a host terminal. It shows the file changes and asks before applying them.
+:::
 
 Setup selects Keyguard's separate GnuPG home. It does not copy keyrings or
 trust settings, import private keys, or change Git signing. Import your public
@@ -61,8 +63,7 @@ For manual shell configuration:
    profile.
 2. Open a new shell.
 
-### Linux
-
+:::platform{linux #linux}
 The agent's home is `$XDG_DATA_HOME/keyguard/gnupg`, or
 `~/.local/share/keyguard/gnupg` when `XDG_DATA_HOME` is unset, empty or
 relative. GnuPG finds the agent by the exact path, so this command also
@@ -82,20 +83,21 @@ In the Flatpak build:
 ```sh
 export GNUPGHOME="$HOME/.var/app/com.artemchep.keyguard/data/gnupg"
 ```
+:::
 
-### macOS
-
+:::platform{macos #macos}
 ```sh
 export GNUPGHOME="$HOME/.keyguard/gnupg"
 ```
+:::
 
-### Windows
-
+:::platform{windows #windows}
 Add this line to your PowerShell profile:
 
 ```powershell
 $env:GNUPGHOME = "$env:LOCALAPPDATA\ArtemChepurnyi\keyguard\gnupg"
 ```
+:::
 
 ## Set up the agent in Termux
 
@@ -227,9 +229,11 @@ GPG_AGENT_SOCKET="$(gpgconf --homedir "$GNUPGHOME" --list-dirs agent-socket)"
 gpg-connect-agent --raw-socket "$GPG_AGENT_SOCKET" "KEYINFO --list" /bye
 ```
 
-In PowerShell on Windows:
+:::platform{windows}
+In PowerShell:
 
 ```powershell
 $env:GPG_AGENT_SOCKET = & gpgconf --homedir "$env:GNUPGHOME" --list-dirs agent-socket
 gpg-connect-agent --raw-socket "$env:GPG_AGENT_SOCKET" "KEYINFO --list" /bye
 ```
+:::

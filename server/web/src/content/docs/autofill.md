@@ -14,8 +14,7 @@ the logins whose URLs match the app or website you're on. On desktop, the
 
 ## Turn on autofill
 
-### Android
-
+:::platform{android #android}
 1. In Keyguard, open **Settings > Autofill**.
 2. Turn on **Autofill service**. Android opens its autofill settings.
 3. Select **Keyguard**.
@@ -30,11 +29,12 @@ installed browsers that have this setting, marked **Enabled** or **Disabled**.
 2. Choose to autofill using another service. In Chrome, select
    **Autofill using another service**.
 3. Restart the browser.
+:::
 
-### Linux, macOS and Windows
-
+:::platform{linux macos windows #linux-macos-and-windows}
 Set up the [browser extension](/docs/browser-extension/). It fills logins in
 Chrome, Edge, Firefox, Safari and other browsers.
+:::
 
 ## Verify
 

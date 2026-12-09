@@ -180,13 +180,34 @@ Editing these fields in another client can make the item invalid in Keyguard.
 
 - `:::details[Summary]` hides a long list the reader rarely needs, such as every supported language. The summary
   label is required. (lint)
+- An optional `description` adds one plain-text line under the summary: what's inside, or who needs it. It's
+  plain text: Markdown in it shows as typed. (review)
 - Never for steps, requirements or anything the reader must see. Collapsed blocks don't count toward the callout
   limit. (review)
 
 ```md
-:::details[Supported languages]
+:::details[Supported languages]{description="Translated by the community on Crowdin."}
 - Afrikaans
 - Arabic
+:::
+```
+
+### Platform blocks
+
+- `:::platform{linux}` holds steps or warnings for one or more platforms, such as `:::platform{macos windows}`.
+  The page opens the blocks for the reader's platform, and those holding the words of a search that led there. It
+  collapses the rest. (lint)
+- The summary names the platforms. A label replaces it, as in `:::platform[Flatpak]{linux}`. A `description` works
+  as in collapsed blocks: `:::platform{linux description="Polkit setup."}`. (review)
+- Only platforms the page lists in `platforms`, and adjacent blocks in platform order. No headings inside. (lint)
+- Keep text every reader needs outside the blocks. Platform blocks don't count toward the callout limit. (review)
+- A block that replaces a heading keeps its anchor as an id: `:::platform{windows #windows}`. The page opens the
+  block when a link points to it. Collapsed blocks take an id the same way. New links point to headings, never
+  to an id. (lint)
+
+```md
+:::platform{android}
+Keyguard accepts only strong (Class 3) biometrics.
 :::
 ```
 
@@ -216,7 +237,7 @@ Platforms always appear in this order: Android, Wear OS, iOS, Linux, macOS, Wind
 | --- | --- | --- |
 | Only values, such as paths and sockets | One procedure, plus a table with a Platform column | SSH agent endpoints |
 | Which platforms support an option | A table with a Platforms column, never "(Android, macOS, Windows)" in prose | Unlock methods |
-| Some steps | `###` per platform under the task H2 | Linux setup in Lock and unlock |
+| Some steps or warnings | A [platform block](#platform-blocks) per platform under the task H2 | Linux setup in Lock and unlock |
 | The whole flow | A separate task H2, or a separate how-to page above 600 words | Set up the agent in Termux |
 | A platform's whole feature set | A page in Platforms | Wear OS |
 

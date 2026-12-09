@@ -65,6 +65,12 @@ const DOC_PLATFORM_LABELS: Record<DocPlatformId, string> = {
 
 export const DOC_PLATFORMS = DOC_PLATFORM_IDS.map((id) => ({ id, label: DOC_PLATFORM_LABELS[id] }));
 
+// The platforms' names in display order, joined as prose: "Linux, macOS and Windows".
+export function joinPlatformNames(ids: readonly string[]): string {
+  const names = DOC_PLATFORMS.filter((platform) => ids.includes(platform.id)).map((platform) => platform.label);
+  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+}
+
 // What `platforms: all` means: every shipped phone and desktop platform. Wear OS
 // has a limited feature set, so pages list it explicitly.
 export const ALL_PLATFORMS_EXPANSION: readonly DocPlatformId[] = ['android', 'linux', 'macos', 'windows'];

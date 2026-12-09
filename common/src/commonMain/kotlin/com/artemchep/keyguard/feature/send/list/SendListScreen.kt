@@ -63,6 +63,7 @@ import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpress
 import com.artemchep.keyguard.feature.home.vault.component.Section
 import com.artemchep.keyguard.feature.home.vault.component.rememberSecretAccentColor
 import com.artemchep.keyguard.feature.home.vault.component.surfaceColorAtElevationSemi
+import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.feature.localization.textResource
 import com.artemchep.keyguard.feature.navigation.LocalNavigationController
 import com.artemchep.keyguard.feature.navigation.LocalNavigationEntry
@@ -106,6 +107,7 @@ import com.artemchep.keyguard.ui.icons.KeyguardNote
 import com.artemchep.keyguard.ui.icons.KeyguardView
 import com.artemchep.keyguard.ui.pulltosearch.PullToSearch
 import com.artemchep.keyguard.ui.pulltosearch.pullToSearch
+import com.artemchep.keyguard.ui.scrollbar.rememberScrollbarSections
 import com.artemchep.keyguard.ui.skeleton.SkeletonItem
 import com.artemchep.keyguard.ui.skeleton.SkeletonItemAvatar
 import com.artemchep.keyguard.ui.skeleton.SkeletonSection
@@ -259,6 +261,10 @@ private fun SendScreenContent(
     if (state.primaryActions.isEmpty()) {
         dp.value = false
     }
+    val items = (state.content as? SendListState.Content.Items)?.list
+    val scrollbarSections = rememberScrollbarSections(items) { item ->
+        (item as? SendItem.Section)?.text?.let(TextHolder::Value)
+    }
     ScaffoldLazyColumn(
         modifier = modifier
             .pullToSearch(pullRefreshState)
@@ -377,6 +383,7 @@ private fun SendScreenContent(
                 onFileDrop = state.onFileDrop,
             )
         },
+        scrollbarSections = scrollbarSections,
     ) {
         when (state.content) {
             is SendListState.Content.Skeleton -> {

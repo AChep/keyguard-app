@@ -122,6 +122,10 @@ internal fun withScene(
 internal val ImageComposeScene.inputMode: InputMode
     get() = assertNotNull(sceneStates[this]?.inputModeManager).inputMode
 
+/** The frame time of a scene from [keyboardScene]; it only moves in [advanceTimeBy]. */
+internal val ImageComposeScene.frameTimeNanos: Long
+    get() = state.frameTimeNanos
+
 /** Renders a few frames without moving the frame time, so animations stay put. */
 internal fun ImageComposeScene.draw() {
     repeat(4) { render(state.frameTimeNanos).close() }

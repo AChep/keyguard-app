@@ -2,6 +2,7 @@ package com.artemchep.keyguard.ui.scrollbar
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -13,21 +14,25 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyLayoutScrollScope
 import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -39,6 +44,7 @@ import com.artemchep.keyguard.platform.Platform
 import com.artemchep.keyguard.ui.DisabledEmphasisAlpha
 import com.artemchep.keyguard.ui.animation.animateFloatStateAsState
 import com.artemchep.keyguard.ui.theme.combineAlpha
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -50,6 +56,8 @@ import kotlin.math.roundToInt
  * @param thickness Thickness of the scrollbar thumb
  * @param padding Padding of the scrollbar
  * @param thumbMinHeight Thumb minimum height proportional to total scrollbar's height (eg: 0.1 -> 10% of total)
+ * @param sections Sections of the list, to show the label of the current one while the thumb is dragged
+ * @param labelLayer Where to show the label of the sections, by default right above the list
  */
 @Composable
 fun LazyColumnScrollbar(
@@ -65,7 +73,8 @@ fun LazyColumnScrollbar(
     thumbShape: Shape = CircleShape,
     selectionMode: ScrollbarSelectionMode = ScrollbarSelectionMode.default,
     enabled: Boolean = true,
-    indicatorContent: (@Composable (index: Int, isThumbSelected: Boolean) -> Unit)? = null,
+    sections: ScrollbarSections? = null,
+    labelLayer: ScrollbarLabelLayerState? = null,
     contentPadding: PaddingValues,
     content: @Composable () -> Unit,
 ) {
@@ -75,6 +84,7 @@ fun LazyColumnScrollbar(
         content()
 
         if (enabled) {
+            val ownLabelLayer = remember { ScrollbarLabelLayerState() }
             InternalLazyColumnScrollbar(
                 listState = listState,
                 rightSide = rightSide,
@@ -85,9 +95,16 @@ fun LazyColumnScrollbar(
                 thumbSelectedColor = thumbSelectedColor,
                 thumbShape = thumbShape,
                 selectionMode = selectionMode,
-                indicatorContent = indicatorContent,
+                sections = sections,
+                labelLayer = labelLayer ?: ownLabelLayer,
                 contentPadding = contentPadding,
             )
+            if (labelLayer == null) {
+                ScrollbarLabelLayer(
+                    state = ownLabelLayer,
+                    modifier = Modifier.matchParentSize(),
+                )
+            }
         }
     }
 }
@@ -100,6 +117,8 @@ fun LazyColumnScrollbar(
  * @param thickness Thickness of the scrollbar thumb
  * @param padding Padding of the scrollbar
  * @param thumbMinHeight Thumb minimum height proportional to total scrollbar's height (eg: 0.1 -> 10% of total)
+ * @param sections Sections of the list, to show the label of the current one while the thumb is dragged
+ * @param labelLayer Where to show the label of the sections
  */
 @Composable
 fun InternalLazyColumnScrollbar(
@@ -112,11 +131,10 @@ fun InternalLazyColumnScrollbar(
     thumbSelectedColor: Color,
     thumbShape: Shape = CircleShape,
     selectionMode: ScrollbarSelectionMode = ScrollbarSelectionMode.Thumb,
-    indicatorContent: (@Composable (index: Int, isThumbSelected: Boolean) -> Unit)? = null,
+    sections: ScrollbarSections?,
+    labelLayer: ScrollbarLabelLayerState,
     contentPadding: PaddingValues,
 ) {
-    val firstVisibleItemIndex = remember { derivedStateOf { listState.firstVisibleItemIndex } }
-
     val coroutineScope = rememberCoroutineScope()
 
     var isSelected by remember { mutableStateOf(false) }
@@ -227,37 +245,61 @@ fun InternalLazyColumnScrollbar(
         val remainder: Float = exactIndex - floor(exactIndex)
 
         coroutineScope.launch {
-            listState.scrollToItem(index = index, scrollOffset = 0)
-            val offset = realFirstVisibleItem
-                ?.size
-                ?.let { it.toFloat() * remainder }
-                ?.toInt() ?: 0
-            listState.scrollToItem(index = index, scrollOffset = offset)
+            // A drag is user input, as is a mouse wheel
+            // animation: the drag must not lose to it.
+            listState.scroll(MutatePriority.UserInput) {
+                val scope = LazyLayoutScrollScope(listState, this)
+                scope.snapToItem(index = index, offset = 0)
+                val offset = realFirstVisibleItem
+                    ?.size
+                    ?.let { it.toFloat() * remainder }
+                    ?.toInt() ?: 0
+                scope.snapToItem(index = index, offset = offset)
+            }
+        }
+    }
+
+    val sectionsState = rememberUpdatedState(sections)
+    val sectionLabelState = remember {
+        derivedStateOf {
+            if (!isSelected) {
+                return@derivedStateOf null
+            }
+            sectionsState.value?.labelAt(listState.firstVisibleItemIndex)
         }
     }
 
     val isInAction = listState.isScrollInProgress || isSelected
+    // Quick scroll needs time to grab the
+    // thumb after a fling.
+    val hideDelayMillis = if (sections != null) 1500 else 500
 
-    val alpha by animateFloatAsState(
+    val alphaState = animateFloatAsState(
         targetValue = if (isInAction) 1f else 0f,
         animationSpec = tween(
             durationMillis = if (isInAction) 75 else 500,
-            delayMillis = if (isInAction) 0 else 500,
+            delayMillis = if (isInAction) 0 else hideDelayMillis,
         ),
     )
+    val isVisible by remember {
+        derivedStateOf { alphaState.value > 0f }
+    }
 
-    val displacement by animateFloatAsState(
-        targetValue = if (isInAction) 0f else 14f,
-        animationSpec = tween(
-            durationMillis = if (isInAction) 75 else 500,
-            delayMillis = if (isInAction) 0 else 500,
-        ),
-    )
+    val startDragImmediately = when (CurrentPlatform) {
+        is Platform.Desktop -> true
+        is Platform.Mobile -> false
+    }
+    // A touch grabs a wider area than the thumb.
+    val handleWidth = if (sections != null && selectionMode == ScrollbarSelectionMode.Thumb) {
+        48.dp
+    } else {
+        thickness + padding * 2
+    }
 
     BoxWithConstraints(
         Modifier
             .graphicsLayer {
-                this.alpha = alpha
+                this.alpha = alphaState.value
                 // Same as Modifier.alpha(...): hides the
                 // thumb when it slides out of the bounds.
                 clip = true
@@ -265,92 +307,123 @@ fun InternalLazyColumnScrollbar(
             .fillMaxWidth()
             .padding(contentPadding),
     ) {
-        if (indicatorContent != null) {
-            BoxWithConstraints(
-                Modifier
-                    .align(if (rightSide) Alignment.TopEnd else Alignment.TopStart)
-                    .fillMaxHeight()
-                    .graphicsLayer {
-                        translationX = (if (rightSide) displacement.dp else -displacement.dp).toPx()
-                        translationY = constraints.maxHeight.toFloat() * normalizedOffsetPosition
+        val trackHeight = constraints.maxHeight.toFloat()
+        val animatedThumbSizeState = animateFloatStateAsState(normalizedThumbSizeState)
+
+        fun currentDragOffset() = when {
+            reverseLayout -> 1f - normalizedOffsetPosition - normalizedThumbSize
+            else -> normalizedOffsetPosition
+        }
+
+        val draggableState = rememberDraggableState { delta ->
+            val displace = if (reverseLayout) -delta else delta // side effect ?
+            if (isSelected) {
+                setScrollOffset(dragOffset + displace / trackHeight)
+            }
+        }
+
+        // A draggable takes the touches even while disabled,
+        // so a node gets one only when it handles them.
+        fun Modifier.thumbDraggable(
+            onDragStarted: suspend CoroutineScope.(Offset) -> Unit,
+        ) = draggable(
+            state = draggableState,
+            orientation = Orientation.Vertical,
+            startDragImmediately = startDragImmediately,
+            onDragStarted = onDragStarted,
+            onDragStopped = {
+                isSelected = false
+            },
+        )
+
+        val thumbAlignment = if (rightSide) Alignment.TopEnd else Alignment.TopStart
+        Box(
+            Modifier
+                .align(thumbAlignment)
+                .fillMaxHeight()
+                .then(
+                    if (selectionMode == ScrollbarSelectionMode.Full) {
+                        Modifier.thumbDraggable { offset ->
+                            if (trackHeight <= 0f) return@thumbDraggable
+                            val newOffset = when {
+                                reverseLayout -> (trackHeight - offset.y) / trackHeight
+                                else -> offset.y / trackHeight
+                            }
+                            val currentOffset = currentDragOffset()
+                            if (newOffset in currentOffset..(currentOffset + normalizedThumbSize)) {
+                                setDragOffset(currentOffset)
+                            } else {
+                                setScrollOffset(newOffset)
+                            }
+                            isSelected = true
+                        }
+                    } else {
+                        Modifier
                     },
+                )
+                .graphicsLayer {
+                    // Slides out with the fade.
+                    val displacement = 14.dp.toPx() * (1f - alphaState.value)
+                    translationX = if (rightSide) displacement else -displacement
+                },
+        ) {
+            Box(
+                modifier = Modifier
+                    .align(thumbAlignment)
+                    .graphicsLayer {
+                        translationY = trackHeight * normalizedOffsetPosition
+                    }
+                    .width(handleWidth)
+                    .fillMaxHeight { animatedThumbSizeState.value }
+                    .then(
+                        // Only a visible thumb takes the touches, the
+                        // rest of the track leaves them to the list.
+                        if (selectionMode == ScrollbarSelectionMode.Thumb && isVisible) {
+                            Modifier.thumbDraggable {
+                                setDragOffset(currentDragOffset())
+                                isSelected = true
+                            }
+                        } else {
+                            Modifier
+                        },
+                    ),
+                contentAlignment = thumbAlignment,
             ) {
-                indicatorContent(
-                    firstVisibleItemIndex.value,
-                    isSelected,
+                Box(
+                    modifier = Modifier
+                        .padding(horizontal = padding)
+                        .width(thickness)
+                        .fillMaxHeight()
+                        .clip(thumbShape)
+                        .background(if (isSelected) thumbSelectedColor else thumbColor),
                 )
             }
         }
 
-        BoxWithConstraints(
-            Modifier
-                .align(if (rightSide) Alignment.TopEnd else Alignment.TopStart)
-                .fillMaxHeight()
-                .draggable(
-                    state = rememberDraggableState { delta ->
-                        val displace = if (reverseLayout) -delta else delta // side effect ?
-                        if (isSelected) {
-                            setScrollOffset(dragOffset + displace / constraints.maxHeight.toFloat())
-                        }
-                    },
-                    orientation = Orientation.Vertical,
-                    enabled = selectionMode != ScrollbarSelectionMode.Disabled,
-                    startDragImmediately = when (CurrentPlatform) {
-                        is Platform.Desktop -> true
-                        is Platform.Mobile -> false
-                    },
-                    onDragStarted = onDragStarted@{ offset ->
-                        val maxHeight = constraints.maxHeight.toFloat()
-                        if (maxHeight <= 0f) return@onDragStarted
-                        val newOffset = when {
-                            reverseLayout -> (maxHeight - offset.y) / maxHeight
-                            else -> offset.y / maxHeight
-                        }
-                        val currentOffset = when {
-                            reverseLayout -> 1f - normalizedOffsetPosition - normalizedThumbSize
-                            else -> normalizedOffsetPosition
-                        }
-                        when (selectionMode) {
-                            ScrollbarSelectionMode.Full -> {
-                                if (newOffset in currentOffset..(currentOffset + normalizedThumbSize)) {
-                                    setDragOffset(currentOffset)
-                                } else {
-                                    setScrollOffset(newOffset)
-                                }
-                                isSelected = true
-                            }
-
-                            ScrollbarSelectionMode.Thumb -> {
-                                if (newOffset in currentOffset..(currentOffset + normalizedThumbSize)) {
-                                    setDragOffset(currentOffset)
-                                    isSelected = true
-                                }
-                            }
-
-                            ScrollbarSelectionMode.Disabled -> Unit
-                        }
-                    },
-                    onDragStopped = {
-                        isSelected = false
-                    },
-                )
-                .graphicsLayer {
-                    translationX = (if (rightSide) displacement.dp else -displacement.dp).toPx()
-                },
-        ) {
-            val animatedThumbSizeState = animateFloatStateAsState(normalizedThumbSizeState)
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .graphicsLayer {
-                        translationY = constraints.maxHeight.toFloat() * normalizedOffsetPosition
-                    }
-                    .padding(horizontal = padding)
-                    .width(thickness)
-                    .clip(thumbShape)
-                    .background(if (isSelected) thumbSelectedColor else thumbColor)
-                    .fillMaxHeight { animatedThumbSizeState.value },
-            )
+        // The label is in a layer of its own, so a screen
+        // can show it above what covers the list.
+        if (sections != null) {
+            val labelSidePadding = thickness + padding + 8.dp
+            val label = remember(contentPadding, rightSide, labelSidePadding) {
+                val content: @Composable () -> Unit = {
+                    ScrollbarSectionLabel(
+                        labelState = sectionLabelState,
+                        contentPadding = contentPadding,
+                        rightSide = rightSide,
+                        sidePadding = labelSidePadding,
+                        thumbCenter = {
+                            normalizedOffsetPosition + animatedThumbSizeState.value / 2f
+                        },
+                    )
+                }
+                content
+            }
+            DisposableEffect(labelLayer, label) {
+                labelLayer.content = label
+                onDispose {
+                    labelLayer.content = null
+                }
+            }
         }
     }
 }

@@ -4,6 +4,8 @@ import com.artemchep.keyguard.common.io.runCatchingUntrustedInput
 import com.artemchep.keyguard.common.model.Password
 import com.artemchep.keyguard.common.service.crypto.CipherEncryptor
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
+import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpPrivateKey
+import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpService
 import com.artemchep.keyguard.common.service.crypto.SshKeyImportService
 import com.artemchep.keyguard.common.service.imports.ImportAttachmentSink
 import com.artemchep.keyguard.common.service.imports.ImportError
@@ -25,8 +27,10 @@ import com.artemchep.keyguard.common.service.imports.impl.keyguard.KeyguardZipIm
 import com.artemchep.keyguard.common.service.imports.impl.lastpass.LastPassCsvImporter
 import com.artemchep.keyguard.common.service.imports.impl.nordpass.NordPassCsvImporter
 import com.artemchep.keyguard.common.service.imports.impl.onepassword.OnePasswordImporter
+import com.artemchep.keyguard.common.service.imports.impl.pass.PassImporter
 import com.artemchep.keyguard.common.service.imports.impl.protonpass.ProtonPassImporter
 import com.artemchep.keyguard.common.service.imports.impl.safari.SafariCsvImporter
+import com.artemchep.keyguard.common.service.tld.TldService
 import com.artemchep.keyguard.crypto.PrivateTemporaryDirProvider
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeyCrypto
 import kotlin.time.Instant
@@ -44,6 +48,8 @@ class ImportServiceImpl(
     sshKeyImportService: SshKeyImportService,
     passkeyCrypto: PasskeyCrypto,
     temporaryDirProvider: PrivateTemporaryDirProvider,
+    gpgOpenPgpService: GpgOpenPgpService,
+    tldService: TldService,
 ) : ImportService by ImporterImportService(
     importers = defaultImporters(
         cryptoGenerator = cryptoGenerator,
@@ -51,6 +57,8 @@ class ImportServiceImpl(
         sshKeyImportService = sshKeyImportService,
         passkeyCrypto = passkeyCrypto,
         temporaryDirProvider = temporaryDirProvider,
+        gpgOpenPgpService = gpgOpenPgpService,
+        tldService = tldService,
     ),
 )
 
@@ -82,16 +90,19 @@ internal class ImporterImportService(
         format: ImportFormatId,
         input: ImportInput,
         password: Password?,
+        gpgPrivateKeys: List<GpgOpenPgpPrivateKey>,
     ): OpenedImportSource = FileSource(
         importer = importers.first { it.format.id == format },
         input = input,
         password = password,
+        gpgPrivateKeys = gpgPrivateKeys,
     )
 
     private class FileSource(
         private val importer: Importer,
         private val input: ImportInput,
         private val password: Password?,
+        private val gpgPrivateKeys: List<GpgOpenPgpPrivateKey>,
     ) : OpenedImportSource {
         override val snapshots: List<ImportSourceSnapshot> get() = emptyList()
 
@@ -105,7 +116,7 @@ internal class ImporterImportService(
                 // Only a file that is not of the chosen format fails the import;
                 // anything unexpected — including a blown heap, which at this
                 // boundary is a property of the file — becomes exactly that.
-                runCatchingUntrustedInput { importer.parse(input, password, now) }
+                runCatchingUntrustedInput { importer.parse(input, password, gpgPrivateKeys, now) }
                     .getOrElse { e ->
                         val error = when (e) {
                             is ImportTooLargeException -> ImportError.TooLarge
@@ -161,6 +172,8 @@ private fun defaultImporters(
     sshKeyImportService: SshKeyImportService,
     passkeyCrypto: PasskeyCrypto,
     temporaryDirProvider: PrivateTemporaryDirProvider,
+    gpgOpenPgpService: GpgOpenPgpService,
+    tldService: TldService,
 ): List<Importer> = listOf(
     ChromiumCsvImporter(),
     FirefoxCsvImporter(),
@@ -183,6 +196,11 @@ private fun defaultImporters(
         sshKeyImportService = sshKeyImportService,
     ),
     NordPassCsvImporter(),
+    PassImporter(
+        gpgOpenPgpService = gpgOpenPgpService,
+        tldService = tldService,
+        passkeyCrypto = passkeyCrypto,
+    ),
     ProtonPassImporter(
         sshKeyImportService = sshKeyImportService,
         passkeyCrypto = passkeyCrypto,

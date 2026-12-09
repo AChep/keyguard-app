@@ -55,4 +55,16 @@ sealed interface ImportError : ImportOpenError {
      * encryption or ZIP encryption in a format that only supports plaintext.
      */
     data object UnsupportedEncryption : ImportError
+
+    /**
+     * The file's entries are encrypted with OpenPGP, and no private key in
+     * the vault decrypts any of them, or the vault has none.
+     */
+    data class GpgKeyRequired(
+        /**
+         * The keys the file says it is encrypted for, as it writes them: key
+         * IDs, fingerprints or email addresses. Empty if it does not say.
+         */
+        val recipients: List<String>,
+    ) : ImportError
 }

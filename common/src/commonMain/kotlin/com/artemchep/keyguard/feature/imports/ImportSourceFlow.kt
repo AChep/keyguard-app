@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.feature.imports
 
+import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.common.model.Password
 import com.artemchep.keyguard.common.service.backup.BackupStoreConfig
@@ -17,6 +18,7 @@ import com.artemchep.keyguard.common.service.imports.ImportResult
 import com.artemchep.keyguard.common.service.imports.ImportService
 import com.artemchep.keyguard.common.service.imports.OpenedImportSource
 import com.artemchep.keyguard.common.usecase.DateFormatter
+import com.artemchep.keyguard.common.usecase.GetGpgDecryptionKeys
 import com.artemchep.keyguard.feature.auth.common.TextFieldHandle
 import com.artemchep.keyguard.feature.filepicker.FilePickerResult
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
@@ -67,6 +69,8 @@ internal class ImportSourceFlow(
     private val backupImportService: BackupImportService,
     private val fileService: FileService,
     private val dateFormatter: DateFormatter,
+    /** The keys a file is decrypted with, if its format [ImportFormat.decryptsWithGpgKeys]. */
+    private val getGpgDecryptionKeys: GetGpgDecryptionKeys,
     /** The password field, shared with the other sources. */
     private val passwordHandle: TextFieldHandle,
     /** Runs whenever a source starts opening. */
@@ -168,22 +172,33 @@ internal class ImportSourceFlow(
         ref: ImportSourceRef,
         password: Password?,
     ): ImportOpenResult = when (ref) {
-        is ImportSourceRef.File -> {
-            val input = FileImportInput(
-                fileService = fileService,
-                uri = ref.file.uri.toString(),
-                accessToken = ref.file.accessToken?.let(::FileAccessToken),
-                name = ref.file.name,
-            )
-            val source = importService.open(
-                format = ref.format.id,
-                input = input,
-                password = password,
-            )
-            ImportOpenResult.Success(source)
-        }
-
+        is ImportSourceRef.File -> openFile(ref, password)
         is ImportSourceRef.Backup -> backupImportService.open(ref.store, password)
+    }
+
+    private suspend fun openFile(
+        ref: ImportSourceRef.File,
+        password: Password?,
+    ): ImportOpenResult {
+        val gpgPrivateKeys = if (ref.format.decryptsWithGpgKeys) {
+            runCatchingNonFatal { getGpgDecryptionKeys().bind() }
+                .getOrElse { return ImportOpenResult.Failure(ImportError.Unreadable) }
+        } else {
+            emptyList()
+        }
+        val input = FileImportInput(
+            fileService = fileService,
+            uri = ref.file.uri.toString(),
+            accessToken = ref.file.accessToken?.let(::FileAccessToken),
+            name = ref.file.name,
+        )
+        val source = importService.open(
+            format = ref.format.id,
+            input = input,
+            password = password,
+            gpgPrivateKeys = gpgPrivateKeys,
+        )
+        return ImportOpenResult.Success(source)
     }
 
     /**
@@ -354,8 +369,17 @@ private suspend fun TranslatorScope.translateError(
     ref: ImportSourceRef,
     error: ImportOpenError,
 ): String = when (ref) {
-    // The file messages name the format the file was read as.
-    is ImportSourceRef.File -> translate(error.messageRes(backup = false), ref.format.title)
+    is ImportSourceRef.File -> if (error is ImportError.GpgKeyRequired && error.recipients.isNotEmpty()) {
+        // Names the keys to add rather than the format.
+        translate(
+            Res.string.import_error_gpg_key_required_recipients,
+            error.recipients.joinToString(),
+        )
+    } else {
+        // The file messages name the format the file was read as.
+        translate(error.messageRes(backup = false), ref.format.title)
+    }
+
     is ImportSourceRef.Backup -> translate(error.messageRes(backup = true))
 }
 
@@ -368,6 +392,7 @@ private fun ImportOpenError.messageRes(
     BackupImportError.Empty -> Res.string.import_backup_error_empty
     ImportError.TooLarge -> Res.string.import_error_too_large
     ImportError.UnsupportedEncryption -> Res.string.import_error_unsupported_encryption
+    is ImportError.GpgKeyRequired -> Res.string.import_error_gpg_key_required
     // A file format has no versions to tell apart; a backup tells neither
     // apart from a damaged one.
     ImportError.Parse,

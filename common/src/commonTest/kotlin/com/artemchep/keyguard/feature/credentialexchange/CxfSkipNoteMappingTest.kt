@@ -119,6 +119,7 @@ class CxfSkipNoteMappingTest {
                 Res.plurals.skipped_attachments_note,
                 Res.plurals.skipped_password_history_note,
                 Res.plurals.skipped_environment_variable_references_note,
+                Res.plurals.skipped_undecryptable_entries_note,
                 Res.plurals.skipped_items_note,
                 Res.plurals.skipped_folders_note,
                 Res.plurals.skipped_accounts_note,

@@ -97,6 +97,14 @@ enum class ImportSkipReason {
     EnvironmentReference,
 
     /**
+     * An encrypted entry of a file export that none of the vault's keys
+     * decrypts: it is encrypted for other keys only, is not an OpenPGP
+     * message, or uses an encryption Keyguard does not read, such as age.
+     * Counted per entry, with its path as the title; what it holds is unknown.
+     */
+    Undecryptable,
+
+    /**
      * A source item that yielded no vault item at all, for a reason the
      * credential reasons above do not already explain — an item that vanished
      * because its only credential was already counted is never counted twice.

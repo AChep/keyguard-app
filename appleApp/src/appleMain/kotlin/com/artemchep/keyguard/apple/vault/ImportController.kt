@@ -334,6 +334,7 @@ private suspend fun Scope.importProducer(
     fileService = get(),
     dirsService = get(),
     dateFormatter = get(),
+    getGpgDecryptionKeys = get(),
     isGoogleDriveAvailable = get<GoogleDriveAuthService>().isBackupAvailable,
 )
 

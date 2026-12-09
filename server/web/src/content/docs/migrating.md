@@ -36,6 +36,7 @@ file into one of your accounts.
 | Keyguard backup | [Automatic backups](/docs/backups/#recover-data-from-a-backup) | Keyguard backup |
 | LastPass | **Export** in the advanced account options | LastPass |
 | NordPass | **Export Items** in the settings | NordPass |
+| pass, gopass | [Import a pass store](#import-a-pass-store) | pass |
 | Proton Pass | **Export** in the settings, as **ZIP** or **CSV**, not **PGP-encrypted** | Proton Pass |
 
 Dashlane, Proton Pass and 1Password 1PUX archives must be unencrypted.
@@ -66,6 +67,31 @@ import.
 
 Keyguard doesn't remove duplicates. Importing the same file twice creates two
 copies of every item and folder.
+
+## Import a pass store
+
+Keyguard decrypts pass and gopass entries with the GPG keys in your vault.
+
+1. Add the private key the store is encrypted for as a **GPG Key** item, as
+   [GPG keys](/docs/gpg-keys/) describes.
+2. Zip the store folder without its Git history:
+
+   ```sh
+   cd ~/.password-store && zip -r ~/pass.zip . -x '.git/*'
+   ```
+
+   gopass keeps its store in `~/.local/share/gopass/stores/root`.
+3. Follow [Import the export file](#import-the-export-file) and select
+   **pass**.
+
+Line 1 of an entry becomes the password. Lines such as `login:`, `url:` and
+`otpauth://` fill in the username, websites and one-time password. Other lines
+become notes. Passkeys from gopass, Android Password Store and Passless become
+passkeys of a login.
+
+The review lists what Keyguard skips: entries no vault key can decrypt, gopass
+files, and passkeys whose key isn't P-256 or is held by a TPM. See
+[How Keyguard handles passkeys](/docs/passkeys/#how-keyguard-handles-passkeys).
 
 ## Import from another Android app
 

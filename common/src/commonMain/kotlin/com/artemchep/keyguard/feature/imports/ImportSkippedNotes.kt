@@ -40,6 +40,7 @@ internal fun ImportSkipReason.labelRes(): PluralStringResource = when (this) {
     ImportSkipReason.PasswordHistory -> Res.plurals.skipped_password_history_note
     ImportSkipReason.EnvironmentReference ->
         Res.plurals.skipped_environment_variable_references_note
+    ImportSkipReason.Undecryptable -> Res.plurals.skipped_undecryptable_entries_note
     ImportSkipReason.Item -> Res.plurals.skipped_items_note
     ImportSkipReason.Collection ->
         Res.plurals.skipped_folders_note

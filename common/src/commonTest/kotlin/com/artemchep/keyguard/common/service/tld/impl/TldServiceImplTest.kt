@@ -9,6 +9,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.io.Source
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class TldServiceImplTest {
     @Test
@@ -118,6 +119,22 @@ class TldServiceImplTest {
         val service = createService("com")
 
         assertEquals("example.com", service.getDomainName("\u0130.WWW.EXAMPLE.COM").bind())
+    }
+
+    @Test
+    fun `getDomainNameOrNull is null only when no public suffix matches`() = runTest {
+        val service = createService(
+            """
+            com
+            co.uk
+            """.trimIndent(),
+        )
+
+        assertEquals("example.com", service.getDomainNameOrNull("  WWW.Example.COM\t").bind())
+        assertEquals("example.co.uk", service.getDomainNameOrNull("login.example.co.uk").bind())
+        assertNull(service.getDomainNameOrNull("www.example.keyguard-invalid").bind())
+        assertNull(service.getDomainNameOrNull("backup-box").bind())
+        assertNull(service.getDomainNameOrNull("").bind())
     }
 
     private fun createService(

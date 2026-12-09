@@ -26,6 +26,7 @@ import com.artemchep.keyguard.common.service.imports.impl.ImportTooLargeExceptio
 import com.artemchep.keyguard.common.usecase.CommitImportPlan
 import com.artemchep.keyguard.common.usecase.CommitImportPlanRequest
 import com.artemchep.keyguard.common.usecase.DateFormatter
+import com.artemchep.keyguard.common.usecase.GetGpgDecryptionKeys
 import com.artemchep.keyguard.common.usecase.GetProfiles
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.feature.auth.common.textFieldHandle
@@ -64,6 +65,7 @@ fun produceImportScreenState(
         fileService = get(),
         dirsService = get(),
         dateFormatter = get(),
+        getGpgDecryptionKeys = get(),
         isGoogleDriveAvailable = get<GoogleDriveAuthService>().isBackupAvailable,
     )
 }
@@ -81,6 +83,7 @@ fun produceImportScreenState(
     fileService: FileService,
     dirsService: DirsService,
     dateFormatter: DateFormatter,
+    getGpgDecryptionKeys: GetGpgDecryptionKeys,
     isGoogleDriveAvailable: Boolean = false,
 ): Loadable<ImportState> = produceScreenState(
     key = "import",
@@ -102,6 +105,7 @@ fun produceImportScreenState(
         fileService = fileService,
         dirsService = dirsService,
         dateFormatter = dateFormatter,
+        getGpgDecryptionKeys = getGpgDecryptionKeys,
         isGoogleDriveAvailable = isGoogleDriveAvailable,
     )
 }
@@ -246,6 +250,7 @@ suspend fun RememberStateFlowScope.importScreenStateProducer(
     fileService: FileService,
     dirsService: DirsService,
     dateFormatter: DateFormatter,
+    getGpgDecryptionKeys: GetGpgDecryptionKeys,
     /** Without an OAuth client of this platform, Google Drive is not offered. */
     isGoogleDriveAvailable: Boolean = false,
 ): Flow<Loadable<ImportState>> {
@@ -282,6 +287,7 @@ suspend fun RememberStateFlowScope.importScreenStateProducer(
         backupImportService = backupImportService,
         fileService = fileService,
         dateFormatter = dateFormatter,
+        getGpgDecryptionKeys = getGpgDecryptionKeys,
         passwordHandle = passwordHandle,
         onOpen = transferFlow::dropPayload,
     )

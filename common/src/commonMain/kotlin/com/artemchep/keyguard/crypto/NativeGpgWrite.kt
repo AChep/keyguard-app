@@ -14,6 +14,7 @@ import com.artemchep.keyguard.common.service.crypto.GpgKeyImportService
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpCertificationAuthority
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpCertificationEvaluator
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpClearSignFileRequest
+import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpDecryptBytesRequest
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpDecryptTextRequest
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpDecryptTextResult
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpDecryptionWarning
@@ -380,6 +381,7 @@ private object NativeGpgOpenPgpCertificationEvaluator : GpgOpenPgpCertificationE
     }
 }
 
+@Suppress("TooManyFunctions") // One per OpenPGP operation.
 class NativeGpgOpenPgpService internal constructor(
     private val stagingSpoolFactory: StagingSpoolFactory =
         DefaultStagingSpoolFactory(),
@@ -477,6 +479,25 @@ class NativeGpgOpenPgpService internal constructor(
                 } finally {
                     content.fill(0)
                 }
+            }
+        }
+    }
+
+    /**
+     * Decrypts in memory, without the disk staging of [decryptFile]. A
+     * plaintext over [NativeCryptoOpenPgp.MAX_IN_MEMORY_PLAINTEXT_BYTES]
+     * fails with [NativeCryptoErrorCode.RESOURCE_LIMIT].
+     */
+    override fun decryptBytes(
+        request: GpgOpenPgpDecryptBytesRequest,
+    ): ByteArray {
+        check(request.privateKeys.isNotEmpty()) { "At least one OpenPGP private key is required." }
+        return request.privateKeys.withEncodedPrivateKeys { privateKeys ->
+            translateNativeOpenPgpWriteError {
+                NativeCrypto.openPgp.decrypt(
+                    content = request.content,
+                    privateKeys = privateKeys,
+                ).data
             }
         }
     }

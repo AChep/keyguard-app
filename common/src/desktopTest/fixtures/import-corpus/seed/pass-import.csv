@@ -1,0 +1,5 @@
+title,password,login,email,url,comments,otpauth,group
+Mail,Pi-mail-1,henry,henry@example.com,https://mail.example.com,"First line
+second line",,Email
+Git,Pi-git-2,irene,,https://git.example.org,,otpauth://totp/git.example.org:irene?secret=3XS2FSJMPNVCMKFS7QGFD2WYMWRTMXRJ&issuer=git.example.org,Developer
+Shop Account,Pi-shop-3,,jack@example.net,https://shop.example.net/,,,

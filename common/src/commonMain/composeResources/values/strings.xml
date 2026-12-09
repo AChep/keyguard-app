@@ -2022,6 +2022,8 @@
     <string name="import_error_premium">Importing items requires Keyguard Premium.</string>
     <string name="import_error_wrong_password">Wrong password</string>
     <string name="import_error_unsupported_encryption">Keyguard does not support this file's encryption. Export it again without encryption or in a supported password-protected format.</string>
+    <string name="import_error_gpg_key_required">No GPG key in your vault can decrypt this store. Add the private key it is encrypted for as a GPG Key item, then try again.</string>
+    <string name="import_error_gpg_key_required_recipients">No GPG key in your vault can decrypt this store. Add the private key it is encrypted for as a GPG Key item, then try again. The store is encrypted for: <xliff:g id="recipients" example="pass@example.com, 0xC09936F120DF57A7">%1$s</xliff:g></string>
     <string name="import_password_text">The <xliff:g id="format" example="Bitwarden">%1$s</xliff:g> export is protected with a password. Enter the password you set when exporting it.</string>
     <string name="import_source_backup_section">Keyguard backup</string>
     <string name="import_backup_password_text">The backup is encrypted. Enter the backup password.</string>

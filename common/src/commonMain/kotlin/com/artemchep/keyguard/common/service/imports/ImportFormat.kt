@@ -17,6 +17,7 @@ enum class ImportFormatId {
     KeyguardZip,
     LastPass,
     NordPass,
+    Pass,
     ProtonPass,
 }
 
@@ -40,4 +41,10 @@ data class ImportFormat(
      * MIME type for CSV, and the content is validated instead.
      */
     val extensions: List<String>,
+    /**
+     * Whether the file is decrypted with the vault's private OpenPGP keys,
+     * which the import then reads before it opens the file. No other
+     * format gets them.
+     */
+    val decryptsWithGpgKeys: Boolean = false,
 )

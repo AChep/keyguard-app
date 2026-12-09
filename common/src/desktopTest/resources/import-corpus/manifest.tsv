@@ -6,3 +6,7 @@ bitwarden-protected-argon2id	Bitwarden	bitwarden/vault-protected-argon2id.json	c
 bitwarden-account-encrypted	Bitwarden	bitwarden/vault-account-encrypted.json	-	UNSUPPORTED_ENCRYPTION	-	-	-
 keepassxc-csv	KeePassXc	keepassxc/database.csv	-	SUCCESS	6	4	-
 keyguard-zip	KeyguardZip	keyguard/export.zip	keyguard-corpus-password	SUCCESS	9	2	PasswordHistory=1
+pass-cli	Pass	pass/pass-cli.zip	-	SUCCESS	26	17	Otp=1,Attachment=1,Undecryptable=1
+pass-cli-wrapped	Pass	pass/pass-cli-wrapped.zip	-	SUCCESS	26	17	Otp=1,Attachment=1,Undecryptable=1
+gopass	Pass	pass/gopass.zip	-	SUCCESS	9	9	Attachment=1
+pass-import	Pass	pass/pass-import.zip	-	SUCCESS	3	2	-

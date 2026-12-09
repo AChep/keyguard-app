@@ -33,7 +33,7 @@ SSH_CORPUS = HERE.parents[1] / "resources" / "ssh-import-corpus"
 PROVENANCE_HEADER = ["resource", "exporter", "exporter_version", "server", "generated"]
 # Exports live in one directory per exporter; the files next to them are
 # bookkeeping and are not checksummed.
-EXPORT_DIRECTORIES = ["bitwarden", "keepassxc", "keyguard"]
+EXPORT_DIRECTORIES = ["bitwarden", "keepassxc", "keyguard", "pass"]
 
 KEEPASSXC_DB_PASSWORD = "corpus-db-password"
 

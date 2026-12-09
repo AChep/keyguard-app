@@ -30,10 +30,9 @@ import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadataKey
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentSecret
 import com.artemchep.keyguard.common.service.gpgagent.authorizedAgentKeys
 import com.artemchep.keyguard.common.service.gpgagent.chunkedGpgFingerprint
-import com.artemchep.keyguard.common.service.gpgagent.isUsableAgentKey
 import com.artemchep.keyguard.common.service.gpgagent.normalizeGpgFingerprint
+import com.artemchep.keyguard.common.service.gpgagent.preferredGpgFingerprintOrNull
 import com.artemchep.keyguard.common.service.gpgagent.resolveAuthorizationOrClear
-import com.artemchep.keyguard.common.service.gpgagent.routableAgentKeys
 import com.artemchep.keyguard.common.service.gpgagent.toGpgAgentSecretOrNull
 import com.artemchep.keyguard.common.usecase.CopyText
 import com.artemchep.keyguard.common.usecase.GetCiphers
@@ -1093,27 +1092,14 @@ internal fun List<ResolvedGpgKey>.resolveDecryptKeys(): List<GpgOpenPgpPrivateKe
     return keys
 }
 
-internal fun GpgAgentSecret.toResolvedGpgKey(): ResolvedGpgKey {
-    val authorizedKeys = authorizedAgentKeys
-    val routableKeys = metadata.routableAgentKeys
-        .filter { it.isUsableAgentKey }
-    val fingerprint = fingerprint
-        ?.normalizeGpgFingerprint()
-        ?.takeIf { it.isNotBlank() }
-        ?: routableKeys.firstNotNullOfOrNull {
-            it.fingerprint
-                .normalizeGpgFingerprint()
-                .takeIf(String::isNotBlank)
-        }
-    return ResolvedGpgKey(
-        id = "${cipher.accountId}:${cipher.id}",
-        title = cipher.name,
-        privateKeyArmored = privateKeyArmored,
-        publicKeyArmored = publicKeyArmored,
-        fingerprint = fingerprint,
-        authorizedKeys = authorizedKeys,
-    )
-}
+internal fun GpgAgentSecret.toResolvedGpgKey(): ResolvedGpgKey = ResolvedGpgKey(
+    id = "${cipher.accountId}:${cipher.id}",
+    title = cipher.name,
+    privateKeyArmored = privateKeyArmored,
+    publicKeyArmored = publicKeyArmored,
+    fingerprint = preferredGpgFingerprintOrNull(),
+    authorizedKeys = authorizedAgentKeys,
+)
 
 private suspend fun RememberStateFlowScope.toStateItem(
     key: ResolvedGpgKey,

@@ -1,0 +1,108 @@
+{
+  "comment": "Seed of pass/gopass.zip, written with the real gopass CLI by generate_pass.py, step by step. Every value is synthetic. `covers` says what a step exercises and is not used by the generator.",
+  "recipients": ["fingerprint:ed25519"],
+  "steps": [
+    {
+      "command": "insert-multiline",
+      "path": "email/mail.example.com",
+      "content": "Gp-mail-1\nusername: alice\nurl: https://mail.example.com\n",
+      "covers": "AKV key: value lines"
+    },
+    {
+      "command": "insert-multiline",
+      "path": "servers/db.example.org",
+      "content": "Gp-db-2\n---\nuser: dbadmin\nurl: https://db.example.org\nport: 5432\ntags:\n  - prod\n  - eu\n",
+      "covers": "a YAML body after ---"
+    },
+    {
+      "command": "insert",
+      "path": "social/forum.example.net",
+      "content": "Gp-forum-3",
+      "covers": "gopass insert <secret>: line 1 only"
+    },
+    {
+      "command": "insert-key",
+      "path": "social/forum.example.net",
+      "key": "login",
+      "value": "bob",
+      "covers": "gopass insert <secret> <key>"
+    },
+    {
+      "command": "insert-key",
+      "path": "social/forum.example.net",
+      "key": "url",
+      "value": "https://forum.example.net/login",
+      "covers": "gopass insert <secret> <key>, a second key"
+    },
+    {
+      "command": "insert-multiline",
+      "path": "dev/git.example.com",
+      "content": "Gp-git-4\nlogin: carol\notpauth://totp/git.example.com:carol?secret=THRTVGUS7NMB4PPFXR6WVRDS4ZATVBHZ&issuer=git.example.com\n",
+      "covers": "an otpauth URI line"
+    },
+    {
+      "command": "insert-multiline",
+      "path": "dev/ci.example.org",
+      "content": "Gp-ci-5\nuser: dave\n",
+      "covers": "AKV entry that gets a totp key next"
+    },
+    {
+      "command": "insert-key",
+      "path": "dev/ci.example.org",
+      "key": "totp",
+      "value": "FWEBXB3VVLLUKII5QVBJTEF3WFFJX2QU",
+      "covers": "a totp key with a bare base32 secret"
+    },
+    {
+      "command": "insert",
+      "path": "dev/vault.example.net",
+      "content": "Gp-vault-6",
+      "covers": "line 1 only, keys next"
+    },
+    {
+      "command": "insert-key",
+      "path": "dev/vault.example.net",
+      "key": "login",
+      "value": "erin",
+      "covers": "gopass insert <secret> <key>"
+    },
+    {
+      "command": "insert-key",
+      "path": "dev/vault.example.net",
+      "key": "otpauth",
+      "value": "otpauth://totp/vault.example.net:erin?secret=3DXX7NAU6M644RN3BRENLGY3LFDP3TY5&issuer=vault.example.net",
+      "covers": "an otpauth key whose value is an otpauth URI"
+    },
+    {
+      "command": "create-website",
+      "url": "https://shop.example.com/login",
+      "username": "walter",
+      "password": "Gp-shop-7",
+      "covers": "the gopass create website wizard: websites/<host>/<username>"
+    },
+    {
+      "command": "fscopy",
+      "path": "files/recovery.bin",
+      "content_base64": "S0VZR1VBUkQtQ09SUFVTAGJpbmFyef/+AQIgcmVjb3ZlcnkgZmlsZQo=",
+      "covers": "a binary file: Content-Transfer-Encoding base64, skipped as an Attachment"
+    },
+    {
+      "command": "passkey",
+      "rp_id": "passkey.example.com",
+      "user": "xavier",
+      "covers": "a gopass passkey: passkeys/<rp-id>/<user> with a passkey line, imported onto a login of its own"
+    },
+    {
+      "command": "insert-multiline",
+      "path": "misc/gen.example.net",
+      "content": "Gp-old-8\nlogin: zed\nurl: https://gen.example.net\n",
+      "covers": "an entry whose password gopass generate replaces next"
+    },
+    {
+      "command": "generate",
+      "path": "misc/gen.example.net",
+      "length": 20,
+      "covers": "gopass generate keeps the body"
+    }
+  ]
+}

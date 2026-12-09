@@ -66,6 +66,7 @@ import com.artemchep.keyguard.common.usecase.GetFingerprintByAccount
 import com.artemchep.keyguard.common.usecase.GetFolderTree
 import com.artemchep.keyguard.common.usecase.GetFolderTreeById
 import com.artemchep.keyguard.common.usecase.GetFolders
+import com.artemchep.keyguard.common.usecase.GetGpgDecryptionKeys
 import com.artemchep.keyguard.common.usecase.GetGpgKeyserverState
 import com.artemchep.keyguard.common.usecase.GetHibpApiToken
 import com.artemchep.keyguard.common.usecase.GetLocalNetworkAccessHint
@@ -122,6 +123,7 @@ import com.artemchep.keyguard.common.usecase.impl.GetSyncStatusImpl
 import com.artemchep.keyguard.common.usecase.impl.GetCanAddAccountImpl
 import com.artemchep.keyguard.common.usecase.impl.GetDefaultDeviceLabelImpl
 import com.artemchep.keyguard.common.usecase.impl.GetEnvSendUrlImpl
+import com.artemchep.keyguard.common.usecase.impl.GetGpgDecryptionKeysImpl
 import com.artemchep.keyguard.common.usecase.impl.GetGpgKeyserverStateImpl
 import com.artemchep.keyguard.common.usecase.impl.GetHibpApiTokenImpl
 import com.artemchep.keyguard.common.usecase.impl.GetLocalNetworkAccessHintImpl
@@ -372,6 +374,8 @@ internal class VaultOperationsModule {
             }
 
             scoped<GetCiphersImpl>() bind GetCiphers::class
+
+            scoped<GetGpgDecryptionKeysImpl>() bind GetGpgDecryptionKeys::class
 
             scoped<RefreshGpgPublicKeysImpl>() bind RefreshGpgPublicKeys::class
 

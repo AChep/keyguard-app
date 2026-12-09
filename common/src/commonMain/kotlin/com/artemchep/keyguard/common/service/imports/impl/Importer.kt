@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.common.service.imports.impl
 
 import com.artemchep.keyguard.common.model.Password
+import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpPrivateKey
 import com.artemchep.keyguard.common.service.imports.ImportAttachmentSink
 import com.artemchep.keyguard.common.service.imports.ImportFormat
 import com.artemchep.keyguard.common.service.imports.ImportInput
@@ -20,6 +21,17 @@ internal interface Importer {
         password: Password?,
         now: Instant,
     ): ImportResult
+
+    /**
+     * [parse] with the vault's OpenPGP private keys, for a format whose
+     * entries are encrypted to them. Every other format ignores them.
+     */
+    fun parse(
+        input: ImportInput,
+        password: Password?,
+        gpgPrivateKeys: List<GpgOpenPgpPrivateKey>,
+        now: Instant,
+    ): ImportResult = parse(input, password, now)
 }
 
 /**

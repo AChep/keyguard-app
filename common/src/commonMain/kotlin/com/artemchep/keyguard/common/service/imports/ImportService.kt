@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.common.service.imports
 
 import com.artemchep.keyguard.common.model.Password
+import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpPrivateKey
 import kotlinx.io.Source
 
 /**
@@ -20,7 +21,10 @@ interface ImportService {
      * Opens [input] as [format], without reading it yet: the source holds
      * a single snapshot, read by every [parse][OpenedImportSource.parse].
      * [password] unlocks a password-protected file; without one such a file
-     * fails to parse with [ImportError.PasswordRequired].
+     * fails to parse with [ImportError.PasswordRequired]. [gpgPrivateKeys]
+     * decrypt a file whose entries are encrypted with OpenPGP, such as a
+     * pass store; without one that decrypts it such a file fails with
+     * [ImportError.GpgKeyRequired]. Every other format ignores them.
      *
      * The source's parse throws only for a bug of the importer: a plan with
      * attachments it could not read. Its extraction streams the refs in a
@@ -31,6 +35,7 @@ interface ImportService {
         format: ImportFormatId,
         input: ImportInput,
         password: Password? = null,
+        gpgPrivateKeys: List<GpgOpenPgpPrivateKey> = emptyList(),
     ): OpenedImportSource
 }
 

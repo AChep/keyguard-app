@@ -1,8 +1,10 @@
 package com.artemchep.keyguard.feature.imports
 
+import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.model.Password
 import com.artemchep.keyguard.common.model.create.CreateRequest
 import com.artemchep.keyguard.common.service.backup.BackupStoreConfig
+import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpPrivateKey
 import com.artemchep.keyguard.common.service.file.FileService
 import com.artemchep.keyguard.common.service.imports.BackupImportService
 import com.artemchep.keyguard.common.service.imports.ImportAttachmentSink
@@ -18,6 +20,7 @@ import com.artemchep.keyguard.common.service.imports.ImportSourceSnapshot
 import com.artemchep.keyguard.common.service.imports.OpenedImportSource
 import com.artemchep.keyguard.common.service.imports.importSkips
 import com.artemchep.keyguard.common.usecase.DateFormatter
+import com.artemchep.keyguard.common.usecase.GetGpgDecryptionKeys
 import com.artemchep.keyguard.feature.auth.common.TextCell
 import com.artemchep.keyguard.feature.auth.common.TextFieldHandle
 import com.artemchep.keyguard.feature.filepicker.FilePickerResult
@@ -32,6 +35,19 @@ import kotlinx.coroutines.flow.MutableStateFlow
 internal class ImportFlowTestSupport(testScope: CoroutineScope) {
     val password = TextFieldHandle(MutableStateFlow(TextCell("secret")))
     val format = ImportFormat(ImportFormatId.Bitwarden, "Bitwarden", extensions = listOf("json"))
+    val passFormat = ImportFormat(
+        id = ImportFormatId.Pass,
+        title = "pass",
+        extensions = listOf("zip"),
+        decryptsWithGpgKeys = true,
+    )
+    val gpgKeys = listOf(GpgOpenPgpPrivateKey("private-key", preferredFingerprint = "fingerprint"))
+
+    /** How many times the flow read the vault's GPG keys. */
+    var gpgKeyReads = 0
+
+    /** Every file the flow opened: its format and the GPG keys it got. */
+    val openedFiles = mutableListOf<Pair<ImportFormatId, List<GpgOpenPgpPrivateKey>>>()
     val requests = mutableListOf<CompletableDeferred<ImportResult>>()
     val deletedFiles = mutableListOf<String>()
     val opened = mutableListOf<TestBackup>()
@@ -83,7 +99,11 @@ internal class ImportFlowTestSupport(testScope: CoroutineScope) {
                 format: ImportFormatId,
                 input: ImportInput,
                 password: Password?,
-            ): OpenedImportSource = TestFile()
+                gpgPrivateKeys: List<GpgOpenPgpPrivateKey>,
+            ): OpenedImportSource {
+                openedFiles += format to gpgPrivateKeys
+                return TestFile()
+            }
         },
         backupImportService = object : BackupImportService {
             override suspend fun open(
@@ -97,6 +117,12 @@ internal class ImportFlowTestSupport(testScope: CoroutineScope) {
         },
         fileService = fileService,
         dateFormatter = proxy<DateFormatter> { _, _ -> "Date" },
+        getGpgDecryptionKeys = object : GetGpgDecryptionKeys {
+            override fun invoke(): IO<List<GpgOpenPgpPrivateKey>> = {
+                gpgKeyReads++
+                gpgKeys
+            }
+        },
         passwordHandle = password,
         onOpen = {},
     )

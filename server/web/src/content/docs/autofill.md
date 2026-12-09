@@ -5,7 +5,7 @@ section: autofill
 type: feature
 order: 10
 platforms: all
-related: [url-matching, troubleshoot-autofill, passkey-provider, totp]
+related: [url-matching, troubleshoot-autofill, passkey-provider, autofill-keyboard, totp]
 ---
 
 Keyguard fills usernames and passwords in other apps and browsers. It suggests
@@ -55,3 +55,5 @@ These options are in **Settings > Autofill**.
 | **Ask to save data** | Offers to update your vault after you fill in a form | On | Android |
 | **Auto-save app or website info** | Adds the app or website to the item you fill | Off | Android |
 | **Block autofill** | Turns off autofill for the URIs you list. See [Blocked URIs](/docs/blocked-uris/). | None blocked | Android, Linux, macOS, Windows |
+| **Move to the next field after filling** | After the Keyguard keyboard fills a field with a Next action, moves to the next field | On | Android |
+| **Switch back after filling the password** | Returns to your keyboard after the Keyguard keyboard fills the password, unless the item has a one-time password | On | Android |

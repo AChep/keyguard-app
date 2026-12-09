@@ -71,6 +71,8 @@ class SettingsRepositoryImpl(
     companion object {
         private const val KEY_AUTOFILL_DEFAULT_MATCH_DETECTION = "autofill.default_match_detection"
         private const val KEY_AUTOFILL_INLINE_SUGGESTIONS = "autofill.inline_suggestions"
+        private const val KEY_AUTOFILL_KEYBOARD_MOVE_TO_NEXT_FIELD = "autofill.keyboard_move_to_next_field"
+        private const val KEY_AUTOFILL_KEYBOARD_SWITCH_BACK = "autofill.keyboard_switch_back"
         private const val KEY_AUTOFILL_MANUAL_SELECTION = "autofill.manual_selection"
         private const val KEY_AUTOFILL_RESPECT_AUTOFILL_OFF = "autofill.respect_autofill_off"
         private const val KEY_AUTOFILL_SAVE_REQUEST = "autofill.save_request"
@@ -175,6 +177,12 @@ class SettingsRepositoryImpl(
 
     private val autofillInlineSuggestionsPref =
         store.getBoolean(KEY_AUTOFILL_INLINE_SUGGESTIONS, true)
+
+    private val autofillKeyboardMoveToNextFieldPref =
+        store.getBoolean(KEY_AUTOFILL_KEYBOARD_MOVE_TO_NEXT_FIELD, true)
+
+    private val autofillKeyboardSwitchBackPref =
+        store.getBoolean(KEY_AUTOFILL_KEYBOARD_SWITCH_BACK, true)
 
     private val autofillManualSelectionPref =
         store.getBoolean(KEY_AUTOFILL_MANUAL_SELECTION, true)
@@ -635,6 +643,8 @@ class SettingsRepositoryImpl(
         listOf(
             autofillDefaultMatchDetectionPref,
             autofillInlineSuggestionsPref,
+            autofillKeyboardMoveToNextFieldPref,
+            autofillKeyboardSwitchBackPref,
             autofillManualSelectionPref,
             autofillRespectAutofillOffPref,
             autofillSaveRequestPref,
@@ -761,6 +771,18 @@ class SettingsRepositoryImpl(
             .setAndCommit(inlineSuggestions)
 
     override fun getAutofillInlineSuggestions() = autofillInlineSuggestionsPref
+
+    override fun setAutofillKeyboardMoveToNextField(moveToNextField: Boolean) =
+        autofillKeyboardMoveToNextFieldPref
+            .setAndCommit(moveToNextField)
+
+    override fun getAutofillKeyboardMoveToNextField() = autofillKeyboardMoveToNextFieldPref
+
+    override fun setAutofillKeyboardSwitchBack(switchBack: Boolean) =
+        autofillKeyboardSwitchBackPref
+            .setAndCommit(switchBack)
+
+    override fun getAutofillKeyboardSwitchBack() = autofillKeyboardSwitchBackPref
 
     override fun setAutofillManualSelection(manualSelection: Boolean) = autofillManualSelectionPref
         .setAndCommit(manualSelection)

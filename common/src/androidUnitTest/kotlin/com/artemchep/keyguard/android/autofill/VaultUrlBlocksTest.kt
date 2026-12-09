@@ -10,6 +10,8 @@ import com.artemchep.keyguard.common.model.MatchDetection
 import com.artemchep.keyguard.common.model.UrlBlockScope
 import com.artemchep.keyguard.common.service.logging.LogRepositoryBridge
 import com.artemchep.keyguard.common.usecase.BlockedUrlCheck
+import com.artemchep.keyguard.common.usecase.GetAutofillBlockedUrisExposed
+import com.artemchep.keyguard.common.usecase.GetAutofillDefaultMatchDetection
 import com.artemchep.keyguard.common.usecase.GetEquivalentDomains
 import com.artemchep.keyguard.common.usecase.GetUrlBlocks
 import kotlinx.coroutines.flow.Flow
@@ -21,6 +23,8 @@ import kotlin.time.Instant
 
 class VaultUrlBlocksTest {
     private val exposed = rule("Exposed", uri = "example.com")
+
+    private val app = rule("App", uri = "com.example.app")
 
     /** A rule only the vault holds: it is not exposed. */
     private val hidden = rule("Hidden", uri = "shop.example", exposed = false)
@@ -53,6 +57,28 @@ class VaultUrlBlocksTest {
     fun `the unlocked vault adds its rules and the equivalent domains of all accounts`() = runTest {
         assertEquals(listOf(exposed), matching("https://example.net", vault = vault))
         assertEquals(listOf(hidden), matching("https://shop.test", vault = vault))
+    }
+
+    @Test
+    fun `an autofill target matches by its app and its website`() = runTest {
+        val check = AutofillUrlBlockCheck(
+            blockedUrlCheck = HostCheck,
+            getBlockedUrisExposed = object : GetAutofillBlockedUrisExposed {
+                override fun invoke(): Flow<List<DGlobalUrlBlock>> = flowOf(listOf(exposed, app))
+            },
+            getDefaultMatchDetection = object : GetAutofillDefaultMatchDetection {
+                override fun invoke(): Flow<DSecret.Uri.MatchType> = flowOf(DSecret.Uri.MatchType.Domain)
+            },
+        )
+
+        assertEquals(
+            listOf(exposed, app),
+            check.matching(autofillTargetOf("com.example.app", "example.com", null, emptyList()), vault = null),
+        )
+        assertEquals(
+            listOf(hidden),
+            check.matching(autofillTargetOf(null, "shop.test", null, emptyList()), vault = vault),
+        )
     }
 
     private suspend fun matching(

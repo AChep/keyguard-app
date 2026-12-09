@@ -7,9 +7,11 @@
 #             origin that a real save would record, the page the form is on.
 # flow        `single`: username and password on one page. `username-first`: only
 #             the first page is tested, the second needs a real account. `negative`:
-#             a field that is not a login, which must get no suggestion.
+#             a field that is not a login, which must get no suggestion. `code`: a
+#             one-time code split into one box per digit; its login has codes.
 # field       the id or name of the field to tap, when the runner should not pick the
-#             username field itself. Negative cases need it.
+#             username field itself. Negative and code cases need it.
+# modes       `autofill`, `keyboard` or both (the default): the runs that test it.
 # steps       what a user does before the form shows, replayed in order:
 #             { tap_text = "Log in" } taps the element with that label,
 #             { wait = 2 } waits seconds. Never a step that submits a form.
@@ -323,9 +325,17 @@ url = "https://www.amazon.com/"
 flow = "negative"
 field = "k"
 
-# Served by the harness itself: a control case without a site's own scripts.
+# Served by the harness itself (`fixtures/`): control cases without a live site's scripts.
 
 [[site]]
 id = "local-login"
 name = "Local login"
 url = "http://127.0.0.1:8732/login.html"
+
+[[site]]
+id = "local-otp"
+name = "Local one-time code"
+url = "http://127.0.0.1:8732/otp.html"
+flow = "code"
+field = "digit-1"
+modes = ["keyboard"]

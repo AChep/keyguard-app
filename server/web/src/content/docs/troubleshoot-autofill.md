@@ -3,7 +3,7 @@ title: Troubleshoot autofill and passkeys
 description: "Fix missing or wrong autofill suggestions, and problems with Keyguard as a passkey provider."
 section: autofill
 type: troubleshooting
-order: 80
+order: 90
 platforms: [android, windows]
 related: [autofill, passkey-provider, url-matching]
 ---

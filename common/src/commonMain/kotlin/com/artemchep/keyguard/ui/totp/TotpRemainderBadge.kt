@@ -27,19 +27,7 @@ fun TotpRemainderBadge(
     state: TotpCodeState,
     textStyle: TextStyle = MaterialTheme.typography.labelMedium,
 ) {
-    val score = when (state) {
-        is TotpCodeState.Loading -> null
-        is TotpCodeState.Error -> null
-
-        is TotpCodeState.Success -> when (val counter = state.counter) {
-            is TotpCodeState.Success.TimeBasedCounter -> counter.progress.coerceIn(
-                0f,
-                1f,
-            )
-
-            is TotpCodeState.Success.IncrementBasedCounter -> null
-        }
-    }
+    val score = state.timeProgressOrNull()
     AhContainer(
         score = score
             ?: 1f,
@@ -53,24 +41,49 @@ fun TotpRemainderBadge(
     }
 }
 
+/**
+ * The part of its period a time-based code has left, from 0 to 1, or
+ * `null` if the code has no countdown or is not ready.
+ */
+fun TotpCodeState.timeProgressOrNull(): Float? {
+    val counter = (this as? TotpCodeState.Success)?.counter
+        as? TotpCodeState.Success.TimeBasedCounter
+        ?: return null
+    return counter.progress.coerceIn(0f, 1f)
+}
+
+/**
+ * The time left until the code changes, as a ring
+ * in the content color. See [timeProgressOrNull].
+ */
+@Composable
+fun TotpRemainderRing(
+    progress: () -> Float,
+    modifier: Modifier = Modifier,
+) {
+    CircularProgressIndicator(
+        modifier = modifier
+            .size(16.dp),
+        progress = progress,
+        trackColor = Color.Transparent,
+        color = LocalContentColor.current,
+    )
+}
+
 @Composable
 private fun RowScope.TotpRemainderBadgeContent(
     progress: (() -> Float)?,
     text: String,
     textStyle: TextStyle,
 ) {
-    val circularProgressModifier = Modifier.size(16.dp)
     when (progress) {
         null -> {
             // Do nothing.
         }
 
         else -> {
-            CircularProgressIndicator(
-                modifier = circularProgressModifier,
+            TotpRemainderRing(
                 progress = progress,
-                trackColor = Color.Transparent,
-                color = LocalContentColor.current,
             )
             Spacer(Modifier.width(4.dp))
         }

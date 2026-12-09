@@ -40,6 +40,7 @@ on:
       - '!desktopLibNative/**'
       - '!detektRules/**'
       - '!feature/android-ipc-android/**'
+      - '!feature/autofill-keyboard-android/**'
       - '!feature/qr-scanner-android/**'
       - '!integration/**'
       - '!listing/**'
@@ -94,6 +95,7 @@ on:
       - '!desktopLibNative/**'
       - '!detektRules/**'
       - '!feature/android-ipc-android/**'
+      - '!feature/autofill-keyboard-android/**'
       - '!feature/qr-scanner-android/**'
       - '!integration/**'
       - '!listing/**'
@@ -170,6 +172,7 @@ jobs:
           :common:iosSimulatorArm64SqlCipherTest
           :common:iosSimulatorArm64Test
           :feature:android-ipc-presentation:iosSimulatorArm64Test
+          :feature:autofill-keyboard-presentation:iosSimulatorArm64Test
           :feature:p2p-sync:iosSimulatorArm64Test
           :feature:p2p-webrtc:iosSimulatorArm64Test
           :standard:presentation:iosSimulatorArm64Test

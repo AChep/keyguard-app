@@ -59,8 +59,11 @@ class Device:
         path.write_bytes(self.adb("exec-out", "screencap", "-p"))
         return path
 
-    def ui_dump(self) -> ET.Element:
-        out = self.shell(f"uiautomator dump {UI_DUMP_PATH} >/dev/null && cat {UI_DUMP_PATH}")
+    def ui_dump(self, all_windows: bool = False) -> ET.Element:
+        """The active window's accessibility tree; with `all_windows`, every window's,
+        the keyboard's too."""
+        flag = "--windows " if all_windows else ""
+        out = self.shell(f"uiautomator dump {flag}{UI_DUMP_PATH} >/dev/null && cat {UI_DUMP_PATH}")
         start = out.find("<?xml")
         if start < 0:
             raise AdbError(f"uiautomator dump failed: {out.strip()[:200]}")

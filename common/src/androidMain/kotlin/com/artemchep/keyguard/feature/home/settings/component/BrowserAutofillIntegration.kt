@@ -5,13 +5,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import androidx.core.net.toUri
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.ProcessLifecycleOwner
+import com.artemchep.keyguard.android.util.appResumeEvents
 import com.artemchep.keyguard.android.util.broadcastFlow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
@@ -178,13 +176,6 @@ private fun queryBrowserAutofillState(
 private fun browserAutofillRefreshEvents(
     context: Context,
 ): Flow<Unit> {
-    val appResumeEvents = ProcessLifecycleOwner
-        .get()
-        .lifecycle
-        .currentStateFlow
-        .drop(1)
-        .filter { it == Lifecycle.State.RESUMED }
-        .map { Unit }
     val packageChangeEvents = broadcastFlow(
         context = context,
         intentFilter = IntentFilter().apply {
@@ -200,5 +191,5 @@ private fun browserAutofillRefreshEvents(
             BrowserAutofillTarget.entries.any { it.packageName == packageName }
         }
         .map { Unit }
-    return merge(appResumeEvents, packageChangeEvents)
+    return merge(appResumeEvents(), packageChangeEvents)
 }

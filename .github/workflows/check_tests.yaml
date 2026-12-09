@@ -223,6 +223,8 @@ jobs:
               :feature:agent-setup:desktopTest
               :feature:android-ipc-presentation:checkComposeFree
               :feature:android-ipc-presentation:desktopTest
+              :feature:autofill-keyboard-presentation:checkComposeFree
+              :feature:autofill-keyboard-presentation:desktopTest
               :feature:passkey-hybrid-presentation:checkComposeFree
               :feature:passkey-hybrid-presentation:desktopTest
               :feature:browser-extension:checkComposeFree
@@ -247,6 +249,7 @@ jobs:
             tasks: >-
               :common:testAndroidHostTest
               :feature:android-ipc-presentation:testAndroidHostTest
+              :feature:autofill-keyboard-presentation:testAndroidHostTest
               :feature:passkey-hybrid-presentation:testAndroidHostTest
               :feature:passkey-hybrid-android:testDebugUnitTest
               :feature:p2p-sync:testAndroidHostTest
@@ -388,6 +391,7 @@ jobs:
           :wearApp:checkOptionalFeatureDependencies
           :wearApp:checkOptionalFeatureManifests
           :feature:android-ipc-android:testDebugUnitTest
+          :feature:autofill-keyboard-android:testDebugUnitTest
           :androidApp:testNoneDebugUnitTest
           :androidApp:testPlayStoreDebugUnitTest
           :wearApp:testNoneDebugUnitTest

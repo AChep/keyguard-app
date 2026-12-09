@@ -49,6 +49,10 @@ interface SettingsReadRepository {
 
     fun getAutofillInlineSuggestions(): Flow<Boolean>
 
+    fun getAutofillKeyboardMoveToNextField(): Flow<Boolean>
+
+    fun getAutofillKeyboardSwitchBack(): Flow<Boolean>
+
     fun getAutofillManualSelection(): Flow<Boolean>
 
     fun getAutofillRespectAutofillOff(): Flow<Boolean>

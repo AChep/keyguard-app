@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.android.credentialexchange
 
+import com.artemchep.keyguard.android.isUserVerifiedBySession
 import com.artemchep.keyguard.common.model.MasterKdfVersion
 import com.artemchep.keyguard.common.model.MasterKey
 import com.artemchep.keyguard.common.model.MasterSession

@@ -83,6 +83,7 @@ dependencies {
     implementation(libs.koin.compose)
     implementation(project(":common"))
     implementation(project(":feature:android-ipc-android"))
+    implementation(project(":feature:autofill-keyboard-android"))
     implementation(project(":feature:qr-scanner-android"))
     implementation(project(":feature:passkey-hybrid-android"))
     // Device-to-device sync over WebRTC. Never on Wear.

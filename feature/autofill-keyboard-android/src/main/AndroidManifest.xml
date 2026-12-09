@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Only the system may bind a keyboard: BIND_INPUT_METHOD is a system permission. -->
+        <service
+            android:name="com.artemchep.keyguard.android.autofillkeyboard.AutofillKeyboardService"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter>
+                <action android:name="android.view.InputMethod" />
+            </intent-filter>
+            <meta-data
+                android:name="android.view.im"
+                android:resource="@xml/autofill_keyboard_method" />
+        </service>
+        <!-- The picker, unlock and verification screens of the keyboard. -->
+        <activity
+            android:name="com.artemchep.keyguard.android.autofillkeyboard.AutofillKeyboardActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=":autofill_keyboard"
+            android:windowSoftInputMode="adjustResize" />
+    </application>
+</manifest>

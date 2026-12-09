@@ -38,6 +38,9 @@ import com.artemchep.keyguard.feature.home.settings.component.settingAutofillBlo
 import com.artemchep.keyguard.feature.home.settings.component.settingAutofillCopyTotpProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingAutofillDefaultMatchDetectionProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingAutofillInlineSuggestionsProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingAutofillKeyboardMoveToNextFieldProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingAutofillKeyboardProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingAutofillKeyboardSwitchBackProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingAutofillManualSelectionProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingAutofillPasskeysEnabledProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingAutofillPasswordsEnabledProvider
@@ -220,6 +223,9 @@ object Setting {
     const val AUTOFILL_BLOCK_URI = "autofill_block_uri"
     const val AUTOFILL_PRIVILEGED_APPS = "autofill_privileged_apps"
     const val AUTOFILL_COPY_TOTP = "autofill_copy_totp"
+    const val AUTOFILL_KEYBOARD = "autofill_keyboard"
+    const val AUTOFILL_KEYBOARD_MOVE_TO_NEXT_FIELD = "autofill_keyboard_move_to_next_field"
+    const val AUTOFILL_KEYBOARD_SWITCH_BACK = "autofill_keyboard_switch_back"
     const val NAV_ANIMATION = "nav_animation"
     const val NAV_LABEL = "nav_label"
     const val NAV_ITEMS = "nav_items"
@@ -400,6 +406,9 @@ val hub = mapOf<String, (Scope) -> SettingComponent>(
     Setting.AUTOFILL_BLOCK_URI to ::settingAutofillBlockUriProvider,
     Setting.AUTOFILL_PRIVILEGED_APPS to ::settingAutofillPrivilegedAppProvider,
     Setting.AUTOFILL_COPY_TOTP to ::settingAutofillCopyTotpProvider,
+    Setting.AUTOFILL_KEYBOARD to ::settingAutofillKeyboardProvider,
+    Setting.AUTOFILL_KEYBOARD_MOVE_TO_NEXT_FIELD to ::settingAutofillKeyboardMoveToNextFieldProvider,
+    Setting.AUTOFILL_KEYBOARD_SWITCH_BACK to ::settingAutofillKeyboardSwitchBackProvider,
     Setting.NAV_ANIMATION to ::settingNavAnimationProvider,
     Setting.NAV_LABEL to ::settingNavLabelProvider,
     Setting.NAV_ITEMS to ::settingNavigationItemsProvider,

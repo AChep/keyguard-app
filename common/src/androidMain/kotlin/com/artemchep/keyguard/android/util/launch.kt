@@ -22,3 +22,10 @@ fun Context.launchAutofillSettingsOrThrow(
     }
     startActivity(intent)
 }
+
+/** Opens the system list of keyboards, where the user turns them on and off. */
+fun Context.launchInputMethodSettingsOrThrow(
+) {
+    val intent = Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)
+    startActivity(intent)
+}

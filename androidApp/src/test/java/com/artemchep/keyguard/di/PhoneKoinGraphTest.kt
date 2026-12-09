@@ -2,12 +2,18 @@ package com.artemchep.keyguard.di
 
 import com.artemchep.keyguard.android.CredentialProviderPlatformConfig
 import com.artemchep.keyguard.android.PhoneCredentialProviderPlatformConfig
+import com.artemchep.keyguard.android.autofill.AutofillFillContextStore
+import com.artemchep.keyguard.android.autofillkeyboard.AutofillKeyboardCarriedContextStore
+import com.artemchep.keyguard.android.autofillkeyboard.AutofillKeyboardSelectionStore
+import com.artemchep.keyguard.common.model.MasterKdfVersion
+import com.artemchep.keyguard.common.model.MasterKey
 import com.artemchep.keyguard.common.service.browser.BrowserExtensionHost
 import com.artemchep.keyguard.common.service.browser.BrowserExtensionService
 import com.artemchep.keyguard.common.service.browser.BrowserExtensionStreams
 import com.artemchep.keyguard.common.service.browser.UnsupportedBrowserExtension
 import com.artemchep.keyguard.common.service.database.DatabaseDispatcher
 import com.artemchep.keyguard.common.service.logging.PlatformLogSinkRegistry
+import com.artemchep.keyguard.common.service.vault.VaultSessionFactory
 import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.common.usecase.WatchtowerSyncer
 import com.artemchep.keyguard.common.worker.WorkerRegistry
@@ -46,11 +52,35 @@ class PhoneKoinGraphTest {
             assertSame(ScanQrRouteFactoryAndroid, koin.get<ScanQrRouteFactory>())
             assertSame(koin.get<LogRepositoryAndroid>(), koin.get<PlatformLogSinkRegistry>().values.single())
             assertNotNull(koin.get<CoroutineDispatcher>(named<DatabaseDispatcher>()))
+            // The autofill service and the fill keyboard share one store.
+            assertSame(koin.get<AutofillFillContextStore>(), koin.get<AutofillFillContextStore>())
+            // The fill keyboard and its activity share one store of the fields' contexts.
+            assertSame(koin.get<AutofillKeyboardCarriedContextStore>(), koin.get<AutofillKeyboardCarriedContextStore>())
+            // Their picks and grants live in the vault session.
+            assertFailsWith<NoDefinitionFoundException> { koin.get<AutofillKeyboardSelectionStore>() }
             // Only the desktop app serves browser extensions.
             assertSame(UnsupportedBrowserExtension, koin.get<BrowserExtensionHost>())
             assertSame(UnsupportedBrowserExtension, koin.get<BrowserExtensionService>())
             assertSame(UnsupportedBrowserExtension, koin.get<BrowserExtensionStreams>())
             assertFailsWith<NoDefinitionFoundException> { koin.get<GetCiphers>() }
+        } finally {
+            application.close()
+        }
+    }
+
+    @Test
+    fun `fill keyboard picks and grants are one store per vault session`() {
+        val application = createPhoneKoinApplication(
+            application = { error("Safe graph checks must not access Android services") },
+            sdkInt = 34,
+        )
+        try {
+            val factory = application.koin.get<VaultSessionFactory>()
+            val session = factory.create(MasterKey(MasterKdfVersion.V1, byteArrayOf(1)))
+            val store = assertNotNull(session.resolve { get<AutofillKeyboardSelectionStore>() })
+            assertSame(store, session.resolve { get<AutofillKeyboardSelectionStore>() })
+            session.close()
+            assertNull(session.resolve { get<AutofillKeyboardSelectionStore>() })
         } finally {
             application.close()
         }

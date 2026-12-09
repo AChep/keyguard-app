@@ -12,6 +12,7 @@ import tomllib
 
 from . import evidence
 from . import fixtures
+from . import keyboard
 from . import keyguard
 from . import page as page_module
 from . import runner
@@ -194,6 +195,7 @@ def cmd_calibrate(device: Device, args: argparse.Namespace) -> None:
 
 def cmd_run(device: Device, args: argparse.Namespace) -> None:
     browsers = load_browsers()
+    mode = "keyboard" if args.keyboard else "autofill"
     sites = load_sites(HARNESS_DIR / "sites.toml")
     if args.sites:
         wanted = args.sites.split(",")
@@ -201,6 +203,10 @@ def cmd_run(device: Device, args: argparse.Namespace) -> None:
         if unknown:
             raise SystemExit(f"Unknown sites: {', '.join(sorted(unknown))}")
         sites = [s for s in sites if s.id in wanted]
+        other = [s.id for s in sites if not s.runs_in(mode)]
+        if other:
+            raise SystemExit(f"Not tested in the {mode} mode: {', '.join(other)}")
+    sites = [s for s in sites if s.runs_in(mode)]
     installed = {
         key: b for key, b in browsers.items() if device.package_version(b.package) is not None
     }
@@ -216,6 +222,7 @@ def cmd_run(device: Device, args: argparse.Namespace) -> None:
         "appVersion": device.package_version(args.app),
         "browsers": {key: device.package_version(installed[key].package) for key in chosen},
         "started": run_dir.name,
+        "mode": mode,
         "repeat": args.repeat,
         "evidence": args.evidence,
         "fillDelayMs": args.fill_delay,
@@ -239,6 +246,7 @@ def cmd_run(device: Device, args: argparse.Namespace) -> None:
                         result = runner.run_case(
                             device, browser, site, browsers, run_dir / key / name,
                             repeat=repeat, evidence=args.evidence, settle=args.settle,
+                            keyboard_app=args.app if args.keyboard else None,
                         )
                         results.append(result)
                         print(f"{key:8} {name:20} {result.verdict:16} {result.detail}"[:160], flush=True)
@@ -252,6 +260,8 @@ def cmd_run(device: Device, args: argparse.Namespace) -> None:
 def cmd_prepare(device: Device, args: argparse.Namespace) -> None:
     sites = load_sites(HARNESS_DIR / "sites.toml")
     keyguard.keep_screen_on(device)
+    # The unlock screen needs a keyboard that types; Keyguard's only fills.
+    keyboard.use(device, args.app, keyboard.GBOARD)
     print(f"vault: {keyguard.ensure_unlocked(device, args.app)}")
     keyguard.set_autofill_service(device, args.app)
     print(keyguard.seed(device, args.app, seed_entries(sites)))
@@ -269,6 +279,9 @@ def cmd_report(device: Device | None, args: argparse.Namespace) -> None:
     for r in results:
         counts[r["verdict"]] = counts.get(r["verdict"], 0) + 1
     print(f"run: {run_dir.resolve()}")
+    meta = run_dir / "run.json"
+    if meta.is_file():
+        print(f"mode: {json.loads(meta.read_text()).get('mode', 'autofill')}")
     print(", ".join(f"{v} {counts[v]}" for v in order if v in counts))
     _report_first_focus(results)
     for r in sorted(results, key=lambda r: (r["browser"], order.index(r["verdict"]), r["site"])):
@@ -316,6 +329,11 @@ def cmd_use_service(device: Device, args: argparse.Namespace) -> None:
     else:
         keyguard.set_autofill_service(device, args.app)
     print(f"autofill service: {keyguard.current_autofill_service(device)}")
+
+
+def cmd_use_keyboard(device: Device, args: argparse.Namespace) -> None:
+    keyboard.use(device, args.app, args.keyboard)
+    print(f"keyboard: {keyboard.current(device)}")
 
 
 def cmd_timeline(device: Device | None, args: argparse.Namespace) -> None:
@@ -427,6 +445,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--settle", type=float, default=runner.SETTLE_SECONDS, metavar="SECONDS",
         help="wait this long for the suggestion after a tap, and for the fill after picking it",
     )
+    p.add_argument(
+        "--keyboard", action="store_true",
+        help="fill with Keyguard's keyboard instead of the autofill suggestion",
+    )
     p.set_defaults(func=cmd_run)
 
     p = sub.add_parser("report", help="verdict counts of a run and the cases that did not pass")
@@ -440,6 +462,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("service", choices=["keyguard", "control"])
     p.add_argument("--app", default=keyguard.DEFAULT_PACKAGE)
     p.set_defaults(func=cmd_use_service)
+
+    p = sub.add_parser("use-keyboard", help="make Keyguard's keyboard or Gboard the current keyboard")
+    p.add_argument("keyboard", choices=[keyboard.KEYGUARD, keyboard.GBOARD])
+    p.add_argument("--app", default=keyguard.DEFAULT_PACKAGE)
+    p.set_defaults(func=cmd_use_keyboard)
 
     p = sub.add_parser("timeline", help="the system's fill steps of an evidence case")
     p.add_argument("case", help="a case folder of a run with --evidence")

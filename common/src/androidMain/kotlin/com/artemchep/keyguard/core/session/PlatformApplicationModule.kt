@@ -11,6 +11,8 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.core.content.getSystemService
+import com.artemchep.keyguard.android.autofill.AutofillFillContextStore
+import com.artemchep.keyguard.android.autofill.AutofillUrlBlockCheck
 import com.artemchep.keyguard.android.companion.CompanionBitwardenLoginDependencies
 import com.artemchep.keyguard.android.credentialexchange.CredentialExchangeImportTransportAndroid
 import com.artemchep.keyguard.android.downloader.journal.DownloadRepositoryImpl
@@ -127,6 +129,7 @@ import org.koin.core.qualifier.named
 import org.koin.dsl.binds
 import org.koin.dsl.module
 import org.koin.plugin.module.dsl.factory
+import org.koin.plugin.module.dsl.single
 
 class CacheDirProviderAndroid(
     private val context: Context,
@@ -418,6 +421,9 @@ class PlatformApplicationModule {
                 showMessage = get(),
             )
         }
+        // The autofill service writes it and the fill keyboard reads it.
+        single<AutofillFillContextStore>()
+        factory<AutofillUrlBlockCheck>()
         single<SubscriptionServiceAndroid> {
             SubscriptionServiceAndroid(
                 context = get(),

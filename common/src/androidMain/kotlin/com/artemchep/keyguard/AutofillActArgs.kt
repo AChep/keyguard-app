@@ -34,7 +34,9 @@ actual val AppMode.autofillTarget: AutofillTarget?
                         )
                     },
                 ),
-                hints = args.autofillStructure2?.items?.map { it.hint }.orEmpty(),
+                // A pick without a structure brings its own hints.
+                hints = args.autofillStructure2?.items?.map { it.hint }
+                    ?: args.hints,
             )
 
         is AppMode.Save ->

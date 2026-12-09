@@ -6,7 +6,6 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.MotionEvent
-import android.view.WindowManager
 import android.webkit.MimeTypeMap
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -30,12 +29,12 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import com.artemchep.keyguard.android.BaseApp
 import com.artemchep.keyguard.android.ui.hideOverlayWindows
+import com.artemchep.keyguard.android.util.applyAllowScreenshots
 import com.artemchep.keyguard.common.io.effectTap
 import com.artemchep.keyguard.common.io.flatMap
 import com.artemchep.keyguard.common.io.ioUnit
 import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.io.toIO
-import com.artemchep.keyguard.common.model.AllowScreenshots
 import com.artemchep.keyguard.common.model.LockReason
 import com.artemchep.keyguard.common.model.MasterSession
 import com.artemchep.keyguard.common.model.ToastMessage
@@ -126,11 +125,7 @@ abstract class BaseActivity : AppCompatActivity(), KeyguardKoinOwner {
         val getAllowScreenshots by lazy { koin.get<GetAllowScreenshots>() }
         getAllowScreenshots()
             .onEach { allowScreenshots ->
-                if (allowScreenshots >= AllowScreenshots.LIMITED) {
-                    window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                } else {
-                    window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                }
+                window?.applyAllowScreenshots(allowScreenshots)
             }
             .launchIn(lifecycleScope)
 

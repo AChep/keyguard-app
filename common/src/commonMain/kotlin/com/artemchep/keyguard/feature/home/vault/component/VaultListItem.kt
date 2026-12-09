@@ -1496,28 +1496,54 @@ fun BoxScope.VaultItemIcon2(
 fun AccountListItemTextIcon(
     modifier: Modifier = Modifier,
     item: VaultItemPresentation,
+) = AccountListItemTextIcon(
+    modifier = modifier,
+    icon = item.icon,
+    accentLight = item.accentLight,
+    accentDark = item.accentDark,
+    active = item.source.service.remote != null,
+    favorite = item.favourite,
+    reprompt = item.source.reprompt,
+    attachments = item.attachments,
+)
+
+/**
+ * The avatar of an item, with the badges of the vault list.
+ *
+ * @param active The item belongs to a synced account.
+ */
+@Composable
+fun AccountListItemTextIcon(
+    icon: VaultItemIcon,
+    accentLight: Color,
+    accentDark: Color,
+    active: Boolean,
+    favorite: Boolean,
+    reprompt: Boolean,
+    attachments: Boolean,
+    modifier: Modifier = Modifier,
 ) {
     val accent = rememberSecretAccentColor(
-        accentLight = item.accentLight,
-        accentDark = item.accentDark,
+        accentLight = accentLight,
+        accentDark = accentDark,
     )
     AvatarBuilder(
         modifier = modifier,
-        icon = item.icon,
+        icon = icon,
         accent = accent,
-        active = item.source.service.remote != null,
+        active = active,
         badge = {
-            if (item.favourite) {
+            if (favorite) {
                 AvatarBadgeIcon(
                     imageVector = Icons.Outlined.KeyguardFavourite,
                 )
             }
-            if (item.source.reprompt) {
+            if (reprompt) {
                 AvatarBadgeIcon(
                     imageVector = Icons.Outlined.Lock,
                 )
             }
-            if (item.attachments) {
+            if (attachments) {
                 AvatarBadgeIcon(
                     imageVector = Icons.Outlined.KeyguardAttachment,
                 )

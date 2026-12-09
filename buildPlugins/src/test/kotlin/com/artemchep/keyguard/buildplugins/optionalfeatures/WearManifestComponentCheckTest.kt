@@ -30,6 +30,25 @@ class WearManifestComponentCheckTest {
     }
 
     @Test
+    fun findsAutofillKeyboardComponents() {
+        val manifest = manifest(
+            """
+            <service android:name="com.artemchep.keyguard.android.autofillkeyboard.AutofillKeyboardService" />
+            <activity android:name=".android.autofillkeyboard.AutofillKeyboardActivity" />
+            <service android:name=".android.autofillkeyboards.OtherService" />
+            """.trimIndent(),
+        )
+
+        assertEquals(
+            listOf(
+                "activity com.artemchep.keyguard.android.autofillkeyboard.AutofillKeyboardActivity",
+                "service com.artemchep.keyguard.android.autofillkeyboard.AutofillKeyboardService",
+            ),
+            findForbiddenWearManifestComponents(manifest),
+        )
+    }
+
+    @Test
     fun resolvesBareComponentNamesAgainstTheManifestPackage() {
         val manifest = manifest(
             """<service android:name="OpenPgpService" />""",

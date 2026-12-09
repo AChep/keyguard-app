@@ -48,6 +48,14 @@ interface SettingsReadWriteRepository : SettingsReadRepository {
         inlineSuggestions: Boolean,
     ): IO<Unit>
 
+    fun setAutofillKeyboardMoveToNextField(
+        moveToNextField: Boolean,
+    ): IO<Unit>
+
+    fun setAutofillKeyboardSwitchBack(
+        switchBack: Boolean,
+    ): IO<Unit>
+
     fun setAutofillManualSelection(
         manualSelection: Boolean,
     ): IO<Unit>

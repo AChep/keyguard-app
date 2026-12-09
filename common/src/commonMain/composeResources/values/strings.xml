@@ -905,6 +905,34 @@
     <string name="autofill_registration_failed">Could not save this passkey. Open Keyguard to check that you can edit this login, then try again.</string>
     <string name="autofill_empty">No credentials are available for this request. Add or sync an item in Keyguard.</string>
 
+    <!-- Keyguard keyboard, Android: a panel without letters that fills logins into the focused field. Shown under the app or website name, says how the logins were matched -->
+    <string name="autofill_keyboard_matched_by_website">matched by website</string>
+    <string name="autofill_keyboard_matched_by_app">matched by app</string>
+    <!-- Keyguard keyboard: shown under the browser's name instead of the match reason, when the website is unknown and the user picked the login in Keyguard -->
+    <string name="autofill_keyboard_picked_in_keyguard">picked in Keyguard</string>
+    <!-- Keyguard keyboard, in a browser: the open website is unknown, so no logins are suggested -->
+    <string name="autofill_keyboard_site_unknown">Can't tell which website is open</string>
+    <string name="autofill_keyboard_site_unknown_autofill_off">Turn on Keyguard autofill to detect websites</string>
+    <string name="autofill_keyboard_blocked">Autofill is blocked here</string>
+    <!-- Keyguard keyboard: shown in Keyguard's own fields and on the lock screen, where it can't help -->
+    <string name="autofill_keyboard_switch_away">Switch to your keyboard to type here</string>
+    <string name="autofill_keyboard_switch_action">Switch</string>
+    <!-- Keyguard keyboard: describes the key that switches to the previous keyboard -->
+    <string name="autofill_keyboard_switch_keyboard">Switch keyboard</string>
+    <!-- Keyguard keyboard: describes the long press of the switch key, which lists the keyboards -->
+    <string name="autofill_keyboard_choose_keyboard">Choose keyboard</string>
+    <!-- Keyguard keyboard: labels of the key that runs the field's action -->
+    <string name="autofill_keyboard_action_go">Go</string>
+    <string name="autofill_keyboard_action_next">Next</string>
+    <string name="autofill_keyboard_action_previous">Previous</string>
+    <string name="autofill_keyboard_action_search">Search</string>
+    <!-- Keyguard keyboard: the key that types the item's one-time code. Keep it short, it shares a row with the Username and Password keys -->
+    <string name="autofill_keyboard_key_code">Code</string>
+    <!-- Keyguard keyboard: the key that lists all fields of the selected item, such as custom fields and card details -->
+    <string name="autofill_keyboard_fields">Fields</string>
+    <!-- Keyguard keyboard, in the list of fields: types the one-time password one digit at a time, moving to the next field after each digit, for codes split into one box per digit -->
+    <string name="autofill_keyboard_field_code_digits">One-time password, digit by digit</string>
+
     <string name="january">January</string>
     <string name="february">February</string>
     <string name="march">March</string>
@@ -2506,6 +2534,17 @@
     <string name="pref_item_autofill_default_match_detection_title">Default match detection</string>
     <string name="pref_item_autofill_inline_suggestions_title">Inline suggestions</string>
     <string name="pref_item_autofill_inline_suggestions_text">Embeds autofill suggestions directly into compatible keyboards</string>
+    <!-- Keyguard keyboard, Android: the name of Keyguard's fill keyboard, a panel without letters that fills logins into the focused field. Titles the settings group and its status row -->
+    <string name="pref_item_autofill_keyboard_title">Keyguard keyboard</string>
+    <!-- Keyguard keyboard: the status of the settings row when the keyboard is turned on in the system keyboard list -->
+    <string name="pref_item_autofill_keyboard_on_text">On</string>
+    <!-- Keyguard keyboard: the status of the settings row when the keyboard is turned off. Tapping the row opens the system keyboard list -->
+    <string name="pref_item_autofill_keyboard_off_text">Off. Turn it on in the system keyboard list</string>
+    <string name="pref_item_autofill_keyboard_move_to_next_field_title">Move to the next field after filling</string>
+    <!-- Keyguard keyboard: "Next" is the action key of the field, as on a regular keyboard -->
+    <string name="pref_item_autofill_keyboard_move_to_next_field_text">After filling a field with a Next action, moves to the next field</string>
+    <string name="pref_item_autofill_keyboard_switch_back_title">Switch back after filling the password</string>
+    <string name="pref_item_autofill_keyboard_switch_back_text">Returns to your keyboard after filling the password, unless the item has a one-time password</string>
     <string name="pref_item_autofill_manual_selection_title">Manual selection</string>
     <string name="pref_item_autofill_manual_selection_text">Displays an option to manually search a vault for an entry</string>
     <string name="pref_item_autofill_respect_autofill_disabled_title">Respect Autofill disabled flag</string>

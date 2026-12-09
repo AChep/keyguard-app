@@ -172,7 +172,7 @@ internal fun findForbiddenWearManifestComponents(manifest: File): List<String> {
                 name = element.getAttributeNS(androidNamespace, attribute),
                 packageName = packageName,
             )
-            if (componentName.startsWith(forbiddenWearComponentPackagePrefix)) {
+            if (forbiddenWearComponentPackagePrefixes.any(componentName::startsWith)) {
                 val description = if (element.tagName == "activity-alias") {
                     "${element.getAttributeNS(androidNamespace, "name")} -> $componentName"
                 } else {
@@ -197,6 +197,8 @@ private val forbiddenWearProjectPaths = setOf(
     ":feature:qr-scanner-android",
     ":feature:android-ipc-android",
     ":feature:android-ipc-presentation",
+    ":feature:autofill-keyboard-android",
+    ":feature:autofill-keyboard-presentation",
     // Wear never ships WebRTC.
     ":util:webrtc",
 )
@@ -210,4 +212,7 @@ private val forbiddenOpenKeychainArtifacts = setOf(
 
 private const val androidNamespace = "http://schemas.android.com/apk/res/android"
 
-private const val forbiddenWearComponentPackagePrefix = "com.artemchep.keyguard.android.ipc."
+private val forbiddenWearComponentPackagePrefixes = setOf(
+    "com.artemchep.keyguard.android.ipc.",
+    "com.artemchep.keyguard.android.autofillkeyboard.",
+)

@@ -45,6 +45,8 @@ import com.artemchep.keyguard.common.usecase.GetBrowserExtensionRemovedConnector
 import com.artemchep.keyguard.common.usecase.GetBrowserExtensionWebSocket
 import com.artemchep.keyguard.common.usecase.GetAutofillDefaultMatchDetection
 import com.artemchep.keyguard.common.usecase.GetAutofillInlineSuggestions
+import com.artemchep.keyguard.common.usecase.GetAutofillKeyboardMoveToNextField
+import com.artemchep.keyguard.common.usecase.GetAutofillKeyboardSwitchBack
 import com.artemchep.keyguard.common.usecase.GetAutofillManualSelection
 import com.artemchep.keyguard.common.usecase.GetAutofillPasskeysEnabled
 import com.artemchep.keyguard.common.usecase.GetAutofillRespectAutofillOff
@@ -139,6 +141,8 @@ import com.artemchep.keyguard.common.usecase.PutAttachmentsOfflineMaxSize
 import com.artemchep.keyguard.common.usecase.PutAttachmentsOfflineNetwork
 import com.artemchep.keyguard.common.usecase.PutAutofillDefaultMatchDetection
 import com.artemchep.keyguard.common.usecase.PutAutofillInlineSuggestions
+import com.artemchep.keyguard.common.usecase.PutAutofillKeyboardMoveToNextField
+import com.artemchep.keyguard.common.usecase.PutAutofillKeyboardSwitchBack
 import com.artemchep.keyguard.common.usecase.PutAutofillManualSelection
 import com.artemchep.keyguard.common.usecase.PutAutofillPasskeysEnabled
 import com.artemchep.keyguard.common.usecase.PutAutofillRespectAutofillOff
@@ -222,6 +226,8 @@ import com.artemchep.keyguard.common.usecase.impl.GetBrowserExtensionWebSocketIm
 import com.artemchep.keyguard.common.usecase.impl.GetBrowserExtensionRemovedConnectorsImpl
 import com.artemchep.keyguard.common.usecase.impl.GetAutofillDefaultMatchDetectionImpl
 import com.artemchep.keyguard.common.usecase.impl.GetAutofillInlineSuggestionsImpl
+import com.artemchep.keyguard.common.usecase.impl.GetAutofillKeyboardMoveToNextFieldImpl
+import com.artemchep.keyguard.common.usecase.impl.GetAutofillKeyboardSwitchBackImpl
 import com.artemchep.keyguard.common.usecase.impl.GetAutofillManualSelectionImpl
 import com.artemchep.keyguard.common.usecase.impl.GetAutofillPasskeysEnabledImpl
 import com.artemchep.keyguard.common.usecase.impl.GetAutofillRespectAutofillOffImpl
@@ -316,6 +322,8 @@ import com.artemchep.keyguard.common.usecase.impl.PutAttachmentsOfflineMaxSizeIm
 import com.artemchep.keyguard.common.usecase.impl.PutAttachmentsOfflineNetworkImpl
 import com.artemchep.keyguard.common.usecase.impl.PutAutofillDefaultMatchDetectionImpl
 import com.artemchep.keyguard.common.usecase.impl.PutAutofillInlineSuggestionsImpl
+import com.artemchep.keyguard.common.usecase.impl.PutAutofillKeyboardMoveToNextFieldImpl
+import com.artemchep.keyguard.common.usecase.impl.PutAutofillKeyboardSwitchBackImpl
 import com.artemchep.keyguard.common.usecase.impl.PutAutofillManualSelectionImpl
 import com.artemchep.keyguard.common.usecase.impl.PutAutofillPasskeysEnabledImpl
 import com.artemchep.keyguard.common.usecase.impl.PutAutofillRespectAutofillOffImpl
@@ -401,6 +409,10 @@ internal class ApplicationSettingsModule {
         single<GetAutofillDefaultMatchDetectionImpl>() bind GetAutofillDefaultMatchDetection::class
 
         single<GetAutofillInlineSuggestionsImpl>() bind GetAutofillInlineSuggestions::class
+
+        single<GetAutofillKeyboardMoveToNextFieldImpl>() bind GetAutofillKeyboardMoveToNextField::class
+
+        single<GetAutofillKeyboardSwitchBackImpl>() bind GetAutofillKeyboardSwitchBack::class
 
         single<GetAutofillManualSelectionImpl>() bind GetAutofillManualSelection::class
 
@@ -579,6 +591,10 @@ internal class ApplicationSettingsModule {
         single<PutAutofillDefaultMatchDetectionImpl>() bind PutAutofillDefaultMatchDetection::class
 
         single<PutAutofillInlineSuggestionsImpl>() bind PutAutofillInlineSuggestions::class
+
+        single<PutAutofillKeyboardMoveToNextFieldImpl>() bind PutAutofillKeyboardMoveToNextField::class
+
+        single<PutAutofillKeyboardSwitchBackImpl>() bind PutAutofillKeyboardSwitchBack::class
 
         single<PutAutofillManualSelectionImpl>() bind PutAutofillManualSelection::class
 

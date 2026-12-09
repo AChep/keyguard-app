@@ -8,6 +8,7 @@ import android.graphics.BlendMode
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.CancellationSignal
+import android.os.SystemClock
 import android.service.autofill.*
 import android.view.autofill.AutofillId
 import android.widget.RemoteViews
@@ -17,7 +18,6 @@ import androidx.autofill.inline.UiVersions
 import androidx.autofill.inline.v1.InlineSuggestionUi
 import androidx.autofill.inline.v1.InlineSuggestionUi.Content
 import arrow.core.*
-import arrow.optics.Getter
 import com.artemchep.keyguard.android.AutofillActivity
 import com.artemchep.keyguard.android.AutofillFakeAuthActivity
 import com.artemchep.keyguard.android.AutofillSaveActivity
@@ -38,27 +38,19 @@ import com.artemchep.keyguard.di.resolve
 import com.artemchep.keyguard.feature.home.vault.component.FormatCardGroupLength
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
-import io.ktor.http.*
-import kotlin.collections.take
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.flow.emptyFlow
 import org.jetbrains.compose.resources.StringResource
 
 class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
     companion object {
         private const val TAG = "AFService"
-
-        const val KEEP_CIPHERS_IN_MEMORY_FOR = 10_000L
-
-        const val SUGGESTIONS_MAX_COUNT = 10
 
         /**
          * The keyboard can drop inline suggestions that arrive right after
@@ -78,99 +70,12 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
 
     override val koin get() = this.keyguardKoin()
 
-    private sealed interface Vault {
-        class Open(
-            val ciphers: List<DSecret>,
-            val getSuggestions: GetSuggestions<DSecret>,
-            val equivalentDomainsBuilderFactory: EquivalentDomainsBuilderFactory,
-            val urlBlocks: VaultUrlBlocks,
-        ) : Vault
-
-        data object Locked : Vault
-    }
-
-    private suspend fun Vault.Open.getSuggestions(
-        autofillTarget: AutofillTarget,
-    ): List<DSecret> {
-        return getSuggestions(
-            ciphers,
-            Getter { it },
-            autofillTarget,
-            equivalentDomainsBuilderFactory,
-        ).bind().take(SUGGESTIONS_MAX_COUNT)
-    }
-
-    /** Everything a single unlocked session contributes to [Vault.Open]. */
-    private class VaultOpenServices(
-        val getCiphers: GetCiphers,
-        val getProfiles: GetProfiles,
-        val getSuggestions: GetSuggestions<DSecret>,
-        val equivalentDomainsBuilderFactory: EquivalentDomainsBuilderFactory,
-        val urlBlocks: VaultUrlBlocks,
-    )
-
-    private fun getVaultOpenFlow(
-        session: MasterSession.Key,
-    ): Flow<Vault.Open> {
-        val services = session.session.resolve {
-            VaultOpenServices(
-                getCiphers = get<GetCiphers>(),
-                getProfiles = get<GetProfiles>(),
-                getSuggestions = GetCipherSuggestions(get<GetSuggestions<Any?>>()),
-                equivalentDomainsBuilderFactory = get<EquivalentDomainsBuilderFactory>(),
-                urlBlocks = VaultUrlBlocks(
-                    getUrlBlocks = get<GetUrlBlocks>(),
-                    equivalentDomainsBuilderFactory = get<EquivalentDomainsBuilderFactory>(),
-                ),
-            )
-        } ?: return emptyFlow()
-
-        val ciphersRawFlow = filterHiddenProfiles(
-            getProfiles = services.getProfiles,
-            getCiphers = services.getCiphers,
-            filter = null,
-        )
-        val ciphersFlow = ciphersRawFlow
-            .map { ciphers ->
-                val filteredCiphers = ciphers
-                    .filter { !it.deleted && !it.archived }
-                filteredCiphers
-            }
-        return ciphersFlow
-            .map { ciphers ->
-                Vault.Open(
-                    ciphers = ciphers,
-                    getSuggestions = services.getSuggestions,
-                    equivalentDomainsBuilderFactory = services.equivalentDomainsBuilderFactory,
-                    urlBlocks = services.urlBlocks,
-                )
-            }
-    }
-
     private val getVaultSession: GetVaultSession by lazy {
         koin.get()
     }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
     private val vaultFlow by lazy {
-        getVaultSession()
-            .distinctUntilChanged()
-            .flatMapLatest { session ->
-                when (session) {
-                    is MasterSession.Key -> getVaultOpenFlow(session)
-
-                    is MasterSession.Empty -> {
-                        val v = Vault.Locked
-                        flowOf(v)
-                    }
-                }
-            }
-            .flowOn(Dispatchers.Default)
-            .shareIn(
-                scope,
-                started = SharingStarted.WhileSubscribed(KEEP_CIPHERS_IN_MEMORY_FOR),
-                replay = 1,
-            )
+        getVaultSession.sharedAutofillVaultFlow(scope)
     }
 
     private val logRepository: LogRepository by lazy {
@@ -181,13 +86,12 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
         koin.get()
     }
 
-    private val blockedUrlCheck: BlockedUrlCheck by lazy {
+    private val fillContextStore: AutofillFillContextStore by lazy {
         koin.get()
     }
 
-    private val prefDefaultMatchDetectionFlow by lazy {
-        val model: GetAutofillDefaultMatchDetection by lazy { koin.get() }
-        model()
+    private val autofillUrlBlockCheck: AutofillUrlBlockCheck by lazy {
+        koin.get()
     }
 
     private val prefInlineSuggestionsFlow by lazy {
@@ -210,29 +114,7 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
         model()
     }
 
-    private val prefBlockedUrisFlow by lazy {
-        val model: GetAutofillBlockedUrisExposed by lazy { koin.get() }
-        model()
-    }
-
     private val autofillStructureParser = DefaultStructureParserV2()
-
-    private class GetCipherSuggestions(
-        private val parent: GetSuggestions<Any?>,
-    ) : GetSuggestions<DSecret> {
-        override fun invoke(
-            ciphers: List<DSecret>,
-            getter: Getter<DSecret, DSecret>,
-            target: AutofillTarget,
-            equivalentDomainsBuilderFactory: EquivalentDomainsBuilderFactory,
-        ): IO<List<DSecret>> = parent
-            .invoke(
-                ciphers,
-                Getter { it as DSecret },
-                target,
-                equivalentDomainsBuilderFactory,
-            ) as IO<List<DSecret>>
-    }
 
     private class AbortAutofillException(
         message: String,
@@ -244,11 +126,16 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
         cancellationSignal: CancellationSignal,
         callback: FillCallback,
     ) {
+        // The fill keyboard compares it with the time its editor started.
+        val receivedAtElapsedMs = SystemClock.elapsedRealtime()
         val receivedAt = TimeSource.Monotonic.markNow()
         val probe = AutofillProbe(request)
         val fillRequestJob = getAutofillStructureIo(request)
             .effectMap { autofillStructure ->
                 probe.structure = autofillStructure
+                // A request with no items still tells the keyboard which
+                // app or website is open.
+                recordFillContext(request, autofillStructure, receivedAtElapsedMs)
                 if (autofillStructure.items.isEmpty()) {
                     throw AbortAutofillException("Nothing to autofill.")
                 }
@@ -258,7 +145,7 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
             .effectMap { autofillStructure ->
                 // Check if any of the target URIs match any of the
                 // blocked ones that work while the vault is locked.
-                val urlBlocks = matchingUrlBlocks(
+                val urlBlocks = autofillUrlBlockCheck.matching(
                     autofillTarget = autofillStructure.toAutofillTarget(),
                     vault = null,
                 )
@@ -326,6 +213,36 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
         }
     }
 
+    /**
+     * Tells the fill keyboard which app, website and fields the request
+     * is for. Keyguard's own fields are left out.
+     */
+    private fun recordFillContext(
+        request: FillRequest,
+        autofillStructure: AutofillStructure2,
+        receivedAtElapsedMs: Long,
+    ) {
+        if (autofillStructure.applicationId == packageName) {
+            return
+        }
+        val focusedId =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                request.fillContexts.lastOrNull()?.focusedId
+            } else {
+                null
+            }
+        val context = AutofillFillContext(
+            applicationId = autofillStructure.applicationId,
+            webDomain = autofillStructure.webDomain,
+            webScheme = autofillStructure.webScheme,
+            webView = autofillStructure.webView,
+            focusedId = focusedId,
+            fieldIds = autofillStructure.items.mapTo(mutableSetOf()) { it.id },
+            receivedAtElapsedMs = receivedAtElapsedMs,
+        )
+        fillContextStore.record(context)
+    }
+
     private fun getAutofillStructureIo(
         request: FillRequest,
     ) = ioEffect {
@@ -375,35 +292,6 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
     }
 
     /**
-     * The enabled blocked URIs that match the [autofillTarget]: the exposed
-     * ones, and with the [vault] unlocked, the vault's own ones too.
-     */
-    private suspend fun matchingUrlBlocks(
-        autofillTarget: AutofillTarget,
-        vault: VaultUrlBlocks?,
-    ): List<DGlobalUrlBlock> {
-        val autofillTargetUris = autofillTarget
-            .links
-            .mapNotNull { link ->
-                when (link) {
-                    is LinkInfoPlatform.Android -> link.uri
-                    is LinkInfoPlatform.Web -> link.url
-                        .toString()
-                    else -> null
-                }
-            }
-        // While the vault is locked, we can not get the equivalent domains
-        // list. Later it will be nice to have it as a part of 'exposed' database
-        // by for now we just ignore it.
-        return blockedUrlCheck.matchingWithVault(
-            urls = autofillTargetUris,
-            exposed = prefBlockedUrisFlow.first(),
-            vault = vault,
-            defaultMatchDetection = prefDefaultMatchDetectionFlow.first(),
-        )
-    }
-
-    /**
      * @param saveBlocked An exposed blocked URI stops saving the login of the
      * form; with the vault open, the vault's own rules count as well.
      */
@@ -417,18 +305,19 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
         .effectMap(Dispatchers.Default) { state ->
             val autofillTarget = autofillStructure.toAutofillTarget()
             when (state) {
-                is Vault.Open -> {
+                is AutofillVault.Open -> {
                     // Get the suggested items only
-                    val suggestedItems = state.getSuggestions(autofillTarget)
+                    val suggestedItems = state.suggestions(autofillTarget)
                     probe.vault = "open"
                     probe.suggestions = suggestedItems.size
                     // The rules that are not exposed, and the equivalent
                     // domains, count once the vault is open.
-                    val anySaveBlocked = saveBlocked || matchingUrlBlocks(autofillTarget, state.urlBlocks)
+                    val anySaveBlocked = saveBlocked || autofillUrlBlockCheck
+                        .matching(autofillTarget, state.urlBlocks)
                         .any { it.blocksSave }
                     suggestedItems.right() to anySaveBlocked
                 }
-                is Vault.Locked -> {
+                is AutofillVault.Locked -> {
                     probe.vault = "locked"
                     Unit.left() to saveBlocked
                 }
@@ -614,29 +503,6 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
                 prefInlineSuggestionsFlow.toIO()
                     .attempt().bind().isRight { it }
-
-    private fun AutofillStructure2.toAutofillTarget(
-    ) = AutofillTarget(
-        links = listOfNotNull(
-            // application id
-            applicationId?.let {
-                LinkInfoPlatform.Android(
-                    packageName = it,
-                )
-            },
-            // website
-            webDomain?.let {
-                val schema = webScheme ?: "https"
-                val url = Url("$schema://$it")
-                LinkInfoPlatform.Web(
-                    url = url,
-                    frontPageUrl = url,
-                )
-            },
-        ),
-        hints = items.map { it.hint },
-        maxCount = SUGGESTIONS_MAX_COUNT,
-    )
 
     private enum class AuthenticationType {
         UNLOCK,
@@ -976,7 +842,7 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
             throw AbortAutofillException("Can only save login data.")
         }
         // The user might have blocked saving since the form was filled.
-        val saveBlocked = matchingUrlBlocks(
+        val saveBlocked = autofillUrlBlockCheck.matching(
             autofillTarget = autofillStructure.toAutofillTarget(),
             vault = getVaultSession.vaultUrlBlocksOrNull(),
         ).any { it.blocksSave }

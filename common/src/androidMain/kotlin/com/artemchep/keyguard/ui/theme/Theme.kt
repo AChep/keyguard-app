@@ -3,8 +3,8 @@
 package com.artemchep.keyguard.ui.theme
 
 import android.os.Build
+import android.view.Window
 import androidx.activity.compose.LocalActivity
-import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -13,6 +13,8 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowCompat
 
@@ -36,14 +38,23 @@ actual fun appDynamicLightColorScheme(): ColorScheme =
         lightColorScheme()
     }
 
+/**
+ * The window whose system bar icons follow the theme. Set it where Compose
+ * is hosted by something other than an activity, for example by a keyboard;
+ * otherwise the activity's window is used.
+ */
+val LocalSystemUiWindow: ProvidableCompositionLocal<Window?> = staticCompositionLocalOf { null }
+
 @Composable
 actual fun SystemUiThemeEffect() {
-    val activity = LocalActivity.current as AppCompatActivity
+    val window = LocalSystemUiWindow.current
+        ?: LocalActivity.current?.window
+        ?: return
     val isDarkTheme = MaterialTheme.colorScheme.isDark
-    DisposableEffect(activity, isDarkTheme) {
+    DisposableEffect(window, isDarkTheme) {
         val controller = WindowCompat.getInsetsController(
-            activity.window,
-            activity.window.decorView,
+            window,
+            window.decorView,
         )
         controller.isAppearanceLightStatusBars = !isDarkTheme
         controller.isAppearanceLightNavigationBars = !isDarkTheme

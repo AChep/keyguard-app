@@ -10,25 +10,8 @@ import android.view.View
 import android.view.autofill.AutofillId
 import android.view.autofill.AutofillManager
 import android.widget.RemoteViews
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import com.artemchep.keyguard.AppMode
 import com.artemchep.keyguard.LocalAppMode
@@ -42,18 +25,13 @@ import com.artemchep.keyguard.common.model.MasterSession
 import com.artemchep.keyguard.common.usecase.GetTotpCode
 import com.artemchep.keyguard.common.usecase.GetVaultSession
 import com.artemchep.keyguard.di.KeyguardKoinOwner
-import com.artemchep.keyguard.pick
 import com.artemchep.keyguard.platform.recordLog
-import com.artemchep.keyguard.res.*
-import com.artemchep.keyguard.res.Res
-import com.artemchep.keyguard.ui.theme.Dimens
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.parcelize.Parcelize
-import org.jetbrains.compose.resources.stringResource
 
 class AutofillActivity : BaseActivity(), KeyguardKoinOwner {
     companion object {
@@ -73,6 +51,11 @@ class AutofillActivity : BaseActivity(), KeyguardKoinOwner {
         val applicationId: String? = null,
         val webDomain: String? = null,
         val webScheme: String? = null,
+        /**
+         * The hints to match the items with when there is
+         * no [autofillStructure2] to take them from.
+         */
+        val hints: List<AutofillHint> = emptyList(),
     ) : Parcelable
 
     private val getTotpCode: GetTotpCode by lazy {
@@ -188,8 +171,7 @@ class AutofillActivity : BaseActivity(), KeyguardKoinOwner {
             val userVerified = kotlin.run {
                 val session = getVaultSession().first() as? MasterSession.Key
                     ?: return@run false
-                session.createdAt > startedAt &&
-                        session.origin is MasterSession.Key.Authenticated
+                isUserVerifiedBySession(session, startedAt)
             }
             val dataset = tryBuildDataset(
                 context = this@AutofillActivity,
@@ -256,45 +238,7 @@ class AutofillActivity : BaseActivity(), KeyguardKoinOwner {
         ) {
             AutofillScaffold(
                 topBar = {
-                    Column {
-                        Row(
-                            modifier = Modifier
-                                .padding(
-                                    vertical = 8.dp,
-                                    horizontal = Dimens.horizontalPadding,
-                                ),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .weight(1f),
-                            ) {
-                                val args = AppMode.pick.getOrNull(LocalAppMode.current)?.args
-                                AppInfo(
-                                    packageName = args?.applicationId,
-                                    webDomain = args?.webDomain,
-                                    webScheme = args?.webScheme,
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(16.dp))
-                            val context by rememberUpdatedState(newValue = LocalContext.current)
-                            TextButton(
-                                onClick = {
-                                    context.closestActivityOrNull?.finish()
-                                },
-                            ) {
-                                Icon(Icons.Outlined.Close, null)
-                                Spacer(
-                                    modifier = Modifier
-                                        .width(Dimens.buttonIconPadding),
-                                )
-                                Text(
-                                    text = stringResource(Res.string.cancel),
-                                    textAlign = TextAlign.Center,
-                                )
-                            }
-                        }
-                    }
+                    AutofillPickTopBar()
                 },
             )
         }

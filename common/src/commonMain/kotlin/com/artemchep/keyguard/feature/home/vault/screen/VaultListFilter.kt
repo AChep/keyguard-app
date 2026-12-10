@@ -832,6 +832,16 @@ suspend fun <
         icon = type.iconImageVector(),
     )
 
+    suspend fun createMiscFilterAction(
+        filter: DFilter.PrimitiveSimple,
+    ) = createListFilterAction(
+        sectionId = FilterSection.MISC.id,
+        filter = setOf(filter),
+        filterSectionId = "${FilterSection.MISC.id}.${filter.key}",
+        title = translate(filter.content.title),
+        icon = filter.content.icon?.imageVector(),
+    )
+
     fun createFolderFilterAction(
         folderIds: Set<String?>,
         title: String,
@@ -1233,33 +1243,10 @@ suspend fun <
         .filterSection(params.section.organization)
 
     val filterMiscAll = listOf(
-        createListFilterAction(
-            sectionId = FilterSection.MISC.id,
-            filter = setOf(
-                DFilter.ByOtp,
-            ),
-            filterSectionId = "${FilterSection.MISC.id}.otp",
-            title = translate(DFilter.ByOtp.content.title),
-            icon = DFilter.ByOtp.content.icon?.imageVector(),
-        ),
-        createListFilterAction(
-            sectionId = FilterSection.MISC.id,
-            filter = setOf(
-                DFilter.ByAttachments,
-            ),
-            filterSectionId = "${FilterSection.MISC.id}.attachments",
-            title = translate(DFilter.ByAttachments.content.title),
-            icon = DFilter.ByAttachments.content.icon?.imageVector(),
-        ),
-        createListFilterAction(
-            sectionId = FilterSection.MISC.id,
-            filter = setOf(
-                DFilter.ByPasskeys,
-            ),
-            filterSectionId = "${FilterSection.MISC.id}.passkeys",
-            title = translate(DFilter.ByPasskeys.content.title),
-            icon = DFilter.ByPasskeys.content.icon?.imageVector(),
-        ),
+        createMiscFilterAction(DFilter.ByFavorite),
+        createMiscFilterAction(DFilter.ByOtp),
+        createMiscFilterAction(DFilter.ByAttachments),
+        createMiscFilterAction(DFilter.ByPasskeys),
         createListFilterAction(
             sectionId = FilterSection.MISC.id,
             filter = setOf(

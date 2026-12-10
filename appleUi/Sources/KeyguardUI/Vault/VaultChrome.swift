@@ -563,6 +563,7 @@ private extension VaultFilterChip {
         }
         let filterSectionId = id.split(separator: "|").dropFirst().first.map(String.init)
         switch filterSectionId {
+        case "misc.favorite": return "star"
         case "misc.otp": return "timer"
         case "misc.attachments": return "paperclip"
         case "misc.passkeys": return "person.badge.key"

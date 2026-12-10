@@ -50,4 +50,4 @@ Each custom filter is a shortcut that can be added to the home screen:
 | **Tag** | Items with a tag. **No tag** matches untagged items. |
 | **Folder** | Items in a folder. **No folder** matches items outside any folder. |
 | **Collection** | Items in a collection. **No collection** matches items outside any collection. |
-| **Miscellaneous** | **One-time password**, **Attachments**, **Passkeys**, **Auth re-prompt**, **Pending** for unsynced changes, **Failed** for failed syncs, and **Ignored alerts** |
+| **Miscellaneous** | **Favorites**, **One-time password**, **Attachments**, **Passkeys**, **Auth re-prompt**, **Pending** for unsynced changes, **Failed** for failed syncs, and **Ignored alerts** |

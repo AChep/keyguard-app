@@ -32,6 +32,7 @@ import com.artemchep.keyguard.common.usecase.AddUrlOverride
 import com.artemchep.keyguard.common.usecase.ArchiveCipherById
 import com.artemchep.keyguard.common.usecase.ChangeCipherNameById
 import com.artemchep.keyguard.common.usecase.ChangeCipherPasswordById
+import com.artemchep.keyguard.common.usecase.ChangeCipherTotpById
 import com.artemchep.keyguard.common.usecase.ChangeCipherTagsById
 import com.artemchep.keyguard.common.usecase.ChangeGpgKeyExpirationById
 import com.artemchep.keyguard.common.usecase.CheckHibpApiToken
@@ -166,6 +167,7 @@ import com.artemchep.keyguard.provider.bitwarden.usecase.AddUriCipherImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.ArchiveCipherByIdImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.ChangeCipherNameByIdImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.ChangeCipherPasswordByIdImpl
+import com.artemchep.keyguard.provider.bitwarden.usecase.ChangeCipherTotpByIdImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.ChangeCipherTagsByIdImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.ChangeGpgKeyExpirationByIdImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.CipherDuplicatesCheckImpl
@@ -704,6 +706,8 @@ internal class VaultOperationsModule {
             scoped<MergeFolderByIdImpl>() bind MergeFolderById::class
 
             scoped<ChangeCipherPasswordByIdImpl>() bind ChangeCipherPasswordById::class
+
+            scoped<ChangeCipherTotpByIdImpl>() bind ChangeCipherTotpById::class
 
             scoped<ChangeCipherNameByIdImpl>() bind ChangeCipherNameById::class
 

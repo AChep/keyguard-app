@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.AppShortcut
+import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -51,19 +52,12 @@ internal fun LazyListScope.importStartContent(
             style = MaterialTheme.typography.bodyLarge,
         )
     }
-    stage.onCredentialExchange?.let { onCredentialExchange ->
-        item("start.device.section") {
-            Section(
-                text = stringResource(Res.string.import_source_device_section),
-                expressive = true,
-            )
-        }
-        item("start.device.credential_exchange") {
-            ImportCredentialExchangeItem(
-                onClick = onCredentialExchange,
-            )
-        }
-    }
+    importDeviceContent(
+        onCredentialExchange = stage.onCredentialExchange,
+    )
+    importAuthenticatorContent(
+        onGoogleAuthenticator = stage.onGoogleAuthenticator,
+    )
     if (stage.formats.isNotEmpty()) {
         item("start.file.section") {
             Section(
@@ -97,6 +91,41 @@ internal fun LazyListScope.importStartContent(
                 )
             }
         }
+    }
+}
+
+private fun LazyListScope.importDeviceContent(
+    onCredentialExchange: ((LeContext) -> Unit)?,
+) {
+    if (onCredentialExchange == null) {
+        return
+    }
+    item("start.device.section") {
+        Section(
+            text = stringResource(Res.string.import_source_device_section),
+            expressive = true,
+        )
+    }
+    item("start.device.credential_exchange") {
+        ImportCredentialExchangeItem(
+            onClick = onCredentialExchange,
+        )
+    }
+}
+
+private fun LazyListScope.importAuthenticatorContent(
+    onGoogleAuthenticator: () -> Unit,
+) {
+    item("start.authenticator.section") {
+        Section(
+            text = stringResource(Res.string.import_source_authenticator_section),
+            expressive = true,
+        )
+    }
+    item("start.authenticator.google") {
+        ImportGoogleAuthenticatorItem(
+            onClick = onGoogleAuthenticator,
+        )
     }
 }
 
@@ -154,6 +183,31 @@ private fun ImportCredentialExchangeItem(
         onClick = {
             updatedOnClick(context)
         },
+    )
+}
+
+@Composable
+private fun ImportGoogleAuthenticatorItem(
+    onClick: () -> Unit,
+) {
+    FlatItemSimpleExpressive(
+        leading = {
+            Icon(Icons.Outlined.QrCodeScanner, null)
+        },
+        title = {
+            Text(
+                text = stringResource(Res.string.import_source_google_authenticator_title),
+            )
+        },
+        text = {
+            Text(
+                text = stringResource(Res.string.import_source_google_authenticator_text),
+            )
+        },
+        trailing = {
+            ChevronIcon()
+        },
+        onClick = onClick,
     )
 }
 

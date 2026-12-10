@@ -193,9 +193,23 @@ private fun CredentialKindBadge(
     kind: TransferItem.Kind,
 ) {
     val visuals = kind.visuals()
-    val icon = visuals.icon
-    val label = stringResource(visuals.label)
+    TransferBadge(
+        icon = visuals.icon,
+        label = stringResource(visuals.label),
+    )
+}
+
+/**
+ * A small label inside a row of a transfer screen: an icon and a short text.
+ */
+@Composable
+fun TransferBadge(
+    icon: ImageVector,
+    label: String,
+    modifier: Modifier = Modifier,
+) {
     Surface(
+        modifier = modifier,
         shape = RoundedCornerShape(BADGE_CORNER_RADIUS_DP.dp),
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,

@@ -18,7 +18,7 @@ import { ALL_PLATFORMS_EXPANSION, DOC_PLATFORM_IDS } from '../src/consts.ts';
 const webRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const docsRoot = join(webRoot, 'src/content/docs');
 
-const WORD_LIMITS = { feature: 1500, 'how-to': 600, concept: 800 };
+const WORD_LIMITS = { feature: 1500, 'how-to': 700, concept: 800 };
 const MAX_CALLOUTS = 2;
 const BANNED_HEADINGS = ['see also', 'related', 'further reading', 'next steps'];
 

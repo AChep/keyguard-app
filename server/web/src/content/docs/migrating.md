@@ -5,7 +5,7 @@ section: backup
 type: how-to
 order: 10
 platforms: all
-related: [bitwarden/self-hosted, keepass, credential-exchange, export]
+related: [bitwarden/self-hosted, keepass, credential-exchange, totp, export]
 ---
 
 To move your items into Keyguard, import your old password manager's export
@@ -98,6 +98,11 @@ files, and passkeys whose key isn't P-256 or is held by a TPM. See
 If your old password manager is on the same Android device and supports
 Credential Exchange, follow
 [Importing from another app](/docs/credential-exchange/#importing-from-another-app).
+
+## Import from Google Authenticator
+
+To move one-time passwords out of Google Authenticator, follow
+[From Google Authenticator](/docs/totp/#from-google-authenticator).
 
 ## Import other formats through Bitwarden
 

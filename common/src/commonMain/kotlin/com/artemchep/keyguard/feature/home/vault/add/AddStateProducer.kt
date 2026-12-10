@@ -520,6 +520,7 @@ suspend fun RememberStateFlowScope.addCipherStateProducer(
         getTotpCode = getTotpCode,
         getGravatarUrl = getGravatarUrl,
         otpMigrationService = otpMigrationService,
+        confirmationRouteFactory = confirmationRouteFactory,
     )
     val cardHolder = produceCardState(
         args = args,
@@ -2807,6 +2808,7 @@ private suspend fun RememberStateFlowScope.produceLoginState(
     getTotpCode: GetTotpCode,
     getGravatarUrl: GetGravatarUrl,
     otpMigrationService: OtpMigrationService,
+    confirmationRouteFactory: ConfirmationRouteFactory,
 ): TmpLogin {
     val prefix = "login"
 
@@ -2978,11 +2980,12 @@ private suspend fun RememberStateFlowScope.produceLoginState(
                 value = value,
                 copyText = copyText,
                 onScanned = { uri ->
-                    val convertedUri = otpMigrationService.handler(uri)
-                        ?.convert(uri)
-                        ?.getOrNull()
-                        ?: uri
-                    handle.setText(convertedUri)
+                    onTotpScanned(
+                        uri = uri,
+                        otpMigrationService = otpMigrationService,
+                        confirmationRouteFactory = confirmationRouteFactory,
+                        onPicked = handle::setText,
+                    )
                 },
                 totpToken = totp,
             )

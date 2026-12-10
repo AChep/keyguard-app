@@ -574,4 +574,52 @@
         <item quantity="many"><xliff:g id="number" example="2">%1$d</xliff:g> folders failed to sync</item>
         <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> folders failed to sync</item>
     </plurals>
+    <plurals name="otp_migration_batch_progress">
+        <item quantity="zero"><xliff:g id="scanned" example="0">%1$d</xliff:g> of <xliff:g id="total" example="0">%2$d</xliff:g> QR codes scanned</item>
+        <item quantity="one"><xliff:g id="scanned" example="1">%1$d</xliff:g> of <xliff:g id="total" example="1">%2$d</xliff:g> QR code scanned</item>
+        <item quantity="two"><xliff:g id="scanned" example="1">%1$d</xliff:g> of <xliff:g id="total" example="2">%2$d</xliff:g> QR codes scanned</item>
+        <item quantity="few"><xliff:g id="scanned">%1$d</xliff:g> of <xliff:g id="total">%2$d</xliff:g> QR codes scanned</item>
+        <item quantity="many"><xliff:g id="scanned">%1$d</xliff:g> of <xliff:g id="total">%2$d</xliff:g> QR codes scanned</item>
+        <item quantity="other"><xliff:g id="scanned">%1$d</xliff:g> of <xliff:g id="total">%2$d</xliff:g> QR codes scanned</item>
+    </plurals>
+    <plurals name="otp_migration_unsupported">
+        <item quantity="zero">Skipped <xliff:g id="number" example="0">%1$d</xliff:g> accounts: Keyguard can't generate their codes.</item>
+        <item quantity="one">Skipped <xliff:g id="number" example="1">%1$d</xliff:g> account: Keyguard can't generate its codes.</item>
+        <item quantity="two">Skipped <xliff:g id="number" example="2">%1$d</xliff:g> accounts: Keyguard can't generate their codes.</item>
+        <item quantity="few">Skipped <xliff:g id="number">%1$d</xliff:g> accounts: Keyguard can't generate their codes.</item>
+        <item quantity="many">Skipped <xliff:g id="number">%1$d</xliff:g> accounts: Keyguard can't generate their codes.</item>
+        <item quantity="other">Skipped <xliff:g id="number">%1$d</xliff:g> accounts: Keyguard can't generate their codes.</item>
+    </plurals>
+    <plurals name="otp_migration_summary_create">
+        <item quantity="zero">Create <xliff:g id="number" example="0">%1$d</xliff:g> new items.</item>
+        <item quantity="one">Create <xliff:g id="number" example="1">%1$d</xliff:g> new item.</item>
+        <item quantity="two">Create <xliff:g id="number" example="2">%1$d</xliff:g> new items.</item>
+        <item quantity="few">Create <xliff:g id="number">%1$d</xliff:g> new items.</item>
+        <item quantity="many">Create <xliff:g id="number">%1$d</xliff:g> new items.</item>
+        <item quantity="other">Create <xliff:g id="number">%1$d</xliff:g> new items.</item>
+    </plurals>
+    <plurals name="otp_migration_summary_update">
+        <item quantity="zero">Add one-time passwords to <xliff:g id="number" example="0">%1$d</xliff:g> existing items.</item>
+        <item quantity="one">Add a one-time password to <xliff:g id="number" example="1">%1$d</xliff:g> existing item.</item>
+        <item quantity="two">Add one-time passwords to <xliff:g id="number" example="2">%1$d</xliff:g> existing items.</item>
+        <item quantity="few">Add one-time passwords to <xliff:g id="number">%1$d</xliff:g> existing items.</item>
+        <item quantity="many">Add one-time passwords to <xliff:g id="number">%1$d</xliff:g> existing items.</item>
+        <item quantity="other">Add one-time passwords to <xliff:g id="number">%1$d</xliff:g> existing items.</item>
+    </plurals>
+    <plurals name="otp_migration_summary_replace">
+        <item quantity="zero">Replace <xliff:g id="number" example="0">%1$d</xliff:g> existing one-time passwords.</item>
+        <item quantity="one">Replace <xliff:g id="number" example="1">%1$d</xliff:g> existing one-time password.</item>
+        <item quantity="two">Replace <xliff:g id="number" example="2">%1$d</xliff:g> existing one-time passwords.</item>
+        <item quantity="few">Replace <xliff:g id="number">%1$d</xliff:g> existing one-time passwords.</item>
+        <item quantity="many">Replace <xliff:g id="number">%1$d</xliff:g> existing one-time passwords.</item>
+        <item quantity="other">Replace <xliff:g id="number">%1$d</xliff:g> existing one-time passwords.</item>
+    </plurals>
+    <plurals name="otp_migration_success_text">
+        <item quantity="zero"><xliff:g id="number" example="0">%1$d</xliff:g> one-time passwords have been imported.</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> one-time password has been imported.</item>
+        <item quantity="two"><xliff:g id="number" example="2">%1$d</xliff:g> one-time passwords have been imported.</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> one-time passwords have been imported.</item>
+        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> one-time passwords have been imported.</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> one-time passwords have been imported.</item>
+    </plurals>
 </resources>

@@ -29,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.lazy.LazyListScope
@@ -248,11 +249,31 @@ internal fun ColumnScope.ImportErrorContent(
 }
 
 @Composable
-private fun ColumnScope.ImportCountRow(
+private fun ImportCountRow(
     line: ImportCountLine,
 ) {
+    ImportNoteRow(
+        icon = line.kind.icon(),
+        text = pluralStringResource(line.res, line.count, line.count),
+        iconTint = LocalContentColor.current
+            .combineAlpha(alpha = MediumEmphasisAlpha),
+    )
+}
+
+/**
+ * An icon and a line of text: a count line of the review,
+ * or a note of a screen that follows its style.
+ */
+@Composable
+internal fun ImportNoteRow(
+    icon: ImageVector,
+    text: String,
+    iconTint: Color,
+    modifier: Modifier = Modifier,
+    textColor: Color = Color.Unspecified,
+) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(
                 horizontal = Dimens.textHorizontalPadding,
@@ -262,14 +283,16 @@ private fun ColumnScope.ImportCountRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = line.kind.icon(),
+            imageVector = icon,
             contentDescription = null,
-            tint = LocalContentColor.current
-                .combineAlpha(alpha = MediumEmphasisAlpha),
+            tint = iconTint,
         )
         Text(
-            text = pluralStringResource(line.res, line.count, line.count),
+            modifier = Modifier
+                .weight(1f),
+            text = text,
             style = MaterialTheme.typography.bodyMedium,
+            color = textColor,
         )
     }
 }

@@ -45,6 +45,10 @@ data class ImportState(
              * on a platform without a credential-transfer broker.
              */
             val onCredentialExchange: ((LeContext) -> Unit)?,
+            /**
+             * Opens the import of Google Authenticator export QR codes.
+             */
+            val onGoogleAuthenticator: () -> Unit,
             val formats: List<Format>,
             /**
              * The kinds of location a Keyguard backup can be read from.

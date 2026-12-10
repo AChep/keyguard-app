@@ -2062,6 +2062,26 @@
     <string name="import_backup_error_unreachable">The location couldn't be reached.</string>
     <string name="import_backup_error_unreadable">The backup couldn't be read. It may be damaged, or made by a newer version of Keyguard.</string>
     <string name="import_backup_error_empty">The backup has no snapshots.</string>
+    <string name="import_source_authenticator_section">Authenticator app</string>
+    <string name="import_source_google_authenticator_title" translatable="false">Google Authenticator</string>
+    <string name="import_source_google_authenticator_text">Scan the QR codes of an export.</string>
+    <string name="otp_migration_header_text">In <xliff:g id="app" example="Google Authenticator">%1$s</xliff:g>, export your accounts and scan every QR code it shows. Nothing is saved until you import.</string>
+    <string name="otp_migration_accounts_section">Accounts</string>
+    <string name="otp_migration_paste_link">Paste a link</string>
+    <string name="otp_migration_paste_link_hint" translatable="false">otpauth-migration://…</string>
+    <string name="otp_migration_empty_label">No accounts yet</string>
+    <string name="otp_migration_pick_account_title">Choose an account</string>
+    <!-- Menu option and chip on an imported account: the account becomes a new item -->
+    <string name="otp_migration_target_new">New item</string>
+    <string name="otp_migration_target_existing_action">Existing item…</string>
+    <string name="otp_migration_target_existing">Add to <xliff:g id="item" example="GitHub">%1$s</xliff:g></string>
+    <string name="otp_migration_target_replaces">Replaces the item's one-time password</string>
+    <string name="otp_migration_in_vault">Already in <xliff:g id="item" example="GitHub">%1$s</xliff:g></string>
+    <string name="otp_migration_picker_title">Choose an item</string>
+    <string name="otp_migration_error_not_export">This QR code isn't a <xliff:g id="app" example="Google Authenticator">%1$s</xliff:g> export.</string>
+    <string name="otp_migration_already_added">The accounts of this QR code are already in the list.</string>
+    <string name="otp_migration_confirm_title">Import one-time passwords?</string>
+    <string name="otp_migration_error_update_partial">Some one-time passwords weren't added: their items changed or failed to save. They stay in the list.</string>
 
     <string name="contactus_header_title">Contact us</string>
     <string name="contactus_message_label">Your message</string>

@@ -34,6 +34,7 @@ import com.artemchep.keyguard.feature.auth.common.toModel
 import com.artemchep.keyguard.feature.transfer.toggleNote
 import com.artemchep.keyguard.common.util.flow.EventFlow
 import com.artemchep.keyguard.feature.filepicker.FilePickerIntent
+import com.artemchep.keyguard.feature.imports.otp.OtpMigrationImportRoute
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.navigatePopSelf
@@ -354,6 +355,14 @@ suspend fun RememberStateFlowScope.importScreenStateProducer(
     }
 
     val actions = ImportStageActions(
+        onGoogleAuthenticator = {
+            val route = OtpMigrationImportRoute(
+                args = OtpMigrationImportRoute.Args(
+                    accountId = args.accountId,
+                ),
+            )
+            navigate(NavigationIntent.NavigateToRoute(route))
+        },
         onImport = ::launchTransfer,
         onLearnMore = {
             navigate(
@@ -493,6 +502,8 @@ internal class ImportStageActions(
     /** Opens or closes a skipped-items note, keyed by reason name. */
     val onToggleNote: (String) -> Unit,
     val onClose: () -> Unit,
+    /** Opens the import of Google Authenticator export QR codes. */
+    val onGoogleAuthenticator: () -> Unit,
 )
 
 /**
@@ -580,6 +591,7 @@ private fun startStage(
     backupLocations: List<BackupStoreConfig>,
 ) = ImportState.Stage.Start(
     onCredentialExchange = actions.onImport.takeIf { credentialExchange },
+    onGoogleAuthenticator = actions.onGoogleAuthenticator,
     formats = formats.map { format ->
         format.toUiFormat(
             onClick = {
@@ -631,7 +643,7 @@ internal fun backupLocationTemplates(
     BackupStoreConfig.GoogleDrive().takeIf { isGoogleDriveAvailable },
 )
 
-private fun Throwable.commitErrorRes(): StringResource = when (this) {
+internal fun Throwable.commitErrorRes(): StringResource = when (this) {
     is PremiumException -> Res.string.import_error_premium
     is ImportTooLargeException -> Res.string.import_error_attachment_too_large
     else -> Res.string.import_error_save

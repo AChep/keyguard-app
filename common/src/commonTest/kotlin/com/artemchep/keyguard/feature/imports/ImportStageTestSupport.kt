@@ -34,6 +34,7 @@ internal fun importStageActions(
     onItemSelectionChange = onItemSelectionChange,
     onToggleNote = {},
     onClose = {},
+    onGoogleAuthenticator = {},
 )
 
 /**

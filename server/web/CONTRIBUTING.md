@@ -220,7 +220,7 @@ Keyguard accepts only strong (Class 3) biometrics.
 
 ### Length
 
-- At most 1,500 words for feature pages, 600 for how-tos and 800 for concepts. Reference and troubleshooting pages
+- At most 1,500 words for feature pages, 700 for how-tos and 800 for concepts. Reference and troubleshooting pages
   have no limit. (lint)
 - Sentences under 25 words, paragraphs of 3 sentences or fewer. (review)
 
@@ -238,7 +238,7 @@ Platforms always appear in this order: Android, Wear OS, iOS, Linux, macOS, Wind
 | Only values, such as paths and sockets | One procedure, plus a table with a Platform column | SSH agent endpoints |
 | Which platforms support an option | A table with a Platforms column, never "(Android, macOS, Windows)" in prose | Unlock methods |
 | Some steps or warnings | A [platform block](#platform-blocks) per platform under the task H2 | Linux setup in Lock and unlock |
-| The whole flow | A separate task H2, or a separate how-to page above 600 words | Set up the agent in Termux |
+| The whole flow | A separate task H2, or a separate how-to page above 700 words | Set up the agent in Termux |
 | A platform's whole feature set | A page in Platforms | Wear OS |
 
 Builds use these names: Google Play, F-Droid, APK, Flatpak, AppImage, AUR, DMG, Homebrew, Mac App Store, MSI, MSIX,

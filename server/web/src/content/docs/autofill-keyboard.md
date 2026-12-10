@@ -19,9 +19,9 @@ values from your vault into the field and never uses the clipboard.
 ## Turn on the keyboard
 
 1. In Keyguard, open **Settings > Autofill**.
-2. Select **Keyguard keyboard**. Android opens its list of keyboards.
+2. Turn on **Keyguard keyboard**. Android opens its list of keyboards.
 3. Turn on **Keyguard**. Android warns that a keyboard can read what you type.
-4. Confirm the warning. Back in Keyguard, **Keyguard keyboard** reads **On**.
+4. Confirm the warning. Back in Keyguard, the **Keyguard keyboard** switch is on.
 
 ## Fill a login
 

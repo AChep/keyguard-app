@@ -2557,12 +2557,8 @@
     <string name="pref_item_autofill_default_match_detection_title">Default match detection</string>
     <string name="pref_item_autofill_inline_suggestions_title">Inline suggestions</string>
     <string name="pref_item_autofill_inline_suggestions_text">Embeds autofill suggestions directly into compatible keyboards</string>
-    <!-- Keyguard keyboard, Android: the name of Keyguard's fill keyboard, a panel without letters that fills logins into the focused field. Titles the settings group and its status row -->
+    <!-- Keyguard keyboard, Android: the name of Keyguard's fill keyboard, a panel without letters that fills logins into the focused field. Titles its settings switch -->
     <string name="pref_item_autofill_keyboard_title">Keyguard keyboard</string>
-    <!-- Keyguard keyboard: the status of the settings row when the keyboard is turned on in the system keyboard list -->
-    <string name="pref_item_autofill_keyboard_on_text">On</string>
-    <!-- Keyguard keyboard: the status of the settings row when the keyboard is turned off. Tapping the row opens the system keyboard list -->
-    <string name="pref_item_autofill_keyboard_off_text">Off. Turn it on in the system keyboard list</string>
     <string name="pref_item_autofill_keyboard_move_to_next_field_title">Move to the next field after filling</string>
     <!-- Keyguard keyboard: "Next" is the action key of the field, as on a regular keyboard -->
     <string name="pref_item_autofill_keyboard_move_to_next_field_text">After filling a field with a Next action, moves to the next field</string>

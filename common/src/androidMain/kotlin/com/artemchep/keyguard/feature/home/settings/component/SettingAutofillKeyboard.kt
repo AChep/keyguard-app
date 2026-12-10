@@ -11,14 +11,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.getSystemService
 import com.artemchep.keyguard.android.util.appResumeEvents
 import com.artemchep.keyguard.android.util.launchInputMethodSettingsOrThrow
-import com.artemchep.keyguard.feature.home.settings.KgAction
+import com.artemchep.keyguard.feature.home.settings.KgSwitch
 import com.artemchep.keyguard.feature.home.settings.LocalSettingPaneComponents
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.LeContext
 import com.artemchep.keyguard.platform.hasAutofillKeyboard
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
-import com.artemchep.keyguard.ui.icons.ChevronIcon
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -101,20 +100,13 @@ private fun SettingAutofillKeyboard(
     enabled: Boolean,
 ) {
     val context by rememberUpdatedState(LocalContext.current)
-    LocalSettingPaneComponents.current.KgAction(
+    // The app can not turn the keyboard on or off itself,
+    // so the switch opens the system keyboard list.
+    LocalSettingPaneComponents.current.KgSwitch(
         icon = Icons.Outlined.Keyboard,
         title = stringResource(Res.string.pref_item_autofill_keyboard_title),
-        text = stringResource(
-            if (enabled) {
-                Res.string.pref_item_autofill_keyboard_on_text
-            } else {
-                Res.string.pref_item_autofill_keyboard_off_text
-            },
-        ),
-        trailing = {
-            ChevronIcon()
-        },
-        onClick = {
+        checked = enabled,
+        onCheckedChange = {
             runCatching {
                 context.launchInputMethodSettingsOrThrow()
             }

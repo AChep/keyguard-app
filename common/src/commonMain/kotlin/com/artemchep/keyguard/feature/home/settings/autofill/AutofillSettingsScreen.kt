@@ -5,7 +5,6 @@ import androidx.compose.runtime.remember
 import com.artemchep.keyguard.feature.home.settings.Setting
 import com.artemchep.keyguard.feature.home.settings.SettingPaneContent
 import com.artemchep.keyguard.feature.home.settings.SettingPaneItem
-import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.Platform
 import com.artemchep.keyguard.res.Res
@@ -87,7 +86,6 @@ fun rememberSettingsAutofillItems(
 /** Keyguard's fill keyboard, an Android input method. */
 private fun autofillKeyboardGroup() = SettingPaneItem.Group(
     key = "autofill_keyboard",
-    title = TextHolder.Res(Res.string.pref_item_autofill_keyboard_title),
     list = persistentListOf(
         SettingPaneItem.Item(Setting.AUTOFILL_KEYBOARD),
         SettingPaneItem.Item(Setting.AUTOFILL_KEYBOARD_MOVE_TO_NEXT_FIELD),

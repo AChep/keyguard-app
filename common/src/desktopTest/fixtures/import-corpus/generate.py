@@ -36,6 +36,7 @@ PROVENANCE_HEADER = ["resource", "exporter", "exporter_version", "server", "gene
 EXPORT_DIRECTORIES = ["bitwarden", "keepassxc", "keyguard", "pass"]
 
 KEEPASSXC_DB_PASSWORD = "corpus-db-password"
+KEEPASSXC_ATTACHMENT = "Synthetic receipt of the import corpus.\n"
 
 BITWARDEN_MASTER_PASSWORD = "corpus-master-password"
 BITWARDEN_EXPORT_PASSWORD = "corpus-export-password"
@@ -86,9 +87,25 @@ def generate_keepassxc():
             stdin=f"{KEEPASSXC_DB_PASSWORD}\n",
             text=False,
         )
+        # The XML import drops attachments, so one is added afterwards. That
+        # stamps the entry with the current time, so it comes after the CSV.
+        attachment = Path(work) / "receipt.txt"
+        attachment.write_text(KEEPASSXC_ATTACHMENT)
+        run(
+            [
+                "keepassxc-cli", "attachment-import", "--quiet",
+                str(database), "Banking/Cards/Bank", "receipt.txt", str(attachment),
+            ],
+            stdin=f"{KEEPASSXC_DB_PASSWORD}\n",
+        )
+        kdbx = database.read_bytes()
     write_export("keepassxc/database.csv", csv)
+    write_export("keepassxc/database.kdbx", kdbx)
     version = run(["keepassxc-cli", "--version"]).strip()
-    write_provenance([["keepassxc/database.csv", "keepassxc-cli", version, "-", today()]])
+    write_provenance([
+        [resource, "keepassxc-cli", version, "-", today()]
+        for resource in ["keepassxc/database.csv", "keepassxc/database.kdbx"]
+    ])
 
 
 #

@@ -206,7 +206,7 @@ class CsvImportersTest {
     @Test
     fun `keepassxc export drops the root group from folder paths`() = runTest {
         val plan = parseImportPlan(
-            format = ImportFormatId.KeePassXc,
+            format = ImportFormatId.KeePass,
             text = """
                 "Group","Title","Username","Password","URL","Notes","TOTP","Icon","Last Modified","Created"
                 "Root","Top","u1","p1","https://top.test","","","0","2024-01-01T00:00:00Z","2024-01-01T00:00:00Z"
@@ -226,7 +226,7 @@ class CsvImportersTest {
     fun `keepassxc export preserves steam otp configuration`() = runTest {
         val raw = "otpauth://totp/Steam:alice?secret=JBSWY3DPEHPK3PXP&period=30&digits=5&issuer=Steam&encoder=steam"
         val plan = parseImportPlan(
-            format = ImportFormatId.KeePassXc,
+            format = ImportFormatId.KeePass,
             text = "Group,Title,Username,Password,URL,Notes,TOTP\n" +
                 "Root,Steam,alice,secret,https://store.steampowered.com,,$raw\n",
         )
@@ -241,7 +241,7 @@ class CsvImportersTest {
     fun `keepassxc export counts unusable steam otps and keeps their logins`() = runTest {
         val raw = "otpauth://totp/Account?encoder=steam&secret=JBSWY3DPEHPK3PXP"
         val plan = parseImportPlan(
-            format = ImportFormatId.KeePassXc,
+            format = ImportFormatId.KeePass,
             text = """
                 Group,Title,Username,Password,URL,Notes,TOTP
                 Root,Digits,alice,secret,https://example.com,,$raw&digits=6

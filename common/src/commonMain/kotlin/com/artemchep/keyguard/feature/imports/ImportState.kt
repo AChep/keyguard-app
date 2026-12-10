@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.feature.imports
 
 import androidx.compose.runtime.Immutable
+import com.artemchep.keyguard.feature.auth.keepass.KeePassLoginState
 import com.artemchep.keyguard.common.service.backup.BackupStoreKind
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.feature.transfer.TransferItem
@@ -87,6 +88,11 @@ data class ImportState(
         data class Password(
             val text: String,
             val password: TextFieldModel,
+            /**
+             * The key file, for a file that a key file unlocks along with,
+             * or instead of, the password; `null` for any other.
+             */
+            val keyFile: KeePassLoginState.FileItem? = null,
             val onConfirm: (() -> Unit)?,
             val onCancel: (() -> Unit)?,
         ) : Stage

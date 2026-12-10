@@ -15,7 +15,7 @@ class ImportPasswordPreservationTest {
                 ImportFormatId.Firefox to "url,username,password\nhttps://example.org,user,$cell",
                 ImportFormatId.Safari to "Title,URL,Username,Password\nExample,https://example.org,user,$cell",
                 ImportFormatId.Bitwarden to "type,name,login_username,login_password\nlogin,Example,user,$cell",
-                ImportFormatId.KeePassXc to
+                ImportFormatId.KeePass to
                     "Group,Title,Username,Password,URL\nRoot,Example,user,$cell,https://example.org",
                 ImportFormatId.OnePassword to
                     "Title,Url,Username,Password,OTPAuth,Archived\nExample,,user,$cell,,false",

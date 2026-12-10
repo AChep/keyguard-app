@@ -41,7 +41,7 @@ internal class BitwardenImporter(
         format = format,
     )
 
-    override fun parse(
+    override suspend fun parse(
         input: ImportInput,
         password: Password?,
         now: Instant,

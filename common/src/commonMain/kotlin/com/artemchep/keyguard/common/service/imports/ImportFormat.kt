@@ -12,7 +12,7 @@ enum class ImportFormatId {
     Bitwarden,
     Dashlane,
     Enpass,
-    KeePassXc,
+    KeePass,
     Keeper,
     KeyguardZip,
     LastPass,
@@ -47,4 +47,9 @@ data class ImportFormat(
      * format gets them.
      */
     val decryptsWithGpgKeys: Boolean = false,
+    /**
+     * Whether a key file unlocks the file, along with or instead of its
+     * password. The password prompt then offers to pick one.
+     */
+    val unlocksWithKeyFile: Boolean = false,
 )

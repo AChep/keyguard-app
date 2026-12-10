@@ -31,6 +31,23 @@ internal fun ImportSourceFlow.pickFile(
 }
 
 /**
+ * Asks for the key file of the database the prompt [step] unlocks.
+ */
+internal fun ImportSourceFlow.pickKeyFile(
+    step: Step.Password,
+    filePicker: EventFlow<FilePickerIntent<*>>,
+) {
+    val intent = FilePickerIntent.OpenDocument(
+        mimeTypes = FilePickerIntent.mimeTypesAll,
+    ) { file ->
+        if (file != null) {
+            setKeyFile(step, file)
+        }
+    }
+    filePicker.emit(intent)
+}
+
+/**
  * Asks for a location of the same kind as [store], starting from its values,
  * then opens the backup there.
  */

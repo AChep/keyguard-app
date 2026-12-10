@@ -2054,6 +2054,8 @@
     <string name="import_error_gpg_key_required_recipients">No GPG key in your vault can decrypt this store. Add the private key it is encrypted for as a GPG Key item, then try again. The store is encrypted for: <xliff:g id="recipients" example="pass@example.com, 0xC09936F120DF57A7">%1$s</xliff:g></string>
     <string name="import_password_text">The <xliff:g id="format" example="Bitwarden">%1$s</xliff:g> export is protected with a password. Enter the password you set when exporting it.</string>
     <string name="import_source_backup_section">Keyguard backup</string>
+    <string name="import_key_file_password_text">The <xliff:g id="format" example="KeePass">%1$s</xliff:g> database is locked. Enter its password, select its key file, or both.</string>
+    <string name="import_error_wrong_password_or_key_file">Wrong password or key file</string>
     <string name="import_backup_password_text">The backup is encrypted. Enter the backup password.</string>
     <string name="import_backup_snapshots_text">Choose the snapshot to import.</string>
     <string name="import_backup_empty_label">The snapshot has no items that can be imported.</string>

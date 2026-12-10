@@ -4,7 +4,8 @@ bitwarden/vault-protected-argon2id.json	@bitwarden/cli	2026.10.0	vaultwarden 1.3
 bitwarden/vault-protected-pbkdf2.json	@bitwarden/cli	2026.10.0	vaultwarden 1.37.4	2026-10-26
 bitwarden/vault.csv	@bitwarden/cli	2026.10.0	vaultwarden 1.37.4	2026-10-26
 bitwarden/vault.json	@bitwarden/cli	2026.10.0	vaultwarden 1.37.4	2026-10-26
-keepassxc/database.csv	keepassxc-cli	2.7.10	-	2026-10-26
+keepassxc/database.csv	keepassxc-cli	2.7.10	-	2026-12-10
+keepassxc/database.kdbx	keepassxc-cli	2.7.10	-	2026-12-10
 keyguard/export.zip	keyguard	3.5.0	-	2026-10-26
 pass/gopass.zip	gopass	1.17.7	gnupg 2.4.7	2026-12-08
 pass/pass-cli-wrapped.zip	pass	1.7.4	gnupg 2.5.24	2026-12-08

@@ -14,6 +14,7 @@ import com.artemchep.keyguard.common.service.imports.ImportInput
 import com.artemchep.keyguard.common.service.imports.ImportPlan
 import com.artemchep.keyguard.common.service.imports.ImportResult
 import com.artemchep.keyguard.common.service.imports.ImportSkipReason
+import com.artemchep.keyguard.common.service.imports.impl.ImportKeys
 import com.artemchep.keyguard.common.service.imports.impl.ImportPlanBuilder
 import com.artemchep.keyguard.common.service.imports.impl.Importer
 import com.artemchep.keyguard.common.service.imports.impl.isZipArchive
@@ -52,18 +53,19 @@ internal class PassImporter(
         decryptsWithGpgKeys = true,
     )
 
-    override fun parse(
+    override suspend fun parse(
         input: ImportInput,
         password: Password?,
         now: Instant,
-    ): ImportResult = parse(input, password, emptyList(), now)
+    ): ImportResult = parse(input, password, ImportKeys(), now)
 
-    override fun parse(
+    override suspend fun parse(
         input: ImportInput,
         password: Password?,
-        gpgPrivateKeys: List<GpgOpenPgpPrivateKey>,
+        keys: ImportKeys,
         now: Instant,
     ): ImportResult {
+        val gpgPrivateKeys = keys.gpgPrivateKeys
         val store = input
             .takeIf { it.isZipArchive() }
             ?.readPassStore()

@@ -24,7 +24,8 @@ interface ImportService {
      * fails to parse with [ImportError.PasswordRequired]. [gpgPrivateKeys]
      * decrypt a file whose entries are encrypted with OpenPGP, such as a
      * pass store; without one that decrypts it such a file fails with
-     * [ImportError.GpgKeyRequired]. Every other format ignores them.
+     * [ImportError.GpgKeyRequired]. [keyFile] unlocks a KeePass database
+     * along with, or instead of, [password]. Every other format ignores them.
      *
      * The source's parse throws only for a bug of the importer: a plan with
      * attachments it could not read. Its extraction streams the refs in a
@@ -36,6 +37,7 @@ interface ImportService {
         input: ImportInput,
         password: Password? = null,
         gpgPrivateKeys: List<GpgOpenPgpPrivateKey> = emptyList(),
+        keyFile: ImportInput? = null,
     ): OpenedImportSource
 }
 

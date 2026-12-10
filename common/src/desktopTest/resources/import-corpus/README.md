@@ -16,6 +16,7 @@ test material and must never be reused.
 | `bitwarden/vault-protected-argon2id.json` | the same, Argon2id account | Present only if the export follows the account KDF. |
 | `bitwarden/vault-account-encrypted.json` | Bitwarden CLI, `--format encrypted_json` | Locked to the account: the import must refuse it. |
 | `keepassxc/database.csv` | `keepassxc-cli export --format csv` | From `seed/keepassxc.xml`. |
+| `keepassxc/database.kdbx` | `keepassxc-cli import`, then `attachment-import` | The database the CSV comes from, with one attachment. |
 | `keyguard/export.zip` | Keyguard's exporter | Password-protected, with one attachment. |
 | `pass/pass-cli.zip` | `pass` 1.7.4 and GnuPG 2.5 | From `seed/pass.json`; `zip -r <out> . -x '.git/*'` inside the store. |
 | `pass/pass-cli-wrapped.zip` | the same store | `zip -r <out> .password-store`: keeps the folder and its `.git`. |

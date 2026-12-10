@@ -9,7 +9,9 @@ import com.artemchep.keyguard.test.FakeSshKeyImportService
 import com.artemchep.keyguard.common.service.crypto.SshKeyImportService
 import com.artemchep.keyguard.common.service.imports.impl.ImportServiceImpl
 import com.artemchep.keyguard.common.service.logging.LogRepositoryBridge
+import com.artemchep.keyguard.common.service.serialization.createApplicationJson
 import com.artemchep.keyguard.common.service.text.TextService
+import com.artemchep.keyguard.common.service.text.impl.Base32ServiceImpl
 import com.artemchep.keyguard.common.service.text.impl.Base64ServiceImpl
 import com.artemchep.keyguard.common.service.tld.TldService
 import com.artemchep.keyguard.common.service.tld.impl.TldServiceImpl
@@ -97,6 +99,9 @@ internal fun importTestService(
     temporaryDirProvider = importTestTemporaryDirProvider(),
     gpgOpenPgpService = NativeGpgOpenPgpService(),
     tldService = tldService,
+    base32Service = Base32ServiceImpl(),
+    base64Service = Base64ServiceImpl(),
+    json = createApplicationJson(),
 )
 
 /**

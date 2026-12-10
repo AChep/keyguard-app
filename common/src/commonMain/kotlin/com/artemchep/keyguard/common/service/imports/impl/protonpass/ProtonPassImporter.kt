@@ -84,7 +84,7 @@ internal class ProtonPassImporter(
         data object Missing : Source
     }
 
-    override fun parse(
+    override suspend fun parse(
         input: ImportInput,
         password: Password?,
         now: Instant,

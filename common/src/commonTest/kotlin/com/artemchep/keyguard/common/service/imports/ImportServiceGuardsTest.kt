@@ -90,7 +90,7 @@ private class AttachmentPlanningImporter : Importer {
         extensions = emptyList(),
     )
 
-    override fun parse(
+    override suspend fun parse(
         input: ImportInput,
         password: Password?,
         now: Instant,

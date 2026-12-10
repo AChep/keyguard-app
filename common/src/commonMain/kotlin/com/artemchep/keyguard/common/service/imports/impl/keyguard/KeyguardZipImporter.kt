@@ -11,6 +11,7 @@ import com.artemchep.keyguard.common.service.imports.ImportFormatId
 import com.artemchep.keyguard.common.service.imports.ImportInput
 import com.artemchep.keyguard.common.service.imports.ImportResult
 import com.artemchep.keyguard.common.service.imports.impl.ImportAttachmentExtractor
+import com.artemchep.keyguard.common.service.imports.impl.ImportKeys
 import com.artemchep.keyguard.common.service.imports.impl.Importer
 import com.artemchep.keyguard.common.service.imports.impl.bitwarden.BitwardenJsonImporter
 import com.artemchep.keyguard.common.service.imports.impl.extractArchiveEntries
@@ -60,7 +61,7 @@ internal class KeyguardZipImporter(
         sshKeyImportService = sshKeyImportService,
     )
 
-    override fun parse(
+    override suspend fun parse(
         input: ImportInput,
         password: Password?,
         now: Instant,
@@ -88,6 +89,7 @@ internal class KeyguardZipImporter(
     override suspend fun <T> extract(
         input: ImportInput,
         password: Password?,
+        keys: ImportKeys,
         refs: Set<String>,
         sink: ImportAttachmentSink<T>,
     ): Map<String, T> = input.extractArchiveEntries(

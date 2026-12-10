@@ -1,7 +1,9 @@
 package com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.codec
 
+import app.keemobile.kotpass.database.KeePassDatabase
 import app.keemobile.kotpass.models.Entry
 import kotlin.time.Instant
+import kotlin.uuid.Uuid
 
 object KeePassFieldKey {
     const val TAG_FAVORITE = "Favorite"
@@ -102,3 +104,20 @@ object KeePassFieldKey {
  */
 internal fun readSoftDeletedDate(entry: Entry): Instant? =
     entry.fields[KeePassFieldKey.SOFT_DELETED_DATE]?.content?.let(Instant::parseOrNull)
+
+/**
+ * When the entry last changed, or [now] for an entry that does not say.
+ * Shared by the coordinator's cipher extraction and the KeePass import.
+ */
+internal fun readRevisionDate(entry: Entry, now: Instant): Instant =
+    (entry.times?.lastModificationTime ?: entry.times?.creationTime)
+        ?.takeIf { it.toEpochMilliseconds() != 0L }
+        ?: now
+
+/**
+ * The group the database moves deleted entries to, or `null` if it keeps
+ * no recycle bin.
+ */
+internal fun readRecycleBinUuid(database: KeePassDatabase): Uuid? =
+    database.content.meta.recycleBinUuid
+        ?.takeIf { database.content.meta.recycleBinEnabled }

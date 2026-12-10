@@ -80,7 +80,7 @@ internal class BitwardenJsonImporter(
     private val cipherEncryptor: CipherEncryptor,
     private val sshKeyImportService: SshKeyImportService,
 ) : Importer {
-    override fun parse(
+    override suspend fun parse(
         input: ImportInput,
         password: Password?,
         now: Instant,

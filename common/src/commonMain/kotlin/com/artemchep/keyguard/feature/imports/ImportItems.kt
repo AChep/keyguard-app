@@ -34,6 +34,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import com.artemchep.keyguard.common.model.ShapeState
+import com.artemchep.keyguard.feature.auth.keepass.KeePassKeyFileContent
 import com.artemchep.keyguard.feature.transfer.TransferItemRow
 import com.artemchep.keyguard.feature.transfer.transferSkippedNotes
 import com.artemchep.keyguard.feature.home.vault.component.Section
@@ -156,13 +158,20 @@ internal fun ColumnScope.ImportPasswordContent(
         modifier = Modifier
             .height(8.dp),
     )
+    val keyFile = stage.keyFile
     PasswordFlatTextField(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = Dimens.fieldHorizontalPadding),
         label = stringResource(Res.string.password),
         value = stage.password,
+        shapeState = if (keyFile?.file != null) ShapeState.START else ShapeState.ALL,
     )
+    if (keyFile != null) {
+        KeePassKeyFileContent(
+            state = keyFile,
+        )
+    }
     Spacer(
         modifier = Modifier
             .height(8.dp),

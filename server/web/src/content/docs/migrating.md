@@ -30,7 +30,7 @@ file into one of your accounts.
 | Bitwarden | **Tools > Export vault**, file format **.json**, **.json (Encrypted)** with **Password protected**, or **.csv** | Bitwarden |
 | Dashlane | **Export to CSV** in the settings. The phone apps save a folder of CSV files; import them one at a time. | Dashlane |
 | Enpass | **File > Export**, format **.json** | Enpass |
-| KeePassXC | **Database > Export > CSV File** | KeePassXC |
+| KeePass, KeePassXC, KeePassDX, Strongbox | The `.kdbx` file | KeePass |
 | Keeper | **Export**, format **CSV** | Keeper |
 | Keyguard | [Export your vault](/docs/export/) | Keyguard |
 | Keyguard backup | [Automatic backups](/docs/backups/#recover-data-from-a-backup) | Keyguard backup |
@@ -45,10 +45,10 @@ support password entry during import.
 
 Unencrypted exports hold your passwords in plain text. Delete them after the import.
 
-A Keyguard export or backup and a 1Password 1PUX file bring their attachments
-along. Other formats import without them, and the review lists what was
-skipped. Archived items stay archived, and items in the trash return to the
-trash.
+Keyguard exports and backups, KeePass databases and 1Password 1PUX files bring
+their attachments. Other formats import without them; the review lists what
+was skipped. Archived items stay archived, and items in the trash return to
+the trash.
 
 A Keyguard export or backup also brings GPG keys and environments. An
 environment's references to other items are unset; set them again after the
@@ -60,7 +60,7 @@ import.
    **Import from another app**.
 2. Under **Export file**, select the format of your old password manager.
 3. Select the export file.
-4. If the file is password-protected, enter its password.
+4. If the file is password-protected, enter its password or key file.
 5. Review the items. All items are selected; clear the ones you don't want.
 6. Select **Import**. Keyguard saves the selected items, and the folders they
    need, to the account.

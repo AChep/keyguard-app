@@ -41,6 +41,8 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.core.EntityTypeOutcome
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.core.SyncResult
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.codec.KeePassCipherCodec
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.codec.KeePassFolderCodec
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.codec.readRecycleBinUuid
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.codec.readRevisionDate
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.codec.readSoftDeletedDate
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.entity.KeePassCipher
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.entity.KeePassFolder
@@ -522,10 +524,6 @@ class KeePassSyncCoordinator internal constructor(
     private fun KeePassDatabaseMetadata.formatForLog(): String =
         "etag=$etag, lastModified=$lastModified, size=$size"
 
-    private fun getRecycleBinUuid(keePassDb: KeePassDatabase): Uuid? =
-        keePassDb.content.meta.recycleBinUuid
-            ?.takeIf { keePassDb.content.meta.recycleBinEnabled }
-
     private fun collectRecycleBinGroupUuids(
         rootGroup: Group,
         recycleBinUuid: Uuid,
@@ -545,7 +543,7 @@ class KeePassSyncCoordinator internal constructor(
         keePassDb: KeePassDatabase,
         now: Instant,
     ): List<KeePassFolder> {
-        val recycleBinUuid = getRecycleBinUuid(keePassDb)
+        val recycleBinUuid = readRecycleBinUuid(keePassDb)
 
         fun getRevisionDate(group: Group): Instant =
             group.times?.lastModificationTime
@@ -576,17 +574,11 @@ class KeePassSyncCoordinator internal constructor(
         keePassDb: KeePassDatabase,
         now: Instant,
     ): List<KeePassCipher> {
-        val recycleBinUuid = getRecycleBinUuid(keePassDb)
+        val recycleBinUuid = readRecycleBinUuid(keePassDb)
         val excludedGroupUuids = if (recycleBinUuid != null) {
             collectRecycleBinGroupUuids(keePassDb.content.group, recycleBinUuid)
         } else {
             emptySet()
-        }
-
-        fun getRevisionDate(entry: app.keemobile.kotpass.models.Entry): Instant {
-            val revDate = entry.times?.lastModificationTime
-                ?: entry.times?.creationTime
-            return revDate?.takeIf { it.toEpochMilliseconds() != 0L } ?: now
         }
 
         return keePassDb.getEntries { true }
@@ -596,7 +588,7 @@ class KeePassSyncCoordinator internal constructor(
                     KeePassCipher(
                         group = group,
                         cipher = entry,
-                        revisionDate = getRevisionDate(entry),
+                        revisionDate = readRevisionDate(entry, now),
                         deletedDate = readSoftDeletedDate(entry),
                     )
                 }

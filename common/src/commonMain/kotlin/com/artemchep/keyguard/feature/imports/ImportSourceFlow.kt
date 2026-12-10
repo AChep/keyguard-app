@@ -51,7 +51,15 @@ internal sealed interface ImportSourceRef {
  */
 internal val ImportSourceRef.fileCopy: Held.FileCopy?
     get() = (this as? ImportSourceRef.File)
-        ?.let { Held.FileCopy(it.file.uri.toString()) }
+        ?.file
+        ?.fileCopy
+
+/**
+ * The picked file's copy: what the steps hold from the pick until the flow
+ * is done reading the file.
+ */
+internal val FilePickerResult.fileCopy: Held.FileCopy
+    get() = Held.FileCopy(uri.toString())
 
 /**
  * The file and backup side of the import flow: opens a picked source —
@@ -77,12 +85,13 @@ internal class ImportSourceFlow(
     private val onOpen: () -> Unit,
 ) {
     /**
-     * Opens [ref] with [password], then lists its snapshots, or parses the
-     * only one. A failure offers [retry].
+     * Opens [ref] with [password] and [keyFile], then lists its snapshots,
+     * or parses the only one. A failure offers [retry].
      */
     fun open(
         ref: ImportSourceRef,
         password: Password?,
+        keyFile: FilePickerResult? = null,
         retry: Retry = Retry.Pick(ref),
         expectedStep: Step = steps.value,
     ) {
@@ -90,10 +99,10 @@ internal class ImportSourceFlow(
         // Started once its loading step is current, so that the step exists
         // before the job can land on it.
         val job = scope.screenScope.launch(start = CoroutineStart.LAZY) {
-            when (val result = openSource(ref, password)) {
+            when (val result = openSource(ref, password, keyFile)) {
                 is ImportOpenResult.Failure -> land(
                     loading = loading,
-                    step = scope.failureStep(ref, result.error, retry),
+                    step = scope.failureStep(ref, result.error, retry, keyFile),
                 )
 
                 is ImportOpenResult.Success -> {
@@ -105,7 +114,7 @@ internal class ImportSourceFlow(
                         if (!steps.move(loading, parsing)) return@launch
                         land(
                             loading = parsing,
-                            step = parse(ref, source, snapshotId = null, retry = retry),
+                            step = parse(ref, source, snapshotId = null, retry = retry, keyFile = keyFile),
                         )
                     } else {
                         land(
@@ -124,6 +133,7 @@ internal class ImportSourceFlow(
             held = setOfNotNull(
                 Held.Opening(job),
                 ref.fileCopy,
+                keyFile?.fileCopy,
             ),
         )
         if (!steps.move(expectedStep, loading)) return
@@ -135,9 +145,21 @@ internal class ImportSourceFlow(
         val text = passwordHandle.sink.value.text
         open(
             ref = step.source,
-            password = Password(text),
+            // Empty only next to a key file: a database without a password.
+            password = text
+                .takeIf { it.isNotEmpty() }
+                ?.let(::Password),
+            keyFile = step.keyFile,
             expectedStep = step,
         )
+    }
+
+    /**
+     * Replaces the key file of the prompt [step]. Lost to whatever replaced
+     * the prompt meanwhile, in which case the steps let go of the file's copy.
+     */
+    fun setKeyFile(step: Step.Password, file: FilePickerResult?) {
+        steps.move(step, step.copy(keyFile = file))
     }
 
     fun importSnapshot(step: Step.Snapshots) {
@@ -171,14 +193,16 @@ internal class ImportSourceFlow(
     private suspend fun openSource(
         ref: ImportSourceRef,
         password: Password?,
+        keyFile: FilePickerResult?,
     ): ImportOpenResult = when (ref) {
-        is ImportSourceRef.File -> openFile(ref, password)
+        is ImportSourceRef.File -> openFile(ref, password, keyFile)
         is ImportSourceRef.Backup -> backupImportService.open(ref.store, password)
     }
 
     private suspend fun openFile(
         ref: ImportSourceRef.File,
         password: Password?,
+        keyFile: FilePickerResult?,
     ): ImportOpenResult {
         val gpgPrivateKeys = if (ref.format.decryptsWithGpgKeys) {
             runCatchingNonFatal { getGpgDecryptionKeys().bind() }
@@ -186,20 +210,22 @@ internal class ImportSourceFlow(
         } else {
             emptyList()
         }
-        val input = FileImportInput(
-            fileService = fileService,
-            uri = ref.file.uri.toString(),
-            accessToken = ref.file.accessToken?.let(::FileAccessToken),
-            name = ref.file.name,
-        )
         val source = importService.open(
             format = ref.format.id,
-            input = input,
+            input = ref.file.toImportInput(),
             password = password,
             gpgPrivateKeys = gpgPrivateKeys,
+            keyFile = keyFile?.toImportInput(),
         )
         return ImportOpenResult.Success(source)
     }
+
+    private fun FilePickerResult.toImportInput() = FileImportInput(
+        fileService = fileService,
+        uri = uri.toString(),
+        accessToken = accessToken?.let(::FileAccessToken),
+        name = name,
+    )
 
     /**
      * Parses the snapshot [snapshotId] of the [source] picked as [ref];
@@ -211,6 +237,7 @@ internal class ImportSourceFlow(
         source: Held.Source,
         snapshotId: String?,
         retry: Retry,
+        keyFile: FilePickerResult? = null,
     ): Step {
         val result = runCatchingNonFatal {
             source.source.parse(
@@ -225,15 +252,16 @@ internal class ImportSourceFlow(
                 plan = result.plan,
                 sourcePackageName = null,
                 emptyMessage = scope.translate(ref.emptyRes()),
-                // Only a commit of attachments reads the source again.
+                // Only a commit of attachments reads the source, and its
+                // key file, again.
                 held = if (result.plan.items.any { it.attachments.isNotEmpty() }) {
-                    setOfNotNull(source, ref.fileCopy)
+                    setOfNotNull(source, ref.fileCopy, keyFile?.fileCopy)
                 } else {
                     emptySet()
                 },
             )
 
-            is ImportResult.Failure -> scope.failureStep(ref, result.error, retry)
+            is ImportResult.Failure -> scope.failureStep(ref, result.error, retry, keyFile)
         }
     }
 
@@ -273,14 +301,18 @@ private suspend fun TranslatorScope.failureStep(
     ref: ImportSourceRef,
     error: ImportOpenError,
     retry: Retry,
+    /** The key file the source was opened with; the prompt keeps it. */
+    keyFile: FilePickerResult?,
 ): Step = when (error) {
     ImportError.PasswordRequired -> Step.Password(
         source = ref,
+        keyFile = keyFile,
     )
 
     ImportError.WrongPassword -> Step.Password(
         source = ref,
         wrong = true,
+        keyFile = keyFile,
     )
 
     else -> Step.Error(
@@ -293,7 +325,12 @@ private suspend fun TranslatorScope.failureStep(
 internal suspend fun TranslatorScope.passwordText(
     source: ImportSourceRef,
 ): String = when (source) {
-    is ImportSourceRef.File -> translate(Res.string.import_password_text, source.format.title)
+    is ImportSourceRef.File -> if (source.format.unlocksWithKeyFile) {
+        translate(Res.string.import_key_file_password_text, source.format.title)
+    } else {
+        translate(Res.string.import_password_text, source.format.title)
+    }
+
     is ImportSourceRef.Backup -> translate(Res.string.import_backup_password_text)
 }
 

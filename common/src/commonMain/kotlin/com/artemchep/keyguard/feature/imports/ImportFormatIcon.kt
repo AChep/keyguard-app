@@ -11,7 +11,7 @@ import com.artemchep.keyguard.res.ic_logo_chromium
 import com.artemchep.keyguard.res.ic_logo_dashlane
 import com.artemchep.keyguard.res.ic_logo_enpass
 import com.artemchep.keyguard.res.ic_logo_firefox
-import com.artemchep.keyguard.res.ic_logo_keepassxc
+import com.artemchep.keyguard.res.ic_logo_keepass
 import com.artemchep.keyguard.res.ic_logo_keeper
 import com.artemchep.keyguard.res.ic_logo_keyguard
 import com.artemchep.keyguard.res.ic_logo_lastpass
@@ -48,7 +48,6 @@ sealed interface ImportFormatIcon {
  * - 1Password: 1password.com, the site icons;
  * - Dashlane: dashlane.com, the site icon;
  * - Enpass: enpass.io, the app icon;
- * - KeePassXC: the KeePassXC repository, LGPL-2;
  * - Keeper: keepersecurity.com, the app icon;
  * - LastPass: lastpass.com, the brand icon;
  * - NordPass: nordpass.com;
@@ -71,7 +70,7 @@ internal val ImportFormatId.icon: ImportFormatIcon
         ImportFormatId.Bitwarden -> ImportFormatIcon.Logo(Res.drawable.ic_logo_bitwarden)
         ImportFormatId.Dashlane -> ImportFormatIcon.Logo(Res.drawable.ic_logo_dashlane)
         ImportFormatId.Enpass -> ImportFormatIcon.Logo(Res.drawable.ic_logo_enpass)
-        ImportFormatId.KeePassXc -> ImportFormatIcon.Logo(Res.drawable.ic_logo_keepassxc)
+        ImportFormatId.KeePass -> ImportFormatIcon.Logo(Res.drawable.ic_logo_keepass)
         ImportFormatId.Keeper -> ImportFormatIcon.Logo(Res.drawable.ic_logo_keeper)
         ImportFormatId.KeyguardZip -> ImportFormatIcon.Logo(Res.drawable.ic_logo_keyguard)
         ImportFormatId.LastPass -> ImportFormatIcon.Logo(Res.drawable.ic_logo_lastpass)

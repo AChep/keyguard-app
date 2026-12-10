@@ -100,6 +100,7 @@ internal class ImportFlowTestSupport(testScope: CoroutineScope) {
                 input: ImportInput,
                 password: Password?,
                 gpgPrivateKeys: List<GpgOpenPgpPrivateKey>,
+                keyFile: ImportInput?,
             ): OpenedImportSource {
                 openedFiles += format to gpgPrivateKeys
                 return TestFile()

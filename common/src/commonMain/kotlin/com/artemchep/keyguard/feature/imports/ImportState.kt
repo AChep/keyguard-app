@@ -63,6 +63,7 @@ data class ImportState(
             @Immutable
             data class Format(
                 val key: String,
+                val icon: ImportFormatIcon,
                 val title: String,
                 val text: String?,
                 val onClick: (() -> Unit)?,

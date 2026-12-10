@@ -1,8 +1,5 @@
 package com.artemchep.keyguard.feature.gpgagent.tools
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,15 +16,13 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.feature.filepicker.FileDropTargetBox
@@ -35,7 +30,6 @@ import com.artemchep.keyguard.feature.filepicker.FilePickerResult
 import com.artemchep.keyguard.feature.gpgagent.keyserver.search.GpgKeyserverSearchRoute
 import com.artemchep.keyguard.feature.home.settings.gpg.GpgSettingsRoute
 import com.artemchep.keyguard.feature.home.vault.component.Section
-import com.artemchep.keyguard.feature.home.vault.component.surfaceColorAtElevationSemi
 import com.artemchep.keyguard.feature.localization.textResource
 import com.artemchep.keyguard.feature.navigation.LocalNavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationController
@@ -62,6 +56,9 @@ import com.artemchep.keyguard.res.protocol_gpg
 import com.artemchep.keyguard.ui.Avatar
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
+import com.artemchep.keyguard.ui.grid.GridCard
+import com.artemchep.keyguard.ui.grid.GridCardMinCellWidth
+import com.artemchep.keyguard.ui.grid.GridCardSpacing
 import com.artemchep.keyguard.ui.grid.SimpleGridLayout
 import com.artemchep.keyguard.ui.icons.KeyguardGpgSearch
 import com.artemchep.keyguard.ui.theme.Dimens
@@ -164,9 +161,9 @@ private fun GpgToolsPickerScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = Dimens.contentPadding),
-                mainAxisSpacing = 8.dp,
-                crossAxisSpacing = 8.dp,
-                minCellWidth = 188.dp,
+                mainAxisSpacing = GridCardSpacing,
+                crossAxisSpacing = GridCardSpacing,
+                minCellWidth = GridCardMinCellWidth,
             ) {
                 operations.forEach { operation ->
                     GpgOperationCard(
@@ -255,14 +252,14 @@ private fun GpgToolsCard(
     val backgroundColor = if (selected) {
         MaterialTheme.colorScheme.selectedContainer
     } else {
-        MaterialTheme.colorScheme.surfaceColorAtElevationSemi(1.dp)
+        Color.Unspecified
     }
     val contentColor = if (selected) {
         MaterialTheme.colorScheme.onSelectedContainer
     } else {
-        LocalContentColor.current
+        Color.Unspecified
     }
-    Box(
+    GridCard(
         modifier = Modifier
             .fillMaxWidth()
             .then(
@@ -272,52 +269,45 @@ private fun GpgToolsCard(
                     Modifier
                 },
             )
-            .heightIn(min = 136.dp)
-            .clip(MaterialTheme.shapes.large)
-            .background(backgroundColor)
-            .clickable(role = Role.Button) {
-                onClick()
-            },
-        propagateMinConstraints = true,
+            .heightIn(min = 136.dp),
+        backgroundColor = backgroundColor,
+        contentColor = contentColor,
+        onClick = onClick,
     ) {
-        CompositionLocalProvider(
-            LocalContentColor provides contentColor,
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(12.dp),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(12.dp),
-            ) {
-                Avatar {
-                    Icon(
-                        modifier = Modifier
-                            .align(Alignment.Center),
-                        imageVector = icon,
-                        contentDescription = null,
-                    )
-                }
-                Spacer(
+            Avatar {
+                Icon(
                     modifier = Modifier
-                        .height(16.dp),
-                )
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(
-                    modifier = Modifier
-                        .height(8.dp),
-                )
-                Text(
-                    text = text,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = contentColor.combineAlpha(MediumEmphasisAlpha),
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
+                        .align(Alignment.Center),
+                    imageVector = icon,
+                    contentDescription = null,
                 )
             }
+            Spacer(
+                modifier = Modifier
+                    .height(16.dp),
+            )
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(
+                modifier = Modifier
+                    .height(8.dp),
+            )
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyMedium,
+                color = LocalContentColor.current.combineAlpha(MediumEmphasisAlpha),
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

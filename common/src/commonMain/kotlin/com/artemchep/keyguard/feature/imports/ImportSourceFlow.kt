@@ -318,13 +318,14 @@ internal suspend fun RememberStateFlowScope.planStep(
 }
 
 /**
- * A format row: the product name, then the other products that export the
+ * A format card: the product name, then the other products that export the
  * same file and the file type, e.g. `Edge, Brave · CSV`.
  */
 internal fun ImportFormat.toUiFormat(
     onClick: () -> Unit,
 ) = ImportState.Stage.Start.Format(
     key = id.name,
+    icon = id.icon,
     title = title,
     text = listOfNotNull(
         aliases

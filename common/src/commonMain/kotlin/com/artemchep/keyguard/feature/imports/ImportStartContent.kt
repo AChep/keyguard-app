@@ -1,8 +1,11 @@
 package com.artemchep.keyguard.feature.imports
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -14,6 +17,7 @@ import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.AppShortcut
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -21,6 +25,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.feature.home.settings.backups.icon
@@ -31,8 +37,18 @@ import com.artemchep.keyguard.platform.LeContext
 import com.artemchep.keyguard.platform.LocalLeContext
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.ui.Avatar
+import com.artemchep.keyguard.ui.MediumEmphasisAlpha
+import com.artemchep.keyguard.ui.grid.GridCard
+import com.artemchep.keyguard.ui.grid.GridCardContent
+import com.artemchep.keyguard.ui.grid.GridCardMinCellWidth
+import com.artemchep.keyguard.ui.grid.GridCardSpacing
+import com.artemchep.keyguard.ui.grid.SimpleGridLayout
 import com.artemchep.keyguard.ui.icons.ChevronIcon
 import com.artemchep.keyguard.ui.theme.Dimens
+import com.artemchep.keyguard.ui.theme.combineAlpha
+import com.artemchep.keyguard.ui.theme.isDark
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -65,18 +81,9 @@ internal fun LazyListScope.importStartContent(
                 expressive = true,
             )
         }
-        itemsIndexed(
-            items = stage.formats,
-            key = { _, format -> "start.file.${format.key}" },
-        ) { index, format ->
-            val shapeState = getShapeState(
-                list = stage.formats,
-                index = index,
-                predicate = { _, _ -> true },
-            )
-            ImportFormatItem(
-                format = format,
-                shapeState = shapeState,
+        item("start.file.formats") {
+            ImportFormatGrid(
+                formats = stage.formats,
             )
         }
     }
@@ -211,31 +218,96 @@ private fun ImportGoogleAuthenticatorItem(
     )
 }
 
+/**
+ * The file formats as a grid of cards, like the GPG tools.
+ */
 @Composable
-private fun ImportFormatItem(
-    format: ImportState.Stage.Start.Format,
-    shapeState: Int,
+private fun ImportFormatGrid(
+    formats: List<ImportState.Stage.Start.Format>,
 ) {
-    FlatItemSimpleExpressive(
-        shapeState = shapeState,
-        title = {
+    SimpleGridLayout(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Dimens.contentPadding),
+        mainAxisSpacing = GridCardSpacing,
+        crossAxisSpacing = GridCardSpacing,
+        minCellWidth = GridCardMinCellWidth,
+    ) {
+        formats.forEach { format ->
+            ImportFormatCard(
+                format = format,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ImportFormatCard(
+    format: ImportState.Stage.Start.Format,
+) {
+    GridCard(
+        modifier = Modifier
+            .fillMaxWidth(),
+        onClick = format.onClick,
+    ) {
+        GridCardContent(
+            leading = {
+                ImportFormatIconContent(
+                    icon = format.icon,
+                )
+            },
+        ) {
             Text(
                 text = format.title,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-        },
-        text = format.text?.let { text ->
-            // composable
-            {
+            if (format.text != null) {
                 Text(
-                    text = text,
+                    text = format.text,
+                    color = LocalContentColor.current
+                        .combineAlpha(MediumEmphasisAlpha),
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-        },
-        trailing = {
-            ChevronIcon()
-        },
-        onClick = format.onClick,
-    )
+        }
+    }
+}
+
+@Composable
+private fun ImportFormatIconContent(
+    icon: ImportFormatIcon,
+) = when (icon) {
+    is ImportFormatIcon.Logo -> {
+        val res = if (MaterialTheme.colorScheme.isDark) {
+            icon.darkRes
+        } else {
+            icon.res
+        }
+        // A logo fills the avatar, with no tint behind its corners.
+        Avatar(
+            color = Color.Transparent,
+        ) {
+            Image(
+                modifier = Modifier
+                    .fillMaxSize(),
+                painter = painterResource(res),
+                contentDescription = null,
+            )
+        }
+    }
+
+    is ImportFormatIcon.Vector -> {
+        Avatar {
+            Icon(
+                imageVector = icon.imageVector,
+                contentDescription = null,
+            )
+        }
+    }
 }
 
 @Composable

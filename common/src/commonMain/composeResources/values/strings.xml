@@ -1328,6 +1328,7 @@
     <string name="syncstatus_issue_sync_failed_text">Keyguard retries on its own.</string>
     <string name="syncstatus_action_review">Review</string>
     <string name="syncstatus_action_allow">Allow</string>
+    <string name="syncstatus_action_update">Update</string>
 
     <string name="additem_header_new_title">New item</string>
     <string name="additem_header_edit_title">Edit item</string>

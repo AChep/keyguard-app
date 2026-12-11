@@ -8,9 +8,11 @@ private let compactControlSize: ControlSize = .regular
 #endif
 
 /// The sync status popup: the state of the vault, the problems with their fixes,
-/// and the state of each account. A popover on macOS, a sheet on iPhone.
+/// a newer release of the app, and the state of each account. A popover on macOS,
+/// a sheet on iPhone.
 struct SyncStatusView: View {
     let status: SyncStatusSnapshot
+    let update: AppUpdateSnapshot?
     let onSyncAll: () -> Void
     let onSyncAccount: (String) -> Void
     let onOpenAccount: (String) -> Void
@@ -20,7 +22,7 @@ struct SyncStatusView: View {
             Section {
                 SyncStatusHeader(status: status, onSyncAll: onSyncAll)
             }
-            if !status.issues.isEmpty {
+            if !status.issues.isEmpty || update != nil {
                 Section(L10n.syncstatusNeedsAttention) {
                     ForEach(status.issues, id: \.key) { issue in
                         SyncStatusIssueRow(
@@ -28,6 +30,10 @@ struct SyncStatusView: View {
                             onSyncAccount: onSyncAccount,
                             onOpenAccount: onOpenAccount
                         )
+                    }
+                    // A suggestion, so it comes after the problems.
+                    if let update {
+                        SyncStatusUpdateRow(update: update)
                     }
                 }
             }
@@ -57,7 +63,8 @@ struct SyncStatusView: View {
     private var animationKey: String {
         let issues = status.issues.map(\.key).joined(separator: ",")
         let accounts = status.accounts.map { "\($0.id)=\($0.status)" }.joined(separator: ",")
-        return "\(status.syncing)|\(status.failed)|\(issues)|\(accounts)"
+        let update = update?.version ?? ""
+        return "\(status.syncing)|\(status.failed)|\(issues)|\(update)|\(accounts)"
     }
 }
 
@@ -132,20 +139,8 @@ private struct SyncStatusIssueRow: View {
     let onOpenAccount: (String) -> Void
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Image(systemName: symbol)
-                .foregroundStyle(.red)
-                .frame(width: 22)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                Text(text)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer(minLength: 8)
+        SyncStatusRowLayout(symbol: symbol, tint: .red, title: title, text: text) {
             Button(actionTitle, action: action)
-                .buttonStyle(.borderless)
-                .controlSize(compactControlSize)
         }
     }
 
@@ -204,6 +199,52 @@ private struct SyncStatusIssueRow: View {
         } else {
             // Sign in, and the failed items of the account, live on its page.
             onOpenAccount(issue.accountId)
+        }
+    }
+}
+
+/// A newer release of the app. The button opens the release page or the store
+/// listing; without a link to open, the row has no button.
+private struct SyncStatusUpdateRow: View {
+    let update: AppUpdateSnapshot
+
+    var body: some View {
+        SyncStatusRowLayout(
+            symbol: "arrow.down.circle",
+            tint: .secondary,
+            title: L10n.updateAvailableTitle,
+            text: L10n.updateAvailableVersionText(update.version)
+        ) {
+            if let url = update.link {
+                Link(L10n.syncstatusActionUpdate, destination: url)
+            }
+        }
+    }
+}
+
+/// An entry of "Needs attention": a symbol, a title over a text, and its action.
+private struct SyncStatusRowLayout<Action: View>: View {
+    let symbol: String
+    let tint: Color
+    let title: String
+    let text: String
+    @ViewBuilder let action: () -> Action
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Image(systemName: symbol)
+                .foregroundStyle(tint)
+                .frame(width: 22)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                Text(text)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 8)
+            action()
+                .buttonStyle(.borderless)
+                .controlSize(compactControlSize)
         }
     }
 }

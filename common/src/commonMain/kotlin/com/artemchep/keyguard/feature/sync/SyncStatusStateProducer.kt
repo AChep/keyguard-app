@@ -232,6 +232,21 @@ private fun RememberStateFlowScope.createIssue(
         onClick = { onReviewFolders(issue.accountId) },
     )
 
+    is DSyncStatus.Issue.AppUpdate -> SyncStatusState.Issue(
+        key = issue.key,
+        kind = SyncStatusState.Issue.Kind.APP_UPDATE,
+        problem = issue.problem,
+        version = issue.update.version,
+        // The release page, or the store listing.
+        onClick = issue.update.url?.let { url ->
+            // lambda
+            {
+                val intent = NavigationIntent.NavigateToBrowser(url)
+                navigate(intent)
+            }
+        },
+    )
+
     is DSyncStatus.Issue.Permission -> SyncStatusState.Issue(
         key = issue.key,
         kind = SyncStatusState.Issue.Kind.PERMISSION,

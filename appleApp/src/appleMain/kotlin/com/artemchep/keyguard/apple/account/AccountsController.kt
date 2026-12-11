@@ -30,6 +30,7 @@ import com.artemchep.keyguard.apple.model.invokeAction
 import com.artemchep.keyguard.platform.LeContext
 import com.artemchep.keyguard.ui.FlatItemAction
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.koin.core.scope.Scope
@@ -180,6 +181,9 @@ internal class AccountsController(
             val getSyncStatus: GetSyncStatus = state.sessionKoin.get()
             getSyncStatus()
                 .map { status -> status.toSnapshot() }
+                // The snapshot leaves out some issues, so a change
+                // of those alone must not reach the native UI.
+                .distinctUntilChanged()
                 .collectOnMain { onChange(it) }
         }
     }
@@ -348,7 +352,9 @@ internal fun DSyncStatus.toSnapshot(): SyncStatusSnapshot {
             is DSyncStatus.Issue.FailedItems -> SyncStatusIssueSnapshot.KIND_FAILED_ITEMS to issue.accountId
             is DSyncStatus.Issue.FailedFolders -> SyncStatusIssueSnapshot.KIND_FAILED_FOLDERS to issue.accountId
             // See the note on the snapshot.
-            is DSyncStatus.Issue.Permission -> return@mapNotNull null
+            is DSyncStatus.Issue.Permission,
+            is DSyncStatus.Issue.AppUpdate,
+            -> return@mapNotNull null
         }
         SyncStatusIssueSnapshot(
             key = issue.key,

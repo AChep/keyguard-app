@@ -11,12 +11,9 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -38,7 +35,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.artemchep.keyguard.common.model.Premium
 import com.artemchep.keyguard.common.usecase.GetPurchased
-import com.artemchep.keyguard.feature.home.settings.component.rememberAppUpdateOnClick
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
 import com.artemchep.keyguard.feature.home.vault.component.rememberFlatSurfaceExpressiveColor
 import com.artemchep.keyguard.feature.home.vault.component.surfaceShape
@@ -46,16 +42,10 @@ import com.artemchep.keyguard.feature.localization.textResource
 import com.artemchep.keyguard.feature.onboarding.OnboardingItem
 import com.artemchep.keyguard.feature.onboarding.onboardingItemsPremium
 import com.artemchep.keyguard.platform.LocalAnimationFactor
-import com.artemchep.keyguard.res.Res
-import com.artemchep.keyguard.res.update_available_title
-import com.artemchep.keyguard.res.update_available_version_text
 import com.artemchep.keyguard.ui.FlatItemTextContent
-import com.artemchep.keyguard.ui.FlatSimpleNote
-import com.artemchep.keyguard.ui.SimpleNote
 import com.artemchep.keyguard.ui.icons.ChevronIcon
 import com.artemchep.keyguard.ui.shape.LerpCornerShape
 import com.artemchep.keyguard.ui.theme.LocalExpressive
-import com.artemchep.keyguard.ui.theme.info
 import com.artemchep.keyguard.ui.theme.selectedContainer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
@@ -225,37 +215,3 @@ private fun PremiumFeatureTicker(
 }
 
 private const val PREMIUM_FEATURE_TICKER_DELAY_MS = 2600L
-
-/**
- * A newer release of the app. Opens the release page or the
- * store listing, if there is one, see [rememberAppUpdateOnClick].
- */
-@Composable
-fun SettingListUpdateItem(
-    item: SettingsUpdateItem,
-) {
-    val onClick = rememberAppUpdateOnClick(item.update)
-    FlatSimpleNote(
-        modifier = Modifier
-            .padding(bottom = 8.dp),
-        type = SimpleNote.Type.INFO,
-        title = stringResource(Res.string.update_available_title),
-        text = stringResource(Res.string.update_available_version_text, item.update.version),
-        leading = {
-            Icon(
-                imageVector = Icons.Outlined.NewReleases,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.info,
-            )
-        },
-        trailing = if (onClick != null) {
-            // composable
-            {
-                ChevronIcon()
-            }
-        } else {
-            null
-        },
-        onClick = onClick,
-    )
-}

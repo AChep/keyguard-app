@@ -903,9 +903,20 @@ fn unsafe_appimage_copies_are_not_reused() {
 fn flatpak_browsers_start_a_copy_in_their_folder() {
     let mut fixture = fixture(Os::Linux, &[]);
     fixture.use_browser(Browser::ChromeFlatpak);
-    let directory = fixture
-        .home
-        .join(".var/app/com.google.Chrome/config/google-chrome/NativeMessagingHosts");
+    // One component at a time: the host is compared as a string, and Windows
+    // keeps a `/` inside a joined component.
+    let directory = fixture.home.join(
+        [
+            ".var",
+            "app",
+            "com.google.Chrome",
+            "config",
+            "google-chrome",
+            "NativeMessagingHosts",
+        ]
+        .iter()
+        .collect::<PathBuf>(),
+    );
     let copy = directory.join("keyguard-browser-host");
     let report = fixture.status();
     assert_eq!(state(&report, Browser::ChromeFlatpak), State::Missing);

@@ -195,7 +195,10 @@ class PlatformApplicationModule {
             )
         }
         single<BiometricStatusUseCase> {
-            BiometricStatusUseCaseImpl(get())
+            BiometricStatusUseCaseImpl(
+                application = get(),
+                logRepository = get(),
+            )
         }
         single<BiometricKeyRepository> {
             BiometricKeyRepositoryAndroid()

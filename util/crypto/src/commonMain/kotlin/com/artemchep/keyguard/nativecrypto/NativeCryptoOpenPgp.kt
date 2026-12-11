@@ -247,6 +247,19 @@ public enum class NativeOpenPgpKeyKind {
     LEGACY_ED25519_X25519,
     RSA,
     ED25519_X25519,
+
+    /** RFC 9980 ML-DSA-65+Ed25519 and ML-KEM-768+X25519, v6 only. */
+    ML_DSA_65_ML_KEM_768,
+}
+
+private fun NativeOpenPgpKeyKind.supports(
+    version: NativeOpenPgpKeyVersion,
+): Boolean = when (this) {
+    NativeOpenPgpKeyKind.RSA -> true
+    NativeOpenPgpKeyKind.LEGACY_ED25519_X25519 -> version == NativeOpenPgpKeyVersion.V4
+    NativeOpenPgpKeyKind.ED25519_X25519,
+    NativeOpenPgpKeyKind.ML_DSA_65_ML_KEM_768,
+    -> version == NativeOpenPgpKeyVersion.V6
 }
 
 public enum class NativeOpenPgpKeyVersion {
@@ -900,7 +913,9 @@ public object NativeCryptoOpenPgp {
         }
         when (kind) {
             NativeOpenPgpKeyKind.LEGACY_ED25519_X25519,
-            NativeOpenPgpKeyKind.ED25519_X25519 ->
+            NativeOpenPgpKeyKind.ED25519_X25519,
+            NativeOpenPgpKeyKind.ML_DSA_65_ML_KEM_768,
+            ->
                 require(rsaBits == 0) { "RSA bits must be zero for a modern OpenPGP key" }
 
             NativeOpenPgpKeyKind.RSA ->
@@ -908,11 +923,7 @@ public object NativeCryptoOpenPgp {
                     "Unsupported OpenPGP RSA size"
                 }
         }
-        require(
-            kind == NativeOpenPgpKeyKind.RSA ||
-                (kind == NativeOpenPgpKeyKind.LEGACY_ED25519_X25519 && version == NativeOpenPgpKeyVersion.V4) ||
-                (kind == NativeOpenPgpKeyKind.ED25519_X25519 && version == NativeOpenPgpKeyVersion.V6),
-        ) { "OpenPGP key kind does not match its certificate version" }
+        require(kind.supports(version)) { "OpenPGP key kind does not match its certificate version" }
         val payload = NativeCrypto.call(
             operationName = "open_pgp_key_generate",
             operation = OpenPgpKeyGenerateOperationProto(
@@ -923,6 +934,8 @@ public object NativeCryptoOpenPgp {
 
                         NativeOpenPgpKeyKind.RSA -> OpenPgpKeyKindProto.RSA
                         NativeOpenPgpKeyKind.ED25519_X25519 -> OpenPgpKeyKindProto.ED25519_X25519
+                        NativeOpenPgpKeyKind.ML_DSA_65_ML_KEM_768 ->
+                            OpenPgpKeyKindProto.ML_DSA_65_ML_KEM_768
                     },
                     userId = userId,
                     rsaBits = rsaBits,

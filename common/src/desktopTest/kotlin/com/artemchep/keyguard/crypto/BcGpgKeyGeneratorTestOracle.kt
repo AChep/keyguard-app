@@ -103,6 +103,9 @@ class BcGpgKeyGeneratorTestOracle(
                 )
                 .addUserId(userId, expirySignatureParameters)
                 .build()
+
+            is GpgKeyConfig.MlDsa65MlKem768 ->
+                throw UnsupportedOperationException("The BouncyCastle oracle does not generate RFC 9980 keys.")
         }
         val secretKeyRing = key.pgpSecretKeyRing
         val publicKeyRing = secretKeyRing.toCertificate()

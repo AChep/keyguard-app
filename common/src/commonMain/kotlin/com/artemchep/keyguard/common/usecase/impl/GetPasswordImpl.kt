@@ -155,6 +155,7 @@ class GetPasswordImpl(
                 when (val cfg = config.config) {
                     is GpgKeyConfig.Modern,
                     is GpgKeyConfig.Rsa,
+                    is GpgKeyConfig.MlDsa65MlKem768,
                         -> gpgKeyGenerator.generate(cfg)
                 }
             }

@@ -59,6 +59,36 @@ re-signed at that fixed time, then changed to the equivalent high-S form
 that the fixture remains high-S. This publicly known secret must never be
 used outside tests.
 
+The `rfc9980-*` files are unprotected RFC 9980 test keys and messages made
+with `sq` 1.5.1 (sequoia-openpgp 2.5.0) on 2026-12-11. The keys use
+`--time 2026-01-01T00:00:00Z`, `--expiration never` and `--without-password`:
+
+- `rfc9980-mldsa65-secret.asc`: v6 ML-DSA-65+Ed25519 primary and signing
+  subkey `DDFF0221FC88B306EE193F24C3B21A37FBA92A8EC88CD2674E18FABDD57D6791`,
+  ML-KEM-768+X25519 subkey
+  `71644D35BD0FE6B8BCC215D74BB90EB57E417EAFE574DB65C67AA6CF9A606B33`;
+- `rfc9980-mldsa87-secret.asc`: v6 ML-DSA-87+Ed448 primary and signing subkey
+  `55D4A307A9B5EFD5EA0BDAB5E4070A1ADDF33CDFAFEE56543FDA0C818B9D9D7B`,
+  ML-KEM-1024+X448 subkey
+  `5CEF4C0287400A79060667794D075830692A0C5E5E863A5CB07070B8CFD8D39B`;
+- `rfc9980-mlkem768-v4-secret.asc`: v4 Ed25519 primary and signing subkey
+  `5147EE48D871B274868FC337C85166099EA72505`, ML-KEM-768+X25519 subkey
+  `CCCF8B765C270828E9B8184FAA7A3B1F170FDCA4`.
+
+Each `rfc9980-*-message.asc` is `sq encrypt --for-file <cert> --signer-file
+<key>` of the line `RFC 9980 interoperability fixture`. `sq encrypt` ignored
+`--time` for the inline signature, which is dated 2026-12-11.
+`rfc9980-mldsa65-detached-signature.asc` is `sq sign --signature-file` over
+`detached-body.txt`, dated `2026-01-01T01:00:00Z`. Check them with:
+
+```sh
+sq --home=none key delete --cert-file=rfc9980-mldsa65-secret.asc --output=mldsa65.cert
+sq --home=none decrypt --recipient-file rfc9980-mldsa65-secret.asc --signer-file mldsa65.cert rfc9980-mldsa65-message.asc
+sq --home=none verify --signer-file mldsa65.cert --signature-file rfc9980-mldsa65-detached-signature.asc detached-body.txt
+```
+
+These publicly known secrets must never be used outside tests.
+
 The SHA-256 manifest below is enforced by `openpgp_fixture_manifest.rs`:
 
 ```text
@@ -72,6 +102,13 @@ f67aa51dc62c00060ae76526e9306cc7b641f5e152304958d33067154c18923c  designated-rev
 b2051b4e3f03793ae9db9769d4650aff15070866be76d0498c8633c59d4cc26f  detached-signature.asc
 f68a73328dbc77441ccc15f2d65509e46a57aa598ed7474542700ba32552a81b  mdc-public.asc
 cade1a0b5b8963632b0892e971d4dad346fccb703b20c63201d1562babed77f0  mdc-secret.asc
+884dba2c0eb4e8f734cd4792469f7afdba8e91ed2b2edb6d73d521fd3777a09e  rfc9980-mldsa65-detached-signature.asc
+a7ab9045726483b8d8adf010ae5a8d10f706724b5ad7db8bbc009bfc4ad45ede  rfc9980-mldsa65-message.asc
+c813f57accfd2154f9187b99a8a15a6c5c76ba25a9e5e82b994539d4f4a10574  rfc9980-mldsa65-secret.asc
+52c29b6dac12d5323d9397108a580bfa9986b018f3465af629ff56448879c6fc  rfc9980-mldsa87-message.asc
+619c178155787ea4bbdb5247ba29f47de061679364fcb01a2470f0118957fb6b  rfc9980-mldsa87-secret.asc
+20ee5036459b6bbd9c467283785dcbf450487703fffe556569c9a6a6614a862d  rfc9980-mlkem768-v4-message.asc
+cffaeafad410070f35ad703b5fed2d8f10ff59c06f441b470ef4d5da9af8ec1e  rfc9980-mlkem768-v4-secret.asc
 144cae2bf3d8e5d752f1794914e5d05d99a7add1da4eb414d5fb21e33c97f21b  secp256k1-high-s-secret.asc
 998a9e2054e4f05c86a6e47c44f344a634cd5bdda19257675f31b89a63e7889c  v3-public.asc
 d47336c382b4b7772ab98c38f2a39d8d3a083b6a55a8956c5f709ea7af127ae7  v3-secret.asc

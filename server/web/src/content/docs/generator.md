@@ -205,8 +205,8 @@ The **GPG Key** type creates an OpenPGP key for a GPG key item.
 
 | Option | Values |
 | --- | --- |
-| **Key type** | **Ed25519 + X25519** (default): an Ed25519 certification key, an Ed25519 signing subkey and an X25519 encryption subkey. **RSA**: an RSA certification key with separate RSA signing and encryption subkeys. |
+| **Key type** | **Ed25519 + X25519** (default): an Ed25519 certification key, an Ed25519 signing subkey and an X25519 encryption subkey. **RSA**: an RSA certification key with separate RSA signing and encryption subkeys. **ML-DSA-65 + ML-KEM-768**: post-quantum [RFC 9980](https://www.rfc-editor.org/rfc/rfc9980.html) key with ML-DSA-65+Ed25519 certification and signing keys and an ML-KEM-768+X25519 encryption subkey. Always v6. GnuPG and the GPG agent can't use it. |
 | **Length** | RSA only: 3072 or 4096 bits. Default 4096. |
-| **Certificate version** | **v4** (default) for GnuPG and older clients. **v6** for clients that support [RFC 9580](https://www.rfc-editor.org/rfc/rfc9580.html). |
+| **Certificate version** | **v4** (default) for GnuPG and older clients. **v6** for clients that support [RFC 9580](https://www.rfc-editor.org/rfc/rfc9580.html). Not shown for ML-DSA-65 + ML-KEM-768. |
 | **Expiry** | **One year**, **Two years**, **Five years** (default), **Never** or **Custom date** |
 | **Name**, **Email** | The key's user ID. **Name** is required. **Email** defaults to your account's email address. |

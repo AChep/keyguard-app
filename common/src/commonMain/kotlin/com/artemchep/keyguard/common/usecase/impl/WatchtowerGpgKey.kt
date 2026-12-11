@@ -18,10 +18,9 @@ import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadata
 import com.artemchep.keyguard.common.service.gpgagent.getGpgAgentFingerprint
 import com.artemchep.keyguard.common.service.gpgagent.getGpgAgentPrivateKeyArmored
 import com.artemchep.keyguard.common.service.gpgagent.getGpgAgentPublicKeyArmored
-import com.artemchep.keyguard.common.service.gpgagent.isUsableAgentKey
+import com.artemchep.keyguard.common.service.gpgagent.hasStoredSecretMaterial
 import com.artemchep.keyguard.common.service.gpgagent.normalizeGpgFingerprint
 import com.artemchep.keyguard.common.service.gpgagent.parseGpgAgentMetadataOrNull
-import com.artemchep.keyguard.common.service.gpgagent.routableAgentKeys
 import com.artemchep.keyguard.common.service.gpgkeyserver.GpgKeyserverStateEvaluator
 import com.artemchep.keyguard.common.service.gpgkeyserver.GpgKeyserverStateRepository
 import com.artemchep.keyguard.common.service.gpgkeyserver.hasUnbackedRevocationEvidence
@@ -316,8 +315,9 @@ internal class GpgWatchtowerPolicy(
             if (metadata == null) {
                 add(GpgWatchtowerIssue.MISSING_AGENT_METADATA.code)
             } else {
-                val hasAgentKey = metadata.routableAgentKeys.any { it.isUsableAgentKey }
-                if (!hasAgentKey) {
+                // A stored private key must store a secret component. Agent
+                // routing is not required: RFC 9980 keys have no keygrip.
+                if (!metadata.hasStoredSecretMaterial) {
                     add(GpgWatchtowerIssue.MISSING_AGENT_KEY.code)
                 }
                 val publicFingerprints = key.publicPartFingerprints()

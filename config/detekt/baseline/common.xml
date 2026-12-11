@@ -1743,7 +1743,6 @@
     <ID>ReturnCount:GetAttachmentPreviewImpl.kt:GetAttachmentPreviewImpl$private fun readLocalFileToPayloadOrNull: AttachmentPreviewPayload?</ID>
     <ID>ReturnCount:GetSuggestionsImpl.kt:GetSuggestionsImpl.LocalAutofillTargetProvider.TargetProvider$suspend fun getTarget: T?</ID>
     <ID>ReturnCount:GetSuggestionsImpl.kt:internal fun DSecret.Uri.matchesAndroidApp: Boolean</ID>
-    <ID>ReturnCount:GpgAgentFields.kt:fun DSecret.toGpgAgentSecretOrNull: GpgAgentSecret?</ID>
     <ID>ReturnCount:GpgAgentRequestProcessorImpl.kt:GpgAgentRequestProcessorImpl$private suspend fun &lt;T&gt; runKeyOperation: GpgAgentOperationResult&lt;T&gt;</ID>
     <ID>ReturnCount:GpgCertificateInspectorJvm.kt:@Suppress("DEPRECATION") private fun PGPSignature.matchesIssuerHint: Boolean</ID>
     <ID>ReturnCount:GpgCertificateInspectorJvm.kt:GpgCertificateInspectorJvm.Companion$fun inspect: GpgCertificateInspectorJvm?</ID>

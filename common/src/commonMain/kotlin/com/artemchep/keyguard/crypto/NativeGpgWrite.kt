@@ -83,6 +83,7 @@ object NativeGpgKeyGenerator : GpgKeyGenerator {
                     GpgKeyVersion.V6 -> NativeOpenPgpKeyKind.ED25519_X25519
                 }
                 is GpgKeyConfig.Rsa -> NativeOpenPgpKeyKind.RSA
+                is GpgKeyConfig.MlDsa65MlKem768 -> NativeOpenPgpKeyKind.ML_DSA_65_ML_KEM_768
             },
             userId = userId,
             rsaBits = (config as? GpgKeyConfig.Rsa)?.length?.size ?: 0,

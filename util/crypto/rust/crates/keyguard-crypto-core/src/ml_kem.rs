@@ -18,7 +18,7 @@ use keyguard_crypto_sensitive::ml_kem::ML_KEM_1024_PUBLIC_KEY_BYTES;
 #[cfg(feature = "full")]
 use keyguard_crypto_sensitive::ml_kem::ml_kem_1024_key_pair_from_seed;
 #[cfg(feature = "full")]
-use keyguard_crypto_sensitive::ml_kem::{ML_KEM_1024_PRIVATE_KEY_BYTES, ML_KEM_1024_SEED_BYTES};
+use keyguard_crypto_sensitive::ml_kem::{ML_KEM_1024_PRIVATE_KEY_BYTES, ML_KEM_SEED_BYTES};
 #[cfg(feature = "full")]
 use prost::Message;
 use zeroize::Zeroizing;
@@ -40,7 +40,7 @@ pub(crate) const CIPHERTEXT_BYTES: usize = 1568;
 pub(crate) const SHARED_SECRET_BYTES: usize = 32;
 /// Length of a key generation seed, d || z.
 #[cfg(feature = "full")]
-pub(crate) const SEED_BYTES: usize = ML_KEM_1024_SEED_BYTES;
+pub(crate) const SEED_BYTES: usize = ML_KEM_SEED_BYTES;
 /// Where the encapsulation key starts inside a decapsulation key: after
 /// dk_PKE, 384 bytes for each of the 4 polynomials.
 #[cfg(feature = "full")]

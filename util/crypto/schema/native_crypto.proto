@@ -1382,6 +1382,9 @@ enum OpenPgpKeyKind {
   OPEN_PGP_KEY_KIND_LEGACY_ED25519_X25519 = 1;
   OPEN_PGP_KEY_KIND_RSA = 2;
   OPEN_PGP_KEY_KIND_ED25519_X25519 = 3;
+  // RFC 9980: ML-DSA-65+Ed25519 primary and signing subkey, ML-KEM-768+X25519
+  // encryption subkey. V6 only.
+  OPEN_PGP_KEY_KIND_ML_DSA_65_ML_KEM_768 = 4;
 }
 
 enum OpenPgpKeyVersion {

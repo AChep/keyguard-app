@@ -66,8 +66,30 @@ internal fun NativeOpenPgpMetadataResolution.toDomain(): GpgAgentMetadataResolut
                     }
                 }
                 .toMap(),
+            signingFingerprints = toAuthorizedSigningFingerprints(),
         ),
     )
+}
+
+private fun NativeOpenPgpMetadataResolution.toAuthorizedSigningFingerprints(): Set<String> {
+    if (policyRevision != GpgAgentAuthorizationSnapshot.SUPPORTED_POLICY_REVISION) {
+        return emptySet()
+    }
+    return certificates
+        .asSequence()
+        .flatMap { certificate ->
+            certificate.index.components.asSequence()
+                .filter { component -> component.storedSecretMaterial }
+                .filter { component ->
+                    certificate.policy.any { policy ->
+                        policy.fingerprint == component.fingerprint &&
+                            policy.revocationStatus == NativeOpenPgpRevocationStatus.NOT_REVOKED &&
+                            NativeOpenPgpPolicyUse.SIGN_NEW_DATA in policy.allowedNewDataUses
+                    }
+                }
+        }
+        .map { component -> component.fingerprint.normalizeGpgFingerprint() }
+        .toSet()
 }
 
 private fun NativeOpenPgpMetadataResolution.toAuthorizedAgentKeys(): List<GpgAgentKeyMetadataKey> =

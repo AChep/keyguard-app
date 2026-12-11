@@ -43,7 +43,7 @@ fn derive_key(
     let cmac_subkey = double_cmac_subkey(&l);
 
     let mut derived_key = Zeroizing::new([0_u8; KEY_BYTES]);
-    let (output_blocks, remainder) = derived_key.as_mut().as_chunks_mut::<AES_BLOCK_BYTES>();
+    let (output_blocks, remainder) = derived_key.as_chunks_mut::<AES_BLOCK_BYTES>();
     debug_assert!(remainder.is_empty());
     for (counter, output) in [1_u8, 2_u8].into_iter().zip(output_blocks) {
         let mut message = Zeroizing::new([0_u8; AES_BLOCK_BYTES]);

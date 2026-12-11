@@ -27,6 +27,13 @@ pub(crate) fn algorithm_name(algorithm: PublicKeyAlgorithm) -> String {
         PublicKeyAlgorithm::X448 => "X448".to_owned(),
         PublicKeyAlgorithm::Ed25519 => "ED25519".to_owned(),
         PublicKeyAlgorithm::Ed448 => "ED448".to_owned(),
+        PublicKeyAlgorithm::MlDsa65Ed25519 => "ML-DSA-65+ED25519".to_owned(),
+        PublicKeyAlgorithm::MlDsa87Ed448 => "ML-DSA-87+ED448".to_owned(),
+        PublicKeyAlgorithm::SlhDsaShake128s => "SLH-DSA-SHAKE-128S".to_owned(),
+        PublicKeyAlgorithm::SlhDsaShake128f => "SLH-DSA-SHAKE-128F".to_owned(),
+        PublicKeyAlgorithm::SlhDsaShake256s => "SLH-DSA-SHAKE-256S".to_owned(),
+        PublicKeyAlgorithm::MlKem768X25519 => "ML-KEM-768+X25519".to_owned(),
+        PublicKeyAlgorithm::MlKem1024X448 => "ML-KEM-1024+X448".to_owned(),
         _ => format!("ALGO_{}", u8::from(algorithm)),
     }
 }

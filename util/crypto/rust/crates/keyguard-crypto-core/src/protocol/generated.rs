@@ -3436,6 +3436,9 @@ pub enum OpenPgpKeyKind {
     LegacyEd25519X25519 = 1,
     Rsa = 2,
     Ed25519X25519 = 3,
+    /// RFC 9980: ML-DSA-65+Ed25519 primary and signing subkey, ML-KEM-768+X25519
+    /// encryption subkey. V6 only.
+    MlDsa65MlKem768 = 4,
 }
 impl OpenPgpKeyKind {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -3448,6 +3451,7 @@ impl OpenPgpKeyKind {
             Self::LegacyEd25519X25519 => "OPEN_PGP_KEY_KIND_LEGACY_ED25519_X25519",
             Self::Rsa => "OPEN_PGP_KEY_KIND_RSA",
             Self::Ed25519X25519 => "OPEN_PGP_KEY_KIND_ED25519_X25519",
+            Self::MlDsa65MlKem768 => "OPEN_PGP_KEY_KIND_ML_DSA_65_ML_KEM_768",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -3457,6 +3461,7 @@ impl OpenPgpKeyKind {
             "OPEN_PGP_KEY_KIND_LEGACY_ED25519_X25519" => Some(Self::LegacyEd25519X25519),
             "OPEN_PGP_KEY_KIND_RSA" => Some(Self::Rsa),
             "OPEN_PGP_KEY_KIND_ED25519_X25519" => Some(Self::Ed25519X25519),
+            "OPEN_PGP_KEY_KIND_ML_DSA_65_ML_KEM_768" => Some(Self::MlDsa65MlKem768),
             _ => None,
         }
     }

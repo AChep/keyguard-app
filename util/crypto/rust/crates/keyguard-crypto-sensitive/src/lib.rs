@@ -5,7 +5,7 @@
 //! type erasure itself. AWS-LC owns digest and HMAC contexts on its heap and
 //! provides explicit cleansing APIs. The pinned RustCrypto BLAKE2 state and
 //! block buffer are flat, heap-resident values erased with volatile writes.
-//! ML-KEM-1024 key generation from a seed calls AWS-LC directly, as
+//! ML-KEM-768 and ML-KEM-1024 key generation from a seed calls AWS-LC directly, as
 //! `aws-lc-rs` offers none, and so do ML-DSA-44 signing and verification
 //! with a context string.
 
@@ -59,6 +59,8 @@ pub enum DigestAlgorithm {
     Sha512_224,
     /// SHA-512/256.
     Sha512_256,
+    /// SHA3-256.
+    Sha3_256,
     /// MD5 retained for serialized-format compatibility.
     Md5,
 }
@@ -73,7 +75,7 @@ impl DigestAlgorithm {
             Self::Sha256 => 32,
             Self::Sha384 => 48,
             Self::Sha512 => 64,
-            Self::Sha512_256 => 32,
+            Self::Sha512_256 | Self::Sha3_256 => 32,
             Self::Md5 => 16,
         }
     }
@@ -90,6 +92,7 @@ impl DigestAlgorithm {
                 Self::Sha512 => aws_lc::EVP_sha512(),
                 Self::Sha512_224 => aws_lc::EVP_sha512_224(),
                 Self::Sha512_256 => aws_lc::EVP_sha512_256(),
+                Self::Sha3_256 => aws_lc::EVP_sha3_256(),
                 Self::Md5 => aws_lc::EVP_md5(),
             }
         }
@@ -451,6 +454,27 @@ mod tests {
             [
                 0x90, 0x01, 0x50, 0x98, 0x3c, 0xd2, 0x4f, 0xb0, 0xd6, 0x96, 0x3f, 0x7d, 0x28, 0xe1,
                 0x7f, 0x72,
+            ]
+        );
+    }
+
+    #[test]
+    fn aws_lc_sha3_256_matches_known_vector() {
+        let mut context = DigestContext::new(DigestAlgorithm::Sha3_256)
+            .expect("SHA3-256 context must initialize");
+        context
+            .update(b"abc")
+            .expect("SHA3-256 update must succeed");
+        let mut output = [0_u8; 32];
+        context
+            .finalize_into(&mut output)
+            .expect("SHA3-256 finalization must succeed");
+        assert_eq!(
+            output,
+            [
+                0x3a, 0x98, 0x5d, 0xa7, 0x4f, 0xe2, 0x25, 0xb2, 0x04, 0x5c, 0x17, 0x2d, 0x6b, 0xd3,
+                0x90, 0xbd, 0x85, 0x5f, 0x08, 0x6e, 0x3e, 0x9d, 0x52, 0x5b, 0x46, 0xbf, 0xe2, 0x45,
+                0x11, 0x43, 0x15, 0x32,
             ]
         );
     }

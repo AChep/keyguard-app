@@ -7,6 +7,7 @@ yanked = "deny"
 ignore = [
     { id = "RUSTSEC-2023-0071", reason = "Private RSA exponentiation uses AWS-LC with supplied OpenPGP factors; rPGP/RustCrypto secret-integer parsing and preparation remain reachable (see native-crypto-exceptions.toml)" },
     { id = "RUSTSEC-2026-0387", reason = "No crypto-bigint 0.5 release is fixed; rPGP and the RustCrypto 0.13 curves need it until they move to 0.7.6 (see native-crypto-exceptions.toml)" },
+    { id = "RUSTSEC-2025-0144", reason = "The variable-time Decompose sees secret values only when ml-dsa signs, and verification passes it public data; OpenPGP ML-DSA signing uses AWS-LC, and rPGP 0.21 pins ml-dsa 0.0.4 (see native-crypto-exceptions.toml)" },
 ]
 
 [licenses]
@@ -45,6 +46,9 @@ highlight = "all"
 deny = [
     { crate = "rsa", wrappers = ["pgp"], reason = "The ignored RSA advisory is accepted only through rPGP" },
     { crate = "pgp", wrappers = ["keyguard-crypto-core"], reason = "OpenPGP is limited to the production core" },
+    { crate = "ml-kem", wrappers = ["pgp"], reason = "RustCrypto ML-KEM is accepted only for rPGP's RFC 9980 key parsing and generation, which expand secret seeds, and public operations; decapsulation runs in AWS-LC" },
+    { crate = "ml-dsa", wrappers = ["pgp"], reason = "RustCrypto ML-DSA is accepted only for rPGP's RFC 9980 key parsing and generation, which expand secret seeds, and verification; ML-DSA signing runs in AWS-LC" },
+    { crate = "slh-dsa", wrappers = ["pgp"], reason = "RustCrypto SLH-DSA is accepted only for rPGP's RFC 9980 verification; Keyguard never signs with SLH-DSA" },
     { crate = "ssh-key", wrappers = ["keyguard-crypto-core"], reason = "The reviewed ssh-key fork is limited to the native crypto core" },
     { crate = "ssh-encoding", wrappers = ["ssh-cipher", "ssh-key"], reason = "The reviewed ssh-encoding fork is consumed only by the reviewed SSH crates" },
     { crate = "aws-lc-rs", wrappers = ["keyguard-crypto-core"], reason = "The safe core is the only high-level AWS-LC consumer" },
@@ -58,9 +62,9 @@ deny = [
 # feature on those roots does not represent native crypto's production use.
 [[bans.features]]
 crate = "pgp"
-allow = []
+allow = ["pqc"]
 exact = true
-reason = "rPGP defaults and optional private-key backends must stay disabled"
+reason = "rPGP defaults and optional private-key backends must stay disabled; `pqc` parses and generates RFC 9980 keys, whose ML-KEM decapsulation and ML-DSA signing run in AWS-LC"
 
 [[bans.features]]
 crate = "snow"

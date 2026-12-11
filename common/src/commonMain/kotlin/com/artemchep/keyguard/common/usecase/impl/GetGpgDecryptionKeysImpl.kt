@@ -4,7 +4,7 @@ import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.service.agent.isEligibleForAgent
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpPrivateKey
-import com.artemchep.keyguard.common.service.gpgagent.toGpgAgentSecretOrNull
+import com.artemchep.keyguard.common.service.gpgagent.toGpgOpenPgpSecretOrNull
 import com.artemchep.keyguard.common.service.gpgagent.toGpgDecryptionKeyOrNull
 import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.common.usecase.GetGpgDecryptionKeys
@@ -19,7 +19,7 @@ class GetGpgDecryptionKeysImpl(
             .first()
             .asSequence()
             .filter { it.isEligibleForAgent() }
-            .mapNotNull { it.toGpgAgentSecretOrNull()?.toGpgDecryptionKeyOrNull() }
+            .mapNotNull { it.toGpgOpenPgpSecretOrNull()?.toGpgDecryptionKeyOrNull() }
             // A key saved twice would be tried twice on every entry it
             // does not decrypt.
             .distinct()

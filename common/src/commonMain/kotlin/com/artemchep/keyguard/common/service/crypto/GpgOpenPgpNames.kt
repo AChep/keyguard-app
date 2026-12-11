@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.common.service.crypto
 
 // Numeric OpenPGP public-key algorithm ids (RFC 4880 + later additions).
+// Names match the native core's `algorithm_name` in openpgp/crypto/keygrip.rs.
 // Hard-coded so the domain mapping is independent of parser implementation details.
 internal fun gpgAlgorithmName(
     algorithm: Int,
@@ -15,8 +16,21 @@ internal fun gpgAlgorithmName(
     26 -> "X448"
     27 -> "ED25519"
     28 -> "ED448"
-    else -> "ALGO_$algorithm"
+    else -> RFC_9980_ALGORITHM_NAMES.getOrNull(algorithm - RFC_9980_FIRST_ALGORITHM)
+        ?: "ALGO_$algorithm"
 }
+
+// RFC 9980 post-quantum algorithm ids, consecutive from 30.
+private const val RFC_9980_FIRST_ALGORITHM = 30
+private val RFC_9980_ALGORITHM_NAMES = listOf(
+    "ML-DSA-65+ED25519",
+    "ML-DSA-87+ED448",
+    "SLH-DSA-SHAKE-128S",
+    "SLH-DSA-SHAKE-128F",
+    "SLH-DSA-SHAKE-256S",
+    "ML-KEM-768+X25519",
+    "ML-KEM-1024+X448",
+)
 
 internal fun extractGpgUserIdEmail(
     userId: String,

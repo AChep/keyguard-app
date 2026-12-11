@@ -3,19 +3,19 @@ package com.artemchep.keyguard.common.service.gpgagent
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpPrivateKey
 
 /**
- * The fingerprint to prefer for this key: the stored one, or else that of
- * its first usable agent key.
+ * The fingerprint to prefer for this key: the stored one, else that of its
+ * first certificate's primary key. Preferring the primary lets the native
+ * signer pick a signing component itself, whereas the first agent key could
+ * be one that only encrypts.
  */
 internal fun GpgAgentSecret.preferredGpgFingerprintOrNull(): String? = fingerprint
     ?.normalizeGpgFingerprint()
     ?.takeIf { it.isNotBlank() }
-    ?: metadata.routableAgentKeys
-        .filter { it.isUsableAgentKey }
-        .firstNotNullOfOrNull {
-            it.fingerprint
-                .normalizeGpgFingerprint()
-                .takeIf(String::isNotBlank)
-        }
+    ?: metadata.certificates.firstNotNullOfOrNull {
+        it.primaryFingerprint
+            .normalizeGpgFingerprint()
+            .takeIf(String::isNotBlank)
+    }
 
 /**
  * The private key to decrypt messages with, or `null` without one.

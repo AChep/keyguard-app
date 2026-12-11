@@ -32,6 +32,8 @@ cipher = { version = "=0.4.4", default-features = false, features = ["alloc", "b
 # COSE_Encrypt0 and COSE_Sign1 framing of Bitwarden account encryption v2.
 coset = { version = "=0.4.2", default-features = false }
 digest = "=0.10.7"
+# The X448 and Ed448 halves of RFC 9980 composite keys; the same crate rPGP uses.
+cx448 = { version = "=0.1.1", default-features = false, features = ["signing", "zeroize"] }
 des = { version = "=0.8.1", features = ["zeroize"] }
 ed25519-dalek = { version = "=2.2.0", default-features = false, features = ["fast", "std", "zeroize"] }
 flate2 = { version = "=1.1.10", default-features = false, features = ["zlib-rs"] }
@@ -46,7 +48,9 @@ p256 = { version = "=0.13.2", default-features = false, features = ["alloc", "ec
 p384 = { version = "=0.13.1", default-features = false, features = ["ecdh", "ecdsa"] }
 p521 = { version = "=0.13.3", default-features = false, features = ["ecdh", "ecdsa"] }
 pkcs8 = { version = "=0.10.2", default-features = false }
-pgp = { version = "=0.21.0", default-features = false }
+# `pqc` parses RFC 9980 keys and runs their public operations. Their private
+# ML-KEM and ML-DSA operations cross AWS-LC instead, see openpgp/crypto/pq.rs.
+pgp = { version = "=0.21.0", default-features = false, features = ["pqc"] }
 prost = { version = "=0.14.4", default-features = false, features = ["derive", "std"] }
 rand = { version = "=0.8.8", default-features = false }
 # `EcParameters`/`EcPrivateKey` live behind `der`; passkeys.rs imports both, so

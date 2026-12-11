@@ -499,11 +499,15 @@ pub(super) fn select_signing_packet<'a>(
         return Err(OpenPgpWriteError::MissingKey);
     }
 
-    let primary_usable = policy.primary_component().signing_usable();
+    // A key Keyguard cannot sign with, such as SLH-DSA, never takes the place
+    // of one it can.
+    let primary_usable = policy.primary_component().signing_usable()
+        && secret_signing_supported(public.primary_key.algorithm());
     let usable_subkeys = secret
         .subkeys()
         .iter()
         .enumerate()
+        .filter(|(_, secret_subkey)| secret_signing_supported(secret_subkey.algorithm()))
         .filter_map(|(index, secret_subkey)| {
             policy
                 .subkeys_matching(secret_subkey)

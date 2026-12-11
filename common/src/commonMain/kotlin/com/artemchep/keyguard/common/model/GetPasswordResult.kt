@@ -1,7 +1,6 @@
 package com.artemchep.keyguard.common.model
 
-import com.artemchep.keyguard.common.service.gpgagent.isUsableAgentKey
-import com.artemchep.keyguard.common.service.gpgagent.routableAgentKeys
+import com.artemchep.keyguard.common.service.gpgagent.hasStoredSecretMaterial
 
 sealed interface GetPasswordResult {
     fun message(): String
@@ -30,6 +29,7 @@ sealed interface GetPasswordResult {
             gpgKey.privateKeyArmored.isNotBlank() &&
                     gpgKey.publicKeyArmored.isNotBlank() &&
                     gpgKey.fingerprint.isNotBlank() &&
-                    gpgKey.metadata?.routableAgentKeys?.any { it.isUsableAgentKey } == true
+                    // Not the agent's routable keys: RFC 9980 keys have none.
+                    gpgKey.metadata?.hasStoredSecretMaterial == true
     }
 }

@@ -12,12 +12,15 @@ use pgp::{
     types::{KeyDetails, KeyVersion, PublicParams},
 };
 
-use crate::openpgp::crypto::leading_mpi_bits;
 use crate::openpgp::crypto::verification::{
     cryptographic_signature_material_cmp, key_signature_verification_acceptable,
     signature_algorithm_acceptable, signature_creation_time, signature_expiration_seconds,
     signature_ignoring_unhashed_issuer_hints, signature_matches_signer,
     signature_verification_compatible,
+};
+use crate::openpgp::crypto::{
+    leading_mpi_bits,
+    pq::{is_ml_kem_algorithm, ml_kem_ecdh_public_acceptable, pq_key_version_acceptable},
 };
 
 use super::{
@@ -458,6 +461,7 @@ where
         && !component_is_expired(component, reference_time)
         && (!require_cross_certification || component.signing_cross_certified)
         && can_sign(component.key.algorithm(), component.key_flags.as_ref())
+        && pq_key_version_acceptable(component.key.algorithm(), component.key.version())
 }
 
 pub(super) fn encryption_component_usable<K>(
@@ -477,9 +481,14 @@ where
 /// Returns whether a component has enough key material for new encryption.
 ///
 /// RFC 9580 section 12.4 prohibits encrypting with RSA keys below 2048 bits.
+/// RFC 9980 limits ML-KEM keys by version and rules out a low-order ECDH half.
 /// This remains operation-specific so legacy weak keys stay parseable and
 /// available to the separately governed decryption path.
 fn encryption_key_strength_acceptable(key: &impl KeyDetails) -> bool {
+    if is_ml_kem_algorithm(key.algorithm()) {
+        return pq_key_version_acceptable(key.algorithm(), key.version())
+            && ml_kem_ecdh_public_acceptable(key.public_params());
+    }
     if !matches!(
         key.algorithm(),
         PublicKeyAlgorithm::RSA | PublicKeyAlgorithm::RSAEncrypt

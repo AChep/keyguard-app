@@ -2247,6 +2247,9 @@ internal enum class OpenPgpKeyKindProto {
 
     @ProtoNumber(3)
     ED25519_X25519,
+
+    @ProtoNumber(4)
+    ML_DSA_65_ML_KEM_768,
 }
 
 @Serializable

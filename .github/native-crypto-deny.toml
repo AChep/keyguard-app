@@ -6,8 +6,9 @@ version = 2
 yanked = "deny"
 ignore = [
     { id = "RUSTSEC-2023-0071", reason = "Private RSA exponentiation uses AWS-LC with supplied OpenPGP factors; rPGP/RustCrypto secret-integer parsing and preparation remain reachable (see native-crypto-exceptions.toml)" },
-    { id = "RUSTSEC-2026-0387", reason = "No crypto-bigint 0.5 release is fixed; rPGP and the RustCrypto 0.13 curves need it until they move to 0.7.6 (see native-crypto-exceptions.toml)" },
+    { id = "RUSTSEC-2026-0387", reason = "No crypto-bigint 0.5 release is fixed; rPGP and the RustCrypto 0.13 curves need it until they move to 0.7.9 or later (see native-crypto-exceptions.toml)" },
     { id = "RUSTSEC-2025-0144", reason = "The variable-time Decompose sees secret values only when ml-dsa signs, and verification passes it public data; OpenPGP ML-DSA signing uses AWS-LC, and rPGP 0.21 pins ml-dsa 0.0.4 (see native-crypto-exceptions.toml)" },
+    { id = "RUSTSEC-2026-0620", reason = "curve25519-dalek 4.1.3 compiles its AVX-512 backend only on a nightly toolchain, and Keyguard builds on beta; rPGP 0.21, ed25519-dalek 2 and x25519-dalek 2 require 4.x (see native-crypto-exceptions.toml)" },
 ]
 
 [licenses]

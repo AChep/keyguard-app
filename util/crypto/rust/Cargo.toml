@@ -62,7 +62,7 @@ salsa20 = { version = "=0.10.2", default-features = false, features = ["zeroize"
 # dependency. snow's own primitives would add a second crypto stack, and its
 # `std` feature enables `ring`. The Noise resolver supplies the primitives of
 # this workspace instead, ML-KEM included.
-snow = { version = "=0.10.0", default-features = false, features = ["hfs"] }
+snow = { version = "=0.10.3", default-features = false, features = ["hfs"] }
 thiserror = "=2.0.21"
 twofish = { version = "=0.7.1", default-features = false, features = ["zeroize"] }
 x25519-dalek = { version = "=2.0.1", default-features = false, features = ["alloc", "precomputed-tables", "static_secrets", "zeroize"] }

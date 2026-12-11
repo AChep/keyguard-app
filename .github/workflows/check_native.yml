@@ -451,6 +451,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup_gradle
         with:
+          cache-group: desktop
           cache-write-only: ${{ inputs.cache-write-only || false }}
       - uses: ./.github/actions/setup_python
       - name: "Test Windows package layout and process cleanup"
@@ -860,6 +861,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup_gradle
         with:
+          cache-group: android
           cache-write-only: ${{ inputs.cache-write-only || false }}
       - uses: ./.github/actions/setup_android_ndk
       - uses: ./.github/actions/setup_rust
@@ -932,6 +934,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup_gradle
         with:
+          cache-group: android
           cache-write-only: ${{ inputs.cache-write-only || false }}
       - uses: ./.github/actions/setup_android_ndk
       - uses: ./.github/actions/setup_rust

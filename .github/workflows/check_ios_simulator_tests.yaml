@@ -140,6 +140,9 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup_gradle
         with:
+          # The apple group's cache writer.
+          cache: write
+          cache-group: apple
           cache-write-only: ${{ inputs.cache-write-only || false }}
       - name: "Setup Rust toolchain"
         uses: ./.github/actions/setup_rust

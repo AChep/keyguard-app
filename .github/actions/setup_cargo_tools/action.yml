@@ -4,6 +4,10 @@ inputs:
   tools:
     description: "Space-separated tools: cargo-about, cargo-deny, cargo-fuzz or cargo-sbom"
     required: true
+  cache:
+    description: "'false' builds the tools without the cache, for release builds (zizmor: cache-poisoning)"
+    required: false
+    default: 'true'
 runs:
   using: "composite"
   steps:
@@ -39,6 +43,7 @@ runs:
         echo "key=$key" >> "$GITHUB_OUTPUT"
         printf 'install<<EOF\n%sEOF\n' "$install" >> "$GITHUB_OUTPUT"
     - name: "Cache pinned Cargo tools"
+      if: inputs.cache == 'true'
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
       with:
         path: ~/.cargo/ci-tools

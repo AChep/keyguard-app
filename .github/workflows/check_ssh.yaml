@@ -122,6 +122,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup_gradle
         with:
+          cache-group: desktop
           cache-write-only: ${{ inputs.cache-write-only || false }}
       - name: "Setup Rust toolchain"
         uses: ./.github/actions/setup_rust

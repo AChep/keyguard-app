@@ -75,6 +75,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup_gradle
         with:
+          cache-group: apple
           cache-write-only: ${{ inputs.cache-write-only || false }}
       - name: Generate Apple catalogs
         run: xcode/scripts/generate-strings.sh

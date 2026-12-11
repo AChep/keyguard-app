@@ -29,6 +29,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup_gradle
+        with:
+          cache-group: android
       - name: "Check licenses"
         run: ./gradlew licensee
       - name: "Create licenses summary"

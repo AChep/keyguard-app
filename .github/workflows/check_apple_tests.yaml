@@ -121,6 +121,7 @@ jobs:
         run: python3 -m unittest discover -s xcode/scripts -p 'test_verify_macos_startup_package.py'
       - uses: ./.github/actions/setup_gradle
         with:
+          cache-group: apple
           cache-write-only: ${{ inputs.cache-write-only || false }}
       # Select it before Gradle, so KeyguardShared and the Swift tests share one SDK.
       - uses: ./.github/actions/setup_xcode

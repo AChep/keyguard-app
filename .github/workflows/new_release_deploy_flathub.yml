@@ -7,6 +7,10 @@ on:
         description: 'Semantic version of the release'
         required: true
 
+# Release builds must not restore a cache that another workflow could have
+# written (cache poisoning). GitHub enforces this for every action.
+cache-mode: none
+
 jobs:
   new-update:
     name: Deploy Flathub

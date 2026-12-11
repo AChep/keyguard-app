@@ -6,6 +6,10 @@ on:
 permissions:
   contents: read
 
+# Release builds must not restore a cache that another workflow could have
+# written (cache poisoning). GitHub enforces this for every action.
+cache-mode: none
+
 jobs:
   build-windows-app:
     name: Build Windows MSIX (${{ matrix.msix_arch }})
@@ -46,6 +50,7 @@ jobs:
         if: matrix.msix_arch == 'x64'
         uses: ./.github/actions/setup_gradle
         with:
+          cache: disabled
           java-version: |
             11
             21
@@ -53,12 +58,12 @@ jobs:
         if: matrix.msix_arch == 'arm64'
         uses: ./.github/actions/setup_gradle
         with:
+          cache: disabled
           java-version: "21"
       - name: "Setup Rust toolchain"
         uses: ./.github/actions/setup_rust
         with:
           targets: ${{ matrix.rust_target }}
-          cache-key: desktop
       - uses: ./.github/actions/prefetch_native
         with:
           profile: desktop

@@ -121,6 +121,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup_gradle
         with:
+          cache-group: desktop
           cache-write-only: ${{ inputs.cache-write-only || false }}
       - name: "Run build plugin tests"
         run: ./gradlew -p buildPlugins test
@@ -174,6 +175,9 @@ jobs:
           if ($errors.Count) { throw ($errors | Out-String) }
       - uses: ./.github/actions/setup_gradle
         with:
+          # The desktop group's cache writer, one per runner OS.
+          cache: write
+          cache-group: desktop
           cache-write-only: ${{ inputs.cache-write-only || false }}
       - uses: ./.github/actions/setup_rust
       - name: Install Linux display server
@@ -342,6 +346,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup_gradle
         with:
+          cache-group: desktop
           cache-write-only: ${{ inputs.cache-write-only || false }}
       - name: "Setup Rust toolchain"
         uses: ./.github/actions/setup_rust
@@ -372,6 +377,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup_gradle
         with:
+          cache-group: android
           cache-write-only: ${{ inputs.cache-write-only || false }}
       - name: "Setup Rust toolchain"
         uses: ./.github/actions/setup_rust
@@ -433,6 +439,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup_gradle
         with:
+          cache-group: android
           cache-write-only: ${{ inputs.cache-write-only || false }}
       - uses: ./.github/actions/setup_android_ndk
       - name: "Setup Rust toolchain"

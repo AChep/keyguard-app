@@ -16,6 +16,19 @@ inputs:
     description: 'Cache Write Only'
     required: true
     default: 'false'
+  # One job per group and runner OS writes the Gradle User Home cache on the
+  # default branch; the rest only read it. Fewer, shared entries stay under
+  # the repository's cache quota, so they aren't evicted before use.
+  # Release builds pass 'disabled': they must not restore a cache that other
+  # workflows wrote (zizmor: cache-poisoning).
+  cache:
+    description: "Cache mode: 'read-only', 'write' or 'disabled'"
+    required: false
+    default: 'read-only'
+  cache-group:
+    description: "Jobs with the same Gradle dependencies: 'android', 'desktop' or 'apple'"
+    required: false
+    default: ''
 runs:
   using: "composite"
   steps:
@@ -38,10 +51,22 @@ runs:
         java-version: '21.0.1'
         architecture: aarch64
     - name: "Setup Gradle"
-      uses: gradle/actions/setup-gradle@f29f5a9d7b09a7c6b29859002d29d24e1674c884
+      uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c
       env:
         JAVA_HOME: ${{ steps.setup-daemon-java.outputs.path || steps.setup-java.outputs.path }}
+        # The cache key uses the group instead of the job ID and matrix, so a
+        # reader restores its group's latest entry. The post step that saves
+        # the cache reads the same variables.
+        GRADLE_BUILD_ACTION_CACHE_KEY_JOB: ${{ inputs.cache-group }}
+        GRADLE_BUILD_ACTION_CACHE_KEY_JOB_INSTANCE: ${{ inputs.cache-group }}
       with:
+        # The proprietary gradle-actions-caching library, under the Gradle
+        # Technologies Terms of Use. The 'basic' provider ignores the cache
+        # groups and starts cold after any build script change. It is never
+        # loaded when the cache is disabled, as in release builds.
+        cache-provider: enhanced
+        cache-disabled: ${{ inputs.cache == 'disabled' }}
+        cache-read-only: ${{ inputs.cache != 'write' || (github.event.repository != null && github.ref_name != github.event.repository.default_branch) }}
         cache-write-only: ${{ inputs.cache-write-only }}
     # Standard Apple Silicon runners have 7 GB of RAM. Give the compiler and
     # Gradle one heap and limit concurrent work to leave room for native tools.

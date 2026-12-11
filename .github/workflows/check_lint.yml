@@ -98,6 +98,9 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup_gradle
         with:
+          # The android group's cache writer: lint resolves every Android module.
+          cache: write
+          cache-group: android
           cache-write-only: ${{ inputs.cache-write-only || false }}
       - name: "Prepare env"
         run: |

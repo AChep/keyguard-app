@@ -15,6 +15,10 @@ concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: false
 
+# Release builds must not restore a cache that another workflow could have
+# written (cache poisoning). GitHub enforces this for every action.
+cache-mode: none
+
 jobs:
   publish:
     name: "Publish relay image"

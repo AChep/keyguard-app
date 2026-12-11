@@ -13,6 +13,10 @@ concurrency:
   group: "pages"
   cancel-in-progress: false
 
+# Release builds must not restore a cache that another workflow could have
+# written (cache poisoning). GitHub enforces this for every action.
+cache-mode: none
+
 jobs:
   build:
     name: "Build site"

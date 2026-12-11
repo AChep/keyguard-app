@@ -6,6 +6,10 @@ on:
 permissions:
   contents: read
 
+# Release builds must not restore a cache that another workflow could have
+# written (cache poisoning). GitHub enforces this for every action.
+cache-mode: none
+
 jobs:
   build-android-app:
     runs-on: ubuntu-latest
@@ -22,12 +26,13 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup_gradle
+        with:
+          cache: disabled
       - uses: ./.github/actions/setup_android_ndk
       - name: "Setup Rust toolchain"
         uses: ./.github/actions/setup_rust
         with:
           targets: "aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android"
-          cache-key: android
       - uses: ./.github/actions/prefetch_native
         with:
           profile: android

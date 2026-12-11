@@ -5,6 +5,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
@@ -36,6 +38,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -138,6 +143,9 @@ fun InternalLazyColumnScrollbar(
     val coroutineScope = rememberCoroutineScope()
 
     var isSelected by remember { mutableStateOf(false) }
+
+    // The type of the pointer that grabbed the thumb last.
+    val pointerTypeState = remember { mutableStateOf(PointerType.Touch) }
 
     var dragOffset by remember { mutableStateOf(0f) }
 
@@ -326,7 +334,17 @@ fun InternalLazyColumnScrollbar(
         // so a node gets one only when it handles them.
         fun Modifier.thumbDraggable(
             onDragStarted: suspend CoroutineScope.(Offset) -> Unit,
-        ) = draggable(
+        ) = pointerInput(Unit) {
+            // Only looks at the press, the drag
+            // handles it.
+            awaitEachGesture {
+                val down = awaitFirstDown(
+                    requireUnconsumed = false,
+                    pass = PointerEventPass.Initial,
+                )
+                pointerTypeState.value = down.type
+            }
+        }.draggable(
             state = draggableState,
             orientation = Orientation.Vertical,
             startDragImmediately = startDragImmediately,
@@ -408,6 +426,7 @@ fun InternalLazyColumnScrollbar(
                 val content: @Composable () -> Unit = {
                     ScrollbarSectionLabel(
                         labelState = sectionLabelState,
+                        pointerTypeState = pointerTypeState,
                         contentPadding = contentPadding,
                         rightSide = rightSide,
                         sidePadding = labelSidePadding,

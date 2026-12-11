@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -106,6 +107,31 @@ class ScrollbarSectionLabelSceneTest {
     }
 
     @Test
+    fun aMouseShowsTheLabelBesideTheThumb() {
+        fun labelCenterY(type: PointerType): Float {
+            var y = Float.NaN
+            withList(
+                name = "pointer-${type.toString().lowercase()}",
+                pointerType = type,
+            ) {
+                reveal()
+                drag(fromY = 30f, toY = 300f)
+                snapshot("dragging")
+                val label = assertNotNull(labels().singleOrNull(), "One label")
+                y = scene.nodeWithText(label).boundsInRoot.center.y / DENSITY
+            }
+            return y
+        }
+
+        val touchY = labelCenterY(PointerType.Touch)
+        val mouseY = labelCenterY(PointerType.Mouse)
+        // A finger would cover the label beside the
+        // thumb, so for a touch it is half a bubble up.
+        val shift = mouseY - touchY
+        assertTrue(shift in 40f..48f, "The label for a mouse is $shift dp lower")
+    }
+
+    @Test
     fun theTrackLeavesTouchesToTheList() = withList("track") {
         reveal()
         // Far below the thumb, at the edge of a row.
@@ -140,9 +166,10 @@ class ScrollbarSectionLabelSceneTest {
         snapshot("dragging")
         val label = assertNotNull(labels().singleOrNull(), "One label")
 
-        // Left of the letter, on the background of the bubble.
+        // Right of the letter, near the sharp corner of the
+        // bubble, on its background.
         val text = scene.nodeWithText(label).boundsInRoot
-        val point = Offset(text.left - 8f * DENSITY, text.center.y)
+        val point = Offset(text.right + 4f * DENSITY, text.bottom)
         val fab = scene.mergedNodes()
             .first { it.config.getOrNull(SemanticsProperties.TestTag) == FAB_TAG }
             .boundsInRoot
@@ -150,7 +177,7 @@ class ScrollbarSectionLabelSceneTest {
 
         val color = pixel(point)
         assertNotEquals(FAB_COLOR, color, "The FAB covers the bubble")
-        assertEquals(plainLightColorScheme().primaryContainer, color, "The bubble is on top")
+        assertEquals(plainLightColorScheme().primary, color, "The bubble is on top")
     }
 
     private fun withList(
@@ -158,6 +185,8 @@ class ScrollbarSectionLabelSceneTest {
         labels: List<String> = ('A'..'Z').map(Char::toString),
         dark: Boolean = false,
         fab: Boolean = false,
+        // As on a phone.
+        pointerType: PointerType = PointerType.Touch,
         block: SceneScope.() -> Unit,
     ) {
         val items = items(labels)
@@ -180,7 +209,7 @@ class ScrollbarSectionLabelSceneTest {
                     )
                 }
             }.use { scene ->
-                SceneScope(name, scene, listState, sections, clicks).apply {
+                SceneScope(name, scene, listState, sections, clicks, pointerType).apply {
                     advanceTimeBy(100L)
                     block()
                 }
@@ -264,6 +293,7 @@ class ScrollbarSectionLabelSceneTest {
         val listState: LazyListState,
         val sections: ScrollbarSections,
         val clicks: List<String>,
+        val pointerType: PointerType,
     ) {
         fun advanceTimeBy(millis: Long) = scene.advanceTimeBy(millis)
 
@@ -274,11 +304,13 @@ class ScrollbarSectionLabelSceneTest {
             x: Float,
             y: Float,
             pressed: Boolean,
+            pointerType: PointerType = this.pointerType,
         ) {
             scene.sendPointerEvent(
                 eventType = type,
                 position = position(x, y),
                 timeMillis = scene.frameTimeNanos / 1_000_000L,
+                type = pointerType,
                 buttons = PointerButtons(isPrimaryPressed = pressed),
                 button = PointerButton.Primary.takeIf { type != PointerEventType.Move },
             )
@@ -313,9 +345,10 @@ class ScrollbarSectionLabelSceneTest {
             send(PointerEventType.Release, x, y, pressed = false)
         }
 
+        /** A mouse click: the scene does not turn a touch into a click. */
         fun click(x: Float, y: Float) {
-            send(PointerEventType.Press, x, y, pressed = true)
-            send(PointerEventType.Release, x, y, pressed = false)
+            send(PointerEventType.Press, x, y, pressed = true, PointerType.Mouse)
+            send(PointerEventType.Release, x, y, pressed = false, PointerType.Mouse)
             advanceTimeBy(100L)
         }
 

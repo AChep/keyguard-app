@@ -27,7 +27,9 @@ use [Credential Exchange](/docs/credential-exchange/).
 3. Select **ZIP archive**, **ZIP archive + age** or **KeePass database (KDBX)**.
    For either ZIP format, turn on **Bitwarden compatibility** if you plan to import
    `vault.json` into Bitwarden. This adds tags as custom fields and uses `---`
-   for passwordless logins whose name is blank or `--`.
+   for passwordless logins whose name is blank or `--`. SSH keys missing a private
+   key, public key, or fingerprint become secure notes. Custom fields keep the
+   available key data, with private keys in hidden fields.
 4. Select **Continue**.
 5. To export only some of the items, narrow them with the filters.
 6. To include attached files, turn on **Export attachments**.

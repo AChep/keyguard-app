@@ -259,12 +259,12 @@ private val EXPECTED_EXPORT =
     """"folderId":null,"organizationId":null,"collectionIds":null,""" +
     """"name":"large-ssh","notes":"","favorite":false,"reprompt":0,""" +
     """"revisionDate":"2024-01-01T00:00:00Z","creationDate":"2024-01-01T00:00:00Z",""" +
-    """"archivedDate":null,"deletedDate":null,"type":5,"fields":[{"type":0,""" +
+    """"archivedDate":null,"deletedDate":null,"type":2,"fields":[{"type":0,""" +
     """"name":"keyguard.ssh.certificate.v1.part.1","value":"${"C".repeat(3_500)}"},""" +
     """{"type":0,"name":"keyguard.ssh.certificate.v1.part.2","value":"${"C".repeat(1_500)}"},""" +
     """{"type":0,"name":"keyguard.ssh.certificate.v1.sha256",""" +
     """"value":"0786f809f430e419f278cc0329e3f4ca155586d5effa584b3feaabb4b323f419"}],""" +
-    """"passwordHistory":null,"sshKey":{}},{"id":"gpg-metadata",""" +
+    """"passwordHistory":null,"secureNote":{"type":0}},{"id":"gpg-metadata",""" +
     """"folderId":null,"organizationId":null,"collectionIds":null,""" +
     """"name":"gpg-metadata","notes":"","favorite":false,"reprompt":0,""" +
     """"revisionDate":"2024-01-01T00:00:00Z","creationDate":"2024-01-01T00:00:00Z",""" +

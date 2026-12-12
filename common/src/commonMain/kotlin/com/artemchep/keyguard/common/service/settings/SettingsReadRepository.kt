@@ -15,6 +15,7 @@ import com.artemchep.keyguard.common.model.GpgAgentFilter
 import com.artemchep.keyguard.common.model.GpgKeyserverConfig
 import com.artemchep.keyguard.common.model.NavAnimation
 import com.artemchep.keyguard.common.model.NavItemsConfig
+import com.artemchep.keyguard.common.model.PasskeyRelayServer
 import com.artemchep.keyguard.common.model.SshAgentFilter
 import com.artemchep.keyguard.common.service.agent.AgentApprovalCacheConfigProvider
 import com.artemchep.keyguard.common.service.agent.AgentApprovalCachePolicy
@@ -60,6 +61,8 @@ interface SettingsReadRepository {
     fun getAutofillSaveRequest(): Flow<Boolean>
 
     fun getAutofillSaveUri(): Flow<Boolean>
+
+    fun getPasskeyRelayServer(): Flow<PasskeyRelayServer?>
 
     fun getAdvertisePasskeysSupport(): Flow<Boolean>
 

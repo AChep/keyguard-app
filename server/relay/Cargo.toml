@@ -14,7 +14,7 @@ description = "Signaling relay and TURN credential service for Keyguard device-t
 publish = false
 
 [dependencies]
-axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "tokio", "ws"] }
+axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "matched-path", "tokio", "ws"] }
 base64 = "0.22.1"
 bytes = "1.12.1"
 hmac = "0.12.1"

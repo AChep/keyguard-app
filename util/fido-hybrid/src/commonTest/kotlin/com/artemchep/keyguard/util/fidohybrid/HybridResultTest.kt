@@ -195,13 +195,41 @@ class HybridResultTest {
         }
 
     @Test
+    fun customRelayUsesTheCtapDomainForItsAdvertisedId() {
+        // Includes Chromium's ID 266 and webauthn-rs's 0xf980 vectors.
+        val hosts = mapOf(
+            256 to "cable.qz2ekwmnd332c.info",
+            261 to "cable.pyzci7hxyjsvc.org",
+            266 to "cable.wufkweyy3uaxb.com",
+            511 to "cable.3nfla3itbwmsb.com",
+            0xf980 to "cable.my4kstlhndi4c.net",
+            65535 to "cable.lw6vahpb5pldb.net",
+        )
+        val tunnelId = "ab".repeat(16)
+        for ((id, host) in hosts) {
+            val relay = HybridRelay(id)
+            assertEquals(host, relay.host)
+            assertEquals("wss://$host/cable/new/$tunnelId", relay.newTunnelUrl(tunnelId))
+        }
+        for (id in listOf(-1, 2, 255, 65536)) {
+            assertFailsWith<IllegalArgumentException> { HybridRelay(id) }
+        }
+    }
+
+    @Test
     fun relayPolicyBuildsOnlyBoundedTunnelDestinations() {
         assertEquals(
             "wss://cable.ua5v.com/cable/new/${"0".repeat(32)}",
             HybridRelay.GOOGLE.newTunnelUrl("0".repeat(32)),
         )
-        for (id in listOf("", "0".repeat(31), "g".repeat(32), "../".repeat(11))) {
-            assertFailsWith<IllegalArgumentException> { HybridRelay.GOOGLE.newTunnelUrl(id) }
+        assertEquals(
+            "wss://cable.auth.com/cable/new/${"a".repeat(32)}",
+            HybridRelay.APPLE.newTunnelUrl("a".repeat(32)),
+        )
+        for (relay in listOf(HybridRelay.GOOGLE, HybridRelay.APPLE, HybridRelay(511))) {
+            for (id in listOf("", "0".repeat(31), "g".repeat(32), "../".repeat(11))) {
+                assertFailsWith<IllegalArgumentException> { relay.newTunnelUrl(id) }
+            }
         }
     }
 

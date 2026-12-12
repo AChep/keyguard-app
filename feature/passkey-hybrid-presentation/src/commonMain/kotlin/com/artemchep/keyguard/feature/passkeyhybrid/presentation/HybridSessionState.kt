@@ -1,5 +1,7 @@
 package com.artemchep.keyguard.feature.passkeyhybrid.presentation
 
+import com.artemchep.keyguard.util.fidohybrid.HybridRelay
+
 enum class HybridPhase { SCAN, PERMISSION, CONNECTING, WAITING, PICK, SAVE, VERIFY, SENDING, SUCCESS, ERROR }
 
 enum class HybridError { QR, PERMISSION, NO_CREDENTIALS, WRITE, EXCLUDED, CONNECTION }
@@ -23,7 +25,7 @@ data class HybridSessionState(
     val username: String? = null,
     val operation: HybridOperation? = null,
     val candidates: List<HybridCandidate> = emptyList(),
-    val onScan: ((String) -> Unit)? = null,
+    val onScan: ((String, HybridRelay) -> Unit)? = null,
     val onPermission: ((Boolean) -> Unit)? = null,
     val onPick: ((HybridCandidate) -> Unit)? = null,
     val onVerified: (() -> Unit)? = null,

@@ -7,6 +7,7 @@
 //! content, device identities or keys.
 
 mod auth;
+mod cable;
 pub mod config;
 pub mod ice;
 mod limits;
@@ -102,6 +103,7 @@ pub(crate) struct AppState {
     pub(crate) started: Instant,
     pub(crate) metrics: metrics::Metrics,
     pub(crate) rooms: Arc<Rooms>,
+    pub(crate) cable: Option<cable::Cable>,
     /// Bytes queued for all connections (`RELAY_QUEUED_BYTES_TOTAL`).
     pub(crate) queue_budget: Arc<QueueBudget>,
     /// WebSockets, including upgrades still pending.
@@ -158,6 +160,9 @@ pub async fn serve<F>(
         .map(|mailbox| Mailbox::new(mailbox, now));
     let state = Arc::new(AppState {
         started: now,
+        cable: config
+            .cable_enabled
+            .then(|| cable::Cable::new(&config, now)),
         metrics: metrics::Metrics::default(),
         queue_budget: QueueBudget::new(config.queued_bytes_total),
         rooms: Arc::new(Rooms::new(
@@ -276,7 +281,7 @@ pub async fn serve<F>(
     _ = timeout_at(deadline, async {
         let drained = async {
             while connections.join_next().await.is_some() {}
-            state.connections.wait_until_empty().await;
+            drain_websockets(&state).await;
         };
         let maintained = async {
             if let Some(maintenance) = maintenance {
@@ -291,7 +296,14 @@ pub async fn serve<F>(
     connections.abort_all();
     while connections.join_next().await.is_some() {}
     // Upgraded sockets enforce the same deadline, including blocked writes.
+    drain_websockets(&state).await;
+}
+
+async fn drain_websockets(state: &AppState) {
     state.connections.wait_until_empty().await;
+    if let Some(cable) = &state.cable {
+        cable.connections.wait_until_empty().await;
+    }
 }
 
 /// Serves one connection from `peer`, metered to `read_bytes_per_sec`, until it closes
@@ -334,16 +346,24 @@ async fn serve_http(
 }
 
 fn router(state: Arc<AppState>) -> Router {
-    // Spans carry the method and path only: no query (it may hold the token) and no
-    // client address.
+    // Route templates keep tunnel IDs, tokens and unmatched paths out of spans.
     let trace = TraceLayer::new_for_http()
         .make_span_with(|request: &Request<Body>| {
-            tracing::debug_span!("http", method = %request.method(), path = %request.uri().path())
+            let route = request
+                .extensions()
+                .get::<axum::extract::MatchedPath>()
+                .map_or("unknown", |path| path.as_str());
+            tracing::debug_span!("http", method = %request.method(), path = route)
         })
         // Capacity and admission refusals return 503: expected under load.
         .on_failure(DefaultOnFailure::new().level(Level::DEBUG));
-    Router::new()
-        .route("/healthz", get(healthz))
+    let mut app = Router::new();
+    if state.cable.is_some() {
+        app = app
+            .route("/cable/new/{tunnel}", get(cable::upgrade))
+            .route("/cable/connect/{routing}/{tunnel}", get(cable::upgrade));
+    }
+    app.route("/healthz", get(healthz))
         .route("/v1/ws", get(ws::upgrade))
         .route("/v1/ice-servers", post(ice::ice_servers))
         .layer(RequestBodyLimitLayer::new(MAX_BODY_BYTES))
@@ -376,6 +396,10 @@ async fn admit_request(
 ) -> Response {
     let metered = match request.uri().path() {
         "/v1/ws" => Some((&state.ws_requests, Endpoint::WebSocket)),
+        path if path.starts_with("/cable/") => state
+            .cable
+            .as_ref()
+            .map(|cable| (&cable.requests, Endpoint::Cable)),
         "/v1/ice-servers" => Some((&state.ice_requests, Endpoint::Ice)),
         // Without storage, the mailbox answers `404` unmetered.
         path if path.starts_with(mailbox::PATH_PREFIX) => state

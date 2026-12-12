@@ -12,18 +12,37 @@ import kotlin.test.assertTrue
 class HybridProtocolTest {
     @Test
     fun qrAcceptsBooleanAndUnknownFieldsAndClearsMaterial() {
-        // Independently packed decimal encoding, including boolean field 4 and GREASE key 65535.
-        val qr =
-            HybridQr.parse(
-                "FIDO:/6767604935059062948727942671537211028307910354016841417559286341" +
-                    "3381416822717931856650056405080729773802542101049181187005795029762731" +
-                    "6200281471117231106",
-            )
+        val qr = HybridQr.parse(HYBRID_QR_VECTOR)
         assertContentEquals(hex("026ff03b949241ce1dadd43519e6960e0a85b41a69a05c328103aa2bce1594ca16"), qr.peerIdentity)
         assertContentEquals(ByteArray(16) { it.toByte() }, qr.secret)
+        assertTrue(qr.supportsDomain(1))
+        assertFalse(qr.supportsDomain(2))
         assertFalse(qr.toString().contains("FIDO"))
         qr.clear()
         assertTrue(qr.secret.all { it == 0.toByte() })
+    }
+
+    @Test
+    fun qrLimitsOnlyAssignedDomainsWhenCountIsPresent() {
+        val legacy = HybridQr.parse(hybridQrText())
+        assertTrue(legacy.supportsDomain(0))
+        assertTrue(legacy.supportsDomain(1))
+
+        val one = HybridQr.parse(hybridQrText(2 to 1))
+        assertTrue(one.supportsDomain(0))
+        assertFalse(one.supportsDomain(1))
+        assertFalse(one.supportsDomain(255))
+        assertTrue(one.supportsDomain(256))
+
+        val all = HybridQr.parse(hybridQrText(2 to 256))
+        assertTrue(all.supportsDomain(255))
+    }
+
+    @Test
+    fun qrRejectsInvalidDomainCounts() {
+        for (count in listOf(null, false, "1", -1, 257, Long.MAX_VALUE)) {
+            assertFailsWith<IllegalArgumentException> { HybridQr.parse(hybridQrText(2 to count)) }
+        }
     }
 
     @Test
@@ -114,4 +133,21 @@ class HybridProtocolTest {
             HybridCbor.encode(mapOf(1 to "example.com", 2 to ByteArray(32)) + extra)
 
     private fun hex(value: String): ByteArray = value.hexToByteArray()
+}
+
+// Independently packed decimal encoding, including boolean field 4 and GREASE key 65535.
+internal const val HYBRID_QR_VECTOR =
+    "FIDO:/6767604935059062948727942671537211028307910354016841417559286341" +
+        "33814168227179318566500564050807297738025421010491811870057950297627316200281471117231106"
+
+/** Encode a synthetic QR with the given optional CBOR fields. */
+internal fun hybridQrText(vararg fields: Pair<Int, Any?>): String {
+    val identity = byteArrayOf(2) + ByteArray(32) { 1 }
+    val secret = ByteArray(16) { 2 }
+    val bytes = HybridCbor.encode(mapOf(0 to identity, 1 to secret) + fields)
+    val widths = intArrayOf(0, 3, 5, 8, 10, 13, 15, 17)
+    return bytes.asList().chunked(7).joinToString("", prefix = "FIDO:/") { chunk ->
+        val value = chunk.foldRight(0L) { byte, acc -> (acc shl 8) or (byte.toLong() and 255) }
+        value.toString().padStart(widths[chunk.size], '0')
+    }
 }

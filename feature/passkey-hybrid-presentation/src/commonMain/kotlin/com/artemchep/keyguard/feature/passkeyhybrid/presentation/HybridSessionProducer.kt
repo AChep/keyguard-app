@@ -3,6 +3,7 @@ package com.artemchep.keyguard.feature.passkeyhybrid.presentation
 import com.artemchep.keyguard.util.fidohybrid.HybridAssertionRequest
 import com.artemchep.keyguard.util.fidohybrid.HybridAuthenticator
 import com.artemchep.keyguard.util.fidohybrid.HybridQr
+import com.artemchep.keyguard.util.fidohybrid.HybridRelay
 import com.artemchep.keyguard.util.fidohybrid.HybridRegistrationRequest
 import com.artemchep.keyguard.util.fidohybrid.HybridResult
 import com.artemchep.keyguard.util.webauthn.WebAuthnAssertionHashRequest
@@ -37,14 +38,17 @@ class HybridSessionProducer(
     private val authenticator: WebAuthnAuthenticator,
     private val transport: HybridSessionTransport,
 ) {
+    private class PendingScan(val qr: HybridQr, val relay: HybridRelay)
+
     private val mutableState = MutableStateFlow(HybridSessionState(onScan = ::scan))
     val state: StateFlow<HybridSessionState> = mutableState.asStateFlow()
-    private val pending = atomic<HybridQr?>(null)
+
+    private val pending = atomic<PendingScan?>(null)
     private var operation: Job? = null
     private var used: HybridCandidate? = null
 
     init {
-        scope.coroutineContext.job.invokeOnCompletion { pending.getAndSet(null)?.clear() }
+        scope.coroutineContext.job.invokeOnCompletion { pending.getAndSet(null)?.qr?.clear() }
     }
 
     private fun fail(
@@ -62,13 +66,16 @@ class HybridSessionProducer(
             )
     }
 
-    private fun scan(raw: String) {
+    private fun scan(
+        raw: String,
+        relay: HybridRelay,
+    ) {
         if (!scope.isActive || operation?.isActive == true || pending.value != null) return
         val qr = parseQrOrNull(raw)
         if (qr == null) {
             fail(HybridError.QR)
         } else {
-            if (!pending.compareAndSet(null, qr)) {
+            if (!pending.compareAndSet(null, PendingScan(qr, relay))) {
                 qr.clear()
                 return
             }
@@ -79,7 +86,8 @@ class HybridSessionProducer(
     // This boundary translates transport/crypto failures to fixed, secret-free UI messages.
     @Suppress("TooGenericExceptionCaught")
     private fun permission(granted: Boolean) {
-        val qr = pending.getAndSet(null) ?: return
+        val scan = pending.getAndSet(null) ?: return
+        val qr = scan.qr
         if (!granted || !scope.isActive) {
             qr.clear()
             fail(HybridError.PERMISSION)
@@ -89,7 +97,10 @@ class HybridSessionProducer(
         operation =
             scope.launch {
                 try {
-                    serve(qr)
+                    // Finish retiring the previous session before offering a connection retry.
+                    if (!serve(scan) && state.value.phase != HybridPhase.ERROR) {
+                        fail(HybridError.CONNECTION)
+                    }
                 } catch (e: Exception) {
                     fail(HybridError.CONNECTION)
                     // A timeout is a connection failure; any other cancellation must propagate.
@@ -100,7 +111,7 @@ class HybridSessionProducer(
         operation?.invokeOnCompletion { qr.clear() }
     }
 
-    private suspend fun serve(qr: HybridQr) =
+    private suspend fun serve(scan: PendingScan): Boolean =
         coroutineScope {
             val session =
                 vault.openSession()
@@ -115,7 +126,8 @@ class HybridSessionProducer(
                 val success =
                     withContext(Dispatchers.Default) {
                         transport.run(
-                            qr,
+                            scan.qr,
+                            scan.relay,
                             session::requireActive,
                             { mutableState.value = HybridSessionState(HybridPhase.WAITING) },
                             object : HybridAuthenticator {
@@ -139,9 +151,8 @@ class HybridSessionProducer(
                             operation = sent?.operation,
                         )
                     used?.let { vault.recordUsage(it) }
-                } else if (state.value.phase != HybridPhase.ERROR) {
-                    fail(HybridError.CONNECTION)
                 }
+                success
             } finally {
                 retired.cancel()
                 used = null

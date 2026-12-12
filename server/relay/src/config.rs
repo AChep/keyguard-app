@@ -19,9 +19,13 @@ pub struct Config {
     /// Separate, unauthenticated metrics listener (`RELAY_METRICS_BIND`). `None` disables
     /// it. Bind to loopback or protect it with a private network or authenticating proxy.
     pub metrics_bind: Option<SocketAddr>,
-    /// Access token required on the WebSocket and ICE endpoints (`RELAY_TOKEN`).
+    /// Access token required on the sync and ICE endpoints (`RELAY_TOKEN`).
     /// `None` makes the relay public.
     pub token: Option<String>,
+    /// Serve public QR-initiated FIDO hybrid tunnels (`RELAY_CABLE_ENABLED`).
+    pub cable_enabled: bool,
+    /// Separate WebSocket capacity for both ends of tunnels (`RELAY_CABLE_MAX_CONNS`).
+    pub cable_max_conns: usize,
     /// Maximum number of peers in one room (`RELAY_MAX_ROOM_PEERS`).
     pub max_room_peers: usize,
     /// Messages a connection may send per second (`RELAY_MSGS_PER_SEC`).
@@ -94,6 +98,8 @@ pub struct Timeouts {
     pub http_body: Duration,
     /// A WebSocket client that does not take a frame within this time is dropped.
     pub send: Duration,
+    /// Total lifetime of a QR tunnel, including the wait for the browser.
+    pub cable: Duration,
     /// A client that takes no bytes the relay writes within this time is dropped, such
     /// as one that stops reading an HTTP response. Longer than `send`.
     pub write_stall: Duration,
@@ -110,6 +116,7 @@ impl Default for Timeouts {
             http_header: Duration::from_secs(30),
             http_body: Duration::from_secs(10),
             send: Duration::from_secs(10),
+            cable: Duration::from_secs(120),
             write_stall: Duration::from_secs(30),
             mailbox_body: Duration::from_secs(120),
             ticket_active: crate::ticket::TICKET_ACTIVE,
@@ -230,6 +237,8 @@ impl Default for Config {
             bind: SocketAddr::from(([0, 0, 0, 0], 7400)),
             metrics_bind: None,
             token: None,
+            cable_enabled: false,
+            cable_max_conns: 256,
             // Pair and invite rooms hold two devices; the rest leaves room for a device
             // whose old connection hasn't timed out yet.
             max_room_peers: 4,
@@ -381,6 +390,23 @@ impl Config {
             bind,
             metrics_bind,
             token,
+            cable_enabled: match get("RELAY_CABLE_ENABLED").as_deref() {
+                None | Some("false") => false,
+                Some("true") => true,
+                _ => {
+                    return Err(ConfigError::new(
+                        "RELAY_CABLE_ENABLED",
+                        "must be true or false",
+                    ));
+                }
+            },
+            cable_max_conns: number(
+                &get,
+                "RELAY_CABLE_MAX_CONNS",
+                defaults.cable_max_conns,
+                2,
+                1_000_000,
+            )?,
             max_room_peers: number(
                 &get,
                 "RELAY_MAX_ROOM_PEERS",
@@ -905,6 +931,25 @@ mod tests {
         ])
         .unwrap();
         assert_eq!(config.max_rooms_per_ip, 5);
+    }
+
+    #[test]
+    fn cable_is_explicit_and_needs_room_for_both_peers() {
+        assert!(!parse(&[]).unwrap().cable_enabled);
+        assert!(
+            !parse(&[("RELAY_CABLE_ENABLED", "false")])
+                .unwrap()
+                .cable_enabled
+        );
+        let config = parse(&[
+            ("RELAY_CABLE_ENABLED", "true"),
+            ("RELAY_CABLE_MAX_CONNS", "4"),
+        ])
+        .unwrap();
+        assert!(config.cable_enabled);
+        assert_eq!(config.cable_max_conns, 4);
+        assert!(parse(&[("RELAY_CABLE_ENABLED", "yes")]).is_err());
+        assert!(parse(&[("RELAY_CABLE_MAX_CONNS", "1")]).is_err());
     }
 
     #[test]

@@ -41,10 +41,11 @@ pub(crate) enum Endpoint {
     WebSocket = 0,
     Ice = 1,
     Mailbox = 2,
+    Cable = 3,
 }
 
 impl Endpoint {
-    const LABELS: [&str; 3] = ["websocket", "ice", "mailbox"];
+    const LABELS: [&str; 4] = ["websocket", "ice", "mailbox", "cable"];
 }
 
 #[derive(Default)]
@@ -94,6 +95,7 @@ pub(crate) struct Metrics {
         [[Counter; RequestRefused::LABELS.len()]; Endpoint::LABELS.len()],
     pub(crate) errors: [Counter; ErrorCode::FRAME.len()],
     pub(crate) http_refusals: [Counter; ConnectionRefused::LABELS.len()],
+    pub(crate) cable_refusals: [Counter; ConnectionRefused::LABELS.len()],
     pub(crate) websocket_refusals: [Counter; ConnectionRefused::LABELS.len()],
     pub(crate) auth_rejections: [Counter; 2],
     pub(crate) connection_rate_limits: Counter,
@@ -131,6 +133,34 @@ impl Metrics {
 
     fn render(&self, state: &AppState) -> String {
         let mut out = String::with_capacity(8192);
+        if let Some(cable) = &state.cable {
+            single(
+                &mut out,
+                "cable_connections",
+                "FIDO WebSockets including pending upgrades.",
+                "gauge",
+                cable.connections.len(),
+            );
+            for (name, help, counter) in [
+                (
+                    "cable_pairs_total",
+                    "FIDO tunnels joined by a browser.",
+                    &cable.pairs,
+                ),
+                (
+                    "cable_bytes_total",
+                    "Binary payload bytes forwarded through FIDO tunnels.",
+                    &cable.bytes,
+                ),
+                (
+                    "cable_expired_total",
+                    "FIDO tunnels closed at their deadline.",
+                    &cable.expired,
+                ),
+            ] {
+                single(&mut out, name, help, "counter", counter.value());
+            }
+        }
         let (rooms, peers) = state.rooms.counts();
         for (name, help, value) in [
             ("rooms", "Current nonempty rooms.", rooms),
@@ -141,7 +171,7 @@ impl Metrics {
             ),
             (
                 "websocket_connections",
-                "Current WebSockets, including pending upgrades.",
+                "Current sync WebSockets, including pending upgrades.",
                 state.connections.len(),
             ),
             (
@@ -233,6 +263,7 @@ impl Metrics {
         for (transport, counters) in [
             ("http", &self.http_refusals),
             ("websocket", &self.websocket_refusals),
+            ("cable", &self.cable_refusals),
         ] {
             for (reason, counter) in ConnectionRefused::LABELS.into_iter().zip(counters) {
                 sample(

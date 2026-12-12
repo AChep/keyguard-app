@@ -2,6 +2,7 @@ package com.artemchep.keyguard.feature.passkeyhybrid.presentation
 
 import com.artemchep.keyguard.util.fidohybrid.HybridAssertionRequest
 import com.artemchep.keyguard.util.fidohybrid.HybridRegistrationRequest
+import com.artemchep.keyguard.util.fidohybrid.HybridRelay
 import com.artemchep.keyguard.util.fidohybrid.HybridResult
 import com.artemchep.keyguard.util.webauthn.WebAuthnAllowedCredentialDescriptors
 import com.artemchep.keyguard.util.webauthn.WebAuthnAssertionHashRequest
@@ -32,6 +33,21 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class HybridSessionProducerTest {
+    @Test
+    fun connectionFailureDoesNotSwitchRelaysUntilANewScan() =
+        runTest {
+            val fixture = Fixture(backgroundScope, silent = true)
+            fixture.failConnection = true
+            fixture.start(HybridRelay.APPLE)
+            assertEquals(HybridError.CONNECTION, fixture.phase(HybridPhase.ERROR).error)
+            assertEquals(listOf(HybridRelay.APPLE), fixture.relays)
+
+            fixture.failConnection = false
+            fixture.start(HybridRelay.GOOGLE)
+            fixture.phase(HybridPhase.SUCCESS)
+            assertEquals(listOf(HybridRelay.APPLE, HybridRelay.GOOGLE), fixture.relays)
+        }
+
     @Test
     fun signsOnlyAfterSelectionAndVerification() =
         runTest {
@@ -100,11 +116,11 @@ class HybridSessionProducerTest {
             assertEquals(0, fixture.signatures)
             val denied = Fixture(backgroundScope)
             denied.producer.state.value.onScan
-                ?.invoke(QR)
+                ?.invoke(QR, HybridRelay.GOOGLE)
             denied.producer.state.value.onPermission
                 ?.invoke(false)
             assertEquals(HybridError.PERMISSION, denied.producer.state.value.error)
-            assertEquals(0, denied.connections)
+            assertTrue(denied.relays.isEmpty())
         }
 
     @Test
@@ -215,7 +231,8 @@ class HybridSessionProducerTest {
         var generations = 0
         var onGenerate: () -> Unit = {}
         var exclusions: Set<String> = emptySet()
-        var connections = 0
+        val relays = mutableListOf<HybridRelay>()
+        var failConnection = false
         val vault = Vault()
         private val authenticator =
             WebAuthnAuthenticator(
@@ -254,8 +271,9 @@ class HybridSessionProducerTest {
                 scope = scope,
                 vault = vault,
                 authenticator = authenticator,
-                transport = { _, guard, waiting, handler ->
-                    connections++
+                transport = transport@{ _, relay, guard, waiting, handler ->
+                    relays += relay
+                    if (failConnection) return@transport false
                     guard()
                     waiting()
                     val response =
@@ -316,9 +334,9 @@ class HybridSessionProducerTest {
                 },
             )
 
-        fun start() {
+        fun start(relay: HybridRelay = HybridRelay.GOOGLE) {
             producer.state.value.onScan
-                ?.invoke(QR)
+                ?.invoke(QR, relay)
             producer.state.value.onPermission
                 ?.invoke(true)
         }

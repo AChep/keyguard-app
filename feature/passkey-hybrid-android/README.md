@@ -37,12 +37,27 @@ The shared transport checks the vault guard before every send, including the
 handshake. Successful typed results transfer their signature and PRF buffers to
 the protocol layer, which clears them after encoding, including encoding failures.
 
-QR-initiated registration and sign-in use Google's `cable.ua5v.com` relay.
+QR-initiated registration and sign-in use Google (`cable.ua5v.com`) by default.
+The intro and connection error pages also offer Keyguard, Apple (`cable.auth.com`,
+experimental) and custom relays by domain ID. Keyguard is a preset for ID 273
+(`cable.jnwz4h3bvoead.com`). An existing `custom:273` preference selects it too.
+The scanner captures the saved choice for one transaction. There is no automatic
+fallback. If the QR code reports too few assigned domains for Google or Apple,
+the transport stops before connecting or advertising.
+
+Custom IDs 256 through 65535 use the CTAP hybrid domain derivation algorithm.
+The saved ID determines both the advertised bytes and the hostname shown to
+the user. The operator must provide TLS for that hostname and support the
+`fido.cable` WebSocket protocol, including `/cable/new/` with a three-byte
+routing ID in `X-Cable-Routing-Id` and `/cable/connect/` for the browser.
+The QR code's assigned domain count does not apply to computed domains.
+
+Apple tunnel creation with the current WebSocket path remains unverified. Local
+upgrade tests returned HTTP 400 (`Bad Path`).
 The `hmac-secret` and `hmac-secret-mc` extensions support PIN/UV protocols 1 and 2.
 Their salts are already hashed by the browser, so the PRF uses the same stored
 secret and outputs as Keyguard's other providers. Creation saves the credential
-before answering the browser. Remembered-device pairing and custom relays are
-not implemented.
+before answering the browser. Remembered-device pairing is not implemented.
 
 Tests cover malformed inputs, independent Noise/AES-GCM vectors, an exchange with
 an independent JCA browser, typed response cleanup, shared presentation behavior,

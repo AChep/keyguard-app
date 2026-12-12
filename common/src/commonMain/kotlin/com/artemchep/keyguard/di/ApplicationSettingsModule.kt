@@ -106,6 +106,7 @@ import com.artemchep.keyguard.common.usecase.GetNavAnimation
 import com.artemchep.keyguard.common.usecase.GetNavAnimationVariants
 import com.artemchep.keyguard.common.usecase.GetNavLabel
 import com.artemchep.keyguard.common.usecase.GetOnboardingLastVisitInstant
+import com.artemchep.keyguard.common.usecase.GetPasskeyRelayServer
 import com.artemchep.keyguard.common.usecase.GetPasskeys
 import com.artemchep.keyguard.common.usecase.GetPassphrase
 import com.artemchep.keyguard.common.usecase.GetPersistedNavItemsConfig
@@ -189,6 +190,7 @@ import com.artemchep.keyguard.common.usecase.PutMinimizeOnCopy
 import com.artemchep.keyguard.common.usecase.PutNavAnimation
 import com.artemchep.keyguard.common.usecase.PutNavItemsConfig
 import com.artemchep.keyguard.common.usecase.PutNavLabel
+import com.artemchep.keyguard.common.usecase.PutPasskeyRelayServer
 import com.artemchep.keyguard.common.usecase.PutOnboardingLastVisitInstant
 import com.artemchep.keyguard.common.usecase.PutScreenState
 import com.artemchep.keyguard.common.usecase.PutSshAgent
@@ -289,6 +291,7 @@ import com.artemchep.keyguard.common.usecase.impl.GetNavAnimationImpl
 import com.artemchep.keyguard.common.usecase.impl.GetNavAnimationVariantsImpl
 import com.artemchep.keyguard.common.usecase.impl.GetNavLabelImpl
 import com.artemchep.keyguard.common.usecase.impl.GetOnboardingLastVisitInstantImpl
+import com.artemchep.keyguard.common.usecase.impl.GetPasskeyRelayServerImpl
 import com.artemchep.keyguard.common.usecase.impl.GetPasskeysImpl
 import com.artemchep.keyguard.common.usecase.impl.GetPersistedNavItemsConfigImpl
 import com.artemchep.keyguard.common.usecase.impl.GetPinCodeImpl
@@ -372,6 +375,7 @@ import com.artemchep.keyguard.common.usecase.impl.PutMinimizeOnCopyImpl
 import com.artemchep.keyguard.common.usecase.impl.PutNavAnimationImpl
 import com.artemchep.keyguard.common.usecase.impl.PutNavItemsConfigImpl
 import com.artemchep.keyguard.common.usecase.impl.PutNavLabelImpl
+import com.artemchep.keyguard.common.usecase.impl.PutPasskeyRelayServerImpl
 import com.artemchep.keyguard.common.usecase.impl.PutOnboardingLastVisitInstantImpl
 import com.artemchep.keyguard.common.usecase.impl.PutScreenStateImpl
 import com.artemchep.keyguard.common.usecase.impl.PutSshAgentApprovalCachePolicyImpl
@@ -399,6 +403,7 @@ internal class ApplicationSettingsModule {
         single<GetTwoFaImpl>() bind GetTwoFa::class
 
         single<GetPasskeysImpl>() bind GetPasskeys::class
+        single<GetPasskeyRelayServerImpl>() bind GetPasskeyRelayServer::class
 
         single<GetPinCodeImpl>() bind GetPinCode::class
 
@@ -449,6 +454,7 @@ internal class ApplicationSettingsModule {
         single<PutNavAnimationImpl>() bind PutNavAnimation::class
 
         single<PutNavLabelImpl>() bind PutNavLabel::class
+        single<PutPasskeyRelayServerImpl>() bind PutPasskeyRelayServer::class
 
         single<PutNavItemsConfigImpl>() bind PutNavItemsConfig::class
 

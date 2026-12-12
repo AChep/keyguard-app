@@ -3319,7 +3319,18 @@
     <string name="passkey_hybrid_step_3_title">Confirm on this phone</string>
     <string name="passkey_hybrid_step_3_text">Choose a passkey or where to save a new one, then verify it’s you.</string>
     <string name="passkey_hybrid_requirements">Keep Bluetooth on and this phone near the computer. Both devices need internet access.</string>
-    <string name="passkey_hybrid_relay">Connects through Google’s FIDO relay. Requests are encrypted between the two devices. The relay sees connection times and IP addresses.</string>
+    <string name="passkey_hybrid_relay_title">Relay server</string>
+    <string name="passkey_hybrid_relay_google">Google</string>
+    <string name="passkey_hybrid_relay_keyguard" translatable="false">Keyguard</string>
+    <string name="passkey_hybrid_relay_apple">Apple</string>
+    <string name="passkey_hybrid_relay_experimental">%1$s (experimental)</string>
+    <string name="passkey_hybrid_relay_custom_title">Custom relay</string>
+    <string name="passkey_hybrid_relay_custom_value">Custom (ID %1$s)</string>
+    <string name="passkey_hybrid_relay_domain_id">Domain ID</string>
+    <string name="passkey_hybrid_relay_domain_hint">Enter a number from 256 to 65535.</string>
+    <string name="passkey_hybrid_relay_custom_help">Use the ID from your relay operator. Check that the hostname matches before saving.</string>
+    <string name="passkey_hybrid_relay_hostname">Relay hostname</string>
+    <string name="passkey_hybrid_relay_privacy">Requests are encrypted between the two devices. The relay server can see connection times and IP addresses.</string>
     <string name="passkey_hybrid_permission_title">Allow Nearby devices</string>
     <string name="passkey_hybrid_permission_text">Bluetooth shows the computer that this phone is nearby.</string>
     <string name="passkey_hybrid_connecting">Connecting…</string>

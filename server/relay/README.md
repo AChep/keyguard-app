@@ -9,8 +9,11 @@ The relay helps Keyguard devices sync with each other:
 
 Rooms live in memory. A restart drops them, and devices reconnect. Stored items live on disk and survive restarts.
 
+The same binary can also relay QR-initiated passkey requests between Android and a nearby browser. This is off by default.
+
 ## What the relay sees
 
+- For passkey tunnels, the tunnel and routing IDs, both IP addresses, message sizes and timing. Passkey requests and responses are encrypted end to end. The relay keeps tunnel state in memory and excludes the IDs from its request logs.
 - Room ids. Devices derive them from a secret they share, so the relay can't tell which group or account a room belongs to.
 - Peer ids. The relay draws a random one for each connection.
 - Which rooms each connection is in. Rooms on one connection belong to one device.
@@ -37,7 +40,7 @@ coturn sees the IP addresses of devices that use TURN and logs them.
    TURN_SECRET=replace-with-a-long-random-value
    STUN_URLS=stun:turn.example.com:3478
    TURN_URLS=turn:turn.example.com:3478?transport=udp,turn:turn.example.com:3478?transport=tcp
-   # Optional: makes the relay private.
+   # Optional: makes sync private. Passkey tunnels have separate access rules.
    RELAY_TOKEN=
    # The relay is behind a proxy on this host, see below.
    TRUST_PROXY=172.16.0.0/12
@@ -82,6 +85,39 @@ The image holds one static binary on `distroless/static` and runs as a non-root 
 
 To build from source, run `cargo run --release` in this directory.
 
+To offer passkey tunnels, set `RELAY_CABLE_ENABLED=true` and restart the relay.
+With Docker Compose, set it in `.env` and run `docker compose up -d --build relay`
+to recreate the container with the new environment.
+**Anyone who can reach these routes can use them, even with `RELAY_TOKEN` set.**
+For a dedicated deployment, run the same image without TURN or storage, bind
+its port to loopback and proxy only `/cable/*` to it.
+
+1. Choose an ID from 256 to 65535 in Keyguard under **Relay server → Custom**.
+   Check that you control the hostname Keyguard derives from the ID.
+   Both devices use that exact name, including the `cable.` prefix.
+2. Point the hostname at your TLS proxy, directly or with a CNAME. Serve a
+   valid certificate for the derived hostname on port 443. Keep request paths
+   out of access and error logs because they contain the tunnel ID.
+3. Forward WebSocket upgrades for both routes to **the same relay process**.
+   Preserve `Sec-WebSocket-Protocol: fido.cable` and the `X-Cable-Routing-Id`
+   response header. Allow at least 120 seconds before proxy idle timeout.
+4. Give users the ID and hostname to verify before saving. Test by scanning
+   a fresh passkey QR code. Remembered-device pairing is unsupported.
+
+The phone opens `/cable/new/{tunnel}` with a 16-byte hex tunnel ID. The relay
+returns a three-byte hex routing ID. One browser can then join at
+`/cable/connect/{routing}/{tunnel}`. The relay forwards binary messages up to
+65536 bytes. A disconnect or the two-minute deadline ends the tunnel, including
+time spent waiting for the browser.
+
+Tunnels use separate WebSocket slots, request counters and egress budgets.
+To leave room for browsers, phones can use half of the global and per-address
+passkey slots, rounded down. With only one slot per address, a phone and its
+browser must connect from different addresses.
+The per-address, upgrade rate, message, byte and egress settings below apply
+independently to tunnels and sync. Exceeding a message or forwarding budget
+closes the tunnel. The HTTP listener and its pre-upgrade limits are shared.
+
 ## Environment variables
 
 An invalid value stops the relay with exit code 2 before it listens. Error messages name the variable, never the value. Empty values count as unset.
@@ -91,11 +127,13 @@ An invalid value stops the relay with exit code 2 before it listens. Error messa
 | `RELAY_BIND` | `0.0.0.0:7400` | Listen address. |
 | `RELAY_METRICS_BIND` | unset | Separate Prometheus listener, disabled when unset. No authentication: use loopback or a protected network. With Compose, set `0.0.0.0:7401`; the host port is bound to loopback. |
 | `RELAY_TOKEN` | unset | Shared token for `/v1/ws`, `/v1/ice-servers` and `/v1/mailbox`, at least 16 characters from `A-Z a-z 0-9 - . _ ~`. Unset makes the relay public. |
+| `RELAY_CABLE_ENABLED` | `false` | Set to `true` to enable public FIDO hybrid QR tunnels. The sync token does not apply. |
+| `RELAY_CABLE_MAX_CONNS` | `256` | Maximum passkey WebSockets including pending upgrades, 2 to 1000000. Each phone reserves room for a browser, so the default allows 128 tunnels. |
 | `RELAY_MAX_ROOM_PEERS` | `4` | Peers per room. Keyguard rooms hold two devices; the rest leaves room for a reconnecting device. |
 | `RELAY_MSGS_PER_SEC` | `50` | Messages per second per connection. |
 | `RELAY_BYTES_PER_SEC` | `2097152` | Bytes per second per connection. At least `65536`, one message of the largest size, or `262144` with storage on, so a blob uploads in about a minute. Bytes read from the socket get the same budget plus 14 bytes of framing per message of `RELAY_MSGS_PER_SEC`. |
 | `RELAY_MAX_CONNS_PER_IP` | `32` | WebSocket connections per client address. HTTP connections that aren't WebSockets yet count separately against the same number. |
-| `RELAY_MAX_CONNS` | `10000` | WebSocket connections on the relay. HTTP connections that aren't WebSockets yet count separately against the same number. |
+| `RELAY_MAX_CONNS` | `10000` | Sync WebSocket connections on the relay. HTTP connections that aren't WebSockets yet count separately against the same number. |
 | `RELAY_WS_REQUESTS_PER_SEC` | `10` | WebSocket endpoint requests per second per client address, including malformed upgrades. |
 | `RELAY_WS_TOTAL_PER_SEC` | `200` | WebSocket endpoint requests per second across all addresses. |
 | `RELAY_ICE_REQUESTS_PER_SEC` | `20` | ICE endpoint requests per second per client address, including requests that issue no TURN credentials. |
@@ -165,6 +203,8 @@ location / {
     proxy_set_header Upgrade $http_upgrade;
     proxy_set_header Connection "upgrade";
     proxy_set_header X-Forwarded-For $remote_addr;
+    # A passkey tunnel can be idle for up to two minutes.
+    proxy_read_timeout 130s;
     # Mailbox blobs are up to 17 MiB. Pass uploads and downloads on as they
     # flow, so the relay's checks and deadlines apply and nginx stores
     # nothing on its disk.
@@ -176,7 +216,7 @@ location / {
 
 Behind a proxy, every request comes from the proxy's address. Set `TRUST_PROXY` to that address, and the relay reads `X-Forwarded-For` from the right: the first entry that isn't a `TRUST_PROXY` address is the client. The proxy must replace the header, not append to it: a client inside a `TRUST_PROXY` range, such as a LAN or VPN address in `172.16.0.0/12`, could otherwise put any address before its own. Caddy replaces it by default, and the nginx example sets it to `$remote_addr`. Behind a CDN in front of nginx, let nginx take the client from the CDN with `set_real_ip_from` and `real_ip_header X-Forwarded-For`, so `$remote_addr` is the client. It ignores the header on connections from other addresses. A request from the proxy without a usable entry counts under the proxy's own address, and the relay logs a warning the first time. Through the Docker port mapping, the proxy connects from the Compose network gateway. With Docker's default address pools it is inside `172.16.0.0/12`, and `docker network inspect keyguard-relay_default` shows it. The port is bound to loopback, so only processes on the host can reach it.
 
-With `RELAY_TOKEN` set, clients send `Authorization: Bearer <token>` or `?token=<token>`. Keep query strings out of the proxy's access logs.
+With `RELAY_TOKEN` set, sync clients send `Authorization: Bearer <token>` or `?token=<token>`. Keep query strings out of the proxy's access logs.
 
 To enable Prometheus metrics with Compose, add `RELAY_METRICS_BIND=0.0.0.0:7401` to `.env` and recreate the relay. Scrape `http://127.0.0.1:7401/metrics` from the host. Outside Docker, use `RELAY_METRICS_BIND=127.0.0.1:7401`. Unset or empty disables the relay exporter. coturn's exporter listens on `127.0.0.1:9641` with the supplied template.
 
@@ -198,7 +238,8 @@ Relay metrics have the `keyguard_relay_` prefix:
 
 | Metric | Meaning |
 |---|---|
-| `rooms`, `joined_peers`, `websocket_connections`, `http_connections`, `queued_bytes` | Current activity. `queued_bytes` are the frames waiting for connections. `joined_peers` counts room memberships, so a connection in two rooms counts twice. WebSockets include pending upgrades; HTTP counts only connections on the public listener before upgrade. |
+| `rooms`, `joined_peers`, `websocket_connections`, `http_connections`, `queued_bytes` | Current activity. `queued_bytes` are the frames waiting for connections. `joined_peers` counts room memberships, so a connection in two rooms counts twice. Sync WebSockets include pending upgrades; HTTP counts only connections on the public listener before upgrade. |
+| `cable_connections`, `cable_pairs_total`, `cable_bytes_total`, `cable_expired_total` | With tunnels enabled, current passkey WebSockets including pending upgrades, cumulative pairs, binary bytes forwarded and tunnels that reached the deadline. |
 | `uptime_seconds`, `build_info` | Process uptime and package version. |
 | `websocket_received_frames_total`, `websocket_received_bytes_total` | Text and binary messages read, including invalid and rate-limited messages. Messages rejected inside the WebSocket codec cannot be counted. |
 | `websocket_received_control_frames_total`, `websocket_received_control_bytes_total` | Ping and pong frames read, including heartbeat replies and rate-limited frames. Each frame counts once. |

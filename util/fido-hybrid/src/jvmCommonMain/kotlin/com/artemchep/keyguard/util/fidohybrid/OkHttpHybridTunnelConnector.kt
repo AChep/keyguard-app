@@ -42,7 +42,7 @@ class OkHttpHybridTunnelConnector(
     ) {
         val url = relay.newTunnelUrl(id)
         val opened = CompletableDeferred<ByteArray>()
-        val closed = CompletableDeferred<Unit>()
+        val closed = CompletableDeferred<Int>()
         val messages = Channel<ByteArray>(8)
         val listener =
             object : WebSocketListener() {
@@ -87,7 +87,7 @@ class OkHttpHybridTunnelConnector(
                     reason: String,
                 ) {
                     messages.close()
-                    webSocket.close(code, null)
+                    webSocket.close(NORMAL_CLOSE, null)
                 }
 
                 override fun onFailure(
@@ -109,7 +109,7 @@ class OkHttpHybridTunnelConnector(
                     reason: String,
                 ) {
                     messages.close()
-                    closed.complete(Unit)
+                    closed.complete(code)
                 }
             }
         val request =
@@ -132,9 +132,10 @@ class OkHttpHybridTunnelConnector(
                     }
                 },
             )
-            socket.close(1000, null)
+            socket.close(NORMAL_CLOSE, null)
             // OkHttp queues writes. Let it flush the assertion and finish the close handshake.
-            withTimeout(5000) { closed.await() }
+            val code = withTimeout(5000) { closed.await() }
+            check(code == NORMAL_CLOSE) { "Hybrid tunnel closed unexpectedly" }
         } finally {
             socket.cancel()
             messages.cancel()
@@ -143,3 +144,4 @@ class OkHttpHybridTunnelConnector(
 }
 
 private const val EXTENSIONS = "Sec-WebSocket-Extensions"
+private const val NORMAL_CLOSE = 1000

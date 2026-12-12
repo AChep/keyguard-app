@@ -63,9 +63,21 @@ You can also use passkeys on a nearby computer without installing
 Keyguard there. Open the vault menu and select **Use passkeys on another device**. Choose
 **Use another device** in the computer's passkey prompt, scan its QR code in
 Keyguard, select a passkey or choose where to save a new one, and verify your
-identity. Both devices need internet access and Bluetooth. This uses Google's FIDO relay; requests are encrypted
-between the phone and computer, while the relay can see connection times and IP
-addresses. This flow supports sign-in, passkey creation, and PRF.
+identity. Both devices need internet access and Bluetooth. This flow supports sign-in,
+passkey creation, and PRF.
+
+Before scanning, choose **Relay server**. Google is the default. You can also
+choose **Keyguard**, Apple (experimental), or **Custom**. Requests are encrypted
+between the phone and computer. The relay can see connection times and IP addresses.
+
+For a custom relay, enter the domain ID (256 to 65535) from your relay operator.
+Check that the displayed hostname matches the operator's hostname, then tap
+**Save**. Both devices must be able to reach that hostname. A URL alone won't work.
+To run your own relay, see the
+[relay's self-hosting guide](https://github.com/AChep/keyguard-app/blob/master/server/relay/README.md#self-hosting-with-docker).
+
+Keyguard remembers your choice. To edit the ID, select **Custom** again. If the
+connection fails, you can switch relays and scan a new QR code.
 :::
 
 ## Verify

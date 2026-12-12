@@ -22,6 +22,7 @@ import com.artemchep.keyguard.common.model.GpgAgentFilter
 import com.artemchep.keyguard.common.model.GpgKeyserverConfig
 import com.artemchep.keyguard.common.model.NavAnimation
 import com.artemchep.keyguard.common.model.NavItemsConfig
+import com.artemchep.keyguard.common.model.PasskeyRelayServer
 import com.artemchep.keyguard.common.model.SshAgentFilter
 import com.artemchep.keyguard.common.service.Files
 import com.artemchep.keyguard.common.service.agent.AGENT_APPROVAL_PROMPT_TIMEOUT
@@ -77,6 +78,7 @@ class SettingsRepositoryImpl(
         private const val KEY_AUTOFILL_RESPECT_AUTOFILL_OFF = "autofill.respect_autofill_off"
         private const val KEY_AUTOFILL_SAVE_REQUEST = "autofill.save_request"
         private const val KEY_AUTOFILL_SAVE_URI = "autofill.save_uri"
+        private const val KEY_PASSKEY_RELAY_SERVER = "passkey.relay_server"
         private const val KEY_AUTOFILL_ADVERTISE_PASSKEYS_SUPPORT = "autofill.advertise_passkeys_support"
         private const val KEY_AUTOFILL_ADVERTISE_PASSWORDS_SUPPORT = "autofill.advertise_passwords_support"
         private const val KEY_AUTOFILL_COPY_TOTP = "autofill.copy_totp"
@@ -196,6 +198,13 @@ class SettingsRepositoryImpl(
 
     private val autofillSaveUriPref =
         store.getBoolean(KEY_AUTOFILL_SAVE_URI, false)
+
+    private val passkeyRelayServerPref = store.getObject<PasskeyRelayServer?>(
+        key = KEY_PASSKEY_RELAY_SERVER,
+        defaultValue = null,
+        serialize = { it?.key.orEmpty() },
+        deserialize = PasskeyRelayServer::fromKey,
+    )
 
     private val advertisePasskeysSupportPref =
         store.getBoolean(KEY_AUTOFILL_ADVERTISE_PASSKEYS_SUPPORT, true)
@@ -653,6 +662,7 @@ class SettingsRepositoryImpl(
             autofillRespectAutofillOffPref,
             autofillSaveRequestPref,
             autofillSaveUriPref,
+            passkeyRelayServerPref,
             autofillCopyTotpPref,
             vaultPersistPref,
             vaultLockAfterRebootPref,
@@ -807,6 +817,11 @@ class SettingsRepositoryImpl(
 
     override fun setAutofillSaveUri(saveUri: Boolean) = autofillSaveUriPref
         .setAndCommit(saveUri)
+
+    override fun getPasskeyRelayServer() = passkeyRelayServerPref
+
+    override fun setPasskeyRelayServer(server: PasskeyRelayServer?) = passkeyRelayServerPref
+        .setAndCommit(server)
 
     override fun getAdvertisePasskeysSupport() = advertisePasskeysSupportPref
 

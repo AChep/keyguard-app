@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -43,6 +44,7 @@ import com.artemchep.keyguard.ui.DefaultFab
 import com.artemchep.keyguard.ui.FabScope
 import com.artemchep.keyguard.ui.FabState
 import com.artemchep.keyguard.ui.wizard.WizardScaffold
+import com.artemchep.keyguard.util.fidohybrid.HybridRelay
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.currentKoinScope
 import kotlin.uuid.Uuid
@@ -62,23 +64,27 @@ internal fun HybridSignInScreen(state: HybridSessionState) {
 
 @Composable
 private fun HybridWizard(state: HybridSessionState) {
+    val relay = rememberHybridRelay()
     WizardScaffold(
         title = stringResource(Res.string.passkey_hybrid_title),
         // The producer replaces the state on every transition,
         // so each one cross-fades to a page of its own.
         step = state,
         navigationIcon = { NavigationIcon() },
-        floatingActionState = rememberHybridFabState(state),
+        floatingActionState = rememberHybridFabState(state, relay),
         floatingActionButton = { HybridFab(state) },
     ) { page ->
-        HybridPage(page)
+        HybridPage(page, relay)
     }
 }
 
 /** Only scanning is a FAB; the other pages act from their own content. */
 @Composable
-private fun rememberHybridFabState(state: HybridSessionState): State<FabState?> {
-    val scan = rememberHybridScanAction(state.onScan)
+private fun rememberHybridFabState(
+    state: HybridSessionState,
+    relay: State<HybridRelaySelection?>,
+): State<FabState?> {
+    val scan = rememberHybridScanAction(state.onScan, relay)
     val fabState =
         when (state.phase) {
             HybridPhase.SCAN,
@@ -110,25 +116,31 @@ private fun FabScope.HybridFab(state: HybridSessionState) {
 
 /** Opens the QR scanner, or `null` while there is nothing to scan for or no scanner. */
 @Composable
-private fun rememberHybridScanAction(onScan: ((String) -> Unit)?): (() -> Unit)? {
+private fun rememberHybridScanAction(
+    onScan: ((String, HybridRelay) -> Unit)?,
+    relay: State<HybridRelaySelection?>,
+): (() -> Unit)? {
     val controller = LocalNavigationController.current
     val koin = currentKoinScope()
     val scanner = remember(koin) { koin.getOrNull<ScanQrRouteFactory>() }
     val currentOnScan by rememberUpdatedState(onScan)
     val action =
-        remember(controller, scanner) {
+        remember(controller, scanner, relay) {
             scanner?.let {
-                {
+                scan@{
+                    // Freeze the displayed choice before opening the scanner, including on retries.
+                    val selected = relay.value?.relay ?: return@scan
                     val route =
                         registerRouteResultReceiver(it.create()) { raw ->
                             controller.queue(NavigationIntent.Pop)
-                            currentOnScan?.invoke(raw)
+                            currentOnScan?.invoke(raw, selected)
                         }
                     controller.queue(NavigationIntent.NavigateToRoute(route))
                 }
             }
         }
-    return action.takeIf { onScan != null }
+    val ready by remember(relay) { derivedStateOf { relay.value?.relay != null } }
+    return action.takeIf { onScan != null && ready }
 }
 
 @Composable

@@ -24,6 +24,9 @@ kotlin {
             api(project.dependencies.platform(libs.squareup.okhttp.bom))
             api(libs.squareup.okhttp)
         }
+        getByName("desktopTest").dependencies {
+            implementation(libs.squareup.mockwebserver)
+        }
         sharedAppleMain()
     }
 }

@@ -60,16 +60,23 @@ final class SecuritySettingsModel: SnapshotObserving {
 
     func setFido2Unlock(_ value: Bool) { core.auth.setFido2Unlock(value: value) }
 
-    func setYubiKeyUnlock(
-        _ value: Bool, slot: Int = defaultYubiKeySlot, provision: Bool = false, overwrite: Bool = false
-    ) {
-        core.auth.setYubiKeyUnlock(value: value, slot: Int32(slot), provision: provision, overwrite: overwrite)
+    func copyYubiKeyErrorDetails(_ error: YubiKeyEnrollmentErrorSnapshot) {
+        core.auth.doCopyYubiKeyErrorDetails(error: error)
     }
-    func inspectYubiKeySlot(_ slot: Int) async -> Bool? {
-        await withCheckedContinuation { continuation in
-            core.auth.inspectYubiKeySlot(slot: Int32(slot)) { configured in
-                continuation.resume(returning: configured?.boolValue)
-            }
+
+    func setYubiKeyUnlock(
+        _ value: Bool, slot: Int, provision: Bool, overwrite: Bool,
+        onResult: @escaping (YubiKeyEnrollmentErrorSnapshot?) -> Void
+    ) -> KeyguardCancellable {
+        core.auth.setYubiKeyUnlock(
+            value: value, slot: Int32(slot), provision: provision, overwrite: overwrite, onResult: onResult)
+    }
+
+    func inspectYubiKeySlot(
+        _ slot: Int, onResult: @escaping (Bool?, YubiKeyEnrollmentErrorSnapshot?) -> Void
+    ) -> KeyguardCancellable {
+        core.auth.inspectYubiKeySlot(slot: Int32(slot)) { configured, error in
+            onResult(configured?.boolValue, error)
         }
     }
 }

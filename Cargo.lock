@@ -2466,6 +2466,8 @@ version = "3.14.0"
 dependencies = [
  "hidapi",
  "keyguard-ffi",
+ "libc",
+ "tempfile",
  "zeroize",
 ]
 

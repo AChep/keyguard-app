@@ -1,52 +1,51 @@
 package com.artemchep.keyguard.feature.home.settings.component
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import arrow.core.Either
 import arrow.core.partially1
-import com.artemchep.keyguard.common.exception.YubiKeyAuthCanceledException
 import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.model.MasterSession
-import com.artemchep.keyguard.common.model.ToastMessage
+import com.artemchep.keyguard.common.model.YubiKeyAuthPrompt
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.vault.FingerprintReadRepository
 import com.artemchep.keyguard.common.usecase.DisableYubiKeyUnlock
 import com.artemchep.keyguard.common.usecase.EnableYubiKeyUnlock
 import com.artemchep.keyguard.common.usecase.GetVaultSession
-import com.artemchep.keyguard.common.usecase.ShowMessage
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.common.util.flow.EventFlow
 import com.artemchep.keyguard.feature.confirmation.ConfirmationResult
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRoute
-import com.artemchep.keyguard.feature.home.settings.KgSwitch
-import com.artemchep.keyguard.feature.home.settings.LocalSettingItemShape
 import com.artemchep.keyguard.feature.home.settings.LocalSettingPaneComponents
-import com.artemchep.keyguard.feature.home.vault.component.FlatDropdownSimpleExpressive
-import com.artemchep.keyguard.feature.loading.getErrorReadableMessage
 import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.feature.localization.wrap
 import com.artemchep.keyguard.feature.navigation.LocalNavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.registerRouteResultReceiver
 import com.artemchep.keyguard.feature.navigation.state.TranslatorScope
+import com.artemchep.keyguard.feature.yubikey.YubiKeyEnrollmentError
+import com.artemchep.keyguard.feature.yubikey.YubiKeyEnrollmentErrorDialog
+import com.artemchep.keyguard.feature.yubikey.YubiKeyPromptEffect
 import com.artemchep.keyguard.feature.yubikey.YubiKeyProvisionEffect
 import com.artemchep.keyguard.feature.yubikey.YubiKeyProvisionProbeEffect
 import com.artemchep.keyguard.feature.yubikey.YubiKeyProvisionProbePrompt
 import com.artemchep.keyguard.feature.yubikey.YubiKeyProvisionPrompt
+import com.artemchep.keyguard.feature.yubikey.saveEnrollment
 import com.artemchep.keyguard.platform.CurrentPlatform
-import com.artemchep.keyguard.platform.LeContext
 import com.artemchep.keyguard.platform.LocalLeContext
 import com.artemchep.keyguard.platform.Platform
 import com.artemchep.keyguard.platform.util.hasWatch
@@ -54,17 +53,14 @@ import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.ContextItem
 import com.artemchep.keyguard.ui.FlatItemAction
-import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.SwitchExpressive
 import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.icons.KeyguardYubiKey
-import com.artemchep.keyguard.ui.icons.Stub
-import com.artemchep.keyguard.ui.icons.icon
+import com.artemchep.keyguard.util.yubikey.YubiKeyOperation.Kind
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
-import org.koin.core.scope.Scope
 
 private const val YUBIKEY_CHALLENGE_LENGTH = 32
 private const val YUBIKEY_SECRET_LENGTH = 20
@@ -78,7 +74,6 @@ fun settingYubiKeyUnlockProvider(
     enableYubiKeyUnlock: EnableYubiKeyUnlock,
     disableYubiKeyUnlock: DisableYubiKeyUnlock,
     cryptoGenerator: CryptoGenerator,
-    showMessage: ShowMessage,
     windowCoroutineScope: WindowCoroutineScope,
 ): SettingComponent = combine(
     fingerprintReadRepository.get(),
@@ -115,44 +110,43 @@ fun settingYubiKeyUnlockProvider(
             EventFlow<YubiKeyProvisionPrompt>()
         }
 
-        fun handleProvisioningFailure(exception: Throwable) {
-            if (exception is YubiKeyAuthCanceledException) {
-                return
-            }
+        val challengeSink = remember { EventFlow<YubiKeyAuthPrompt>() }
+        var enrollmentError by remember { mutableStateOf<YubiKeyEnrollmentError?>(null) }
 
-            windowCoroutineScope.launch {
-                val readable = getErrorReadableMessage(
-                    exception,
-                    translator,
-                )
-                showMessage.copy(
-                    ToastMessage(
-                        type = ToastMessage.Type.ERROR,
-                        title = readable.title,
-                        text = readable.text,
-                    ),
-                )
-            }
+        fun completeEnrollment(
+            slot: Int,
+            challenge: ByteArray,
+            operation: Kind,
+        ): (Either<Throwable, ByteArray>) -> Unit = { result ->
+            result.fold(
+                ifLeft = { error ->
+                    enrollmentError = YubiKeyEnrollmentError.from(error, operation, slot)
+                },
+                ifRight = { response ->
+                    windowCoroutineScope.launch {
+                        enrollmentError = enableYubiKeyUnlock.saveEnrollment(
+                            slot, challenge, response, provisioned = operation == Kind.Provision,
+                        )
+                    }.invokeOnCompletion { response.fill(0) }
+                },
+            )
+        }
+
+        fun useExistingSlot(slot: Int) {
+            val challenge = cryptoGenerator.seed(length = YUBIKEY_CHALLENGE_LENGTH)
+            challengeSink.emit(
+                YubiKeyAuthPrompt(slot, challenge, completeEnrollment(slot, challenge, Kind.ChallengeResponse)),
+            )
         }
 
         fun launchProvisioning(slot: Int, overwrite: Boolean) {
             val challenge = cryptoGenerator.seed(length = YUBIKEY_CHALLENGE_LENGTH)
-            val secret = cryptoGenerator.seed(length = YUBIKEY_SECRET_LENGTH)
             val prompt = YubiKeyProvisionPrompt(
                 slot = slot,
                 challenge = challenge,
-                secret = secret,
+                secret = cryptoGenerator.seed(length = YUBIKEY_SECRET_LENGTH),
                 overwrite = overwrite,
-                onComplete = { result ->
-                    result.fold(
-                        ifLeft = ::handleProvisioningFailure,
-                        ifRight = { response ->
-                            enableYubiKeyUnlock(slot, challenge, response)
-                                .launchIn(windowCoroutineScope)
-                                .invokeOnCompletion { response.fill(0) }
-                        },
-                    )
-                },
+                onComplete = completeEnrollment(slot, challenge, Kind.Provision),
             )
             provisionSink.emit(prompt)
         }
@@ -163,17 +157,7 @@ fun settingYubiKeyUnlockProvider(
                     route = ConfirmationRoute(
                         args = ConfirmationRoute.Args(
                             title = translator.translate(Res.string.pref_item_yubikey_unlock_confirm_title),
-                            message = if (overwrite) {
-                                translator.translate(
-                                    Res.string.pref_item_yubikey_unlock_confirm_message_configured,
-                                    slot,
-                                )
-                            } else {
-                                translator.translate(
-                                    Res.string.pref_item_yubikey_unlock_confirm_message_empty,
-                                    slot,
-                                )
-                            },
+                            message = translator.provisioningMessage(slot, overwrite),
                         ),
                     ),
                 ) { result ->
@@ -192,7 +176,9 @@ fun settingYubiKeyUnlockProvider(
                 slot = slot,
                 onComplete = { result ->
                     result.fold(
-                        ifLeft = ::handleProvisioningFailure,
+                        ifLeft = { error ->
+                            enrollmentError = YubiKeyEnrollmentError.from(error, Kind.Inspect, slot)
+                        },
                         ifRight = { probe ->
                             confirmProvisioning(
                                 slot = probe.slot,
@@ -250,7 +236,32 @@ fun settingYubiKeyUnlockProvider(
 
         YubiKeyProvisionProbeEffect(probeSink)
         YubiKeyProvisionEffect(provisionSink)
+        YubiKeyPromptEffect(challengeSink)
+        enrollmentError?.let { error ->
+            YubiKeyEnrollmentErrorDialog(
+                error = error,
+                onRetry = {
+                    enrollmentError = null
+                    if (error.retryWithExistingSlot) {
+                        useExistingSlot(error.slot)
+                    } else {
+                        // Verification may have failed after a write. Inspect and confirm again.
+                        launchEnrollment(error.slot)
+                    }
+                },
+                onDismiss = { enrollmentError = null },
+            )
+        }
     }
+}
+
+private suspend fun TranslatorScope.provisioningMessage(slot: Int, overwrite: Boolean): String {
+    val message = if (overwrite) {
+        Res.string.pref_item_yubikey_unlock_confirm_message_configured
+    } else {
+        Res.string.pref_item_yubikey_unlock_confirm_message_empty
+    }
+    return translate(message, slot.toString()) + "\n\n" + translate(Res.string.yubikey_provision_warning)
 }
 
 @Composable

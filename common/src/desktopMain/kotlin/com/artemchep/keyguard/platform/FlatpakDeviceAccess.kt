@@ -1,7 +1,6 @@
 package com.artemchep.keyguard.platform
 
-import com.artemchep.keyguard.common.exception.Readable
-import com.artemchep.keyguard.feature.localization.TextHolder
+import com.artemchep.keyguard.common.exception.FlatpakDeviceAccessException
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.error_flatpak_device_access
 import kotlinx.coroutines.Dispatchers
@@ -28,7 +27,7 @@ internal suspend fun requireSecurityKeyAccess(
     if (platform !is Platform.Desktop.Linux || !platform.isFlatpak) return
     if (withContext(Dispatchers.IO) { hasSecurityKeyAccess(flatpakInfo) }) return
     val message = getString(Res.string.error_flatpak_device_access, flatpakDeviceAccessCommand(appId))
-    throw SecurityKeyAccessException(title, message)
+    throw FlatpakDeviceAccessException(title, message)
 }
 
 /**
@@ -47,11 +46,3 @@ internal fun hasSecurityKeyAccess(flatpakInfo: File): Boolean {
  */
 internal fun flatpakInfoGrantsAllDevices(info: String): Boolean =
     flatpakInfoValue(info, "Context", "devices")?.split(';')?.any { it.trim() == "all" } == true
-
-private class SecurityKeyAccessException(
-    title: StringResource,
-    message: String,
-) : RuntimeException(message), Readable {
-    override val title = TextHolder.Res(title)
-    override val text = TextHolder.Value(message)
-}

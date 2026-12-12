@@ -33,6 +33,8 @@ pub enum Error {
     Protocol = 11,
     Busy = 12,
     Internal = 13,
+    PermissionDenied = 14,
+    OpenFailed = 15,
 }
 
 impl OperationStatus for Error {

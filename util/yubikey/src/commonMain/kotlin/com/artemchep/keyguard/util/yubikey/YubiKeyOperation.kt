@@ -6,11 +6,14 @@ internal const val YUBIKEY_SECRET_LENGTH = 20
 internal const val YUBIKEY_RESPONSE_LENGTH = 20
 
 /** Device operations only: no vault, account, UI, or persistence policy. */
-sealed class YubiKeyOperation(val slot: Int) {
+sealed class YubiKeyOperation(val slot: Int, val kind: Kind) {
+    /** Safe to retain for reporting errors without retaining the operation payload. */
+    enum class Kind { Inspect, ChallengeResponse, Provision }
+
     init { require(slot == 1 || slot == 2) }
 
-    class Inspect(slot: Int) : YubiKeyOperation(slot)
-    class ChallengeResponse(slot: Int, val challenge: ByteArray) : YubiKeyOperation(slot) {
+    class Inspect(slot: Int) : YubiKeyOperation(slot, Kind.Inspect)
+    class ChallengeResponse(slot: Int, val challenge: ByteArray) : YubiKeyOperation(slot, Kind.ChallengeResponse) {
         init { require(challenge.size in 1..YUBIKEY_MAX_CHALLENGE_LENGTH) }
     }
     class Provision(
@@ -19,7 +22,7 @@ sealed class YubiKeyOperation(val slot: Int) {
         val secret: ByteArray,
         val overwrite: Boolean,
         val requireTouch: Boolean = true,
-    ) : YubiKeyOperation(slot) {
+    ) : YubiKeyOperation(slot, Kind.Provision) {
         init {
             require(challenge.size in 1..YUBIKEY_MAX_CHALLENGE_LENGTH)
             require(secret.size == YUBIKEY_SECRET_LENGTH)

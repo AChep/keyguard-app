@@ -39,8 +39,10 @@ haven't synced yet.
 The unlock screen then offers the methods you turned on. Each method is set up
 per device. Your app password still works if a key is lost or reset.
 
-Provisioning a YubiKey slot overwrites its current configuration. Keyguard
-asks first.
+Keyguard asks before overwriting a YubiKey slot. Canceling verification
+doesn’t undo the write. If Keyguard verifies the key but can’t save the
+unlock settings, select **Retry** with the same key to finish setup without
+overwriting the slot again.
 
 :::platform{android #android}
 Keyguard accepts only strong (Class 3) biometrics, such as most fingerprint
@@ -49,6 +51,10 @@ weak biometrics, Keyguard hides **Biometric unlock**.
 :::
 
 :::platform{linux #linux}
+**YubiKey unlock** needs read and write access to the key’s USB OTP
+interface, even if FIDO2 already works. If Linux denies access, install
+the YubiKey udev rules on the host, then unplug and reconnect the key.
+
 **System authentication unlock** shows the desktop's polkit dialog. Whether it
 accepts a fingerprint or your login password depends on the system's PAM setup.
 Keyguard offers the option only when polkit and protected memory

@@ -4,6 +4,9 @@ import com.artemchep.keyguard.apple.KeyguardCore
 import com.artemchep.keyguard.apple.core.CoreControllers
 import com.artemchep.keyguard.apple.core.KeyguardCancellable
 import com.artemchep.keyguard.apple.dialog.DialogController
+import com.artemchep.keyguard.common.service.clipboard.ClipboardService
+import com.artemchep.keyguard.feature.yubikey.YubiKeyEnrollmentError
+import com.artemchep.keyguard.util.yubikey.YubiKeyOperation.Kind
 import kotlinx.coroutines.launch
 import org.koin.core.scope.Scope
 
@@ -53,19 +56,35 @@ class KeyguardAuthCore internal constructor(
 
     fun triggerUnlockYubiKey() = authController.triggerUnlockYubiKey()
 
-    fun inspectYubiKeySlot(slot: Int, onResult: (Boolean?) -> Unit) {
-        context.scope.launch {
-            val result = runCatching { authPromptHost.inspectYubiKeySlot(slot) }.getOrNull()
-            context.publishOnMain { onResult(result) }
+    fun inspectYubiKeySlot(
+        slot: Int,
+        onResult: (Boolean?, YubiKeyEnrollmentErrorSnapshot?) -> Unit,
+    ): KeyguardCancellable {
+        val job = context.scope.launch {
+            val result = runCatching { authPromptHost.inspectYubiKeySlot(slot) }
+            val error = result.exceptionOrNull()?.let {
+                YubiKeyEnrollmentError.from(it, Kind.Inspect, slot)?.snapshot(context.koin.get())
+            }
+            context.publishOnMain { onResult(result.getOrNull(), error) }
         }
+        return KeyguardCancellable(job)
+    }
+
+    fun copyYubiKeyErrorDetails(error: YubiKeyEnrollmentErrorSnapshot) {
+        context.koin.get<ClipboardService>().setPrimaryClip(error.details, concealed = false)
     }
 
     /**
      * [slot] is 1 or 2. With [provision], enabling first writes a fresh secret to the slot; [overwrite] allows
      * replacing an already configured one.
      */
-    fun setYubiKeyUnlock(value: Boolean, slot: Int, provision: Boolean, overwrite: Boolean) =
-        authController.setYubiKeyUnlock(value, slot, provision, overwrite)
+    fun setYubiKeyUnlock(
+        value: Boolean,
+        slot: Int,
+        provision: Boolean,
+        overwrite: Boolean,
+        onResult: (YubiKeyEnrollmentErrorSnapshot?) -> Unit,
+    ) = authController.setYubiKeyUnlock(value, slot, provision, overwrite, onResult)
 
     fun makeSetupSession(): MasterPasswordSession = authController.makeSetupSession()
 

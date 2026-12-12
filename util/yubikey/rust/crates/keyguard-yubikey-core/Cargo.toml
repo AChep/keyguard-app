@@ -12,6 +12,12 @@ zeroize.workspace = true
 [target.'cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))'.dependencies]
 hidapi = { workspace = true, features = ["linux-native-basic-udev", "windows-native"] }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+libc.workspace = true
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+tempfile.workspace = true
+
 # Narrower than the workspace lints, which also require documentation.
 [lints.rust]
 unsafe_op_in_unsafe_fn = "deny"

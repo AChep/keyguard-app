@@ -2,8 +2,11 @@ package com.artemchep.keyguard.platform
 
 import com.artemchep.keyguard.common.exception.Readable
 import com.artemchep.keyguard.feature.localization.TextHolder
+import com.artemchep.keyguard.feature.yubikey.YubiKeyEnrollmentError
+import com.artemchep.keyguard.feature.yubikey.asYubiKeyAppException
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.yubikey_error_title
+import com.artemchep.keyguard.util.yubikey.YubiKeyOperation.Kind
 import kotlinx.coroutines.test.runTest
 import java.io.File
 import java.nio.file.Files
@@ -12,6 +15,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFails
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class FlatpakDeviceAccessTest {
@@ -64,6 +68,12 @@ class FlatpakDeviceAccessTest {
         }
         val readable = assertIs<Readable>(error)
         assertEquals(TextHolder.Res(Res.string.yubikey_error_title), readable.title)
+        val setupError = assertNotNull(
+            YubiKeyEnrollmentError.from(error.asYubiKeyAppException(Kind.Inspect), Kind.Inspect, 1, flatpak),
+        )
+        assertEquals(readable.text, setupError.text)
+        assertEquals("Error: FLATPAK_DEVICE_ACCESS", setupError.details.lines().first())
+        assertFalse("com.artemchep.keyguard.Devel" in setupError.details)
         val text = assertIs<TextHolder.Value>(readable.text).data
         assertTrue(text.endsWith("\nflatpak override --user --device=all com.artemchep.keyguard.Devel"), text)
     }

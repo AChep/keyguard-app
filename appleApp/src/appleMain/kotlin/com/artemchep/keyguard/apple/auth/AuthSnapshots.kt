@@ -3,11 +3,28 @@ package com.artemchep.keyguard.apple.auth
 import com.artemchep.keyguard.common.model.ToastMessage
 import com.artemchep.keyguard.feature.keyguard.unlock.UnlockState
 import com.artemchep.keyguard.feature.localization.textResource
+import com.artemchep.keyguard.feature.yubikey.YubiKeyEnrollmentError
 import com.artemchep.keyguard.apple.core.KeyguardAppCore
 import com.artemchep.keyguard.apple.model.ActionKeyAllocator
 import com.artemchep.keyguard.apple.model.TextFieldSnapshot
 import com.artemchep.keyguard.platform.LeContext
 import com.artemchep.keyguard.ui.FlatItemAction
+
+data class YubiKeyEnrollmentErrorSnapshot(
+    val slot: Int,
+    val title: String,
+    val text: String,
+    val details: String,
+    val retryWithExistingSlot: Boolean,
+)
+
+internal suspend fun YubiKeyEnrollmentError.snapshot(context: LeContext) = YubiKeyEnrollmentErrorSnapshot(
+    slot = slot,
+    title = textResource(title, context),
+    text = textResource(text, context),
+    details = details,
+    retryWithExistingSlot = retryWithExistingSlot,
+)
 
 data class UnlockOptionsSnapshot(
     val isLoading: Boolean,

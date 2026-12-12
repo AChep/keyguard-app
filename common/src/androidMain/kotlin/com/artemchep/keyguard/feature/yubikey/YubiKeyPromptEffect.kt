@@ -22,7 +22,7 @@ actual fun YubiKeyPromptEffect(flow: Flow<PureYubiKeyAuthPrompt>) {
         if (prompt != null) {
             prompt.onComplete(result.mapCatching { (it as YubiKeyResult.Response).bytes }.fold(
                 onSuccess = { it.right() },
-                onFailure = { it.asYubiKeyAppException(prompt.slot).left() },
+                onFailure = { it.asYubiKeyAppException(YubiKeyOperation.Kind.ChallengeResponse).left() },
             ))
         }
     }

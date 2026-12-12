@@ -21,8 +21,10 @@ import com.artemchep.keyguard.platform.requireSecurityKeyAccess
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.cancel
 import com.artemchep.keyguard.res.yubikey_error_title
-import com.artemchep.keyguard.res.yubikey_usb_text
-import com.artemchep.keyguard.res.yubikey_usb_touch_the_gold_sensor_note
+import com.artemchep.keyguard.res.yubikey_inspect_note
+import com.artemchep.keyguard.res.yubikey_inspect_title
+import com.artemchep.keyguard.res.yubikey_touch_note
+import com.artemchep.keyguard.res.yubikey_usb_title
 import com.artemchep.keyguard.ui.CollectedEffect
 import com.artemchep.keyguard.ui.focus.focusOnDialogOpen
 import com.artemchep.keyguard.util.yubikey.NativeYubiKeyClient
@@ -116,18 +118,23 @@ private fun NativePromptEffect(flow: Flow<NativePrompt>) {
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            error.asYubiKeyAppException(
-                prompt.operation.slot,
-                provisioning = prompt.operation is YubiKeyOperation.Provision,
-            ).left()
+            error.asYubiKeyAppException(prompt.operation.kind).left()
         }
         prompt.complete(result)
         if (pending === prompt) pending = null
     }
+    val inspecting = prompt.operation is YubiKeyOperation.Inspect
     AlertDialog(
         onDismissRequest = { pending = null },
-        title = { Text(stringResource(Res.string.yubikey_usb_touch_the_gold_sensor_note)) },
-        text = { Text(stringResource(Res.string.yubikey_usb_text)) },
+        title = {
+            Text(
+                if (inspecting) stringResource(Res.string.yubikey_inspect_title, prompt.operation.slot)
+                else stringResource(Res.string.yubikey_usb_title),
+            )
+        },
+        text = {
+            Text(stringResource(if (inspecting) Res.string.yubikey_inspect_note else Res.string.yubikey_touch_note))
+        },
         confirmButton = {
             TextButton(
                 modifier = Modifier.focusOnDialogOpen(),

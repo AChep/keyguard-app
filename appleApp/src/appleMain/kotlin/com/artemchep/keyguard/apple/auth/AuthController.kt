@@ -1,6 +1,10 @@
 package com.artemchep.keyguard.apple.auth
 
 import com.artemchep.keyguard.feature.fido2.asFido2AppException
+import com.artemchep.keyguard.feature.yubikey.YubiKeyEnrollmentError
+import com.artemchep.keyguard.feature.yubikey.saveEnrollment
+import com.artemchep.keyguard.util.yubikey.YubiKeyOperation.Kind
+import com.artemchep.keyguard.common.io.throwIfFatalOrCancellation
 import com.artemchep.keyguard.common.exception.Readable
 import com.artemchep.keyguard.common.exception.YubiKeyAuthCanceledException
 import com.artemchep.keyguard.common.io.bind
@@ -257,38 +261,56 @@ internal class AuthController(
         }
     }
 
-    fun setYubiKeyUnlock(value: Boolean, slot: Int, provision: Boolean, overwrite: Boolean) {
-        ctx.scope.launch(Dispatchers.Default) {
-            val outcome = runCatching {
-                if (value) {
-                    require(slot == 1 || slot == 2) { "YubiKey slot must be 1 or 2." }
-                    val cryptoGenerator = ctx.koin.get<CryptoGenerator>()
-                    val challenge = cryptoGenerator.seed(YUBIKEY_CHALLENGE_LENGTH)
-                    val response = if (provision) {
-                        val secret = cryptoGenerator.seed(YUBIKEY_SECRET_LENGTH)
-                        try {
-                            authPromptHost.runYubiKeyProvision(slot, secret, challenge, overwrite)
-                        } finally {
-                            secret.fill(0)
-                        }
-                    } else {
-                        authPromptHost.runYubiKeyChallengeResponse(slot, challenge)
-                    }
-                    try {
-                        enableYubiKeyUnlock(slot, challenge, response).bind()
-                    } finally {
-                        response.fill(0)
-                    }
-                } else {
-                    disableYubiKeyUnlock().bind()
+    fun setYubiKeyUnlock(
+        value: Boolean,
+        slot: Int,
+        provision: Boolean,
+        overwrite: Boolean,
+        onResult: (YubiKeyEnrollmentErrorSnapshot?) -> Unit,
+    ): KeyguardCancellable {
+        val job = ctx.scope.launch(Dispatchers.Default) {
+            val error = if (value) {
+                runCatching { enrollYubiKey(slot, provision, overwrite) }.getOrElse {
+                    it.throwIfFatalOrCancellation()
+                    val operation = if (provision) Kind.Provision else Kind.ChallengeResponse
+                    YubiKeyEnrollmentError.from(it, operation, slot)
                 }
+            } else {
+                runCatching { disableYubiKeyUnlock().bind() }.onFailure {
+                    it.throwIfFatalOrCancellation()
+                    postYubiKeyEnrollError(it)
+                }
+                null
             }
-            outcome.exceptionOrNull()?.let { postYubiKeyEnrollError(it) }
+            val snapshot = error?.snapshot(ctx.koin.get())
+            ctx.publishOnMain { onResult(snapshot) }
+        }
+        return KeyguardCancellable(job)
+    }
+
+    private suspend fun enrollYubiKey(slot: Int, provision: Boolean, overwrite: Boolean): YubiKeyEnrollmentError? {
+        require(slot == 1 || slot == 2) { "YubiKey slot must be 1 or 2." }
+        val cryptoGenerator = ctx.koin.get<CryptoGenerator>()
+        val challenge = cryptoGenerator.seed(YUBIKEY_CHALLENGE_LENGTH)
+        val response = if (provision) {
+            val secret = cryptoGenerator.seed(YUBIKEY_SECRET_LENGTH)
+            try {
+                authPromptHost.runYubiKeyProvision(slot, secret, challenge, overwrite)
+            } finally {
+                secret.fill(0)
+            }
+        } else {
+            authPromptHost.runYubiKeyChallengeResponse(slot, challenge)
+        }
+        return try {
+            enableYubiKeyUnlock.saveEnrollment(slot, challenge, response, provision)
+        } finally {
+            response.fill(0)
         }
     }
 
     private suspend fun postYubiKeyEnrollError(e: Throwable) {
-        if (e is YubiKeyAuthCanceledException) return
+        if (e is YubiKeyAuthCanceledException || e is kotlinx.coroutines.CancellationException) return
         val leContext = ctx.koin.get<LeContext>()
         val title: String
         val text: String?

@@ -59,7 +59,7 @@ internal class AuthPromptHost(
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            error.asYubiKeyAppException(prompt.slot).left()
+            error.left()
         }
         ctx.publishOnMain { prompt.onComplete(result) }
     }
@@ -85,6 +85,6 @@ internal class AuthPromptHost(
     } catch (error: CancellationException) {
         throw error
     } catch (error: Exception) {
-        throw error.asYubiKeyAppException(operation.slot, provisioning = operation is YubiKeyOperation.Provision)
+        throw error.asYubiKeyAppException(operation.kind)
     }
 }

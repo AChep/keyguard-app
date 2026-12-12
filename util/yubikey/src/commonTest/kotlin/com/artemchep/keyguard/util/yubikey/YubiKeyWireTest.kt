@@ -43,6 +43,20 @@ class YubiKeyWireTest {
     }
 
     @Test
+    fun openFailuresAreDistinctFromTransferErrors() {
+        for ((code, failure) in listOf(
+            5 to YubiKeyFailure.IO,
+            14 to YubiKeyFailure.PERMISSION_DENIED,
+            15 to YubiKeyFailure.OPEN_FAILED,
+        )) {
+            val error = assertFailsWith<YubiKeyException> {
+                decodeYubiKeyResponse(YubiKeyOperation.Inspect(1), byteArrayOf(code.toByte()))
+            }
+            assertEquals(failure, error.failure)
+        }
+    }
+
+    @Test
     fun responseLengthAndStatusAreValidated() {
         val operation = YubiKeyOperation.ChallengeResponse(2, byteArrayOf(1))
         val error = assertFailsWith<YubiKeyException> { decodeYubiKeyResponse(operation, byteArrayOf(0, 1)) }

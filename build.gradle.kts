@@ -1,5 +1,6 @@
 import com.artemchep.keyguard.buildplugins.apple.appleDeploymentConfigContent
-import com.artemchep.keyguard.buildplugins.apple.updateSwiftPackageDeploymentTargets
+import com.artemchep.keyguard.buildplugins.apple.updateSwiftPackageVersions
+import com.artemchep.keyguard.buildplugins.apple.updateXcodeSqlCipherVersion
 import com.artemchep.keyguard.buildplugins.cargo.cargoWorkspaceVersionUpdates
 import com.artemchep.keyguard.buildplugins.cargo.writeCargoWorkspaceVersionUpdates
 import com.artemchep.keyguard.buildplugins.version.requireAppVersionName
@@ -115,42 +116,53 @@ tasks.register("checkRustVersion") {
 
 val appleDeploymentConfig = layout.projectDirectory.file("xcode/DeploymentTargets.xcconfig")
 val appleUiPackageManifest = layout.projectDirectory.file("appleUi/Package.swift")
+val appleSqlCipherSpec = layout.projectDirectory.file("xcode/sqlcipher.yml")
 val appleMacosDeploymentTarget = libs.versions.appleMacosDeploymentTarget
 val appleIosDeploymentTarget = libs.versions.appleIosDeploymentTarget
 
 tasks.register("generateAppleDeploymentTargets") {
     group = "build setup"
-    description = "Updates Apple deployment targets from the version catalog."
+    description = "Updates Apple deployment targets and SQLCipher versions from the version catalog."
     val config = appleDeploymentConfig
     val packageManifest = appleUiPackageManifest
+    val sqlCipherSpec = appleSqlCipherSpec
+    val sqlCipherVersion = libs.versions.sqlcipherApple
     val macosVersion = appleMacosDeploymentTarget
     val iosVersion = appleIosDeploymentTarget
     inputs.property("macosDeploymentTarget", macosVersion)
     inputs.property("iosDeploymentTarget", iosVersion)
+    inputs.property("sqlcipherApple", sqlCipherVersion)
     outputs.file(config)
     outputs.file(packageManifest)
+    outputs.file(sqlCipherSpec)
     doLast {
         val macos = macosVersion.get()
         val ios = iosVersion.get()
         config.asFile.writeText(appleDeploymentConfigContent(macos, ios))
         val packageSource = packageManifest.asFile.readText()
         packageManifest.asFile.writeText(
-            updateSwiftPackageDeploymentTargets(packageSource, macos, ios),
+            updateSwiftPackageVersions(packageSource, macos, ios, sqlCipherVersion.get()),
+        )
+        sqlCipherSpec.asFile.writeText(
+            updateXcodeSqlCipherVersion(sqlCipherSpec.asFile.readText(), sqlCipherVersion.get()),
         )
     }
 }
 
 tasks.register("checkAppleDeploymentTargets") {
     group = "verification"
-    description = "Checks Apple deployment targets against the version catalog."
+    description = "Checks Apple deployment targets and SQLCipher versions against the version catalog."
     mustRunAfter("generateAppleDeploymentTargets")
     val config = appleDeploymentConfig
     val packageManifest = appleUiPackageManifest
+    val sqlCipherSpec = appleSqlCipherSpec
+    val sqlCipherVersion = libs.versions.sqlcipherApple
     val macosVersion = appleMacosDeploymentTarget
     val iosVersion = appleIosDeploymentTarget
-    inputs.files(config, packageManifest).withPathSensitivity(PathSensitivity.NONE)
+    inputs.files(config, packageManifest, sqlCipherSpec).withPathSensitivity(PathSensitivity.NONE)
     inputs.property("macosDeploymentTarget", macosVersion)
     inputs.property("iosDeploymentTarget", iosVersion)
+    inputs.property("sqlcipherApple", sqlCipherVersion)
     doLast {
         val macos = macosVersion.get()
         val ios = iosVersion.get()
@@ -159,9 +171,14 @@ tasks.register("checkAppleDeploymentTargets") {
             "xcode/DeploymentTargets.xcconfig is missing or stale. Run " +
                 "./gradlew generateAppleConfiguration and commit the updated file."
         }
+        val spec = sqlCipherSpec.asFile.readText()
+        check(spec == updateXcodeSqlCipherVersion(spec, sqlCipherVersion.get())) {
+            "xcode/sqlcipher.yml has a stale SQLCipher version. Run " +
+                "./gradlew generateAppleConfiguration and commit the updated file."
+        }
         val packageSource = packageManifest.asFile.readText()
-        check(packageSource == updateSwiftPackageDeploymentTargets(packageSource, macos, ios)) {
-            "appleUi/Package.swift has stale deployment targets. Run " +
+        check(packageSource == updateSwiftPackageVersions(packageSource, macos, ios, sqlCipherVersion.get())) {
+            "appleUi/Package.swift has stale versions. Run " +
                 "./gradlew generateAppleConfiguration and commit the updated file."
         }
     }

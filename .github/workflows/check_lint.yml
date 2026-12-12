@@ -46,6 +46,7 @@ on:
       - 'scripts/reports/**'
       - 'xcode/DeploymentTargets.xcconfig'
       - 'xcode/Version.xcconfig'
+      - 'xcode/sqlcipher.yml'
   pull_request:
     branches:
       - master
@@ -80,6 +81,7 @@ on:
       - 'scripts/reports/**'
       - 'xcode/DeploymentTargets.xcconfig'
       - 'xcode/Version.xcconfig'
+      - 'xcode/sqlcipher.yml'
 
 permissions:
   contents: read

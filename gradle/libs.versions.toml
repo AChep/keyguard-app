@@ -20,6 +20,9 @@ appVersionCode = "7"
 appleMacosDeploymentTarget = "14.0"
 # @keep
 appleIosDeploymentTarget = "18.5"
+# Run ./gradlew generateAppleConfiguration, refresh the Apple locks and update the test checksum.
+# @keep
+sqlcipherApple = "4.16.0"
 # https://github.com/google/accompanist
 accompanist = "0.37.3"
 androidBillingClient = "9.1.0"

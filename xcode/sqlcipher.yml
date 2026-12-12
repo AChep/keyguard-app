@@ -1,7 +1,8 @@
 packages:
   SQLCipher:
     url: https://github.com/sqlcipher/SQLCipher.swift.git
-    from: 4.16.0
+    # Synchronized from gradle/libs.versions.toml by generateAppleConfiguration.
+    exactVersion: 4.16.0
 
 settingGroups:
   SQLCipher:

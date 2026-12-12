@@ -20,7 +20,9 @@ let package = Package(
     ],
     dependencies: [
         // Block-level Markdown rendering for note bodies (used by MarkdownTextView).
-        .package(url: "https://github.com/gonzalezreal/swift-markdown-ui", from: "2.4.1")
+        .package(url: "https://github.com/gonzalezreal/swift-markdown-ui", from: "2.4.1"),
+        // Synchronized from gradle/libs.versions.toml by generateAppleConfiguration.
+        .package(url: "https://github.com/sqlcipher/SQLCipher.swift.git", exact: "4.16.0"),
     ],
     targets: [
         .binaryTarget(
@@ -54,9 +56,11 @@ let package = Package(
         ),
         .testTarget(
             name: "KeyguardUITests",
-            dependencies: ["KeyguardUI"],
-            // The static Kotlin framework uses SQLite; app targets already link it.
-            linkerSettings: [.linkedLibrary("sqlite3")]
+            dependencies: [
+                "KeyguardUI",
+                // Match the apps. SQLiter references extension APIs absent from system SQLite.
+                .product(name: "SQLCipher", package: "SQLCipher.swift"),
+            ]
         ),
     ]
 )

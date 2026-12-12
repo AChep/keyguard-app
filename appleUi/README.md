@@ -32,6 +32,20 @@ build steps rebuild the shared framework and generate the strings.
 They build only the slice for the selected destination. After an iOS build, run the
 Gradle command above again before `swift test --package-path appleUi`.
 
+## SQLite and SQLCipher
+
+The Apple apps, Swift package tests, and Kotlin/Native encryption tests link
+SQLCipher. The static Kotlin bridge includes SQLiter wrappers for
+`sqlite3_enable_load_extension` and `sqlite3_load_extension`, which macOS system
+SQLite does not export. Kotlin/Native dependency graph smoke tests use system
+SQLite because they resolve bindings without opening a vault.
+
+To upgrade SQLCipher, change `sqlcipherApple` in `gradle/libs.versions.toml` and run
+`./gradlew generateAppleConfiguration`. Regenerate the Xcode projects and refresh
+the Swift package locks for both apps and `appleUi`. Update the release archive
+checksum in `xcode/scripts/prepare-sqlcipher-tests.sh`, then run that script to
+verify the locks and archive. Commit the generated changes with the upgrade.
+
 ## Local signing
 
 To sign with your own Apple account, copy the

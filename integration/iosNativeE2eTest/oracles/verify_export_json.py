@@ -28,7 +28,7 @@ def fields(values):
 
 
 def fields_with_tags(item):
-    """Older backups stored tags only in the tags array. New ones also have Tag fields."""
+    """Normalize native tags to server fields, including exports that already carry both."""
     result = fields(item.get("fields"))
     for tag in item.get("tags") or []:
         field = dict(name="Tag", value=tag, type=0, linkedId=None)
@@ -66,7 +66,7 @@ def verify(path, output, baseline_path, attachment_proof_path):
         assert [uri.get("uri") for uri in login.get("uris") or []] == item["uris"]
         for subtype in ("card", "identity", "sshKey"):
             assert nonempty(result.get(subtype, {})) == nonempty(item[subtype]), (item["name"], subtype)
-        assert fields(result.get("fields")) == fields(item["fields"]), (item["name"], "fields")
+        assert fields_with_tags(result) == fields(item["fields"]), (item["name"], "fields/tags")
         attachment_fields = lambda values: sorted(
             (value["id"], value["fileName"], str(value["size"])) for value in values or []
         )

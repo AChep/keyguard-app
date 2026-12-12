@@ -18,6 +18,7 @@ import com.artemchep.keyguard.common.model.fileSize
 import com.artemchep.keyguard.common.service.export.ExportManager
 import com.artemchep.keyguard.common.service.export.model.ExportFormat
 import com.artemchep.keyguard.common.service.export.model.ExportRequest
+import com.artemchep.keyguard.common.service.export.model.JsonExportTarget
 import com.artemchep.keyguard.common.service.filter.AddCipherFilter
 import com.artemchep.keyguard.common.service.filter.GetCipherFilters
 import com.artemchep.keyguard.common.service.permission.Permission
@@ -161,6 +162,14 @@ suspend fun RememberStateFlowScope.exportScreenStateProducer(
         deserialize = { _, name: String -> ExportFormat.valueOf(name) },
     ) { ExportFormat.Zip }
 
+    val bitwardenCompatibilitySink = mutablePersistedFlow(
+        key = "bitwarden_compatibility",
+    ) { false }
+    val formatSelectionFlow = formatSink
+        .combine(bitwardenCompatibilitySink) { format, compatible ->
+            format to (compatible && format != ExportFormat.Kdbx)
+        }
+
     // The step is kept, so the wizard stays on
     // it after the user views the items.
     val stepSink = mutablePersistedFlow(
@@ -176,18 +185,7 @@ suspend fun RememberStateFlowScope.exportScreenStateProducer(
     val confirmationPasswordHandle = textFieldHandle(key = "password_confirmation")
     val mismatchError = translate(Res.string.pref_item_automatic_backups_wizard_password_mismatch_error)
 
-    fun onExport(
-        password: String,
-        filter: DFilter,
-        attachments: Boolean,
-        format: ExportFormat,
-    ) {
-        val request = ExportRequest(
-            filter = filter,
-            password = password,
-            attachments = attachments,
-            format = format,
-        )
+    fun onExport(request: ExportRequest) {
         if (onExportRequest != null) {
             onExportRequest(request)
             return
@@ -377,8 +375,8 @@ suspend fun RememberStateFlowScope.exportScreenStateProducer(
             )
         }
         .stateIn(screenScope)
-    val formatFlow = formatSink
-        .map { format ->
+    val formatFlow = formatSelectionFlow
+        .map { (format, compatible) ->
             val options = ExportFormat.entries
                 .map { entry ->
                     FlatItemAction(
@@ -398,6 +396,12 @@ suspend fun RememberStateFlowScope.exportScreenStateProducer(
                 passwordLabel = translate(format.passwordLabelRes()),
                 confirmPasswordLabel = translate(format.confirmPasswordLabelRes()),
                 options = options,
+                bitwardenCompatibility = compatible,
+                onToggleBitwardenCompatibility = if (format != ExportFormat.Kdbx) {
+                    bitwardenCompatibilitySink::value::set.partially1(!compatible)
+                } else {
+                    null
+                },
             )
         }
         .stateIn(screenScope)
@@ -484,11 +488,11 @@ suspend fun RememberStateFlowScope.exportScreenStateProducer(
     val contentFlow = combine(
         writeDownloadsPermissionFlow,
         attachmentsSink,
-        formatSink,
+        formatSelectionFlow,
         confirmedPasswordFlow,
         filterResult
             .filterFlow,
-    ) { writeDownloadsPermission, enableAttachments, format, passwordValidated, filterHolder ->
+    ) { writeDownloadsPermission, enableAttachments, (format, compatible), passwordValidated, filterHolder ->
         val export = kotlin.run {
             val canExport = passwordValidated is Validated.Success &&
                     writeDownloadsPermission is PermissionState.Granted
@@ -503,11 +507,14 @@ suspend fun RememberStateFlowScope.exportScreenStateProducer(
                 } else {
                     filterHolder.filter
                 }
-                ::onExport
-                    .partially1(passwordValidated.model)
-                    .partially1(filter)
-                    .partially1(enableAttachments)
-                    .partially1(format)
+                val request = ExportRequest(
+                    filter = filter,
+                    password = passwordValidated.model,
+                    attachments = enableAttachments,
+                    format = format,
+                    jsonTarget = if (compatible) JsonExportTarget.Bitwarden else JsonExportTarget.Keyguard,
+                )
+                ::onExport.partially1(request)
             } else {
                 null
             }

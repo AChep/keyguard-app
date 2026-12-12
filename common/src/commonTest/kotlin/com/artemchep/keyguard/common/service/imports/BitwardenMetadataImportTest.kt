@@ -4,6 +4,7 @@ import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.create.CreateRequest
 import com.artemchep.keyguard.common.service.export.impl.JsonExportServiceImpl
 import com.artemchep.keyguard.common.service.export.impl.transportFieldSecrets
+import com.artemchep.keyguard.common.service.export.model.JsonExportTarget
 import com.artemchep.keyguard.common.service.sshagent.TEST_ED25519_BOUNDED_USER_CERTIFICATE
 import com.artemchep.keyguard.common.service.sshagent.TEST_ED25519_FINGERPRINT
 import com.artemchep.keyguard.common.service.sshagent.TEST_ED25519_PRIVATE_KEY
@@ -206,7 +207,8 @@ class BitwardenMetadataImportTest {
         val tags = listOf("work", "personal, home", "日本語")
         val note = field("Note", "hello")
         val secret = createSecret("login", tags = tags, fields = listOf(note))
-        val root = Json.parseToJsonElement(exportMetadataSecrets(listOf(secret))).jsonObject
+        val textWithTags = exportMetadataSecrets(listOf(secret), JsonExportTarget.Bitwarden)
+        val root = Json.parseToJsonElement(textWithTags).jsonObject
         val item = root.getValue("items").jsonArray.single().jsonObject
         val items = JsonArray(listOf(JsonObject(item - "tags")))
         val text = JsonObject(root + ("items" to items)).toString()
@@ -313,7 +315,11 @@ internal fun metadataExport(): String = exportMetadataSecrets(
     ),
 )
 
-internal fun exportMetadataSecrets(secrets: List<DSecret>): String = JsonExportServiceImpl(Json).export(
+internal fun exportMetadataSecrets(
+    secrets: List<DSecret>,
+    target: JsonExportTarget = JsonExportTarget.Keyguard,
+): String = JsonExportServiceImpl(Json).export(
+    target = target,
     organizations = emptyList(),
     collections = emptyList(),
     folders = emptyList(),

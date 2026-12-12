@@ -25,6 +25,9 @@ use [Credential Exchange](/docs/credential-exchange/).
    - An item's menu: **Export…**.
 2. Confirm access with your app password or biometrics.
 3. Select **ZIP archive**, **ZIP archive + age** or **KeePass database (KDBX)**.
+   For either ZIP format, turn on **Bitwarden compatibility** if you plan to import
+   `vault.json` into Bitwarden. This adds tags as custom fields and uses `---`
+   for passwordless logins whose name is blank or `--`.
 4. Select **Continue**.
 5. To export only some of the items, narrow them with the filters.
 6. To include attached files, turn on **Export attachments**.

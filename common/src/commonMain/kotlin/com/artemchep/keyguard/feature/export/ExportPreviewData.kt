@@ -17,6 +17,7 @@ import org.jetbrains.compose.resources.stringResource
 internal data class ExportPreviewData(
     val step: ExportStep = ExportStep.Format,
     val format: ExportFormat = ExportFormat.Zip,
+    val bitwardenCompatibility: Boolean = false,
     val itemsCount: Int = 128,
     val attachmentsSize: String? = "12 MB",
     val attachmentsEnabled: Boolean = false,
@@ -41,7 +42,7 @@ internal data class ExportPreviewData(
 internal fun exportPreviewState(
     data: ExportPreviewData,
 ): ExportState {
-    val format = exportPreviewFormat(data.format)
+    val format = exportPreviewFormat(data.format, data.bitwardenCompatibility)
     val mismatchError = stringResource(Res.string.pref_item_automatic_backups_wizard_password_mismatch_error)
     return remember(data, format, mismatchError) {
         val wizard = ExportWizardData(
@@ -68,7 +69,10 @@ internal fun exportPreviewState(
 @Composable
 private fun exportPreviewFormat(
     format: ExportFormat,
+    bitwardenCompatibility: Boolean,
 ) = ExportState.Format(
+    bitwardenCompatibility = bitwardenCompatibility,
+    onToggleBitwardenCompatibility = {}.takeIf { format != ExportFormat.Kdbx },
     title = stringResource(format.titleRes()),
     note = stringResource(format.noteRes()),
     attachmentsNote = stringResource(format.attachmentsNoteRes()),

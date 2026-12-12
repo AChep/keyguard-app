@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.common.service.export.impl
 
 import com.artemchep.keyguard.common.model.DSecret
+import com.artemchep.keyguard.common.service.export.model.JsonExportTarget
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentFields
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadata
 import com.artemchep.keyguard.core.store.bitwarden.KeePassIcon
@@ -27,6 +28,7 @@ class JsonExportTransportFieldsTest {
             collections = emptyList(),
             folders = emptyList(),
             ciphers = transportFieldSecrets(),
+            target = JsonExportTarget.Bitwarden,
         )
         assertEquals(EXPECTED_EXPORT, exported)
     }

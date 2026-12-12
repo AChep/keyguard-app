@@ -12,6 +12,7 @@ import com.artemchep.keyguard.common.service.download.DownloadProgress
 import com.artemchep.keyguard.common.service.download.DownloadWriter
 import com.artemchep.keyguard.common.service.download.awaitCompleteResult
 import com.artemchep.keyguard.common.service.export.ExportVaultDataService
+import com.artemchep.keyguard.common.service.export.model.JsonExportTarget
 import com.artemchep.keyguard.common.service.logging.LogRepository
 import com.artemchep.keyguard.common.service.text.Base64Service
 import com.artemchep.keyguard.common.usecase.DateFormatter
@@ -123,7 +124,7 @@ class BackupRunner(
 
                 progress?.report(BackupStep.ExportingVault)
                 val data = exportVaultDataService.create(config.filter)
-                val vaultJson = exportVaultDataService.exportJson(data)
+                val vaultJson = exportVaultDataService.exportJson(data, JsonExportTarget.Keyguard)
                 val vaultSize = vaultJson.encodeToByteArray().size.toLong()
                 diagnostics.backupExportCreated(
                     cipherCount = data.ciphers.size,

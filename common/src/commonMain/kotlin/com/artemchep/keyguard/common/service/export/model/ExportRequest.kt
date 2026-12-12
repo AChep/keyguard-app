@@ -7,4 +7,5 @@ data class ExportRequest(
     val password: String,
     val attachments: Boolean,
     val format: ExportFormat = ExportFormat.Zip,
+    val jsonTarget: JsonExportTarget = JsonExportTarget.Keyguard,
 )

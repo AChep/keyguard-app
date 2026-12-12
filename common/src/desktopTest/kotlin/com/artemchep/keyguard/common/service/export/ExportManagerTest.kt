@@ -15,6 +15,7 @@ import com.artemchep.keyguard.common.service.download.writeBytes
 import com.artemchep.keyguard.common.service.export.impl.ExportManagerBase
 import com.artemchep.keyguard.common.service.export.model.ExportFormat
 import com.artemchep.keyguard.common.service.export.model.ExportRequest
+import com.artemchep.keyguard.common.service.export.model.JsonExportTarget
 import com.artemchep.keyguard.common.service.session.VaultSessionLocker
 import com.artemchep.keyguard.common.usecase.DateFormatter
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
@@ -116,10 +117,14 @@ class ExportManagerTest {
                 write(output)
                 "file:///export.zip.age"
             }
-        }) { receivedFilter = it }
+        }, expectedTarget = JsonExportTarget.Bitwarden) { receivedFilter = it }
         val existingJobs = windowJob.children.toSet()
         try {
-            val request = ExportRequest(DFilter.All, "secret", true, format = ExportFormat.ZipAge)
+            val request = ExportRequest(
+                DFilter.All, "secret", true,
+                format = ExportFormat.ZipAge,
+                jsonTarget = JsonExportTarget.Bitwarden,
+            )
             val result = manager.queue(request)
             assertEquals("file:///export.zip.age", withTimeout(30000) { result.flow.awaitCompleteResult() }.getOrNull())
             assertEquals(request.filter, receivedFilter)
@@ -333,6 +338,7 @@ class ExportManagerTest {
         window: WindowCoroutineScope,
         dirs: DirsService,
         kdbx: KdbxExportService = stub { error("Must not export a KDBX file") },
+        expectedTarget: JsonExportTarget = JsonExportTarget.Keyguard,
         onFilter: (DFilter) -> Unit,
     ): ExportManagerBase {
         val lockerScope = CoroutineScope(window.coroutineContext)
@@ -355,7 +361,10 @@ class ExportManagerTest {
                     )
                     return ExportVaultData(listOf(cipher), emptyList(), emptyList(), emptyList())
                 }
-                override fun exportJson(data: ExportVaultData) = "{\"items\":[]}"
+                override fun exportJson(data: ExportVaultData, target: JsonExportTarget): String {
+                    assertEquals(expectedTarget, target)
+                    return "{\"items\":[]}"
+                }
             },
             kdbxExportService = kdbx,
             dirsService = dirs,

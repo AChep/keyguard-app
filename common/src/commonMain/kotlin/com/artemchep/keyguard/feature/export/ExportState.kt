@@ -40,6 +40,8 @@ data class ExportState(
         val passwordLabel: String,
         val confirmPasswordLabel: String,
         val options: List<FlatItemAction>,
+        val bitwardenCompatibility: Boolean,
+        val onToggleBitwardenCompatibility: (() -> Unit)?,
     )
 
     data class Password(

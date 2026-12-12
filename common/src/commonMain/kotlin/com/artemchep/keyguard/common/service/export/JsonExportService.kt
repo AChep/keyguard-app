@@ -4,6 +4,7 @@ import com.artemchep.keyguard.common.model.DCollection
 import com.artemchep.keyguard.common.model.DFolder
 import com.artemchep.keyguard.common.model.DOrganization
 import com.artemchep.keyguard.common.model.DSecret
+import com.artemchep.keyguard.common.service.export.model.JsonExportTarget
 
 interface JsonExportService {
     /**
@@ -15,5 +16,6 @@ interface JsonExportService {
         collections: List<DCollection>,
         folders: List<DFolder>,
         ciphers: List<DSecret>,
+        target: JsonExportTarget = JsonExportTarget.Keyguard,
     ): String
 }

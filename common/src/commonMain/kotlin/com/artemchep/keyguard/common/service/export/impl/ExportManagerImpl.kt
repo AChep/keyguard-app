@@ -6,7 +6,6 @@ import arrow.core.left
 import arrow.core.right
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.throwIfFatalOrCancellation
-import com.artemchep.keyguard.common.model.DFilter
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.DownloadAttachmentRequest
 import com.artemchep.keyguard.common.model.fileName
@@ -96,12 +95,7 @@ open class ExportManagerBase(
     override suspend fun queue(
         request: ExportRequest,
     ): ExportManager.QueueResult {
-        val entry = invoke2(
-            filter = request.filter,
-            password = request.password,
-            exportAttachments = request.attachments,
-            format = request.format,
-        )
+        val entry = launchExport(request)
         onLaunch(entry.id)
         return ExportManager.QueueResult(
             exportId = entry.id,
@@ -110,12 +104,7 @@ open class ExportManagerBase(
     }
 
     @Suppress("TooGenericExceptionCaught")
-    private suspend fun invoke2(
-        filter: DFilter,
-        password: String,
-        exportAttachments: Boolean,
-        format: ExportFormat,
-    ) = kotlin.run {
+    private fun launchExport(request: ExportRequest): PoolEntry {
         val id = cryptoGenerator.uuid()
 
         val sharedScope = CoroutineScope(
@@ -140,7 +129,7 @@ open class ExportManagerBase(
             try {
                 vaultSessionLocker.keepAliveWhile {
                     channelFlow {
-                        send(invoke(filter, password, exportAttachments, format))
+                        send(writeExport(request))
                     }.collect { progress.value = it }
                 }
             } catch (e: Throwable) {
@@ -151,20 +140,18 @@ open class ExportManagerBase(
                 sharedScope.cancel()
             }
         }
-        entry
+        return entry
     }
 
-    private suspend fun ProducerScope<DownloadProgress>.invoke(
-        filter: DFilter,
-        password: String,
-        exportAttachments: Boolean,
-        format: ExportFormat,
+    private suspend fun ProducerScope<DownloadProgress>.writeExport(
+        request: ExportRequest,
     ): DownloadProgress.Complete {
-        val data = exportVaultDataService.create(filter)
+        val format = request.format
+        val data = exportVaultDataService.create(request.filter)
 
         // Obtain a list of attachments to
         // download.
-        val attachments = if (exportAttachments) {
+        val attachments = if (request.attachments) {
             createAttachmentList(data.ciphers)
         } else {
             null
@@ -199,10 +186,9 @@ open class ExportManagerBase(
             val uri = dirsService.saveToDownloads(fileName) { os ->
                 when (format) {
                     ExportFormat.Zip, ExportFormat.ZipAge -> writeZip(
-                        useAge = format == ExportFormat.ZipAge,
+                        request = request,
                         sink = os,
                         data = data,
-                        password = password,
                         attachments = attachments,
                         onDownloadUpdated = onDownloadUpdated,
                     )
@@ -210,7 +196,7 @@ open class ExportManagerBase(
                     ExportFormat.Kdbx -> writeKdbx(
                         sink = os,
                         data = data,
-                        password = password,
+                        password = request.password,
                         attachments = attachments,
                         onDownloadUpdated = onDownloadUpdated,
                     )
@@ -226,16 +212,13 @@ open class ExportManagerBase(
     }
 
     private suspend fun writeZip(
-        useAge: Boolean,
+        request: ExportRequest,
         sink: Sink,
         data: ExportVaultData,
-        password: String,
         attachments: AttachmentList?,
         onDownloadUpdated: () -> Unit,
     ) {
-        // Map vault data to the JSON export
-        // in the target type.
-        val json = exportVaultDataService.exportJson(data)
+        val json = exportVaultDataService.exportJson(data, request.jsonTarget)
 
         val entriesAttachments = attachments?.attachments.orEmpty()
             .map { entry ->
@@ -252,15 +235,15 @@ open class ExportManagerBase(
                 },
             ),
         ) + entriesAttachments
-        if (useAge) {
-            writeAgeArchive(sink, AgePassword(password), entries)
+        if (request.format == ExportFormat.ZipAge) {
+            writeAgeArchive(sink, AgePassword(request.password), entries)
             return
         }
         zipService.zip(
             outputStream = sink,
             config = ZipConfig(
                 encryption = ZipConfig.Encryption(
-                    password = password,
+                    password = request.password,
                 ),
             ),
             entries = entries,

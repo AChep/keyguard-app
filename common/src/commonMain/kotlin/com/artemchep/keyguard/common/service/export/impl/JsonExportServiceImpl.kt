@@ -22,6 +22,7 @@ import com.artemchep.keyguard.common.service.export.entity.ItemPassportExportEnt
 import com.artemchep.keyguard.common.service.export.entity.ItemSshKeyExportEntity
 import com.artemchep.keyguard.common.service.export.entity.OrganizationExportEntity
 import com.artemchep.keyguard.common.service.export.entity.RootExportEntity
+import com.artemchep.keyguard.common.service.export.model.JsonExportTarget
 import com.artemchep.keyguard.common.util.int
 import com.artemchep.keyguard.provider.bitwarden.codec.transport.BitwardenTransportFields
 import com.artemchep.keyguard.provider.bitwarden.entity.CipherTypeEntity
@@ -51,6 +52,7 @@ class JsonExportServiceImpl(
         collections: List<DCollection>,
         folders: List<DFolder>,
         ciphers: List<DSecret>,
+        target: JsonExportTarget,
     ): String {
         val localToRemoteFolderIdMap = folders
             .mapNotNull { folder ->
@@ -88,6 +90,7 @@ class JsonExportServiceImpl(
             .map { cipher ->
                 cipher.toExportEntity(
                     localToRemoteFolderIdMap = localToRemoteFolderIdMap,
+                    target = target,
                 )
             }
         val entity = RootExportEntity(
@@ -103,6 +106,7 @@ class JsonExportServiceImpl(
     @OptIn(ExperimentalSerializationApi::class)
     private fun DSecret.toExportEntity(
         localToRemoteFolderIdMap: Map<String, String>,
+        target: JsonExportTarget,
     ): JsonObject = buildJsonObject {
         val cipherId = service.remote?.id
             ?: id
@@ -134,7 +138,7 @@ class JsonExportServiceImpl(
         // Common
         //
 
-        put("name", exportName())
+        put("name", if (target == JsonExportTarget.Bitwarden) bitwardenExportName() else name)
         put("notes", notes)
         put("favorite", favorite)
         put("reprompt", reprompt.int)
@@ -195,7 +199,7 @@ class JsonExportServiceImpl(
                 .encode(
                     type = type.toBitwardenTypeOrNull(),
                     fields = fields.map(DSecret.Field::toBitwardenField),
-                    payload = toTransportPayload(),
+                    payload = toTransportPayload(includeTagFields = target == JsonExportTarget.Bitwarden),
                 )
                 .fields
                 .map { field ->
@@ -407,7 +411,7 @@ class JsonExportServiceImpl(
     }
 }
 
-private fun DSecret.exportName(): String {
+private fun DSecret.bitwardenExportName(): String {
     // Bitwarden replaces blank names with "--" and rejects the whole import
     // if every sampled item is a passwordless login with that name.
     val needsName = type == DSecret.Type.Login &&

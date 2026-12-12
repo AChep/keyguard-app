@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.common.service.export.impl
 
 import com.artemchep.keyguard.common.model.DSecret
+import com.artemchep.keyguard.common.service.export.model.JsonExportTarget
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentFields
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadata
 import com.artemchep.keyguard.test.createSecret
@@ -19,6 +20,26 @@ class JsonExportServiceImplTest {
     private val service = JsonExportServiceImpl(json)
 
     @Test
+    fun `Keyguard preserves login names and keeps native tags separate from custom fields`() {
+        for (name in listOf("", "  ", "--", "---")) {
+            val cipher = createSecret(
+                id = "cipher",
+                name = name,
+                login = DSecret.Login(username = "user"),
+                tags = listOf("work"),
+                fields = listOf(DSecret.Field(name = "Tag", value = "personal", type = DSecret.Field.Type.Text)),
+            )
+            val item = exportedItem(cipher)
+            assertEquals(name, item.getValue("name").jsonPrimitive.content)
+            assertEquals("work", item.getValue("tags").jsonArray.single().jsonPrimitive.content)
+            assertEquals(
+                ExportedField(type = 0, name = "Tag", value = "personal"),
+                item.getValue("fields").jsonArray.single().jsonObject.toExportedField(),
+            )
+        }
+    }
+
+    @Test
     fun `exports three hyphens for an unnamed passwordless login even with a website`() {
         val cipher = createSecret(
             id = "cipher",
@@ -27,7 +48,7 @@ class JsonExportServiceImplTest {
             uris = listOf(DSecret.Uri("https://example.org")),
         )
 
-        val item = exportedItem(cipher)
+        val item = exportedItem(cipher, JsonExportTarget.Bitwarden)
         assertEquals("---", item.getValue("name").jsonPrimitive.content)
         val login = item.getValue("login").jsonObject
         assertEquals("user", login.getValue("username").jsonPrimitive.content)
@@ -41,7 +62,7 @@ class JsonExportServiceImplTest {
         val whitespace = cipher.copy(name = "\uFEFF", login = DSecret.Login(password = " \uFEFF"))
 
         for (login in listOf(cipher, placeholder, whitespace)) {
-            val item = exportedItem(login)
+            val item = exportedItem(login, JsonExportTarget.Bitwarden)
             assertEquals("---", item.getValue("name").jsonPrimitive.content)
         }
     }
@@ -53,7 +74,8 @@ class JsonExportServiceImplTest {
         val note = createSecret(id = "note", name = "", type = DSecret.Type.SecureNote)
 
         for (cipher in listOf(named, withPassword, note)) {
-            assertEquals(cipher.name, exportedItem(cipher).getValue("name").jsonPrimitive.content)
+            val item = exportedItem(cipher, JsonExportTarget.Bitwarden)
+            assertEquals(cipher.name, item.getValue("name").jsonPrimitive.content)
         }
     }
 
@@ -183,10 +205,16 @@ class JsonExportServiceImplTest {
     fun `only missing tags are appended as text fields`() {
         val cipher = createSecret(
             id = "cipher",
-            tags = listOf("work", "home", "home", " "),
+            tags = listOf("work", "home", "dev", "home", " "),
             fields = listOf(
                 DSecret.Field(name = "Tag", value = "work", type = DSecret.Field.Type.Text),
                 DSecret.Field(name = "Tag", value = "home", type = DSecret.Field.Type.Hidden),
+                DSecret.Field(
+                    name = "Tag",
+                    value = "dev",
+                    type = DSecret.Field.Type.Text,
+                    linkedId = DSecret.Field.LinkedId.Login_Username,
+                ),
             ),
         )
 
@@ -194,9 +222,12 @@ class JsonExportServiceImplTest {
             listOf(
                 ExportedField(type = 0, name = "Tag", value = "work"),
                 ExportedField(type = 1, name = "Tag", value = "home"),
+                ExportedField(type = 0, name = "Tag", value = "dev"),
                 ExportedField(type = 0, name = "Tag", value = "home"),
+                ExportedField(type = 0, name = "Tag", value = "dev"),
             ),
-            exportedFields(cipher).jsonArray.map { it.jsonObject.toExportedField() },
+            exportedItem(cipher, JsonExportTarget.Bitwarden).getValue("fields")
+                .jsonArray.map { it.jsonObject.toExportedField() },
         )
     }
 
@@ -499,13 +530,17 @@ class JsonExportServiceImplTest {
     private fun exportedFields(cipher: DSecret) = exportedItem(cipher)
         .getValue("fields")
 
-    private fun exportedItem(cipher: DSecret) = json
+    private fun exportedItem(
+        cipher: DSecret,
+        target: JsonExportTarget = JsonExportTarget.Keyguard,
+    ) = json
         .parseToJsonElement(
             service.export(
                 organizations = emptyList(),
                 collections = emptyList(),
                 folders = emptyList(),
                 ciphers = listOf(cipher),
+                target = target,
             ),
         )
         .jsonObject

@@ -243,8 +243,14 @@ private val EXPECTED_EXPORT =
     """"name":"large","notes":"","favorite":false,"reprompt":0,""" +
     """"revisionDate":"2024-01-01T00:00:00Z","creationDate":"2024-01-01T00:00:00Z",""" +
     """"archivedDate":null,"deletedDate":null,"type":2,"fields":[{"type":1,""" +
-    """"name":"keyguard.gpg.private_key.armored","value":"${LARGE_PRIVATE_KEY}"},""" +
-    """{"type":0,"name":"keyguard.gpg.public_key.armored","value":"${LARGE_PUBLIC_KEY}"}],""" +
+    """"name":"keyguard.gpg.private_key.armored.v1.part.1","value":"${"P".repeat(3_500)}"},""" +
+    """{"type":1,"name":"keyguard.gpg.private_key.armored.v1.part.2","value":"${"P".repeat(1_500)}"},""" +
+    """{"type":1,"name":"keyguard.gpg.private_key.armored.v1.sha256",""" +
+    """"value":"fd1436275dd2e88e049c3b3b38dbfc624c2f8c151bf6418e2e568df322b1fc21"},""" +
+    """{"type":0,"name":"keyguard.gpg.public_key.armored.v1.part.1","value":"${"Q".repeat(3_500)}"},""" +
+    """{"type":0,"name":"keyguard.gpg.public_key.armored.v1.part.2","value":"${"Q".repeat(500)}"},""" +
+    """{"type":0,"name":"keyguard.gpg.public_key.armored.v1.sha256",""" +
+    """"value":"e6879366972d179f8f0b61bc693838ba80a80b84259312554f62ec2864d65bb7"}],""" +
     """"passwordHistory":null,"secureNote":{"type":0}},{"id":"large-ssh",""" +
     """"folderId":null,"organizationId":null,"collectionIds":null,""" +
     """"name":"large-ssh","notes":"","favorite":false,"reprompt":0,""" +

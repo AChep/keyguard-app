@@ -69,15 +69,11 @@ internal object BitwardenTransportFields {
      * Writes the [payload] into the [fields] of an item of [type], in a fixed
      * order: the GPG key, the icon, the environment, the user's fields, the
      * tags, the bookmarks, the certificate, the PRF secrets and the links.
-     *
-     * [chunkedGpgKey] `false` writes the GPG key as the JSON export always
-     * has, see [BitwardenGpgKeyFieldCodec.encode].
      */
     fun encode(
         type: BitwardenCipher.Type?,
         fields: List<BitwardenCipher.Field>,
         payload: Payload,
-        chunkedGpgKey: Boolean = true,
     ): Encoded {
         fun appliesTo(predicate: (BitwardenCipher.Type) -> Boolean) = type != null && predicate(type)
 
@@ -92,7 +88,7 @@ internal object BitwardenTransportFields {
         val gpgKey = payload.gpgKey
             ?.takeIf { appliesTo(BitwardenGpgKeyFieldCodec::appliesTo) }
         if (gpgKey != null) {
-            result = BitwardenGpgKeyFieldCodec.encode(gpgKey, result, chunked = chunkedGpgKey)
+            result = BitwardenGpgKeyFieldCodec.encode(gpgKey, result)
         }
         result = result + payload.tags.toTagFields()
         val bookmarks = payload.bookmarks

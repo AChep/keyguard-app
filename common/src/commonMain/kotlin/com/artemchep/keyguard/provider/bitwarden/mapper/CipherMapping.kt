@@ -129,7 +129,14 @@ fun EnvironmentPayload.toTransportFields(): List<DSecret.Field> =
 internal fun DSecret.toTransportPayload() = BitwardenTransportFields.Payload(
     customIcon = customIcon,
     environment = environment?.let(BitwardenCipher.Environment::of),
-    gpgKey = gpgKey?.let(BitwardenCipher.GpgKey::of),
+    // Local metadata alone must not cause the encoder to replace user fields.
+    gpgKey = gpgKey?.let { key ->
+        BitwardenCipher.GpgKey(
+            privateKeyArmored = key.privateKeyArmored,
+            publicKeyArmored = key.publicKeyArmored,
+            fingerprint = key.fingerprint,
+        )
+    },
     bookmarks = sshKey?.bookmarks.orEmpty().map { bookmark ->
         BitwardenCipher.SshKey.Bookmark(name = bookmark.name, url = bookmark.url)
     },
@@ -144,15 +151,6 @@ internal fun DSecret.toTransportPayload() = BitwardenTransportFields.Payload(
             )
         },
     links = links.map(DSecret.Link::remoteCipherId),
-)
-
-internal fun BitwardenCipher.GpgKey.Companion.of(
-    gpgKey: DSecret.GpgKey,
-) = BitwardenCipher.GpgKey(
-    privateKeyArmored = gpgKey.privateKeyArmored,
-    publicKeyArmored = gpgKey.publicKeyArmored,
-    fingerprint = gpgKey.fingerprint,
-    metadata = gpgKey.metadata,
 )
 
 internal fun DSecret.Type.toBitwardenTypeOrNull(): BitwardenCipher.Type? = when (this) {

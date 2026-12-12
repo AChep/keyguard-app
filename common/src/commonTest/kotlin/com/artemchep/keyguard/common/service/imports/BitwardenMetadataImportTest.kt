@@ -70,11 +70,32 @@ class BitwardenMetadataImportTest {
         assertEquals(listOf(note), login.fields)
 
         val large = requests.getValue("large")
+        assertEquals(DSecret.Type.GpgKey, large.type)
         assertEquals(secrets[4].gpgKey?.privateKeyArmored, large.gpgKey.privateKeyArmored)
         assertEquals(secrets[4].gpgKey?.publicKeyArmored, large.gpgKey.publicKeyArmored)
         assertEquals(secrets[5].sshKey?.certificate, requests.getValue("large-ssh").sshKey.certificate)
         // The links point at items of the source account, so none comes back.
         assertTrue(plan.items.all { item -> item.request.fields.none { it.name.orEmpty().startsWith("keyguard.") } })
+    }
+
+    @Test
+    fun `legacy exports with large single-field GPG keys still import`() = runTest {
+        val privateKey = "P".repeat(5_000)
+        val publicKey = "Q".repeat(4_000)
+        val plan = parseImportPlan(
+            format = ImportFormatId.Bitwarden,
+            text = """
+                {"encrypted":false,"items":[{"type":2,"name":"Key","fields":[
+                    {"type":1,"name":"keyguard.gpg.private_key.armored","value":"$privateKey"},
+                    {"type":0,"name":"keyguard.gpg.public_key.armored","value":"$publicKey"}
+                ]}]}
+            """.trimIndent(),
+        )
+        val request = plan.items.single().request
+        assertEquals(DSecret.Type.GpgKey, request.type)
+        assertEquals(privateKey, request.gpgKey.privateKeyArmored)
+        assertEquals(publicKey, request.gpgKey.publicKeyArmored)
+        assertTrue(request.fields.isEmpty())
     }
 
     @Test

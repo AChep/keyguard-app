@@ -190,15 +190,12 @@ class JsonExportServiceImpl(
 
         run {
             val key = "fields"
-            // The export schema has no place for Keyguard's own data, so it is
-            // written out as the custom fields Keyguard syncs it as. The GPG key
-            // keeps the form the export has always written it in.
+            // Export Keyguard-specific data in the same custom fields used for Bitwarden sync.
             val list = BitwardenTransportFields
                 .encode(
                     type = type.toBitwardenTypeOrNull(),
                     fields = fields.map(DSecret.Field::toBitwardenField),
                     payload = toTransportPayload(),
-                    chunkedGpgKey = false,
                 )
                 .fields
                 .map { field ->

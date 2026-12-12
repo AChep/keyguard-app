@@ -25,7 +25,8 @@ fun createSendListSortDecorator(
             itemCount >= AlphabeticalSortMinItemsSize ->
         ItemDecoratorTitle<SendItem, SendItem.Item>(
             selector = { it.title.text },
-            factory = { id, text ->
+            reversed = orderConfig.reversed,
+            factory = { id, text, _ ->
                 SendItem.Section(
                     id = id,
                     text = text,

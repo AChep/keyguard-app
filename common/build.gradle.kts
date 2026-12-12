@@ -323,6 +323,7 @@ kotlin {
                 implementation(libs.kotlinx.coroutines.swing)
                 implementation(libs.google.zxing.javase)
                 implementation(libs.harawata.appdirs)
+                implementation(libs.icu4j)
                 implementation(libs.directory.watcher)
                 implementation(libs.commons.lang3)
                 implementation(libs.java.jna)

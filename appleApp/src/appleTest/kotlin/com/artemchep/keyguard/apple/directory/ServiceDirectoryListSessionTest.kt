@@ -173,6 +173,16 @@ class ServiceDirectoryListSessionTest {
             session.retry()
             advanceUntilIdle()
             assertEquals(rows, frames.last().items)
+
+            session.setQuery("")
+            advanceUntilIdle()
+            val browsed = frames.last().items
+            val sections = browsed.filter { it.kind == ServiceDirectoryItemKind.SECTION }
+            assertEquals(listOf("A", "B"), sections.map { it.name })
+            assertEquals(
+                rows.filter { it.kind == ServiceDirectoryItemKind.CONTENT }.map { it.id }.toSet(),
+                browsed.filter { it.kind == ServiceDirectoryItemKind.CONTENT }.map { it.id }.toSet(),
+            )
         } finally {
             session.close()
             Dispatchers.resetMain()

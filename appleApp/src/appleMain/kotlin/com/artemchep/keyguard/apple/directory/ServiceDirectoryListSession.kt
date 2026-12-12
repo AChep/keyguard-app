@@ -5,6 +5,8 @@ import com.artemchep.keyguard.apple.core.collectOnMain
 import com.artemchep.keyguard.apple.model.uniqueListIds
 import com.artemchep.keyguard.common.io.parallelSearch
 import com.artemchep.keyguard.common.util.ensureUrlScheme
+import com.artemchep.keyguard.feature.decorator.ItemDecoratorTitle
+import com.artemchep.keyguard.feature.decorator.forEachWithDecor
 import com.artemchep.keyguard.feature.favicon.FaviconUrl
 import com.artemchep.keyguard.feature.favicon.toIconKey
 import com.artemchep.keyguard.feature.home.vault.search.IndexedText
@@ -87,7 +89,7 @@ internal class ServiceDirectoryListSession(
                         currentCoroutineContext().ensureActive()
                         emit(ServiceDirectorySnapshot(
                             ServiceDirectoryLoadStatus.READY, field.text, field.textRevision,
-                            text, false, directorySections(rows),
+                            text, false, directorySections(rows, ranked = text.isNotEmpty()),
                         ))
                     } catch (e: CancellationException) {
                         throw e
@@ -150,20 +152,26 @@ internal fun directoryRows(entries: List<DirectoryEntry>): List<DirectoryRow> {
     return sorted.mapIndexed { index, entry -> DirectoryRow(ids[index], entry) }
 }
 
-private fun directorySections(rows: List<ServiceDirectoryItemSnapshot>): List<ServiceDirectoryItemSnapshot> {
+private suspend fun directorySections(
+    rows: List<ServiceDirectoryItemSnapshot>,
+    ranked: Boolean,
+): List<ServiceDirectoryItemSnapshot> {
     if (rows.size < AlphabeticalSortMinItemsSize) return rows
     val usedIds = rows.mapTo(mutableSetOf()) { it.id }
-    var previous: String? = null
+    val decorator = ItemDecoratorTitle<ServiceDirectoryItemSnapshot, ServiceDirectoryItemSnapshot>(
+        selector = { it.name },
+        ranked = ranked,
+        factory = { _, title, first ->
+            var id = "section:${first.id}"
+            while (!usedIds.add(id)) id += "#"
+            ServiceDirectoryItemSnapshot(id, ServiceDirectoryItemKind.SECTION, title, null)
+        },
+    )
     return buildList {
-        for (row in rows) {
-            val title = (row.name.firstOrNull()?.uppercaseChar()?.takeIf { it.isLetter() } ?: '#').toString()
-            if (title != previous) {
-                var id = "section:${row.id}"
-                while (!usedIds.add(id)) id += "#"
-                add(ServiceDirectoryItemSnapshot(id, ServiceDirectoryItemKind.SECTION, title, null))
-                previous = title
-            }
-            add(row)
-        }
+        rows.forEachWithDecor(
+            decorator = decorator,
+            onSection = { add(it) },
+            onItem = { add(it) },
+        )
     }
 }

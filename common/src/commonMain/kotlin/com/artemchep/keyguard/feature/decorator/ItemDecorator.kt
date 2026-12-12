@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.feature.decorator
 
 import com.artemchep.keyguard.common.usecase.DateFormatter
+import com.artemchep.keyguard.platform.LeLocale
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.monthsUntil
@@ -44,32 +45,51 @@ class ItemDecoratorDate<Generic, Value>(
     }
 }
 
+internal fun titleSectionChar(first: Char?): Char =
+    first?.uppercaseChar()?.takeIf { it.isLetter() } ?: '#'
+
 class ItemDecoratorTitle<Generic, Value>(
     private val selector: (Value) -> String?,
-    private val factory: (String, String) -> Generic,
+    private val reversed: Boolean = false,
+    private val ranked: Boolean = false,
+    private val factory: (id: String, title: String, first: Value) -> Generic,
 ) : ItemDecorator<Generic, Value> {
-    /**
-     * Last shown character, used to not repeat the sections
-     * if it stays the same.
-     */
     private var lastChar: Char? = null
 
     override suspend fun getOrNull(item: Value): Generic? {
-        val char = selector(item)
-            ?.firstOrNull()
-            ?.uppercaseChar()
-            // Replace all non letter symbols with a common
-            // character.
-            ?.takeIf { it.isLetter() }
-            ?: '#'
-        if (char == lastChar) {
-            return null
-        }
-
+        val char = titleSectionChar(selector(item)?.firstOrNull())
+        if (char == lastChar) return null
         lastChar = char
-        return factory(
-            "decorator.title.$char",
-            char.toString(),
-        )
+        return section(char.toString(), item)
     }
+
+    internal val groupByPinyin: Boolean
+        get() = !ranked && usesPinyinSections(LeLocale.languageTag)
+
+    internal fun forEachPinyinSection(
+        items: Collection<Value>,
+        skipSection: (Value) -> Boolean,
+        onSection: (Generic) -> Unit,
+        onItem: (Value) -> Unit,
+    ) {
+        // Collators can sort Latin and Han in separate runs. Merge matching initials
+        // without changing the existing sort order within each section.
+        val sections = mutableMapOf<String, MutableList<Value>>()
+        for (item in items) {
+            if (skipSection(item)) {
+                onItem(item)
+            } else {
+                val key = pinyinTitleSectionKey(selector(item).orEmpty())
+                sections.getOrPut(key) { mutableListOf() }.add(item)
+            }
+        }
+        val keys = if (reversed) sections.keys.sortedDescending() else sections.keys.sorted()
+        for (key in keys) {
+            val group = sections.getValue(key)
+            onSection(section(key, group.first()))
+            group.forEach(onItem)
+        }
+    }
+
+    private fun section(key: String, first: Value): Generic = factory("decorator.title.$key", key, first)
 }

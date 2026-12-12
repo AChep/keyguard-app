@@ -9,8 +9,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.util.UniqueKeyBuilder
-import com.artemchep.keyguard.feature.decorator.ItemDecorator
-import com.artemchep.keyguard.feature.decorator.ItemDecoratorNone
 import com.artemchep.keyguard.feature.decorator.ItemDecoratorTitle
 import com.artemchep.keyguard.feature.decorator.forEachWithDecorUniqueSectionsOnly
 import com.artemchep.keyguard.feature.favicon.FaviconUrl
@@ -94,30 +92,22 @@ internal fun <Model, Item : Any, ContentItem : Item, SectionItem : Item> Remembe
         }
         .mapSearch(
             handle = queryHandle,
-        ) { item, result ->
-            highlightContentItem(item, result.highlightedText)
-        }
-        .map { (items, rev) ->
-            @Suppress("UNCHECKED_CAST")
-            val decorator: ItemDecorator<Item, ContentItem> =
-                when {
-                    items.size >= AlphabeticalSortMinItemsSize ->
-                        ItemDecoratorTitle(
-                            selector = { contentName(it).text },
-                            factory = createSectionItem,
-                        )
+            transform = { item, result -> highlightContentItem(item, result.highlightedText) },
+        ) { items, rev, ranked ->
+            if (items.size < AlphabeticalSortMinItemsSize) return@mapSearch items to rev
 
-                    else ->
-                        ItemDecoratorNone as ItemDecorator<Item, ContentItem>
-                }
-
-            val out = mutableListOf<Item>()
-            items.forEachWithDecorUniqueSectionsOnly(
-                decorator = decorator,
-                tag = duplicateSectionTag,
-                provideItemId = itemKey,
-            ) { item ->
-                out += item
+            val decorator = ItemDecoratorTitle<Item, ContentItem>(
+                selector = { contentName(it).text },
+                ranked = ranked,
+                factory = { id, title, _ -> createSectionItem(id, title) },
+            )
+            val out = buildList<Item> {
+                items.forEachWithDecorUniqueSectionsOnly(
+                    decorator = decorator,
+                    tag = duplicateSectionTag,
+                    provideItemId = itemKey,
+                    onItem = { add(it) },
+                )
             }
             out to rev
         }

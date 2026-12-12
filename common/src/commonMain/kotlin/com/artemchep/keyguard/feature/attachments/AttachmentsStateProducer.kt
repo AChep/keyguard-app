@@ -49,9 +49,8 @@ import com.artemchep.keyguard.feature.attachments.util.attachmentOfflineAllFlow
 import com.artemchep.keyguard.feature.attachments.util.createAttachmentItem
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
 import com.artemchep.keyguard.feature.confirmation.elevatedaccess.createElevatedAccessVerify
-import com.artemchep.keyguard.feature.decorator.ItemDecorator
-import com.artemchep.keyguard.feature.decorator.ItemDecoratorNone
 import com.artemchep.keyguard.feature.decorator.ItemDecoratorTitle
+import com.artemchep.keyguard.feature.decorator.forEachWithDecorUniqueSectionsOnly
 import com.artemchep.keyguard.feature.home.vault.screen.FilterParams
 import com.artemchep.keyguard.feature.home.vault.screen.OurFilterResult
 import com.artemchep.keyguard.feature.home.vault.screen.VaultViewRoute
@@ -69,7 +68,6 @@ import com.artemchep.keyguard.feature.navigation.state.produceScreenState
 import com.artemchep.keyguard.feature.search.search.mapListShape
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.Platform
-import com.artemchep.keyguard.platform.recordException
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.ContextItem
@@ -542,59 +540,22 @@ suspend fun RememberStateFlowScope.attachmentsScreenStateProducer(
 
     val itemsFlow = itemsFilteredFlow
         .map { state ->
-            val decorator: ItemDecorator<AttachmentsState.Item, AttachmentItem> =
-                when {
-                    state.list.size >= AlphabeticalSortMinItemsSize ->
-                        ItemDecoratorTitle(
-                            selector = { it.name },
-                            factory = { id, text ->
-                                AttachmentsState.Item.Section(
-                                    key = id,
-                                    name = text,
-                                )
-                            },
-                        )
-
-                    else ->
-                        ItemDecoratorNone
-                                as ItemDecorator<AttachmentsState.Item, AttachmentItem>
-                }
-
-            val sectionIds = mutableSetOf<String>()
-            val out = mutableListOf<AttachmentsState.Item>()
-            state.list.forEach { item ->
-                val section = decorator.getOrNull(item.item)
-                // Some weird combinations of items might lead to
-                // duplicate # being used.
-                if (section != null) {
-                    if (section.key !in sectionIds) {
-                        sectionIds += section.key
-                        out += section
-                    } else {
-                        val sections = sectionIds
-                            .joinToString()
-
-                        val msg =
-                            "Duplicate sections prevented @ AttachmentList: $sections, [${section.key}]"
-                        val exception = RuntimeException(msg)
-                        recordException(exception)
-                    }
-                }
-
-                val wrappedItem = AttachmentsState.Item.Attachment(
-                    key = item.item.key,
-                    item = item.item,
-                )
-                out += wrappedItem
+            val rows = state.list.map { (item) ->
+                AttachmentsState.Item.Attachment(key = item.key, item = item)
             }
-            FilteredList(
-                count = state.list.size,
-                list = out,
-                filterConfig = state.filterConfig,
-            )
-        }
-        .map {
-            it.list
+            if (rows.size < AlphabeticalSortMinItemsSize) return@map rows
+
+            buildList<AttachmentsState.Item> {
+                rows.forEachWithDecorUniqueSectionsOnly(
+                    decorator = ItemDecoratorTitle<AttachmentsState.Item, AttachmentsState.Item.Attachment>(
+                        selector = { it.item.name },
+                        factory = { id, title, _ -> AttachmentsState.Item.Section(id, title) },
+                    ),
+                    tag = "AttachmentList",
+                    provideItemId = AttachmentsState.Item::key,
+                    onItem = { add(it) },
+                )
+            }
         }
         .mapListShape()
 

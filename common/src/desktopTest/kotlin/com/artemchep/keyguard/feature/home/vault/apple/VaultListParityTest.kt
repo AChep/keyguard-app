@@ -25,6 +25,7 @@ import com.artemchep.keyguard.feature.navigation.state.translate
 import com.artemchep.keyguard.feature.search.filter.model.FilterItemModel
 import com.artemchep.keyguard.ui.FlatItemAction
 import io.ktor.http.Url
+import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -361,6 +362,32 @@ class VaultListParityTest {
     //
     // Surface: sorts
     //
+
+    @Test
+    fun `pinyin headers and mixed script items match across both pipelines`() {
+        val titles = listOf("Apple", "Bank", "阿里", "百度", "北京", "微信")
+        val mixed = fixtures.copy(
+            ciphers = fixtures.ciphers.mapIndexed { index, cipher ->
+                cipher.copy(name = titles[index % titles.size] + index, favorite = false)
+            },
+        )
+        val originalLocale = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.SIMPLIFIED_CHINESE)
+            VaultListTestHarness(mixed).runDual(screenName = screenNameOf("pinyin")) {
+                val snapshot = awaitStructureParity("pinyin") { state ->
+                    state.itemsOrNull()?.cipherItems()?.size == mixed.ciphers.size
+                }
+                assertCellParity("pinyin", snapshot)
+                assertEquals(
+                    listOf("decorator.title.A", "decorator.title.B", "decorator.title.W"),
+                    snapshot.items.list.filterIsInstance<VaultItem2.Section>().map { it.id },
+                )
+            }
+        } finally {
+            Locale.setDefault(originalLocale)
+        }
+    }
 
     private class SortCase(
         val name: String,

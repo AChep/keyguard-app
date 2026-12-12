@@ -6,6 +6,7 @@ import com.artemchep.keyguard.feature.decorator.ItemDecorator
 import com.artemchep.keyguard.feature.decorator.ItemDecoratorDate
 import com.artemchep.keyguard.feature.decorator.ItemDecoratorNone
 import com.artemchep.keyguard.feature.decorator.ItemDecoratorTitle
+import com.artemchep.keyguard.feature.decorator.forEachWithDecorUniqueSectionsOnly
 import com.artemchep.keyguard.feature.home.vault.component.obscurePassword
 import com.artemchep.keyguard.feature.home.vault.model.VaultItem2
 import com.artemchep.keyguard.feature.home.vault.search.sort.AlphabeticalSort
@@ -18,7 +19,6 @@ import com.artemchep.keyguard.feature.home.vault.search.query.compiler.CompiledQ
 import com.artemchep.keyguard.feature.home.vault.util.AlphabeticalSortMinItemsSize
 import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.feature.localization.wrap
-import com.artemchep.keyguard.platform.recordException
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
 
@@ -36,7 +36,8 @@ fun createVaultListSortDecorator(
             itemCount >= AlphabeticalSortMinItemsSize ->
         ItemDecoratorTitle<VaultItem2, VaultItem2.Item>(
             selector = { it.title.text },
-            factory = { id, text ->
+            reversed = orderConfig.reversed,
+            factory = { id, text, _ ->
                 VaultItem2.Section(
                     id = id,
                     text = TextHolder.Value(text),
@@ -109,52 +110,33 @@ suspend fun decorateVaultItems(
         )
     }
 
-    val sectionIds = mutableSetOf<String>()
-    return run {
-        val out = mutableListOf<VaultItem2>()
+    return buildList {
         if (preferredList != null) {
-            // We want to show the 'No suggestions' text if the suggestions
-            // target does exist, but searching for suggestions returns no
-            // items.
             if (preferredList.isEmpty()) {
-                out += VaultItem2.NoSuggestions
+                add(VaultItem2.NoSuggestions)
+            } else {
+                addAll(preferredList)
             }
-            preferredList.forEach { item ->
-                out += item
-            }
-
-            // A section item for all items.
             if (list.isNotEmpty()) {
-                val section = VaultItem2.Section(
-                    id = VAULT_PREFERRED_ID_PREFIX + "end",
-                    text = TextHolder.Res(Res.string.items_all),
+                add(
+                    VaultItem2.Section(
+                        id = VAULT_PREFERRED_ID_PREFIX + "end",
+                        text = TextHolder.Res(Res.string.items_all),
+                    ),
                 )
-                out += section
             }
         }
-        list.forEach { item ->
-            if (!item.favourite || orderConfig?.favourites != true) {
-                val section = decorator.getOrNull(item)
-                if (section != null) {
-                    // Some weird combinations of items might lead to
-                    // duplicate # being used.
-                    if (section.id !in sectionIds) {
-                        sectionIds += section.id
-                        out += section
-                    } else {
-                        val sections = sectionIds
-                            .joinToString()
-
-                        val msg =
-                            "Duplicate sections prevented @ VaultList: $sections, [${section.id}]"
-                        val exception = RuntimeException(msg)
-                        recordException(exception)
-                    }
-                }
-            }
-            out += item
+        if (decorator === ItemDecoratorNone) {
+            addAll(list)
+        } else {
+            list.forEachWithDecorUniqueSectionsOnly(
+                decorator = decorator,
+                tag = "VaultList",
+                provideItemId = VaultItem2::id,
+                skipSection = { orderConfig?.favourites == true && it.favourite },
+                onItem = { add(it) },
+            )
         }
-        out
     }.ifEmpty {
         listOf(VaultItem2.NoItems)
     }

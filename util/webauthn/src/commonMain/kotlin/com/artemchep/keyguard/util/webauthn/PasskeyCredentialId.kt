@@ -6,13 +6,14 @@ object PasskeyCredentialId {
     private const val UUID_SIZE_BYTES = Long.SIZE_BYTES * 2
 
     /**
-     * Storage may spell a wire ID as a UUID in either case or as Base64url.
+     * Storage may spell a wire ID as a UUID in either case or as Base64url
+     * with or without Bitwarden's `b64.` prefix.
      * [canonicalId] must be in [decode] form, as every parsed descriptor ID is.
      */
     internal fun matches(canonicalId: String, storedId: String): Boolean = canonicalId == storedId ||
         encodeOrNull(storedId)?.let(::decode) == canonicalId
 
-    /** The wire bytes of a stored ID, or `null` if storage holds neither a UUID nor Base64url bytes. */
+    /** The wire bytes of a stored ID, or `null` if it is malformed or empty. */
     fun encodeOrNull(
         credentialId: String,
     ): ByteArray? = try {
@@ -24,16 +25,9 @@ object PasskeyCredentialId {
     fun encode(
         credentialId: String,
     ): ByteArray {
-        val uuid = kotlin
-            .runCatching {
-                Uuid.parse(credentialId)
-            }
-            // The credential id is not conforming to UUID rules,
-            // this is fine for us (although should not happen), we
-            // just return data as if it was encoded with base64.
-            .getOrElse {
-                return PasskeyBase64.decode(credentialId)
-            }
+        // Bitwarden prefixes Base64url IDs on Credential Exchange import.
+        val uuid = Uuid.parseOrNull(credentialId)
+            ?: return PasskeyBase64.decode(credentialId.removePrefix("b64."))
         return ByteArray(UUID_SIZE_BYTES)
             .also { bytes ->
                 uuid.toLongs { mostSignificantBits, leastSignificantBits ->

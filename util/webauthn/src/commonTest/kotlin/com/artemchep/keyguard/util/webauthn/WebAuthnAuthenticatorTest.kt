@@ -311,6 +311,22 @@ class WebAuthnAuthenticatorTest {
     }
 
     @Test
+    fun `Bitwarden exchange passkeys answer with the original credential ID`() {
+        val wireId = "6NiHiekW4ZY8vYHa-ucbvA"
+        val stored = credential().copy(credentialId = "b64.$wireId")
+        val explicit = WebAuthnAllowedCredentialDescriptors.fromCredentialIds(
+            listOf(PasskeyBase64.decode(wireId)),
+        )
+        for (allowed in listOf(WebAuthnAllowedCredentialDescriptors.NONE, explicit)) {
+            assertTrue(stored.canAnswer(caller.rpId, allowed))
+            val assertion = Fixture().assertion(stored, allowed = allowed)
+            val body = Json.parseToJsonElement(assertion).jsonObject
+            assertEquals(wireId, body.getValue("id").jsonPrimitive.content)
+            assertEquals(wireId, body.getValue("rawId").jsonPrimitive.content)
+        }
+    }
+
+    @Test
     fun `canAnswer agrees with every check before the key is read`() {
         val explicit = WebAuthnAllowedCredentialDescriptors.fromCredentialIds(
             listOf(PasskeyCredentialId.encode(credentialId)),

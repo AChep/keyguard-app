@@ -32,7 +32,7 @@ class WebAuthnCredentialMatchingTest {
         val allowed = WebAuthnAllowedCredentialDescriptors.fromCredentialIds(
             listOf(PasskeyCredentialId.encode(credential.credentialId)),
         )
-        for (id in listOf(credential.credentialId.uppercase(), encodedId)) {
+        for (id in listOf(credential.credentialId.uppercase(), encodedId, "b64.$encodedId")) {
             val stored = credential.copy(credentialId = id, discoverable = false)
             assertTrue(allowed.allows(stored))
             assertSame(
@@ -136,9 +136,16 @@ class WebAuthnCredentialMatchingTest {
             assertEquals(id, PasskeyCredentialId.decode(PasskeyCredentialId.encode(id)))
         }
         // Neither a UUID nor Base64url, or no bytes at all.
-        for (id in listOf("%%%", "")) {
+        for (id in listOf("%%%", "", "b64.", "b64.%%%", "b64.b64.YQ")) {
             assertNull(PasskeyCredentialId.encodeOrNull(id), "credential id $id")
         }
+    }
+
+    @Test
+    fun `Bitwarden prefix identifies Base64url even when the payload looks like a UUID`() {
+        // 24 zero bytes encode to 32 As, also a valid compact UUID.
+        val payload = "A".repeat(32)
+        assertContentEquals(ByteArray(24), PasskeyCredentialId.encode("b64.$payload"))
     }
 
     @Test

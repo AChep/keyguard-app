@@ -141,6 +141,27 @@ class JsonExportServiceImplTest {
     }
 
     @Test
+    fun `only missing tags are appended as text fields`() {
+        val cipher = createSecret(
+            id = "cipher",
+            tags = listOf("work", "home", "home", " "),
+            fields = listOf(
+                DSecret.Field(name = "Tag", value = "work", type = DSecret.Field.Type.Text),
+                DSecret.Field(name = "Tag", value = "home", type = DSecret.Field.Type.Hidden),
+            ),
+        )
+
+        assertEquals(
+            listOf(
+                ExportedField(type = 0, name = "Tag", value = "work"),
+                ExportedField(type = 1, name = "Tag", value = "home"),
+                ExportedField(type = 0, name = "Tag", value = "home"),
+            ),
+            exportedFields(cipher).jsonArray.map { it.jsonObject.toExportedField() },
+        )
+    }
+
+    @Test
     fun `appends canonical link fields after user fields`() {
         val cipher = createSecret(
             id = "cipher",

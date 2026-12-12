@@ -128,6 +128,14 @@ fun EnvironmentPayload.toTransportFields(): List<DSecret.Field> =
 /** Keyguard's own data of the item, as it travels in custom fields. */
 internal fun DSecret.toTransportPayload() = BitwardenTransportFields.Payload(
     customIcon = customIcon,
+    // Bitwarden ignores the JSON tags array. Keep any existing Tag fields in place.
+    tags = tags.filter(String::isNotBlank).distinct().filterNot { tag ->
+        DSecret.Field(
+            name = BitwardenTransportFields.TAG_FIELD_NAME,
+            value = tag,
+            type = DSecret.Field.Type.Text,
+        ) in fields
+    },
     environment = environment?.let(BitwardenCipher.Environment::of),
     // Local metadata alone must not cause the encoder to replace user fields.
     gpgKey = gpgKey?.let { key ->

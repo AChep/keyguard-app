@@ -202,6 +202,21 @@ class BitwardenMetadataImportTest {
     }
 
     @Test
+    fun `tags survive a Bitwarden round trip without the Keyguard tags array`() = runTest {
+        val tags = listOf("work", "personal, home", "日本語")
+        val note = field("Note", "hello")
+        val secret = createSecret("login", tags = tags, fields = listOf(note))
+        val root = Json.parseToJsonElement(exportMetadataSecrets(listOf(secret))).jsonObject
+        val item = root.getValue("items").jsonArray.single().jsonObject
+        val items = JsonArray(listOf(JsonObject(item - "tags")))
+        val text = JsonObject(root + ("items" to items)).toString()
+
+        val request = parseImportPlan(ImportFormatId.Bitwarden, text).items.single().request
+        assertEquals(tags, request.tags)
+        assertEquals(listOf(note), request.fields)
+    }
+
+    @Test
     fun `tags merge in order while blank hidden and linked fields remain`() = runTest {
         val kept = listOf(
             field("Tag", " "),

@@ -27,6 +27,16 @@ def fields(values):
             for value in values or []]
 
 
+def fields_with_tags(item):
+    """Older backups stored tags only in the tags array. New ones also have Tag fields."""
+    result = fields(item.get("fields"))
+    for tag in item.get("tags") or []:
+        field = dict(name="Tag", value=tag, type=0, linkedId=None)
+        if tag.strip() and field not in result:
+            result.append(field)
+    return result
+
+
 def nonempty(values):
     return {key: value for key, value in values.items() if value not in (None, "")}
 

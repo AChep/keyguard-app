@@ -25,14 +25,13 @@ from pathlib import Path
 
 from lib import bitwarden, session
 from lib.config import account
-from oracles.verify_export_json import fields, history, nonempty
+from oracles.verify_export_json import fields_with_tags, history, nonempty
 from oracles.verify_import_corpus import credentials, download
 
 
 def canonical(item, folders):
     login = item.get("login") or {}
-    custom = fields(item.get("fields")) + [
-        dict(name="Tag", value=tag, type=0, linkedId=None) for tag in item.get("tags") or []]
+    custom = fields_with_tags(item)
     for field in custom:
         if field["type"] == 3 and field["value"] == "":
             field["value"] = None

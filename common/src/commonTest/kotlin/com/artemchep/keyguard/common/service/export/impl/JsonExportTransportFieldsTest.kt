@@ -197,7 +197,8 @@ private val EXPECTED_EXPORT =
     """{"type":0,"name":"keyguard.gpg.fingerprint","value":"ABCD"},""" +
     """{"type":0,"name":"Custom Icon Name","value":"World"},{"type":0,""" +
     """"name":"Note","value":"hello"},{"type":0,"name":"Custom Icon Name #1",""" +
-    """"value":"user icon"},{"type":0,"name":"keyguard.link.1",""" +
+    """"value":"user icon"},{"type":0,"name":"Tag","value":"work"},""" +
+    """{"type":0,"name":"Tag","value":"keys"},{"type":0,"name":"keyguard.link.1",""" +
     """"value":"keyguard://cipher/b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a12"}],""" +
     """"passwordHistory":null},{"id":"env","folderId":null,"organizationId":null,""" +
     """"collectionIds":null,"name":"env","notes":"","favorite":false,""" +
@@ -227,6 +228,7 @@ private val EXPECTED_EXPORT =
     """"creationDate":"2024-01-01T00:00:00Z","archivedDate":null,""" +
     """"deletedDate":null,"tags":["web"],"type":1,"fields":[{"type":0,""" +
     """"name":"Note","value":"hello"},{"type":0,"name":"Tag","value":"field tag"},""" +
+    """{"type":0,"name":"Tag","value":"web"},""" +
     """{"type":1,"name":"keyguard.passkeys","value":"{\"version\":1,""" +
     """\"credentials\":[{\"credentialId\":\"cred-1\",\"prfSecret\":\"b2xk\"},""" +
     """{\"credentialId\":\"cred-2\",\"prfSecret\":\"bmV3\"}]}"},""" +

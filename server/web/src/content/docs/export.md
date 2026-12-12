@@ -29,7 +29,9 @@ use [Credential Exchange](/docs/credential-exchange/).
    `vault.json` into Bitwarden. This adds tags as custom fields and uses `---`
    for passwordless logins whose name is blank or `--`. SSH keys missing a private
    key, public key, or fingerprint become secure notes. Custom fields keep the
-   available key data, with private keys in hidden fields.
+   available key data, with private keys in hidden fields. The export lists
+   password history newest first because Bitwarden imports only the first five
+   entries per item.
 4. Select **Continue**.
 5. To export only some of the items, narrow them with the filters.
 6. To include attached files, turn on **Export attachments**.

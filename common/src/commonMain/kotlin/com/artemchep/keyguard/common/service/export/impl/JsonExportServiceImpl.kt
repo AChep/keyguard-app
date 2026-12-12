@@ -230,24 +230,22 @@ class JsonExportServiceImpl(
             }
         }
 
-        // Password history for historical reasons is not contained in the
-        // login object. It also should always be in the json.
+        // Password history belongs to the item and is null when empty.
         run {
             val key = "passwordHistory"
-            val list = passwordHistory
-                .map { item ->
-                    ItemLoginPasswordHistoryExportEntity(
-                        lastUsedDate = item.lastUsedDate,
-                        password = item.password,
-                    )
-                }
-            if (list.isNotEmpty()) {
-                putJsonArray(
-                    key = key,
-                ) {
-                    list.forEach { item ->
-                        val el = json.encodeToJsonElement(item)
-                        add(el)
+            val history = when (target) {
+                JsonExportTarget.Keyguard -> passwordHistory
+                // Bitwarden imports only the first five entries in file order.
+                JsonExportTarget.Bitwarden -> passwordHistory.sortedByDescending { it.lastUsedDate }
+            }
+            if (history.isNotEmpty()) {
+                putJsonArray(key) {
+                    history.forEach { item ->
+                        val entry = ItemLoginPasswordHistoryExportEntity(
+                            lastUsedDate = item.lastUsedDate,
+                            password = item.password,
+                        )
+                        add(json.encodeToJsonElement(entry))
                     }
                 }
             } else {

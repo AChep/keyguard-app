@@ -2,13 +2,13 @@ package com.artemchep.keyguard
 
 import com.artemchep.keyguard.android.AutofillActivity
 import com.artemchep.keyguard.android.AutofillSaveActivity
+import com.artemchep.keyguard.android.autofill.autofillTargetOf
+import com.artemchep.keyguard.common.model.AutofillFormKind
 import com.artemchep.keyguard.common.model.AutofillHint
 import com.artemchep.keyguard.common.model.AutofillTarget
 import com.artemchep.keyguard.common.model.GeneratorContext
-import com.artemchep.keyguard.common.model.LinkInfoPlatform
 import com.artemchep.keyguard.feature.home.vault.add.AddRoute
 import com.artemchep.keyguard.feature.home.vault.add.of
-import io.ktor.http.Url
 
 actual typealias AutofillActArgs = AutofillActivity.Args
 
@@ -16,49 +16,25 @@ actual typealias AutofillSaveActArgs = AutofillSaveActivity.Args
 
 actual val AppMode.autofillTarget: AutofillTarget?
     get() = when (this) {
-        is AppMode.Pick ->
-            AutofillTarget(
-                links = listOfNotNull(
-                    // application id
-                    args.applicationId?.let {
-                        LinkInfoPlatform.Android(
-                            packageName = it,
-                        )
-                    },
-                    // website
-                    args.webDomain?.let {
-                        val url = Url("https://$it")
-                        LinkInfoPlatform.Web(
-                            url = url,
-                            frontPageUrl = url,
-                        )
-                    },
-                ),
-                // A pick without a structure brings its own hints.
-                hints = args.autofillStructure2?.items?.map { it.hint }
-                    ?: args.hints,
-            )
+        // Activity targets have always matched sites over HTTPS. A reported
+        // scheme is still evidence of a web form when the host is missing.
+        is AppMode.Pick -> autofillTargetOf(
+            applicationId = args.applicationId,
+            webDomain = args.webDomain,
+            webScheme = args.webScheme?.let { "https" },
+            maxCount = -1,
+            hints = args.autofillStructure2?.items?.map { it.hint } ?: args.hints,
+            formKind = args.autofillStructure2?.formKind ?: args.formKind,
+        )
 
-        is AppMode.Save ->
-            AutofillTarget(
-                links = listOfNotNull(
-                    // application id
-                    args.applicationId?.let {
-                        LinkInfoPlatform.Android(
-                            packageName = it,
-                        )
-                    },
-                    // website
-                    args.webDomain?.let {
-                        val url = Url("https://$it")
-                        LinkInfoPlatform.Web(
-                            url = url,
-                            frontPageUrl = url,
-                        )
-                    },
-                ),
-                hints = args.autofillStructure2?.items?.map { it.hint }.orEmpty(),
-            )
+        is AppMode.Save -> autofillTargetOf(
+            applicationId = args.applicationId,
+            webDomain = args.webDomain,
+            webScheme = args.webScheme?.let { "https" },
+            maxCount = -1,
+            hints = args.autofillStructure2?.items?.map { it.hint }.orEmpty(),
+            formKind = args.autofillStructure2?.formKind ?: AutofillFormKind.Unknown,
+        )
 
         is AppMode.Main ->
             null
@@ -69,44 +45,21 @@ actual val AppMode.autofillTarget: AutofillTarget?
         is AppMode.PickPasskey ->
             null
 
-        is AppMode.SavePasskey -> {
-            val rpId = rpId
-            if (rpId != null) {
-                AutofillTarget(
-                    links = listOfNotNull(
-                        // origin
-                        run {
-                            val url = Url(rpId.removePrefix("https://").let { "https://$it" })
-                            LinkInfoPlatform.Web(
-                                url = url,
-                                frontPageUrl = url,
-                            )
-                        },
-                    ),
-                    hints = listOf(
-                        AutofillHint.EMAIL_ADDRESS,
-                    ),
-                )
-            } else {
-                null
-            }
+        is AppMode.SavePasskey -> rpId?.let {
+            autofillTargetOf(
+                applicationId = null,
+                webDomain = it.removePrefix("https://"),
+                webScheme = "https",
+                maxCount = -1,
+                hints = listOf(AutofillHint.EMAIL_ADDRESS),
+            )
         }
 
-        is AppMode.SavePassword -> {
-            val id = id
-            if (id != null) {
-                AutofillTarget(
-                    username = id,
-                    links = listOfNotNull(
-                        // TODO: Use the caller to fill the URI
-                    ),
-                    hints = listOf(
-                        AutofillHint.EMAIL_ADDRESS,
-                    ),
-                )
-            } else {
-                null
-            }
+        is AppMode.SavePassword -> id?.let {
+            AutofillTarget(
+                username = it,
+                hints = listOf(AutofillHint.EMAIL_ADDRESS),
+            )
         }
     }
 

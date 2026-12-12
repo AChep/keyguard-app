@@ -3,7 +3,6 @@ package com.artemchep.keyguard.feature.autofillkeyboard
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertNull
 
 class ResolveContextTest {
     private fun resolveApp(
@@ -279,10 +278,28 @@ class ResolveContextTest {
     }
 
     @Test
-    fun `browser is never matched by its own package name`() {
-        assertNull(context(packageName = BROWSER, webDomain = "github.com", isBrowser = true).applicationIdForMatching)
-        assertNull(context(packageName = BROWSER, isBrowser = true).applicationIdForMatching)
-        assertEquals(APP, context(packageName = APP, webDomain = "example.com").applicationIdForMatching)
+    fun `a native browser form requires a fresh request for this exact editor`() {
+        val native = entry(STARTED_AT, applicationId = BROWSER, hostViewIds = setOf(42))
+            .copy(isNativeForm = true)
+        fun resolve(fieldId: Int?, request: FillContextEntry) = resolveContext(
+            editor = editor(packageName = BROWSER, hostViewId = fieldId),
+            entries = listOf(request),
+            isBrowser = true,
+            nowMs = STARTED_AT + 2_000L,
+        )
+
+        val browser = assertIs<ContextResolution.Resolved>(resolve(42, native)).context
+        assertEquals(BROWSER, browser.packageName)
+        assertEquals(false, browser.canCarry)
+        assertEquals(true, browser.key.isNativeBrowserForm)
+        assertEquals(ContextResolution.SiteUnknown, resolve(null, native))
+        assertEquals(ContextResolution.SiteUnknown, resolve(43, native))
+        assertEquals(ContextResolution.SiteUnknown, resolve(42, native.copy(hostViewIds = emptySet())))
+        assertEquals(ContextResolution.SiteUnknown, resolve(42, native.copy(webView = true)))
+        assertEquals(ContextResolution.SiteUnknown, resolve(42, native.copy(webScheme = "https")))
+        assertEquals(ContextResolution.SiteUnknown, resolve(42, native.copy(isNativeForm = false)))
+        val page = assertIs<ContextResolution.Resolved>(resolve(42, native.copy(webDomain = "example.org")))
+        assertEquals(false, page.context.isNativeBrowserForm)
     }
 
     @Test

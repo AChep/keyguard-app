@@ -41,9 +41,11 @@ keyboard so you can enter the app password. After you unlock, switch back to the
 Keyguard keyboard.
 
 :::note
-In a browser, the keyboard knows the website only from Keyguard autofill.
-Without it, the keyboard reads "Can't tell which website is open". Select
-**Open Keyguard** to choose a login.
+The keyboard learns the website from Keyguard autofill. On Android 16 and
+later, it can also recognize the browser's own sign-in fields and suggest
+logins linked to the browser. See [App URLs](/docs/url-matching/#app-urls).
+If the keyboard reads "Can't tell which website is open", select **Open
+Keyguard** to choose a login.
 :::
 
 ## Pick a different item

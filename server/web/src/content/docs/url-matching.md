@@ -37,6 +37,13 @@ the item's edit screen.
 ## App URLs
 
 Android apps match by package name, with the `androidapp://` scheme.
+For web pages in recognized browsers, Keyguard uses only the website to
+suggest logins. For a browser's own sign-in screen, Keyguard can suggest
+a login linked to the browser by an `androidapp://` URL. If Keyguard can't
+identify the screen or website, select a login manually.
+
+When another app opens a web form, Keyguard can also suggest a login linked
+to the app by an `androidapp://` URL. A similar app name alone isn't enough.
 
 | Item URL | Matches |
 | --- | --- |

@@ -11,8 +11,8 @@ private const val ROUND_TRIP_RETURN_MS = 30_000L
  * request of its own: the [sticky] context of the previous field, and the
  * [roundTrip] context of the field that opened one of Keyguard's screens.
  * Both may be set: a field elsewhere must not drop the round trip of a
- * field the user hasn't come back to yet. Only a context that
- * [AutofillKeyboardContext.canCarry] carries over.
+ * field the user hasn't come back to yet. A native browser form can
+ * return to its own editor but cannot carry over to another input.
  */
 data class CarriedContexts(
     val sticky: StickyContext? = null,
@@ -28,6 +28,8 @@ data class StickyContext(
     val hostViewId: Int?,
     /** When the keyboard window was last shown, at the time the context was set. */
     val windowShownAtMs: Long,
+    /** A native browser pick stays available only for the input that received it. */
+    val inputSessionId: Long? = null,
 )
 
 /**
@@ -60,7 +62,11 @@ fun CarriedContexts.afterResolved(
     val sticky = stickyContextOf(resolution, editor, windowShownAtMs)
     return CarriedContexts(
         sticky = sticky,
-        roundTrip = roundTrip?.takeUnless { sticky != null && it.appliesTo(editor) },
+        roundTrip = roundTrip?.takeUnless { trip ->
+            // A fresh request can supersede a native return without becoming sticky.
+            val nativeReturn = trip.context.isNativeBrowserForm && windowShownAtMs != null
+            (sticky != null || nativeReturn) && trip.appliesTo(editor)
+        },
     )
 }
 
@@ -116,14 +122,15 @@ private fun stickyContextOf(
     editor: AutofillKeyboardEditor,
     windowShownAtMs: Long?,
 ): StickyContext? {
-    val context = (resolution as? ContextResolution.Resolved)
-        ?.context
-        ?.takeIf { it.canCarry }
-    return if (context != null && windowShownAtMs != null) {
+    if (resolution !is ContextResolution.Resolved || windowShownAtMs == null) return null
+    val context = resolution.context
+    val nativeReturn = context.isNativeBrowserForm && context.source == ContextSource.Sticky
+    return if (context.canCarry || nativeReturn) {
         StickyContext(
             context = context,
             hostViewId = editor.hostViewId,
             windowShownAtMs = windowShownAtMs,
+            inputSessionId = editor.inputSessionId.takeIf { nativeReturn },
         )
     } else {
         null
@@ -134,7 +141,8 @@ private fun StickyContext.appliesTo(
     editor: AutofillKeyboardEditor,
     windowShownAtMs: Long?,
 ): Boolean = context.packageName == editor.packageName &&
-    isSameHostView(editor.hostViewId, setOfNotNull(hostViewId)) &&
+    (inputSessionId == null || inputSessionId == editor.inputSessionId) &&
+    context.matchesHostView(hostViewId, editor) &&
     this.windowShownAtMs == windowShownAtMs
 
 /**
@@ -149,8 +157,17 @@ private fun RoundTripContext.appliesTo(editor: AutofillKeyboardEditor): Boolean 
     fun isAfterEnd(atMs: Long) = atMs in endedAtMs..(endedAtMs + ROUND_TRIP_RETURN_MS)
     val returned = isAfterEnd(editor.startedAtMs) ||
         editor.shownAtMs?.let(::isAfterEnd) == true
-    return context.canCarry &&
+    return (context.canCarry || context.isNativeBrowserForm) &&
         context.packageName == editor.packageName &&
-        isSameHostView(editor.hostViewId, setOfNotNull(hostViewId)) &&
+        context.matchesHostView(hostViewId, editor) &&
         returned
+}
+
+private fun AutofillKeyboardContext.matchesHostView(
+    hostViewId: Int?,
+    editor: AutofillKeyboardEditor,
+): Boolean = if (isNativeBrowserForm) {
+    hostViewId != null && hostViewId == editor.hostViewId
+} else {
+    isSameHostView(editor.hostViewId, setOfNotNull(hostViewId))
 }

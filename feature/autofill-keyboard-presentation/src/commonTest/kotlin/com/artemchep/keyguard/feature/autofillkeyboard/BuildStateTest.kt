@@ -306,7 +306,6 @@ class BuildStateTest {
             state.context,
         )
         assertEquals(ContextKey(packageName = BROWSER, webDomain = null), state.context.key)
-        assertEquals(null, state.context.applicationIdForMatching)
         assertEquals(listOf(item("picked")), state.items)
         assertEquals(ref("picked"), state.selected)
         assertEquals(FillKey.Password, state.suggested)

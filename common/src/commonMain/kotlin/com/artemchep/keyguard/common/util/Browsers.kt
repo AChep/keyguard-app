@@ -81,3 +81,7 @@ val Browsers = setOf(
     "us.spotco.fennec_dos",
     "site.mises.browser",
 )
+
+// Keep suggestion policy separate from the list used when saving app URLs.
+fun isBrowserForSuggestions(packageName: String?): Boolean =
+    packageName == "org.mozilla.focus" || packageName in Browsers

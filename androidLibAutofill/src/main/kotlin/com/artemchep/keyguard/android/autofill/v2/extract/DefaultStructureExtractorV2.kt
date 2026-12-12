@@ -30,6 +30,7 @@ class DefaultStructureExtractorV2 : StructureExtractorV2 {
     ): NormalizedStructureV2 {
         var applicationId: String? = null
         var webView = false
+        var hasWebContent = false
         var webScheme: String? = null
         var webDomain: String? = null
         val fields = mutableListOf<FieldNode>()
@@ -56,6 +57,7 @@ class DefaultStructureExtractorV2 : StructureExtractorV2 {
                 webViewMetadata = webViewMetadata,
             ).also { result ->
                 webView = webView || result.webView
+                hasWebContent = hasWebContent || result.hasWebContent
                 webScheme = webScheme ?: result.webInfo?.webScheme
                 webDomain = webDomain ?: result.webInfo?.webDomain
             }
@@ -66,6 +68,7 @@ class DefaultStructureExtractorV2 : StructureExtractorV2 {
             webScheme = webScheme,
             webDomain = webDomain,
             webView = webView,
+            hasWebContent = hasWebContent,
             fields = fields,
             buttons = buttons,
             formActions = formActions,
@@ -76,6 +79,7 @@ class DefaultStructureExtractorV2 : StructureExtractorV2 {
     private data class TraverseResult(
         val webView: Boolean,
         val webInfo: WebViewInfo?,
+        val hasWebContent: Boolean = false,
     )
 
     private fun traverse(
@@ -271,6 +275,7 @@ class DefaultStructureExtractorV2 : StructureExtractorV2 {
                 )
         }
 
+        var hasWebContent = node.htmlInfo != null || isWebRenderer(node.className)
         var nestedWebView = webViewNodeId != null
         var nestedWebInfo: WebViewInfo? = ownWebOriginInfo
         for (i in 0 until node.childCount) {
@@ -291,6 +296,7 @@ class DefaultStructureExtractorV2 : StructureExtractorV2 {
                 )
             pathStack.removeLast()
             nestedWebView = nestedWebView || childResult.webView
+            hasWebContent = hasWebContent || childResult.hasWebContent
             nestedWebInfo =
                 WebOriginDetector.merge(
                     preferred = nestedWebInfo,
@@ -306,9 +312,13 @@ class DefaultStructureExtractorV2 : StructureExtractorV2 {
 
         return TraverseResult(
             webView = nestedWebView,
+            hasWebContent = hasWebContent,
             webInfo = nestedWebInfo,
         )
     }
+
+    private fun isWebRenderer(className: String?): Boolean =
+        className?.endsWith("WebView") == true || className?.endsWith("GeckoView") == true
 
     private fun isFieldTag(tag: String?): Boolean = tag in FIELD_TAGS
 

@@ -4,6 +4,7 @@ import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.io
 import com.artemchep.keyguard.common.io.ioEffect
+import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.EquivalentDomains
 import com.artemchep.keyguard.common.service.tld.TldService
@@ -15,6 +16,9 @@ import com.artemchep.keyguard.common.util.parseHttpUrlHostOrNull
 import io.ktor.http.DEFAULT_PORT
 import io.ktor.http.URLBuilder
 import io.ktor.http.Url
+import kotlinx.atomicfu.atomic
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * @author Artem Chepurnyi
@@ -24,6 +28,26 @@ class CipherUrlCheckImpl(
     private val tldService: TldService,
 ) : CipherUrlCheck {
     private val neverMatchResult = io(false)
+
+    override fun forRepeatedChecks(targetHost: String): CipherUrlCheck {
+        val cached = cachedDomain(targetHost)
+        return CipherUrlCheckImpl(object : TldService by tldService {
+            override fun getDomainName(host: String) =
+                if (host == targetHost) cached else tldService.getDomainName(host)
+        })
+    }
+
+    // Run the first lookup in the caller's coroutine. Parallel matches wait for
+    // that host only. Failure or cancellation leaves the next caller free to retry.
+    private fun cachedDomain(host: String): IO<String> {
+        val result = atomic<String?>(null)
+        val mutex = Mutex()
+        return {
+            result.value ?: mutex.withLock {
+                result.value ?: tldService.getDomainName(host).bind().also { result.value = it }
+            }
+        }
+    }
 
     override fun invoke(
         uri: DSecret.Uri,
@@ -132,7 +156,7 @@ class CipherUrlCheckImpl(
         val aFiltered = a.trim().removeSuffix("/")
         val bFiltered = b.trim().removeSuffix("/")
         // Slow proper path:
-        runCatching {
+        runCatchingNonFatal {
             val bUrl = URLBuilder(b)
             val bDomain = tldService
                 .getDomainName(bUrl.host)
@@ -174,7 +198,7 @@ class CipherUrlCheckImpl(
         // that regular expressions should also be case-insensitive.
         val aRegex = a.toRegex(RegexOption.IGNORE_CASE)
         // Slow proper path:
-        runCatching {
+        runCatchingNonFatal {
             val bUrl = URLBuilder(b)
             val bDomain = tldService
                 .getDomainName(bUrl.host)

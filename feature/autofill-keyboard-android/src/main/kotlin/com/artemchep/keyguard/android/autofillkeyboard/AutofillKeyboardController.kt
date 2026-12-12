@@ -9,6 +9,7 @@ import com.artemchep.keyguard.android.autofill.AutofillUrlBlockCheck
 import com.artemchep.keyguard.android.autofill.AutofillVault
 import com.artemchep.keyguard.android.autofill.autofillTargetOf
 import com.artemchep.keyguard.android.autofill.sharedAutofillVaultFlow
+import com.artemchep.keyguard.common.model.AutofillFormKind
 import com.artemchep.keyguard.common.model.AutofillHint
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.usecase.GetAppIcons
@@ -18,7 +19,7 @@ import com.artemchep.keyguard.common.usecase.GetTotpCode
 import com.artemchep.keyguard.common.usecase.GetVaultSession
 import com.artemchep.keyguard.common.usecase.GetWebsiteIcons
 import com.artemchep.keyguard.common.usecase.blocksFill
-import com.artemchep.keyguard.common.util.Browsers
+import com.artemchep.keyguard.common.util.isBrowserForSuggestions
 import com.artemchep.keyguard.feature.autofillkeyboard.AutofillKeyboardActions
 import com.artemchep.keyguard.feature.autofillkeyboard.AutofillKeyboardContext
 import com.artemchep.keyguard.feature.autofillkeyboard.AutofillKeyboardEditor
@@ -195,7 +196,8 @@ private class MatchedContext(
  */
 private data class ItemsMatchKey(
     val vault: AutofillVault.Open,
-    val applicationId: String?,
+    val applicationId: String,
+    val formKind: AutofillFormKind,
     val webDomain: String?,
     val webScheme: String?,
     val iconSettings: AutofillKeyboardIconSettings,
@@ -469,7 +471,7 @@ internal class AutofillKeyboardController(
                 emit(EditorContext(input, resolution = null))
                 return@transformLatest
             }
-            val isBrowser = editor.packageName in Browsers
+            val isBrowser = isBrowserForSuggestions(editor.packageName)
             while (true) {
                 val nowMs = now()
                 val resolution = resolveContext(
@@ -606,7 +608,9 @@ private class AutofillKeyboardMatcher(
     ): VaultMatch {
         val key = ItemsMatchKey(
             vault = vault,
-            applicationId = context.applicationIdForMatching,
+            // Keep the package even when it is only used for block checks.
+            applicationId = context.packageName,
+            formKind = context.formKind,
             webDomain = context.webDomain,
             webScheme = context.webScheme,
             iconSettings = iconSettings,
@@ -632,6 +636,7 @@ private class AutofillKeyboardMatcher(
         val vault = key.vault
         val target = autofillTargetOf(
             applicationId = key.applicationId,
+            formKind = key.formKind,
             webDomain = key.webDomain,
             webScheme = key.webScheme,
             hints = AUTOFILL_KEYBOARD_MATCH_HINTS,
@@ -749,20 +754,32 @@ private fun snapshotOf(input: AutofillKeyboardInput) = AutofillKeyboardSnapshot(
     state = buildState(input),
 )
 
-private fun fillContextEntryOf(context: AutofillFillContext) = FillContextEntry(
+internal val AutofillKeyboardContext.formKind: AutofillFormKind
+    get() = when {
+        isWebForm || webDomain != null || webScheme != null || webView == true -> AutofillFormKind.Web
+        isNativeBrowserForm -> AutofillFormKind.Native
+        else -> AutofillFormKind.Unknown
+    }
+
+internal fun fillContextEntryOf(context: AutofillFillContext) = FillContextEntry(
     applicationId = context.applicationId,
     webDomain = context.webDomain,
     webScheme = context.webScheme,
     webView = context.webView,
     hostViewIds = hostViewIdsOf(context),
     receivedAtMs = context.receivedAtElapsedMs,
+    isNativeForm = context.formKind == AutofillFormKind.Native,
+    isWebForm = context.formKind == AutofillFormKind.Web,
 )
 
 /** The view ids of the request's fields, on Android 16 and newer. */
 private fun hostViewIdsOf(context: AutofillFillContext): Set<Int> =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
         buildSet {
-            context.focusedId?.let { add(it.viewId) }
+            // Native evidence belongs to the parsed fields only.
+            if (context.formKind != AutofillFormKind.Native || !isBrowserForSuggestions(context.applicationId)) {
+                context.focusedId?.let { add(it.viewId) }
+            }
             context.fieldIds.forEach { add(it.viewId) }
         }
     } else {

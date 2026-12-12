@@ -31,6 +31,7 @@ import com.artemchep.keyguard.common.usecase.ClearVaultSession
 import com.artemchep.keyguard.common.usecase.GetAllowScreenshots
 import com.artemchep.keyguard.common.usecase.GetVaultSession
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
+import com.artemchep.keyguard.common.util.Browsers
 import com.artemchep.keyguard.di.KeyguardKoinOwner
 import com.artemchep.keyguard.di.keyguardKoin
 import com.artemchep.keyguard.feature.autofillkeyboard.AutofillKeyboardEffect
@@ -313,7 +314,7 @@ private fun KeyguardKoinOwner.recordFill(
         // Keyguard while the browser's website is unknown.
         uriRequest = AddUriCipherRequest(
             cipherId = effect.ref.cipherId,
-            applicationId = context.applicationIdForMatching,
+            applicationId = context.packageName.takeUnless { it in Browsers },
             webDomain = context.webDomain,
             webScheme = context.webScheme,
             webView = context.webView,

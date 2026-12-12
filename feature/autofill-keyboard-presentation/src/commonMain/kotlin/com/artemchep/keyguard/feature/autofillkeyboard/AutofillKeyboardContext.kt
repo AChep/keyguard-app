@@ -34,6 +34,9 @@ data class FillContextEntry(
     val hostViewIds: Set<Int>,
     /** When the request arrived, on the clock of [AutofillKeyboardEditor.startedAtMs]. */
     val receivedAtMs: Long,
+    val isNativeForm: Boolean = false,
+    /** HTML or renderer evidence may be the only indication of a web form. */
+    val isWebForm: Boolean = false,
 )
 
 /** Where a context came from. */
@@ -63,6 +66,8 @@ data class AutofillKeyboardContext(
     val webView: Boolean?,
     val source: ContextSource,
     val isBrowser: Boolean,
+    val isNativeBrowserForm: Boolean = false,
+    val isWebForm: Boolean = false,
 ) {
     companion object {
         /**
@@ -79,10 +84,6 @@ data class AutofillKeyboardContext(
         )
     }
 
-    /** The app id to match items by. A browser is never matched by its own package name. */
-    val applicationIdForMatching: String?
-        get() = packageName.takeUnless { isBrowser }
-
     /**
      * The context may carry over to another field, see [CarriedContexts]:
      * only a context from a fill request does.
@@ -91,7 +92,7 @@ data class AutofillKeyboardContext(
         get() = when (source) {
             ContextSource.Fresh,
             ContextSource.Sticky,
-            -> true
+            -> !isNativeBrowserForm
 
             ContextSource.App,
             ContextSource.Manual,
@@ -103,12 +104,15 @@ data class AutofillKeyboardContext(
         get() = ContextKey(
             packageName = packageName,
             webDomain = webDomain,
+            isNativeBrowserForm = isNativeBrowserForm,
         )
 }
 
 data class ContextKey(
     val packageName: String,
     val webDomain: String?,
+    // A manual pick for an unidentified page is separate from the browser's own account.
+    val isNativeBrowserForm: Boolean = false,
 )
 
 sealed interface ContextResolution {
@@ -173,11 +177,12 @@ private fun resolveFresh(
     editor: AutofillKeyboardEditor,
     entry: FillContextEntry,
     isBrowser: Boolean,
-): ContextResolution = if (isBrowser && entry.webDomain == null) {
-    // A browser's own views, such as its address bar, have no website.
-    ContextResolution.SiteUnknown
-} else {
-    ContextResolution.Resolved(
+): ContextResolution {
+    val browserWithoutSite = isBrowser && entry.webDomain == null
+    val nativeBrowser = browserWithoutSite && entry.matchesNativeField(editor)
+    if (browserWithoutSite && !nativeBrowser) return ContextResolution.SiteUnknown
+
+    return ContextResolution.Resolved(
         context = AutofillKeyboardContext(
             packageName = editor.packageName,
             webDomain = entry.webDomain,
@@ -185,8 +190,16 @@ private fun resolveFresh(
             webView = entry.webView,
             source = ContextSource.Fresh,
             isBrowser = isBrowser,
+            isNativeBrowserForm = nativeBrowser,
+            isWebForm = entry.isWebForm,
         ),
     )
+}
+
+// A timestamp alone cannot distinguish a browser's login from the next page.
+private fun FillContextEntry.matchesNativeField(editor: AutofillKeyboardEditor): Boolean {
+    val native = isNativeForm && !isWebForm && webScheme == null && webView != true
+    return native && editor.hostViewId != null && editor.hostViewId in hostViewIds
 }
 
 /**

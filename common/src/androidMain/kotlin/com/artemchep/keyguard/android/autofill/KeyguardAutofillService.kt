@@ -236,6 +236,7 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
             webDomain = autofillStructure.webDomain,
             webScheme = autofillStructure.webScheme,
             webView = autofillStructure.webView,
+            formKind = autofillStructure.formKind,
             focusedId = focusedId,
             fieldIds = autofillStructure.items.mapTo(mutableSetOf()) { it.id },
             receivedAtElapsedMs = receivedAtElapsedMs,

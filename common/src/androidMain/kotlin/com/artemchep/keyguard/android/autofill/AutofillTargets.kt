@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.android.autofill
 
+import com.artemchep.keyguard.common.model.AutofillFormKind
 import com.artemchep.keyguard.common.model.AutofillHint
 import com.artemchep.keyguard.common.model.AutofillTarget
 import com.artemchep.keyguard.common.model.LinkInfoPlatform
@@ -19,26 +20,18 @@ fun autofillTargetOf(
     webScheme: String?,
     hints: List<AutofillHint>,
     maxCount: Int = SUGGESTIONS_MAX_COUNT,
+    formKind: AutofillFormKind = AutofillFormKind.Unknown,
 ): AutofillTarget = AutofillTarget(
+    maxCount = maxCount,
+    formKind = if (webDomain != null || webScheme != null) AutofillFormKind.Web else formKind,
     links = listOfNotNull(
-        // application id
-        applicationId?.let {
-            LinkInfoPlatform.Android(
-                packageName = it,
-            )
-        },
-        // website
+        applicationId?.let { LinkInfoPlatform.Android(packageName = it) },
         webDomain?.let {
-            val schema = webScheme ?: "https"
-            val url = Url("$schema://$it")
-            LinkInfoPlatform.Web(
-                url = url,
-                frontPageUrl = url,
-            )
+            val url = Url("${webScheme ?: "https"}://$it")
+            LinkInfoPlatform.Web(url = url, frontPageUrl = url)
         },
     ),
     hints = hints,
-    maxCount = maxCount,
 )
 
 fun AutofillStructure2.toAutofillTarget(): AutofillTarget = autofillTargetOf(
@@ -46,4 +39,5 @@ fun AutofillStructure2.toAutofillTarget(): AutofillTarget = autofillTargetOf(
     webDomain = webDomain,
     webScheme = webScheme,
     hints = items.map { it.hint },
+    formKind = formKind,
 )

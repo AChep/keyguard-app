@@ -147,6 +147,36 @@ class CarriedContextsTest {
     }
 
     @Test
+    fun `a native browser pick returns only to the same identified editor`() {
+        val original = editor(packageName = BROWSER, hostViewId = 7)
+        val native = context(packageName = BROWSER, source = ContextSource.Fresh, isBrowser = true)
+            .copy(isNativeBrowserForm = true)
+        val carried = CarriedContexts().afterScreenOpened(native, original).afterScreenClosed(ENDED_AT)
+        val editor = returningEditor()
+        val result = resolveReturn(editor, carried = carried, windowShownAtMs = ENDED_AT)
+        assertEquals(native.key, assertIs<ContextResolution.Resolved>(result).context.key)
+        val after = carried.afterResolved(result, editor, ENDED_AT)
+        assertEquals(result, resolveReturn(editor, carried = after, windowShownAtMs = ENDED_AT))
+        val next = editor.copy(inputSessionId = editor.inputSessionId + 1)
+        assertEquals(ContextResolution.SiteUnknown, resolveReturn(next, carried = after, windowShownAtMs = ENDED_AT))
+        assertEquals(ContextResolution.SiteUnknown, resolveReturn(editor, carried = after.afterWindowHidden()))
+        for (other in listOf(
+            editor.copy(hostViewId = null),
+            editor.copy(hostViewId = 8),
+            editor.copy(packageName = APP),
+            editor.copy(startedAtMs = ENDED_AT + 30_001L),
+        )) {
+            assertEquals(ContextResolution.SiteUnknown, resolveReturn(other, carried = carried))
+        }
+        val page = entry(ENDED_AT, applicationId = BROWSER, webDomain = "example.org")
+        assertEquals(fresh("example.org", BROWSER, true), resolveReturn(editor, page, carried = carried))
+        val unknown = entry(ENDED_AT, applicationId = BROWSER)
+        val superseded = resolveReturn(editor, unknown, carried = carried)
+        assertEquals(ContextResolution.SiteUnknown, superseded)
+        assertNull(carried.afterResolved(superseded, editor, ENDED_AT).roundTrip)
+    }
+
+    @Test
     fun `round trip context is not used before the end`() {
         val editor = returningEditor(startedAtMs = ENDED_AT - 1L, shownAtMs = ENDED_AT - 1L)
         assertEquals(ContextResolution.SiteUnknown, resolveReturn(editor))

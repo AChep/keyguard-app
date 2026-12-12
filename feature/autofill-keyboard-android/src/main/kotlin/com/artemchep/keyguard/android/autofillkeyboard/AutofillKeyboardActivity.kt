@@ -21,6 +21,7 @@ import com.artemchep.keyguard.android.CredentialScaffold
 import com.artemchep.keyguard.android.CredentialSubtitlePassword
 import com.artemchep.keyguard.android.isUserVerifiedBySession
 import com.artemchep.keyguard.android.util.getParcelableCompat
+import com.artemchep.keyguard.common.model.AutofillFormKind
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.MasterSession
 import com.artemchep.keyguard.common.model.VaultState
@@ -111,8 +112,7 @@ class AutofillKeyboardActivity : BaseActivity() {
         val packageName: String?,
         val webDomain: String?,
         val webScheme: String?,
-        /** See [AutofillKeyboardContext.applicationIdForMatching]. */
-        val applicationIdForMatching: String?,
+        val formKind: AutofillFormKind = AutofillFormKind.Unknown,
         /** The item to verify the user for, in the [Mode.Verify] mode. */
         val accountId: String? = null,
         val cipherId: String? = null,
@@ -127,7 +127,7 @@ class AutofillKeyboardActivity : BaseActivity() {
                 packageName = context?.packageName,
                 webDomain = context?.webDomain,
                 webScheme = context?.webScheme,
-                applicationIdForMatching = context?.applicationIdForMatching,
+                formKind = context?.formKind ?: AutofillFormKind.Unknown,
                 accountId = ref?.accountId,
                 cipherId = ref?.cipherId,
             )
@@ -139,6 +139,7 @@ class AutofillKeyboardActivity : BaseActivity() {
                 ContextKey(
                     packageName = it,
                     webDomain = webDomain,
+                    isNativeBrowserForm = formKind == AutofillFormKind.Native,
                 )
             }
 
@@ -301,7 +302,8 @@ class AutofillKeyboardActivity : BaseActivity() {
                 // Any type: the Fields view fills cards and identities.
                 type = null,
                 args = AutofillActivity.Args(
-                    applicationId = args.applicationIdForMatching,
+                    applicationId = args.packageName,
+                    formKind = args.formKind,
                     webDomain = args.webDomain,
                     webScheme = args.webScheme,
                     hints = AUTOFILL_KEYBOARD_MATCH_HINTS,

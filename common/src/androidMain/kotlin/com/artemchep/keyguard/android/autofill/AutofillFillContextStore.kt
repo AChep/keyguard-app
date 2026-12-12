@@ -2,6 +2,7 @@ package com.artemchep.keyguard.android.autofill
 
 import android.os.SystemClock
 import android.view.autofill.AutofillId
+import com.artemchep.keyguard.common.model.AutofillFormKind
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,6 +30,7 @@ data class AutofillFillContext(
      * [SystemClock.elapsedRealtime] milliseconds.
      */
     val receivedAtElapsedMs: Long,
+    val formKind: AutofillFormKind = AutofillFormKind.Unknown,
 )
 
 /**

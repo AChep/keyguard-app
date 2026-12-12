@@ -19,9 +19,11 @@ import com.artemchep.keyguard.android.autofill.AutofillStructure2
 import com.artemchep.keyguard.android.autofill.DatasetBuilder
 import com.artemchep.keyguard.android.util.getParcelableCompat
 import com.artemchep.keyguard.common.R
+import com.artemchep.keyguard.common.model.AutofillFormKind
 import com.artemchep.keyguard.common.model.AutofillHint
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.MasterSession
+import com.artemchep.keyguard.common.model.isLoginHint
 import com.artemchep.keyguard.common.usecase.GetTotpCode
 import com.artemchep.keyguard.common.usecase.GetVaultSession
 import com.artemchep.keyguard.di.KeyguardKoinOwner
@@ -56,6 +58,7 @@ class AutofillActivity : BaseActivity(), KeyguardKoinOwner {
          * no [autofillStructure2] to take them from.
          */
         val hints: List<AutofillHint> = emptyList(),
+        val formKind: AutofillFormKind = AutofillFormKind.Unknown,
     ) : Parcelable
 
     private val getTotpCode: GetTotpCode by lazy {
@@ -202,13 +205,7 @@ class AutofillActivity : BaseActivity(), KeyguardKoinOwner {
         CompositionLocalProvider(
             LocalAppMode provides AppMode.Pick(
                 type = kotlin.run {
-                    val loginSearch = args.autofillStructure2?.items?.any {
-                        it.hint == AutofillHint.PASSWORD ||
-                                it.hint == AutofillHint.PHONE_NUMBER ||
-                                it.hint == AutofillHint.EMAIL_ADDRESS ||
-                                it.hint == AutofillHint.USERNAME ||
-                                it.hint == AutofillHint.APP_OTP
-                    } == true
+                    val loginSearch = args.autofillStructure2?.items?.any { it.hint.isLoginHint } == true
                     val cardSearch = args.autofillStructure2?.items?.any {
                         it.hint == AutofillHint.CREDIT_CARD_NUMBER ||
                                 it.hint == AutofillHint.CREDIT_CARD_SECURITY_CODE ||

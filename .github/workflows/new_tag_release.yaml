@@ -1524,7 +1524,7 @@ jobs:
         run: git archive --format=zip -o "keyguard-$GITHUB_REF_NAME-source.zip" "$GITHUB_REF_NAME"
       - name: "Install pnpm"
         if: steps.amo.outputs.status == 'absent'
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
         with:
           package_json_file: browserExtension/package.json
       # The submission tool only: it uploads the zip that the build made. No

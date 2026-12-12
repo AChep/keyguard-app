@@ -72,6 +72,9 @@
     <plurals name="exportaccount_items_count_plural">
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> 个条目</item>
     </plurals>
+    <plurals name="skipped_undecryptable_entries_note">
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> 个条目无法用密码库中的任何密钥解密</item>
+    </plurals>
     <plurals name="skipped_items_note">
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> 个条目</item>
     </plurals>
@@ -106,13 +109,13 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> 身份</item>
     </plurals>
     <plurals name="import_review_bank_accounts_note">
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> bank accounts</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> 银行账户</item>
     </plurals>
     <plurals name="import_review_drivers_licenses_note">
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> driver's licenses</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> 驾驶员的许可证</item>
     </plurals>
     <plurals name="import_review_passports_note">
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> passports</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> 护照</item>
     </plurals>
     <plurals name="import_review_notes_note">
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> 条笔记</item>
@@ -160,6 +163,9 @@
     <plurals name="pref_item_hibp_api_token_error_plural">
         <item quantity="other">请输入 <xliff:g id="length" example="32">%1$d</xliff:g> 位十六进制 HIBP API 令牌</item>
     </plurals>
+    <plurals name="pref_item_check_pin_passwords_text">
+        <item quantity="other">将不超过 <xliff:g id="length" example="12">%1$d</xliff:g> 位的密码（如银行卡 PIN）纳入弱密码和已泄露密码检查</item>
+    </plurals>
     <plurals name="ciphers_action_trash_confirmation_text_plural">
         <item quantity="other">在回收站中超过 <xliff:g id="days" example="30">%1$d</xliff:g> 天的条目将自动删除。</item>
     </plurals>
@@ -182,7 +188,7 @@
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> 个证书无法读取</item>
     </plurals>
     <plurals name="attachment_preview_pem_skipped_blocks_plural">
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> additional blocks not shown</item>
+        <item quantity="other">另有 <xliff:g id="count" example="2">%1$d</xliff:g> 个块未显示</item>
     </plurals>
     <plurals name="attachment_preview_json_properties">
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> 属性</item>
@@ -194,7 +200,7 @@
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> 台主机已固定</item>
     </plurals>
     <plurals name="pref_item_ssh_agent_bookmarks_config_skipped_plural">
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> 个书签已跳过：URL 无效，或中继不提供其密钥</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> 个书签已跳过：URL 无效，或 SSH 代理未提供其密钥</item>
     </plurals>
     <plurals name="app_link_status_devices_up_to_date_plural">
         <item quantity="other"><xliff:g id="total" example="2">%2$d</xliff:g> 台设备中已有 <xliff:g id="count" example="1">%1$d</xliff:g> 台是最新版本</item>
@@ -219,7 +225,7 @@
         <item quantity="other">仅显示前 <xliff:g id="count" example="20">%1$d</xliff:g> 条登录。输入更多内容以缩小搜索范围。</item>
     </plurals>
     <plurals name="browser_extension_not_paired_websocket_text_plural">
-        <item quantity="other">In the Keyguard desktop app, select Pair over WebSocket in Settings → Autofill → Browser extension. Then pair here within <xliff:g id="count" example="5">%1$d</xliff:g> minutes.</item>
+        <item quantity="other">在 Keyguard 桌面应用中，依次打开 设置 → 自动填充 → 浏览器扩展，选择通过 WebSocket 配对。然后在 <xliff:g id="count" example="5">%1$d</xliff:g> 分钟内于此处完成配对。</item>
     </plurals>
     <plurals name="browser_extension_pairings_count_plural">
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> 个已配对的浏览器</item>
@@ -228,7 +234,7 @@
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> 个已连接</item>
     </plurals>
     <plurals name="browser_extension_websocket_pair_text_plural">
-        <item quantity="other">Allows pairing over WebSocket for <xliff:g id="count" example="5">%1$d</xliff:g> minutes</item>
+        <item quantity="other">允许通过 WebSocket 配对 <xliff:g id="count" example="5">%1$d</xliff:g> 分钟</item>
     </plurals>
     <plurals name="secret_scan_checked_plural">
         <item quantity="other">已检查 <xliff:g id="count" example="1200">%1$d</xliff:g> 个文件</item>
@@ -243,18 +249,36 @@
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> 个文件在扫描后发生变化，已跳过</item>
     </plurals>
     <plurals name="syncstatus_problems_plural">
-        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> problems to fix</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> 个待解决的问题</item>
     </plurals>
     <plurals name="syncstatus_syncing_accounts_plural">
-        <item quantity="other">Updating <xliff:g id="number" example="2">%1$d</xliff:g> accounts</item>
+        <item quantity="other">正在更新 <xliff:g id="number" example="2">%1$d</xliff:g> 个账户</item>
     </plurals>
     <plurals name="syncstatus_pending_changes_plural">
-        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> changes waiting to upload</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> 项更改等待上传</item>
     </plurals>
     <plurals name="syncstatus_issue_failed_items_plural">
-        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> items failed to sync</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> 个条目同步失败</item>
     </plurals>
     <plurals name="syncstatus_issue_failed_folders_plural">
-        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> folders failed to sync</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> 个文件夹同步失败</item>
+    </plurals>
+    <plurals name="otp_migration_batch_progress">
+        <item quantity="other">已扫描 <xliff:g id="scanned">%1$d</xliff:g>/<xliff:g id="total">%2$d</xliff:g> 个二维码</item>
+    </plurals>
+    <plurals name="otp_migration_unsupported">
+        <item quantity="other">已跳过 <xliff:g id="number">%1$d</xliff:g> 个账户：Keyguard 无法生成其验证码。</item>
+    </plurals>
+    <plurals name="otp_migration_summary_create">
+        <item quantity="other">新建 <xliff:g id="number">%1$d</xliff:g> 个条目</item>
+    </plurals>
+    <plurals name="otp_migration_summary_update">
+        <item quantity="other">为 <xliff:g id="number">%1$d</xliff:g> 个已有条目添加一次性密码</item>
+    </plurals>
+    <plurals name="otp_migration_summary_replace">
+        <item quantity="other">替换 <xliff:g id="number">%1$d</xliff:g> 个已有的一次性密码</item>
+    </plurals>
+    <plurals name="otp_migration_success_text">
+        <item quantity="other">已导入 <xliff:g id="number">%1$d</xliff:g> 个一次性密码。</item>
     </plurals>
 </resources>

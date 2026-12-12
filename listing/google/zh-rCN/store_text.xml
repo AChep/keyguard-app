@@ -2,11 +2,11 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="listing_store_google_app_name">Keyguard</string>
     <!-- A one-line description of the app, at most 80 characters -->
-    <string name="listing_store_google_summary">密码管理器，支持自动填充、通行密钥、离线访问和安全检查。</string>
+    <string name="listing_store_google_summary">支持自动填充、通行密钥、离线访问和安全检查的密码管理器。</string>
     <!-- A name of the Yearly subscription plan -->
-    <string name="listing_store_google_subscription_yearly">年度计划</string>
+    <string name="listing_store_google_subscription_yearly">年付计划</string>
     <!-- A name of the Quarterly subscription plan -->
-    <string name="listing_store_google_subscription_quarterly">季度计划</string>
+    <string name="listing_store_google_subscription_quarterly">季付计划</string>
     <!-- A name of the One-time purchase plan -->
     <string name="listing_store_google_product_lifetime">一次性购买</string>
 </resources>

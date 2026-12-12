@@ -133,13 +133,13 @@
         "name": "Vietnamese"
       }
     ],
-    "translated": 347433,
-    "target": 401645,
+    "translated": 348026,
+    "target": 402584,
     "approved": 1050,
     "voted": 0,
     "positiveVotes": 90,
     "negativeVotes": 2,
-    "winning": 558
+    "winning": 562
   },
   {
     "user": {
@@ -579,7 +579,7 @@
     "voted": 0,
     "positiveVotes": 24,
     "negativeVotes": 24,
-    "winning": 0
+    "winning": 6
   },
   {
     "user": {
@@ -805,13 +805,13 @@
         "name": "Chinese Simplified"
       }
     ],
-    "translated": 11156,
-    "target": 18209,
-    "approved": 0,
-    "voted": 153,
+    "translated": 12732,
+    "target": 20626,
+    "approved": 326,
+    "voted": 170,
     "positiveVotes": 13,
     "negativeVotes": 0,
-    "winning": 0
+    "winning": 271
   },
   {
     "user": {
@@ -937,8 +937,8 @@
         "name": "German"
       }
     ],
-    "translated": 4696,
-    "target": 4654,
+    "translated": 5174,
+    "target": 5156,
     "approved": 0,
     "voted": 0,
     "positiveVotes": 1,
@@ -1605,13 +1605,13 @@
         "name": "Chinese Simplified"
       }
     ],
-    "translated": 2790,
-    "target": 4456,
+    "translated": 3682,
+    "target": 5793,
     "approved": 0,
     "voted": 3,
     "positiveVotes": 0,
-    "negativeVotes": 72,
-    "winning": 0
+    "negativeVotes": 87,
+    "winning": 4
   },
   {
     "user": {
@@ -1637,7 +1637,7 @@
     "voted": 6,
     "positiveVotes": 0,
     "negativeVotes": 0,
-    "winning": 0
+    "winning": 6
   },
   {
     "user": {

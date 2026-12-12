@@ -1,6 +1,6 @@
 use crate::windows_command::quote_argument;
 use crate::windows_startup::{self, shortcut_approval, state};
-use crate::{Error, Failure, Operation, Status, Target, registered_status};
+use crate::{Error, Failure, Operation, Status, Target};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use windows::ApplicationModel::StartupTask;
@@ -288,10 +288,9 @@ fn shortcut_in(
                     .map_err(system)?;
                 link.GetArguments(&mut stored_arguments).map_err(system)?;
             }
-            let stored_path = decode(&stored_path);
-            return Ok(registered_status(
-                Path::new(&stored_path),
-                stored_path.eq_ignore_ascii_case(target.executable),
+            return Ok(windows_startup::shortcut_status(
+                &decode(&stored_path),
+                target.executable,
                 decode(&stored_arguments) == arguments,
             ));
         }

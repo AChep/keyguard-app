@@ -11,6 +11,7 @@ import com.artemchep.keyguard.common.service.relays.api.improvmx.ImprovMxEmailRe
 import com.artemchep.keyguard.common.service.relays.api.mailcow.MailcowEmailRelay
 import com.artemchep.keyguard.common.service.relays.api.migadu.MigaduEmailRelay
 import com.artemchep.keyguard.common.service.relays.api.simplelogin.SimpleLoginEmailRelay
+import com.artemchep.keyguard.common.service.relays.api.stalwart.StalwartEmailRelay
 import org.koin.dsl.module
 import org.koin.plugin.module.dsl.single
 
@@ -29,6 +30,7 @@ class EmailRelayModule {
         single<MailcowEmailRelay>()
         single<MigaduEmailRelay>()
         single<SimpleLoginEmailRelay>()
+        single<StalwartEmailRelay>()
 
         //
         // Common
@@ -47,6 +49,7 @@ class EmailRelayModule {
                     get<MailcowEmailRelay>(),
                     get<MigaduEmailRelay>(),
                     get<SimpleLoginEmailRelay>(),
+                    get<StalwartEmailRelay>(),
                 ),
             )
         }

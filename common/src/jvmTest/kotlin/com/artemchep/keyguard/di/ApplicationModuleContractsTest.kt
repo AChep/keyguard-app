@@ -179,6 +179,7 @@ class ApplicationModuleContractsTest {
             "Mailcow",
             "Migadu",
             "SimpleLogin",
+            "Stalwart",
         )
     }
 }

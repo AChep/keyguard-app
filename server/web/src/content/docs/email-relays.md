@@ -30,6 +30,7 @@ requests a new alias each time you generate one.
 | [mailcow](https://mailcow.email) | **Server URL**, **API key**, **Domain**, **Destination email** | No |
 | [Migadu](https://www.migadu.com) | **Email**, **API key**, **Domain**, **Destination email** | No |
 | [SimpleLogin](https://simplelogin.io) | **API key**, **Server URL** | As the site the alias is used on |
+| [Stalwart](https://stalw.art/docs/email/addresses/masked-email/) | **Server URL**, **API key**, **Domain (optional)** | As the site the masked email is for |
 
 Keyguard knows the website only when you generate an alias from autofill on
 Android.
@@ -43,11 +44,16 @@ generator and defaults to the service's name.
 | --- | --- |
 | **API key**, **API token** | A credential from the service's account or developer settings |
 | **Email** | Migadu: the email address you use to sign in to the Migadu account, which can differ from the destination email |
-| **Server URL** | Base URL of your server. Required for mailcow. Optional for self-hosted addy.io or SimpleLogin; empty uses the service's own server. |
+| **Server URL** | Base URL of your server, such as `https://mail.example.com`. Required for mailcow and Stalwart. For addy.io and SimpleLogin, leave blank to use the service's own server. |
 | **Domain** | addy.io: the alias domain, such as `anonaddy.me`. Forward Email, Cloudflare, ImprovMX, mailcow and Migadu: your domain. |
+| **Domain (optional)** | For Stalwart, choose a domain where you have an address. Leave blank to use your account domain. |
 | **Recipient ID (optional)** | addy.io: the ID of a verified recipient. Empty means your default recipient. |
 | **Zone ID** | Cloudflare: the ID of your domain's zone |
 | **Destination email** | Cloudflare, ImprovMX, mailcow and Migadu: the address that aliases forward to |
+
+In Stalwart, open **Account > Credentials > API Keys** and create
+an [API key](https://stalw.art/docs/auth/authentication/api-key/). Choose
+**Replace** and grant only `authenticate` and `sysMaskedEmailCreate`.
 
 ## Alias formats
 

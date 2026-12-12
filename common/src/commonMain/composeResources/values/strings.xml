@@ -1200,6 +1200,9 @@
     <string name="emailrelay_base_env_note">Specify the base URL of your self-hosted installation.</string>
     <string name="emailrelay_addyio_recipient_id_label">Recipient ID (optional)</string>
     <string name="emailrelay_addyio_recipient_id_note">ID of a verified addy.io recipient. Leave blank to use the default recipient.</string>
+    <string name="emailrelay_stalwart_api_key_note">Use an API key with only the authenticate and sysMaskedEmailCreate permissions.</string>
+    <string name="emailrelay_stalwart_domain_label">Domain (optional)</string>
+    <string name="emailrelay_stalwart_domain_note">Choose a domain where you have an address. Leave blank to use your account domain.</string>
     <string name="emailrelay_add_action">Add email forwarder</string>
     <string name="emailrelay_edit_action">Edit email forwarder</string>
     <string name="emailrelay_documentation_title">Documentation</string>

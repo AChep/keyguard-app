@@ -9,16 +9,24 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.seconds
+
+// An ICE check can beat the signaled host candidate. That endpoint then learns a
+// peer-reflexive address (prflx), which TransportPath groups with SRFLX.
+internal fun assertLoopbackPath(path: TransportPath) {
+    assertContains(setOf(TransportPath.HOST, TransportPath.SRFLX), path)
+}
 
 /**
  * Two devices in one process on 127.0.0.1, signaled in memory. Runs on every target that
@@ -58,11 +66,11 @@ class WebRtcTransportTest {
                 forward.zip(receivedByBob).forEach { (expected, actual) -> assertContentEquals(expected, actual) }
                 backward.zip(receivedByAlice).forEach { (expected, actual) -> assertContentEquals(expected, actual) }
 
-                withTimeout(TIMEOUT) { paths.first { it.isNotEmpty() } }
-                assertEquals(listOf(TransportPath.HOST), paths.value.distinct())
-                // Each stream reports the path of its own connection, with no room to tell it.
-                assertEquals(TransportPath.HOST, withTimeout(TIMEOUT) { a.path.first { it != null } })
-                assertEquals(TransportPath.HOST, withTimeout(TIMEOUT) { b.path.first { it != null } })
+                // Each endpoint learns its own path. Alice's observer must report hers.
+                val alicePath = withTimeout(TIMEOUT) { a.path.filterNotNull().first() }
+                assertLoopbackPath(alicePath)
+                assertLoopbackPath(withTimeout(TIMEOUT) { b.path.filterNotNull().first() })
+                withTimeout(TIMEOUT) { paths.first { alicePath in it } }.forEach(::assertLoopbackPath)
 
                 // Closing one end ends the other.
                 a.close()

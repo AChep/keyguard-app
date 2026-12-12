@@ -52,8 +52,26 @@ weak biometrics, Keyguard hides **Biometric unlock**.
 
 :::platform{linux #linux}
 **YubiKey unlock** needs read and write access to the key’s USB OTP
-interface, even if FIDO2 already works. If Linux denies access, install
-the YubiKey udev rules on the host, then unplug and reconnect the key.
+interface, even if FIDO2 already works. If Linux denies access, follow
+these steps.
+
+1. Install the YubiKey udev rules on the host using the command for your
+   distribution.
+
+   **Arch Linux**
+
+   ```sh
+   sudo pacman -S yubikey-personalization
+   ```
+
+   **Debian and Ubuntu**
+
+   ```sh
+   sudo apt install libyubikey-udev
+   ```
+
+2. Unplug and reconnect the YubiKey.
+3. Try **YubiKey unlock** again.
 
 **System authentication unlock** shows the desktop's polkit dialog. Whether it
 accepts a fingerprint or your login password depends on the system's PAM setup.

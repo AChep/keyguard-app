@@ -3,8 +3,8 @@ name: "✔️ Check browser extension"
 on:
   workflow_dispatch:
   # The extension, and what its build reads from the repository: the Wasm
-  # crypto, the app's strings, the version in the version catalog, and the
-  # Gradle build that makes the first two.
+  # crypto, the app's strings and alias provider logos, the version catalog,
+  # and the Gradle build that makes the crypto and strings.
   push:
     branches:
       - master
@@ -13,6 +13,7 @@ on:
       - 'util/crypto/**'
       - 'thirdParty/rust/**'
       - 'common/build.gradle.kts'
+      - 'common/src/commonMain/composeResources/drawable-xhdpi/ic_logo_email_relay_*.png'
       - 'common/src/commonMain/composeResources/values*/strings.xml'
       - 'common/src/commonMain/composeResources/values*/plurals.xml'
       - 'buildPlugins/**'
@@ -38,6 +39,7 @@ on:
       - 'util/crypto/**'
       - 'thirdParty/rust/**'
       - 'common/build.gradle.kts'
+      - 'common/src/commonMain/composeResources/drawable-xhdpi/ic_logo_email_relay_*.png'
       - 'common/src/commonMain/composeResources/values*/strings.xml'
       - 'common/src/commonMain/composeResources/values*/plurals.xml'
       - 'buildPlugins/**'

@@ -2,6 +2,7 @@ package com.artemchep.keyguard.di
 
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.service.Files
+import com.artemchep.keyguard.common.service.browser.BrowserEmailAliases
 import com.artemchep.keyguard.common.service.browser.BrowserExtensionHost
 import com.artemchep.keyguard.common.service.browser.BrowserExtensionService
 import com.artemchep.keyguard.common.service.browser.BrowserExtensionServiceImpl
@@ -10,14 +11,17 @@ import com.artemchep.keyguard.common.service.browser.BrowserPairingStore
 import com.artemchep.keyguard.common.service.browser.BrowserPasskeyPickers
 import com.artemchep.keyguard.common.service.browser.BrowserPasskeys
 import com.artemchep.keyguard.common.service.browser.UnsupportedBrowserExtension
+import com.artemchep.keyguard.common.service.browser.browserAliasClient
 import com.artemchep.keyguard.common.service.cli.agent.CliAgentUsageRecorder
 import com.artemchep.keyguard.common.service.keyvalue.KeyValueStoreFactory
+import com.artemchep.keyguard.common.service.relays.di.emailRelayRegistry
 import com.artemchep.keyguard.common.service.session.BrowserExtensionSessionAccess
 import com.artemchep.keyguard.common.service.session.BrowserExtensionSessionDependencies
 import com.artemchep.keyguard.common.service.settings.SettingsReadRepository
 import com.artemchep.keyguard.common.service.tld.TldService
 import com.artemchep.keyguard.util.webauthn.WebAuthnRpIdValidator
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeyCrypto
+import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -41,10 +45,22 @@ private class BrowserExtensionApplicationScope {
 class ApplicationBrowserExtensionModule {
     val module = module {
         single { BrowserExtensionApplicationScope() } onClose { it?.scope?.cancel() }
+        single<HttpClient>(named("browserAliases")) {
+            browserAliasClient(get(), get())
+        } onClose { it?.close() }
+        single(named("browserAliases")) {
+            emailRelayRegistry(get(named("browserAliases")), get(), get())
+        }
         single<BrowserExtensionSessionAccess> {
             BrowserExtensionSessionAccess { key ->
                 key.session.resolve {
                     BrowserExtensionSessionDependencies(
+                        emailAliases = BrowserEmailAliases(
+                            getEmailRelays = get(),
+                            registry = get(named("browserAliases")),
+                            getPassword = get(),
+                            addHistory = get(),
+                        ),
                         getCiphers = get(),
                         getProfiles = get(),
                         getSuggestions = get(),

@@ -16,14 +16,14 @@
 //   These pages never get secrets, only names, usernames and the details the
 //   card shows. The content script gets no details: only the card's place and size.
 //   The card copies a login's fields and URIs: the background writes the clipboard.
-import type { CallError, ExtensionStatus } from "../background/api";
+import type { AliasOptions, CallError, ExtensionStatus } from "../background/api";
 import type { SearchItem, SuggestItem } from "../protocol/messages";
 import { isCopyAction, popupActions, type CopyAction } from "../ui/popupKeys";
 import { randomBytes, toHex } from "../util/bytes";
 import { isObject } from "../util/json";
 
 /** The role of a field in its form, see ../content/detect.ts. */
-export type FieldRole = "username" | "current-password" | "new-password" | "otp";
+export type FieldRole = "email" | "username" | "current-password" | "new-password" | "otp";
 
 /** Which form a fill goes to, in the frame that gets it. */
 export type FillTarget =
@@ -51,7 +51,7 @@ export type ContentRequest =
    * may have changed since it loaded; the background takes it for the
    * sender's origin only. Answers [MenuOpenResult].
    */
-  | { kind: "menu_open"; role: FieldRole; webauthn: boolean; url?: string }
+  | { kind: "menu_open"; role: FieldRole; webauthn: boolean; url?: string; aliasTarget?: string }
   /** A form with a typed password was submitted. Answers `null`. */
   | { kind: "save_candidate"; candidate: SaveCandidate }
   /** A username-only step was submitted, for the password step that follows. Answers `null`. */
@@ -166,12 +166,8 @@ export type FillRefusal =
   /** The frame shows another origin than the one the values are for. */
   | "origin";
 
-/**
- * A command for one document. It goes with the document's token and origin,
- * see [ContentCommand]: another document, or one of another origin, refuses
- * it.
- */
-export type DocumentCommand =
+/** A command that fills, answered once the fields are filled. */
+export type FillCommand =
   /**
    * Fills a login. Answers a [DocumentResult]. `step`: for target `step`, the
    * token of its `password_step`. `submit`: then signs in, see
@@ -182,12 +178,21 @@ export type DocumentCommand =
   | { kind: "fill_totp"; target: FillTarget; code: string }
   /** Fills a generated password into the new-password fields. Answers a [DocumentResult]. */
   | { kind: "fill_password"; target: FillTarget; password: string }
+  | { kind: "fill_email_alias"; target: "menu"; aliasTarget: string; alias: string; url: string };
+
+/**
+ * A command for one document. It goes with the document's token and origin,
+ * see [ContentCommand]: another document, or one of another origin, refuses
+ * it.
+ */
+export type DocumentCommand =
+  | FillCommand
   /**
    * Checks, before acting on a click in a popup, that the page shows it: the
    * menu and its field, the card beside the menu and the menu's field, or the
    * save bar. Answers a [DocumentResult] with the frame's URL now.
    */
-  | { kind: "guard"; popup: GuardedPopup }
+  | { kind: "guard"; popup: GuardedPopup; aliasTarget?: string }
   | { kind: "menu_resize"; height: number }
   | { kind: "menu_close" }
   /**
@@ -249,6 +254,7 @@ const DOCUMENT_COMMANDS: { readonly [K in DocumentCommand["kind"]]: "answer" | "
   fill: "answer",
   fill_totp: "answer",
   fill_password: "answer",
+  fill_email_alias: "answer",
   guard: "answer",
   menu_resize: "notify",
   menu_close: "notify",
@@ -426,6 +432,7 @@ export type MenuView =
       kind: "items";
       /** The field's role: a `new-password` field offers "Generate password". */
       role: FieldRole;
+      aliases?: AliasOptions;
       host: string;
       /** The matched logins, then the suggested ones. */
       items: MenuItem[];
@@ -451,6 +458,8 @@ export type MenuRequest =
   /** Answers the page's conditional request with a passkey. */
   | { kind: "passkey"; handle: string }
   | { kind: "generate" }
+  | { kind: "create_alias"; handle: string }
+  | { kind: "reuse_alias" }
   /** The app opens its Save login window with a new login for the page. */
   | { kind: "create" }
   | { kind: "unlock" }
@@ -575,7 +584,7 @@ export type SaveBarEvent =
 // background gets messages from every content script, which a compromised
 // renderer controls.
 
-const ROLES: ReadonlySet<string> = new Set<FieldRole>(["username", "current-password", "new-password", "otp"]);
+const ROLES: ReadonlySet<string> = new Set<FieldRole>(["email", "username", "current-password", "new-password", "otp"]);
 /** Tokens, probes and document tokens: 32 hex characters, 128 random bits. */
 const TOKEN = /^[0-9a-f]{32}$/;
 const MAX_VALUE_LENGTH = 4096;
@@ -679,6 +688,7 @@ function parseRequest(message: Record<string, unknown>): ContentRequest | null {
         ? {
             kind: "menu_open",
             role: message.role,
+            ...(isToken(message.aliasTarget) ? { aliasTarget: message.aliasTarget } : {}),
             webauthn: message.webauthn === true,
             ...(message.url !== undefined ? { url: message.url } : {}),
           }
@@ -770,7 +780,9 @@ export function parseMenuRequest(message: unknown): MenuRequest | null {
     case "fill":
     case "totp":
     case "passkey":
+    case "create_alias":
       return isHandle(message.handle) ? { kind: message.kind, handle: message.handle } : null;
+    case "reuse_alias":
     case "generate":
     case "create":
     case "unlock":

@@ -236,6 +236,38 @@ data class GenerateResponse(
 )
 
 @Serializable
+data class ListEmailAliasProvidersRequest(
+    val url: String,
+    @SerialName("private_window")
+    val privateWindow: Boolean? = null,
+)
+
+@Serializable
+data class BrowserEmailAliasProvider(
+    val handle: String,
+    val name: String,
+    val service: String,
+)
+
+@Serializable
+data class ListEmailAliasProvidersResponse(
+    val providers: List<BrowserEmailAliasProvider>,
+)
+
+@Serializable
+data class CreateEmailAliasRequest(
+    val url: String,
+    val handle: String,
+    @SerialName("private_window")
+    val privateWindow: Boolean? = null,
+)
+
+@Serializable
+data class CreateEmailAliasResponse(
+    val alias: String,
+)
+
+@Serializable
 data class SaveRequest(
     val url: String,
     val username: String? = null,

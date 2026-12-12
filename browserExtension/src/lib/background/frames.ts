@@ -190,7 +190,7 @@ export function sameDocumentLoose(a: FrameRef, b: FrameRef): boolean {
  */
 export class TabWatch {
   private readonly watches = new Map<number, Set<{ origin: string | null; abort: AbortController }>>();
-  private count = 0;
+  private running = 0;
 
   /**
    * [watching] hears `true` when the first watch starts and `false` when the
@@ -200,7 +200,7 @@ export class TabWatch {
 
   /** Whether an action runs. */
   get busy(): boolean {
-    return this.count > 0;
+    return this.running > 0;
   }
 
   /**
@@ -208,18 +208,32 @@ export class TabWatch {
    * leaves the origin of [url], the URL of its top frame if known.
    */
   async run<T>(tabId: number, url: string | undefined, action: (signal: AbortSignal) => Promise<T>): Promise<T> {
+    const watch = this.watch(tabId, url);
+    this.running++;
+    try {
+      return await action(watch.signal);
+    } finally {
+      this.running--;
+      watch.stop();
+    }
+  }
+
+  /** A passive origin watch, for short-lived state that need not hold up an extension update. */
+  watch(tabId: number, url: string | undefined) {
     const watch = { origin: url === undefined ? null : originOf(url), abort: new AbortController() };
+    const first = this.watches.size === 0;
     let watches = this.watches.get(tabId);
     if (watches === undefined) this.watches.set(tabId, (watches = new Set()));
     watches.add(watch);
-    if (this.count++ === 0) this.watching(true);
-    try {
-      return await action(watch.abort.signal);
-    } finally {
-      watches.delete(watch);
-      if (watches.size === 0 && this.watches.get(tabId) === watches) this.watches.delete(tabId);
-      if (--this.count === 0) this.watching(false);
-    }
+    if (first) this.watching(true);
+    return {
+      signal: watch.abort.signal,
+      stop: () => {
+        if (!watches.delete(watch)) return;
+        if (watches.size === 0) this.watches.delete(tabId);
+        if (this.watches.size === 0) this.watching(false);
+      },
+    };
   }
 
   /** The top frame of a tab has a new URL, from `tabs.onUpdated`. */

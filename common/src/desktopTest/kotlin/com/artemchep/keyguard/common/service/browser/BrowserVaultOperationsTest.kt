@@ -11,6 +11,7 @@ import com.artemchep.keyguard.common.model.CliAgentUsageHistoryResponseType
 import com.artemchep.keyguard.common.model.DCollection
 import com.artemchep.keyguard.common.model.DEquivalentDomains
 import com.artemchep.keyguard.common.model.DFolder
+import com.artemchep.keyguard.common.model.DGeneratorEmailRelay
 import com.artemchep.keyguard.common.model.DGlobalUrlBlock
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.MatchDetection
@@ -31,6 +32,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeout
@@ -42,6 +44,84 @@ import kotlinx.serialization.json.jsonPrimitive
 /** The requests of a paired extension that reach the vault, README section 5. */
 @Suppress("LargeClass", "TooManyFunctions")
 class BrowserVaultOperationsTest {
+    private val provider = DGeneratorEmailRelay(
+        id = "123",
+        name = "Personal",
+        type = "test",
+        data = persistentMapOf("apiKey" to "example-key"),
+        createdDate = Instant.fromEpochSeconds(1),
+    )
+
+    private val listAliasProviders = """{"id":10,"type":"list_email_alias_providers","url":"$PAGE"}"""
+
+    private fun createAlias(handle: String, url: String = PAGE, privateWindow: Boolean = false) =
+        """{"id":11,"type":"create_email_alias","handle":"$handle","url":"$url","private_window":$privateWindow}"""
+
+    private suspend fun BrowserClient.provider(): JsonObject =
+        (callSkippingEvents(listAliasProviders).getValue("providers") as JsonArray).single().jsonObject
+
+    @Test
+    fun `aliases omit the site and record only normal windows`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        fixture.aliasProviders.value = listOf(provider, provider.copy(id = "2", type = "missing"))
+        fixture.urlBlocks.value = listOf(urlBlock(UrlBlockScope.SAVE))
+        val client = paired(fixture)
+        val entry = client.provider()
+        assertEquals(setOf("handle", "name", "service"), entry.keys)
+        assertEquals("Personal", entry.string("name"))
+        assertEquals("Test Provider", entry.string("service"))
+        assertTrue(fixture.generated.isEmpty())
+        val handle = checkNotNull(entry.string("handle"))
+        assertEquals("alias@example.net", client.call(createAlias(handle, privateWindow = true)).string("alias"))
+        assertTrue(fixture.generatorHistory.isEmpty())
+        val (context, config) = fixture.generated.single()
+        assertNull(context.host)
+        assertEquals(provider, assertIs<PasswordGeneratorConfig.EmailRelay>(config).config)
+        assertEquals("alias@example.net", client.call(createAlias(handle)).string("alias"))
+        val history = fixture.generatorHistory.single()
+        assertTrue(history.isEmailRelay && history.isUsername && !history.isPassword)
+        assertEquals("alias@example.net", history.value.message())
+        fixture.awaitRecorded(CliAgentUsageHistoryRequestType.BROWSER_CREATE_EMAIL_ALIAS).single()
+    }
+
+    @Test
+    fun `provider handles respect edits locks origins and blocks`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        fixture.aliasProviders.value = listOf(provider)
+        val client = paired(fixture)
+        val handle = checkNotNull(client.provider().string("handle"))
+        assertEquals("invalid_request", client.call(createAlias(handle, "https://sub.example.com")).string("error"))
+        fixture.urlBlocks.value = listOf(urlBlock(UrlBlockScope.ALL))
+        assertEquals("not_allowed", client.call(listAliasProviders).string("error"))
+        assertEquals("not_allowed", client.call(createAlias(handle)).string("error"))
+        fixture.urlBlocks.value = emptyList()
+        fixture.aliasProviders.value = listOf(provider.copy(data = persistentMapOf("apiKey" to "other")))
+        assertEquals("invalid_request", client.call(createAlias(handle)).string("error"))
+        fixture.aliasProviders.value = listOf(provider)
+        fixture.lock()
+        assertEquals("vault_locked", client.callSkippingEvents(createAlias(handle)).string("error"))
+        fixture.unlock()
+        assertEquals("invalid_request", client.callSkippingEvents(createAlias(handle)).string("error"))
+        assertTrue(fixture.generated.isEmpty())
+    }
+
+    @Test
+    fun `provider failures are opaque and a lock during creation withholds the address`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        fixture.aliasProviders.value = listOf(provider)
+        val client = paired(fixture)
+        val handle = checkNotNull(client.provider().string("handle"))
+        fixture.createAlias = { error("private provider details") }
+        val failure = client.call(createAlias(handle))
+        assertEquals("not_allowed", failure.string("error"))
+        assertEquals(setOf("id", "ok", "error"), failure.keys)
+        fixture.createAlias = {
+            fixture.lock()
+            "withheld@example.net"
+        }
+        assertEquals("vault_locked", client.callSkippingEvents(createAlias(handle)).string("error"))
+    }
+
     @Test
     fun `suggest lists the logins of the page's site with their handles`() = browserTest { scope ->
         val fixture = BrowserFixture(scope)

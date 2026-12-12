@@ -106,6 +106,12 @@ step** fills on its own. The extension skips hidden or transparent fields.
 If the vault is locked, select **Unlock** in the popup, or
 **Unlock Keyguard** in the inline menu.
 
+Set up an email alias provider in the [Generator](/docs/generator/#email-aliases).
+On an HTTPS sign-up form, select **Create email alias** in an empty email field.
+For 5 minutes in the same tab and origin, select **Use this alias again**
+to confirm it. For other forms, select **Create email alias** in the
+toolbar popup.
+
 ## Fill a one-time password
 
 For 2 minutes after a login fill, a one-time password field in the same tab

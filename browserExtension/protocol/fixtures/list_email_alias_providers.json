@@ -1,0 +1,19 @@
+{
+  "request": {
+    "id": 21,
+    "type": "list_email_alias_providers",
+    "url": "https://example.com/signup",
+    "private_window": true
+  },
+  "response": {
+    "id": 21,
+    "ok": true,
+    "providers": [
+      {
+        "handle": "XYb5X81i34qVkdKWjOervmZpb8bV8ZMD",
+        "name": "Personal",
+        "service": "SimpleLogin"
+      }
+    ]
+  }
+}

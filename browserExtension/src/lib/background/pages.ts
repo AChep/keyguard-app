@@ -63,6 +63,7 @@ import {
   type ContentRequest,
   type DocumentCommand,
   type FieldRole,
+  type FillCommand,
   type FillTarget,
   type FrameCheck,
   type GuardedPopup,
@@ -77,6 +78,7 @@ import {
   type SaveBarRequest,
   type SaveCandidate,
 } from "../page/messages";
+import { EmailAliases } from "./aliases";
 import type { CallHandlers, ExtensionStatus, PageCallMethod, PageSearch, PageSuggestions } from "./api";
 import { CallFailure, callErrorOf } from "./calls";
 import {
@@ -233,6 +235,7 @@ type IssuedToken = TokenKind & TokenFields & { issuedAt: number };
 type TokenOf<K extends IssuedToken["kind"]> = Extract<IssuedToken, { kind: K }>;
 
 interface TokenFields {
+  aliasTarget?: string;
   frame: FrameRef;
   role: FieldRole | null;
   /** The field has the `webauthn` autocomplete token. */
@@ -290,6 +293,7 @@ export interface EmbeddedSession {
 
 /** An inline menu, from its bind until it closes. */
 export interface MenuSession extends EmbeddedSession {
+  aliasTarget?: string;
   kind: "menu";
   frame: FrameRef;
   role: FieldRole;
@@ -436,6 +440,7 @@ export class PageController {
   private readonly tokens = new Map<string, IssuedToken>();
   private readonly menus = new Set<MenuSession>();
   private readonly saveBars = new Set<SaveBarSession>();
+  private readonly aliases: EmailAliases;
   private readonly fills = new Map<number, FillMemory>();
   private readonly listed = new Map<number, Listed>();
   private readonly saves = new Map<number, PendingSave>();
@@ -455,6 +460,22 @@ export class PageController {
 
   /** The popup's calls about a tab's page, see ./api.ts. */
   readonly calls: Pick<CallHandlers, PageCallMethod> = {
+    alias_options: async ({ tabId, origin }) => {
+      const { url, incognito } = await this.popupPage(tabId, origin);
+      return this.aliases.options(tabId, url, incognito);
+    },
+    create_alias: async ({ tabId, origin, handle }) => {
+      const { url, incognito } = await this.popupPage(tabId, origin);
+      const alias = await this.aliases.create(tabId, url, handle, incognito);
+      await this.popupPage(tabId, origin);
+      const recent = this.aliases.get(tabId, origin);
+      if (recent?.alias !== alias) throw new CallFailure("origin");
+      const copied = await this.deps.copyText(alias).then(
+        () => true,
+        () => false,
+      );
+      return { ...recent, copied };
+    },
     suggest: ({ tabId }) => this.suggest(tabId),
     search: ({ tabId, query }) => this.search(tabId, query),
     fill: ({ tabId, handle, origin }) => this.fillPopup(tabId, handle, origin),
@@ -496,6 +517,7 @@ export class PageController {
 
   constructor(private readonly deps: PageDeps) {
     this.now = deps.now ?? Date.now;
+    this.aliases = new EmailAliases(deps.app, deps.tabs, this.now);
     this.randomToken = deps.randomToken ?? randomToken;
     this.details = new MenuDetailsController({
       post: (port, event) => this.post(port, event),
@@ -578,8 +600,21 @@ export class PageController {
         const link = this.details.newLink();
         const children = newChildPages();
         const { role, webauthn } = request;
+        const aliasTarget =
+          frame.frameId === 0 && frame.origin.startsWith("https://") && (role === "username" || role === "email")
+            ? request.aliasTarget
+            : undefined;
         return {
-          token: this.issue({ kind: "menu", frame: page, role, webauthn, prefetch, link, children }),
+          token: this.issue({
+            kind: "menu",
+            frame: page,
+            role,
+            webauthn,
+            ...(aliasTarget ? { aliasTarget } : {}),
+            prefetch,
+            link,
+            children,
+          }),
           details: this.issue({ kind: "menu_details", frame: page, role: null, link, parent: children }),
         };
       }
@@ -738,6 +773,7 @@ export class PageController {
 
   /** The app's status changed: menus show the new state, and those still binding ask again for another session or state. */
   statusChanged(): void {
+    this.aliases.reset();
     const { snapshot, sessionId } = this.deps.app;
     for (const issued of this.tokens.values()) {
       if (snapshot.kind !== "unlocked" || issued.prefetch?.sessionId !== sessionId) this.dropPrefetch(issued);
@@ -825,6 +861,7 @@ export class PageController {
       port,
       frame: issued.frame,
       role: issued.role ?? "username",
+      ...(issued.aliasTarget ? { aliasTarget: issued.aliasTarget } : {}),
       webauthn: issued.webauthn === true,
       items: new Map(),
       shown: { kind: "loading" },
@@ -912,7 +949,12 @@ export class PageController {
     }
     const keys = await passkeys;
     if (!latest()) return;
-    const matches = menu.role === "otp" ? response.items.filter((item) => item.has_totp) : response.items;
+    const matches =
+      menu.role === "email"
+        ? []
+        : menu.role === "otp"
+          ? response.items.filter((item) => item.has_totp)
+          : response.items;
     const { items, last } = isSignInRole(menu.role)
       ? this.lastFirst(menu.frame.tabId, menu.frame.url, matches)
       : { items: matches, last: null };
@@ -932,6 +974,15 @@ export class PageController {
       icon,
       create: this.canCreate(response),
     });
+    if (menu.aliasTarget && this.deps.app.supports("email_aliases")) {
+      const frame = menu.frame;
+      const aliases = await this.aliases
+        .options(frame.tabId, new URL(frame.url), frame.privateWindow, menu.abort.signal)
+        .catch(() => null);
+      if (latest() && aliases && (aliases.providers.length || aliases.recent) && menu.shown.kind === "items") {
+        this.showMenu(menu, { ...menu.shown, aliases });
+      }
+    }
   }
 
   /** Starts the requests of a menu refresh for [frame]: the logins, the passkeys and the site's icon, at once. */
@@ -1022,6 +1073,47 @@ export class PageController {
           this.end(menu, { notify: true });
         });
       }
+      case "create_alias":
+      case "reuse_alias": {
+        const target = menu.aliasTarget;
+        const options = menu.shown.kind === "items" ? menu.shown.aliases : undefined;
+        if (
+          !target ||
+          !options ||
+          (request.kind === "create_alias" && !options.providers.some((it) => it.handle === request.handle))
+        ) {
+          return this.post(menu.port, { kind: "error", error: "invalid_request" });
+        }
+        return this.act(menu, async (signal) => {
+          const current = async () =>
+            !signal.aborted &&
+            (await this.deps.tab(frame.tabId)).active === true &&
+            (await this.guardMenu(menu, "menu", target)) &&
+            !signal.aborted &&
+            menu.frame === frame;
+          if (!(await current())) return;
+          const url = new URL(frame.url);
+          const alias =
+            request.kind === "create_alias"
+              ? await this.aliases.create(frame.tabId, url, request.handle, frame.privateWindow)
+              : (await this.aliases.options(frame.tabId, url, frame.privateWindow, signal)).recent?.alias;
+          if (request.kind === "reuse_alias" && alias !== options.recent?.alias) {
+            void this.refreshMenu(menu);
+            return;
+          }
+          if (!alias || !(await current()) || this.aliases.get(frame.tabId, frame.origin)?.alias !== alias) {
+            if (!signal.aborted) void this.refreshMenu(menu);
+            return;
+          }
+          await this.fill(frame, {
+            kind: "fill_email_alias",
+            target: "menu",
+            aliasTarget: target,
+            url: frame.url,
+            alias,
+          });
+        });
+      }
       case "generate":
         if (menu.role !== "new-password") return this.post(menu.port, { kind: "error", error: "invalid_request" });
         return this.act(menu, async (signal) => {
@@ -1105,10 +1197,10 @@ export class PageController {
    * content script reads it: an about:blank or srcdoc frame, whose own URL
    * isn't the page's, keeps [frame]'s.
    */
-  private async guard(frame: FrameRef, popup: GuardedPopup = "menu"): Promise<string> {
+  private async guard(frame: FrameRef, popup: GuardedPopup = "menu", aliasTarget?: string): Promise<string> {
     let answer: unknown;
     try {
-      answer = await this.send(frame, { kind: "guard", popup });
+      answer = await this.send(frame, { kind: "guard", popup, ...(aliasTarget ? { aliasTarget } : {}) });
     } catch {
       // The frame navigated or closed since, as for [fill].
       throw new CallFailure("origin");
@@ -1159,8 +1251,8 @@ export class PageController {
    * the matches for the new one, and Space shows a card again. Nothing fills
    * or copies till they come, nor after a refresh that fails. False then.
    */
-  private async guardMenu(menu: MenuSession, popup: GuardedPopup = "menu"): Promise<boolean> {
-    const url = await this.guard(menu.frame, popup);
+  private async guardMenu(menu: MenuSession, popup: GuardedPopup = "menu", aliasTarget?: string): Promise<boolean> {
+    const url = await this.guard(menu.frame, popup, aliasTarget);
     if (url === menu.frame.url) return true;
     menu.frame = { ...menu.frame, url };
     // The passkeys too: the old URL's `suggest` listed them, past its blocked URIs.
@@ -1207,10 +1299,7 @@ export class PageController {
    * Sends values to the one document they're for. Resolves with whether a
    * `fill` wrote the username alone of a sign-in, see [DocumentResult].
    */
-  private async fill(
-    frame: FrameRef,
-    command: Extract<DocumentCommand, { kind: "fill" | "fill_totp" | "fill_password" }>,
-  ): Promise<boolean> {
+  private async fill(frame: FrameRef, command: FillCommand): Promise<boolean> {
     let answer: unknown;
     try {
       answer = await this.send(frame, command);
@@ -1417,6 +1506,7 @@ export class PageController {
       return;
     }
     const { frame, role } = report;
+    if (role === "email") return this.openPicker(tabId, frame, signal);
     const remembered = role === "otp" ? this.rememberedTotp(frame) : null;
     if (remembered !== null) {
       await this.fillTotp(frame, remembered.handle, "focused", signal);
@@ -1723,6 +1813,7 @@ export class PageController {
         last,
         icon: await iconRequest,
         create: this.canCreate(response),
+        ...(this.deps.app.supports("email_aliases") ? { aliases: true as const } : {}),
       };
     });
   }

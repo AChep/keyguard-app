@@ -203,6 +203,7 @@ private fun CliAgentUsageHistoryRequestType.detailsIcon() = when (this) {
     CliAgentUsageHistoryRequestType.BROWSER_UNLOCK,
     CliAgentUsageHistoryRequestType.BROWSER_FILL,
     CliAgentUsageHistoryRequestType.BROWSER_TOTP,
+    CliAgentUsageHistoryRequestType.BROWSER_CREATE_EMAIL_ALIAS,
     CliAgentUsageHistoryRequestType.BROWSER_SAVE,
     CliAgentUsageHistoryRequestType.BROWSER_NEVER_SAVE,
     CliAgentUsageHistoryRequestType.BROWSER_PASSKEY_GET,

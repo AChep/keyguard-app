@@ -24,6 +24,7 @@
   import { errorText } from "../../src/lib/ui/statusText";
   import ActionStrip from "./ActionStrip.svelte";
   import { PASSWORD_GENERATOR } from "../../src/lib/ui/features";
+  import Aliases from "./Aliases.svelte";
   import Generator from "./Generator.svelte";
   import ItemList, { optionId, type Item, type ListView } from "./ItemList.svelte";
 
@@ -52,7 +53,9 @@
   let busy = $state.raw<{ handle: string; action: PopupAction | UriCopy } | null>(null);
   /** The row picked in a list; another list selects its first row. */
   let picked = $state.raw<{ list: Item[]; handle: string } | null>(null);
-  let generatorOpen = $state(false);
+  let generator = $state<"password" | "alias" | null>(null);
+  const generatorOpen = $derived(generator !== null);
+  const aliasOrigin = $derived(page?.kind === "items" && page.aliases ? page.origin : null);
   /** Whether "New login" runs, and the error of its last run. */
   let creating = $state(false);
   let createError = $state<string | null>(null);
@@ -174,7 +177,7 @@
     if (item === undefined || busy !== null) return;
     if (item.handle !== selected?.handle) error = null;
     picked = { list: items, handle: item.handle };
-    generatorOpen = false;
+    generator = null;
   }
 
   // A press on a row: the keys go on in the field, as in Quick search.
@@ -205,12 +208,12 @@
 
   function back() {
     detailOpen = false;
-    generatorOpen = false;
+    generator = null;
     field?.focus();
   }
 
-  function toggleGenerator() {
-    generatorOpen = !generatorOpen;
+  function toggleGenerator(kind: "alias" | "password") {
+    generator = generator === kind ? null : kind;
     if (!generatorOpen) detailOpen = false;
   }
 
@@ -374,13 +377,24 @@
         <Icon name="add" />
       </button>
     {/if}
+    {#if aliasOrigin !== null}
+      <button
+        class="icon-btn"
+        aria-pressed={generator === "alias"}
+        aria-label={t("browser_extension_alias_create")}
+        title={t("browser_extension_alias_create")}
+        onclick={() => toggleGenerator("alias")}
+      >
+        <Icon name="email" />
+      </button>
+    {/if}
     {#if PASSWORD_GENERATOR}
       <button
         class="icon-btn"
-        aria-pressed={generatorOpen}
+        aria-pressed={generator === "password"}
         aria-label={t("generator_header_password_title")}
         title={t("generator_header_password_title")}
-        onclick={toggleGenerator}
+        onclick={() => toggleGenerator("password")}
       >
         <Icon name="password" />
       </button>
@@ -403,7 +417,11 @@
     <section
       class="detail-pane"
       {@attach narrow.current && drilled ? drillIn : undefined}
-      aria-label={generatorOpen ? t("generator_header_password_title") : selected?.name}
+      aria-label={generator === "alias"
+        ? t("browser_extension_alias_create")
+        : generatorOpen
+          ? t("generator_header_password_title")
+          : selected?.name}
     >
       <div class="back-bar">
         <button
@@ -416,7 +434,11 @@
         </button>
       </div>
       <!-- The flag first: while it's off, the build drops the generator's code (its styles stay, with the import). -->
-      {#if PASSWORD_GENERATOR && generatorOpen}
+      {#if generator === "alias" && aliasOrigin !== null && typeof tabId === "number"}
+        <div {@attach detailEnter}>
+          <Aliases {client} {tabId} origin={aliasOrigin} oncopied={copied} />
+        </div>
+      {:else if PASSWORD_GENERATOR && generator === "password"}
         <div {@attach detailEnter}>
           <Generator {client} {tabId} oncopied={copied} />
         </div>

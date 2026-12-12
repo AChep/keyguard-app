@@ -38,10 +38,10 @@ export function checkVersion(
 }
 
 export type VaultState = "locked" | "unlocked";
-export type Capability = "passkeys" | "save";
+export type Capability = "passkeys" | "save" | "email_aliases";
 
 /** The optional features this extension implements, offered in every `hello`. */
-export const CAPABILITIES: readonly Capability[] = ["passkeys", "save"];
+export const CAPABILITIES: readonly Capability[] = ["passkeys", "save", "email_aliases"];
 
 /** The error codes of §9. Unknown codes are failures without a retry. */
 export type ProtocolErrorCode =
@@ -271,6 +271,12 @@ export interface TotpResponse {
   code: string;
 }
 
+export interface EmailAliasProvider {
+  handle: string;
+  name: string;
+  service: string;
+}
+
 export interface GenerateRequest extends PagePrivacy {
   url?: string;
 }
@@ -325,6 +331,8 @@ export interface Requests {
   search: [SearchRequest, SearchResponse];
   fill: [FillRequest, FillResponse];
   totp: [HandleRequest, TotpResponse];
+  list_email_alias_providers: [PagePrivacy & { url: string }, { providers: EmailAliasProvider[] }];
+  create_email_alias: [PagePrivacy & { url: string; handle: string }, { alias: string }];
   generate: [GenerateRequest, GenerateResponse];
   save: [SaveRequest, Record<string, never>];
   never_save: [NeverSaveRequest, Record<string, never>];
@@ -405,6 +413,10 @@ const RESPONSE_SHAPES: { [T in RequestType]: Check } = {
   search: shape({ blocked: isBoolean, truncated: isBoolean, items: arrayOf(isSearchItem) }),
   fill: shape({ username: optional(isString), password: optional(isString), totp: optional(isString) }),
   totp: shape({ code: isString }),
+  list_email_alias_providers: shape({
+    providers: arrayOf(shape({ handle: isString, name: isString, service: isString })),
+  }),
+  create_email_alias: shape({ alias: isString }),
   generate: shape({ password: isString }),
   save: shape({}),
   never_save: shape({}),

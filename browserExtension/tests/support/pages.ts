@@ -205,6 +205,7 @@ export function setup(options: { documentIds?: boolean; status?: ExtensionStatus
         case "guard":
         case "fill":
         case "fill_totp":
+        case "fill_email_alias":
         case "fill_password":
           return { ok: true };
         default:
@@ -356,8 +357,8 @@ export function setup(options: { documentIds?: boolean; status?: ExtensionStatus
    * Opens a menu for a field, as the content script of [sender] would, and
    * binds its page. [details]: the token of the card beside it, unbound.
    */
-  async function openMenu(role: string, sender = contentSender(), webauthn = false) {
-    const result = (await fromContent(pages, { kind: "menu_open", role, webauthn }, sender)) as {
+  async function openMenu(role: string, sender = contentSender(), webauthn = false, aliasTarget?: string) {
+    const result = (await fromContent(pages, { kind: "menu_open", role, webauthn, aliasTarget }, sender)) as {
       token: string;
       details: string;
     };

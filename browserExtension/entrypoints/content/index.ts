@@ -17,6 +17,7 @@ import {
   detectFormOf,
   detectForms,
   inputOf,
+  isSignupEmail,
   roleIn,
   type DetectedForm,
   type DetectOptions,
@@ -24,6 +25,7 @@ import {
 } from "../../src/lib/content/detect";
 import {
   fillLogin,
+  setFieldValue,
   fillNewPassword,
   fillOtp,
   hasWritableLogin,
@@ -70,6 +72,7 @@ import {
   type ContentMessage,
   type ContentRequest,
   type DocumentResult,
+  type FillCommand,
   type FillTarget,
   type GuardedPopup,
   type MenuOpenResult,
@@ -103,9 +106,6 @@ function frameOrigin(): string | null {
 }
 
 const DEBOUNCE_MS = 300;
-
-/** A command that fills, answered once the fields are filled. */
-type FillCommand = Extract<ContentCommand, { kind: "fill" | "fill_totp" | "fill_password" }>;
 
 function startContentScript(ctx: ContentScriptContext) {
   // A sandboxed or opaque frame gets nothing (CVE-2025-65203).
@@ -375,12 +375,27 @@ function startContentScript(ctx: ContentScriptContext) {
     return requestMenu(field, found, keyboard);
   }
 
+  let aliasTarget: string | undefined;
+
+  function acceptsAlias(field: HTMLInputElement | null, token: string, form?: DetectedForm): field is HTMLInputElement {
+    return (
+      token === aliasTarget &&
+      field !== null &&
+      field === ui.menuField &&
+      field.isConnected &&
+      isSignupEmail(form ?? detectFormOf(field, detect), field)
+    );
+  }
+
   async function requestMenu(
     field: HTMLInputElement,
     { form, role }: { form: DetectedForm; role: FieldRole },
     keyboard: boolean,
   ): Promise<boolean> {
+    const token =
+      isSignupEmail(form, field) && window === window.top && location.protocol === "https:" ? randomToken() : undefined;
     const result = await send<MenuOpenResult>({
+      ...(token ? { aliasTarget: token } : {}),
       kind: "menu_open",
       role,
       webauthn: form.webauthn.includes(field),
@@ -391,6 +406,7 @@ function startContentScript(ctx: ContentScriptContext) {
     // Focus left the field, or the page covered it, while the background
     // answered: no menu that would take focus back or show over the cover.
     if (keyboard && (focusedInput() !== field || fieldShown(field, layout) !== null)) return false;
+    aliasTarget = token;
     ui.openMenu(
       field,
       result.token,
@@ -526,6 +542,14 @@ function startContentScript(ctx: ContentScriptContext) {
           );
           for (const input of result.written) filled.set(input, input.value);
           break;
+        case "fill_email_alias": {
+          if (!acceptsAlias(field, command.aliasTarget, form)) return { result: { ok: false, reason: "field_gone" } };
+          const refusal = await setFieldValue(field, command.alias, (input) =>
+            location.href === command.url && acceptsAlias(input, command.aliasTarget) ? check(input) : "field_gone",
+          );
+          result = { written: refusal === null ? [field] : [], refusal };
+          break;
+        }
         case "fill_totp":
           result = await fillOtp(form, command.code, check);
           break;
@@ -733,6 +757,7 @@ function startContentScript(ctx: ContentScriptContext) {
       case "fill":
       case "fill_totp":
       case "fill_password":
+      case "fill_email_alias":
         // Answers once the fields are filled; `true` keeps the channel open till then.
         filling = true;
         fill(command)
@@ -751,7 +776,11 @@ function startContentScript(ctx: ContentScriptContext) {
         return true;
       case "guard":
         // An unknown popup is refused: see [ContentUi.guardTarget].
-        sendResponse(guard(command.popup));
+        sendResponse(
+          command.aliasTarget !== undefined && !acceptsAlias(ui.menuField, command.aliasTarget)
+            ? ({ ok: false, reason: "field_gone" } satisfies DocumentResult)
+            : guard(command.popup),
+        );
         return false;
       case "focus_popup":
         sendResponse(

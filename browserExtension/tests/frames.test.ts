@@ -202,6 +202,23 @@ describe("sameSite", () => {
 });
 
 describe("TabWatch", () => {
+  it("keeps watching a recent alias after an action finishes without keeping the tab busy", async () => {
+    const heard: boolean[] = [];
+    const tabs = new TabWatch((watching) => heard.push(watching));
+    const url = "https://a.example/";
+    const passive = tabs.watch(1, url);
+    await tabs.run(1, url, async () => {
+      expect(tabs.busy).toBe(true);
+    });
+    expect(tabs.busy).toBe(false);
+    expect(heard).toEqual([true]);
+    tabs.navigated(1, "https://b.example/");
+    expect(passive.signal.aborted).toBe(true);
+    passive.stop();
+    passive.stop();
+    expect(heard).toEqual([true, false]);
+  });
+
   it("tells when the first watch starts and the last one ends: navigations matter only in between", async () => {
     const heard: boolean[] = [];
     const tabs = new TabWatch((watching) => heard.push(watching));

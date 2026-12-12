@@ -91,14 +91,15 @@ class BrowserSessionTest {
         assertEquals(2, hello.int("protocol"))
         assertEquals(false, hello.bool("paired"))
         assertEquals("unlocked", hello.string("vault"))
-        // Of the optional features, this version of the app serves passkeys and saving.
-        assertEquals("[\"passkeys\",\"save\"]", hello["capabilities"].toString())
+        assertEquals("[\"passkeys\",\"save\",\"email_aliases\"]", hello["capabilities"].toString())
 
         for ((type, error) in listOf(
             "unlock" to "unpaired",
             """suggest","url":"https://example.com""" to "unpaired",
             """fill","handle":"h","url":"https://example.com""" to "unpaired",
             "generate" to "unpaired",
+            "list_email_alias_providers" to "unpaired",
+            "create_email_alias" to "unpaired",
             """save","url":"https://example.com""" to "unpaired",
             "passkey_get" to "unpaired",
             "delete_everything" to "not_supported",
@@ -148,7 +149,9 @@ class BrowserSessionTest {
         // Another one is refused, and changes nothing.
         val again = client.call("""{"id":3,"type":"hello","protocol":2,"capabilities":["passkeys","save"]}""")
         assertEquals("invalid_request", again.string("error"))
-        assertEquals("not_supported", client.call("""{"id":4,"type":"passkey_get"}""").string("error"))
+        for (type in listOf("passkey_get", "list_email_alias_providers", "create_email_alias")) {
+            assertEquals("not_supported", client.call("""{"id":4,"type":"$type"}""").string("error"))
+        }
         assertEquals("unpaired", client.call("""{"id":5,"type":"save","url":"https://example.com"}""").string("error"))
     }
 

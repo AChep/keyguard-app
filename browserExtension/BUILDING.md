@@ -8,6 +8,7 @@ The build also reads, from outside it:
   dependency links to its output, `../util/crypto/build/wasm/npm-noise`.
 - `../gradle/libs.versions.toml`: the extension's version, `appVersionName`.
 - The app's strings in `../common`, from which `pnpm generate` makes `_locales`.
+- The email alias provider logos in `../common/src/commonMain/composeResources/drawable-xhdpi`.
 
 So build from a full checkout or a tag's source archive.
 

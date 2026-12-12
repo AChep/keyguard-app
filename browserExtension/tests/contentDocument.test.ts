@@ -5,7 +5,7 @@
 // the top frame's answer to a `top_probe`, what it re-checks as the page
 // changes, the password step after a username step, the sign-in after a
 // fill, and a script that an update of the extension orphaned or replaced.
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { ContentScriptContext } from "wxt/utils/content-script-context";
 import contentScript from "../entrypoints/content/index";
@@ -13,7 +13,7 @@ import { TabWatch, type MessageSenderLike } from "../src/lib/background/frames";
 import { PageController, type AppAccess } from "../src/lib/background/pages";
 import { orphanSafe } from "../src/lib/content/orphan";
 import { OptionsStore } from "../src/lib/options/store";
-import { documentCommandOf, type ContentCommand } from "../src/lib/page/messages";
+import { documentCommandOf, type ContentCommand, type ContentMessage } from "../src/lib/page/messages";
 import { ProtocolError } from "../src/lib/protocol/session";
 import { byId, render } from "./support/dom";
 
@@ -61,7 +61,7 @@ function deliver(command: ContentCommand): Promise<unknown> {
 /** The tokens of the content scripts' messages to the background, in order. */
 let tokens: string[];
 /** The content scripts' messages to the background, in order. */
-let messages: { kind: string }[];
+let messages: ContentMessage[];
 let pages: PageController;
 let sent: { message: ContentCommand; target: { frameId: number; documentId?: string } }[];
 /** The app's prompt for a `fill`, which releases the values once the user approves. */
@@ -111,9 +111,10 @@ beforeEach(() => {
   fakeBrowser.runtime.onMessage.addListener(
     (message: unknown, sender: { id?: string }, sendResponse: (response: unknown) => void) => {
       if (sender.id !== undefined) return false;
-      tokens.push((message as { doc: string }).doc);
-      messages.push(message as { kind: string });
-      if (holdSteps && (message as { kind: string }).kind === "password_step") return true;
+      const request = message as ContentMessage;
+      tokens.push(request.doc);
+      messages.push(request);
+      if (holdSteps && request.kind === "password_step") return true;
       void pages.onContentMessage(message, SENDER).then(sendResponse);
       return true;
     },
@@ -213,6 +214,7 @@ describe("the document token", () => {
       { kind: "fill", target: "page", username: "ann", password: "pw" },
       { kind: "fill_totp", target: "focused", code: "123456" },
       { kind: "fill_password", target: "menu", password: "pw" },
+      { kind: "fill_email_alias", target: "menu", aliasTarget: STALE, url: PAGE, alias: "alias@example.net" },
       { kind: "guard", popup: "menu" },
       { kind: "guard", popup: "menu_details" },
       { kind: "guard", popup: "save_bar" },
@@ -563,6 +565,38 @@ describe("the shortcut's menu", () => {
   /** The shortcut's command, for the document of [doc]. */
   const openFocused = (doc: string) => deliver({ kind: "menu_open_focused", doc, origin: ORIGIN });
 
+  it("binds a signup alias to the original empty email and keeps a separate username", async () => {
+    fakeLayout();
+    startDocument(
+      '<form><input id="username" type="email"><input id="account" autocomplete="username" value="alice"><input id="password" type="password" autocomplete="new-password"></form>',
+    );
+    const doc = await ownToken();
+    const email = byId("username");
+    email.focus();
+    await scanned();
+    expect(await openFocused(doc)).toEqual({ ok: true });
+    const aliasTarget = menuRequests()[0]?.aliasTarget;
+    assert.isDefined(aliasTarget);
+    const fill = {
+      kind: "fill_email_alias",
+      alias: "mint@example.net",
+      aliasTarget,
+      target: "menu",
+      doc,
+      origin: ORIGIN,
+      url: PAGE,
+    } as const;
+    expect(await deliver({ ...fill, aliasTarget: STALE })).toMatchObject({ ok: false });
+    email.value = "typed@example.com";
+    expect(await deliver(fill)).toMatchObject({ ok: false });
+    expect(email.value).toBe("typed@example.com");
+    email.value = "";
+    expect(await deliver(fill)).toEqual({ ok: true });
+    expect(email.value).toBe(fill.alias);
+    expect(byId("account").value).toBe("alice");
+    expect(byId("password").value).toBe("");
+  });
+
   it("opens the menu of the focused login field, and keeps the one open there", async () => {
     fakeLayout();
     startDocument();
@@ -875,8 +909,7 @@ describe("the password step", () => {
   }
 
   /** The content scripts' `password_step` reports, in order. */
-  const reports = () =>
-    messages.filter((it) => it.kind === "password_step") as unknown as { step: string; account?: string }[];
+  const reports = () => messages.filter((it) => it.kind === "password_step");
 
   /** A fill of target `step` with the token of [report], for the document that sent it last. */
   const stepFill = (report: { step: string }, password = "pw") =>

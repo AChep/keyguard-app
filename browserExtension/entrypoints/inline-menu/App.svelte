@@ -12,6 +12,7 @@
   } from "../../src/lib/page/messages";
   import type { ClickGate } from "../../src/lib/ui/clickGate";
   import Avatar from "../../src/lib/ui/components/Avatar.svelte";
+  import AliasProviderIcon from "../../src/lib/ui/components/AliasProviderIcon.svelte";
   import Icon from "../../src/lib/ui/components/Icon.svelte";
   import Logo from "../../src/lib/ui/components/Logo.svelte";
   import { contentHeight, reportHeight, type EmbeddedPort } from "../../src/lib/ui/embedded";
@@ -29,6 +30,7 @@
 
   let view = $state.raw<MenuView>({ kind: "loading" });
   let busy = $state(false);
+  let pickingAlias = $state(false);
   let error = $state<string | null>(null);
   let root = $state<HTMLElement | undefined>();
   const menuFocus = new MenuFocus();
@@ -42,7 +44,10 @@
     port.onEvent((event) => {
       switch (event.kind) {
         case "view":
+          // A delayed list of providers can move rows under the pointer.
+          if (event.view.kind === "items" && event.view.aliases) gate.restart();
           view = event.view;
+          pickingAlias = false;
           error = null;
           return;
         case "busy":
@@ -73,6 +78,21 @@
       }
     }),
   );
+
+  $effect(() => {
+    const aliases = view.kind === "items" ? view.aliases : undefined;
+    if (!aliases?.recent) return;
+    const timer = setTimeout(
+      () => {
+        if (view.kind !== "items" || view.aliases !== aliases) return;
+        gate.restart();
+        pickingAlias = false;
+        view = { ...view, aliases: aliases.providers.length ? { ...aliases, recent: null } : undefined };
+      },
+      Math.max(0, aliases.recent.expires - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  });
 
   /** The height last sent; 0 before the first. */
   let sentHeight = 0;
@@ -290,7 +310,8 @@
     </div>
   {:else if view.kind === "items"}
     {@const generate = PASSWORD_GENERATOR && view.role === "new-password"}
-    {@const actions = view.passkeys.length > 0 || view.totp !== null || generate}
+    {@const aliases = view.aliases}
+    {@const actions = view.passkeys.length > 0 || view.totp !== null || generate || !!aliases}
     {@const split = view.items.findIndex((item) => !item.matched)}
     {@const matched = split < 0 ? view.items : view.items.slice(0, split)}
     {@const suggested = split < 0 ? [] : view.items.slice(split)}
@@ -334,6 +355,57 @@
         </span>
       </button>
     {/if}
+    {#if aliases}
+      {@const direct = aliases.providers.length === 1 && !aliases.recent}
+      {#if aliases.recent}
+        <button class="row" role="menuitem" disabled={busy} onclick={(event) => act(event, { kind: "reuse_alias" })}>
+          <span class="tile primary"><Icon name="history" size={20} /></span>
+          <span class="row-content"
+            ><span class="row-title">{t("browser_extension_alias_reuse")}</span>
+            <span class="row-text" dir="ltr">{aliases.recent.alias}</span></span
+          >
+        </button>
+      {/if}
+      {#if aliases.providers.length > 0 && !direct}
+        <button
+          class="row"
+          role="menuitem"
+          disabled={busy}
+          aria-expanded={pickingAlias}
+          onclick={(event) => {
+            if (gate.allows(event)) {
+              pickingAlias = !pickingAlias;
+              gate.restart();
+            }
+          }}
+        >
+          <span class="tile primary"><Icon name={aliases.recent ? "add_circle_outline" : "email"} size={20} /></span>
+          <span class="row-content"
+            ><span class="row-title"
+              >{t(aliases.recent ? "browser_extension_alias_another" : "browser_extension_alias_create")}</span
+            ></span
+          >
+          <Icon name="expand_more" size={18} />
+        </button>
+      {/if}
+      {#if direct || pickingAlias}
+        {#each aliases.providers as provider (provider.handle)}
+          <button
+            class="row"
+            role="menuitem"
+            disabled={busy}
+            onclick={(event) => act(event, { kind: "create_alias", handle: provider.handle })}
+          >
+            <AliasProviderIcon provider={provider.service} />
+            <span class="row-content"
+              ><span class="row-title">{t("browser_extension_alias_with_provider", provider.name)}</span>
+              {#if provider.name !== provider.service}<span class="row-text">{provider.service}</span>{/if}</span
+            >
+          </button>
+        {/each}
+        {#if aliases.privateWindow}<p class="note body-small">{t("browser_extension_alias_private")}</p>{/if}
+      {/if}
+    {/if}
     {#if actions && matched.length > 0}
       <div class="divider" role="separator"></div>
     {/if}
@@ -352,7 +424,7 @@
         {/each}
       </div>
     {/if}
-    {#if view.items.length === 0 && view.passkeys.length === 0 && !view.totp && !generate}
+    {#if view.items.length === 0 && !actions}
       <p class="empty body-medium">{t("autofill_no_matching_logins")}</p>
     {/if}
     {#if view.truncated}

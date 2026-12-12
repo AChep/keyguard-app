@@ -32,8 +32,12 @@ requests a new alias each time you generate one.
 | [SimpleLogin](https://simplelogin.io) | **API key**, **Server URL** | As the site the alias is used on |
 | [Stalwart](https://stalw.art/docs/email/addresses/masked-email/) | **Server URL**, **API key**, **Domain (optional)** | As the site the masked email is for |
 
-Keyguard knows the website only when you generate an alias from autofill on
-Android.
+Keyguard sends the website only when you generate an alias from autofill on
+Android. The [browser extension](/docs/browser-extension/#fill-a-login)
+uses the email alias providers configured in the desktop app. It does
+not send them the website. Your provider keeps the alias even in private
+windows or if you skip saving the login. If creation times out, check
+your provider before creating another alias.
 
 ## Fields
 

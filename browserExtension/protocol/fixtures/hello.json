@@ -5,7 +5,8 @@
     "protocol": 2,
     "capabilities": [
       "passkeys",
-      "save"
+      "save",
+      "email_aliases"
     ]
   },
   "response": {
@@ -14,7 +15,8 @@
     "protocol": 2,
     "capabilities": [
       "passkeys",
-      "save"
+      "save",
+      "email_aliases"
     ],
     "paired": true,
     "vault": "locked"

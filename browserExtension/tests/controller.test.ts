@@ -354,7 +354,7 @@ describe("BackgroundController", () => {
       id: 1,
       type: "hello",
       protocol: PROTOCOL_VERSIONS.max,
-      capabilities: ["passkeys", "save"],
+      capabilities: ["passkeys", "save", "email_aliases"],
     });
 
     app.vault = "unlocked";
@@ -1542,7 +1542,7 @@ describe("BackgroundController", () => {
       const older = setup({ capabilities });
       const app = older.host().ready();
       await older.waitFor("not_paired");
-      expect(app.requests[0]).toMatchObject({ type: "hello", capabilities: ["passkeys", "save"] });
+      expect(app.requests[0]).toMatchObject({ type: "hello", capabilities: ["passkeys", "save", "email_aliases"] });
       expect(older.controller.supports("passkeys"), capabilities.join()).toBe(false);
       expect(older.controller.supports("save"), capabilities.join()).toBe(capabilities.includes("save"));
     }

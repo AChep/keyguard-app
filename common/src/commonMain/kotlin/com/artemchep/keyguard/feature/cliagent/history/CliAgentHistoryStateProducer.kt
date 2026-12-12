@@ -384,6 +384,9 @@ private suspend fun TranslatorScope.title(request: CliAgentUsageHistoryRequestTy
     CliAgentUsageHistoryRequestType.BROWSER_TOTP ->
         translate(Res.string.cli_agent_history_request_browser_totp)
 
+    CliAgentUsageHistoryRequestType.BROWSER_CREATE_EMAIL_ALIAS ->
+        translate(Res.string.browser_extension_alias_create)
+
     CliAgentUsageHistoryRequestType.BROWSER_SAVE ->
         translate(Res.string.cli_agent_history_request_browser_save)
 

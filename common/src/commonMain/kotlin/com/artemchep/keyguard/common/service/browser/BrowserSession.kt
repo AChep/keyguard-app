@@ -542,6 +542,8 @@ internal class BrowserSession(
         BrowserRequestType.FILL -> operations.fill(request.decode()).answer()
         BrowserRequestType.TOTP -> operations.totp(request.decode()).answer()
         BrowserRequestType.GENERATE -> operations.generate(request.decode()).answer()
+        BrowserRequestType.LIST_EMAIL_ALIAS_PROVIDERS -> operations.listEmailAliasProviders(request.decode()).answer()
+        BrowserRequestType.CREATE_EMAIL_ALIAS -> operations.createEmailAlias(request.decode()).answer()
         BrowserRequestType.SAVE -> operations.save(request.decode()).answer()
         BrowserRequestType.NEVER_SAVE -> operations.neverSave(request.decode()).answer()
         BrowserRequestType.PASSKEY_GET -> ceremony.get(request.decode()).answer()
@@ -830,7 +832,7 @@ internal class BrowserSession(
         const val TAG = "BrowserSession"
 
         /** The optional features this version of the app serves. */
-        val SUPPORTED_CAPABILITIES = setOf(BrowserCapability.PASSKEYS, BrowserCapability.SAVE)
+        val SUPPORTED_CAPABILITIES = BrowserCapability.entries.toSet()
 
         /** The requests that give a session a run token. */
         val AUTHORIZATION_REQUESTS = setOf(

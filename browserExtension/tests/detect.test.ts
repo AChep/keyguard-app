@@ -9,6 +9,7 @@ import {
   detectForms,
   formRootOf,
   roleIn,
+  isSignupEmail,
   type DetectedForm,
   type DetectOptions,
 } from "../src/lib/content/detect";
@@ -25,6 +26,20 @@ function formOf(id: string, root: Document | ShadowRoot = document, options: Det
 }
 
 describe("detect", () => {
+  it("offers aliases only for empty writable signup emails", () => {
+    render(
+      '<form><input id="email" autocomplete="email"><input id="pw" type="password" autocomplete="new-password"></form>',
+    );
+    const email = byId("email");
+    expect(isSignupEmail(formOf("email"), email)).toBe(true);
+    email.readOnly = true;
+    expect(isSignupEmail(formOf("email"), email)).toBe(false);
+    email.readOnly = false;
+    byId("pw").autocomplete = "current-password";
+    expect(isSignupEmail(formOf("email"), email)).toBe(false);
+    byId("pw").remove();
+    expect(isSignupEmail(formOf("email"), email)).toBe(false);
+  });
   it("finds a classic login", () => {
     render(`
       <form action="/session">

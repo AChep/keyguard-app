@@ -32,12 +32,18 @@ import com.artemchep.keyguard.common.usecase.blocksSave
 import com.artemchep.keyguard.common.usecase.filterHiddenProfiles
 import com.artemchep.keyguard.common.util.ensureUrlScheme
 import com.artemchep.keyguard.common.util.parseHttpUrlHostOrNull
+import com.artemchep.keyguard.feature.browserextension.protocol.BrowserEmailAliasProvider
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserError
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserReply
+import com.artemchep.keyguard.feature.browserextension.protocol.BrowserRequestException
+import com.artemchep.keyguard.feature.browserextension.protocol.CreateEmailAliasRequest
+import com.artemchep.keyguard.feature.browserextension.protocol.CreateEmailAliasResponse
 import com.artemchep.keyguard.feature.browserextension.protocol.FillResponse
 import com.artemchep.keyguard.feature.browserextension.protocol.GenerateRequest
 import com.artemchep.keyguard.feature.browserextension.protocol.GenerateResponse
 import com.artemchep.keyguard.feature.browserextension.protocol.HandleRequest
+import com.artemchep.keyguard.feature.browserextension.protocol.ListEmailAliasProvidersRequest
+import com.artemchep.keyguard.feature.browserextension.protocol.ListEmailAliasProvidersResponse
 import com.artemchep.keyguard.feature.browserextension.protocol.NeverSaveRequest
 import com.artemchep.keyguard.feature.browserextension.protocol.SaveRequest
 import com.artemchep.keyguard.feature.browserextension.protocol.SearchItem
@@ -52,12 +58,12 @@ import com.artemchep.keyguard.feature.browserextension.protocol.browserOk
 import com.artemchep.keyguard.feature.generator.PasswordGeneratorConfigReader
 import com.artemchep.keyguard.util.webauthn.WebAuthnAllowedCredentialDescriptors
 import com.artemchep.keyguard.util.webauthn.canAnswer
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
-import kotlin.time.Clock
-import kotlin.time.Instant
 
 /**
  * The requests of one session that reach the vault, README section 5:
@@ -332,6 +338,43 @@ internal class BrowserVaultOperations(
             .getOrNull()
             ?.code
     }
+
+    private suspend fun BrowserVault.requireAliasAccess(page: BrowserPage) {
+        if (dependencies.isBlocked(page)) throw BrowserRequestException(BrowserError.NOT_ALLOWED)
+        if (!vaultAccess.isCurrent(key)) throw BrowserRequestException(BrowserError.VAULT_LOCKED)
+    }
+
+    suspend fun listEmailAliasProviders(request: ListEmailAliasProvidersRequest): BrowserReply {
+        val page = BrowserPage.parse(request.url) ?: throw BrowserRequestException(BrowserError.INVALID_REQUEST)
+        val vault = vaultAccess.currentVault() ?: throw BrowserRequestException(BrowserError.VAULT_LOCKED)
+        vault.requireAliasAccess(page)
+        val providers = vault.dependencies.emailAliases
+            .providers(vault.key.session.id, page.origin, cryptoGenerator)
+            .map { (key, config) ->
+                BrowserEmailAliasProvider(handles.issue(key), key.name, config.emailRelay.name)
+            }
+        vault.requireAliasAccess(page)
+        return browserOk(ListEmailAliasProvidersResponse(providers))
+    }
+
+    suspend fun createEmailAlias(request: CreateEmailAliasRequest): BrowserReply =
+        recorded(CliAgentUsageHistoryRequestType.BROWSER_CREATE_EMAIL_ALIAS, request.privateWindow) { usage ->
+            val page = BrowserPage.parse(request.url)
+                ?: throw BrowserRequestException(BrowserError.INVALID_REQUEST)
+            usage.origin = page.origin
+            val vault = vaultAccess.currentVault()
+                ?: throw BrowserRequestException(BrowserError.VAULT_LOCKED)
+            val key = handles.resolve(request.handle) as? BrowserAliasProviderHandle
+                ?: throw BrowserRequestException(BrowserError.INVALID_REQUEST)
+            val aliases = vault.dependencies.emailAliases
+            val config = aliases.providers(vault.key.session.id, page.origin, cryptoGenerator, onlyId = key.id)[key]
+                ?: throw BrowserRequestException(BrowserError.INVALID_REQUEST)
+            vault.requireAliasAccess(page)
+            val alias = aliases.create(config, request.privateWindow == true)
+                ?: throw BrowserRequestException(BrowserError.NOT_ALLOWED)
+            vault.requireAliasAccess(page)
+            browserOk(CreateEmailAliasResponse(alias))
+        }
 
     /** A new password with the user's generator settings. Works while the vault is locked. */
     suspend fun generate(request: GenerateRequest): BrowserReply {

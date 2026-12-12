@@ -96,8 +96,10 @@ of 7,776 words.
 ## Find a generated value
 
 Keyguard keeps every value the generator shows for more than half a second,
-even if you never use it. That includes values from an item's field. The
-history stays in the encrypted vault on this device and doesn't sync.
+even if you never use it. That includes values from an item's field.
+The browser extension records email aliases as soon as you create them,
+except in private windows. History stays in the encrypted vault on this
+device and doesn't sync.
 
 1. On the **Generator** screen, select the history (clock) icon.
 2. Select a value, then an action such as **Copy password**.

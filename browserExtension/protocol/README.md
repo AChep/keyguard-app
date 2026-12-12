@@ -440,7 +440,8 @@ What the user saves is stored as usual: the login of `save`, the rule of
 `fill` or `totp` adds.
 
 Requests that carry it: `suggest`, `search`, `fill`, `totp`, `generate`,
-`save`, `never_save`, `passkey_get` and `passkey_create`.
+`list_email_alias_providers`, `create_email_alias`, `save`, `never_save`, `passkey_get`
+and `passkey_create`.
 
 ### Blocked URIs
 
@@ -494,10 +495,11 @@ older app; such a session needs no run token.
 
 Capabilities:
 
-| Capability | Requests                        |
-| ---------- | ------------------------------- |
-| `passkeys` | `passkey_get`, `passkey_create` |
-| `save`     | `save`, `never_save`            |
+| Capability      | Requests                                           |
+| --------------- | -------------------------------------------------- |
+| `passkeys`      | `passkey_get`, `passkey_create`                    |
+| `save`          | `save`, `never_save`                               |
+| `email_aliases` | `list_email_alias_providers`, `create_email_alias` |
 
 A request of a capability missing from the response gets `not_supported`.
 
@@ -757,6 +759,36 @@ Gate: authorized.
 
 Response: `password`, string, made with the settings of the app's password
 generator. The vault may be locked.
+
+### `list_email_alias_providers`, `create_email_alias`
+
+Gate: unlocked. Capability: `email_aliases`.
+
+| Request field    | Type     | Meaning                                                    |
+| ---------------- | -------- | ---------------------------------------------------------- |
+| `url`            | string   | The page the alias is for.                                 |
+| `private_window` | boolean? | `true` for a page of a [private window](#private-windows). |
+| `handle`         | string   | Only for `create_email_alias`. The provider to use.        |
+
+Both requests refuse a blocked page with `not_allowed`. Saving-only rules
+do not apply. The app sends no site information to the provider.
+
+- `list_email_alias_providers` reads the vault without contacting any provider.
+  It answers with `providers`, an array of objects with strings `handle`,
+  `name` (the user's label) and `service` (the service name). The handle
+  belongs to this session, unlocked vault, page origin and configuration.
+  A different origin, a changed or deleted provider or a new unlock
+  invalidates it. No configuration fields cross the connection.
+- `create_email_alias` creates one address on explicit selection and answers
+  with `alias`, a string. The app adds the address to generator history
+  except in a private window. A provider failure returns `not_allowed`
+  without the provider's message. Never automatically retry creation.
+  Cancellation or a lost reply cannot undo an address the provider created.
+
+Closing the inline menu stops the fill. The extension still awaits a creation
+already sent while the tab remains on the origin, so it can offer that
+address again. It keeps the address in memory for up to five minutes in
+that tab and origin, until lock or disconnect.
 
 ### `save`
 

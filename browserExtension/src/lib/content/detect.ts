@@ -521,12 +521,26 @@ export function detectFormOf(input: HTMLInputElement, options: DetectOptions = {
   return classifyForm(root, inputs, options);
 }
 
+/** A signup can have an email and a separate account name, or ask for the email twice. */
+export function isSignupEmail(form: DetectedForm | null, input: HTMLInputElement): boolean {
+  return (
+    form?.kind === "new-password" &&
+    !input.disabled &&
+    !input.readOnly &&
+    !isIgnored(input) &&
+    !input.multiple &&
+    input.value === "" &&
+    (input.type === "email" || (input.type === "text" && autocompleteHint(autocompleteTokens(input)) === "email"))
+  );
+}
+
 /** The role of an input in its form, or `null` when Keyguard has nothing for it. */
 export function roleIn(form: DetectedForm, input: HTMLInputElement): FieldRole | null {
   if (form.username === input) return "username";
   if (form.currentPassword === input) return "current-password";
   if (form.newPasswords.includes(input)) return "new-password";
   if (form.otp.includes(input)) return "otp";
+  if (isSignupEmail(form, input)) return "email";
   return null;
 }
 

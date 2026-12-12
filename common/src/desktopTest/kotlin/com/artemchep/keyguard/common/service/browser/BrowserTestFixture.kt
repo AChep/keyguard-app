@@ -18,6 +18,8 @@ import com.artemchep.keyguard.common.model.CliAgentUsageDetails
 import com.artemchep.keyguard.common.model.DCollection
 import com.artemchep.keyguard.common.model.DEquivalentDomains
 import com.artemchep.keyguard.common.model.DFolder
+import com.artemchep.keyguard.common.model.DGeneratorEmailRelay
+import com.artemchep.keyguard.common.model.DGeneratorHistory
 import com.artemchep.keyguard.common.model.DGlobalUrlBlock
 import com.artemchep.keyguard.common.model.DProfile
 import com.artemchep.keyguard.common.model.DSecret
@@ -45,6 +47,8 @@ import com.artemchep.keyguard.common.service.passkey.toAddCredentialCipherReques
 import com.artemchep.keyguard.common.service.pendinghistory.PendingUsageHistory
 import com.artemchep.keyguard.common.service.pendinghistory.PendingUsageHistoryQueue
 import com.artemchep.keyguard.common.service.pendinghistory.SealedPendingUsageHistory
+import com.artemchep.keyguard.common.service.relays.EmailRelayRegistry
+import com.artemchep.keyguard.common.service.relays.api.EmailRelay
 import com.artemchep.keyguard.common.service.session.BrowserExtensionSessionAccess
 import com.artemchep.keyguard.common.service.session.BrowserExtensionSessionDependencies
 import com.artemchep.keyguard.common.service.session.CliAgentSessionAccess
@@ -55,6 +59,7 @@ import com.artemchep.keyguard.common.usecase.AddCipherUsedAutofillHistory
 import com.artemchep.keyguard.common.usecase.AddCipherUsedPasskeyHistory
 import com.artemchep.keyguard.common.usecase.AddCliAgentUsageHistory
 import com.artemchep.keyguard.common.usecase.AddCredentialCipher
+import com.artemchep.keyguard.common.usecase.AddGeneratorHistory
 import com.artemchep.keyguard.common.usecase.AddUriCipher
 import com.artemchep.keyguard.common.usecase.AddUrlBlock
 import com.artemchep.keyguard.common.usecase.CipherUrlCheck
@@ -67,6 +72,7 @@ import com.artemchep.keyguard.common.usecase.GetCanWrite
 import com.artemchep.keyguard.common.usecase.GetCipherLastUsed
 import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.common.usecase.GetCollections
+import com.artemchep.keyguard.common.usecase.GetEmailRelays
 import com.artemchep.keyguard.common.usecase.GetEquivalentDomains
 import com.artemchep.keyguard.common.usecase.GetFolders
 import com.artemchep.keyguard.common.usecase.GetPassword
@@ -121,6 +127,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.time.TimeSource
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.CompletableDeferred
@@ -318,7 +325,34 @@ internal class BrowserFixture(
     @Volatile
     var beforeVaultSettingRead: suspend () -> Unit = {}
 
+    val aliasProviders = MutableStateFlow<List<DGeneratorEmailRelay>>(emptyList())
+    val generatorHistory = mutableListOf<DGeneratorHistory>()
+    var createAlias: suspend () -> String = { "alias@example.net" }
+
     private val dependencies = BrowserExtensionSessionDependencies(
+        emailAliases = BrowserEmailAliases(
+            getEmailRelays = object : GetEmailRelays {
+                override fun invoke() = aliasProviders
+            },
+            registry = EmailRelayRegistry(listOf(object : EmailRelay {
+                override val type = "test"
+                override val name = "Test Provider"
+                override val iconRes = null
+
+                override fun generate(context: GeneratorContext, config: ImmutableMap<String, String>) =
+                    ioEffect { createAlias() }
+            })),
+            getPassword = object : GetPassword {
+                override fun invoke(context: GeneratorContext, config: PasswordGeneratorConfig) = ioEffect {
+                    generated += context to config
+                    val relay = config as PasswordGeneratorConfig.EmailRelay
+                    GetPasswordResult.Value(relay.emailRelay.generate(context, relay.config.data).bind())
+                }
+            },
+            addHistory = object : AddGeneratorHistory {
+                override fun invoke(model: DGeneratorHistory) = ioEffect { generatorHistory += model }
+            },
+        ),
         getCiphers = object : GetCiphers {
             override fun invoke(): Flow<List<DSecret>> = ciphers
         },
@@ -771,7 +805,7 @@ internal class BrowserClient(
     }
 
     suspend fun hello(id: Int = 1, protocol: Int = BrowserProtocol.VERSIONS.last): JsonObject =
-        call("""{"id":$id,"type":"hello","protocol":$protocol,"capabilities":["passkeys","save"]}""")
+        call("""{"id":$id,"type":"hello","protocol":$protocol,"capabilities":["passkeys","save","email_aliases"]}""")
 
     /** Presents the run [token], as an extension does after `hello` in the same run of the browser. */
     suspend fun authorize(token: String, id: Int = 2): JsonObject =

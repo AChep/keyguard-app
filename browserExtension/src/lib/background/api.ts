@@ -1,7 +1,7 @@
 // The messages between the popup and the background, over a `runtime.Port`
 // named [POPUP_PORT]. The background posts the status when the popup connects
 // and on every change; the popup sends calls and gets one result per call.
-import type { SearchItem, SuggestItem } from "../protocol/messages";
+import type { EmailAliasProvider, SearchItem, SuggestItem } from "../protocol/messages";
 
 export const POPUP_PORT = "popup";
 /** The popup's page, the only one that may connect as [POPUP_PORT]. */
@@ -65,6 +65,17 @@ export type ExtensionStatus =
  */
 export type CallError = string;
 
+export interface RecentAlias {
+  alias: string;
+  expires: number;
+}
+
+export interface AliasOptions {
+  providers: EmailAliasProvider[];
+  recent: RecentAlias | null;
+  privateWindow: boolean;
+}
+
 export type PageSuggestions =
   | { kind: "unsupported" }
   | { kind: "blocked"; host: string }
@@ -86,6 +97,7 @@ export type PageSuggestions =
       last: string | null;
       icon: string | null;
       create: boolean;
+      aliases?: true;
     };
 
 /**
@@ -132,6 +144,8 @@ export interface Calls {
    */
   copy_password: [{ tabId: number; handle: string; origin: string }, null];
   copy_totp: [{ tabId: number; handle: string; origin: string }, null];
+  alias_options: [{ tabId: number; origin: string }, AliasOptions];
+  create_alias: [{ tabId: number; origin: string; handle: string }, RecentAlias & { copied: boolean }];
   generate: [{ tabId?: number }, { password: string }];
 }
 
@@ -141,7 +155,7 @@ export type CallResult<M extends CallMethod> = Calls[M][1];
 /** What answers each call. */
 export type CallHandlers = { readonly [M in CallMethod]: (args: CallArgs<M>) => Promise<CallResult<M>> };
 /** The calls about a tab's page, which PageController answers; BackgroundController answers the rest. */
-export type PageCallMethod = "suggest" | "search" | "fill" | "create";
+export type PageCallMethod = "alias_options" | "create_alias" | "suggest" | "search" | "fill" | "create";
 
 export type PopupMessage = { kind: "call"; id: number; method: CallMethod; args: unknown };
 

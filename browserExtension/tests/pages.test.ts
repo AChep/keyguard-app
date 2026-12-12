@@ -4,6 +4,7 @@
 // popup's fill.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
+import { ALIAS_TTL_MS } from "../src/lib/background/aliases";
 import type { ExtensionStatus } from "../src/lib/background/api";
 import { BackgroundController } from "../src/lib/background/controller";
 import { TabWatch, type FrameRef, type MessageSenderLike } from "../src/lib/background/frames";
@@ -851,6 +852,135 @@ describe("inline menu", () => {
     ]);
     const otp = await context.openMenu("otp");
     expect(otp.port.lastView()).toMatchObject({ kind: "items", totp: null });
+  });
+
+  describe("email aliases", () => {
+    const token = "e".repeat(32);
+    const top = contentSender({ frameId: 0 });
+    const providers = [{ handle: "relay", name: "Personal", service: "SimpleLogin" }];
+    const alias = "mint@example.net";
+    const popup = { tabId: 7, origin: LOGIN_ORIGIN };
+    function aliases() {
+      const ctx = setup({ capabilities: ["email_aliases"] });
+      ctx.state.app = ({ type }) =>
+        type === "list_email_alias_providers" ? { providers } : type === "create_email_alias" ? { alias } : undefined;
+      return ctx;
+    }
+
+    it("creates only on selection and reuses the result in another field without submitting", async () => {
+      const { openMenu, requests, fills } = aliases();
+      const { port } = await openMenu("username", top, false, token);
+      expect(port.lastView()).toMatchObject({ aliases: { providers, recent: null } });
+      expect(requests.map((it) => it.type)).toEqual(["suggest", "list_email_alias_providers"]);
+      port.emit({ kind: "create_alias", handle: "unknown" });
+      port.emit({ kind: "create_alias", handle: "relay" });
+      port.emit({ kind: "create_alias", handle: "relay" });
+      await settle();
+      expect(fills().map((it) => it.message)).toEqual([
+        {
+          kind: "fill_email_alias",
+          target: "menu",
+          aliasTarget: token,
+          alias,
+          doc: docOf(top),
+          origin: LOGIN_ORIGIN,
+          url: LOGIN_URL,
+        },
+      ]);
+      const second = await openMenu("email", top, false, token);
+      expect(second.port.lastView()).toMatchObject({ aliases: { recent: { alias } }, items: [] });
+      second.port.emit({ kind: "reuse_alias" });
+      await settle();
+      expect(fills()).toHaveLength(2);
+      expect(requests.filter((it) => it.type === "create_email_alias")).toEqual([
+        { type: "create_email_alias", url: LOGIN_URL, handle: "relay" },
+      ]);
+    });
+
+    it("skips other frames, old apps, covered fields and blocked pages", async () => {
+      const ctx = aliases();
+      await ctx.openMenu("username", contentSender(), false, token);
+      ctx.state.capabilities.clear();
+      await ctx.openMenu("username", top, false, token);
+      ctx.state.capabilities.add("email_aliases");
+      const app = ctx.state.app;
+      ctx.state.app = () => ({ blocked: true, items: [] });
+      await ctx.openMenu("username", top, false, token);
+      expect(ctx.requests.map((it) => it.type)).toEqual(["suggest", "suggest", "suggest"]);
+      ctx.state.app = app;
+      const { port } = await ctx.openMenu("username", top, false, token);
+      ctx.state.contentScript = () => ({ ok: false, reason: "field_covered" });
+      port.emit({ kind: "create_alias", handle: "relay" });
+      await settle();
+      expect(ctx.requests.some((it) => it.type === "create_email_alias")).toBe(false);
+    });
+
+    it("keeps a created alias for the popup if the target disappears and clears it on navigation", async () => {
+      const ctx = aliases();
+      const { port } = await ctx.openMenu("username", top, false, token);
+      let guards = 0;
+      ctx.state.contentScript = () => (++guards === 1 ? { ok: true } : { ok: false, reason: "field_gone" });
+      port.emit({ kind: "create_alias", handle: "relay" });
+      await settle();
+      expect(ctx.fills()).toEqual([]);
+      expect(await ctx.pages.calls.alias_options(popup)).toMatchObject({ recent: { alias } });
+      ctx.tabs.navigated(7, "https://other.example");
+      expect(await ctx.pages.calls.alias_options(popup)).toMatchObject({ recent: null });
+    });
+
+    it("shares the pending creation between menu and popup and discards a late reply after lock", async () => {
+      const ctx = aliases();
+      const { port } = await ctx.openMenu("username", top, false, token);
+      let answer!: () => void;
+      const app = ctx.state.app;
+      ctx.state.app = (request) =>
+        request.type === "create_email_alias"
+          ? new Promise((resolve) => (answer = () => resolve({ alias })))
+          : app(request);
+      port.emit({ kind: "create_alias", handle: "relay" });
+      await settle();
+      await expect(ctx.pages.calls.create_alias({ ...popup, handle: "relay" })).rejects.toMatchObject({ code: "busy" });
+      expect(ctx.requests.filter((request) => request.type === "create_email_alias")).toHaveLength(1);
+      ctx.state.status = { kind: "locked", unlocking: false };
+      ctx.pages.statusChanged();
+      ctx.state.status = { kind: "unlocked" };
+      answer();
+      await settle();
+      expect(ctx.fills()).toHaveLength(0);
+      expect(ctx.state.copies).toHaveLength(0);
+      expect(await ctx.pages.calls.alias_options(popup)).toMatchObject({ recent: null });
+    });
+
+    it("keeps a provider error private and never retries an uncertain creation", async () => {
+      const ctx = aliases();
+      ctx.state.app = () => new Error("provider details");
+      await expect(ctx.pages.calls.create_alias({ ...popup, handle: "relay" })).rejects.toMatchObject({
+        code: "alias_failed",
+      });
+      expect(ctx.requests).toHaveLength(1);
+      expect(ctx.state.copies).toHaveLength(0);
+    });
+
+    it("copies explicitly in private windows, propagates privacy and expires the address", async () => {
+      const { state, pages, requests, advance } = aliases();
+      state.incognito = true;
+      expect(await pages.calls.alias_options(popup)).toEqual({ providers, recent: null, privateWindow: true });
+      await expect(pages.calls.create_alias({ ...popup, handle: "relay" })).resolves.toEqual({
+        alias,
+        expires: expect.any(Number),
+        copied: true,
+      });
+      expect(state.copies).toEqual([alias]);
+      expect(requests.every((it) => it.private_window === true)).toBe(true);
+      expect(await pages.calls.alias_options(popup)).toMatchObject({ recent: { alias } });
+      advance(ALIAS_TTL_MS + 1);
+      expect(await pages.calls.alias_options(popup)).toMatchObject({ recent: null });
+      await pages.calls.create_alias({ ...popup, handle: "relay" });
+      state.status = { kind: "locked", unlocking: false };
+      pages.statusChanged();
+      state.status = { kind: "unlocked" };
+      expect(await pages.calls.alias_options(popup)).toMatchObject({ recent: null });
+    });
   });
 
   it("generates into the new-password fields", async () => {

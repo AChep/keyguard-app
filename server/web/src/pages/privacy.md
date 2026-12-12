@@ -33,11 +33,13 @@ To suggest and fill logins, the extension reads the addresses of web pages and t
 
 To offer to save a login, the extension checks on your device when you sign in or sign up. When you submit a form with a password you typed, it reads that password and the username. It also reads them when the page goes away within 5 seconds after you click or press Enter in that form, for example when you select Cancel and leave the page. A username you submit on its own, as on the first step of a sign-in, is kept for the password step. The extension keeps this information in memory for a few minutes and sends it to the app only if you select Save. The extension never saves a login itself.
 
+When you choose to create an email alias, the desktop app contacts your alias provider without sending it the website address. The alias stays active even if you create it in a private window. The extension keeps the alias in memory for up to five minutes for reuse in the same tab and origin. The app records it in generator history except in private windows.
+
 The extension stores its settings and pairing keys in the browser's storage for the extension. For a few minutes after a fill, it keeps a reference to the filled item in memory, to offer it on the next sign-in step. When you copy a value, the extension writes it to the clipboard. The app keeps a log of the extension's requests on your device, with the website, the type of request, and the time. The app does not log requests from private browser windows, and they do not change the item's usage history. You can review the log and set how long it is kept in Keyguard's settings.
 
 The extension shows the icon of the current website. In Chrome and other Chromium browsers, the icon comes from the browser's own cache. In Firefox, the extension may load it from the address the website sets for its icon, such as the website itself or a content delivery network. If you grant the optional privacy permission in the extension's options, the extension turns off the browser's own password saving.
 
-The operator does not receive information through the extension. The extension contains no analytics, advertising, or remote code. Information it handles is used only to provide its features. It is not sold, used for advertising, or transferred to third parties, except for the icon requests in Firefox described above.
+The operator does not receive information through the extension. The extension contains no analytics, advertising, or remote code. Information it handles is used only to provide its features. It is not sold, used for advertising, or transferred to third parties, except for the icon requests in Firefox and the email forwarding service you choose as described above.
 
 ## Services You Choose
 

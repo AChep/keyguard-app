@@ -3537,6 +3537,18 @@
     <string name="browser_extension_error_unauthorized">Confirm this browser in the Keyguard popup first.</string>
     <!-- Browser extension: the description of the keyboard shortcut in the browser's shortcut settings -->
     <string name="browser_extension_command_fill_login">Fill the login</string>
+    <string name="browser_extension_alias_create">Create email alias</string>
+    <string name="browser_extension_alias_with_provider">Create email alias with <xliff:g id="provider" example="Personal">%1$s</xliff:g></string>
+    <string name="browser_extension_alias_reuse">Use this alias again</string>
+    <string name="browser_extension_alias_another">Create another alias</string>
+    <string name="browser_extension_alias_recent">Recent email alias</string>
+    <string name="browser_extension_alias_providers">Email alias providers</string>
+    <string name="browser_extension_alias_empty">No email alias providers added</string>
+    <string name="browser_extension_alias_setup">In Keyguard, open the Generator menu and add an integration for your alias provider.</string>
+    <string name="browser_extension_alias_private">Email aliases stay active after you close a private window.</string>
+    <string name="browser_extension_alias_failure">Couldn’t confirm creation. Check your alias provider before creating another alias.</string>
+    <string name="browser_extension_alias_copy">Create and copy email alias</string>
+    <string name="browser_extension_alias_creating">Creating email alias…</string>
     <string name="browser_extension_menu_generate_password">Generate password</string>
     <string name="browser_extension_menu_fill_totp">Fill one-time password</string>
     <!-- Browser extension: the popup button and the inline menu row that open the app's window with a new login for the page -->

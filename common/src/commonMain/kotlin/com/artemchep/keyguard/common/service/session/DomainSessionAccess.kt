@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.common.service.session
 
+import com.artemchep.keyguard.common.service.browser.BrowserEmailAliases
 import com.artemchep.keyguard.common.service.download.BitwardenAttachmentSourceLoader
 import com.artemchep.keyguard.common.NotificationsWorker
 import com.artemchep.keyguard.common.model.CipherFilterContext
@@ -163,6 +164,7 @@ fun interface BrowserExtensionSessionAccess {
 /** What the operations of the browser extensions read and write in the vault. */
 @Suppress("LongParameterList") // One dependency per concern of the operations.
 class BrowserExtensionSessionDependencies(
+    val emailAliases: BrowserEmailAliases,
     val getCiphers: GetCiphers,
     val getProfiles: GetProfiles,
     val getSuggestions: GetSuggestions<Any?>,

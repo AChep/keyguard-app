@@ -180,6 +180,7 @@ class BrowserProtocolException(reason: String) : Exception(reason)
 enum class BrowserCapability(val wireName: String) {
     PASSKEYS("passkeys"),
     SAVE("save"),
+    EMAIL_ALIASES("email_aliases"),
     ;
 
     companion object {
@@ -248,6 +249,8 @@ enum class BrowserRequestType(
     FILL("fill", BrowserGate.APPROVAL),
     TOTP("totp", BrowserGate.APPROVAL),
     GENERATE("generate", BrowserGate.AUTHORIZED),
+    LIST_EMAIL_ALIAS_PROVIDERS("list_email_alias_providers", BrowserGate.UNLOCKED, BrowserCapability.EMAIL_ALIASES),
+    CREATE_EMAIL_ALIAS("create_email_alias", BrowserGate.UNLOCKED, BrowserCapability.EMAIL_ALIASES),
     SAVE("save", BrowserGate.UNLOCKED, BrowserCapability.SAVE),
 
     /** Adds a blocked URI that stops saving on the site of the page. */

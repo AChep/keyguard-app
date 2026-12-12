@@ -115,6 +115,10 @@ class BrowserProtocolFixturesTest {
         BrowserRequestType.TOTP -> read<HandleRequest>(request) to write<TotpResponse>(response)
         BrowserRequestType.GENERATE -> read<GenerateRequest>(request) to write<GenerateResponse>(response)
         // Answered with no fields.
+        BrowserRequestType.LIST_EMAIL_ALIAS_PROVIDERS ->
+            read<ListEmailAliasProvidersRequest>(request) to write<ListEmailAliasProvidersResponse>(response)
+        BrowserRequestType.CREATE_EMAIL_ALIAS ->
+            read<CreateEmailAliasRequest>(request) to write<CreateEmailAliasResponse>(response)
         BrowserRequestType.SAVE -> read<SaveRequest>(request) to BrowserReply.Ok(NO_FIELDS)
         BrowserRequestType.NEVER_SAVE -> read<NeverSaveRequest>(request) to BrowserReply.Ok(NO_FIELDS)
         BrowserRequestType.PASSKEY_GET -> read<PasskeyGetRequest>(request) to write<PasskeyResponse>(response)

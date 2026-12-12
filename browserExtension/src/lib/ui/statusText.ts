@@ -79,6 +79,7 @@ const REFUSALS: Record<FillRefusal, I18nKey> = {
 };
 
 const ERRORS: Partial<Record<CallError, I18nKey>> = {
+  alias_failed: "browser_extension_alias_failure",
   ...REFUSALS,
   user_denied: "browser_extension_error_user_denied",
   approval_timeout: "browser_extension_error_approval_timeout",

@@ -2,6 +2,7 @@ package com.artemchep.keyguard.common.service.serialization
 
 import com.artemchep.keyguard.common.service.gpmprivapps.PrivilegedAppListEntity
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
+import com.artemchep.keyguard.core.store.bitwarden.BitwardenMeta
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenToken
 import com.artemchep.keyguard.core.store.bitwarden.KeePassToken
 import com.artemchep.keyguard.core.store.bitwarden.ServiceToken
@@ -48,6 +49,17 @@ class ApplicationJsonTest {
         assertEquals("legacy", account.id)
         assertEquals(BitwardenToken.Environment.Region.US, account.env.region)
         assertEquals(account, json.decodeFromString<ServiceToken>(json.encodeToString<ServiceToken>(account)))
+    }
+
+    @Test
+    fun `sync metadata accepts legacy records and round trips KeePass data`() {
+        val legacy = json.decodeFromString<BitwardenMeta>(
+            """{"accountId":"legacy","lastSyncResult":{"type":"success"}}""",
+        )
+        assertEquals(BitwardenMeta(accountId = "legacy", lastSyncResult = BitwardenMeta.LastSyncResult.Success), legacy)
+
+        val updated = legacy.copy(providerData = BitwardenMeta.ProviderData.KeePass(databaseSizeBytes = 4_294_967_296L))
+        assertEquals(updated, json.decodeFromString<BitwardenMeta>(json.encodeToString(updated)))
     }
 
     @Test

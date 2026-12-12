@@ -27,6 +27,8 @@ fun BitwardenProfile.Companion.decode(
     email = entity.email,
     emailVerified = entity.emailVerified,
     premium = entity.premium,
+    premiumFromOrganization = entity.premiumFromOrganization,
+    creationDate = entity.creationDate,
     securityStamp = entity.securityStamp,
     twoFactorEnabled = entity.twoFactorEnabled,
     masterPasswordHint = entity.masterPasswordHint,

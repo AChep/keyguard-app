@@ -46,6 +46,8 @@ fun BitwardenProfile.toDomain(
         name = name,
         description = description.orEmpty(),
         premium = premium,
+        premiumFromOrganization = premiumFromOrganization,
+        creationDate = creationDate,
         hidden = hidden,
         securityStamp = securityStamp,
         twoFactorEnabled = twoFactorEnabled,

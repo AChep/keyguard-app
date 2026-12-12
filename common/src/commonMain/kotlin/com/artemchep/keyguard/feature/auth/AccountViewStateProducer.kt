@@ -82,6 +82,8 @@ import com.artemchep.keyguard.common.usecase.RemoveAccountById
 import com.artemchep.keyguard.common.usecase.SupervisorRead
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenToken
 import com.artemchep.keyguard.feature.auth.bitwarden.BitwardenLoginRoute
+import com.artemchep.keyguard.feature.auth.storage.AccountStorageRoute
+import com.artemchep.keyguard.feature.auth.storage.accountStorageItems
 import com.artemchep.keyguard.feature.authrequest.AuthRequestsRoute
 import com.artemchep.keyguard.feature.authrequest.dropExpired
 import com.artemchep.keyguard.feature.auth.bitwarden.BitwardenLoginRouteFactory
@@ -514,6 +516,7 @@ suspend fun RememberStateFlowScope.accountStateProducer(
             )
         } else null
     }
+    @OptIn(ExperimentalCoroutinesApi::class)
     val certificateFlow = tokenFlow
         .map { it?.env }
         .distinctUntilChanged()
@@ -550,16 +553,33 @@ suspend fun RememberStateFlowScope.accountStateProducer(
                 onClick = { navigate(NavigationIntent.NavigateToRoute(AccountClientCertificateRoute(accountId.id))) },
             )
         }
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val storageFlow = accountFlow
+        .map { it?.type }
+        .distinctUntilChanged()
+        .flatMapLatest { type ->
+            if (type == null) return@flatMapLatest flowOf(emptyList())
+            accountStorageItems(
+                AccountStorageRoute(accountId.id, type),
+                db,
+                getCiphers,
+                getSends,
+                getOrganizations,
+                vaultRouteFactory,
+                sendRouteFactory,
+            ).onStart { emit(emptyList()) }
+        }
     val itemsFlow = combine(
         metaFlow.prepare(),
         accountFlow.prepare(),
         profileFlow.prepare(),
         countersFlow.prepare(),
-        certificateFlow,
-    ) { meta, account, profile, counters, certificate ->
+        combine(certificateFlow, storageFlow) { certificate, storage -> certificate to storage },
+    ) { meta, account, profile, counters, (certificate, storage) ->
         val items = buildItemsFlow(
             accountId = accountId,
             certificate = certificate,
+            storage = storage,
             scope = this,
             confirmationRouteFactory = confirmationRouteFactory,
             vaultRouteFactory = vaultRouteFactory,
@@ -721,6 +741,7 @@ suspend fun RememberStateFlowScope.accountStateProducer(
 @OptIn(ExperimentalMaterial3Api::class)
 private fun buildItemsFlow(
     certificate: VaultViewItem.Action?,
+    storage: List<VaultViewItem>,
     accountId: AccountId,
     scope: RememberStateFlowScope,
     confirmationRouteFactory: ConfirmationRouteFactory,
@@ -1072,6 +1093,11 @@ private fun buildItemsFlow(
         )
     }
 
+    if (account != null && storage.isNotEmpty()) {
+        emit(VaultViewItem.Section("section.storage", scope.translate(Res.string.storage_title)))
+        storage.forEach { emit(it) }
+    }
+
     //
     // Info
     //
@@ -1090,6 +1116,11 @@ private fun buildItemsFlow(
             account = account,
             profile = profile,
         )
+        if (account.type == AccountType.BITWARDEN && profile.creationDate != null) {
+            val date = dateFormatter.formatDate(profile.creationDate)
+            val text = scope.translate(Res.string.account_created_date, date)
+            emit(VaultViewItem.Label(id = "account.created", text = AnnotatedString(text)))
+        }
     }
 
     //
@@ -1401,10 +1432,16 @@ private suspend fun FlowCollector<VaultViewItem>.emitPremium(
         }
 
     val id = "premium"
-    val premiumItem = if (profile.premium) {
+    val premiumItem = if (profile.premium || profile.premiumFromOrganization) {
+        val source = when {
+            profile.unofficialServer -> null
+            profile.premium -> Res.string.account_premium_personal
+            else -> Res.string.account_premium_organization
+        }
         VaultViewItem.Action(
             id = id,
             title = scope.translate(Res.string.bitwarden_premium),
+            text = source?.let { scope.translate(it) },
             leading = {
                 Icon(Icons.Outlined.KeyguardPremium, null)
             },

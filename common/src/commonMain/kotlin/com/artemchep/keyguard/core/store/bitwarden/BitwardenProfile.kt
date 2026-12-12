@@ -2,6 +2,7 @@ package com.artemchep.keyguard.core.store.bitwarden
 
 import arrow.optics.optics
 import kotlinx.serialization.Serializable
+import kotlin.time.Instant
 
 @Serializable
 @optics
@@ -37,6 +38,8 @@ data class BitwardenProfile(
     val masterPasswordHintEnabled: Boolean? = true,
     val unofficialServer: Boolean = false,
     val serverVersion: String? = null,
+    val creationDate: Instant? = null,
+    val premiumFromOrganization: Boolean = false,
 ) {
     companion object;
 }

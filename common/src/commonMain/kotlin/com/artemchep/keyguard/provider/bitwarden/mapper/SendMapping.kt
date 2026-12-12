@@ -70,6 +70,7 @@ fun BitwardenSend.File.toDomain() = DSend.File(
     fileName = fileName,
     size = size,
     sizeName = sizeName,
+    pendingUpload = pendingUpload != null,
 )
 
 private fun BitwardenSend.AuthType.toDomain() = when (this) {

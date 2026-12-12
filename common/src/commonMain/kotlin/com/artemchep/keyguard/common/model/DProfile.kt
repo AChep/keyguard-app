@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.common.model
 
+import kotlin.time.Instant
 
 data class DProfile(
     val accountId: String,
@@ -24,6 +25,8 @@ data class DProfile(
     val masterPasswordHintEnabled: Boolean?,
     val unofficialServer: Boolean,
     val serverVersion: String?,
+    val creationDate: Instant? = null,
+    val premiumFromOrganization: Boolean = false,
 ) : HasAccountId, Comparable<DProfile> {
     private val comparator = compareBy<DProfile>(
         { name },

@@ -167,7 +167,7 @@ class KeePassSyncCoordinator internal constructor(
 
         // The .kdbx file is the source of truth and is
         // saved to storage once.
-        publishKdbxIfNeeded(
+        val metadata = publishKdbxIfNeeded(
             token = token,
             metadataBefore = metadataBefore,
             mutator = mutator,
@@ -182,7 +182,7 @@ class KeePassSyncCoordinator internal constructor(
         )
 
         updateProfile(keePassDb, token)
-        updateMetadata(token, pipeline.syncResult, now = now)
+        updateMetadata(token, pipeline.syncResult, metadata, now = now)
 
         diagnostics.syncResult(pipeline.syncResult)
         diagnostics.syncPipelineCompleted()
@@ -314,10 +314,10 @@ class KeePassSyncCoordinator internal constructor(
         metadataBefore: KeePassDatabaseMetadata?,
         mutator: KeePassDbMutator,
         diagnostics: KeePassSyncDiagnostics,
-    ) {
+    ): KeePassDatabaseMetadata? {
         if (!mutator.hasMutations) {
             diagnostics.noMutationsToFlush()
-            return
+            return metadataBefore
         }
 
         val metadataAfter = getDatabaseMetadata(token)
@@ -353,7 +353,7 @@ class KeePassSyncCoordinator internal constructor(
         // binary blobs behind.
         mutator.cleanupHistory()
         mutator.cleanupUnusedBinaries()
-        try {
+        val published = try {
             saveKeePassDatabase(
                 fileService = fileService,
                 token = token,
@@ -373,6 +373,7 @@ class KeePassSyncCoordinator internal constructor(
             throw e
         }
         diagnostics.databaseFlushed(mutator.mutationCount)
+        return published
     }
 
     /**
@@ -451,6 +452,7 @@ class KeePassSyncCoordinator internal constructor(
     private suspend fun updateMetadata(
         token: KeePassToken,
         syncResult: SyncResult,
+        metadata: KeePassDatabaseMetadata?,
         now: Instant,
     ) {
         // A whole entity type that threw is a hard sync failure. A per-action
@@ -471,6 +473,9 @@ class KeePassSyncCoordinator internal constructor(
                 accountId = token.id,
                 lastSyncTimestamp = now,
                 lastSyncResult = BitwardenMeta.LastSyncResult.Success,
+                providerData = BitwardenMeta.ProviderData.KeePass(
+                    databaseSizeBytes = metadata?.size?.takeIf { it > 0 },
+                ),
             )
             it.metaQueries.insert(accountId = token.id, data = meta)
         }.bind()
@@ -478,7 +483,7 @@ class KeePassSyncCoordinator internal constructor(
 
     /**
      * Persists a [BitwardenMeta.LastSyncResult.Failure] for the account while
-     * preserving the previous successful [BitwardenMeta.lastSyncTimestamp].
+     * preserving the timestamp and provider data of the last successful sync.
      * Shared by [updateMetadata] (an entity type threw inside a completed
      * pipeline) and [sync]'s catch (an abort threw out of the pipeline before
      * any metadata was written), so a failed sync never leaves a stale Success.
@@ -493,12 +498,9 @@ class KeePassSyncCoordinator internal constructor(
             val dao = it.metaQueries
             val existingMeta = dao
                 .getByAccountId(accountId = token.id)
-                .executeAsList()
-                .firstOrNull()
+                .executeAsOneOrNull()
                 ?.data_
-            val meta = BitwardenMeta(
-                accountId = token.id,
-                lastSyncTimestamp = existingMeta?.lastSyncTimestamp,
+            val meta = (existingMeta ?: BitwardenMeta(accountId = token.id)).copy(
                 lastSyncResult = BitwardenMeta.LastSyncResult.Failure(
                     timestamp = now,
                     reason = reason,

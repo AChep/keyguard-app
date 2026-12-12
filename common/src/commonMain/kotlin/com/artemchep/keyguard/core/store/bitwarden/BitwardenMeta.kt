@@ -25,6 +25,8 @@ data class BitwardenMeta(
      * if no sync has stored it yet.
      */
     val lastSyncKnownTypesVersion: Int? = null,
+    /** Provider-specific data from the last successful sync. */
+    val providerData: ProviderData? = null,
 ) {
     companion object {
         /**
@@ -41,6 +43,16 @@ data class BitwardenMeta(
             CipherTypeEntity.entries.map { it.int }.sorted(),
             SendTypeEntity.entries.map { it.int }.sorted(),
         ).hashCode()
+    }
+
+    @Serializable
+    sealed interface ProviderData {
+        @Serializable
+        @SerialName("keepass")
+        data class KeePass(
+            /** Encrypted KDBX file size, if reported by the storage backend. */
+            val databaseSizeBytes: Long? = null,
+        ) : ProviderData
     }
 
     @Serializable

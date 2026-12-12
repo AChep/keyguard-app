@@ -413,6 +413,20 @@
     <string name="filter_auth_reprompt_items">Auth re-prompt</string>
     <string name="filter_pending_items">Pending</string>
     <string name="filter_failed_items">Failed</string>
+    <string name="storage_title">Storage</string>
+    <string name="account_storage_personal">Personal files</string>
+    <string name="account_storage_unique">Unique files</string>
+    <string name="account_storage_kdbx">KDBX file</string>
+    <string name="account_storage_at_sync">Size at last sync</string>
+    <string name="account_storage_organization">Organization files</string>
+    <string name="account_storage_sends">File Sends</string>
+    <string name="account_storage_largest">Largest files</string>
+    <string name="account_storage_unknown_size">Size unknown</string>
+    <string name="account_storage_minimum">At least <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
+    <string name="account_storage_detail"><xliff:g id="first" example="Attachments">%1$s</xliff:g> · <xliff:g id="second" example="20">%2$s</xliff:g></string>
+    <string name="account_premium_organization">Through an organization</string>
+    <string name="account_premium_personal">Personal subscription</string>
+    <string name="account_created_date">Created on <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
     <string name="bitwarden_premium">Bitwarden premium</string>
     <string name="bitwarden_premium_required">Requires Bitwarden premium</string>
     <string name="bitwarden_unofficial_server">Unofficial Bitwarden server</string>

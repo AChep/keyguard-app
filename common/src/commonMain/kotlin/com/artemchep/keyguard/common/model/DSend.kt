@@ -80,6 +80,7 @@ data class DSend(
         val fileName: String,
         val size: Long? = null,
         val sizeName: String? = null,
+        val pendingUpload: Boolean = false,
     ) {
         companion object;
     }

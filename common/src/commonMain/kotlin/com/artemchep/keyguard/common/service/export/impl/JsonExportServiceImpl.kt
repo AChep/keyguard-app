@@ -134,7 +134,7 @@ class JsonExportServiceImpl(
         // Common
         //
 
-        put("name", name)
+        put("name", exportName())
         put("notes", notes)
         put("favorite", favorite)
         put("reprompt", reprompt.int)
@@ -405,4 +405,18 @@ class JsonExportServiceImpl(
             put("secureNote", value)
         }
     }
+}
+
+private fun DSecret.exportName(): String {
+    // Bitwarden replaces blank names with "--" and rejects the whole import
+    // if every sampled item is a passwordless login with that name.
+    val needsName = type == DSecret.Type.Login &&
+        (name == "--" || name.isBlankForBitwarden()) &&
+        login?.password.orEmpty().isBlankForBitwarden()
+    return if (needsName) "---" else name
+}
+
+// JavaScript's trim() includes the byte order mark and excludes ASCII information separators.
+private fun String.isBlankForBitwarden() = all {
+    it == '\uFEFF' || (it.isWhitespace() && it !in '\u001C'..'\u001F')
 }

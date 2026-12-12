@@ -19,6 +19,45 @@ class JsonExportServiceImplTest {
     private val service = JsonExportServiceImpl(json)
 
     @Test
+    fun `exports three hyphens for an unnamed passwordless login even with a website`() {
+        val cipher = createSecret(
+            id = "cipher",
+            name = "  ",
+            login = DSecret.Login(username = "user", password = " \t"),
+            uris = listOf(DSecret.Uri("https://example.org")),
+        )
+
+        val item = exportedItem(cipher)
+        assertEquals("---", item.getValue("name").jsonPrimitive.content)
+        val login = item.getValue("login").jsonObject
+        assertEquals("user", login.getValue("username").jsonPrimitive.content)
+        assertEquals(" \t", login.getValue("password").jsonPrimitive.content)
+    }
+
+    @Test
+    fun `exports three hyphens for passwordless logins with blank or placeholder names`() {
+        val cipher = createSecret(id = "cipher", name = "", login = DSecret.Login(username = "user"))
+        val placeholder = cipher.copy(name = "--", login = null)
+        val whitespace = cipher.copy(name = "\uFEFF", login = DSecret.Login(password = " \uFEFF"))
+
+        for (login in listOf(cipher, placeholder, whitespace)) {
+            val item = exportedItem(login)
+            assertEquals("---", item.getValue("name").jsonPrimitive.content)
+        }
+    }
+
+    @Test
+    fun `preserves names that pass Bitwarden import validation`() {
+        val named = createSecret(id = "cipher", name = " Login ", login = DSecret.Login())
+        val withPassword = named.copy(name = "", login = DSecret.Login(password = "password"))
+        val note = createSecret(id = "note", name = "", type = DSecret.Type.SecureNote)
+
+        for (cipher in listOf(named, withPassword, note)) {
+            assertEquals(cipher.name, exportedItem(cipher).getValue("name").jsonPrimitive.content)
+        }
+    }
+
+    @Test
     fun `exports gpg key fields before user and link fields`() {
         val cipher = createSecret(
             id = "cipher",

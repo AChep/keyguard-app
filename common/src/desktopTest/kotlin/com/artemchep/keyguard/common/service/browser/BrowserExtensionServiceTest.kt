@@ -7,10 +7,11 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
@@ -310,7 +311,7 @@ class BrowserExtensionServiceTest {
             fixture.service.state.first { it.needsAgent }
             block(fixture)
         } finally {
-            scope.cancel()
+            scope.coroutineContext.job.cancelAndJoin()
         }
     }
 }

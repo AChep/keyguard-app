@@ -125,10 +125,12 @@ import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -136,6 +138,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
@@ -672,6 +675,14 @@ internal class BrowserFixture(
             prologue = BrowserProtocol.prologue(request.origin),
             timeoutMs = TIMEOUT,
         )
+        // The app closes its own end. Register the extension's cleanup before returning it.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                awaitCancellation()
+            } finally {
+                noise.close()
+            }
+        }
         return BrowserClient(pipe, noise, keyPair, request.origin)
     }
 }
@@ -936,7 +947,7 @@ internal fun browserTest(block: suspend CoroutineScope.(scope: CoroutineScope) -
     try {
         block(scope)
     } finally {
-        scope.cancel()
+        scope.coroutineContext.job.cancelAndJoin()
     }
 }
 

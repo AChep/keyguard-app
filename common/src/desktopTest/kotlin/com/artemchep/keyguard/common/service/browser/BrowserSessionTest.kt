@@ -5,6 +5,8 @@ import com.artemchep.keyguard.common.model.CliAgentUsageHistoryResponseType
 import com.artemchep.keyguard.crypto.NativeCryptoGenerator
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserProtocol
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserTransport
+import com.artemchep.keyguard.nativecrypto.NativeCryptoErrorCode
+import com.artemchep.keyguard.nativecrypto.NativeCryptoException
 import com.artemchep.keyguard.nativecrypto.NativeCryptoNoise
 import com.artemchep.keyguard.provider.keyguard.session.realTime
 import com.artemchep.keyguard.provider.keyguard.transport.NoiseByteStream
@@ -15,8 +17,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
@@ -40,6 +44,15 @@ import kotlin.time.TestTimeSource
 /** A Kotlin initiator plays the extension against the app's sessions. */
 @Suppress("TooManyFunctions")
 class BrowserSessionTest {
+    @Test
+    fun `stopping the fixture releases the extension's Noise session`() = browserTest { scope ->
+        val client = BrowserFixture(scope).connect()
+        scope.coroutineContext.job.cancelAndJoin()
+
+        val failure = assertFailsWith<NativeCryptoException> { client.noise.write(byteArrayOf(1)) }
+        assertEquals(NativeCryptoErrorCode.INVALID_SESSION, failure.code)
+    }
+
     @Test
     fun `a frozen extension of every version the app speaks resumes its paired session`() = browserTest { scope ->
         for (version in BrowserProtocol.VERSIONS) {

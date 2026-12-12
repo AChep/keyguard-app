@@ -228,6 +228,7 @@ class NoiseByteStreamTest {
         )
         a.write(byteArrayOf(1, 2, 3))
         assertNull(withTimeout(TIMEOUT) { b.read() })
+        a.close()
     }
 
     @Test
@@ -267,7 +268,7 @@ class NoiseByteStreamTest {
     @Test
     fun `the session ends before its nonce runs out`() = realTime {
         val (pa, pb) = TestPipe.pair()
-        val (a, _) = handshakes(
+        val (a, b) = handshakes(
             { stream ->
                 NoiseByteStream.handshake(
                     stream = stream,
@@ -284,6 +285,7 @@ class NoiseByteStreamTest {
         )
         repeat(3) { a.write(byteArrayOf(it.toByte())) }
         assertFailsWith<NativeCryptoException> { a.write(byteArrayOf(9)) }
+        b.close()
     }
 
     @Test
@@ -316,6 +318,7 @@ class NoiseByteStreamTest {
         backward.forEach { assertContentEquals(it, withTimeout(TIMEOUT) { a.read() }) }
         a.close()
         assertTrue(b.read() == null)
+        b.close()
     }
 
     private suspend fun handshakes(
@@ -326,7 +329,11 @@ class NoiseByteStreamTest {
     ): Pair<NoiseByteStream, NoiseByteStream> = coroutineScope {
         val sb = async { responder(b) }
         val sa = initiator(a)
-        sa to withTimeout(TIMEOUT) { sb.await() }
+        // The initiator can finish before the responder rejects the last message.
+        val peer = runCatching { withTimeout(TIMEOUT) { sb.await() } }
+            .onFailure { sa.close() }
+            .getOrThrow()
+        sa to peer
     }
 
     private suspend fun xx(stream: ByteStream, initiator: Boolean, keyPair: NativeNoiseKeyPair, psk: ByteArray) =

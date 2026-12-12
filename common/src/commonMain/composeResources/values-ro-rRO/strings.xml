@@ -8,6 +8,8 @@
     <string name="no">Nu</string>
     <!-- On click brings Keyguard app to the front -->
     <string name="show_keyguard">Afișează Keyguard</string>
+    <!-- On click closes the Keyguard app -->
+    <string name="quit_keyguard">Quit Keyguard</string>
     <string name="loading">Se încarcă…</string>
     <string name="select">Selectează</string>
     <string name="open_action">Deschide</string>
@@ -872,6 +874,33 @@
     <string name="autofill_other_logins">Alte date de conectare</string>
     <string name="autofill_registration_failed">Nu s-a putut salva această cheie de acces. Deschide Keyguard pentru a verifica dacă poți edita aceste date de conectare, apoi încearcă din nou.</string>
     <string name="autofill_empty">Nu există date de conectare disponibile pentru această solicitare. Adaugă sau sincronizează un element în Keyguard.</string>
+    <!-- Keyguard keyboard, Android: a panel without letters that fills logins into the focused field. Shown under the app or website name, says how the logins were matched -->
+    <string name="autofill_keyboard_matched_by_website">matched by website</string>
+    <string name="autofill_keyboard_matched_by_app">matched by app</string>
+    <!-- Keyguard keyboard: shown under the browser's name instead of the match reason, when the website is unknown and the user picked the login in Keyguard -->
+    <string name="autofill_keyboard_picked_in_keyguard">picked in Keyguard</string>
+    <!-- Keyguard keyboard, in a browser: the open website is unknown, so no logins are suggested -->
+    <string name="autofill_keyboard_site_unknown">Can't tell which website is open</string>
+    <string name="autofill_keyboard_site_unknown_autofill_off">Turn on Keyguard autofill to detect websites</string>
+    <string name="autofill_keyboard_blocked">Autofill is blocked here</string>
+    <!-- Keyguard keyboard: shown in Keyguard's own fields and on the lock screen, where it can't help -->
+    <string name="autofill_keyboard_switch_away">Switch to your keyboard to type here</string>
+    <string name="autofill_keyboard_switch_action">Switch</string>
+    <!-- Keyguard keyboard: describes the key that switches to the previous keyboard -->
+    <string name="autofill_keyboard_switch_keyboard">Switch keyboard</string>
+    <!-- Keyguard keyboard: describes the long press of the switch key, which lists the keyboards -->
+    <string name="autofill_keyboard_choose_keyboard">Choose keyboard</string>
+    <!-- Keyguard keyboard: labels of the key that runs the field's action -->
+    <string name="autofill_keyboard_action_go">Go</string>
+    <string name="autofill_keyboard_action_next">Next</string>
+    <string name="autofill_keyboard_action_previous">Previous</string>
+    <string name="autofill_keyboard_action_search">Search</string>
+    <!-- Keyguard keyboard: the key that types the item's one-time code. Keep it short, it shares a row with the Username and Password keys -->
+    <string name="autofill_keyboard_key_code">Code</string>
+    <!-- Keyguard keyboard: the key that lists all fields of the selected item, such as custom fields and card details -->
+    <string name="autofill_keyboard_fields">Fields</string>
+    <!-- Keyguard keyboard, in the list of fields: types the one-time password one digit at a time, moving to the next field after each digit, for codes split into one box per digit -->
+    <string name="autofill_keyboard_field_code_digits">One-time password, digit by digit</string>
     <string name="january">Ianuarie</string>
     <string name="february">Februarie</string>
     <string name="march">Martie</string>
@@ -1119,6 +1148,9 @@
     <string name="emailrelay_base_env_note">Specifică URL-ul de bază al instalării tale autogăzduite.</string>
     <string name="emailrelay_addyio_recipient_id_label">ID destinatar (opțional)</string>
     <string name="emailrelay_addyio_recipient_id_note">ID-ul unui destinatar addy.io verificat. Lasă câmpul gol pentru a folosi destinatarul implicit.</string>
+    <string name="emailrelay_stalwart_api_key_note">Use an API key with only the authenticate and sysMaskedEmailCreate permissions.</string>
+    <string name="emailrelay_stalwart_domain_label">Domain (optional)</string>
+    <string name="emailrelay_stalwart_domain_note">Choose a domain where you have an address. Leave blank to use your account domain.</string>
     <string name="emailrelay_add_action">Adaugă un serviciu de redirecționare a e-mailurilor</string>
     <string name="emailrelay_edit_action">Editează serviciul de redirecționare a e-mailurilor</string>
     <string name="emailrelay_documentation_title">Documentație</string>
@@ -1238,6 +1270,7 @@
     <string name="syncstatus_issue_sync_failed_text">Keyguard retries on its own.</string>
     <string name="syncstatus_action_review">Review</string>
     <string name="syncstatus_action_allow">Allow</string>
+    <string name="syncstatus_action_update">Update</string>
     <string name="additem_header_new_title">Element nou</string>
     <string name="additem_header_edit_title">Editează elementul</string>
     <string name="additem_header_merge_title">Combină elementele</string>
@@ -1726,10 +1759,12 @@
     <string name="generator_gpg_key_email_title">E-mail</string>
     <string name="generator_gpg_key_modern_note">Creează o cheie OpenPGP cu chei de semnare/certificare Ed25519 și o subcheie de criptare X25519.</string>
     <string name="generator_gpg_key_rsa_note">Creează o cheie OpenPGP cu o cheie RSA de certificare și subchei RSA separate pentru semnare și criptare.</string>
+    <string name="generator_gpg_key_rfc9980_note">Creates a v6 OpenPGP key with <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> signing/certification keys and an <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> encryption subkey (RFC 9980). Stays secure unless both the post-quantum and the classical algorithm are broken. GnuPG can't use it yet, and the GPG agent doesn't offer it.</string>
     <string name="gpg_key_version_title">Versiunea certificatului</string>
     <string name="gpg_key_version_v4_note">Compatibilă cu GnuPG și clienții OpenPGP mai vechi.</string>
     <string name="gpg_key_version_v6_note">Folosește RFC 9580. Necesită un client care acceptă certificate v6.</string>
     <string name="generator_gpg_key_modern_text">Structură modernă de cheie OpenPGP</string>
+    <string name="generator_gpg_key_post_quantum_text">Post-quantum, needs a client that supports RFC 9980</string>
     <string name="generator_key_length_title">Lungime</string>
     <string name="generator_key_length_item"><xliff:g id="length" example="1024">%1$s</xliff:g>-biți</string>
     <string name="generator_key_rsa_note">Toți clienții SSH acceptă acest algoritm. Pentru RSA se recomandă o cheie de cel puțin 2048 de biți; o cheie de 4096 de biți este mai bună. Este foarte posibil ca algoritmul RSA să poată fi spart în practică în viitorul previzibil.</string>
@@ -1903,8 +1938,12 @@
     <string name="import_error_premium">Importing items requires Keyguard Premium.</string>
     <string name="import_error_wrong_password">Wrong password</string>
     <string name="import_error_unsupported_encryption">Keyguard does not support this file's encryption. Export it again without encryption or in a supported password-protected format.</string>
+    <string name="import_error_gpg_key_required">No GPG key in your vault can decrypt this store. Add the private key it is encrypted for as a GPG Key item, then try again.</string>
+    <string name="import_error_gpg_key_required_recipients">No GPG key in your vault can decrypt this store. Add the private key it is encrypted for as a GPG Key item, then try again. The store is encrypted for: <xliff:g id="recipients" example="pass@example.com, 0xC09936F120DF57A7">%1$s</xliff:g></string>
     <string name="import_password_text">The <xliff:g id="format" example="Bitwarden">%1$s</xliff:g> export is protected with a password. Enter the password you set when exporting it.</string>
     <string name="import_source_backup_section">Keyguard backup</string>
+    <string name="import_key_file_password_text">The <xliff:g id="format" example="KeePass">%1$s</xliff:g> database is locked. Enter its password, select its key file, or both.</string>
+    <string name="import_error_wrong_password_or_key_file">Wrong password or key file</string>
     <string name="import_backup_password_text">The backup is encrypted. Enter the backup password.</string>
     <string name="import_backup_snapshots_text">Choose the snapshot to import.</string>
     <string name="import_backup_empty_label">The snapshot has no items that can be imported.</string>
@@ -1913,6 +1952,24 @@
     <string name="import_backup_error_unreachable">The location couldn't be reached.</string>
     <string name="import_backup_error_unreadable">The backup couldn't be read. It may be damaged, or made by a newer version of Keyguard.</string>
     <string name="import_backup_error_empty">The backup has no snapshots.</string>
+    <string name="import_source_authenticator_section">Authenticator app</string>
+    <string name="import_source_google_authenticator_text">Scan the QR codes of an export.</string>
+    <string name="otp_migration_header_text">In <xliff:g id="app" example="Google Authenticator">%1$s</xliff:g>, export your accounts and scan every QR code it shows. Nothing is saved until you import.</string>
+    <string name="otp_migration_accounts_section">Accounts</string>
+    <string name="otp_migration_paste_link">Paste a link</string>
+    <string name="otp_migration_empty_label">No accounts yet</string>
+    <string name="otp_migration_pick_account_title">Choose an account</string>
+    <!-- Menu option and chip on an imported account: the account becomes a new item -->
+    <string name="otp_migration_target_new">New item</string>
+    <string name="otp_migration_target_existing_action">Existing item…</string>
+    <string name="otp_migration_target_existing">Add to <xliff:g id="item" example="GitHub">%1$s</xliff:g></string>
+    <string name="otp_migration_target_replaces">Replaces the item's one-time password</string>
+    <string name="otp_migration_in_vault">Already in <xliff:g id="item" example="GitHub">%1$s</xliff:g></string>
+    <string name="otp_migration_picker_title">Choose an item</string>
+    <string name="otp_migration_error_not_export">This QR code isn't a <xliff:g id="app" example="Google Authenticator">%1$s</xliff:g> export.</string>
+    <string name="otp_migration_already_added">The accounts of this QR code are already in the list.</string>
+    <string name="otp_migration_confirm_title">Import one-time passwords?</string>
+    <string name="otp_migration_error_update_partial">Some one-time passwords weren't added: their items changed or failed to save. They stay in the list.</string>
     <string name="contactus_header_title">Contactează-ne</string>
     <string name="contactus_message_label">Mesajul tău</string>
     <string name="contactus_english_note">Scrie în engleză pentru a te asigura că mesajul tău este înțeles corect.</string>
@@ -2149,6 +2206,8 @@
     <string name="pref_item_color_scheme_selection_title">Schemă de culori</string>
     <string name="pref_item_open_links_in_external_browser_title">Utilizează browser web extern pentru deschiderea de link-uri</string>
     <string name="pref_item_close_to_tray_title">Fereastra restrânsă va rămâne rezidentă în bara sistemului de lucru (System Tray)</string>
+    <!-- Shown under Close to system tray while it is off, above the list of services that are turned on -->
+    <string name="pref_item_close_to_tray_services_text">Closing the window quits Keyguard and stops these services until you open it again.</string>
     <string name="pref_item_close_to_menu_bar_title">Păstrează aplicația în bara de meniuri la închidere</string>
     <string name="pref_item_minimize_on_copy_title">Minimizează la copiere</string>
     <string name="pref_item_ui_scale_title">Interface scale</string>
@@ -2170,6 +2229,7 @@
     <string name="pref_item_hibp_api_token_input_note">Lipește o cheie API personală pentru a permite mai multe verificări ale breșelor de securitate pe unitatea de timp. Lasă câmpul gol pentru a o elimina.</string>
     <string name="pref_item_check_inactive_2fa_title">Verifică dacă autentificarea cu doi factori este inactivă</string>
     <string name="pref_item_check_inactive_passkeys_title">Caută chei de acces neutilizate</string>
+    <string name="pref_item_check_pin_passwords_title">Check PINs</string>
     <string name="pref_item_conceal_fields_title">Ascunde câmpurile</string>
     <string name="pref_item_conceal_fields_text">Ascunde informațiile sensibile, precum parolele și numerele cardurilor de credit</string>
     <!--
@@ -2374,6 +2434,13 @@
     <string name="pref_item_autofill_default_match_detection_title">Regulă de potrivire URI implicită</string>
     <string name="pref_item_autofill_inline_suggestions_title">Sugestii în tastatură</string>
     <string name="pref_item_autofill_inline_suggestions_text">Integrează sugestiile de completare automată direct în tastaturile compatibile</string>
+    <!-- Keyguard keyboard, Android: the name of Keyguard's fill keyboard, a panel without letters that fills logins into the focused field. Titles its settings switch -->
+    <string name="pref_item_autofill_keyboard_title">Keyguard keyboard</string>
+    <string name="pref_item_autofill_keyboard_move_to_next_field_title">Move to the next field after filling</string>
+    <!-- Keyguard keyboard: "Next" is the action key of the field, as on a regular keyboard -->
+    <string name="pref_item_autofill_keyboard_move_to_next_field_text">After filling a field with a Next action, moves to the next field</string>
+    <string name="pref_item_autofill_keyboard_switch_back_title">Switch back after filling the password</string>
+    <string name="pref_item_autofill_keyboard_switch_back_text">Returns to your keyboard after filling the password, unless the item has a one-time password</string>
     <string name="pref_item_autofill_manual_selection_title">Selecție manuală</string>
     <string name="pref_item_autofill_manual_selection_text">Afișează o opțiune pentru a căuta manual un element într-un seif</string>
     <string name="pref_item_autofill_respect_autofill_disabled_title">Respectă dezactivarea completării automate</string>
@@ -3093,7 +3160,17 @@
     <string name="passkey_hybrid_step_3_title">Confirm on this phone</string>
     <string name="passkey_hybrid_step_3_text">Choose a passkey or where to save a new one, then verify it’s you.</string>
     <string name="passkey_hybrid_requirements">Keep Bluetooth on and this phone near the computer. Both devices need internet access.</string>
-    <string name="passkey_hybrid_relay">Connects through Google’s FIDO relay. Requests are encrypted between the two devices. The relay sees connection times and IP addresses.</string>
+    <string name="passkey_hybrid_relay_title">Relay server</string>
+    <string name="passkey_hybrid_relay_google">Google</string>
+    <string name="passkey_hybrid_relay_apple">Apple</string>
+    <string name="passkey_hybrid_relay_experimental">%1$s (experimental)</string>
+    <string name="passkey_hybrid_relay_custom_title">Custom relay</string>
+    <string name="passkey_hybrid_relay_custom_value">Custom (ID %1$s)</string>
+    <string name="passkey_hybrid_relay_domain_id">Domain ID</string>
+    <string name="passkey_hybrid_relay_domain_hint">Enter a number from 256 to 65535.</string>
+    <string name="passkey_hybrid_relay_custom_help">Use the ID from your relay operator. Check that the hostname matches before saving.</string>
+    <string name="passkey_hybrid_relay_hostname">Relay hostname</string>
+    <string name="passkey_hybrid_relay_privacy">Requests are encrypted between the two devices. The relay server can see connection times and IP addresses.</string>
     <string name="passkey_hybrid_permission_title">Allow Nearby devices</string>
     <string name="passkey_hybrid_permission_text">Bluetooth shows the computer that this phone is nearby.</string>
     <string name="passkey_hybrid_connecting">Connecting…</string>
@@ -3289,8 +3366,25 @@
     <string name="browser_extension_error_busy">Keyguard is busy. Try again.</string>
     <string name="browser_extension_error_disconnected">Lost the connection to Keyguard.</string>
     <string name="browser_extension_pair_locked_text">Unlock Keyguard in the app, then pair.</string>
+    <string name="browser_extension_unconfirmed_title">Confirm this browser</string>
+    <string name="browser_extension_unconfirmed_text">Keyguard asks to confirm this browser each time it starts.</string>
+    <string name="browser_extension_confirm_button">Confirm</string>
+    <string name="browser_extension_confirm_code_text">Keyguard shows a confirmation request. Approve it only if it shows the same code.</string>
+    <string name="browser_extension_error_unauthorized">Confirm this browser in the Keyguard popup first.</string>
     <!-- Browser extension: the description of the keyboard shortcut in the browser's shortcut settings -->
     <string name="browser_extension_command_fill_login">Fill the login</string>
+    <string name="browser_extension_alias_create">Create email alias</string>
+    <string name="browser_extension_alias_with_provider">Create email alias with <xliff:g id="provider" example="Personal">%1$s</xliff:g></string>
+    <string name="browser_extension_alias_reuse">Use this alias again</string>
+    <string name="browser_extension_alias_another">Create another alias</string>
+    <string name="browser_extension_alias_recent">Recent email alias</string>
+    <string name="browser_extension_alias_providers">Email alias providers</string>
+    <string name="browser_extension_alias_empty">No email alias providers added</string>
+    <string name="browser_extension_alias_setup">In Keyguard, open the Generator menu and add an integration for your alias provider.</string>
+    <string name="browser_extension_alias_private">Email aliases stay active after you close a private window.</string>
+    <string name="browser_extension_alias_failure">Couldn’t confirm creation. Check your alias provider before creating another alias.</string>
+    <string name="browser_extension_alias_copy">Create and copy email alias</string>
+    <string name="browser_extension_alias_creating">Creating email alias…</string>
     <string name="browser_extension_menu_generate_password">Generate password</string>
     <string name="browser_extension_menu_fill_totp">Fill one-time password</string>
     <!-- Browser extension: the popup button and the inline menu row that open the app's window with a new login for the page -->
@@ -3324,6 +3418,8 @@
     <string name="browser_extension_options_browser_saving_text">Stops the browser from offering to save passwords, so only Keyguard asks.</string>
     <string name="browser_extension_options_browser_saving_other_extension">Another extension manages this setting.</string>
     <string name="browser_extension_options_browser_saving_not_controllable">The browser or a policy manages this setting.</string>
+    <!-- Browser extension options, in Safari: Safari's own list of saved passwords opens on login fields over the extension's menu. "AutoFill" and "User names and passwords" are the names in Safari's settings, Safari → Settings → AutoFill -->
+    <string name="browser_extension_options_safari_autofill_text">Safari shows its own AutoFill list over Keyguard’s menu. To hide it, turn off User names and passwords in Safari → Settings → AutoFill.</string>
     <!-- Browser extension: the access to websites that the browser grants the extension; without it the extension doesn't run on a website -->
     <string name="browser_extension_site_access_title">Website access</string>
     <string name="browser_extension_site_access_all_text">Keyguard works on every website.</string>
@@ -3350,6 +3446,7 @@
     <!-- Browser extension: the integration in the app's settings and request log -->
     <string name="browser_extension_title">Browser extension</string>
     <string name="cli_agent_history_request_browser_pair">Pair a browser</string>
+    <string name="cli_agent_history_request_browser_authorize">Confirm a browser</string>
     <string name="cli_agent_history_request_browser_unlock">Unlock the vault</string>
     <string name="cli_agent_history_request_browser_fill">Fill a login</string>
     <string name="cli_agent_history_request_browser_totp">Fill a one-time password</string>
@@ -3368,6 +3465,9 @@
     <string name="browser_extension_approval_pair_message_unknown_app">A browser wants to pair with Keyguard.</string>
     <string name="browser_extension_approval_pair_code_note">Approve only if the browser shows the same code.</string>
     <string name="browser_extension_approval_pair_name_label">Browser name</string>
+    <string name="browser_extension_approval_authorize_title">Confirm a browser</string>
+    <string name="browser_extension_approval_authorize_message_known_app"><xliff:g id="who" example="Chrome on the laptop">%1$s</xliff:g> started again and wants to use Keyguard.</string>
+    <string name="browser_extension_approval_authorize_message_unknown_app">A paired browser started again and wants to use Keyguard.</string>
     <string name="browser_extension_approval_unverified">Unverified connector: Keyguard couldn’t check the program that connected.</string>
     <!-- Browser extension: the prompt line for an extension that connected over WebSocket, without the browser connector -->
     <string name="browser_extension_approval_websocket">Connected over WebSocket. Keyguard can’t verify the browser.</string>

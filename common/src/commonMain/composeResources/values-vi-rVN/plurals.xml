@@ -72,6 +72,9 @@
     <plurals name="exportaccount_items_count_plural">
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> mục</item>
     </plurals>
+    <plurals name="skipped_undecryptable_entries_note">
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> entries no key in your vault can decrypt</item>
+    </plurals>
     <plurals name="skipped_items_note">
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> mục</item>
     </plurals>
@@ -159,6 +162,9 @@
     </plurals>
     <plurals name="pref_item_hibp_api_token_error_plural">
         <item quantity="other">Nhập mã thông báo API HIBP gồm <xliff:g id="length" example="32">%1$d</xliff:g> ký tự thập lục phân</item>
+    </plurals>
+    <plurals name="pref_item_check_pin_passwords_text">
+        <item quantity="other">Include passwords of up to <xliff:g id="length" example="12">%1$d</xliff:g> digits, such as bank card PINs, in the weak and pwned password checks</item>
     </plurals>
     <plurals name="ciphers_action_trash_confirmation_text_plural">
         <item quantity="other">Các mục nằm trong Sọt rác quá <xliff:g id="days" example="30">%1$d</xliff:g> ngày sẽ tự động bị xóa.</item>
@@ -256,5 +262,23 @@
     </plurals>
     <plurals name="syncstatus_issue_failed_folders_plural">
         <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> folders failed to sync</item>
+    </plurals>
+    <plurals name="otp_migration_batch_progress">
+        <item quantity="other"><xliff:g id="scanned">%1$d</xliff:g> of <xliff:g id="total">%2$d</xliff:g> QR codes scanned</item>
+    </plurals>
+    <plurals name="otp_migration_unsupported">
+        <item quantity="other">Skipped <xliff:g id="number">%1$d</xliff:g> accounts: Keyguard can't generate their codes.</item>
+    </plurals>
+    <plurals name="otp_migration_summary_create">
+        <item quantity="other">Create <xliff:g id="number">%1$d</xliff:g> new items.</item>
+    </plurals>
+    <plurals name="otp_migration_summary_update">
+        <item quantity="other">Add one-time passwords to <xliff:g id="number">%1$d</xliff:g> existing items.</item>
+    </plurals>
+    <plurals name="otp_migration_summary_replace">
+        <item quantity="other">Replace <xliff:g id="number">%1$d</xliff:g> existing one-time passwords.</item>
+    </plurals>
+    <plurals name="otp_migration_success_text">
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> one-time passwords have been imported.</item>
     </plurals>
 </resources>

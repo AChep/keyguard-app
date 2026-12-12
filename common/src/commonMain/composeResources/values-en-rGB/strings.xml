@@ -8,11 +8,13 @@
     <string name="no">No</string>
     <!-- On click brings Keyguard app to the front -->
     <string name="show_keyguard">Show Keyguard</string>
+    <!-- On click closes the Keyguard app -->
+    <string name="quit_keyguard">Quit Keyguard</string>
     <string name="loading">Loading…</string>
     <string name="select">Select</string>
     <string name="open_action">Open</string>
     <string name="item_not_found">Item not found</string>
-    <string name="more_actions">More actions</string>
+    <string name="more_actions">More options</string>
     <string name="hide">Hide</string>
     <string name="actions">Actions</string>
     <string name="open_in_keyguard_action">Open in Keyguard</string>
@@ -31,9 +33,9 @@
     <string name="instance_service_error_title">Keyguard instance service failed</string>
     <string name="instance_service_error_text">Keyguard could not start or contact its instance service. If this continues after restarting Keyguard, include the details below in a bug report.</string>
     <string name="instance_service_permission_text">Keyguard cannot safely access its instance files. Check ownership and permissions of its data and runtime directories and their parent directories.</string>
-    <string name="instance_service_timeout_text">Another Keyguard process did not respond in time. Close that process and try again.</string>
+    <string name="instance_service_timeout_text">Another Keyguard process did not respond in time. End that process and try again.</string>
     <string name="instance_service_unavailable_text">The native instance service is unavailable. If restarting Keyguard does not help, reinstall it.</string>
-    <string name="instance_service_configuration_text">The instance service configuration or protocol is invalid. Include the details below in a bug report.</string>
+    <string name="instance_service_configuration_text">The configuration or protocol for the instance service is invalid. Include the details below in a bug report.</string>
     <string name="instance_service_stopped_text">The instance service stopped and could not recover. Finish any edits, then quit and reopen Keyguard. Further launches will not bring this window to the foreground until you restart the app.</string>
     <!-- A name of a thing, such as an account -->
     <string name="generic_name">Name</string>
@@ -62,7 +64,7 @@
     <string name="advanced_options">Advanced options</string>
     <string name="file">File</string>
     <string name="choose_file">Choose a file</string>
-    <string name="choose_folder">Choose folder</string>
+    <string name="choose_folder">Choose a folder</string>
     <string name="file_picker_selected_file_label">Selected file</string>
     <string name="file_name_placeholder">File name</string>
     <string name="file_status_pending_upload">Waiting to upload</string>
@@ -234,7 +236,7 @@
     <string name="collections_empty_label">No collections</string>
     <string name="collections_empty_text">Any collections shared with this account will appear here.</string>
     <string name="organization_none">My vault</string>
-    <string name="grouping_view_items_action">View items</string>
+    <string name="grouping_view_items_action">View vault items</string>
     <string name="organization">Organisation</string>
     <string name="organizations">Organisations</string>
     <string name="organizations_empty_label">No organisations</string>
@@ -325,7 +327,7 @@
     <string name="delete">Delete</string>
     <string name="remove">Remove</string>
     <string name="remove_from_history">Remove from the history</string>
-    <string name="pkcs12_password">PKCS#12 password</string>
+    <string name="pkcs12_password">Password for the PKCS#12 file</string>
     <string name="pkcs12_password_title">Enter the PKCS#12 password</string>
     <string name="pkcs12_password_note">This PKCS#12 file is encrypted.</string>
     <string name="reused_password">Reused password</string>
@@ -383,7 +385,7 @@
     <string name="linked_uris">Linked URIs</string>
     <string name="custom_field">Custom field</string>
     <string name="custom_fields">Custom fields</string>
-    <string name="custom_field_toggle_boolean_value">Toggle value</string>
+    <string name="custom_field_toggle_boolean_value">Switch the value on or off</string>
     <string name="reveal_secure_note">Reveal a secure note</string>
     <string name="hide_secure_note">Hide a secure note</string>
     <string name="master_password_hint">Master password hint</string>
@@ -399,7 +401,7 @@
     <string name="expires">Expiry</string>
     <string name="capabilities">Capabilities</string>
     <string name="subkeys">Subkeys</string>
-    <string name="key_ssh_value_placeholder">Looks empty in here. Generate an SSH key to get started!</string>
+    <string name="key_ssh_value_placeholder">Nothing to show yet. Generate an SSH key to get started.</string>
     <string name="key_gpg_value_placeholder">Nothing to show yet. Generate a GPG key to get started.</string>
     <string name="fingerprint_phrase">Fingerprint phrase</string>
     <string name="fingerprint_phrase_help_title">What is a fingerprint?</string>
@@ -479,7 +481,7 @@
     <string name="folder_delete_one_confirmation_title">Delete the folder?</string>
     <string name="folder_delete_many_confirmation_title">Delete the folders?</string>
     <string name="folder_delete_confirmation_text">This item(s) will be deleted immediately. You can not undo this action.</string>
-    <string name="folder_add_action">Add folder</string>
+    <string name="folder_add_action">Add a folder</string>
     <string name="ciphers_recently_opened">Recently opened</string>
     <string name="ciphers_often_opened">Often opened</string>
     <string name="ciphers_history_empty">No history yet</string>
@@ -494,10 +496,10 @@
     <string name="ciphers_action_edit_title">Edit</string>
     <string name="ciphers_action_merge_title">Merge into…</string>
     <string name="ciphers_action_copy_title">Copy to…</string>
-    <string name="ciphers_copy_attachments_note">Attachments are not copied.</string>
+    <string name="ciphers_copy_attachments_note">Attachments won’t be copied.</string>
     <string name="ciphers_copy_warning_links">Copies do not keep links to other items.</string>
-    <string name="ciphers_copy_warning_environment_references">Variables that reference other items become unset in the copies.</string>
-    <string name="ciphers_copy_error_unsupported_environment">Some environments use a format this version of Keyguard cannot read. Update Keyguard to copy them to another account.</string>
+    <string name="ciphers_copy_warning_environment_references">Variables that reference other items will be unset in the copies.</string>
+    <string name="ciphers_copy_error_unsupported_environment">Some environments are in a format that this version of Keyguard cannot read. Update Keyguard before copying them to another account.</string>
     <string name="ciphers_action_export_title">Export…</string>
     <string name="ciphers_action_change_folder_title">Move to folder</string>
     <string name="ciphers_action_change_name_title">Change name</string>
@@ -508,7 +510,7 @@
     <string name="ciphers_action_change_password_title">Change password</string>
     <string name="ciphers_action_change_passwords_title">Change passwords</string>
     <string name="ciphers_action_view_password_history_title">View password history</string>
-    <string name="ciphers_action_view_ssh_agent_history_title">View SSH agent history</string>
+    <string name="ciphers_action_view_ssh_agent_history_title">View SSH agent history for this key</string>
     <string name="ciphers_action_view_request_log_title">View request log</string>
     <string name="ciphers_action_upload_gpg_public_key_title">Upload GPG public key</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_title">Upload public key to keyserver?</string>
@@ -518,11 +520,11 @@
     <string name="ciphers_action_refresh_gpg_public_key_confirmation_title">Refresh the public key from the keyserver?</string>
     <string name="ciphers_action_refresh_gpg_public_key_confirmation_text">Keyguard will contact your configured GPG keyserver using this key's fingerprint. If a matching public key is found, Keyguard will update the stored public key, key metadata and keyserver status for this item.</string>
     <string name="ciphers_action_verify_gpg_public_key_title">Verify GPG public key</string>
-    <string name="ciphers_action_change_gpg_key_expiry_title">Change GPG key expiry</string>
+    <string name="ciphers_action_change_gpg_key_expiry_title">Change the GPG key’s expiry date</string>
     <string name="ciphers_action_archive_title">Move to the archive</string>
     <string name="ciphers_action_archive_confirmation_title">Move to the archive?</string>
     <string name="ciphers_action_unarchive_title">Restore from the archive</string>
-    <string name="ciphers_action_unarchive_confirmation_title">Restore from archive?</string>
+    <string name="ciphers_action_unarchive_confirmation_title">Restore from the archive?</string>
     <string name="ciphers_action_trash_title">Bin</string>
     <string name="ciphers_action_trash_confirmation_title">Move to the bin?</string>
     <string name="ciphers_action_restore_title">Restore</string>
@@ -622,7 +624,7 @@
     <string name="email_action_check_data_breach_title">Check the email in known data breaches</string>
     <string name="username_action_check_data_breach_title">Check the username in known data breaches</string>
     <string name="password_action_check_data_breach_title">Check the password in known data breaches</string>
-    <string name="password_action_test_memory_title">Type from memory</string>
+    <string name="password_action_test_memory_title">Enter password from memory</string>
     <string name="website_action_check_data_breach_title">Check the website in known data breaches</string>
     <string name="uri_action_launch_app_title">Launch app</string>
     <string name="uri_action_launch_website_title">Launch website</string>
@@ -724,25 +726,25 @@
     <string name="gpg_key_expiry_private_key_required">Import the private key to change its expiry date.</string>
     <string name="gpg_key_expiry_unavailable">Editing the expiry date is not supported on this platform.</string>
     <string name="gpg_key_expiry_key_unreadable">Could not verify the public key or its fingerprint.</string>
-    <string name="gpg_key_expiry_dialog_title">Change GPG key expiry</string>
+    <string name="gpg_key_expiry_dialog_title">Change the GPG key’s expiry date</string>
     <string name="gpg_key_expiry_dialog_message">Expiry is reversible and does not protect a compromised key. Revoke a compromised key instead.</string>
     <string name="gpg_key_expiry_primary">Primary key</string>
     <string name="gpg_key_expiry_subkey">Subkey <xliff:g id="key_id" example="0A1B2C3D">%1$s</xliff:g></string>
     <string name="gpg_key_expiry_subkey_capabilities">Capabilities: <xliff:g id="capabilities" example="sign, encrypt">%1$s</xliff:g>. Current expiry: <xliff:g id="expiry" example="Jan 1, 2030">%2$s</xliff:g></string>
-    <string name="gpg_key_expiry_subkey_weak_self_signature_generic">Signed with a weak algorithm. Renewing re-signs it with a modern one.</string>
+    <string name="gpg_key_expiry_subkey_weak_self_signature_generic">This subkey was signed with a weak algorithm. Renewal re-signs it with a modern algorithm.</string>
     <string name="gpg_key_expiry_subkey_weak_self_signature_algorithms">Signed with weak algorithms (<xliff:g id="algorithms" example="SHA-1, RIPEMD-160">%1$s</xliff:g>). Renewing re-signs it with a modern one.</string>
     <string name="gpg_key_expiry_capability_sign">sign</string>
     <string name="gpg_key_expiry_capability_encrypt">encrypt</string>
     <string name="gpg_key_expiry_preset_one_year">One year</string>
     <string name="gpg_key_expiry_preset_two_years">Two years</string>
     <string name="gpg_key_expiry_preset_five_years">Five years</string>
-    <string name="gpg_key_expiry_preset_custom">Custom date</string>
-    <string name="gpg_key_expiry_no_explicit_expiry">No explicit expiry</string>
+    <string name="gpg_key_expiry_preset_custom">Choose an expiry date</string>
+    <string name="gpg_key_expiry_no_explicit_expiry">No expiry date set</string>
     <string name="gpg_key_expiry_success_title">GPG key expiry updated</string>
     <string name="gpg_key_expiry_success_message">Save this item. Then redistribute or upload its public key.</string>
     <string name="gpg_key_expiry_cipher_success_message">The item has been updated. Redistribute or upload its public key.</string>
     <string name="gpg_key_expiry_failed_title">Could not update GPG key expiry</string>
-    <string name="gpg_key_expiry_failed_message">The key expiry could not be updated. The original key was left unchanged.</string>
+    <string name="gpg_key_expiry_failed_message">The key’s expiry could not be updated. The original key is unchanged.</string>
     <string name="gpg_key_expiry_no_components_message">Select at least one key component.</string>
     <string name="gpg_key_expiry_after_primary_message">A subkey cannot be used after the primary key expires. Select the primary key as well or choose an earlier expiry date.</string>
     <string name="gpg_key_expiry_invalid_message">Choose a valid expiry date in the future.</string>
@@ -760,16 +762,16 @@
     <string name="gpg_user_id_replacement_title">Replace User ID</string>
     <string name="gpg_user_id_replacement_retired_message">That exact User ID was previously revoked and cannot be added again.</string>
     <string name="gpg_user_id_replacement_target_missing">The selected User ID has changed or is no longer active. Reopen the key and try again.</string>
-    <string name="gpg_user_id_revocation_title">Revoke User ID</string>
+    <string name="gpg_user_id_revocation_title">Revoke this User ID</string>
     <string name="gpg_user_id_revocation_failed_message">Unable to revoke the User ID. The original key has not been changed.</string>
     <string name="gpg_user_id_revocation_target_missing">The selected User ID has changed or is no longer eligible. Reopen the key and try again.</string>
     <string name="gpg_user_id_revocation_private_key_required">To revoke a User ID on this key, import the corresponding private key.</string>
     <string name="gpg_user_id_revocation_unavailable">Revoking GPG User IDs is not supported on this platform.</string>
     <string name="gpg_user_id_mutation_key_revoked_message">A revoked GPG key cannot be changed.</string>
     <string name="ssh_key_import_drop_here">Drop a file here to import an SSH key or certificate</string>
-    <string name="ssh_key_import_error_unsupported_format">Unsupported SSH private key format.</string>
+    <string name="ssh_key_import_error_unsupported_format">This SSH private key format is not supported.</string>
     <string name="ssh_key_import_error_unsupported_algorithm">For SSH key imports, only RSA and Ed25519 are supported.</string>
-    <string name="key_import_error_read">Unable to read the selected file.</string>
+    <string name="key_import_error_read">Could not read the selected file.</string>
     <string name="key_import_passphrase_title">Passphrase</string>
     <string name="ssh_key_import_passphrase_dialog_message">This <xliff:g id="format_label" example="OpenSSH">%1$s</xliff:g> key is encrypted.</string>
     <string name="ssh_certificate_import_success_title">Imported SSH certificate</string>
@@ -860,7 +862,7 @@
         requesting passkeys (usually a browser) is not on the privileged apps
         list. Tapping it opens Keyguard, which offers to grant the privilege -->
     <string name="autofill_authorize_app">Authorise this app</string>
-    <string name="autofill_no_matching_logins">No matching logins</string>
+    <string name="autofill_no_matching_logins">No matching credentials</string>
     <string name="autofill_passwords_section">Passwords</string>
     <string name="autofill_verification_codes_section">One-time verification codes</string>
     <string name="autofill_shared_storage_unavailable">AutoFill cannot access the shared vault. Open Keyguard and try again. If the problem continues, contact support.</string>
@@ -872,6 +874,33 @@
     <string name="autofill_other_logins">Other logins</string>
     <string name="autofill_registration_failed">Could not save this passkey. Open Keyguard and check that you can edit this login item, then try again.</string>
     <string name="autofill_empty">No credentials are available for this request. Add or synchronise an item in Keyguard.</string>
+    <!-- Keyguard keyboard, Android: a panel without letters that fills logins into the focused field. Shown under the app or website name, says how the logins were matched -->
+    <string name="autofill_keyboard_matched_by_website">matched by website</string>
+    <string name="autofill_keyboard_matched_by_app">matched by app</string>
+    <!-- Keyguard keyboard: shown under the browser's name instead of the match reason, when the website is unknown and the user picked the login in Keyguard -->
+    <string name="autofill_keyboard_picked_in_keyguard">picked in Keyguard</string>
+    <!-- Keyguard keyboard, in a browser: the open website is unknown, so no logins are suggested -->
+    <string name="autofill_keyboard_site_unknown">Can't tell which website is open</string>
+    <string name="autofill_keyboard_site_unknown_autofill_off">Turn on Keyguard autofill to detect websites</string>
+    <string name="autofill_keyboard_blocked">Autofill is blocked here</string>
+    <!-- Keyguard keyboard: shown in Keyguard's own fields and on the lock screen, where it can't help -->
+    <string name="autofill_keyboard_switch_away">Switch to your keyboard to type here</string>
+    <string name="autofill_keyboard_switch_action">Switch</string>
+    <!-- Keyguard keyboard: describes the key that switches to the previous keyboard -->
+    <string name="autofill_keyboard_switch_keyboard">Switch keyboard</string>
+    <!-- Keyguard keyboard: describes the long press of the switch key, which lists the keyboards -->
+    <string name="autofill_keyboard_choose_keyboard">Choose keyboard</string>
+    <!-- Keyguard keyboard: labels of the key that runs the field's action -->
+    <string name="autofill_keyboard_action_go">Go</string>
+    <string name="autofill_keyboard_action_next">Next</string>
+    <string name="autofill_keyboard_action_previous">Previous</string>
+    <string name="autofill_keyboard_action_search">Search</string>
+    <!-- Keyguard keyboard: the key that types the item's one-time code. Keep it short, it shares a row with the Username and Password keys -->
+    <string name="autofill_keyboard_key_code">Code</string>
+    <!-- Keyguard keyboard: the key that lists all fields of the selected item, such as custom fields and card details -->
+    <string name="autofill_keyboard_fields">Fields</string>
+    <!-- Keyguard keyboard, in the list of fields: types the one-time password one digit at a time, moving to the next field after each digit, for codes split into one box per digit -->
+    <string name="autofill_keyboard_field_code_digits">One-time password, digit by digit</string>
     <string name="january">January</string>
     <string name="february">February</string>
     <string name="march">March</string>
@@ -939,14 +968,14 @@
     <string name="error_s3_endpoint_invalid">Enter a full HTTP or HTTPS URL without embedded credentials, a query string or a fragment</string>
     <string name="error_s3_bucket_required">Enter a bucket name</string>
     <string name="error_s3_bucket_invalid">Enter a valid bucket name</string>
-    <string name="error_s3_prefix_invalid">The prefix cannot contain empty, ".", or ".." segments</string>
+    <string name="error_s3_prefix_invalid">The folder prefix cannot contain empty segments or segments that are just "." or ".."</string>
     <string name="error_s3_key_required">Enter the database file’s object key</string>
     <string name="error_s3_key_invalid">The object key cannot contain empty, ".", or ".." segments</string>
     <string name="error_s3_key_extension">The object key must end with <xliff:g id="extension" example=".kdbx">%1$s</xliff:g></string>
     <string name="error_s3_access_key_id_required">Enter the access key ID</string>
     <string name="error_s3_access_key_id_invalid">Enter a valid access key ID</string>
     <string name="error_s3_secret_access_key_required">Enter the secret access key</string>
-    <string name="error_s3_conditional_writes_unsupported">The S3 server ignores conditional writes</string>
+    <string name="error_s3_conditional_writes_unsupported">The S3 server does not enforce conditional writes</string>
     <string name="error_backup_storage_full">The backup location is out of space. Free up space, or choose another location.</string>
     <string name="error_google_drive_reauthorize">Access to Google Drive has expired or was removed. Sign in to Google Drive again.</string>
     <string name="error_google_drive_reauthorize_keepass">Access to Google Drive has expired or was removed. Add the database again to reconnect.</string>
@@ -990,14 +1019,14 @@
     <string name="error_agent_ipc_unavailable">A component of Keyguard is missing. Reinstall Keyguard.</string>
     <string name="error_agent_ipc_endpoint">Could not create the agent&apos;s private connection</string>
     <string name="error_failed_power_lock_start">Could not turn on automatic vault locking. Restart Keyguard to try again.</string>
-    <string name="error_quick_search_autotype_permission">Accessibility access required</string>
+    <string name="error_quick_search_autotype_permission">Accessibility access required for auto-type</string>
     <string name="error_quick_search_autotype_unavailable">Could not bring the target window into focus</string>
     <string name="error_quick_search_autotype_invalid_text">Cannot auto-type this value</string>
     <string name="error_quick_search_autotype_failed">Auto-type failed</string>
     <string name="error_quick_search_autotype_busy">Auto-type already running</string>
-    <string name="error_quick_search_autotype_keys_held">Release all keys and mouse buttons, then try again</string>
+    <string name="error_quick_search_autotype_keys_held">Release all keyboard keys and mouse buttons, then try again</string>
     <string name="error_credential_calling_app_not_privileged">The calling app is not on the privileged list and cannot request authentication on behalf of other apps.</string>
-    <string name="error_credential_not_stored">This item cannot store the credential.</string>
+    <string name="error_credential_not_stored">The credential cannot be saved to this item.</string>
     <!--
         Shows up if the calling app is not privileged and allows a user
         to permanently add it to the privileged apps -->
@@ -1109,7 +1138,7 @@
     <string name="destinationpicker_organization_ownership_note">This organisation will have an ownership of the copy. You will not be the direct owner.</string>
     <string name="emailrelay_list_header_title">Email forwarders</string>
     <string name="emailrelay_list_section_title">Email forwarders</string>
-    <string name="emailrelay_list_add_service_hint">Add a forwarding service to generate masked email aliases.</string>
+    <string name="emailrelay_list_add_service_hint">Add an email forwarding service to generate masked email addresses.</string>
     <string name="emailrelay_list_no_services_title">No services available</string>
     <string name="emailrelay_delete_one_confirmation_title">Delete the email forwarder?</string>
     <string name="emailrelay_delete_many_confirmation_title">Delete the email forwarders?</string>
@@ -1118,13 +1147,16 @@
     <string name="emailrelay_base_env_server_url_label">Server URL</string>
     <string name="emailrelay_base_env_note">Specify the base URL of your self-hosted installation.</string>
     <string name="emailrelay_addyio_recipient_id_label">Recipient ID (optional)</string>
-    <string name="emailrelay_addyio_recipient_id_note">ID of a verified addy.io recipient. Leave blank to use the default recipient.</string>
+    <string name="emailrelay_addyio_recipient_id_note">Enter the ID of a verified addy.io recipient, or leave this field blank to use the default recipient.</string>
+    <string name="emailrelay_stalwart_api_key_note">Use an API key with only the authenticate and sysMaskedEmailCreate permissions.</string>
+    <string name="emailrelay_stalwart_domain_label">Domain (optional)</string>
+    <string name="emailrelay_stalwart_domain_note">Choose a domain where you have an address. Leave blank to use your account domain.</string>
     <string name="emailrelay_add_action">Add email forwarder</string>
     <string name="emailrelay_edit_action">Edit email forwarder</string>
-    <string name="emailrelay_documentation_title">Documentation</string>
+    <string name="emailrelay_documentation_title">Email forwarder documentation</string>
     <string name="wordlist_list_header_title">Wordlists</string>
     <string name="wordlist_list_section_title">Wordlists</string>
-    <string name="wordlist_list_import_hint">Import a wordlist from a file or URL to use it in the passphrase generator.</string>
+    <string name="wordlist_list_import_hint">To use a wordlist in the passphrase generator, import it from a file or URL.</string>
     <string name="wordlist_delete_one_confirmation_title">Delete the wordlist?</string>
     <string name="wordlist_delete_many_confirmation_title">Delete the wordlists?</string>
     <string name="wordlist_delete_permanent_warning">%1$s will be permanently deleted.</string>
@@ -1136,7 +1168,7 @@
     <string name="wordlist_empty_label">No wordlists</string>
     <string name="wordlist_word_search_placeholder">Search for words</string>
     <string name="wordlist_rename_action">Rename wordlist</string>
-    <string name="wordlist_words_empty_label">This wordlist is empty</string>
+    <string name="wordlist_words_empty_label">No words in this wordlist</string>
     <string name="wordlist_word">Word</string>
     <string name="wordlist_words">Words</string>
     <string name="wordlist_add_words_title">Add words</string>
@@ -1212,7 +1244,7 @@
     <string name="unlock_biometric_touch_id_title">Unlock with Touch ID</string>
     <string name="unlock_yubikey_title">Unlock with YubiKey</string>
     <string name="confirm_biometric_touch_id_title">Confirm with Touch ID</string>
-    <string name="confirm_yubikey_title">Confirm with YubiKey</string>
+    <string name="confirm_yubikey_title">Confirm with your YubiKey</string>
     <string name="unlock_biometric_title">Unlock with biometrics</string>
     <string name="unlock_biometric_face_id_title">Unlock with Face ID</string>
     <string name="confirm_biometric_face_id_title">Confirm with Face ID</string>
@@ -1238,6 +1270,7 @@
     <string name="syncstatus_issue_sync_failed_text">Keyguard retries on its own.</string>
     <string name="syncstatus_action_review">Review</string>
     <string name="syncstatus_action_allow">Allow</string>
+    <string name="syncstatus_action_update">Update</string>
     <string name="additem_header_new_title">New item</string>
     <string name="additem_header_edit_title">Edit item</string>
     <string name="additem_header_merge_title">Merge items</string>
@@ -1253,13 +1286,13 @@
     <string name="additem_auth_reprompt_title">Auth re-prompt</string>
     <string name="additem_auth_reprompt_text">Ask to authenticate again when you view or autofill a cypher</string>
     <string name="additem_type_secure_note_title">Secure note</string>
-    <string name="additem_login_totp_label">One-time password (TOTP)</string>
+    <string name="additem_login_totp_label">Authenticator key (TOTP)</string>
     <string name="additem_login_uri_label">Website (URI)</string>
     <string name="additem_key_replace_title">Replace key</string>
     <string name="additem_key_generate_title">Generate <xliff:g id="protocol" example="SSH">%1$s</xliff:g> key…</string>
     <string name="additem_key_use_title">Use key</string>
     <string name="additem_key_generator_back_title">Back</string>
-    <string name="additem_key_import_title">Import key</string>
+    <string name="additem_key_import_title">Import SSH key</string>
     <string name="addsend_header_new_title">New Send</string>
     <string name="addsend_header_edit_title">Edit Send</string>
     <string name="addsend_text_hide_by_default_title">When accessing the Send, hide the text by default</string>
@@ -1404,7 +1437,7 @@
     <string name="cipher_type_passkey">Passkey</string>
     <string name="cipher_type_environment">Environment</string>
     <string name="field_type_text">Text</string>
-    <string name="field_type_text_concealed">Text (concealed)</string>
+    <string name="field_type_text_concealed">Concealed text</string>
     <string name="field_type_boolean">Boolean</string>
     <string name="field_type_linked">Linked</string>
     <!--
@@ -1440,13 +1473,13 @@
     <string name="filter_expand_named_action">Expand %1$s</string>
     <string name="filter_collapse_named_action">Collapse %1$s</string>
     <string name="agent_filters_title"><xliff:g id="protocol" example="SSH">%1$s</xliff:g> agent filters</string>
-    <string name="agent_filters_note_save_to_apply">Changes apply after you press Save.</string>
+    <string name="agent_filters_note_save_to_apply">Changes take effect only after you select Save.</string>
     <string name="ssh_agent_filters_locked_text">Unlock your vault to choose which SSH keys the agent makes available.</string>
     <string name="agent_history_header_title"><xliff:g id="protocol" example="SSH">%1$s</xliff:g> agent history</string>
     <string name="agent_history_request_list_keys">List keys</string>
     <string name="ssh_agent_history_request_sign_data">Sign data</string>
     <string name="agent_history_response_success">Success</string>
-    <string name="agent_history_response_user_denied">Denied</string>
+    <string name="agent_history_response_user_denied">Request denied</string>
     <string name="agent_history_response_key_not_found">Key not found</string>
     <string name="agent_history_response_failure">Failed</string>
     <string name="agent_history_response_vault_locked">Vault locked</string>
@@ -1482,7 +1515,7 @@
     <string name="cli_agent_history_clear_history_confirmation_text">This will remove all requests in this log.</string>
     <string name="agent_setup_title"><xliff:g id="protocol" example="SSH">%1$s</xliff:g> client setup</string>
     <string name="ssh_agent_setup_intro">Set up an SSH client to connect to Keyguard's SSH agent so it can perform authentication or signing with your approved keys without exposing private key material.</string>
-    <string name="ssh_agent_setup_intro_text">Authenticate your Git and SSH clients with the SSH keys stored in your vault.</string>
+    <string name="ssh_agent_setup_intro_text">Use the SSH keys in your vault to authenticate your Git and SSH clients.</string>
     <string name="ssh_agent_setup_step_1_title">1. Enable the SSH agent in Keyguard</string>
     <string name="ssh_agent_setup_step_1_text">Open Developer settings and enable the SSH agent.</string>
     <string name="ssh_agent_setup_step_2_title">2. Set up your SSH client</string>
@@ -1520,14 +1553,14 @@
     <string name="agent_request_approval_sign_message_unknown_app">An application wants to use the following <xliff:g id="protocol" example="SSH">%1$s</xliff:g> key to sign data:</string>
     <string name="ssh_agent_approval_sign_text">An app has requested a signature made with one of your SSH keys.</string>
     <string name="ssh_agent_approval_approve_hint">Uses this key to sign the SSH request</string>
-    <string name="agent_binary_unavailable_text">Agent binary is not bundled in this build</string>
-    <string name="agent_approvals_header_title">Approvals</string>
+    <string name="agent_binary_unavailable_text">This build does not include the agent executable</string>
+    <string name="agent_approvals_header_title">Approval settings</string>
     <string name="agent_keys_header_title">Keys</string>
     <string name="agent_approval_untitled_key">Untitled key</string>
     <string name="agent_approval_requested_by_label">Requested by</string>
     <string name="agent_approval_path_label">File path</string>
     <string name="agent_history_empty_label">No activity recorded</string>
-    <string name="agent_approval_time_left_label">Time left to decide</string>
+    <string name="agent_approval_time_left_label">Time remaining to decide</string>
     <string name="ssh_client_request">Request from an SSH client</string>
     <string name="connected_crypto_apps_title">Connected apps</string>
     <string name="connected_crypto_apps_summary">Review registered apps or revoke their GPG and/or SSH access.</string>
@@ -1541,12 +1574,12 @@
     <string name="connected_crypto_apps_revoke">Revoke</string>
     <string name="connected_crypto_apps_revoke_title">Revoke access for %1$s?</string>
     <string name="connected_crypto_apps_revoke_message">The app must be registered again before it can use Keyguard as its provider.</string>
-    <string name="connected_crypto_apps_unknown">Unknown</string>
+    <string name="connected_crypto_apps_unknown">Date and time unknown</string>
     <string name="ipc_approval_title">Request from another app</string>
     <string name="ipc_approval_auth_reason">Approve a cryptographic request from another app</string>
     <string name="ipc_approval_unavailable">This approval request has expired or is no longer available.</string>
     <string name="ipc_approval_message"><xliff:g id="app" example="Termux">%1$s</xliff:g> wants to use the <xliff:g id="protocol" example="GPG agent">%2$s</xliff:g> to <xliff:g id="operation" example="encrypt a message">%3$s</xliff:g>.</string>
-    <string name="ipc_approval_registration_note">This is the app's first request. Approving registers it with Keyguard.</string>
+    <string name="ipc_approval_registration_note">This is the first request from this app. If you approve it, the app will be registered with Keyguard.</string>
     <string name="ipc_approval_no_keys">No eligible keys are available.</string>
     <string name="ipc_approval_no_keys_continue">No eligible keys are available. You can continue to check whether the signer is missing.</string>
     <string name="ipc_approval_deny">Deny</string>
@@ -1584,10 +1617,10 @@
     <!-- Completes the sentence: Termux wants to use the GPG agent to <operation>. -->
     <string name="ipc_operation_ssh_sign">sign an authentication challenge</string>
     <!-- Completes the sentence: Termux wants to use the GPG agent to <operation>. -->
-    <string name="ipc_operation_other">run an unrecognized operation</string>
+    <string name="ipc_operation_other">run an unrecognised operation</string>
     <string name="sort_header_title">Sort by</string>
     <string name="sort_empty_label">No sorting available</string>
-    <string name="sort_default_order_title">Default order</string>
+    <string name="sort_default_order_title">Use default order</string>
     <string name="sort_action">Sort by</string>
     <string name="sortby_title_title">Title</string>
     <string name="sortby_title_normal_mode">Alphabetically</string>
@@ -1624,11 +1657,11 @@
     <string name="vault_main_search_placeholder">Search vault</string>
     <string name="vault_main_new_item_button">New item</string>
     <string name="vault_main_no_suggested_items">There are no suggested items available for this context</string>
-    <string name="vault_main_create_item_action">Create a new item</string>
+    <string name="vault_main_create_item_action">Add a new item</string>
     <string name="vault_main_empty_title">Your vault is empty</string>
     <string name="vault_main_empty_add_account_text">Add an account to get started.</string>
     <string name="quick_search_autotype">Auto-type</string>
-    <string name="quick_search_autotype_choose_field">Choose what to auto-type</string>
+    <string name="quick_search_autotype_choose_field">Choose a field to auto-type</string>
     <string name="quick_search_no_matches_title">No matching items</string>
     <string name="quick_search_empty_hint">Type to find a saved login.</string>
     <string name="quick_search_select_result_hint">Select a result to view its details.</string>
@@ -1656,10 +1689,10 @@
     <string name="vault_view_open_in_browser_action">Open in browser</string>
     <string name="vault_status_no_vault_title">No vault yet</string>
     <string name="vault_setup_open_keyguard_hint">Open Keyguard to create your vault.</string>
-    <string name="vault_recents_title">Recents</string>
+    <string name="vault_recents_title">Recent items</string>
     <string name="vault_recents_description">Recently and frequently opened items</string>
     <string name="vault_view_no_item_selected_title">No item selected</string>
-    <string name="vault_view_select_item_hint">Select a vault item to see its details.</string>
+    <string name="vault_view_select_item_hint">Select a vault item to view its details.</string>
     <string name="vault_recents_empty_title">No recent items yet</string>
     <string name="vault_recents_empty_text">Items you open appear here.</string>
     <string name="vault_recents_locked_text">Unlock your vault to see recent items.</string>
@@ -1678,7 +1711,7 @@
     <string name="send_view_no_selection_title">No Send selected</string>
     <string name="send_view_no_selection_text">Select a Send to see its details.</string>
     <string name="send_view_not_found_title">Send not found</string>
-    <string name="send_action_copy_link_title">Copy link</string>
+    <string name="send_action_copy_link_title">Copy Send link</string>
     <string name="generator_header_title">Generator</string>
     <string name="generator_header_username_title">Username generator</string>
     <string name="generator_header_password_title">Password generator</string>
@@ -1726,10 +1759,12 @@
     <string name="generator_gpg_key_email_title">Email address</string>
     <string name="generator_gpg_key_modern_note">Creates an OpenPGP key with Ed25519 signing and certification keys and an X25519 encryption subkey.</string>
     <string name="generator_gpg_key_rsa_note">Creates an OpenPGP key with an RSA certification key and separate RSA subkeys for signing and encryption.</string>
+    <string name="generator_gpg_key_rfc9980_note">Creates a v6 OpenPGP key with <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> signing/certification keys and an <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> encryption subkey (RFC 9980). Stays secure unless both the post-quantum and the classical algorithm are broken. GnuPG can't use it yet, and the GPG agent doesn't offer it.</string>
     <string name="gpg_key_version_title">Certificate version</string>
     <string name="gpg_key_version_v4_note">Works with GnuPG and older OpenPGP clients.</string>
     <string name="gpg_key_version_v6_note">Uses RFC 9580. Requires a client that supports v6 certificates.</string>
     <string name="generator_gpg_key_modern_text">Modern OpenPGP key structure</string>
+    <string name="generator_gpg_key_post_quantum_text">Post-quantum, needs a client that supports RFC 9980</string>
     <string name="generator_key_length_title">Length</string>
     <string name="generator_key_length_item"><xliff:g id="length" example="1024">%1$s</xliff:g>-bits</string>
     <string name="generator_key_rsa_note">All SSH clients support this algorithm. A key size of at least 2048 bits is recommended for RSA; 4096 bits is better. It is quite possible that the RSA algorithm will become feasible to break in the foreseeable future.</string>
@@ -1761,7 +1796,7 @@
     <string name="passwordhistory_delete_one_confirmation_title">Delete the password from the history?</string>
     <string name="passwordhistory_delete_many_confirmation_title">Delete the passwords from the history?</string>
     <string name="passwordhistory_empty_title">No password history</string>
-    <string name="passwordhistory_empty_text">Previous passwords for this item appear here.</string>
+    <string name="passwordhistory_empty_text">You’ll see any previous passwords for this item here.</string>
     <string name="block_autofill_header_title">Block autofill</string>
     <string name="watchtower_header_title">Watchtower</string>
     <string name="watchtower_section_password_strength_label">Password strength</string>
@@ -1883,8 +1918,8 @@
     <string name="credential_exchange_import_review_source_label">Received from</string>
     <string name="credential_exchange_import_review_items_section">Items to import</string>
     <string name="credential_exchange_import_empty_label">The selected app did not send any items that can be imported.</string>
-    <string name="credential_exchange_import_error_unavailable">Credential transfer isn't available on this device. It requires a recent version of Google Play services.</string>
-    <string name="credential_exchange_import_error_no_providers">None of the installed apps can share credentials this way.</string>
+    <string name="credential_exchange_import_error_unavailable">Credential transfer is unavailable on this device. This feature requires a recent version of Google Play services.</string>
+    <string name="credential_exchange_import_error_no_providers">None of the installed apps can transfer credentials this way.</string>
     <string name="credential_exchange_import_error_parse">The received data could not be read.</string>
     <string name="credential_exchange_import_error_unknown">There was a problem importing the items.</string>
     <string name="import_error_save">Failed to import the credentials.</string>
@@ -1903,8 +1938,12 @@
     <string name="import_error_premium">Importing items requires Keyguard Premium.</string>
     <string name="import_error_wrong_password">Wrong password</string>
     <string name="import_error_unsupported_encryption">Keyguard does not support this file's encryption. Export it again without encryption or in a supported password-protected format.</string>
+    <string name="import_error_gpg_key_required">No GPG key in your vault can decrypt this store. Add the private key it is encrypted for as a GPG Key item, then try again.</string>
+    <string name="import_error_gpg_key_required_recipients">No GPG key in your vault can decrypt this store. Add the private key it is encrypted for as a GPG Key item, then try again. The store is encrypted for: <xliff:g id="recipients" example="pass@example.com, 0xC09936F120DF57A7">%1$s</xliff:g></string>
     <string name="import_password_text">The <xliff:g id="format" example="Bitwarden">%1$s</xliff:g> export is protected with a password. Enter the password you set when exporting it.</string>
     <string name="import_source_backup_section">Keyguard backup</string>
+    <string name="import_key_file_password_text">The <xliff:g id="format" example="KeePass">%1$s</xliff:g> database is locked. Enter its password, select its key file, or both.</string>
+    <string name="import_error_wrong_password_or_key_file">Wrong password or key file</string>
     <string name="import_backup_password_text">The backup is encrypted. Enter the backup password.</string>
     <string name="import_backup_snapshots_text">Choose the snapshot to import.</string>
     <string name="import_backup_empty_label">The snapshot has no items that can be imported.</string>
@@ -1913,6 +1952,24 @@
     <string name="import_backup_error_unreachable">The location couldn't be reached.</string>
     <string name="import_backup_error_unreadable">The backup couldn't be read. It may be damaged, or made by a newer version of Keyguard.</string>
     <string name="import_backup_error_empty">The backup has no snapshots.</string>
+    <string name="import_source_authenticator_section">Authenticator app</string>
+    <string name="import_source_google_authenticator_text">Scan the QR codes of an export.</string>
+    <string name="otp_migration_header_text">In <xliff:g id="app" example="Google Authenticator">%1$s</xliff:g>, export your accounts and scan every QR code it shows. Nothing is saved until you import.</string>
+    <string name="otp_migration_accounts_section">Accounts</string>
+    <string name="otp_migration_paste_link">Paste a link</string>
+    <string name="otp_migration_empty_label">No accounts yet</string>
+    <string name="otp_migration_pick_account_title">Choose an account</string>
+    <!-- Menu option and chip on an imported account: the account becomes a new item -->
+    <string name="otp_migration_target_new">New item</string>
+    <string name="otp_migration_target_existing_action">Existing item…</string>
+    <string name="otp_migration_target_existing">Add to <xliff:g id="item" example="GitHub">%1$s</xliff:g></string>
+    <string name="otp_migration_target_replaces">Replaces the item's one-time password</string>
+    <string name="otp_migration_in_vault">Already in <xliff:g id="item" example="GitHub">%1$s</xliff:g></string>
+    <string name="otp_migration_picker_title">Choose an item</string>
+    <string name="otp_migration_error_not_export">This QR code isn't a <xliff:g id="app" example="Google Authenticator">%1$s</xliff:g> export.</string>
+    <string name="otp_migration_already_added">The accounts of this QR code are already in the list.</string>
+    <string name="otp_migration_confirm_title">Import one-time passwords?</string>
+    <string name="otp_migration_error_update_partial">Some one-time passwords weren't added: their items changed or failed to save. They stay in the list.</string>
     <string name="contactus_header_title">Contact us</string>
     <string name="contactus_message_label">Your message</string>
     <string name="contactus_english_note">Use English to ensure that your feedback doesn't get misunderstood.</string>
@@ -1928,15 +1985,15 @@
     <string name="settingssearch_header_subtitle">Settings</string>
     <string name="settingssearch_startup_keywords">startup start-up automatically start login</string>
     <string name="settingssearch_biometric_keywords">biometrics fingerprint facial recognition Touch ID Face ID</string>
-    <string name="settingssearch_lock_keywords">timeout automatic lock inactivity</string>
+    <string name="settingssearch_lock_keywords">timeout automatic lock inactivity auto-lock</string>
     <string name="settingssearch_clipboard_keywords">copy paste clipboard clear erase</string>
     <string name="settingssearch_language_keywords">language translation locale</string>
     <string name="settingssearch_theme_keywords">theme appearance light dark system</string>
     <string name="settingssearch_navigation_keywords">tabs sidebar navigation order visibility</string>
     <string name="settingssearch_autofill_keywords">autofill passwords passkeys fill</string>
-    <string name="settingssearch_backup_keywords">backup restore destination folder WebDAV S3 bucket Google Drive encryption password attachments retention snapshots</string>
+    <string name="settingssearch_backup_keywords">backup back up restore destination folder WebDAV S3 bucket Google Drive encryption password attachments retention snapshots</string>
     <string name="settingssearch_breach_keywords">data breach leaked compromised passwords</string>
-    <string name="settingssearch_autofill_index_status_title">AutoFill suggestions status</string>
+    <string name="settingssearch_autofill_index_status_title">Status of AutoFill suggestions</string>
     <string name="settingssearch_ssh_socket_title">SSH socket</string>
     <string name="settingssearch_ssh_socket_keywords">SSH_AUTH_SOCK socket path environment client</string>
     <string name="settingssearch_membership_status_title">Premium status</string>
@@ -2031,7 +2088,7 @@
     <string name="backup_step_backing_up_attachments">Backing up attachments</string>
     <string name="backup_step_writing_index">Writing backup index</string>
     <string name="backup_step_writing_snapshot">Writing snapshot</string>
-    <string name="backup_step_applying_retention">Applying retention</string>
+    <string name="backup_step_applying_retention">Applying snapshot retention rules</string>
     <string name="backup_progress_bytes"><xliff:g id="current" example="3 MB">%1$s</xliff:g> / <xliff:g id="total" example="10 MB">%2$s</xliff:g></string>
     <string name="backup_progress_items"><xliff:g id="current" example="3">%1$d</xliff:g> / <xliff:g id="total" example="10">%2$d</xliff:g></string>
     <string name="pref_item_automatic_backups_status_success_title">Last backup completed successfully</string>
@@ -2060,7 +2117,7 @@
     <string name="pref_item_automatic_backups_panel_attachments_label">Attachments</string>
     <string name="pref_item_automatic_backups_panel_blobs_label">Attachment blobs</string>
     <string name="pref_item_automatic_backups_panel_blobs_value">%1$d new, %2$d reused</string>
-    <string name="pref_item_automatic_backups_panel_last_change_label">Last vault change</string>
+    <string name="pref_item_automatic_backups_panel_last_change_label">Vault last changed</string>
     <string name="pref_item_automatic_backups_panel_pending_changes_label">Changes not yet backed up</string>
     <string name="pref_item_automatic_backups_run_now_title">Back up now</string>
     <string name="pref_item_automatic_backups_import_title">Import from backup</string>
@@ -2069,24 +2126,24 @@
     <string name="pref_item_automatic_backups_unsupported_text">Automatic backups are available on Android, desktop, macOS and iOS.</string>
     <string name="pref_item_automatic_backups_enable_button">Enable backups</string>
     <string name="pref_item_automatic_backups_setup_intro">Backups save vault snapshots to a location you choose. Keyguard creates them on vault changes, and you can trigger a snapshot manually at any time.</string>
-    <string name="pref_item_automatic_backups_details_321_title">3-2-1 backup rule</string>
+    <string name="pref_item_automatic_backups_details_321_title">The 3-2-1 backup rule</string>
     <string name="pref_item_automatic_backups_details_321_text">Keep at least three copies of your vault data: your active vault and two backups. Store these copies in at least two independent locations or types of storage, and keep one copy off this device or off-site. A synced folder is useful, but it should not be your only backup, as deletions, corruption and unwanted changes can sync too.</string>
-    <string name="pref_item_automatic_backups_details_321_three">Active vault plus two backups</string>
+    <string name="pref_item_automatic_backups_details_321_three">Active vault and two backups</string>
     <string name="pref_item_automatic_backups_details_321_two">Two independent locations or types of storage</string>
     <string name="pref_item_automatic_backups_details_321_one">One copy off this device or off-site</string>
     <string name="pref_item_automatic_backups_details_repository_structure_title">Backup repository layout</string>
     <string name="pref_item_automatic_backups_details_repository_structure_text">Encrypted repositories use age for metadata and indexes, and ZIP AES-256 for snapshots and blobs. Decrypt repo.zip.age with the backup password using any age tool, then unzip it; repo.json stores the index key as keys.index. Decrypt the latest indexes/*.zip.age with that key. The index points to each snapshots/*.zip and blobs/**/*.zip archive and stores its ZIP password as encryption.keyBase64. repo.zip is a marker with no keys. Older repositories use ZIP AES-256 throughout: open repo.zip and indexes/*.zip with the backup password. If no backup password was set, these files are regular ZIP archives.</string>
-    <string name="pref_item_automatic_backups_details_retention_title">Snapshot retention</string>
+    <string name="pref_item_automatic_backups_details_retention_title">Which snapshots are kept</string>
     <string name="pref_item_automatic_backups_details_retention_text">Retention uses time-based groups, so the history is not simply the most recent snapshots in sequence. Keyguard keeps the newest snapshot, then prioritises daily checkpoints from the past week and weekly checkpoints from the past month; any remaining slots are filled with the newest available snapshots.</string>
     <string name="pref_item_automatic_backups_details_sync_title">Cloud synchronisation</string>
     <string name="pref_item_automatic_backups_details_sync_text">Synchronise the whole backup folder. Use the same backup password on every device that reads encrypted archives.</string>
     <string name="pref_item_automatic_backups_location_title">Backup destination</string>
     <string name="pref_item_automatic_backups_password_title">Backup password</string>
     <string name="pref_item_automatic_backups_password_message">This password encrypts the backup repository. If multiple instances of the app share the backup repository, they must use the same password.</string>
-    <string name="pref_item_automatic_backups_password_not_set">Password not set; backup files are not encrypted</string>
+    <string name="pref_item_automatic_backups_password_not_set">No backup password set; backup files are not encrypted</string>
     <string name="pref_item_automatic_backups_password_set">Password set; backup files are encrypted</string>
     <string name="pref_item_automatic_backups_password_set_summary">Password set</string>
-    <string name="pref_item_automatic_backups_password_optional_label">Encryption password (optional)</string>
+    <string name="pref_item_automatic_backups_password_optional_label">Backup password (optional)</string>
     <string name="pref_item_automatic_backups_include_attachments_title">Include attachments</string>
     <string name="pref_item_automatic_backups_include_attachments_enabled_summary">Included when available</string>
     <string name="pref_item_automatic_backups_include_attachments_disabled_summary">Excluded</string>
@@ -2094,7 +2151,7 @@
     <string name="pref_item_automatic_backups_retention_never_clear_value">Never clear</string>
     <string name="pref_item_automatic_backups_retention_value">%1$d snapshots</string>
     <string name="pref_item_automatic_backups_retention_keep_all">Keep all snapshots</string>
-    <string name="pref_item_automatic_backups_retention_label">Retention</string>
+    <string name="pref_item_automatic_backups_retention_label">Snapshots to keep</string>
     <string name="pref_item_automatic_backups_retention_prune_note">Older snapshots beyond this limit are deleted. Set the limit to 0 to keep all snapshots.</string>
     <string name="pref_item_automatic_backups_disable_title">Turn off automatic backups</string>
     <string name="pref_item_automatic_backups_disable_message">This only turns off future automatic backups. It removes the saved local folder location, password and attachment preference from Keyguard. The existing backup repository and files in that folder are not deleted.</string>
@@ -2117,7 +2174,7 @@
     <string name="pref_item_app_version_update_text">Update available: %1$s</string>
     <string name="pref_item_app_build_date_title">App build date</string>
     <string name="pref_item_app_build_ref_title">App build reference</string>
-    <string name="pref_item_app_changelog_title">App changelog</string>
+    <string name="pref_item_app_changelog_title">Changes between app builds</string>
     <string name="pref_item_app_update_level_title">Notify about updates</string>
     <string name="app_update_level_off">Off</string>
     <string name="app_update_level_major">Major releases</string>
@@ -2135,7 +2192,7 @@
     <string name="pref_item_load_app_icons_title">Load App icons</string>
     <string name="pref_item_load_website_icons_title">Load Website icons</string>
     <string name="pref_item_load_website_icons_text">Queuing website icon might leak the website address to internet provider</string>
-    <string name="pref_item_load_gravatar_icons_title">Load Gravatar icons</string>
+    <string name="pref_item_load_gravatar_icons_title">Load profile images from Gravatar</string>
     <string name="pref_item_markdown_title">Rich text formatting</string>
     <string name="pref_item_markdown_text">Use Markdown to format notes</string>
     <string name="pref_item_locale_title">Language</string>
@@ -2149,7 +2206,9 @@
     <string name="pref_item_color_scheme_selection_title">Colour scheme</string>
     <string name="pref_item_open_links_in_external_browser_title">Open links in external browser</string>
     <string name="pref_item_close_to_tray_title">Close to the system tray</string>
-    <string name="pref_item_close_to_menu_bar_title">Close to the menu bar</string>
+    <!-- Shown under Close to system tray while it is off, above the list of services that are turned on -->
+    <string name="pref_item_close_to_tray_services_text">Closing the window quits Keyguard and stops these services until you open it again.</string>
+    <string name="pref_item_close_to_menu_bar_title">Keep the app in the menu bar when you close the window</string>
     <string name="pref_item_minimize_on_copy_title">Minimise on copy</string>
     <string name="pref_item_ui_scale_title">Interface scale</string>
     <string name="pref_item_ui_scale_decrease">Decrease interface scale</string>
@@ -2159,7 +2218,7 @@
     <string name="pref_item_check_pwned_passwords_title">Check for compromised passwords</string>
     <string name="pref_item_check_pwned_services_title">Check for data breaches</string>
     <string name="pref_item_hibp_api_token_title">Have I Been Pwned API token</string>
-    <string name="pref_item_hibp_api_token_text">Use HIBP directly instead of Bitwarden's premium proxy. Useful for local-only vaults.</string>
+    <string name="pref_item_hibp_api_token_text">Use HIBP directly rather than through Bitwarden's premium proxy. This is useful for local-only vaults.</string>
     <string name="pref_item_hibp_api_token_field_label">API key</string>
     <string name="pref_item_hibp_api_token_status_checking">Checking…</string>
     <string name="pref_item_hibp_api_token_status_verified">Token verified</string>
@@ -2170,6 +2229,7 @@
     <string name="pref_item_hibp_api_token_input_note">Paste your own API key to increase the rate limit for breach checks. Leave the field blank to remove the key.</string>
     <string name="pref_item_check_inactive_2fa_title">Check for inactive two-factor authentication</string>
     <string name="pref_item_check_inactive_passkeys_title">Check for sites where you can set up a passkey</string>
+    <string name="pref_item_check_pin_passwords_title">Check PINs</string>
     <string name="pref_item_conceal_fields_title">Conceal fields</string>
     <string name="pref_item_conceal_fields_text">Conceal sensitive info, such as passwords and credit card numbers</string>
     <!--
@@ -2201,8 +2261,8 @@
     <string name="pref_item_allow_screenshots_mode_limited_title">Allowed, with an on-screen reminder</string>
     <string name="pref_item_allow_screenshots_mode_full_title">Allowed</string>
     <string name="pref_item_data_safety_title">Data safety</string>
-    <string name="pref_item_logs_title">Logs</string>
-    <string name="pref_item_clear_vault_title">Clear vault</string>
+    <string name="pref_item_logs_title">Diagnostic logs</string>
+    <string name="pref_item_clear_vault_title">Erase local app data</string>
     <string name="pref_item_lock_vault_title">Lock vault</string>
     <string name="pref_item_lock_vault_after_reboot_title">Lock after a reboot</string>
     <string name="pref_item_lock_vault_after_reboot_text">Lock the vault after a device reboot</string>
@@ -2211,7 +2271,7 @@
     <string name="pref_item_lock_vault_after_screen_off_desktop_title">Lock when the screen turns off or the device goes to sleep</string>
     <string name="pref_item_lock_vault_after_screen_off_desktop_text">Lock the vault when the display switches off or the device goes to sleep</string>
     <string name="pref_item_lock_vault_after_screen_off_windows_title">Lock when the screen turns off, the device goes to sleep or you sign out</string>
-    <string name="pref_item_lock_vault_after_screen_off_windows_text">Also lock when Windows is locked, you switch users, or a Remote Desktop session disconnects.</string>
+    <string name="pref_item_lock_vault_after_screen_off_windows_text">Also lock the vault when Windows is locked, when you switch users or when a Remote Desktop session disconnects.</string>
     <string name="pref_item_lock_vault_after_delay_title">Lock after a delay</string>
     <string name="pref_item_lock_vault_after_delay_immediately_text">Immediately</string>
     <string name="pref_item_lock_vault_after_delay_never_text">Never</string>
@@ -2270,15 +2330,15 @@
     <string name="pref_item_agent_approval_scope_windows_process_reuse">Same detected process instance</string>
     <string name="pref_item_agent_approval_scope_windows_application_reuse">Same detected running application</string>
     <string name="pref_item_agent_approval_scope_windows_process_note">On Windows, process detection is not guaranteed to succeed and cannot reliably distinguish malicious apps running under your account. If detection fails, approvals apply only to the current connection. Choose Per connection for stricter isolation.</string>
-    <string name="pref_item_agent_approval_scope_windows_application_note">On Windows, application detection is best effort and cannot reliably distinguish malicious apps running under your account. Approvals last only while the detected app is running and may be shared across its tabs. If detection fails, a narrower scope is used. Choose Per connection for stricter isolation.</string>
+    <string name="pref_item_agent_approval_scope_windows_application_note">On Windows, application detection is not guaranteed to succeed and cannot reliably distinguish malicious apps running under your account. Approvals last only while the detected app is running and may be shared across its tabs. If detection fails, a narrower scope is used. Choose Per connection for stricter isolation.</string>
     <string name="pref_item_ssh_agent_text">Authenticate your Git and SSH clients without those clients ever being able to read your private key</string>
-    <string name="pref_item_agent_status_unsupported">Unsupported</string>
+    <string name="pref_item_agent_status_unsupported">Not supported</string>
     <string name="pref_item_agent_status_stopped">Stopped</string>
     <string name="pref_item_agent_status_failed">Failed</string>
     <string name="pref_item_agent_approval_window_title">Remember key approvals</string>
     <string name="pref_item_agent_local_storage_title">Local storage</string>
     <string name="pref_item_agent_local_storage_text">When the <xliff:g id="protocol" example="SSH">%1$s</xliff:g> agent is on, Keyguard keeps an unencrypted copy of the public keys on disk so clients can list keys while the vault is locked. Private keys are never exposed; key names are stored only if you enable the corresponding option.</string>
-    <string name="pref_item_agent_display_key_names_title">Display key names before vault is unlocked</string>
+    <string name="pref_item_agent_display_key_names_title">Show key names while the vault is locked</string>
     <string name="pref_item_agent_display_key_names_note">An unencrypted copy of the item title will be stored locally</string>
     <string name="pref_item_ssh_agent_bookmarks_config_title">Generate SSH config for bookmarked hosts</string>
     <string name="pref_item_ssh_agent_bookmarks_config_text">Pins each host from an ssh:// field of an SSH key item to that key, so ssh offers only that key</string>
@@ -2288,9 +2348,9 @@
     <string name="pref_item_ssh_agent_bookmarks_config_include_retry">Then turn the setting on again.</string>
     <string name="pref_item_ssh_agent_bookmarks_config_include_setup_action">Run SSH client setup</string>
     <string name="pref_item_agent_approval_window_always_ask">Ask every time</string>
-    <string name="pref_item_agent_approval_window_until_lock">Until vault locks</string>
+    <string name="pref_item_agent_approval_window_until_lock">Until the vault is locked</string>
     <string name="pref_item_agent_approval_window_never_ask">Never ask</string>
-    <string name="pref_item_approval_window_title">Remember approvals</string>
+    <string name="pref_item_approval_window_title">How long to remember approvals</string>
     <string name="pref_item_agent_approval_timeout_title">Approval timeout</string>
     <string name="pref_item_ssh_agent_approval_remember_note">Signing approvals are remembered for the selected duration for each key and app, so you don’t have to approve every request.</string>
     <string name="pref_item_agent_filters_text">Choose which <xliff:g id="protocol" example="SSH">%1$s</xliff:g> keys are accessible to the %1$s agent</string>
@@ -2316,8 +2376,8 @@
     <string name="pref_item_license_key_refreshed_text">The status of the entitlement token has been refreshed.</string>
     <string name="pref_item_license_key_unlock_note">Unlock your vault to link or copy an entitlement token.</string>
     <string name="pref_item_license_key_link_action">Link entitlement token</string>
-    <string name="pref_item_license_key_remove_action">Remove linked token</string>
-    <string name="pref_item_license_key_refresh_action">Refresh token status</string>
+    <string name="pref_item_license_key_remove_action">Remove linked entitlement token</string>
+    <string name="pref_item_license_key_refresh_action">Refresh entitlement token status</string>
     <string name="pref_item_license_key_show_token_action">Show token</string>
     <string name="pref_item_license_key_hide_token_action">Hide token</string>
     <string name="pref_item_license_key_copy_token_action">Copy token</string>
@@ -2351,7 +2411,7 @@
         A title of the system popup that asks a user to use his biometric to later
         be able to use it to unlock the vault. -->
     <string name="pref_item_biometric_unlock_confirm_title">Biometric unlock</string>
-    <string name="pref_item_biometric_unlock_timeout_title">Require master password after</string>
+    <string name="pref_item_biometric_unlock_timeout_title">Require the master password after</string>
     <string name="pref_item_biometric_unlock_description">Unlock the vault with biometrics instead of typing the master password. Turning this on requires biometric authentication.</string>
     <string name="pref_item_keep_screen_on_title">Keep the screen on while viewing items</string>
     <string name="pref_item_autofill_service_title">Autofill service</string>
@@ -2368,12 +2428,19 @@
     <string name="pref_item_autofill_service_index_failed_text">Could not update AutoFill suggestions. Unlock Keyguard and try again.</string>
     <string name="pref_item_autofill_service_locked_text">Unlock Keyguard to update AutoFill suggestions.</string>
     <string name="pref_item_autofill_service_refresh_action">Refresh autofill suggestions</string>
-    <string name="pref_item_autofill_service_open_settings_action">Open AutoFill settings</string>
+    <string name="pref_item_autofill_service_open_settings_action">Open system AutoFill settings</string>
     <string name="pref_item_autofill_auto_copy_otp_title">Auto-copy one-time passwords</string>
     <string name="pref_item_autofill_auto_copy_otp_text">When filling a login information, automatically copy one-time passwords</string>
     <string name="pref_item_autofill_default_match_detection_title">Default URI match detection</string>
     <string name="pref_item_autofill_inline_suggestions_title">Inline suggestions</string>
     <string name="pref_item_autofill_inline_suggestions_text">Embeds autofill suggestions directly into compatible keyboards</string>
+    <!-- Keyguard keyboard, Android: the name of Keyguard's fill keyboard, a panel without letters that fills logins into the focused field. Titles its settings switch -->
+    <string name="pref_item_autofill_keyboard_title">Keyguard keyboard</string>
+    <string name="pref_item_autofill_keyboard_move_to_next_field_title">Move to the next field after filling</string>
+    <!-- Keyguard keyboard: "Next" is the action key of the field, as on a regular keyboard -->
+    <string name="pref_item_autofill_keyboard_move_to_next_field_text">After filling a field with a Next action, moves to the next field</string>
+    <string name="pref_item_autofill_keyboard_switch_back_title">Switch back after filling the password</string>
+    <string name="pref_item_autofill_keyboard_switch_back_text">Returns to your keyboard after filling the password, unless the item has a one-time password</string>
     <string name="pref_item_autofill_manual_selection_title">Manual selection</string>
     <string name="pref_item_autofill_manual_selection_text">Displays an option to manually search a vault for an entry</string>
     <string name="pref_item_autofill_respect_autofill_disabled_title">Respect Autofill disabled flag</string>
@@ -2422,7 +2489,7 @@
     <string name="premium_purchase_restore_note">Already bought it on another device? Select Restore purchases to use it here.</string>
     <string name="premium_purchase_product_unavailable_text">Some in-app purchases are unavailable. Try again later.</string>
     <string name="premium_purchase_unverified_text">We could not verify the purchase. Try restoring your purchases.</string>
-    <string name="premium_purchase_failed_text">The action could not be completed. Please try again.</string>
+    <string name="premium_purchase_failed_text">Couldn’t complete the action. Try again.</string>
     <string name="premium_purchase_success_text">Keyguard Premium is now active.</string>
     <string name="premium_purchase_pending_text">Your purchase is awaiting approval. Once it’s approved, Premium will become active.</string>
     <string name="premium_purchase_restore_empty_text">No active purchases found for this Apple Account.</string>
@@ -2438,19 +2505,19 @@
     <string name="pref_item_permission_write_external_storage_grant">Grant permission to write to external storage</string>
     <string name="pref_item_permission_camera_title">Camera</string>
     <string name="pref_item_permission_camera_text">Used to scan QR codes</string>
-    <string name="pref_item_permission_local_network_title">Local network</string>
+    <string name="pref_item_permission_local_network_title">Local network access</string>
     <string name="pref_item_permission_local_network_text">Used to connect to self-hosted Bitwarden, WebDAV, S3 and SFTP servers on your local network</string>
     <string name="pref_item_allow_two_panel_layout_in_landscape_title">Allow two panel layout in landscape mode</string>
     <string name="pref_item_allow_two_panel_layout_in_portrait_title">Allow two panel layout in portrait mode</string>
     <string name="pref_item_gpg_agent_approvals_note">Approvals are remembered for the selected duration and apply only within the selected scope. Signing and decryption require separate approvals. Locking the vault clears remembered approvals.</string>
-    <string name="pref_item_gpg_keyserver_search_title">GPG keyserver search</string>
+    <string name="pref_item_gpg_keyserver_search_title">Search the GPG keyserver</string>
     <string name="pref_item_gpg_keyserver_search_text">Find public GPG keys by email address, fingerprint, key ID, or name</string>
     <string name="pref_item_gpg_keyserver_url_title">Keyserver URL</string>
     <string name="pref_item_gpg_keyserver_url_text">Server used to look up and refresh public GPG keys</string>
     <string name="pref_item_gpg_keyserver_protocol_title">Keyserver protocol</string>
     <string name="pref_item_gpg_keyserver_auto_refresh_title">Automatically refresh public keys</string>
     <string name="pref_item_gpg_keyserver_auto_refresh_note">While the app is active and the vault is unlocked, Keyguard contacts your configured GPG keyserver at the selected interval. It uses the fingerprint of each GPG item that contains only a public key. If a matching public key is found, Keyguard updates the stored public key, key metadata and keyserver status.</string>
-    <string name="pref_item_gpg_keyserver_refresh_interval_title">Refresh interval</string>
+    <string name="pref_item_gpg_keyserver_refresh_interval_title">Public key refresh interval</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_light">Light</string>
     <string name="nav_animation_disabled">Disabled</string>
@@ -2520,31 +2587,31 @@
     <string name="webdav_settings_test_text">Writes and deletes a small test file to check access to the server.</string>
     <string name="webdav_settings_test_text_read_only">Checks access to the resource without writing to the server.</string>
     <string name="remote_connection_test_success"><xliff:g id="protocol" example="WebDAV">%1$s</xliff:g> connection verified.</string>
-    <string name="webdav_settings_password_requires_username_error">Enter a username before setting a WebDAV password.</string>
+    <string name="webdav_settings_password_requires_username_error">Enter the WebDAV username before entering the password.</string>
     <string name="webdav_settings_browse_title">Browse remote storage</string>
-    <string name="webdav_picker_header_title">Browse WebDAV</string>
+    <string name="webdav_picker_header_title">Browse the WebDAV server</string>
     <string name="webdav_picker_choose_folder">Use this folder</string>
-    <string name="webdav_picker_refresh">Refresh folder</string>
+    <string name="webdav_picker_refresh">Refresh folder contents</string>
     <string name="webdav_picker_empty">This folder is empty.</string>
     <string name="webdav_picker_error">Unable to load this folder.</string>
-    <string name="webdav_picker_filename_required">Enter a database name.</string>
+    <string name="webdav_picker_filename_required">Enter a database file name.</string>
     <string name="webdav_picker_filename_invalid">The database file name cannot contain path separators.</string>
     <string name="webdav_picker_filename_extension">The database file name must end with %1$s.</string>
-    <string name="webdav_picker_filename_exists">A file with this name already exists.</string>
+    <string name="webdav_picker_filename_exists">There’s already a file with this name.</string>
     <string name="s3_settings_header_title">S3 storage configuration</string>
     <string name="s3_settings_endpoint_title">Endpoint URL</string>
     <string name="s3_settings_endpoint_note">Leave the endpoint URL blank to use Amazon S3.</string>
     <string name="s3_settings_region_title">Region</string>
     <string name="s3_settings_bucket_title">Bucket name</string>
-    <string name="s3_settings_prefix_title">Folder prefix</string>
-    <string name="s3_settings_keepass_requirements">Bucket, object key, access key ID, and secret access key are required. The object key must end in .kdbx.</string>
+    <string name="s3_settings_prefix_title">S3 folder prefix</string>
+    <string name="s3_settings_keepass_requirements">The bucket name, object key, access key ID and secret access key are required. The object key must end in .kdbx.</string>
     <string name="s3_settings_key_title">Object key</string>
     <string name="s3_settings_access_key_id_title">Access key ID</string>
     <string name="s3_settings_secret_access_key_title">Secret access key</string>
     <string name="s3_settings_auth_note">Enter an access key for this bucket.</string>
     <string name="s3_settings_path_style_title">Path-style URLs</string>
     <string name="s3_settings_path_style_text">Places the bucket name in the URL path rather than in the hostname. Most self-hosted servers need this.</string>
-    <string name="s3_picker_header_title">Browse S3 bucket</string>
+    <string name="s3_picker_header_title">Browse the S3 bucket</string>
     <string name="google_drive_settings_header_title">Google Drive</string>
     <string name="google_drive_settings_note">Keyguard can only see the files and folders it created in your Google Drive, and the files you chose for it.</string>
     <string name="google_drive_settings_sign_in">Sign in to Google Drive</string>
@@ -2579,7 +2646,7 @@
     <string name="gpg_client_request">Request from a GPG client</string>
     <string name="gpg_agent_request_approval_decrypt_title">GPG Decryption Request</string>
     <string name="gpg_agent_request_approval_decrypt_message_known_app"><xliff:g id="who" example="Keyguard">%1$s</xliff:g> wants to use the following GPG key to decrypt data:</string>
-    <string name="gpg_agent_request_approval_decrypt_message_unknown_app">An application wants to use the following GPG key to decrypt data:</string>
+    <string name="gpg_agent_request_approval_decrypt_message_unknown_app">An app wants to use the following GPG key to decrypt data:</string>
     <string name="gpg_agent_setup_intro">Set up GnuPG to use Keyguard's GPG agent for signing and decryption without exposing private key material.</string>
     <string name="gpg_agent_setup_unsupported_text">The GPG agent is unavailable on this device.</string>
     <string name="gpg_agent_setup_step_1_title">1. Enable GPG agent in Keyguard</string>
@@ -2588,15 +2655,15 @@
     <string name="gpg_agent_setup_step_2_text">Run GnuPG commands from a shell configured to use Keyguard's agent home directory. Keyguard listens on the agent socket that GnuPG resolves for this directory.</string>
     <string name="gpg_agent_setup_step_3_title">3. Import the public key</string>
     <string name="gpg_agent_setup_step_3_text">Export the public key from the GPG Key item in Keyguard, then import it into this GnuPG home directory. This exposes only public key material.</string>
-    <string name="gpg_agent_setup_step_4_title">4. Verify</string>
+    <string name="gpg_agent_setup_step_4_title">4. Check the setup</string>
     <string name="gpg_agent_setup_step_4_text">List the keys visible to Keyguard, then sign a short message. Replace YOUR_KEY_FINGERPRINT with the fingerprint from the imported key.</string>
     <string name="gpg_agent_setup_step_5_title">5. Sign Git commits</string>
     <string name="gpg_agent_setup_step_5_text">Use the same GNUPGHOME when Git signs commits. Keep the configuration local to one repository, or change --local to --global.</string>
     <string name="gpg_agent_setup_windows_native_gnupg_note">Windows requires a native GnuPG installation. The GPG bundled with Git for Windows is not compatible with this setup.</string>
     <string name="gpg_agent_setup_macos_step_2_text">Run these commands in Terminal while Keyguard is running. They prepare <xliff:g id="path" example="~/.keyguard/gnupg">%1$s</xliff:g> and connect your installed GnuPG to Keyguard. Then set GNUPGHOME in the same shell before importing keys or signing.</string>
-    <string name="gpg_agent_setup_android_termux_text">On Android, Keyguard provides the GPG agent via a dedicated helper package. Enable GPG agent in Keyguard, install and configure the package, and approve requests when GnuPG connects.</string>
+    <string name="gpg_agent_setup_android_termux_text">On Android, Keyguard provides the GPG agent through a dedicated helper package. Enable the GPG agent in Keyguard, then install and configure the package. Approve requests when GnuPG connects.</string>
     <string name="gpg_agent_setup_android_termux_step_3_title">Configure GnuPG</string>
-    <string name="gpg_agent_setup_android_termux_step_3_shell_current">Start the package and export GNUPGHOME into your current shell:</string>
+    <string name="gpg_agent_setup_android_termux_step_3_shell_current">Start the package and export GNUPGHOME in your current shell:</string>
     <string name="gpg_agent_setup_android_termux_import_title">Import the public key</string>
     <string name="gpg_agent_setup_android_termux_import_text">Export the public key from the GPG Key item in Keyguard. Keyguard saves it to Downloads. Give Termux access to shared storage once, then import the key. This exposes only public key material.</string>
     <string name="gpg_agent_setup_android_termux_git_title">Sign Git commits</string>
@@ -2610,7 +2677,7 @@
     <string name="gpg_key_status_weak_self_signature_generic_text">This key's self-signatures use a weak algorithm. Renew the key to re-sign it with a modern one.</string>
     <string name="gpg_key_status_weak_self_signature_algorithms_text">This key's self-signatures use weak algorithms (<xliff:g id="algorithms" example="SHA-1, RIPEMD-160">%1$s</xliff:g>). Renew the key to re-sign it with a modern one.</string>
     <string name="gpg_key_status_unauthenticated_self_signature_title">No acceptable self-signature</string>
-    <string name="gpg_key_status_unauthenticated_self_signature_text">This key cannot be renewed because its self-signature is missing, invalid, or rejected by security policy.</string>
+    <string name="gpg_key_status_unauthenticated_self_signature_text">This key cannot be renewed because its self-signature is missing, invalid or rejected by security policy.</string>
     <string name="gpg_key_user_ids">User IDs</string>
     <string name="gpg_key_does_not_expire">No expiry date</string>
     <string name="gpg_key_capability_encrypt_decrypt">Encrypt and decrypt</string>
@@ -2619,8 +2686,8 @@
     <string name="gpg_key_subkey_n">Subkey <xliff:g id="index" example="1">%1$d</xliff:g></string>
     <string name="gpg_tools_public_key_invalid">Paste valid armoured public certificates. Unsupported or incomplete input cannot be added.</string>
     <string name="gpg_tools_public_key_private">Only paste public certificates. Private keys cannot be added here.</string>
-    <string name="gpg_tools_public_key_not_encryptable">Every recipient must have a currently usable encryption key.</string>
-    <string name="gpg_tools_export_failed">Could not save the result. Try another location.</string>
+    <string name="gpg_tools_public_key_not_encryptable">Each recipient needs an encryption key that is currently usable.</string>
+    <string name="gpg_tools_export_failed">Unable to save the result. Try a different location.</string>
     <string name="gpg_tools_importing">Importing file…</string>
     <string name="gpg_tools_exporting">Saving file…</string>
     <string name="gpg_tools_saved">File saved</string>
@@ -2635,8 +2702,8 @@
     <string name="gpg_tools_add_recipients">Add recipients…</string>
     <string name="gpg_tools_choose_signing_key">Choose a signing key</string>
     <string name="gpg_tools_format_label">Signature format</string>
-    <string name="gpg_tools_search_keys">Search names or fingerprints</string>
-    <string name="gpg_tools_no_matching_keys">No matching keys</string>
+    <string name="gpg_tools_search_keys">Search by name or fingerprint</string>
+    <string name="gpg_tools_no_matching_keys">No keys match your search</string>
     <string name="gpg_tools_selection_done">Done</string>
     <string name="gpg_tools_scope_text">Text</string>
     <string name="gpg_tools_scope_file">File</string>
@@ -2649,12 +2716,12 @@
     <string name="gpg_tools_drop_file_to_sign">Drop a file to sign it</string>
     <string name="gpg_tools_drop_file_to_verify">Drop a file to verify it</string>
     <string name="gpg_tools_mode_cleartext">Cleartext</string>
-    <string name="gpg_tools_mode_inline">Inline</string>
-    <string name="gpg_tools_mode_detached">Detached</string>
+    <string name="gpg_tools_mode_inline">Inline signature</string>
+    <string name="gpg_tools_mode_detached">Detached signature</string>
     <string name="gpg_tools_armor_label">Armour</string>
     <string name="gpg_tools_sign_encrypted_message">Optional signing</string>
     <string name="gpg_tools_sign_none">Don&apos;t sign</string>
-    <string name="gpg_tools_signed_text_label">Signed text</string>
+    <string name="gpg_tools_signed_text_label">Digitally signed text</string>
     <string name="gpg_tools_encrypted_text_label">Encrypted message</string>
     <string name="gpg_tools_signature_label">Detached signature</string>
     <string name="gpg_tools_pasted_public_key_label">Custom public key</string>
@@ -2662,7 +2729,7 @@
     <string name="gpg_tools_select_signing_key">Signing key</string>
     <string name="gpg_tools_select_recipients">Recipients</string>
     <string name="gpg_tools_stored_public_keys_note">Stored public keys are used automatically to verify signatures.</string>
-    <string name="gpg_tools_decrypt_keys_note">Stored private keys are tried automatically for decryption.</string>
+    <string name="gpg_tools_decrypt_keys_note">The app automatically tries to decrypt the input using stored private keys.</string>
     <string name="gpg_tools_no_gpg_keys">No stored GPG keys</string>
     <string name="gpg_tools_no_signing_key">No signing-capable GPG key selected</string>
     <string name="gpg_tools_no_recipient">Choose a recipient from your stored keys or paste a public key</string>
@@ -2674,7 +2741,7 @@
     <string name="gpg_tools_valid_signature">Valid signature</string>
     <string name="gpg_tools_invalid_input">Could not read the OpenPGP input. Check the message, signature and selected keys.</string>
     <string name="gpg_tools_invalid_signature">Invalid signature</string>
-    <string name="gpg_tools_missing_public_key">Missing public key</string>
+    <string name="gpg_tools_missing_public_key">Missing public key for this signature</string>
     <string name="gpg_tools_signature_by">Signed by <xliff:g id="signer" example="0123 ABCD">%1$s</xliff:g></string>
     <string name="gpg_tools_signature_created_at">Created <xliff:g id="date" example="2026-06-28T12:30:00Z">%1$s</xliff:g></string>
     <string name="gpg_tools_warning_key_revoked">Warning: the signing key has been revoked</string>
@@ -2726,7 +2793,7 @@
     <string name="gpg_agent_history_request_decrypt">Decryption</string>
     <string name="gpg_agent_history_response_unsupported">Not supported</string>
     <string name="cipher_links_outgoing_title">Linked items</string>
-    <string name="cipher_links_incoming_title">Referenced by</string>
+    <string name="cipher_links_incoming_title">Items that link here</string>
     <string name="cipher_link_unavailable_title">Item unavailable</string>
     <string name="cipher_link_picker_title">Select an item to link</string>
     <string name="cipher_link_picker_action">Link to an item</string>
@@ -2745,7 +2812,7 @@
     <string name="pref_item_launch_at_login_reason">Start Keyguard at login to make its desktop integrations available.</string>
     <string name="pref_item_launch_at_login_title">Start Keyguard when you log in</string>
     <string name="pref_item_launch_at_login_approval_note">Approval needed in System Settings ▸ Login Items.</string>
-    <string name="pref_item_launch_at_login_unavailable_text">Launch at login is unavailable in this build.</string>
+    <string name="pref_item_launch_at_login_unavailable_text">This build does not support starting automatically when you log in.</string>
     <string name="pref_item_menu_bar_only_title">Show only in the menu bar</string>
     <string name="pref_item_menu_bar_only_text">Hides the Dock icon and the main window. Keyguard is still available from its icon in the menu bar.</string>
     <string name="pref_item_vault_lock_timeout_never_title">Keep the vault unlocked</string>
@@ -2769,11 +2836,11 @@
     <string name="pref_item_automatic_backups_wizard_protection_detail">Set a password to encrypt your backup files. Keep the password somewhere safe. You’ll need it to restore your backups.</string>
     <string name="pref_item_automatic_backups_wizard_contents_title">Choose what to keep</string>
     <string name="pref_item_automatic_backups_wizard_contents_detail">Choose whether to include attachments and how many snapshots to keep.</string>
-    <string name="pref_item_automatic_backups_wizard_review_title">Review your setup</string>
+    <string name="pref_item_automatic_backups_wizard_review_title">Review your set-up</string>
     <string name="pref_item_automatic_backups_wizard_review_detail">Before saving these settings, Keyguard will check that it can read and write files at the backup destination.</string>
     <string name="pref_item_automatic_backups_wizard_step_label">Step %1$d of %2$d</string>
     <string name="pref_item_automatic_backups_wizard_folder_detail">Choose a folder on this device or from a connected storage provider.</string>
-    <string name="pref_item_automatic_backups_wizard_webdav_detail">Save backups to your own WebDAV server.</string>
+    <string name="pref_item_automatic_backups_wizard_webdav_detail">Store backups on your own WebDAV server.</string>
     <string name="pref_item_automatic_backups_wizard_s3_detail">Save backups to Amazon S3, MinIO or another S3-compatible service.</string>
     <string name="pref_item_automatic_backups_wizard_invalid_s3_error">Check the S3 endpoint, bucket name, folder prefix and access key.</string>
     <string name="pref_item_automatic_backups_wizard_invalid_url_error">Enter a full HTTP or HTTPS URL. Do not include embedded credentials or a fragment.</string>
@@ -2785,26 +2852,26 @@
     <string name="pref_item_automatic_backups_wizard_discard_message">Your changes will not be saved. Your current backup settings will stay as they are.</string>
     <string name="pref_item_automatic_backups_wizard_discard_action">Discard changes</string>
     <string name="pref_item_automatic_backups_wizard_ready_title">Keep a backup of your vault</string>
-    <string name="pref_item_automatic_backups_wizard_ready_detail">Choose where to save your snapshots, protect them with a password, and decide what to keep.</string>
+    <string name="pref_item_automatic_backups_wizard_ready_detail">Choose where to save your snapshots, protect them with a password and decide what to keep.</string>
     <string name="yubikey_error_title">Could not use the YubiKey</string>
     <string name="yubikey_error_no_device">Connect a YubiKey with its OTP interface enabled and try again.</string>
     <string name="yubikey_error_multiple_devices">Connect only the YubiKey you want to use, then try again.</string>
     <string name="yubikey_error_busy">Another operation is using the YubiKey. Wait for it to finish and try again.</string>
     <string name="error_flatpak_device_access">Keyguard needs device access to use security keys. Run this command in a terminal on the host, then restart Keyguard:\n%1$s</string>
-    <string name="fido2_unlock_title">Security key (FIDO2)</string>
+    <string name="fido2_unlock_title">Unlock with a FIDO2 security key</string>
     <string name="fido2_unlock_description">Use a USB security key with PRF support to unlock. You can still use your app password for recovery.</string>
-    <string name="fido2_touch_prompt">Connect your security key and touch it when it flashes.</string>
+    <string name="fido2_touch_prompt">Connect your security key. Touch it when it flashes.</string>
     <string name="fido2_pin_prompt">Enter your security key PIN.</string>
     <string name="fido2_pin_label">Security key PIN</string>
-    <string name="fido2_authenticate_action">Use security key</string>
-    <string name="fido2_browser_action">Use browser</string>
+    <string name="fido2_authenticate_action">Use a security key</string>
+    <string name="fido2_browser_action">Use a browser</string>
     <string name="fido2_prompt_title">Security key</string>
     <string name="fido2_error_title">Could not use the security key</string>
-    <string name="fido2_error_unsupported">This key or platform does not support FIDO2 PRF with user verification.</string>
+    <string name="fido2_error_unsupported">This security key or platform does not support FIDO2 PRF with user verification.</string>
     <string name="fido2_error_pin_not_set">Use the security key manufacturer’s app to set a FIDO2 PIN, then try again.</string>
-    <string name="fido2_error_pin_blocked">The key blocked PIN verification. Reconnect it and use its management app to check its status. You can still unlock Keyguard with your app password.</string>
+    <string name="fido2_error_pin_blocked">The security key has blocked PIN verification. Reconnect the key and use its management app to check its status. You can still unlock Keyguard with your app password.</string>
     <string name="fido2_error_invalid_pin">Incorrect PIN. Check it before trying again. Too many incorrect attempts can block the security key.</string>
-    <string name="fido2_error_timeout">The security key did not respond in time. Reconnect it and try again.</string>
+    <string name="fido2_error_timeout">The security key didn’t respond in time. Reconnect it and try again.</string>
     <string name="fido2_error_retry">Try your enrolled security key again, or unlock with your app password.</string>
     <string name="storage_error_title">Storage unavailable</string>
     <string name="storage_missing_configuration">This build is missing its shared storage configuration. Install a correctly configured build to continue.</string>
@@ -2813,24 +2880,24 @@
     <string name="sso_login">Log in with SSO</string>
     <string name="sso_unlock">Continue</string>
     <string name="sso_unlock_note">Enter your Bitwarden master password to decrypt your account.</string>
-    <string name="sso_browser_note">Complete sign-in in your browser, then return to Keyguard.</string>
+    <string name="sso_browser_note">Finish signing in using your browser, then return to Keyguard.</string>
     <string name="sso_browser_success">You can close this page and return to Keyguard.</string>
     <string name="sso_error_callback">The SSO response does not match this sign-in attempt. Try again.</string>
     <string name="sso_error_authentication">SSO sign-in could not be completed. Try again.</string>
-    <string name="sso_error_unsupported">This account needs a decryption method or account setup that Keyguard does not support. Open the web vault to continue.</string>
-    <string name="sso_error_password">Wrong master password for this Bitwarden account. Try again.</string>
-    <string name="sso_error_key_connector">Could not get the decryption key from Key Connector. Try again.</string>
-    <string name="sso_error_account">SSO returned a different account. Sign in with the email and server selected in Keyguard.</string>
-    <string name="sso_error_ports">The local SSO callback ports are busy. Close other sign-in attempts and try again.</string>
-    <string name="passkey_provider_consent">Your system will store the websites and account names of your passkeys so it can suggest them while Keyguard is locked. Private keys stay in your encrypted vault.</string>
-    <string name="passkey_provider_unsupported">Update your operating system to use Keyguard as a passkey provider.</string>
-    <string name="passkey_provider_unpackaged">Install Keyguard from the Microsoft Store or an MSIX package to use passkeys.</string>
+    <string name="sso_error_unsupported">This account needs a decryption method or account set-up that Keyguard does not support. Open the web vault to continue.</string>
+    <string name="sso_error_password">Incorrect master password for this Bitwarden account. Try again.</string>
+    <string name="sso_error_key_connector">Could not retrieve the decryption key from Key Connector. Try again.</string>
+    <string name="sso_error_account">SSO returned a different account. Sign in with the email address and server selected in Keyguard.</string>
+    <string name="sso_error_ports">The local SSO callback ports are in use. Close any other sign-in attempts and try again.</string>
+    <string name="passkey_provider_consent">Your system will store the websites and account names associated with your passkeys so it can suggest those passkeys while Keyguard is locked. Private keys stay in your encrypted vault.</string>
+    <string name="passkey_provider_unsupported">Update Windows to use Keyguard as a passkey provider.</string>
+    <string name="passkey_provider_unpackaged">To use passkeys, install Keyguard from the Microsoft Store or from an MSIX package.</string>
     <string name="passkey_provider_unregistered">Register Keyguard to save and use passkeys in apps and browsers.</string>
-    <string name="passkey_provider_disabled">Registered. Enable Keyguard in your system's passkey settings.</string>
+    <string name="passkey_provider_disabled">Registered. Enable Keyguard in the Windows passkey settings.</string>
     <string name="passkey_provider_enabled">Keyguard can save and use passkeys.</string>
     <string name="passkey_provider_error">Could not complete the passkey request</string>
     <string name="passkey_provider_unavailable">The passkey provider is unavailable. Restart Keyguard and try again.</string>
-    <string name="passkey_provider_cache_error">Passkey suggestions could not be updated. Keyguard will retry while your vault is unlocked.</string>
+    <string name="passkey_provider_cache_error">Keyguard couldn't update passkey suggestions. It will try again while your vault is unlocked.</string>
     <string name="passkey_provider_open_settings">Open passkey settings</string>
     <string name="attachment_archive_empty">This folder is empty.</string>
     <string name="attachment_archive_encrypted">Encrypted</string>
@@ -2844,34 +2911,34 @@
     <string name="attachment_archive_error_entries">This archive contains too many files or folders to preview.</string>
     <string name="attachment_archive_error_export_size">This file exceeds the <xliff:g id="size_limit" example="128 MiB">%1$s</xliff:g> save limit.</string>
     <string name="attachment_archive_error_export">Failed to save this file.</string>
-    <string name="attachment_archive_error_export_cleanup">Could not remove the incomplete file. Delete it from the selected destination.</string>
+    <string name="attachment_archive_error_export_cleanup">Could not remove the incomplete file. Delete it from the location you chose.</string>
     <string name="gpg_user_ids_add">Add User ID</string>
     <string name="gpg_user_ids_primary">Primary</string>
     <string name="gpg_user_ids_make_primary">Make primary</string>
-    <string name="gpg_user_ids_replace">Replace…</string>
+    <string name="gpg_user_ids_replace">Replace User ID…</string>
     <string name="gpg_user_ids_revoke">Revoke…</string>
-    <string name="gpg_user_ids_history">Identity history</string>
+    <string name="gpg_user_ids_history">User ID history</string>
     <string name="gpg_user_ids_inactive">Inactive</string>
     <string name="gpg_user_ids_exact">Exact User ID</string>
-    <string name="gpg_user_ids_structured">Name and email</string>
+    <string name="gpg_user_ids_structured">Name and email address</string>
     <string name="gpg_user_ids_email_optional">Email (optional)</string>
-    <string name="gpg_user_ids_draft_message">Changes apply when you save this item. Share the updated public key to publish them.</string>
-    <string name="gpg_user_ids_add_message">Add another name or email to this key. The current primary stays the same.</string>
-    <string name="gpg_user_ids_replace_message">The replacement will be added and the selected User ID revoked. Its history remains on the key.</string>
-    <string name="gpg_user_ids_revoke_message">Revoke this User ID? This adds a signed revocation and keeps its history. After sharing the updated public key, revocation cannot be undone.</string>
+    <string name="gpg_user_ids_draft_message">Your changes take effect when you save this item. To publish them, share the updated public key.</string>
+    <string name="gpg_user_ids_add_message">Add another name or email address to this key. The current primary User ID stays the same.</string>
+    <string name="gpg_user_ids_replace_message">The replacement will be added and the selected User ID revoked. The key retains the revoked User ID’s history.</string>
+    <string name="gpg_user_ids_revoke_message">Revoke this User ID? This adds a signed revocation and keeps the User ID’s history. Once you share the updated public key, you cannot undo the revocation.</string>
     <string name="gpg_user_ids_private_required">Import the private key to manage User IDs.</string>
-    <string name="gpg_user_ids_read_only">User IDs can be viewed, but this key cannot currently certify changes.</string>
+    <string name="gpg_user_ids_read_only">You can view User IDs, but this key cannot currently certify changes.</string>
     <string name="gpg_user_ids_unavailable">Managing User IDs is unavailable on this platform.</string>
-    <string name="gpg_user_ids_invalid_form">Enter a name and, optionally, a valid email. For other formats, use an exact User ID.</string>
+    <string name="gpg_user_ids_invalid_form">Enter a name. If you include an email address, it must be valid. For other formats, select Exact User ID.</string>
     <string name="gpg_user_ids_conflict">The key changed. Cancel this action and try again.</string>
     <string name="gpg_user_ids_failed">The User ID could not be updated. The key was left unchanged.</string>
     <string name="gpg_user_ids_empty">No active User IDs</string>
     <string name="gpg_user_ids_retry_at">The key’s signature times prevent this change. Try again after %1$s. Check that your devices’ clocks are correct.</string>
-    <string name="gpg_user_ids_time_conflict">The key’s signature times prevent this change. Check that your devices’ clocks are correct.</string>
+    <string name="gpg_user_ids_time_conflict">The key’s signature timestamps prevent this change. Check that your devices’ clocks are correct.</string>
     <string name="cipher_field_picker_items_title">Choose an item</string>
     <string name="cipher_field_picker_fields_title">Choose a field</string>
-    <string name="cipher_field_picker_items_empty">No items with a password or custom fields</string>
-    <string name="cipher_field_picker_duplicate">Duplicate field name</string>
+    <string name="cipher_field_picker_items_empty">No items contain a password or any custom fields</string>
+    <string name="cipher_field_picker_duplicate">Field name used more than once</string>
     <string name="environments_title">Environments</string>
     <string name="environments_description">Store environment variables and pass them to local tools.</string>
     <string name="environments_create">New environment</string>
@@ -2891,23 +2958,23 @@
     <string name="environments_unset">Unset</string>
     <string name="environments_variable_unsupported">Unsupported value</string>
     <string name="environments_read_only">You can view this environment but not edit it.</string>
-    <string name="environments_error_unsupported_format">This version of Keyguard cannot read some of this environment's data, so it is read-only. Update Keyguard, or edit it in the app that last changed it.</string>
+    <string name="environments_error_unsupported_format">This version of Keyguard cannot read some of the data in this environment, so the environment is read-only. To edit it, update Keyguard or use the app that last changed it.</string>
     <string name="environments_error_limits_exceeded">Too many variables, or a name is too long. Remove some variables or shorten their names.</string>
     <string name="environments_import">Import .env</string>
     <string name="environments_import_drop_here">Drop a .env file to import its variables</string>
     <string name="environments_import_note">Importing replaces this environment's variables. Keyguard does not delete the source file.</string>
     <string name="environments_import_text">Paste .env content</string>
-    <string name="environments_import_file">Choose .env file</string>
+    <string name="environments_import_file">Choose a .env file</string>
     <string name="environments_import_error_parse">This is not valid .env content</string>
     <string name="environments_import_preview">Preview import</string>
     <string name="environments_import_preview_title">Variables to import</string>
     <string name="environments_import_apply">Replace variables</string>
     <string name="environments_mounts">Local .env files</string>
     <string name="environments_mounts_empty">No local .env files</string>
-    <string name="environments_mount_note">Each file is a named pipe, so every read returns the current values. Read it from one process at a time. Approvals last for the MCP approval window, and end when the environment changes.</string>
-    <string name="environments_mount_create">Create local .env file</string>
+    <string name="environments_mount_note">Each file is a named pipe. Every read returns the current values. Use only one process at a time to read it. Approvals last for the MCP approval window and end when the environment changes.</string>
+    <string name="environments_mount_create">Create a local .env file</string>
     <string name="environments_mount_path">Absolute path of the new .env file</string>
-    <string name="environments_flatpak_note">Keyguard needs Flatpak permission to use this folder. Run this command on the host, then restart Keyguard. The folder must be writable.</string>
+    <string name="environments_flatpak_note">Keyguard needs Flatpak permission to access this folder. Run this command on the host system, then restart Keyguard. The folder must be writable.</string>
     <string name="environments_mount_status_error">Unavailable. Check that nothing else uses this path and that its folder is writable.</string>
     <string name="environments_mount_disable">Disable local .env file</string>
     <string name="environments_mount_open_environment">Open environment</string>
@@ -2930,18 +2997,18 @@
     <string name="environments_capability_create_mount">Create a local .env file</string>
     <string name="environments_capability_mounts">List local .env files</string>
     <string name="environments_capability_read">Read this local .env file</string>
-    <string name="environments_grant_directory">To allow access, choose the folder that contains the requested file.</string>
+    <string name="environments_grant_directory">To grant access, choose the folder containing the requested file.</string>
     <string name="environments_grant_error_wrong_folder">Wrong folder. Choose the folder shown in this request.</string>
-    <string name="environments_approval_note">Keyguard remembers this approval for the MCP approval window, or until the vault locks.</string>
-    <string name="environments_approval_local_file_note">While the approval lasts, any process running under your account can read this file.</string>
+    <string name="environments_approval_note">Keyguard remembers this approval until the MCP approval window ends or the vault locks, whichever comes first.</string>
+    <string name="environments_approval_local_file_note">Any process running under your user account on this device can read this file while the approval lasts.</string>
     <string name="cli_title">Command line</string>
-    <string name="cli_enable">Enable command-line access</string>
-    <string name="cli_note">Use Keyguard from a terminal, for example to run a command with an environment's variables. Keyguard asks for your approval first.</string>
+    <string name="cli_enable">Enable access from the command line</string>
+    <string name="cli_note">Use Keyguard from a terminal, for example to run a command with variables from one of your environments. Keyguard asks for your approval first.</string>
     <string name="cli_usage">Usage</string>
-    <string name="cli_path">Location of the command-line tool</string>
+    <string name="cli_path">Path to the command-line tool</string>
     <string name="cli_capability_run">Run a command with this environment</string>
     <string name="cli_approval_working_directory">In <xliff:g id="directory" example="/home/user/project">%1$s</xliff:g></string>
-    <string name="cli_approval_run_note">Only this command and the processes it starts receive the values.</string>
+    <string name="cli_approval_run_note">Only this command and the processes it starts receive the environment variable values.</string>
     <string name="cli_approval_run_terminal_note">Later commands from this terminal tab run without asking until the approval expires or the vault locks. Anything running in this tab can use the approval, including coding agents.</string>
     <string name="keyboard_shortcuts_title">Keyboard shortcuts</string>
     <string name="keyboard_shortcuts_action_quick_search">Quick search</string>
@@ -3093,7 +3160,17 @@
     <string name="passkey_hybrid_step_3_title">Confirm on this phone</string>
     <string name="passkey_hybrid_step_3_text">Choose a passkey or where to save a new one, then verify it’s you.</string>
     <string name="passkey_hybrid_requirements">Keep Bluetooth on and this phone near the computer. Both devices need internet access.</string>
-    <string name="passkey_hybrid_relay">Connects through Google’s FIDO relay. Requests are encrypted between the two devices. The relay sees connection times and IP addresses.</string>
+    <string name="passkey_hybrid_relay_title">Relay server</string>
+    <string name="passkey_hybrid_relay_google">Google</string>
+    <string name="passkey_hybrid_relay_apple">Apple</string>
+    <string name="passkey_hybrid_relay_experimental">%1$s (experimental)</string>
+    <string name="passkey_hybrid_relay_custom_title">Custom relay</string>
+    <string name="passkey_hybrid_relay_custom_value">Custom (ID %1$s)</string>
+    <string name="passkey_hybrid_relay_domain_id">Domain ID</string>
+    <string name="passkey_hybrid_relay_domain_hint">Enter a number from 256 to 65535.</string>
+    <string name="passkey_hybrid_relay_custom_help">Use the ID from your relay operator. Check that the hostname matches before saving.</string>
+    <string name="passkey_hybrid_relay_hostname">Relay hostname</string>
+    <string name="passkey_hybrid_relay_privacy">Requests are encrypted between the two devices. The relay server can see connection times and IP addresses.</string>
     <string name="passkey_hybrid_permission_title">Allow Nearby devices</string>
     <string name="passkey_hybrid_permission_text">Bluetooth shows the computer that this phone is nearby.</string>
     <string name="passkey_hybrid_connecting">Connecting…</string>
@@ -3289,8 +3366,25 @@
     <string name="browser_extension_error_busy">Keyguard is busy. Try again.</string>
     <string name="browser_extension_error_disconnected">Lost the connection to Keyguard.</string>
     <string name="browser_extension_pair_locked_text">Unlock Keyguard in the app, then pair.</string>
+    <string name="browser_extension_unconfirmed_title">Confirm this browser</string>
+    <string name="browser_extension_unconfirmed_text">Keyguard asks to confirm this browser each time it starts.</string>
+    <string name="browser_extension_confirm_button">Confirm</string>
+    <string name="browser_extension_confirm_code_text">Keyguard shows a confirmation request. Approve it only if it shows the same code.</string>
+    <string name="browser_extension_error_unauthorized">Confirm this browser in the Keyguard popup first.</string>
     <!-- Browser extension: the description of the keyboard shortcut in the browser's shortcut settings -->
     <string name="browser_extension_command_fill_login">Fill the login</string>
+    <string name="browser_extension_alias_create">Create email alias</string>
+    <string name="browser_extension_alias_with_provider">Create email alias with <xliff:g id="provider" example="Personal">%1$s</xliff:g></string>
+    <string name="browser_extension_alias_reuse">Use this alias again</string>
+    <string name="browser_extension_alias_another">Create another alias</string>
+    <string name="browser_extension_alias_recent">Recent email alias</string>
+    <string name="browser_extension_alias_providers">Email alias providers</string>
+    <string name="browser_extension_alias_empty">No email alias providers added</string>
+    <string name="browser_extension_alias_setup">In Keyguard, open the Generator menu and add an integration for your alias provider.</string>
+    <string name="browser_extension_alias_private">Email aliases stay active after you close a private window.</string>
+    <string name="browser_extension_alias_failure">Couldn’t confirm creation. Check your alias provider before creating another alias.</string>
+    <string name="browser_extension_alias_copy">Create and copy email alias</string>
+    <string name="browser_extension_alias_creating">Creating email alias…</string>
     <string name="browser_extension_menu_generate_password">Generate password</string>
     <string name="browser_extension_menu_fill_totp">Fill one-time password</string>
     <!-- Browser extension: the popup button and the inline menu row that open the app's window with a new login for the page -->
@@ -3324,6 +3418,8 @@
     <string name="browser_extension_options_browser_saving_text">Stops the browser from offering to save passwords, so only Keyguard asks.</string>
     <string name="browser_extension_options_browser_saving_other_extension">Another extension manages this setting.</string>
     <string name="browser_extension_options_browser_saving_not_controllable">The browser or a policy manages this setting.</string>
+    <!-- Browser extension options, in Safari: Safari's own list of saved passwords opens on login fields over the extension's menu. "AutoFill" and "User names and passwords" are the names in Safari's settings, Safari → Settings → AutoFill -->
+    <string name="browser_extension_options_safari_autofill_text">Safari shows its own AutoFill list over Keyguard’s menu. To hide it, turn off User names and passwords in Safari → Settings → AutoFill.</string>
     <!-- Browser extension: the access to websites that the browser grants the extension; without it the extension doesn't run on a website -->
     <string name="browser_extension_site_access_title">Website access</string>
     <string name="browser_extension_site_access_all_text">Keyguard works on every website.</string>
@@ -3350,6 +3446,7 @@
     <!-- Browser extension: the integration in the app's settings and request log -->
     <string name="browser_extension_title">Browser extension</string>
     <string name="cli_agent_history_request_browser_pair">Pair a browser</string>
+    <string name="cli_agent_history_request_browser_authorize">Confirm a browser</string>
     <string name="cli_agent_history_request_browser_unlock">Unlock the vault</string>
     <string name="cli_agent_history_request_browser_fill">Fill a login</string>
     <string name="cli_agent_history_request_browser_totp">Fill a one-time password</string>
@@ -3368,6 +3465,9 @@
     <string name="browser_extension_approval_pair_message_unknown_app">A browser wants to pair with Keyguard.</string>
     <string name="browser_extension_approval_pair_code_note">Approve only if the browser shows the same code.</string>
     <string name="browser_extension_approval_pair_name_label">Browser name</string>
+    <string name="browser_extension_approval_authorize_title">Confirm a browser</string>
+    <string name="browser_extension_approval_authorize_message_known_app"><xliff:g id="who" example="Chrome on the laptop">%1$s</xliff:g> started again and wants to use Keyguard.</string>
+    <string name="browser_extension_approval_authorize_message_unknown_app">A paired browser started again and wants to use Keyguard.</string>
     <string name="browser_extension_approval_unverified">Unverified connector: Keyguard couldn’t check the program that connected.</string>
     <!-- Browser extension: the prompt line for an extension that connected over WebSocket, without the browser connector -->
     <string name="browser_extension_approval_websocket">Connected over WebSocket. Keyguard can’t verify the browser.</string>

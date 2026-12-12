@@ -120,6 +120,11 @@
         <item quantity="two"><xliff:g id="number">%1$d</xliff:g> פריטים</item>
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> פריטים</item>
     </plurals>
+    <plurals name="skipped_undecryptable_entries_note">
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> entry no key in your vault can decrypt</item>
+        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> entries no key in your vault can decrypt</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> entries no key in your vault can decrypt</item>
+    </plurals>
     <plurals name="skipped_items_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> פריט</item>
         <item quantity="two"><xliff:g id="number">%1$d</xliff:g> פריטים</item>
@@ -265,6 +270,11 @@
         <item quantity="one">יש להזין אסימון API של HIBP באורך <xliff:g id="length" example="1">%1$d</xliff:g> תו הקסדצימלי</item>
         <item quantity="two">יש להזין אסימון API של HIBP באורך <xliff:g id="length" example="32">%1$d</xliff:g> תווים הקסדצימליים</item>
         <item quantity="other">יש להזין אסימון API של HIBP באורך <xliff:g id="length" example="32">%1$d</xliff:g> תווים הקסדצימליים</item>
+    </plurals>
+    <plurals name="pref_item_check_pin_passwords_text">
+        <item quantity="one">Include passwords of up to <xliff:g id="length" example="1">%1$d</xliff:g> digit, such as bank card PINs, in the weak and pwned password checks</item>
+        <item quantity="two">Include passwords of up to <xliff:g id="length" example="12">%1$d</xliff:g> digits, such as bank card PINs, in the weak and pwned password checks</item>
+        <item quantity="other">Include passwords of up to <xliff:g id="length" example="12">%1$d</xliff:g> digits, such as bank card PINs, in the weak and pwned password checks</item>
     </plurals>
     <plurals name="ciphers_action_trash_confirmation_text_plural">
         <item quantity="one">פריטים שנמצאים בסל האשפה יותר מ-<xliff:g id="days" example="1">%1$d</xliff:g> יום יימחקו אוטומטית.</item>
@@ -426,5 +436,35 @@
         <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> folder failed to sync</item>
         <item quantity="two"><xliff:g id="number" example="2">%1$d</xliff:g> folders failed to sync</item>
         <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> folders failed to sync</item>
+    </plurals>
+    <plurals name="otp_migration_batch_progress">
+        <item quantity="one"><xliff:g id="scanned" example="1">%1$d</xliff:g> of <xliff:g id="total" example="1">%2$d</xliff:g> QR code scanned</item>
+        <item quantity="two"><xliff:g id="scanned">%1$d</xliff:g> of <xliff:g id="total">%2$d</xliff:g> QR codes scanned</item>
+        <item quantity="other"><xliff:g id="scanned">%1$d</xliff:g> of <xliff:g id="total">%2$d</xliff:g> QR codes scanned</item>
+    </plurals>
+    <plurals name="otp_migration_unsupported">
+        <item quantity="one">Skipped <xliff:g id="number" example="1">%1$d</xliff:g> account: Keyguard can't generate its codes.</item>
+        <item quantity="two">Skipped <xliff:g id="number">%1$d</xliff:g> accounts: Keyguard can't generate their codes.</item>
+        <item quantity="other">Skipped <xliff:g id="number">%1$d</xliff:g> accounts: Keyguard can't generate their codes.</item>
+    </plurals>
+    <plurals name="otp_migration_summary_create">
+        <item quantity="one">Create <xliff:g id="number" example="1">%1$d</xliff:g> new item.</item>
+        <item quantity="two">Create <xliff:g id="number">%1$d</xliff:g> new items.</item>
+        <item quantity="other">Create <xliff:g id="number">%1$d</xliff:g> new items.</item>
+    </plurals>
+    <plurals name="otp_migration_summary_update">
+        <item quantity="one">Add a one-time password to <xliff:g id="number" example="1">%1$d</xliff:g> existing item.</item>
+        <item quantity="two">Add one-time passwords to <xliff:g id="number">%1$d</xliff:g> existing items.</item>
+        <item quantity="other">Add one-time passwords to <xliff:g id="number">%1$d</xliff:g> existing items.</item>
+    </plurals>
+    <plurals name="otp_migration_summary_replace">
+        <item quantity="one">Replace <xliff:g id="number" example="1">%1$d</xliff:g> existing one-time password.</item>
+        <item quantity="two">Replace <xliff:g id="number">%1$d</xliff:g> existing one-time passwords.</item>
+        <item quantity="other">Replace <xliff:g id="number">%1$d</xliff:g> existing one-time passwords.</item>
+    </plurals>
+    <plurals name="otp_migration_success_text">
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> one-time password has been imported.</item>
+        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> one-time passwords have been imported.</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> one-time passwords have been imported.</item>
     </plurals>
 </resources>

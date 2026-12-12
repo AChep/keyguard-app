@@ -8,6 +8,8 @@
     <string name="no">Nein</string>
     <!-- On click brings Keyguard app to the front -->
     <string name="show_keyguard">Keyguard anzeigen</string>
+    <!-- On click closes the Keyguard app -->
+    <string name="quit_keyguard">Quit Keyguard</string>
     <string name="loading">Wird geladen…</string>
     <string name="select">Auswählen</string>
     <string name="open_action">Öffnen</string>
@@ -872,6 +874,33 @@
     <string name="autofill_other_logins">Weitere Logins</string>
     <string name="autofill_registration_failed">Dieser Passkey konnte nicht gespeichert werden. Öffnen Sie Keyguard und prüfen Sie, ob Sie diesen Login bearbeiten können. Versuchen Sie es dann erneut.</string>
     <string name="autofill_empty">Für diese Anfrage sind keine Anmeldedaten verfügbar. Fügen Sie in Keyguard ein Element hinzu oder synchronisieren Sie Ihren Tresor.</string>
+    <!-- Keyguard keyboard, Android: a panel without letters that fills logins into the focused field. Shown under the app or website name, says how the logins were matched -->
+    <string name="autofill_keyboard_matched_by_website">matched by website</string>
+    <string name="autofill_keyboard_matched_by_app">matched by app</string>
+    <!-- Keyguard keyboard: shown under the browser's name instead of the match reason, when the website is unknown and the user picked the login in Keyguard -->
+    <string name="autofill_keyboard_picked_in_keyguard">picked in Keyguard</string>
+    <!-- Keyguard keyboard, in a browser: the open website is unknown, so no logins are suggested -->
+    <string name="autofill_keyboard_site_unknown">Can't tell which website is open</string>
+    <string name="autofill_keyboard_site_unknown_autofill_off">Turn on Keyguard autofill to detect websites</string>
+    <string name="autofill_keyboard_blocked">Autofill is blocked here</string>
+    <!-- Keyguard keyboard: shown in Keyguard's own fields and on the lock screen, where it can't help -->
+    <string name="autofill_keyboard_switch_away">Switch to your keyboard to type here</string>
+    <string name="autofill_keyboard_switch_action">Switch</string>
+    <!-- Keyguard keyboard: describes the key that switches to the previous keyboard -->
+    <string name="autofill_keyboard_switch_keyboard">Switch keyboard</string>
+    <!-- Keyguard keyboard: describes the long press of the switch key, which lists the keyboards -->
+    <string name="autofill_keyboard_choose_keyboard">Choose keyboard</string>
+    <!-- Keyguard keyboard: labels of the key that runs the field's action -->
+    <string name="autofill_keyboard_action_go">Go</string>
+    <string name="autofill_keyboard_action_next">Next</string>
+    <string name="autofill_keyboard_action_previous">Previous</string>
+    <string name="autofill_keyboard_action_search">Search</string>
+    <!-- Keyguard keyboard: the key that types the item's one-time code. Keep it short, it shares a row with the Username and Password keys -->
+    <string name="autofill_keyboard_key_code">Code</string>
+    <!-- Keyguard keyboard: the key that lists all fields of the selected item, such as custom fields and card details -->
+    <string name="autofill_keyboard_fields">Fields</string>
+    <!-- Keyguard keyboard, in the list of fields: types the one-time password one digit at a time, moving to the next field after each digit, for codes split into one box per digit -->
+    <string name="autofill_keyboard_field_code_digits">One-time password, digit by digit</string>
     <string name="january">Januar</string>
     <string name="february">Februar</string>
     <string name="march">März</string>
@@ -1119,6 +1148,9 @@
     <string name="emailrelay_base_env_note">Geben Sie die Basis-URL Ihrer selbst gehosteten Installation an.</string>
     <string name="emailrelay_addyio_recipient_id_label">Empfänger-ID (optional)</string>
     <string name="emailrelay_addyio_recipient_id_note">ID eines verifizierten addy.io-Empfängers. Leer lassen, um den Standardempfänger zu verwenden.</string>
+    <string name="emailrelay_stalwart_api_key_note">Use an API key with only the authenticate and sysMaskedEmailCreate permissions.</string>
+    <string name="emailrelay_stalwart_domain_label">Domain (optional)</string>
+    <string name="emailrelay_stalwart_domain_note">Choose a domain where you have an address. Leave blank to use your account domain.</string>
     <string name="emailrelay_add_action">E-Mail-Weiterleitung hinzufügen</string>
     <string name="emailrelay_edit_action">E-Mail-Weiterleitung bearbeiten</string>
     <string name="emailrelay_documentation_title">Dokumentation</string>
@@ -1238,6 +1270,7 @@
     <string name="syncstatus_issue_sync_failed_text">Keyguard führt selbstständig Wiederholungsversuche durch.</string>
     <string name="syncstatus_action_review">Überprüfen</string>
     <string name="syncstatus_action_allow">Erlauben</string>
+    <string name="syncstatus_action_update">Update</string>
     <string name="additem_header_new_title">Neues Element</string>
     <string name="additem_header_edit_title">Element bearbeiten</string>
     <string name="additem_header_merge_title">Elemente zusammenführen</string>
@@ -1726,18 +1759,20 @@
     <string name="generator_gpg_key_email_title">E-Mail</string>
     <string name="generator_gpg_key_modern_note">Erstellt einen OpenPGP-Schlüssel mit Ed25519-Signier-/Zertifizierungsschlüsseln und einem X25519-Verschlüsselungsunterschlüssel.</string>
     <string name="generator_gpg_key_rsa_note">Erstellt einen OpenPGP-Schlüssel mit einem RSA-Zertifizierungsschlüssel und separaten RSA-Unterschlüsseln zum Signieren und Verschlüsseln.</string>
+    <string name="generator_gpg_key_rfc9980_note">Creates a v6 OpenPGP key with <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> signing/certification keys and an <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> encryption subkey (RFC 9980). Stays secure unless both the post-quantum and the classical algorithm are broken. GnuPG can't use it yet, and the GPG agent doesn't offer it.</string>
     <string name="gpg_key_version_title">Zertifikatsversion</string>
     <string name="gpg_key_version_v4_note">Kompatibel mit GnuPG und älteren OpenPGP-Clients.</string>
     <string name="gpg_key_version_v6_note">Verwendet RFC 9580. Erfordert einen Client, der v6-Zertifikate unterstützt.</string>
     <string name="generator_gpg_key_modern_text">Modernes OpenPGP-Schlüsselschema</string>
+    <string name="generator_gpg_key_post_quantum_text">Post-quantum, needs a client that supports RFC 9980</string>
     <string name="generator_key_length_title">Länge</string>
     <string name="generator_key_length_item"><xliff:g id="length" example="1024">%1$s</xliff:g>-Bits</string>
     <string name="generator_key_rsa_note">Alle SSH-Clients unterstützen diesen Algorithmus. Eine Schlüsselgröße von mindestens 2048 Bit wird für RSA empfohlen; 4096 Bit ist besser. Es ist durchaus möglich, dass der RSA-Algorithmus in absehbarer Zeit entschlüsselt werden kann.</string>
     <string name="generator_key_rsa_text">Kompatibel mit allen SSH-Servern</string>
     <string name="generator_key_ed25519_note">Dies ist der schnellste und modernste Standard. Der Support in SSH-Clients ist noch nicht universell.</string>
     <string name="generator_key_ed25519_text">Schneller und modernster Standard</string>
-    <string name="generator_key_mldsa44_ed25519_note">Combines post-quantum ML-DSA-44 with Ed25519. A signature stays secure unless both algorithms are broken. Both the client and the server must support it; OpenSSH needs version 10.6 or later.</string>
-    <string name="generator_key_mldsa44_ed25519_text">Post-quantum, needs OpenSSH 10.6 or later on both ends</string>
+    <string name="generator_key_mldsa44_ed25519_note">Kombiniert das postquantensichere Verfahren ML-DSA-44 mit Ed25519. Eine Signatur bleibt so lange sicher, wie nicht beide Algorithmen geknackt wurden. Sowohl der Client als auch der Server müssen dies unterstützen; für OpenSSH ist Version 10.6 oder neuer erforderlich.</string>
+    <string name="generator_key_mldsa44_ed25519_text">Post-Quanten-Kryptografie; erfordert OpenSSH 10.6 oder neuer auf beiden Seiten</string>
     <string name="generator_create_item_with_password_title">Neuen Login mit Passwort erstellen</string>
     <string name="generator_create_item_with_username_title">Neuen Login mit dem Benutzernamen erstellen</string>
     <string name="generator_create_item_with_ssh_key_title">Neues SSH-Schlüsselelement erstellen</string>
@@ -1903,8 +1938,12 @@
     <string name="import_error_premium">Für den Import von Elementen ist Keyguard Premium erforderlich.</string>
     <string name="import_error_wrong_password">Falsches Passwort</string>
     <string name="import_error_unsupported_encryption">Keyguard unterstützt die Verschlüsselung dieser Datei nicht. Exportieren Sie sie erneut – entweder ohne Verschlüsselung oder in einem unterstützten, passwortgeschützten Format.</string>
+    <string name="import_error_gpg_key_required">No GPG key in your vault can decrypt this store. Add the private key it is encrypted for as a GPG Key item, then try again.</string>
+    <string name="import_error_gpg_key_required_recipients">No GPG key in your vault can decrypt this store. Add the private key it is encrypted for as a GPG Key item, then try again. The store is encrypted for: <xliff:g id="recipients" example="pass@example.com, 0xC09936F120DF57A7">%1$s</xliff:g></string>
     <string name="import_password_text">Der <xliff:g id="format" example="Bitwarden">%1$s</xliff:g>-Export ist mit einem Passwort geschützt. Geben Sie das Passwort ein, das Sie beim Exportieren festgelegt haben.</string>
     <string name="import_source_backup_section">Keyguard Sicherung</string>
+    <string name="import_key_file_password_text">The <xliff:g id="format" example="KeePass">%1$s</xliff:g> database is locked. Enter its password, select its key file, or both.</string>
+    <string name="import_error_wrong_password_or_key_file">Wrong password or key file</string>
     <string name="import_backup_password_text">Das Backup ist verschlüsselt. Geben Sie das Backup-Passwort ein.</string>
     <string name="import_backup_snapshots_text">Wählen Sie den zu importierenden Snapshot aus.</string>
     <string name="import_backup_empty_label">Der Snapshot enthält keine Elemente, die importiert werden können.</string>
@@ -1913,6 +1952,24 @@
     <string name="import_backup_error_unreachable">Der Speicherort konnte nicht erreicht werden.</string>
     <string name="import_backup_error_unreadable">Die Sicherung konnte nicht gelesen werden. Es ist möglicherweise beschädigt oder wurde mit einer neueren Version von Keyguard erstellt.</string>
     <string name="import_backup_error_empty">Die Sicherung enthält keine Snapshots.</string>
+    <string name="import_source_authenticator_section">Authenticator app</string>
+    <string name="import_source_google_authenticator_text">Scan the QR codes of an export.</string>
+    <string name="otp_migration_header_text">In <xliff:g id="app" example="Google Authenticator">%1$s</xliff:g>, export your accounts and scan every QR code it shows. Nothing is saved until you import.</string>
+    <string name="otp_migration_accounts_section">Accounts</string>
+    <string name="otp_migration_paste_link">Paste a link</string>
+    <string name="otp_migration_empty_label">No accounts yet</string>
+    <string name="otp_migration_pick_account_title">Choose an account</string>
+    <!-- Menu option and chip on an imported account: the account becomes a new item -->
+    <string name="otp_migration_target_new">New item</string>
+    <string name="otp_migration_target_existing_action">Existing item…</string>
+    <string name="otp_migration_target_existing">Add to <xliff:g id="item" example="GitHub">%1$s</xliff:g></string>
+    <string name="otp_migration_target_replaces">Replaces the item's one-time password</string>
+    <string name="otp_migration_in_vault">Already in <xliff:g id="item" example="GitHub">%1$s</xliff:g></string>
+    <string name="otp_migration_picker_title">Choose an item</string>
+    <string name="otp_migration_error_not_export">This QR code isn't a <xliff:g id="app" example="Google Authenticator">%1$s</xliff:g> export.</string>
+    <string name="otp_migration_already_added">The accounts of this QR code are already in the list.</string>
+    <string name="otp_migration_confirm_title">Import one-time passwords?</string>
+    <string name="otp_migration_error_update_partial">Some one-time passwords weren't added: their items changed or failed to save. They stay in the list.</string>
     <string name="contactus_header_title">Kontaktiere uns</string>
     <string name="contactus_message_label">Ihre Nachricht</string>
     <string name="contactus_english_note">Benutzen Sie Englisch um sicherzustellen, dass Ihr Feedback nicht missverstanden wird.</string>
@@ -2149,6 +2206,8 @@
     <string name="pref_item_color_scheme_selection_title">Farbschema</string>
     <string name="pref_item_open_links_in_external_browser_title">Links in externem Browser öffnen</string>
     <string name="pref_item_close_to_tray_title">In die Taskleiste schließen</string>
+    <!-- Shown under Close to system tray while it is off, above the list of services that are turned on -->
+    <string name="pref_item_close_to_tray_services_text">Closing the window quits Keyguard and stops these services until you open it again.</string>
     <string name="pref_item_close_to_menu_bar_title">Beim Schließen in der Menüleiste behalten</string>
     <string name="pref_item_minimize_on_copy_title">Beim Kopieren minimieren</string>
     <string name="pref_item_ui_scale_title">Oberflächen-Skalierung</string>
@@ -2170,6 +2229,7 @@
     <string name="pref_item_hibp_api_token_input_note">Fügen Sie einen persönlichen API-Schlüssel ein, um mehr Datenleckprüfungen pro Zeiteinheit zu ermöglichen. Lassen Sie das Feld leer, um ihn zu entfernen.</string>
     <string name="pref_item_check_inactive_2fa_title">Auf inaktive Zwei-Faktor-Authentifizierung prüfen</string>
     <string name="pref_item_check_inactive_passkeys_title">Auf inaktive Passkeys prüfen</string>
+    <string name="pref_item_check_pin_passwords_title">Check PINs</string>
     <string name="pref_item_conceal_fields_title">Felder verbergen</string>
     <string name="pref_item_conceal_fields_text">Vertrauliche Informationen wie Passwörter und Kreditkartennummern verbergen</string>
     <!--
@@ -2224,27 +2284,27 @@
     <string name="pref_item_url_override_title">URL Überschreibungen</string>
     <string name="pref_item_webdav_transactions_title">WebDAV-Transaktionen bevorzugen</string>
     <string name="pref_item_attachments_offline_all_title">Alle Anhänge offline verfügbar machen</string>
-    <string name="pref_item_attachments_offline_all_text">Keep an encrypted copy of synced attachments on this device, including new ones</string>
-    <string name="pref_item_attachments_offline_max_size_title">Maximum attachment size</string>
-    <string name="pref_item_attachments_offline_max_size_no_limit_text">No limit</string>
+    <string name="pref_item_attachments_offline_all_text">Bewahre eine verschlüsselte Kopie der synchronisierten Anhänge auf diesem Gerät auf, einschließlich neuer Anhänge</string>
+    <string name="pref_item_attachments_offline_max_size_title">Maximale Anhanggröße</string>
+    <string name="pref_item_attachments_offline_max_size_no_limit_text">Kein Limit</string>
     <!-- A title of the setting: over which networks the app downloads the offline copies of all attachments. "Unmetered" networks are the ones the system does not report as metered, e.g. not mobile data. -->
-    <string name="pref_item_attachments_offline_network_title">Download over</string>
-    <string name="pref_item_attachments_offline_network_any_text">Any network</string>
-    <string name="pref_item_attachments_offline_network_unmetered_text">Unmetered networks only</string>
+    <string name="pref_item_attachments_offline_network_title">Download über</string>
+    <string name="pref_item_attachments_offline_network_any_text">Jedes Netzwerk</string>
+    <string name="pref_item_attachments_offline_network_unmetered_text">Nur Netzwerke ohne Datenbegrenzung</string>
     <!-- Routes the app's network traffic through a proxy. -->
-    <string name="pref_item_network_proxy_title">Network proxy</string>
+    <string name="pref_item_network_proxy_title">Netzwerk Proxy</string>
     <string name="pref_item_network_proxy_mode_system">System</string>
-    <string name="pref_item_network_proxy_mode_system_note">Use the proxy settings of the device.</string>
-    <string name="pref_item_network_proxy_mode_none">No proxy</string>
-    <string name="pref_item_network_proxy_mode_none_note">Connect directly, ignoring the proxy settings of the device.</string>
+    <string name="pref_item_network_proxy_mode_system_note">Verwenden Sie die Proxyeinstellungen des Geräts.</string>
+    <string name="pref_item_network_proxy_mode_none">Kein Proxy</string>
+    <string name="pref_item_network_proxy_mode_none_note">Direkt verbinden, unter Umgehung der Proxy-Einstellungen des Geräts.</string>
     <string name="pref_item_network_proxy_mode_http">HTTP</string>
-    <string name="pref_item_network_proxy_mode_http_note">Tunnel connections through an HTTP proxy.</string>
+    <string name="pref_item_network_proxy_mode_http_note">Tunnelverbindungen über einen HTTP-Proxy.</string>
     <string name="pref_item_network_proxy_mode_socks5">SOCKS5</string>
-    <string name="pref_item_network_proxy_mode_socks5_note">Send connections and host names through a SOCKS5 proxy.</string>
+    <string name="pref_item_network_proxy_mode_socks5_note">Verbindungen und Hostnamen über einen SOCKS5-Proxy leiten.</string>
     <string name="pref_item_network_proxy_host_label">Host</string>
     <string name="pref_item_network_proxy_port_label">Port</string>
     <!-- The page of a two-factor method can not use the network proxy, for example a SOCKS5 proxy with a password. -->
-    <string name="network_proxy_webview_unsupported">This page can't load through the network proxy. Change the proxy in Settings &gt; Other, or use another method.</string>
+    <string name="network_proxy_webview_unsupported">Diese Seite kann nicht über den Netzwerk-Proxy geladen werden. Ändern Sie den Proxy unter Einstellungen &gt; Sonstiges oder verwenden Sie eine andere Methode.</string>
     <string name="pref_item_autotype_speed_title">Auto-Type-Geschwindigkeit</string>
     <string name="pref_item_autotype_speed_fast">Schnell</string>
     <string name="pref_item_autotype_speed_normal">Normal</string>
@@ -2280,27 +2340,27 @@
     <string name="pref_item_agent_local_storage_text">Wenn der <xliff:g id="protocol" example="SSH">%1$s</xliff:g>-Agent aktiviert ist, speichert Keyguard eine unverschlüsselte Kopie der öffentlichen Schlüssel auf dem Datenträger, damit Clients Schlüssel auflisten können, während der Tresor gesperrt ist. Private Schlüssel werden niemals offengelegt; Schlüsselnamen werden nur gespeichert, wenn Sie die entsprechende Option aktivieren.</string>
     <string name="pref_item_agent_display_key_names_title">Schlüsselnamen vor dem Entsperren des Tresors anzeigen</string>
     <string name="pref_item_agent_display_key_names_note">Eine unverschlüsselte Kopie des Eintragstitels wird lokal gespeichert</string>
-    <string name="pref_item_ssh_agent_bookmarks_config_title">Generate SSH config for bookmarked hosts</string>
-    <string name="pref_item_ssh_agent_bookmarks_config_text">Pins each host from an ssh:// field of an SSH key item to that key, so ssh offers only that key</string>
-    <string name="pref_item_ssh_agent_bookmarks_config_note">Host names and public keys are stored unencrypted on disk.</string>
-    <string name="pref_item_ssh_agent_bookmarks_config_include_title">Include the config in ~/.ssh/config</string>
-    <string name="pref_item_ssh_agent_bookmarks_config_include_text">SSH ignores the bookmarks until ~/.ssh/config includes the generated config. Run SSH client setup, or add this line to the top of the file:</string>
-    <string name="pref_item_ssh_agent_bookmarks_config_include_retry">Then turn the setting on again.</string>
-    <string name="pref_item_ssh_agent_bookmarks_config_include_setup_action">Run SSH client setup</string>
+    <string name="pref_item_ssh_agent_bookmarks_config_title">SSH-Konfiguration für gespeicherte Hosts generieren</string>
+    <string name="pref_item_ssh_agent_bookmarks_config_text">Verknüpft jeden Host aus einem ssh://-Feld eines SSH-Schlüsseleintrags mit diesem Schlüssel, sodass SSH ausschließlich diesen Schlüssel anbietet</string>
+    <string name="pref_item_ssh_agent_bookmarks_config_note">Hostnamen und öffentliche Schlüssel werden unverschlüsselt auf dem Datenträger gespeichert.</string>
+    <string name="pref_item_ssh_agent_bookmarks_config_include_title">Füge die Konfiguration in ~/.ssh/config ein</string>
+    <string name="pref_item_ssh_agent_bookmarks_config_include_text">SSH ignoriert die Lesezeichen, solange die generierte Konfiguration nicht in `~/.ssh/config` eingebunden ist. Führen Sie die SSH-Client-Einrichtung aus oder fügen Sie diese Zeile am Anfang der Datei hinzu:</string>
+    <string name="pref_item_ssh_agent_bookmarks_config_include_retry">Schalte die Einstellung dann wieder ein.</string>
+    <string name="pref_item_ssh_agent_bookmarks_config_include_setup_action">SSH-Client-Einrichtung ausführen</string>
     <string name="pref_item_agent_approval_window_always_ask">Jedes Mal fragen</string>
     <string name="pref_item_agent_approval_window_until_lock">Bis der Tresor gesperrt wird</string>
-    <string name="pref_item_agent_approval_window_never_ask">Never ask</string>
+    <string name="pref_item_agent_approval_window_never_ask">Niemals fragen</string>
     <string name="pref_item_approval_window_title">Genehmigungen merken</string>
-    <string name="pref_item_agent_approval_timeout_title">Approval timeout</string>
+    <string name="pref_item_agent_approval_timeout_title">Genehmigungs-Timeout</string>
     <string name="pref_item_ssh_agent_approval_remember_note">Eine Genehmigung zum Signieren wird für diese Dauer je Schlüssel und Anwendung gespeichert, damit Sie nicht jedes Mal erneut gefragt werden.</string>
     <string name="pref_item_agent_filters_text">Auswählen, auf welche <xliff:g id="protocol" example="SSH">%1$s</xliff:g>-Schlüssel der %1$s-Agent zugreifen darf</string>
     <string name="pref_item_agent_filters_summary_all">Alle Schlüssel zugänglich</string>
     <string name="pref_item_agent_filters_summary_active">Filter aktiv</string>
     <string name="pref_item_agent_history_title">Anfrageprotokoll</string>
-    <string name="pref_item_generator_history_retention_title">Delete generator history after</string>
-    <string name="settingssearch_history_retention_keywords">retention cleanup</string>
-    <string name="pref_item_agent_history_retention_title">Delete request logs after</string>
-    <string name="pref_item_agent_history_retention_note">Applies to the SSH agent, GPG agent and command line request logs.</string>
+    <string name="pref_item_generator_history_retention_title">Generatorverlauf löschen nach</string>
+    <string name="settingssearch_history_retention_keywords">Bereinigung gemäß Aufbewahrungsrichtlinien</string>
+    <string name="pref_item_agent_history_retention_title">Anfrageprotokolle löschen nach</string>
+    <string name="pref_item_agent_history_retention_note">Gilt für den SSH-Agenten, den GPG-Agenten sowie die Protokolle von Befehlszeilenanfragen.</string>
     <string name="pref_item_ssh_agent_enable_title">SSH-Agent aktivieren</string>
     <string name="pref_item_ssh_agent_description">Keyguard stellt ssh/git die SSH-Schlüssel aus Ihrem Tresor zur Verfügung. Jede Signatur erfordert Ihre Genehmigung.</string>
     <string name="pref_item_license_key_title">Vorhandenen Berechtigungscode verknüpfen</string>
@@ -2374,6 +2434,13 @@
     <string name="pref_item_autofill_default_match_detection_title">Standard Übereinstimmungserkennung</string>
     <string name="pref_item_autofill_inline_suggestions_title">Inline-Vorschläge</string>
     <string name="pref_item_autofill_inline_suggestions_text">Füllvorschläge direkt in kompatiblen Tastaturen anzeigen</string>
+    <!-- Keyguard keyboard, Android: the name of Keyguard's fill keyboard, a panel without letters that fills logins into the focused field. Titles its settings switch -->
+    <string name="pref_item_autofill_keyboard_title">Keyguard keyboard</string>
+    <string name="pref_item_autofill_keyboard_move_to_next_field_title">Move to the next field after filling</string>
+    <!-- Keyguard keyboard: "Next" is the action key of the field, as on a regular keyboard -->
+    <string name="pref_item_autofill_keyboard_move_to_next_field_text">After filling a field with a Next action, moves to the next field</string>
+    <string name="pref_item_autofill_keyboard_switch_back_title">Switch back after filling the password</string>
+    <string name="pref_item_autofill_keyboard_switch_back_text">Returns to your keyboard after filling the password, unless the item has a one-time password</string>
     <string name="pref_item_autofill_manual_selection_title">Manuelle Auswahl</string>
     <string name="pref_item_autofill_manual_selection_text">Zeigt eine Option an, um manuell einen Tresor nach einem Eintrag zu durchsuchen</string>
     <string name="pref_item_autofill_respect_autofill_disabled_title">Autofill deaktiviert Markierung respektieren</string>
@@ -2506,8 +2573,8 @@
     <string name="datasafety_local_settings_note">Die Benutzereinstellungen werden mittels eines gerätespezifischen Schlüssels verschlüsselt.</string>
     <string name="datasafety_local_settings_no_app_encryption_note">Benutzereinstellungen werden lokal gespeichert und nicht durch die App verschlüsselt.</string>
     <string name="datasafety_local_vault_section">Benutzereinstellungen</string>
-    <string name="datasafety_local_encryption_algorithm_intro_v2">The Vault is encrypted with a random Key. The App password protects that Key:</string>
-    <string name="datasafety_local_encryption_algorithm_outro_v2">The Salt and the Key, encrypted with the Key-encryption key, are then stored locally on a device. Unlocking derives the Key-encryption key again to decrypt the Key.</string>
+    <string name="datasafety_local_encryption_algorithm_intro_v2">Der Tresor ist mit einem zufälligen Schlüssel verschlüsselt. Das App-Passwort schützt diesen Schlüssel:</string>
+    <string name="datasafety_local_encryption_algorithm_outro_v2">Der Salt und der Schlüssel – verschlüsselt mit dem Schlüssel – werden anschließend lokal auf einem Gerät gespeichert. Beim Entsperren wird der Schlüssel erneut abgeleitet, um diesen zu entschlüsseln.</string>
     <string name="datasafety_local_unlocking_vault">Das Entsperren eines Tresors bedeutet, dass ein korrekter Schlüssel im Arbeitsspeicher eines Geräts gespeichert wird, wodurch die Fähigkeit erlangt wird, verschlüsselte Tresore zu lesen und zu ändern.</string>
     <string name="datasafety_local_stored_on_device_text">Zu den lokalen Daten gehören Downloads, Benutzereinstellungen und der auf diesem Gerät gespeicherte Tresor.</string>
     <string name="datasafety_local_kdf_versions_note">Die Schlüsselableitung (KDF) verwendet Argon2id für Version 1 und PBKDF2 für die ältere Version 0.</string>
@@ -2546,25 +2613,25 @@
     <string name="s3_settings_path_style_text">Fügt den Bucket in den URL-Pfad statt in den Hostnamen ein. Die meisten selbst gehosteten Server benötigen diese Einstellung.</string>
     <string name="s3_picker_header_title">S3-Bucket durchsuchen</string>
     <string name="google_drive_settings_header_title">Google Drive</string>
-    <string name="google_drive_settings_note">Keyguard can only see the files and folders it created in your Google Drive, and the files you chose for it.</string>
-    <string name="google_drive_settings_sign_in">Sign in to Google Drive</string>
-    <string name="google_drive_settings_switch_account">Switch account</string>
-    <string name="google_drive_settings_folder_note">Keyguard creates the folder at the top of My Drive if it does not exist.</string>
-    <string name="google_drive_settings_folder_required">Enter a folder name.</string>
-    <string name="google_drive_settings_folder_default_backups">Keyguard backups</string>
+    <string name="google_drive_settings_note">Keyguard kann nur die Dateien und Ordner sehen, die es selbst in deinem Google Drive erstellt hat, sowie die Dateien, die du für es ausgewählt hast.</string>
+    <string name="google_drive_settings_sign_in">Bei Google Drive anmelden</string>
+    <string name="google_drive_settings_switch_account">Konto wechseln</string>
+    <string name="google_drive_settings_folder_note">Keyguard erstellt den Ordner im Hauptverzeichnis von „Meine Ablage“, falls dieser noch nicht vorhanden ist.</string>
+    <string name="google_drive_settings_folder_required">Geben Sie einen Ordnernamen ein.</string>
+    <string name="google_drive_settings_folder_default_backups">Keyguard Sicherungen</string>
     <string name="google_drive_settings_folder_default_databases">Keyguard</string>
-    <string name="google_drive_settings_folders_title">Folders created by Keyguard</string>
-    <string name="google_drive_settings_folders_empty">Keyguard has not created any folders yet.</string>
-    <string name="google_drive_settings_databases_title">Databases Keyguard can open</string>
-    <string name="google_drive_settings_databases_empty">There are no databases here yet. Choose one from Google Drive, or create one.</string>
-    <string name="google_drive_settings_pick_file">Choose from Google Drive</string>
-    <string name="google_drive_settings_pick_file_text">Open a database that another app created</string>
-    <string name="google_drive_settings_picker_waiting">Continue in the browser</string>
-    <string name="google_drive_picker_title">Choose a KeePass database</string>
-    <string name="google_drive_picker_loading">Opening Google Drive…</string>
-    <string name="google_drive_picker_failed">Google Drive could not show its file picker. Return to Keyguard and try again.</string>
+    <string name="google_drive_settings_folders_title">Von Keyguard erstellte Ordner</string>
+    <string name="google_drive_settings_folders_empty">Keyguard hat noch keine Ordner erstellt.</string>
+    <string name="google_drive_settings_databases_title">Datenbanken die Keyguard öffnen kann</string>
+    <string name="google_drive_settings_databases_empty">Es sind noch keine Datenbanken vorhanden. Wähle eine aus Google Drive aus oder erstelle eine neue.</string>
+    <string name="google_drive_settings_pick_file">Aus Google Drive auswählen</string>
+    <string name="google_drive_settings_pick_file_text">Öffne eine Datenbank, die von einer anderen App erstellt wurde</string>
+    <string name="google_drive_settings_picker_waiting">Im Browser fortfahren</string>
+    <string name="google_drive_picker_title">KeePass Datenbank auswählen</string>
+    <string name="google_drive_picker_loading">Öffne Google Drive…</string>
+    <string name="google_drive_picker_failed">Google Drive konnte die Dateiauswahl nicht anzeigen. Kehren Sie zu Keyguard zurück und versuchen Sie es erneut.</string>
     <string name="s3_location_summary">%1$s auf %2$s</string>
-    <string name="google_drive_location_summary">%1$s in the Google Drive of %2$s</string>
+    <string name="google_drive_location_summary">%1$s in Google Drive von %2$s</string>
     <!-- Title of the 'Localization contributors' screen -->
     <string name="localization_contributors_title">Übersetzungs-Beitragende</string>
     <string name="localization_contributors_search_placeholder">Suche Mitwirkende</string>
@@ -2644,10 +2711,10 @@
     <string name="gpg_tools_operation_decrypt_text">Text oder Dateien mit gespeicherten privaten Schlüsseln entschlüsseln</string>
     <string name="gpg_tools_operation_sign_text">Text oder Dateien mit einem gespeicherten privaten Schlüssel signieren</string>
     <string name="gpg_tools_operation_verify_text">Inline- oder abgetrennte Signaturen überprüfen</string>
-    <string name="gpg_tools_drop_file_to_encrypt">Drop a file to encrypt it</string>
-    <string name="gpg_tools_drop_file_to_decrypt">Drop a file to decrypt it</string>
-    <string name="gpg_tools_drop_file_to_sign">Drop a file to sign it</string>
-    <string name="gpg_tools_drop_file_to_verify">Drop a file to verify it</string>
+    <string name="gpg_tools_drop_file_to_encrypt">Datei ablegen, um sie zu verschlüsseln</string>
+    <string name="gpg_tools_drop_file_to_decrypt">Datei ablegen, um sie zu entschlüsseln</string>
+    <string name="gpg_tools_drop_file_to_sign">Datei ablegen, um sie zu signieren</string>
+    <string name="gpg_tools_drop_file_to_verify">Datei ablegen, um sie zu verifizieren</string>
     <string name="gpg_tools_mode_cleartext">Klartext</string>
     <string name="gpg_tools_mode_inline">Inline</string>
     <string name="gpg_tools_mode_detached">Abgetrennt</string>
@@ -2734,14 +2801,14 @@
     <string name="pref_item_automatic_backups_folder_access_help">Wenn der Zugriff auf den Ordner verloren geht, wählen Sie ihn erneut aus, um die Berechtigung wiederherzustellen.</string>
     <string name="pref_item_automatic_backups_webdav_keep_password">Lassen Sie das Passwortfeld leer, um das gespeicherte Passwort beizubehalten.</string>
     <string name="pref_item_automatic_backups_s3_keep_secret">Lassen Sie das Feld für den geheimen Zugriffsschlüssel leer, um den gespeicherten Schlüssel beizubehalten.</string>
-    <string name="pref_item_start_in_background_title">Start in background at login</string>
-    <string name="pref_item_start_in_background_text">Keep the main window closed when Keyguard starts at login. Open Keyguard from the launcher or system tray.</string>
-    <string name="pref_item_launch_at_login_failed_text">Could not update launch at login. Try again.</string>
-    <string name="pref_item_launch_at_login_disabled_text">Disabled in system settings. Enable it there to launch at login.</string>
-    <string name="pref_item_launch_at_login_policy_text">Managed by system policy.</string>
-    <string name="pref_item_launch_at_login_stale_text">The startup entry points to a missing app. Enable it again to update the entry.</string>
-    <string name="pref_item_launch_at_login_state_unknown_text">Keyguard can't read the startup state.</string>
-    <string name="pref_item_launch_at_login_open_settings">Open startup settings</string>
+    <string name="pref_item_start_in_background_title">Bei der Anmeldung im Hintergrund starten</string>
+    <string name="pref_item_start_in_background_text">Halten Sie das Hauptfenster geschlossen, wenn Keyguard bei der Anmeldung startet. Öffnen Sie Keyguard über den Launcher oder die Systemleiste.</string>
+    <string name="pref_item_launch_at_login_failed_text">Der Startvorgang bei der Anmeldung konnte nicht aktualisiert werden. Bitte versuchen Sie es erneut.</string>
+    <string name="pref_item_launch_at_login_disabled_text">In den Systemeinstellungen deaktiviert. Aktiviere es dort, damit es bei der Anmeldung gestartet wird.</string>
+    <string name="pref_item_launch_at_login_policy_text">Durch Systemrichtlinie verwaltet.</string>
+    <string name="pref_item_launch_at_login_stale_text">Der Starteintrag verweist auf eine nicht mehr vorhandene App. Aktivieren Sie ihn erneut, um den Eintrag zu aktualisieren.</string>
+    <string name="pref_item_launch_at_login_state_unknown_text">Keyguard kann den Startzustand nicht auslesen.</string>
+    <string name="pref_item_launch_at_login_open_settings">Starteinstellungen öffnen</string>
     <string name="pref_item_launch_at_login_reason">Start Keyguard at login to make its desktop integrations available.</string>
     <string name="pref_item_launch_at_login_title">Keyguard bei der Anmeldung starten</string>
     <string name="pref_item_launch_at_login_approval_note">Genehmigung unter Systemeinstellungen ▸ Anmeldeobjekte erforderlich.</string>
@@ -3093,7 +3160,17 @@
     <string name="passkey_hybrid_step_3_title">Confirm on this phone</string>
     <string name="passkey_hybrid_step_3_text">Choose a passkey or where to save a new one, then verify it’s you.</string>
     <string name="passkey_hybrid_requirements">Keep Bluetooth on and this phone near the computer. Both devices need internet access.</string>
-    <string name="passkey_hybrid_relay">Connects through Google’s FIDO relay. Requests are encrypted between the two devices. The relay sees connection times and IP addresses.</string>
+    <string name="passkey_hybrid_relay_title">Relay server</string>
+    <string name="passkey_hybrid_relay_google">Google</string>
+    <string name="passkey_hybrid_relay_apple">Apple</string>
+    <string name="passkey_hybrid_relay_experimental">%1$s (experimental)</string>
+    <string name="passkey_hybrid_relay_custom_title">Custom relay</string>
+    <string name="passkey_hybrid_relay_custom_value">Custom (ID %1$s)</string>
+    <string name="passkey_hybrid_relay_domain_id">Domain ID</string>
+    <string name="passkey_hybrid_relay_domain_hint">Enter a number from 256 to 65535.</string>
+    <string name="passkey_hybrid_relay_custom_help">Use the ID from your relay operator. Check that the hostname matches before saving.</string>
+    <string name="passkey_hybrid_relay_hostname">Relay hostname</string>
+    <string name="passkey_hybrid_relay_privacy">Requests are encrypted between the two devices. The relay server can see connection times and IP addresses.</string>
     <string name="passkey_hybrid_permission_title">Allow Nearby devices</string>
     <string name="passkey_hybrid_permission_text">Bluetooth shows the computer that this phone is nearby.</string>
     <string name="passkey_hybrid_connecting">Connecting…</string>
@@ -3289,8 +3366,25 @@
     <string name="browser_extension_error_busy">Keyguard is busy. Try again.</string>
     <string name="browser_extension_error_disconnected">Lost the connection to Keyguard.</string>
     <string name="browser_extension_pair_locked_text">Unlock Keyguard in the app, then pair.</string>
+    <string name="browser_extension_unconfirmed_title">Confirm this browser</string>
+    <string name="browser_extension_unconfirmed_text">Keyguard asks to confirm this browser each time it starts.</string>
+    <string name="browser_extension_confirm_button">Confirm</string>
+    <string name="browser_extension_confirm_code_text">Keyguard shows a confirmation request. Approve it only if it shows the same code.</string>
+    <string name="browser_extension_error_unauthorized">Confirm this browser in the Keyguard popup first.</string>
     <!-- Browser extension: the description of the keyboard shortcut in the browser's shortcut settings -->
     <string name="browser_extension_command_fill_login">Fill the login</string>
+    <string name="browser_extension_alias_create">Create email alias</string>
+    <string name="browser_extension_alias_with_provider">Create email alias with <xliff:g id="provider" example="Personal">%1$s</xliff:g></string>
+    <string name="browser_extension_alias_reuse">Use this alias again</string>
+    <string name="browser_extension_alias_another">Create another alias</string>
+    <string name="browser_extension_alias_recent">Recent email alias</string>
+    <string name="browser_extension_alias_providers">Email alias providers</string>
+    <string name="browser_extension_alias_empty">No email alias providers added</string>
+    <string name="browser_extension_alias_setup">In Keyguard, open the Generator menu and add an integration for your alias provider.</string>
+    <string name="browser_extension_alias_private">Email aliases stay active after you close a private window.</string>
+    <string name="browser_extension_alias_failure">Couldn’t confirm creation. Check your alias provider before creating another alias.</string>
+    <string name="browser_extension_alias_copy">Create and copy email alias</string>
+    <string name="browser_extension_alias_creating">Creating email alias…</string>
     <string name="browser_extension_menu_generate_password">Generate password</string>
     <string name="browser_extension_menu_fill_totp">Fill one-time password</string>
     <!-- Browser extension: the popup button and the inline menu row that open the app's window with a new login for the page -->
@@ -3324,6 +3418,8 @@
     <string name="browser_extension_options_browser_saving_text">Stops the browser from offering to save passwords, so only Keyguard asks.</string>
     <string name="browser_extension_options_browser_saving_other_extension">Another extension manages this setting.</string>
     <string name="browser_extension_options_browser_saving_not_controllable">The browser or a policy manages this setting.</string>
+    <!-- Browser extension options, in Safari: Safari's own list of saved passwords opens on login fields over the extension's menu. "AutoFill" and "User names and passwords" are the names in Safari's settings, Safari → Settings → AutoFill -->
+    <string name="browser_extension_options_safari_autofill_text">Safari shows its own AutoFill list over Keyguard’s menu. To hide it, turn off User names and passwords in Safari → Settings → AutoFill.</string>
     <!-- Browser extension: the access to websites that the browser grants the extension; without it the extension doesn't run on a website -->
     <string name="browser_extension_site_access_title">Website access</string>
     <string name="browser_extension_site_access_all_text">Keyguard works on every website.</string>
@@ -3350,6 +3446,7 @@
     <!-- Browser extension: the integration in the app's settings and request log -->
     <string name="browser_extension_title">Browser extension</string>
     <string name="cli_agent_history_request_browser_pair">Pair a browser</string>
+    <string name="cli_agent_history_request_browser_authorize">Confirm a browser</string>
     <string name="cli_agent_history_request_browser_unlock">Unlock the vault</string>
     <string name="cli_agent_history_request_browser_fill">Fill a login</string>
     <string name="cli_agent_history_request_browser_totp">Fill a one-time password</string>
@@ -3368,6 +3465,9 @@
     <string name="browser_extension_approval_pair_message_unknown_app">A browser wants to pair with Keyguard.</string>
     <string name="browser_extension_approval_pair_code_note">Approve only if the browser shows the same code.</string>
     <string name="browser_extension_approval_pair_name_label">Browser name</string>
+    <string name="browser_extension_approval_authorize_title">Confirm a browser</string>
+    <string name="browser_extension_approval_authorize_message_known_app"><xliff:g id="who" example="Chrome on the laptop">%1$s</xliff:g> started again and wants to use Keyguard.</string>
+    <string name="browser_extension_approval_authorize_message_unknown_app">A paired browser started again and wants to use Keyguard.</string>
     <string name="browser_extension_approval_unverified">Unverified connector: Keyguard couldn’t check the program that connected.</string>
     <!-- Browser extension: the prompt line for an extension that connected over WebSocket, without the browser connector -->
     <string name="browser_extension_approval_websocket">Connected over WebSocket. Keyguard can’t verify the browser.</string>

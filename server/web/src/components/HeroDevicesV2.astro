@@ -1,195 +1,83 @@
 ---
-import PhoneFrame from './devices/PhoneFrame.astro';
-import WatchFrame from './devices/WatchFrame.astro';
-import TabletFrame from './devices/TabletFrame.astro';
-import IphoneFrame from './devices/IphoneFrame.astro';
-import LaptopFrame from './devices/LaptopFrame.astro';
-// Screenshots live in src/assets so Astro optimizes them via <Image>.
-import watchShot from '../assets/screenshots/watch.png';
-import phoneShot from '../assets/screenshots/phone.png';
-import tabletShot from '../assets/screenshots/tablet.png';
-import linuxShot from '../assets/screenshots/linux.png';
-import browserShot from '../assets/screenshots/browser.png';
+import { PLATFORMS } from '../consts';
+import { PLATFORM_VISUALS } from '../platformVisuals';
+import InstallOptions from './download/InstallOptions.astro';
+import PlatformDevice from './download/PlatformDevice.astro';
+import PlatformLabel from './download/PlatformLabel.astro';
 
-// One entry per device drives both the tab bar and the carousel slides.
-// `width` must stay a complete class literal so the Tailwind scanner sees it.
-// Widths follow real hardware proportions (watch ~41mm, phone ~72mm, tablet
-// ~258mm, laptop ~310mm), anchored to the laptop at 52rem; the base sizes are
-// compressed so small devices stay legible on phone screens. `short` is the
-// tab label on narrow screens, where the full labels do not fit in one row;
-// `shortIcon`, an icon path in place of a label that wouldn't fit.
-const devices = [
-  {
-    id: 'watch',
-    label: 'Wear OS',
-    short: 'Wear OS',
-    width: 'w-24 sm:w-28',
-    Frame: WatchFrame,
-    props: { src: watchShot, alt: 'Keyguard on a Wear OS watch' },
-  },
-  {
-    id: 'pixel',
-    label: 'Android (phone)',
-    short: 'Phone',
-    width: 'w-36 sm:w-48',
-    Frame: PhoneFrame,
-    props: { src: phoneShot, alt: 'Keyguard on an Android phone' },
-  },
-  {
-    id: 'tablet',
-    label: 'Android (tablet)',
-    short: 'Tablet',
-    width: 'w-[17rem] sm:w-[43rem]',
-    Frame: TabletFrame,
-    props: { src: tabletShot, alt: 'Keyguard on an Android tablet' },
-  },
-  // {
-  //   id: 'iphone',
-  //   label: 'iPhone',
-  //   short: 'iPhone',
-  //   width: 'w-36 sm:w-48',
-  //   Frame: IphoneFrame,
-  //   props: {},
-  // },
-  {
-    id: 'macos',
-    label: 'macOS',
-    short: 'macOS',
-    width: 'w-[20rem] sm:w-[52rem]',
-    Frame: LaptopFrame,
-    props: { variant: 'mac', src: linuxShot, alt: 'Keyguard on macOS' },
-  },
-  {
-    id: 'windows',
-    label: 'Windows',
-    short: 'Windows',
-    width: 'w-[20rem] sm:w-[52rem]',
-    Frame: LaptopFrame,
-    props: { variant: 'windows', src: linuxShot, alt: 'Keyguard on Windows' },
-  },
-  {
-    id: 'linux',
-    label: 'Linux',
-    short: 'Linux',
-    width: 'w-[20rem] sm:w-[52rem]',
-    Frame: LaptopFrame,
-    props: { variant: 'linux', src: linuxShot, alt: 'Keyguard on Linux' },
-  },
-  {
-    id: 'browser',
-    label: 'Browser extension',
-    // Material's "extension" puzzle piece.
-    shortIcon:
-      'M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5C13 2.12 11.88 1 10.5 1S8 2.12 8 3.5V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7 1.49 0 2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5c1.38 0 2.5-1.12 2.5-2.5S21.88 11 20.5 11z',
-    width: 'w-[20rem] sm:w-[52rem]',
-    Frame: LaptopFrame,
-    props: { variant: 'mac', src: browserShot, alt: 'The Keyguard browser extension filling a login' },
-  },
-] as const;
-
-// The tabs and their highlighted copy share these classes, so the copy lines
-// up with the real tabs pixel for pixel.
+// The indicator clips a second copy of the tabs to the moving pill.
 const tabClass =
-  'flex-auto whitespace-nowrap rounded-full px-0.5 py-2 text-center text-[0.8125rem]/5 font-medium md:flex-none md:px-4 md:text-sm';
+  'flex flex-auto items-center justify-center gap-2 rounded-full px-1 py-2.5 text-[0.8125rem]/5 font-medium whitespace-nowrap max-[360px]:px-0.5 max-[360px]:text-xs/5 md:flex-none md:px-4 md:text-sm';
 ---
 
-{/* The carousel bleeds the full viewport width so neighboring devices stay
-    visible to the screen edges; only the tab bar keeps the page max-width. */}
-<div data-hero-devices-v2 class="mt-16 w-full">
-  <div class="mx-auto flex w-full max-w-6xl justify-center px-4 sm:px-6">
-    {/* Two stacked layers in one grid cell: the real tabs, and an aria-hidden
-        copy in the selected colors that the script clips to the indicator.
-        With no backdrop of their own, the tabs quiet the keystream instead. */}
+<div data-hero-devices-v2 class="mx-auto mt-8 w-full max-w-6xl sm:mt-10">
+  <div class="flex justify-center px-4 max-[360px]:px-2 sm:px-6">
     <div data-keystream-quiet class="device-tabs grid w-full max-w-md md:w-max md:max-w-none">
-      <div
-        role="tablist"
-        aria-label="Keyguard devices"
-        class="relative col-start-1 row-start-1 flex md:gap-1"
-      >
-        {
-          devices.map((d, i) => (
-            <button
-              type="button"
-              role="tab"
-              id={`hdv2-tab-${d.id}`}
-              aria-label={d.label}
-              aria-selected={i === 0 ? 'true' : 'false'}
-              aria-controls={`hdv2-slide-${d.id}`}
-              tabindex={i === 0 ? 0 : -1}
-              data-device-tab={d.id}
-              class:list={[
-                tabClass,
-                'cursor-pointer text-on-surface-variant transition-colors hover:bg-on-surface/5 hover:text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
-              ]}
-            >
-              {'shortIcon' in d ? (
-                <svg class="mx-auto block size-5 md:hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d={d.shortIcon} />
-                </svg>
-              ) : (
-                <span class="md:hidden">{d.short}</span>
-              )}
-              <span class="hidden md:inline">{d.label}</span>
-            </button>
-          ))
-        }
+      <div role="tablist" aria-label="Platforms" class="relative col-start-1 row-start-1 flex md:gap-1">
+        {PLATFORMS.map((platform, i) => (
+          <button
+            type="button"
+            role="tab"
+            id={`hero-tab-${platform.id}`}
+            aria-selected={i === 0 ? 'true' : 'false'}
+            aria-controls={`hero-install-${platform.id}`}
+            tabindex={i === 0 ? 0 : -1}
+            data-device-tab={platform.id}
+            class:list={[
+              tabClass,
+              'cursor-pointer text-on-surface-variant transition-colors hover:bg-on-surface/5 hover:text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+            ]}
+          >
+            <PlatformLabel platform={platform} />
+          </button>
+        ))}
       </div>
       <div
         aria-hidden="true"
         data-device-highlight
         class="device-highlight pointer-events-none col-start-1 row-start-1 flex text-on-primary md:gap-1"
       >
-        {
-          devices.map((d) => (
-            <span class={tabClass}>
-              {'shortIcon' in d ? (
-                <svg class="mx-auto block size-5 md:hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d={d.shortIcon} />
-                </svg>
-              ) : (
-                <span class="md:hidden">{d.short}</span>
-              )}
-              <span class="hidden md:inline">{d.label}</span>
-            </span>
-          ))
-        }
+        {PLATFORMS.map((platform) => (
+          <span class={tabClass}><PlatformLabel platform={platform} /></span>
+        ))}
       </div>
     </div>
   </div>
 
-  <div class="device-stage relative mt-8 lg:mt-10">
-    {/* Spotlight behind the centered device; the script sizes it to match. */}
-    <div
-      data-device-glow
-      aria-hidden="true"
-      class="device-glow pointer-events-none absolute left-1/2 top-[calc(50%-1.25rem)]"
-    ></div>
-
-    {/* Carousel. The asymmetric edge padding equals half of the first/last slide
-        width, so scrollLeft 0 already centers the first slide and the last slide
-        can reach the center too. pt/pb keep the device shadows and the watch
-        bands from being clipped by the scroller's paint box. */}
+  <div class="device-stage mt-2 items-center md:grid md:grid-cols-[1.24fr_1fr] md:gap-8 md:px-6 lg:gap-12">
     <div
       data-device-scroller
-      class="device-scroller no-scrollbar relative flex snap-x snap-mandatory items-center gap-6 overflow-x-auto pt-4 pb-14 pl-[calc(50%-3rem)] pr-[calc(50%-10rem)] sm:gap-10 sm:pl-[calc(50%-3.5rem)] sm:pr-[calc(50%-26rem)]"
+      class="device-scroller no-scrollbar relative flex min-w-0 snap-x snap-mandatory items-center overflow-x-auto py-8 md:py-10"
     >
-      {
-        devices.map((d, i) => (
-          <div
-            id={`hdv2-slide-${d.id}`}
-            role="tabpanel"
-            aria-roledescription="slide"
-            aria-label={`${d.label}, ${i + 1} of ${devices.length}`}
-            data-device-slide={d.id}
-            data-active={i === 0 ? 'true' : undefined}
-            class:list={['device-slide shrink-0 snap-center', d.width]}
-          >
-            <div class="device-pose">
-              <d.Frame {...d.props} />
-            </div>
+      {PLATFORMS.map((platform, i) => (
+        <div
+          data-device-slide={platform.id}
+          data-active={i === 0 ? 'true' : undefined}
+          aria-hidden={i !== 0 ? 'true' : 'false'}
+          class:list={[
+            'device-slide shrink-0 snap-center max-md:first:ml-[11%] max-md:last:mr-[11%] md:w-full',
+            platform.id === 'wear-os' ? 'max-md:w-28 sm:max-md:w-40' : 'max-md:w-[78%]',
+          ]}
+        >
+          <div class="device-pose">
+            <PlatformDevice platform={platform} hero />
           </div>
-        ))
-      }
+        </div>
+      ))}
+    </div>
+
+    <div data-keystream-quiet class="mx-auto w-full min-w-0 max-w-lg px-5 pb-6 md:px-0 md:py-6 lg:pr-6">
+      {PLATFORMS.map((platform, i) => (
+        <div
+          id={`hero-install-${platform.id}`}
+          role="tabpanel"
+          aria-labelledby={`hero-tab-${platform.id}`}
+          style={{ '--platform-accent': PLATFORM_VISUALS[platform.id].accent }}
+          hidden={i !== 0}
+        >
+          <InstallOptions platform={platform} compact />
+        </div>
+      ))}
     </div>
   </div>
 </div>
@@ -212,11 +100,9 @@ const tabClass =
      so the light theme dims less. */
   [data-hero-devices-v2] {
     --device-dim: 0.22;
-    --device-glow: 8.8%;
   }
   :global(.dark) [data-hero-devices-v2] {
     --device-dim: 0.5;
-    --device-glow: 13.6%;
   }
 
   /* Tab indicator: the highlighted copy, clipped to a pill by the script.
@@ -259,16 +145,33 @@ const tabClass =
     --a: 0;
   }
 
-  .device-glow {
-    width: calc(var(--glow-w, 0px) * 1.7);
-    height: calc(var(--glow-h, 0px) * 1.5);
-    translate: -50% -50%;
-    background: radial-gradient(
-      closest-side,
-      color-mix(in oklab, var(--primary) var(--device-glow), transparent),
-      color-mix(in oklab, var(--primary) 3.2%, transparent) 55%,
-      transparent
-    );
+  @media (min-width: 48rem) {
+    :global(html:not(.dark)) .device-stage {
+      background: radial-gradient(ellipse closest-side at 26% 50%, var(--primary-container), transparent);
+    }
+  }
+
+  /* Let the edges of the tilted laptops peek into the mobile viewport.
+     The watch has a narrower bezel and needs no overlap. */
+  @media (width < 48rem) {
+    .device-slide + .device-slide {
+      margin-left: -8%;
+    }
+    .device-slide + [data-device-slide="wear-os"],
+    [data-device-slide="wear-os"] + .device-slide {
+      margin-left: 2%;
+    }
+  }
+
+  @media (scripting: none) {
+    .device-tabs, [role="tabpanel"] {
+      display: none;
+    }
+    .device-stage {
+      display: block;
+      max-width: 36rem;
+      margin-inline: auto;
+    }
   }
 
   .device-scroller[data-animating] {
@@ -284,12 +187,21 @@ const tabClass =
     .device-stage {
       animation: device-rise 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
     }
+    [role="tabpanel"] {
+      animation: install-rise 220ms ease-out;
+    }
     /* A light band sweeps across the screen as a device settles in the center. */
     .device-slide[data-active] :global(.device-glare)::before {
       animation: device-glare 1.3s cubic-bezier(0.45, 0, 0.2, 1) 0.1s both;
     }
   }
 
+  @keyframes install-rise {
+    from {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+  }
   @keyframes device-rise {
     from {
       opacity: 0;
@@ -304,22 +216,9 @@ const tabClass =
 </style>
 
 <script>
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  import { devicePlatform, setupCopy } from '../lib/downloadDialog';
 
-  // Map the visitor's platform to a device id; null keeps the build-time
-  // default. Order matters: Android UAs also contain "Linux", and iPadOS
-  // reports itself as a Mac (but real Macs have no touch screen).
-  const detectDevice = (): string | null => {
-    const ua = navigator.userAgent;
-    if (/iPhone/.test(ua)) return 'iphone';
-    if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'tablet';
-    if (/Android/.test(ua)) return /Mobile/.test(ua) ? 'pixel' : 'tablet';
-    if (/Macintosh|Mac OS X/.test(ua)) return 'macos';
-    if (/Windows/.test(ua)) return 'windows';
-    if (/CrOS/.test(ua)) return 'tablet'; // Chromebooks run the Android app
-    if (/Linux/.test(ua)) return 'linux';
-    return null;
-  };
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
   const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -329,18 +228,19 @@ const tabClass =
     const scroller = root.querySelector<HTMLElement>('[data-device-scroller]');
     const tablist = root.querySelector<HTMLElement>('[role="tablist"]');
     const highlight = root.querySelector<HTMLElement>('[data-device-highlight]');
-    const glow = root.querySelector<HTMLElement>('[data-device-glow]');
+    const panels = Array.from(root.querySelectorAll<HTMLElement>('[role=tabpanel]'));
     const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-device-tab]'));
     const slides = Array.from(root.querySelectorAll<HTMLElement>('[data-device-slide]'));
     const poses = slides.map((s) => s.firstElementChild as HTMLElement);
     const n = slides.length;
-    if (!scroller || !tablist || !highlight || !glow || n < 2 || tabs.length !== n) return;
+    if (!scroller || !tablist || !highlight || n < 2 || tabs.length !== n || panels.length !== n) return;
+    root.querySelectorAll<HTMLButtonElement>('.copy-btn').forEach(setupCopy);
 
     // Layout, measured up front and on resize so a scroll frame never forces
     // a reflow. offsetLeft is a pre-transform value relative to the scroller
     // (its offsetParent), so slide centers are in scroll coordinates.
+    let measuredWidth = 0;
     let centers: number[] = [];
-    let sizes: [number, number][] = [];
     let tabL: number[] = [];
     let tabR: number[] = [];
     let tabTop = 0;
@@ -350,8 +250,8 @@ const tabClass =
     let radius = 0;
 
     const measure = () => {
+      measuredWidth = scroller.clientWidth;
       centers = slides.map((s) => s.offsetLeft + s.offsetWidth / 2);
-      sizes = slides.map((s) => [s.offsetWidth, s.offsetHeight]);
       const bar = tablist.getBoundingClientRect();
       const rects = tabs.map((t) => t.getBoundingClientRect());
       tabL = rects.map((r) => r.left - bar.left);
@@ -366,7 +266,10 @@ const tabClass =
     // Fractional scroll position in slides: 2.5 is halfway between the third
     // and the fourth device.
     const position = () => {
-      const c = scroller.scrollLeft + scroller.clientWidth / 2;
+      // Browsers can snap to a new scroll offset before the resize observer
+      // measures the new layout. Keep the current tab until then.
+      if (scroller.clientWidth !== measuredWidth) return selected;
+      const c = scroller.scrollLeft + measuredWidth / 2;
       for (let i = 0; i < n - 1; i++) {
         if (c < centers[i + 1]) return clamp(i + (c - centers[i]) / (centers[i + 1] - centers[i]), 0, n - 1);
       }
@@ -383,6 +286,8 @@ const tabClass =
       tabs.forEach((t, j) => {
         t.setAttribute('aria-selected', String(j === k));
         t.tabIndex = j === k ? 0 : -1;
+        panels[j].hidden = j !== k;
+        slides[j].setAttribute('aria-hidden', String(j !== k));
       });
     };
 
@@ -415,9 +320,6 @@ const tabClass =
       const right = lerp(tabR[i], tabR[i + 1], smoothstep(clamp(f / 0.65, 0, 1)));
       const left = lerp(tabL[i], tabL[i + 1], smoothstep(clamp((f - 0.35) / 0.65, 0, 1)));
       highlight.style.clipPath = `inset(${tabTop}px ${barW - right}px ${barH - tabBottom}px ${left}px round ${radius}px)`;
-
-      glow.style.setProperty('--glow-w', `${lerp(sizes[i][0], sizes[i + 1][0], f)}px`);
-      glow.style.setProperty('--glow-h', `${lerp(sizes[i][1], sizes[i + 1][1], f)}px`);
 
       if (!programmatic) setSelected(Math.round(p));
     };
@@ -561,6 +463,10 @@ const tabClass =
     const relayout = () => {
       cancelAnimationFrame(pending);
       pending = requestAnimationFrame(() => {
+        if (scroller.clientWidth !== measuredWidth) {
+          stopAnimation();
+          programmatic = false;
+        }
         measure();
         if (!programmatic) scroller.scrollTo({ left: offsetOf(selected), behavior: 'instant' });
         render();
@@ -572,7 +478,8 @@ const tabClass =
 
     measure();
     // Pre-select the visitor's own platform, jumping there without animation.
-    const detected = slides.findIndex((s) => s.dataset.deviceSlide === detectDevice());
+    const platform = devicePlatform();
+    const detected = slides.findIndex((s) => s.dataset.deviceSlide === platform);
     if (detected > 0) {
       select(detected, true);
       settle();

@@ -1,0 +1,153 @@
+---
+import HeroKeystream from '../HeroKeystream.astro';
+import Icon from '../Icon.astro';
+
+const controlClass =
+  'flex size-10 items-center justify-center rounded-full bg-surface/80 text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface md:bg-surface-container dark:bg-neutral-800';
+---
+
+<dialog
+  id="download-dialog"
+  data-pagefind-ignore
+  class="m-auto max-h-none w-[calc(100%-1.5rem)] max-w-[50rem] overflow-hidden rounded-3xl bg-surface p-0 text-on-surface shadow-2xl outline-none backdrop:bg-black/45 backdrop:backdrop-blur-sm dark:bg-neutral-900 dark:ring-1 dark:ring-white/15"
+>
+  <form method="dialog" class="absolute top-3 right-3 z-10 flex gap-1.5 md:top-5 md:right-5">
+    <a
+      href="/download/"
+      target="_blank"
+      rel="noopener"
+      aria-label="Open full download page in a new tab"
+      title="Open full download page"
+      class={controlClass}
+    >
+      <Icon name="expand" class="size-5" />
+    </a>
+    <button aria-label="Close" class={controlClass}>
+      <Icon name="x" class="size-5" />
+    </button>
+  </form>
+  <div class="download-content">
+    <div class="download-art">
+      <HeroKeystream />
+    </div>
+  </div>
+</dialog>
+
+<script>
+  import { mountDownloadDialog } from '../../lib/downloadDialog';
+  mountDownloadDialog(document.querySelector<HTMLDialogElement>('#download-dialog')!);
+</script>
+
+<style is:global>
+  html:has(#download-dialog[open]) {
+    overflow: hidden;
+  }
+  .download-content {
+    display: grid;
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .download-art {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    --on-surface-variant: var(--on-surface);
+    background: linear-gradient(145deg, color-mix(in srgb, var(--platform-accent) 28%, white), var(--platform-accent));
+  }
+  .dark .download-art {
+    color: var(--platform-accent);
+    background: linear-gradient(145deg, #151515, color-mix(in srgb, var(--platform-accent) 22%, #0a0a0a));
+  }
+  .download-art header {
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.25rem 3.5rem 1.25rem 1.25rem;
+  }
+  .download-content .options {
+    padding: 1.25rem 1rem;
+  }
+  .download-content .install-heading {
+    display: block;
+  }
+  .download-content .install-heading p {
+    display: none;
+  }
+  .download-content [data-current] {
+    background: color-mix(in srgb, var(--primary) 9%, var(--surface));
+    box-shadow: inset 0 0 0 1.5px var(--primary);
+  }
+  .download-content [data-current]:hover {
+    background: color-mix(in srgb, var(--primary) 16%, var(--surface));
+  }
+  @media (min-width: 48rem) {
+    .download-content {
+      grid-template-columns: 37% minmax(0, 1fr);
+    }
+    .download-art header {
+      min-height: 21rem;
+      padding: 2rem;
+    }
+    .download-content .options {
+      padding: 1.75rem;
+    }
+    .download-content .options > :is(h2, .install-heading) {
+      margin-right: 5.5rem;
+    }
+  }
+  @media (min-height: 34rem) {
+    .download-content {
+      grid-template-rows: max-content minmax(0, 1fr);
+      overflow: clip;
+    }
+    @media (min-width: 48rem) {
+      .download-content {
+        grid-template-rows: auto;
+      }
+    }
+    .download-content .options {
+      min-height: 0;
+    }
+    .download-content .options ul {
+      margin: -0.25rem;
+      padding: 0.25rem;
+      overflow-y: auto;
+      scrollbar-width: thin;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    #download-dialog[open] {
+      transition: opacity 180ms, transform 180ms;
+      @starting-style {
+        opacity: 0;
+        transform: translateY(8px) scale(0.98);
+      }
+    }
+    #download-dialog[data-direction] :is(.options, header) {
+      animation: download-step 180ms ease-out;
+    }
+    #download-dialog[data-direction="back"] {
+      --step-offset: -12px;
+    }
+    @keyframes download-step {
+      from {
+        opacity: 0;
+        transform: translateX(var(--step-offset, 12px));
+      }
+    }
+  }
+  :is(.download-content, [data-download-steps]) .command:has(+ .command) {
+    margin-bottom: 0;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+  :is(.download-content, [data-download-steps]) .command + .command {
+    border-top: 1px solid #ffffff24;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+</style>
+

@@ -1,115 +1,192 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import FeatureCard from '../components/FeatureCard.astro';
-import PlatformDialog from '../components/download/PlatformDialog.astro';
-import PlatformLogo from '../components/download/PlatformLogo.astro';
-import { PLATFORMS, RELEASES_URL } from '../consts';
-import { PLATFORM_VISUALS } from '../platformVisuals';
-
-// Full literals, so Tailwind's scanner keeps them.
-const SPANS = { half: 'sm:col-span-3', full: 'sm:col-span-6' };
+import HeroKeystream from '../components/HeroKeystream.astro';
+import DownloadPicker from '../components/download/DownloadPicker.astro';
+import PlatformStep from '../components/download/PlatformStep.astro';
+import PlatformLabel from '../components/download/PlatformLabel.astro';
+import { PLATFORMS } from '../consts';
 ---
 
-<BaseLayout title="Download" description="Get Keyguard for Android, Wear OS, Linux, macOS, and Windows.">
-  {/* Without JS the dialogs can't open, so show them in the page instead. */}
-  <noscript slot="head">
-    <style is:inline>
-      dialog[data-platform] {
-        position: static !important;
-        display: block !important;
-        margin: 2rem auto !important;
-        opacity: 1 !important;
-        transform: none !important;
-      }
-      dialog[data-platform] > div {
-        max-height: none !important;
-      }
-      dialog[data-platform] form[method='dialog'] {
-        display: none !important;
-      }
-    </style>
-  </noscript>
+<BaseLayout title="Download" description="Get Keyguard for Android, Wear OS, Linux, macOS, Windows, and your browser.">
+  <div class="relative isolate overflow-hidden">
+    <HeroKeystream />
+    <h1 data-keystream-quiet class="opsz-text mx-auto w-fit py-12 text-center text-4xl font-medium tracking-tight sm:pt-14 sm:pb-10 sm:text-6xl">
+      Download Keyguard
+    </h1>
+  </div>
+  <div data-download-steps class="mx-auto max-w-5xl px-4 pb-16 sm:px-6">
+    <nav aria-label="Platforms" class="platform-strip relative mx-auto flex max-w-md overflow-x-auto max-[360px]:-mx-2 md:w-fit md:max-w-full md:gap-1">
+      {PLATFORMS.map((platform) => (
+        <a
+          id={`tab-${platform.id}`}
+          href={`#${platform.id}`}
+          class="relative isolate flex flex-auto items-center justify-center gap-2 rounded-full px-1 py-2.5 text-[0.8125rem]/5 font-medium whitespace-nowrap text-on-surface-variant hover:bg-on-surface/5 hover:text-on-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary max-[360px]:px-0.5 max-[360px]:text-xs/5 md:flex-none md:px-4 md:text-sm"
+        >
+          <PlatformLabel platform={platform} />
+        </a>
+      ))}
+    </nav>
+    {PLATFORMS.map((platform) => <PlatformStep platform={platform} />)}
+  </div>
 
-  <section class="mx-auto max-w-5xl px-6 py-16 sm:py-20">
-    <header class="text-center">
-      <h1 class="text-4xl font-semibold tracking-tight text-on-surface">Download</h1>
-    </header>
-
-    {/* Cards link to their dialogs; the script below opens them. */}
-    <div class="mt-12 grid gap-6 sm:grid-cols-6">
-      {
-        PLATFORMS.map((platform) => (
-          <FeatureCard
-            title={platform.name}
-            href={`#${platform.id}`}
-            visual={PLATFORM_VISUALS[platform.id]}
-            class={platform.span ? SPANS[platform.span] : 'sm:col-span-2'}
-            data-platform-open={platform.id}
-            aria-haspopup="dialog"
-          >
-            <PlatformLogo slot="icon" id={platform.id} class="h-5 w-5" />
-            {platform.options
-              .filter((option) => !option.addon)
-              .map((option) => option.name)
-              .join(' · ')}
-          </FeatureCard>
-        ))
-      }
-    </div>
-
-    <p class="mt-10 text-center text-sm text-on-surface-variant">
-      All files are on <a href={RELEASES_URL} class="font-medium text-primary hover:opacity-80">GitHub Releases</a>.
-    </p>
-  </section>
-
-  {PLATFORMS.map((platform) => <PlatformDialog platform={platform} />)}
+  {/* The picker is only needed when opening Download from another page.
+      The dialog reuses the platform headers and options above. */}
+  <DownloadPicker />
 </BaseLayout>
 
 <script>
-  const dialogs = [...document.querySelectorAll<HTMLDialogElement>('dialog[data-platform]')];
+  import { devicePlatform, setupCopy } from '../lib/downloadDialog';
 
-  function openDialog(id: string) {
-    const dialog = dialogs.find((d) => d.id === id);
-    if (!dialog || dialog.open) return;
-    for (const other of dialogs) {
-      if (other.open) other.close();
-    }
-    dialog.showModal();
-    // Start at the title rather than the close button, so reading begins at the top.
-    dialog.querySelector<HTMLElement>('h2')?.focus();
+  const strip = document.querySelector<HTMLElement>('.platform-strip')!;
+  const tabs = Array.from(strip.querySelectorAll('a'));
+  const panels = Array.from(document.querySelectorAll<HTMLElement>('[data-download-step]'));
+  const initial = devicePlatform() ?? panels[0].id;
+
+  strip.setAttribute('role', 'tablist');
+  tabs.forEach((tab, i) => {
+    const panel = panels[i];
+    tab.setAttribute('role', 'tab');
+    tab.setAttribute('aria-controls', panel.id);
+    panel.setAttribute('role', 'tabpanel');
+    panel.setAttribute('aria-labelledby', tab.id);
+  });
+  document.querySelectorAll<HTMLButtonElement>('.copy-btn').forEach(setupCopy);
+
+  function select(id: string) {
+    const active = panels.findIndex((panel) => panel.id === id);
+    if (active < 0) return;
+    tabs.forEach((tab, i) => {
+      tab.setAttribute('aria-selected', String(i === active));
+      tab.tabIndex = i === active ? 0 : -1;
+      panels[i].hidden = i !== active;
+    });
+    const tab = tabs[active];
+    strip.scrollLeft = tab.offsetLeft - (strip.clientWidth - tab.offsetWidth) / 2;
   }
 
-  // `/download/#linux` opens the Linux dialog.
-  function openFromHash() {
-    openDialog(decodeURIComponent(location.hash.slice(1)));
+  function sync() {
+    const hash = location.hash.slice(1);
+    select(panels.some((panel) => panel.id === hash) ? hash : initial);
   }
 
-  for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-platform-open]')) {
-    link.addEventListener('click', (event) => {
-      const id = link.dataset.platformOpen ?? '';
-      if (!dialogs.some((d) => d.id === id)) return;
-      event.preventDefault();
-      openDialog(id);
-      history.replaceState(null, '', `#${id}`);
-    });
+  function activate(tab: HTMLAnchorElement) {
+    history.replaceState(history.state, '', tab.hash);
+    select(tab.hash.slice(1));
+    tab.focus({ preventScroll: true });
   }
 
-  for (const dialog of dialogs) {
-    // Close on a backdrop click, but not when a text selection ends there.
-    let pressedBackdrop = false;
-    dialog.addEventListener('pointerdown', (event) => {
-      pressedBackdrop = event.target === dialog;
-    });
-    dialog.addEventListener('click', (event) => {
-      if (pressedBackdrop && event.target === dialog) dialog.close();
-    });
-    dialog.addEventListener('close', () => {
-      if (location.hash === `#${dialog.id}`) {
-        history.replaceState(null, '', location.pathname + location.search);
-      }
-    });
-  }
-
-  openFromHash();
-  window.addEventListener('hashchange', openFromHash);
+  strip.addEventListener('keydown', (event) => {
+    const index = tabs.indexOf(document.activeElement as HTMLAnchorElement);
+    const next = {
+      ArrowLeft: (index + tabs.length - 1) % tabs.length,
+      ArrowRight: (index + 1) % tabs.length,
+      Home: 0,
+      End: tabs.length - 1,
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    activate(tabs[next]);
+  });
+  // Also handle the Safari option's link to the macOS installer.
+  document.querySelector('[data-download-steps]')!.addEventListener('click', (event) => {
+    if (!(event instanceof MouseEvent) || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const link = event.target instanceof Element && event.target.closest('a');
+    if (!link || link.origin !== location.origin || link.pathname !== location.pathname) return;
+    const tab = tabs.find((tab) => tab.hash === link.hash);
+    if (!tab) return;
+    event.preventDefault();
+    activate(tab);
+  });
+  window.addEventListener('hashchange', sync);
+  sync();
 </script>
+
+<style is:global>
+  .platform-strip a::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: linear-gradient(to bottom, color-mix(in oklab, var(--primary), white 16%), var(--primary));
+    opacity: 0;
+  }
+  .platform-strip a[aria-selected=true] {
+    color: var(--on-primary);
+    outline-color: var(--on-primary);
+  }
+  .platform-strip a[aria-selected=true]::before {
+    opacity: 1;
+  }
+  [data-download-steps] section {
+    scroll-margin-top: 21rem;
+    padding-top: 1.5rem;
+  }
+  [data-download-steps] header :is(svg, a),
+  [data-download-steps] [role=tabpanel] header,
+  [data-download-steps] section:not([role]) .install-heading,
+  [data-download-steps] section:not([role]) .copy-btn,
+  .platform-preview {
+    display: none;
+  }
+  [data-download-steps] header h2 {
+    max-width: none;
+    font-size: clamp(1.6rem, 3vw, 2rem);
+    line-height: 1.1;
+  }
+  [data-download-steps] header h2 span {
+    display: inline;
+    font: inherit;
+    letter-spacing: inherit;
+  }
+  [data-download-steps] header p {
+    max-width: none;
+    color: var(--on-surface-variant);
+    margin-bottom: 1.5rem;
+  }
+  @media (min-width: 48rem) {
+    [data-download-steps] section:not([hidden]) {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 6%;
+      align-content: center;
+      min-height: 25rem;
+      padding-top: 3rem;
+    }
+    [data-download-steps] section:not([role]) .platform-preview {
+      grid-row: span 2;
+    }
+    .platform-preview {
+      display: grid;
+      align-items: center;
+      justify-items: center;
+      position: relative;
+      isolation: isolate;
+    }
+    html:not(.dark) .platform-preview::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: 0 -10%;
+      background: radial-gradient(ellipse closest-side, var(--platform-accent), transparent);
+      opacity: .72;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .platform-strip a {
+      transition: color 160ms, background-color 160ms;
+    }
+    .platform-strip a::before {
+      transition: opacity 160ms;
+    }
+    [data-download-steps] [role=tabpanel] {
+      animation: expand-download 200ms ease-out;
+    }
+    @keyframes expand-download {
+      from {
+        opacity: 0;
+        transform: translateY(-6px);
+      }
+    }
+  }
+</style>

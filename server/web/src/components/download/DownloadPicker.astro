@@ -1,0 +1,60 @@
+---
+import { Image } from 'astro:assets';
+import logo from '../../assets/logo.png';
+import Icon from '../Icon.astro';
+import PlatformLogo from './PlatformLogo.astro';
+import { PLATFORMS, RELEASES_URL } from '../../consts';
+import { PLATFORM_VISUALS } from '../../platformVisuals';
+---
+
+<template id="download-picker">
+  <section data-download-step="" style="--platform-accent: #b8e8ff">
+    <header>
+      <div data-keystream-quiet class="flex w-fit items-center gap-3 max-[360px]:flex-col max-[360px]:items-start md:flex-col md:items-start md:gap-7">
+        <Image
+          src={logo}
+          width={64}
+          height={64}
+          densities={[1, 2]}
+          alt=""
+          class="size-11 rounded-xl shadow-lg shadow-sky-900/15 md:size-16 md:rounded-2xl"
+        />
+        <h1 id="download-title" tabindex="-1" class="text-2xl leading-none sm:text-3xl font-semibold tracking-tight outline-none md:text-[2.5rem]">
+          Download <span class="block">Keyguard</span>
+        </h1>
+      </div>
+      <a
+        href={RELEASES_URL}
+        data-keystream-quiet
+        class="inline-flex w-fit items-center gap-1.5 py-2 text-sm font-medium hover:underline hover:underline-offset-4"
+      >
+        GitHub Releases
+        <Icon name="arrow-up-right" class="size-4" />
+      </a>
+    </header>
+    <div class="options flex min-w-0 flex-col justify-center">
+      <h2 class="opsz-text mb-4 text-xl font-semibold md:mb-5 md:text-2xl">Choose your platform</h2>
+      <ul class="grid grid-cols-2 gap-3">
+        {PLATFORMS.map((platform) => {
+          const visual = PLATFORM_VISUALS[platform.id];
+          return (
+            <li>
+              <a
+                href={`/download/#${platform.id}`}
+                data-platform-open={platform.id}
+                class="surface-card group relative flex h-full flex-col rounded-2xl p-3 focus-visible:outline-2 focus-visible:outline-primary sm:p-4 dark:bg-neutral-800 dark:hover:bg-neutral-700"
+              >
+                <span class:list={['mb-1.5 grid size-9 sm:mb-2 sm:size-10 place-items-center rounded-xl', visual.chip, visual.ink]}>
+                  <PlatformLogo id={platform.id} class="size-5" />
+                </span>
+                <Icon name="arrow-right" class="absolute top-6 right-4 size-4 text-on-surface-variant motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
+                <span class="font-semibold">{platform.name}</span>
+                <span class="mt-0.5 text-xs sm:text-sm leading-5 text-balance text-on-surface-variant">{platform.subtitle}</span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  </section>
+</template>

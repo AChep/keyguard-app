@@ -1,0 +1,21 @@
+---
+interface Props {
+  code: string;
+  // What the command installs, for the copy button's accessible name.
+  label: string;
+}
+const { code, label } = Astro.props;
+---
+
+<button
+  type="button"
+  class="copy-btn col-start-2 row-start-1 -mr-2 inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-neutral-300 transition-colors hover:bg-white/10 hover:text-white"
+  data-code={code}
+  aria-label={`Copy ${label} command`}
+>
+  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+  </svg>
+  <span class="copy-label" aria-live="polite">Copy</span>
+</button>

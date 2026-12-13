@@ -4,15 +4,18 @@ export const SITE = {
   name: 'Keyguard',
   tagline: "Secure password manager that's also nice to use",
   // The line under the home page title. `description` is the meta description.
-  subtitle: 'A Bitwarden and KeePass client for Android, Linux, macOS, and Windows.',
+  subtitle: 'Autofill passwords, sign in with passkeys, authenticate over SSH, and sign Git commits. Works with Bitwarden and KeePass.',
   description:
     'Keyguard is a client for the Bitwarden platform and KeePass (KDBX) files. It autofills your logins, supports passkeys, works offline, and runs a Watchtower that finds leaked and reused passwords and other issues.',
 };
 
+export const REPO_URL = 'https://github.com/AChep/keyguard-app';
+export const RELEASES_URL = 'https://github.com/AChep/keyguard-app/releases/latest';
+
 export const NAV = [
-  { label: 'Features', href: '/features/' },
   { label: 'Purchase', href: '/purchase/' },
-  { label: 'Docs', href: '/docs/' },
+  { label: 'Documentation', href: '/docs/', icon: 'book-open' },
+  { label: 'GitHub', href: REPO_URL, icon: 'github' },
 ];
 
 // Docs sidebar sections, in display order. The ids are the `section`
@@ -86,31 +89,27 @@ export const DOC_SUBSECTIONS: Record<string, string> = {
   bitwarden: 'Bitwarden',
 };
 
-export const REPO_URL = 'https://github.com/AChep/keyguard-app';
-export const RELEASES_URL = 'https://github.com/AChep/keyguard-app/releases/latest';
-
 // Download options per platform, in the docs platform order, then the browser
-// extension. Each option is one row in the platform's dialog. `description`
+// extension. Standalone packages share one GitHub Releases row. `description`
 // says what sets it apart, in one short line, and may hold Markdown links:
 // [text](/docs/…/).
 export interface DownloadOption {
   name: string;
+  icon?: string;
   description?: string;
   href?: string;
   // The label of the `href` button.
   action?: string;
   command?: string;
-  // Not the app itself, so it's left out of the card summary.
+  // Marks an optional add-on to the main app.
   addon?: boolean;
 }
 export interface DownloadPlatform {
-  // Also the dialog id, so `/download/#linux` opens it.
+  // Also the section id, so `/download/#linux` opens it.
   id: Exclude<DocPlatformId, 'ios'> | 'browser';
   name: string;
   // Requirements or architectures, under the name in the dialog.
   subtitle: string;
-  // The part of the row the card spans, from `sm` up; a third by default.
-  span?: 'half' | 'full';
   options: DownloadOption[];
 }
 
@@ -121,15 +120,15 @@ export const PLATFORMS: DownloadPlatform[] = [
     id: 'android',
     name: 'Android',
     subtitle: 'Android 8.0 or later',
-    span: 'half',
     options: [
       {
         name: 'Google Play',
+        icon: 'play',
         href: GOOGLE_PLAY_URL,
       },
       {
         name: 'F-Droid',
-        description: "Extra repository; add it to your F-Droid client.",
+        description: 'Add the Keyguard repository to your F-Droid client.',
         href: 'https://gh.artemchep.com/keyguard-repo-fdroid/repo',
       },
       {
@@ -142,10 +141,10 @@ export const PLATFORMS: DownloadPlatform[] = [
     id: 'wear-os',
     name: 'Wear OS',
     subtitle: 'Wear OS 3 or later',
-    span: 'half',
     options: [
       {
         name: 'Google Play',
+        icon: 'play',
         href: GOOGLE_PLAY_URL,
       },
       {
@@ -226,25 +225,28 @@ export const PLATFORMS: DownloadPlatform[] = [
     id: 'browser',
     name: 'Browser extension',
     subtitle: 'Needs the desktop app',
-    span: 'full',
     options: [
       {
         name: 'Chrome Web Store',
+        icon: 'chrome',
         description: 'Also for Brave, Vivaldi and other Chromium browsers.',
         href: 'https://chromewebstore.google.com/detail/pbgoonibllaljhcpadklliddccmhdehh',
       },
       {
         name: 'Microsoft Edge Add-ons',
+        icon: 'edge',
         href: 'https://microsoftedge.microsoft.com/addons/detail/jmiinenokkmkljkgaahelgacgkjemebb',
       },
       {
         name: 'Firefox Add-ons',
+        icon: 'firefox',
         description: 'Also for LibreWolf, Waterfox, Zen Browser and Floorp.',
         href: 'https://addons.mozilla.org/firefox/addon/browser@keyguard.dev/',
       },
       {
         name: 'Safari',
-        description: 'Comes with the [macOS app](#macos).',
+        icon: 'compass',
+        description: 'Comes with the [macOS app](/download/#macos).',
       },
     ],
   },

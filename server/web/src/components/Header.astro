@@ -17,23 +17,28 @@ const isActive = (href: string) =>
       <span class="max-[379px]:hidden">{SITE.name}</span>
     </a>
 
-    <ul class="flex items-center gap-3 text-sm font-medium text-on-surface-variant sm:gap-6">
+    <ul class="flex items-center gap-1 text-sm font-medium text-on-surface-variant">
       {
         NAV.filter((item) => item.href !== '/purchase/' || purchaseEnabled).map((item) => (
           <li>
             <a
               href={item.href}
+              aria-label={item.icon ? item.label : undefined}
+              title={item.icon ? item.label : undefined}
               class:list={[
-                'transition hover:text-primary',
+                'transition-colors hover:text-primary',
+                item.icon
+                  ? 'flex size-10 items-center justify-center rounded-full hover:bg-on-surface/5 focus-visible:outline-2 focus-visible:outline-primary'
+                  : 'mr-2 sm:mr-4',
                 isActive(item.href) && 'text-primary',
               ]}
             >
-              {item.label}
+              {item.icon ? <Icon name={item.icon} class="size-5" /> : item.label}
             </a>
           </li>
         ))
       }
-      <li class="sm:hidden">
+      <li class="ml-2 sm:hidden">
         <a
           href="/download/"
           aria-label="Get Keyguard"
@@ -42,7 +47,7 @@ const isActive = (href: string) =>
           <Icon name="download" class="h-5 w-5" />
         </a>
       </li>
-      <li class="hidden sm:block">
+      <li class="ml-3 hidden sm:block">
         <a
           href="/download/"
           class="rounded-full bg-primary px-4 py-2 font-semibold text-on-primary shadow-sm transition hover:opacity-90"

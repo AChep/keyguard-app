@@ -26,8 +26,16 @@ pub(crate) const MAX_TEXT: usize = 4096;
 pub(crate) const MAX_DESCRIPTORS: usize = 1024;
 /// The credential parameters of a registration.
 pub(crate) const MAX_ALGORITHMS: usize = 128;
-/// The COSE algorithm of ES256, the only one this authenticator signs with.
 pub(crate) const ES256: i32 = -7;
+pub(crate) const ES384: i32 = -35;
+// Temporary mirror of WebAuthnPublicKeyCredentialParameters.kt, checked below.
+pub(crate) const ENABLE_ES384_PASSKEY_CREATION: bool = false;
+/// COSE algorithms advertised to Windows and accepted during registration.
+pub(crate) const PASSKEY_ALGORITHMS: &[i32] = if ENABLE_ES384_PASSKEY_CREATION {
+    &[ES256, ES384]
+} else {
+    &[ES256]
+};
 /// The RP ID hash, flags, and signature counter that start authenticator data.
 const MIN_AUTHENTICATOR_DATA: usize = 37;
 /// A PRF salt or output: one HMAC-SHA-256 block.
@@ -247,10 +255,17 @@ pub(crate) fn authenticator_info() -> Result<Vec<u8>, Error> {
         (number(9), Value::Array(vec![text("internal")])),
         (
             number(10),
-            Value::Array(vec![Value::Map(vec![
-                (text("alg"), number(ES256)),
-                (text("type"), text("public-key")),
-            ])]),
+            Value::Array(
+                PASSKEY_ALGORITHMS
+                    .iter()
+                    .map(|&algorithm| {
+                        Value::Map(vec![
+                            (text("alg"), number(algorithm)),
+                            (text("type"), text("public-key")),
+                        ])
+                    })
+                    .collect(),
+            ),
         ),
     ]))
 }
@@ -291,6 +306,40 @@ mod tests {
             entries.push(("second", Value::Bytes(vec![second; PRF_BYTES])));
         }
         prf_map(entries)
+    }
+
+    #[test]
+    fn creation_flag_matches_shared_webauthn() {
+        let shared = include_str!(
+            "../../../../../webauthn/src/commonMain/kotlin/com/artemchep/keyguard/util/webauthn/WebAuthnPublicKeyCredentialParameters.kt"
+        );
+        let declaration =
+            format!("const val ENABLE_ES384_PASSKEY_CREATION = {ENABLE_ES384_PASSKEY_CREATION}");
+        assert!(
+            shared.lines().any(|line| line == declaration),
+            "Windows and Kotlin creation flags differ"
+        );
+    }
+
+    #[test]
+    fn authenticator_info_advertises_enabled_registration_algorithms() {
+        let bytes = authenticator_info().unwrap();
+        let Value::Map(fields) = ciborium::from_reader::<Value, _>(bytes.as_slice()).unwrap()
+        else {
+            panic!("not a map")
+        };
+        let (_, algorithms) = fields.iter().find(|(key, _)| *key == number(10)).unwrap();
+        let public_key = |alg| {
+            Value::Map(vec![
+                (text("alg"), number(alg)),
+                (text("type"), text("public-key")),
+            ])
+        };
+        let mut expected = vec![public_key(-7)];
+        if ENABLE_ES384_PASSKEY_CREATION {
+            expected.push(public_key(-35));
+        }
+        assert_eq!(*algorithms, Value::Array(expected));
     }
 
     #[test]

@@ -19,6 +19,7 @@ import com.artemchep.keyguard.common.service.credentialexchange.model.CxfCredent
 import com.artemchep.keyguard.common.service.credentialexchange.model.CxfCredentialType
 import com.artemchep.keyguard.common.service.credentialexchange.model.CxfItem
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeyCrypto
+import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyProfile
 import com.artemchep.keyguard.common.service.crypto.SshKeyPkcs8Exporter
 import com.artemchep.keyguard.util.webauthn.PasskeyBase64
 import com.artemchep.keyguard.util.webauthn.crypto.NativePasskeyCrypto
@@ -524,28 +525,20 @@ private class DecodedPasskeyMembers(
 private fun decodePasskeyMembers(
     credential: DSecret.Login.Fido2Credentials,
     passkeyCrypto: PasskeyCrypto,
-): DecodedPasskeyMembers? = credential
-    .takeIf(::isExportablePasskeyProfile)
-    ?.let { supported -> decodeSupportedPasskeyMembers(supported, passkeyCrypto) }
-
-/**
- * CXF v1.0 §3.3.12 carries the private key as bare PKCS#8 with no algorithm
- * member beside it, so a reader has to assume the one profile the format
- * describes. Anything else the vault holds is unrepresentable and is refused
- * before the key is decoded — and before the native seam is touched at all.
- */
-private fun isExportablePasskeyProfile(
-    credential: DSecret.Login.Fido2Credentials,
-): Boolean = credential.keyType == "public-key" &&
-    credential.keyAlgorithm == "ECDSA" &&
-    credential.keyCurve == "P-256"
+): DecodedPasskeyMembers? {
+    if (credential.keyType != "public-key") return null
+    // CXF carries only the PKCS#8 key. Its curve must match the stored metadata.
+    return PasskeyKeyProfile.fromStored(credential.keyAlgorithm, credential.keyCurve)
+        ?.let { profile -> decodeSupportedPasskeyMembers(credential, passkeyCrypto, profile) }
+}
 
 private fun decodeSupportedPasskeyMembers(
     credential: DSecret.Login.Fido2Credentials,
     passkeyCrypto: PasskeyCrypto,
+    profile: PasskeyKeyProfile,
 ): DecodedPasskeyMembers? {
     val credentialId = mapCredentialId(credential.credentialId)
-    val key = mapKey(credential.keyValue, passkeyCrypto)
+    val key = mapKey(credential.keyValue, passkeyCrypto, profile)
     val rpId = mapRpId(credential.rpId)
     if (credentialId == null || key == null || rpId == null) {
         return null

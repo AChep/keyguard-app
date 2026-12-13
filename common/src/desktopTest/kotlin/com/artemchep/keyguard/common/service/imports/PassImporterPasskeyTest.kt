@@ -9,6 +9,7 @@ import com.artemchep.keyguard.util.webauthn.PasskeyBase64
 import com.artemchep.keyguard.util.webauthn.crypto.NativePasskeyCrypto
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyInspectionResult
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeyPublicKey
+import com.artemchep.keyguard.util.webauthn.crypto.PasskeySignatureAlgorithm
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -75,6 +76,27 @@ class PassImporterPasskeyTest {
     }
 
     @Test
+    fun `gopass accepts P-384 only when the declared algorithm agrees`() = runTest {
+        val material = NativePasskeyCrypto.generate(PasskeySignatureAlgorithm.ES384)
+        val key = try {
+            JsonPrimitive(material.privateKeyPkcs8.toBase64Url())
+        } finally {
+            material.clear()
+        }
+        val plan = parsePlan(
+            "passkeys/example.com/alice.gpg" to entry(
+                "",
+                gopassPasskeyLine("coseAlg" to JsonPrimitive(-35), "key" to key),
+                gopassPasskeyLine("coseAlg" to JsonPrimitive(-7), "key" to key, "credentialId" to id(1)),
+                gopassPasskeyLine("coseAlg" to null, "key" to key, "credentialId" to id(2)),
+            ),
+        )
+        val imported = plan.items.single().request.fido2Credentials
+        assertEquals(listOf("P-384", "P-384"), imported.map { it.keyCurve })
+        assertEquals(importSkips(ImportSkipReason.Passkey to 1), plan.skips)
+    }
+
+    @Test
     fun `a passkey without a creation date is dated at the import`() = runTest {
         val plan = parsePlan(
             "passkeys/example.com/xavier.gpg" to entry("", gopassPasskeyLine("creationDate" to null)),
@@ -101,6 +123,7 @@ class PassImporterPasskeyTest {
                 ),
                 gopassPasskeyLine("rpId" to JsonPrimitive(" "), "credentialId" to id(5)),
                 gopassPasskeyLine("userHandle" to JsonPrimitive("%%%"), "credentialId" to id(6)),
+                gopassPasskeyLine("coseAlg" to JsonPrimitive(-257), "credentialId" to id(7)),
             ),
         )
 
@@ -109,9 +132,9 @@ class PassImporterPasskeyTest {
             listOf("00010203-0405-0607-0809-0a0b0c0d0e0f"),
             item.fido2Credentials.map { it.credentialId },
         )
-        assertEquals(importSkips(ImportSkipReason.Passkey to 6), plan.skips)
+        assertEquals(importSkips(ImportSkipReason.Passkey to 7), plan.skips)
         assertEquals(
-            mapOf("passkeys/example.com/xavier" to 6),
+            mapOf("passkeys/example.com/xavier" to 7),
             plan.skips.titlesOf(ImportSkipReason.Passkey),
         )
     }
@@ -123,6 +146,11 @@ class PassImporterPasskeyTest {
             "passkeys/example.com/bob.gpg" to entry(
                 "",
                 gopassPasskeyLine("coseAlg" to JsonPrimitive(-8), "key" to ed25519),
+                gopassPasskeyLine(
+                    "coseAlg" to JsonPrimitive(-8),
+                    "key" to ed25519,
+                    "credentialId" to JsonPrimitive("${GOPASS_CREDENTIAL_ID.toBase64Url()}=="),
+                ),
                 gopassPasskeyLine("coseAlg" to null, "key" to ed25519, "credentialId" to id(1)),
             ),
             "notes/example.com.gpg" to entry(
@@ -163,19 +191,22 @@ class PassImporterPasskeyTest {
     }
 
     @Test
-    fun `a passkey written twice imports once`() = runTest {
+    fun `valid and rejected copies of the same passkey each count once regardless of padding`() = runTest {
         val padded = "${GOPASS_CREDENTIAL_ID.toBase64Url()}=="
         val plan = parsePlan(
             "passkeys/example.com/xavier.gpg" to entry(
                 "",
+                // The P-256 key is mislabeled. It must not hide the valid copies below.
+                gopassPasskeyLine("coseAlg" to JsonPrimitive(-35)),
+                gopassPasskeyLine("coseAlg" to JsonPrimitive(-35), "credentialId" to JsonPrimitive(padded)),
                 gopassPasskeyLine(),
                 gopassPasskeyLine("credentialId" to JsonPrimitive(padded)),
                 gopassPasskeyLine(),
             ),
         )
 
-        assertEquals(1, plan.items.single().request.fido2Credentials.size)
-        assertTrue(plan.skips.isEmpty, "${plan.skips}")
+        assertEquals("P-256", plan.items.single().request.fido2Credentials.single().keyCurve)
+        assertEquals(importSkips(ImportSkipReason.Passkey to 1), plan.skips)
     }
 
     @Test

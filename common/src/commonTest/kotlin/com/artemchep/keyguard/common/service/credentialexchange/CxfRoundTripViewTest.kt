@@ -2,6 +2,9 @@ package com.artemchep.keyguard.common.service.credentialexchange
 
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.FolderHierarchyMode
+import com.artemchep.keyguard.util.webauthn.crypto.NativePasskeyCrypto
+import com.artemchep.keyguard.util.webauthn.crypto.PasskeySignatureAlgorithm
+import kotlin.io.encoding.Base64
 import kotlin.test.Test
 
 /**
@@ -34,6 +37,23 @@ class CxfRoundTripViewTest {
                     password = "s3cr3t",
                     fido2Credentials = listOf(cxfFido2Credential()),
                     totp = cxfTotpAuth(),
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun `a P-384 passkey keeps its key and curve through credential exchange`() {
+        val material = NativePasskeyCrypto.generate(PasskeySignatureAlgorithm.ES384)
+        val key = try {
+            Base64.Default.encode(material.privateKeyPkcs8)
+        } finally {
+            material.clear()
+        }
+        harness.assertRoundTrips(
+            cxfLoginSecret(
+                login = DSecret.Login(
+                    fido2Credentials = listOf(cxfFido2Credential(keyCurve = "P-384", keyValue = key)),
                 ),
             ),
         )

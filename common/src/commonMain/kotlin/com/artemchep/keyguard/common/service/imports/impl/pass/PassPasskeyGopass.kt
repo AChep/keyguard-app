@@ -17,12 +17,6 @@ private const val GOPASS_PASSKEY_VERSION = 1
 private const val GOPASS_PASSKEY_MAX_CHARS = 16_384
 
 /**
- * The algorithms whose keys may be P-256: ES256, and none named. gopass
- * leaves out a zero, so a zero names none.
- */
-private val GOPASS_PASSKEY_COSE_ALGS = setOf(0, -7)
-
-/**
  * A passkey as gopass keeps it: one line of JSON after `passkey: `. Binary
  * members are base64url; the key is a PKCS#8 structure. Members are named
  * as in Credential Exchange where both have one.
@@ -59,8 +53,8 @@ internal fun PassEntryLines.takeGopassPasskeys(): List<PassPasskey?> = free()
 
 /**
  * The passkey in gopass's [json], or `null` if it is too long, is not the
- * JSON of a passkey, is of another version, or names an algorithm other than
- * ES256. The key itself is checked on import.
+ * JSON of a passkey or is of another version. Keep the declared algorithm
+ * until import so rejected copies are counted by credential identity.
  *
  * A signature counter beyond Keyguard's range is capped. A creation date
  * that does not read is unknown, as the passkey works without one.
@@ -72,7 +66,6 @@ internal fun gopassPasskeyOrNull(
         .takeIf { it.length <= GOPASS_PASSKEY_MAX_CHARS }
         ?.let { text -> runCatchingNonFatal { importJson.decodeFromString<GopassPasskey>(text) }.getOrNull() }
         ?.takeIf { it.version == GOPASS_PASSKEY_VERSION }
-        ?.takeIf { it.coseAlg in GOPASS_PASSKEY_COSE_ALGS }
         // An unsigned 32-bit number in gopass.
         ?.takeIf { it.signCount >= 0 }
         ?: return null
@@ -83,6 +76,8 @@ internal fun gopassPasskeyOrNull(
         userName = passkey.userName.takeIf { it.isNotBlank() },
         userDisplayName = passkey.userDisplayName.takeIf { it.isNotBlank() },
         key = passkey.key,
+        // gopass omits a zero algorithm, leaving the PKCS#8 key to name the curve.
+        coseAlgorithm = passkey.coseAlg.takeUnless { it == 0 },
         counter = passkey.signCount
             .coerceAtMost(Int.MAX_VALUE.toLong())
             .toInt(),

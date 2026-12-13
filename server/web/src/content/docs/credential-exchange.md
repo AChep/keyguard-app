@@ -89,11 +89,10 @@ The review screen counts what Keyguard skips.
 
 A passkey is skipped when:
 
-- Its key isn't ECDSA on the P-256 curve. The format carries the private key
-  without naming its algorithm, so both sides assume this one. This applies in
-  both directions.
-- It has no user handle. The format requires one, and a passkey synced from a
-  server can lack it.
+- Its key isn't ECDSA on P-256 or P-384. Keyguard reads the curve from the
+  private key on import and checks it against the stored curve on export.
+- It has no user handle on export. On import, Keyguard accepts an empty
+  handle. The site must then name the passkey when you sign in.
 - Its signature counter isn't zero. The format requires these to be left out.
   This rule applies to exports only; an imported passkey gets a counter of
   zero. See [How Keyguard handles passkeys](/docs/passkeys/#how-keyguard-handles-passkeys).

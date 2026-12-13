@@ -2,7 +2,6 @@ package com.artemchep.keyguard.feature.passkeys
 
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyProfile
-import com.artemchep.keyguard.util.webauthn.crypto.PasskeySignatureAlgorithm
 
 fun DSecret.Login.Fido2Credentials.formatKeyAlgorithm(): String? = formatPasskeyKeyAlgorithm(
     keyAlgorithm = keyAlgorithm,
@@ -29,14 +28,7 @@ fun formatPasskeyKeyAlgorithm(
         .takeIf { it.isNotEmpty() }
         ?: return null
 
-    val profile = PasskeyKeyProfile.entries
-        .firstOrNull { it.keyAlgorithm == keyAlgorithm && it.keyCurve == keyCurve }
-    return profile
+    return PasskeyKeyProfile.fromStored(keyAlgorithm, keyCurve)
         ?.let { "${it.signatureAlgorithm.name} ($description)" }
         ?: description
 }
-
-private val PasskeyKeyProfile.signatureAlgorithm: PasskeySignatureAlgorithm
-    get() = when (this) {
-        PasskeyKeyProfile.EC_P256 -> PasskeySignatureAlgorithm.ES256
-    }

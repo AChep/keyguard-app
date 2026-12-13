@@ -16,7 +16,6 @@ import com.artemchep.keyguard.util.webauthn.WebAuthnRegistrationRequest
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeyCrypto
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyInspectionResult
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyMaterial
-import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyProfile
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeyPublicKey
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeySignResult
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeySignatureAlgorithm
@@ -248,7 +247,6 @@ class HybridSessionProducerTest {
                             generations++
                             onGenerate()
                             return PasskeyKeyMaterial(
-                                PasskeyKeyProfile.EC_P256,
                                 byteArrayOf(1),
                                 PasskeyPublicKey.EcP256(ByteArray(32), ByteArray(32), byteArrayOf(4)),
                             )

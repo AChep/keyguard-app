@@ -5,6 +5,7 @@ import com.artemchep.keyguard.common.util.useAndClear
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeyCrypto
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyInspectionResult
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyMaterial
+import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyProfile
 import com.artemchep.keyguard.util.webauthn.PasskeyBase64
 import com.artemchep.keyguard.util.webauthn.PasskeyCredentialId
 
@@ -62,7 +63,7 @@ internal fun mapCredentialId(
 
 /**
  * Validates a stored PKCS#8 DER private key and emits the native service's
- * canonical P-256 form as base64url. Keyguard's own creation flow persists the
+ * canonical PKCS#8 form as base64url. Keyguard's own creation flow persists the
  * value as base64url, while legacy and imported vaults may carry standard
  * base64; both alphabets are accepted, but strictly. Undecodable, malformed,
  * or unsupported keys return `null` and become counted skips.
@@ -70,12 +71,13 @@ internal fun mapCredentialId(
 internal fun mapKey(
     keyValue: String,
     passkeyCrypto: PasskeyCrypto,
+    expectedProfile: PasskeyKeyProfile,
 ): String? {
     val der = decodeStoredKeyDer(keyValue)
         ?: return null
     return der.useAndClear {
         passkeyCrypto.inspectKeyMaterialOrNull(it)
-            ?.encodeCxfKey()
+            ?.encodeCxfKey(expectedProfile)
     }
 }
 
@@ -114,8 +116,8 @@ internal fun PasskeyCrypto.inspectKeyMaterialOrNull(
     }
 }
 
-private fun PasskeyKeyMaterial.encodeCxfKey(): String = try {
-    PasskeyBase64.encodeToString(privateKeyPkcs8)
+private fun PasskeyKeyMaterial.encodeCxfKey(expectedProfile: PasskeyKeyProfile): String? = try {
+    if (profile == expectedProfile) PasskeyBase64.encodeToString(privateKeyPkcs8) else null
 } finally {
     clear()
 }

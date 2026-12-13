@@ -6,12 +6,21 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.decodeFromByteArray
 import kotlinx.serialization.protobuf.ProtoBuf
 
-public enum class NativePasskeyAlgorithm {
-    ES256,
+public enum class NativePasskeyAlgorithm(
+    internal val profile: NativePasskeyKeyProfile,
+) {
+    ES256(NativePasskeyKeyProfile.EC_P256),
+    ES384(NativePasskeyKeyProfile.EC_P384),
 }
 
-public enum class NativePasskeyKeyProfile {
-    EC_P256,
+private const val P256_COORDINATE_BYTES = 32
+private const val P384_COORDINATE_BYTES = 48
+
+public enum class NativePasskeyKeyProfile(
+    internal val coordinateBytes: Int,
+) {
+    EC_P256(P256_COORDINATE_BYTES),
+    EC_P384(P384_COORDINATE_BYTES),
 }
 
 public data class NativePasskeyKeyMaterial(
@@ -66,9 +75,8 @@ public sealed interface NativePasskeySignResult {
 public object NativeCryptoPasskeys {
     private const val MAX_PRIVATE_KEY_BYTES: Int = 4 * 1024
     private const val MAX_SIGN_DATA_BYTES: Int = 64 * 1024
-    private const val P256_COORDINATE_BYTES: Int = 32
-    private const val MIN_ES256_DER_SIGNATURE_BYTES: Int = 8
-    private const val MAX_ES256_DER_SIGNATURE_BYTES: Int = 80
+    // SEQUENCE and two INTEGER headers, with up to one sign byte per scalar.
+    private const val DER_SIGNATURE_OVERHEAD: Int = 8
 
     public fun generate(
         algorithm: NativePasskeyAlgorithm,
@@ -81,7 +89,7 @@ public object NativeCryptoPasskeys {
             ),
         ).requireBytes(operation)
         return decodePayload<PasskeyKeyMaterialProto>(operation, payload)
-            .let { value -> decodeMaterial(operation, value) }
+            .let { value -> decodeMaterial(operation, value, algorithm.profile) }
     }
 
     public fun inspect(
@@ -172,10 +180,10 @@ public object NativeCryptoPasskeys {
             when {
                 signature != null &&
                         result.error == PasskeyKeyErrorProto.UNSPECIFIED -> {
+                    val maxSize = DER_SIGNATURE_OVERHEAD + 2 * algorithm.profile.coordinateBytes
                     if (
                         signature.algorithm != algorithm.toProto() ||
-                        signature.signatureDer.size !in
-                        MIN_ES256_DER_SIGNATURE_BYTES..MAX_ES256_DER_SIGNATURE_BYTES ||
+                        signature.signatureDer.size !in DER_SIGNATURE_OVERHEAD..maxSize ||
                         signature.signatureDer.firstOrNull() != 0x30.toByte()
                     ) {
                         malformed(operation)
@@ -201,14 +209,19 @@ public object NativeCryptoPasskeys {
     private fun decodeMaterial(
         operation: String,
         value: PasskeyKeyMaterialProto,
+        expectedProfile: NativePasskeyKeyProfile? = null,
     ): NativePasskeyKeyMaterial {
         var ownershipTransferred = false
         return try {
             val profile = when (value.profile) {
                 PasskeyKeyProfileProto.EC_P256 -> NativePasskeyKeyProfile.EC_P256
-                PasskeyKeyProfileProto.UNSPECIFIED -> null
+                PasskeyKeyProfileProto.EC_P384 -> NativePasskeyKeyProfile.EC_P384
+                PasskeyKeyProfileProto.UNSPECIFIED -> malformed(operation)
             }
-            if (profile == null || !value.hasExpectedBufferSizes()) {
+            if (expectedProfile != null && profile != expectedProfile) {
+                malformed(operation)
+            }
+            if (!value.hasExpectedBufferSizes(profile.coordinateBytes)) {
                 malformed(operation)
             }
             val decoded = NativePasskeyKeyMaterial(
@@ -227,11 +240,11 @@ public object NativeCryptoPasskeys {
         }
     }
 
-    private fun PasskeyKeyMaterialProto.hasExpectedBufferSizes(): Boolean =
+    private fun PasskeyKeyMaterialProto.hasExpectedBufferSizes(coordinateBytes: Int): Boolean =
         privateKeyPkcs8.size in 1..MAX_PRIVATE_KEY_BYTES &&
             publicKeySpki.size in 1..MAX_PRIVATE_KEY_BYTES &&
-            publicKeyX.size == P256_COORDINATE_BYTES &&
-            publicKeyY.size == P256_COORDINATE_BYTES
+            publicKeyX.size == coordinateBytes &&
+            publicKeyY.size == coordinateBytes
 
     private fun PasskeyKeyMaterialProto.scrub() {
         privateKeyPkcs8.fill(0)
@@ -259,6 +272,7 @@ public object NativeCryptoPasskeys {
 
 private fun NativePasskeyAlgorithm.toProto(): PasskeyAlgorithmProto = when (this) {
     NativePasskeyAlgorithm.ES256 -> PasskeyAlgorithmProto.ES256
+    NativePasskeyAlgorithm.ES384 -> PasskeyAlgorithmProto.ES384
 }
 
 private fun PasskeyKeyErrorProto.toPublic(

@@ -230,14 +230,19 @@ internal class PassImporter(
             skip(ImportSkipReason.Attachment, name)
             return
         }
+        // Count failed copies once per identity, independently of the first usable copy.
+        val rejected = mutableSetOf<Pair<String, String>>()
         val passkeys = read.passkeys.mapNotNull { passkey ->
-            passkey.toFido2CredentialsOrNull(now, passkeyCrypto)
-                ?.let { credential -> passkey to credential }
-        }
-        // A passkey Keyguard cannot sign with is left out before the kind
-        // and the values it would fill in are decided.
+            val credential = passkey.toFido2CredentialsOrNull(now, passkeyCrypto)
+            if (credential == null) {
+                rejected += passkey.identity
+                null
+            } else {
+                passkey to credential
+            }
+        }.distinctBy { it.first.identity }
         val parsed = read
-            .withImportedPasskeys(passkeys.map { it.first })
+            .withImportedPasskeys(passkeys.map { it.first }, rejected = rejected.size)
             .withFallbackValues(isDomain)
         skip(ImportSkipReason.Otp, name, parsed.invalidOtpCount)
         skip(ImportSkipReason.Passkey, name, parsed.invalidPasskeyCount)

@@ -913,7 +913,7 @@
     <string name="autofill_setup_required">Open Keyguard and set up or sync your vault before using AutoFill.</string>
     <string name="autofill_request_failed">This credential is no longer available or could not be read. Open Keyguard to check your vault, then try again.</string>
     <string name="autofill_choose_passkey">Choose a passkey</string>
-    <string name="autofill_unsupported_algorithm">This site does not support the passkey algorithm provided by Keyguard.</string>
+    <string name="autofill_unsupported_algorithm">This site does not accept any of the passkey algorithms Keyguard supports.</string>
     <string name="autofill_suggested">Suggested</string>
     <string name="autofill_other_logins">Other logins</string>
     <string name="autofill_registration_failed">Could not save this passkey. Open Keyguard to check that you can edit this login, then try again.</string>

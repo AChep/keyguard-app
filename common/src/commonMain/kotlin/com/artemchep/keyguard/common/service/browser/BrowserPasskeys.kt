@@ -5,8 +5,6 @@ import com.artemchep.keyguard.common.io.runCatchingUnlessCancelled
 import com.artemchep.keyguard.common.service.session.VaultSessionLocker
 import com.artemchep.keyguard.util.webauthn.WebAuthnAuthenticator
 import com.artemchep.keyguard.util.webauthn.WebAuthnRpIdValidator
-import com.artemchep.keyguard.util.webauthn.crypto.NativePasskeyCrypto
-import com.artemchep.keyguard.util.webauthn.crypto.PasskeySignatureAlgorithm
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -55,8 +53,6 @@ class BrowserPasskeys(
     internal val authenticator: WebAuthnAuthenticator,
     /** Keeps the vault unlocked while a request is served. */
     internal val vaultSessionLocker: VaultSessionLocker,
-    /** The algorithms of the passkeys that the authenticator creates. */
-    internal val supportedAlgorithms: Set<PasskeySignatureAlgorithm> = NativePasskeyCrypto.supportedAlgorithms,
 ) : BrowserPasskeyPickers {
     private val mutablePickers = MutableStateFlow<List<BrowserPasskeyPicker>>(emptyList())
     override val passkeyPickers = mutablePickers.asStateFlow()

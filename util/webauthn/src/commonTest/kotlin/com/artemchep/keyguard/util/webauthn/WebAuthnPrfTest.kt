@@ -3,7 +3,6 @@ package com.artemchep.keyguard.util.webauthn
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeyCrypto
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyInspectionResult
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyMaterial
-import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyProfile
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeyPublicKey
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeySignResult
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeySignatureAlgorithm
@@ -472,7 +471,6 @@ class WebAuthnPrfTest {
         override val supportedAlgorithms = setOf(PasskeySignatureAlgorithm.ES256)
 
         override fun generate(algorithm: PasskeySignatureAlgorithm) = PasskeyKeyMaterial(
-            PasskeyKeyProfile.EC_P256,
             byteArrayOf(1, 2, 3),
             PasskeyPublicKey.EcP256(ByteArray(32) { 0x11 }, ByteArray(32) { 0x22 }, byteArrayOf(4, 5, 6)),
         )

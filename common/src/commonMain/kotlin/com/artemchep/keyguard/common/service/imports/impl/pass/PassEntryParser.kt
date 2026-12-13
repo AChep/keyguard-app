@@ -119,10 +119,8 @@ private fun ParsedPassEntry.readLines(
         uris = uris,
         totp = otp.totp,
         invalidOtpCount = otp.invalidCount,
-        // A passkey written twice is imported once.
-        passkeys = passkeys
-            .filterNotNull()
-            .distinctBy { it.identity },
+        // Keep distinct candidates for the same ID until their keys have been checked.
+        passkeys = passkeys.filterNotNull().distinct(),
         invalidPasskeyCount = passkeys.count { it == null },
         notes = notes,
     )

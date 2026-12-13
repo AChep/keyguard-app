@@ -47,14 +47,18 @@ the public key and the credential ID.
 
 A passkey is part of a login item. It's encrypted with the rest of your vault
 and syncs with that item's account. Bitwarden accounts store it in Bitwarden's
-passkey format, and the PRF secret in a hidden custom field. KeePass databases
-store it in the fields that KeePassXC uses.
+passkey format, and the PRF secret in a hidden custom field. Older Bitwarden
+clients that only support ES256 can't sign in with a P-384 passkey.
+
+In a KeePass database, Keyguard writes the first passkey to KeePassXC fields
+if it's a compatible P-256 passkey. It stores all other passkeys, including
+P-384 passkeys, in concealed Keyguard fields.
 
 ## How Keyguard handles passkeys
 
-- **Algorithm.** Keyguard creates and signs only with ES256 keys (ECDSA on the
-  P-256 curve). If a site doesn't accept ES256, Keyguard shows "This site does
-  not support the passkey algorithm provided by Keyguard."
+- **Algorithm.** Keyguard creates ES256 passkeys (ECDSA on P-256). The site
+  must accept ES256 to register a passkey. You can also sign in with existing
+  ES384 passkeys (ECDSA on P-384), including those you import or sync.
 - **Attestation.** Keyguard uses "none" attestation: it sends no attestation
   statement.
 - **Signature counter.** WebAuthn defines a

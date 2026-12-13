@@ -16,6 +16,12 @@ fun coseKeyEs256(
     y: ByteArray,
 ): ByteArray = "A5010203262001215820".hexToByteArray() + x + "225820".hexToByteArray() + y
 
+/** EC2, ES384 (-35), P-384 (2), followed by two 48-byte affine coordinates. */
+internal fun coseKeyEs384(
+    x: ByteArray,
+    y: ByteArray,
+): ByteArray = "A501020338222002215830".hexToByteArray() + x + "225830".hexToByteArray() + y
+
 /**
  * The WebAuthn attestation object for "none" attestation:
  * CBOR `{ "fmt": "none", "attStmt": {}, "authData": <authData> }`

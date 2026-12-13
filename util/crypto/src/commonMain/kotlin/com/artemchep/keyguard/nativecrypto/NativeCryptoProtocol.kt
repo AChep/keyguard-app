@@ -1663,6 +1663,9 @@ internal enum class PasskeyAlgorithmProto {
 
     @ProtoNumber(1)
     ES256,
+
+    @ProtoNumber(2)
+    ES384,
 }
 
 @Serializable
@@ -1672,6 +1675,9 @@ internal enum class PasskeyKeyProfileProto {
 
     @ProtoNumber(1)
     EC_P256,
+
+    @ProtoNumber(2)
+    EC_P384,
 }
 
 @Serializable

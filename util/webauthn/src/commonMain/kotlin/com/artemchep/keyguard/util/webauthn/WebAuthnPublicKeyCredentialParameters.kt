@@ -1,9 +1,20 @@
 package com.artemchep.keyguard.util.webauthn
 
+import com.artemchep.keyguard.util.webauthn.crypto.PasskeyCrypto
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeySignatureAlgorithm
 import com.artemchep.keyguard.util.webauthn.entity.CreatePasskey
 import com.artemchep.keyguard.util.webauthn.entity.CreatePasskeyPubKeyCredParams
-import kotlin.math.roundToInt
+
+// Temporary rollout switch. Keep the Windows provider's protocol.rs flag in sync.
+const val ENABLE_ES384_PASSKEY_CREATION = false
+
+/** Registration policy only. Existing credentials use the full signing algorithm set. */
+val PasskeyCrypto.registrationAlgorithms: Set<PasskeySignatureAlgorithm>
+    get() = if (ENABLE_ES384_PASSKEY_CREATION) {
+        supportedAlgorithms
+    } else {
+        supportedAlgorithms - PasskeySignatureAlgorithm.ES384
+    }
 
 internal const val PUBLIC_KEY_CREDENTIAL_TYPE = "public-key"
 
@@ -41,14 +52,14 @@ fun findPasskeyAlgorithmOrNull(
     return findPasskeyAlgorithmOrNull(data.pubKeyCredParamsOrDefaults(), supportedAlgorithms)
 }
 
-private fun findPasskeyAlgorithmOrNull(
+fun findPasskeyAlgorithmOrNull(
     pubKeyCredParams: List<CreatePasskeyPubKeyCredParams>,
     supportedAlgorithms: Set<PasskeySignatureAlgorithm>,
 ): PasskeySignatureAlgorithm? {
     return pubKeyCredParams.firstNotNullOfOrNull { parameters ->
         supportedAlgorithms.firstOrNull { algorithm ->
             parameters.type == "public-key" &&
-                parameters.alg.roundToInt() == algorithm.coseValue
+                parameters.alg == algorithm.coseValue.toDouble()
         }
     }
 }

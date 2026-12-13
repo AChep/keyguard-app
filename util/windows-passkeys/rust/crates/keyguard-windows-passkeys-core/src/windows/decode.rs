@@ -8,8 +8,8 @@ use super::{
 use crate::{
     error::Error,
     protocol::{
-        Descriptor, ES256, MAX_ALGORITHMS, MAX_CREDENTIAL_ID, MAX_DESCRIPTORS, MAX_REQUEST,
-        MAX_USER_ID, Request, User, UserVerification, prf,
+        Descriptor, MAX_ALGORITHMS, MAX_CREDENTIAL_ID, MAX_DESCRIPTORS, MAX_REQUEST, MAX_USER_ID,
+        PASSKEY_ALGORITHMS, Request, User, UserVerification, prf,
     },
 };
 use std::{ptr, slice};
@@ -249,7 +249,10 @@ impl Provider {
             })
             .map(|parameter| parameter.lAlg)
             .collect();
-        if !algorithms.contains(&ES256) {
+        if !algorithms
+            .iter()
+            .any(|alg| PASSKEY_ALGORITHMS.contains(alg))
+        {
             return Err(Error::Invalid);
         }
         Ok(Request {

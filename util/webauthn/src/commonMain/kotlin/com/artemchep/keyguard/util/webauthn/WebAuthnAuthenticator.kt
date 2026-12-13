@@ -33,6 +33,8 @@ class WebAuthnAuthenticator(
     },
     private val randomBytes: (Int) -> ByteArray = NativeCrypto.primitives::randomBytes,
 ) {
+    val registrationAlgorithms: Set<PasskeySignatureAlgorithm> = passkeyCrypto.registrationAlgorithms
+
     /** A copy of the AAGUID in this authenticator's attested credential data. */
     fun aaguid(): ByteArray = authenticatorDataFactory.aaguid()
 
@@ -78,7 +80,7 @@ class WebAuthnAuthenticator(
     ): WebAuthnCredentialCreationResult {
         val algorithm = requirePasskeyAlgorithm(
             pubKeyCredParams = request.pubKeyCredParams,
-            supportedAlgorithms = passkeyCrypto.supportedAlgorithms,
+            supportedAlgorithms = registrationAlgorithms,
         )
         requireNoExcludedPasskeyCredential(
             excludedCredentialIds = request.excludedCredentialIds,
@@ -263,31 +265,40 @@ class WebAuthnAuthenticator(
     private fun generateRegistrationKey(algorithm: PasskeySignatureAlgorithm): RegistrationKey {
         val material = passkeyCrypto.generate(algorithm)
         try {
-            return when (val publicKey = material.publicKey) {
-                is PasskeyPublicKey.EcP256 -> RegistrationKey(
-                    profile = material.profile,
-                    encodedPrivateKey = PasskeyBase64.encodeToString(material.privateKeyPkcs8),
-                    cosePublicKey = coseKeyEs256(publicKey.x, publicKey.y),
-                    spkiPublicKey = publicKey.spki.copyOf(),
-                )
+            val publicKey = material.publicKey
+            check(publicKey.profile.signatureAlgorithm == algorithm)
+            val coseKey = when (publicKey) {
+                is PasskeyPublicKey.EcP256 -> coseKeyEs256(publicKey.x, publicKey.y)
+                is PasskeyPublicKey.EcP384 -> coseKeyEs384(publicKey.x, publicKey.y)
             }
+            return RegistrationKey(
+                profile = material.profile,
+                encodedPrivateKey = PasskeyBase64.encodeToString(material.privateKeyPkcs8),
+                cosePublicKey = coseKey,
+                spkiPublicKey = publicKey.spki.copyOf(),
+            )
         } finally {
             material.clear()
         }
     }
+
+    private fun requireSignatureAlgorithm(credential: WebAuthnCredential): PasskeySignatureAlgorithm =
+        credential.storedSignatureAlgorithm()
+            ?.takeIf { it in passkeyCrypto.supportedAlgorithms }
+            ?: throw storedPasskeyKeyEncodingError()
 
     private fun signAssertion(
         credential: WebAuthnCredential,
         authenticatorData: ByteArray,
         clientDataHash: ByteArray,
     ): ByteArray {
-        requireSignableStoredKey(credential)
+        val algorithm = requireSignatureAlgorithm(credential)
         val privateKeyPkcs8 = decodeStoredPrivateKey(credential.keyValue)
             ?: throw storedPasskeyKeyEncodingError()
         val dataToSign = authenticatorData + clientDataHash
         val result = try {
             passkeyCrypto.sign(
-                algorithm = PasskeySignatureAlgorithm.ES256,
+                algorithm = algorithm,
                 privateKeyPkcs8 = privateKeyPkcs8,
                 data = dataToSign,
             )
@@ -300,29 +311,19 @@ class WebAuthnAuthenticator(
             is PasskeySignResult.Error -> throw storedPasskeyKeyEncodingError()
         }
     }
-
-    private fun requireSignableStoredKey(
-        credential: WebAuthnCredential,
-    ) {
-        if (!credential.isSignableStoredKey()) {
-            throw storedPasskeyKeyEncodingError()
-        }
-    }
 }
 
-/**
- * Whether this provider can produce an assertion for a stored credential:
- * only an ES256 key — `public-key` / `ECDSA` / `P-256` — is signable here,
- * and the encoded key is length-capped before it reaches the Base64 decoder
- * so a malformed vault entry cannot turn into an unbounded decode. A blank
- * key never decodes.
- */
-fun WebAuthnCredential.isSignableStoredKey(): Boolean =
-    keyType == "public-key" &&
-        keyAlgorithm == "ECDSA" &&
-        keyCurve == "P-256" &&
-        keyValue.isNotBlank() &&
-        keyValue.length <= MAX_ENCODED_PASSKEY_KEY_CHARS
+/** Check metadata and bound the input before decoding the stored PKCS#8 key. */
+fun WebAuthnCredential.isSignableStoredKey(): Boolean = storedSignatureAlgorithm() != null
+
+private fun WebAuthnCredential.storedSignatureAlgorithm(): PasskeySignatureAlgorithm? {
+    if (keyType != PUBLIC_KEY_CREDENTIAL_TYPE ||
+        keyValue.length > MAX_ENCODED_PASSKEY_KEY_CHARS || keyValue.isBlank()
+    ) {
+        return null
+    }
+    return PasskeyKeyProfile.fromStored(keyAlgorithm, keyCurve)?.signatureAlgorithm
+}
 
 private fun storedPasskeyKeyEncodingError() = WebAuthnEncodingException(
     message = "The stored passkey key is malformed or unsupported.",

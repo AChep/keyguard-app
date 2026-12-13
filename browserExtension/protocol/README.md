@@ -914,7 +914,8 @@ checks:
 
 - An empty `pubKeyCredParams` means ES256 (`-7`) and RS256 (`-257`), as
   WebAuthn says. If the app supports none of the resulting list, it answers
-  `not_supported`. This version supports ES256.
+  `not_supported`. This build creates ES256 passkeys. It can also sign in
+  with existing ES384 (`-35`) passkeys.
 - The app opens a window where the user picks the login that stores the
   passkey. The user can add a login there first.
 - An `attestation` that WebAuthn doesn't know counts as `"none"`, the default.

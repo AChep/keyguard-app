@@ -106,6 +106,7 @@ public enum class NativeCryptoCapability(
      * `KeyGen_internal`, and verification.
      */
     ML_DSA(bit = 1L shl 53),
+    PASSKEYS_ES384(bit = 1L shl 54),
 }
 
 internal val nativeCryptoCapabilitiesMask: Long = NativeCryptoCapability.entries

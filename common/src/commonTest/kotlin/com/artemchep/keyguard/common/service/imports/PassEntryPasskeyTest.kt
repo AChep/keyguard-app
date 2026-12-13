@@ -37,6 +37,7 @@ class PassEntryPasskeyTest {
                 userName = "alice",
                 userDisplayName = "Alice",
                 key = p256Pkcs8().toBase64Url(),
+                coseAlgorithm = -7,
                 counter = 42,
                 creationDate = Instant.parse(GOPASS_CREATION_DATE),
             ),
@@ -63,6 +64,7 @@ class PassEntryPasskeyTest {
         )
 
         val passkey = parse("\npasskey: $json").passkeys.single()
+        assertNull(passkey.coseAlgorithm)
         assertNull(passkey.userName)
         assertNull(passkey.userDisplayName)
         assertNull(passkey.userHandle)
@@ -120,8 +122,6 @@ class PassEntryPasskeyTest {
             "No relying party" to listOf("rpId" to null),
             "No credential id" to listOf("credentialId" to null),
             "No key" to listOf("key" to null),
-            "Ed25519" to listOf("coseAlg" to JsonPrimitive(-8), "key" to JsonPrimitive(ed25519Pkcs8().toBase64Url())),
-            "RS256" to listOf("coseAlg" to JsonPrimitive(-257)),
             "Negative counter" to listOf("signCount" to JsonPrimitive(-1)),
             "Too long" to listOf("padding" to JsonPrimitive("x".repeat(16_384))),
         )
@@ -174,19 +174,21 @@ class PassEntryPasskeyTest {
     }
 
     @Test
-    fun `a passkey written twice is read once`() {
+    fun `the parser retains distinct candidates for the same passkey until validation`() {
         val id = ByteArray(16) { 3 }
         val padded = Pair<String, JsonElement?>("credentialId", JsonPrimitive("${id.toBase64Url()}=="))
         val text = listOf(
             "",
             gopassPasskeyLine("credentialId" to JsonPrimitive(id.toBase64Url())),
             gopassPasskeyLine(padded),
+            gopassPasskeyLine(padded),
             // The same id for another relying party is another passkey.
             gopassPasskeyLine(padded, "rpId" to JsonPrimitive("example.org")),
         ).joinToString("\n")
 
         val entry = parse(text)
-        assertEquals(listOf("example.com", "example.org"), entry.passkeys.map { it.rpId })
+        assertEquals(listOf("example.com", "example.com", "example.org"), entry.passkeys.map { it.rpId })
+        assertEquals(2, entry.passkeys.distinctBy { it.identity }.size)
         assertEquals(0, entry.invalidPasskeyCount)
     }
 
@@ -259,7 +261,7 @@ class PassEntryPasskeyTest {
         )
 
         val left = read
-            .withImportedPasskeys(emptyList())
+            .withImportedPasskeys(emptyList(), rejected = 1)
             .withFallbackValues(::isTestDomain)
         assertEquals(1, left.invalidPasskeyCount)
         assertEquals(ParsedPassEntry.Kind.UnusablePasskeys, left.kind)

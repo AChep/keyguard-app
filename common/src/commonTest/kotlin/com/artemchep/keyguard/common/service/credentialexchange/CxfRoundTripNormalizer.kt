@@ -13,6 +13,7 @@ import com.artemchep.keyguard.common.service.credentialexchange.impl.mapTotpAlgo
 import com.artemchep.keyguard.common.service.credentialexchange.impl.yearMonthOrNull
 import com.artemchep.keyguard.common.service.imports.mapping.canonicalTotpSecretOrNull
 import com.artemchep.keyguard.common.util.PROTOCOL_ANDROID_APP
+import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyProfile
 import kotlin.time.Instant
 
 private const val COMMAND_PREFIX = "cmd://"
@@ -286,8 +287,7 @@ private fun DSecret.normalizedPasskeys(now: Instant): List<DSecret.Login.Fido2Cr
         .filter { (it.counter ?: 0) == 0 }
         .filter {
             it.keyType == "public-key" &&
-                    it.keyAlgorithm == "ECDSA" &&
-                    it.keyCurve == "P-256"
+                    PasskeyKeyProfile.fromStored(it.keyAlgorithm, it.keyCurve) != null
         }
         .map { passkey ->
             passkey.copy(

@@ -915,11 +915,13 @@ message PasswordUnwrapRequest {
 enum PasskeyAlgorithm {
   PASSKEY_ALGORITHM_UNSPECIFIED = 0;
   PASSKEY_ALGORITHM_ES256 = 1;
+  PASSKEY_ALGORITHM_ES384 = 2;
 }
 
 enum PasskeyKeyProfile {
   PASSKEY_KEY_PROFILE_UNSPECIFIED = 0;
   PASSKEY_KEY_PROFILE_EC_P256 = 1;
+  PASSKEY_KEY_PROFILE_EC_P384 = 2;
 }
 
 enum PasskeyKeyError {

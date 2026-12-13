@@ -2958,6 +2958,7 @@ impl PublicKeyKind {
 pub enum PasskeyAlgorithm {
     Unspecified = 0,
     Es256 = 1,
+    Es384 = 2,
 }
 impl PasskeyAlgorithm {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -2968,6 +2969,7 @@ impl PasskeyAlgorithm {
         match self {
             Self::Unspecified => "PASSKEY_ALGORITHM_UNSPECIFIED",
             Self::Es256 => "PASSKEY_ALGORITHM_ES256",
+            Self::Es384 => "PASSKEY_ALGORITHM_ES384",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -2975,6 +2977,7 @@ impl PasskeyAlgorithm {
         match value {
             "PASSKEY_ALGORITHM_UNSPECIFIED" => Some(Self::Unspecified),
             "PASSKEY_ALGORITHM_ES256" => Some(Self::Es256),
+            "PASSKEY_ALGORITHM_ES384" => Some(Self::Es384),
             _ => None,
         }
     }
@@ -2984,6 +2987,7 @@ impl PasskeyAlgorithm {
 pub enum PasskeyKeyProfile {
     Unspecified = 0,
     EcP256 = 1,
+    EcP384 = 2,
 }
 impl PasskeyKeyProfile {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -2994,6 +2998,7 @@ impl PasskeyKeyProfile {
         match self {
             Self::Unspecified => "PASSKEY_KEY_PROFILE_UNSPECIFIED",
             Self::EcP256 => "PASSKEY_KEY_PROFILE_EC_P256",
+            Self::EcP384 => "PASSKEY_KEY_PROFILE_EC_P384",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -3001,6 +3006,7 @@ impl PasskeyKeyProfile {
         match value {
             "PASSKEY_KEY_PROFILE_UNSPECIFIED" => Some(Self::Unspecified),
             "PASSKEY_KEY_PROFILE_EC_P256" => Some(Self::EcP256),
+            "PASSKEY_KEY_PROFILE_EC_P384" => Some(Self::EcP384),
             _ => None,
         }
     }

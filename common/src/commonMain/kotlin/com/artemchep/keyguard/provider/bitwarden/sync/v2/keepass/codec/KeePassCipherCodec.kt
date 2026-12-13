@@ -716,7 +716,8 @@ class KeePassCipherCodec(
 
         val prefix = "FIDO2 Credentials Blob #"
         login.fido2Credentials
-            .filterNot { fido2 -> fido2.credentialId in passkeys.encodedCredentialIds }
+            // Credential IDs can repeat across sites. Only KPEX's first credential was written.
+            .drop(passkeys.encodedCount)
             .forEachIndexed { index, fido2 ->
                 val key = "$prefix$index"
                 val value = run {

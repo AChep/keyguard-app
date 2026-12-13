@@ -20,7 +20,6 @@ import com.artemchep.keyguard.common.service.session.BrowserExtensionSessionDepe
 import com.artemchep.keyguard.common.service.settings.SettingsReadRepository
 import com.artemchep.keyguard.common.service.tld.TldService
 import com.artemchep.keyguard.util.webauthn.WebAuthnRpIdValidator
-import com.artemchep.keyguard.util.webauthn.crypto.PasskeyCrypto
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -102,7 +101,6 @@ class ApplicationBrowserExtensionModule {
                 ),
                 authenticator = get(),
                 vaultSessionLocker = get(),
-                supportedAlgorithms = get<PasskeyCrypto>().supportedAlgorithms,
             )
         } bind BrowserPasskeyPickers::class
         single {

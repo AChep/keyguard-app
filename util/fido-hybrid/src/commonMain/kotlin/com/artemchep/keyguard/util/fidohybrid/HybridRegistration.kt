@@ -5,8 +5,11 @@ package com.artemchep.keyguard.util.fidohybrid
 import com.artemchep.keyguard.util.webauthn.PasskeyBase64
 import com.artemchep.keyguard.util.webauthn.WebAuthnPrfRegistrationInput
 import com.artemchep.keyguard.util.webauthn.WebAuthnRegistrationRequest
+import com.artemchep.keyguard.util.webauthn.crypto.NativePasskeyCrypto
 import com.artemchep.keyguard.util.webauthn.entity.CreatePasskeyPubKeyCredParams
+import com.artemchep.keyguard.util.webauthn.findPasskeyAlgorithmOrNull
 import com.artemchep.keyguard.util.webauthn.isValidCanonicalWebAuthnRpId
+import com.artemchep.keyguard.util.webauthn.registrationAlgorithms
 
 internal fun registrationRequest(
     parameters: Map<*, *>,
@@ -64,7 +67,7 @@ private fun registrationAlgorithms(input: Any?): List<CreatePasskeyPubKeyCredPar
                 alg = (algorithm["alg"] as? Long ?: error("Missing algorithm value")).toDouble(),
             )
         }
-    if (allowedAlgorithms.none { it.type == "public-key" && it.alg == -7.0 }) {
+    if (findPasskeyAlgorithmOrNull(allowedAlgorithms, NativePasskeyCrypto.registrationAlgorithms) == null) {
         throw HybridCtapException(HybridCtap.UNSUPPORTED_ALGORITHM)
     }
     return allowedAlgorithms

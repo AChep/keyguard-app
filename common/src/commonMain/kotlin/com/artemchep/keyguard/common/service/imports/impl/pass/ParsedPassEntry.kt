@@ -17,7 +17,7 @@ internal data class ParsedPassEntry(
     val totp: String? = null,
     /** One-time password values Keyguard cannot generate codes from; they stay in the notes. */
     val invalidOtpCount: Int = 0,
-    /** The passkeys of the entry, in line order, each once. */
+    /** Distinct passkey candidates in line order, possibly sharing a credential ID. */
     val passkeys: List<PassPasskey> = emptyList(),
     /** The passkeys Keyguard cannot use, such as one that does not read; they are counted. */
     val invalidPasskeyCount: Int = 0,
@@ -50,14 +50,14 @@ internal data class ParsedPassEntry(
             passkeys.isNotEmpty()
 
     /**
-     * The entry with only the [imported] of its passkeys. The others count as
-     * passkeys Keyguard cannot use, as if they had not read.
+     * Keep the imported passkeys and count only rejected candidates, excluding duplicates.
      */
     fun withImportedPasskeys(
         imported: List<PassPasskey>,
+        rejected: Int,
     ): ParsedPassEntry = copy(
         passkeys = imported,
-        invalidPasskeyCount = invalidPasskeyCount + passkeys.size - imported.size,
+        invalidPasskeyCount = invalidPasskeyCount + rejected,
     )
 
     enum class Kind {

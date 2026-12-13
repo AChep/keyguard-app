@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.util.fidohybrid
 
+import com.artemchep.keyguard.util.webauthn.ENABLE_ES384_PASSKEY_CREATION
 import com.artemchep.keyguard.util.webauthn.PasskeyBase64
 import com.artemchep.keyguard.util.webauthn.WebAuthnAllowedCredentialDescriptors
 import com.artemchep.keyguard.util.webauthn.WebAuthnAssertionHashRequest
@@ -36,6 +37,29 @@ import kotlin.test.assertTrue
 
 /** JCA platform exercises the real CTAP session, native crypto, and WebAuthn authenticator. */
 class HybridPrfInteropTest {
+    @Test
+    fun advertisedAlgorithmsMatchRegistrationPolicy() =
+        runTest {
+            val info = HybridCbor.decode(HybridCtap.getInfo(ByteArray(16))) as Map<*, *>
+            val algorithms = info[10L] as List<*>
+            val expected = if (ENABLE_ES384_PASSKEY_CREATION) listOf(-7L, -35L) else listOf(-7L)
+            assertEquals(expected, algorithms.map { (it as Map<*, *>)["alg"] })
+            val handler = Authenticator()
+            val session = HybridCtapSession(ByteArray(16))
+            try {
+                val registered = session.handle(registration(null, algorithm = -35), handler)
+                if (ENABLE_ES384_PASSKEY_CREATION) {
+                    assertEquals(0, registered.bytes[0].toInt())
+                    assertEquals("P-384", assertNotNull(handler.credential).keyCurve)
+                } else {
+                    assertEquals(HybridCtap.UNSUPPORTED_ALGORITHM, registered.bytes[0].toInt())
+                    assertEquals(0, handler.calls)
+                }
+            } finally {
+                session.clear()
+            }
+        }
+
     @Test
     fun registrationAndAssertionMatchProviderPrfForBothProtocols() =
         runTest {

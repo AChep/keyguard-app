@@ -169,13 +169,19 @@ class PasskeyTargetCheckImplTest {
         assertFalse(result)
     }
 
+    @Test
+    fun `the picker offers a synced P-384 passkey`() = runTest {
+        val stored = credential(rpId = "example.com", discoverable = true).copy(keyCurve = "P-384")
+        assertTrue(passkeyTargetCheck(stored, PasskeyTarget(rpId = "example.com")).bind())
+    }
+
     // The picker never offers a passkey the authenticator cannot sign with.
     @Test
     fun `credential without a signable key or a readable id is never offered`() = runTest {
         val target = PasskeyTarget(rpId = "example.com")
         val unusable = listOf(
             credential(rpId = "example.com", discoverable = true).copy(keyValue = ""),
-            credential(rpId = "example.com", discoverable = true).copy(keyCurve = "P-384"),
+            credential(rpId = "example.com", discoverable = true).copy(keyCurve = "P-521"),
             credential(credentialId = "%%%", rpId = "example.com", discoverable = true),
         )
         for (credential in unusable) {

@@ -6,6 +6,8 @@ import com.artemchep.keyguard.common.service.credentialexchange.impl.mapImportPa
 import com.artemchep.keyguard.common.service.credentialexchange.model.CxfCredential
 import com.artemchep.keyguard.common.service.credentialexchange.model.CxfFido2Extensions
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeyCrypto
+import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyProfile
+import com.artemchep.keyguard.util.webauthn.crypto.PasskeySignatureAlgorithm
 import kotlin.time.Instant
 
 /**
@@ -29,6 +31,8 @@ internal data class PassPasskey(
     val userDisplayName: String? = null,
     /** The private key, as a PKCS#8 structure. */
     val key: String,
+    /** Must agree with the PKCS#8 key when the source declares an algorithm. */
+    val coseAlgorithm: Int? = null,
     /** The signature counter; zero if the app keeps none. */
     val counter: Int = 0,
     /** When the passkey was created, `null` if unknown. */
@@ -51,15 +55,17 @@ internal data class PassPasskey(
 
 /**
  * The passkey as Keyguard stores it, or `null` if Keyguard cannot sign with
- * it. It is checked as a passkey from Credential Exchange is, see
- * [mapImportPasskey]: only a P-256 key passes. A passkey without a creation
- * date gets [now]. One with a user handle is discoverable unless its app
- * says it is not.
+ * it. [mapImportPasskey] validates the key and derives its profile. A passkey
+ * without a creation date gets [now]. One with a user handle is discoverable
+ * unless its app says it is not.
  */
 internal fun PassPasskey.toFido2CredentialsOrNull(
     now: Instant,
     passkeyCrypto: PasskeyCrypto,
 ): DSecret.Login.Fido2Credentials? {
+    val expectedAlgorithm = coseAlgorithm?.let {
+        PasskeySignatureAlgorithm.fromCoseOrNull(it) ?: return null
+    }
     val credential = CxfCredential.Passkey(
         credentialId = credentialId,
         rpId = rpId,
@@ -73,6 +79,10 @@ internal fun PassPasskey.toFido2CredentialsOrNull(
     return runCatchingNonFatal {
         mapImportPasskey(credential, creationDate ?: now, passkeyCrypto)
     }.getOrNull()
+        ?.takeIf { stored ->
+            val profile = PasskeyKeyProfile.fromStored(stored.keyAlgorithm, stored.keyCurve)
+            expectedAlgorithm == null || expectedAlgorithm == profile?.signatureAlgorithm
+        }
         ?.let { stored ->
             stored.copy(
                 rpName = rpName,

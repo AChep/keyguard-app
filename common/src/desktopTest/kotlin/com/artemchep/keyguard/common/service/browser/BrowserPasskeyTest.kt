@@ -12,6 +12,7 @@ import com.artemchep.keyguard.common.model.MasterSession
 import com.artemchep.keyguard.common.model.MatchDetection
 import com.artemchep.keyguard.common.model.UrlBlockScope
 import com.artemchep.keyguard.common.service.agent.AGENT_APPROVAL_WINDOW_NEVER_ASK
+import com.artemchep.keyguard.util.webauthn.ENABLE_ES384_PASSKEY_CREATION
 import com.artemchep.keyguard.util.webauthn.PasskeyBase64
 import com.artemchep.keyguard.util.webauthn.PasskeyCredentialId
 import java.security.KeyFactory
@@ -103,6 +104,23 @@ class BrowserPasskeyTest {
         // The host of the page, and its registrable domain.
         assertEquals(true, client.call(suggestPasskeys(13, rpId = "login.example.com")).bool("ok"))
         assertEquals(true, client.call(suggestPasskeys(14, rpId = "example.com")).bool("ok"))
+    }
+
+    @Test
+    fun `a passkey handle selects the requested site when two sites share a credential id`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        val passkey = fixture.passkeyLogin("a")
+        val cipher = fixture.cipher("a")
+        val other = passkey.credential.copy(rpId = "other.org", userName = "bob")
+        val login = checkNotNull(cipher.login).copy(fido2Credentials = listOf(other, passkey.credential))
+        fixture.ciphers.value = listOf(cipher.copy(login = login))
+        val client = paired(fixture)
+        val handle = client.passkeyHandle(10)
+        client.send(passkeyGet(11, handle = handle))
+        val prompt = fixture.prompt()
+        assertEquals("alice", assertIs<BrowserOperation.PasskeyGet>(prompt.operation).release.username)
+        fixture.service.respondToApproval(prompt.id, approved = true)
+        assertTrue(passkey.signed(checkNotNull(client.receive()).credential()))
     }
 
     @Test
@@ -829,6 +847,10 @@ class BrowserPasskeyTest {
         fixture.lock()
         client.send(passkeyCreate(18, options = createOptions(userId = "")))
         assertEquals("invalid_request", client.receiveResponse(18).string("error"))
+        if (!ENABLE_ES384_PASSKEY_CREATION) {
+            client.send(passkeyCreate(19, options = createOptions(alg = -35)))
+            assertEquals("not_supported", client.receiveResponse(19).string("error"))
+        }
         assertTrue(fixture.service.approvals.value.isEmpty())
     }
 

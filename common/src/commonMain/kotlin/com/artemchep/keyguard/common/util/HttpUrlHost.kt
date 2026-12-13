@@ -5,6 +5,7 @@ import io.ktor.http.Url
 internal fun parseHttpUrlHostOrNull(
     url: String,
     removeWww: Boolean = false,
+    simpleOnly: Boolean = false,
 ): String? {
     val authorityStart = when {
         url.startsWith("http://", ignoreCase = true) -> "http://".length
@@ -20,7 +21,7 @@ internal fun parseHttpUrlHostOrNull(
         endIndex = authorityEnd,
         removeWww = removeWww,
     )
-    if (simpleHost != null) {
+    if (simpleOnly || simpleHost != null) {
         return simpleHost
     }
 

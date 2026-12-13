@@ -209,7 +209,7 @@ class CipherUrlCheckImpl(
     private fun hostOf(url: String): String = simpleHostOf(url) ?: urlOf(url).host
 
     private fun simpleHostOf(url: String): String? {
-        parseHttpUrlHostOrNull(url)?.let { host ->
+        parseHttpUrlHostOrNull(url, simpleOnly = true)?.let { host ->
             return host
         }
         if (url.isEmpty() || url.first() == '.' || url.last() == '.') {

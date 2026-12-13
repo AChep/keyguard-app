@@ -334,6 +334,12 @@ class CipherUrlCheckImplTest {
             match = DSecret.Uri.MatchType.Host,
             equivalentDomains = emptyEquivalentDomains,
         )
+        assertDoesNotMatch(
+            savedUri = "https://login.example.com:9443/path",
+            targetUrl = "https://login.example.com:8443/path",
+            match = DSecret.Uri.MatchType.Host,
+            equivalentDomains = emptyEquivalentDomains,
+        )
     }
 
     @Test

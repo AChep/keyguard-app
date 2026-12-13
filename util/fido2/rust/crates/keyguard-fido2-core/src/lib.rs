@@ -8,6 +8,8 @@
 mod ctap;
 #[cfg(target_os = "windows")]
 mod windows;
+#[cfg(any(target_os = "windows", test))]
+mod windows_prf;
 
 mod assertion;
 

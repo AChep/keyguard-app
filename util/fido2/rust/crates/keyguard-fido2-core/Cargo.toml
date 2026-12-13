@@ -17,6 +17,10 @@ authenticator = { workspace = true, features = ["crypto_rust"] }
 windows-sys = { workspace = true, features = ["Win32_Networking_WindowsWebServices", "Win32_UI_WindowsAndMessaging"] }
 base64 = { workspace = true, features = ["std"] }
 
+# Exercise the Windows registration structures without calling WebAuthn.
+[dev-dependencies]
+windows-sys = { workspace = true, features = ["Win32_Networking_WindowsWebServices"] }
+
 # Narrower than the workspace lints, which also require documentation.
 [lints.rust]
 unsafe_op_in_unsafe_fn = "deny"

@@ -1,7 +1,7 @@
 //! Windows brokers FIDO access for ordinary users and owns the PIN prompt.
 use crate::{
     Error, INPUT_LENGTH, MAX_CREDENTIAL, Operation, POLL_INTERVAL, RP_ID, Request, SECRET_LENGTH,
-    TIMEOUT, validate_auth_data,
+    TIMEOUT, validate_auth_data, windows_prf,
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use std::{
@@ -186,35 +186,26 @@ fn perform(request: &Request, cancellation: &mut GUID) -> Result<Vec<u8>, Error>
                 cCredentialParameters: 1,
                 pCredentialParameters: &mut algorithm,
             };
-            let options = WEBAUTHN_AUTHENTICATOR_MAKE_CREDENTIAL_OPTIONS {
-                dwVersion: 6,
-                dwTimeoutMilliseconds: timeout,
-                dwAuthenticatorAttachment: WEBAUTHN_AUTHENTICATOR_ATTACHMENT_CROSS_PLATFORM,
-                // Windows requires a discoverable credential when enabling PRF.
-                bRequireResidentKey: 1,
-                bEnablePrf: 1,
-                dwUserVerificationRequirement: WEBAUTHN_USER_VERIFICATION_REQUIREMENT_REQUIRED,
-                dwAttestationConveyancePreference: WEBAUTHN_ATTESTATION_CONVEYANCE_PREFERENCE_NONE,
-                pCancellationId: cancellation,
-                ..Default::default()
-            };
             let mut output = ptr::null_mut();
-            // SAFETY: Every input pointer refers to storage alive until the synchronous call returns.
-            check(unsafe {
-                WebAuthNAuthenticatorMakeCredential(
-                    window,
-                    &relying_party,
-                    &user,
-                    &algorithms,
-                    &client_data,
-                    &options,
-                    &mut output,
-                )
+            windows_prf::with_registration_options(cancellation, |options| {
+                // SAFETY: All inputs, including the extension, outlive this synchronous call.
+                check(unsafe {
+                    WebAuthNAuthenticatorMakeCredential(
+                        window,
+                        &relying_party,
+                        &user,
+                        &algorithms,
+                        &client_data,
+                        options,
+                        &mut output,
+                    )
+                })
             })?;
             let output = Attestation(output);
             // SAFETY: A successful WebAuthn call owns this allocation until our guard frees it.
             let data = unsafe { output.0.as_ref() }.ok_or(Error::Protocol)?;
-            if data.dwVersion < 5 || data.bPrfEnabled == 0 {
+            // SAFETY: The guard keeps the returned extension list and its contents alive.
+            if !unsafe { windows_prf::enabled(data) } {
                 return Err(Error::Unsupported);
             }
             // SAFETY: Both buffers are borrowed from the live WebAuthn allocation.

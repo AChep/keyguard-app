@@ -352,7 +352,7 @@ export interface ItemDetails {
 /** The URIs of a login that its details list; they count the rest. */
 export const MAX_DETAIL_URIS = 5;
 
-/** The [ItemDetails] of [item], from the app's `suggest`. */
+/** The [ItemDetails] of [item], from the app's `suggest` or `search`. */
 export function itemDetailsOf(item: Pick<SuggestItem, "uris" | "uri_count" | "folder" | "revision_date">): ItemDetails {
   const all = item.uris ?? [];
   const uris = all.slice(0, MAX_DETAIL_URIS);
@@ -383,7 +383,7 @@ export interface ItemView {
   /** The URL of its avatar's icon, see [itemIcon]; `null` for the name's letter. */
   icon: string | null;
   passkeys: { user_name: string; user_display_name?: string }[];
-  /** Its URIs, folder and date: for a page's suggestions, not for search results. */
+  /** Its linked URIs, plus the folder and date for a page's suggestions. */
   details?: ItemDetails;
 }
 
@@ -407,8 +407,10 @@ export function itemViewOf(item: SuggestItem | SearchItem, pageIcon: string | nu
       user_name: passkey.user_name,
       ...(passkey.user_display_name !== undefined ? { user_display_name: passkey.user_display_name } : {}),
     })),
-    // Only `suggest` has them: a search result has none of these fields.
-    ...("uris" in item || "folder" in item || "revision_date" in item ? { details: itemDetailsOf(item) } : {}),
+    // Only the count is present when every URI exceeds the app's length limit.
+    ...("uris" in item || "uri_count" in item || "folder" in item || "revision_date" in item
+      ? { details: itemDetailsOf(item) }
+      : {}),
   };
 }
 

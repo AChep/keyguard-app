@@ -319,8 +319,7 @@
 
   /** Copies linked URI [uri] of [item], as the username: no approval. */
   function copyUri(item: Item, uri: UriCopy) {
-    // As the detail pane lists them: only a page's suggestions have URIs.
-    const value = "uris" in item ? itemDetailsOf(item).uris[uri.uri] : undefined;
+    const value = itemDetailsOf(item).uris[uri.uri];
     if (busy !== null || creating || value === undefined) return;
     return act(item, uri, () => copy(value));
   }

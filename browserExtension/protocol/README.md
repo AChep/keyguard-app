@@ -689,8 +689,9 @@ username or URI host holds `query`, ignoring case. Those that match the page
 come first, then those whose name starts with `query`, then the rest. Each
 group is sorted by name.
 
-An item is a `suggest` item without `passkeys`, `last_used`, `uris`,
-`uri_count`, `folder` or `revision_date`, and `matched` is always present:
+An item is a `suggest` item without `passkeys`, `last_used`, `folder` or
+`revision_date`. The same limits apply to `uris` and `uri_count`. Older apps
+omit both fields from search results. `matched` is always present.
 
 | Item field | Type    |                                                                                                                                                     |
 | ---------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -193,14 +193,7 @@ internal class BrowserVaultOperations(
                 )
             }
         }
-        // Not a URI past the length cap, as a `data:` URL: one could take the
-        // reply past its size limit. Left out, never cut: a copy would be wrong.
-        val uris = cipher.uris
-            .asSequence()
-            .map { it.uri }
-            .filter { it.length <= MAX_SUGGESTION_URI_LENGTH }
-            .take(MAX_SUGGESTION_URIS)
-            .toList()
+        val uris = cipher.itemUris()
         return SuggestItem(
             handle = handles.issue(handle),
             name = cipher.name,
@@ -214,8 +207,8 @@ internal class BrowserVaultOperations(
             passwordHidden = true.takeIf { cipher.isPasswordHidden(collections) },
             favorite = true.takeIf { cipher.favorite },
             matched = matched,
-            uris = uris.takeIf { it.isNotEmpty() },
-            uriCount = cipher.uris.size.takeIf { it > uris.size },
+            uris = uris.listed,
+            uriCount = uris.count,
             folder = cipher.folderId?.let { folderNames[cipher.accountId to it] },
             revisionDate = cipher.revisionDate.toString(),
         )
@@ -282,6 +275,7 @@ internal class BrowserVaultOperations(
             site = site,
             matched = matched,
         )
+        val uris = cipher.itemUris()
         return SearchItem(
             handle = handles.issue(handle),
             name = cipher.name,
@@ -293,6 +287,28 @@ internal class BrowserVaultOperations(
             matched = matched,
             passwordHidden = true.takeIf { cipher.isPasswordHidden(collections) },
             favorite = true.takeIf { cipher.favorite },
+            uris = uris.listed,
+            uriCount = uris.count,
+        )
+    }
+
+    private data class ItemUris(
+        val listed: List<String>?,
+        val count: Int?,
+    )
+
+    /** The same linked URIs for a login in both `suggest` and `search`. */
+    private fun DSecret.itemUris(): ItemUris {
+        // A long URI such as a data URL could exceed the reply size limit.
+        // Skip it in full so a copy always gives the exact saved value.
+        val listed = uris.asSequence()
+            .map { it.uri }
+            .filter { it.length <= MAX_ITEM_URI_LENGTH }
+            .take(MAX_ITEM_URIS)
+            .toList()
+        return ItemUris(
+            listed = listed.takeIf { it.isNotEmpty() },
+            count = uris.size.takeIf { it > listed.size },
         )
     }
 
@@ -741,11 +757,11 @@ internal class BrowserVaultOperations(
         /** The most items of a `suggest` response. */
         const val MAX_SUGGESTIONS = 50
 
-        /** The most URIs of an item of a `suggest` response. */
-        const val MAX_SUGGESTION_URIS = 5
+        /** The most URIs listed per item in `suggest` and `search`. */
+        const val MAX_ITEM_URIS = 5
 
-        /** The longest URI, in characters, of an item of a `suggest` response: longer ones are left out. */
-        const val MAX_SUGGESTION_URI_LENGTH = 1024
+        /** The longest URI, in characters, listed in `suggest` and `search`. */
+        const val MAX_ITEM_URI_LENGTH = 1024
 
         /** The most items of a `search` response. */
         const val MAX_SEARCH_RESULTS = 20

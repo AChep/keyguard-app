@@ -480,7 +480,7 @@ class BrowserVaultOperationsTest {
     fun `suggest leaves out a URI past the length cap, and counts it`() = browserTest { scope ->
         val fixture = BrowserFixture(scope)
         val login = fixture.login("a")
-        val long = "data:text/plain," + "a".repeat(BrowserVaultOperations.MAX_SUGGESTION_URI_LENGTH)
+        val long = "data:text/plain," + "a".repeat(BrowserVaultOperations.MAX_ITEM_URI_LENGTH)
         val uris = listOf("https://example.com", long, "https://site.org")
         fixture.ciphers.value = listOf(login.copy(uris = uris.map { DSecret.Uri(uri = it) }))
         val client = paired(fixture)

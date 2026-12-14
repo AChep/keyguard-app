@@ -62,7 +62,7 @@ describe("item view", () => {
     });
   });
 
-  it("shows a search result without the sections, which `search` doesn't carry", () => {
+  it("shows linked URIs on search results when the app supplies them", () => {
     const result: SearchItem = {
       handle: "h2",
       name: "Other",
@@ -72,6 +72,15 @@ describe("item view", () => {
       reprompt: false,
       matched: true,
     };
+    const uris = ["https://example.com/login?next=%2F", "androidapp://com.example"];
+    expect(itemViewOf({ ...result, uris }, null, false).details).toEqual({ uris, more: 0 });
+    expect(itemViewOf({ ...result, matched: false, uris, uri_count: 3 }, null, false).details).toEqual({
+      uris,
+      more: 1,
+    });
+    // Every URI was too long to list.
+    expect(itemViewOf({ ...result, uri_count: 2 }, null, false).details).toEqual({ uris: [], more: 2 });
+    // No saved URIs or an older app.
     expect(itemViewOf(result, null, false)).toEqual({
       name: "Other",
       account: "Work",

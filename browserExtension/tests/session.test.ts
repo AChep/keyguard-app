@@ -282,6 +282,28 @@ describe("ProtocolSession", () => {
     }
   });
 
+  it("checks linked URI fields on search results", async () => {
+    const item = {
+      handle: "h",
+      name: "Example",
+      account: "Work",
+      has_password: true,
+      has_totp: false,
+      reprompt: false,
+      matched: false,
+    };
+    let fields: Record<string, unknown> = { uri_count: 2 };
+    const { protocol } = connect({
+      handler: () => ({ blocked: false, truncated: false, items: [{ ...item, ...fields }] }),
+    });
+    const search = () => protocol.request("search", { query: "ex", url: "https://example.com/" });
+    await expect(search()).resolves.toMatchObject({ items: [{ ...item, uri_count: 2 }] });
+    for (const invalid of [{ uris: "https://example.com/" }, { uris: [1] }, { uri_count: "2" }, { uri_count: 1.5 }]) {
+      fields = invalid;
+      await expect(search(), JSON.stringify(invalid)).rejects.toBeInstanceOf(InvalidResponse);
+    }
+  });
+
   it("reassembles fragmented responses and delivers events", async () => {
     const big = "x".repeat(5000);
     const { app, protocol, events } = connect({

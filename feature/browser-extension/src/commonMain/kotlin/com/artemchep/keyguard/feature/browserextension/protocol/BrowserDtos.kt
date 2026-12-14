@@ -166,7 +166,7 @@ data class SearchResponse(
     val items: List<SearchItem>,
 )
 
-/** A [SuggestItem] without passkeys or `last_used`, and whether it matches the page. */
+/** A [SuggestItem] without passkeys, last use, folder or revision date. */
 @Serializable
 data class SearchItem(
     val handle: String,
@@ -185,6 +185,11 @@ data class SearchItem(
     val passwordHidden: Boolean? = null,
     /** As for [SuggestItem.favorite]. */
     val favorite: Boolean? = null,
+    /** As for [SuggestItem.uris]. */
+    val uris: List<String>? = null,
+    /** As for [SuggestItem.uriCount]. */
+    @SerialName("uri_count")
+    val uriCount: Int? = null,
 )
 
 /** The request of `fill` and of `totp`. */

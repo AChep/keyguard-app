@@ -225,10 +225,7 @@ export interface SearchRequest extends PagePrivacy {
 }
 
 /** A login of `search`: `matched` is false when it isn't saved for the page's site. */
-export type SearchItem = Omit<
-  SuggestItem,
-  "passkeys" | "last_used" | "uris" | "uri_count" | "folder" | "revision_date"
->;
+export type SearchItem = Omit<SuggestItem, "passkeys" | "last_used" | "folder" | "revision_date">;
 
 export interface SearchResponse {
   blocked: boolean;
@@ -388,14 +385,14 @@ const ITEM_FIELDS = {
   reprompt: isBoolean,
   password_hidden: optional(isBoolean),
   favorite: optional(isBoolean),
+  uris: optional(arrayOf(isString)),
+  uri_count: optional(isInteger),
 };
 const isItem = shape({
   ...ITEM_FIELDS,
   passkeys: optional(arrayOf(isPasskey)),
   last_used: optional(isBoolean),
   matched: optional(isBoolean),
-  uris: optional(arrayOf(isString)),
-  uri_count: optional(isInteger),
   folder: optional(isString),
   revision_date: optional(isString),
 });

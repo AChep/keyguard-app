@@ -21,13 +21,14 @@ beforeEach(() => {
 });
 
 describe("options", () => {
-  it("defaults to everything on but the submit and WebSocket, and ignores malformed values", () => {
+  it("applies defaults and ignores malformed values", () => {
     expect(DEFAULT_OPTIONS).toEqual({
       inlineMenu: true,
       fillPasswordStep: true,
       submitAfterFill: false,
       savePrompts: true,
       passkeys: true,
+      showFavoritesRow: false,
       webSocket: false,
     });
     expect(parseOptions(undefined)).toEqual(DEFAULT_OPTIONS);
@@ -48,6 +49,18 @@ describe("options", () => {
       submitAfterFill: true,
     });
     expect(parseOptions({ fillPasswordStep: true, submitAfterFill: false })).toEqual(DEFAULT_OPTIONS);
+  });
+
+  it("keeps the favorites row off until explicitly enabled and remembers the choice", async () => {
+    const storage = localArea();
+    await storage.set({ [OPTIONS_KEY]: { version: 1, inlineMenu: false } });
+    const store = new OptionsStore(storage);
+    expect((await store.options()).showFavoritesRow).toBe(false);
+    expect(parseOptions({ showFavoritesRow: "true" }).showFavoritesRow).toBe(false);
+    await store.setOptions({ showFavoritesRow: true });
+    expect(await new OptionsStore(storage).options()).toMatchObject({ showFavoritesRow: true, inlineMenu: false });
+    await store.setOptions({ showFavoritesRow: false });
+    expect((await new OptionsStore(storage).options()).showFavoritesRow).toBe(false);
   });
 
   it("reads the WebSocket option", () => {

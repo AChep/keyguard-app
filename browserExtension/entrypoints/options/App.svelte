@@ -1,8 +1,6 @@
 <!--
-  The options page, in the look of the app's settings: the switches in the
-  untitled segmented groups of the app's Autofill settings (general, save,
-  other), with a note on where "Never for this site" goes under the save group,
-  then the connection to the app.
+  The options page uses the untitled segmented groups of the app's Autofill
+  settings. The popup has its own group between autofill and saving.
   Safari has neither the browser's saving switch (no `privacy` API) nor the
   choice of connection (WebSocket only); a note under the general group says
   how to hide Safari's own AutoFill list, which no API turns off.
@@ -61,7 +59,6 @@
 
   type Toggle = { key: keyof ExtensionOptions; icon: IconName; title: I18nKey; text: I18nKey };
 
-  // Each switch sits in the group of its counterpart in the app's Autofill settings.
   const generalToggles: Toggle[] = [
     {
       key: "inlineMenu",
@@ -83,23 +80,26 @@
     },
   ];
 
-  const saveToggles: Toggle[] = [
-    {
-      key: "savePrompts",
-      icon: "save",
-      title: "pref_item_autofill_save_request_title",
-      text: "browser_extension_options_save_text",
-    },
-  ];
+  const favoritesRow: Toggle = {
+    key: "showFavoritesRow",
+    icon: "star",
+    title: "browser_extension_options_favorites_row_title",
+    text: "browser_extension_options_favorites_row_text",
+  };
 
-  const otherToggles: Toggle[] = [
-    {
-      key: "passkeys",
-      icon: "key",
-      title: "pref_item_autofill_passkeys_enabled_title",
-      text: "browser_extension_options_passkeys_text",
-    },
-  ];
+  const savePrompts: Toggle = {
+    key: "savePrompts",
+    icon: "save",
+    title: "pref_item_autofill_save_request_title",
+    text: "browser_extension_options_save_text",
+  };
+
+  const passkeys: Toggle = {
+    key: "passkeys",
+    icon: "key",
+    title: "pref_item_autofill_passkeys_enabled_title",
+    text: "browser_extension_options_passkeys_text",
+  };
 
   // How the extension reaches the app, protocol/README.md §1: one transport at a time.
   const connections: { kind: TransportKind; title: I18nKey; text: I18nKey }[] = [
@@ -233,11 +233,13 @@
       {/if}
     </div>
 
+    <div class="group">
+      {@render toggleRow(favoritesRow)}
+    </div>
+
     <div>
       <div class="group">
-        {#each saveToggles as toggle (toggle.key)}
-          {@render toggleRow(toggle)}
-        {/each}
+        {@render toggleRow(savePrompts)}
         {#if browserSavingSupported}
           <!-- A note explains when someone else controls the setting. -->
           <label class={["row setting", { disabled: browserSavingUnavailable }]}>
@@ -277,9 +279,7 @@
     </div>
 
     <div class="group">
-      {#each otherToggles as toggle (toggle.key)}
-        {@render toggleRow(toggle)}
-      {/each}
+      {@render toggleRow(passkeys)}
     </div>
 
     {#if !safari}

@@ -500,6 +500,7 @@ Capabilities:
 | `passkeys`      | `passkey_get`, `passkey_create`                    |
 | `save`          | `save`, `never_save`                               |
 | `email_aliases` | `list_email_alias_providers`, `create_email_alias` |
+| `links`         | `list_links`                                       |
 
 A request of a capability missing from the response gets `not_supported`.
 
@@ -659,6 +660,7 @@ other items follow: the best match first, then the logins of `"passkey"`. The
 | `matched`         | boolean?   | A URI of the item matches the page, as for [`search`](#search). Absent from older apps: the extension treats it as `true`.                 |
 | `uris`            | string[]?  | The item's URIs, in order, at most 5. The app leaves out URIs over 1024 characters. Absent when it lists none.                             |
 | `uri_count`       | integer?   | How many URIs the item has, when more than `uris` lists. Absent otherwise.                                                                 |
+| `regex_uris`      | integer[]? | Zero-based indices in `uris` of regular expression rules. The popup only copies these. Absent when none or on older apps.                  |
 | `folder`          | string?    | The name of the item's folder. Absent when it has none.                                                                                    |
 | `revision_date`   | string?    | When the item last changed, as an ISO-8601 instant.                                                                                        |
 
@@ -696,6 +698,30 @@ omit both fields from search results. `matched` is always present.
 | Item field | Type    |                                                                                                                                                     |
 | ---------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `matched`  | boolean | A URI of the item matches the page by the app's URI match rules. A name alike the page doesn't count. On an `http` page, see [Handles](#7-handles). |
+
+### `list_links`
+
+Gate: unlocked. Capability: `links`.
+
+The toolbar popup requests links independently of a page, including from a
+new tab. It sends no page URL. This read issues no handles and records no use.
+
+| Request field | Type     |                                                            |
+| ------------- | -------- | ---------------------------------------------------------- |
+| `query`       | string?  | As for `search`. Omit to list favorites.                   |
+| `offset`      | integer? | Number of results to skip, starting at zero. Default is 0. |
+
+| Response field | Type    |                                                      |
+| -------------- | ------- | ---------------------------------------------------- |
+| `items`        | link[]  | Up to 50 logins, sorted by name, ignoring case.      |
+| `truncated`    | boolean | More results follow. Add the item count to `offset`. |
+
+Each link contains only `name` (string) and `uris` (string array). The app
+lists up to five distinct HTTP or HTTPS addresses in saved order, skipping
+regular expressions, addresses with embedded credentials and addresses over
+1024 characters. Only logins with a destination are listed. The same
+visibility rules as `search` apply. With a query, the name, username or URI
+host must match as in `search`, including logins outside favorites.
 
 ### `fill`, `totp`
 

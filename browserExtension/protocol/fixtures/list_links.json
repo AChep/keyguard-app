@@ -1,0 +1,9 @@
+{
+  "request": { "id": 31, "type": "list_links", "offset": 0 },
+  "response": {
+    "id": 31,
+    "ok": true,
+    "items": [{ "name": "Example", "uris": ["https://example.com/projects", "https://example.com/calendar"] }],
+    "truncated": false
+  }
+}

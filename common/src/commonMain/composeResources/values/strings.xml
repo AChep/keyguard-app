@@ -3564,6 +3564,9 @@
     <string name="browser_extension_page_unsupported_text">Keyguard can’t fill on this page.</string>
     <string name="browser_extension_site_blocked_text">This site matches a blocked URI. Keyguard doesn’t fill here.</string>
     <string name="browser_extension_fill_button">Fill</string>
+    <string name="browser_extension_open_new_tab">Open in new tab</string>
+    <string name="browser_extension_more_links">Show more</string>
+    <string name="browser_extension_no_favorites">Mark a login with a web address as a favorite in Keyguard to see it here.</string>
     <!-- Browser extension: goes back from an item's details to the list in a narrow popup -->
     <string name="browser_extension_back">Back</string>
     <string name="browser_extension_error_user_denied">Declined in Keyguard.</string>
@@ -3613,6 +3616,8 @@
     <string name="browser_extension_options_submit_title">Sign in after filling</string>
     <string name="browser_extension_options_submit_text">Selects the form’s sign-in or next button after a login fill.</string>
     <string name="browser_extension_options_save_text">Offers to save a login after you sign in or sign up.</string>
+    <string name="browser_extension_options_favorites_row_title">Favorites on sign-in pages</string>
+    <string name="browser_extension_options_favorites_row_text">Shows a row of favorite sites above logins in the toolbar popup.</string>
     <string name="browser_extension_options_passkeys_text">Keyguard answers passkey requests of websites.</string>
     <!-- Browser extension options: how the extension reaches the Keyguard app, a choice between the browser connector and WebSocket -->
     <string name="browser_extension_options_connection_title">Connection</string>

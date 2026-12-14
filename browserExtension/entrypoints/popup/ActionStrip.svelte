@@ -12,6 +12,7 @@
 
   const LABELS: Record<PopupAction, I18nKey> = {
     fill: "browser_extension_fill_button",
+    open: "open_action",
     copy_username: "copy_username",
     copy_password: "copy_password",
     copy_totp: "copy_otp_code",
@@ -20,12 +21,16 @@
   interface Props {
     actions: PopupAction[];
     mac: boolean;
+    openFirst: boolean;
     /** The action in progress, or the detail pane's copy of a URI: the strip waits for either. */
     busy: PopupAction | UriCopy | null;
-    onaction: (action: PopupAction) => void;
+    onaction: (action: PopupAction, event: MouseEvent) => void;
   }
 
-  let { actions, mac, busy, onaction }: Props = $props();
+  let { actions, mac, busy, onaction, openFirst }: Props = $props();
+  /** The default action: first, in the primary color, and on Enter. */
+  const primary = $derived<PopupAction>(openFirst ? "open" : "fill");
+  const ordered = $derived(actions.includes(primary) ? [primary, ...actions.filter((a) => a !== primary)] : actions);
 
   // A mouse wheel scrolls the strip sideways: it shows no scrollbar. Down
   // goes toward its end, which is to the left in a right-to-left page, where
@@ -46,22 +51,24 @@
 </script>
 
 <div class="action-strip" {@attach scrollWithWheel}>
-  {#each actions as action (action)}
-    <!-- Fill, the default action, comes first in the primary color. -->
+  {#each ordered as action (action)}
+    {@const shortcut = action === primary ? SHORTCUTS.fill : action === "fill" ? null : SHORTCUTS[action]}
     <button
-      class={["action-badge state-layer", { primary: action === "fill", busy: busy === action }]}
+      class={["action-badge state-layer", { primary: action === primary, busy: busy === action }]}
       disabled={busy !== null}
-      aria-keyshortcuts={ariaKeyShortcuts(SHORTCUTS[action], mac)}
-      onclick={() => onaction(action)}
+      aria-keyshortcuts={shortcut ? ariaKeyShortcuts(shortcut, mac) : undefined}
+      onclick={(event) => onaction(action, event)}
+      onauxclick={(event) => {
+        if (action === "open" && event.button === 1) onaction(action, event);
+      }}
     >
       <span class="title">{t(LABELS[action])}</span>
       {#if busy === action}
         <LoadingIndicator label={t("loading")} size={16} contained={false} />
-      {:else}
+      {:else if shortcut}
         <!-- On one line: no spaces around the "+". -->
         <span class="shortcut body-small" aria-hidden="true"
-          >{#each shortcutKeys(SHORTCUTS[action], mac) as key, index (index)}{#if index > 0}+{/if}<b>{key}</b
-            >{/each}</span
+          >{#each shortcutKeys(shortcut, mac) as key, index (index)}{#if index > 0}+{/if}<b>{key}</b>{/each}</span
         >
       {/if}
     </button>
@@ -69,13 +76,18 @@
 </div>
 
 <style>
-  /* Fill, the default action: theme.css's .action-badge in the primary color. */
+  /* A 36px action and 8px padding on either side, even while waiting for a selection. */
+  .action-strip {
+    min-height: 52px;
+  }
+
+  /* The default action: theme.css's .action-badge in the primary color. */
   .action-badge.primary {
     background: var(--primary);
     color: var(--on-primary);
   }
 
-  /* While another action runs; while Fill runs, its chip keeps its color for the indicator. */
+  /* While another action runs; while the default action runs, its chip keeps its color for the indicator. */
   .action-badge.primary:disabled:not(.busy) {
     background: color-mix(in srgb, var(--on-surface) var(--disabled-container), transparent);
     color: color-mix(in srgb, var(--on-surface) var(--disabled-content), transparent);

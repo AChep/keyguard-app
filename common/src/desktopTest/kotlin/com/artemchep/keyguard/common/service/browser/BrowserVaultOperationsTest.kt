@@ -617,6 +617,54 @@ class BrowserVaultOperationsTest {
     }
 
     @Test
+    fun `popup links are page independent and omit credentials patterns and hidden items`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        val plain = fixture.login("plain", name = "Personal")
+        val favorite = fixture.login("fav", name = "Work")
+        val pattern = DSecret.Uri(uri = "https://example.com/.*", match = DSecret.Uri.MatchType.RegularExpression)
+        val site = DSecret.Uri(uri = "https://example.com/projects")
+        fixture.ciphers.value = listOf(
+            plain,
+            favorite.copy(
+                favorite = true,
+                uris = listOf(pattern, DSecret.Uri(uri = "androidapp://test"), site, site),
+            ),
+            favorite.copy(id = "other", favorite = true, name = "Another"),
+            favorite.copy(id = "app", favorite = true, uris = listOf(pattern)),
+            favorite.copy(id = "private", favorite = true, uris = listOf(DSecret.Uri(uri = "https://u:p@example.org"))),
+            favorite.copy(id = "archive", favorite = true, archivedDate = Instant.fromEpochSeconds(1)),
+        )
+        val client = paired(fixture)
+        val favorites = """{"id":10,"type":"list_links"}"""
+        val items = client.call(favorites).items()
+        assertEquals(listOf("Another", "Work"), items.names())
+        assertEquals(setOf("name", "uris"), items.last().keys)
+        assertEquals("""["https://example.com/projects"]""", items.last()["uris"].toString())
+        assertEquals(listOf("Work"), client.call("""{"id":11,"type":"list_links","offset":1}""").items().names())
+        assertEquals(listOf("Personal"), client.call("""{"id":12,"type":"list_links","query":"per"}""").items().names())
+        assertEquals("invalid_request", client.call("""{"id":13,"type":"list_links","offset":-1}""").string("error"))
+        fixture.lock()
+        assertEquals("vault_locked", client.callSkippingEvents(favorites).string("error"))
+    }
+
+    @Test
+    fun `link pages include favorites beyond the page search cap`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        val item = fixture.login("base", name = "Base")
+        fixture.ciphers.value = List(51) { i ->
+            item.copy(id = i.toString(), name = "Favorite $i", favorite = true)
+        }
+        val client = paired(fixture)
+        val first = client.call("""{"id":10,"type":"list_links"}""")
+        assertEquals(50, first.items().size)
+        assertEquals(true, first.bool("truncated"))
+        val last = client.call("""{"id":11,"type":"list_links","offset":50}""")
+        assertEquals(false, last.bool("truncated"))
+        assertEquals(1, last.items().size)
+        assertEquals(51, (first.items() + last.items()).names().toSet().size)
+    }
+
+    @Test
     fun `a favorite item says so`() = browserTest { scope ->
         val fixture = BrowserFixture(scope)
         fixture.login("a", name = "Favorite")

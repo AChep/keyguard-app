@@ -29,6 +29,8 @@
 
 <script lang="ts">
   import { t } from "../../src/lib/i18n";
+  import { firstDestination, type OpenLink } from "../../src/lib/ui/links";
+  import OpenLinkButton from "../../src/lib/ui/components/OpenLink.svelte";
   import Avatar from "../../src/lib/ui/components/Avatar.svelte";
   import Icon from "../../src/lib/ui/components/Icon.svelte";
   import { itemMarkers } from "../../src/lib/ui/itemDetails";
@@ -43,50 +45,55 @@
     /** The handle of the login filled last on the tab. */
     last: string | null;
     iconOf: (item: Item) => string | null;
+    onopen: OpenLink;
     onpick: (item: Item) => void;
   }
 
-  let { view, listboxId, selected, last, iconOf, onpick }: Props = $props();
+  let { view, listboxId, selected, last, iconOf, onopen, onpick }: Props = $props();
 
   const suggestedId = $derived(`${listboxId}-suggested`);
 </script>
 
 {#snippet row(item: Item, index: number)}
   {@const markers = itemMarkers(item)}
-  <!-- A press selects without taking focus from the search field. -->
-  <div
-    class="row"
-    role="option"
-    id={optionId(listboxId, index)}
-    aria-selected={item.handle === selected}
-    tabindex="-1"
-    onmousedown={(event) => {
-      if (event.button !== 0) return;
-      event.preventDefault();
-      onpick(item);
-    }}
-  >
-    <Avatar name={item.name} icon={iconOf(item)} />
-    <div class="row-content">
-      <div class="line">
-        <span class="row-title">{item.name}</span>
-        {#if markers.length > 0}
-          <span class="markers">
-            {#each markers as marker (marker.icon)}
-              <span title={marker.label}
-                ><Icon name={marker.icon} size={16} /><span class="sr-only">{marker.label}</span></span
-              >
-            {/each}
-          </span>
+  {@const url = firstDestination(item)}
+  <div class="entry" role="presentation">
+    <!-- A press selects without taking focus from the search field. -->
+    <div
+      class="row"
+      role="option"
+      id={optionId(listboxId, index)}
+      aria-selected={item.handle === selected}
+      tabindex="-1"
+      onmousedown={(event) => {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        onpick(item);
+      }}
+    >
+      <Avatar name={item.name} icon={iconOf(item)} />
+      <div class="row-content">
+        <div class="line">
+          <span class="row-title">{item.name}</span>
+          {#if markers.length > 0}
+            <span class="markers">
+              {#each markers as marker (marker.icon)}
+                <span title={marker.label}
+                  ><Icon name={marker.icon} size={16} /><span class="sr-only">{marker.label}</span></span
+                >
+              {/each}
+            </span>
+          {/if}
+        </div>
+        {#if item.username}
+          <span class="row-text">{item.username}</span>
+        {/if}
+        {#if item.handle === last}
+          <span class="chip last">{t("browser_extension_last_used")}</span>
         {/if}
       </div>
-      {#if item.username}
-        <span class="row-text">{item.username}</span>
-      {/if}
-      {#if item.handle === last}
-        <span class="chip last">{t("browser_extension_last_used")}</span>
-      {/if}
     </div>
+    {#if url}<OpenLinkButton {url} {onopen} />{/if}
   </div>
 {/snippet}
 
@@ -191,9 +198,22 @@
     gap: 2px;
   }
 
+  .entry {
+    display: flex;
+    align-items: center;
+    padding-inline-end: 4px;
+  }
+  .entry:has([aria-selected="true"]) {
+    background: var(--secondary-container);
+    color: var(--on-secondary-container);
+  }
   .row {
-    min-height: 56px;
-    padding: 8px 12px;
+    flex: 1;
+    border-radius: inherit;
+    min-height: 60px;
+    gap: 9px;
+    padding: 8px 4px;
+    padding-inline-start: 10px;
   }
 
   .line {
@@ -204,6 +224,7 @@
   }
 
   .line .row-title {
+    min-width: 0;
     flex: 1;
   }
 

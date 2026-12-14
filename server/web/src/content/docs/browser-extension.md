@@ -35,24 +35,21 @@ Keyguard ask.
    a connector for each browser found, or for every supported browser on
    Windows.
 3. Install the Keyguard extension from the [Download](/download/#browser) page.
-4. In the browser, select the Keyguard icon in the toolbar, then select
-   **Pair**. The popup shows a 6-digit code.
+4. Select **Keyguard** in the browser toolbar, then **Pair** for a 6-digit code.
 5. Compare it with the code in Keyguard's **Pair a browser** prompt. If the
    codes differ, select **Deny**.
 6. To use another name, change **Browser name**.
-7. Select **Approve**. The popup lists the logins for the current page.
+7. Select **Approve**.
 
-Pairing needs an unlocked vault. After you reset or replace the vault, pair
-each browser again.
+Pair with the vault unlocked. Pair again after resetting or replacing it.
 
-After the browser or Keyguard restarts, the popup shows **Confirm this
-browser**. Select **Confirm**, then approve Keyguard's **Confirm a browser**
-prompt if it shows the same code. You can confirm a paired browser while
-the vault is locked. Remembered approvals start over.
+After either app restarts, select **Confirm** in the popup. Approve **Confirm
+a browser** in Keyguard if the codes match. This works even with a locked
+vault. Remembered approvals reset.
 
-Update the extension first. It works with the previous desktop app using the
-existing pairing. Once both are updated, confirm the browser once to keep using
-that pairing. If you update Keyguard first, update the extension to reconnect.
+Update the extension first. It keeps your pairing with the previous desktop
+version. Confirm again after updating Keyguard. If you updated Keyguard
+first, update the extension to reconnect.
 
 :::platform[Flatpak]{linux #flatpak}
 Inside Flatpak, Keyguard finds a browser only if its connector folder exists
@@ -93,6 +90,13 @@ In the popup, select a login, then **Fill**. Or press Ctrl+Shift+L
 
 ![The popup with the site's logins, the selected login's details and its actions](../../assets/screenshots/browser-extension-popup.png)
 
+**Open** (Shift+Enter) opens the first linked website in a new tab without
+filling. For another address, select its open icon under **Linked URIs**.
+
+The **Favorites** grid opens on new tabs and sites without logins. Select a
+favorite or its link count for more addresses. To show the row above logins,
+enable **Favorites on sign-in pages** in extension settings.
+
 Matches come first, then **Suggested** logins whose name or username looks
 like the site. **Last used** marks the login filled in this tab and
 origin within 5 minutes, else on this device. The shortcut fills a match,
@@ -103,8 +107,7 @@ only `http://` URLs match. Sites in [Blocked URIs](/docs/blocked-uris/) get
 no logins, unless their rule is **Saving only**. Only **Fill the password
 step** fills on its own. The extension skips hidden or transparent fields.
 
-If the vault is locked, select **Unlock** in the popup, or
-**Unlock Keyguard** in the inline menu.
+Unlock via **Unlock** in the popup or **Unlock Keyguard** in the inline menu.
 
 Set up an email alias provider in the [Generator](/docs/generator/#email-aliases).
 On an HTTPS sign-up form, select **Create email alias** in an empty email field.

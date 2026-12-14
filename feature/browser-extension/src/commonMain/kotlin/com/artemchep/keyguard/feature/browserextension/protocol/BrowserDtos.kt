@@ -132,6 +132,9 @@ data class SuggestItem(
     /** How many URIs the item has in all, when more than [uris] lists; absent otherwise. */
     @SerialName("uri_count")
     val uriCount: Int? = null,
+    /** Indices in [uris] that are patterns, never destinations. */
+    @SerialName("regex_uris")
+    val regexUris: List<Int>? = null,
     /** The name of the item's folder; absent when it has none. */
     val folder: String? = null,
     /** When the item last changed, as an ISO-8601 instant. */
@@ -146,6 +149,26 @@ data class SuggestPasskey(
     val userName: String,
     @SerialName("user_display_name")
     val userDisplayName: String? = null,
+)
+
+/** Without a query, lists favorites. With one, searches all visible logins. */
+@Serializable
+data class ListLinksRequest(
+    val query: String? = null,
+    val offset: Int = 0,
+)
+
+@Serializable
+data class ListLinksResponse(
+    val items: List<BrowserLink>,
+    val truncated: Boolean,
+)
+
+/** Popup navigation only. No page, fill handle or credentials. */
+@Serializable
+data class BrowserLink(
+    val name: String,
+    val uris: List<String>,
 )
 
 @Serializable
@@ -190,6 +213,9 @@ data class SearchItem(
     /** As for [SuggestItem.uriCount]. */
     @SerialName("uri_count")
     val uriCount: Int? = null,
+    /** Indices in [uris] that are patterns, never destinations. */
+    @SerialName("regex_uris")
+    val regexUris: List<Int>? = null,
 )
 
 /** The request of `fill` and of `totp`. */

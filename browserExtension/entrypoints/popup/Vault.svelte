@@ -5,13 +5,14 @@
   stack: the details cover the list, with a back button.
 -->
 <script lang="ts">
-  import { untrack } from "svelte";
+  import { tick, untrack } from "svelte";
   import { MediaQuery } from "svelte/reactivity";
   import { browser } from "wxt/browser";
   import type { PageSuggestions } from "../../src/lib/background/api";
   import { t, tp } from "../../src/lib/i18n";
+  import { DEFAULT_OPTIONS, watchOptions, type ObservableStorageArea } from "../../src/lib/options/store";
   import { itemDetailsOf, itemIcon, itemViewOf } from "../../src/lib/page/messages";
-  import { SEARCH_QUERY_MAX } from "../../src/lib/protocol/messages";
+  import { SEARCH_QUERY_MAX, searchQuery, type LinkPage } from "../../src/lib/protocol/messages";
   import Icon from "../../src/lib/ui/components/Icon.svelte";
   import ItemDetail from "../../src/lib/ui/components/ItemDetail.svelte";
   import Snackbar from "../../src/lib/ui/components/Snackbar.svelte";
@@ -22,6 +23,8 @@
   import { PopupSearch, type SearchView } from "../../src/lib/ui/popupSearch";
   import { enter } from "../../src/lib/ui/motion";
   import { errorText } from "../../src/lib/ui/statusText";
+  import { backgroundClick, firstDestination } from "../../src/lib/ui/links";
+  import Links from "./Links.svelte";
   import ActionStrip from "./ActionStrip.svelte";
   import { PASSWORD_GENERATOR } from "../../src/lib/ui/features";
   import Aliases from "./Aliases.svelte";
@@ -42,6 +45,7 @@
   const mac = runsOnMac();
   /** The details of another item come in. */
   const detailEnter = enter({ opacity: 0, translate: "0 8px" }, 180);
+  const returnToLogins = enter({ opacity: 0.2, translate: "0 6px" }, 150);
   /** Narrow: the details slide in over the list; as --duration-long of theme.css. */
   const drillIn = enter({ opacity: 0, translate: "32px 0" }, 300);
 
@@ -64,6 +68,16 @@
   const narrow = new MediaQuery(NARROW_QUERY);
   let field = $state<HTMLInputElement | undefined>();
   let snackbar = $state<Snackbar | undefined>();
+
+  // Undefined while loading, null when unavailable.
+  let favorites = $state.raw<LinkPage | null>();
+  let showFavoritesRow = $state(DEFAULT_OPTIONS.showFavoritesRow);
+  let expanded = $state(false);
+  let links = $state<Links>();
+  let panes = $state<HTMLDivElement>();
+  let searchText = $state("");
+  const query = $derived(searchQuery(searchText));
+  let opening = $state(false);
 
   const searcher = new PopupSearch({
     search: (query) =>
@@ -100,14 +114,79 @@
 
   $effect(() => () => searcher.dispose());
 
-  // The field has focus when the popup opens.
-  $effect(() => field?.focus());
-
   const pageIcon = $derived(page?.kind === "items" ? page.icon : null);
   /** The origin of the page "New login" is for, if offered. */
   const createOrigin = $derived(page?.kind === "items" && page.create ? page.origin : null);
   const last = $derived(page?.kind === "items" ? page.last : null);
-  const searchDisabled = $derived(page?.kind === "unsupported" || page?.kind === "blocked");
+  $effect(() =>
+    watchOptions(browser.storage.local as unknown as ObservableStorageArea, (options) => {
+      showFavoritesRow = options.showFavoritesRow;
+    }),
+  );
+
+  // Never request link data for a blocked page. Older apps answer null via
+  // the background, leaving the existing popup and page search intact.
+  $effect(() => {
+    favorites = undefined;
+    expanded = false;
+    if (!page || page.kind === "blocked") return;
+    // The grid on new tabs and pages without logins is independent of the optional row.
+    if (page.kind === "items" && page.items.length > 0 && !showFavoritesRow) return;
+    let current = true;
+    client.call("list_links", {}).then(
+      (value) => {
+        if (current) favorites = value;
+      },
+      (failure: unknown) => {
+        if (!current) return;
+        favorites = null;
+        snackbar?.show(errorText(callErrorCode(failure)));
+      },
+    );
+    return () => {
+      current = false;
+    };
+  });
+
+  const searchDisabled = $derived((page?.kind === "unsupported" && !favorites) || page?.kind === "blocked");
+  // On new tabs the field becomes available after the app answers.
+  $effect(() => {
+    if (!searchDisabled) field?.focus();
+  });
+
+  const automatic = $derived(
+    page?.kind === "unsupported" || (page?.kind === "items" && !page.items.length && !!favorites?.items.length),
+  );
+  const linkSearch = $derived(!!favorites && (expanded || page?.kind === "unsupported"));
+  const showLinks = $derived(!!favorites && !generatorOpen && (linkSearch || (!query && automatic)));
+  // Keep the row mounted while typing so clearing the field can reverse the collapse.
+  const hasFavoritesRow = $derived(
+    !automatic && !showLinks && !generatorOpen && !!favorites?.items.length && !(narrow.current && detailOpen),
+  );
+  const linksQuery = $derived(showLinks ? query : null);
+  // In the no-matches grid, a search still offers an explicit fill on this page.
+  const openFirst = $derived(automatic && !!query);
+  async function toggleFavorites() {
+    expanded = !expanded;
+    detailOpen = false;
+    field?.focus();
+    // Only animate an explicit switch, never the initial popup or incoming results.
+    await tick();
+    if (expanded) links?.revealGrid();
+    else if (panes) returnToLogins(panes);
+  }
+  async function openLink(url: URL, background = false) {
+    if (opening || busy !== null || creating) return;
+    opening = true;
+    try {
+      await browser.tabs.create({ url: url.href, active: !background });
+      if (!background) window.close();
+    } catch {
+      snackbar?.show(errorText("unknown"));
+    } finally {
+      opening = false;
+    }
+  }
 
   const list = $derived.by((): ListView => {
     if (search.kind === "results") {
@@ -131,6 +210,7 @@
     if (page === null) return { kind: "loading" };
     switch (page.kind) {
       case "unsupported":
+        if (favorites === undefined) return { kind: "loading" };
         return { kind: "empty", icon: "block", text: t("browser_extension_page_unsupported_text") };
       case "blocked":
         return { kind: "empty", icon: "block", text: t("browser_extension_site_blocked_text") };
@@ -163,7 +243,11 @@
   const selected = $derived(selectedIndex >= 0 ? items[selectedIndex]! : null);
   const actions = $derived(selected === null ? [] : popupActions(selected));
   const drilled = $derived(detailOpen || generatorOpen);
-  const stripShown = $derived(!generatorOpen && actions.length > 0);
+  // Keep the bottom surface in place while the row folds and the first search is pending.
+  // No login is selected then, so the strip has no actionable buttons.
+  const showActions = $derived(
+    !showLinks && !generatorOpen && (actions.length > 0 || (hasFavoritesRow && list.kind === "loading")),
+  );
   /** Narrow, the details are hidden until a row is opened: an action's error shows over the action strip. */
   const errorOverStrip = $derived(narrow.current && !drilled);
   // An action's error and progress show on its item only: typing may select another meanwhile.
@@ -225,7 +309,16 @@
 
   function onKeydown(event: KeyboardEvent) {
     // The field's Escape cleared it.
-    if (event.defaultPrevented) return;
+    if (event.defaultPrevented || event.isComposing) return;
+    if (showLinks) {
+      if (event.target instanceof Element && event.target.closest("dialog")) return;
+      if (event.key === "Enter" && event.target === field && !query && field?.value.trim()) return;
+      if (event.key === "Escape" && expanded && !query) {
+        event.preventDefault();
+        void toggleFavorites();
+      } else links?.keydown(event, field);
+      return;
+    }
     const key = popupKey(event, { mac, inField: event.target === field, hasSelection: hasTextSelection(event.target) });
     if (key === null) return;
     if (key.kind === "move") {
@@ -233,12 +326,12 @@
       move(key.step);
       return;
     }
-    if (generatorOpen || selected === null || !actions.includes(key.action)) return;
+    const action = openFirst && key.action === "fill" ? "open" : key.action;
+    if (generatorOpen || selected === null || !actions.includes(action)) return;
+    if (action === "open" && searcher.pending) return;
     event.preventDefault();
-    if (busy === null) void run(selected, key.action);
+    if (busy === null) void run(selected, action);
   }
-
-  // The actions, as the popup always had them.
 
   /** The text of a failed call, `null` for none. */
   function failureText(failure: unknown): string | null {
@@ -273,11 +366,16 @@
     copied();
   }
 
-  function run(item: Item, action: PopupAction) {
+  function run(item: Item, action: PopupAction, event?: MouseEvent) {
     // One action at a time, though only its own item's buttons show it running.
     if (busy !== null || creating || typeof tabId !== "number" || listOrigin === null) return;
     const args = { tabId, handle: item.handle, origin: listOrigin };
     switch (action) {
+      case "open": {
+        const url = firstDestination(item);
+        if (url) void openLink(url, event && backgroundClick(event));
+        return;
+      }
       case "fill":
         return act(item, action, async () => {
           await client.call("fill", args);
@@ -324,28 +422,28 @@
     return act(item, uri, () => copy(value));
   }
 
-  const onaction = (action: PopupAction | ItemCopy) => {
+  const onaction = (action: PopupAction | ItemCopy, event: MouseEvent) => {
     if (selected === null) return;
-    if (typeof action === "string") void run(selected, action);
+    if (typeof action === "string") void run(selected, action, event);
     else void copyUri(selected, action);
   };
 </script>
 
 <svelte:window onkeydown={onKeydown} />
 
-<div class={["vault", { raised: stripShown }]}>
-  <header class="search-row">
+<div class={["vault", { raised: showActions }]}>
+  <header class={["search-row", { joined: showLinks || hasFavoritesRow }]}>
     <Icon name="search" class="search-icon" />
-    <!-- Not in a form: Enter fills the selected login. -->
+    <!-- The primary action of the visible strip handles Enter. -->
     <input
       bind:this={field}
       class="search-field body-large"
       type="search"
-      role="combobox"
-      aria-expanded={!(narrow.current && drilled)}
-      aria-controls={LISTBOX_ID}
+      role={showLinks ? "searchbox" : "combobox"}
+      aria-expanded={showLinks ? undefined : !(narrow.current && drilled)}
+      aria-controls={showLinks ? undefined : LISTBOX_ID}
       aria-autocomplete="list"
-      aria-activedescendant={selected !== null && !(narrow.current && drilled)
+      aria-activedescendant={!showLinks && selected !== null && !(narrow.current && drilled)
         ? optionId(LISTBOX_ID, selectedIndex)
         : undefined}
       placeholder={t("vault_main_search_placeholder")}
@@ -357,12 +455,16 @@
       oninput={(event) => {
         // Narrow: the list shows again, for what is typed.
         detailOpen = false;
-        searcher.input(event.currentTarget.value);
+        searchText = event.currentTarget.value;
+        if (!linkSearch) searcher.input(searchText);
       }}
       onkeydown={(event) => {
         searcher.keydown(event);
         // Escape cleared the field, as for oninput.
-        if (event.defaultPrevented) detailOpen = false;
+        if (event.defaultPrevented) {
+          detailOpen = false;
+          searchText = "";
+        }
       }}
     />
     {#if createOrigin !== null}
@@ -408,71 +510,96 @@
     </button>
   </header>
 
-  <div class={["panes", { drilled }]}>
-    <div class="list-pane">
-      <ItemList view={list} listboxId={LISTBOX_ID} selected={selected?.handle ?? null} {last} {iconOf} onpick={pick} />
-    </div>
+  {#if favorites && (showLinks || hasFavoritesRow)}
+    {#key linksQuery}
+      <Links
+        bind:this={links}
+        {client}
+        {favorites}
+        query={linksQuery}
+        compact={hasFavoritesRow}
+        collapsed={hasFavoritesRow && !!searchText.trim()}
+        toggle={automatic ? null : toggleFavorites}
+        onopen={openLink}
+      />
+    {/key}
+  {/if}
 
-    <section
-      class="detail-pane"
-      {@attach narrow.current && drilled ? drillIn : undefined}
-      aria-label={generator === "alias"
-        ? t("browser_extension_alias_create")
-        : generatorOpen
-          ? t("generator_header_password_title")
-          : selected?.name}
-    >
-      <div class="back-bar">
-        <button
-          class="icon-btn"
-          aria-label={t("browser_extension_back")}
-          title={t("browser_extension_back")}
-          onclick={back}
-        >
-          <Icon name="arrow_back" />
-        </button>
+  {#if !showLinks}
+    <div class={["panes", { drilled }]} bind:this={panes}>
+      <div class="list-pane">
+        <ItemList
+          view={list}
+          listboxId={LISTBOX_ID}
+          selected={selected?.handle ?? null}
+          {last}
+          {iconOf}
+          onpick={pick}
+          onopen={openLink}
+        />
       </div>
-      <!-- The flag first: while it's off, the build drops the generator's code (its styles stay, with the import). -->
-      {#if generator === "alias" && aliasOrigin !== null && typeof tabId === "number"}
-        <div {@attach detailEnter}>
-          <Aliases {client} {tabId} origin={aliasOrigin} oncopied={copied} />
-        </div>
-      {:else if PASSWORD_GENERATOR && generator === "password"}
-        <div {@attach detailEnter}>
-          <Generator {client} {tabId} oncopied={copied} />
-        </div>
-      {:else if selected !== null}
-        {#if selectedError && !errorOverStrip}
-          <p class="banner" role="alert"><Icon name="error_outline" />{selectedError}</p>
-        {/if}
-        {#key selected.handle}
-          <div {@attach detailEnter}>
-            <ItemDetail
-              item={itemViewOf(selected, pageIcon, selected.handle === last)}
-              busy={selectedBusy}
-              {onaction}
-              shortcuts={{ mac }}
-            />
-          </div>
-        {/key}
-      {:else}
-        <!-- EmptyKeyguardBox of the app's two-pane layouts. -->
-        <div class="watermark" aria-hidden="true">
-          <Icon name="lock" size={48} />
-          <Wordmark class="watermark-text" />
-        </div>
-      {/if}
-    </section>
-  </div>
 
+      <section
+        class="detail-pane"
+        {@attach narrow.current && drilled ? drillIn : undefined}
+        aria-label={generator === "alias"
+          ? t("browser_extension_alias_create")
+          : generatorOpen
+            ? t("generator_header_password_title")
+            : selected?.name}
+      >
+        <div class="back-bar">
+          <button
+            class="icon-btn"
+            aria-label={t("browser_extension_back")}
+            title={t("browser_extension_back")}
+            onclick={back}
+          >
+            <Icon name="arrow_back" />
+          </button>
+        </div>
+        <!-- The flag first: while it's off, the build drops the generator's code (its styles stay, with the import). -->
+        {#if generator === "alias" && aliasOrigin !== null && typeof tabId === "number"}
+          <div {@attach detailEnter}>
+            <Aliases {client} {tabId} origin={aliasOrigin} oncopied={copied} />
+          </div>
+        {:else if PASSWORD_GENERATOR && generator === "password"}
+          <div {@attach detailEnter}>
+            <Generator {client} {tabId} oncopied={copied} />
+          </div>
+        {:else if selected !== null}
+          {#if selectedError && !errorOverStrip}
+            <p class="banner" role="alert"><Icon name="error_outline" />{selectedError}</p>
+          {/if}
+          {#key selected.handle}
+            <div {@attach detailEnter}>
+              <ItemDetail
+                item={itemViewOf(selected, pageIcon, selected.handle === last)}
+                busy={selectedBusy}
+                {onaction}
+                shortcuts={{ mac }}
+                navigation={{ item: selected, onopen: openLink }}
+              />
+            </div>
+          {/key}
+        {:else}
+          <!-- EmptyKeyguardBox of the app's two-pane layouts. -->
+          <div class="watermark" aria-hidden="true">
+            <Icon name="lock" size={48} />
+            <Wordmark class="watermark-text" />
+          </div>
+        {/if}
+      </section>
+    </div>
+  {/if}
   {#if createError}
     <p class="banner strip-banner" role="alert"><Icon name="error_outline" />{createError}</p>
   {/if}
   {#if selectedError && errorOverStrip}
     <p class="banner strip-banner" role="alert"><Icon name="error_outline" />{selectedError}</p>
   {/if}
-  {#if stripShown}
-    <ActionStrip {actions} {mac} busy={selectedBusy} {onaction} />
+  {#if showActions}
+    <ActionStrip {actions} {openFirst} {mac} busy={selectedBusy} {onaction} />
   {/if}
 
   <Snackbar bind:this={snackbar} />
@@ -501,7 +628,11 @@
     gap: 4px;
     height: 56px;
     padding: 0 8px 0 20px;
-    border-bottom: 1px solid var(--outline-variant);
+    border-bottom: 1px solid color-mix(in srgb, var(--outline) 22%, transparent);
+  }
+  .search-row.joined {
+    border: none;
+    height: 51px;
   }
 
   .search-row :global(.search-icon) {
@@ -551,10 +682,18 @@
 
   .list-pane {
     flex-shrink: 0;
-    width: 240px;
+    width: 42%;
     overflow-y: auto;
-    border-inline-end: 1px solid var(--outline-variant);
-    background: var(--surface-container-low);
+
+    background: var(--surface-container);
+  }
+  @media (prefers-color-scheme: light) {
+    .list-pane :global(.group > .entry:not(:has([aria-selected="true"]))) {
+      background: var(--surface);
+    }
+  }
+  .detail-pane :global(.group > *) {
+    background: var(--surface-container);
   }
 
   .detail-pane {

@@ -60,12 +60,18 @@
     };
   }
 
-  const storage = { get: async () => ({}), set: async () => {}, remove: async () => {}, onChanged: event() };
+  const storage = {
+    get: async () => ({ options: stub.options }),
+    set: async () => {},
+    remove: async () => {},
+    onChanged: event(),
+  };
 
   globalThis.chrome = {
     runtime: {
       id: "keyguard-store-screenshots",
       connect,
+      getManifest: () => ({ permissions: [] }),
       getURL: (path) => new URL(path, location.origin).href,
       sendMessage: async () => null,
       onMessage: event(),

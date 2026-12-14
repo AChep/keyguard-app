@@ -53,6 +53,7 @@
   const DRIFTMAIL = [
     {
       handle: "dm-a",
+      favorite: true,
       name: "Driftmail",
       username: "alex@driftmail.io",
       account: "Personal",
@@ -158,8 +159,20 @@
     // BackgroundMessage, and the results of the popup's calls.
     popup: {
       tabUrl: "https://driftmail.io/signin",
+      options: { showFavoritesRow: true },
       events: [{ kind: "status", status: { kind: "unlocked" } }],
       calls: {
+        list_links: {
+          truncated: false,
+          items: [
+            { name: "Driftmail", uris: DRIFTMAIL[0].uris },
+            { name: "Fernway", uris: ["https://fernway.app"] },
+            { name: "Field Notes", uris: ["https://notes.example"] },
+            { name: "Harbor", uris: ["https://harbor.example"] },
+            { name: "Northpeak", uris: ["https://northpeak.co"] },
+            { name: "Pinewick", uris: ["https://pinewick.app"] },
+          ],
+        },
         suggest: {
           kind: "items",
           origin: "https://driftmail.io",

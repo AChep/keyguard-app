@@ -30,8 +30,6 @@ import com.artemchep.keyguard.common.service.tld.TldService
 import com.artemchep.keyguard.common.usecase.blocksFill
 import com.artemchep.keyguard.common.usecase.blocksSave
 import com.artemchep.keyguard.common.usecase.filterHiddenProfiles
-import com.artemchep.keyguard.common.util.ensureUrlScheme
-import com.artemchep.keyguard.common.util.parseHttpUrlHostOrNull
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserEmailAliasProvider
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserError
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserReply
@@ -44,6 +42,7 @@ import com.artemchep.keyguard.feature.browserextension.protocol.GenerateResponse
 import com.artemchep.keyguard.feature.browserextension.protocol.HandleRequest
 import com.artemchep.keyguard.feature.browserextension.protocol.ListEmailAliasProvidersRequest
 import com.artemchep.keyguard.feature.browserextension.protocol.ListEmailAliasProvidersResponse
+import com.artemchep.keyguard.feature.browserextension.protocol.ListLinksRequest
 import com.artemchep.keyguard.feature.browserextension.protocol.NeverSaveRequest
 import com.artemchep.keyguard.feature.browserextension.protocol.SaveRequest
 import com.artemchep.keyguard.feature.browserextension.protocol.SearchItem
@@ -67,7 +66,7 @@ import kotlinx.coroutines.flow.first
 
 /**
  * The requests of one session that reach the vault, README section 5:
- * `suggest`, `search`, `fill`, `totp`, `generate`, `save` and `never_save`. The passkey requests
+ * `suggest`, `search`, `list_links`, `fill`, `totp`, `generate`, `save` and `never_save`. The passkey requests
  * are served by [BrowserPasskeyCeremony]. The session checks the
  * gate of each request before it gets here.
  */
@@ -209,6 +208,7 @@ internal class BrowserVaultOperations(
             matched = matched,
             uris = uris.listed,
             uriCount = uris.count,
+            regexUris = uris.regexIndices,
             folder = cipher.folderId?.let { folderNames[cipher.accountId to it] },
             revisionDate = cipher.revisionDate.toString(),
         )
@@ -223,7 +223,7 @@ internal class BrowserVaultOperations(
     @Suppress("ReturnCount") // Each refusal has its own error code.
     suspend fun search(request: SearchRequest): BrowserReply {
         val query = request.query.trim()
-        if (query.countCodePoints() !in MIN_QUERY_LENGTH..MAX_QUERY_LENGTH) {
+        if (!query.isValidQuery()) {
             return BrowserReply.Error(BrowserError.INVALID_REQUEST)
         }
         val page = BrowserPage.parse(request.url)
@@ -262,6 +262,18 @@ internal class BrowserVaultOperations(
         return browserOk(response)
     }
 
+    /** Navigation from the popup also works on a new tab, where there is no page to fill. */
+    suspend fun listLinks(request: ListLinksRequest): BrowserReply {
+        val query = request.query?.trim()
+        if (request.offset < 0 || (query != null && !query.isValidQuery())) {
+            return BrowserReply.Error(BrowserError.INVALID_REQUEST)
+        }
+        val vault = vaultAccess.currentVault() ?: throw BrowserRequestException(BrowserError.VAULT_LOCKED)
+        val result = vault.dependencies.logins().linkPage(query, request.offset)
+        if (!vaultAccess.isCurrent(vault.key)) throw BrowserRequestException(BrowserError.VAULT_LOCKED)
+        return browserOk(result)
+    }
+
     private fun searchItem(
         cipher: DSecret,
         site: String,
@@ -289,11 +301,13 @@ internal class BrowserVaultOperations(
             favorite = true.takeIf { cipher.favorite },
             uris = uris.listed,
             uriCount = uris.count,
+            regexUris = uris.regexIndices,
         )
     }
 
     private data class ItemUris(
         val listed: List<String>?,
+        val regexIndices: List<Int>?,
         val count: Int?,
     )
 
@@ -302,12 +316,14 @@ internal class BrowserVaultOperations(
         // A long URI such as a data URL could exceed the reply size limit.
         // Skip it in full so a copy always gives the exact saved value.
         val listed = uris.asSequence()
-            .map { it.uri }
-            .filter { it.length <= MAX_ITEM_URI_LENGTH }
+            .filter { it.uri.length <= MAX_ITEM_URI_LENGTH }
             .take(MAX_ITEM_URIS)
             .toList()
         return ItemUris(
-            listed = listed.takeIf { it.isNotEmpty() },
+            listed = listed.map { it.uri }.takeIf { it.isNotEmpty() },
+            regexIndices = listed.indices
+                .filter { listed[it].match == DSecret.Uri.MatchType.RegularExpression }
+                .takeIf { it.isNotEmpty() },
             count = uris.size.takeIf { it > listed.size },
         )
     }
@@ -841,17 +857,9 @@ internal fun DSecret.discoverablePasskeys(rpId: String): List<DSecret.Login.Fido
 private fun DSecret.totpToken(): TotpToken? = login?.totp?.token
     ?.takeUnless { it is TotpToken.HotpAuth }
 
-/** Whether the name, the username or a URI host of the login holds [needle], in lowercase. */
-private fun DSecret.holds(needle: String): Boolean =
-    needle in name.lowercase() ||
-        login?.username?.lowercase()?.contains(needle) == true ||
-        uris.any { uri -> uri.host()?.contains(needle) == true }
-
-/** The host of a web URI, also of one saved without a scheme; `null` for an app or a regular expression. */
-private fun DSecret.Uri.host(): String? = uri
-    .takeIf { match != DSecret.Uri.MatchType.RegularExpression }
-    ?.let { parseHttpUrlHostOrNull(ensureUrlScheme(it.trim())) }
-    ?.lowercase()
+/** Whether a trimmed `search` or `list_links` query has an allowed length. */
+private fun String.isValidQuery(): Boolean =
+    countCodePoints() in BrowserVaultOperations.MIN_QUERY_LENGTH..BrowserVaultOperations.MAX_QUERY_LENGTH
 
 /** The number of Unicode code points: a surrogate pair counts once. */
 internal fun String.countCodePoints(): Int = length - (1 until length).count { i ->

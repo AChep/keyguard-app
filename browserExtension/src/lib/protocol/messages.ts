@@ -38,10 +38,10 @@ export function checkVersion(
 }
 
 export type VaultState = "locked" | "unlocked";
-export type Capability = "passkeys" | "save" | "email_aliases";
+export type Capability = "passkeys" | "save" | "email_aliases" | "links";
 
 /** The optional features this extension implements, offered in every `hello`. */
-export const CAPABILITIES: readonly Capability[] = ["passkeys", "save", "email_aliases"];
+export const CAPABILITIES: readonly Capability[] = ["passkeys", "save", "email_aliases", "links"];
 
 /** The error codes of §9. Unknown codes are failures without a retry. */
 export type ProtocolErrorCode =
@@ -181,6 +181,8 @@ export interface SuggestItem {
   uris?: string[];
   /** How many URIs the item has, when more than [uris] lists. */
   uri_count?: number;
+  /** Positions of regular expression match rules among the listed URIs. */
+  regex_uris?: number[];
   /** The name of the item's folder. */
   folder?: string;
   /** When the item was last modified, as an ISO-8601 instant. */
@@ -216,6 +218,12 @@ export const SEARCH_QUERY_MAX = 100;
 export function searchQuery(text: string): string | null {
   const query = text.trim();
   return Array.from(query).length >= SEARCH_QUERY_MIN ? query : null;
+}
+
+/** Links for explicit navigation. No page-bound handles or credentials. */
+export interface LinkPage {
+  items: { name: string; uris: string[] }[];
+  truncated: boolean;
 }
 
 export interface SearchRequest extends PagePrivacy {
@@ -326,6 +334,7 @@ export interface Requests {
   unlock: [Record<string, never>, VaultResponse];
   suggest: [SuggestRequest, SuggestResponse];
   search: [SearchRequest, SearchResponse];
+  list_links: [{ query?: string; offset?: number }, LinkPage];
   fill: [FillRequest, FillResponse];
   totp: [HandleRequest, TotpResponse];
   list_email_alias_providers: [PagePrivacy & { url: string }, { providers: EmailAliasProvider[] }];
@@ -387,6 +396,7 @@ const ITEM_FIELDS = {
   favorite: optional(isBoolean),
   uris: optional(arrayOf(isString)),
   uri_count: optional(isInteger),
+  regex_uris: optional(arrayOf(isInteger)),
 };
 const isItem = shape({
   ...ITEM_FIELDS,
@@ -407,6 +417,7 @@ const RESPONSE_SHAPES: { [T in RequestType]: Check } = {
   authorize: shape({ vault: isString }),
   unlock: shape({ vault: isString }),
   suggest: shape({ blocked: isBoolean, save_blocked: isBoolean, truncated: isBoolean, items: arrayOf(isItem) }),
+  list_links: shape({ truncated: isBoolean, items: arrayOf(shape({ name: isString, uris: arrayOf(isString) })) }),
   search: shape({ blocked: isBoolean, truncated: isBoolean, items: arrayOf(isSearchItem) }),
   fill: shape({ username: optional(isString), password: optional(isString), totp: optional(isString) }),
   totp: shape({ code: isString }),

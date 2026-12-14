@@ -110,6 +110,7 @@ class BrowserProtocolFixturesTest {
         BrowserRequestType.UNLOCK -> NO_FIELDS to write<VaultResponse>(response)
 
         BrowserRequestType.SUGGEST -> read<SuggestRequest>(request) to write<SuggestResponse>(response)
+        BrowserRequestType.LIST_LINKS -> read<ListLinksRequest>(request) to write<ListLinksResponse>(response)
         BrowserRequestType.SEARCH -> read<SearchRequest>(request) to write<SearchResponse>(response)
         BrowserRequestType.FILL -> read<HandleRequest>(request) to write<FillResponse>(response)
         BrowserRequestType.TOTP -> read<HandleRequest>(request) to write<TotpResponse>(response)

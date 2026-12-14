@@ -1,7 +1,7 @@
 // The messages between the popup and the background, over a `runtime.Port`
 // named [POPUP_PORT]. The background posts the status when the popup connects
 // and on every change; the popup sends calls and gets one result per call.
-import type { EmailAliasProvider, SearchItem, SuggestItem } from "../protocol/messages";
+import type { EmailAliasProvider, Requests, SearchItem, SuggestItem } from "../protocol/messages";
 
 export const POPUP_PORT = "popup";
 /** The popup's page, the only one that may connect as [POPUP_PORT]. */
@@ -124,6 +124,8 @@ export interface Calls {
   /** After a pinned-key mismatch: forgets the pairing and pairs again. */
   repair: [Record<string, never>, null];
   unlock: [Record<string, never>, null];
+  /** Null for a desktop version without the links capability. */
+  list_links: [Requests["list_links"][0], Requests["list_links"][1] | null];
   suggest: [{ tabId: number }, PageSuggestions];
   /** Searches the vault for the tab's page. A newer search cancels this one; a short query gets no items. */
   search: [{ tabId: number; query: string }, PageSearch];

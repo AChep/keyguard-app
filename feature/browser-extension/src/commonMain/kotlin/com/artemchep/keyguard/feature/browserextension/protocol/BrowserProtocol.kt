@@ -181,6 +181,7 @@ enum class BrowserCapability(val wireName: String) {
     PASSKEYS("passkeys"),
     SAVE("save"),
     EMAIL_ALIASES("email_aliases"),
+    LINKS("links"),
     ;
 
     companion object {
@@ -246,6 +247,7 @@ enum class BrowserRequestType(
     UNLOCK("unlock", BrowserGate.AUTHORIZED),
     SUGGEST("suggest", BrowserGate.UNLOCKED),
     SEARCH("search", BrowserGate.UNLOCKED),
+    LIST_LINKS("list_links", BrowserGate.UNLOCKED, BrowserCapability.LINKS),
     FILL("fill", BrowserGate.APPROVAL),
     TOTP("totp", BrowserGate.APPROVAL),
     GENERATE("generate", BrowserGate.AUTHORIZED),

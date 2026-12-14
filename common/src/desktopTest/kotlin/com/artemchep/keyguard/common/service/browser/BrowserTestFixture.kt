@@ -805,7 +805,10 @@ internal class BrowserClient(
     }
 
     suspend fun hello(id: Int = 1, protocol: Int = BrowserProtocol.VERSIONS.last): JsonObject =
-        call("""{"id":$id,"type":"hello","protocol":$protocol,"capabilities":["passkeys","save","email_aliases"]}""")
+        call(
+            """{"id":$id,"type":"hello","protocol":$protocol,
+                "capabilities":["passkeys","save","email_aliases","links"]}""",
+        )
 
     /** Presents the run [token], as an extension does after `hello` in the same run of the browser. */
     suspend fun authorize(token: String, id: Int = 2): JsonObject =

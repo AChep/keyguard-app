@@ -86,6 +86,7 @@ export class BackgroundController implements TransportListener {
       await this.deps.copyText(await releaseCopy(this, "copy_totp", { handle, ...(await this.page(tabId, origin)) }));
       return null;
     },
+    list_links: async (args) => (this.supports("links") ? this.request("list_links", args) : null),
     generate: async ({ tabId }) => {
       const tab = tabId === undefined ? null : await this.deps.tab(tabId);
       const url = webUrl(tab?.url);

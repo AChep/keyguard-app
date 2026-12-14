@@ -14,6 +14,8 @@
   import type { IconName } from "../icons";
   import { detailLines, type ItemCopy, type UriCopy } from "../itemDetails";
   import { ariaKeyShortcuts, SHORTCUTS, type CopyAction, type PopupAction } from "../popupKeys";
+  import { webLink, type LinkedItem, type OpenLink } from "../links";
+  import OpenLinkButton from "./OpenLink.svelte";
   import Avatar from "./Avatar.svelte";
   import Code from "./Code.svelte";
   import Icon from "./Icon.svelte";
@@ -27,9 +29,10 @@
     onaction: (copy: ItemCopy, event: MouseEvent) => void;
     /** The popup's keyboard shortcuts, which its fields name; the card has none. */
     shortcuts?: { mac: boolean };
+    navigation?: { item: LinkedItem; onopen: OpenLink };
   }
 
-  let { item, busy, onaction, shortcuts }: Props = $props();
+  let { item, busy, onaction, shortcuts, navigation }: Props = $props();
 
   /** The avatar's size in pixels: the chips line up with the name past it and the header's gap. */
   const AVATAR_SIZE = 48;
@@ -168,16 +171,20 @@
     <h3 class="section-header">{lines.urisHeader}</h3>
     <ul class="group">
       {#each lines.uris as uri, index (index)}
+        {@const url = navigation && webLink(navigation.item, index)}
         {#snippet text()}
           <span class="uri-content">
-            <Icon name="public" />
+            {#if !navigation}<Icon name="public" />{/if}
             <!-- URIs read left to right in any language. -->
             <span class="row-item-text">
               <span class="body-large value" dir="ltr" id={`detail-uri-${index}`}>{uri}</span>
             </span>
           </span>
         {/snippet}
-        <li>{@render copyRow({ uri: index }, t("copy_uri"), text, `detail-uri-${index}`)}</li>
+        <li class:linked={navigation !== undefined}>
+          {@render copyRow({ uri: index }, t("copy_uri"), text, `detail-uri-${index}`)}
+          {#if navigation && url}<OpenLinkButton {url} onopen={navigation.onopen} disabled={busy !== null} />{/if}
+        </li>
       {/each}
       {#if lines.more !== null}
         <li class="row-item more">
@@ -266,6 +273,23 @@
     border-radius: inherit;
   }
 
+  .linked {
+    display: flex;
+    align-items: center;
+    padding-inline-end: 4px;
+  }
+  .linked .field.uri {
+    min-width: 0;
+    min-height: 40px;
+    padding: 0;
+    padding-inline-start: 12px;
+  }
+  .linked .value {
+    font: var(--type-body-medium);
+  }
+  .linked .field-icon :global(.icon) {
+    width: 18px;
+  }
   .field-label {
     color: color-mix(in srgb, var(--on-surface) var(--text-medium-alpha), transparent);
   }

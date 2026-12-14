@@ -19,6 +19,8 @@ export interface ExtensionOptions {
   savePrompts: boolean;
   /** Keyguard answers passkey requests of pages (protocol `passkeys`). */
   passkeys: boolean;
+  /** The favorites row above the current page's logins in the popup. */
+  showFavoritesRow: boolean;
   /** Reaches the app over WebSocket instead of native messaging (protocol §1.2). */
   webSocket: boolean;
 }
@@ -29,6 +31,7 @@ export const DEFAULT_OPTIONS: Readonly<ExtensionOptions> = {
   submitAfterFill: false,
   savePrompts: true,
   passkeys: true,
+  showFavoritesRow: false,
   webSocket: false,
 };
 

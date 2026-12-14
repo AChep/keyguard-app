@@ -321,7 +321,7 @@ export function mountPurchase(root: HTMLElement): void {
   element<HTMLButtonElement>('[data-copy]').addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(licenseKey.value);
-      copyStatus.textContent = '';
+      copyStatus.textContent = 'Key copied.';
     } catch {
       licenseKey.focus();
       licenseKey.select();

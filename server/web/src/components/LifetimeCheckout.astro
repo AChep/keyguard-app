@@ -1,0 +1,107 @@
+---
+import Icon from './Icon.astro';
+import type { PurchaseConfig } from '../lib/purchaseConfig';
+
+interface Props {
+  config: PurchaseConfig;
+}
+
+const { config } = Astro.props;
+const button = 'inline-flex min-h-12 cursor-pointer items-center justify-center gap-2.5 rounded-full px-5 py-3 text-sm font-semibold transition enabled:hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-50 motion-safe:enabled:hover:-translate-y-0.5 sm:text-base lg:px-6';
+const primaryButton = `${button} bg-on-surface text-surface`;
+const secondaryButton = `${button} bg-surface-container-high text-on-surface`;
+---
+
+<section aria-labelledby="lifetime-title" class="mt-7">
+  <div class="offer">
+    <div data-price-status role="status" aria-live="polite" aria-atomic="true">
+      <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 md:justify-start">
+        <p class="amount flex items-baseline gap-1.5">
+          <span data-price class="text-2xl font-semibold tracking-tight min-[360px]:text-3xl"></span>
+          <span data-price-currency class="text-sm text-on-surface-variant"></span>
+        </p>
+        <h2 id="lifetime-title" class="opsz-text text-base font-semibold tracking-tight min-[360px]:text-lg">Lifetime license</h2>
+        {(config.enabled || config.previewEnabled) && config.environment === 'sandbox' && (
+          <span class="rounded-full border border-outline-variant px-2 py-0.5 text-xs font-medium text-on-surface-variant">
+            Test checkout
+          </span>
+        )}
+      </div>
+      <p data-price-message class="mt-1 text-sm text-on-surface-variant">
+        {config.previewEnabled ? '' : config.enabled ? 'See the final price at checkout.' : 'Available in the Google Play version of Keyguard.'}
+      </p>
+      <button type="button" data-price-retry hidden class="mt-2 cursor-pointer text-sm font-medium underline underline-offset-4 disabled:opacity-50">Retry price</button>
+    </div>
+
+    <div class="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 md:justify-start lg:gap-x-6">
+      <button type="button" data-start disabled class={config.enabled ? primaryButton : 'hidden'}>
+        <Icon name="key" class="size-5" /> Buy lifetime license
+      </button>
+      {!config.enabled && (
+        <a href="/download/" class={`${primaryButton} hover:opacity-85`}>
+          <Icon name="download" class="size-5" /> Download Keyguard
+        </a>
+      )}
+      <a href="/docs/license-keys/" class="group inline-flex items-center gap-2 py-2 text-sm font-semibold">
+        License key guide
+        <Icon name="arrow-right" class="size-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-1" />
+      </a>
+    </div>
+    {(config.enabled || config.previewEnabled) && (
+      <noscript>
+        <p class="mt-4 text-sm text-on-surface-variant">Enable JavaScript to view pricing and use web checkout.</p>
+      </noscript>
+    )}
+  </div>
+
+  <div role="status" aria-live="polite" aria-atomic="true" class="mt-5">
+    <h3 data-status-title class="opsz-text text-lg font-semibold empty:hidden"></h3>
+    <p data-status-message class="mt-1 text-sm text-balance text-on-surface-variant empty:hidden">{config.enabled
+      ? "Keep this tab open. Your key appears here after payment and isn't sent by email."
+      : 'Web checkout is unavailable. To buy in the app, open Settings → Keyguard Premium.'}</p>
+  </div>
+  <div class="flex flex-wrap justify-center gap-3 md:justify-start">
+    <button type="button" data-resume hidden class={`${primaryButton} mt-4`}>Continue checkout</button>
+    <button type="button" data-retry hidden class={`${secondaryButton} mt-4`}>Check payment status</button>
+  </div>
+
+  <div data-license hidden class="text-left">
+    <label for="license-key" class="opsz-text text-xl font-semibold">Your license key</label>
+    <p class="mt-1 text-sm text-on-surface-variant">Save your key somewhere private before closing this tab. It isn't sent by email.</p>
+    <textarea id="license-key" data-license-key readonly rows="4" spellcheck="false" class="mt-3 w-full resize-none rounded-xl border border-outline-variant bg-surface p-3 font-mono text-sm leading-relaxed focus:outline-2 focus:outline-primary"></textarea>
+    <div class="mt-3 flex flex-wrap gap-3">
+      <button type="button" data-copy class={primaryButton}>Copy key</button>
+      <button type="button" data-download class={secondaryButton}>Download key</button>
+    </div>
+    <p data-copy-status role="status" class="mt-3 text-sm text-on-surface-variant empty:hidden"></p>
+    <p class="mt-5 text-sm leading-relaxed">
+      Open <strong>Settings → Keyguard Premium → Link existing entitlement token</strong>,
+      paste the key and select <strong>OK</strong>.
+    </p>
+    <p class="mt-3 text-sm leading-relaxed text-on-surface-variant">
+      Lost your key? Contact <a href="mailto:keyguard@artemchep.com" class="underline underline-offset-4">keyguard@artemchep.com</a>
+      from the email address used at checkout, or include a valid payment reference.
+    </p>
+  </div>
+  <p data-reference hidden class="mt-4 break-all text-xs text-on-surface-variant"></p>
+
+  {config.legalLinks.length > 0 && (
+    <ul class="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-on-surface-variant md:justify-start">
+      {config.legalLinks.map((link) => (
+        <li><a href={link.href} class="underline decoration-outline-variant underline-offset-4 hover:text-on-surface" rel="noreferrer">{link.label}</a></li>
+      ))}
+    </ul>
+  )}
+</section>
+
+<style>
+  .offer:has([data-start][hidden]),
+  .amount:has([data-price]:empty) {
+    display: none;
+  }
+
+  .amount {
+    border-right: 1px solid var(--outline-variant);
+    padding-right: .75rem;
+  }
+</style>

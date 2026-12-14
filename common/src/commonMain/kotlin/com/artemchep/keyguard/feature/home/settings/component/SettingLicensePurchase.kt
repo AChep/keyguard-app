@@ -24,7 +24,7 @@ import org.koin.core.scope.Scope
 
 fun settingLicensePurchaseProvider(
     koinScope: Scope,
-): SettingComponent = if (CurrentPlatform.hasWebPurchase()) {
+): SettingComponent = if (CurrentPlatform.hasWebPurchase(koinScope.get())) {
     settingLicensePurchaseProvider(
         getPurchased = koinScope.get(),
     )

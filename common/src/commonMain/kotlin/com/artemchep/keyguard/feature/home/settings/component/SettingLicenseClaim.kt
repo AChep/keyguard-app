@@ -46,6 +46,8 @@ import com.artemchep.keyguard.feature.auth.common.VisibilityState
 import com.artemchep.keyguard.feature.auth.common.VisibilityToggle
 import com.artemchep.keyguard.feature.home.settings.KgAction
 import com.artemchep.keyguard.feature.home.settings.LocalSettingPaneComponents
+import com.artemchep.keyguard.platform.CurrentPlatform
+import com.artemchep.keyguard.platform.util.hasSubscription
 import com.artemchep.keyguard.platform.util.isRelease
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
@@ -69,8 +71,7 @@ import org.koin.core.scope.Scope
 fun settingLicenseClaimProvider(
     koinScope: Scope,
 ): SettingComponent {
-    val licenseClaimSource: LicenseClaimSource? = koinScope.getOrNull()
-    if (licenseClaimSource == null) {
+    if (!CurrentPlatform.hasSubscription(koinScope.get()) || koinScope.getOrNull<LicenseClaimSource>() == null) {
         return flowOf(null)
     }
 

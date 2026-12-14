@@ -81,8 +81,7 @@ fun settingsCatalog(
     config: FlavorConfig,
     platform: Platform = CurrentPlatform,
     release: Boolean = isRelease,
-    includePremium: Boolean = (platform.hasSubscription() || platform.hasWebPurchase()) &&
-        !config.isFreeAsBeer,
+    includePremium: Boolean = platform.hasSubscription(config) || platform.hasWebPurchase(config),
     includeAutofill: Boolean = platform.hasAutofill() || !release,
     includeWatchtower: Boolean = true,
     includeDeveloper: Boolean = true,

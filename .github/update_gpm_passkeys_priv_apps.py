@@ -174,6 +174,40 @@ EXTRA_APPS = [
             ]
         }
     },
+    # WebLibre
+    # https://github.com/FaFre/WebLibre
+    # Certificates published at https://github.com/FaFre/WebLibre#readme
+    # (GitHub Releases / Google Play, then F-Droid)
+    {
+        "type": "android",
+        "info": {
+            "package_name": "eu.weblibre.gecko",
+            "signatures": [
+                {
+                    "build": "release",
+                    "cert_fingerprint_sha256": "8F:52:6E:1E:53:D6:BD:4D:FB:F4:F4:B9:3C:2A:91:EC:B5:CB:8D:A5:E1:4A:D9:4C:25:70:E1:E3:C7:13:52:7F"
+                },
+                {
+                    "build": "release",
+                    "cert_fingerprint_sha256": "BB:2A:97:F5:61:53:35:C9:E5:7C:86:6F:1C:30:ED:4F:D7:D7:BD:DC:BC:BC:06:68:FE:93:A5:79:17:3D:3D:2D"
+                }
+            ]
+        }
+    },
+    # WebLibre Alpha (GitHub Releases only)
+    # https://github.com/FaFre/WebLibre
+    {
+        "type": "android",
+        "info": {
+            "package_name": "eu.weblibre.gecko.alpha",
+            "signatures": [
+                {
+                    "build": "release",
+                    "cert_fingerprint_sha256": "8F:52:6E:1E:53:D6:BD:4D:FB:F4:F4:B9:3C:2A:91:EC:B5:CB:8D:A5:E1:4A:D9:4C:25:70:E1:E3:C7:13:52:7F"
+                }
+            ]
+        }
+    },
 ]
 
 response = requests.get(

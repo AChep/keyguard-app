@@ -108,9 +108,8 @@ it, link your devices again.
 
 ## Use your own relay
 
-To host the relay and a TURN server in Docker, follow the
-[relay's self-hosting guide](https://github.com/AChep/keyguard-app/blob/master/server/relay/README.md).
-Then, on every linked device:
+For Docker setup instructions, see [Self-host a relay server](/docs/self-host-relay/).
+Once the relay is running, configure each device.
 
 1. In **Settings > Linked devices**, under **This device**, select
    **Relay server**.
@@ -126,9 +125,6 @@ the relay.
 A pairing code carries the relay URLs, but not the access token, which Keyguard
 sends only to the relay it was saved for. On the device you add, set the
 same relay URL and the token in **Relay server** before you scan a code.
-
-Compose keeps relay storage in a `/data` volume. Set `RELAY_MAILBOX_DIR` empty
-to turn it off.
 
 ## Connections
 

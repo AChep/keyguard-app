@@ -71,10 +71,10 @@ choose **Keyguard**, Apple (experimental), or **Custom**. Requests are encrypted
 between the phone and computer. The relay can see connection times and IP addresses.
 
 For a custom relay, enter the domain ID (256 to 65535) from your relay operator.
-Check that the displayed hostname matches the operator's hostname, then tap
+Check that the displayed hostname matches the operator's hostname, then select
 **Save**. Both devices must be able to reach that hostname. A URL alone won't work.
-To run your own relay, see the
-[relay's self-hosting guide](https://github.com/AChep/keyguard-app/blob/master/server/relay/README.md#self-hosting-with-docker).
+To run your own relay, see
+[Enable passkey tunnels](/docs/self-host-relay/#enable-passkey-tunnels).
 
 Keyguard remembers your choice. To edit the ID, select **Custom** again. If the
 connection fails, you can switch relays and scan a new QR code.

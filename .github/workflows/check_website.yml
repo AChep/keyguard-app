@@ -2,13 +2,15 @@ name: "✔️ Check website"
 
 on:
   workflow_dispatch:
-  # The website, and the files outside it that link into its docs (see
-  # server/web/scripts/check-app-links.mjs). App docs URLs live in Urls.kt.
+  # The website, the inputs to its relay Compose download and the files
+  # that link into its docs (see server/web/scripts/check-app-links.mjs).
   push:
     branches:
       - master
     paths:
       - 'server/web/**'
+      - 'server/relay/docker-compose.yml'
+      - 'server/relay/coturn/turnserver.conf.template'
       - 'README.md'
       - 'common/src/commonMain/kotlin/com/artemchep/keyguard/Urls.kt'
       - 'browserExtension/amo-metadata.json'
@@ -20,6 +22,8 @@ on:
       - master
     paths:
       - 'server/web/**'
+      - 'server/relay/docker-compose.yml'
+      - 'server/relay/coturn/turnserver.conf.template'
       - 'README.md'
       - 'common/src/commonMain/kotlin/com/artemchep/keyguard/Urls.kt'
       - 'browserExtension/amo-metadata.json'

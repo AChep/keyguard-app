@@ -366,7 +366,13 @@ fn windows_decoder_reads_registration_user_and_supported_algorithms() {
         decode_registration(&[ES384]).is_ok(),
         protocol::ENABLE_ES384_PASSKEY_CREATION
     );
-    for algorithms in [&[ES256][..], &[-257, ES384, ES256]] {
+    for algorithm in [protocol::ML_DSA_44, protocol::ML_DSA_65] {
+        assert_eq!(
+            decode_registration(&[algorithm]).is_ok(),
+            protocol::ENABLE_ML_DSA_PASSKEY_CREATION
+        );
+    }
+    for algorithms in [&[ES256][..], &[-257, ES384, ES256], &[-48, -49, ES256]] {
         let request = decode_registration(algorithms).unwrap();
         assert_eq!(request.rp_id, "example.com");
         assert_eq!(request.rp_name.as_deref(), Some("Example"));

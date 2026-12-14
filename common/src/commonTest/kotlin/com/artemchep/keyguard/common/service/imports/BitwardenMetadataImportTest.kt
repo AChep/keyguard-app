@@ -114,6 +114,33 @@ class BitwardenMetadataImportTest {
     }
 
     @Test
+    fun `only ECDSA gets a default curve from Bitwarden JSON`() = runTest {
+        val plan = parseImportPlan(
+            ImportFormatId.Bitwarden,
+            """
+                {"encrypted":false,"items":[{"type":1,"name":"Login","login":{"fido2Credentials":[
+                    {"credentialId":"a","keyValue":"key","rpId":"example.com"},
+                    {"credentialId":"b","keyValue":"key","rpId":"example.com","keyAlgorithm":"ML-DSA-44"},
+                    {"credentialId":"c","keyValue":"key","rpId":"example.com","keyAlgorithm":"ML-DSA-65","keyCurve":null},
+                    {"credentialId":"d","keyValue":"key","rpId":"example.com","keyAlgorithm":"ML-DSA-44","keyCurve":" "}
+                ]}}]}
+            """.trimIndent(),
+        )
+        val credentials = plan.items.single().request.fido2Credentials
+        assertEquals(listOf("P-256", "", "", ""), credentials.map { it.keyCurve })
+    }
+
+    @Test
+    fun `ML-DSA passkeys preserve their empty curve through Bitwarden JSON`() = runTest {
+        val credentials = listOf("ML-DSA-44", "ML-DSA-65").map { name ->
+            metadataPasskey(name).copy(keyAlgorithm = name, keyCurve = "")
+        }
+        val login = createSecret("login", login = DSecret.Login(fido2Credentials = credentials))
+        val plan = parseImportPlan(ImportFormatId.Bitwarden, exportMetadataSecrets(listOf(login)))
+        assertEquals(credentials, plan.items.single().request.fido2Credentials)
+    }
+
+    @Test
     fun `expired certificates are preserved for the agent to validate`() = runTest {
         val secret = createSecret(
             "expired",

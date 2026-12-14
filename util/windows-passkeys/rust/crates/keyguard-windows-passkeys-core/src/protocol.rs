@@ -28,13 +28,20 @@ pub(crate) const MAX_DESCRIPTORS: usize = 1024;
 pub(crate) const MAX_ALGORITHMS: usize = 128;
 pub(crate) const ES256: i32 = -7;
 pub(crate) const ES384: i32 = -35;
+pub(crate) const ML_DSA_44: i32 = -48;
+pub(crate) const ML_DSA_65: i32 = -49;
 // Temporary mirror of WebAuthnPublicKeyCredentialParameters.kt, checked below.
 pub(crate) const ENABLE_ES384_PASSKEY_CREATION: bool = false;
+pub(crate) const ENABLE_ML_DSA_PASSKEY_CREATION: bool = false;
 /// COSE algorithms advertised to Windows and accepted during registration.
-pub(crate) const PASSKEY_ALGORITHMS: &[i32] = if ENABLE_ES384_PASSKEY_CREATION {
-    &[ES256, ES384]
-} else {
-    &[ES256]
+pub(crate) const PASSKEY_ALGORITHMS: &[i32] = match (
+    ENABLE_ES384_PASSKEY_CREATION,
+    ENABLE_ML_DSA_PASSKEY_CREATION,
+) {
+    (false, false) => &[ES256],
+    (true, false) => &[ES256, ES384],
+    (false, true) => &[ES256, ML_DSA_44, ML_DSA_65],
+    (true, true) => &[ES256, ES384, ML_DSA_44, ML_DSA_65],
 };
 /// The RP ID hash, flags, and signature counter that start authenticator data.
 const MIN_AUTHENTICATOR_DATA: usize = 37;
@@ -313,12 +320,16 @@ mod tests {
         let shared = include_str!(
             "../../../../../webauthn/src/commonMain/kotlin/com/artemchep/keyguard/util/webauthn/WebAuthnPublicKeyCredentialParameters.kt"
         );
-        let declaration =
-            format!("const val ENABLE_ES384_PASSKEY_CREATION = {ENABLE_ES384_PASSKEY_CREATION}");
-        assert!(
-            shared.lines().any(|line| line == declaration),
-            "Windows and Kotlin creation flags differ"
-        );
+        for (name, enabled) in [
+            ("ES384", ENABLE_ES384_PASSKEY_CREATION),
+            ("ML_DSA", ENABLE_ML_DSA_PASSKEY_CREATION),
+        ] {
+            let declaration = format!("const val ENABLE_{name}_PASSKEY_CREATION = {enabled}");
+            assert!(
+                shared.lines().any(|line| line == declaration),
+                "Windows and Kotlin {name} creation flags differ"
+            );
+        }
     }
 
     #[test]
@@ -338,6 +349,9 @@ mod tests {
         let mut expected = vec![public_key(-7)];
         if ENABLE_ES384_PASSKEY_CREATION {
             expected.push(public_key(-35));
+        }
+        if ENABLE_ML_DSA_PASSKEY_CREATION {
+            expected.extend([public_key(-48), public_key(-49)]);
         }
         assert_eq!(*algorithms, Value::Array(expected));
     }
@@ -486,6 +500,20 @@ mod tests {
         );
         assert_eq!(fields[1].1, Value::Bytes(vec![1; 37]));
         assert_eq!(fields[2].1, Value::Bytes(vec![3; 70]));
+    }
+
+    #[test]
+    fn assertion_preserves_full_ml_dsa_signatures() {
+        for size in [2420, 3309] {
+            let mut reply = assertion(None);
+            reply.signature = Some(vec![0xab; size]);
+            let bytes = response(false, reply).unwrap();
+            let Value::Map(fields) = ciborium::from_reader::<Value, _>(bytes.as_slice()).unwrap()
+            else {
+                panic!("not a map")
+            };
+            assert!(fields.contains(&(number(3), Value::Bytes(vec![0xab; size]))));
+        }
     }
 
     #[test]

@@ -5,6 +5,8 @@ enum class PasskeySignatureAlgorithm(
 ) {
     ES256(coseValue = -7),
     ES384(coseValue = -35),
+    ML_DSA_44(coseValue = -48),
+    ML_DSA_65(coseValue = -49),
     ;
 
     companion object {
@@ -27,25 +29,44 @@ enum class PasskeyKeyProfile(
         keyAlgorithm = "ECDSA",
         keyCurve = "P-384",
         signatureAlgorithm = PasskeySignatureAlgorithm.ES384,
-    );
+    ),
+    ML_DSA_44("ML-DSA-44", "", PasskeySignatureAlgorithm.ML_DSA_44),
+    ML_DSA_65("ML-DSA-65", "", PasskeySignatureAlgorithm.ML_DSA_65);
 
     companion object {
         fun fromStored(keyAlgorithm: String, keyCurve: String): PasskeyKeyProfile? =
             entries.firstOrNull { it.keyAlgorithm == keyAlgorithm && it.keyCurve == keyCurve }
+
+        /** Legacy ECDSA records may omit the curve, which then means P-256. */
+        fun legacyKeyCurve(keyAlgorithm: String, keyCurve: String): String =
+            if (keyCurve.isEmpty() && keyAlgorithm == EC_P256.keyAlgorithm) EC_P256.keyCurve else keyCurve
     }
 }
 
 sealed interface PasskeyPublicKey {
     val profile: PasskeyKeyProfile
-    val x: ByteArray
-    val y: ByteArray
     val spki: ByteArray
+
+    sealed interface Ec : PasskeyPublicKey {
+        val x: ByteArray
+        val y: ByteArray
+    }
+
+    data class MlDsa(
+        override val profile: PasskeyKeyProfile,
+        val raw: ByteArray,
+        override val spki: ByteArray,
+    ) : PasskeyPublicKey {
+        init {
+            require(profile == PasskeyKeyProfile.ML_DSA_44 || profile == PasskeyKeyProfile.ML_DSA_65)
+        }
+    }
 
     data class EcP256(
         override val x: ByteArray,
         override val y: ByteArray,
         override val spki: ByteArray,
-    ) : PasskeyPublicKey {
+    ) : Ec {
         override val profile = PasskeyKeyProfile.EC_P256
     }
 
@@ -53,7 +74,7 @@ sealed interface PasskeyPublicKey {
         override val x: ByteArray,
         override val y: ByteArray,
         override val spki: ByteArray,
-    ) : PasskeyPublicKey {
+    ) : Ec {
         override val profile = PasskeyKeyProfile.EC_P384
     }
 }
@@ -66,8 +87,13 @@ data class PasskeyKeyMaterial(
 
     fun clear() {
         privateKeyPkcs8.fill(0)
-        publicKey.x.fill(0)
-        publicKey.y.fill(0)
+        when (publicKey) {
+            is PasskeyPublicKey.Ec -> {
+                publicKey.x.fill(0)
+                publicKey.y.fill(0)
+            }
+            is PasskeyPublicKey.MlDsa -> publicKey.raw.fill(0)
+        }
         publicKey.spki.fill(0)
     }
 
@@ -96,7 +122,7 @@ sealed interface PasskeyKeyInspectionResult {
 
 sealed interface PasskeySignResult {
     data class Success(
-        val signatureDer: ByteArray,
+        val signature: ByteArray,
     ) : PasskeySignResult
 
     data class Error(

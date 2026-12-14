@@ -57,12 +57,19 @@ class SyncEntityCipherContainmentTest {
     }
 
     @Test
-    fun `an absent key profile falls back to the only profile Keyguard supports`() {
+    fun `an absent curve stays empty until the algorithm is decrypted`() {
         val entity = json.decodeFromString<LoginFido2CredentialsEntity>(CREDENTIAL_NO_KEY_PROFILE)
 
         assertEquals("public-key", entity.keyType)
         assertEquals("ECDSA", entity.keyAlgorithm)
-        assertEquals("P-256", entity.keyCurve)
+        assertEquals("", entity.keyCurve)
+    }
+
+    @Test
+    fun `a null curve does not inject plaintext into an encrypted profile`() {
+        val text = CREDENTIAL_OTHER_KEY_PROFILE.replace("\"P-384\"", "null")
+        val entity = json.decodeFromString<LoginFido2CredentialsEntity>(text)
+        assertEquals("", entity.keyCurve)
     }
 
     @Test

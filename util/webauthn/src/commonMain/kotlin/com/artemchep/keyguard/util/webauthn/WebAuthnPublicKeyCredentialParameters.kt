@@ -5,15 +5,19 @@ import com.artemchep.keyguard.util.webauthn.crypto.PasskeySignatureAlgorithm
 import com.artemchep.keyguard.util.webauthn.entity.CreatePasskey
 import com.artemchep.keyguard.util.webauthn.entity.CreatePasskeyPubKeyCredParams
 
-// Temporary rollout switch. Keep the Windows provider's protocol.rs flag in sync.
+// Temporary rollout switches. Keep the Windows provider's protocol.rs flags in sync.
 const val ENABLE_ES384_PASSKEY_CREATION = false
+const val ENABLE_ML_DSA_PASSKEY_CREATION = false
 
 /** Registration policy only. Existing credentials use the full signing algorithm set. */
 val PasskeyCrypto.registrationAlgorithms: Set<PasskeySignatureAlgorithm>
-    get() = if (ENABLE_ES384_PASSKEY_CREATION) {
-        supportedAlgorithms
-    } else {
-        supportedAlgorithms - PasskeySignatureAlgorithm.ES384
+    get() = supportedAlgorithms.filterTo(linkedSetOf()) {
+        when (it) {
+            PasskeySignatureAlgorithm.ES256 -> true
+            PasskeySignatureAlgorithm.ES384 -> ENABLE_ES384_PASSKEY_CREATION
+            PasskeySignatureAlgorithm.ML_DSA_44,
+            PasskeySignatureAlgorithm.ML_DSA_65 -> ENABLE_ML_DSA_PASSKEY_CREATION
+        }
     }
 
 internal const val PUBLIC_KEY_CREDENTIAL_TYPE = "public-key"

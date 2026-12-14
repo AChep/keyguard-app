@@ -204,6 +204,8 @@ pub const CAPABILITY_PASSWORD_WRAP: u64 = 1 << 52;
 pub const CAPABILITY_ML_DSA: u64 = 1 << 53;
 /// P-384 passkey generation, PKCS#8 validation, and ES384 signing.
 pub const CAPABILITY_PASSKEYS_ES384: u64 = 1 << 54;
+/// ML-DSA-44 and ML-DSA-65 passkeys with RFC 9881 seed-only or combined keys.
+pub const CAPABILITY_PASSKEYS_ML_DSA: u64 = 1 << 55;
 
 // A build without the `full` feature runs Noise only, without ML-KEM. The
 // experimental Emscripten backend has no pthread/shared-memory runtime.
@@ -244,6 +246,7 @@ pub const CAPABILITIES: u64 = (CAPABILITY_HKDF_SHA256
     | CAPABILITY_RANDOM_FAST_PATH
     | CAPABILITY_PASSKEYS
     | CAPABILITY_PASSKEYS_ES384
+    | CAPABILITY_PASSKEYS_ML_DSA
     | CAPABILITY_SSH_CXF_EXPORT
     | CAPABILITY_SSH_PUBLIC_KEY_DECODE
     | CAPABILITY_OPENPGP_CLEAR_VERIFY
@@ -1714,7 +1717,7 @@ mod tests {
     fn reports_stable_abi_and_capabilities() {
         assert_eq!(ABI_VERSION, 1);
         assert_eq!(PROTOCOL_VERSION, 3);
-        assert_eq!(CAPABILITIES, 0x7fffff7fffffff & !UNAVAILABLE_CAPABILITIES);
+        assert_eq!(CAPABILITIES, 0xffffff7fffffff & !UNAVAILABLE_CAPABILITIES);
         assert_eq!(CAPABILITIES & (1 << 31), 0, "bit 31 is retired");
         assert_eq!(CAPABILITY_PEM_INSPECT, 1 << 45);
         assert_eq!(CAPABILITY_OPENPGP_V6_GENERATION_MUTATION, 1 << 35);
@@ -1749,6 +1752,7 @@ mod tests {
         assert_eq!(CAPABILITY_PASSWORD_WRAP, 1 << 52);
         assert_eq!(CAPABILITY_ML_DSA, 1 << 53);
         assert_eq!(CAPABILITY_PASSKEYS_ES384, 1 << 54);
+        assert_eq!(CAPABILITY_PASSKEYS_ML_DSA, 1 << 55);
     }
 
     #[test]

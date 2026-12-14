@@ -76,7 +76,7 @@ internal fun gopassPasskeyOrNull(
         userName = passkey.userName.takeIf { it.isNotBlank() },
         userDisplayName = passkey.userDisplayName.takeIf { it.isNotBlank() },
         key = passkey.key,
-        // gopass omits a zero algorithm, leaving the PKCS#8 key to name the curve.
+        // gopass omits a zero algorithm, leaving the PKCS#8 key to identify the algorithm.
         coseAlgorithm = passkey.coseAlg.takeUnless { it == 0 },
         counter = passkey.signCount
             .coerceAtMost(Int.MAX_VALUE.toLong())

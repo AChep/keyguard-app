@@ -118,7 +118,6 @@ public object NativeCryptoSsh {
     private const val RSA_3072_KEY_BITS: Int = 3072
     private const val RSA_4096_KEY_BITS: Int = 4096
     private const val ED25519_SIGNATURE_BYTES: Int = 64
-    private const val ML_DSA_44_SIGNATURE_BYTES: Int = 2420
     private const val MLDSA44_ED25519_SIGNATURE_BYTES: Int =
         ML_DSA_44_SIGNATURE_BYTES + ED25519_SIGNATURE_BYTES
     private const val SSH_STRING_LENGTH_BYTES: Int = Int.SIZE_BYTES

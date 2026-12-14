@@ -4,6 +4,7 @@ import com.artemchep.keyguard.util.webauthn.crypto.PasskeyCrypto
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyError
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyInspectionResult
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyMaterial
+import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyProfile
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeyPublicKey
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeySignResult
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeySignatureAlgorithm
@@ -311,7 +312,7 @@ class WebAuthnAuthenticatorTest {
     @Test
     fun `key size and profile are checked before storage decoding`() {
         val unsupported = listOf(
-            credential().copy(keyValue = "x".repeat(5_465)),
+            credential().copy(keyValue = "x".repeat(PasskeyBase64.MAX_ENCODED_KEY_CHARS + 1)),
             credential().copy(keyCurve = "P-521"),
         )
         for (credential in unsupported) {
@@ -369,8 +370,11 @@ class WebAuthnAuthenticatorTest {
             credential().copy(userHandle = null),
             credential().copy(keyCurve = "P-384"),
             credential().copy(keyCurve = "P-521"),
+            credential().copy(keyAlgorithm = "ML-DSA-44", keyCurve = ""),
+            credential().copy(keyAlgorithm = "ML-DSA-65", keyCurve = ""),
+            credential().copy(keyAlgorithm = "ML-DSA-44", keyCurve = "P-256"),
             credential().copy(keyValue = ""),
-            credential().copy(keyValue = "x".repeat(5_465)),
+            credential().copy(keyValue = "x".repeat(PasskeyBase64.MAX_ENCODED_KEY_CHARS + 1)),
             credential().copy(credentialId = "%%%"),
             credential().copy(credentialId = ""),
         )
@@ -382,8 +386,9 @@ class WebAuthnAuthenticatorTest {
                     .isSuccess
                 assertEquals(signed, credential.canAnswer(caller.rpId, allowed), "$credential, $allowed")
                 if (!signed) assertEquals(0, fixture.decodeCalls)
-                if (credential.keyCurve == "P-384") {
-                    assertEquals(PasskeySignatureAlgorithm.ES384, fixture.crypto.signedAlgorithm)
+                if (signed) {
+                    val profile = PasskeyKeyProfile.fromStored(credential.keyAlgorithm, credential.keyCurve)
+                    assertEquals(profile?.signatureAlgorithm, fixture.crypto.signedAlgorithm)
                 }
             }
         }
@@ -475,6 +480,10 @@ class WebAuthnAuthenticatorTest {
                     PasskeyPublicKey.EcP256(ByteArray(32) { 0x11 }, ByteArray(32) { 0x22 }, spki)
                 PasskeySignatureAlgorithm.ES384 ->
                     PasskeyPublicKey.EcP384(ByteArray(48) { 0x11 }, ByteArray(48) { 0x22 }, spki)
+                PasskeySignatureAlgorithm.ML_DSA_44 ->
+                    PasskeyPublicKey.MlDsa(PasskeyKeyProfile.ML_DSA_44, ByteArray(1312), spki)
+                PasskeySignatureAlgorithm.ML_DSA_65 ->
+                    PasskeyPublicKey.MlDsa(PasskeyKeyProfile.ML_DSA_65, ByteArray(1952), spki)
             }
             return PasskeyKeyMaterial(byteArrayOf(1, 2, 3), key).also { generated = it }
         }

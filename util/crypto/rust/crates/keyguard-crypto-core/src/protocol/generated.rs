@@ -1169,6 +1169,9 @@ pub struct PasskeyKeyMaterial {
     pub public_key_y: ::prost::alloc::vec::Vec<u8>,
     #[prost(bytes = "vec", tag = "5")]
     pub public_key_spki: ::prost::alloc::vec::Vec<u8>,
+    /// Raw AKP public key for ML-DSA. EC keys use x and y instead.
+    #[prost(bytes = "vec", tag = "6")]
+    pub public_key_raw: ::prost::alloc::vec::Vec<u8>,
 }
 /// Exactly one of key_material and error must be populated.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1182,8 +1185,9 @@ pub struct PasskeyKeyInspection {
 pub struct PasskeySignature {
     #[prost(enumeration = "PasskeyAlgorithm", tag = "1")]
     pub algorithm: i32,
+    /// WebAuthn signature, DER for ECDSA and raw for ML-DSA.
     #[prost(bytes = "vec", tag = "2")]
-    pub signature_der: ::prost::alloc::vec::Vec<u8>,
+    pub signature: ::prost::alloc::vec::Vec<u8>,
 }
 /// Exactly one of signature and error must be populated.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2959,6 +2963,8 @@ pub enum PasskeyAlgorithm {
     Unspecified = 0,
     Es256 = 1,
     Es384 = 2,
+    MlDsa44 = 3,
+    MlDsa65 = 4,
 }
 impl PasskeyAlgorithm {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -2970,6 +2976,8 @@ impl PasskeyAlgorithm {
             Self::Unspecified => "PASSKEY_ALGORITHM_UNSPECIFIED",
             Self::Es256 => "PASSKEY_ALGORITHM_ES256",
             Self::Es384 => "PASSKEY_ALGORITHM_ES384",
+            Self::MlDsa44 => "PASSKEY_ALGORITHM_ML_DSA_44",
+            Self::MlDsa65 => "PASSKEY_ALGORITHM_ML_DSA_65",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -2978,6 +2986,8 @@ impl PasskeyAlgorithm {
             "PASSKEY_ALGORITHM_UNSPECIFIED" => Some(Self::Unspecified),
             "PASSKEY_ALGORITHM_ES256" => Some(Self::Es256),
             "PASSKEY_ALGORITHM_ES384" => Some(Self::Es384),
+            "PASSKEY_ALGORITHM_ML_DSA_44" => Some(Self::MlDsa44),
+            "PASSKEY_ALGORITHM_ML_DSA_65" => Some(Self::MlDsa65),
             _ => None,
         }
     }
@@ -2988,6 +2998,8 @@ pub enum PasskeyKeyProfile {
     Unspecified = 0,
     EcP256 = 1,
     EcP384 = 2,
+    MlDsa44 = 3,
+    MlDsa65 = 4,
 }
 impl PasskeyKeyProfile {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -2999,6 +3011,8 @@ impl PasskeyKeyProfile {
             Self::Unspecified => "PASSKEY_KEY_PROFILE_UNSPECIFIED",
             Self::EcP256 => "PASSKEY_KEY_PROFILE_EC_P256",
             Self::EcP384 => "PASSKEY_KEY_PROFILE_EC_P384",
+            Self::MlDsa44 => "PASSKEY_KEY_PROFILE_ML_DSA_44",
+            Self::MlDsa65 => "PASSKEY_KEY_PROFILE_ML_DSA_65",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -3007,6 +3021,8 @@ impl PasskeyKeyProfile {
             "PASSKEY_KEY_PROFILE_UNSPECIFIED" => Some(Self::Unspecified),
             "PASSKEY_KEY_PROFILE_EC_P256" => Some(Self::EcP256),
             "PASSKEY_KEY_PROFILE_EC_P384" => Some(Self::EcP384),
+            "PASSKEY_KEY_PROFILE_ML_DSA_44" => Some(Self::MlDsa44),
+            "PASSKEY_KEY_PROFILE_ML_DSA_65" => Some(Self::MlDsa65),
             _ => None,
         }
     }

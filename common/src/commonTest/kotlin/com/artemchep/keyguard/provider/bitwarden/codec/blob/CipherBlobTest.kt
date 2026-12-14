@@ -156,6 +156,16 @@ class CipherBlobTest {
     }
 
     @Test
+    fun `sealed ML-DSA passkeys can omit their curve`() {
+        for (curve in listOf(null, CborValue.Null, CborValue.Text(""))) {
+            val cipher = CipherBlob.read(passkeyLogin("ML-DSA-65", curve), metadata)
+            val credential = requireNotNull(cipher.login).fido2Credentials.single()
+            assertEquals("ML-DSA-65", credential.keyAlgorithm)
+            assertEquals("", credential.keyCurve)
+        }
+    }
+
+    @Test
     fun `reads the captured card identity and SSH key`() {
         val card = read("card")
         assertEquals(BitwardenCipher.Type.Card, card.type)
@@ -712,7 +722,10 @@ class CipherBlobTest {
     }
 
     /** A login with a passkey, written by hand: the captured account has none. */
-    private fun passkeyLogin() = CborValue.map(
+    private fun passkeyLogin(
+        algorithm: String = "ECDSA",
+        curve: CborValue? = CborValue.Text("P-256"),
+    ) = CborValue.map(
         "version" to CborValue.Text("1"),
         "content" to CborValue.map(
             "name" to CborValue.Text("Fixture passkey login"),
@@ -736,7 +749,7 @@ class CipherBlobTest {
                         CborValue.map(
                             "credentialId" to CborValue.Text("fixture-credential"),
                             "keyType" to CborValue.Text("public-key"),
-                            "keyAlgorithm" to CborValue.Text("ECDSA"),
+                            "keyAlgorithm" to CborValue.Text(algorithm),
                             "keyCurve" to CborValue.Text("P-256"),
                             "keyValue" to CborValue.Text("fixture-key-value"),
                             "rpId" to CborValue.Text("keyguard.test"),
@@ -747,7 +760,7 @@ class CipherBlobTest {
                             "userDisplayName" to CborValue.Text("Fixture User"),
                             "discoverable" to CborValue.True,
                             "creationDate" to CborValue.Text("2026-01-02T03:04:05Z"),
-                        ),
+                        ).with("keyCurve", curve),
                     ),
                 ),
             ),

@@ -527,7 +527,7 @@ private fun decodePasskeyMembers(
     passkeyCrypto: PasskeyCrypto,
 ): DecodedPasskeyMembers? {
     if (credential.keyType != "public-key") return null
-    // CXF carries only the PKCS#8 key. Its curve must match the stored metadata.
+    // CXF carries only the PKCS#8 key. Its algorithm must match the stored metadata.
     return PasskeyKeyProfile.fromStored(credential.keyAlgorithm, credential.keyCurve)
         ?.let { profile -> decodeSupportedPasskeyMembers(credential, passkeyCrypto, profile) }
 }

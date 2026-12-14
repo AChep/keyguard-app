@@ -107,6 +107,7 @@ public enum class NativeCryptoCapability(
      */
     ML_DSA(bit = 1L shl 53),
     PASSKEYS_ES384(bit = 1L shl 54),
+    PASSKEYS_ML_DSA(bit = 1L shl 55),
 }
 
 internal val nativeCryptoCapabilitiesMask: Long = NativeCryptoCapability.entries

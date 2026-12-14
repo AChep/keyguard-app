@@ -13,6 +13,7 @@ import com.artemchep.keyguard.platform.util.hasAutofill
 import com.artemchep.keyguard.platform.withTestAppleStorage
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.util.webauthn.ENABLE_ES384_PASSKEY_CREATION
+import com.artemchep.keyguard.util.webauthn.ENABLE_ML_DSA_PASSKEY_CREATION
 import com.artemchep.keyguard.util.webauthn.PasskeyCredentialId
 import com.artemchep.keyguard.util.webauthn.WebAuthnAllowedCredentialDescriptors
 import kotlin.test.Test
@@ -142,20 +143,28 @@ class AutofillMetadataTest {
     }
 
     @Test
-    fun p384PasskeyOnlyLoginAppearsInTheIndexAndPickerWithoutAPasswordSuggestion() {
+    fun supportedPasskeyOnlyLoginsAppearInIndexAndPickerWithoutPasswordSuggestions() {
         val id = "59e2144e-f203-48dd-8aa1-65986c24d87d"
         assertTrue(KeyguardAutofillCore.supportsPasskeyRegistration(-7))
         assertEquals(ENABLE_ES384_PASSKEY_CREATION, KeyguardAutofillCore.supportsPasskeyRegistration(-35))
-        val stored = passkey(id).copy(keyCurve = "P-384")
-        val ciphers = listOf(cipher(BitwardenCipher.Login(uris = listOf(uri), fido2Credentials = listOf(stored))))
-        val snapshot = ciphers.toAutofillIndex(excludeInheritedUris = false)
-        assertTrue(snapshot.passwords.isEmpty())
-        val bytes = PasskeyCredentialId.encode(id)
-        assertContentEquals(bytes, snapshot.passkeys.single().credentialId)
-        assertEquals(0, snapshot.skippedPasskeys)
-        val allowed = WebAuthnAllowedCredentialDescriptors.fromCredentialIds(listOf(bytes))
-        val matches = ciphers.toPasskeyIdentities(rpId = "example.test", allowedCredentials = allowed)
-        assertContentEquals(bytes, matches.single().credentialId)
+        assertEquals(ENABLE_ML_DSA_PASSKEY_CREATION, KeyguardAutofillCore.supportsPasskeyRegistration(-48))
+        assertEquals(ENABLE_ML_DSA_PASSKEY_CREATION, KeyguardAutofillCore.supportsPasskeyRegistration(-49))
+        val credentials = listOf(
+            passkey(id).copy(keyCurve = "P-384"),
+            passkey(id).copy(keyAlgorithm = "ML-DSA-44", keyCurve = ""),
+            passkey(id).copy(keyAlgorithm = "ML-DSA-65", keyCurve = ""),
+        )
+        for (stored in credentials) {
+            val ciphers = listOf(cipher(BitwardenCipher.Login(uris = listOf(uri), fido2Credentials = listOf(stored))))
+            val snapshot = ciphers.toAutofillIndex(excludeInheritedUris = false)
+            assertTrue(snapshot.passwords.isEmpty())
+            val bytes = PasskeyCredentialId.encode(id)
+            assertContentEquals(bytes, snapshot.passkeys.single().credentialId)
+            assertEquals(0, snapshot.skippedPasskeys)
+            val allowed = WebAuthnAllowedCredentialDescriptors.fromCredentialIds(listOf(bytes))
+            val matches = ciphers.toPasskeyIdentities(rpId = "example.test", allowedCredentials = allowed)
+            assertContentEquals(bytes, matches.single().credentialId)
+        }
     }
 
     @Test

@@ -916,12 +916,16 @@ enum PasskeyAlgorithm {
   PASSKEY_ALGORITHM_UNSPECIFIED = 0;
   PASSKEY_ALGORITHM_ES256 = 1;
   PASSKEY_ALGORITHM_ES384 = 2;
+  PASSKEY_ALGORITHM_ML_DSA_44 = 3;
+  PASSKEY_ALGORITHM_ML_DSA_65 = 4;
 }
 
 enum PasskeyKeyProfile {
   PASSKEY_KEY_PROFILE_UNSPECIFIED = 0;
   PASSKEY_KEY_PROFILE_EC_P256 = 1;
   PASSKEY_KEY_PROFILE_EC_P384 = 2;
+  PASSKEY_KEY_PROFILE_ML_DSA_44 = 3;
+  PASSKEY_KEY_PROFILE_ML_DSA_65 = 4;
 }
 
 enum PasskeyKeyError {
@@ -952,6 +956,8 @@ message PasskeyKeyMaterial {
   bytes public_key_x = 3;
   bytes public_key_y = 4;
   bytes public_key_spki = 5;
+  // Raw AKP public key for ML-DSA. EC keys use x and y instead.
+  bytes public_key_raw = 6;
 }
 
 // Exactly one of key_material and error must be populated.
@@ -962,7 +968,8 @@ message PasskeyKeyInspection {
 
 message PasskeySignature {
   PasskeyAlgorithm algorithm = 1;
-  bytes signature_der = 2;
+  // WebAuthn signature, DER for ECDSA and raw for ML-DSA.
+  bytes signature = 2;
 }
 
 // Exactly one of signature and error must be populated.

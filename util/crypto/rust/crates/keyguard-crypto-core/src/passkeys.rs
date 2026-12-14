@@ -1,6 +1,13 @@
-//! WebAuthn passkey key generation, PKCS#8 validation, and ECDSA signing.
+//! WebAuthn passkey key generation, PKCS#8 validation, and signing.
 
-use aws_lc_rs::rand::{SecureRandom, SystemRandom};
+use aws_lc_rs::{
+    constant_time,
+    encoding::{AsDer, AsRawBytes as _},
+    rand::{SecureRandom, SystemRandom},
+    signature::{
+        KeyPair, ML_DSA_44_SIGNING, ML_DSA_65_SIGNING, PqdsaKeyPair, PqdsaSigningAlgorithm,
+    },
+};
 use p256::{
     NistP256,
     ecdsa::signature::Signer as _,
@@ -14,7 +21,10 @@ use p256::{
 use p384::NistP384;
 use pkcs8::{
     ObjectIdentifier, PrivateKeyInfo,
-    der::{Decode as _, asn1::ObjectIdentifier as DerObjectIdentifier},
+    der::{
+        Decode as _,
+        asn1::{ObjectIdentifier as DerObjectIdentifier, OctetStringRef},
+    },
 };
 use prost::Message;
 use sec1::{EcParameters, EcPrivateKey};
@@ -28,15 +38,23 @@ use crate::{
     },
 };
 
-pub(crate) const MAX_PRIVATE_KEY_BYTES: usize = 4 * 1024;
+pub(crate) const MAX_PRIVATE_KEY_BYTES: usize = 8 * 1024;
 pub(crate) const MAX_SIGN_DATA_BYTES: usize = 64 * 1024;
 
 const EC_PUBLIC_KEY_OID: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.2.840.10045.2.1");
+
+const ML_DSA_44_OID: ObjectIdentifier = ObjectIdentifier::new_unwrap("2.16.840.1.101.3.4.3.17");
+const ML_DSA_65_OID: ObjectIdentifier = ObjectIdentifier::new_unwrap("2.16.840.1.101.3.4.3.18");
+// FIPS 204 table 2 expanded private key sizes; AWS-LC exposes no accessor.
+const ML_DSA_44_EXPANDED_KEY_LEN: usize = 2560;
+const ML_DSA_65_EXPANDED_KEY_LEN: usize = 4032;
 
 #[derive(Debug)]
 enum PasskeySecret {
     P256(SecretKey<NistP256>),
     P384(SecretKey<NistP384>),
+    MlDsa44(PqdsaKeyPair),
+    MlDsa65(PqdsaKeyPair),
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -44,12 +62,21 @@ enum KeyIssue {
     Malformed,
     Unsupported,
     ResourceLimit,
+    CryptoFailure,
 }
 
 pub(crate) fn generate(algorithm: i32) -> Result<Vec<u8>, PrimitiveError> {
     let key = match PasskeyAlgorithm::try_from(algorithm) {
         Ok(PasskeyAlgorithm::Es256) => PasskeySecret::P256(random_secret_key()?),
         Ok(PasskeyAlgorithm::Es384) => PasskeySecret::P384(random_secret_key()?),
+        Ok(PasskeyAlgorithm::MlDsa44) => PasskeySecret::MlDsa44(
+            PqdsaKeyPair::generate(&ML_DSA_44_SIGNING)
+                .map_err(|_| PrimitiveError::CryptoFailure)?,
+        ),
+        Ok(PasskeyAlgorithm::MlDsa65) => PasskeySecret::MlDsa65(
+            PqdsaKeyPair::generate(&ML_DSA_65_SIGNING)
+                .map_err(|_| PrimitiveError::CryptoFailure)?,
+        ),
         _ => return Err(PrimitiveError::InvalidArgument),
     };
     Ok(encode_material(&key)?.encode_to_vec())
@@ -83,7 +110,7 @@ pub(crate) fn inspect(private_key_pkcs8: Vec<u8>) -> Result<Vec<u8>, PrimitiveEr
         },
         Err(issue) => PasskeyKeyInspection {
             key_material: None,
-            error: issue.to_proto() as i32,
+            error: issue.to_proto()? as i32,
         },
     };
     Ok(result.encode_to_vec())
@@ -100,7 +127,7 @@ pub(crate) fn sign(
     let private_key_pkcs8 = Zeroizing::new(private_key_pkcs8);
     let data = Zeroizing::new(data);
     let algorithm = match PasskeyAlgorithm::try_from(algorithm) {
-        Ok(alg @ (PasskeyAlgorithm::Es256 | PasskeyAlgorithm::Es384)) => alg,
+        Ok(alg) if alg != PasskeyAlgorithm::Unspecified => alg,
         _ => return Err(PrimitiveError::InvalidArgument),
     };
     if data.len() > MAX_SIGN_DATA_BYTES {
@@ -116,20 +143,32 @@ pub(crate) fn sign(
             let signature: p384::ecdsa::Signature = p384::ecdsa::SigningKey::from(key).sign(&data);
             Ok(signature.to_der().as_bytes().to_vec())
         }
+        (PasskeyAlgorithm::MlDsa44, Ok(PasskeySecret::MlDsa44(key)))
+        | (PasskeyAlgorithm::MlDsa65, Ok(PasskeySecret::MlDsa65(key))) => {
+            // Pure ML-DSA, empty context, over the complete WebAuthn signed data.
+            let mut signature = vec![0; key.algorithm().signature_len()];
+            let size = key
+                .sign(&data, &mut signature)
+                .map_err(|_| PrimitiveError::CryptoFailure)?;
+            if size != signature.len() {
+                return Err(PrimitiveError::CryptoFailure);
+            }
+            Ok(signature)
+        }
         (_, Err(issue)) => Err(issue),
         _ => Err(KeyIssue::Unsupported),
     };
     let result = match signature {
-        Ok(signature_der) => PasskeySignResult {
+        Ok(signature) => PasskeySignResult {
             signature: Some(PasskeySignature {
                 algorithm: algorithm as i32,
-                signature_der,
+                signature,
             }),
             error: PasskeyKeyError::Unspecified as i32,
         },
         Err(issue) => PasskeySignResult {
             signature: None,
-            error: issue.to_proto() as i32,
+            error: issue.to_proto()? as i32,
         },
     };
     Ok(result.encode_to_vec())
@@ -141,8 +180,25 @@ fn parse_private_key(input: &[u8]) -> Result<PasskeySecret, KeyIssue> {
     }
 
     let private_key_info = PrivateKeyInfo::from_der(input).map_err(|_| KeyIssue::Malformed)?;
-    if private_key_info.algorithm.oid != EC_PUBLIC_KEY_OID {
-        return Err(KeyIssue::Unsupported);
+    match private_key_info.algorithm.oid {
+        ML_DSA_44_OID => {
+            return parse_ml_dsa(
+                &private_key_info,
+                &ML_DSA_44_SIGNING,
+                ML_DSA_44_EXPANDED_KEY_LEN,
+            )
+            .map(PasskeySecret::MlDsa44);
+        }
+        ML_DSA_65_OID => {
+            return parse_ml_dsa(
+                &private_key_info,
+                &ML_DSA_65_SIGNING,
+                ML_DSA_65_EXPANDED_KEY_LEN,
+            )
+            .map(PasskeySecret::MlDsa65);
+        }
+        EC_PUBLIC_KEY_OID => (),
+        _ => return Err(KeyIssue::Unsupported),
     }
 
     let parameters = private_key_info
@@ -170,6 +226,53 @@ fn parse_private_key(input: &[u8]) -> Result<PasskeySecret, KeyIssue> {
     } else {
         parse_secret_key(ec_private_key.private_key, embedded).map(PasskeySecret::P256)
     }
+}
+
+/// RFC 9881 §6. Accept a seed alone or with a matching expanded key.
+/// Inspection always emits Bitwarden's seed-only encoding.
+fn parse_ml_dsa(
+    info: &PrivateKeyInfo<'_>,
+    algorithm: &'static PqdsaSigningAlgorithm,
+    expanded_len: usize,
+) -> Result<PqdsaKeyPair, KeyIssue> {
+    if info.algorithm.parameters.is_some() {
+        return Err(KeyIssue::Malformed);
+    }
+    let (seed, expanded) = match info.private_key {
+        [0x80, 32, seed @ ..] => (seed, None),
+        [0x30, ..] => {
+            let [seed, expanded] = <[OctetStringRef; 2]>::from_der(info.private_key)
+                .map_err(|_| KeyIssue::Malformed)?;
+            (seed.as_bytes(), Some(expanded.as_bytes()))
+        }
+        // An expanded key alone cannot be converted back to a seed.
+        [0x04, ..]
+            if OctetStringRef::from_der(info.private_key)
+                .is_ok_and(|key| key.as_bytes().len() == expanded_len) =>
+        {
+            return Err(KeyIssue::Unsupported);
+        }
+        _ => return Err(KeyIssue::Malformed),
+    };
+    if seed.len() != algorithm.seed_len() || expanded.is_some_and(|key| key.len() != expanded_len) {
+        return Err(KeyIssue::Malformed);
+    }
+    let key = PqdsaKeyPair::from_seed(algorithm, seed).map_err(|_| KeyIssue::CryptoFailure)?;
+    if let Some(expanded) = expanded {
+        let derived = key
+            .private_key()
+            .as_raw_bytes()
+            .map_err(|_| KeyIssue::CryptoFailure)?;
+        constant_time::verify_slices_are_equal(derived.as_ref(), expanded)
+            .map_err(|_| KeyIssue::Malformed)?;
+    }
+    if info
+        .public_key
+        .is_some_and(|public| public != key.public_key().as_ref())
+    {
+        return Err(KeyIssue::Malformed);
+    }
+    Ok(key)
 }
 
 /// Parses a fixed-width private scalar and checks that every embedded SEC1
@@ -201,7 +304,30 @@ fn encode_material(key: &PasskeySecret) -> Result<PasskeyKeyMaterial, PrimitiveE
     match key {
         PasskeySecret::P256(key) => encode_key_material(key, PasskeyKeyProfile::EcP256),
         PasskeySecret::P384(key) => encode_key_material(key, PasskeyKeyProfile::EcP384),
+        PasskeySecret::MlDsa44(key) => encode_ml_dsa(key, PasskeyKeyProfile::MlDsa44),
+        PasskeySecret::MlDsa65(key) => encode_ml_dsa(key, PasskeyKeyProfile::MlDsa65),
     }
+}
+
+fn encode_ml_dsa(
+    key: &PqdsaKeyPair,
+    profile: PasskeyKeyProfile,
+) -> Result<PasskeyKeyMaterial, PrimitiveError> {
+    let pkcs8 = key
+        .to_pkcs8v1()
+        .map_err(|_| PrimitiveError::CryptoFailure)?;
+    let spki = key
+        .public_key()
+        .as_der()
+        .map_err(|_| PrimitiveError::CryptoFailure)?;
+    Ok(PasskeyKeyMaterial {
+        profile: profile as i32,
+        private_key_pkcs8: pkcs8.as_ref().to_vec(),
+        public_key_raw: key.public_key().as_ref().to_vec(),
+        public_key_spki: spki.as_ref().to_vec(),
+        public_key_x: Vec::new(),
+        public_key_y: Vec::new(),
+    })
 }
 
 fn encode_key_material<C>(
@@ -227,6 +353,7 @@ where
     Ok(PasskeyKeyMaterial {
         profile: profile as i32,
         private_key_pkcs8: private_key.as_bytes().to_vec(),
+        public_key_raw: Vec::new(),
         public_key_x: public_key_x.to_vec(),
         public_key_y: public_key_y.to_vec(),
         public_key_spki: public_key_spki.as_bytes().to_vec(),
@@ -234,11 +361,12 @@ where
 }
 
 impl KeyIssue {
-    fn to_proto(self) -> PasskeyKeyError {
+    fn to_proto(self) -> Result<PasskeyKeyError, PrimitiveError> {
         match self {
-            Self::Malformed => PasskeyKeyError::Malformed,
-            Self::Unsupported => PasskeyKeyError::Unsupported,
-            Self::ResourceLimit => PasskeyKeyError::ResourceLimit,
+            Self::Malformed => Ok(PasskeyKeyError::Malformed),
+            Self::Unsupported => Ok(PasskeyKeyError::Unsupported),
+            Self::ResourceLimit => Ok(PasskeyKeyError::ResourceLimit),
+            Self::CryptoFailure => Err(PrimitiveError::CryptoFailure),
         }
     }
 }
@@ -364,10 +492,170 @@ mod tests {
         ]
         .concat();
         let verifying_key = VerifyingKey::from_sec1_bytes(&point).expect("public key");
-        let signature = Signature::from_der(&signature.signature_der).expect("DER signature");
+        let signature = Signature::from_der(&signature.signature).expect("DER signature");
         verifying_key
             .verify(&message, &signature)
             .expect("valid signature");
+    }
+
+    #[test]
+    fn ml_dsa_seed_only_keys_match_openssl_and_sign_raw() {
+        use aws_lc_rs::{
+            digest,
+            signature::{ML_DSA_44, ML_DSA_65, UnparsedPublicKey},
+        };
+        // SHA-256 of OpenSSL's SPKI for seed 00..1f, independently of AWS-LC.
+        for (alg, profile, oid, verifier, public_size, sig_size, hash) in [
+            (
+                PasskeyAlgorithm::MlDsa44,
+                PasskeyKeyProfile::MlDsa44,
+                17,
+                &ML_DSA_44,
+                1312,
+                2420,
+                "837832708c5236d951581f1fddf2b79991b3424a0486d16da1ddad0fd69701be",
+            ),
+            (
+                PasskeyAlgorithm::MlDsa65,
+                PasskeyKeyProfile::MlDsa65,
+                18,
+                &ML_DSA_65,
+                1952,
+                3309,
+                "b8b62131bfbe84433efb2273d7f5b87f7a22854a2cfd366fc2aead86d837c52d",
+            ),
+        ] {
+            let mut der = crate::test_support::hex("3034020100300b06096086480165030403");
+            der.extend([oid, 4, 34, 0x80, 32]);
+            der.extend(0..32);
+            let key = encode_material(&parse_private_key(&der).unwrap()).unwrap();
+            assert_eq!(key.private_key_pkcs8, der);
+            assert_eq!(key.profile, profile as i32);
+            assert!(key.public_key_x.is_empty() && key.public_key_y.is_empty());
+            assert_eq!(key.public_key_raw.len(), public_size);
+            assert_eq!(
+                digest::digest(&digest::SHA256, &key.public_key_spki).as_ref(),
+                crate::test_support::hex(hash)
+            );
+            let signed = sign(alg as i32, der.clone(), b"assertion".to_vec()).unwrap();
+            let signature = PasskeySignResult::decode(signed.as_slice())
+                .unwrap()
+                .signature
+                .unwrap();
+            assert_eq!(signature.signature.len(), sig_size);
+            UnparsedPublicKey::new(verifier, &key.public_key_raw)
+                .verify(b"assertion", &signature.signature)
+                .unwrap();
+            let generated = generate(alg as i32).unwrap();
+            let random = PasskeyKeyMaterial::decode(generated.as_slice()).unwrap();
+            assert_eq!(random.private_key_pkcs8[..22], der[..22]);
+            assert_eq!(
+                encode_material(&parse_private_key(&random.private_key_pkcs8).unwrap()).unwrap(),
+                random
+            );
+        }
+    }
+
+    #[test]
+    fn backend_failures_are_not_reported_as_credential_errors() {
+        assert!(matches!(
+            KeyIssue::CryptoFailure.to_proto(),
+            Err(PrimitiveError::CryptoFailure)
+        ));
+    }
+
+    #[test]
+    fn ml_dsa_validates_combined_keys_and_canonicalizes_to_seed_only() {
+        use pkcs8::der::Encode as _;
+
+        let seed = [1; 32];
+        for algorithm in [&ML_DSA_44_SIGNING, &ML_DSA_65_SIGNING] {
+            let pair = PqdsaKeyPair::from_seed(algorithm, &seed).unwrap();
+            let der = pair.to_pkcs8v1().unwrap();
+            let info = PrivateKeyInfo::from_der(der.as_ref()).unwrap();
+            let raw = pair.private_key().as_raw_bytes().unwrap();
+            let expanded = OctetStringRef::new(raw.as_ref()).unwrap();
+            let seed = OctetStringRef::new(&seed).unwrap();
+            let issue = |inner: &[u8]| {
+                let encoded = PrivateKeyInfo::new(info.algorithm, inner).to_der().unwrap();
+                parse_private_key(&encoded).unwrap_err()
+            };
+            assert_eq!(issue(&[0x04]), KeyIssue::Malformed);
+            assert_eq!(issue(&[0x30, 0xff]), KeyIssue::Malformed);
+            assert_eq!(issue(&seed.to_der().unwrap()), KeyIssue::Malformed);
+            assert_eq!(issue(&[seed, seed].to_der().unwrap()), KeyIssue::Malformed);
+            assert_eq!(issue(&expanded.to_der().unwrap()), KeyIssue::Unsupported);
+            assert_eq!(
+                issue(&[expanded, seed].to_der().unwrap()),
+                KeyIssue::Malformed
+            );
+            let other_seed = OctetStringRef::new(&[2; 32]).unwrap();
+            assert_eq!(
+                issue(&[other_seed, expanded].to_der().unwrap()),
+                KeyIssue::Malformed
+            );
+
+            let both = [seed, expanded].to_der().unwrap();
+            let mut combined = PrivateKeyInfo::new(info.algorithm, &both);
+            for public in [None, Some(pair.public_key().as_ref())] {
+                combined.public_key = public;
+                let inspected = inspect(combined.to_der().unwrap()).unwrap();
+                let result = PasskeyKeyInspection::decode(inspected.as_slice()).unwrap();
+                assert_eq!(
+                    result.key_material.as_ref().unwrap().private_key_pkcs8,
+                    der.as_ref()
+                );
+            }
+            let wrong_public = vec![0; pair.public_key().as_ref().len()];
+            combined.public_key = Some(&wrong_public);
+            assert_eq!(
+                parse_private_key(&combined.to_der().unwrap()).unwrap_err(),
+                KeyIssue::Malformed
+            );
+        }
+    }
+
+    #[test]
+    fn ml_dsa_rejects_wrong_parameters_and_inconsistent_public_keys() {
+        use pkcs8::der::Encode as _;
+        let encoded = generate(PasskeyAlgorithm::MlDsa44 as i32).unwrap();
+        let key = PasskeyKeyMaterial::decode(encoded.as_slice()).unwrap();
+        for alg in [PasskeyAlgorithm::MlDsa65, PasskeyAlgorithm::Es256] {
+            let result = sign(alg as i32, key.private_key_pkcs8.clone(), vec![1]).unwrap();
+            assert_eq!(
+                PasskeySignResult::decode(result.as_slice()).unwrap().error,
+                PasskeyKeyError::Unsupported as i32
+            );
+        }
+        let mut info = PrivateKeyInfo::from_der(&key.private_key_pkcs8).unwrap();
+        info.public_key = Some(&key.public_key_raw);
+        let inspected = inspect(info.to_der().unwrap()).unwrap();
+        let result = PasskeyKeyInspection::decode(inspected.as_slice()).unwrap();
+        assert_eq!(result.key_material.as_ref(), Some(&key));
+        let other = vec![0; 1312];
+        info.public_key = Some(&other);
+        assert_eq!(
+            parse_private_key(&info.to_der().unwrap()).unwrap_err(),
+            KeyIssue::Malformed
+        );
+        info.public_key = None;
+        info.algorithm.parameters = Some(pkcs8::der::asn1::AnyRef::NULL);
+        assert_eq!(
+            parse_private_key(&info.to_der().unwrap()).unwrap_err(),
+            KeyIssue::Malformed
+        );
+        info.algorithm.parameters = None;
+        let mut unsupported = info.clone();
+        unsupported.algorithm.oid = ObjectIdentifier::new_unwrap("2.16.840.1.101.3.4.3.19");
+        assert_eq!(
+            parse_private_key(&unsupported.to_der().unwrap()).unwrap_err(),
+            KeyIssue::Unsupported
+        );
+        info.private_key = &info.private_key[2..];
+        assert_eq!(
+            parse_private_key(&info.to_der().unwrap()).unwrap_err(),
+            KeyIssue::Malformed
+        );
     }
 
     #[test]
@@ -398,7 +686,7 @@ mod tests {
         ]
         .concat();
         let verifier = p384::ecdsa::VerifyingKey::from_sec1_bytes(&point).expect("public key");
-        let signature = p384::ecdsa::Signature::from_der(&signature.signature_der).expect("DER");
+        let signature = p384::ecdsa::Signature::from_der(&signature.signature).expect("DER");
         verifier
             .verify(message, &signature)
             .expect("valid signature");

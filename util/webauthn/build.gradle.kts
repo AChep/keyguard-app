@@ -23,6 +23,9 @@ kotlin {
         getByName("desktopMain").dependencies {
             implementation(libs.icu4j)
         }
+        getByName("desktopTest").dependencies {
+            implementation(libs.bouncycastle.bcprov)
+        }
         sharedAppleMain()
     }
 }

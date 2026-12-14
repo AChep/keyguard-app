@@ -13,8 +13,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlin.uuid.Uuid
 
-private const val MAX_ENCODED_PASSKEY_KEY_CHARS = 5_464
-
 /**
  * Registration and assertion operations, invoked after provider consent and RP validation.
  * [decodeStoredPrivateKey] returns caller-owned bytes or null for an invalid encoding;
@@ -270,6 +268,7 @@ class WebAuthnAuthenticator(
             val coseKey = when (publicKey) {
                 is PasskeyPublicKey.EcP256 -> coseKeyEs256(publicKey.x, publicKey.y)
                 is PasskeyPublicKey.EcP384 -> coseKeyEs384(publicKey.x, publicKey.y)
+                is PasskeyPublicKey.MlDsa -> coseKeyMlDsa(publicKey)
             }
             return RegistrationKey(
                 profile = material.profile,
@@ -307,7 +306,7 @@ class WebAuthnAuthenticator(
             dataToSign.fill(0)
         }
         return when (result) {
-            is PasskeySignResult.Success -> result.signatureDer
+            is PasskeySignResult.Success -> result.signature
             is PasskeySignResult.Error -> throw storedPasskeyKeyEncodingError()
         }
     }
@@ -318,7 +317,7 @@ fun WebAuthnCredential.isSignableStoredKey(): Boolean = storedSignatureAlgorithm
 
 private fun WebAuthnCredential.storedSignatureAlgorithm(): PasskeySignatureAlgorithm? {
     if (keyType != PUBLIC_KEY_CREDENTIAL_TYPE ||
-        keyValue.length > MAX_ENCODED_PASSKEY_KEY_CHARS || keyValue.isBlank()
+        keyValue.length > PasskeyBase64.MAX_ENCODED_KEY_CHARS || keyValue.isBlank()
     ) {
         return null
     }

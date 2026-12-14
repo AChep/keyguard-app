@@ -61,7 +61,7 @@ internal fun mapImportKey(
 private fun decodeImportKeyDer(
     key: String,
 ): ByteArray? = key
-    .takeIf { it.length <= MAX_ENCODED_PASSKEY_KEY_CHARS }
+    .takeIf { it.length <= PasskeyBase64.MAX_ENCODED_KEY_CHARS }
     ?.let { value -> runCatchingNonFatal { cxfUrlSafeBase64.decode(value) }.getOrNull() }
     ?.takeIf { it.isNotEmpty() }
 

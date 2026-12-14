@@ -2,12 +2,31 @@ package com.artemchep.keyguard.provider.bitwarden.codec
 
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
+import com.artemchep.keyguard.provider.bitwarden.crypto.FieldCrypto
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class CipherCryptoPasskeyTest {
+    @Test
+    fun `only legacy ECDSA defaults an absent curve to P-256`() {
+        val legacy = passkey("first", null).copy(keyCurve = "")
+        val mlDsa = passkey("second", null).copy(keyAlgorithm = "ML-DSA-44", keyCurve = "")
+        val encryptor = object : FieldCrypto by identityEncrypt {
+            override fun transformString(value: String) = "sealed:$value"
+        }
+        val decryptor = object : FieldCrypto by identityDecrypt {
+            override fun transformString(value: String) = value.removePrefix("sealed:")
+        }
+        val plain = cipher(legacy, mlDsa)
+        val encrypted = plain.encrypt(encryptor, encryptor)
+        assertEquals(listOf("sealed:", "sealed:"), encrypted.login?.fido2Credentials?.map { it.keyCurve })
+        val decrypted = encrypted.decrypt(decryptor, decryptor)
+        assertEquals(listOf("P-256", ""), decrypted.login?.fido2Credentials?.map { it.keyCurve })
+        assertEquals(decrypted.login, plain.decrypt(identityDecrypt, identityDecrypt).login)
+    }
+
     @Test
     fun `PRF secrets cross the transport as a custom field after the user fields`() {
         val cipher = cipher(passkey("cred-1", SECRET), passkey("cred-2", prfSecret = null))

@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.util.fidohybrid
 
 import com.artemchep.keyguard.util.webauthn.ENABLE_ES384_PASSKEY_CREATION
+import com.artemchep.keyguard.util.webauthn.ENABLE_ML_DSA_PASSKEY_CREATION
 import com.artemchep.keyguard.util.webauthn.PasskeyBase64
 import com.artemchep.keyguard.util.webauthn.WebAuthnAllowedCredentialDescriptors
 import com.artemchep.keyguard.util.webauthn.WebAuthnAssertionHashRequest
@@ -42,7 +43,11 @@ class HybridPrfInteropTest {
         runTest {
             val info = HybridCbor.decode(HybridCtap.getInfo(ByteArray(16))) as Map<*, *>
             val algorithms = info[10L] as List<*>
-            val expected = if (ENABLE_ES384_PASSKEY_CREATION) listOf(-7L, -35L) else listOf(-7L)
+            val expected = buildList {
+                add(-7L)
+                if (ENABLE_ES384_PASSKEY_CREATION) add(-35L)
+                if (ENABLE_ML_DSA_PASSKEY_CREATION) addAll(listOf(-48L, -49L))
+            }
             assertEquals(expected, algorithms.map { (it as Map<*, *>)["alg"] })
             val handler = Authenticator()
             val session = HybridCtapSession(ByteArray(16))
@@ -59,6 +64,47 @@ class HybridPrfInteropTest {
                 session.clear()
             }
         }
+
+    @Test
+    fun existingMlDsaPasskeysReturnFullSignaturesRegardlessOfRegistrationPolicy() =
+        runTest {
+            for (case in listOf(
+                MlDsaCase(-48, "ML-DSA-44", "11", 2420),
+                MlDsaCase(-49, "ML-DSA-65", "12", 3309),
+            )) {
+                val handler = Authenticator()
+                val session = HybridCtapSession(ByteArray(16))
+                try {
+                    val registered = session.handle(registration(null, algorithm = case.algorithm), handler)
+                    if (ENABLE_ML_DSA_PASSKEY_CREATION) {
+                        assertEquals(0, registered.bytes.first().toInt())
+                        assertEquals(case.name, assertNotNull(handler.credential).keyAlgorithm)
+                    } else {
+                        assertEquals(HybridCtap.UNSUPPORTED_ALGORITHM, registered.bytes.first().toInt())
+                        assertEquals(0, handler.calls)
+                    }
+                    val pkcs8 = "3034020100300b06096086480165030403${case.oid}04228020".hexToByteArray() + ByteArray(32)
+                    handler.credential = WebAuthnCredential(
+                        credentialId = "b64.6NiHiekW4ZY8vYHa-ucbvA",
+                        keyType = "public-key",
+                        keyAlgorithm = case.name,
+                        keyCurve = "",
+                        keyValue = PasskeyBase64.encodeToString(pkcs8),
+                        rpId = "example.com",
+                        discoverable = true,
+                        userHandle = "AQ",
+                    )
+                    val command = byteArrayOf(2) + HybridCbor.encode(mapOf(1 to "example.com", 2 to ByteArray(32)))
+                    val signed = session.handle(command, handler)
+                    assertEquals(0, signed.bytes.first().toInt())
+                    assertEquals(case.size, (body(signed.bytes)[3L] as ByteArray).size)
+                } finally {
+                    session.clear()
+                }
+            }
+        }
+
+    private data class MlDsaCase(val algorithm: Int, val name: String, val oid: String, val size: Int)
 
     @Test
     fun registrationAndAssertionMatchProviderPrfForBothProtocols() =

@@ -45,9 +45,8 @@ class WebAuthnCredentialWire(
 
 /**
  * The wire identifiers of the credential if it can answer a get-assertion request for
- * [rpId] that allows the [allowed] credentials, else `null`. These are the authenticator's
- * checks before it reads the private key, so a provider never offers a passkey that it then
- * cannot sign with, and a listing parses each identifier once.
+ * [rpId] that allows the [allowed] credentials, else `null`. Listing checks metadata and
+ * parses each identifier once. The authenticator validates the private key when signing.
  *
  * Spec: https://www.w3.org/TR/webauthn-3/#sctn-op-get-assertion
  */

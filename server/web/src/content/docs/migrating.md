@@ -87,8 +87,10 @@ Keyguard decrypts pass and gopass entries with the GPG keys in your vault.
 Line 1 of an entry becomes the password. Lines such as `login:`, `url:` and
 `otpauth://` fill in the username, websites and one-time password. Other lines
 become notes. Passkeys from gopass, Android Password Store and Passless become
-passkeys of a login. Keyguard imports P-256 passkeys from all three apps and
-P-384 passkeys from gopass.
+passkeys of a login. Keyguard imports P-256 passkeys from all three apps.
+For gopass entries, it also accepts P-384, ML-DSA-44 and ML-DSA-65 keys.
+ML-DSA keys must include a seed. Keyguard checks any expanded key against
+the seed and stores only the seed.
 
 The review shows which entries, gopass files and passkeys Keyguard skips.
 Keyguard skips entries no vault key can decrypt and passkeys with unsupported

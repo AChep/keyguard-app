@@ -9,7 +9,6 @@ import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyProfile
 import com.artemchep.keyguard.util.webauthn.PasskeyBase64
 import com.artemchep.keyguard.util.webauthn.PasskeyCredentialId
 
-internal const val MAX_ENCODED_PASSKEY_KEY_CHARS = 5_464
 internal const val MAX_ENCODED_PASSKEY_USER_HANDLE_CHARS = 88
 internal const val MAX_PASSKEY_USER_HANDLE_BYTES = 64
 
@@ -84,7 +83,7 @@ internal fun mapKey(
 private fun decodeStoredKeyDer(
     keyValue: String,
 ): ByteArray? = keyValue
-    .takeIf { it.length <= MAX_ENCODED_PASSKEY_KEY_CHARS }
+    .takeIf { it.length <= PasskeyBase64.MAX_ENCODED_KEY_CHARS }
     ?.let { value ->
         runCatchingNonFatal { cxfStandardBase64.decode(value) }.getOrNull()
             ?: runCatchingNonFatal { cxfUrlSafeBase64.decode(value) }.getOrNull()

@@ -9,13 +9,9 @@ fun DSecret.Login.Fido2Credentials.formatKeyAlgorithm(): String? = formatPasskey
 )
 
 /**
- * Formats a stored passkey key for display, e.g. `ES256 (ECDSA P-256)` for a
- * key profile Keyguard can sign with, or the stored parts as they are
- * otherwise. Returns `null` if both parts are blank. Not localized: these are
- * technical identifiers.
- *
- * The profile match is exact, like the signer's own check, so the COSE name
- * only appears for keys Keyguard actually signs with.
+ * Adds the COSE name for recognized elliptic curve keys, e.g. `ES256 (ECDSA P-256)`.
+ * ML-DSA names already include the parameter set. Other profiles keep their stored
+ * identifiers. Returns `null` if both parts are blank.
  */
 fun formatPasskeyKeyAlgorithm(
     keyAlgorithm: String,
@@ -29,6 +25,7 @@ fun formatPasskeyKeyAlgorithm(
         ?: return null
 
     return PasskeyKeyProfile.fromStored(keyAlgorithm, keyCurve)
+        ?.takeIf { it.keyCurve.isNotEmpty() }
         ?.let { "${it.signatureAlgorithm.name} ($description)" }
         ?: description
 }

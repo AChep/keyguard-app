@@ -40,6 +40,7 @@ import com.artemchep.keyguard.provider.bitwarden.entity.LinkedIdTypeEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.UriMatchTypeEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.domain
 import com.artemchep.keyguard.provider.bitwarden.mapper.toDomain
+import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyProfile
 import kotlin.time.Instant
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.Serializable
@@ -570,11 +571,12 @@ private fun BitwardenJsonPasskey.toStoredOrNull(
     if (credentialId == null || keyValue == null || rpId == null) {
         return null
     }
+    val algorithm = keyAlgorithm.orNullIfBlank() ?: "ECDSA"
     return BitwardenCipher.Login.Fido2Credentials(
         credentialId = credentialId,
         keyType = keyType.orNullIfBlank() ?: "public-key",
-        keyAlgorithm = keyAlgorithm.orNullIfBlank() ?: "ECDSA",
-        keyCurve = keyCurve.orNullIfBlank() ?: "P-256",
+        keyAlgorithm = algorithm,
+        keyCurve = PasskeyKeyProfile.legacyKeyCurve(algorithm, keyCurve.orNullIfBlank().orEmpty()),
         keyValue = keyValue,
         rpId = rpId,
         rpName = rpName,

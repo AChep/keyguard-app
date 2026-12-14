@@ -7,7 +7,6 @@ import kotlinx.serialization.json.JsonNames
 
 private const val DEFAULT_KEY_TYPE = "public-key"
 private const val DEFAULT_KEY_ALGORITHM = "ECDSA"
-private const val DEFAULT_KEY_CURVE = "P-256"
 
 @Serializable
 data class LoginFido2CredentialsEntity(
@@ -22,7 +21,7 @@ data class LoginFido2CredentialsEntity(
     val keyAlgorithm: String = DEFAULT_KEY_ALGORITHM,
     @JsonNames("keyCurve")
     @SerialName("KeyCurve")
-    val keyCurve: String = DEFAULT_KEY_CURVE,
+    val keyCurve: String = "",
     @JsonNames("keyValue")
     @SerialName("KeyValue")
     val keyValue: String,

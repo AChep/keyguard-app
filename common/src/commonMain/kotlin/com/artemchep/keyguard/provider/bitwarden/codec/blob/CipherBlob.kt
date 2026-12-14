@@ -258,7 +258,7 @@ internal object CipherBlob {
                 credentialId = credential.text("credentialId"),
                 keyType = credential.text("keyType"),
                 keyAlgorithm = credential.text("keyAlgorithm"),
-                keyCurve = credential.text("keyCurve"),
+                keyCurve = credential.textOrNull("keyCurve").orEmpty(),
                 keyValue = credential.text("keyValue"),
                 rpId = credential.text("rpId"),
                 rpName = credential.textOrNull("rpName"),

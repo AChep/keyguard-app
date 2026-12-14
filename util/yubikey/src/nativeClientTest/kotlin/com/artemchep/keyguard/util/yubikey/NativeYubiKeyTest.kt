@@ -27,8 +27,15 @@ class NativeYubiKeyTest {
         assertTrue(handle > 0)
         try {
             NativeYubiKey.cancel(handle)
-            val result = NativeYubiKey.execute(handle, byteArrayOf(1, 2, 0, 0))
-            assertEquals(YubiKeyFailure.CANCELED.code, result.single().toInt())
+            // Parsing happens before cancellation. Verify that both native adapters
+            // accept the automatic challenge flag as well as plain inspection.
+            val automatic = encodeYubiKeyRequest(
+                YubiKeyOperation.ChallengeResponse(2, byteArrayOf(1), requireTouchWait = true),
+            )
+            for (request in listOf(byteArrayOf(1, 2, 0, 0), automatic)) {
+                val result = NativeYubiKey.execute(handle, request)
+                assertEquals(YubiKeyFailure.CANCELED.code, result.single().toInt())
+            }
         } finally {
             NativeYubiKey.close(handle)
         }

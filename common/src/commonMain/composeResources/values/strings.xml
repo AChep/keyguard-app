@@ -2544,6 +2544,10 @@
     <string name="pref_item_system_auth_unlock_title">System authentication unlock</string>
     <string name="pref_item_biometric_unlock_require_confirmation_title">Require confirmation</string>
     <string name="pref_item_biometric_unlock_require_confirmation_text">Require an additional confirmation button tap after a successful biometric authentication</string>
+    <string name="pref_item_auto_unlock_method_title">Automatically prompt for</string>
+    <string name="pref_item_auto_unlock_method_text">Choose which method to prompt for when the unlock screen opens. Select None to unlock manually.</string>
+    <string name="pref_item_auto_unlock_fallback_title">Fall back to biometric unlock</string>
+    <string name="pref_item_auto_unlock_fallback_text">Prompt for biometrics if Keyguard can’t detect a single USB key for the selected method.</string>
     <string name="pref_item_yubikey_unlock_title">YubiKey unlock</string>
     <string name="pref_item_yubikey_unlock_text_on_slot_n">Configured with slot <xliff:g id="slot_number" example="1">%1$s</xliff:g></string>
     <string name="pref_item_yubikey_unlock_provision_slot_title">Provision slot</string>

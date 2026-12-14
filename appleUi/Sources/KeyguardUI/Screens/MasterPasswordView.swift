@@ -37,7 +37,7 @@ struct MasterPasswordView: View {
         #if os(iOS)
         NavigationStack { form }
         #else
-        form
+        form.modifier(SecurityKeyPromptModifier())
         #endif
     }
 

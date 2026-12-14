@@ -48,6 +48,20 @@ enum class SettingsSearchTarget(
         description = Res.string.pref_item_yubikey_unlock_note,
         availability = Availability.YUBIKEY,
     ),
+    AUTO_UNLOCK_METHOD(
+        SettingsDestination.SECURITY.id,
+        Res.string.pref_item_auto_unlock_method_title,
+        section = Res.string.home_vault_label,
+        description = Res.string.pref_item_auto_unlock_method_text,
+        availability = Availability.AUTO_UNLOCK,
+    ),
+    AUTO_UNLOCK_FALLBACK(
+        SettingsDestination.SECURITY.id,
+        Res.string.pref_item_auto_unlock_fallback_title,
+        section = Res.string.home_vault_label,
+        description = Res.string.pref_item_auto_unlock_fallback_text,
+        availability = Availability.AUTO_UNLOCK_FALLBACK,
+    ),
     PERSIST(
         SettingsDestination.SECURITY.id,
         Res.string.pref_item_vault_lock_timeout_never_title,
@@ -574,7 +588,8 @@ enum class SettingsSearchTarget(
     );
 
     internal enum class Availability {
-        NONE, ALL, MACOS, IOS, BIOMETRIC, FIDO2, YUBIKEY, STORE, BUILD_DATE, BUILD_REF, CHANGELOG;
+        NONE, ALL, MACOS, IOS, BIOMETRIC, FIDO2, YUBIKEY, AUTO_UNLOCK, AUTO_UNLOCK_FALLBACK,
+        STORE, BUILD_DATE, BUILD_REF, CHANGELOG;
 
         fun supported(capabilities: SettingsSearchCapabilities): Boolean = when (this) {
             NONE -> false
@@ -584,6 +599,8 @@ enum class SettingsSearchTarget(
             BIOMETRIC -> capabilities.biometric
             FIDO2 -> capabilities.fido2
             YUBIKEY -> capabilities.yubiKey
+            AUTO_UNLOCK -> capabilities.supportsAutoUnlock
+            AUTO_UNLOCK_FALLBACK -> capabilities.supportsAutoUnlockFallback
             STORE -> capabilities.store
             BUILD_DATE -> capabilities.appInformation.buildDate.isNotEmpty()
             BUILD_REF -> capabilities.appInformation.buildRefUrl != null
@@ -591,3 +608,9 @@ enum class SettingsSearchTarget(
         }
     }
 }
+
+private val SettingsSearchCapabilities.supportsAutoUnlock: Boolean
+    get() = macOS && (biometric || yubiKey || fido2)
+
+private val SettingsSearchCapabilities.supportsAutoUnlockFallback: Boolean
+    get() = macOS && biometric && (yubiKey || fido2)

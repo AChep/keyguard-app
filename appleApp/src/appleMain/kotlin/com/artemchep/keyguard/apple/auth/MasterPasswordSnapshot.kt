@@ -32,13 +32,13 @@ data class MasterPasswordSnapshot(
     }
 }
 
-internal fun UnlockState?.toMasterPasswordSnapshot(busy: Boolean): MasterPasswordSnapshot =
-    if (this == null) MasterPasswordSnapshot.empty else MasterPasswordSnapshot(
+internal fun UnlockState.toMasterPasswordSnapshot(busy: Boolean): MasterPasswordSnapshot =
+    MasterPasswordSnapshot(
         loaded = true,
         password = password.text,
         passwordError = password.error,
         kdfError = null,
-        isLoading = isLoading || busy,
+        isLoading = options.isLoading || busy,
         canSubmit = unlockVaultByMasterPassword != null && !busy,
         hasBiometric = false,
         biometricEnabled = false,

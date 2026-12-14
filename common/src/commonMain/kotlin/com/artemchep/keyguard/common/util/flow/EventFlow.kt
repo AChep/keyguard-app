@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * @author Artem Chepurnyi
@@ -27,6 +28,10 @@ open class EventFlow<T>(
         get() = collectorCount.value > 0
 
     private val collectorCount = MutableStateFlow(0)
+
+    /** The number of collectors subscribed to the underlying shared flow. */
+    val subscriptionCount: StateFlow<Int>
+        get() = events.subscriptionCount
 
     fun emit(value: T) {
         events.tryEmit(value)

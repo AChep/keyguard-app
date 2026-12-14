@@ -34,7 +34,7 @@ struct Fido2PromptView: View {
         }
         .padding(24)
         .frame(idealWidth: 400)
-        .onChange(of: needsPin) { _, value in pinFocused = value }
+        .onChange(of: needsPin, initial: true) { _, value in pinFocused = value }
         .onDisappear { pin = "" }
     }
 

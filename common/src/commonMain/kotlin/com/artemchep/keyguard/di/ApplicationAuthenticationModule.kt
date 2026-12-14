@@ -39,6 +39,7 @@ import com.artemchep.keyguard.common.usecase.GetBiometricRequireConfirmation
 import com.artemchep.keyguard.common.usecase.GetBiometricTimeout
 import com.artemchep.keyguard.common.usecase.GetBiometricTimeoutVariants
 import com.artemchep.keyguard.common.usecase.GetMasterKdf
+import com.artemchep.keyguard.common.usecase.GetUnlockAvailability
 import com.artemchep.keyguard.common.usecase.GetVaultLockAfterReboot
 import com.artemchep.keyguard.common.usecase.GetVaultLockAfterScreenOff
 import com.artemchep.keyguard.common.usecase.GetVaultLockAfterTimeout
@@ -73,6 +74,7 @@ import com.artemchep.keyguard.common.usecase.impl.GetBiometricRequireConfirmatio
 import com.artemchep.keyguard.common.usecase.impl.GetBiometricTimeoutImpl
 import com.artemchep.keyguard.common.usecase.impl.GetBiometricTimeoutVariantsImpl
 import com.artemchep.keyguard.common.usecase.impl.GetMasterKdfImpl
+import com.artemchep.keyguard.common.usecase.impl.GetUnlockAvailabilityImpl
 import com.artemchep.keyguard.common.usecase.impl.GetVaultLockAfterRebootImpl
 import com.artemchep.keyguard.common.usecase.impl.GetVaultLockAfterScreenOffImpl
 import com.artemchep.keyguard.common.usecase.impl.GetVaultLockAfterTimeoutImpl
@@ -102,6 +104,8 @@ internal class ApplicationAuthenticationModule {
         single<RewrapMasterKeyUseCaseImpl>() bind RewrapMasterKeyUseCase::class
 
         single<MasterKeyWrapping>()
+
+        single<GetUnlockAvailabilityImpl>() bind GetUnlockAvailability::class
 
         single<GetMasterKdfImpl>() bind GetMasterKdf::class
 

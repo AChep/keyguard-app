@@ -47,7 +47,7 @@ internal class AppLifecycleController(
     private val sceneLifecycle = AppSceneLifecycle(initialScenePhase) {
         com.artemchep.keyguard.core.session.usecase.AppleBiometricAvailability.refresh()
     }
-    private val lifecycleStateFlow = sceneLifecycle.state
+    val lifecycleStateFlow = sceneLifecycle.state
 
     init {
         if (ctx.runtime == KeyguardRuntime.APP) {

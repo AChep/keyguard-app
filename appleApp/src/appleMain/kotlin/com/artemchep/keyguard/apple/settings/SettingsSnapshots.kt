@@ -59,6 +59,9 @@ data class SecuritySettingsSnapshot(
     val biometricTimeoutOptions: List<SettingOptionSnapshot> = emptyList(),
     val yubiKeyUnlockSupported: Boolean = false,
     val yubiKeyUnlockEnabled: Boolean = false,
+    val autoUnlockOptions: List<SettingOptionSnapshot> = emptyList(),
+    val autoUnlockFallbackVisible: Boolean = false,
+    val autoUnlockFallback: Boolean = false,
     val fido2UnlockSupported: Boolean = false,
     val fido2UnlockEnabled: Boolean = false,
     /** The key derivation of the vault, for example "Argon2id · 64 MiB · 3 iterations · 4 lanes". */

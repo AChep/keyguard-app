@@ -54,6 +54,8 @@ class KeyguardAuthCore internal constructor(
 
     fun setFido2Unlock(value: Boolean) = authController.setFido2Unlock(value)
 
+    fun cancelYubiKeyPrompt() = authController.cancelYubiKeyPrompt()
+
     fun triggerUnlockYubiKey() = authController.triggerUnlockYubiKey()
 
     fun inspectYubiKeySlot(

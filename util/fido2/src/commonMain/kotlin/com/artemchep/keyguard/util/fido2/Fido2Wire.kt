@@ -1,6 +1,8 @@
-@file:Suppress("MagicNumber") // Bounded binary ABI, version 2.
+@file:Suppress("MagicNumber") // Bounded binary ABI, version 3.
 
 package com.artemchep.keyguard.util.fido2
+
+internal const val FIDO2_DISCOVER: Byte = 4
 
 private const val CHALLENGE_OFFSET = 4
 private const val INPUT_OFFSET = CHALLENGE_OFFSET + FIDO2_INPUT_LENGTH

@@ -114,6 +114,10 @@ class KeyguardSettingsCore internal constructor(
 
     fun setVaultLockTimeout(optionId: String) = securityController.setVaultLockTimeout(optionId)
 
+    fun setAutoUnlockMethod(value: String) = securityController.setAutoUnlockMethod(value)
+
+    fun setAutoUnlockFallback(value: Boolean) = securityController.setAutoUnlockFallback(value)
+
     fun setBiometricTimeout(optionId: String) = securityController.setBiometricTimeout(optionId)
 
     fun setGeneratorHistoryRetention(optionId: String) = securityController.setGeneratorHistoryRetention(optionId)

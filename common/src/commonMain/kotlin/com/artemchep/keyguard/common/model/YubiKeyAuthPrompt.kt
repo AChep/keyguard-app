@@ -8,4 +8,5 @@ data class YubiKeyAuthPrompt(
     val slot: Int,
     val challenge: ByteArray,
     val onComplete: (Either<Throwable, ByteArray>) -> Unit,
+    val automatic: Boolean = false,
 ) : PureYubiKeyAuthPrompt

@@ -1,6 +1,7 @@
 package com.artemchep.keyguard
 
 import com.artemchep.keyguard.util.fido2.NativeFido2Client
+import com.artemchep.keyguard.util.yubikey.NativeYubiKeyClient
 
 import com.artemchep.keyguard.common.usecase.Fido2UnlockAvailability
 
@@ -86,6 +87,7 @@ import com.artemchep.keyguard.common.usecase.PutLocale
 import com.artemchep.keyguard.common.usecase.UpgradeBackupEncryption
 import com.artemchep.keyguard.common.usecase.RunBackupNow
 import com.artemchep.keyguard.common.usecase.TestBackupLocation
+import com.artemchep.keyguard.common.usecase.DesktopAutoUnlock
 import com.artemchep.keyguard.common.usecase.YubiKeyUnlockAvailability
 import com.artemchep.keyguard.common.usecase.impl.CheckWebDavConnectionImpl
 import com.artemchep.keyguard.common.usecase.impl.GetLaunchAtLoginImpl
@@ -340,7 +342,10 @@ internal class MacosPlatformModule {
         single<YubiKeyUnlockAvailability> {
             // macOS performs the HMAC-SHA1 challenge-response over USB HID
             // through the shared util/yubikey Rust backend.
-            YubiKeyUnlockAvailability { true }
+            YubiKeyUnlockAvailability { NativeYubiKeyClient().isSupported }
+        }
+        single<DesktopAutoUnlock> {
+            DesktopAutoUnlock(get(), NativeYubiKeyClient(), NativeFido2Client()::hasSingleUsbKey)
         }
         single<GpgAgentCrypto> {
             NativeGpgAgentCrypto

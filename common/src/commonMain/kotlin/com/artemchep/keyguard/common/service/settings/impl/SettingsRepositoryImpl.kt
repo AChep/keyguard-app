@@ -14,6 +14,8 @@ import com.artemchep.keyguard.common.model.AppUpdateLevel
 import com.artemchep.keyguard.common.model.AppVersionLog
 import com.artemchep.keyguard.common.model.AttachmentsOfflineMaxSize
 import com.artemchep.keyguard.common.model.AttachmentsOfflineNetwork
+import com.artemchep.keyguard.common.model.AutoUnlockMethod
+import com.artemchep.keyguard.common.model.AutoUnlockSettings
 import com.artemchep.keyguard.common.model.AutotypeSpeed
 import com.artemchep.keyguard.common.model.GlobalShortcutAction
 import com.artemchep.keyguard.common.model.GlobalShortcutConfig
@@ -54,6 +56,7 @@ import com.artemchep.keyguard.platform.util.isRelease
 import kotlin.time.Duration
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -86,6 +89,8 @@ class SettingsRepositoryImpl(
         private const val KEY_VAULT_REBOOT = "vault_reboot"
         private const val KEY_VAULT_TIMEOUT = "vault_timeout"
         private const val KEY_VAULT_SCREEN_LOCK = "vault_screen_lock"
+        private const val KEY_AUTO_UNLOCK_METHOD = "auto_unlock_method"
+        private const val KEY_AUTO_UNLOCK_BIOMETRIC_FALLBACK = "auto_unlock_biometric_fallback"
         private const val KEY_BIOMETRIC_TIMEOUT = "biometric_timeout"
         private const val KEY_BIOMETRIC_REQUIRE_CONFIRMATION = "biometric_require_confirmation"
         private const val KEY_CLIPBOARD_CLEAR_DELAY = "clipboard_clear_delay"
@@ -222,6 +227,10 @@ class SettingsRepositoryImpl(
     private val vaultTimeoutPref = store.getLong(KEY_VAULT_TIMEOUT, NONE_DURATION)
 
     private val vaultScreenLockPref = store.getBoolean(KEY_VAULT_SCREEN_LOCK, true)
+
+    private val autoUnlockMethodPref = store.getEnumNullable(KEY_AUTO_UNLOCK_METHOD, lens = AutoUnlockMethod::key)
+
+    private val autoUnlockBiometricFallbackPref = store.getBoolean(KEY_AUTO_UNLOCK_BIOMETRIC_FALLBACK, true)
 
     private val biometricTimeoutPref = store.getLong(KEY_BIOMETRIC_TIMEOUT, NONE_DURATION)
 
@@ -637,6 +646,9 @@ class SettingsRepositoryImpl(
         )
 
     private val internalPrefKeys = setOf(
+        // Hardware access is an opt-in for this device only.
+        KEY_AUTO_UNLOCK_METHOD,
+        KEY_AUTO_UNLOCK_BIOMETRIC_FALLBACK,
         KEY_WRITE_ACCESS,
         KEY_DEBUG_PREMIUM,
         KEY_DEBUG_SCREEN_DELAY,
@@ -668,6 +680,8 @@ class SettingsRepositoryImpl(
             vaultLockAfterRebootPref,
             vaultTimeoutPref,
             vaultScreenLockPref,
+            autoUnlockMethodPref,
+            autoUnlockBiometricFallbackPref,
             biometricTimeoutPref,
             biometricRequireConfirmationPref,
             clipboardClearDelayPref,
@@ -872,6 +886,18 @@ class SettingsRepositoryImpl(
 
     override fun getBiometricTimeout() = biometricTimeoutPref
         .asDuration()
+
+    override fun setAutoUnlockMethod(method: AutoUnlockMethod) = autoUnlockMethodPref.setAndCommit(method)
+
+    override fun setAutoUnlockBiometricFallback(enabled: Boolean) =
+        autoUnlockBiometricFallbackPref.setAndCommit(enabled)
+
+    override fun getAutoUnlockSettings() = combine(
+        autoUnlockMethodPref,
+        autoUnlockBiometricFallbackPref,
+    ) { method, fallback ->
+        AutoUnlockSettings(method ?: AutoUnlockMethod.Biometric, fallback)
+    }
 
     override fun setBiometricRequireConfirmation(
         requireConfirmation: Boolean,

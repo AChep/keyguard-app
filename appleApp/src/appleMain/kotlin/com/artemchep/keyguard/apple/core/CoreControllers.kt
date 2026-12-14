@@ -92,7 +92,9 @@ internal class CoreControllers(runtime: KeyguardRuntime, initialScenePhase: Keyg
 
     val fido2PromptHost by lazy { com.artemchep.keyguard.apple.auth.Fido2PromptController(context) }
 
-    val authController by lazy { AuthController(context, authPromptHost, fido2PromptHost) }
+    val authController by lazy {
+        AuthController(context, authPromptHost, fido2PromptHost, appLifecycleController.lifecycleStateFlow)
+    }
 
     val recentsController by lazy { RecentsController(context) }
 

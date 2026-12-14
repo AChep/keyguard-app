@@ -11,6 +11,7 @@ import com.artemchep.keyguard.common.model.AppTheme
 import com.artemchep.keyguard.common.model.AppUpdateLevel
 import com.artemchep.keyguard.common.model.AppVersionLog
 import com.artemchep.keyguard.common.model.AttachmentsOfflineNetwork
+import com.artemchep.keyguard.common.model.AutoUnlockMethod
 import com.artemchep.keyguard.common.model.AutotypeSpeed
 import com.artemchep.keyguard.common.model.GpgAgentFilter
 import com.artemchep.keyguard.common.model.GpgKeyserverConfig
@@ -108,6 +109,10 @@ interface SettingsReadWriteRepository : SettingsReadRepository {
     fun setBiometricTimeout(
         duration: Duration?,
     ): IO<Unit>
+
+    fun setAutoUnlockMethod(method: AutoUnlockMethod): IO<Unit>
+
+    fun setAutoUnlockBiometricFallback(enabled: Boolean): IO<Unit>
 
     fun setBiometricRequireConfirmation(
         requireConfirmation: Boolean,

@@ -66,6 +66,7 @@ import com.artemchep.keyguard.common.usecase.GetVaultSession
 import com.artemchep.keyguard.common.usecase.PutVaultSession
 import com.artemchep.keyguard.common.usecase.RewrapMasterKeyUseCase
 import com.artemchep.keyguard.common.usecase.UnlockUseCase
+import com.artemchep.keyguard.common.usecase.DesktopAutoUnlock
 import com.artemchep.keyguard.common.usecase.YubiKeyUnlockAvailability
 import com.artemchep.keyguard.common.util.catch
 import com.artemchep.keyguard.common.util.flow.measureTimeTillFirstEvent
@@ -126,6 +127,7 @@ class UnlockUseCaseImpl(
     private val fido2UnlockAvailability: com.artemchep.keyguard.common.usecase.Fido2UnlockAvailability,
     private val fido2UnlockService: Fido2UnlockService,
     private val base64Service: com.artemchep.keyguard.common.service.text.Base64Service,
+    private val desktopAutoUnlock: DesktopAutoUnlock? = null,
     /** Re-seals the authority keys of linked devices as the master password changes. */
     private val authorityResealer: KeyguardAuthorityResealer = KeyguardAuthorityResealer(
         keys = KeyguardAuthorityKeys(
@@ -379,7 +381,19 @@ class UnlockUseCaseImpl(
         biometric: BiometricStatus,
         lockInfo: MasterSession.Empty.LockInfo?,
     ): VaultState {
+        val availableBiometric = (biometric as? BiometricStatus.Available)?.takeIf { hasBiometricKey(tokens) }
+        // Use this lock's fingerprint and verified biometrics, even if settings aren't being observed.
+        val methods = unlockMethods(
+            tokens = tokens,
+            biometricSupported = availableBiometric != null,
+            yubiKey = yubiKeyUnlockAvailability,
+            fido2 = fido2UnlockAvailability,
+        )
+        val yubiKey = tokens.yubiKey?.takeIf { methods.yubiKey.available }
+        val fido2 = tokens.fido2?.takeIf { methods.fido2.available }
         return VaultState.Unlock(
+            autoPrompt = desktopAutoUnlock?.prompt(methods, yubiKey?.slot)
+                ?: VaultState.Unlock.AutoPrompt.Biometric,
             unlockWithMasterPassword = VaultState.Unlock.WithPassword(
                 kdf = tokens.master.kdf,
                 getCreateIo = { password ->
@@ -394,9 +408,9 @@ class UnlockUseCaseImpl(
                         .dispatchOn(Dispatchers.Default)
                 },
             ),
-            unlockWithBiometric = if (biometric is BiometricStatus.Available && hasBiometricKey(tokens)) {
+            unlockWithBiometric = if (availableBiometric != null) {
                 val biometricTokens = requireNotNull(tokens.biometric)
-                val getCipherForDecryption = biometric
+                val getCipherForDecryption = availableBiometric
                     .createCipher
                     .partially1(BiometricPurpose.Decrypt(DKey(biometricTokens.iv)))
                     // Handle key invalidation
@@ -457,25 +471,21 @@ class UnlockUseCaseImpl(
             } else {
                 null
             },
-            unlockWithYubiKey = if (yubiKeyUnlockAvailability.isSupported()) {
-                tokens.yubiKey?.let { protector ->
-                    VaultState.Unlock.WithYubiKey(
-                        slot = protector.slot,
-                        challenge = protector.challenge,
-                        getCreateIo = { response ->
-                            decryptYubiKeyMasterKey(
-                                tokens = tokens,
-                                response = response,
-                            )
-                                .flatMap(::unlock)
-                                .dispatchOn(Dispatchers.Default)
-                        },
-                    )
-                }
-            } else {
-                null
+            unlockWithYubiKey = yubiKey?.let { protector ->
+                VaultState.Unlock.WithYubiKey(
+                    slot = protector.slot,
+                    challenge = protector.challenge,
+                    getCreateIo = { response ->
+                        decryptYubiKeyMasterKey(
+                            tokens = tokens,
+                            response = response,
+                        )
+                            .flatMap(::unlock)
+                            .dispatchOn(Dispatchers.Default)
+                    },
+                )
             },
-            unlockWithFido2 = tokens.fido2?.takeIf { fido2UnlockAvailability.isSupported() }?.let { protector ->
+            unlockWithFido2 = fido2?.let { protector ->
                 VaultState.Unlock.WithFido2(
                     getRequest = {
                         com.artemchep.keyguard.util.fido2.Fido2Operation.Derive(

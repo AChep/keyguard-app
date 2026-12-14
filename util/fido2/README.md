@@ -12,6 +12,11 @@ The reviewed `authenticator` fork in `thirdParty/rust/` recovers credential IDs
 omitted by CTAP2.0 keys after allow-list filtering. Vault unlock requires user
 verification and PRF; legacy U2F is only usable for compatible account assertions.
 
+For desktop automatic prompts, ABI v3 request 4 enumerates HID interfaces
+once. A single FIDO collection on USB or an unidentified bus is a hint to
+start the usual verification flow. Discovery cannot identify the enrolled
+credential or confirm PRF support and never requests a PIN or touch.
+
 Linux builds need `libudev-dev` (or the distribution's equivalent). Runtime users
 need permission to access the key's hidraw device. Inside Flatpak that takes
 `--device=all`; the fork polls for keys there because udev event delivery is

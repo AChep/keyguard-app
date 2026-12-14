@@ -12,6 +12,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 
 class Fido2Prompt(
     val operation: Fido2Operation,
+    val automatic: Boolean = false,
     private val onComplete: (Result<ByteArray>) -> Unit,
 ) {
     private val completed = atomic(false)

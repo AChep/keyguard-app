@@ -2,15 +2,15 @@ package com.artemchep.keyguard.apple.auth
 
 import arrow.core.left
 import arrow.core.right
-import com.artemchep.keyguard.res.unlock_biometric_key_unavailable
+import com.artemchep.keyguard.apple.core.CoreContext
+import com.artemchep.keyguard.apple.core.evaluateBiometrics
 import com.artemchep.keyguard.common.model.BiometricAuthException
 import com.artemchep.keyguard.common.model.BiometricAuthPrompt
 import com.artemchep.keyguard.common.model.BiometricAuthPromptSimple
 import com.artemchep.keyguard.common.model.YubiKeyAuthPrompt
-import com.artemchep.keyguard.apple.core.CoreContext
-import com.artemchep.keyguard.apple.core.evaluateBiometrics
-import com.artemchep.keyguard.platform.LeBiometricCipherApple
 import com.artemchep.keyguard.feature.yubikey.asYubiKeyAppException
+import com.artemchep.keyguard.platform.LeBiometricCipherApple
+import com.artemchep.keyguard.res.unlock_biometric_key_unavailable
 import com.artemchep.keyguard.util.yubikey.YubiKeyClient
 import com.artemchep.keyguard.util.yubikey.YubiKeyOperation
 import com.artemchep.keyguard.util.yubikey.YubiKeyResult
@@ -55,17 +55,30 @@ internal class AuthPromptHost(
     @Suppress("TooGenericExceptionCaught") // Complete the application prompt even when a bridge fails unexpectedly.
     suspend fun handleYubiKeyPrompt(prompt: YubiKeyAuthPrompt) {
         val result = try {
-            runYubiKeyChallengeResponse(prompt.slot, prompt.challenge).right()
+            runYubiKeyChallengeResponse(prompt.slot, prompt.challenge, requireTouchWait = prompt.automatic).right()
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
             error.left()
         }
-        ctx.publishOnMain { prompt.onComplete(result) }
+        var delivered = false
+        try {
+            ctx.publishOnMain {
+                delivered = true
+                prompt.onComplete(result)
+            }
+        } finally {
+            if (!delivered) result.getOrNull()?.fill(0)
+        }
     }
 
-    suspend fun runYubiKeyChallengeResponse(slot: Int, challenge: ByteArray): ByteArray =
-        (execute(YubiKeyOperation.ChallengeResponse(slot, challenge)) as YubiKeyResult.Response).bytes
+    suspend fun runYubiKeyChallengeResponse(
+        slot: Int,
+        challenge: ByteArray,
+        requireTouchWait: Boolean = false,
+    ): ByteArray = (execute(
+        YubiKeyOperation.ChallengeResponse(slot, challenge, requireTouchWait),
+    ) as YubiKeyResult.Response).bytes
 
     suspend fun runYubiKeyProvision(
         slot: Int,

@@ -36,6 +36,7 @@ sealed interface VaultState {
         val unlockWithYubiKey: WithYubiKey?,
         val lockInfo: LockInfo?,
         val unlockWithFido2: WithFido2? = null,
+        val autoPrompt: AutoPrompt = AutoPrompt.Biometric,
     ) : VaultState {
         class WithPassword(
             /**
@@ -63,6 +64,17 @@ sealed interface VaultState {
             val challenge: ByteArray,
             val getCreateIo: (ByteArray) -> IO<Unit>,
         )
+
+        sealed interface AutoPrompt {
+            data object None : AutoPrompt
+            data object Biometric : AutoPrompt
+
+            class SecurityKey(
+                val method: AutoUnlockMethod,
+                val biometricFallback: Boolean,
+                val isConnected: suspend () -> Boolean,
+            ) : AutoPrompt
+        }
 
         class WithFido2(
             val getRequest: () -> com.artemchep.keyguard.util.fido2.Fido2Operation.Derive,

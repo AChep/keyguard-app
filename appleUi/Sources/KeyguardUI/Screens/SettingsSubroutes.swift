@@ -282,6 +282,12 @@ struct SecuritySettingsView: View {
 
     private var s: SecuritySettingsSnapshot { securityModel.securitySettings }
 
+    private var autoUnlockTarget: SettingsSearchTarget {
+        if !s.autoUnlockOptions.isEmpty { return .autoUnlockMethod }
+        if s.biometricUnlockSupported { return .biometric }
+        return s.yubiKeyUnlockSupported ? .yubikey : .fido2
+    }
+
     private func boolBinding(
         _ get: @escaping @MainActor @Sendable () -> Bool,
         _ set: @escaping @MainActor @Sendable (Bool) -> Void
@@ -297,6 +303,8 @@ struct SecuritySettingsView: View {
             ready: s.loaded,
             aliases: [
                 .biometricTimeout: s.biometricUnlockEnabled ? .biometricTimeout : .biometric,
+                .autoUnlockMethod: autoUnlockTarget,
+                .autoUnlockFallback: s.autoUnlockFallbackVisible ? .autoUnlockFallback : autoUnlockTarget,
                 .lockReboot: s.lockAfterRebootVisible ? .lockReboot : .persist,
             ]
         ) {
@@ -359,6 +367,34 @@ struct SecuritySettingsView: View {
                     Text(L10n.prefItemYubikeyUnlockNote)
                 }
             }
+            #if os(macOS)
+            if !s.autoUnlockOptions.isEmpty {
+                Section {
+                    optionPicker(
+                        L10n.prefItemAutoUnlockMethodTitle,
+                        options: s.autoUnlockOptions,
+                        currentTitle: s.autoUnlockOptions.first(where: { $0.selected })?.title ?? "",
+                        set: { securityModel.setAutoUnlockMethod($0) }
+                    )
+                    .disabled(enrollment.isBusy)
+                    .settingsSearchTarget(.autoUnlockMethod)
+                    if s.autoUnlockFallbackVisible {
+                        Toggle(
+                            L10n.prefItemAutoUnlockFallbackTitle,
+                            isOn: boolBinding({ s.autoUnlockFallback }, { securityModel.setAutoUnlockFallback($0) })
+                        )
+                        .disabled(enrollment.isBusy)
+                        .settingsSearchTarget(.autoUnlockFallback)
+                    }
+                } footer: {
+                    if s.autoUnlockFallbackVisible {
+                        Text(L10n.prefItemAutoUnlockFallbackText)
+                    } else {
+                        Text(L10n.prefItemAutoUnlockMethodText)
+                    }
+                }
+            }
+            #endif
             Section {
                 Toggle(
                     L10n.prefItemVaultLockTimeoutNeverTitle,

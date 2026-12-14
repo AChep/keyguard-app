@@ -13,7 +13,15 @@ sealed class YubiKeyOperation(val slot: Int, val kind: Kind) {
     init { require(slot == 1 || slot == 2) }
 
     class Inspect(slot: Int) : YubiKeyOperation(slot, Kind.Inspect)
-    class ChallengeResponse(slot: Int, val challenge: ByteArray) : YubiKeyOperation(slot, Kind.ChallengeResponse) {
+    /**
+     * @param requireTouchWait only accept a response if this USB challenge
+     * first reported waiting for touch.
+     */
+    class ChallengeResponse(
+        slot: Int,
+        val challenge: ByteArray,
+        val requireTouchWait: Boolean = false,
+    ) : YubiKeyOperation(slot, Kind.ChallengeResponse) {
         init { require(challenge.size in 1..YUBIKEY_MAX_CHALLENGE_LENGTH) }
     }
     class Provision(

@@ -17,14 +17,20 @@ import arrow.core.right
 import com.artemchep.keyguard.common.exception.YubiKeyAuthCanceledException
 import com.artemchep.keyguard.common.model.PureYubiKeyAuthPrompt
 import com.artemchep.keyguard.common.model.YubiKeyAuthPrompt
+import com.artemchep.keyguard.feature.keyguard.unlock.KeyPromptFocus
+import com.artemchep.keyguard.feature.keyguard.unlock.WatchFocus
+import com.artemchep.keyguard.feature.keyguard.unlock.rememberKeyPromptFocus
+import com.artemchep.keyguard.feature.keyguard.unlock.whenForeground
 import com.artemchep.keyguard.platform.requireSecurityKeyAccess
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.cancel
+import com.artemchep.keyguard.res.unlock_yubikey_title
 import com.artemchep.keyguard.res.yubikey_error_title
 import com.artemchep.keyguard.res.yubikey_inspect_note
 import com.artemchep.keyguard.res.yubikey_inspect_title
 import com.artemchep.keyguard.res.yubikey_touch_note
 import com.artemchep.keyguard.res.yubikey_usb_title
+import com.artemchep.keyguard.res.yubikey_usb_touch_the_gold_sensor_note
 import com.artemchep.keyguard.ui.CollectedEffect
 import com.artemchep.keyguard.ui.focus.focusOnDialogOpen
 import com.artemchep.keyguard.util.yubikey.NativeYubiKeyClient
@@ -32,29 +38,35 @@ import com.artemchep.keyguard.util.yubikey.YubiKeyException
 import com.artemchep.keyguard.util.yubikey.YubiKeyFailure
 import com.artemchep.keyguard.util.yubikey.YubiKeyOperation
 import com.artemchep.keyguard.util.yubikey.YubiKeyResult
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TimeSource
 
 private const val DEVICE_POLL_INTERVAL_MS = 250L
+private val DEVICE_WAIT_TIMEOUT = 30.seconds
 
 @Composable
 actual fun YubiKeyPromptEffect(flow: Flow<PureYubiKeyAuthPrompt>) {
-    val requests = remember(flow) {
-        flow.mapNotNull { event ->
+    val focus = rememberKeyPromptFocus()
+    val events = focus.whenForeground(flow)
+    val requests = remember(events) {
+        events.mapNotNull { event ->
             (event as? YubiKeyAuthPrompt)?.let { prompt ->
-                NativePrompt(YubiKeyOperation.ChallengeResponse(prompt.slot, prompt.challenge)) { result ->
+                if (!focus.canStart(prompt.automatic)) return@mapNotNull null
+                val operation = YubiKeyOperation.ChallengeResponse(prompt.slot, prompt.challenge, prompt.automatic)
+                NativePrompt(operation) { result ->
                     prompt.onComplete(result.map { (it as YubiKeyResult.Response).bytes })
                 }
             }
         }
     }
-    NativePromptEffect(requests)
+    NativePromptEffect(requests, focus)
 }
 
 @Composable
@@ -89,6 +101,9 @@ private class NativePrompt(
     val operation: YubiKeyOperation,
     val onComplete: (Either<Throwable, YubiKeyResult>) -> Unit,
 ) {
+    val automatic: Boolean
+        get() = (operation as? YubiKeyOperation.ChallengeResponse)?.requireTouchWait == true
+
     private var completed = false
     fun complete(result: Either<Throwable, YubiKeyResult>) {
         if (!completed) {
@@ -102,8 +117,8 @@ private class NativePrompt(
 
 @Suppress("TooGenericExceptionCaught") // Always finish the UI prompt on a native bridge failure.
 @Composable
-private fun NativePromptEffect(flow: Flow<NativePrompt>) {
-    var pending by remember { mutableStateOf<NativePrompt?>(null) }
+private fun NativePromptEffect(flow: Flow<NativePrompt>, focus: KeyPromptFocus? = null) {
+    var pending by remember(flow) { mutableStateOf<NativePrompt?>(null) }
     CollectedEffect(flow) { prompt ->
         pending?.complete(YubiKeyAuthCanceledException().left())
         pending = prompt
@@ -112,33 +127,55 @@ private fun NativePromptEffect(flow: Flow<NativePrompt>) {
     DisposableEffect(prompt) {
         onDispose { prompt.complete(YubiKeyAuthCanceledException().left()) }
     }
+    focus?.WatchFocus(prompt, prompt.automatic) {
+        if (pending === prompt) pending = null
+    }
     LaunchedEffect(prompt) {
         val result = try {
-            awaitYubiKey(prompt.operation).right()
+            // An automatic prompt starts with the key connected: no polling for a late insertion.
+            val timeout = if (prompt.automatic) Duration.ZERO else DEVICE_WAIT_TIMEOUT
+            awaitYubiKey(prompt.operation, timeout).right()
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
             error.asYubiKeyAppException(prompt.operation.kind).left()
         }
-        prompt.complete(result)
+        if (pending === prompt && focus?.canContinue(prompt.automatic) != false) {
+            prompt.complete(result)
+        } else {
+            result.getOrNull()?.let { (it as? YubiKeyResult.Response)?.bytes?.fill(0) }
+        }
         if (pending === prompt) pending = null
     }
+    NativePromptDialog(prompt) { pending = null }
+}
+
+@Composable
+private fun NativePromptDialog(prompt: NativePrompt, onCancel: () -> Unit) {
     val inspecting = prompt.operation is YubiKeyOperation.Inspect
     AlertDialog(
-        onDismissRequest = { pending = null },
+        onDismissRequest = onCancel,
         title = {
             Text(
-                if (inspecting) stringResource(Res.string.yubikey_inspect_title, prompt.operation.slot)
-                else stringResource(Res.string.yubikey_usb_title),
+                when {
+                    inspecting -> stringResource(Res.string.yubikey_inspect_title, prompt.operation.slot)
+                    prompt.automatic -> stringResource(Res.string.unlock_yubikey_title)
+                    else -> stringResource(Res.string.yubikey_usb_title)
+                },
             )
         },
         text = {
-            Text(stringResource(if (inspecting) Res.string.yubikey_inspect_note else Res.string.yubikey_touch_note))
+            val note = when {
+                inspecting -> Res.string.yubikey_inspect_note
+                prompt.automatic -> Res.string.yubikey_usb_touch_the_gold_sensor_note
+                else -> Res.string.yubikey_touch_note
+            }
+            Text(stringResource(note))
         },
         confirmButton = {
             TextButton(
                 modifier = Modifier.focusOnDialogOpen(),
-                onClick = { pending = null },
+                onClick = onCancel,
             ) {
                 Text(stringResource(Res.string.cancel))
             }
@@ -146,7 +183,10 @@ private fun NativePromptEffect(flow: Flow<NativePrompt>) {
     )
 }
 
-private suspend fun awaitYubiKey(operation: YubiKeyOperation): YubiKeyResult {
+private suspend fun awaitYubiKey(
+    operation: YubiKeyOperation,
+    timeout: Duration,
+): YubiKeyResult {
     requireSecurityKeyAccess(Res.string.yubikey_error_title)
     val client = NativeYubiKeyClient()
     val start = TimeSource.Monotonic.markNow()
@@ -154,7 +194,7 @@ private suspend fun awaitYubiKey(operation: YubiKeyOperation): YubiKeyResult {
         try {
             return client.execute(operation)
         } catch (error: YubiKeyException) {
-            if (error.failure != YubiKeyFailure.NO_DEVICE || start.elapsedNow() >= 30.seconds) throw error
+            if (error.failure != YubiKeyFailure.NO_DEVICE || start.elapsedNow() >= timeout) throw error
             delay(DEVICE_POLL_INTERVAL_MS)
         }
     }

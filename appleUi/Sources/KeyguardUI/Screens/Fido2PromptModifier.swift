@@ -6,7 +6,13 @@ struct Fido2PromptModifier: ViewModifier {
 
     private var presented: Binding<Bool> {
         Binding(
-            get: { isEnabled && authModel.fido2Phase != .hidden },
+            get: {
+                #if os(macOS)
+                // Locked windows and panels present the prompt inline.
+                if authModel.status == .locked { return false }
+                #endif
+                return isEnabled && authModel.fido2Phase != .hidden
+            },
             set: { if !$0 { authModel.cancelFido2Prompt() } })
     }
 

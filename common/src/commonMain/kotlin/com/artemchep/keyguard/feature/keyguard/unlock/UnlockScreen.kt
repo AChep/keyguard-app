@@ -92,6 +92,7 @@ fun UnlockScreen(
     unlockVaultByYubiKey: VaultState.Unlock.WithYubiKey?,
     lockInfo: VaultState.Unlock.LockInfo?,
     unlockVaultByFido2: VaultState.Unlock.WithFido2? = null,
+    autoPrompt: VaultState.Unlock.AutoPrompt = VaultState.Unlock.AutoPrompt.Biometric,
 ) {
     val loadableState = unlockScreenState(
         clearData = currentKoinScope().get(),
@@ -100,6 +101,7 @@ fun UnlockScreen(
         unlockVaultByYubiKey = unlockVaultByYubiKey,
         lockInfo = lockInfo,
         unlockVaultByFido2 = unlockVaultByFido2,
+        autoPrompt = autoPrompt,
     )
     when (LocalAuthScreen.current.style) {
         AuthScreen.Style.FULL_SCREEN -> {
@@ -174,7 +176,7 @@ fun UnlockDialog(
     com.artemchep.keyguard.feature.fido2.Fido2PromptEffect(unlockState.sideEffects.showFido2PromptFlow)
 
     val infoOrNull = LocalAuthScreen.current.reason
-        ?: unlockState.lockReason
+        ?: unlockState.options.lockReason
             ?.let(TextHolder::Value)
     DialogContent(
         icon = {
@@ -297,14 +299,14 @@ private fun UnlockScreen(
     com.artemchep.keyguard.feature.fido2.Fido2PromptEffect(unlockState.sideEffects.showFido2PromptFlow)
     OtherScaffold(
         actions = {
-            OptionsButton(actions = unlockState.actions)
+            OptionsButton(actions = unlockState.options.actions)
         },
     ) {
         UnlockScreenContainer(
             top = {
                 UnlockScreenTheVaultIsLockedTitle()
                 val infoOrNull = LocalAuthScreen.current.reason
-                    ?: unlockState.lockReason
+                    ?: unlockState.options.lockReason
                         ?.let(TextHolder::Value)
                 ExpandedIfNotEmpty(
                     valueOrNull = infoOrNull,
@@ -351,7 +353,7 @@ private fun rememberFocusRequesterAndAutoRequest(
     }
 
     val updatedHasHardwareUnlock by rememberUpdatedState(
-        unlockState.biometric != null || unlockState.yubiKey != null || unlockState.fido2 != null,
+        unlockState.options.hasAlternativeUnlock,
     )
     LaunchedEffect(focusRequester, windowRev) {
         val delayMs = if (CurrentPlatform is Platform.Mobile) {
@@ -427,7 +429,7 @@ private fun UnlockCtaButton(
             Crossfade(
                 modifier = Modifier
                     .size(ButtonDefaults.IconSize),
-                targetState = unlockState.isLoading,
+                targetState = unlockState.options.isLoading,
             ) { isLoading ->
                 if (isLoading) {
                     KeyguardLoadingIndicator()
@@ -481,21 +483,21 @@ private fun ExpandedHardwareUnlockIfExists(
 ) {
     ExpandedIfNotEmpty(
         valueOrNull = Unit.takeIf {
-            unlockState.biometric != null || unlockState.yubiKey != null || unlockState.fido2 != null
+            unlockState.options.hasAlternativeUnlock
         },
     ) {
-        val onBiometricButtonClick by rememberUpdatedState(unlockState.biometric?.onClick)
-        val onYubiKeyButtonClick by rememberUpdatedState(unlockState.yubiKey?.onClick)
-        val onFido2ButtonClick by rememberUpdatedState(unlockState.fido2?.onClick)
+        val onBiometricButtonClick by rememberUpdatedState(unlockState.options.biometric?.onClick)
+        val onYubiKeyButtonClick by rememberUpdatedState(unlockState.options.yubiKey?.onClick)
+        val onFido2ButtonClick by rememberUpdatedState(unlockState.options.fido2?.onClick)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 32.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
         ) {
-            if (unlockState.biometric != null) {
+            if (unlockState.options.biometric != null) {
                 Button(
-                    enabled = unlockState.biometric.onClick != null,
+                    enabled = unlockState.options.biometric.onClick != null,
                     shapes = ButtonDefaults.shapes(),
                     colors = ButtonDefaults.outlinedButtonColors(),
                     elevation = null,
@@ -511,15 +513,15 @@ private fun ExpandedHardwareUnlockIfExists(
                     )
                 }
             }
-            if (unlockState.fido2 != null) {
+            if (unlockState.options.fido2 != null) {
                 Fido2UnlockButton(
-                    enabled = unlockState.fido2.onClick != null,
+                    enabled = unlockState.options.fido2.onClick != null,
                     onClick = { onFido2ButtonClick?.invoke() },
                 )
             }
-            if (unlockState.yubiKey != null) {
+            if (unlockState.options.yubiKey != null) {
                 Button(
-                    enabled = unlockState.yubiKey.onClick != null,
+                    enabled = unlockState.options.yubiKey.onClick != null,
                     shapes = ButtonDefaults.shapes(),
                     colors = ButtonDefaults.outlinedButtonColors(),
                     elevation = null,

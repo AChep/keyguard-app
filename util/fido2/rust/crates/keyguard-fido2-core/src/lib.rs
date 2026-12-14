@@ -17,7 +17,7 @@ use keyguard_ffi::{OperationLimits, OperationRegistry, OperationStatus, respond}
 use sha2::{Digest, Sha256};
 use std::time::Duration;
 
-pub const ABI_VERSION: u32 = 2;
+pub const ABI_VERSION: u32 = 3;
 pub(crate) const INPUT_LENGTH: usize = 32;
 pub(crate) const SECRET_LENGTH: usize = 32;
 pub(crate) const MAX_CREDENTIAL: usize = 1024;
@@ -86,6 +86,16 @@ pub fn execute(id: u64, bytes: &[u8]) -> Vec<u8> {
 }
 
 fn run(id: u64, bytes: &[u8]) -> Result<Vec<u8>, Error> {
+    // Discovery never starts a WebAuthn ceremony or claims the authentication lock.
+    #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
+    if bytes == [4] {
+        let _operation = OPERATIONS.begin_shared::<Error>(id)?;
+        let api = hidapi::HidApi::new().map_err(|_| Error::Internal)?;
+        let interfaces = api
+            .device_list()
+            .map(|d| (d.usage_page(), d.usage(), d.bus_type()));
+        return Ok(vec![u8::from(single_fido_interface(interfaces))]);
+    }
     let request = Request::parse(bytes)?;
     let operation = OPERATIONS.begin::<Error>(id)?;
     #[cfg(any(target_os = "linux", target_os = "macos"))]
@@ -101,6 +111,19 @@ fn run(id: u64, bytes: &[u8]) -> Result<Vec<u8>, Error> {
         let _ = (request, operation);
         Err(Error::Unsupported)
     }
+}
+
+/// CTAP 2.2 §11.2.8.2. A matching collection is only a presence hint.
+/// WebAuthn still verifies the enrolled credential, user presence and verification.
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
+fn single_fido_interface(devices: impl Iterator<Item = (u16, u16, hidapi::BusType)>) -> bool {
+    use hidapi::BusType;
+    // Some HID backends cannot determine the bus for a USB collection.
+    devices
+        .filter(|device| matches!(device, (0xf1d0, 1, BusType::Usb | BusType::Unknown)))
+        .take(2)
+        .count()
+        == 1
 }
 
 #[derive(Clone, Copy)]
@@ -172,6 +195,20 @@ pub(crate) fn validate_auth_data(rp_id_hash: &[u8], flags: u8) -> Result<(), Err
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
+    fn discovery_counts_only_unambiguous_fido_collections() {
+        use hidapi::BusType::*;
+        let key = (0xf1d0, 1, Usb);
+        let keyboard = (1, 6, Usb);
+        assert!(!single_fido_interface(
+            [keyboard, (0xf1d0, 2, Usb), (0xf1d0, 1, Bluetooth)].into_iter()
+        ));
+        assert!(single_fido_interface([keyboard, key].into_iter()));
+        assert!(single_fido_interface([(0xf1d0, 1, Unknown)].into_iter()));
+        assert!(!single_fido_interface([key, key].into_iter()));
+    }
+
     #[test]
     fn malformed_requests_fail_before_device_access() {
         let mut register = vec![0; 68];

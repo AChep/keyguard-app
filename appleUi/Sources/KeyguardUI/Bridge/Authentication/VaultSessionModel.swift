@@ -43,6 +43,10 @@ final class VaultSessionModel: SnapshotObserving {
     private(set) var unlockHasBiometric = false
 
     private(set) var unlockHasYubiKey = false
+    private(set) var waitingForYubiKey = false
+
+    func cancelYubiKeyPrompt() { core.auth.cancelYubiKeyPrompt() }
+
     private(set) var unlockHasFido2 = false
     private(set) var fido2Phase: Fido2PromptPhase = .hidden
     @ObservationIgnored private var fido2Subscription: BridgeObservation?
@@ -109,6 +113,7 @@ final class VaultSessionModel: SnapshotObserving {
         unlockIsLoading = snapshot.isLoading
         unlockHasBiometric = snapshot.hasBiometric
         unlockHasYubiKey = snapshot.hasYubiKey
+        waitingForYubiKey = snapshot.waitingForYubiKey
         unlockHasFido2 = snapshot.hasFido2
         unlockLockReason = snapshot.lockReason
         unlockActions = snapshot.actions

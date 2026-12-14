@@ -30,6 +30,7 @@ data class UnlockOptionsSnapshot(
     val isLoading: Boolean,
     val hasBiometric: Boolean,
     val hasYubiKey: Boolean,
+    val waitingForYubiKey: Boolean = false,
     val hasFido2: Boolean = false,
     /** Why the vault locked (e.g. "Locked manually"). */
     val lockReason: String?,
@@ -54,10 +55,9 @@ data class UnlockActionSnapshot(
     val title: String,
 )
 
-internal fun UnlockState?.toUnlockOptionsSnapshot(
+internal fun UnlockState.Options.toUnlockOptionsSnapshot(
     actions: List<UnlockActionSnapshot> = emptyList(),
 ): UnlockOptionsSnapshot {
-    this ?: return UnlockOptionsSnapshot.empty
     return UnlockOptionsSnapshot(
         isLoading = isLoading,
         hasBiometric = biometric != null,
@@ -68,11 +68,10 @@ internal fun UnlockState?.toUnlockOptionsSnapshot(
     )
 }
 
-internal suspend fun UnlockState?.toUnlockActionSnapshots(
+internal suspend fun UnlockState.Options.toUnlockActionSnapshots(
     leContext: LeContext,
     handlers: MutableMap<String, () -> Unit>,
 ): List<UnlockActionSnapshot> {
-    this ?: return emptyList()
     val keys = ActionKeyAllocator("unlock")
     val acc = ArrayList<UnlockActionSnapshot>()
     for (ci in actions) {

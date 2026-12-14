@@ -6,7 +6,7 @@ const val FIDO2_SECRET_LENGTH = 32
 const val FIDO2_INPUT_LENGTH = 32
 const val FIDO2_MAX_CREDENTIAL_LENGTH = 1024
 internal const val FIDO2_MAX_PIN_LENGTH = 63
-internal const val FIDO2_ABI_VERSION = 2
+internal const val FIDO2_ABI_VERSION = 3
 internal const val FIDO2_MAX_RESPONSE = 131072
 
 /** Fresh authentication challenge; [Derive.salt] remains fixed for an enrollment. */

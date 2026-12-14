@@ -14,6 +14,14 @@ class YubiKeyWireTest {
     }
 
     @Test
+    fun onlyAutomaticChallengesRequireTouchWait() {
+        val manual = YubiKeyOperation.ChallengeResponse(1, byteArrayOf(9))
+        val automatic = YubiKeyOperation.ChallengeResponse(1, byteArrayOf(9), requireTouchWait = true)
+        assertContentEquals(byteArrayOf(2, 1, 0, 1, 9), encodeYubiKeyRequest(manual))
+        assertContentEquals(byteArrayOf(2, 1, 2, 1, 9), encodeYubiKeyRequest(automatic))
+    }
+
+    @Test
     fun invalidInputIsRejectedBeforeNativeCall() {
         assertFailsWith<IllegalArgumentException> { YubiKeyOperation.Inspect(0) }
         assertFailsWith<IllegalArgumentException> { YubiKeyOperation.ChallengeResponse(2, ByteArray(65)) }

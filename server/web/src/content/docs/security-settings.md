@@ -103,6 +103,14 @@ Unlocks the vault with a YubiKey. See
 Unlocks the vault with a FIDO2 security key. See
 [Unlock methods](/docs/lock-and-unlock/#unlock-methods).
 
+On desktop, **Automatically prompt for** appears when you enable biometric
+unlock or either type of security key. Choose one method or select **None**
+to unlock manually. This setting applies only to this device.
+
+**Fall back to biometric unlock** appears when you select a hardware method
+and have biometric unlock enabled. It’s on by default. See
+[Turn on an unlock method](/docs/lock-and-unlock/#turn-on-an-unlock-method).
+
 ## App password
 
 ### Change app password

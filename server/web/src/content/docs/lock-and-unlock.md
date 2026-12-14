@@ -39,6 +39,24 @@ haven't synced yet.
 The unlock screen then offers the methods you turned on. Each method is set up
 per device. Your app password still works if a key is lost or reset.
 
+On desktop, open **Settings > Security > Automatically prompt for** and
+choose one of your enabled unlock methods. Keyguard prompts for biometric
+unlock by default if you’ve enabled it. Choose **None** to keep all your
+methods available for manual unlock only.
+
+If you choose a hardware method, connect one USB key before opening the
+unlock screen. Keyguard checks once and can prompt for biometrics if it
+can't detect a single key for that method. Turn off **Fall back to biometric
+unlock** to skip that prompt.
+
+For **YubiKey unlock**, touch the key when it flashes. Slots that don't
+require touch work only with manual unlock. For **Security key (FIDO2)**,
+verify with the key's PIN or built-in biometrics.
+
+After a manual lock, Keyguard skips automatic prompts for five minutes.
+Choose an unlock method manually during that time, if you connect the key
+later, or if a prompt fails or times out.
+
 Keyguard asks before overwriting a YubiKey slot. Canceling verification
 doesn’t undo the write. If Keyguard verifies the key but can’t save the
 unlock settings, select **Retry** with the same key to finish setup without

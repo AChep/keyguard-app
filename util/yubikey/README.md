@@ -15,7 +15,8 @@ localization, and screen lifecycle remain in the application.
 The desktop backend requires an enabled OTP interface and access to its HID
 feature reports. Linux requires suitable host udev permissions, and Flatpak
 also requires `--device=all`. The macOS app sandbox requires the USB device
-entitlement. No device access occurs at startup.
+entitlement. Device access starts only on request. When YubiKey unlock is the preferred desktop prompt,
+the unlock screen requests a single slot inspection before prompting.
 
 ## Contract
 
@@ -32,6 +33,11 @@ signals a token checked between HID calls; polling has a 30-second deadline.
 An OS HID call itself is synchronous. Handles close after success, error, or
 cancellation. Owned secret buffers are cleared; callers own and must clear their
 input secrets and returned HMAC responses after use.
+
+For automatic USB challenges, the native client sets flag 2 on the ABI v2 challenge
+request. The backend rejects a response unless this request observed the OTP
+waiting-for-touch status before its first response packet. A fast touch can
+miss that status. Manual challenges retain the original behavior.
 
 The HID protocol follows the [Yubico OTP protocol](https://developers.yubico.com/yubikey-personalization/Manuals_&_Tutorials/).
 

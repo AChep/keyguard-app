@@ -56,6 +56,10 @@ final class SecuritySettingsModel: SnapshotObserving {
     /// a cancelled prompt leaves the toggle off (the snapshot re-emits).
     func setBiometricUnlock(_ value: Bool) { core.settings.setBiometricUnlock(value: value) }
 
+    func setAutoUnlockMethod(_ value: String) { core.settings.setAutoUnlockMethod(value: value) }
+
+    func setAutoUnlockFallback(_ value: Bool) { core.settings.setAutoUnlockFallback(value: value) }
+
     func setBiometricTimeout(_ optionId: String) { core.settings.setBiometricTimeout(optionId: optionId) }
 
     func setFido2Unlock(_ value: Bool) { core.auth.setFido2Unlock(value: value) }

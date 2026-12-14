@@ -27,6 +27,9 @@ internal object BrowserPairingCode {
         /** Pairing an extension, README section 8. */
         PAIR("keyguard-browser-commit/v1\n", "keyguard-browser-sas/v1"),
 
+        ENROLL("keyguard-browser-enroll-commit/v1\n", "keyguard-browser-enroll-sas/v1"),
+        MIGRATE("keyguard-browser-migrate-commit/v1\n", "keyguard-browser-migrate-sas/v1"),
+
         /** Confirming a new run of a paired browser, README section 8. */
         AUTHORIZE("keyguard-browser-authorize-commit/v1\n", "keyguard-browser-authorize-sas/v1"),
     }

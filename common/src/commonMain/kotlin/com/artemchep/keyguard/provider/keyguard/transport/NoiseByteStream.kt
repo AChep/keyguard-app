@@ -34,6 +34,8 @@ class NoiseByteStream private constructor(
     private val inner: ByteStream,
     private val transport: NativeNoiseTransport,
     private val maxSendNonce: Long,
+    /** The suite selected at the start of this stream. */
+    val suite: NoiseSuite,
     /** The peer's static public key. */
     val remoteStatic: ByteArray,
     /** The handshake hash, equal on both sides. */
@@ -86,6 +88,34 @@ class NoiseByteStream private constructor(
             prologue: ByteArray? = null,
             timeoutMs: Long = NOISE_HANDSHAKE_TIMEOUT_MS,
             maxSendNonce: Long = MAX_SEND_NONCE,
+        ): NoiseByteStream = establish(stream, initiator, pinnedRemoteStatic, timeoutMs, maxSendNonce) {
+            val boundPrologue = prologue ?: p2pPrologue(suite)
+            agreeOnSuite(stream, suite, initiator)
+            open(suite, initiator, localPrivateKey, remotePublicKey, psk, boundPrologue)
+        }
+
+        /**
+         * [select] validates the initiator's first frame and supplies its suite and bound prologue.
+         * The accepted suites take neither a remote key nor a PSK.
+         */
+        suspend fun accept(
+            stream: ByteStream,
+            localPrivateKey: ByteArray,
+            timeoutMs: Long,
+            select: (ByteArray) -> Pair<NoiseSuite, ByteArray>,
+        ): NoiseByteStream = establish(stream, false, null, timeoutMs, MAX_SEND_NONCE) {
+            val frame = stream.read() ?: throw TransportException("The stream closed during the handshake")
+            val (suite, prologue) = select(frame)
+            open(suite, false, localPrivateKey, null, null, prologue)
+        }
+
+        private suspend fun establish(
+            stream: ByteStream,
+            initiator: Boolean,
+            pinnedRemoteStatic: ByteArray?,
+            timeoutMs: Long,
+            maxSendNonce: Long,
+            start: suspend () -> NativeNoiseHandshake,
         ): NoiseByteStream {
             // Kept outside of each `withContext`, which drops its result if the caller is
             // cancelled meanwhile, so a native handle is closed unless it reaches the caller.
@@ -93,11 +123,9 @@ class NoiseByteStream private constructor(
             var result: NoiseByteStream? = null
             var returned = false
             try {
-                val boundPrologue = prologue ?: p2pPrologue(suite)
                 withTimeoutOrNull(timeoutMs) {
-                    agreeOnSuite(stream, suite, initiator)
                     withContext(Dispatchers.IO) {
-                        handshake = open(suite, initiator, localPrivateKey, remotePublicKey, psk, boundPrologue)
+                        handshake = start()
                     }
                     val opened = checkNotNull(handshake)
                     exchange(stream, opened, initiator, pinnedRemoteStatic)
@@ -124,7 +152,7 @@ class NoiseByteStream private constructor(
 
         /** The prologue of a P2P [suite]; [NoiseSuite.XX] binds the one of its protocol. */
         private fun p2pPrologue(suite: NoiseSuite): ByteArray {
-            require(suite != NoiseSuite.XX) { "XX binds the prologue of its protocol" }
+            require(suite != NoiseSuite.XX && suite != NoiseSuite.XX_HFS) { "XX binds the prologue of its protocol" }
             return P2P_PROLOGUE + suite.id
         }
 
@@ -138,8 +166,12 @@ class NoiseByteStream private constructor(
                 stream.write(byteArrayOf(suite.id))
                 return
             }
+            if (readSuiteId(stream) != suite.id) throw NoiseSuiteException()
+        }
+
+        private suspend fun readSuiteId(stream: ByteStream): Byte {
             val named = stream.read() ?: throw TransportException("The stream closed during the handshake")
-            if (named.size != 1 || named[0] != suite.id) throw NoiseSuiteException()
+            return named.singleOrNull() ?: throw NoiseSuiteException()
         }
 
         @Suppress("LongParameterList") // One argument per handshake input.
@@ -171,6 +203,11 @@ class NoiseByteStream private constructor(
                 remotePublicKey = requireNotNull(remotePublicKey) { "KKhfs needs the peer's static key" },
                 prologue = prologue,
             )
+
+            NativeNoisePattern.XX_HFS -> {
+                require(remotePublicKey == null && psk == null)
+                NativeCrypto.noise.xxHfs(initiator, localPrivateKey, prologue)
+            }
 
             NativeNoisePattern.XX -> {
                 // A key passed here would be ignored, not pinned.
@@ -211,10 +248,11 @@ class NoiseByteStream private constructor(
             handshake: NativeNoiseHandshake,
             maxSendNonce: Long,
         ): NoiseByteStream {
+            val suite = NoiseSuite.entries.first { it.pattern == handshake.pattern }
             // Read both before the handshake turns into the transport.
             val remoteStatic = checkNotNull(handshake.remoteStaticKey()) { "Noise finished without a static key" }
             val handshakeHash = handshake.handshakeHash()
-            return NoiseByteStream(stream, handshake.intoTransport(), maxSendNonce, remoteStatic, handshakeHash)
+            return NoiseByteStream(stream, handshake.intoTransport(), maxSendNonce, suite, remoteStatic, handshakeHash)
         }
         /**
          * Checks a received handshake message: every Keyguard handshake message is empty, as
@@ -288,11 +326,9 @@ class NoiseByteStream private constructor(
 class NoisePinException : Exception("The peer's static key is not the pinned one")
 
 /**
- * The Noise suites of Keyguard, each named on the wire by its one-byte [id]: every Keyguard
- * Noise stream starts with the id, and the P2P prologue binds it, see
- * [NoiseByteStream.handshake]. A new suite, such as one with another KEM or larger keys,
- * takes a new id; an initiator picks one that the peer lists, and the responder never takes
- * a suite it was not asked for.
+ * Each suite has a one-byte [id]. P2P binds the ID in the prologue. Browser upgrades
+ * bind the entire selection frame, including the ID and both offers. Each protocol
+ * independently limits which of these suites it accepts.
  */
 enum class NoiseSuite(
     val id: Byte,
@@ -309,6 +345,9 @@ enum class NoiseSuite(
      * with the prologue of `browserExtension/protocol/README.md`.
      */
     XX(id = 3, pattern = NativeNoisePattern.XX),
+
+    /** Hybrid browser suite, with the browser v2 prologue. */
+    XX_HFS(id = 5, pattern = NativeNoisePattern.XX_HFS),
 
     /**
      * The pairings of native accounts: `Noise_XXhfs+psk3_25519+Kyber1024_ChaChaPoly_SHA256`,

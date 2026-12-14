@@ -8,9 +8,6 @@ object BrowserProtocol {
      */
     val VERSIONS: IntRange = 2..2
 
-    /** The suite ID, the first frame of a session: `Noise_XX_25519_ChaChaPoly_SHA256`. */
-    const val SUITE_ID: Byte = 3
-
     /** The largest frame of the stream: one Noise message. */
     const val MAX_FRAME_SIZE: Int = 65_535
 
@@ -53,11 +50,6 @@ object BrowserProtocol {
 
     /** How deep the arrays and objects of a message nest at most. */
     const val MAX_DEPTH: Int = 64
-
-    private const val PROLOGUE_PREFIX = "keyguard-browser/v1\n"
-
-    /** The prologue of a session of the extension of [origin]. */
-    fun prologue(origin: String): ByteArray = (PROLOGUE_PREFIX + origin).encodeToByteArray()
 
     /**
      * The version of a session with an extension whose highest is
@@ -237,6 +229,7 @@ enum class BrowserRequestType(
     CANCEL("cancel", BrowserGate.NONE),
     PAIR_COMMIT("pair_commit", BrowserGate.UNPAIRED),
     PAIR_REVEAL("pair_reveal", BrowserGate.UNPAIRED),
+    PAIR_CONFIRM("pair_confirm", BrowserGate.UNPAIRED),
 
     /** Starts the confirmation of a new run of a paired browser, README section 8. */
     AUTHORIZE_COMMIT("authorize_commit", BrowserGate.PAIRED),

@@ -94,7 +94,18 @@ pub(crate) fn verify_op(public_key: &[u8], message: &[u8], signature: &[u8]) -> 
     .encode_to_vec()
 }
 
-#[cfg(test)]
+/// Wasm signs only extension proofs and verifies only desktop proofs.
+pub(crate) fn browser_proof(extension: bool, digest: &[u8]) -> Result<Vec<u8>, PrimitiveError> {
+    let digest = primitives::fixed::<32>(digest)?;
+    Ok([
+        b"keyguard-browser-proof/v1\n".as_slice(),
+        &[u8::from(extension)],
+        digest,
+    ]
+    .concat())
+}
+
+#[cfg(all(test, feature = "full"))]
 mod tests {
     use super::*;
     use crate::{

@@ -3,7 +3,8 @@
 import type { NativeCryptoNoise, NoiseKeyPair } from "../crypto/noise";
 import type { VaultState } from "../protocol/messages";
 import type { Handshake, ProtocolSession } from "../protocol/session";
-import type { Pairing } from "../pairing/store";
+import type { DamagedIdentity } from "../pairing/store";
+import type { Pairing } from "../pairing/pin";
 import type { TransportKind } from "../transport/transport";
 import type { ConfirmationProgress, ExtensionStatus, PairingProgress } from "./api";
 
@@ -41,6 +42,12 @@ export interface ActiveSession {
   vaultEvent: VaultState | null;
 }
 
+/** Converting a legacy store can surface damage on the inactive transport. */
+export function identityRecovery(error: DamagedIdentity, current: TransportKind): ExtensionStatus {
+  const otherTransport = error.transport && error.transport !== current ? error.transport : undefined;
+  return { kind: "identity_recovery", damage: error.damage, ...(otherTransport && { otherTransport }) };
+}
+
 export function vaultStatus(vault: VaultState): ExtensionStatus {
   return vault === "unlocked" ? { kind: "unlocked" } : { kind: "locked", unlocking: false };
 }
@@ -52,5 +59,15 @@ export function unconfirmed(confirmation: ConfirmationProgress): ExtensionStatus
 
 /** The status of [active] while unpaired. */
 export function notPaired(active: ActiveSession, pairing: PairingProgress): ExtensionStatus {
-  return { kind: "not_paired", pairing, webSocket: active.transport === "websocket" };
+  return {
+    kind: "not_paired",
+    pairing,
+    webSocket: active.transport === "websocket",
+    ...(active.handshake?.identity
+      ? {
+          signed: true as const,
+          ...(active.handshake.identity.purpose === "migrate" ? { upgrading: true as const } : {}),
+        }
+      : {}),
+  };
 }

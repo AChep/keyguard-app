@@ -39,6 +39,7 @@ import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.feature.home.settings.component.agentApprovalWindowTitle
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
 import com.artemchep.keyguard.platform.LocalLeContext
+import com.artemchep.keyguard.feature.browserextension.protocol.BrowserTransport
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.browser_extension_approval_add_uri
 import com.artemchep.keyguard.res.browser_extension_approval_always_ask_note
@@ -52,6 +53,10 @@ import com.artemchep.keyguard.res.browser_extension_approval_pair_message_known_
 import com.artemchep.keyguard.res.browser_extension_approval_pair_message_unknown_app
 import com.artemchep.keyguard.res.browser_extension_approval_pair_name_label
 import com.artemchep.keyguard.res.browser_extension_approval_pair_title
+import com.artemchep.keyguard.res.browser_extension_approval_verify_message
+import com.artemchep.keyguard.res.browser_extension_approval_verify_title
+import com.artemchep.keyguard.res.browser_extension_options_connection_native
+import com.artemchep.keyguard.res.browser_extension_options_connection_websocket
 import com.artemchep.keyguard.res.browser_extension_approval_passkey_create_message
 import com.artemchep.keyguard.res.browser_extension_approval_passkey_get_message
 import com.artemchep.keyguard.res.browser_extension_approval_remember_note
@@ -104,11 +109,14 @@ fun BrowserApprovalContent(
             else -> Icons.Outlined.Language
         },
         title = when (operation) {
-            is BrowserOperation.Pair -> stringResource(Res.string.browser_extension_approval_pair_title)
+            is BrowserOperation.Pair -> stringResource(
+                if (operation.verifying) Res.string.browser_extension_approval_verify_title
+                else Res.string.browser_extension_approval_pair_title,
+            )
             is BrowserOperation.Authorize -> stringResource(Res.string.browser_extension_approval_authorize_title)
             else -> stringResource(Res.string.browser_extension_approval_title)
         },
-        message = { who -> browserApprovalMessage(operation, who = who) },
+        message = { who -> browserApprovalMessage(operation, who, request.session.transport) },
         confirmEnabled = !busy && (operation !is BrowserOperation.Pair || name.isNotBlank()),
         onDeny = onDeny,
         onAllow = onAllow,
@@ -152,6 +160,7 @@ private fun BrowserOperation.Release.presentation(): Pair<ImageVector, StringRes
 internal fun browserApprovalMessage(
     operation: BrowserOperation,
     who: String?,
+    transport: BrowserTransport = BrowserTransport.NATIVE_MESSAGING,
 ): AnnotatedString = when (operation) {
     is BrowserOperation.Release -> releaseMessage(
         message = operation.presentation().second,
@@ -181,7 +190,15 @@ internal fun browserApprovalMessage(
 
     is BrowserOperation.Pair,
     BrowserOperation.Unlock,
-    -> if (who != null) {
+    -> if (operation is BrowserOperation.Pair && operation.verifying) {
+        val method = when (transport) {
+            BrowserTransport.WEBSOCKET -> Res.string.browser_extension_options_connection_websocket
+            BrowserTransport.NATIVE_MESSAGING -> Res.string.browser_extension_options_connection_native
+        }
+        AnnotatedString(
+            stringResource(Res.string.browser_extension_approval_verify_message, who.orEmpty(), stringResource(method)),
+        )
+    } else if (who != null) {
         annotatedResource(
             Res.string.browser_extension_approval_pair_message_known_app,
             who to SpanStyle(
@@ -218,6 +235,7 @@ private fun BrowserPairContent(
     onNameChange: ((String) -> Unit)?,
 ) {
     BrowserCodeContent(code = operation.code)
+    if (operation.verifying) return
     Spacer(modifier = Modifier.height(12.dp))
     FlatTextField(
         modifier = Modifier

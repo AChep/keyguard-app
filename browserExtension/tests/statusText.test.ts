@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import type { ExtensionStatus, PairingProgress } from "../src/lib/background/api";
 import { FILL_REFUSALS, parseDocumentResult } from "../src/lib/page/messages";
-import { errorText, statusTitle, toolbarIcon } from "../src/lib/ui/statusText";
+import { errorText, statusTitle, toolbarIcon, toolbarTitle } from "../src/lib/ui/statusText";
 import type { ToolbarIcon } from "../src/lib/ui/toolbarIcons";
 
 beforeEach(() => {
@@ -39,6 +39,14 @@ describe("error texts", () => {
 });
 
 describe("status texts", () => {
+  it.each([false, true])("distinguishes an existing pairing from first-time setup (WebSocket %s)", (webSocket) => {
+    const pairing = { kind: "not_paired", pairing: { phase: "idle" }, webSocket, signed: true } as const;
+    expect(statusTitle(pairing)).toBe("browser_extension_not_paired_title");
+    const migration = { ...pairing, upgrading: true } as const;
+    expect(statusTitle(migration)).toBe("browser_extension_verify_pairing_title");
+    expect(toolbarTitle(migration)).toBe(statusTitle(migration));
+  });
+
   it("titles an unreachable WebSocket and shows it off, as an app that isn't running", () => {
     expect(statusTitle({ kind: "websocket_unavailable" })).toBe("browser_extension_websocket_unavailable_title");
     expect(toolbarIcon({ kind: "websocket_unavailable" })).toBe("off");
@@ -63,12 +71,23 @@ const ICONS: { [K in ExtensionStatus["kind"]]: [Extract<ExtensionStatus, { kind:
   protocol_error: [{ kind: "protocol_error" }, "problem"],
   not_paired: [{ kind: "not_paired", pairing: { phase: "idle" }, webSocket: false }, "not_paired"],
   unconfirmed: [{ kind: "unconfirmed", confirmation: { phase: "idle" } }, "not_paired"],
+  identity_conflict: [{ kind: "identity_conflict" }, "security"],
+  identity_recovery: [{ kind: "identity_recovery", damage: "signing_seed" }, "security"],
   pinned_key_mismatch: [{ kind: "pinned_key_mismatch" }, "security"],
   locked: [{ kind: "locked", unlocking: false }, "locked"],
   unlocked: [{ kind: "unlocked" }, "ready"],
 };
 
 describe("toolbar icons", () => {
+  it("identifies the key exchange only for connected browsers", () => {
+    const message = vi.mocked(fakeBrowser.i18n.getMessage);
+    toolbarTitle({ kind: "unlocked" }, "X25519 + ML-KEM-1024");
+    expect(message).toHaveBeenLastCalledWith("browser_extension_key_exchange", ["X25519 + ML-KEM-1024"]);
+    toolbarTitle({ kind: "locked", unlocking: false }, "X25519");
+    expect(message).toHaveBeenLastCalledWith("browser_extension_key_exchange", ["X25519"]);
+    expect(toolbarTitle({ kind: "connecting" }, "X25519 + ML-KEM-1024")).toBe(statusTitle({ kind: "connecting" }));
+  });
+
   it("shows the icon of every status kind", () => {
     for (const [kind, [status, icon]] of Object.entries(ICONS)) {
       expect(toolbarIcon(status), kind).toBe(icon);

@@ -66,11 +66,14 @@ export type ProtocolErrorCode =
 export interface HelloRequest {
   protocol: number;
   capabilities: readonly Capability[];
+  supported_suites?: readonly number[];
 }
 
 export interface HelloResponse {
   protocol: number;
   capabilities: string[];
+  supported_suites?: number[];
+  selected_suite?: number;
   paired: boolean;
   vault: VaultState;
 }
@@ -327,6 +330,7 @@ export interface PasskeyResponse {
 export interface Requests {
   hello: [HelloRequest, HelloResponse];
   pair_commit: [PairCommitRequest, PairCommitResponse];
+  pair_confirm: [PairRevealRequest, Record<string, never>];
   pair_reveal: [PairRevealRequest, PairRevealResponse];
   authorize_commit: [AuthorizeCommitRequest, PairCommitResponse];
   authorize_reveal: [PairRevealRequest, AuthorizedResponse];
@@ -409,8 +413,16 @@ const isItem = shape({
 const isSearchItem = shape({ ...ITEM_FIELDS, matched: isBoolean });
 
 const RESPONSE_SHAPES: { [T in RequestType]: Check } = {
-  hello: shape({ protocol: isInteger, capabilities: arrayOf(isString), paired: isBoolean, vault: isString }),
+  hello: shape({
+    protocol: isInteger,
+    capabilities: arrayOf(isString),
+    paired: isBoolean,
+    vault: isString,
+    supported_suites: optional(arrayOf(isInteger)),
+    selected_suite: optional(isInteger),
+  }),
   pair_commit: shape({ nonce: isString }),
+  pair_confirm: shape({}),
   pair_reveal: shape({ vault: isString, token: optional(isRunToken) }),
   authorize_commit: shape({ nonce: isString }),
   authorize_reveal: shape({ vault: isString, token: isRunToken }),

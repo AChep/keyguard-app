@@ -92,6 +92,10 @@ message NativeRequest {
     MlDsaPublicKeyFromSeedRequest ml_dsa_public_key_from_seed = 97;
     MlDsaSignRequest ml_dsa_sign = 98;
     MlDsaVerifyRequest ml_dsa_verify = 99;
+    // Browser-only domains. message is the 32-byte identity transcript digest.
+    // Same result types as ml_dsa_sign and ml_dsa_verify.
+    MlDsaSignRequest browser_identity_sign = 100;
+    MlDsaVerifyRequest browser_identity_verify = 101;
   }
 }
 
@@ -453,7 +457,7 @@ message Ed25519VerifyResult {
 
 // Noise handshakes and transports of device-to-device sync and of the browser
 // extension. Every pattern uses Curve25519, ChaCha20-Poly1305 and SHA-256;
-// KK_HFS and XX_HFS_PSK3 add ML-KEM-1024, which snow names Kyber1024. A
+// KK_HFS, XX_HFS and XX_HFS_PSK3 add ML-KEM-1024, which snow names Kyber1024. A
 // handshake is a stream session: stream_open starts it, the requests below
 // that take its handle drive it, and stream_close releases it and wipes its
 // keys.
@@ -475,6 +479,8 @@ enum NoisePattern {
   // pairing stays sealed against a quantum computer also to whoever later
   // learns the pre-shared key.
   NOISE_PATTERN_XX_HFS_PSK3 = 4;
+  // Noise_XXhfs_25519+Kyber1024_ChaChaPoly_SHA256: browser XX with ML-KEM-1024.
+  NOISE_PATTERN_XX_HFS = 5;
 }
 
 // Generates a Curve25519 static key pair, or derives the public key of a
@@ -490,7 +496,7 @@ message NoiseKeyPairResult {
 }
 
 // XX_PSK3 and XX_HFS_PSK3 take a 32-byte psk and no remote_public_key. KK_HFS
-// takes the pinned 32-byte remote_public_key and no psk. XX takes neither. Both sides pass the
+// takes the pinned 32-byte remote_public_key and no psk. XX and XX_HFS take neither. Both sides pass the
 // same prologue, at most 65535 bytes.
 message NoiseHandshakeStreamOpenRequest {
   NoisePattern pattern = 1;
@@ -502,7 +508,7 @@ message NoiseHandshakeStreamOpenRequest {
 }
 
 // Writes the next handshake message; bytes_value holds it. The payload is at
-// most 63855 bytes for XX_HFS_PSK3 and 63903 for the other patterns.
+// most 63855 bytes for XX_HFS and XX_HFS_PSK3 and 63903 for the other patterns.
 message NoiseHandshakeWriteRequest {
   uint64 handle = 1;
   bytes payload = 2;

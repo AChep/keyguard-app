@@ -9,7 +9,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Runs both patterns through the public API against the real native library on
+ * Runs the Noise patterns through the public API against the real native library on
  * every platform whose tests run.
  */
 class NativeCryptoNoiseTest {
@@ -98,12 +98,20 @@ class NativeCryptoNoiseTest {
     }
 
     @Test
-    fun xxHandshakeAndTransportRoundTrip() {
+    fun xxHandshakeAndTransportRoundTrip() = browserRoundTrip(NativeNoisePattern.XX, noise::xx)
+
+    @Test
+    fun xxHfsHandshakeAndTransportRoundTrip() = browserRoundTrip(NativeNoisePattern.XX_HFS, noise::xxHfs)
+
+    private fun browserRoundTrip(
+        pattern: NativeNoisePattern,
+        open: (Boolean, ByteArray, ByteArray) -> NativeNoiseHandshake,
+    ) {
         val alice = noise.generateKeyPair()
         val bob = noise.generateKeyPair()
-        noise.xx(true, alice.privateKey, PROLOGUE).use { initiator ->
-            noise.xx(false, bob.privateKey, PROLOGUE).use { responder ->
-                assertEquals(NativeNoisePattern.XX, initiator.pattern)
+        open(true, alice.privateKey, PROLOGUE).use { initiator ->
+            open(false, bob.privateKey, PROLOGUE).use { responder ->
+                assertEquals(pattern, initiator.pattern)
                 assertNull(initiator.remoteStaticKey())
 
                 assertContentEquals(EMPTY, responder.readMessage(initiator.writeMessage()))

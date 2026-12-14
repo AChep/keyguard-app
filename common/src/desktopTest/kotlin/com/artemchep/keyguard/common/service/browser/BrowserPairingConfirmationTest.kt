@@ -98,7 +98,7 @@ class BrowserPairingConfirmationTest {
             }
             assertNotNull(
                 BrowserPairingStore(fixture.pairingSettings, Json, fixture.log, past)
-                    .add(id = FORGED_ID, name = "Forged", publicKey = keyPair.publicKey, origin = CHROME_ORIGIN),
+                    .add(BrowserPairingIdentity(FORGED_ID, Base64.encode(keyPair.publicKey), CHROME_ORIGIN), "Forged"),
             )
             val forged = fixture.store.pairings().single()
 
@@ -187,6 +187,22 @@ class BrowserPairingConfirmationTest {
 
         fixture.vaultPairings.update { listOf(record) }
         assertEquals(true, client.call(suggest(10)).bool("ok"))
+    }
+
+    @Test
+    fun `a restored vault with an older pairing id exposes a removable conflict`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        val client = paired(fixture)
+        val pairing = fixture.store.pairings().single()
+        fixture.vaultPairings.update { listOf(it.single().copy(id = "older")) }
+        val conflict = fixture.service.state.first { state ->
+            state.pairings.singleOrNull()?.recovery == BrowserPairing.Recovery.CONFLICT
+        }.pairings.single()
+        assertEquals(pairing.id, conflict.id)
+        assertEquals(false, fixture.connect(client.keyPair).hello().bool("paired"))
+        fixture.service.removePairing(conflict.id)
+        assertTrue(fixture.store.pairings().isEmpty())
+        assertEquals(emptyList(), fixture.vaultPairings.records())
     }
 
     @Test
@@ -497,13 +513,14 @@ private const val FORGED_ID = "forged"
 private const val KEY_APP_KEY = "app_static_key"
 private const val KEY_PAIRINGS = "pairings"
 private const val KEY_VAULT_PAIRINGS = "browser_extension.pairings"
-private const val NEWER = """{"schemaVersion":2,"pairings":[{"id":"x","keys":["a"]}]}"""
+private const val NEWER = """{"schemaVersion":4,"pairings":[{"id":"x","keys":["a"]}]}"""
 
 private fun suggest(id: Int) = """{"id":$id,"type":"suggest","url":"$PAGE"}"""
 
 /** Another process writes the extension's key into the pairings outside of the vault. */
 private suspend fun BrowserFixture.forge(publicKey: ByteArray) {
-    assertNotNull(store.add(id = FORGED_ID, name = "Forged", publicKey = publicKey, origin = CHROME_ORIGIN))
+    val identity = BrowserPairingIdentity(FORGED_ID, Base64.encode(publicKey), CHROME_ORIGIN)
+    assertNotNull(store.add(identity, "Forged"))
 }
 
 private suspend fun MemoryJsonStore.put(key: String, value: String) {

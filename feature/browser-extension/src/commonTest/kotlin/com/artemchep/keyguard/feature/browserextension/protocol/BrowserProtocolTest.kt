@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 class BrowserProtocolTest {
     @Test
     fun `the prologue binds the origin`() {
-        val prologue = BrowserProtocol.prologue("chrome-extension://abcdefghijklmnopabcdefghijklmnop/")
+        val prologue = BrowserSuite.XX.prologue("chrome-extension://abcdefghijklmnopabcdefghijklmnop/")
         assertContentEquals(
             "keyguard-browser/v1\nchrome-extension://abcdefghijklmnopabcdefghijklmnop/".encodeToByteArray(),
             prologue,

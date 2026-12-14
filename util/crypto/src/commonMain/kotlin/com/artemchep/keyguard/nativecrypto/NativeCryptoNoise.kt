@@ -4,7 +4,7 @@ private val EMPTY = ByteArray(0)
 
 /**
  * The Noise handshake patterns of device-to-device sync and of the browser
- * extension. All use Curve25519, ChaCha20-Poly1305 and SHA-256; [KK_HFS] and
+ * extension. All use Curve25519, ChaCha20-Poly1305 and SHA-256; [KK_HFS], [XX_HFS] and
  * [XX_HFS_PSK3] add ML-KEM-1024.
  */
 public enum class NativeNoisePattern(
@@ -64,6 +64,9 @@ public enum class NativeNoisePattern(
      * payloads and of the remote key holds here too.
      */
     XX_HFS_PSK3(NoisePatternProto.XX_HFS_PSK3),
+
+    /** Browser [XX] with ephemeral ML-KEM-1024. The same static key checks apply. */
+    XX_HFS(NoisePatternProto.XX_HFS),
 }
 
 /** A Curve25519 static key pair. The arrays are used as given, not copied. */
@@ -130,7 +133,8 @@ public object NativeCryptoNoise {
         MAX_MESSAGE_SIZE - NativeNoiseKeyPair.KEY_SIZE - KEM_SIZE - 2 * TAG_SIZE
 
     /**
-     * Largest payload of one handshake message of [NativeNoisePattern.XX_HFS_PSK3],
+     * Largest payload of one handshake message of [NativeNoisePattern.XX_HFS] and
+     * [NativeNoisePattern.XX_HFS_PSK3],
      * whose second message also carries an ephemeral key, an encrypted ML-KEM
      * ciphertext, an encrypted static key, and the payload's tag.
      */
@@ -227,6 +231,20 @@ public object NativeCryptoNoise {
         prologue = prologue,
     )
 
+    /** Starts [NativeNoisePattern.XX_HFS] with the browser protocol prologue. */
+    public fun xxHfs(
+        initiator: Boolean,
+        localPrivateKey: ByteArray,
+        prologue: ByteArray,
+    ): NativeNoiseHandshake = open(
+        pattern = NativeNoisePattern.XX_HFS,
+        initiator = initiator,
+        localPrivateKey = localPrivateKey,
+        remotePublicKey = EMPTY,
+        psk = EMPTY,
+        prologue = prologue,
+    )
+
     private fun keyPair(privateKey: ByteArray): NativeNoiseKeyPair {
         val payload = NativeCrypto.call(
             operationName = KEY_PAIR_OPERATION,
@@ -306,7 +324,7 @@ public class NativeNoiseHandshake internal constructor(
      * Writes the next handshake message carrying [payload], at most
      * [NativeCryptoNoise.MAX_HANDSHAKE_PAYLOAD_SIZE] bytes, or
      * [NativeCryptoNoise.MAX_XX_HFS_PSK3_HANDSHAKE_PAYLOAD_SIZE] for
-     * [NativeNoisePattern.XX_HFS_PSK3].
+     * [NativeNoisePattern.XX_HFS_PSK3] and [NativeNoisePattern.XX_HFS].
      */
     public fun writeMessage(payload: ByteArray = EMPTY): ByteArray = NativeCrypto.call(
         operationName = NativeCryptoNoise.HANDSHAKE_WRITE_OPERATION,

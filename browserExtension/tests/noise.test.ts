@@ -3,9 +3,11 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { NativeCryptoError } from "../src/lib/crypto/nativeCrypto";
 import type { NativeCryptoNoise } from "../src/lib/crypto/noise";
 import { loadNoise } from "../src/lib/crypto/wasm";
+import { identityTranscript } from "../src/lib/protocol/identity";
+import { SUITES, SIGNED, XX } from "../src/lib/protocol/suites";
 import { prologue } from "../src/lib/protocol/session";
-import { fromHex, toHex, utf8 } from "../src/lib/util/bytes";
-import { vectors } from "./support/vectors";
+import { concatBytes, fromBase64, fromHex, toHex, utf8 } from "../src/lib/util/bytes";
+import { identityVector, hybridVector, vectors } from "./support/vectors";
 
 let noise: NativeCryptoNoise;
 
@@ -23,15 +25,43 @@ function code(block: () => unknown): string {
   throw new Error("Expected a failure");
 }
 
-function handshake(prologues: [Uint8Array, Uint8Array] = [utf8("p"), utf8("p")]) {
+function handshake(prologues: [Uint8Array, Uint8Array] = [utf8("p"), utf8("p")], hybrid = false) {
   const extension = noise.generateKeyPair();
   const app = noise.generateKeyPair();
-  const initiator = noise.xx({ initiator: true, localPrivateKey: extension.privateKey, prologue: prologues[0] });
-  const responder = noise.xx({ initiator: false, localPrivateKey: app.privateKey, prologue: prologues[1] });
+  const pattern = hybrid ? SIGNED.pattern : XX.pattern;
+  const initiator = noise.xx({
+    pattern,
+    initiator: true,
+    localPrivateKey: extension.privateKey,
+    prologue: prologues[0],
+  });
+  const responder = noise.xx({ pattern, initiator: false, localPrivateKey: app.privateKey, prologue: prologues[1] });
   return { extension, app, initiator, responder };
 }
 
 describe("Noise through the Wasm", () => {
+  it("verifies the shared browser identity proof and rejects the extension role", async () => {
+    const v = identityVector;
+    const seed = fromHex(v.extension_seed);
+    const extension = noise.identityKey(seed);
+    const app = noise.identityKey(fromHex(v.app_seed));
+    const offer = Uint8Array.from(SUITES.offer);
+    const hash = await identityTranscript(
+      SIGNED,
+      "native",
+      v.origin,
+      fromHex(v.h),
+      fromHex(v.extension_static),
+      fromHex(v.app_static),
+      concatBytes(Uint8Array.of(1), extension, offer),
+      concatBytes(app, offer),
+    );
+    expect(toHex(hash)).toBe(v.transcript);
+    expect(noise.verifyIdentity(app, hash, fromBase64(v.app_signature)!)).toBe(true);
+    expect(noise.verifyIdentity(extension, hash, noise.signIdentity(seed, hash))).toBe(false);
+    expect(code(() => noise.signIdentity(seed, hash.slice(1)))).toBe("INVALID_ARGUMENT");
+  });
+
   it("derives the public keys of the vectors", () => {
     const vector = vectors.keyguard;
     expect(toHex(noise.keyPairOf(fromHex(vector.init_static)).publicKey)).toBe(vector.init_static_public);
@@ -46,6 +76,24 @@ describe("Noise through the Wasm", () => {
     }
   });
 
+  it("accepts the shared hybrid first message", () => {
+    const bound = prologue(hybridVector.origin, SIGNED);
+    expect(SIGNED.id).toBe(hybridVector.suite);
+    expect(toHex(bound)).toBe(hybridVector.prologue);
+    const responder = noise.xx({
+      pattern: SIGNED.pattern,
+      initiator: false,
+      localPrivateKey: noise.generateKeyPair().privateKey,
+      prologue: bound,
+    });
+    try {
+      expect(responder.readMessage(fromHex(hybridVector.message1))).toHaveLength(0);
+      expect(responder.writeMessage()).toHaveLength(hybridVector.message2_length);
+    } finally {
+      responder.close();
+    }
+  });
+
   it("generates distinct key pairs", () => {
     const first = noise.generateKeyPair();
     const second = noise.generateKeyPair();
@@ -54,13 +102,13 @@ describe("Noise through the Wasm", () => {
     expect(noise.keyPairOf(first.privateKey).publicKey).toEqual(first.publicKey);
   });
 
-  it("runs an XX handshake and transport between initiator and responder", () => {
-    const { extension, app, initiator, responder } = handshake();
+  it.each([false, true])("runs XX and bidirectional transport with hybrid = %s", (hybrid) => {
+    const { extension, app, initiator, responder } = handshake(undefined, hybrid);
     const message1 = initiator.writeMessage();
-    expect(message1.length).toBe(32);
+    expect(message1.length).toBe(hybrid ? 1600 : 32);
     expect(responder.readMessage(message1).length).toBe(0);
     const message2 = responder.writeMessage();
-    expect(message2.length).toBe(96);
+    expect(message2.length).toBe(hybrid ? 1680 : 96);
     expect(initiator.readMessage(message2).length).toBe(0);
     // The initiator knows the app's key before it sends its own.
     expect(initiator.remoteStaticKey()).toEqual(app.publicKey);

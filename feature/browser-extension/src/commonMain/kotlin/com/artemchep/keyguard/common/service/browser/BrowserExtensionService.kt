@@ -201,7 +201,10 @@ data class BrowserPairing(
     val origin: String,
     val createdAt: Instant,
     val lastUsedAt: Instant,
-)
+    val recovery: Recovery? = null,
+) {
+    enum class Recovery { PENDING, MISSING_KEY, CONFLICT }
+}
 
 /** One connected extension. */
 data class BrowserExtensionSession(
@@ -259,6 +262,7 @@ sealed interface BrowserOperation {
         val code: String,
         /** Prefilled from the verified browser, or else from the extension. */
         val suggestedName: String,
+        val verifying: Boolean = false,
     ) : BrowserOperation
 
     /**

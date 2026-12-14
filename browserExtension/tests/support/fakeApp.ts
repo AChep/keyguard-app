@@ -2,6 +2,7 @@
 // through the same Wasm, with the pairing code derived independently with
 // node:crypto, that answers with the shapes in the protocol snapshots. Plus a fake
 // native messaging port and host, and their WebSocket twins.
+import { NoisePattern } from "../../src/generated/proto/native_crypto_pb";
 import nodeCrypto from "node:crypto";
 import type { NativeCryptoNoise, NoiseHandshake, NoiseKeyPair, NoiseTransport } from "../../src/lib/crypto/noise";
 import type { NativePort } from "../../src/lib/native/connection";
@@ -12,10 +13,12 @@ import type { WebSocketLike } from "../../src/lib/transport/webSocket";
 import { concatBytes, fromBase64, toBase64, toHex, utf8 } from "../../src/lib/util/bytes";
 import { exchanges, responseFields } from "./fixtures";
 
-// The v1 wire values (protocol/README.md §2), pinned independently of the
+// The wire values (protocol/README.md §2), pinned independently of the
 // extension's, like the pairing code: a change there fails the handshake.
 const SUITE_ID = 0x03;
+const SIGNED_SUITE_ID = 0x06;
 const PROLOGUE_PREFIX = "keyguard-browser/v1\n";
+const SIGNED_PROLOGUE_PREFIX = "keyguard-browser/v3\n";
 
 export type Reply = JsonObject | { error: string };
 /** `undefined`, now or later, falls through to the defaults. */
@@ -42,6 +45,10 @@ export interface FakeAppOptions {
   message2Payload?: Uint8Array;
   /** Never answers message 1. */
   silent?: boolean;
+  signer?: nodeCrypto.KeyObject;
+  corruptProof?: boolean;
+  /** Enable test-only signed suite 9 at this generation. */
+  replacementGeneration?: number;
 }
 
 /** Independent of the extension's WebCrypto code: node:crypto's HKDF. */
@@ -52,10 +59,15 @@ export function nodePairingCode(input: {
   extensionNonce: Uint8Array;
   /** The confirmation of a new run, with its own domain. */
   authorize?: boolean;
+  purpose?: string;
 }): string {
   const [first, second] = [...input.keys].sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)));
   const info = Buffer.concat([
-    Buffer.from(input.authorize === true ? "keyguard-browser-authorize-sas/v1" : "keyguard-browser-sas/v1"),
+    Buffer.from(
+      input.authorize === true
+        ? "keyguard-browser-authorize-sas/v1"
+        : "keyguard-browser-" + (input.purpose ?? "") + "sas/v1",
+    ),
     first!,
     second!,
     input.appNonce,
@@ -73,6 +85,28 @@ export class FakeApp {
   vault: VaultState;
   extensionKey: Uint8Array | null = null;
   handshakeHash: Uint8Array | null = null;
+  signed = false;
+  suiteId = 0;
+
+  upgradeFrame?: string;
+  private readonly suites = [
+    { id: SIGNED_SUITE_ID, generation: 3, prefix: SIGNED_PROLOGUE_PREFIX },
+    { id: SUITE_ID, generation: 1, prefix: PROLOGUE_PREFIX },
+  ];
+  private get offer() {
+    return this.suites.map((suite) => suite.id);
+  }
+
+  // The desktop orders its own offer by generation. Ties in the selection follow the extension.
+  private select(offered: number[]) {
+    return offered
+      .map((id) => this.suites.find((suite) => suite.id === id))
+      .filter((suite) => suite !== undefined)
+      .sort((a, b) => b.generation - a.generation)[0];
+  }
+
+  private identityPurpose = "";
+  private peerIdentity?: nodeCrypto.KeyObject;
   paired = false;
   /** Whether the session holds the current run token of its key, from version 2 on. */
   authorized = false;
@@ -87,7 +121,7 @@ export class FakeApp {
   /** The IDs of requests the app still serves. */
   private readonly inFlight = new Set<number>();
 
-  private stage: "suite" | "message1" | "message3" | "transport" = "suite";
+  private stage: "suite" | "message1" | "message3" | "identity" | "proof" | "transport" = "suite";
   private handshake: NoiseHandshake | null = null;
   private transport: NoiseTransport | null = null;
   private readonly reassembler = new Reassembler();
@@ -98,6 +132,10 @@ export class FakeApp {
     private readonly options: FakeAppOptions,
     private readonly send: (frame: Uint8Array) => void,
   ) {
+    if (options.replacementGeneration !== undefined) {
+      this.suites.push({ id: 9, generation: options.replacementGeneration, prefix: "test-replacement\n" });
+      this.suites.sort((a, b) => b.generation - a.generation);
+    }
     this.keys = options.keys ?? options.noise.generateKeyPair();
     this.pairedKeys = options.pairedKeys ?? new Set();
     // The sessions that share the paired keys share their run tokens too, as one app.
@@ -108,15 +146,29 @@ export class FakeApp {
   receive(frame: Uint8Array): void {
     if (this.closed) return;
     switch (this.stage) {
-      case "suite":
-        if (frame.length !== 1 || frame[0] !== SUITE_ID) throw new Error("Expected the suite ID");
+      case "suite": {
+        const bound = frame[0] === 0;
+        const suite = this.suites.find((it) => it.id === frame[bound ? 1 : 0]);
+        if (!suite || (!bound && frame.length !== 1)) throw new Error("Expected the suite ID");
+        this.suiteId = suite.id;
+        this.signed = suite.id !== SUITE_ID;
+        if (bound) {
+          const offered = [...frame.slice(3, 3 + frame[2]!)];
+          const choice = this.select(offered);
+          const expected = Uint8Array.of(0, suite.id, offered.length, ...offered, this.offer.length, ...this.offer);
+          this.upgradeFrame = toHex(frame);
+          if (choice !== suite || this.upgradeFrame !== toHex(expected))
+            throw new Error("Unexpected suite negotiation");
+        }
         this.handshake = this.options.noise.xx({
+          pattern: this.signed ? NoisePattern.XX_HFS : NoisePattern.XX,
           initiator: false,
           localPrivateKey: this.keys.privateKey,
-          prologue: concatBytes(utf8(PROLOGUE_PREFIX), utf8(this.options.origin)),
+          prologue: concatBytes(utf8(suite.prefix), bound ? frame : new Uint8Array(), utf8(this.options.origin)),
         });
         this.stage = "message1";
         return;
+      }
       case "message1": {
         const handshake = this.handshake!;
         handshake.readMessage(frame);
@@ -132,6 +184,54 @@ export class FakeApp {
         this.handshakeHash = handshake.handshakeHash();
         this.paired = this.pairedKeys.has(toHex(this.extensionKey!));
         this.transport = handshake.intoTransport();
+        this.stage = this.signed ? "identity" : "transport";
+        return;
+      }
+      case "identity": {
+        const request = this.transport!.readMessage(frame);
+        const signer = this.options.signer!;
+        const spki = nodeCrypto.createPublicKey(signer).export({ type: "spki", format: "der" });
+        const response = Buffer.concat([spki.subarray(-2592), Buffer.from(this.offer)]);
+        this.peerIdentity = nodeCrypto.createPublicKey({
+          key: Buffer.concat([spki.subarray(0, -2592), request.slice(1, 2593)]),
+          type: "spki",
+          format: "der",
+        });
+        this.identityPurpose = request[0] === 0 ? "enroll-" : "migrate-";
+        if (request[0] !== 2) this.paired = false;
+        const origin = this.options.origin;
+        const ws = origin.startsWith("chrome-extension://") && !origin.endsWith("/");
+        this.handshakeHash = nodeCrypto
+          .createHash("sha256")
+          .update(
+            Buffer.concat([
+              Buffer.from("keyguard-browser-identity/v1\n"),
+              Buffer.from([this.suiteId, 2, ws ? 1 : 0, 0, origin.length]),
+              Buffer.from(origin),
+              this.handshakeHash!,
+              this.extensionKey!,
+              this.keys.publicKey,
+              Buffer.from([request.length - 2593]),
+              request,
+              Buffer.from([response.length - 2592]),
+              response,
+            ]),
+          )
+          .digest();
+        const proof = nodeCrypto.sign(
+          null,
+          Buffer.concat([Buffer.from("keyguard-browser-proof/v1\n\x00"), this.handshakeHash]),
+          signer,
+        );
+        if (this.options.corruptProof) proof[0] = proof[0]! ^ 1;
+        this.stage = "proof";
+        this.send(this.transport!.writeMessage(Buffer.concat([response, proof])));
+        return;
+      }
+      case "proof": {
+        const message = Buffer.concat([Buffer.from("keyguard-browser-proof/v1\n\x01"), this.handshakeHash!]);
+        if (!nodeCrypto.verify(null, message, this.peerIdentity!, this.transport!.readMessage(frame)))
+          throw new Error("Wrong extension signature");
         this.stage = "transport";
         return;
       }
@@ -196,15 +296,24 @@ export class FakeApp {
       const version = Math.min(request.protocol as number, versions.max);
       if (version < versions.min) return { error: "not_supported" };
       this.version = version;
+      const capabilities = ((request.capabilities as string[] | undefined) ?? []).filter((it) =>
+        (this.options.capabilities ?? ["passkeys", "save"]).includes(it),
+      );
+      const offered = request.supported_suites as number[] | undefined;
+      const negotiated = this.options.signer && offered;
+      const selected = negotiated ? this.select(negotiated)?.id : this.suiteId;
+      if (selected === undefined || (negotiated && !negotiated.includes(this.suiteId)))
+        return { error: "invalid_request" };
+      const discovery = this.suiteId !== selected;
       return {
         protocol: version,
-        capabilities: ((request.capabilities as string[] | undefined) ?? []).filter((it) =>
-          (this.options.capabilities ?? ["passkeys", "save"]).includes(it),
-        ),
-        paired: this.paired,
-        vault: this.vault,
+        ...(negotiated ? { supported_suites: this.offer, selected_suite: selected } : {}),
+        capabilities,
+        paired: discovery ? false : this.paired,
+        vault: discovery ? "locked" : this.vault,
       };
     }
+    if (type === "pair_confirm" && this.signed) return {};
     if (type === "pair_commit" || type === "pair_reveal") {
       if (this.paired) return { error: "invalid_request" };
       // Pairing needs an unlocked vault (protocol §8).
@@ -272,7 +381,9 @@ export class FakeApp {
     if (pending === null || extensionNonce === null) return { error: "invalid_request" };
     this[purpose] = null;
     const authorize = purpose === "authorization";
-    const domain = authorize ? "keyguard-browser-authorize-commit/v1\n" : "keyguard-browser-commit/v1\n";
+    const domain = authorize
+      ? "keyguard-browser-authorize-commit/v1\n"
+      : "keyguard-browser-" + this.identityPurpose + "commit/v1\n";
     const expected = nodeCrypto
       .createHash("sha256")
       .update(Buffer.concat([Buffer.from(domain), extensionNonce]))
@@ -284,6 +395,7 @@ export class FakeApp {
       appNonce: pending.appNonce,
       extensionNonce,
       authorize,
+      purpose: this.identityPurpose,
     });
   }
 

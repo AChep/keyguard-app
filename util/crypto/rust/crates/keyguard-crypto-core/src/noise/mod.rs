@@ -1,7 +1,7 @@
 //! Noise handshakes and transports of device-to-device sync and of the browser
 //! extension.
 //!
-//! [`snow`] runs the four Keyguard patterns over the primitives of this crate
+//! [`snow`] runs the Keyguard patterns over the primitives of this crate
 //! (see [`resolver`]); snow's own primitives stay disabled.
 //!
 //! - `Noise_XXpsk3_25519_ChaChaPoly_SHA256` pairs two devices. Each side learns
@@ -18,6 +18,8 @@
 //! - `Noise_XX_25519_ChaChaPoly_SHA256` runs the browser extension's pairings
 //!   and sessions. Each side learns the other's static key; the caller checks
 //!   it against the key it pinned, or confirms a new one out of band.
+//! - `Noise_XXhfs_25519+Kyber1024_ChaChaPoly_SHA256` adds the ephemeral
+//!   ML-KEM-1024 exchange to browser XX.
 //!
 //! Handshakes and transports live in the generation-tagged session registry,
 //! at most [`MAX_LIVE_SESSIONS`] at once, so a misbehaving peer cannot crowd
@@ -68,7 +70,7 @@ const MAX_MESSAGE_BYTES: usize = 65_535;
 /// two tags. An encrypted static key of XX or XXpsk3 is shorter than the
 /// ML-KEM part.
 const HANDSHAKE_OVERHEAD_BYTES: usize = KEY_BYTES + KEM_BYTES + TAG_BYTES + TAG_BYTES;
-/// Largest number of bytes a handshake message of XXhfs+psk3 adds to its
+/// Largest number of bytes a handshake message of XXhfs or XXhfs+psk3 adds to its
 /// payload: its second message carries an ephemeral key, an encrypted ML-KEM
 /// ciphertext, an encrypted static key, and the payload's tag.
 const XX_HFS_PSK3_HANDSHAKE_OVERHEAD_BYTES: usize =
@@ -101,8 +103,11 @@ fn classify(error: snow::Error) -> SessionError {
         // A wrong PSK or pinned key, a low-order key, or a forged, replayed,
         // reordered or truncated message.
         snow::Error::Decrypt | snow::Error::Dh => SessionError::AuthenticationFailed,
-        // A malformed or out-of-turn message, or an exhausted nonce.
-        snow::Error::Input | snow::Error::State(_) => SessionError::CryptoFailure,
+        // A malformed or out-of-turn message, an exhausted nonce, or a KEM
+        // failure such as a peer encapsulation key failing the FIPS 203 check.
+        snow::Error::Input | snow::Error::State(_) | snow::Error::Kem => {
+            SessionError::CryptoFailure
+        }
         // Pattern, initialization and RNG failures: the arguments were
         // validated, so these are the library's own.
         _ => SessionError::Internal,
@@ -192,6 +197,7 @@ fn protocol_name(pattern: NoisePattern) -> Option<&'static str> {
         NoisePattern::XxPsk3 => Some("Noise_XXpsk3_25519_ChaChaPoly_SHA256"),
         NoisePattern::KkHfs => Some("Noise_KKhfs_25519+Kyber1024_ChaChaPoly_SHA256"),
         NoisePattern::XxHfsPsk3 => Some("Noise_XXhfs+psk3_25519+Kyber1024_ChaChaPoly_SHA256"),
+        NoisePattern::XxHfs => Some("Noise_XXhfs_25519+Kyber1024_ChaChaPoly_SHA256"),
         NoisePattern::Xx => Some("Noise_XX_25519_ChaChaPoly_SHA256"),
         NoisePattern::Unspecified => None,
     }
@@ -211,7 +217,7 @@ pub(crate) struct Handshake {
 /// Starts a handshake.
 ///
 /// XXpsk3 and XXhfs+psk3 take a PSK and no remote key; KKhfs takes the pinned
-/// remote key and no PSK; XX takes neither. An empty key counts as absent.
+/// remote key and no PSK; XX and XXhfs take neither. An empty key counts as absent.
 pub(crate) fn open_handshake(
     mut request: NoiseHandshakeStreamOpenRequest,
 ) -> Result<Handshake, SessionError> {
@@ -231,7 +237,9 @@ pub(crate) fn open_handshake(
             remote_public_key.is_empty() && psk.is_some()
         }
         NoisePattern::KkHfs => remote_public_key.len() == KEY_BYTES && psk_bytes.is_empty(),
-        NoisePattern::Xx => remote_public_key.is_empty() && psk_bytes.is_empty(),
+        NoisePattern::Xx | NoisePattern::XxHfs => {
+            remote_public_key.is_empty() && psk_bytes.is_empty()
+        }
         NoisePattern::Unspecified => false,
     };
     if !valid {
@@ -261,7 +269,7 @@ pub(crate) fn open_handshake(
 /// The most bytes a handshake message of `pattern` adds to its payload.
 fn handshake_overhead(pattern: NoisePattern) -> usize {
     match pattern {
-        NoisePattern::XxHfsPsk3 => XX_HFS_PSK3_HANDSHAKE_OVERHEAD_BYTES,
+        NoisePattern::XxHfs | NoisePattern::XxHfsPsk3 => XX_HFS_PSK3_HANDSHAKE_OVERHEAD_BYTES,
         NoisePattern::XxPsk3 | NoisePattern::KkHfs | NoisePattern::Xx => HANDSHAKE_OVERHEAD_BYTES,
         // Refused before a handshake opens.
         NoisePattern::Unspecified => MAX_MESSAGE_BYTES,

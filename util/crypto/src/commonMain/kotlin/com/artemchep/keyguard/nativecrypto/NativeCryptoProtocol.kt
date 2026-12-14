@@ -1184,6 +1184,9 @@ internal enum class NoisePatternProto {
 
     @ProtoNumber(4)
     XX_HFS_PSK3,
+
+    @ProtoNumber(5)
+    XX_HFS,
 }
 
 /** An empty private key asks for a generated key pair. */

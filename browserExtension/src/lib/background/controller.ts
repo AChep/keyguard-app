@@ -19,20 +19,24 @@ import {
   type ResponseOf,
 } from "../protocol/messages";
 import { isCancelled, ProtocolError, ProtocolSession, SessionClosed, type SessionEnd } from "../protocol/session";
+import { requiresSigningPin, SUITES, type BrowserSuites } from "../protocol/suites";
+import { signingMode, type Pairing } from "../pairing/pin";
 import { RunTokenStore, type SessionArea } from "../pairing/runToken";
-import { PairingStore, type Pairing, type StorageArea } from "../pairing/store";
+import { DamagedIdentity, PairingStore, UnsupportedStoreVersion, type StorageArea } from "../pairing/store";
 import { TransportSwitch, type TransportSwitchOptions } from "../transport/switch";
 import type { Disconnect, HostStatus, TransportKind, TransportListener } from "../transport/transport";
 import type { CallHandlers, ExtensionStatus, PageCallMethod } from "./api";
-import { vaultStatus, type ActiveSession } from "./appSession";
+import { identityRecovery, vaultStatus, type ActiveSession } from "./appSession";
 import { CallFailure, callErrorOf, releaseCopy } from "./calls";
 import { webUrl, type TabInfo } from "./frames";
 import { PairingFlow } from "./pairingFlow";
 import { SharedCall } from "./sharedCall";
+import { SuiteUpgrade } from "./suiteUpgrade";
 
 /** The transports' dependencies, see TransportSwitchOptions, and the session's. */
 export interface ControllerDeps extends Omit<TransportSwitchOptions, "listener"> {
   loadNoise(): Promise<NativeCryptoNoise>;
+  suites?: BrowserSuites;
   /** Where the static key and the pairing live: content scripts mustn't reach it. */
   storage: StorageArea;
   /**
@@ -57,6 +61,7 @@ export class BackgroundController implements TransportListener {
   private current: ExtensionStatus = { kind: "starting" };
   private readonly transports: TransportSwitch;
   private readonly store: PairingStore;
+  private readonly upgrades: SuiteUpgrade;
   private session: ActiveSession | null = null;
   /** Bumped as each session starts or ends; a session's own is its `id`. */
   private generation = 0;
@@ -67,8 +72,20 @@ export class BackgroundController implements TransportListener {
 
   /** The popup's calls about the app session, see ./api.ts; PageController answers those about a tab's page. */
   readonly calls: Omit<CallHandlers, PageCallMethod> = {
-    retry: () => this.retry(),
-    pair: () => this.pairingFlow.pair(this.session),
+    retry: () => {
+      if (this.current.kind === "pinned_key_mismatch" && this.current.provisional) {
+        this.upgrades.clear(this.transport);
+      } else if (this.current.kind === "protocol_error" && this.current.suiteError) {
+        this.upgrades.renegotiate(this.transport);
+      }
+      return this.retry();
+    },
+    pair: async () => {
+      const active = this.session;
+      await this.pairingFlow.pair(active);
+      if (active !== null && this.session === active) this.upgrades.clear(active.transport);
+      return null;
+    },
     confirm: () => this.pairingFlow.confirmRun(this.session),
     pair_confirm: async () => this.pairingFlow.confirm(this.session, true),
     pair_reject: async () => this.pairingFlow.confirm(this.session, false),
@@ -95,7 +112,9 @@ export class BackgroundController implements TransportListener {
   };
 
   constructor(private readonly deps: ControllerDeps) {
-    this.store = new PairingStore(deps.storage);
+    const suites = deps.suites ?? SUITES;
+    this.store = new PairingStore(deps.storage, suites);
+    this.upgrades = new SuiteUpgrade(suites, this.store);
     this.transports = new TransportSwitch({ ...deps, listener: this });
     const current = () => this.current;
     this.pairingFlow = new PairingFlow(this.store, new RunTokenStore(deps.sessionStorage), deps.browserName, {
@@ -106,6 +125,7 @@ export class BackgroundController implements TransportListener {
       isCurrent: (session) => this.session === session,
       request: (session, type, fields) => this.sessionRequest(session, type, fields),
       restartSession: (status) => this.restartSession(status),
+      halt: (status) => this.halt(status),
     });
   }
 
@@ -119,10 +139,6 @@ export class BackgroundController implements TransportListener {
     return this.transports.kind;
   }
 
-  /**
-   * Connects over the transport of [setTransport] if it came before, else
-   * over [initial]: an option change is newer than the startup read.
-   */
   start(initial: TransportKind): void {
     this.transports.start(initial);
   }
@@ -155,6 +171,10 @@ export class BackgroundController implements TransportListener {
     return this.session?.protocol.busy === true;
   }
 
+  get keyExchange(): string | undefined {
+    return this.session?.protocol.suite.label;
+  }
+
   /** Whether the app agreed to a capability in this session's `hello`. */
   supports(capability: Capability): boolean {
     return this.session?.capabilities.has(capability) === true;
@@ -168,7 +188,12 @@ export class BackgroundController implements TransportListener {
   // region TransportListener
 
   status(host: HostStatus | null): void {
+    const interrupted = this.interruptedHandshake();
     this.endSession();
+    if (host === "app_unavailable" && interrupted) {
+      this.setStatus(interrupted);
+      return;
+    }
     if (host === "ready") {
       void this.openSession();
       return;
@@ -182,7 +207,12 @@ export class BackgroundController implements TransportListener {
   }
 
   disconnected(reason: Disconnect): void {
+    const interrupted = this.interruptedHandshake();
     this.endSession();
+    if (reason.cause === "closed" && interrupted) {
+      this.setStatus(interrupted);
+      return;
+    }
     switch (reason.cause) {
       case "connector_missing":
         this.setStatus({ kind: "connector_missing" });
@@ -223,9 +253,27 @@ export class BackgroundController implements TransportListener {
   }
 
   private async repair(): Promise<null> {
-    if (this.current.kind !== "pinned_key_mismatch") throw new CallFailure("invalid_request");
-    // A new static key makes the next session unpaired for any app.
-    await this.store.rotateKey(await this.deps.loadNoise());
+    if (this.current.kind === "identity_recovery") {
+      const removed = await this.store.resetDamagedIdentity(
+        this.current.damage,
+        this.current.otherTransport ?? this.transport,
+        await this.deps.loadNoise(),
+      );
+      await this.pairingFlow.forgetRuns(removed);
+      for (const kind of removed) this.upgrades.clear(kind);
+      return this.retry();
+    }
+    if (this.current.kind !== "pinned_key_mismatch" || this.current.provisional) {
+      throw new CallFailure("invalid_request");
+    }
+    const transport = this.transport;
+    const pin = await this.store.pairing(transport);
+    await this.store.forgetPairing(transport);
+    await this.pairingFlow.forgetRuns([transport]);
+    this.upgrades.clear(transport);
+    if (!pin || pin.kind === "classical") {
+      await this.store.rotateIfUnpaired(await this.deps.loadNoise());
+    }
     return this.retry();
   }
 
@@ -325,10 +373,18 @@ export class BackgroundController implements TransportListener {
     let pairing: Pairing | null;
     const transport = this.transports.kind;
     try {
-      // Only the static key needs the crypto, to create it on first use.
+      // Verify the stored public key against the key Noise actually uses.
       noise = await this.deps.loadNoise();
       ({ keys, pairing } = await this.store.load(noise, transport));
     } catch (error) {
+      if (error instanceof DamagedIdentity) {
+        if (generation === this.generation) this.halt(identityRecovery(error, transport));
+        return;
+      }
+      if (error instanceof UnsupportedStoreVersion) {
+        if (generation === this.generation) this.halt({ kind: "extension_update_required" });
+        return;
+      }
       if (error instanceof WasmUnavailable) {
         // Only the user can allow it, and the browser applies it on restart.
         console.warn("Keyguard: the browser blocks WebAssembly");
@@ -341,11 +397,44 @@ export class BackgroundController implements TransportListener {
     }
     if (generation !== this.generation) return;
 
+    let prepared;
+    let identity;
+    try {
+      prepared = await this.upgrades.prepare(transport, pairing);
+      if (generation !== this.generation) return;
+      if (!prepared) {
+        this.halt({ kind: "protocol_error", suiteError: true });
+        return;
+      }
+      pairing = prepared.pairing;
+      if (requiresSigningPin(prepared.suite.identity)) {
+        const seed = await this.store.signingSeed();
+        if (generation !== this.generation) {
+          seed.fill(0);
+          return;
+        }
+        identity = {
+          seed,
+          localStatic: keys.publicKey,
+          transport,
+          mode: signingMode(pairing),
+          offer: this.upgrades.offer,
+        };
+      }
+    } catch (error) {
+      if (generation !== this.generation) return;
+      if (error instanceof DamagedIdentity) this.halt(identityRecovery(error, transport));
+      else this.failSession();
+      return;
+    }
     const protocol: ProtocolSession = new ProtocolSession({
+      suite: prepared.suite,
+      identity,
+      binding: prepared.binding,
       noise,
       staticPrivateKey: keys.privateKey,
       origin: this.deps.origin(transport),
-      pinnedAppKey: pairing?.appKey ?? null,
+      pinnedAppKey: prepared.pinnedAppKey,
       send: (frame) => this.transports.send(transport, frame),
       onEvent: (event) => {
         this.onEvent(active, event).catch((error: unknown) =>
@@ -376,8 +465,23 @@ export class BackgroundController implements TransportListener {
       const hello = await this.sessionRequest(active, "hello", {
         protocol: PROTOCOL_VERSIONS.max,
         capabilities: CAPABILITIES,
+        supported_suites: this.upgrades.offer,
       });
       if (this.session !== active) return;
+      const decision = await this.upgrades.negotiate(prepared, active.handshake, hello);
+      if (this.session !== active) return;
+      if (decision.kind === "reject") {
+        this.halt({ kind: "protocol_error", suiteError: true });
+        return;
+      }
+      if (decision.kind === "reconnect") {
+        this.endSession();
+        this.transports.current.stop();
+        this.transports.current.connect();
+        return;
+      }
+      active.pairing = decision.pairing;
+      this.upgrades.complete(transport, decision.pairing);
       await this.afterHello(active, hello);
       // A successful handshake can still be followed by a failed run authorization.
       if (this.session === active) this.transports.current.resetBackoff();
@@ -387,6 +491,10 @@ export class BackgroundController implements TransportListener {
       // answers `not_supported`, so the extension needs an update.
       if (active.version === null && error instanceof ProtocolError && error.code === "not_supported") {
         this.halt({ kind: "extension_update_required" });
+      } else if (active.version === null && error instanceof ProtocolError && error.code === "security") {
+        this.halt({ kind: "identity_conflict" });
+      } else if (error instanceof DamagedIdentity) {
+        this.halt(identityRecovery(error, transport));
       } else {
         console.warn("Keyguard: the session failed to start", error);
         this.failSession();
@@ -429,7 +537,7 @@ export class BackgroundController implements TransportListener {
   }
 
   private async onEvent(active: ActiveSession, event: ProtocolEvent) {
-    if (this.session !== active) return;
+    if (this.session !== active || active.version === null) return;
     switch (event.event) {
       case "vault":
         // The app paired at `pair_reveal`, while the user may still compare the code.
@@ -439,7 +547,7 @@ export class BackgroundController implements TransportListener {
         }
         return;
       case "revoked":
-        await this.pairingFlow.unpaired(active);
+        await this.pairingFlow.unpaired(active, true);
         return;
       case "disabled":
         this.endSession();
@@ -456,12 +564,16 @@ export class BackgroundController implements TransportListener {
     this.session = null;
     switch (end.reason) {
       case "pinned_key_mismatch":
-        this.halt({ kind: "pinned_key_mismatch" });
+        this.halt(
+          active.pairing === null
+            ? { kind: "pinned_key_mismatch", provisional: true }
+            : { kind: "pinned_key_mismatch" },
+        );
         return;
       case "violation":
       case "handshake_timeout":
         console.warn("Keyguard: the session ended", end);
-        this.failSession();
+        this.failSession(this.startingUpgrade(active));
         return;
       case "closed":
         return;
@@ -475,9 +587,21 @@ export class BackgroundController implements TransportListener {
     this.transports.current.restart();
   }
 
+  /** A silent close before the signed handshake finishes has no diagnostic from the app. */
+  private interruptedHandshake(): ExtensionStatus | null {
+    if (this.session && requiresSigningPin(this.session.protocol.suite.identity) && !this.session.handshake)
+      return { kind: "protocol_error", identityInterrupted: true };
+    return this.startingUpgrade() ? { kind: "protocol_error", suiteError: true } : null;
+  }
+
+  /** Whether [session] is an upgraded connection that hasn't finished `hello`. */
+  private startingUpgrade(session = this.session): boolean {
+    return session !== null && session.version === null && this.upgrades.isBound(session.transport);
+  }
+
   /** Ends the session and reconnects with backoff. */
-  private failSession() {
-    this.restartSession({ kind: "protocol_error" });
+  private failSession(suiteError = this.startingUpgrade()) {
+    this.restartSession(suiteError ? { kind: "protocol_error", suiteError: true } : { kind: "protocol_error" });
   }
 
   /** Ends the session and waits for the user; stopping reports no disconnect. */

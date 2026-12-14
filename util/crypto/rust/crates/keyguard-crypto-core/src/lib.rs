@@ -5,8 +5,8 @@
 #![forbid(unsafe_code)]
 
 // Without the `full` feature, only the envelope, the session registry and
-// Noise compile; the dispatchers answer UNSUPPORTED_OPERATION for the rest,
-// and for KKhfs, whose ML-KEM needs `full`.
+// Noise with browser identity proofs compile; the dispatchers answer UNSUPPORTED_OPERATION for the rest,
+// including the device KKhfs and XXhfs+psk3 patterns.
 #[cfg(feature = "full")]
 mod argon2_compat;
 #[cfg(feature = "full")]
@@ -23,7 +23,6 @@ mod hybrid;
 mod labeled;
 #[cfg(feature = "full")]
 mod legacy_pem;
-#[cfg(feature = "full")]
 mod ml_dsa;
 mod ml_kem;
 mod noise;
@@ -169,9 +168,10 @@ pub const CAPABILITY_HYBRID: u64 = 1 << 37;
 pub const CAPABILITY_CTAP_PRF: u64 = 1 << 38;
 /// RFC 8032 Ed25519 key generation, signing, and strict verification.
 pub const CAPABILITY_ED25519: u64 = 1 << 39;
-/// Noise XX and XXpsk3 handshakes and transports over generation-tagged
+/// Noise XX, XXhfs and XXpsk3 handshakes and transports over generation-tagged
 /// sessions. They open and close through the stream calls even without
-/// [`CAPABILITY_STREAMING`]. KKhfs also needs [`CAPABILITY_ML_KEM`].
+/// [`CAPABILITY_STREAMING`]. The device patterns KKhfs and XXhfs+psk3 also
+/// need [`CAPABILITY_ML_KEM`].
 pub const CAPABILITY_NOISE: u64 = 1 << 40;
 /// RFC 7748 X25519 key agreement that rejects low-order public keys.
 pub const CAPABILITY_X25519: u64 = 1 << 41;
@@ -207,8 +207,8 @@ pub const CAPABILITY_PASSKEYS_ES384: u64 = 1 << 54;
 /// ML-DSA-44 and ML-DSA-65 passkeys with RFC 9881 seed-only or combined keys.
 pub const CAPABILITY_PASSKEYS_ML_DSA: u64 = 1 << 55;
 
-// A build without the `full` feature runs Noise only, without ML-KEM. The
-// experimental Emscripten backend has no pthread/shared-memory runtime.
+// Noise-only builds include browser XXhfs but no standalone ML-KEM API.
+// The experimental Emscripten backend has no pthread/shared-memory runtime.
 const UNAVAILABLE_CAPABILITIES: u64 = if !cfg!(feature = "full") {
     !CAPABILITY_NOISE
 } else if cfg!(target_os = "emscripten") {
@@ -339,7 +339,7 @@ pub fn stream_open(request_bytes: &[u8]) -> Vec<u8> {
         | native_stream_open_request::Operation::OpenPgpDecrypt(_) => {
             CAPABILITY_OPENPGP_MESSAGE_STREAMING
         }
-        // The `hfs` exchange runs ML-KEM.
+        // The Noise-only build exposes browser XXhfs but no device HFS patterns.
         native_stream_open_request::Operation::NoiseHandshake(request)
             if request.pattern == protocol::NoisePattern::KkHfs as i32
                 || request.pattern == protocol::NoisePattern::XxHfsPsk3 as i32 =>
@@ -806,7 +806,14 @@ fn execute_one_shot(
         native_request::Operation::MlKemKeyFromSeed(mut request) => {
             ml_kem::key_from_seed_op(std::mem::take(&mut request.seed))?
         }
-        #[cfg(feature = "full")]
+        native_request::Operation::BrowserIdentitySign(mut request) => {
+            let message = ml_dsa::browser_proof(true, &request.message)?;
+            ml_dsa::sign_op(std::mem::take(&mut request.seed), &message)?
+        }
+        native_request::Operation::BrowserIdentityVerify(request) => {
+            let message = ml_dsa::browser_proof(false, &request.message)?;
+            ml_dsa::verify_op(&request.public_key, &message, &request.signature)
+        }
         native_request::Operation::MlDsaPublicKeyFromSeed(mut request) => {
             ml_dsa::public_key_from_seed_op(std::mem::take(&mut request.seed))?
         }
@@ -1030,6 +1037,8 @@ fn one_shot_operation_name(operation: &native_request::Operation) -> &'static st
         }
         native_request::Operation::Ed25519PublicKey(_) => "ed25519_public_key",
         native_request::Operation::MlKemKeyFromSeed(_) => "ml_kem_key_from_seed",
+        native_request::Operation::BrowserIdentitySign(_) => "browser_identity_sign",
+        native_request::Operation::BrowserIdentityVerify(_) => "browser_identity_verify",
         native_request::Operation::MlDsaPublicKeyFromSeed(_) => "ml_dsa_public_key_from_seed",
         native_request::Operation::MlDsaSign(_) => "ml_dsa_sign",
         native_request::Operation::MlDsaVerify(_) => "ml_dsa_verify",

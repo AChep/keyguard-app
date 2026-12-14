@@ -3,16 +3,21 @@ package com.artemchep.keyguard.common.service.browser
 import com.artemchep.keyguard.common.util.hexToByteArray
 import com.artemchep.keyguard.crypto.NativeCryptoGenerator
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserMessages
-import com.artemchep.keyguard.feature.browserextension.protocol.BrowserProtocol
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserReassembler
+import com.artemchep.keyguard.feature.browserextension.protocol.BrowserSuite
+import com.artemchep.keyguard.feature.browserextension.protocol.BrowserSuites
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserVaultState
 import com.artemchep.keyguard.feature.browserextension.protocol.HelloRequest
 import com.artemchep.keyguard.feature.browserextension.protocol.HelloResponse
 import com.artemchep.keyguard.feature.browserextension.protocol.PairCommitRequest
 import com.artemchep.keyguard.feature.browserextension.protocol.PairCommitResponse
 import com.artemchep.keyguard.feature.browserextension.protocol.browserOk
+import com.artemchep.keyguard.nativecrypto.NativeCryptoNoise
+import com.artemchep.keyguard.nativecrypto.NativeCryptoPrimitives
+import com.artemchep.keyguard.provider.keyguard.transport.NoiseSuite
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -25,14 +30,56 @@ import kotlin.test.assertTrue
 
 /** The app against `browserExtension/protocol/vectors/noise_xx.json`, which the extension reads too. */
 class BrowserProtocolVectorsTest {
-    private val file = run {
-        val text = requireNotNull(javaClass.getResource("/noise_xx.json")) { "Missing noise_xx.json" }.readText()
-        Json.parseToJsonElement(text).jsonObject
-    }
+    private val file = readVectors("noise_xx.json")
     private val vectors = file.getValue("keyguard").jsonObject
     private val websocketVectors = file.getValue("keyguard_websocket").jsonArray.map { it.jsonObject }
     private val pairing = vectors.getValue("pairing").jsonObject
     private val crypto = NativeCryptoGenerator()
+
+    @Test
+    fun `enabled suites agree with the shared registry and upgrade frame`() {
+        val registry = readVectors("suites.json")
+        val entries = registry.getValue("suites").jsonArray.map { it.jsonObject }
+        val suites = BrowserSuite.enabled
+        assertEquals(suites.ids, entries.map { it.int("id") })
+        for (entry in entries) {
+            val id = checkNotNull(entry.int("id"))
+            val suite = checkNotNull(suites.parse(byteArrayOf(id.toByte()))).suite
+            assertEquals(entry.int("generation"), suite.generation)
+            assertEquals(entry.string("prefix"), suite.prefix)
+            assertEquals(entry.int("pattern"), suite.pattern)
+            assertEquals(entry.string("identity"), suite.identity.wireName)
+        }
+        assertEquals(BrowserSuite.SIGNED, suites.parse(registry.hex("upgrade"))?.suite)
+    }
+
+    @Test
+    fun `replacement suites bind both offers in their original order`() {
+        for (entry in readVectors("suites.json").getValue("replacements").jsonArray) {
+            val vector = entry.jsonObject
+            val replacement = BrowserSuite.SIGNED.copy(
+                id = 9,
+                generation = checkNotNull(vector.int("generation")),
+                prefix = "test-replacement\n",
+            )
+            val suites = BrowserSuites(listOf(BrowserSuite.SIGNED, replacement, BrowserSuite.XX))
+            assertEquals(vector.getValue("app").jsonArray.map { it.jsonPrimitive.int }, suites.ids)
+            val selected = checkNotNull(suites.parse(vector.hex("upgrade")))
+            assertEquals(vector.getValue("extension").jsonArray.map { it.jsonPrimitive.int }, selected.offer)
+            assertEquals(vector.int("selected"), selected.suite.id)
+        }
+    }
+
+    @Test
+    fun `the app verifies the shared browser identity proof`() {
+        val vector = readVectors("identity.json")
+        val app = NativeCryptoPrimitives.mlDsa87PublicKeyFromSeed(vector.hex("app_seed"))
+        val hash = vector.hex("transcript")
+        val proof = BrowserIdentityExchange.proof(false, hash)
+        val signature = Base64.decode(vector.getValue("app_signature").jsonPrimitive.content)
+        assertTrue(NativeCryptoPrimitives.mlDsa87Verify(app, proof, signature))
+        assertFalse(NativeCryptoPrimitives.mlDsa87Verify(app, BrowserIdentityExchange.proof(true, hash), signature))
+    }
 
     @Test
     fun `the commitment and the code match the vectors`() {
@@ -122,12 +169,28 @@ class BrowserProtocolVectorsTest {
     }
 
     @Test
+    fun `the browser hybrid responder accepts the shared first message`() {
+        val vector = readVectors("noise_xx_hfs.json")
+        val suite = vector.getValue("suite").jsonPrimitive.content.toByte()
+        assertEquals(BrowserSuite.SIGNED.id.toByte(), suite)
+        assertEquals(NoiseSuite.XX_HFS.id.toInt(), BrowserSuite.SIGNED.pattern)
+        val prologue = BrowserSuite.SIGNED.prologue(vector.origin())
+        assertContentEquals(vector.hex("prologue"), prologue)
+        val keys = NativeCryptoNoise.generateKeyPair()
+        NativeCryptoNoise.xxHfs(false, keys.privateKey, prologue).use { responder ->
+            assertTrue(responder.readMessage(vector.hex("message1")).isEmpty())
+            val expectedSize = vector.getValue("message2_length").jsonPrimitive.content.toInt()
+            assertEquals(expectedSize, responder.writeMessage().size)
+        }
+    }
+
+    @Test
     fun `the prologues match the vectors`() {
-        assertContentEquals(vectors.hex("init_prologue"), BrowserProtocol.prologue(vectors.origin()))
+        assertContentEquals(vectors.hex("init_prologue"), BrowserSuite.XX.prologue(vectors.origin()))
         // The WebSocket origins: a Chromium one without its trailing slash, and Firefox's.
         assertEquals(2, websocketVectors.size)
         for (vector in websocketVectors) {
-            val prologue = BrowserProtocol.prologue(vector.origin())
+            val prologue = BrowserSuite.XX.prologue(vector.origin())
             assertContentEquals(vector.hex("init_prologue"), prologue, vector.origin())
             assertContentEquals(vector.hex("resp_prologue"), prologue, vector.origin())
             // The handshake alone, with empty payloads: messages of 32, 96 and 64 bytes.
@@ -140,9 +203,14 @@ class BrowserProtocolVectorsTest {
         assertEquals(hashes.size, hashes.toSet().size)
     }
 
-    private fun JsonObject.origin(): String = getValue("origin").jsonPrimitive.content
-
-    private fun JsonObject.hex(key: String): ByteArray = getValue(key).jsonPrimitive.content.hexToByteArray()
-
-    private fun JsonObject.text(): String = getValue("text").jsonPrimitive.content
+    private fun readVectors(name: String): JsonObject {
+        val text = requireNotNull(javaClass.getResource("/$name")) { "Missing $name" }.readText()
+        return Json.parseToJsonElement(text).jsonObject
+    }
 }
+
+private fun JsonObject.origin(): String = getValue("origin").jsonPrimitive.content
+
+private fun JsonObject.hex(key: String): ByteArray = getValue(key).jsonPrimitive.content.hexToByteArray()
+
+private fun JsonObject.text(): String = getValue("text").jsonPrimitive.content

@@ -1,0 +1,58 @@
+{
+  "suites": [
+    {
+      "id": 6,
+      "generation": 3,
+      "prefix": "keyguard-browser/v3\n",
+      "pattern": 5,
+      "protocol_name": "Noise_XXhfs_25519+Kyber1024_ChaChaPoly_SHA256",
+      "identity": "x25519_ml_dsa_87"
+    },
+    {
+      "id": 3,
+      "generation": 1,
+      "prefix": "keyguard-browser/v1\n",
+      "pattern": 3,
+      "protocol_name": "Noise_XX_25519_ChaChaPoly_SHA256",
+      "identity": "x25519"
+    }
+  ],
+  "upgrade": "0006020603020603",
+  "replacements": [
+    {
+      "generation": 3,
+      "extension": [9, 6, 3],
+      "app": [6, 9, 3],
+      "selected": 9,
+      "upgrade": "00090309060303060903"
+    },
+    {
+      "generation": 4,
+      "extension": [9, 6, 3],
+      "app": [9, 6, 3],
+      "selected": 9,
+      "upgrade": "00090309060303090603"
+    },
+    {
+      "generation": 3,
+      "extension": [6, 9, 3],
+      "app": [6, 9, 3],
+      "selected": 6,
+      "upgrade": "00060306090303060903"
+    },
+    {
+      "generation": 4,
+      "extension": [6, 9, 3],
+      "app": [9, 6, 3],
+      "selected": 9,
+      "upgrade": "00090306090303090603"
+    },
+    {
+      "generation": 4,
+      "extension": [6, 3],
+      "app": [9, 6, 3],
+      "selected": 6,
+      "upgrade": "000602060303090603"
+    }
+  ]
+}

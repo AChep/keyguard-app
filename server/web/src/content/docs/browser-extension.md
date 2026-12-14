@@ -31,25 +31,28 @@ Keyguard ask.
 ## Set up the extension
 
 1. In Keyguard, open **Settings > Autofill > Browser extension**.
-2. While **Enable browser extension** is on, the default, Keyguard installs
-   a connector for each browser found, or for every supported browser on
-   Windows.
-3. Install the Keyguard extension from the [Download](/download/#browser) page.
-4. Select **Keyguard** in the browser toolbar, then **Pair** for a 6-digit code.
-5. Compare it with the code in Keyguard's **Pair a browser** prompt. If the
-   codes differ, select **Deny**.
-6. To use another name, change **Browser name**.
-7. Select **Approve**.
+2. Leave **Enable browser extension** on. Keyguard installs connectors for
+   detected browsers, or all supported browsers on Windows.
+3. Install the [extension](/download/#browser).
+4. Unlock Keyguard. In the browser toolbar, select **Keyguard**, then **Pair**.
+5. Compare the 6-digit codes. If they differ, select **Deny**. Otherwise,
+   select **Keyguard shows this code** when prompted.
+6. Check **Browser name** and select **Approve** in Keyguard.
 
-Pair with the vault unlocked. Pair again after resetting or replacing it.
+Pair again after a vault reset or replacement. After resetting a key,
+remove its pairings in Keyguard.
 
-After either app restarts, select **Confirm** in the popup. Approve **Confirm
-a browser** in Keyguard if the codes match. This works even with a locked
-vault. Remembered approvals reset.
+Browser or app restarts reset approvals. Select **Confirm** in the popup,
+even while locked. Approve **Confirm a browser** only if the codes match.
 
-Update the extension first. It keeps your pairing with the previous desktop
-version. Confirm again after updating Keyguard. If you updated Keyguard
-first, update the extension to reconnect.
+Both apps choose the strongest shared connection. For post-quantum
+verification, unlock Keyguard, select **Verify** and compare codes once
+per method. For WebSocket, first select **Pair over WebSocket**.
+Hover over the toolbar icon to check for **ML-DSA-87**.
+
+Extension downgrades can disable both methods before verification.
+Downgrading Keyguard after a pairing upgrade can disconnect all browsers.
+Update both to reconnect.
 
 :::platform[Flatpak]{linux #flatpak}
 Inside Flatpak, Keyguard finds a browser only if its connector folder exists
@@ -69,8 +72,7 @@ connected." because the sandbox hides the connector's process.
 1. In Safari, open **Settings > Extensions**, then turn on **Keyguard**.
 2. In Keyguard, while **Enable browser extension** is on, turn on
    **Connect over WebSocket**. Safari needs no connector.
-3. Select **Pair over WebSocket**, then pair within 5 minutes as in steps 4–7,
-   selecting **Keyguard shows this code** in the popup before you approve.
+3. Select **Pair over WebSocket**, then pair within 5 minutes as in steps 4–6.
 4. Optional: in Safari, open **Settings > AutoFill**, then turn off
    **User names and passwords**. Safari's own AutoFill list otherwise opens
    over Keyguard's menu.
@@ -151,8 +153,8 @@ key or another site's frame.
 **Paired browsers**, in **Settings > Autofill > Browser extension**, lists each
 browser with its last use; an open connection shows **Connected**.
 
-Select a browser, then select **Rename** or **Remove**. A removed browser
-disconnects and must pair again.
+Select a browser, then **Rename** or **Remove**. Removal disconnects it
+until you pair again. Retry interrupted verification in the same browser.
 
 ## Review request history
 
@@ -203,6 +205,7 @@ When the extension can't use Keyguard, the popup shows one of these.
 | "Connector needs an update" | The app or its connector is out of date. | Update Keyguard, then open it. |
 | "Update the Keyguard extension" | The app no longer supports this extension. | Update the extension. |
 | "Update the Keyguard app" | The app can't read its browser pairings. | Update the app, then select **Retry**. |
+| "Browser pairing conflict" | Saved identities disagree. | Remove the pairing under [Manage paired browsers](#manage-paired-browsers), then **Retry** and pair again. |
 | "Connector not verified" | Keyguard refused a connector it didn't bundle. | Restart Keyguard, which repairs its connectors. |
 | "Too many browsers connected" | Keyguard serves at most 8 connector and 4 WebSocket connections. | Close another connection of the same kind, then select **Retry**. |
 | "WebAssembly is blocked" | The browser blocks WebAssembly, which the extension needs for encryption. | In Chromium browsers, allow **JavaScript optimization** for the extension in site settings. In Firefox, set `javascript.options.wasm` to `true` in `about:config`. Then restart the browser. |
@@ -220,11 +223,10 @@ When the extension can't use Keyguard, the popup shows one of these.
 
 ### "Keyguard’s key changed"
 
-The app that answered isn't the copy of Keyguard this browser paired with, as
-after a reinstall or when another copy runs.
+Check which copy of Keyguard is running before selecting **Retry**.
 
-If you know the cause, select **Pair again** and compare the codes. Otherwise,
-don't pair: another program may be posing as Keyguard.
+After reinstalling Keyguard, select **Pair again** and compare codes.
+Never pair after an unexplained key change.
 
 ### The popup still shows "Connector not installed" while the connector is on
 

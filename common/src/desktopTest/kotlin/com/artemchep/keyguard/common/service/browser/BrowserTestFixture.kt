@@ -90,6 +90,7 @@ import com.artemchep.keyguard.feature.browserextension.protocol.BrowserFragments
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserOrigin
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserProtocol
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserReassembler
+import com.artemchep.keyguard.feature.browserextension.protocol.BrowserSuite
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserVaultState
 import com.artemchep.keyguard.feature.generator.PasswordGeneratorConfigReader
 import com.artemchep.keyguard.feature.p2psync.transport.ByteStream
@@ -457,14 +458,17 @@ internal class BrowserFixture(
         },
     )
 
+    val vaultSettings get() = dependencies.vaultSettings
     /** The vault's record of the pairings. */
-    val vaultPairings get() = BrowserVaultPairingStore(dependencies.vaultSettings)
+    val vaultPairings get() = BrowserVaultPairingStore(vaultSettings)
     private val sessionAccess = BrowserExtensionSessionAccess { key ->
         dependencies.takeIf { key.session.active.value }
     }
 
+    val vaultAccess = BrowserVaultAccess(getVaultSession, sessionAccess)
+
     /** The state of the vault, as the extensions see it. */
-    val vault: Flow<BrowserVaultState> = BrowserVaultAccess(getVaultSession, sessionAccess).state
+    val vault: Flow<BrowserVaultState> = vaultAccess.state
 
     val enabled = MutableStateFlow(true)
 
@@ -698,15 +702,24 @@ internal class BrowserFixture(
         origin: String = CHROME_ORIGIN,
         pinned: ByteArray? = null,
         request: CliAgentMessages.BrowserOpenRequest = openRequest(origin),
+        suite: BrowserSuite = BrowserSuite.XX,
+        binding: ByteArray = byteArrayOf(),
     ): BrowserClient {
         val pipe = open(request = request)
+        val frame = if (binding.isEmpty()) byteArrayOf(suite.id.toByte()) else binding
         val noise = NoiseByteStream.handshake(
-            stream = pipe.client,
-            suite = NoiseSuite.XX,
+            stream = object : ByteStream by pipe.client {
+                var first = true
+                override suspend fun write(bytes: ByteArray) {
+                    pipe.client.write(if (first) frame else bytes)
+                    first = false
+                }
+            },
+            suite = NoiseSuite.entries.single { it.id.toInt() == suite.pattern },
             initiator = true,
             localPrivateKey = keyPair.privateKey,
             pinnedRemoteStatic = pinned,
-            prologue = BrowserProtocol.prologue(request.origin),
+            prologue = suite.prologue(request.origin, binding),
             timeoutMs = TIMEOUT,
         )
         // The app closes its own end. Register the extension's cleanup before returning it.

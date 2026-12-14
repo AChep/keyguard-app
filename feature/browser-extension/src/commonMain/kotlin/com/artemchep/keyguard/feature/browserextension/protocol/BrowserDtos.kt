@@ -22,6 +22,7 @@ data class HelloRequest(
     /** The highest protocol version the extension speaks. */
     val protocol: Int,
     val capabilities: List<String>,
+    @SerialName("supported_suites") val supportedSuites: List<Int>? = null,
 )
 
 @Serializable
@@ -31,6 +32,8 @@ data class HelloResponse(
     val capabilities: List<String>,
     val paired: Boolean,
     val vault: BrowserVaultState,
+    @SerialName("supported_suites") val supportedSuites: List<Int>? = null,
+    @SerialName("selected_suite") val selectedSuite: Int? = null,
 )
 
 @Serializable

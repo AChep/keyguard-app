@@ -18,7 +18,7 @@ export interface Corpus {
 
 export const { exchanges, events, errors } = frozen(PROTOCOL_VERSIONS.max);
 // Use live fixtures for requests and fields added since the frozen v2 snapshot.
-for (const type of ["search", "list_links", "list_email_alias_providers", "create_email_alias"]) {
+for (const type of ["search", "list_links", "list_email_alias_providers", "create_email_alias", "pair_confirm"]) {
   exchanges[type] = JSON.parse(
     readFileSync(new URL(`../../protocol/fixtures/${type}.json`, import.meta.url), "utf8"),
   ) as Exchange;

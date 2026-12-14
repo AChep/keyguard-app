@@ -1,7 +1,7 @@
 //! ML-KEM-1024 (FIPS 203) through AWS-LC.
 //!
-//! Device-to-device sync uses it in the `hfs` handshakes of Noise, see
-//! [`crate::noise`], and to seal the items a device leaves on the relay to
+//! The browser extension and device sync use it in the `hfs` handshakes of
+//! [`crate::noise`]. Sync also seals the items a device leaves on the relay to
 //! the static key of its peer. A private key is the 3168-byte decapsulation
 //! key, a public key the 1568-byte encapsulation key.
 //!

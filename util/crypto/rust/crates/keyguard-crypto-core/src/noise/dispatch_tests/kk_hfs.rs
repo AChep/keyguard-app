@@ -1,4 +1,4 @@
-//! The tests of KKhfs, whose ML-KEM needs `full`. The transport contract and
+//! The tests of KKhfs, a `full`-only device pattern. The transport contract and
 //! session isolation run over XX in the parent module, in every build.
 
 use super::*;

@@ -1,7 +1,7 @@
 //! The Noise contract, driven through the protobuf dispatcher as the bridges
 //! drive it.
 
-// KKhfs and XXhfs+psk3 run ML-KEM, which needs `full`.
+// The device HFS patterns require `full`.
 #[cfg(feature = "full")]
 mod kk_hfs;
 #[cfg(feature = "full")]
@@ -123,15 +123,12 @@ fn xx(initiator: bool, keys: &Keys, psk: &[u8]) -> u64 {
 }
 
 fn plain_xx(initiator: bool, keys: &Keys, prologue: &[u8]) -> u64 {
-    open(
-        NoisePattern::Xx,
-        initiator,
-        &keys.private,
-        &[],
-        &[],
-        prologue,
-    )
-    .expect("XX")
+    browser_open(NoisePattern::Xx, initiator, keys, prologue)
+}
+
+/// XX or XXhfs: neither takes a remote key or a PSK.
+fn browser_open(pattern: NoisePattern, initiator: bool, keys: &Keys, prologue: &[u8]) -> u64 {
+    open(pattern, initiator, &keys.private, &[], &[], prologue).expect("browser XX")
 }
 
 fn write(handle: u64, payload: &[u8]) -> Result<Vec<u8>, NativeErrorCode> {
@@ -279,18 +276,58 @@ fn xxpsk3_round_trips_and_learns_both_static_keys() {
 #[test]
 fn xx_round_trips_and_learns_both_static_keys() {
     let (alice, bob) = (keys(), keys());
-    let initiator = plain_xx(true, &alice, PROLOGUE);
-    let responder = plain_xx(false, &bob, PROLOGUE);
+    check_browser_exchange(NoisePattern::Xx, &alice, &bob, 32, 96);
+}
+
+#[test]
+fn hybrid_browser_xx_works_including_in_noise_only_builds() {
+    check_browser_exchange(NoisePattern::XxHfs, &keys(), &keys(), 1600, 1680);
+}
+
+#[test]
+fn hybrid_browser_xx_rejects_an_invalid_encapsulation_key_and_ends() {
+    let responder = browser_open(NoisePattern::XxHfs, false, &keys(), PROLOGUE);
+    let mut first = keys().public;
+    first.extend([0xff; crate::noise::KEM_BYTES]);
+    assert_eq!(read(responder, &first).unwrap(), b"");
+    assert_eq!(write(responder, b""), Err(CryptoFailure));
+    assert_eq!(status(responder).err(), Some(InvalidSession));
+    close(responder);
+}
+
+#[test]
+fn hybrid_browser_xx_payload_fits_the_largest_message() {
+    let initiator = browser_open(NoisePattern::XxHfs, true, &keys(), PROLOGUE);
+    let responder = browser_open(NoisePattern::XxHfs, false, &keys(), PROLOGUE);
+    read(responder, &write(initiator, b"").unwrap()).unwrap();
+    assert_eq!(write(responder, &vec![0; 63_856]), Err(InvalidArgument));
+    let payload = vec![7; 63_855];
+    let second = write(responder, &payload).unwrap();
+    assert_eq!(second.len(), MAX_MESSAGE_BYTES);
+    assert_eq!(read(initiator, &second).unwrap(), payload);
+    close(initiator);
+    close(responder);
+}
+
+fn check_browser_exchange(
+    pattern: NoisePattern,
+    alice: &Keys,
+    bob: &Keys,
+    first_len: usize,
+    second_len: usize,
+) {
+    let initiator = browser_open(pattern, true, alice, PROLOGUE);
+    let responder = browser_open(pattern, false, bob, PROLOGUE);
     assert!(status(initiator).unwrap().remote_static_key.is_empty());
 
-    // -> e: the ephemeral key alone, as no key encrypts the payload yet.
+    // XXhfs also sends the ephemeral encapsulation key.
     let first = write(initiator, b"").unwrap();
-    assert_eq!(first.len(), KEY_BYTES);
+    assert_eq!(first.len(), first_len);
     assert_eq!(read(responder, &first).unwrap(), b"");
     assert!(status(responder).unwrap().remote_static_key.is_empty());
-    // <- e, ee, s, es: an ephemeral key, an encrypted static key and a tag.
+    // XXhfs also sends the encrypted ML-KEM ciphertext.
     let second = write(responder, b"").unwrap();
-    assert_eq!(second.len(), KEY_BYTES + KEY_BYTES + TAG_BYTES + TAG_BYTES);
+    assert_eq!(second.len(), second_len);
     assert_eq!(read(initiator, &second).unwrap(), b"");
     // The initiator knows the responder's key before it sends its own.
     let pending = status(initiator).unwrap();
@@ -309,18 +346,19 @@ fn xx_round_trips_and_learns_both_static_keys() {
 }
 
 #[test]
-fn xx_fails_against_a_different_prologue() {
+fn browser_handshakes_require_matching_prologues() {
     let (alice, bob) = (keys(), keys());
-    let initiator = plain_xx(true, &alice, PROLOGUE);
-    let responder = plain_xx(false, &bob, b"keyguard-noise-other");
-    // The first message is not encrypted, so the prologue first counts in the
-    // second.
-    read(responder, &write(initiator, b"").unwrap()).unwrap();
-    let second = write(responder, b"").unwrap();
-    assert_eq!(read(initiator, &second), Err(AuthenticationFailed));
-    assert_eq!(status(initiator).err(), Some(InvalidSession));
-    close(initiator);
-    close(responder);
+    for pattern in [NoisePattern::Xx, NoisePattern::XxHfs] {
+        let initiator = browser_open(pattern, true, &alice, PROLOGUE);
+        let responder = browser_open(pattern, false, &bob, b"keyguard-noise-other");
+        // The second message is the first one authenticated against the prologue.
+        read(responder, &write(initiator, b"").unwrap()).unwrap();
+        let second = write(responder, b"").unwrap();
+        assert_eq!(read(initiator, &second), Err(AuthenticationFailed));
+        assert_eq!(status(initiator).err(), Some(InvalidSession));
+        close(initiator);
+        close(responder);
+    }
 }
 
 #[test]
@@ -464,15 +502,17 @@ fn invalid_arguments_leave_the_session_usable() {
         (NoisePattern::Xx, key, remote, &[], PROLOGUE),
         (NoisePattern::Xx, key, &[], &PSK, PROLOGUE),
         (NoisePattern::Xx, key, &[], &[], &oversized_prologue),
+        (NoisePattern::XxHfs, key, remote, &[], PROLOGUE),
+        (NoisePattern::XxHfs, key, &[], &PSK, PROLOGUE),
     ]);
     let unknown_pattern = NativeStreamOpenRequest {
         protocol_version: PROTOCOL_VERSION,
         operation: Some(native_stream_open_request::Operation::NoiseHandshake(
             NoiseHandshakeStreamOpenRequest {
-                pattern: 5,
+                pattern: i32::MAX,
                 initiator: true,
                 local_private_key: alice.private.clone(),
-                remote_public_key: bob.public.clone(),
+                remote_public_key: Vec::new(),
                 psk: Vec::new(),
                 prologue: Vec::new(),
             },
@@ -553,8 +593,7 @@ fn handles_of_the_wrong_kind_or_never_issued_are_rejected() {
     }
 }
 
-/// Without `full`, the dispatcher offers Noise alone and refuses KKhfs, whose
-/// ML-KEM needs `full`, while XX still opens.
+/// The Noise-only package excludes the device HFS patterns.
 #[cfg(not(feature = "full"))]
 #[test]
 fn a_noise_only_build_refuses_kk_hfs_and_xx_hfs_psk3() {

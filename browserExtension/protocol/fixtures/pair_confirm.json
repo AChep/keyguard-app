@@ -1,0 +1,11 @@
+{
+  "request": {
+    "id": 4,
+    "type": "pair_confirm",
+    "nonce": "gIGCg4SFhoeIiYqLjI2Oj5CRkpOUlZaXmJmam5ydnp8="
+  },
+  "response": {
+    "id": 4,
+    "ok": true
+  }
+}

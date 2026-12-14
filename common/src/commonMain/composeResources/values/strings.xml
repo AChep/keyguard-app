@@ -3548,6 +3548,9 @@
     <string name="browser_extension_websocket_unavailable_title">Can’t reach Keyguard</string>
     <string name="browser_extension_websocket_unavailable_text">Open the Keyguard desktop app and turn on Connect over WebSocket in Settings → Autofill → Browser extension.</string>
     <string name="browser_extension_not_paired_title">Pair with Keyguard</string>
+    <string name="browser_extension_verify_pairing_title">Verify browser pairing</string>
+    <string name="browser_extension_verify_pairing_code">Does Keyguard show the same code for this browser?</string>
+    <string name="browser_extension_verify_pairing_mismatch">The codes didn’t match. Verification stopped.</string>
     <string name="browser_extension_not_paired_text">Pair this browser with the Keyguard desktop app to fill logins.</string>
     <string name="browser_extension_pair_button">Pair</string>
     <string name="browser_extension_pairing_code_title">Compare the code</string>
@@ -3557,6 +3560,7 @@
     <string name="browser_extension_pairing_code_mismatch_button">It doesn’t match</string>
     <string name="browser_extension_error_pairing_mismatch">The codes didn’t match. This browser isn’t paired.</string>
     <string name="browser_extension_key_mismatch_title">Keyguard’s key changed</string>
+    <string name="browser_extension_provisional_key_mismatch_text">Keyguard’s key changed while connecting. Check that the correct app is running before you retry.</string>
     <string name="browser_extension_key_mismatch_text">The app that answered isn’t the one this browser paired with. If you didn’t reinstall Keyguard or remove this browser from it, someone may be intercepting the connection.</string>
     <string name="browser_extension_pair_again_button">Pair again</string>
     <string name="browser_extension_locked_text">The vault is locked. Unlock it to fill logins.</string>
@@ -3575,6 +3579,8 @@
     <string name="browser_extension_error_not_supported">This version of Keyguard doesn’t support this.</string>
     <string name="browser_extension_error_not_allowed">Keyguard refused the request.</string>
     <string name="browser_extension_error_busy">Keyguard is busy. Try again.</string>
+    <string name="browser_extension_key_exchange">Connection security · %1$s</string>
+    <string name="browser_extension_suite_error_text">Couldn’t agree on an encryption method. Check that both Keyguard and the extension are up to date, then retry.</string>
     <string name="browser_extension_error_disconnected">Lost the connection to Keyguard.</string>
     <string name="browser_extension_pair_locked_text">Unlock Keyguard in the app, then pair.</string>
     <string name="browser_extension_unconfirmed_title">Confirm this browser</string>
@@ -3618,6 +3624,17 @@
     <string name="browser_extension_options_save_text">Offers to save a login after you sign in or sign up.</string>
     <string name="browser_extension_options_favorites_row_title">Favorites on sign-in pages</string>
     <string name="browser_extension_options_favorites_row_text">Shows a row of favorite sites above logins in the toolbar popup.</string>
+    <string name="browser_extension_identity_missing_title">Browser identity unavailable</string>
+    <string name="browser_extension_identity_bad_pin">This pairing is unreadable. Select Pair again to clear it. The other connection method is unaffected.</string>
+    <string name="browser_extension_identity_bad_key">This extension’s shared key is unreadable. Resetting it removes all its pairings. Remove those pairings in Keyguard too, then pair each browser again.</string>
+    <string name="browser_extension_identity_missing_text">Resetting the key removes this extension’s post-quantum pairings for both connection methods. Remove the affected pairings in Keyguard too, then compare codes again.</string>
+    <string name="browser_extension_identity_conflict_title">Browser pairing conflict</string>
+    <string name="browser_extension_identity_conflict_text">Check that the correct copy of Keyguard is running. Remove this browser’s pairing for this connection method in Keyguard, then retry and compare codes again.</string>
+    <string name="browser_extension_identity_interrupted">The connection closed during browser verification. Check that Keyguard is running and up to date. If this keeps happening, check the browser pairings in Keyguard.</string>
+    <string name="browser_extension_identity_other_native">The browser connector pairing is unreadable. Pair again to clear that pairing only. WebSocket is unaffected.</string>
+    <string name="browser_extension_identity_other_websocket">The WebSocket pairing is unreadable. Pair again to clear that pairing only. The browser connector is unaffected.</string>
+    <string name="browser_extension_identity_reset">Reset key and remove pairings</string>
+    <string name="browser_extension_identity_migrate">Unlock Keyguard and compare a new code to verify this browser connection.</string>
     <string name="browser_extension_options_passkeys_text">Keyguard answers passkey requests of websites.</string>
     <!-- Browser extension options: how the extension reaches the Keyguard app, a choice between the browser connector and WebSocket -->
     <string name="browser_extension_options_connection_title">Connection</string>
@@ -3673,6 +3690,11 @@
     <!-- Browser extension: the approval prompts of the desktop app -->
     <string name="browser_extension_approval_title">Browser extension request</string>
     <string name="browser_extension_approval_unlock_reason">A browser asks to unlock the vault</string>
+    <string name="browser_extension_approval_verify_title">Verify an existing browser pairing</string>
+    <string name="browser_extension_approval_verify_message">Compare the code to verify the post-quantum identity of <xliff:g id="name" example="Work browser">%1$s</xliff:g> over <xliff:g id="transport" example="WebSocket">%2$s</xliff:g>.</string>
+    <string name="browser_extension_pairing_missing_key">Signing key unavailable. Remove all affected pairings, then pair each browser again.</string>
+    <string name="browser_extension_pairing_conflict">The saved browser identities disagree. Remove this pairing and compare codes again.</string>
+    <string name="browser_extension_pairing_pending">Verification incomplete. Compare codes again in the same browser. If you reset its key, remove this pairing first.</string>
     <string name="browser_extension_approval_pair_title">Pair a browser</string>
     <string name="browser_extension_approval_pair_message_known_app"><xliff:g id="who" example="Google Chrome">%1$s</xliff:g> wants to pair with Keyguard.</string>
     <string name="browser_extension_approval_pair_message_unknown_app">A browser wants to pair with Keyguard.</string>

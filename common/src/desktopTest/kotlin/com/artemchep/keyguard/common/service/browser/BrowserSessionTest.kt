@@ -4,6 +4,7 @@ import com.artemchep.keyguard.common.model.CliAgentUsageHistoryRequestType
 import com.artemchep.keyguard.common.model.CliAgentUsageHistoryResponseType
 import com.artemchep.keyguard.crypto.NativeCryptoGenerator
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserProtocol
+import com.artemchep.keyguard.feature.browserextension.protocol.BrowserSuite
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserTransport
 import com.artemchep.keyguard.nativecrypto.NativeCryptoErrorCode
 import com.artemchep.keyguard.nativecrypto.NativeCryptoException
@@ -303,7 +304,7 @@ class BrowserSessionTest {
                 initiator = true,
                 localPrivateKey = NativeCryptoNoise.generateKeyPair().privateKey,
                 pinnedRemoteStatic = NativeCryptoNoise.generateKeyPair().publicKey,
-                prologue = BrowserProtocol.prologue(CHROME_ORIGIN),
+                prologue = BrowserSuite.XX.prologue(CHROME_ORIGIN),
                 timeoutMs = TIMEOUT,
             )
         }
@@ -315,10 +316,12 @@ class BrowserSessionTest {
     @Test
     fun `a session that names another suite ends without a reply`() = browserTest { scope ->
         val fixture = BrowserFixture(scope)
-        val pipe = fixture.open()
-        pipe.client.write(byteArrayOf(NoiseSuite.XX_PSK3.id))
-        withTimeout(TIMEOUT) { pipe.serving.join() }
-        assertNull(pipe.client.read())
+        for (id in byteArrayOf(NoiseSuite.XX_PSK3.id, 0x05)) {
+            val pipe = fixture.open()
+            pipe.client.write(byteArrayOf(id))
+            withTimeout(TIMEOUT) { pipe.serving.join() }
+            assertNull(pipe.client.read())
+        }
     }
 
     @Test
@@ -514,10 +517,8 @@ class BrowserSessionTest {
         val keyPair = NativeCryptoNoise.generateKeyPair()
         // Another process writes the extension's key into the pairings outside of the vault.
         val forged = fixture.store.add(
-            id = "forged",
-            name = "Forged",
-            publicKey = keyPair.publicKey,
-            origin = CHROME_ORIGIN,
+            BrowserPairingIdentity("forged", Base64.encode(keyPair.publicKey), CHROME_ORIGIN),
+            "Forged",
         )
         checkNotNull(forged)
         fixture.lock()

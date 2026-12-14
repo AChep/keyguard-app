@@ -42,12 +42,13 @@
     docs?: boolean;
     progress?: boolean;
     danger?: boolean;
-    /** Over WebSocket, the user compares the code in the browser too (protocol §8). */
+    /** WebSocket and signed pairings require confirmation in the browser too (protocol §8). */
     compare?: boolean;
   }
 
   const RETRY = { label: "retry", method: "retry", icon: "refresh" } as const;
   const PAIR = { label: "browser_extension_pair_button", method: "pair", icon: "link" } as const;
+  const VERIFY = { label: "verify", method: "pair", icon: "check" } as const;
   const CONFIRM = { label: "browser_extension_confirm_button", method: "confirm", icon: "check" } as const;
 
   function content(status: ExtensionStatus): Content {
@@ -76,28 +77,37 @@
       case "wasm_unavailable":
         return { text: "browser_extension_wasm_unavailable_text", action: RETRY, docs: true };
       case "protocol_error":
-        return { action: RETRY };
+        if (status.identityInterrupted) return { text: "browser_extension_identity_interrupted", action: RETRY };
+        return status.suiteError ? { text: "browser_extension_suite_error_text", action: RETRY } : { action: RETRY };
       case "not_paired": {
-        // Over WebSocket, the app pairs only after the user asks there (protocol §8).
-        const pairText: Message = status.webSocket
-          ? { plural: "browser_extension_not_paired_websocket_text_plural", count: WEBSOCKET_PAIRING_WINDOW_MINUTES }
-          : "browser_extension_not_paired_text";
-        switch (status.pairing.phase) {
-          case "starting":
-            return { progress: true };
-          case "confirm":
-            return status.webSocket && !status.pairing.matched
-              ? { text: "browser_extension_pairing_code_websocket_text", compare: true }
-              : { text: "browser_extension_pairing_code_text" };
-          case "failed":
-            // The app pairs only while its vault is unlocked (protocol §8).
-            if (status.pairing.error === "vault_locked") {
-              return { text: "browser_extension_pair_locked_text", action: { ...RETRY, method: "pair" } };
-            }
-            return { text: pairText, action: PAIR };
-          default:
-            return { text: pairText, action: PAIR };
+        const { pairing, upgrading, webSocket } = status;
+        if (pairing.phase === "starting") return { progress: true };
+        if (pairing.phase === "confirm") {
+          if ((webSocket || status.signed) && !pairing.matched) {
+            return {
+              text: upgrading
+                ? "browser_extension_verify_pairing_code"
+                : "browser_extension_pairing_code_websocket_text",
+              compare: true,
+            };
+          }
+          return { text: upgrading ? "browser_extension_confirm_code_text" : "browser_extension_pairing_code_text" };
         }
+        if (pairing.phase === "failed" && pairing.error === "vault_locked" && !upgrading) {
+          return { text: "browser_extension_pair_locked_text", action: { ...RETRY, method: "pair" } };
+        }
+        // WebSocket requires opening the pairing window in the app, even for verification.
+        const text: Message = webSocket
+          ? {
+              plural: upgrading
+                ? "browser_extension_verify_websocket_text_plural"
+                : "browser_extension_not_paired_websocket_text_plural",
+              count: WEBSOCKET_PAIRING_WINDOW_MINUTES,
+            }
+          : upgrading
+            ? "browser_extension_identity_migrate"
+            : "browser_extension_not_paired_text";
+        return { text, action: upgrading ? VERIFY : PAIR };
       }
       case "unconfirmed":
         // Asked in the app only once the user starts it here (protocol §8).
@@ -109,7 +119,36 @@
           default:
             return { text: "browser_extension_unconfirmed_text", action: CONFIRM };
         }
+      case "identity_conflict":
+        return { text: "browser_extension_identity_conflict_text", action: RETRY, danger: true };
+      case "identity_recovery":
+        if (status.otherTransport) {
+          return {
+            text:
+              status.otherTransport === "native"
+                ? "browser_extension_identity_other_native"
+                : "browser_extension_identity_other_websocket",
+            action: { label: "browser_extension_pair_again_button", method: "repair", icon: "refresh" },
+            danger: true,
+          };
+        }
+        return {
+          text:
+            status.damage === "pin"
+              ? "browser_extension_identity_bad_pin"
+              : status.damage === "static_key"
+                ? "browser_extension_identity_bad_key"
+                : "browser_extension_identity_missing_text",
+          action: {
+            label: status.damage === "pin" ? "browser_extension_pair_again_button" : "browser_extension_identity_reset",
+            method: "repair",
+            icon: "refresh",
+          },
+          danger: true,
+        };
       case "pinned_key_mismatch":
+        if (status.provisional)
+          return { text: "browser_extension_provisional_key_mismatch_text", action: RETRY, danger: true };
         return {
           text: "browser_extension_key_mismatch_text",
           action: { label: "browser_extension_pair_again_button", method: "repair", icon: "refresh" },
@@ -137,10 +176,12 @@
   // An error the background keeps in the status, or one of the last call.
   const shownError = $derived.by(() => {
     if (codeProgress?.phase === "failed") {
-      // A locked vault has its own text, see [content].
-      return status.kind === "not_paired" && codeProgress.error === "vault_locked"
-        ? null
-        : errorText(codeProgress.error);
+      if (status.kind === "not_paired") {
+        if (codeProgress.error === "vault_locked") return null;
+        if (status.upgrading && codeProgress.error === "pairing_mismatch")
+          return t("browser_extension_verify_pairing_mismatch");
+      }
+      return errorText(codeProgress.error);
     }
     if (status.kind === "locked" && status.error !== undefined) return errorText(status.error);
     return error?.revision === statusRevision ? error.text : null;

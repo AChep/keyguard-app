@@ -1,4 +1,4 @@
-// One protocol session, protocol/README.md §2–§4: the suite ID, the XX
+// One protocol session, protocol/README.md §2–§4: the selection frame, the XX
 // handshake as the initiator with the pinned-key check, then requests,
 // responses and events over Noise transport messages.
 import type { NativeCryptoNoise, NoiseHandshake, NoiseTransport } from "../crypto/noise";
@@ -21,14 +21,13 @@ import {
   type RequestType,
   type ResponseOf,
 } from "./messages";
+import { checkIdentity, identityHello, type SigningIdentity, type VerifiedIdentity } from "./identity";
+import { XX, type BrowserSuite } from "./suites";
 
-/** The only suite: Noise_XX_25519_ChaChaPoly_SHA256 with this prologue. */
-export const SUITE_ID = 0x03;
-export const PROLOGUE_PREFIX = "keyguard-browser/v1\n";
+export const SUITE_ID = XX.id;
 
-/** The Noise prologue of a session of the extension of [origin], protocol §2. */
-export function prologue(origin: string): Uint8Array {
-  return concatBytes(utf8(PROLOGUE_PREFIX), utf8(origin));
+export function prologue(origin: string, suite = XX, binding: Uint8Array = new Uint8Array(0)): Uint8Array {
+  return concatBytes(utf8(suite.prefix), binding, utf8(origin));
 }
 /** The app ends a handshake that takes longer; so does the extension. */
 export const HANDSHAKE_TIMEOUT_MS = 20_000;
@@ -71,6 +70,7 @@ export function isCancelled(error: unknown): boolean {
 }
 
 export interface Handshake {
+  identity?: VerifiedIdentity;
   /** The app's static public key. */
   remoteStaticKey: Uint8Array;
   /** The handshake hash `h`, for the pairing code. */
@@ -78,6 +78,9 @@ export interface Handshake {
 }
 
 export interface SessionOptions {
+  suite?: BrowserSuite;
+  identity?: SigningIdentity;
+  binding?: Uint8Array;
   noise: NativeCryptoNoise;
   /** The extension's static private key. */
   staticPrivateKey: Uint8Array;
@@ -103,6 +106,7 @@ interface Pending {
 type State =
   | { kind: "idle" }
   | { kind: "handshake"; handshake: NoiseHandshake }
+  | { kind: "identity"; transport: NoiseTransport; established: Handshake; request: Uint8Array; checking: boolean }
   | { kind: "transport"; transport: NoiseTransport }
   | { kind: "ended"; end: SessionEnd };
 
@@ -130,6 +134,10 @@ export class ProtocolSession {
     this.established.catch(() => undefined);
   }
 
+  get suite(): BrowserSuite {
+    return this.options.suite ?? XX;
+  }
+
   get ended(): SessionEnd | null {
     return this.state.kind === "ended" ? this.state.end : null;
   }
@@ -139,14 +147,15 @@ export class ProtocolSession {
     return this.inFlight > 0 || this.waiting.length > 0;
   }
 
-  /** Sends the suite ID and the first handshake message. A failure ends the session. */
+  /** Sends the suite selection and the first handshake message. A failure ends the session. */
   start(): void {
     if (this.state.kind !== "idle") throw new Error("The session already started");
     try {
       const handshake = this.options.noise.xx({
         initiator: true,
         localPrivateKey: this.options.staticPrivateKey,
-        prologue: prologue(this.options.origin),
+        pattern: this.suite.pattern,
+        prologue: prologue(this.options.origin, this.suite, this.options.binding),
       });
       this.state = { kind: "handshake", handshake };
       this.timer = setTimeout(
@@ -154,7 +163,8 @@ export class ProtocolSession {
         this.options.handshakeTimeoutMs ?? HANDSHAKE_TIMEOUT_MS,
       );
       const message1 = handshake.writeMessage();
-      this.options.send(Uint8Array.of(SUITE_ID));
+      const binding = this.options.binding;
+      this.options.send(binding?.length ? binding : Uint8Array.of(this.suite.id));
       this.options.send(message1);
     } catch (error) {
       this.end({ reason: "violation", detail: describe(error) });
@@ -169,6 +179,11 @@ export class ProtocolSession {
         return;
       case "handshake":
         this.readHandshake(this.state.handshake, frame);
+        return;
+      case "identity":
+        this.readIdentity(this.state, frame).catch(() =>
+          this.end({ reason: "violation", detail: "Identity verification failed" }),
+        );
         return;
       case "transport":
         this.readTransport(this.state.transport, frame);
@@ -283,16 +298,52 @@ export class ProtocolSession {
       this.end({ reason: "violation", detail: describe(error) });
       return;
     }
-    clearTimeout(this.timer);
     // The transport state first: a failed send then ends the session and wipes it.
     this.state = { kind: "transport", transport };
     try {
+      if (this.suite.identity === "x25519_ml_dsa_87") {
+        const request = identityHello(this.options.noise, this.options.identity!);
+        this.state = { kind: "identity", transport, established, request, checking: false };
+        this.options.send(message3);
+        if (this.state.kind === "identity") this.options.send(transport.writeMessage(request));
+        return;
+      }
+      clearTimeout(this.timer);
       this.options.send(message3);
     } catch (error) {
       this.end({ reason: "violation", detail: describe(error) });
       return;
     }
     this.resolveEstablished(established);
+  }
+
+  private async readIdentity(state: Extract<State, { kind: "identity" }>, frame: Uint8Array) {
+    if (state.checking) throw new Error("Repeated proof");
+    state.checking = true;
+    const { established, transport, request } = state;
+    const { noise, identity, origin } = this.options;
+    const verified = await checkIdentity(
+      noise,
+      identity!,
+      this.suite,
+      origin,
+      established.handshakeHash,
+      established.remoteStaticKey,
+      request,
+      transport.readMessage(frame),
+    );
+    if (this.state !== state) return;
+    if (!verified) return this.end({ reason: "pinned_key_mismatch" });
+    const proof = noise.signIdentity(identity!.seed, verified.hash);
+    identity!.seed.fill(0);
+    this.state = { kind: "transport", transport };
+    this.options.send(transport.writeMessage(proof));
+    clearTimeout(this.timer);
+    this.resolveEstablished({
+      ...established,
+      handshakeHash: verified.hash,
+      identity: verified.identity,
+    });
   }
 
   private readTransport(transport: NoiseTransport, frame: Uint8Array) {
@@ -367,7 +418,8 @@ export class ProtocolSession {
     clearTimeout(this.timer);
     try {
       if (previous.kind === "handshake") previous.handshake.close();
-      if (previous.kind === "transport") previous.transport.close();
+      this.options.identity?.seed.fill(0);
+      if (previous.kind === "transport" || previous.kind === "identity") previous.transport.close();
     } catch {
       // The Wasm wipes a failed session itself.
     }

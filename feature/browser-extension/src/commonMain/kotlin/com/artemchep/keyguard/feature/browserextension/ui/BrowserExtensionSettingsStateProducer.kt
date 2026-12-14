@@ -165,10 +165,10 @@ private fun BrowserExtensionState.toStatus(
 ): BrowserExtensionSettingsState.Status? = when {
     !enabled -> null
     connectorFailed -> BrowserExtensionSettingsState.Status.ConnectorFailed
-    pairings.isNotEmpty() -> BrowserExtensionSettingsState.Status.Paired(
-        paired = pairings.size,
+    pairings.any { it.recovery == null } -> BrowserExtensionSettingsState.Status.Paired(
+        paired = pairings.count { it.recovery == null },
         connected = pairings.count { pairing ->
-            sessions.any { it.pairingId == pairing.id }
+            pairing.recovery == null && sessions.any { it.pairingId == pairing.id }
         },
     )
 
@@ -266,7 +266,8 @@ private fun BrowserExtensionState.toPairings(
         origin = pairing.origin,
         createdAt = pairing.createdAt,
         lastUsedAt = pairing.lastUsedAt,
-        connected = sessions.any { it.pairingId == pairing.id },
+        recovery = pairing.recovery,
+        connected = pairing.recovery == null && sessions.any { it.pairingId == pairing.id },
         onRename = onRename.takeIf { idle },
         onRemove = onRemove.takeIf { idle },
     )

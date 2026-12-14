@@ -1,7 +1,8 @@
 // The background controller end to end: native port or WebSocket, Noise
 // session through the Wasm, pairing and storage, against a fake host or agent
 // and app. The popup's calls about a tab's page go through a PageController on it.
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { generateKeyPairSync } from "node:crypto";
+import { beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import type { ExtensionStatus } from "../src/lib/background/api";
 import { BackgroundController } from "../src/lib/background/controller";
@@ -17,6 +18,7 @@ import { NATIVE_HOST_NAME } from "../src/lib/native/connection";
 import { OptionsStore } from "../src/lib/options/store";
 import { PROTOCOL_VERSIONS, RUN_TOKEN_VERSION, type FramePage } from "../src/lib/protocol/messages";
 import { SessionClosed } from "../src/lib/protocol/session";
+import { BrowserSuites, SIGNED, XX } from "../src/lib/protocol/suites";
 import type { TransportKind } from "../src/lib/transport/transport";
 import { prologueOrigin, SAFARI_WEBSOCKET_ORIGIN } from "../src/lib/util/browserInfo";
 import { fromBase64, toHex } from "../src/lib/util/bytes";
@@ -31,6 +33,7 @@ import {
   type Reply,
 } from "./support/fakeApp";
 import { frozen, responseFields, supportedVersions } from "./support/fixtures";
+import { suiteRegistry } from "./support/vectors";
 
 const EXTENSION_ID = "abcdefghijklmnopabcdefghijklmnop";
 const ORIGIN = `chrome-extension://${EXTENSION_ID}/`;
@@ -84,9 +87,29 @@ function frameSender(tabId: number, tabUrl: string, page: FramePage): MessageSen
   };
 }
 
+interface DesktopState {
+  keys: NoiseKeyPair;
+  pairedKeys: Set<string>;
+  webSocketPairedKeys: Set<string>;
+}
+
+/** Run tokens belong to the live desktop. A new desktop keeps only keys and pairings. */
+function restartedDesktop(app: DesktopState): DesktopState {
+  return { keys: app.keys, pairedKeys: new Set(app.pairedKeys), webSocketPairedKeys: new Set(app.webSocketPairedKeys) };
+}
+
+function replacementSuites(generation: number, offer = [9, SIGNED.id, XX.id]) {
+  const replacement = { ...SIGNED, id: 9, generation, prefix: "test-replacement\n" };
+  const registry = [XX, SIGNED, replacement];
+  return new BrowserSuites(offer.map((id) => registry.find((suite) => suite.id === id)!));
+}
+
 function setup(
   options: {
+    app?: DesktopState;
     handler?: Handler;
+    identity?: Pick<FakeAppOptions, "signer" | "corruptProof" | "replacementGeneration">;
+    suites?: BrowserSuites;
     connectorMissing?: boolean;
     capabilities?: string[];
     versions?: FakeAppOptions["versions"];
@@ -111,8 +134,8 @@ function setup(
   const fills: unknown[][] = [];
   const copies: string[] = [];
   /** The app pairs per origin, so per transport. */
-  const app = {
-    keys: noise.generateKeyPair() as NoiseKeyPair,
+  const app: DesktopState = options.app ?? {
+    keys: noise.generateKeyPair(),
     pairedKeys: new Set<string>(),
     webSocketPairedKeys: new Set<string>(),
   };
@@ -126,6 +149,7 @@ function setup(
   const locationOrigin = safari ? `safari-web-extension://${options.safari}` : WS_ORIGIN;
   const appOptions = (transport: TransportKind): FakeAppOptions => ({
     noise,
+    ...options.identity,
     origin: transport === "websocket" ? webSocketOrigin : ORIGIN,
     keys: app.keys,
     pairedKeys: transport === "websocket" ? app.webSocketPairedKeys : app.pairedKeys,
@@ -183,6 +207,7 @@ function setup(
     };
   };
   const controller = new BackgroundController({
+    ...(options.suites && { suites: options.suites }),
     sessionStorage,
     connectNative: (application) => {
       expect(application).toBe(NATIVE_HOST_NAME);
@@ -246,6 +271,10 @@ function setup(
     openPopup: async () => undefined,
     documentIds: true,
     probeTimeoutMs: 20,
+  });
+  onTestFinished(() => {
+    controller.status(null);
+    for (const peer of [...hosts, ...agents]) peer.app?.close();
   });
   if (options.changedTransport !== undefined) controller.setTransport(options.changedTransport);
   controller.start(options.transport ?? "native");
@@ -344,16 +373,616 @@ async function reconnectsAfter(context: ReturnType<typeof setup>, ms: number) {
   expect(context.ports, `ports after ${ms} ms`).toHaveLength(ports + 1);
 }
 
+/** Answers the discovery connection of [link], which then reconnects over the signed suite. */
+async function discover(link: () => FakeHost | FakeAgent): Promise<FakeApp> {
+  const first = link();
+  const discovery = first.ready();
+  await until(() => link() !== first, "the signed reconnect");
+  return discovery;
+}
+
 describe("BackgroundController", () => {
+  describe("signed identity", () => {
+    it.each(["native", "websocket"] as const)(
+      "enrolls both keys over %s and verifies a fresh proof before resuming",
+      async (transport) => {
+        const identity = { signer: generateKeyPairSync("ml-dsa-87").privateKey };
+        const context = setup({ transport, identity });
+        const discovery = await discover(context.link);
+        expect(discovery.signed).toBe(false);
+        expect(discovery.requests.map((r) => r.type)).toEqual(["hello"]);
+        const app = context.link().ready();
+        await context.waitFor("not_paired");
+        app.vault = "unlocked";
+        const pairing = context.controller.calls.pair({});
+        await until(() => !!comparing(context) && !!app.pairingCode);
+        expect(comparing(context)?.code).toBe(app.pairingCode);
+        expect(context.status().kind).toBe("not_paired");
+        await context.controller.calls.pair_confirm({});
+        await pairing;
+        expect(context.status().kind).toBe("unlocked");
+        const resumed = context.link().ready();
+        await context.waitFor("locked");
+        expect(resumed.signed).toBe(true);
+        expect(resumed.requests.map((it) => it.type)).toEqual(["hello", "authorize"]);
+        identity.signer = generateKeyPairSync("ml-dsa-87").privateKey;
+        const changed = context.link().ready();
+        await context.waitFor("pinned_key_mismatch");
+        expect(changed.requests).toEqual([]);
+      },
+    );
+
+    async function compare(context: ReturnType<typeof setup>, app: FakeApp) {
+      await context.waitFor("not_paired");
+      app.vault = "unlocked";
+      const pairing = context.controller.calls.pair({});
+      await until(() => !!comparing(context) && !!app.pairingCode);
+      expect(comparing(context)?.code).toBe(app.pairingCode);
+      await context.controller.calls.pair_confirm({});
+      await pairing;
+    }
+
+    it.each(suiteRegistry.replacements)(
+      "binds the generation $generation desktop offer $app with extension offer $extension",
+      async ({ generation, extension, selected, upgrade }) => {
+        const suites = replacementSuites(generation, extension);
+        const signer = generateKeyPairSync("ml-dsa-87").privateKey;
+        const context = setup({ suites, identity: { signer, replacementGeneration: generation } });
+        await discover(context.link);
+        const app = context.link().ready();
+        await context.waitFor("not_paired");
+        expect(app.suiteId).toBe(selected);
+        expect(app.upgradeFrame).toBe(upgrade);
+      },
+    );
+
+    it.each([3, 4])(
+      "reuses the verified identity across a generation %i replacement and restart",
+      async (generation) => {
+        const signer = generateKeyPairSync("ml-dsa-87").privateKey;
+        const original = setup({ identity: { signer } });
+        await discover(original.link);
+        await compare(original, original.link().ready());
+        const before = (await stored())!.pairing!;
+        const suites = replacementSuites(generation);
+        const restart = () =>
+          setup({ app: original.app, suites, identity: { signer, replacementGeneration: generation } });
+        const updated = restart();
+        const probe = await discover(updated.link);
+        expect(probe.suiteId).toBe(6);
+        expect(probe.requests.map((r) => r.type)).toEqual(["hello"]);
+        expect((await stored())?.pairing).toEqual({ ...before, minimumSecurityGeneration: generation });
+        const final = updated.link().ready();
+        await updated.waitFor("locked");
+        expect(final.suiteId).toBe(9);
+        expect(final.requests.map((r) => r.type)).toEqual(["hello", "authorize"]);
+        expect((await stored())?.pairing).toEqual({
+          ...before,
+          minimumSecurityGeneration: generation,
+          lastSuccessfulSuite: 9,
+        });
+        const restarted = restart();
+        const direct = restarted.link().ready();
+        await restarted.waitFor("locked");
+        expect(direct.suiteId).toBe(9);
+        expect(direct.requests.map((r) => r.type)).toEqual(["hello", "authorize"]);
+
+        // An older registry may use an equivalent suite, but can't ignore a higher minimum.
+        const rollback = setup({ app: original.app, identity: { signer } });
+        const previous = rollback.link().ready();
+        if (generation === SIGNED.generation) {
+          await rollback.waitFor("locked");
+          expect(previous.suiteId).toBe(SIGNED.id);
+          expect((await stored())?.pairing).toEqual(before);
+        } else {
+          await rollback.waitFor("extension_update_required");
+          expect(previous.requests).toEqual([]);
+          expect((await stored())?.pairing).toMatchObject({
+            minimumSecurityGeneration: generation,
+            lastSuccessfulSuite: 9,
+          });
+        }
+      },
+    );
+
+    it("keeps the prior suite hint and pin until a replacement proves the same signing identity", async () => {
+      const identity = { signer: generateKeyPairSync("ml-dsa-87").privateKey, replacementGeneration: 3 };
+      const original = setup({ identity: { signer: identity.signer } });
+      await discover(original.link);
+      await compare(original, original.link().ready());
+      const before = await stored();
+      const updated = setup({ app: original.app, identity, suites: replacementSuites(identity.replacementGeneration) });
+      await discover(updated.link);
+      identity.signer = generateKeyPairSync("ml-dsa-87").privateKey;
+      const changed = updated.link().ready();
+      await updated.waitFor("pinned_key_mismatch");
+      expect(changed.requests).toEqual([]);
+      expect(await stored()).toEqual(before);
+    });
+
+    it("keeps the signed identity and renegotiates the comparison after a vault reset", async () => {
+      const identity = { signer: generateKeyPairSync("ml-dsa-87").privateKey };
+      const context = setup({ identity });
+      await discover(context.link);
+      const app = context.link().ready();
+      await compare(context, app);
+      const before = await stored();
+      app.paired = false;
+      context.app.pairedKeys.clear();
+      const prior = context.host();
+      await expect(context.controller.calls.generate({})).rejects.toMatchObject({ code: "unpaired" });
+      await until(() => context.host() !== prior);
+      expect((await stored())?.pairing).toEqual(before?.pairing);
+      const next = context.link().ready();
+      await compare(context, next);
+      expect(next.signed).toBe(true);
+      expect(next.requests.map((r) => r.type)).toEqual(["hello", "pair_commit", "pair_reveal", "pair_confirm"]);
+    });
+
+    it("uses a fresh offer on Retry when the desktop updates mid-upgrade", async () => {
+      let changed = true;
+      const context = setup({
+        identity: { signer: generateKeyPairSync("ml-dsa-87").privateKey },
+        handler: (request, app) =>
+          changed && app.signed && request.type === "hello"
+            ? {
+                protocol: 2,
+                capabilities: [],
+                paired: false,
+                vault: "locked",
+                supported_suites: [6, 3, 9],
+                selected_suite: 6,
+              }
+            : undefined,
+      });
+      await discover(context.link);
+      context.link().ready();
+      await context.waitFor("protocol_error");
+      changed = false;
+      await context.controller.calls.retry({});
+      const next = context.link().ready();
+      await compare(context, next);
+      expect(next.signed).toBe(true);
+    });
+
+    it("suggests checking desktop pairings when a signed handshake closes before hello", async () => {
+      const context = setup({ identity: { signer: generateKeyPairSync("ml-dsa-87").privateKey } });
+      await discover(context.link);
+      await compare(context, context.link().ready());
+      const host = context.host();
+      host.ready();
+      host.app = null;
+      await until(() => host.sent.length === 2);
+      host.status("app_unavailable");
+      expect(context.status()).toEqual({ kind: "protocol_error", identityInterrupted: true });
+    });
+
+    it("reports the app going away on a direct signed reconnect", async () => {
+      let drop = false;
+      const context = setup({
+        identity: { signer: generateKeyPairSync("ml-dsa-87").privateKey },
+        handler: (request) => (drop && request.type === "hello" ? new Promise<never>(() => undefined) : undefined),
+      });
+      await discover(context.link);
+      await compare(context, context.link().ready());
+      drop = true;
+      const interrupted = context.link().ready();
+      await until(() => interrupted.requests.length > 0);
+      context.host().status("app_unavailable");
+      expect(context.status().kind).toBe("app_unavailable");
+    });
+
+    it.each([1, 2])(
+      "migrates a retired generation-two pin from schema %i directly to signed verification",
+      async (version) => {
+        const identity: Pick<FakeAppOptions, "signer"> = {};
+        const context = setup({ identity });
+        await pair(context);
+        const before = (await stored())!;
+        const policy =
+          version === 1 ? { hybridRequired: true } : { minimumSecurityGeneration: 2, lastSuccessfulSuite: 5 };
+        await fakeBrowser.storage.local.set({
+          keyguard: { ...before, version, pairing: { ...before.pairing, ...policy } },
+        });
+        identity.signer = generateKeyPairSync("ml-dsa-87").privateKey;
+        const direct = context.link().ready();
+        await context.waitFor("not_paired");
+        expect(direct.signed).toBe(true);
+        expect(direct.requests.map((r) => r.type)).toEqual(["hello"]);
+        expect((await stored())?.pairing).toMatchObject({ minimumSecurityGeneration: 3, pendingIdentity: true });
+        await compare(context, direct);
+        expect(await stored()).toMatchObject({
+          publicKey: before.publicKey,
+          pairing: { minimumSecurityGeneration: 3, lastSuccessfulSuite: 6, identity: expect.any(String) },
+        });
+      },
+    );
+
+    it("recovers a failed pin write with the same keys after a worker restart", async () => {
+      const identity = { signer: generateKeyPairSync("ml-dsa-87").privateKey };
+      const context = setup({ identity });
+      await discover(context.link);
+      const app = context.link().ready();
+      await context.waitFor("not_paired");
+      context.writes.error = new Error("storage full");
+      await expect(compare(context, app)).rejects.toBeDefined();
+      expect((await stored())?.pairing).toBeUndefined();
+      const restarted = setup({ app: restartedDesktop(context.app), identity });
+      await discover(restarted.link);
+      await compare(restarted, restarted.link().ready());
+      expect(restarted.status().kind).toBe("unlocked");
+    });
+
+    it("keeps the signed pin when session storage fails and reconfirms after restart", async () => {
+      const identity = { signer: generateKeyPairSync("ml-dsa-87").privateKey };
+      const context = setup({ identity });
+      await discover(context.link);
+      context.session.failing = true;
+      await compare(context, context.link().ready());
+      const restarted = setup({ app: restartedDesktop(context.app), identity });
+      const next = restarted.link().ready();
+      await restarted.waitFor("unconfirmed");
+      expect(next.signed).toBe(true);
+      expect(next.requests.map((r) => r.type)).toEqual(["hello"]);
+    });
+
+    it.each(["pin", "static_key"] as const)("requires explicit recovery of a damaged %s", async (damage) => {
+      const identity = { signer: generateKeyPairSync("ml-dsa-87").privateKey };
+      const context = setup({ identity });
+      await discover(context.link);
+      await compare(context, context.link().ready());
+      const record = (await stored())!;
+      const damaged =
+        damage === "pin"
+          ? { ...record, pairing: { ...record.pairing, identity: "broken" } }
+          : { ...record, privateKey: "broken" };
+      await fakeBrowser.storage.local.set({ keyguard: damaged });
+      const restart = setup({ identity });
+      restart.host().ready();
+      await restart.waitFor("identity_recovery");
+      expect(restart.status()).toEqual({ kind: "identity_recovery", damage });
+      expect(await stored()).toEqual(damaged);
+      await restart.controller.calls.repair({});
+      const repaired = (await stored())!;
+      expect(repaired.pairing).toBeUndefined();
+      expect(repaired.publicKey === record.publicKey).toBe(damage === "pin");
+    });
+
+    it("preserves a damaged WebSocket pin when confirming a signed native pairing", async () => {
+      const context = setup({ identity: { signer: generateKeyPairSync("ml-dsa-87").privateKey } });
+      await discover(context.link);
+      const app = context.link().ready();
+      await context.waitFor("not_paired");
+      const damaged = { ...(await stored()), webSocketPairing: { appKey: "broken" } };
+      await fakeBrowser.storage.local.set({ keyguard: damaged });
+      await compare(context, app);
+      expect(await stored()).toMatchObject({
+        webSocketPairing: damaged.webSocketPairing,
+        pairing: { minimumSecurityGeneration: 3 },
+      });
+    });
+
+    it("clears only the damaged legacy pin identified during migration of the other transport", async () => {
+      const identity: Pick<FakeAppOptions, "signer"> = {};
+      const context = setup({ identity });
+      await pair(context);
+      const before = (await stored())!;
+      const damaged = { ...before, webSocketPairing: { appKey: "broken" } };
+      await fakeBrowser.storage.local.set({ keyguard: damaged });
+      identity.signer = generateKeyPairSync("ml-dsa-87").privateKey;
+      context.host().ready();
+      await context.waitFor("identity_recovery");
+      expect(context.status()).toEqual({ kind: "identity_recovery", damage: "pin", otherTransport: "websocket" });
+      expect(await stored()).toEqual(damaged);
+      await context.controller.calls.repair({});
+      expect(await stored()).toEqual(before);
+      const next = context.host().ready();
+      await compare(context, next);
+      expect(next.signed).toBe(true);
+      expect((await stored())?.publicKey).toEqual(before.publicKey);
+    });
+
+    it.each([1, 2])(
+      "keeps a generation %i pairing when an older app still knows the repaired transport",
+      async (minimumSecurityGeneration) => {
+        const context = setup();
+        await pair(context);
+        const before = (await stored())!;
+        const saved = { ...before.pairing, minimumSecurityGeneration };
+        await fakeBrowser.storage.local.set({
+          keyguard: {
+            ...before,
+            version: 2,
+            pairing: saved,
+            webSocketPairing: { appKey: "broken", minimumSecurityGeneration: 2 },
+          },
+        });
+        context.app.webSocketPairedKeys.add(toHex(fromBase64(before.publicKey)!));
+        context.controller.setTransport("websocket");
+        context.link().ready();
+        await context.waitFor("identity_recovery");
+        await context.controller.calls.repair({});
+        const stale = context.link().ready();
+        await context.waitFor("identity_conflict");
+        expect(stale.requests.map((r) => r.type)).toEqual(["hello"]);
+        expect((await stored())?.pairing).toEqual(saved);
+        expect((await stored())?.publicKey).toBe(before.publicKey);
+        context.app.webSocketPairedKeys.clear();
+        await context.controller.calls.retry({});
+        await pair(context);
+        expect((await stored())?.pairing).toEqual(saved);
+      },
+    );
+
+    it("recovers a missing seed only on request and preserves an unrelated legacy pairing", async () => {
+      const identity: Pick<FakeAppOptions, "signer"> = {};
+      const context = setup({ identity });
+      await pair(context);
+      const before = await stored();
+      identity.signer = generateKeyPairSync("ml-dsa-87").privateKey;
+      context.controller.setTransport("websocket");
+      await discover(context.link);
+      await compare(context, context.link().ready());
+      const damaged = { ...(await stored()), signingSeed: "" };
+      await fakeBrowser.storage.local.set({ keyguard: damaged });
+      const restarted = setup({
+        app: restartedDesktop(context.app),
+        identity,
+        transport: "websocket",
+        handler: (request, app) =>
+          request.type === "hello" && app.signed && app.pairedKeys.size > 0 ? { error: "security" } : undefined,
+      });
+      restarted.link().ready();
+      await restarted.waitFor("identity_recovery");
+      expect(restarted.status()).toEqual({ kind: "identity_recovery", damage: "signing_seed" });
+      expect(await stored()).toEqual(damaged);
+      const legacy = setup({ app: context.app });
+      legacy.host().ready();
+      await legacy.waitFor("locked");
+      await restarted.controller.calls.repair({});
+      expect((await stored())?.webSocketPairing).toBeUndefined();
+      expect((await stored())?.pairing?.appKey).toEqual(before?.pairing?.appKey);
+      expect((await stored())?.publicKey).toEqual(before?.publicKey);
+      expect(await stored()).toMatchObject({ signingSeed: expect.stringMatching(/.+/) });
+      await discover(restarted.link);
+      const rejected = restarted.link().ready();
+      await restarted.waitFor("identity_conflict");
+      expect(rejected.requests.map((r) => r.type)).toEqual(["hello"]);
+      restarted.app.webSocketPairedKeys.clear();
+      await restarted.controller.calls.retry({});
+      await compare(restarted, restarted.link().ready());
+      expect((await stored())?.pairing?.appKey).toEqual(before?.pairing?.appKey);
+    });
+
+    it("keeps the other signed transport when repairing a changed signing pin", async () => {
+      const identity = { signer: generateKeyPairSync("ml-dsa-87").privateKey };
+      const context = setup({ identity });
+      await discover(context.link);
+      await compare(context, context.link().ready());
+      const before = await stored();
+      context.controller.setTransport("websocket");
+      await discover(context.link);
+      await compare(context, context.link().ready());
+      identity.signer = generateKeyPairSync("ml-dsa-87").privateKey;
+      context.link().ready();
+      await context.waitFor("pinned_key_mismatch");
+      await context.controller.calls.repair({});
+      expect((await stored())?.pairing).toEqual(before?.pairing);
+      expect((await stored())?.publicKey).toEqual(before?.publicKey);
+    });
+
+    it("rejects an invalid signature before hello", async () => {
+      const context = setup({ identity: { signer: generateKeyPairSync("ml-dsa-87").privateKey, corruptProof: true } });
+      await discover(context.link);
+      const app = context.link().ready();
+      await context.waitFor("protocol_error");
+      expect(app.requests).toEqual([]);
+    });
+
+    it("migrates an existing pin without using its old token", async () => {
+      const identity: Pick<FakeAppOptions, "signer"> = {};
+      const context = setup({ identity });
+      await pair(context);
+      identity.signer = generateKeyPairSync("ml-dsa-87").privateKey;
+      await discover(context.link);
+      const app = context.link().ready();
+      await context.waitFor("not_paired");
+      expect(context.status()).toMatchObject({ signed: true, upgrading: true });
+      expect(app.requests.map((it) => it.type)).toEqual(["hello"]);
+      expect((await stored())?.pairing).toMatchObject({ minimumSecurityGeneration: 3, pendingIdentity: true });
+      app.vault = "unlocked";
+      const pairing = context.controller.calls.pair({});
+      await until(() => !!comparing(context) && !!app.pairingCode);
+      expect(comparing(context)?.code).toBe(app.pairingCode);
+      await context.controller.calls.pair_confirm({});
+      await pairing;
+      expect((await stored())?.pairing).toMatchObject({
+        minimumSecurityGeneration: 3,
+        lastSuccessfulSuite: 6,
+        identity: expect.any(String),
+      });
+    });
+
+    it("refuses a legacy hello on a signed reconnect without resuming the run", async () => {
+      let rollback = false;
+      const context = setup({
+        identity: { signer: generateKeyPairSync("ml-dsa-87").privateKey },
+        handler: (request) =>
+          rollback && request.type === "hello"
+            ? { protocol: 2, paired: true, vault: "unlocked", capabilities: [] }
+            : undefined,
+      });
+      await discover(context.link);
+      await compare(context, context.link().ready());
+      const pin = (await stored())?.pairing;
+      rollback = true;
+      const old = context.host().ready();
+      await context.waitFor("protocol_error");
+      expect(old.signed).toBe(true);
+      expect(old.requests.map((it) => it.type)).toEqual(["hello"]);
+      expect((await stored())?.pairing).toEqual(pin);
+    });
+  });
+
+  describe("signed upgrade", () => {
+    it("requires the same offers on the final encrypted hello before resuming a run", async () => {
+      const peer: Pick<FakeAppOptions, "signer"> = {};
+      const context = setup({
+        identity: peer,
+        handler: (request, app) =>
+          app.signed && request.type === "hello"
+            ? {
+                protocol: 2,
+                paired: true,
+                vault: "unlocked",
+                capabilities: [],
+                supported_suites: [6, 3, 9],
+                selected_suite: 6,
+              }
+            : undefined,
+      });
+      await pair(context);
+      peer.signer = generateKeyPairSync("ml-dsa-87").privateKey;
+      await discover(context.host);
+      const final = context.host().ready();
+      await context.waitFor("protocol_error");
+      expect(final.requests.map((request) => request.type)).toEqual(["hello"]);
+      expect((await stored())?.pairing).toEqual({
+        appKey: expect.any(String),
+        minimumSecurityGeneration: 3,
+        pendingIdentity: true,
+      });
+    });
+
+    it("retries only signed after the app goes away during the upgrade", async () => {
+      const peer: Pick<FakeAppOptions, "signer"> = {};
+      let interrupt = false;
+      const context = setup({
+        identity: peer,
+        handler: (request, app) =>
+          interrupt && app.signed && request.type === "hello" ? new Promise<never>(() => undefined) : undefined,
+      });
+      await pair(context);
+      peer.signer = generateKeyPairSync("ml-dsa-87").privateKey;
+      interrupt = true;
+      await discover(context.host);
+      const interrupted = context.host().ready();
+      await until(() => interrupted.requests.length > 0);
+      context.host().status("app_unavailable");
+      expect(context.status()).toEqual({ kind: "protocol_error", suiteError: true });
+      expect(interrupted.requests.map((it) => it.type)).toEqual(["hello"]);
+      interrupt = false;
+      const retry = context.host().ready();
+      await context.waitFor("not_paired");
+      expect(retry.signed).toBe(true);
+      expect(retry.requests.map((it) => it.type)).toEqual(["hello"]);
+    });
+
+    it("backs off and withholds the token until the upgrade can be saved", async () => {
+      const peer: Pick<FakeAppOptions, "signer"> = {};
+      const context = setup({ identity: peer, backoffMs: 5 });
+      await pair(context);
+      peer.signer = generateKeyPairSync("ml-dsa-87").privateKey;
+      context.writes.error = new Error("storage full");
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      try {
+        const discovery = context.host().ready();
+        await context.waitFor("protocol_error");
+        expect(discovery.requests.map((it) => it.type)).toEqual(["hello"]);
+        await reconnectsAfter(context, 5);
+        const failed = context.host().ready();
+        await context.waitFor("protocol_error");
+        expect(context.ports.at(-1)!.disconnected).toBe(true);
+        expect(failed.requests).toEqual([]);
+        expect((await stored())?.pairing).toEqual({ appKey: expect.any(String) });
+        context.writes.error = null;
+        await reconnectsAfter(context, 10);
+        const retry = context.host().ready();
+        await context.waitFor("not_paired");
+        expect(retry.signed).toBe(true);
+        expect(retry.requests.map((it) => it.type)).toEqual(["hello"]);
+        expect((await stored())?.pairing).toMatchObject({ minimumSecurityGeneration: 3, pendingIdentity: true });
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("keeps the provisional key and signed suite until the user pairs", async () => {
+      const context = setup({ identity: { signer: generateKeyPairSync("ml-dsa-87").privateKey } });
+      await discover(context.host);
+      context.host().ready();
+      await context.waitFor("not_paired");
+      const next = context.host().ready();
+      await context.waitFor("not_paired");
+      expect(next.signed).toBe(true);
+      expect(next.requests.map((it) => it.type)).toEqual(["hello"]);
+    });
+
+    it("keeps signed on explicit Retry if the unpaired app stops agreeing to it", async () => {
+      const context = setup({
+        identity: { signer: generateKeyPairSync("ml-dsa-87").privateKey },
+        handler: (request, app) =>
+          app.signed && request.type === "hello"
+            ? { protocol: 2, paired: false, vault: "locked", capabilities: [] }
+            : undefined,
+      });
+      await discover(context.host);
+      context.host().ready();
+      await context.waitFor("protocol_error");
+      expect(context.status()).toEqual({ kind: "protocol_error", suiteError: true });
+      await context.controller.calls.retry({});
+      const retry = context.host().ready();
+      await context.waitFor("protocol_error");
+      expect(retry.signed).toBe(true);
+      expect(retry.requests.map((it) => it.type)).toEqual(["hello"]);
+      expect((await stored())?.pairing).toBeUndefined();
+    });
+
+    it("checks the provisional app key before sending message 3 on the signed connection", async () => {
+      const context = setup({ identity: { signer: generateKeyPairSync("ml-dsa-87").privateKey } });
+      await discover(context.host);
+      context.app.keys = noise.generateKeyPair();
+      const changed = context.host().ready();
+      await context.waitFor("pinned_key_mismatch");
+      expect(changed.signed).toBe(true);
+      expect(changed.extensionKey).toBeNull();
+      expect((await stored())?.pairing).toBeUndefined();
+      expect(context.status()).toEqual({ kind: "pinned_key_mismatch", provisional: true });
+    });
+
+    it("retries a provisional WebSocket mismatch without losing the native pairing", async () => {
+      const peer: Pick<FakeAppOptions, "signer"> = {};
+      const context = setup({ identity: peer });
+      await pair(context);
+      const identity = await stored();
+      peer.signer = generateKeyPairSync("ml-dsa-87").privateKey;
+      context.controller.setTransport("websocket");
+      await discover(context.agent);
+      context.app.keys = noise.generateKeyPair();
+      context.agent().ready();
+      await context.waitFor("pinned_key_mismatch");
+      await expect(context.controller.calls.repair({})).rejects.toMatchObject({ code: "invalid_request" });
+      await context.controller.calls.retry({});
+      await discover(context.agent);
+      const app = context.agent().ready();
+      await context.waitFor("not_paired");
+      expect(app.signed).toBe(true);
+      expect((await stored())?.publicKey).toEqual(identity?.publicKey);
+      expect((await stored())?.pairing?.appKey).toEqual(identity?.pairing?.appKey);
+      expect((await stored())?.webSocketPairing).toBeUndefined();
+    });
+  });
+
   it("pairs: shows the app's code, then pins the app's key", async () => {
     const context = setup();
     const app = context.host().ready();
     await context.waitFor("not_paired");
-    // Only the highest protocol version and the capabilities the extension implements.
+    // The highest protocol version, capabilities and enabled suites.
     expect(app.requests[0]).toEqual({
       id: 1,
       type: "hello",
       protocol: PROTOCOL_VERSIONS.max,
+      supported_suites: [6, 3],
       capabilities: ["passkeys", "save", "email_aliases", "links"],
     });
 
@@ -433,12 +1062,8 @@ describe("BackgroundController", () => {
       options: Parameters<typeof setup>[0] & { newRun?: boolean } = {},
     ) {
       if (options.newRun === true) await fakeBrowser.storage.session.clear();
-      const restarted = setup(options);
-      restarted.app.keys = context.app.keys;
-      for (const key of context.app.pairedKeys) restarted.app.pairedKeys.add(key);
-      const { runTokens } = context.host().app!;
+      const restarted = setup({ ...options, app: context.app });
       const app = restarted.host().ready();
-      for (const [key, token] of runTokens) app.runTokens.set(key, token);
       return { restarted, app };
     }
 
@@ -1008,11 +1633,11 @@ describe("BackgroundController", () => {
   });
 
   it("refuses a key that a newer version stored, and keeps it", async () => {
-    const newer = { version: 2, identity: "opaque" };
+    const newer = { version: 4, identity: "opaque" };
     await fakeBrowser.storage.local.set({ keyguard: newer });
     const context = setup();
     context.host().ready();
-    await context.waitFor("protocol_error");
+    await context.waitFor("extension_update_required");
     // No handshake: the suite ID would come first.
     expect(context.host().sent).toEqual([]);
     await expect(context.controller.ensureStaticKey()).rejects.toBeInstanceOf(UnsupportedStoreVersion);
@@ -1684,9 +2309,7 @@ describe("BackgroundController", () => {
       // A relaunch: a new origin, the same pairing. The browser cleared the
       // run token, so the user confirms the new run.
       await fakeBrowser.storage.session.clear();
-      const relaunched = setup({ safari: "6E1F7A1B-2C3D-4E5F-8091-A2B3C4D5E6F7" });
-      relaunched.app.keys = context.app.keys;
-      for (const key of context.app.webSocketPairedKeys) relaunched.app.webSocketPairedKeys.add(key);
+      const relaunched = setup({ app: restartedDesktop(context.app), safari: "6E1F7A1B-2C3D-4E5F-8091-A2B3C4D5E6F7" });
       relaunched.agent().ready();
       await relaunched.waitFor("unconfirmed");
       await relaunched.controller.calls.confirm({});

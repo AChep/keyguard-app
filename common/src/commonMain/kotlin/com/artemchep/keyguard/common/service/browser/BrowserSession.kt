@@ -11,6 +11,7 @@ import com.artemchep.keyguard.common.util.useAndClear
 import com.artemchep.keyguard.feature.browserextension.protocol.AuthorizeCommitRequest
 import com.artemchep.keyguard.feature.browserextension.protocol.AuthorizeRequest
 import com.artemchep.keyguard.feature.browserextension.protocol.AuthorizedResponse
+import com.artemchep.keyguard.feature.browserextension.protocol.BrowserAgreement
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserCapability
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserError
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserEvent
@@ -23,10 +24,9 @@ import com.artemchep.keyguard.feature.browserextension.protocol.BrowserReply
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserRequestEnvelope
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserRequestException
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserRequestType
+import com.artemchep.keyguard.feature.browserextension.protocol.BrowserSelection
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserVaultState
 import com.artemchep.keyguard.feature.browserextension.protocol.CancelRequest
-import com.artemchep.keyguard.feature.browserextension.protocol.HelloRequest
-import com.artemchep.keyguard.feature.browserextension.protocol.HelloResponse
 import com.artemchep.keyguard.feature.browserextension.protocol.PairCommitRequest
 import com.artemchep.keyguard.feature.browserextension.protocol.PairRevealRequest
 import com.artemchep.keyguard.feature.browserextension.protocol.VaultEvent
@@ -34,11 +34,7 @@ import com.artemchep.keyguard.feature.browserextension.protocol.VaultResponse
 import com.artemchep.keyguard.feature.browserextension.protocol.browserOk
 import com.artemchep.keyguard.feature.generator.PasswordGeneratorConfigReader
 import com.artemchep.keyguard.feature.p2psync.transport.ByteStream
-import com.artemchep.keyguard.nativecrypto.NativeCryptoException
 import com.artemchep.keyguard.provider.keyguard.transport.NoiseByteStream
-import com.artemchep.keyguard.provider.keyguard.transport.NoiseSuite
-import com.artemchep.keyguard.provider.keyguard.transport.NoiseSuiteException
-import com.artemchep.keyguard.provider.keyguard.transport.TransportException
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CancellationException
@@ -49,7 +45,6 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
@@ -139,6 +134,7 @@ internal class BrowserSession(
         handles = handles,
     )
 
+    private lateinit var unlockPrompt: BrowserUnlockPrompt
     private val ceremony = BrowserPasskeyCeremony(
         vaultAccess = vaultAccess,
         approvals = approvals,
@@ -151,7 +147,7 @@ internal class BrowserSession(
         pairing = { pairing.value },
         runId = { runGrant.value?.id },
         requirePairing = ::requireAuthorization,
-        awaitUnlock = ::awaitUnlock,
+        awaitUnlock = { unlockPrompt.awaitUnlock() },
     )
 
     /** Held while the session stores a pairing of its own, see [awaitRevocation]. */
@@ -168,32 +164,34 @@ internal class BrowserSession(
     /** The requests in flight, by id. Guarded by the lock. */
     private val inFlight = mutableMapOf<Long, InFlight>()
 
+    // Set from the actual handshake before any requests are read.
+    private lateinit var selection: BrowserSelection
+    private val suite get() = selection.suite
+    private var discovery = false
+
     /** What `hello` agreed on, or `null` before a successful one. Guarded by the lock. */
     private var agreedCapabilities: Set<BrowserCapability>? = null
     private var unlocking = false
 
-    /** The unlock prompt that the requests of the session share, see [awaitUnlock]. Guarded by the lock. */
-    private var sharedUnlock: SharedUnlock? = null
-
-    /** The scope of the session's coroutines, once it serves requests. */
-    private lateinit var sessionScope: CoroutineScope
-
     /** Whether the session is ending: it drops the requests that come. Guarded by the lock. */
     private var closing = false
+
+    private var identity: BrowserIdentity? = null
+    private val grantKey: ByteArray
+        get() = identity?.let { extensionStatic + it.pin.encodeToByteArray() } ?: extensionStatic
 
     // Guarded by the writer: the vault state the extension last learned.
     private var reportedVault: BrowserVaultState? = null
 
     /** Serves the session over [stream]; ends quietly when the extension breaks the protocol. */
     suspend fun run(stream: ByteStream) {
-        // An unreadable key ends the session before its handshake.
-        val keyPair = pairings.appKeyPair()
-            ?: return
-        val noise = handshake(stream, keyPair.privateKey)
-            ?: return
-        try {
+        val channel = BrowserHandshake(pairings, cryptoGenerator, session.value, handshakeTimeoutMs)
+        channel.open(stream) { noise, appStatic, selected, authenticated ->
+            selection = selected
             extensionStatic = noise.remoteStatic
+            identity = authenticated
             fun flow(purpose: BrowserPairingCode.Purpose) = BrowserPairingFlow(
+                pairings = pairings,
                 vaultAccess = vaultAccess,
                 approvals = approvals,
                 attempts = pairingAttempts,
@@ -201,40 +199,16 @@ internal class BrowserSession(
                 requestLog = requestLog,
                 cryptoGenerator = cryptoGenerator,
                 session = { session.value },
-                handshakeHash = noise.handshakeHash,
-                appStatic = keyPair.publicKey,
+                handshakeHash = identity?.transcript ?: noise.handshakeHash,
+                appStatic = appStatic,
                 extensionStatic = extensionStatic,
                 purpose = purpose,
                 currentPairing = { pairing.value },
             )
             authorization = flow(BrowserPairingCode.Purpose.AUTHORIZE)
-            serve(noise, BrowserSessionWriter(noise), flow(BrowserPairingCode.Purpose.PAIR))
-        } catch (_: TransportException) {
-            // The stream ended.
-        } catch (_: BrowserProtocolException) {
-            // The extension broke the protocol.
-        } finally {
-            noise.close()
+            val purpose = authenticated?.mode?.pairingPurpose ?: BrowserPairingCode.Purpose.PAIR
+            serve(noise, BrowserSessionWriter(noise), flow(purpose))
         }
-    }
-
-    /** The encrypted stream, or `null` when the handshake fails; then the stream is closed. */
-    private suspend fun handshake(stream: ByteStream, privateKey: ByteArray): NoiseByteStream? = try {
-        NoiseByteStream.handshake(
-            stream = stream,
-            suite = NoiseSuite.XX,
-            initiator = false,
-            localPrivateKey = privateKey,
-            prologue = BrowserProtocol.prologue(session.value.origin),
-            timeoutMs = handshakeTimeoutMs,
-        )
-    } catch (_: TransportException) {
-        null
-    } catch (_: NoiseSuiteException) {
-        // Another suite ID: the session ends without a reply.
-        null
-    } catch (_: NativeCryptoException) {
-        null
     }
 
     private suspend fun serve(
@@ -242,7 +216,9 @@ internal class BrowserSession(
         writer: BrowserSessionWriter,
         flow: BrowserPairingFlow,
     ) = coroutineScope {
-        sessionScope = this
+        unlockPrompt = BrowserUnlockPrompt(this, vaultAccess) {
+            approvals.ask(session.value, pairing.value?.name, BrowserOperation.Unlock)
+        }
         val ended = CompletableDeferred<Unit>()
         launch {
             read(noise, writer, flow)
@@ -327,12 +303,12 @@ internal class BrowserSession(
         val refusal = synchronized(lock) {
             if (closing) return
             if (request.id in inFlight) throw BrowserProtocolException("A request id in flight")
-            when (type) {
-                // A session says `hello` once; a failed one may be retried.
-                BrowserRequestType.HELLO -> BrowserError.INVALID_REQUEST.takeIf { agreedCapabilities != null }
-                // The extension sends `hello` first.
-                BrowserRequestType.CANCEL -> BrowserError.INVALID_REQUEST.takeIf { agreedCapabilities == null }
-                else -> refusalOf(request.type, type, pairingError)
+            val agreed = agreedCapabilities
+            when {
+                // A session says `hello` once. Discovery allows no subsequent request, even `cancel`.
+                type == BrowserRequestType.HELLO -> BrowserError.INVALID_REQUEST.takeIf { agreed != null }
+                agreed == null -> BrowserError.INVALID_REQUEST
+                else -> refusalOf(request.type, type, pairingError, agreed)
             }
         }
         when {
@@ -430,12 +406,16 @@ internal class BrowserSession(
      * Why the session refuses a request of [type], or `null` when it serves
      * it. Runs under the lock.
      */
-    private fun refusalOf(name: String?, type: BrowserRequestType?, pairingError: BrowserError?): BrowserError? {
-        val agreed = agreedCapabilities
+    private fun refusalOf(
+        name: String?,
+        type: BrowserRequestType?,
+        pairingError: BrowserError?,
+        agreed: Set<BrowserCapability>,
+    ): BrowserError? {
         val authorizing = type in AUTHORIZATION_REQUESTS
         return when {
-            // The extension sends `hello` first.
-            agreed == null -> BrowserError.INVALID_REQUEST
+            discovery -> BrowserError.NOT_ALLOWED
+            type == BrowserRequestType.CANCEL -> null
             inFlight.size >= BrowserProtocol.MAX_IN_FLIGHT -> BrowserError.BUSY
             name == null -> BrowserError.INVALID_REQUEST
             type == null -> BrowserError.NOT_SUPPORTED
@@ -456,29 +436,22 @@ internal class BrowserSession(
     }
 
     private suspend fun hello(request: BrowserRequestEnvelope): BrowserAnswer {
-        val hello: HelloRequest
-        val version: Int
+        val agreement: BrowserAgreement
         val paired: Boolean
         try {
-            hello = request.decode<HelloRequest>()
-            version = BrowserProtocol.negotiate(hello.protocol)
-                ?: throw BrowserRequestException(BrowserError.NOT_SUPPORTED)
-            paired = resumePairing()
+            agreement = selection.negotiate(request, identity?.offer)
+            paired = !agreement.discovery && resumePairing()
         } catch (e: BrowserRequestException) {
             return BrowserReply.Error(e.code).answer()
         }
-        val agreed = hello.capabilities.mapNotNull(BrowserCapability::of).toSet() intersect SUPPORTED_CAPABILITIES
-        synchronized(lock) { agreedCapabilities = agreed }
+        synchronized(lock) {
+            discovery = agreement.discovery
+            agreedCapabilities = agreement.capabilities
+        }
         return {
-            browserOk(
-                HelloResponse(
-                    // The lower of both sides' highest versions, one the app speaks.
-                    protocol = version,
-                    capabilities = agreed.map { it.wireName },
-                    paired = paired,
-                    vault = reportVault(),
-                ),
-            )
+            val restricted = agreement.discovery || (identity != null && !paired)
+            val vault = if (restricted) BrowserVaultState.LOCKED else reportVault()
+            browserOk(agreement.response(paired, vault))
         }
     }
 
@@ -489,8 +462,12 @@ internal class BrowserSession(
      * of the use, as on a full disk, keeps the session paired.
      */
     private suspend fun resumePairing(): Boolean {
-        val found = pairings.find(extensionStatic, session.value.origin)
-        val error = pairings.confirmationError(found?.id, extensionStatic, session.value.origin)
+        // Even a restricted hello must report an unreadable vault schema before showing pairing.
+        val found = pairings.find(extensionStatic, session.value.origin, suite, identity?.pin)
+            ?.takeIf { identity == null || identity?.mode == BrowserIdentity.Mode.ENROLLED }
+        val error = pairings.confirmationError(
+            found?.id, extensionStatic, session.value.origin, suite, pin = identity?.pin,
+        )
         if (error != null && error != BrowserError.UNPAIRED) throw BrowserRequestException(error)
         if (found != null && error == null) {
             markPaired(found)
@@ -532,6 +509,7 @@ internal class BrowserSession(
         flow: BrowserPairingFlow,
     ): BrowserAnswer = when (type) {
         BrowserRequestType.PAIR_COMMIT -> flow.commit(request.decode<PairCommitRequest>()).answer()
+        BrowserRequestType.PAIR_CONFIRM -> flow.confirm(request.decode()).answer()
         BrowserRequestType.PAIR_REVEAL -> reveal(flow, request.decode()) { storePairing(it, request.id) }
         BrowserRequestType.AUTHORIZE_COMMIT -> authorization.commit(request.decode<AuthorizeCommitRequest>()).answer()
         BrowserRequestType.AUTHORIZE_REVEAL -> reveal(authorization, request.decode()) { confirmRun(request.id) }
@@ -559,11 +537,11 @@ internal class BrowserSession(
     private suspend fun reveal(
         flow: BrowserPairingFlow,
         request: PairRevealRequest,
-        approve: suspend (String) -> Pair<BrowserPairing, BrowserAnswer>,
+        approve: suspend (BrowserPairingDecision) -> Pair<BrowserPairing, BrowserAnswer>,
     ): BrowserAnswer {
         var answer: BrowserAnswer? = null
-        val reply = flow.reveal(request) { name ->
-            val (stored, authorized) = approve(name)
+        val reply = flow.reveal(request) { decision ->
+            val (stored, authorized) = approve(decision)
             answer = authorized
             stored
         }
@@ -576,25 +554,32 @@ internal class BrowserSession(
     /** Rechecks the existing pairing after approval, under the same lock as removal. */
     private suspend fun confirmRun(id: Long): Pair<BrowserPairing, BrowserAnswer> {
         if (isAuthorized()) throw BrowserRequestException(BrowserError.INVALID_REQUEST)
-        return pairings.withConfirmedPairing(pairing.value, extensionStatic, session.value.origin) { current ->
-            val answer = mintRun(current, id) ?: throw CancellationException("Browser session ended")
+        return pairings.withConfirmedPairing(
+            pairing.value, extensionStatic, session.value.origin, suite, pin = identity?.pin,
+        ) { current, confirmed ->
+            val answer = mintRun(current, id, confirmed) ?: throw CancellationException("Browser session ended")
             current to answer
         }
     }
 
     /** Takes the run token the extension kept from earlier in the browser's run. Never prompts. */
-    private fun resumeRun(request: AuthorizeRequest): BrowserAnswer {
+    private suspend fun resumeRun(request: AuthorizeRequest): BrowserAnswer {
         val current = pairing.value
             ?: return BrowserReply.Error(BrowserError.UNPAIRED).answer()
-        val grant = runGrants.requireGrant(current.id, extensionStatic, session.value.origin, request.token)
-        return installGrant(grant, ::vaultReply)
+        val grant = runGrants.requireGrant(current.id, grantKey, session.value.origin, request.token)
+        return pairings.withConfirmedPairing(
+            current, extensionStatic, session.value.origin, suite, pin = identity?.pin,
+            grantIsCurrent = { runGrants.isCurrent(grant) },
+        ) { _, confirmed -> installGrant(grant, confirmed) }
     }
 
     /** The writer may have been busy while another confirmation replaced the grant. */
-    private fun installGrant(grant: BrowserRunGrants.Grant, reply: BrowserAnswer): BrowserAnswer = {
+    private fun installGrant(grant: BrowserRunGrants.Grant, checked: Boolean, token: String? = null): BrowserAnswer = {
         if (pairing.value?.id == grant.pairingId && runGrants.isCurrent(grant)) {
             runGrant.value = grant
-            reply()
+            // A later unlock is reported by pushVaultEvents only after the vault confirms this pairing.
+            val vault = reportVault(checked)
+            if (token == null) browserOk(VaultResponse(vault)) else browserOk(AuthorizedResponse(vault, token))
         } else {
             BrowserReply.Error(BrowserError.UNAUTHORIZED)
         }
@@ -605,17 +590,15 @@ internal class BrowserSession(
      * pairing's earlier one, in the request [id]. A `cancel` no longer
      * undoes it: the request answers with the token.
      */
-    private fun mintRun(pairing: BrowserPairing, id: Long): BrowserAnswer? = synchronized(lock) {
+    private fun mintRun(pairing: BrowserPairing, id: Long, confirmed: Boolean): BrowserAnswer? = synchronized(lock) {
         val entry = inFlight[id]
         if (closing || entry == null) return@synchronized null
         if (entry.type == BrowserRequestType.AUTHORIZE_REVEAL && entry.cancelled) {
             throw CancellationException("Browser confirmation cancelled")
         }
-        val (grant, token) = runGrants.mint(pairing.id, extensionStatic, session.value.origin, grantGeneration)
+        val (grant, token) = runGrants.mint(pairing.id, grantKey, session.value.origin, grantGeneration)
             ?: return@synchronized null
-        val answer = installGrant(grant) {
-            browserOk(AuthorizedResponse(vault = reportVault(), token = token))
-        }
+        val answer = installGrant(grant, confirmed, token)
         entry.committed = answer
         answer
     }
@@ -632,7 +615,7 @@ internal class BrowserSession(
         // Only a request that shows the prompt is logged.
         val prompted = vaultAccess.currentState() != BrowserVaultState.UNLOCKED
         val approval = try {
-            awaitUnlock()
+            unlockPrompt.awaitUnlock()
         } catch (e: CancellationException) {
             // The session ended before the request was answered.
             if (prompted) recordUnlock(error = null, cancelled = true)
@@ -658,66 +641,20 @@ internal class BrowserSession(
         cancelled = cancelled,
     )
 
-    /**
-     * Waits until the vault unlocks or the user answers its prompt; `null`
-     * once it unlocks. The requests of the session that wait meanwhile share
-     * one prompt, which closes once none of them waits.
-     */
-    private suspend fun awaitUnlock(): BrowserApproval? {
-        if (vaultAccess.currentState() == BrowserVaultState.UNLOCKED) return null
-        val shared = synchronized(lock) {
-            // A prompt that the user answered serves only the requests that waited for it.
-            val current = sharedUnlock?.takeUnless { it.result.isCompleted }
-                ?: SharedUnlock(sessionScope.async { runCatchingUnlessCancelled { promptUnlock() } })
-                    .also { sharedUnlock = it }
-            current.also { it.waiters += 1 }
-        }
-        try {
-            return shared.result.await().getOrThrow()
-        } finally {
-            val last = synchronized(lock) {
-                shared.waiters -= 1
-                val none = shared.waiters == 0
-                if (none && sharedUnlock === shared) sharedUnlock = null
-                none
-            }
-            // Takes the prompt off the screen before the request is answered.
-            if (last) withContext(NonCancellable) { shared.result.cancelAndJoin() }
-        }
-    }
-
-    /** Shows the unlock prompt until the vault unlocks or the user answers it; `null` once it unlocks. */
-    private suspend fun promptUnlock(): BrowserApproval? = coroutineScope {
-        val prompt = async {
-            approvals.ask(session.value, pairing.value?.name, BrowserOperation.Unlock)
-        }
-        val unlocked = async {
-            vaultAccess.state.first { it == BrowserVaultState.UNLOCKED }
-        }
-        val result = select<BrowserApproval?> {
-            prompt.onAwait { it }
-            unlocked.onAwait { null }
-        }
-        // Takes the prompt off the screen.
-        coroutineContext.cancelChildren()
-        result
-    }
-
     /** Pushes the changes of the vault's state to an authorized session. */
     @OptIn(ExperimentalCoroutinesApi::class)
     private suspend fun pushVaultEvents(writer: BrowserSessionWriter) {
         runGrant
             .flatMapLatest { if (it != null) vaultAccess.state else emptyFlow() }
-            .collect {
+            .collect { state ->
                 // An unlocked vault must confirm the pairing.
                 if (pairingError() != null || !isAuthorized()) return@collect
                 writer.send {
-                    val reported = reportedVault
-                    val current = vaultAccess.currentState()
-                    // Before `hello`, its answer reports the state.
-                    if (reported != null && reported != current && isAuthorized()) {
-                        reportedVault = current
-                        BrowserMessages.event(BrowserEvent.VAULT, browserOk(VaultEvent(current)).fields)
+                    val reported = reportedVault ?: return@send null
+                    // A newer state must pass its own confirmation check before we send it.
+                    if (reported != state && state == vaultAccess.currentState() && isAuthorized()) {
+                        reportedVault = state
+                        BrowserMessages.event(BrowserEvent.VAULT, browserOk(VaultEvent(state)).fields)
                     } else {
                         null
                     }
@@ -742,18 +679,25 @@ internal class BrowserSession(
             }
     }
 
-    /** Ends the session on removal or an unreadable store. Only a confirmed removal sends `revoked`. */
+    /** Ends the session on removal, unreadable records or a suite upgrade. Only removal sends `revoked`. */
     private suspend fun awaitRevocation(): Boolean {
         while (true) {
             val id = pairing.filterNotNull().first().id
-            val records = pairings.stored.first { records -> records == null || records.none { it.pairing.id == id } }
+            val records = pairings.stored.first { records ->
+                records == null || records.none {
+                    it.identity.keepsSession(id, suite, identity?.pin)
+                }
+            }
             val replaced = pairingMutex.withLock { pairing.value?.id != id }
-            if (!replaced) return records != null
+            if (!replaced) return records != null && records.none { it.pairing.id == id }
         }
     }
 
     private suspend fun pairingError(): BrowserError? =
-        pairings.confirmationError(pairing.value?.id, extensionStatic, session.value.origin)
+        pairings.confirmationError(
+            pairing.value?.id, extensionStatic, session.value.origin, suite, pin = identity?.pin,
+            authorized = isAuthorized(),
+        )
 
     private suspend fun requirePairing() {
         pairingError()?.let { throw BrowserRequestException(it) }
@@ -773,20 +717,20 @@ internal class BrowserSession(
     }
 
     /**
-     * Stores the pairing of the extension's static key, named [name], and
+     * Stores the pairing of the extension's static key, named in [decision], and
      * pairs the session with it; it replaces an unconfirmed pairing. A
      * `cancel` doesn't stop the store, and once it is done, the request [id]
      * answers with the vault's state and the new run token: the pairing
      * stands.
      */
-    private suspend fun storePairing(name: String, id: Long): Pair<BrowserPairing, BrowserAnswer> =
+    private suspend fun storePairing(decision: BrowserPairingDecision, id: Long): Pair<BrowserPairing, BrowserAnswer> =
         withContext(NonCancellable) {
             pairingMutex.withLock {
                 if (synchronized(lock) { closing || id !in inFlight } || grantGeneration.isCompleted) {
                     throw CancellationException("Browser session ended before pairing")
                 }
-                pairings.add(name = name, publicKey = extensionStatic, origin = session.value.origin) { stored ->
-                    val answer = mintRun(stored, id)
+                pairings.add(decision, extensionStatic, session.value.origin, suite, identity?.pin) { stored ->
+                    val answer = mintRun(stored, id, confirmed = true)
                     if (answer != null) markPaired(stored)
                     // Approval committed both records even if the session ended during the write.
                     stored to (answer ?: BrowserReply.Error(BrowserError.UNAUTHORIZED).answer())
@@ -802,38 +746,12 @@ internal class BrowserSession(
 
     private fun vaultReply(): BrowserReply = browserOk(VaultResponse(vault = reportVault()))
 
-    /** The vault's state now, which the extension learns with the message being written. */
-    private fun reportVault(): BrowserVaultState = vaultAccess.currentState().also { reportedVault = it }
-
-    /** A request in flight. */
-    private class InFlight(
-        val type: BrowserRequestType,
-        /** Its handling, which `cancel` stops. */
-        val handling: Deferred<BrowserAnswer>,
-    ) {
-        /** Whether the extension cancelled the request. Guarded by the lock of the session. */
-        var cancelled = false
-
-        /**
-         * The answer of a change that a `cancel` no longer undoes, such as a
-         * stored pairing. Guarded by the lock of the session.
-         */
-        var committed: BrowserAnswer? = null
-    }
-
-    /** An unlock prompt, and the requests of the session that wait for it. */
-    private class SharedUnlock(
-        val result: Deferred<Result<BrowserApproval?>>,
-    ) {
-        /** Guarded by the lock of the session. */
-        var waiters = 0
-    }
+    /** A new lock takes effect immediately, even while an authorized reply waits for the writer. */
+    private fun reportVault(confirmed: Boolean = true): BrowserVaultState =
+        (if (confirmed) vaultAccess.currentState() else BrowserVaultState.LOCKED).also { reportedVault = it }
 
     private companion object {
         const val TAG = "BrowserSession"
-
-        /** The optional features this version of the app serves. */
-        val SUPPORTED_CAPABILITIES = BrowserCapability.entries.toSet()
 
         /** The requests that give a session a run token. */
         val AUTHORIZATION_REQUESTS = setOf(
@@ -873,4 +791,20 @@ private fun BrowserReply.answer(): BrowserAnswer = { this }
 
 private suspend fun BrowserSessionWriter.respond(id: Long, answer: BrowserAnswer) = send {
     BrowserMessages.response(id, answer())
+}
+
+/** A request in flight. */
+private class InFlight(
+    val type: BrowserRequestType,
+    /** Its handling, which `cancel` stops. */
+    val handling: Deferred<BrowserAnswer>,
+) {
+    /** Whether the extension cancelled the request. Guarded by the lock of the session. */
+    var cancelled = false
+
+    /**
+     * The answer of a change that a `cancel` no longer undoes, such as a
+     * stored pairing. Guarded by the lock of the session.
+     */
+    var committed: BrowserAnswer? = null
 }

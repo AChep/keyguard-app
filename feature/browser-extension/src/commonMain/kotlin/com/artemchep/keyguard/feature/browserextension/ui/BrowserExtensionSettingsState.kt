@@ -3,6 +3,7 @@ package com.artemchep.keyguard.feature.browserextension.ui
 import com.artemchep.keyguard.common.service.browser.BrowserConnectorBrowser
 import com.artemchep.keyguard.common.service.browser.BrowserConnectorError
 import com.artemchep.keyguard.common.service.browser.BrowserConnectorPackaging
+import com.artemchep.keyguard.common.service.browser.BrowserPairing
 import kotlin.time.Instant
 
 /** The connectors and the paired browsers of the browser extension settings. */
@@ -91,6 +92,7 @@ data class BrowserExtensionSettingsState(
         val onRename: ((String) -> Unit)?,
         /** Removes the pairing and ends its connections; `null` while a pairing changes. */
         val onRemove: (() -> Unit)?,
+        val recovery: BrowserPairing.Recovery? = null,
     )
 }
 

@@ -11,11 +11,12 @@ import {
 import { ProtocolError } from "../protocol/session";
 import { NONCE_SIZE, pairingCode, pairingCommit, type CodePurpose } from "../pairing/code";
 import type { RunTokenStore } from "../pairing/runToken";
-import type { Pairing, PairingStore } from "../pairing/store";
+import { confirmedPin, type Pairing } from "../pairing/pin";
+import { DamagedIdentity, type PairingStore } from "../pairing/store";
 import type { TransportKind } from "../transport/transport";
 import { fromBase64, randomBytes, toBase64 } from "../util/bytes";
 import type { CallError, ExtensionStatus, PairingProgress } from "./api";
-import { notPaired, unconfirmed, vaultStatus, type ActiveSession } from "./appSession";
+import { identityRecovery, notPaired, unconfirmed, vaultStatus, type ActiveSession } from "./appSession";
 import { CallFailure, callErrorOf } from "./calls";
 
 /** `pair_commit` takes a name of 1 to 64 characters. */
@@ -35,6 +36,7 @@ export interface PairingHost {
   request<T extends RequestType>(session: ActiveSession, type: T, fields: RequestOf<T>): Promise<ResponseOf<T>>;
   /** Ends the session and reconnects with backoff; sets [status] in between when given. */
   restartSession(status?: ExtensionStatus): void;
+  halt(status: ExtensionStatus): void;
 }
 
 export class PairingFlow {
@@ -65,6 +67,10 @@ export class PairingFlow {
     this.pairingFailure = null;
   }
 
+  async forgetRuns(transports: TransportKind[]): Promise<void> {
+    await Promise.all(transports.map((kind) => this.runTokens.forget(kind)));
+  }
+
   /** The popup's `pair`, in [active], the current session. */
   async pair(active: ActiveSession | null): Promise<null> {
     const handshake = active?.handshake;
@@ -78,7 +84,8 @@ export class PairingFlow {
     this.host.setStatus(notPaired(active, { phase: "starting" }));
     try {
       const name = this.browserName.slice(0, MAX_NAME_LENGTH) || "Browser";
-      const { code, extensionNonce } = await this.exchangeCode(active, handshake, "pair", (commit) =>
+      const purpose = handshake.identity?.purpose ?? "pair";
+      const { code, extensionNonce, appNonce } = await this.exchangeCode(active, handshake, purpose, (commit) =>
         this.host.request(active, "pair_commit", { commit, name }),
       );
       active.vaultEvent = null;
@@ -86,7 +93,7 @@ export class PairingFlow {
       // Over WebSocket, the user also confirms the code in the browser, before
       // or after the app answers; a mismatch fails at once (protocol §8).
       const matched =
-        active.transport === "websocket"
+        active.transport === "websocket" || handshake.identity
           ? new Promise<void>((resolve, reject) => {
               active.codeConfirmation = (answer) => {
                 if (answer === true) resolve();
@@ -97,12 +104,27 @@ export class PairingFlow {
       if (this.host.isCurrent(active)) {
         this.host.setStatus(notPaired(active, { phase: "confirm", code, matched: false }));
       }
-      const [{ vault, token }] = await Promise.all([reveal, matched]);
+      const confirmed =
+        handshake.identity && matched
+          ? matched.then(() => this.host.request(active, "pair_confirm", { nonce: toBase64(appNonce) }))
+          : matched;
+      const [{ vault, token }] = await Promise.all([reveal, confirmed]);
       // From version 2 on, the same approval gives this run of the browser its token.
       const runToken = (active.version ?? 1) >= RUN_TOKEN_VERSION ? token : null;
       if (runToken === undefined) throw new InvalidResponse("pair_reveal");
       if (!this.comparing(active, code)) throw new CallFailure("disconnected");
-      const pairing: Pairing = { appKey };
+      const pairing = confirmedPin(appKey, active.protocol.suite, handshake.identity?.pin);
+      if (handshake.identity) {
+        try {
+          await this.store.setPairing(pairing, active.transport);
+          if (!this.comparing(active, code)) throw new CallFailure("disconnected");
+          await this.runTokens.save(active.transport, active.keys.publicKey, runToken!);
+          if (!this.comparing(active, code)) throw new CallFailure("disconnected");
+        } catch (error) {
+          if (this.host.isCurrent(active)) this.pairingWriteFailed(active, error);
+          throw error;
+        }
+      }
       // As in [afterHello]: the session and its status change before the pin
       // is written, so events that come meanwhile apply on top.
       active.pairing = pairing;
@@ -110,6 +132,7 @@ export class PairingFlow {
       active.authorization = Symbol();
       // A `vault` event that came while the user compared the code is newer.
       if (this.host.isCurrent(active)) this.host.setStatus(vaultStatus(active.vaultEvent ?? vault));
+      if (handshake.identity) return null;
       // Enqueue both writes before a reconnect or revocation can read or clear the pin.
       try {
         await Promise.all([
@@ -118,13 +141,12 @@ export class PairingFlow {
         ]);
       } catch (error) {
         // The app paired with our key, but the pin is lost, and the app
-        // refuses another `pair_commit`. A new session starts over with a new
-        // key, as for any key the app knows without a pin; see [afterHello].
+        // refuses another `pair_commit`. Recover on the next hello, see [unpinned].
         console.error("Keyguard: failed to store the pairing", error);
         if (this.stillPaired(active, pairing)) {
           const forgetting = this.runTokens.forget(active.transport);
           this.rotatedStaleKey.delete(active.transport);
-          this.host.restartSession({ kind: "protocol_error" });
+          this.pairingWriteFailed(active, error);
           await forgetting;
         }
         throw error;
@@ -140,8 +162,7 @@ export class PairingFlow {
         const failed = notPaired(active, { phase: "failed", error: code });
         if (code === PAIRING_MISMATCH) {
           // The app may have paired with our key, or still asks the user: end
-          // the session. If it paired, the next session replaces the key, as
-          // for any key the app knows without a pin.
+          // the session. If it paired, the next session handles the missing pin.
           this.pairingFailure = PAIRING_MISMATCH;
           this.rotatedStaleKey.delete(active.transport);
           this.host.restartSession(failed);
@@ -154,6 +175,11 @@ export class PairingFlow {
     return null;
   }
 
+  private pairingWriteFailed(active: ActiveSession, error: unknown) {
+    if (error instanceof DamagedIdentity) this.host.halt(identityRecovery(error, active.transport));
+    else this.host.restartSession({ kind: "protocol_error" });
+  }
+
   /**
    * The code of [purpose], protocol §8: commits to our nonce with
    * [sendCommit] before learning the app's, then derives the code.
@@ -163,7 +189,7 @@ export class PairingFlow {
     handshake: NonNullable<ActiveSession["handshake"]>,
     purpose: CodePurpose,
     sendCommit: (commit: string) => Promise<{ nonce: string }>,
-  ): Promise<{ code: string; extensionNonce: Uint8Array }> {
+  ): Promise<{ code: string; extensionNonce: Uint8Array; appNonce: Uint8Array }> {
     const extensionNonce = randomBytes(NONCE_SIZE);
     const commit = await pairingCommit(extensionNonce, purpose);
     const { nonce } = await sendCommit(toBase64(commit));
@@ -177,7 +203,7 @@ export class PairingFlow {
       extensionNonce,
       purpose,
     });
-    return { code, extensionNonce };
+    return { code, extensionNonce, appNonce };
   }
 
   private comparing(active: ActiveSession, code: string): boolean {
@@ -300,6 +326,17 @@ export class PairingFlow {
    * its new status.
    */
   afterHello(active: ActiveSession, helloPaired: boolean): Promise<void> | null {
+    if (active.handshake?.identity) {
+      if (
+        helloPaired &&
+        (active.pairing?.kind !== "verified" || active.pairing.identity !== active.handshake.identity.pin)
+      )
+        throw new InvalidResponse("hello");
+      if (!helloPaired) {
+        this.host.setStatus(notPaired(active, this.idlePairing()));
+        return this.runTokens.forget(active.transport);
+      }
+    }
     if (!helloPaired) return this.forgotten(active);
     if (active.pairing === null) return this.unpinned(active);
     return null;
@@ -319,14 +356,13 @@ export class PairingFlow {
     await Promise.all([forgetting, forgettingToken]);
   }
 
-  /**
-   * The app knows our key, but we pinned no app key over this transport:
-   * start over with a new key, so the user can pair and confirm the app's
-   * key. The key is shared, so the other transport's pairing goes too.
-   */
+  /** A legacy peer refuses to pair a known key again. Only replace a key that no other pairing uses. */
   private async unpinned(active: ActiveSession) {
     if (!this.rotatedStaleKey.has(active.transport)) {
-      await this.store.rotateKey(active.noise);
+      if (!(await this.store.rotateIfUnpaired(active.noise))) {
+        if (this.host.isCurrent(active)) this.host.halt({ kind: "identity_conflict" });
+        return;
+      }
       // Only once the new key is stored: a failed write retries in the next session.
       this.rotatedStaleKey.add(active.transport);
       // A newer session loads the new key.
@@ -345,14 +381,23 @@ export class PairingFlow {
   }
 
   /**
-   * The app no longer knows the pairing: forget it, keeping the key, and offer
-   * to pair again. The status changes first, as in [afterHello].
+   * A signed session fixes the comparison purpose at handshake time. Reconnect
+   * before pairing again, retaining the signing pin unless explicitly revoked.
    */
-  async unpaired(active: ActiveSession): Promise<void> {
+  async unpaired(active: ActiveSession, revoked = false): Promise<void> {
     active.codeConfirmation?.(new CallFailure("unpaired"));
     active.codeConfirmation = null;
     active.paired = false;
     active.authorization = null;
+    if (active.handshake?.identity) {
+      const forgetting = Promise.all([
+        revoked ? this.store.forgetPairing(active.transport) : null,
+        this.runTokens.forget(active.transport),
+      ]);
+      if (this.host.isCurrent(active)) this.host.restartSession({ kind: "connecting" });
+      await forgetting;
+      return;
+    }
     active.pairing = null;
     const forgetting = Promise.all([
       this.store.forgetPairing(active.transport),

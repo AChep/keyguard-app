@@ -8,7 +8,7 @@ read the messages of [`fixtures/`](fixtures/).
 ```
 extension ⇄ native messaging ⇄ keyguard-browser-host ⇄ CLI agent socket ⇄ agent ⇄ app
 extension ⇄ WebSocket (127.0.0.1) ⇄ agent ⇄ app
-    └──────────────── Noise_XX_25519_ChaChaPoly_SHA256, end to end ────────────────┘
+    └──────────────── Noise XX or XXhfs, end to end ────────────────┘
 ```
 
 On both paths, the host and the agent relay Noise frames without reading them.
@@ -155,7 +155,7 @@ The agent:
 Messages:
 
 - A binary message is one Noise frame of 1 to 65,535 bytes, in either
-  direction. The suite ID frame comes first, as over native messaging.
+  direction. The suite selection frame comes first, as over native messaging.
 - A text message is a JSON control message. The agent ignores every text
   message from the extension.
 - No message is over 65,535 bytes.
@@ -206,27 +206,89 @@ WebSocket off in the app ends the WebSocket sessions only.
 
 The frames of a session, in order:
 
-1. Extension → app: one byte, `0x03`, the suite ID.
+1. Extension → app: the [suite selection frame](#selection).
 2. The three handshake messages.
 3. Noise transport messages, in both directions.
 
 ### Suite ID
 
-The app accepts only `0x03`. On any other value it ends the session without a
-reply. A future suite gets a new ID and a new prologue version.
+| ID     | Noise protocol                                  | Prologue prefix           |
+| ------ | ----------------------------------------------- | ------------------------- |
+| `0x03` | `Noise_XX_25519_ChaChaPoly_SHA256`              | `"keyguard-browser/v1\n"` |
+| `0x06` | `Noise_XXhfs_25519+Kyber1024_ChaChaPoly_SHA256` | `"keyguard-browser/v3\n"` |
+
+The app closes on an unknown selection without a reply. Suite `0x06`
+adds ephemeral ML-KEM-1024 to X25519. The Noise library calls the KEM
+`Kyber1024` in the protocol name. This hybrid exchange protects recorded
+sessions against future quantum decryption. All suites authenticate
+static X25519 keys. Suite `0x06` also requires mutual ML-DSA-87 proofs
+and a verified signing-key pin before run authorization.
+
+#### Selection
+
+The `suites` list in the [registry](vectors/suites.json) defines the browser
+suites in preference order. The `replacements` cases use a test-only suite
+to check offer ordering and upgrade frames. IDs are opaque. Generation 1
+is classical. Generation 3 combines hybrid key exchange with signed
+identities. Only enabled suites may be offered or used. Browser ID `0x05`
+is reserved for the retired generation 2 prototype. Native Noise pattern 5
+(`XX_HFS`) remains the key exchange for browser suite `0x06`.
+
+Each suite names an identity profile. All suites at one generation must
+use the same profile. A replacement can reuse an enrolled identity only
+when the profile and pinned keys match. Both peers still verify fresh
+proofs. A new profile requires explicit enrollment before access.
+
+1. Start on the last successful suite if enabled and at or above the
+   pairing's minimum. Otherwise use an enabled suite at the minimum, or a
+   stronger one if necessary. New pairings start discovery on generation 1
+   and select the strongest mutually supported suite before pairing.
+2. Exchange `supported_suites` in the encrypted [hello](#hello) on **every**
+   connection. Each list contains 1 to 16 distinct integer IDs in 1..255,
+   including the current suite. Ignore unknown IDs for selection. Choose the
+   highest common generation at least as strong as the current suite. Break
+   ties in the order of the extension's offer, even if the app lists them
+   differently. The extension independently checks the
+   app's `selected_suite`. A disagreement or incomplete reply ends the session.
+3. If the choice differs, this connection is discovery-only. The app skips
+   pairing lookup, reports `paired: false` and `vault: "locked"`, and refuses
+   all further operations. The extension ignores these placeholders and
+   reconnects on the same transport and origin, checking the same app key.
+   No token, pairing request or vault operation goes over discovery.
+4. A direct connection sends one suite byte. An upgrade reconnect sends
+   `00 || selected || N || extension IDs || M || app IDs`, one byte per
+   field or ID, where N and M count the IDs. Preserve both offers exactly.
+   For example, upgrading from XX with both lists [6, 3] sends
+   `00 06 02 06 03 02 06 03`. Both peers bind that entire frame between
+   the suite prefix and origin in the new Noise prologue. The frame is
+   visible to relays. The app checks its own list and recomputes the choice.
+   The final encrypted hello must repeat both lists and the choice. There is
+   at most one upgrade reconnect per discovery.
+5. A peer predating lists omits both response fields. Only suite `0x03`
+   permits this, subject to the pairing's stored minimum. A client without
+   a list gets no list or selection in the reply.
+
+A failed handshake, changed key, timeout or invalid negotiation never lowers
+the minimum. For a pinned app, persist the higher minimum before reconnecting.
+If storage fails, the running worker retains the agreement and retries the
+write before opening another session for that pin. An unpaired key remains
+provisional until the user confirms the final code. The offer binding ends
+after the agreed hello. Retry after a negotiation failure can refresh stale
+offers at the same minimum with the same key. After a provisional key
+mismatch, explicit Retry restarts discovery only on that transport.
 
 ### Parameters
 
-|                       |                                                       |
-| --------------------- | ----------------------------------------------------- |
-| Protocol name         | `Noise_XX_25519_ChaChaPoly_SHA256`, Noise revision 34 |
-| Initiator             | the extension                                         |
-| Responder             | the app                                               |
-| Prologue              | `"keyguard-browser/v1\n" \|\| origin`                 |
-| Handshake payloads    | empty                                                 |
-| Largest Noise message | 65,535 bytes                                          |
+|                       |                                                    |
+| --------------------- | -------------------------------------------------- |
+| Protocol name         | See [Suite ID](#suite-id).                         |
+| Initiator             | the extension                                      |
+| Responder             | the app                                            |
+| Prologue              | Suite prefix, optional upgrade frame, then origin. |
+| Handshake payloads    | empty                                              |
+| Largest Noise message | 65,535 bytes                                       |
 
-The prologue starts with 20 bytes, ending in `0x0a`, followed by the extension
+The 20-byte prefix ends in `0x0a`. After any upgrade frame comes the extension
 origin, with no terminator. Over native messaging:
 
 - **Chromium browsers:** `chrome-extension://<id>/`, where `<id>` is 32 letters
@@ -249,6 +311,51 @@ constant for any `safari-web-extension` header.
 The app takes the origin from the host or the agent, which take it from the
 browser. If the two sides disagree, the initiator fails to decrypt message 2.
 
+### Signed identities (suite `0x06`)
+
+Both sides complete XXhfs with empty payloads. Before any JSON messages,
+exchange three encrypted Noise transport records. Each occupies exactly
+one frame without a fragmentation byte. Preserve X25519 pin checks before
+message 3. The extension keeps its handshake timer running through the
+app proof. The app allows at most 20 seconds for this exchange.
+
+1. Extension → app sends `E = mode || extension_signing_key || extension_ids`.
+   The mode byte is 0 for new, 1 for migrating and 2 for an enrolled pin.
+2. App → extension sends `A || app_signature`, where
+   `A = app_signing_key || app_ids`.
+3. Extension → app sends `extension_signature` after checking the app's
+   proof and any existing pin. The app verifies it before reading JSON.
+
+Keys are 2,592 bytes and signatures are 4,627 bytes
+([FIPS 204, Table 2](https://nvlpubs.nist.gov/nistpubs/fips/nist.fips.204.pdf#page=26)).
+Each list takes the remaining 1–16 bytes of its identity hello. Check
+the same offer rules as discovery. The JSON `hello` must repeat both
+lists, and the extension checks the selection before any further request.
+Missing, invalid or out-of-order proof records end the session.
+
+Let `h` be the completed [Noise handshake hash](https://noiseprotocol.org/noise.html#channel-binding).
+Use the exact origin bytes of the prologue. The transport byte is 0 for
+native messaging and 1 for WebSocket. All numbers occupy one byte except
+the unsigned big-endian origin length. N and M count the IDs in E and A.
+
+```
+T   = SHA-256("keyguard-browser-identity/v1\n" || 06 || 02 || transport ||
+              uint16be(origin_length) || origin || h ||
+              extension_static || app_static || N || E || M || A)
+msg = "keyguard-browser-proof/v1\n" || role || T
+pin = SHA-256("keyguard-browser-keys/v1\n" || extension_signing_key || app_signing_key)
+```
+
+Use pure ML-DSA-87 with empty context and hedged signing. Sign `msg` with
+role 0 for the app and 1 for the extension. The [shared vector](vectors/identity.json)
+uses mode 1, native messaging and lists [6, 3]. Its example app signature
+is for verification. Fresh signatures vary.
+
+In modes 0 and 1, or without a confirmed record, answer `hello` with
+`paired: false` and `vault: "locked"`. Allow only pairing and cancellation.
+Mode 2 can resume only with matching keys. Changed pins block access.
+Each reconnect requires fresh proofs even with a live run token.
+
 ### Keys
 
 - The extension creates one X25519 static key pair on install. It keeps the key
@@ -259,6 +366,11 @@ browser. If the two sides disagree, the initiator fails to decrypt message 2.
 - An extension keeps a stored record of a later format as it is: it neither
   uses nor replaces it, and starts no session.
 - The app has one static key pair, shared by all extensions.
+- Each installation creates an independent random 32-byte browser signing
+  seed when first using suite `0x06`. The extension stores it in its
+  IndexedDB. The desktop app stores it alongside the local X25519 private
+  key so it can authenticate while locked. Both are readable to a process
+  with access to the corresponding files. These keys never sync.
 - The extension keeps the [run token](#run-tokens) of each transport in
   `storage.session`, restricted to its own pages, never in the profile. The
   app keeps only a digest, in memory.
@@ -314,27 +426,28 @@ Threats to the WebSocket transport:
 
 ### Handshake
 
-| Message            | Tokens         | Length |
-| ------------------ | -------------- | ------ |
-| 1, extension → app | `e`            | 32     |
-| 2, app → extension | `e, ee, s, es` | 96     |
-| 3, extension → app | `s, se`        | 64     |
+| Message            | XX tokens      | Bytes | XXhfs tokens          | Bytes |
+| ------------------ | -------------- | ----- | --------------------- | ----- |
+| 1, extension → app | `e`            | 32    | `e, e1`               | 1600  |
+| 2, app → extension | `e, ee, s, es` | 96    | `e, ee, ekem1, s, es` | 1680  |
+| 3, extension → app | `s, se`        | 64    | `s, se`               | 64    |
 
 - A handshake message with a payload ends the session.
 - **Pinned app key.** A paired extension compares the app's static key with the
   key it pinned. It does this after reading message 2 and before writing
   message 3. On a mismatch, it doesn't send message 3, ends the session and tells
   the user. It pairs again only when the user asks.
-- An unpaired extension accepts the app's key. Pairing confirms it.
+- An unpaired extension checks the provisional key from [discovery](#selection)
+  before message 3 on the upgraded connection. Pairing confirms the key.
 - A pairing belongs to its origin, so to its transport.
-- If [`hello`](#hello) reports a paired session but the extension pinned no app
+- On suite `0x03`, if [`hello`](#hello) reports a paired session but the extension pinned no app
   key over its transport, the extension replaces its static key once and starts
-  over unpaired. This happens when it couldn't store the pin, or when the user
-  confirmed a WebSocket pairing in the app but not in the browser. Both
-  transports use the key, so the pairing of the other transport ends too.
-- At `hello`, the app looks up the extension's authenticated static key in its pairings.
+  over unpaired only if neither transport has a saved pin. If the other
+  transport has a pin, even an unreadable one, the extension keeps the shared
+  key and asks the user to remove the stale desktop pairing before retrying.
+- At the final `hello`, the app looks up the extension's authenticated static key in its pairings.
   A known key makes a paired session. An unknown key makes an unpaired session,
-  which allows only `hello`, `pair_commit` and `pair_reveal`.
+  which allows only `hello`, `pair_commit`, `pair_reveal` and the signed suite’s `pair_confirm`.
 - While the vault is unlocked, a session is paired only if the vault confirms
   its pairing, see [Storage](#storage). Otherwise it is unpaired, and the
   extension pairs again.
@@ -457,28 +570,32 @@ too. A rule of saving only never applies to passkeys.
 
 Gate: none.
 
-| Request field  | Type     |                                                                      |
-| -------------- | -------- | -------------------------------------------------------------------- |
-| `protocol`     | integer  | Highest protocol version the extension speaks. This document is `2`. |
-| `capabilities` | string[] | Optional features the extension uses.                                |
+| Request field      | Type      |                                                                      |
+| ------------------ | --------- | -------------------------------------------------------------------- |
+| `protocol`         | integer   | Highest protocol version the extension speaks. This document is `2`. |
+| `capabilities`     | string[]  | Optional features the extension uses.                                |
+| `supported_suites` | integer[] | Optional enabled IDs for [suite selection](#selection).              |
 
-| Response field | Type                       |                                                             |
-| -------------- | -------------------------- | ----------------------------------------------------------- |
-| `protocol`     | integer                    | The version of this session.                                |
-| `capabilities` | string[]                   | The requested capabilities that the app supports.           |
-| `paired`       | boolean                    | Whether the session is paired, see [Handshake](#handshake). |
-| `vault`        | `"locked"` \| `"unlocked"` |                                                             |
+| Response field     | Type                       |                                                             |
+| ------------------ | -------------------------- | ----------------------------------------------------------- |
+| `protocol`         | integer                    | The version of this session.                                |
+| `capabilities`     | string[]                   | The requested capabilities that the app supports.           |
+| `supported_suites` | integer[]                  | Enabled IDs when the request offered suites.                |
+| `selected_suite`   | integer                    | Agreed ID when the request offered suites.                  |
+| `paired`           | boolean                    | Whether the session is paired, see [Handshake](#handshake). |
+| `vault`            | `"locked"` \| `"unlocked"` |                                                             |
 
 Each side speaks a range of versions, from its lowest to its highest. The app
 answers the lower of the two highest versions, or `not_supported` when that is
 below its lowest. The session uses the answered version until it ends.
 
-| Answer            | The extension                              |
-| ----------------- | ------------------------------------------ |
-| Within its range  | Uses it.                                   |
-| Below its lowest  | Asks the user to update the app.           |
-| Above its highest | Ends the session: the app broke this rule. |
-| `not_supported`   | Asks the user to update the extension.     |
+| Answer            | The extension                                   |
+| ----------------- | ----------------------------------------------- |
+| Within its range  | Uses it.                                        |
+| Below its lowest  | Asks the user to update the app.                |
+| Above its highest | Ends the session: the app broke this rule.      |
+| `not_supported`   | Asks the user to update the extension.          |
+| `security`        | Reports a pairing conflict and waits for Retry. |
 
 A new version is only for a change that an older side would misread. New
 requests, fields and events go behind a capability or as optional fields.
@@ -504,8 +621,13 @@ Capabilities:
 
 A request of a capability missing from the response gets `not_supported`.
 
-If `paired` is `false` while the extension holds a pairing, the app removed it.
-The extension forgets the pairing and its run token, and offers to pair again.
+After [suite selection](#selection), `paired: false` on generation 1
+makes the extension forget the pairing and run token. On generation 3 it
+can also mean enrollment is incomplete or the unlocked vault no longer
+confirms the pairing. Forget the run token, retain the pin and minimum,
+and offer a new comparison. An `unpaired` response mid-session requires a
+new signed handshake so both sides agree on the comparison purpose.
+An explicit `revoked` event also removes the local pairing.
 
 If `paired` is `true`, the extension sends [`authorize`](#authorize) with the
 run token it kept in this run of the browser. Without one, or after
@@ -517,9 +639,16 @@ with `update_required`. The extension keeps its key and its pinned app key and
 asks the user to update the desktop app. The same error applies if a session
 first encounters the format when the vault unlocks.
 
-### `pair_commit`, `pair_reveal`
+### `pair_commit`, `pair_reveal`, `pair_confirm`
 
 Gate: unpaired. The app always prompts, see [Pairing](#8-pairing).
+
+For suite `0x06`, while `pair_reveal` is outstanding, the extension sends
+`pair_confirm {nonce: app_nonce}` once the user confirms the matching
+code in the browser. The app accepts the exact pending app nonce once,
+responding without fields. It commits only after both confirmations,
+waiting up to one minute after desktop approval for the browser. Other
+suites reject this request.
 
 | `pair_commit` field | Type                       |                                             |
 | ------------------- | -------------------------- | ------------------------------------------- |
@@ -1019,7 +1148,12 @@ extension send `cancel` for the request.
 ## 6. Events
 
 The app sends `vault` to an authorized session after its authorization reply.
-That reply includes the current vault state. The other events go to paired sessions.
+When authorization finishes with the vault locked, the reply reports
+`locked` even if the vault unlocks before the app sends it. A subsequent
+`vault` event reports
+`unlocked` only after the vault confirms the pairing and any required
+suite upgrade. A new lock takes effect immediately. The other events go to
+paired sessions.
 
 | Event      | Fields                              |                                                                                                  |
 | ---------- | ----------------------------------- | ------------------------------------------------------------------------------------------------ |
@@ -1086,6 +1220,14 @@ okm  = HKDF-SHA256(salt = h, ikm = "" (0 bytes), info = info, length = 4)
 code = big-endian uint32(okm) mod 1,000,000, as 6 decimal digits with leading zeros
 ```
 
+On suite `0x06`, substitute `T` for `h` in all codes, including run
+confirmation. For a new pairing insert `enroll-` after `keyguard-browser-`
+in both pairing domain strings. For an existing pairing use `migrate-`
+instead. Both transports require `pair_confirm` and desktop approval.
+Migration preserves the pairing ID and name and issues a new token.
+The user's comparison establishes trust in the signing keys. Possession
+of the old X25519 key or run token alone cannot enroll a new key.
+
 HKDF is RFC 5869. This is the derivation of
 `feature/p2p-sync/.../enroll/SasDerivation.kt` with an empty PSK and the browser's
 own domain strings; as there, the committing side's nonce comes last. The
@@ -1132,9 +1274,62 @@ static key and origin. A process that can write the user's files can add an
 outside record, but while the vault is unlocked, that record pairs nothing. A
 new or reset vault confirms no pairing, so each extension pairs again.
 
+Each record carries a `minimumSecurityGeneration`. A missing legacy policy
+means 1. Read the prototype's `hybridRequired: true` and explicit generation
+2 records as a minimum of 2. A browser with this minimum starts directly
+on suite `0x06` and requires verification before access. Never offer the
+retired suite or lower the minimum. Schemas 2 and 3 require an explicit
+recognized generation on each pairing. An unreadable policy blocks access.
+The extension's `lastSuccessfulSuite` is a hint and cannot override the
+minimum. Update it after enrollment or a successful paired `hello` on
+a replacement suite. Keep it unchanged during discovery.
+
+For a stronger suite using the same verified identity, the extension saves
+the higher minimum before reconnecting and retains the pin. The desktop
+raises the outside minimum when authorizing the run, then reconciles
+the vault before reporting it unlocked. A run authorized while locked
+reconciles the vault on its first unlocked check.
+
+Only a verified enrollment can upgrade the desktop pairing to generation 3.
+A run token alone cannot authorize the upgrade. Both records constrain the
+session. Raising the minimum retires sessions below it for that pairing.
+An outside write can report failure after reaching disk. Before serving
+another request, check the published minimum again. If the pairing list
+is unreadable, refuse access and preserve both copies until it can be read.
+
+Generation 3 uses schema 3. The first use of the extension signing seed
+upgrades the shared record for both transports, even before confirmation.
+The desktop versions each pairing list as a whole. An earlier build that
+rejects the schema loses access to the entire list on rollback.
+
+Each side stores the Base64 signing pin
+alongside the existing X25519 binding. The extension stores a pending
+minimum before reconnecting for migration. Only a confirmed code and
+successful desktop commit let it replace that pending state with a pin.
+The app writes a pending outside record after approval, then the vault
+record, then finalizes the outside record. Pending records block weaker
+suites and cannot authorize runs. On interruption, compare a fresh code
+with the same keys. A different signing pin, including for a pending record,
+gets `security` at `hello`. Never rotate a shared key to repair this state.
+Bind the grant to the pin as well as the extension static key and origin.
+The signed approval is valid only for the vault session and pairing records
+present before the prompt. Recheck both under the pairing lock. A pending
+row remains removable in settings without authorizing any session. Records
+with the same extension key and origin but conflicting IDs or signing pins
+also appear as removable conflicts while unlocked. If the
+desktop signing key is unavailable, remove all affected pairings before
+creating another key. If the extension loses its signing seed, an explicit
+reset replaces it and removes its signed and pending pins in one write.
+It preserves the X25519 key and other pairings. Resetting a damaged pin
+removes only its transport's record. The extension checks the stored X25519
+public key against the private key on load. Replacing an unreadable or
+inconsistent X25519 key pair resets both transports. The extension explains the scope before each reset,
+rechecks the damage before writing, and never resets an unknown schema.
+Remove the corresponding desktop records before comparing new codes.
+
 No field stores the transport: the form of the origin tells it.
 
-- Pairing writes the vault's record first. If either write fails, pairing fails.
+- On generation 1, pairing writes the vault's record first. If either write fails, pairing fails.
 - Removing a pairing needs an unlocked vault. It deletes the vault's record
   first, then the outside one. If a delete fails and the outside record is
   still there or can't be read, the app keeps the vault's record and removal
@@ -1223,6 +1418,12 @@ and errors through a protocol session. Add a separate snapshot for each later
 protocol version. Each side's tests replay the snapshot of every version in its
 range; a version in the range without a snapshot fails them.
 
+[`vectors/noise_xx_hfs.json`](vectors/noise_xx_hfs.json) fixes the hybrid
+suite ID, origin, prologue and first message using the NIST ACVP test 51
+ML-KEM-1024 public key. Each responder uses fresh randomness and checks
+the length of message 2. Full exchanges check both static keys, the handshake
+hash and encrypted transport in both directions.
+
 [`vectors/noise_xx.json`](vectors/noise_xx.json) holds:
 
 - `cacophony`: the Cacophony vector of `Noise_XX_25519_ChaChaPoly_SHA256`, as
@@ -1242,7 +1443,7 @@ range; a version in the range without a snapshot fails them.
   ephemerals of `keyguard`: the prologue, the three handshake messages and the
   handshake hash.
 
-The suite ID frame isn't part of the vectors. Bytes are lowercase hex. Nothing in
+Direct handshakes use the one-byte ID outside the Noise transcript. Bytes are lowercase hex. Nothing in
 the file is a real key.
 
 `util/crypto` generates the file through the app's Noise code, and its tests fail

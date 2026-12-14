@@ -116,7 +116,6 @@ pub(crate) enum PrimitiveError {
 
 /// `bytes` as an array of `N` bytes, or an invalid argument. It borrows, so a
 /// secret stays in the zeroizing buffer that holds it.
-#[cfg(feature = "full")]
 pub(crate) fn fixed<const N: usize>(bytes: &[u8]) -> Result<&[u8; N], PrimitiveError> {
     bytes
         .try_into()

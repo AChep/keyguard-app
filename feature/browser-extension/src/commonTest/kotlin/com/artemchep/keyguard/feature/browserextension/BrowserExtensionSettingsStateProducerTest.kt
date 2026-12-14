@@ -539,6 +539,13 @@ class BrowserExtensionSettingsStateProducerTest {
         val service = service()
         val state = state(service, connectors())
         assertEquals(Status.Paired(paired = 2, connected = 1), state.value!!.status)
+        val pending = work.copy(recovery = BrowserPairing.Recovery.PENDING)
+        service.state.update { it.copy(pairings = listOf(pending, home)) }
+        assertEquals(Status.Paired(paired = 1, connected = 0), state.value!!.status)
+        val row = state.value!!.pairings.single { it.id == work.id }
+        assertEquals(BrowserPairing.Recovery.PENDING, row.recovery)
+        assertNotNull(row.onRemove)
+        service.state.update { it.copy(pairings = listOf(work, home)) }
         // An unpaired session isn't a paired browser.
         service.state.update { it.copy(sessions = it.sessions + workSession.copy(id = "new", pairingId = null)) }
         assertEquals(Status.Paired(paired = 2, connected = 1), state.value!!.status)

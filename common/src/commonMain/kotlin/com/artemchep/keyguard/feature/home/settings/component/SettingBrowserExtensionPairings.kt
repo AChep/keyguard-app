@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import com.artemchep.keyguard.common.service.browser.BrowserExtensionService
+import com.artemchep.keyguard.common.service.browser.BrowserPairing
 import com.artemchep.keyguard.common.usecase.DateFormatter
 import com.artemchep.keyguard.feature.browserextension.ui.BrowserExtensionSettingsState
 import com.artemchep.keyguard.feature.confirmation.ConfirmationResult
@@ -24,9 +25,12 @@ import com.artemchep.keyguard.feature.navigation.LocalNavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.browser_extension_approval_pair_name_label
+import com.artemchep.keyguard.res.browser_extension_pairing_conflict
 import com.artemchep.keyguard.res.browser_extension_pairing_connected
 import com.artemchep.keyguard.res.browser_extension_pairing_last_used_at
+import com.artemchep.keyguard.res.browser_extension_pairing_missing_key
 import com.artemchep.keyguard.res.browser_extension_pairing_paired_at
+import com.artemchep.keyguard.res.browser_extension_pairing_pending
 import com.artemchep.keyguard.res.browser_extension_pairing_remove_text
 import com.artemchep.keyguard.res.browser_extension_pairing_remove_title
 import com.artemchep.keyguard.res.browser_extension_pairings_error
@@ -158,10 +162,7 @@ private fun SettingBrowserExtensionPairing(
         },
         titleText = pairing.name,
         text = {
-            SettingBrowserExtensionPairingDates(
-                pairing = pairing,
-                dateFormatter = dateFormatter,
-            )
+            SettingBrowserExtensionPairingDetails(pairing, dateFormatter)
         },
         trailing = if (pairing.connected) {
             // composable
@@ -184,10 +185,20 @@ private fun SettingBrowserExtensionPairing(
 }
 
 @Composable
-private fun SettingBrowserExtensionPairingDates(
+private fun SettingBrowserExtensionPairingDetails(
     pairing: BrowserExtensionSettingsState.Pairing,
     dateFormatter: DateFormatter,
 ) {
+    val notice = when (pairing.recovery) {
+        BrowserPairing.Recovery.CONFLICT -> Res.string.browser_extension_pairing_conflict
+        BrowserPairing.Recovery.PENDING -> Res.string.browser_extension_pairing_pending
+        BrowserPairing.Recovery.MISSING_KEY -> Res.string.browser_extension_pairing_missing_key
+        null -> null
+    }
+    if (notice != null) {
+        Text(stringResource(notice))
+        return
+    }
     Column {
         Text(
             stringResource(

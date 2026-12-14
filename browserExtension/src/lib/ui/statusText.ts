@@ -22,12 +22,22 @@ const TITLES: Record<ExtensionStatus["kind"], I18nKey> = {
   protocol_error: "browser_extension_error_disconnected",
   not_paired: "browser_extension_not_paired_title",
   unconfirmed: "browser_extension_unconfirmed_title",
+  identity_recovery: "browser_extension_identity_missing_title",
+  identity_conflict: "browser_extension_identity_conflict_title",
   pinned_key_mismatch: "browser_extension_key_mismatch_title",
   locked: "autofill_unlock_keyguard",
   unlocked: "browser_extension_name",
 };
 
+/** Show the negotiated key exchange only on the final, authorized connection. */
+export function toolbarTitle(status: ExtensionStatus, keyExchange?: string): string {
+  const title = statusTitle(status);
+  if (!keyExchange || (status.kind !== "locked" && status.kind !== "unlocked")) return title;
+  return `${title}\n${t("browser_extension_key_exchange", keyExchange)}`;
+}
+
 export function statusTitle(status: ExtensionStatus): string {
+  if (status.kind === "not_paired" && status.upgrading) return t("browser_extension_verify_pairing_title");
   return t(TITLES[status.kind]);
 }
 
@@ -51,6 +61,8 @@ const ICONS: Record<ExtensionStatus["kind"], ToolbarIcon | null> = {
   protocol_error: "problem",
   not_paired: "not_paired",
   unconfirmed: "not_paired",
+  identity_recovery: "security",
+  identity_conflict: "security",
   pinned_key_mismatch: "security",
   locked: "locked",
   unlocked: "ready",

@@ -8,9 +8,11 @@ const CODE_DIGITS = 6;
  * What a code confirms: pairing, or a new run of a paired browser, protocol
  * §8. Each has its own domain strings, so one never stands in for the other.
  */
-export type CodePurpose = "pair" | "authorize";
+export type CodePurpose = "pair" | "authorize" | "enroll" | "migrate";
 
 const DOMAINS: Record<CodePurpose, { commit: string; code: string }> = {
+  enroll: { commit: "keyguard-browser-enroll-commit/v1\n", code: "keyguard-browser-enroll-sas/v1" },
+  migrate: { commit: "keyguard-browser-migrate-commit/v1\n", code: "keyguard-browser-migrate-sas/v1" },
   pair: { commit: "keyguard-browser-commit/v1\n", code: "keyguard-browser-sas/v1" },
   authorize: { commit: "keyguard-browser-authorize-commit/v1\n", code: "keyguard-browser-authorize-sas/v1" },
 };

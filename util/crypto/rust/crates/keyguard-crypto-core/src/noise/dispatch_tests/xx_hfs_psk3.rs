@@ -1,5 +1,4 @@
-//! The tests of XXhfs+psk3, the pairing of native accounts, whose ML-KEM needs
-//! `full`.
+//! The tests of XXhfs+psk3, the `full`-only pairing of native accounts.
 
 use super::*;
 use crate::noise::XX_HFS_PSK3_HANDSHAKE_OVERHEAD_BYTES;

@@ -1,6 +1,8 @@
 // The messages between the popup and the background, over a `runtime.Port`
 // named [POPUP_PORT]. The background posts the status when the popup connects
 // and on every change; the popup sends calls and gets one result per call.
+import type { TransportKind } from "../transport/transport";
+import type { IdentityDamage } from "../pairing/store";
 import type { EmailAliasProvider, Requests, SearchItem, SuggestItem } from "../protocol/messages";
 
 export const POPUP_PORT = "popup";
@@ -43,17 +45,25 @@ export type ExtensionStatus =
   | { kind: "too_many_sessions" }
   /** The browser offers no WebAssembly, which the crypto needs; waits for Retry. */
   | { kind: "wasm_unavailable" }
-  /** The session broke; the background reconnects with backoff, or waits for Retry after an invalid `hello` version. */
-  | { kind: "protocol_error" }
+  /** Explicit recovery for damaged keys or a single transport's pairing. */
+  | { kind: "identity_recovery"; damage: IdentityDamage; otherTransport?: TransportKind }
+  /** The desktop has a conflicting record. The extension keeps its keys and waits for Retry. */
+  | { kind: "identity_conflict" }
+  /**
+   * The background backs off on session failure. A bad `hello` version or missing
+   * suite agreement waits for Retry. `suiteError` identifies a failed suite negotiation.
+   */
+  | { kind: "protocol_error"; suiteError?: true; identityInterrupted?: true }
   | { kind: "connecting" }
   /** `webSocket`: the session is over WebSocket, which the app pairs only after the user asks there. */
-  | { kind: "not_paired"; pairing: PairingProgress; webSocket: boolean }
+  | { kind: "not_paired"; pairing: PairingProgress; webSocket: boolean; signed?: true; upgrading?: true }
   /**
    * Paired, but this run of the browser holds no run token: the user
    * confirms it in the popup. Nothing of the vault is reachable meanwhile.
    */
   | { kind: "unconfirmed"; confirmation: ConfirmationProgress }
-  | { kind: "pinned_key_mismatch" }
+  /** A `provisional` key came from discovery. Retry can discard it without changing any stored pin. */
+  | { kind: "pinned_key_mismatch"; provisional?: true }
   | { kind: "locked"; unlocking: boolean; error?: CallError }
   | { kind: "unlocked" };
 

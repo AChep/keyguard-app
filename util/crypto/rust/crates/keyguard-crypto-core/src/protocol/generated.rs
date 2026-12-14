@@ -8,7 +8,7 @@ pub struct NativeRequest {
     pub protocol_version: u32,
     #[prost(
         oneof = "native_request::Operation",
-        tags = "10, 11, 12, 13, 15, 16, 17, 18, 20, 21, 23, 24, 25, 26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 48, 49, 50, 51, 52, 54, 55, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99"
+        tags = "10, 11, 12, 13, 15, 16, 17, 18, 20, 21, 23, 24, 25, 26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 48, 49, 50, 51, 52, 54, 55, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101"
     )]
     pub operation: ::core::option::Option<native_request::Operation>,
 }
@@ -186,6 +186,12 @@ pub mod native_request {
         MlDsaSign(super::MlDsaSignRequest),
         #[prost(message, tag = "99")]
         MlDsaVerify(super::MlDsaVerifyRequest),
+        /// Browser-only domains. message is the 32-byte identity transcript digest.
+        /// Same result types as ml_dsa_sign and ml_dsa_verify.
+        #[prost(message, tag = "100")]
+        BrowserIdentitySign(super::MlDsaSignRequest),
+        #[prost(message, tag = "101")]
+        BrowserIdentityVerify(super::MlDsaVerifyRequest),
     }
 }
 /// FIDO CTAP 2.2 section 11.5: QR Noise responder handshake.
@@ -666,7 +672,7 @@ pub struct NoiseKeyPairResult {
     pub public_key: ::prost::alloc::vec::Vec<u8>,
 }
 /// XX_PSK3 and XX_HFS_PSK3 take a 32-byte psk and no remote_public_key. KK_HFS
-/// takes the pinned 32-byte remote_public_key and no psk. XX takes neither. Both sides pass the
+/// takes the pinned 32-byte remote_public_key and no psk. XX and XX_HFS take neither. Both sides pass the
 /// same prologue, at most 65535 bytes.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct NoiseHandshakeStreamOpenRequest {
@@ -684,7 +690,7 @@ pub struct NoiseHandshakeStreamOpenRequest {
     pub prologue: ::prost::alloc::vec::Vec<u8>,
 }
 /// Writes the next handshake message; bytes_value holds it. The payload is at
-/// most 63855 bytes for XX_HFS_PSK3 and 63903 for the other patterns.
+/// most 63855 bytes for XX_HFS and XX_HFS_PSK3 and 63903 for the other patterns.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct NoiseHandshakeWriteRequest {
     #[prost(uint64, tag = "1")]
@@ -2744,7 +2750,7 @@ impl SshKeyType {
 }
 /// Noise handshakes and transports of device-to-device sync and of the browser
 /// extension. Every pattern uses Curve25519, ChaCha20-Poly1305 and SHA-256;
-/// KK_HFS and XX_HFS_PSK3 add ML-KEM-1024, which snow names Kyber1024. A
+/// KK_HFS, XX_HFS and XX_HFS_PSK3 add ML-KEM-1024, which snow names Kyber1024. A
 /// handshake is a stream session: stream_open starts it, the requests below
 /// that take its handle drive it, and stream_close releases it and wipes its
 /// keys.
@@ -2768,6 +2774,8 @@ pub enum NoisePattern {
     /// pairing stays sealed against a quantum computer also to whoever later
     /// learns the pre-shared key.
     XxHfsPsk3 = 4,
+    /// Noise_XXhfs_25519+Kyber1024_ChaChaPoly_SHA256: browser XX with ML-KEM-1024.
+    XxHfs = 5,
 }
 impl NoisePattern {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -2781,6 +2789,7 @@ impl NoisePattern {
             Self::KkHfs => "NOISE_PATTERN_KK_HFS",
             Self::Xx => "NOISE_PATTERN_XX",
             Self::XxHfsPsk3 => "NOISE_PATTERN_XX_HFS_PSK3",
+            Self::XxHfs => "NOISE_PATTERN_XX_HFS",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -2791,6 +2800,7 @@ impl NoisePattern {
             "NOISE_PATTERN_KK_HFS" => Some(Self::KkHfs),
             "NOISE_PATTERN_XX" => Some(Self::Xx),
             "NOISE_PATTERN_XX_HFS_PSK3" => Some(Self::XxHfsPsk3),
+            "NOISE_PATTERN_XX_HFS" => Some(Self::XxHfs),
             _ => None,
         }
     }

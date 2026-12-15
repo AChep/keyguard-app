@@ -50,7 +50,11 @@ export class MenuFrames {
   }
 
   get menuOpen() {
-    return this.tracked?.phase === "menu";
+    return this.menuSignal !== undefined;
+  }
+
+  get menuSignal() {
+    return this.tracked?.phase === "menu" ? this.tracked.abort.signal : undefined;
   }
 
   get id() {

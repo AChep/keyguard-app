@@ -54,6 +54,7 @@ import {
   MENU_PORT,
   SAVE_BAR_PAGE,
   SAVE_BAR_PORT,
+  isAutomaticMenuRole,
   parseContentRequest,
   parseDocumentResult,
   parseMenuDetailsRequest,
@@ -79,6 +80,7 @@ import {
   type SaveBarRequest,
   type SaveCandidate,
 } from "../page/messages";
+import { filterSuggestions, loginChoices, type MenuFilter } from "./menuSuggestions";
 import { EmailAliases } from "./aliases";
 import type { CallHandlers, ExtensionStatus, PageCallMethod, PageSearch, PageSuggestions } from "./api";
 import { CallFailure, callErrorOf } from "./calls";
@@ -152,6 +154,7 @@ export interface PagePort {
 
 export interface PageDeps {
   extensionId: string;
+  locale?: string;
   app: AppAccess;
   options: OptionsStore;
   passkeys: ConditionalPasskeys;
@@ -220,7 +223,7 @@ interface Probe {
 /** What an issued token binds, by its kind: a menu and its card share their [MenuDetailsLink]. */
 type TokenKind =
   | { kind: "save_bar" }
-  | { kind: "menu"; link: MenuDetailsLink; rendererId: number; anchorId?: string }
+  | { kind: "menu"; input: MenuInput; link: MenuDetailsLink; rendererId: number; anchorId?: string; automatic: boolean }
   | { kind: "menu_details"; link: MenuDetailsLink };
 
 /**
@@ -236,7 +239,7 @@ export interface ChildPages {
   readonly sessions: Set<PageSession>;
 }
 
-type IssuedToken = TokenKind & TokenFields & { issuedAt: number };
+type IssuedToken = TokenKind & TokenFields & { issuedAt: number; expiry?: ReturnType<typeof setTimeout> };
 
 /** An [IssuedToken] of [kind]. */
 type TokenOf<K extends IssuedToken["kind"]> = Extract<IssuedToken, { kind: K }>;
@@ -251,6 +254,7 @@ interface InlineIcon {
 
 /** A menu, bound or still loading, as [PageController.dismissMenus] matches it. */
 interface MenuOwner {
+  automatic?: boolean;
   /** The field's document. */
   frame: FrameRef;
   rendererId: number;
@@ -272,7 +276,7 @@ interface TokenFields {
   focus?: boolean;
   /** The menu's `popup_shown` came before its page bound. */
   shown?: boolean;
-  /** The menu's first matches, asked for as the token was issued; see [PageController.prefetchMenu]. */
+  /** First matches requested on focus or as this token was issued. */
   prefetch?: MenuPrefetch;
   /** The pages that the page of this token owns. */
   children?: ChildPages;
@@ -294,16 +298,34 @@ interface MenuFetch {
   logins: Promise<ResponseOf<"suggest">>;
   /** The passkeys of the page's conditional request: none once [PASSKEY_WAIT_MS] passed. Never fails. */
   passkeys: Promise<MenuPasskey[]>;
+  passkeyAbort: AbortController;
   icon: Promise<string | null>;
 }
 
-/** A menu's first [MenuFetch], started with its token: the app answers while the menu's page loads. */
+/** Initial requests, owned by the focus attempt, then the token, then the bound menu. */
 interface MenuPrefetch {
-  fetch: MenuFetch;
+  fetch: MenuFetch | { cards: Promise<CardList | null> };
   /** Cancels its requests: the token expired or was replaced, its tab closed, or the app's state changed. */
   abort: AbortController;
   /** The app session it asked; handles die with theirs. */
   sessionId: number | null;
+}
+
+/** The same input follows one opening through settings, token issuance and binding. */
+interface MenuInput extends MenuFilter {
+  frame: FrameRef;
+  id?: string;
+  role: FieldRole;
+}
+
+interface MenuPreparation {
+  id: string;
+  frame: FrameRef;
+  role: FieldRole;
+  webauthn: boolean;
+  prefetch: MenuPrefetch;
+  expiry: ReturnType<typeof setTimeout>;
+  ready: boolean;
 }
 
 /** What every embedded page's session has, see [PageController.end]. */
@@ -321,6 +343,8 @@ export interface EmbeddedSession {
 
 /** An inline menu, from its bind until it closes. */
 export interface MenuSession extends EmbeddedSession {
+  input: MenuInput;
+  automatic: boolean;
   cards?: CardList | null;
   aliasTarget?: string;
   kind: "menu";
@@ -532,6 +556,8 @@ export class PageController {
     create: ({ tabId, origin }) => this.createPopup(tabId, origin),
   };
 
+  private readonly starting = new Map<number, MenuInput>();
+  private readonly preparing = new Map<number, MenuPreparation>();
   private readonly routes = new Map<string, MenuRoute>();
   /** At most one passive icon per tab. A menu takes ownership of its route on open. */
   private readonly icons = new Map<number, InlineIcon>();
@@ -575,7 +601,7 @@ export class PageController {
   constructor(private readonly deps: PageDeps) {
     this.cards = new CardFills(
       deps,
-      async (tabId) => {
+      async (tabId, signal) => {
         const frames: CardFrame[] = [];
         await this.probeFrames(
           tabId,
@@ -584,6 +610,7 @@ export class PageController {
             if (answer.kind === "card_report") frames.push({ frame, report: answer.report });
             return false;
           },
+          signal,
         );
         return frames;
       },
@@ -616,6 +643,8 @@ export class PageController {
     const now = this.now();
     return (
       this.copying > 0 ||
+      this.starting.size > 0 ||
+      this.preparing.size > 0 ||
       this.menus.size > 0 ||
       this.saveBars.size > 0 ||
       this.saves.size > 0 ||
@@ -663,9 +692,47 @@ export class PageController {
       case "menu_icon":
         if (frame.frameId === 0) return false;
         return this.showIcon(frame, request);
+      case "menu_filter": {
+        const target = this.filterTarget(frame, request.id);
+        if (!target || target.input.query === request.query) return null;
+        target.input.query = request.query;
+        target.input.showAll = false;
+        if (target.menu) this.refilterMenu(target.menu);
+        return null;
+      }
+      case "menu_cancel": {
+        const start = this.starting.get(frame.tabId);
+        if (start?.id === request.id && sameDocument(start.frame, frame)) this.starting.delete(frame.tabId);
+        const pending = this.preparing.get(frame.tabId);
+        if (pending?.id === request.id && sameDocument(pending.frame, frame)) this.cancelPreparation(pending);
+        for (const [key, issued] of this.tokens)
+          if (issued.kind === "menu" && issued.input.id === request.id && sameDocument(issued.frame, frame))
+            this.drop(key);
+        return null;
+      }
+      case "menu_prepare":
       case "menu_open": {
-        const options = await this.deps.options.options();
-        if (!options.inlineMenu || (request.role === "card" && !options.cards)) return { error: "not_allowed" };
+        const start: MenuInput = { frame, id: request.id, role: request.role };
+        if (request.kind === "menu_open") start.query = request.query;
+        this.starting.set(frame.tabId, start);
+        let options;
+        try {
+          options = await this.deps.options.options();
+          if (this.starting.get(frame.tabId) !== start) return null;
+        } finally {
+          if (this.starting.get(frame.tabId) === start) this.starting.delete(frame.tabId);
+        }
+        const automatic = request.kind === "menu_prepare" || request.trigger === "focus";
+        if (
+          !options.inlineMenu ||
+          (request.role === "card" && !options.cards) ||
+          (automatic && !options.autoShowInlineMenu)
+        )
+          return { error: "not_allowed" };
+        const page = { ...frame, url: currentUrl(frame, request.url) ?? frame.url };
+        if (request.kind === "menu_prepare") return this.prepareMenu(page, request);
+        const prepared = this.takePreparation(page, request);
+        if (automatic && !prepared) return null;
         const anchor = request.anchor;
         // Replace the menu of this field document and any sharing its renderer.
         const rendererId = anchor ? 0 : frame.frameId;
@@ -673,9 +740,7 @@ export class PageController {
           (it) => sameFrame(it.frame, frame) || (it.frame.tabId === frame.tabId && it.rendererId === rendererId),
           anchor ? undefined : frame,
         );
-        // For the page the user is on, see [currentUrl].
-        const page = { ...frame, url: currentUrl(frame, request.url) ?? frame.url };
-        const prefetch = request.role === "card" ? undefined : this.prefetchMenu(page, request.webauthn);
+        const prefetch = prepared ?? (request.role === "card" ? undefined : this.prefetchMenu(page, request.webauthn));
         // The card beside the menu is its child page.
         const link = this.details.newLink();
         const children = newChildPages();
@@ -690,6 +755,8 @@ export class PageController {
             frame: page,
             rendererId,
             anchorId: anchor?.id,
+            input: start,
+            automatic,
             role,
             webauthn,
             ...(aliasTarget ? { aliasTarget } : {}),
@@ -729,6 +796,10 @@ export class PageController {
         return tokens;
       }
       case "menu_field_focus": {
+        const start = this.starting.get(frame.tabId);
+        if (start && !sameDocument(start.frame, frame)) this.starting.delete(frame.tabId);
+        const preparing = this.preparing.get(frame.tabId);
+        if (preparing && !sameDocument(preparing.frame, frame)) this.cancelPreparation(preparing);
         const icon = this.icons.get(frame.tabId);
         if (icon && !sameDocument(icon.frame, frame)) void this.takeIcon(frame.tabId)?.stop(false);
         this.dismissMenus((it) => it.frame.tabId === frame.tabId && !sameDocument(it.frame, frame));
@@ -847,7 +918,12 @@ export class PageController {
         void this.notify(frame, { kind: "menu_close", restore: false });
     };
     for (const menu of this.menus) {
-      const owner = { frame: menu.frame, rendererId: menu.renderer.frameId, link: menu.details };
+      const owner = {
+        automatic: menu.automatic,
+        frame: menu.frame,
+        rendererId: menu.renderer.frameId,
+        link: menu.details,
+      };
       if (!matches(owner)) continue;
       close(owner);
       this.end(menu, { notify: false });
@@ -924,7 +1000,7 @@ export class PageController {
     issued.parent?.tokens.add(key);
     if (issued.kind === "menu") {
       // A blocked or unloaded menu page must leave no layout watches behind.
-      setTimeout(() => {
+      issued.expiry = setTimeout(() => {
         if (this.tokens.get(key) === issued) this.drop(key);
       }, TOKEN_TTL_MS);
     }
@@ -939,9 +1015,14 @@ export class PageController {
       this.drop(key);
       return null;
     }
+    this.removeToken(key, issued);
+    return issued as TokenOf<K>;
+  }
+
+  private removeToken(key: string, issued: IssuedToken) {
     this.tokens.delete(key);
     issued.parent?.tokens.delete(key);
-    return issued as TokenOf<K>;
+    clearTimeout(issued.expiry);
   }
 
   /** Whether [issued] has not expired yet. */
@@ -956,8 +1037,7 @@ export class PageController {
   private drop(key: string) {
     const issued = this.tokens.get(key);
     if (issued === undefined) return;
-    this.tokens.delete(key);
-    issued.parent?.tokens.delete(key);
+    this.removeToken(key, issued);
     if (issued.kind === "menu") this.stopRoute(issued.link);
     this.dropPrefetch(issued);
     if (issued.children !== undefined) this.closeChildren(issued.children);
@@ -1026,6 +1106,9 @@ export class PageController {
     this.popupCards.clear();
     this.aliases.reset();
     const { snapshot, sessionId } = this.deps.app;
+    for (const pending of this.preparing.values())
+      if (snapshot.kind !== "unlocked" || pending.prefetch.sessionId !== sessionId) this.cancelPreparation(pending);
+    if (snapshot.kind !== "unlocked") this.dismissMenus((owner) => !!owner.automatic);
     for (const issued of this.tokens.values()) {
       if (snapshot.kind !== "unlocked" || issued.prefetch?.sessionId !== sessionId) this.dropPrefetch(issued);
     }
@@ -1034,15 +1117,28 @@ export class PageController {
 
   /** A frame's conditional passkey request came or went: its `webauthn` menus list passkeys or stop. */
   conditionalChanged(frame: FrameRef): void {
+    // A conditional request may arrive while logins are loading. Keep those
+    // results and replace only the passkeys, up to the point the menu binds.
+    const update = (source: FrameRef, prefetch?: MenuPrefetch) => {
+      if (!prefetch || !("logins" in prefetch.fetch) || !sameFrame(source, frame)) return;
+      const { fetch, abort } = prefetch;
+      fetch.passkeyAbort.abort();
+      fetch.passkeyAbort = new AbortController();
+      fetch.passkeys = this.suggestPasskeys(source, true, abort.signal, fetch.passkeyAbort);
+    };
+    const pending = this.preparing.get(frame.tabId);
+    if (pending?.webauthn) update(pending.frame, pending.prefetch);
     for (const issued of this.tokens.values()) {
-      if (issued.kind === "menu" && issued.webauthn === true && sameFrame(issued.frame, frame))
-        this.dropPrefetch(issued);
+      if (issued.kind === "menu" && issued.webauthn) update(issued.frame, issued.prefetch);
     }
     for (const menu of this.menus) if (menu.webauthn && sameFrame(menu.frame, frame)) void this.refreshMenu(menu);
   }
 
   /** A tab closed: forget it. */
   tabRemoved(tabId: number): void {
+    this.starting.delete(tabId);
+    const pending = this.preparing.get(tabId);
+    if (pending) this.cancelPreparation(pending);
     this.fills.delete(tabId);
     this.popupCards.delete(tabId);
     this.listed.delete(tabId);
@@ -1107,6 +1203,17 @@ export class PageController {
 
   // region Inline menu
 
+  /** Usually already bound. Only look through unbound tokens for early input. */
+  private filterTarget(frame: FrameRef, id: string): { input: MenuInput; menu?: MenuSession } | undefined {
+    const matches = (input: MenuInput) =>
+      input.id === id && input.role === "username" && sameDocument(input.frame, frame);
+    for (const menu of this.menus) if (matches(menu.input)) return { input: menu.input, menu };
+    const start = this.starting.get(frame.tabId);
+    if (start && matches(start)) return { input: start };
+    for (const issued of this.tokens.values())
+      if (issued.kind === "menu" && matches(issued.input)) return { input: issued.input };
+  }
+
   private bindMenu(port: PagePort, issued: TokenOf<"menu">): MenuSession {
     const menu: MenuSession = {
       kind: "menu",
@@ -1114,6 +1221,8 @@ export class PageController {
       frame: issued.frame,
       renderer: rendererOf(issued),
       role: issued.role ?? "username",
+      input: issued.input,
+      automatic: issued.automatic,
       ...(issued.aliasTarget ? { aliasTarget: issued.aliasTarget } : {}),
       webauthn: issued.webauthn === true,
       items: new Map(),
@@ -1142,7 +1251,18 @@ export class PageController {
   private showMenu(menu: MenuSession, view: MenuView) {
     if (menu.abort.signal.aborted) return;
     menu.shown = view;
-    this.post(menu.port, { kind: "view", view });
+    this.presentMenu(menu);
+  }
+
+  private refilterMenu(menu: MenuSession) {
+    if (menu.shown.kind !== "items") return;
+    this.details.deselectDetails(menu);
+    this.presentMenu(menu, true);
+  }
+
+  private presentMenu(menu: MenuSession, refiltered = false) {
+    const view = filterSuggestions(menu.shown, menu.input, this.deps.locale);
+    this.post(menu.port, { kind: "view", view, ...(refiltered ? { refiltered } : {}) });
     this.details.viewShown(menu, view);
   }
 
@@ -1167,6 +1287,7 @@ export class PageController {
         ? prefetch.fetch
         : null;
     if (early === null) prefetch?.abort.abort();
+    if (menu.automatic && status.kind !== "unlocked") return this.end(menu, { notify: true });
     if (status.kind === "locked") {
       this.showMenu(menu, { kind: "locked", unlocking: status.unlocking });
       return;
@@ -1175,16 +1296,21 @@ export class PageController {
       this.showMenu(menu, { kind: "status", status });
       return;
     }
-    if (menu.items.size === 0 && menu.passkeys.size === 0) this.showMenu(menu, { kind: "loading" });
+    if (!menu.automatic && menu.items.size === 0 && menu.passkeys.size === 0) this.showMenu(menu, { kind: "loading" });
     if (menu.role === "card") {
       menu.cards = null;
       try {
-        const list = await this.cards.list(menu.frame.tabId, menu.frame, undefined, menu.abort.signal);
+        const list = await (early && "cards" in early
+          ? early.cards
+          : this.cards.list(menu.frame.tabId, menu.frame, undefined, menu.abort.signal));
         if (!latest()) return;
+        if (menu.automatic && !list?.response.items.length) return this.end(menu, { notify: true });
         menu.cards = list;
         this.showMenu(menu, { kind: "cards", ...(list?.response ?? { items: [], truncated: false }) });
       } catch (error) {
-        if (latest()) this.post(menu.port, { kind: "error", error: callErrorOf(error) });
+        if (!latest()) return;
+        if (menu.automatic) return this.end(menu, { notify: true });
+        this.post(menu.port, { kind: "error", error: callErrorOf(error) });
       }
       return;
     }
@@ -1193,13 +1319,14 @@ export class PageController {
       logins,
       passkeys,
       icon: iconRequest,
-    } = early ?? this.fetchMenu(menu.frame, menu.webauthn, menu.abort.signal);
+    } = early && "logins" in early ? early : this.fetchMenu(menu.frame, menu.webauthn, menu.abort.signal);
     let response: ResponseOf<"suggest">;
     let icon: string | null;
     try {
       [response, icon] = await Promise.all([logins, iconRequest]);
     } catch (error) {
       if (latest()) {
+        if (menu.automatic) return this.end(menu, { notify: true });
         console.warn("Keyguard: the menu's suggest failed", error);
         this.post(menu.port, { kind: "error", error: callErrorOf(error) });
       }
@@ -1207,6 +1334,7 @@ export class PageController {
     }
     if (!latest()) return;
     if (response.blocked) {
+      if (menu.automatic) return this.end(menu, { notify: true });
       menu.items.clear();
       menu.passkeys.clear();
       this.showMenu(menu, { kind: "blocked", host });
@@ -1214,19 +1342,14 @@ export class PageController {
     }
     const keys = await passkeys;
     if (!latest()) return;
-    const matches =
-      menu.role === "email"
-        ? []
-        : menu.role === "otp"
-          ? response.items.filter((item) => item.has_totp)
-          : response.items;
+    const { matches, remembered, useful } = this.menuChoices(menu.role, menu.frame, response.items, keys);
+    if (menu.automatic && !useful) return this.end(menu, { notify: true });
     const { items, last } = isSignInRole(menu.role)
       ? this.lastFirst(menu.frame.tabId, menu.frame.url, matches)
       : { items: matches, last: null };
     const ordered = matchedFirst(items);
     menu.items = new Map(ordered.map((item) => [item.handle, item]));
     menu.passkeys = new Map(keys.map((passkey) => [passkey.handle, passkey]));
-    const remembered = menu.role === "otp" ? this.rememberedTotp(menu.frame) : null;
     this.showMenu(menu, {
       kind: "items",
       role: menu.role,
@@ -1250,25 +1373,115 @@ export class PageController {
     }
   }
 
-  /** Starts the requests of a menu refresh for [frame]: the logins, the passkeys and the site's icon, at once. */
-  private fetchMenu(frame: FrameRef, webauthn: boolean, signal: AbortSignal): MenuFetch {
-    const passkeys = this.suggestPasskeys(frame, webauthn, signal);
-    const icon = this.siteIcon(frame);
-    const logins = this.deps.app.request("suggest", { url: frame.url, ...privateWindow(frame.privateWindow) }, signal);
-    return { logins, passkeys, icon };
+  /** Leave the icon alone until there is a useful first view. An explicit open can
+   * take the same requests while they are still in flight. */
+  private async prepareMenu(
+    frame: FrameRef,
+    { id, role, webauthn }: Extract<ContentRequest, { kind: "menu_prepare" }>,
+  ) {
+    if (!isAutomaticMenuRole(role)) return false;
+    const previous = this.preparing.get(frame.tabId);
+    if (previous) this.cancelPreparation(previous);
+    const prefetch = this.prefetchMenu(frame, webauthn, role === "card");
+    if (!prefetch) return false;
+    const pending: MenuPreparation = {
+      id,
+      role,
+      frame,
+      webauthn,
+      prefetch,
+      ready: false,
+      expiry: setTimeout(() => this.cancelPreparation(pending), TOKEN_TTL_MS),
+    };
+    this.preparing.set(frame.tabId, pending);
+    try {
+      const { fetch } = prefetch;
+      if ("cards" in fetch) pending.ready = !!(await fetch.cards)?.response.items.length;
+      else {
+        const response = await fetch.logins;
+        if (response.blocked) return false;
+        let lookup: Promise<MenuPasskey[]>;
+        let passkeys: MenuPasskey[];
+        do {
+          lookup = fetch.passkeys;
+          passkeys = await lookup;
+        } while (lookup !== fetch.passkeys);
+        pending.ready = this.menuChoices(role, frame, response.items, passkeys).useful;
+      }
+      return pending.ready && this.preparing.get(frame.tabId) === pending;
+    } catch {
+      // Automatic opens never raise connection errors or unlock prompts.
+      return false;
+    } finally {
+      if (!pending.ready) this.cancelPreparation(pending);
+    }
   }
 
   /**
-   * Starts the first refresh of the menu of [frame] as its token is issued, so
-   * the app answers while the menu's page loads. Only with the vault
-   * unlocked: the menu shows any other state at once.
+   * The logins a menu of [role] lists, with its remembered TOTP item. Preparing
+   * and refreshing apply the same `useful` threshold, before filtering rows.
    */
-  private prefetchMenu(frame: FrameRef, webauthn: boolean): MenuPrefetch | undefined {
+  private menuChoices(role: FieldRole, frame: FrameRef, items: SuggestItem[], passkeys: MenuPasskey[]) {
+    const matches = loginChoices(role, items);
+    const remembered = role === "otp" ? this.rememberedTotp(frame) : null;
+    const useful = matches.some((item) => item.matched) || passkeys.length > 0 || remembered !== null;
+    return { matches, remembered, useful };
+  }
+
+  /** Transfer the lookup only to the same opening, document, page and app session. */
+  private takePreparation(
+    frame: FrameRef,
+    request: Extract<ContentRequest, { kind: "menu_open" }>,
+  ): MenuPrefetch | undefined {
+    const pending = this.preparing.get(frame.tabId);
+    if (!pending) return;
+    if (
+      pending.id !== request.id ||
+      !sameDocument(pending.frame, frame) ||
+      pending.frame.url !== frame.url ||
+      pending.role !== request.role ||
+      pending.webauthn !== request.webauthn ||
+      (request.trigger === "focus" && !pending.ready) ||
+      this.deps.app.snapshot.kind !== "unlocked" ||
+      pending.prefetch.sessionId !== this.deps.app.sessionId
+    ) {
+      // A stale automatic reply must leave a newer field's lookup alone.
+      if (request.trigger !== "focus") this.cancelPreparation(pending);
+      return;
+    }
+    clearTimeout(pending.expiry);
+    this.preparing.delete(frame.tabId);
+    return pending.prefetch;
+  }
+
+  private cancelPreparation(pending: MenuPreparation) {
+    if (this.preparing.get(pending.frame.tabId) !== pending) return;
+    clearTimeout(pending.expiry);
+    this.preparing.delete(pending.frame.tabId);
+    pending.prefetch.abort.abort();
+  }
+
+  /** Starts the requests of a menu refresh for [frame]: the logins, the passkeys and the site's icon, at once. */
+  private fetchMenu(frame: FrameRef, webauthn: boolean, signal: AbortSignal): MenuFetch {
+    const passkeyAbort = new AbortController();
+    const passkeys = this.suggestPasskeys(frame, webauthn, signal, passkeyAbort);
+    const icon = this.siteIcon(frame);
+    const logins = this.deps.app.request("suggest", { url: frame.url, ...privateWindow(frame.privateWindow) }, signal);
+    return { logins, passkeys, passkeyAbort, icon };
+  }
+
+  /**
+   * Prepares automatic suggestions or overlaps a manual open with the first lookup.
+   * Only explicit menus show locked and disconnected states.
+   */
+  private prefetchMenu(frame: FrameRef, webauthn: boolean, card = false): MenuPrefetch | undefined {
     if (this.deps.app.snapshot.kind !== "unlocked") return undefined;
     const abort = new AbortController();
-    const fetch = this.fetchMenu(frame, webauthn, abort.signal);
+    const fetch = card
+      ? { cards: this.cards.list(frame.tabId, frame, undefined, abort.signal) }
+      : this.fetchMenu(frame, webauthn, abort.signal);
     // A token nobody takes leaves its failure unread.
-    fetch.logins.catch(() => undefined);
+    if ("logins" in fetch) fetch.logins.catch(() => undefined);
     return { fetch, abort, sessionId: this.deps.app.sessionId };
   }
 
@@ -1279,11 +1492,15 @@ export class PageController {
    * aren't offered for filling. An RP ID the app refuses lists none. Past
    * [PASSKEY_WAIT_MS], the request is cancelled and lists none.
    */
-  private async suggestPasskeys(frame: FrameRef, webauthn: boolean, signal: AbortSignal): Promise<MenuPasskey[]> {
+  private async suggestPasskeys(
+    frame: FrameRef,
+    webauthn: boolean,
+    signal: AbortSignal,
+    abort: AbortController,
+  ): Promise<MenuPasskey[]> {
     const conditional =
       webauthn && this.deps.app.supports("passkeys") ? this.deps.passkeys.conditionalFor(frame) : null;
     if (conditional === null) return [];
-    const abort = new AbortController();
     const cancel = () => abort.abort();
     signal.addEventListener("abort", cancel, { once: true });
     const timer = setTimeout(cancel, this.deps.passkeyWaitMs ?? PASSKEY_WAIT_MS);
@@ -1306,6 +1523,11 @@ export class PageController {
     const { frame } = menu;
     switch (request.kind) {
       case "bind":
+        return;
+      case "show_all":
+        if (menu.busy || menu.shown.kind !== "items" || !menu.input.query?.trim() || menu.input.showAll) return;
+        menu.input.showAll = true;
+        this.refilterMenu(menu);
         return;
       case "more_cards":
       case "fill_card": {
@@ -1358,7 +1580,9 @@ export class PageController {
       case "create_alias":
       case "reuse_alias": {
         const target = menu.aliasTarget;
-        const options = menu.shown.kind === "items" ? menu.shown.aliases : undefined;
+        // Only the aliases the menu shows: a username query hides them.
+        const shown = filterSuggestions(menu.shown, menu.input, this.deps.locale);
+        const options = shown.kind === "items" ? shown.aliases : undefined;
         if (
           !target ||
           !options ||
@@ -1910,16 +2134,20 @@ export class PageController {
   /**
    * Sends a probe with [send], then hands the answers of the frames of tab
    * [tabId] to [report] until it returns true or the time is up. False, at
-   * once, when [send] fails.
+   * once, when [send] fails or the caller cancels.
    */
   private probeFrames(
     tabId: number,
     send: (probe: string) => Promise<unknown>,
     report: Probe["report"],
+    signal?: AbortSignal,
   ): Promise<boolean> {
+    if (signal?.aborted) return Promise.resolve(false);
     const probe = this.randomToken();
     return new Promise((resolve) => {
+      const cancel = () => done(false);
       const done = (sent: boolean) => {
+        signal?.removeEventListener("abort", cancel);
         clearTimeout(timer);
         this.probes.delete(probe);
         resolve(sent);
@@ -1933,7 +2161,8 @@ export class PageController {
           return true;
         },
       });
-      send(probe).catch(() => done(false));
+      signal?.addEventListener("abort", cancel, { once: true });
+      send(probe).catch(cancel);
     });
   }
 

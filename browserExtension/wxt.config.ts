@@ -247,7 +247,12 @@ export default defineConfig({
       // can't probe for them.
       web_accessible_resources: [
         {
-          resources: ["inline-menu.html", "menu-details.html", "save-bar.html"],
+          resources: [
+            "inline-menu.html",
+            "menu-details.html",
+            "save-bar.html",
+            ...(chromium ? ["inline-origin.html"] : []),
+          ],
           matches: [...WEB_PAGES],
           ...(chromium ? { use_dynamic_url: true } : {}),
         },

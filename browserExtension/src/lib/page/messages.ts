@@ -96,6 +96,14 @@ export interface MenuAnchor {
   canFit: boolean;
 }
 
+/** Maximum username prefix sent to filter the current menu within the extension. */
+export const MAX_MENU_QUERY = 256;
+export type MenuTrigger = "focus" | "icon" | "keyboard";
+
+export function isAutomaticMenuRole(role: FieldRole): boolean {
+  return role === "username" || role === "current-password" || role === "otp" || role === "card";
+}
+
 export type ContentRequest =
   | { kind: "card_report"; probe: string; report: CardReport }
   /** A field took focus. A menu in another frame may not have heard the click. */
@@ -108,13 +116,28 @@ export type ContentRequest =
   | { kind: "menu_dismiss"; id: string; restore?: boolean }
   | { kind: "menu_refocus"; id: string }
   /**
-   * A user clicked the inline icon of a field. `webauthn`: the field has that
+   * Open on focus or explicit activation. `webauthn`: the field has that
    * `autocomplete` token, so the menu lists the passkeys of a pending
    * conditional request. `url`: the frame's URL now, which a single-page app
    * may have changed since it loaded; the background takes it for the
    * sender's origin only. Answers [MenuOpenResult].
    */
-  | { kind: "menu_open"; role: FieldRole; webauthn: boolean; url?: string; aliasTarget?: string; anchor?: MenuAnchor }
+  | {
+      kind: "menu_open";
+      role: FieldRole;
+      webauthn: boolean;
+      url?: string;
+      aliasTarget?: string;
+      anchor?: MenuAnchor;
+      id?: string;
+      trigger?: MenuTrigger;
+      /** Current username on an explicit open, limited as for menu_filter. */
+      query?: string;
+    }
+  /** Prepare without mounting. Only the availability of matches goes back to the field. */
+  | { kind: "menu_prepare"; id: string; role: FieldRole; webauthn: boolean; url: string }
+  | { kind: "menu_cancel"; id: string }
+  | { kind: "menu_filter"; id: string; query: string }
   /** A form with a typed password was submitted. Answers `null`. */
   | { kind: "save_candidate"; candidate: SaveCandidate }
   /** A username-only step was submitted, for the password step that follows. Answers `null`. */
@@ -532,6 +555,8 @@ export type MenuView =
       /** On a sign-in step, the handle of the login filled last on this tab, listed first of its section. */
       last: string | null;
       truncated: boolean;
+      /** A username query narrowed the loaded rows. */
+      filtered?: boolean;
       /** The item of a login fill on this tab within 2 minutes, for "Fill TOTP". */
       totp: MenuItem | null;
       /** Passkeys for the page's conditional request, on `webauthn` fields. */
@@ -545,6 +570,8 @@ export type MenuView =
 export type MenuRequest =
   | { kind: "fill_card"; handle: string }
   | { kind: "more_cards" }
+  /** Restore the loaded rows until the username changes. */
+  | { kind: "show_all" }
   | { kind: "bind"; token: string }
   /** Fills the login of an item. */
   | { kind: "fill"; handle: string }
@@ -639,7 +666,7 @@ export type MenuEvent =
    * wait starts. The page itself can't tell, see ../ui/clickGate.ts.
    */
   | { kind: "shown" }
-  | { kind: "view"; view: MenuView }
+  | { kind: "view"; view: MenuView; refiltered?: boolean }
   /** Focus went back from the card beside the menu: focus the row of login [handle], on the background's word as `focus`. */
   | { kind: "focus_row"; handle: string }
   /** The card beside the menu shows on [side], see [DetailsSide]. */
@@ -770,6 +797,16 @@ function isOffer(value: unknown): value is number {
   return Number.isSafeInteger(value) && (value as number) > 0;
 }
 
+const TRIGGERS: ReadonlySet<string> = new Set<MenuTrigger>(["focus", "icon", "keyboard"]);
+
+function isMenuQuery(value: unknown): value is string {
+  return typeof value === "string" && value.length <= MAX_MENU_QUERY;
+}
+
+function isMenuTrigger(value: unknown): value is MenuTrigger {
+  return typeof value === "string" && TRIGGERS.has(value);
+}
+
 function isDetailsSide(value: unknown): value is DetailsSide {
   return value === "left" || value === "right";
 }
@@ -846,13 +883,39 @@ function parseRequest(message: Record<string, unknown>): ContentRequest | null {
       return isToken(message.id) ? { kind: message.kind, id: message.id, restore: message.restore === true } : null;
     case "menu_icon_click":
     case "menu_refocus":
+    case "menu_cancel":
       return isToken(message.id) ? { kind: message.kind, id: message.id } : null;
+    case "menu_filter":
+      return isToken(message.id) && isMenuQuery(message.query)
+        ? { kind: message.kind, id: message.id, query: message.query }
+        : null;
+    case "menu_prepare":
+      return isToken(message.id) &&
+        isRole(message.role) &&
+        typeof message.webauthn === "boolean" &&
+        typeof message.url === "string"
+        ? { kind: message.kind, id: message.id, role: message.role, webauthn: message.webauthn, url: message.url }
+        : null;
     case "menu_open":
+      if (message.trigger !== undefined && !isMenuTrigger(message.trigger)) return null;
+      if ((message.id !== undefined || message.trigger === "focus") && !isToken(message.id)) return null;
       if (message.anchor !== undefined && !isMenuAnchor(message.anchor)) return null;
+      if (
+        message.query !== undefined &&
+        (message.role !== "username" ||
+          !message.id ||
+          !message.trigger ||
+          message.trigger === "focus" ||
+          !isMenuQuery(message.query))
+      )
+        return null;
       return isRole(message.role) && isOptionalBoolean(message.webauthn) && isOptionalString(message.url)
         ? {
             kind: "menu_open",
             role: message.role,
+            ...(isToken(message.id) ? { id: message.id } : {}),
+            ...(message.trigger ? { trigger: message.trigger } : {}),
+            ...(message.query ? { query: message.query } : {}),
             ...(message.anchor ? { anchor: message.anchor } : {}),
             ...(isToken(message.aliasTarget) ? { aliasTarget: message.aliasTarget } : {}),
             webauthn: message.webauthn === true,
@@ -955,6 +1018,7 @@ export function parseMenuRequest(message: unknown): MenuRequest | null {
     case "create_alias":
       return isHandle(message.handle) ? { kind: message.kind, handle: message.handle } : null;
     case "more_cards":
+    case "show_all":
     case "reuse_alias":
     case "generate":
     case "create":

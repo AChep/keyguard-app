@@ -3,7 +3,10 @@
 import assert from "node:assert/strict";
 import { access } from "node:fs/promises";
 import path from "node:path";
-import { chromium, expect } from "@playwright/test";
+import { type BrowserContext, chromium, expect } from "@playwright/test";
+import type { OptionsArea } from "../src/lib/options/store";
+
+declare const chrome: { storage: { local: OptionsArea } };
 
 const extension = path.join(import.meta.dirname, "../.output/chrome-mv3");
 try {
@@ -12,13 +15,23 @@ try {
   throw new Error("Missing .output/chrome-mv3/manifest.json. Run `pnpm build` first.");
 }
 
-const context = await chromium.launchPersistentContext("", {
-  channel: "chromium",
-  args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
-});
-try {
+// Isolate each setting. Reusing Chromium after the typing check can blur
+// the first input in the next fixture, even in a new tab.
+for (const role of ["username", "cc-number"] as const) {
+  const context = await chromium.launchPersistentContext("", {
+    channel: "chromium",
+    args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
+  });
+  try {
+    await checkFrames(context, role);
+  } finally {
+    await context.close();
+  }
+}
+
+async function checkFrames(context: BrowserContext, role: "username" | "cc-number") {
   context.setDefaultTimeout(5000);
-  if (!context.serviceWorkers().length) await context.waitForEvent("serviceworker");
+  const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
   const page = context.pages()[0]!;
   const fixtures = new Map([
     ["https://shop.example.com/", '<iframe width="420" height="260" src="https://form.example.org/"></iframe>'],
@@ -27,6 +40,7 @@ try {
       '<iframe width="184" height="48" src="https://input.example.net/first"></iframe><iframe style="top:120px" width="184" height="48" src="https://input.example.net/second"></iframe>',
     ],
     ["https://input.example.net/first", '<input autocomplete="username">'],
+    ["https://input.example.net/second", `<input autocomplete="${role}" style="text-align:right">`],
   ]);
   await context.route("https://**/*", (route) => {
     const body = fixtures.get(route.request().url());
@@ -80,27 +94,43 @@ try {
     };
   }
 
-  for (const role of ["username", "cc-number"]) {
-    fixtures.set("https://input.example.net/second", `<input autocomplete="${role}" style="text-align:right">`);
-    // A document_idle ancestor can miss the first probe. A top-level icon proves
-    // the whole path is ready. Retry only setup, never a measured transfer.
-    await expect(async () => {
-      await page.goto("https://shop.example.com/");
-      await first.click();
-      await iconAt(486, 104, 1000);
-    }).toPass({ timeout: 5000 });
+  // Cover both a new install and the icon-only setting retained on upgrade.
+  const autoShowInlineMenu = role === "username";
+  await worker.evaluate(async (enabled) => {
+    await chrome.storage.local.set({ options: { version: 1, autoShowInlineMenu: enabled } });
+  }, autoShowInlineMenu);
+  // A document_idle ancestor can miss the first probe. A top-level icon proves
+  // the whole path is ready. Retry only setup, never a measured transfer.
+  await expect(async () => {
+    await page.goto("https://shop.example.com/");
+    await first.click();
+    await iconAt(486, 104, 1000);
+  }).toPass({ timeout: 5000 });
 
-    for (let i = 0; i < 12; i++) {
-      await click(410, 184);
-      const { box, closeAt } = await openAt(338, 184);
-      assert(Math.abs(box.x + box.width - 504) <= 1, "menu should align with the second input's right edge");
-      await closeAt(410, 104);
-      await iconAt(486, 104);
-      assert(await first.evaluate((field) => document.hasFocus() && document.activeElement === field));
-      assert.equal(await second.evaluate(() => document.hasFocus()), false);
-    }
-    console.log(`12 sibling frame focus transfers passed for ${role}`);
+  for (let i = 0; i < 12; i++) {
+    await click(410, 184);
+    const { box, closeAt } = await openAt(338, 184);
+    assert(Math.abs(box.x + box.width - 504) <= 1, "menu should align with the second input's right edge");
+    await closeAt(410, 104);
+    await iconAt(486, 104);
+    assert(await first.evaluate((field) => document.hasFocus() && document.activeElement === field));
+    assert.equal(await second.evaluate(() => document.hasFocus()), false);
   }
+  console.log(`12 sibling frame focus transfers passed for ${role}`);
+
+  // A new extension renderer created after focus can make Chromium redirect
+  // the second keystroke to the top page. Exercise the real embedded menu,
+  // even with no desktop connected, and never compensate by refocusing.
+  await openAt(486, 104);
+  await page.keyboard.type("abc");
+  await expect(first).toHaveValue("abc");
+  // The menu covers the next click target until its renderer closes.
+  const closed = page.waitForEvent("framedetached", (frame) => frame.url().endsWith("/inline-menu.html"));
+  await page.keyboard.press("Escape");
+  await closed;
+  await iconAt(486, 104);
+  console.log(`Nested username kept focus through typing (automatic: ${autoShowInlineMenu})`);
+  if (role !== "cc-number") return;
 
   // Keep the same nested payment field focused while its outer frame changes.
   // Coordinates here are in the top viewport, relative to the frame's top-left.
@@ -127,6 +157,4 @@ try {
     await closeAt(x, y);
     console.log(`Nested card field passed for ${transform}`);
   }
-} finally {
-  await context.close();
 }

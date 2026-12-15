@@ -11,9 +11,11 @@ import { ContentScriptContext } from "wxt/utils/content-script-context";
 import contentScript from "../entrypoints/content/index";
 import { TabWatch, type MessageSenderLike } from "../src/lib/background/frames";
 import { PageController, type AppAccess } from "../src/lib/background/pages";
+import * as detection from "../src/lib/content/detect";
+import { ContentUi } from "../src/lib/content/ui";
 import { orphanSafe } from "../src/lib/content/orphan";
 import { OptionsStore } from "../src/lib/options/store";
-import { documentCommandOf, type ContentCommand, type ContentMessage } from "../src/lib/page/messages";
+import { documentCommandOf, MAX_MENU_QUERY, type ContentCommand, type ContentMessage } from "../src/lib/page/messages";
 import { ProtocolError } from "../src/lib/protocol/session";
 import { byId, render } from "./support/dom";
 
@@ -575,6 +577,31 @@ describe("the shortcut's menu", () => {
     startDocument(html + '<button id="other">Continue</button>');
   }
 
+  it.each([FORM, '<form><input autocomplete="cc-number"></form>'])(
+    "reuses the embedded watcher scan and reads settings only for autofill candidates in %s",
+    async (html) => {
+      // Vitest exposes WXT's false flags as the non-empty string "false".
+      vi.stubEnv("FIREFOX", "");
+      vi.stubEnv("SAFARI", "");
+      const get = vi.spyOn(fakeBrowser.storage.local, "get");
+      const collect = vi.spyOn(detection, "collectInputs");
+      const classify = vi.spyOn(detection, "detectFormOf");
+      const prepare = vi.spyOn(ContentUi.prototype, "prepareMenuOrigin").mockImplementation(() => {});
+      try {
+        startEmbedded('<input type="hidden"><input type="search"><input type="radio"><input type="checkbox">');
+        await scanned();
+        expect(classify).not.toHaveBeenCalled();
+        expect(get).not.toHaveBeenCalledWith("options");
+        document.body.insertAdjacentHTML("beforeend", html);
+        await vi.waitFor(() => expect(prepare).toHaveBeenCalled());
+      } finally {
+        vi.unstubAllEnvs();
+      }
+      expect(get.mock.calls.filter(([key]) => key === "options")).toHaveLength(1);
+      expect(collect).not.toHaveBeenCalled();
+    },
+  );
+
   /** A child whose field starts being watched before the parent answers the open request. */
   async function openEmbedded(fallback: boolean, html = FORM) {
     startEmbedded(html);
@@ -719,6 +746,261 @@ describe("the shortcut's menu", () => {
     expect(byId("password").value).toBe("");
   });
 
+  function dispatchTrusted(target: EventTarget, event: Event) {
+    Object.defineProperty(event, "isTrusted", { value: true });
+    target.dispatchEvent(event);
+  }
+
+  it.each(["menu_stop", "menu_reset"] as const)(
+    "cancels only the matching embedded preparation on %s",
+    async (kind) => {
+      await fakeBrowser.storage.local.set({ options: { version: 1, autoShowInlineMenu: true } });
+      vi.spyOn(ContentUi.prototype, "menuOriginReady", "get").mockReturnValue(true);
+      startEmbedded(FORM);
+      const preparation = Promise.withResolvers<boolean>();
+      vi.spyOn(pages, "onContentMessage").mockImplementation(async (raw) => {
+        const message = raw as ContentMessage;
+        if (message.kind === "menu_prepare") return preparation.promise;
+        return message.kind === "menu_icon";
+      });
+      const field = byId("username");
+      field.focus();
+      await vi.waitFor(() => expect(messages.some((it) => it.kind === "menu_icon")).toBe(true));
+      const icon = messages.find((it) => it.kind === "menu_icon")!;
+      dispatchTrusted(field, new FocusEvent("focusin", { bubbles: true }));
+      await vi.waitFor(() => expect(messages.some((it) => it.kind === "menu_prepare")).toBe(true));
+      const attempt = messages.find((it) => it.kind === "menu_prepare")!;
+      const stop = (id: string) =>
+        kind === "menu_stop"
+          ? deliver({ kind, id, doc: icon.doc, origin: ORIGIN, restore: false })
+          : deliver({ kind, id, action: "stop" });
+      await stop(STALE);
+      expect(messages.some((it) => it.kind === "menu_cancel")).toBe(false);
+      await stop(icon.id);
+      expect(document.activeElement).toBe(field);
+      preparation.resolve(true);
+      await scanned();
+      expect(menuRequests()).toEqual([]);
+      expect(messages).toContainEqual(expect.objectContaining({ kind: "menu_cancel", id: attempt.id }));
+    },
+  );
+
+  it("keeps an embedded automatic open when its icon is clicked during mount", async () => {
+    await fakeBrowser.storage.local.set({ options: { version: 1, autoShowInlineMenu: true } });
+    vi.spyOn(ContentUi.prototype, "menuOriginReady", "get").mockReturnValue(true);
+    startEmbedded(FORM);
+    const opening = Promise.withResolvers<unknown>();
+    vi.spyOn(pages, "onContentMessage").mockImplementation(async (raw) => {
+      const message = raw as ContentMessage;
+      if (message.kind === "menu_open") return opening.promise;
+      return message.kind === "menu_icon" || message.kind === "menu_prepare";
+    });
+    const field = byId("username");
+    field.focus();
+    await vi.waitFor(() => expect(messages.some((it) => it.kind === "menu_icon")).toBe(true));
+    dispatchTrusted(field, new FocusEvent("focusin", { bubbles: true }));
+    await vi.waitFor(() => expect(menuRequests()).toMatchObject([{ trigger: "focus" }]));
+    const request = menuRequests()[0]!;
+    if (request.kind !== "menu_open" || !request.anchor) throw new Error("Expected an embedded menu");
+    await deliver({ kind: "menu_activate", id: request.anchor.id, doc: request.doc, origin: ORIGIN });
+    opening.resolve({ mounted: true });
+    await scanned();
+    expect(menuRequests()).toHaveLength(1);
+    expect(messages.map((it) => it.kind)).not.toContain("menu_cancel");
+    expect(messages.map((it) => it.kind)).not.toContain("menu_dismiss");
+  });
+
+  async function startAutomaticMenu(renderer: "local" | "remote" | "fallback", html = FORM, available = true) {
+    await fakeBrowser.storage.local.set({ options: { version: 1, autoShowInlineMenu: true } });
+    if (renderer === "local") {
+      fakeLayout();
+      startDocument(html);
+    } else {
+      vi.spyOn(ContentUi.prototype, "menuOriginReady", "get").mockReturnValue(true);
+      startEmbedded(html);
+    }
+    vi.spyOn(pages, "onContentMessage").mockImplementation(async (raw) => {
+      const message = raw as ContentMessage;
+      if (message.kind === "menu_open") return renderer === "remote" ? { mounted: true } : { token: STALE };
+      return message.kind === "menu_prepare" ? available : message.kind === "menu_icon";
+    });
+    const field = byId("username");
+    const focus = () => dispatchTrusted(field, new FocusEvent("focusin", { bubbles: true }));
+    field.focus();
+    focus();
+    return {
+      field,
+      focus,
+      unlock: () => {
+        available = true;
+      },
+    };
+  }
+
+  it.each(["local", "remote", "fallback"] as const)(
+    "releases the %s menu when the site opens its own list",
+    async (renderer) => {
+      const html = FORM.replace('id="username"', 'id="username" role="combobox"');
+      const { field, focus } = await startAutomaticMenu(renderer, html);
+      await vi.waitFor(() => expect(menuRequests()).toHaveLength(1));
+      field.value = "a";
+      dispatchTrusted(field, new InputEvent("input", { bubbles: true }));
+      await vi.waitFor(() => expect(messages.some((it) => it.kind === "menu_filter")).toBe(true));
+      field.setAttribute("aria-expanded", "true");
+      await scanned();
+      expect(document.activeElement).toBe(field);
+      // Escape now belongs to the site's list. It must not suppress the next focus.
+      dispatchTrusted(field, new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      field.setAttribute("aria-expanded", "false");
+      field.value = "";
+      focus();
+      await vi.waitFor(() => expect(menuRequests()).toHaveLength(2));
+    },
+  );
+
+  it.each(["unlock", "embedded click"])("retries automatic suggestions on focus after %s", async (reason) => {
+    const embedded = reason === "embedded click";
+    const { field, focus, unlock } = await startAutomaticMenu(embedded ? "remote" : "local", FORM, embedded);
+    await vi.waitFor(() => expect(messages.some((it) => it.kind === "menu_prepare")).toBe(true));
+    if (embedded) {
+      await vi.waitFor(() => expect(menuRequests()).toHaveLength(1));
+      const request = menuRequests()[0]!;
+      if (request.kind !== "menu_open" || !request.anchor) throw new Error("Expected an embedded menu");
+      dispatchTrusted(field, new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      await deliver({ kind: "menu_stop", id: request.anchor.id, doc: request.doc, origin: ORIGIN, restore: false });
+    } else expect(menuRequests()).toEqual([]);
+    window.dispatchEvent(new FocusEvent("blur"));
+    unlock();
+    if (embedded) dispatchTrusted(field, new PointerEvent("pointerdown", { bubbles: true }));
+    window.dispatchEvent(new FocusEvent("focus"));
+    focus();
+    await vi.waitFor(() => expect(menuRequests()).toHaveLength(embedded ? 2 : 1));
+  });
+
+  it.each(["Escape", "outside press"])(
+    "keeps suggestions dismissed after %s across window focus changes",
+    async (reason) => {
+      const { field, focus } = await startAutomaticMenu("local");
+      const attempts = () => messages.filter((it) => it.kind === "menu_prepare");
+      await vi.waitFor(() => expect(menuRequests()).toHaveLength(1));
+      if (reason === "Escape") dispatchTrusted(field, new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      else dispatchTrusted(document.body, new PointerEvent("pointerdown", { bubbles: true }));
+      window.dispatchEvent(new FocusEvent("blur"));
+      window.dispatchEvent(new FocusEvent("focus"));
+      focus();
+      await scanned();
+      expect(attempts()).toHaveLength(1);
+      expect(menuRequests()).toHaveLength(1);
+      byId("password").focus();
+      field.focus();
+      focus();
+      await vi.waitFor(() => expect(menuRequests()).toHaveLength(2));
+    },
+  );
+
+  it.each(["outside", "Escape"])(
+    "cancels a pending automatic lookup on %s while keeping field focus",
+    async (reason) => {
+      fakeLayout();
+      await fakeBrowser.storage.local.set({ options: { version: 1, autoShowInlineMenu: true } });
+      startDocument();
+      const lookup = Promise.withResolvers<boolean>();
+      vi.spyOn(pages, "onContentMessage").mockImplementation(async (raw) =>
+        (raw as ContentMessage).kind === "menu_prepare" ? lookup.promise : null,
+      );
+      const field = byId("username");
+      field.focus();
+      dispatchTrusted(field, new FocusEvent("focusin", { bubbles: true }));
+      await vi.waitFor(() => expect(messages.some((it) => it.kind === "menu_prepare")).toBe(true));
+      dispatchTrusted(field, new PointerEvent("pointerdown", { bubbles: true }));
+      expect(messages.some((it) => it.kind === "menu_cancel")).toBe(false);
+      if (reason === "Escape") dispatchTrusted(field, new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      else dispatchTrusted(document.body, new PointerEvent("pointerdown", { bubbles: true }));
+      lookup.resolve(true);
+      await vi.waitFor(() => expect(messages.some((it) => it.kind === "menu_cancel")).toBe(true));
+      expect(document.activeElement).toBe(field);
+      expect(menuRequests()).toEqual([]);
+    },
+  );
+
+  it("opens without taking focus, waits for composition, and never filters by a password", async () => {
+    fakeLayout();
+    await fakeBrowser.storage.local.set({ options: { version: 1, autoShowInlineMenu: true } });
+    startDocument();
+    const answer = pages.onContentMessage.bind(pages);
+    const classify = vi.spyOn(detection, "detectFormOf");
+    let handoffReads = 0;
+    vi.spyOn(pages, "onContentMessage").mockImplementation(async (raw, sender) => {
+      const message = raw as ContentMessage;
+      if (message.kind === "menu_prepare") {
+        classify.mockClear();
+        return true;
+      }
+      if (message.kind === "menu_open") {
+        handoffReads = classify.mock.calls.length;
+        return { token: STALE, details: "1".repeat(32) };
+      }
+      return answer(raw, sender);
+    });
+    const field = byId("username");
+    field.focus();
+    dispatchTrusted(field, new FocusEvent("focusin", { bubbles: true }));
+    await vi.waitFor(() => expect(menuRequests()).toMatchObject([{ trigger: "focus", role: "username" }]));
+    expect(document.activeElement).toBe(field);
+    expect(handoffReads).toBe(1);
+    const filters = () => messages.filter((it) => it.kind === "menu_filter");
+    field.value = "interim";
+    dispatchTrusted(field, new InputEvent("input", { bubbles: true, isComposing: true }));
+    expect(filters()).toEqual([]);
+    field.value = "安";
+    dispatchTrusted(field, new CompositionEvent("compositionend", { bubbles: true }));
+    dispatchTrusted(field, new InputEvent("input", { bubbles: true }));
+    await vi.waitFor(() => expect(filters()).toMatchObject([{ id: menuRequests()[0]!.id, query: "安" }]));
+    field.type = "password";
+    field.value = "sensitive";
+    dispatchTrusted(field, new InputEvent("input", { bubbles: true }));
+    field.type = "text";
+    dispatchTrusted(field, new InputEvent("input", { bubbles: true }));
+    await scanned();
+    expect(filters()).toHaveLength(1);
+    expect(menuRequests()).toHaveLength(1);
+    expect(JSON.stringify(messages)).not.toContain("sensitive");
+  });
+
+  it("sends a bounded username on explicit open without monitoring typing while closed", async () => {
+    fakeLayout();
+    startDocument();
+    const doc = await ownToken();
+    const field = byId("username");
+    field.focus();
+    const query = "A".repeat(MAX_MENU_QUERY);
+    field.value = query + "extra";
+    const type = () => dispatchTrusted(field, new InputEvent("input", { bubbles: true }));
+    type();
+    expect(await openFocused(doc)).toEqual({ ok: true });
+    expect(menuRequests()).toMatchObject([{ role: "username", trigger: "keyboard", query }]);
+    type();
+    expect(messages.some((message) => message.kind === "menu_filter")).toBe(false);
+    field.value = "";
+    type();
+    await vi.waitFor(() =>
+      expect(messages).toContainEqual(expect.objectContaining({ kind: "menu_filter", query: "" })),
+    );
+  });
+
+  it("omits a previously hidden password from the initial query", async () => {
+    fakeLayout();
+    startDocument('<form><input id="username" type="password" autocomplete="username"></form>');
+    const doc = await ownToken();
+    const field = byId("username");
+    field.value = "private";
+    field.type = "text";
+    field.focus();
+    expect(await openFocused(doc)).toEqual({ ok: true });
+    expect(menuRequests()[0]).not.toHaveProperty("query");
+    expect(JSON.stringify(messages)).not.toContain("private");
+  });
+
   it("opens the menu of the focused login field, and keeps the one open there", async () => {
     fakeLayout();
     startDocument();
@@ -814,6 +1096,25 @@ describe("the shortcut's menu", () => {
       await expectNoMenu(doc);
     }
     expect(menuRequests()).toHaveLength(2);
+  });
+
+  it("dismisses an opening local menu on an outside press even if the field keeps focus", async () => {
+    fakeLayout();
+    startDocument();
+    const doc = await ownToken();
+    const field = byId("username");
+    field.focus();
+    const reply = Promise.withResolvers<unknown>();
+    answerMenuOpen(() => reply.promise);
+    const opening = openFocused(doc);
+    await vi.waitFor(() => expect(menuRequests()).toHaveLength(1));
+    field.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    expect(messages.some((it) => it.kind === "menu_cancel")).toBe(false);
+    document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    expect(document.activeElement).toBe(field);
+    reply.resolve({ token: STALE });
+    expect(await opening).toMatchObject({ ok: false });
+    await expectNoMenu(doc);
   });
 
   it("drops an opening menu when the site expands, but allows a new explicit shortcut", async () => {

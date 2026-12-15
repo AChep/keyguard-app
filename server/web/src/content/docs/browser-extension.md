@@ -15,9 +15,9 @@ Paired, confirmed browsers can fill matching logins while Keyguard is unlocked.
 Keyguard asks for **Auth re-prompt** items, unmatched logins and fills in
 another site's frame. See [Agent approvals](/docs/agent-approvals/#approval-window).
 
-At HTTPS checkout, select the Keyguard icon in an empty card number field
-or search the toolbar popup by name, brand or last four digits. Only
-valid cards with saved expiry dates appear. Select a card, then **Fill**.
+At HTTPS checkout, focus an empty card field or select its Keyguard icon.
+Or search the popup by name, brand or last four digits. Only valid cards
+with saved expiry dates appear. Choose a card, then **Fill**.
 Keyguard always asks for approval. Check each field’s destination,
 including the security code. Submit the payment yourself.
 
@@ -81,10 +81,14 @@ connected." because the sandbox hides the connector's process.
 
 ## Fill a login
 
-1. Select the Keyguard icon in a login field or press Down Arrow.
-   Screen readers announce the shortcut.
-2. Select a login.
-3. If prompted, select **Approve**.
+1. Focus a login field. Use the Keyguard icon if needed.
+2. Select a login. If prompted, select **Approve**.
+
+Typing filters suggestions by username, then item name. **Show all items**
+restores loaded suggestions until you edit the username.
+
+Down Arrow opens or enters the menu. Screen readers announce the shortcut.
+Escape dismisses suggestions.
 
 ![The inline menu under an email field, with the selected login's details beside it](../../assets/screenshots/browser-extension-inline-menu.png)
 
@@ -120,9 +124,8 @@ toolbar popup.
 
 ## Fill a one-time password
 
-For 2 minutes after a login fill, a one-time password field in the same tab
-and origin offers **Fill one-time password** in its inline menu. The shortcut
-fills the code too. In the popup, **Copy one-time password** copies it.
+For 2 minutes after filling a login, use **Fill one-time password** or the
+shortcut in the same tab and origin. The popup offers **Copy one-time password**.
 
 ## Save a login
 
@@ -140,10 +143,9 @@ as **Saving only**.
 
 ## Use passkeys
 
-To sign in with a passkey, select it in Keyguard's prompt. To create one, pick
-the item to save it to in Keyguard's window. Confirm your identity, unless the
-site doesn't need it or you unlocked the vault for this request. On a field that
-offers passkey autofill, the inline menu also lists the site's passkeys.
+Select a passkey in Keyguard's prompt or inline menu where supported.
+To create one, choose a vault item. Confirm your identity unless the site
+doesn't require it or you unlocked the vault for this request.
 
 The browser handles a request itself when Keyguard isn't connected, the tab
 is in the background, or the request is for **Use another device**, a security
@@ -164,12 +166,13 @@ browsers and results. Private windows leave no request or item usage history.
 
 | Option | What it does | Default |
 | --- | --- | --- |
-| **Inline menu** | Shows suggestions next to login and payment fields | On |
-| **Payment cards** | Offers saved cards in the inline menu and toolbar popup | On |
-| **Fill the password step** | Fills the password on the page after a username fill, once, within 2 minutes | On |
-| **Sign in after filling** | Selects the sign-in or next button after a login fill | Off |
-| **Offer to save data** | Offers to save a login after a sign-in, sign-up or password change | On |
-| **Turn off browser password saving** | Stops the browser from offering to save passwords, with the `privacy` permission | Off |
+| **Show the Keyguard icon in form fields** | Enables the login and payment menu | On |
+| **Show autofill suggestions when a form field is in focus** | Shows matches in empty fields while unlocked | On for new installs, off on upgrade |
+| **Payment cards** | Lists cards in the menu and popup | On |
+| **Fill the password step** | Fills the next page’s password once, within 2 minutes of filling a username | On |
+| **Sign in after filling** | Selects sign-in or next after filling | Off |
+| **Offer to save data** | Prompts after sign-in, sign-up or password changes | On |
+| **Turn off browser password saving** | Suppresses browser save prompts with the `privacy` permission | Off |
 | **Passkeys support** | Lets Keyguard answer websites' passkey requests | On |
 | **Connection** | **Browser connector** or **WebSocket** | Browser connector |
 

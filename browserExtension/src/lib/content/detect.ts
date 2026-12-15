@@ -121,7 +121,7 @@ function isPasswordHint(hint: Hint): hint is "current-password" | "new-password"
   return hint === "current-password" || hint === "new-password";
 }
 
-function isFillableType(input: HTMLInputElement): boolean {
+export function isFillableType(input: HTMLInputElement): boolean {
   return TEXT_TYPES.has(input.type) && !input.disabled;
 }
 

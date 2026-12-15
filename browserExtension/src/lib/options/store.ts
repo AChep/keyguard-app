@@ -11,6 +11,8 @@ export const OPTIONS_KEY = "options";
 export interface ExtensionOptions {
   /** The inline icon and menu on login and payment fields. */
   inlineMenu: boolean;
+  /** Expand the inline menu on focus when there are matches. */
+  autoShowInlineMenu: boolean;
   /** Saved payment cards in the inline menu and toolbar popup. */
   cards: boolean;
   /** After a fill of only a username, fills the password on the sign-in's next page. */
@@ -29,6 +31,8 @@ export interface ExtensionOptions {
 
 export const DEFAULT_OPTIONS: Readonly<ExtensionOptions> = {
   inlineMenu: true,
+  // Older installations have no stored value. Only fresh installs opt in by default.
+  autoShowInlineMenu: false,
   cards: true,
   fillPasswordStep: true,
   submitAfterFill: false,
@@ -109,16 +113,27 @@ export class OptionsStore {
     this.cached = null;
   }
 
+  /** Called only for a new install. Never overwrite a restored preference. */
+  initializeInstall(): Promise<void> {
+    return this.queue.run(async () => {
+      const stored = await this.stored();
+      if (stored === undefined) await this.write(stored, { autoShowInlineMenu: true });
+    });
+  }
+
   /** Stores [patch] with the options the user set before; returns the options. */
   setOptions(patch: Partial<ExtensionOptions>): Promise<ExtensionOptions> {
-    return this.queue.run(async () => {
-      const user = { ...userOptions(await this.stored()), ...patch };
-      const stored: StoredOptions = { version: 1, ...user };
-      await this.area.set({ [OPTIONS_KEY]: stored });
-      const next = { ...DEFAULT_OPTIONS, ...user };
-      this.cached = Promise.resolve(next);
-      return next;
-    });
+    return this.queue.run(async () => this.write(await this.stored(), patch));
+  }
+
+  /** Runs in [queue]. */
+  private async write(previous: unknown, patch: Partial<ExtensionOptions>): Promise<ExtensionOptions> {
+    const user = { ...userOptions(previous), ...patch };
+    const stored: StoredOptions = { version: 1, ...user };
+    await this.area.set({ [OPTIONS_KEY]: stored });
+    const next = { ...DEFAULT_OPTIONS, ...user };
+    this.cached = Promise.resolve(next);
+    return next;
   }
 
   private async stored(): Promise<unknown> {

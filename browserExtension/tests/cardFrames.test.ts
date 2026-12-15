@@ -8,7 +8,17 @@ import {
   type CardReport,
 } from "../src/lib/page/messages";
 import { CARD_FIELDS } from "../src/lib/protocol/messages";
-import { contentSender, FakePort, finish, fromContent, LOGIN_ORIGIN, pageSender, setup, timeUp } from "./support/pages";
+import {
+  contentSender,
+  FakePort,
+  finish,
+  fromContent,
+  LOGIN_ORIGIN,
+  pageSender,
+  settle,
+  setup,
+  timeUp,
+} from "./support/pages";
 
 const provider = "https://pay.example.org";
 const merchant = contentSender({ frameId: 0, documentId: "top" });
@@ -111,6 +121,55 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("hosted card checkout", () => {
+  it("releases a cancelled card probe without waiting for the frame timeout or looking up the tab", async () => {
+    const { pages, options, children, state, sent, requests } = payment();
+    await options.setOptions({ autoShowInlineMenu: true });
+    const tab = vi.fn(async () => {});
+    state.tabLookup = tab;
+    const child = children[0]!;
+    const id = "f".repeat(32);
+    const started = fromContent(
+      pages,
+      { kind: "menu_prepare", role: "card", id, webauthn: false, url: child.url },
+      child,
+    );
+    await settle();
+    expect(sent.some((it) => it.message.kind === "card_probe")).toBe(true);
+    await fromContent(pages, { kind: "menu_cancel", id }, child);
+    expect(pages.busy).toBe(false);
+    expect(await started).toBe(false);
+    await timeUp();
+    expect(tab).not.toHaveBeenCalled();
+    expect(requests).toHaveLength(0);
+  });
+
+  it("prepares the focused hosted field once and shares the masked choices with the automatic menu", async () => {
+    const { pages, options, children, requests, state } = payment();
+    const child = children[0]!;
+    const target = { id: "f".repeat(32), role: "card", webauthn: false, url: child.url };
+    const prepare = { ...target, kind: "menu_prepare" };
+    await options.setOptions({ autoShowInlineMenu: true, cards: false });
+    expect(await fromContent(pages, prepare, child)).not.toBe(true);
+    expect(requests).toEqual([]);
+    await options.setOptions({ cards: true });
+    expect(await finish(fromContent(pages, prepare, child))).toBe(true);
+    const result = (await fromContent(pages, { ...target, kind: "menu_open", trigger: "focus" }, child)) as {
+      token: string;
+    };
+    const port = new FakePort(MENU_PORT, pageSender("/inline-menu.html"));
+    pages.connect(port);
+    port.emit({ kind: "bind", token: result.token });
+    await timeUp();
+    expect(port.views()).toEqual([{ kind: "cards", ...response }]);
+    expect(requests).toHaveLength(1);
+    expect(requests[0]).not.toHaveProperty("include_details");
+    state.app = () => ({ items: [], truncated: false });
+    pages.statusChanged();
+    await timeUp();
+    expect(port.disconnected).toBe(true);
+    expect(port.views()).toHaveLength(1);
+  });
+
   it("requests item labels only for the popup and keeps them out of the embedded menu", async () => {
     const { pages, openMenu, children, state, requests } = payment();
     const details = { title: "Travel", account: "Personal", folder: "Banking", revision_date: "2026-01-02T03:04:05Z" };

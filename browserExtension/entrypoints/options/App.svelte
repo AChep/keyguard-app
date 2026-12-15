@@ -58,13 +58,25 @@
   let allSites = $state<boolean | undefined>();
 
   // A row's text only where the title alone doesn't say what the switch does.
-  type Toggle = { key: keyof ExtensionOptions; icon: IconName; title: I18nKey; text?: I18nKey };
+  type Toggle = {
+    key: keyof ExtensionOptions;
+    icon: IconName;
+    title: I18nKey;
+    text?: I18nKey;
+    requires?: keyof ExtensionOptions;
+  };
 
   const generalToggles: Toggle[] = [
     {
       key: "inlineMenu",
-      icon: "list",
+      icon: "lock",
       title: "browser_extension_options_inline_menu_title",
+    },
+    {
+      key: "autoShowInlineMenu",
+      icon: "list",
+      title: "browser_extension_options_auto_menu_title",
+      requires: "inlineMenu",
     },
     {
       key: "cards",
@@ -164,7 +176,8 @@
 </script>
 
 {#snippet toggleRow(toggle: Toggle)}
-  <label class="row setting">
+  {@const disabled = toggle.requires !== undefined && !options[toggle.requires]}
+  <label class={["row setting", { disabled }]}>
     <span class="leading"><Icon name={toggle.icon} /></span>
     <span class="row-content">
       <span class="body-large">{t(toggle.title)}</span>
@@ -176,6 +189,7 @@
       class="switch"
       type="checkbox"
       role="switch"
+      {disabled}
       checked={options[toggle.key]}
       onchange={(event) => onToggleChange(event.currentTarget, toggle.key)}
     />

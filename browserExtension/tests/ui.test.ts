@@ -20,6 +20,34 @@ import { byId, render } from "./support/dom";
 useContentUiHooks();
 
 describe("autofill availability", () => {
+  it("keeps a single inert Chromium origin frame until disabled, without a menu or an icon", () => {
+    render('<dialog id="dialog"><input id="username"></dialog>');
+    const { ui } = setup();
+    const attach = vi.spyOn(Element.prototype, "attachShadow");
+    ui.prepareMenuOrigin();
+    ui.prepareMenuOrigin();
+    expect(attach).toHaveBeenCalledTimes(1);
+    const root = attach.mock.results[0]!.value as ShadowRoot;
+    const frames = root.querySelectorAll("iframe");
+    expect(frames).toHaveLength(1);
+    const frame = frames[0]!;
+    expect(frame.hidden && frame.inert && frame.tabIndex === -1).toBe(true);
+    frame.dispatchEvent(new Event("load"));
+    expect(ui.menuOriginReady).toBe(true);
+    expect(ui.menuElement).toBeNull();
+    expect(ui.iconTarget).toBeNull();
+    const dialog = byId<HTMLDialogElement>("dialog");
+    showModal(dialog);
+    ui.showIcon(byId("username"));
+    expect(ui.host.parentNode).toBe(dialog);
+    expect(root.host.parentNode).toBe(document.documentElement);
+    expect(root.querySelector("iframe")).toBe(frame);
+    expect(ui.menuOriginReady).toBe(true);
+    ui.releaseMenuOrigin();
+    expect(ui.menuOriginReady).toBe(false);
+    expect(frame.isConnected).toBe(false);
+  });
+
   it("announces once from the field document, including when the icon moves to a parent", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     render('<input id="a"><input id="b">');

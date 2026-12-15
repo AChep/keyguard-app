@@ -465,6 +465,10 @@ export class ContentUi {
     return this.root.activeElement === this.icon ? this.iconTarget : null;
   }
 
+  get menuSignal() {
+    return this.menu?.abort.signal;
+  }
+
   /** The field of a local menu. A remote field stays in its original document. */
   get menuField(): HTMLInputElement | null {
     return this.menu?.remote === null ? (this.menu.field as HTMLInputElement) : null;
@@ -565,6 +569,51 @@ export class ContentUi {
     return true;
   }
 
+  private originHost?: HTMLElement;
+  private originLoaded = false;
+
+  get menuOriginReady() {
+    return this.originLoaded && this.originHost?.isConnected === true;
+  }
+
+  /**
+   * In Chromium, introducing a new out-of-process frame while an embedded
+   * input has focus can send the second keystroke to the top document.
+   * Establish the extension origin before focus, without a menu, script,
+   * port or token. This frame must stay connected while the field is in use.
+   */
+  prepareMenuOrigin() {
+    if (this.originHost?.isConnected) return;
+    this.releaseMenuOrigin();
+    // The icon host moves into modal dialogs. Moving the frame with it
+    // would reload it just as the input receives focus.
+    const host = this.doc.createElement("div");
+    host.hidden = true;
+    host.inert = true;
+    const frame = this.doc.createElement("iframe");
+    frame.hidden = true;
+    frame.inert = true;
+    frame.tabIndex = -1;
+    frame.referrerPolicy = "no-referrer";
+    frame.src = this.pageUrl("/inline-origin.html");
+    this.originHost = host;
+    frame.addEventListener(
+      "load",
+      () => {
+        if (this.originHost === host) this.originLoaded = true;
+      },
+      { once: true, signal: this.abort.signal },
+    );
+    host.attachShadow({ mode: "closed" }).append(frame);
+    this.doc.documentElement.append(host);
+  }
+
+  releaseMenuOrigin() {
+    this.originHost?.remove();
+    this.originHost = undefined;
+    this.originLoaded = false;
+  }
+
   showIcon(field: HTMLInputElement, delegated = false): void {
     this.drawIcon({ kind: delegated ? "delegated" : "local", element: field });
   }
@@ -620,6 +669,11 @@ export class ContentUi {
     }
     this.follow();
     return !this.icon.hidden;
+  }
+
+  announceSuggestions(message: string) {
+    this.clearAnnouncement();
+    this.availability.textContent = message;
   }
 
   clearAnnouncement() {
@@ -870,6 +924,7 @@ export class ContentUi {
     this.abort.abort();
     this.placement.disconnect();
     this.stopFollowing();
+    this.releaseMenuOrigin();
     this.host.remove();
     this.menu = null;
     this.saveBar = null;

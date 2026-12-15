@@ -24,6 +24,7 @@ describe("options", () => {
   it("applies defaults and ignores malformed values", () => {
     expect(DEFAULT_OPTIONS).toEqual({
       inlineMenu: true,
+      autoShowInlineMenu: false,
       cards: true,
       fillPasswordStep: true,
       submitAfterFill: false,
@@ -34,6 +35,16 @@ describe("options", () => {
     });
     expect(parseOptions(undefined)).toEqual(DEFAULT_OPTIONS);
     expect(parseOptions({ inlineMenu: "no", savePrompts: false })).toEqual({ ...DEFAULT_OPTIONS, savePrompts: false });
+  });
+
+  it("enables automatic suggestions only for fresh installs and remembers the choice while the icon is off", async () => {
+    const store = new OptionsStore(localArea());
+    expect((await store.options()).autoShowInlineMenu).toBe(false);
+    await store.initializeInstall();
+    expect((await store.setOptions({ inlineMenu: false })).autoShowInlineMenu).toBe(true);
+    await store.setOptions({ inlineMenu: true, autoShowInlineMenu: false });
+    await store.initializeInstall();
+    expect((await store.options()).autoShowInlineMenu).toBe(false);
   });
 
   it("reads the password step and submit options", () => {

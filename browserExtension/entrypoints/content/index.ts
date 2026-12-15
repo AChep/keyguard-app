@@ -10,6 +10,7 @@
 // (../../src/lib/content/passwordStep.ts). After a login fill, it selects
 // the sign-in button when the background asks
 // (../../src/lib/content/submit.ts).
+import { AutoMenuController, type MenuTarget } from "../../src/lib/content/autoMenu";
 import { CardDocument } from "../../src/lib/content/cards";
 import { browser } from "wxt/browser";
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
@@ -18,12 +19,15 @@ import { comboboxExpanded } from "../../src/lib/content/combobox";
 import {
   detectFormOf,
   detectForms,
+  formRootOf,
   inputOf,
+  isFillableType,
   isSignupEmail,
   roleIn,
   type DetectedForm,
   type DetectOptions,
   type FieldRole,
+  type FormRoot,
 } from "../../src/lib/content/detect";
 import {
   fillLogin,
@@ -56,6 +60,7 @@ import {
 } from "../../src/lib/content/guards";
 import { MenuFrames } from "../../src/lib/content/menuFrames";
 import { orphanSafe } from "../../src/lib/content/orphan";
+import { paymentRole } from "../../src/lib/content/paymentClassifier";
 import { PasswordStepReporter, type StepReport } from "../../src/lib/content/passwordStep";
 import { SaveTracker } from "../../src/lib/content/save";
 import { shadowRootReader, type ClosedRootApi } from "../../src/lib/content/shadowRoots";
@@ -66,6 +71,8 @@ import { t, uiDirection } from "../../src/lib/i18n";
 import { watchOptions, type ExtensionOptions, type ObservableStorageArea } from "../../src/lib/options/store";
 import {
   documentCommandOf,
+  isAutomaticMenuRole,
+  MAX_MENU_QUERY,
   MENU_DETAILS_PAGE,
   MENU_PAGE,
   parseFrameCheck,
@@ -79,6 +86,7 @@ import {
   type FillTarget,
   type GuardedPopup,
   type MenuOpenResult,
+  type MenuTrigger,
   type UiToken,
 } from "../../src/lib/page/messages";
 import { MIN_VISIBLE_MS, tracksVisibility } from "../../src/lib/ui/clickGate";
@@ -126,9 +134,14 @@ function startContentScript(ctx: ContentScriptContext) {
 
   const doc = document;
   const isTop = window === window.top;
+  const needsMenuOrigin = !isTop && !import.meta.env.FIREFOX && !import.meta.env.SAFARI;
   const abort = new AbortController();
   const signal = abort.signal;
   ctx.onInvalidated(() => abort.abort());
+
+  // Observe dismissal before ContentUi or MenuFrames closes the menu.
+  window.addEventListener("pointerdown", onMenuPress, { capture: true, signal });
+  window.addEventListener("keydown", onMenuKey, { capture: true, signal });
 
   const ui: ContentUi = new ContentUi(
     doc,
@@ -136,7 +149,7 @@ function startContentScript(ctx: ContentScriptContext) {
       iconClicked: (field) => toggleMenu(field),
       // The UI focuses a local menu of the field itself: this is for the rest.
       arrowDownPressed: (field) => {
-        if (menuField() !== field) return openMenu(field, true) !== null;
+        if (menuField() !== field) return openMenu(field, "keyboard") !== null;
         focusMenu();
         return true;
       },
@@ -169,9 +182,25 @@ function startContentScript(ctx: ContentScriptContext) {
     return remote.menuOpen ? remote.field : ui.menuField;
   }
 
+  // Restoring the input from a menu is not a new request for suggestions.
+  let restoring = false;
   function closeMenu() {
+    releaseFieldMenu();
     remote.dismiss();
-    ui.closeMenu();
+    closeLocalMenu();
+  }
+
+  function closeLocalMenu(restore = true) {
+    whileRestoring(restore, () => ui.closeMenu(restore));
+  }
+
+  function whileRestoring<T>(restore: boolean, run: () => T): T {
+    restoring = restore;
+    try {
+      return run();
+    } finally {
+      restoring = false;
+    }
   }
 
   function focusMenu() {
@@ -244,7 +273,7 @@ function startContentScript(ctx: ContentScriptContext) {
 
   // region Options
 
-  /** The options, once read: most frames, as ads, never need them. */
+  /** The options, read lazily once a frame has fields to handle. */
   let options: ExtensionOptions | null = null;
   let optionsRead: Promise<void> | null = null;
 
@@ -258,10 +287,13 @@ function startContentScript(ctx: ContentScriptContext) {
         options = next;
         resolve();
         const field = remote.field ?? ui.menuField;
+        if (!next.inlineMenu || !next.autoShowInlineMenu) autoMenu.cancel();
+        if (!next.inlineMenu) ui.releaseMenuOrigin();
+        else prepareEmbeddedForm();
         if (!next.inlineMenu || (!next.cards && field && cards.isCardField(field))) {
           ui.hideIcon();
           closeMenu();
-        }
+        } else if (!next.autoShowInlineMenu && currentMenu?.trigger === "focus") closeMenu();
         // The first read shows the icon of the field that asked for them.
         const active = inputOf(deepActiveElement());
         if (next.inlineMenu && active !== null) evaluate(active);
@@ -332,7 +364,10 @@ function startContentScript(ctx: ContentScriptContext) {
       return;
     }
     lastField = input;
-    // Read on the first field with a role; the read evaluates it again.
+    // A style change can reveal a form without a watcher notification.
+    if (needsMenuOrigin && isAutomaticMenuRole(found.role) && originWanted !== "login")
+      originWanted = found.role === "card" ? "card" : "login";
+    // The first read evaluates the focused field again.
     if (options === null) {
       void readOptions();
       return;
@@ -348,6 +383,66 @@ function startContentScript(ctx: ContentScriptContext) {
     else if (doc.hasFocus() && !filling) void remote.showIcon(input);
   }
 
+  // Remember what the watcher found, without keeping the inputs alive.
+  // A login can use the frame even if card suggestions are disabled.
+  let originWanted: "login" | "card" | undefined;
+  function prepareEmbeddedForm(seen?: readonly HTMLInputElement[]) {
+    if (!needsMenuOrigin || ui.menuOriginReady || signal.aborted) return;
+    if (seen && originWanted !== "login") {
+      const roots = new Set<FormRoot>();
+      for (const input of seen) {
+        if (!input.isConnected || input.disabled || input.type === "hidden") continue;
+        if (!originWanted && location.protocol === "https:" && paymentRole(input) && layout.rendered(input))
+          originWanted = "card";
+        if (!isFillableType(input)) continue;
+        const root = formRootOf(input);
+        if (roots.has(root)) continue;
+        roots.add(root);
+        const form = detectFormOf(input, detect);
+        if (form?.username || form?.currentPassword || form?.otp.length) {
+          originWanted = "login";
+          break;
+        }
+      }
+    }
+    // Introducing a new frame while typing can redirect the next keystroke.
+    if (!originWanted || (doc.hasFocus() && doc.activeElement !== doc.body)) return;
+    if (!options) void readOptions();
+    else if (options.inlineMenu && (originWanted === "login" || options.cards)) ui.prepareMenuOrigin();
+  }
+
+  function menuTarget(field: HTMLInputElement): MenuTarget | null {
+    const found = roleOf(field);
+    if (!found || !menuEnabled(found.role) || fieldShown(field, layout) !== null) return null;
+    return { ...found, webauthn: found.form?.webauthn.includes(field) ?? false };
+  }
+
+  const autoMenu = new AutoMenuController(
+    send,
+    (field) => {
+      if (
+        !options?.autoShowInlineMenu ||
+        filling ||
+        signal.aborted ||
+        menuField() ||
+        focusedInput() !== field ||
+        field.disabled ||
+        field.readOnly
+      )
+        return null;
+      const target = menuTarget(field);
+      return target && isAutomaticMenuRole(target.role) ? target : null;
+    },
+    (field, id, target) => void openMenu(field, "focus", { id, target }),
+  );
+  signal.addEventListener("abort", () => {
+    autoMenu.cancel();
+    releaseFieldMenu();
+  });
+
+  // A browser may replay focusin when returning to the window. Only a
+  // dismissal suppresses that retry, so unlocking elsewhere still works.
+  let dismissedField: WeakRef<HTMLInputElement> | undefined;
   doc.addEventListener(
     "focusin",
     (event) => {
@@ -360,6 +455,7 @@ function startContentScript(ctx: ContentScriptContext) {
       }
       // A closed shadow root shows up as its host; look inside where reachable.
       const input = inputOf(event.composedPath()[0]) ?? inputOf(deepActiveElement());
+      if (event.relatedTarget || input !== dismissedField?.deref()) dismissedField = undefined;
       if (input === null) return;
       const form = detectFormOf(input, detect);
       // A password step may show without a change the watcher sees, as by a
@@ -370,7 +466,18 @@ function startContentScript(ctx: ContentScriptContext) {
       if (lastField === input) {
         focusedAt = Date.now();
         // A pointer event in this document doesn't reach a menu in another one.
-        if (!filling && !remote.menuOpen && doc.hasFocus()) void send({ kind: "menu_field_focus" });
+        if (!filling && !remote.menuOpen && doc.hasFocus()) {
+          void send({ kind: "menu_field_focus" });
+          if (
+            event.isTrusted &&
+            !dismissedField &&
+            !restoring &&
+            menuField() !== input &&
+            options?.autoShowInlineMenu !== false &&
+            (!needsMenuOrigin || ui.menuOriginReady)
+          )
+            autoMenu.focus(input);
+        }
       }
       // A shadow root attached after its host was added makes no mutation
       // record: take in the roots around the field.
@@ -386,11 +493,13 @@ function startContentScript(ctx: ContentScriptContext) {
       // moving into the menu or between its frames lands on the host, which
       // the deepest active element is, also in a page's shadow root.
       setTimeout(() => {
-        if (signal.aborted || !doc.hasFocus()) return;
+        if (signal.aborted) return;
+        prepareEmbeddedForm();
+        if (!doc.hasFocus()) return;
         const active = deepActiveElement();
         if (active === ui.host) return;
         if (ui.iconTarget && active !== ui.iconTarget) ui.hideIcon();
-        if (active !== (remote.frame ?? remote.field ?? ui.menuField)) closeMenu();
+        if (active !== (remote.frame ?? remote.field ?? ui.menuField ?? currentMenu?.field)) closeMenu();
         // Focus left the menu or the card beside it for the field: the menu
         // stays, and the card hides. Their frames are in the host.
         else if (ui.leftUi(event)) void send({ kind: "menu_blur" });
@@ -398,6 +507,31 @@ function startContentScript(ctx: ContentScriptContext) {
     },
     { capture: true, signal },
   );
+
+  // Both opening and typing use a freshly classified role. Never include a
+  // password a reveal button changed to text.
+  function usernameQuery(field: HTMLInputElement, target?: MenuTarget) {
+    if (passwordFields.has(field) || (field.type !== "text" && field.type !== "email" && field.type !== "tel")) return;
+    if ((target ?? roleOf(field))?.role !== "username") return;
+    return field.value.slice(0, MAX_MENU_QUERY);
+  }
+
+  function filterMenu(event: Event) {
+    const active = currentMenu;
+    if (!active || filling || !event.isTrusted || focusedInput() !== active.field) return;
+    const { field, id, role, trigger } = active;
+    if (menuField() !== field && !active.opening) return;
+    const query = role === "username" ? usernameQuery(field) : undefined;
+    if (query !== undefined) {
+      if (event instanceof InputEvent && event.isComposing) return;
+      // Composition can finish with both compositionend and an identical input.
+      if (query === active.lastQuery) return;
+      active.lastQuery = query;
+      void send({ kind: "menu_filter", id, query });
+    } else if (trigger === "focus") closeMenu();
+  }
+  doc.addEventListener("input", filterMenu, { capture: true, signal });
+  doc.addEventListener("compositionend", filterMenu, { capture: true, signal });
 
   // A floating label may move off the field once it has focus, by a style
   // the watcher doesn't see: the focused field with a role is checked again
@@ -430,19 +564,108 @@ function startContentScript(ctx: ContentScriptContext) {
     if (focusedInput() === field && remote.id === id) toggleMenu(field);
   }
 
+  function stopRemoteMenu(id: string, restore = false) {
+    if (id === remote.id && remote.field) {
+      // A parent can dismiss the delegated icon before the lookup completes,
+      // even when its pointer press leaves this input focused.
+      autoMenu.cancel();
+      if (remote.menuOpen) releaseFieldMenu();
+    }
+    return whileRestoring(restore, () => remote.stop(id, restore));
+  }
+
   function toggleMenu(field: HTMLInputElement) {
-    if (menuField() === field) closeMenu();
-    else void openMenu(field, false);
+    // An embedded route tracks the field before the renderer is visible.
+    if (menuField() === field && !(currentMenu?.opening && currentMenu.trigger === "focus")) closeMenu();
+    else void openMenu(field, "icon");
+  }
+
+  interface FieldMenu {
+    id: string;
+    field: HTMLInputElement;
+    role: FieldRole;
+    trigger: MenuTrigger;
+    opening?: Promise<boolean>;
+    lastQuery?: string;
+  }
+  let currentMenu: FieldMenu | null = null;
+
+  function releaseFieldMenu() {
+    if (currentMenu?.opening) void send({ kind: "menu_cancel", id: currentMenu.id });
+    if (currentMenu?.trigger === "focus" && ui.iconTarget === currentMenu.field) ui.clearAnnouncement();
+    currentMenu = null;
+  }
+
+  function automaticField() {
+    return autoMenu.pendingField ?? (currentMenu?.trigger === "focus" ? currentMenu.field : undefined);
+  }
+
+  function onMenuPress(event: PointerEvent) {
+    const field = automaticField();
+    const dismissed = dismissedField?.deref();
+    if (!field && !dismissed && !currentMenu?.opening) return;
+    const path = event.composedPath();
+    if (event.isTrusted && dismissed && path.includes(dismissed)) dismissedField = undefined;
+    if (path.includes(ui.host)) return;
+    if (field && !path.includes(field)) {
+      if (event.isTrusted) dismissedField = new WeakRef(field);
+      autoMenu.cancel();
+    }
+    if (currentMenu?.opening && !remote.menuOpen && !path.includes(currentMenu.field)) closeMenu();
+  }
+
+  function onMenuKey(event: KeyboardEvent) {
+    if (!event.isTrusted || event.key !== "Escape") return;
+    const field = automaticField();
+    if (field) dismissedField = new WeakRef(field);
+    autoMenu.cancel();
+    if (currentMenu?.opening) closeMenu();
   }
 
   /**
-   * Opens the menu of [field], with focus in it for [keyboard]. `null` when
+   * Opens the menu of [field], with focus in it for a keyboard request. `null` when
    * the field gets none; else resolves with whether it opened.
    */
-  function openMenu(field: HTMLInputElement, keyboard: boolean): Promise<boolean> | null {
-    const found = roleOf(field);
-    if (found === null || !menuEnabled(found.role) || fieldShown(field, layout) !== null) return null;
-    return requestMenu(field, found, keyboard);
+  function openMenu(
+    field: HTMLInputElement,
+    trigger: MenuTrigger,
+    prepared?: { id: string; target: MenuTarget },
+  ): Promise<boolean> | null {
+    // The automatic path has just revalidated the field after its lookup.
+    const found = prepared?.target ?? menuTarget(field);
+    if (!found) return null;
+    if (currentMenu?.field === field && currentMenu.opening && trigger !== "focus") {
+      currentMenu.trigger = trigger;
+      return currentMenu.opening;
+    }
+    const id = prepared?.id ?? autoMenu.take(field) ?? randomToken();
+    releaseFieldMenu();
+    const active: FieldMenu = { field, role: found.role, trigger, id };
+    if (trigger !== "focus") active.lastQuery = usernameQuery(field, found);
+    currentMenu = active;
+    active.opening = requestMenu(active, found).then((opened) => {
+      active.opening = undefined;
+      if (currentMenu !== active) return false;
+      // Subscribe after any fallback. Either renderer can close on its own,
+      // e.g. when the site's combobox expands while the field keeps focus.
+      const lifetime = remote.menuSignal ?? ui.menuSignal;
+      if (!opened || !lifetime || menuField() !== field) {
+        currentMenu = null;
+        void send({ kind: "menu_cancel", id });
+        return false;
+      }
+      lifetime.addEventListener(
+        "abort",
+        () => {
+          if (currentMenu === active) releaseFieldMenu();
+        },
+        { once: true },
+      );
+      if (active.trigger === "focus" && focusedInput() === field)
+        ui.announceSuggestions(t("browser_extension_suggestions_shown"));
+      return true;
+    });
+    return active.opening;
   }
 
   let aliasTarget: string | undefined;
@@ -464,11 +687,9 @@ function startContentScript(ctx: ContentScriptContext) {
     );
   }
 
-  async function requestMenu(
-    field: HTMLInputElement,
-    { form, role }: { form: DetectedForm | null; role: FieldRole },
-    keyboard: boolean,
-  ): Promise<boolean> {
+  async function requestMenu(active: FieldMenu, { form, webauthn }: MenuTarget): Promise<boolean> {
+    const { field, role, id, trigger } = active;
+    let keyboard = trigger === "keyboard";
     const token =
       isSignupEmail(form, field) && window === window.top && location.protocol === "https:" ? randomToken() : undefined;
     ui.otpGroup = form?.otpGroups?.get(field);
@@ -481,11 +702,16 @@ function startContentScript(ctx: ContentScriptContext) {
     const result = await send<MenuOpenResult>({
       ...(anchor ? { anchor } : {}),
       ...(token ? { aliasTarget: token } : {}),
+      ...(active.lastQuery ? { query: active.lastQuery } : {}),
       kind: "menu_open",
+      id,
+      trigger,
       role,
-      webauthn: form?.webauthn.includes(field) ?? false,
+      webauthn,
       url: location.href,
     });
+    if (currentMenu !== active) return false;
+    keyboard ||= active.trigger === "keyboard";
     if (anchor) {
       if (remote.id !== anchor.id) return false;
       const queued = remote.finishOpen(anchor.id);
@@ -501,7 +727,8 @@ function startContentScript(ctx: ContentScriptContext) {
     if (!result || !("token" in result) || signal.aborted || !field.isConnected || !menuEnabled(role)) return false;
     // Focus left the field, or the page covered it, while the background
     // answered: no menu that would take focus back or show over the cover.
-    if (keyboard && (focusedInput() !== field || fieldShown(field, layout) !== null)) return false;
+    if ((keyboard || trigger === "focus") && (focusedInput() !== field || fieldShown(field, layout) !== null))
+      return false;
     // A site list opened while we waited for the local menu's tokens.
     if (!wasExpanded && comboboxExpanded(field)) return false;
     aliasTarget = token;
@@ -535,7 +762,7 @@ function startContentScript(ctx: ContentScriptContext) {
       focusMenu();
       return { ok: true };
     }
-    const opened = openMenu(field, true);
+    const opened = openMenu(field, "keyboard");
     if (opened !== null && (await opened)) return { ok: true };
     return { ok: false, reason: fieldShown(field, layout) ?? "no_form" };
   }
@@ -827,6 +1054,7 @@ function startContentScript(ctx: ContentScriptContext) {
       if (lastField !== null && !lastField.isConnected) lastField = null;
       // The password steps' reads go before the icon's writes.
       if (inputs) passwordSteps.report(seen);
+      if (seen.length) prepareEmbeddedForm(seen);
       const active = inputs ? inputOf(deepActiveElement()) : null;
       if (active !== null) evaluate(active);
       else if (ui.iconTarget && !ui.iconTarget.isConnected) ui.hideIcon();
@@ -857,6 +1085,7 @@ function startContentScript(ctx: ContentScriptContext) {
       case "fill_password":
       case "fill_email_alias":
         // Answers once the fields are filled; `true` keeps the channel open till then.
+        autoMenu.cancel();
         filling = true;
         fill(command)
           .finally(() => (filling = false))
@@ -879,7 +1108,8 @@ function startContentScript(ctx: ContentScriptContext) {
       }
       case "menu_reset":
         if (command.action === "activate") activateIcon(command.id);
-        else remote.stop(command.id, false, command.action === "refresh");
+        else if (command.action === "refresh") remote.stop(command.id, false, true);
+        else stopRemoteMenu(command.id);
         return false;
       case "menu_activate":
         activateIcon(command.id);
@@ -936,7 +1166,7 @@ function startContentScript(ctx: ContentScriptContext) {
         );
         return false;
       case "menu_stop":
-        sendResponse(remote.stop(command.id, command.restore));
+        sendResponse(stopRemoteMenu(command.id, command.restore));
         return false;
       case "guard":
         // An unknown popup is refused: see [ContentUi.guardTarget].
@@ -975,7 +1205,10 @@ function startContentScript(ctx: ContentScriptContext) {
         if (typeof command.height === "number") ui.resizeMenu(command.height);
         return false;
       case "menu_close":
-        if (ui.menuField) ui.closeMenu(command.restore);
+        if (ui.menuField) {
+          releaseFieldMenu();
+          closeLocalMenu(command.restore);
+        }
         return false;
       case "menu_details":
         if (typeof command.top === "number" && typeof command.row === "number" && typeof command.height === "number")
@@ -1005,6 +1238,7 @@ function startContentScript(ctx: ContentScriptContext) {
         return false;
       case "fill_card":
         submitting?.stop();
+        autoMenu.cancel();
         filling = true;
         cards
           .fill(command.group, command.values)

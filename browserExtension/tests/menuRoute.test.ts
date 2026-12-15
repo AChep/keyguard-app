@@ -84,6 +84,45 @@ async function mount(context: ReturnType<typeof nested>) {
 describe("inline menus in nested frames", () => {
   const icon = { kind: "menu_icon", id, path: anchor.path };
 
+  it("prepares behind the icon, then mounts without taking focus and filters only from the source", async () => {
+    const { pages, options, sent, requests, bindDetails } = nested();
+    await options.setOptions({ autoShowInlineMenu: true });
+    await fromContent(pages, icon, source);
+    const target = { id: "b".repeat(32), role: "username", webauthn: false, url: LOGIN_URL };
+    expect(await fromContent(pages, { ...target, kind: "menu_prepare" }, source)).toBe(true);
+    expect(sent.some(({ message }) => message.kind === "menu_render")).toBe(false);
+    expect(
+      await fromContent(
+        pages,
+        { ...target, kind: "menu_open", trigger: "focus", anchor: { ...anchor, keyboard: false } },
+        source,
+      ),
+    ).toEqual({ mounted: true });
+    const render = sent.find(({ message }) => message.kind === "menu_render")!.message;
+    if (render.kind !== "menu_render") throw new Error("missing menu");
+    expect(render.keyboard).toBe(false);
+    const port = new FakePort(MENU_PORT, pageSender("/inline-menu.html"));
+    pages.connect(port);
+    port.emit({ kind: "bind", token: render.token });
+    await settle();
+    const query = { kind: "menu_filter", id: target.id, query: "ann" };
+    await fromContent(pages, query, top);
+    expect(port.lastView()).toMatchObject({ items: [{ handle: "h1" }, { handle: "h2" }] });
+    const card = await bindDetails(render.details);
+    port.emit({ kind: "select", handle: "h2", top: 40, height: 48 });
+    await settle();
+    card.emit({ kind: "resize", height: 150, seq: 1 });
+    await settle();
+    expect(sent.at(-1)?.message.kind).toBe("menu_details");
+    const before = port.posted.length;
+    await fromContent(pages, query, source);
+    expect(port.posted.slice(before)).toMatchObject([{ kind: "view", refiltered: true }]);
+    expect(sent.at(-1)?.message.kind).toBe("menu_details_hide");
+    expect(port.lastView()).toMatchObject({ items: [{ handle: "h1" }] });
+    expect(requests).toHaveLength(1);
+    expect(sent.filter(({ message }) => message.kind === "menu_probe")).toHaveLength(1);
+  });
+
   it("shares the icon route with the menu and only requests suggestions on open", async () => {
     const context = nested();
     const { pages, requests, sent } = context;

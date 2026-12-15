@@ -44,8 +44,10 @@
     port.onEvent((event) => {
       switch (event.kind) {
         case "view":
+          if (event.refiltered) selected = null;
           // Loading cards or alias providers can move rows under the pointer.
-          if (event.view.kind === "cards" || (event.view.kind === "items" && event.view.aliases)) gate.restart();
+          if (event.refiltered || event.view.kind === "cards" || (event.view.kind === "items" && event.view.aliases))
+            gate.restart();
           view = event.view;
           pickingAlias = false;
           error = null;
@@ -446,12 +448,21 @@
         {/each}
       </div>
     {/if}
-    {#if view.items.length === 0 && !actions}
+    {#if view.items.length === 0 && !actions && !(view.filtered && view.truncated)}
       <p class="empty body-medium">{t("autofill_no_matching_logins")}</p>
+    {/if}
+    {#if view.filtered}
+      <button class="row" role="menuitem" disabled={busy} onclick={(event) => act(event, { kind: "show_all" })}>
+        {t("browser_extension_show_all_items")}
+      </button>
     {/if}
     {#if view.truncated}
       <p class="note body-small">
-        {tp("browser_extension_logins_truncated_plural", view.items.length, view.items.length)}
+        {#if view.filtered}
+          {t("browser_extension_filtered_logins_truncated")}
+        {:else}
+          {tp("browser_extension_logins_truncated_plural", view.items.length, view.items.length)}
+        {/if}
       </p>
     {/if}
   {/if}

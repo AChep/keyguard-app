@@ -160,18 +160,20 @@ export interface CardList {
 export class CardFills {
   constructor(
     private readonly deps: PageDeps,
-    private readonly collect: (tabId: number) => Promise<CardFrame[]>,
+    private readonly collect: (tabId: number, signal?: AbortSignal) => Promise<CardFrame[]>,
     private readonly send: (frame: FrameRef, command: DocumentCommand) => Promise<unknown>,
   ) {}
 
-  private async plan(tabId: number, anchor?: FrameRef): Promise<Plan | null> {
+  private async plan(tabId: number, anchor?: FrameRef, signal?: AbortSignal): Promise<Plan | null> {
     if (
       this.deps.app.snapshot.kind !== "unlocked" ||
       !this.deps.app.supports("cards") ||
       !(await this.deps.options.options()).cards
     )
       return null;
-    const plan = cardPlan(await this.collect(tabId), anchor);
+    const frames = await this.collect(tabId, signal);
+    if (signal?.aborted) return null;
+    const plan = cardPlan(frames, anchor);
     if (!plan) return null;
     const tab = await this.deps.tab(tabId);
     if (!tab.active || webUrl(tab.url)?.origin !== plan.top.origin) return null;
@@ -181,8 +183,8 @@ export class CardFills {
 
   async list(tabId: number, anchor?: FrameRef, previous?: CardList, signal?: AbortSignal): Promise<CardList | null> {
     const sessionId = this.deps.app.sessionId;
-    const plan = await this.plan(tabId, anchor);
-    if (!plan) return null;
+    const plan = await this.plan(tabId, anchor, signal);
+    if (!plan || signal?.aborted) return null;
     if (previous && (!samePlan(previous.plan, plan) || previous.sessionId !== sessionId))
       throw new CallFailure("origin");
     // Only the toolbar popup has no anchor frame. The embedded menu gets
@@ -229,7 +231,7 @@ export class CardFills {
     const { plan, sessionId } = list;
     if (!list.response.items.some((item) => item.handle === handle)) throw new CallFailure("invalid_request");
     const verify = async () => {
-      const current = await this.plan(plan.top.tabId, anchor);
+      const current = await this.plan(plan.top.tabId, anchor, signal);
       if (
         signal.aborted ||
         this.deps.app.snapshot.kind !== "unlocked" ||

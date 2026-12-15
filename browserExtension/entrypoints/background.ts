@@ -246,6 +246,7 @@ export default defineBackground(() => {
 
   const pages: PageController = new PageController({
     extensionId,
+    locale: browser.i18n.getUILanguage(),
     app: controller,
     options,
     passkeys,
@@ -374,6 +375,7 @@ export default defineBackground(() => {
   browser.runtime.onSuspend?.addListener(() => updater.suspending());
 
   browser.runtime.onInstalled.addListener(({ reason }) => {
+    if (reason === "install") void options.initializeInstall().catch(() => undefined);
     // The extension creates its static key on install (protocol §2).
     controller.ensureStaticKey().catch((error: unknown) => console.error("Keyguard: no static key", error));
     // Open tabs get this version's content scripts in place of the copies the

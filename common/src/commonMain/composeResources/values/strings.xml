@@ -3603,6 +3603,9 @@
     <string name="browser_extension_alias_copy">Create and copy email alias</string>
     <string name="browser_extension_alias_creating">Creating email alias…</string>
     <string name="browser_extension_menu_generate_password">Generate password</string>
+    <string name="browser_extension_show_all_items">Show all items</string>
+    <string name="browser_extension_filtered_logins_truncated">Only loaded suggestions are filtered. Open Keyguard to search all logins.</string>
+    <string name="browser_extension_suggestions_shown">Keyguard suggestions shown. Press Down Arrow to browse.</string>
     <string name="browser_extension_menu_available">Keyguard autofill available. Press Down Arrow to open the menu.</string>
     <string name="browser_extension_menu_fill_totp">Fill one-time password</string>
     <!-- Browser extension: the popup button and the inline menu row that open the app's window with a new login for the page -->
@@ -3617,7 +3620,8 @@
     <string name="browser_extension_save_not_now">Not now</string>
     <string name="browser_extension_save_never">Never for this site</string>
     <!-- Browser extension options: the menu that the extension shows next to login and payment fields -->
-    <string name="browser_extension_options_inline_menu_title">Inline menu</string>
+    <string name="browser_extension_options_inline_menu_title">Show the Keyguard icon in form fields</string>
+    <string name="browser_extension_options_auto_menu_title">Show autofill suggestions when a form field is in focus</string>
     <!-- Browser extension options: a sign-in that asks for the username on one page and for the password on the next -->
     <string name="browser_extension_options_password_step_title">Fill the password step</string>
     <string name="browser_extension_options_password_step_text">After you fill a username on its own page, fills the password on the next one.</string>

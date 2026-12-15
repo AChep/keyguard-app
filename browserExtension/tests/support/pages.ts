@@ -180,7 +180,9 @@ export interface Sent {
 }
 
 /** The app and the browser around a PageController. */
-export function setup(options: { documentIds?: boolean; status?: ExtensionStatus; capabilities?: Capability[] } = {}) {
+export function setup(
+  options: { locale?: string; documentIds?: boolean; status?: ExtensionStatus; capabilities?: Capability[] } = {},
+) {
   let clock = 1_000_000;
   let tokens = 0;
   const sent: Sent[] = [];
@@ -283,6 +285,7 @@ export function setup(options: { documentIds?: boolean; status?: ExtensionStatus
 
   const deps: PageDeps = {
     extensionId: ID,
+    locale: options.locale,
     app,
     options: new OptionsStore(fakeBrowser.storage.local),
     passkeys: {

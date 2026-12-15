@@ -979,6 +979,18 @@
     {
       "type": "android",
       "info": {
+        "package_name": "org.barebrowser",
+        "signatures": [
+          {
+            "build": "release",
+            "cert_fingerprint_sha256": "AE:2A:0E:7F:B7:A1:32:EC:51:7D:26:A8:E7:C8:3D:27:5E:83:74:7B:0A:77:7D:4A:42:22:5B:1D:34:32:71:A0"
+          }
+        ]
+      }
+    },
+    {
+      "type": "android",
+      "info": {
         "package_name": "org.cromite.cromite",
         "signatures": [
           {

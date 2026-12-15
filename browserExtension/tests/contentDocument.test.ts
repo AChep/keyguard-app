@@ -84,7 +84,8 @@ beforeEach(() => {
     supports: () => true,
     unlock: async () => null,
     request: (async (type: string) => {
-      if (type === "fill" && fillPrompt !== null) return fillPrompt();
+      if (type === "suggest_cards") return { items: [{ handle: "card", last4: "4242" }], truncated: false };
+      if ((type === "fill" || type === "fill_card") && fillPrompt !== null) return fillPrompt();
       throw new ProtocolError("not_supported");
     }) as AppAccess["request"],
   };
@@ -877,6 +878,32 @@ describe("a changing page", () => {
     reads = 0;
     await deliver(fill);
     expect(reads).toBe(0);
+  });
+});
+
+describe("payment card filling", () => {
+  afterEach(() => vi.restoreAllMocks());
+  it("fills from the popup through the document token without starting login actions", async () => {
+    const inputs = () => Array.from(document.querySelectorAll("input"));
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return new DOMRect(10, 10 + 40 * Math.max(inputs().indexOf(this as HTMLInputElement), 0), 200, 32);
+    });
+    vi.spyOn(document, "elementFromPoint").mockImplementation((_x, y) => inputs()[Math.floor((y - 10) / 40)] ?? null);
+    startDocument(
+      '<form id="f"><input autocomplete="cc-number"><input type="password" autocomplete="cc-csc"><button id="go">Pay</button></form>',
+    );
+    const events = recordSignIn();
+    const page = { tabId: 7, origin: ORIGIN };
+    fillPrompt = async () => ({ number: "4242424242424242", code: "012" });
+    expect(await pages.calls.suggest_cards(page)).toEqual({
+      items: [{ handle: "card", last4: "4242" }],
+      truncated: false,
+    });
+    await pages.calls.fill_card({ ...page, handle: "card" });
+    expect(inputs().map((input) => input.value)).toEqual(["4242424242424242", "012"]);
+    expect(sent.map(({ message }) => message.kind)).toEqual(["fill_card"]);
+    expect(events).toEqual([]);
+    expect(messages.some((message) => message.kind === "password_step")).toBe(false);
   });
 });
 

@@ -1,5 +1,5 @@
 <!--
-  The list pane, as the app's Quick search: the logins as options of a listbox
+  The list pane, as the app's Quick search: cards and logins as options of a listbox
   that the search field controls (Vault.svelte), or skeleton rows, or an empty
   state. The page's suggested logins follow the
   matched ones in a group of the same listbox, under their own header. The
@@ -7,9 +7,7 @@
 -->
 <script module lang="ts">
   import type { IconName } from "../../src/lib/ui/icons";
-  import type { SearchItem, SuggestItem } from "../../src/lib/protocol/messages";
-
-  export type Item = SuggestItem | SearchItem;
+  import type { Item, LoginItem } from "../../src/lib/ui/popupItems";
 
   export type ListView =
     | { kind: "loading" }
@@ -18,6 +16,7 @@
     | {
         kind: "items";
         items: Item[];
+        cardCount: number;
         note: string | null;
         /** The index of the first suggested login, which the "Suggested" header precedes; `null` for none. */
         suggested: number | null;
@@ -40,30 +39,26 @@
   interface Props {
     view: ListView;
     listboxId: string;
-    /** The handle of the selected item. */
-    selected: string | null;
+    selected: number;
     /** The handle of the login filled last on the tab. */
     last: string | null;
-    iconOf: (item: Item) => string | null;
+    iconOf: (item: LoginItem) => string | null;
     onopen: OpenLink;
     onpick: (item: Item) => void;
   }
 
   let { view, listboxId, selected, last, iconOf, onopen, onpick }: Props = $props();
-
-  const suggestedId = $derived(`${listboxId}-suggested`);
 </script>
 
 {#snippet row(item: Item, index: number)}
-  {@const markers = itemMarkers(item)}
-  {@const url = firstDestination(item)}
+  {@const url = item.kind === "login" ? firstDestination(item) : undefined}
   <div class="entry" role="presentation">
     <!-- A press selects without taking focus from the search field. -->
     <div
       class="row"
       role="option"
       id={optionId(listboxId, index)}
-      aria-selected={item.handle === selected}
+      aria-selected={index === selected}
       tabindex="-1"
       onmousedown={(event) => {
         if (event.button !== 0) return;
@@ -71,30 +66,57 @@
         onpick(item);
       }}
     >
-      <Avatar name={item.name} icon={iconOf(item)} />
-      <div class="row-content">
-        <div class="line">
-          <span class="row-title">{item.name}</span>
-          {#if markers.length > 0}
-            <span class="markers">
-              {#each markers as marker (marker.icon)}
-                <span title={marker.label}
-                  ><Icon name={marker.icon} size={16} /><span class="sr-only">{marker.label}</span></span
-                >
-              {/each}
-            </span>
+      {#if item.kind === "card"}
+        <span class="card-icon"><Icon name="credit_card" size={20} /></span>
+        <div class="row-content">
+          <bdi class="row-title">{item.name}</bdi>
+          <span class="row-text card-number">
+            {#if item.brand && item.brand !== item.name}
+              <bdi class="brand">{item.brand}</bdi>
+            {/if}
+            <bdi dir="ltr">•••• {item.last4}</bdi>
+          </span>
+        </div>
+      {:else}
+        {@const markers = itemMarkers(item)}
+        <Avatar name={item.name} icon={iconOf(item)} />
+        <div class="row-content">
+          <div class="line">
+            <span class="row-title">{item.name}</span>
+            {#if markers.length > 0}
+              <span class="markers">
+                {#each markers as marker (marker.icon)}
+                  <span title={marker.label}
+                    ><Icon name={marker.icon} size={16} /><span class="sr-only">{marker.label}</span></span
+                  >
+                {/each}
+              </span>
+            {/if}
+          </div>
+          {#if item.username}
+            <span class="row-text">{item.username}</span>
+          {/if}
+          {#if item.handle === last}
+            <span class="chip last">{t("browser_extension_last_used")}</span>
           {/if}
         </div>
-        {#if item.username}
-          <span class="row-text">{item.username}</span>
-        {/if}
-        {#if item.handle === last}
-          <span class="chip last">{t("browser_extension_last_used")}</span>
-        {/if}
-      </div>
+      {/if}
     </div>
     {#if url}<OpenLinkButton {url} {onopen} />{/if}
   </div>
+{/snippet}
+
+{#snippet section(items: Item[], start: number, end: number, label: string | null)}
+  {#if start < end}
+    <div class="section" role={label ? "group" : "presentation"} aria-label={label}>
+      {#if label}<div class="section-header in-list" aria-hidden="true">{label}</div>{/if}
+      <div class="group" role="presentation">
+        {#each items.slice(start, end) as item, offset (item.handle)}
+          {@render row(item, start + offset)}
+        {/each}
+      </div>
+    </div>
+  {/if}
 {/snippet}
 
 {#if view.kind === "error"}
@@ -121,25 +143,9 @@
 >
   {#if view.kind === "items"}
     {@const split = view.suggested ?? view.items.length}
-    {#if split > 0}
-      <!-- The rows on the container, as segmented groups: theme.css's .group. -->
-      <div class="group" role="presentation">
-        {#each view.items.slice(0, split) as item, index (item.handle)}
-          {@render row(item, index)}
-        {/each}
-      </div>
-    {/if}
-    {#if split < view.items.length}
-      <!-- Not an option: the arrow keys and the options' ids skip it. -->
-      <div class="section" role="group" aria-labelledby={suggestedId}>
-        <div class="section-header in-list" id={suggestedId} aria-hidden="true">{t("autofill_suggested")}</div>
-        <div class="group" role="presentation">
-          {#each view.items.slice(split) as item, offset (item.handle)}
-            {@render row(item, split + offset)}
-          {/each}
-        </div>
-      </div>
-    {/if}
+    {@render section(view.items, 0, view.cardCount, t("browser_extension_cards"))}
+    {@render section(view.items, view.cardCount, split, view.cardCount ? t("browser_extension_logins") : null)}
+    {@render section(view.items, split, view.items.length, t("autofill_suggested"))}
   {/if}
 </div>
 
@@ -191,7 +197,7 @@
     padding: 8px;
   }
 
-  /* The "Suggested" label and its .group: the label sits on the list's surface. */
+  /* Section labels sit on the list surface, outside the selectable rows. */
   .section {
     display: flex;
     flex-direction: column;
@@ -226,6 +232,16 @@
   .line .row-title {
     min-width: 0;
     flex: 1;
+  }
+
+  .card-number {
+    display: flex;
+    gap: 5px;
+  }
+  .brand {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .markers {

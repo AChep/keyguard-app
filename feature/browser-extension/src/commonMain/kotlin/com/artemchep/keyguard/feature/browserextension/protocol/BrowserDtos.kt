@@ -367,3 +367,64 @@ data class CancelRequest(
 data class VaultEvent(
     val state: BrowserVaultState,
 )
+
+/** Each property names the HTTPS origin receiving this part of the card. */
+@Serializable
+data class BrowserCardTargets(
+    val number: String,
+    val name: String? = null,
+    val month: String? = null,
+    val year: String? = null,
+    val code: String? = null,
+    val brand: String? = null,
+)
+
+@Serializable
+data class SuggestCardsRequest(
+    val origin: String,
+    val targets: BrowserCardTargets,
+    val offset: Int = 0,
+    @SerialName("include_details") val includeDetails: Boolean? = null,
+    @SerialName("private_window") val privateWindow: Boolean? = null,
+)
+
+@Serializable
+data class BrowserCardSuggestion(
+    val handle: String,
+    val brand: String? = null,
+    val last4: String,
+    val details: BrowserCardDetails? = null,
+)
+
+/** Vault labels for the toolbar popup. Payment values belong to fill_card. */
+@Serializable
+data class BrowserCardDetails(
+    val title: String,
+    val account: String,
+    val folder: String? = null,
+    @SerialName("revision_date") val revisionDate: String,
+)
+
+@Serializable
+data class SuggestCardsResponse(
+    val items: List<BrowserCardSuggestion>,
+    val truncated: Boolean,
+)
+
+@Serializable
+data class FillCardRequest(
+    val origin: String,
+    val targets: BrowserCardTargets,
+    val handle: String,
+    @SerialName("private_window") val privateWindow: Boolean? = null,
+)
+
+@Serializable
+class FillCardResponse(
+    val number: String,
+    val name: String? = null,
+    val month: String? = null,
+    val year: String? = null,
+    val code: String? = null,
+    val brand: String? = null,
+)

@@ -14,16 +14,22 @@ import com.artemchep.keyguard.common.model.DFolder
 import com.artemchep.keyguard.common.model.DGeneratorEmailRelay
 import com.artemchep.keyguard.common.model.DGlobalUrlBlock
 import com.artemchep.keyguard.common.model.DSecret
+import com.artemchep.keyguard.common.model.FileResource
 import com.artemchep.keyguard.common.model.MatchDetection
 import com.artemchep.keyguard.common.model.PasswordGeneratorConfig
 import com.artemchep.keyguard.common.model.UrlBlockScope
 import com.artemchep.keyguard.common.service.agent.AGENT_APPROVAL_WINDOW_NEVER_ASK
+import com.artemchep.keyguard.common.service.logging.LogRepositoryBridge
+import com.artemchep.keyguard.common.service.text.TextService
+import com.artemchep.keyguard.common.service.tld.impl.TldServiceImpl
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserVaultState
 import com.artemchep.keyguard.test.createProfile
 import com.artemchep.keyguard.test.createSecret
+import com.artemchep.keyguard.util.io.toSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -36,6 +42,8 @@ import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeout
+import kotlinx.io.Source
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -44,6 +52,256 @@ import kotlinx.serialization.json.jsonPrimitive
 /** The requests of a paired extension that reach the vault, README section 5. */
 @Suppress("LargeClass", "TooManyFunctions")
 class BrowserVaultOperationsTest {
+    private val activeCard = DSecret.Card(number = "4242424242424242", expMonth = "12", expYear = "2099")
+
+    @Test
+    fun `card expiry is inclusive and requires a valid month and year`() {
+        val today = LocalDate(2026, 12, 31)
+        fun eligible(month: String?, year: String?) =
+            activeCard.copy(expMonth = month, expYear = year).isActiveForAutofill(today)
+
+        assertTrue(eligible("12", "2026"))
+        assertTrue(eligible(" 12 ", " 26 "))
+        assertTrue(eligible("1", "27"))
+        assertFalse(eligible("11", "26"))
+        assertFalse(activeCard.copy(expYear = "2026").isActiveForAutofill(LocalDate(2027, 1, 1)))
+        for (month in listOf(null, "", "00", "13", "001", "+1", "Jan")) {
+            assertFalse(eligible(month, "2027"))
+        }
+        for (year in listOf(null, "", "7", "027", "+027", "20270", "20xx")) {
+            assertFalse(eligible("01", year))
+        }
+    }
+
+    @Test
+    fun `a card with a start date is eligible from the first day of that month`() {
+        val card = activeCard.copy(fromMonth = "02", fromYear = "27")
+        assertFalse(card.isActiveForAutofill(LocalDate(2027, 1, 31)))
+        assertTrue(card.isActiveForAutofill(LocalDate(2027, 2, 1)))
+        assertFalse(card.copy(fromYear = null).isActiveForAutofill(LocalDate(2027, 2, 1)))
+    }
+
+    @Test
+    fun `only active cards are paged and a stale selection cannot fill an expired card`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        val item = fixture.login("a").copy(type = DSecret.Type.Card, login = null, card = activeCard)
+        val expired = activeCard.copy(expYear = "2000")
+        fixture.ciphers.value = listOf(
+            item.copy(id = "expired", name = "Expired", favorite = true, card = expired),
+            item.copy(id = "future", card = activeCard.copy(fromMonth = "01", fromYear = "2099")),
+            item.copy(id = "incomplete", card = activeCard.copy(expMonth = null)),
+            item,
+        )
+        val client = paired(fixture)
+        val page = """"origin":"https://shop.example","targets":{"number":"https://shop.example"}"""
+        val inline = client.call("""{"id":10,"type":"suggest_cards",$page}""").items().single()
+        val popup = client.call("""{"id":11,"type":"suggest_cards",$page,"include_details":true}""").items()
+        assertEquals(item.name, popup.single().getValue("details").jsonObject.string("title"))
+        assertTrue(client.call("""{"id":12,"type":"suggest_cards",$page,"offset":1}""").items().isEmpty())
+        fixture.ciphers.value = listOf(item.copy(card = expired))
+        val handle = checkNotNull(inline.string("handle"))
+        val fill = """{"id":13,"type":"fill_card",$page,"handle":"$handle"}"""
+        assertEquals("not_allowed", client.call(fill).string("error"))
+    }
+
+    @Test
+    fun `cards bind masked suggestions to their destinations and always ask before release`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope, approvalWindow = AGENT_APPROVAL_WINDOW_NEVER_ASK)
+        val item = fixture.login("a").copy(
+            type = DSecret.Type.Card,
+            login = null,
+            card = activeCard.copy(number = "4242 4242 4242 4242", code = "012", cardholderName = "Test"),
+        )
+        fixture.ciphers.value = listOf(item)
+        val client = paired(fixture)
+        val targets = """{"number":"https://pay.example","code":"https://pay.example"}"""
+        val page = """"origin":"https://shop.example","targets":$targets"""
+        val list = """{"id":10,"type":"suggest_cards",$page}"""
+        assertEquals("not_allowed", client.call(list.replace("https:", "http:")).string("error"))
+        val suggestion = client.call(list).items().single()
+        assertEquals("4242", suggestion.string("last4"))
+        assertTrue(suggestion.keys.all { it in setOf("last4", "brand", "handle") })
+        val handle = checkNotNull(suggestion.string("handle"))
+        val request = """{"id":11,"type":"fill_card","handle":"$handle",$page}"""
+        assertEquals("not_allowed", client.call(request.replace("pay.", "other.")).string("error"))
+        assertEquals("invalid_request", client.call(fill(12, handle, PAGE)).string("error"))
+        client.send(request)
+        val prompt = fixture.service.approvals.first { it.isNotEmpty() }.single()
+        val operation = assertIs<BrowserOperation.FillCard>(prompt.operation)
+        assertEquals("https://pay.example", operation.targets.code)
+        assertEquals(Duration.ZERO, operation.release.approvalWindow)
+        fixture.service.respondToApproval(prompt.id, approved = true)
+        val response = checkNotNull(client.receive())
+        assertEquals("4242424242424242", response.string("number"))
+        assertEquals("012", response.string("code"))
+        assertNull(response["name"])
+        client.send(request)
+        val next = fixture.service.approvals.first { it.isNotEmpty() }.single()
+        fixture.ciphers.value = emptyList()
+        fixture.service.respondToApproval(next.id, approved = true)
+        assertEquals("not_allowed", client.receive()?.string("error"))
+    }
+
+    @Test
+    fun `only the popup requests card item labels and no payment values accompany them`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        fixture.folders.value = listOf(folder("f", "Banking"), folder("f", "Other", "other"))
+        val card = fixture.login("a", name = "Travel").copy(
+            type = DSecret.Type.Card,
+            login = null,
+            folderId = "f",
+            revisionDate = Instant.parse("2026-01-02T03:04:05Z"),
+            card = activeCard.copy(cardholderName = "Test", code = "123"),
+        )
+        fixture.ciphers.value = listOf(card, card.copy(id = "b", name = "Work card", favorite = true))
+        val client = paired(fixture)
+        val page = """"origin":"https://shop.example","targets":{"number":"https://shop.example"}"""
+        val inline = client.call("""{"id":10,"type":"suggest_cards",$page}""").items()
+        assertTrue(inline.all { "details" !in it })
+        val popup = client.call("""{"id":11,"type":"suggest_cards",$page,"include_details":true}""").items()
+        assertEquals("Work card", popup.first().getValue("details").jsonObject.string("title"))
+        val item = popup.last()
+        assertTrue(item.keys.all { it in setOf("handle", "last4", "brand", "details") })
+        val details = item.getValue("details").jsonObject
+        assertEquals(setOf("title", "account", "folder", "revision_date"), details.keys)
+        assertEquals("Travel", details.string("title"))
+        assertEquals("Work", details.string("account"))
+        assertEquals("Banking", details.string("folder"))
+        assertEquals("2026-01-02T03:04:05Z", details.string("revision_date"))
+    }
+
+    @Test
+    fun `payment card approval checks identity and blocked providers even in private windows`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        val item = fixture.login("a", reprompt = true).copy(
+            type = DSecret.Type.Card,
+            login = null,
+            card = activeCard.copy(code = "123"),
+        )
+        fixture.ciphers.value = listOf(item, item.copy(id = "b", archivedDate = Instant.fromEpochSeconds(1)))
+        val client = paired(fixture)
+        val targets = """{"number":"https://pay.example"}"""
+        val page = """"origin":"https://shop.example","targets":$targets,"private_window":true"""
+        val list = """{"id":10,"type":"suggest_cards",$page}"""
+        val handle = client.call(list).items().single().string("handle")
+        val request = """{"id":11,"type":"fill_card","handle":"$handle",$page}"""
+        client.send(request)
+        val denied = fixture.service.approvals.first { it.isNotEmpty() }.single()
+        assertTrue(denied.requiresIdentity)
+        fixture.service.respondToApproval(denied.id, approved = true)
+        assertEquals("user_denied", client.receive()?.string("error"))
+        client.send(request)
+        val prompt = fixture.service.approvals.first { it.isNotEmpty() }.single()
+        fixture.urlBlocks.value = listOf(
+            DGlobalUrlBlock(
+                name = "Provider",
+                description = "",
+                uri = "https://pay.example",
+                mode = MatchDetection.Host,
+                createdDate = Instant.fromEpochSeconds(0),
+                enabled = true,
+                exposed = false,
+            ),
+        )
+        assertTrue(fixture.service.confirmIdentity(prompt.id) { true })
+        fixture.service.respondToApproval(prompt.id, approved = true)
+        assertEquals("not_allowed", client.receive()?.string("error"))
+        assertEquals("not_allowed", client.call(list).string("error"))
+        assertTrue(fixture.recorded().none { it.request == CliAgentUsageHistoryRequestType.BROWSER_FILL_CARD })
+    }
+
+    private fun paymentDomains() = TldServiceImpl(
+        textService = object : TextService {
+            override suspend fun readFromResources(fileResource: FileResource): Source {
+                require(fileResource == FileResource.publicSuffixList)
+                return "uk\nco.uk".toSource()
+            }
+
+            override fun readFromFile(uri: String): Source = error("Not used in this test.")
+        },
+        logRepository = LogRepositoryBridge(emptyList()),
+    )
+
+    @Test
+    fun `hosted cards bind merchant expiry and provider subdomains to one approval`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope, tldService = paymentDomains())
+        fixture.ciphers.value = listOf(
+            fixture.login("a").copy(
+                type = DSecret.Type.Card,
+                login = null,
+                card = activeCard.copy(code = "012"),
+            ),
+        )
+        val client = paired(fixture)
+        val shop = "https://shop.example"
+        val number = "https://pan.provider.co.uk"
+        val code = "https://cvv.provider.co.uk"
+        val targets = """{"number":"$number","code":"$code","month":"$shop","year":"$shop"}"""
+        val page = """"origin":"$shop","targets":$targets"""
+        val list = """{"id":10,"type":"suggest_cards",$page}"""
+        for (other in listOf(shop, "https://other.co.uk", "$code:8443", "http://cvv.provider.co.uk")) {
+            assertEquals("not_allowed", client.call(list.replace(code, other)).string("error"))
+        }
+        val mixed = list.replace(""""year":"$shop""", """"year":"$number""")
+        assertEquals("not_allowed", client.call(mixed).string("error"))
+        val handle = client.call(list).items().single().string("handle")
+        val request = """{"id":11,"type":"fill_card","handle":"$handle",$page}"""
+        assertEquals("not_allowed", client.call(request.replace(code, number)).string("error"))
+        client.send(request)
+        val prompt = fixture.service.approvals.first { it.isNotEmpty() }.single()
+        val recipients = assertIs<BrowserOperation.FillCard>(prompt.operation).targets
+        assertEquals(code, recipients.code)
+        assertEquals(shop, recipients.month)
+        assertEquals(number, recipients.number)
+        fixture.service.respondToApproval(prompt.id, approved = true)
+        assertEquals("012", client.receive()?.string("code"))
+        client.send(request)
+        val next = fixture.service.approvals.first { it.isNotEmpty() }.single()
+        fixture.urlBlocks.value = listOf(
+            DGlobalUrlBlock(
+                name = "CVV host",
+                description = "",
+                uri = code,
+                mode = MatchDetection.Host,
+                createdDate = Instant.fromEpochSeconds(0),
+                enabled = true,
+                exposed = false,
+            ),
+        )
+        fixture.service.respondToApproval(next.id, approved = true)
+        assertEquals("not_allowed", client.receive()?.string("error"))
+        assertEquals("not_allowed", client.call(list).string("error"))
+    }
+
+    @Test
+    fun `vault favorites come first in normal and private windows and still require approval`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        val card = fixture.login("a").copy(
+            type = DSecret.Type.Card,
+            login = null,
+            card = activeCard.copy(brand = "Visa"),
+        )
+        fixture.ciphers.value = listOf(
+            card.copy(id = "b", favorite = false, card = activeCard.copy(number = "5555555555554444")),
+            card.copy(favorite = true),
+        )
+        val client = paired(fixture)
+        val origin = "https://shop.example"
+        val page = """"origin":"$origin","targets":{"number":"$origin","brand":"$origin"}"""
+        val list = """{"id":10,"type":"suggest_cards",$page}"""
+        val items = client.call(list).items()
+        val expected = listOf("4242", "4444")
+        assertEquals(expected, items.map { it.string("last4") })
+        val privateItems = client.call("""{"id":11,"type":"suggest_cards",$page,"private_window":true}""").items()
+        assertEquals(expected, privateItems.map { it.string("last4") })
+        val handle = checkNotNull(items.first().string("handle"))
+        client.send("""{"id":12,"type":"fill_card",$page,"handle":"$handle"}""")
+        val prompt = fixture.service.approvals.first { it.isNotEmpty() }.single()
+        assertEquals(origin, assertIs<BrowserOperation.FillCard>(prompt.operation).targets.brand)
+        fixture.service.respondToApproval(prompt.id, approved = true)
+        assertEquals("Visa", client.receive()?.string("brand"))
+    }
+
     private val provider = DGeneratorEmailRelay(
         id = "123",
         name = "Personal",

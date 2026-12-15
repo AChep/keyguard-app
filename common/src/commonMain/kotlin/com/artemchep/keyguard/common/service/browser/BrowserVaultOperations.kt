@@ -88,6 +88,10 @@ internal class BrowserVaultOperations(
     private val runId: () -> String?,
     private val handles: BrowserHandles = BrowserHandles(cryptoGenerator),
 ) {
+    val cards = BrowserCards(
+        vaultAccess, approvals, handles, requestLog, session, pairing, runId, tldService,
+    )
+
     /**
      * The logins that match the page of the request, by a URI or by a name
      * alike its site, and with `"passkey"`, the logins with a passkey of the
@@ -676,21 +680,6 @@ internal class BrowserVaultOperations(
         logins().filter { it.discoverablePasskeys(rpId).isNotEmpty() }
 
     /**
-     * The name of each folder of the [items], by its account and ID; none of
-     * a hidden account. Reads no folders if none of the items is in one.
-     */
-    private suspend fun BrowserExtensionSessionDependencies.folderNames(
-        items: List<DSecret>,
-    ): Map<Pair<String, String>, String> {
-        val keys = items.mapNotNullTo(mutableSetOf()) { item -> item.folderId?.let { item.accountId to it } }
-        if (keys.isEmpty()) return emptyMap()
-        return filterHiddenProfiles(getFolders = getFolders, getProfiles = getProfiles)
-            .first()
-            .filter { (it.accountId to it.id) in keys }
-            .associate { (it.accountId to it.id) to it.name }
-    }
-
-    /**
      * Tells whether a URI of a login matches the [page], as the suggestions
      * score it; a name alike doesn't count. With [strictHttp], on an `http`
      * page only a URI that names `http://` counts, so an `https` login never
@@ -837,6 +826,21 @@ internal suspend fun BrowserExtensionSessionDependencies.logins(): List<DSecret>
     filterHiddenProfiles(getCiphers = getCiphers, getProfiles = getProfiles)
         .first()
         .filter { it.type == DSecret.Type.Login && !it.deleted && !it.archived }
+
+/**
+ * The name of each folder of the [items], by its account and ID; none of
+ * a hidden account. Reads no folders if none of the items is in one.
+ */
+internal suspend fun BrowserExtensionSessionDependencies.folderNames(
+    items: List<DSecret>,
+): Map<Pair<String, String>, String> {
+    val keys = items.mapNotNullTo(mutableSetOf()) { item -> item.folderId?.let { item.accountId to it } }
+    if (keys.isEmpty()) return emptyMap()
+    return filterHiddenProfiles(getFolders = getFolders, getProfiles = getProfiles)
+        .first()
+        .filter { (it.accountId to it.id) in keys }
+        .associate { (it.accountId to it.id) to it.name }
+}
 
 /** The display name of each account. */
 internal suspend fun BrowserExtensionSessionDependencies.accountNames(): Map<String, String> =

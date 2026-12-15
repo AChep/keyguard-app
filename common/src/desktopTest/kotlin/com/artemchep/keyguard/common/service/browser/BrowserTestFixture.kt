@@ -197,6 +197,7 @@ internal class BrowserFixture(
     timeSource: TimeSource = TimeSource.Monotonic,
     approvalCacheConfig: AgentApprovalCacheConfigProvider<AgentApprovalCachePolicy> =
         fixedAgentApprovalCacheConfig(approvalWindow, AgentApprovalCachePolicy.Default),
+    tldService: TldService = LastTwoLabelsTldService,
 ) {
     /** The items of the vault. */
     val ciphers = MutableStateFlow<List<DSecret>>(emptyList())
@@ -295,7 +296,7 @@ internal class BrowserFixture(
         override fun invoke(): Flow<List<DGlobalUrlBlock>> = urlBlocks
     }
 
-    private val cipherUrlCheck: CipherUrlCheck = CipherUrlCheckImpl(tldService = LastTwoLabelsTldService)
+    private val cipherUrlCheck: CipherUrlCheck = CipherUrlCheckImpl(tldService = tldService)
 
     private var unlocks = 0
 
@@ -484,7 +485,7 @@ internal class BrowserFixture(
     /** What the passkey requests need beyond the vault, with their pickers. */
     val passkeys = BrowserPasskeys(
         rpIdValidator = WebAuthnRpIdValidator(
-            domainLookup = { host -> LastTwoLabelsTldService.getDomainName(host).bind() },
+            domainLookup = { host -> tldService.getDomainName(host).bind() },
             httpClient = relatedOrigins,
         ),
         authenticator = authenticator,
@@ -515,7 +516,7 @@ internal class BrowserFixture(
         },
         cryptoGenerator = crypto,
         store = store,
-        tldService = LastTwoLabelsTldService,
+        tldService = tldService,
         passkeys = passkeys,
         logRepository = log,
         passwordGenerator = PasswordGeneratorConfigReader(
@@ -820,7 +821,7 @@ internal class BrowserClient(
     suspend fun hello(id: Int = 1, protocol: Int = BrowserProtocol.VERSIONS.last): JsonObject =
         call(
             """{"id":$id,"type":"hello","protocol":$protocol,
-                "capabilities":["passkeys","save","email_aliases","links"]}""",
+                "capabilities":["passkeys","save","email_aliases","links","cards"]}""",
         )
 
     /** Presents the run [token], as an extension does after `hello` in the same run of the browser. */

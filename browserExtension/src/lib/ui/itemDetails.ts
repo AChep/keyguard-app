@@ -57,15 +57,21 @@ export function formatDate(date: string | undefined, locale = browser.i18n.getUI
   return dateFormat(locale).format(time);
 }
 
-export function detailLines(details: ItemDetails): DetailLines {
+export function itemMetadata(details: Pick<ItemDetails, "folder" | "revision_date">) {
   const date = formatDate(details.revision_date);
+  return {
+    folder: details.folder || null,
+    modified: date === null ? null : t("vault_view_revision_label", date),
+  };
+}
+
+export function detailLines(details: ItemDetails): DetailLines {
   const uris = details.uris.length + details.more;
   return {
     urisHeader: uris === 0 ? null : t(uris > 1 ? "linked_uris" : "linked_uri"),
     uris: details.uris,
     more: details.more > 0 ? tp("skipped_and_more_note", details.more, details.more) : null,
-    folder: details.folder !== undefined && details.folder !== "" ? details.folder : null,
-    modified: date === null ? null : t("vault_view_revision_label", date),
+    ...itemMetadata(details),
   };
 }
 

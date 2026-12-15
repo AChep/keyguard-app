@@ -17,8 +17,12 @@
 // skipped. Read-only ones count: pages lift `readonly` on focus to keep
 // autofill out, and fills check again then (./fill.ts).
 import type { FieldRole } from "../page/messages";
+import { autocompleteHint, autocompleteTokens, describe, fieldHints, type Hint, type FieldControl } from "./fieldHints";
+import { paymentFeatures, reservedForPayment } from "./paymentClassifier";
+import { classifyPayments } from "./paymentContext";
 
 export type { FieldRole };
+export { autocompleteTokens, describe };
 
 export type FormKind =
   /** A username (optional) and the current password. */
@@ -111,137 +115,8 @@ const IGNORE_ATTRIBUTES = [
   "data-bwignore",
   "data-protonpass-ignore",
 ];
-/** Text before a field longer than this is prose, not its label. */
-const NEARBY_TEXT_MAX = 64;
-/** Nodes read for the text before a field: a label has few. */
-const NEARBY_NODES_MAX = 32;
-const CONTROLS: ReadonlySet<string> = new Set(["input", "select", "textarea", "button"]);
-const UNSHOWN: ReadonlySet<string> = new Set(["script", "style", "template", "noscript"]);
-
-/** The `autocomplete` tokens of an input, lowercase. */
-export function autocompleteTokens(input: HTMLInputElement): string[] {
-  return (input.getAttribute("autocomplete") ?? "").toLowerCase().trim().split(/\s+/).filter(Boolean);
-}
-
-type Hint = FieldRole | "email" | null;
-
-/** The role that `autocomplete` gives, skipping `webauthn` and section tokens. */
-function autocompleteHint(tokens: string[]): Hint {
-  for (const token of tokens) {
-    switch (token) {
-      case "username":
-        return "username";
-      case "email":
-        return "email";
-      case "current-password":
-        return "current-password";
-      case "new-password":
-        return "new-password";
-      case "one-time-code":
-        return "otp";
-    }
-  }
-  return null;
-}
-
 function isPasswordHint(hint: Hint): hint is "current-password" | "new-password" {
   return hint === "current-password" || hint === "new-password";
-}
-
-function normalized(text: string | null | undefined): string {
-  return (text ?? "")
-    .trim()
-    .replace(/[\s_]+/g, "-")
-    .slice(0, 200);
-}
-
-/**
- * Text that describes an input: its name, id, labels, ARIA label and
- * placeholder. Without a label, the text right before it, as in
- * `<div>Email</div><input>`.
- */
-export function describe(input: HTMLInputElement): string {
-  const parts: (string | null | undefined)[] = [
-    input.name,
-    input.id,
-    input.getAttribute("aria-label"),
-    input.placeholder,
-  ];
-  const labels = Array.from(input.labels ?? []);
-  for (const label of labels) parts.push(label.textContent);
-  const labelledBy = input.getAttribute("aria-labelledby");
-  if (labelledBy) {
-    const root = input.getRootNode() as Document | ShadowRoot;
-    for (const id of labelledBy.split(/\s+/)) parts.push(root.getElementById?.(id)?.textContent);
-  } else if (labels.length === 0) {
-    parts.push(nearbyText(input));
-  }
-  return parts.map(normalized).filter(Boolean).join(" ");
-}
-
-/**
- * The shown text of a node before an input: "" when it has none, `null` when
- * it can't be the input's label: a field, a link, another field's label, or
- * more text than a label has.
- */
-function labelText(node: Node): string | null {
-  if (node.nodeType === Node.TEXT_NODE) return shortText(node.textContent ?? "");
-  if (node.nodeType !== Node.ELEMENT_NODE) return "";
-  const element = node as Element;
-  if (UNSHOWN.has(element.localName) || element.hasAttribute("hidden")) return "";
-  if (element.localName === "a" || (element.localName === "label" && (element as HTMLLabelElement).control !== null)) {
-    return null;
-  }
-  let text = "";
-  let count = 0;
-  const walker = element.ownerDocument.createTreeWalker(element, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
-  for (let current: Node | null = walker.currentNode; current !== null; current = walker.nextNode()) {
-    if (++count > NEARBY_NODES_MAX) return null;
-    if (current.nodeType === Node.TEXT_NODE) text += current.textContent ?? "";
-    else if (isControl(current as Element)) return null;
-  }
-  return shortText(text);
-}
-
-/** [text] with its whitespace collapsed, or `null` when it's longer than a label. */
-function shortText(text: string): string | null {
-  const collapsed = text.replace(/\s+/g, " ").trim();
-  return collapsed.length > NEARBY_TEXT_MAX ? null : collapsed;
-}
-
-function isControl(element: Element): boolean {
-  return CONTROLS.has(element.localName) && (element as HTMLInputElement).type !== "hidden";
-}
-
-/**
- * The nearest text before an input in its parent, or before the wrapper that
- * holds the input alone. Never the input's own value or placeholder.
- */
-function nearbyText(input: HTMLInputElement): string {
-  let node: Element = input;
-  for (let level = 0; level < 2; level++) {
-    for (let sibling = node.previousSibling; sibling !== null; sibling = sibling.previousSibling) {
-      const text = labelText(sibling);
-      if (text === null) return "";
-      if (text === "") continue;
-      const own = [input.value, input.placeholder].map((it) => it.trim().toLowerCase());
-      return own.includes(text.toLowerCase()) ? "" : text;
-    }
-    const parent = node.parentElement;
-    if (parent === null || /^(body|html|form)$/.test(parent.localName) || !wrapsAlone(parent, input)) return "";
-    node = parent;
-  }
-  return "";
-}
-
-/** Whether [wrapper] is small and holds no field but [input]. */
-function wrapsAlone(wrapper: Element, input: HTMLInputElement): boolean {
-  const walker = wrapper.ownerDocument.createTreeWalker(wrapper, NodeFilter.SHOW_ELEMENT);
-  let count = 0;
-  for (let current = walker.nextNode(); current !== null; current = walker.nextNode()) {
-    if (++count > NEARBY_NODES_MAX || (current !== input && isControl(current as Element))) return false;
-  }
-  return true;
 }
 
 function isFillableType(input: HTMLInputElement): boolean {
@@ -256,7 +131,7 @@ function optsOut(element: Element): boolean {
 }
 
 /** Whether the page opts a field out of password managers, on the field or its form. */
-export function isIgnored(input: HTMLInputElement): boolean {
+export function isIgnored(input: FieldControl): boolean {
   return optsOut(input) || (input.form !== null && optsOut(input.form));
 }
 
@@ -397,11 +272,18 @@ export function classifyForm(
   options: DetectOptions = {},
 ): DetectedForm | null {
   const rendered = options.rendered ?? defaultRendered;
-  const fields = inputs.filter((input) => isFillableType(input) && !isIgnored(input) && rendered(input));
+  const visible = inputs.filter((input) => isFillableType(input) && !isIgnored(input) && rendered(input));
+  const tokens = new Map(visible.map((input) => [input, autocompleteTokens(input)]));
+  const words = new Map<HTMLInputElement, string>();
+  const features = visible.map((input) => {
+    const hints = fieldHints(input);
+    words.set(input, describe(input, hints));
+    return paymentFeatures(input, hints, tokens.get(input));
+  });
+  const payment = classifyPayments(visible, features);
+  const fields = visible.filter((input, index) => !reservedForPayment(payment[index]!, tokens.get(input)!));
   if (fields.length === 0) return null;
 
-  const tokens = new Map(fields.map((input) => [input, autocompleteTokens(input)]));
-  const words = new Map(fields.map((input) => [input, describe(input)]));
   const webauthn = fields.filter((input) => tokens.get(input)!.includes("webauthn"));
   const boxes = otpBoxes(fields);
 

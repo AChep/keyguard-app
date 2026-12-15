@@ -87,6 +87,10 @@ jobs:
         run: pnpm format:check
       - name: "Test"
         run: pnpm test
+      - name: "Install Chromium for checkout tests"
+        run: pnpm exec playwright install --with-deps chromium
+      - name: "Test card checkout compatibility"
+        run: pnpm test:checkouts chromium
       # The builds fail on a bundled npm package outside the license policy.
       - name: "Build for Chromium"
         run: pnpm build

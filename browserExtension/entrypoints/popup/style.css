@@ -15,3 +15,15 @@ body {
   width: 600px;
   height: 480px;
 }
+
+/* The same payment card tile in the results and the selected item's header. */
+.card-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--shape-md);
+  color: var(--on-primary-container);
+  background: var(--primary-container);
+}

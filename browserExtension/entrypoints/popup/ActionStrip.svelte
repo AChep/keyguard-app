@@ -1,5 +1,5 @@
 <!--
-  The actions of the selected login with their shortcuts, as the app's Quick
+  The actions of the selected item with their shortcuts, as the app's Quick
   search footer (QuickSearchActionStrip): SmartBadge chips in a bar that
   scrolls sideways.
 -->
@@ -24,10 +24,11 @@
     openFirst: boolean;
     /** The action in progress, or the detail pane's copy of a URI: the strip waits for either. */
     busy: PopupAction | UriCopy | null;
+    disabled: boolean;
     onaction: (action: PopupAction, event: MouseEvent) => void;
   }
 
-  let { actions, mac, busy, onaction, openFirst }: Props = $props();
+  let { actions, mac, busy, onaction, openFirst, disabled }: Props = $props();
   /** The default action: first, in the primary color, and on Enter. */
   const primary = $derived<PopupAction>(openFirst ? "open" : "fill");
   const ordered = $derived(actions.includes(primary) ? [primary, ...actions.filter((a) => a !== primary)] : actions);
@@ -55,7 +56,7 @@
     {@const shortcut = action === primary ? SHORTCUTS.fill : action === "fill" ? null : SHORTCUTS[action]}
     <button
       class={["action-badge state-layer", { primary: action === primary, busy: busy === action }]}
-      disabled={busy !== null}
+      disabled={disabled || busy !== null}
       aria-keyshortcuts={shortcut ? ariaKeyShortcuts(shortcut, mac) : undefined}
       onclick={(event) => onaction(action, event)}
       onauxclick={(event) => {

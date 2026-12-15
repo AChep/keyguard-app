@@ -378,6 +378,8 @@ private suspend fun TranslatorScope.title(request: CliAgentUsageHistoryRequestTy
     CliAgentUsageHistoryRequestType.BROWSER_UNLOCK ->
         translate(Res.string.cli_agent_history_request_browser_unlock)
 
+    CliAgentUsageHistoryRequestType.BROWSER_FILL_CARD ->
+        translate(Res.string.cli_agent_history_request_browser_fill_card)
     CliAgentUsageHistoryRequestType.BROWSER_FILL ->
         translate(Res.string.cli_agent_history_request_browser_fill)
 

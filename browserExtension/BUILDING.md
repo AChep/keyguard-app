@@ -314,3 +314,96 @@ texts to `licenses/npm/<package>/`.
   names after one of its modules (now `chunks/Logo-*.js`): the runtime sets
   `innerHTML` to templates compiled into the extension, never to page or user
   data.
+
+### Checkout compatibility
+
+`pnpm test` runs the single-document checkout cases that work with a simulated
+layout. The browser runner adds hosted fields and dynamic pages. It builds
+the React, Vue and Angular controls separately with test-only dependencies.
+CI runs the development cases in Chromium. Install the pinned Playwright
+browsers once to run the full suite locally.
+
+```sh
+pnpm exec playwright install chromium firefox webkit
+pnpm test:checkouts
+pnpm test:checkouts firefox frames/
+pnpm test:checkouts all locale/pt
+pnpm test:checkouts all merchant/
+pnpm test:checkouts all merchant-variant/
+pnpm test:checkouts all variation/
+pnpm test:checkouts all detection/
+pnpm test:checkouts all security-code/
+pnpm test:checkouts all identifier/
+pnpm test:checkouts:validation
+```
+
+The optional arguments select an engine and a case ID substring. The runner
+serves the fixtures directly from memory at HTTPS `.test` URLs. It uses
+synthetic card data and the extension’s field detection, frame planning
+and fill code. It does not load a provider SDK, install the extension,
+connect to a vault or test the desktop approval dialog.
+
+Each engine writes a JSON report under `../build/checkout-tests/`. A filtered
+run writes a separate `-subset.json`. `PASS` includes negative cases that
+correctly offered no fill. `POLICY_BLOCKED` covers deliberate refusals.
+The runner prints known misses separately and fails on any change, including
+an improvement. Investigate `HARNESS_ERROR` as a test setup failure.
+
+Keep the 108 validation cases separate from the 296 development cases.
+The original 20 stay together for comparison with earlier runs.
+`validationArchive.ts` reduces Chromium’s historical autofill examples to
+30 checkout forms, 11 translations of one layout and 10 unrelated forms.
+`validationProviders.ts` models nine integrations from provider guides.
+The iframe markup and autocomplete hints are synthetic. Source links and
+archive IDs live next to the examples.
+
+For a fresh measurement, compare the three newer groups separately from the
+first 80 cases. `validationStores.ts` adds 13 archived payment forms (`stores`)
+and four nonpayment forms (`storeNegatives`) from previously unused Chromium
+samples. `validationTemplates.ts` adds 11 storefronts (`templates`), one per
+platform, with links to pinned source revisions. These are local reductions
+of historical forms and server-rendered or client-rendered templates.
+They use synthetic defaults, shortened option lists and dates adjusted to
+the test card. A preselected date or prefilled name must stay unchanged and
+does not count as a filled field. The results describe these layouts only.
+They do not measure current live sites or the frequency of each layout.
+The first run flagged a proposed cardholder fill into a billing address in
+archive 151. That case now provides regression coverage within the group.
+Its expected fields are unchanged.
+
+Run `pnpm test:checkouts:validation` after freezing detection rules. It accepts
+an optional engine, runs the entire validation set and writes aggregate results
+to `<engine>-validation.json`. Use `byGroup` to distinguish complete fills from
+`CORRECT_REJECTION` and to keep the translated layout separate. The top-level
+`totals` still includes correct rejections in `PASS`. Field counts measure
+individual controls. A combined expiration date counts once, a split name
+counts twice and an undetected form contributes all its expected controls
+to `missed`. Unrelated fields stay out of the denominator. When a fill leaves
+controls empty, `fields.partialByRole` counts them by role across partial
+fills only. This breakdown excludes undetected forms and formatting errors.
+
+Misses, partial fills and formatting errors count against coverage.
+Wrong destinations, unintended writes, policy violations, submissions and
+runner errors fail the command. Avoid tuning rules to individual validation
+cases. The regular test suite checks their metadata only.
+
+The 32 generated cases in `variations.ts` change identifiers, order, wrappers,
+spacing and labels. Run the same set before and after a classifier change.
+For a local explanation, inspect `classifyPayments(controls)` in a unit test.
+It returns ranked roles, scores and evidence sources, without field contents.
+Scores are relative weights. A weak result or close tie leaves the role
+unknown. Only standard autocomplete tokens count as explicit fields for the
+cross-origin policy.
+
+Add minimal examples to the development set in `tests/checkout/`. In
+`providers.ts`, source comments distinguish reduced demo layouts from
+integration models. The merchant cases in `merchants.ts` model historical
+checkout forms from Mozilla's test archive and a public Bootstrap example.
+These local tests measure the reduced layouts. They do not establish how
+the current merchant sites behave.
+Use one unique URL per frame and list every input and select in document
+order, including hidden controls. Specify the desired field role, a role
+and formatted value pair, or `null` for a control that must stay untouched.
+Keep real customer data, captured page scripts and remote resources out of
+fixtures. When a fix changes a known result, remove its exception in
+`tests/checkout/check.ts` and rerun the corpus.

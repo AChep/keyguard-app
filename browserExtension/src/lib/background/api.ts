@@ -5,6 +5,8 @@ import type { TransportKind } from "../transport/transport";
 import type { IdentityDamage } from "../pairing/store";
 import type { EmailAliasProvider, Requests, SearchItem, SuggestItem } from "../protocol/messages";
 
+export type CardChoices = Requests["suggest_cards"][1];
+
 export const POPUP_PORT = "popup";
 /** The popup's page, the only one that may connect as [POPUP_PORT]. */
 export const POPUP_PAGE = "/popup.html";
@@ -136,6 +138,8 @@ export interface Calls {
   unlock: [Record<string, never>, null];
   /** Null for a desktop version without the links capability. */
   list_links: [Requests["list_links"][0], Requests["list_links"][1] | null];
+  suggest_cards: [{ tabId: number; origin: string; more?: boolean }, CardChoices | null];
+  fill_card: [{ tabId: number; origin: string; handle: string }, null];
   suggest: [{ tabId: number }, PageSuggestions];
   /** Searches the vault for the tab's page. A newer search cancels this one; a short query gets no items. */
   search: [{ tabId: number; query: string }, PageSearch];
@@ -167,7 +171,8 @@ export type CallResult<M extends CallMethod> = Calls[M][1];
 /** What answers each call. */
 export type CallHandlers = { readonly [M in CallMethod]: (args: CallArgs<M>) => Promise<CallResult<M>> };
 /** The calls about a tab's page, which PageController answers; BackgroundController answers the rest. */
-export type PageCallMethod = "alias_options" | "create_alias" | "suggest" | "search" | "fill" | "create";
+export type PageCallMethod =
+  "suggest_cards" | "fill_card" | "alias_options" | "create_alias" | "suggest" | "search" | "fill" | "create";
 
 export type PopupMessage = { kind: "call"; id: number; method: CallMethod; args: unknown };
 

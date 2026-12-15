@@ -67,6 +67,12 @@
       text: "browser_extension_options_inline_menu_text",
     },
     {
+      key: "cards",
+      icon: "credit_card",
+      title: "browser_extension_cards",
+      text: "browser_extension_cards_text",
+    },
+    {
       key: "fillPasswordStep",
       icon: "password",
       title: "browser_extension_options_password_step_title",

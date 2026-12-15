@@ -38,10 +38,10 @@ export function checkVersion(
 }
 
 export type VaultState = "locked" | "unlocked";
-export type Capability = "passkeys" | "save" | "email_aliases" | "links";
+export type Capability = "passkeys" | "save" | "email_aliases" | "links" | "cards";
 
 /** The optional features this extension implements, offered in every `hello`. */
-export const CAPABILITIES: readonly Capability[] = ["passkeys", "save", "email_aliases", "links"];
+export const CAPABILITIES: readonly Capability[] = ["passkeys", "save", "email_aliases", "links", "cards"];
 
 /** The error codes of §9. Unknown codes are failures without a retry. */
 export type ProtocolErrorCode =
@@ -142,6 +142,37 @@ export interface PagePrivacy {
 /** The [PagePrivacy] of a page: in a private window or not. */
 export function privateWindow(isPrivate: boolean | undefined): PagePrivacy {
   return isPrivate === true ? { private_window: true } : {};
+}
+
+export interface CardSuggestion {
+  handle: string;
+  brand?: string;
+  last4: string;
+  /** Vault labels requested by the toolbar popup only. */
+  details?: {
+    title: string;
+    account: string;
+    folder?: string;
+    revision_date: string;
+  };
+}
+
+export const CARD_FIELDS = ["number", "name", "month", "year", "code", "brand"] as const;
+export type CardField = (typeof CARD_FIELDS)[number];
+
+export function isCardField(value: unknown): value is CardField {
+  return CARD_FIELDS.some((field) => field === value);
+}
+
+// Identical wire shapes carry different data. A type-only tag prevents passing
+// an ID map or destination map where released values are expected.
+declare const cardMapKind: unique symbol;
+export type CardFieldMap<Kind extends string> = Partial<Record<CardField, string>> & { readonly [cardMapKind]?: Kind };
+export type CardValues = CardFieldMap<"values">;
+export type CardTargets = CardFieldMap<"origins"> & { number: string };
+export interface CardPage extends PagePrivacy {
+  origin: string;
+  targets: CardTargets;
 }
 
 export type SuggestKind = "login" | "passkey";
@@ -336,6 +367,11 @@ export interface Requests {
   authorize_reveal: [PairRevealRequest, AuthorizedResponse];
   authorize: [AuthorizeRequest, VaultResponse];
   unlock: [Record<string, never>, VaultResponse];
+  suggest_cards: [
+    CardPage & { offset: number; include_details?: boolean },
+    { items: CardSuggestion[]; truncated: boolean },
+  ];
+  fill_card: [CardPage & { handle: string }, CardValues & { number: string }];
   suggest: [SuggestRequest, SuggestResponse];
   search: [SearchRequest, SearchResponse];
   list_links: [{ query?: string; offset?: number }, LinkPage];
@@ -428,6 +464,32 @@ const RESPONSE_SHAPES: { [T in RequestType]: Check } = {
   authorize_reveal: shape({ vault: isString, token: isRunToken }),
   authorize: shape({ vault: isString }),
   unlock: shape({ vault: isString }),
+  suggest_cards: shape({
+    truncated: isBoolean,
+    items: arrayOf(
+      shape({
+        handle: isString,
+        details: optional(
+          shape({
+            title: isString,
+            account: isString,
+            folder: optional(isString),
+            revision_date: isString,
+          }),
+        ),
+        brand: optional(isString),
+        last4: (v) => typeof v === "string" && /^\d{4}$/.test(v),
+      }),
+    ),
+  }),
+  fill_card: shape({
+    brand: optional(isString),
+    number: isString,
+    name: optional(isString),
+    month: optional(isString),
+    year: optional(isString),
+    code: optional(isString),
+  }),
   suggest: shape({ blocked: isBoolean, save_blocked: isBoolean, truncated: isBoolean, items: arrayOf(isItem) }),
   list_links: shape({ truncated: isBoolean, items: arrayOf(shape({ name: isString, uris: arrayOf(isString) })) }),
   search: shape({ blocked: isBoolean, truncated: isBoolean, items: arrayOf(isSearchItem) }),

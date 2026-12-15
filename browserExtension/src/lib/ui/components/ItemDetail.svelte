@@ -16,6 +16,8 @@
   import { ariaKeyShortcuts, SHORTCUTS, type CopyAction, type PopupAction } from "../popupKeys";
   import { webLink, type LinkedItem, type OpenLink } from "../links";
   import OpenLinkButton from "./OpenLink.svelte";
+  import ItemHeading from "./ItemHeading.svelte";
+  import ItemMetadata from "./ItemMetadata.svelte";
   import Avatar from "./Avatar.svelte";
   import Code from "./Code.svelte";
   import Icon from "./Icon.svelte";
@@ -107,13 +109,9 @@
   </button>
 {/snippet}
 
-<header class="header">
+<ItemHeading name={item.name} account={item.account}>
   <Avatar name={item.name} icon={item.icon} size={AVATAR_SIZE} />
-  <div class="titles">
-    <h2 class="title-large name">{item.name}</h2>
-    <p class="body-medium account">{item.account}</p>
-  </div>
-</header>
+</ItemHeading>
 
 {#if chips.length > 0}
   <div class="chips" style:padding-inline-start="{AVATAR_SIZE + 16}px">
@@ -194,54 +192,10 @@
     </ul>
   {/if}
 
-  {#if lines.folder !== null}
-    <h3 class="section-header">{t("folder")}</h3>
-    <div class="group">
-      <div class="row-item">
-        <Icon name="folder" />
-        <span class="row-item-text"><span class="body-large value">{lines.folder}</span></span>
-      </div>
-    </div>
-  {/if}
-
-  {#if lines.modified !== null}
-    <!-- The app's VaultViewLabelItem. -->
-    <p class="modified label-medium medium">{lines.modified}</p>
-  {/if}
+  <ItemMetadata {lines} />
 {/if}
 
 <style>
-  .header {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-  }
-
-  .titles {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-width: 0;
-  }
-
-  .name {
-    display: -webkit-box;
-    margin: 0;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    overflow-wrap: anywhere;
-  }
-
-  .account {
-    margin: 0;
-    overflow: hidden;
-    color: color-mix(in srgb, var(--on-surface) var(--text-medium-alpha), transparent);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
   .chips {
     display: flex;
     flex-wrap: wrap;
@@ -369,10 +323,5 @@
     text-align: start;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  .modified {
-    margin: 0;
-    padding: 16px 16px 0;
   }
 </style>

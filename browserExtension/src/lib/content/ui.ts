@@ -91,6 +91,19 @@ const HOST_STYLE = [
 const SHADOW_CSS = `
 :host { all: initial !important; }
 * { box-sizing: border-box; }
+.notice {
+  position: fixed;
+  inset: auto 16px 16px;
+  margin: auto;
+  width: fit-content;
+  max-width: min(420px, 90vw);
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #2f3036;
+  color: white;
+  font: 500 14px/1.5 system-ui, sans-serif;
+  pointer-events: none;
+}
 .icon {
   all: initial;
   position: fixed;
@@ -693,6 +706,19 @@ export class ContentUi {
     this.menu = null;
     this.watchLayout();
     if (focused) menu.field.focus({ preventScroll: true });
+  }
+
+  /** A short, non-interactive notice in the merchant document, even if the popup closed. */
+  showNotice(text: string): void {
+    if (!this.host.isConnected) this.place(this.doc.documentElement);
+    this.root.querySelector(".notice")?.remove();
+    const notice = this.doc.createElement("div");
+    notice.className = "notice";
+    notice.dir = this.direction;
+    notice.setAttribute("role", "alert");
+    notice.textContent = text;
+    this.root.append(notice);
+    setTimeout(() => notice.remove(), 8000);
   }
 
   /** Opens the save bar at the top right of the window. */

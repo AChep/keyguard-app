@@ -24,6 +24,7 @@ describe("options", () => {
   it("applies defaults and ignores malformed values", () => {
     expect(DEFAULT_OPTIONS).toEqual({
       inlineMenu: true,
+      cards: true,
       fillPasswordStep: true,
       submitAfterFill: false,
       savePrompts: true,

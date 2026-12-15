@@ -1,6 +1,6 @@
 <!--
   The unlocked popup, as the app's Quick search: a search field over a list of
-  the page's logins (or the search's) and the details of the selected one,
+  checkout cards and logins, the details of the selected item,
   with its actions and their shortcuts at the bottom. Below 560px the panes
   stack: the details cover the list, with a back button.
 -->
@@ -19,17 +19,20 @@
   import Wordmark from "../../src/lib/ui/components/Wordmark.svelte";
   import type { ItemCopy, UriCopy } from "../../src/lib/ui/itemDetails";
   import { callErrorCode, type PopupClient } from "../../src/lib/ui/popupClient";
-  import { moveSelection, popupActions, popupKey, runsOnMac, type PopupAction } from "../../src/lib/ui/popupKeys";
+  import { moveSelection, popupKey, runsOnMac, type PopupAction } from "../../src/lib/ui/popupKeys";
   import { PopupSearch, type SearchView } from "../../src/lib/ui/popupSearch";
   import { enter } from "../../src/lib/ui/motion";
   import { errorText } from "../../src/lib/ui/statusText";
   import { backgroundClick, firstDestination } from "../../src/lib/ui/links";
+  import { PopupCards, emptyCards } from "../../src/lib/ui/popupCards";
+  import { itemActions, popupItems, sameItem, type Item, type LoginItem } from "../../src/lib/ui/popupItems";
+  import CardDetail from "./CardDetail.svelte";
   import Links from "./Links.svelte";
   import ActionStrip from "./ActionStrip.svelte";
   import { PASSWORD_GENERATOR } from "../../src/lib/ui/features";
   import Aliases from "./Aliases.svelte";
   import Generator from "./Generator.svelte";
-  import ItemList, { optionId, type Item, type ListView } from "./ItemList.svelte";
+  import ItemList, { optionId, type ListView } from "./ItemList.svelte";
 
   interface Props {
     client: PopupClient;
@@ -39,7 +42,7 @@
 
   let { client, tabId }: Props = $props();
 
-  const LISTBOX_ID = "logins";
+  const LISTBOX_ID = "vault-items";
   /** Matches the layout's media queries below. */
   const NARROW_QUERY = "(max-width: 559px)";
   const mac = runsOnMac();
@@ -53,10 +56,13 @@
   let pageError = $state<string | null>(null);
   let search = $state.raw<SearchView>({ kind: "matches" });
   /** The error of the last action, and the item it was on. */
-  let error = $state.raw<{ handle: string; text: string } | null>(null);
-  let busy = $state.raw<{ handle: string; action: PopupAction | UriCopy } | null>(null);
-  /** The row picked in a list; another list selects its first row. */
-  let picked = $state.raw<{ list: Item[]; handle: string } | null>(null);
+  let error = $state.raw<{ item: Item; text: string } | null>(null);
+  let busy = $state.raw<{ item: Item; action: PopupAction | UriCopy } | null>(null);
+  // Late card suggestions must not displace a login the user already selected.
+  let picked = $state.raw<{ page: PageSuggestions | null; query: string; item: Item } | null>(null);
+  let cards = $state.raw<PopupCards | null>(null);
+  let cardView = $state.raw(emptyCards);
+  let cardError = $state<string | null>(null);
   let generator = $state<"password" | "alias" | null>(null);
   const generatorOpen = $derived(generator !== null);
   const aliasOrigin = $derived(page?.kind === "items" && page.aliases ? page.origin : null);
@@ -114,6 +120,28 @@
 
   $effect(() => () => searcher.dispose());
 
+  $effect(() => {
+    cardView = emptyCards;
+    cardError = null;
+    cards = null;
+    if (page?.kind !== "items" || typeof tabId !== "number") return;
+    const checkout = new PopupCards(client, { tabId, origin: page.origin }, (view) => (cardView = view));
+    cards = checkout;
+    void checkout.load();
+    return () => checkout.dispose();
+  });
+
+  const result = $derived(search.kind === "results" ? search.result : page);
+  const listOrigin = $derived(result?.kind === "items" ? result.origin : null);
+  // Local matches can show during the first search, before logins arrive.
+  // Never combine a checkout with results from another origin.
+  const samePage = $derived(
+    page?.kind === "items" &&
+      !pageError &&
+      (search.kind === "matches" || (search.error === null && (result === null || listOrigin === page.origin))),
+  );
+  const choices = $derived(samePage ? cardView.choices : null);
+
   const pageIcon = $derived(page?.kind === "items" ? page.icon : null);
   /** The origin of the page "New login" is for, if offered. */
   const createOrigin = $derived(page?.kind === "items" && page.create ? page.origin : null);
@@ -154,14 +182,25 @@
     if (!searchDisabled) field?.focus();
   });
 
+  // A checkout can have cards without a matching login. Wait for its suggestions
+  // before opening the favorites grid, and keep any retry action reachable.
+  const checkoutVisible = $derived(
+    cardView.loading || !!cardView.choices?.items.length || !!cardView.error || !!cardError,
+  );
   const automatic = $derived(
-    page?.kind === "unsupported" || (page?.kind === "items" && !page.items.length && !!favorites?.items.length),
+    page?.kind === "unsupported" ||
+      (page?.kind === "items" && !page.items.length && !!favorites?.items.length && !checkoutVisible),
   );
   const linkSearch = $derived(!!favorites && (expanded || page?.kind === "unsupported"));
   const showLinks = $derived(!!favorites && !generatorOpen && (linkSearch || (!query && automatic)));
   // Keep the row mounted while typing so clearing the field can reverse the collapse.
   const hasFavoritesRow = $derived(
-    !automatic && !showLinks && !generatorOpen && !!favorites?.items.length && !(narrow.current && detailOpen),
+    showFavoritesRow &&
+      !automatic &&
+      !showLinks &&
+      !generatorOpen &&
+      !!favorites?.items.length &&
+      !(narrow.current && detailOpen),
   );
   const linksQuery = $derived(showLinks ? query : null);
   // In the no-matches grid, a search still offers an explicit fill on this page.
@@ -189,59 +228,48 @@
   }
 
   const list = $derived.by((): ListView => {
-    if (search.kind === "results") {
-      if (search.error !== null) return { kind: "error", text: errorText(search.error) };
-      const result = search.result;
-      if (result === null) return { kind: "loading" };
-      if (result.kind !== "items") {
-        // The tab left the page since the popup opened.
-        const text =
-          result.kind === "blocked" ? "browser_extension_site_blocked_text" : "browser_extension_page_unsupported_text";
-        return { kind: "empty", icon: "block", text: t(text) };
-      }
-      if (result.items.length === 0)
-        return { kind: "empty", icon: "search_off", text: t("browser_extension_search_empty") };
-      const note = result.truncated
-        ? tp("browser_extension_search_truncated_plural", result.items.length, result.items.length)
-        : null;
-      return { kind: "items", items: result.items, note, suggested: null };
+    const searching = search.kind === "results";
+    if (search.kind === "results" && search.error !== null) return { kind: "error", text: errorText(search.error) };
+    if (!searching && pageError !== null) return { kind: "error", text: pageError };
+    if (result?.kind === "unsupported") {
+      if (!searching && favorites === undefined) return { kind: "loading" };
+      return { kind: "empty", icon: "block", text: t("browser_extension_page_unsupported_text") };
     }
-    if (pageError !== null) return { kind: "error", text: pageError };
-    if (page === null) return { kind: "loading" };
-    switch (page.kind) {
-      case "unsupported":
-        if (favorites === undefined) return { kind: "loading" };
-        return { kind: "empty", icon: "block", text: t("browser_extension_page_unsupported_text") };
-      case "blocked":
-        return { kind: "empty", icon: "block", text: t("browser_extension_site_blocked_text") };
-      case "items": {
-        if (page.items.length === 0) return { kind: "empty", icon: "search_off", text: t("items_empty_label") };
-        const note = page.truncated
-          ? tp("browser_extension_logins_truncated_plural", page.items.length, page.items.length)
-          : null;
-        // The background lists the matched logins first.
-        const suggested = page.items.findIndex((item) => !item.matched);
-        return { kind: "items", items: page.items, note, suggested: suggested >= 0 ? suggested : null };
-      }
+    if (result?.kind === "blocked")
+      return { kind: "empty", icon: "block", text: t("browser_extension_site_blocked_text") };
+    const logins = result?.items ?? [];
+    const rows = popupItems(logins, choices?.items ?? [], searchText, t("cipher_type_card"), searching);
+    if (!rows.items.length) {
+      if (!result || cardView.loading) return { kind: "loading" };
+      const message = choices?.items.length
+        ? "browser_extension_vault_search_empty"
+        : searching
+          ? "browser_extension_search_empty"
+          : "items_empty_label";
+      return { kind: "empty", icon: "search_off", text: t(message) };
     }
+    const note = result?.truncated
+      ? tp(
+          searching ? "browser_extension_search_truncated_plural" : "browser_extension_logins_truncated_plural",
+          logins.length,
+          logins.length,
+        )
+      : null;
+    return { kind: "items", ...rows, note };
   });
 
   const items = $derived(list.kind === "items" ? list.items : []);
-  /** The origin of the page the list is for: fills and copies are for that page only. */
-  const listOrigin = $derived.by(() => {
-    const result = search.kind === "results" ? search.result : page;
-    return result?.kind === "items" ? result.origin : null;
-  });
   const selectedIndex = $derived.by(() => {
     if (items.length === 0) return -1;
-    if (picked === null || picked.list !== items) return 0;
+    if (picked === null || picked.page !== page || picked.query !== searchText) return 0;
+    const { item } = picked;
     return Math.max(
       0,
-      items.findIndex((it) => it.handle === picked!.handle),
+      items.findIndex((it) => sameItem(it, item)),
     );
   });
   const selected = $derived(selectedIndex >= 0 ? items[selectedIndex]! : null);
-  const actions = $derived(selected === null ? [] : popupActions(selected));
+  const actions = $derived(selected === null ? [] : itemActions(selected));
   const drilled = $derived(detailOpen || generatorOpen);
   // Keep the bottom surface in place while the row folds and the first search is pending.
   // No login is selected then, so the strip has no actionable buttons.
@@ -251,16 +279,19 @@
   /** Narrow, the details are hidden until a row is opened: an action's error shows over the action strip. */
   const errorOverStrip = $derived(narrow.current && !drilled);
   // An action's error and progress show on its item only: typing may select another meanwhile.
-  const selectedError = $derived(error !== null && error.handle === selected?.handle ? error.text : null);
-  const selectedBusy = $derived(busy !== null && busy.handle === selected?.handle ? busy.action : null);
+  const selectedError = $derived(error !== null && selected && sameItem(error.item, selected) ? error.text : null);
+  const selectedBusy = $derived(busy !== null && selected && sameItem(busy.item, selected) ? busy.action : null);
 
-  const iconOf = (item: Item) => itemIcon(item, pageIcon);
+  const iconOf = (item: LoginItem) => itemIcon(item, pageIcon);
 
   function select(index: number) {
     const item = items[index];
     if (item === undefined || busy !== null) return;
-    if (item.handle !== selected?.handle) error = null;
-    picked = { list: items, handle: item.handle };
+    if (!selected || !sameItem(item, selected)) {
+      error = null;
+      cardError = null;
+    }
+    picked = { page, query: searchText, item };
     generator = null;
   }
 
@@ -284,7 +315,7 @@
   }
 
   // Other items select their first row, which shows wherever the list was
-  // scrolled: Enter fills a login the user sees. After the rows render.
+  // scrolled: Enter fills the visible selection. After the rows render.
   $effect(() => {
     void items;
     untrack(() => reveal(selectedIndex));
@@ -328,8 +359,9 @@
     }
     const action = openFirst && key.action === "fill" ? "open" : key.action;
     if (generatorOpen || selected === null || !actions.includes(action)) return;
-    if (action === "open" && searcher.pending) return;
+    if (selected.kind === "login" && searcher.pending && (action === "open" || action === "fill")) return;
     event.preventDefault();
+    if (selected.kind === "card" && (!event.isTrusted || event.repeat)) return;
     if (busy === null) void run(selected, action);
   }
 
@@ -346,14 +378,21 @@
   }
 
   async function act(item: Item, action: PopupAction | UriCopy, body: () => Promise<void>) {
-    busy = { handle: item.handle, action };
+    const checkout = cards;
+    cardError = null;
+    busy = { item, action };
     error = null;
     createError = null;
     try {
       await body();
     } catch (failure) {
-      const text = failureText(failure);
-      if (text !== null) error = { handle: item.handle, text };
+      if (item.kind === "card") {
+        // A declined fill may replace every handle. Keep its error on this checkout.
+        if (checkout === cards) cardError = failureText(failure);
+      } else {
+        const text = failureText(failure);
+        if (text !== null) error = { item, text };
+      }
     } finally {
       busy = null;
     }
@@ -367,8 +406,13 @@
   }
 
   function run(item: Item, action: PopupAction, event?: MouseEvent) {
-    // One action at a time, though only its own item's buttons show it running.
-    if (busy !== null || creating || typeof tabId !== "number" || listOrigin === null) return;
+    if (busy !== null || creating) return;
+    if (item.kind === "card") {
+      const checkout = cards;
+      if (action !== "fill" || (event && !event.isTrusted) || !checkout || !samePage || cardView.loading) return;
+      return act(item, action, () => checkout.fill(item.handle));
+    }
+    if (typeof tabId !== "number" || listOrigin === null) return;
     const args = { tabId, handle: item.handle, origin: listOrigin };
     switch (action) {
       case "open": {
@@ -416,7 +460,7 @@
   }
 
   /** Copies linked URI [uri] of [item], as the username: no approval. */
-  function copyUri(item: Item, uri: UriCopy) {
+  function copyUri(item: LoginItem, uri: UriCopy) {
     const value = itemDetailsOf(item).uris[uri.uri];
     if (busy !== null || creating || value === undefined) return;
     return act(item, uri, () => copy(value));
@@ -425,7 +469,7 @@
   const onaction = (action: PopupAction | ItemCopy, event: MouseEvent) => {
     if (selected === null) return;
     if (typeof action === "string") void run(selected, action, event);
-    else void copyUri(selected, action);
+    else if (selected.kind === "login") void copyUri(selected, action);
   };
 </script>
 
@@ -455,6 +499,7 @@
       oninput={(event) => {
         // Narrow: the list shows again, for what is typed.
         detailOpen = false;
+        cardError = null;
         searchText = event.currentTarget.value;
         if (!linkSearch) searcher.input(searchText);
       }}
@@ -464,6 +509,7 @@
         if (event.defaultPrevented) {
           detailOpen = false;
           searchText = "";
+          cardError = null;
         }
       }}
     />
@@ -531,12 +577,21 @@
         <ItemList
           view={list}
           listboxId={LISTBOX_ID}
-          selected={selected?.handle ?? null}
+          selected={selectedIndex}
           {last}
           {iconOf}
           onpick={pick}
           onopen={openLink}
         />
+        {#if choices?.truncated}
+          <button
+            class="btn btn-text btn-xs more-cards"
+            disabled={cardView.loading || !!busy}
+            onclick={() => void cards?.load(true)}
+          >
+            {t("browser_extension_more_cards")}
+          </button>
+        {/if}
       </div>
 
       <section
@@ -571,15 +626,19 @@
           {#if selectedError && !errorOverStrip}
             <p class="banner" role="alert"><Icon name="error_outline" />{selectedError}</p>
           {/if}
-          {#key selected.handle}
+          {#key `${selected.kind}:${selected.handle}`}
             <div {@attach detailEnter}>
-              <ItemDetail
-                item={itemViewOf(selected, pageIcon, selected.handle === last)}
-                busy={selectedBusy}
-                {onaction}
-                shortcuts={{ mac }}
-                navigation={{ item: selected, onopen: openLink }}
-              />
+              {#if selected.kind === "card"}
+                <CardDetail item={selected} />
+              {:else}
+                <ItemDetail
+                  item={itemViewOf(selected, pageIcon, selected.handle === last)}
+                  busy={selectedBusy}
+                  {onaction}
+                  shortcuts={{ mac }}
+                  navigation={{ item: selected, onopen: openLink }}
+                />
+              {/if}
             </div>
           {/key}
         {:else}
@@ -592,6 +651,20 @@
       </section>
     </div>
   {/if}
+  {#if samePage && !showLinks && !generatorOpen && (cardView.error || cardError)}
+    <p class="banner strip-banner" role="alert">
+      <Icon name="error_outline" />{cardView.error ? errorText(cardView.error) : cardError}
+      {#if cardView.error}
+        <button
+          class="btn btn-text btn-xs"
+          onclick={() => {
+            cardError = null;
+            void cards?.load();
+          }}>{t("retry")}</button
+        >
+      {/if}
+    </p>
+  {/if}
   {#if createError}
     <p class="banner strip-banner" role="alert"><Icon name="error_outline" />{createError}</p>
   {/if}
@@ -599,7 +672,14 @@
     <p class="banner strip-banner" role="alert"><Icon name="error_outline" />{selectedError}</p>
   {/if}
   {#if showActions}
-    <ActionStrip {actions} {openFirst} {mac} busy={selectedBusy} {onaction} />
+    <ActionStrip
+      {actions}
+      {openFirst}
+      {mac}
+      busy={selectedBusy}
+      disabled={selected?.kind === "card" && cardView.loading}
+      {onaction}
+    />
   {/if}
 
   <Snackbar bind:this={snackbar} />
@@ -678,6 +758,10 @@
     display: flex;
     flex: 1;
     min-height: 0;
+  }
+
+  .more-cards {
+    margin: 0 8px 8px;
   }
 
   .list-pane {

@@ -517,6 +517,8 @@ internal class BrowserSession(
         BrowserRequestType.UNLOCK -> unlock()
         BrowserRequestType.SUGGEST -> operations.suggest(request.decode()).answer()
         BrowserRequestType.LIST_LINKS -> operations.listLinks(request.decode()).answer()
+        BrowserRequestType.SUGGEST_CARDS -> operations.cards.suggest(request.decode()).answer()
+        BrowserRequestType.FILL_CARD -> operations.cards.fill(request.decode()).answer()
         BrowserRequestType.SEARCH -> operations.search(request.decode()).answer()
         BrowserRequestType.FILL -> operations.fill(request.decode()).answer()
         BrowserRequestType.TOTP -> operations.totp(request.decode()).answer()

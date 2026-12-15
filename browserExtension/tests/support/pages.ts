@@ -304,6 +304,7 @@ export function setup(options: { documentIds?: boolean; status?: ExtensionStatus
     },
     sendToTab: async (tabId, message) => {
       sent.push({ tabId, message });
+      if (message.kind === "card_probe") return state.contentScript(message);
       if (message.kind === "frame_guard") {
         // The parent that holds the frame reports, as a message of its own.
         const answer = state.contentScript(message);

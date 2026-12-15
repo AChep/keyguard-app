@@ -30,6 +30,7 @@
 // Layout comes through [Layout], so the checks run in tests without a browser.
 import type { FillRefusal } from "../page/messages";
 import { isIgnored } from "./detect";
+import type { FieldControl } from "./fieldHints";
 
 export interface Layout {
   /** Whether the element has boxes: attached and not `display: none`. */
@@ -72,7 +73,7 @@ export const MIN_SHOWN_OPACITY = 0.1;
  * still be read-only, see [setFieldValue].
  */
 export function fieldRefusal(
-  input: HTMLInputElement,
+  input: FieldControl,
   layout: Pick<Layout, "rendered" | "style" | "shadowRoot">,
   minOpacity = 1,
 ): FillRefusal | null {
@@ -206,7 +207,7 @@ export function isWithin(inner: Element, outer: Element): boolean {
  * [fieldRefusal], at least 4x4 px, in the viewport, and on top at its
  * center (anything else there is covering it). Before acting on a click.
  */
-export function fieldExposure(field: HTMLInputElement, layout: Layout): FillRefusal | null {
+export function fieldExposure(field: FieldControl, layout: Layout): FillRefusal | null {
   const box = fieldBox(field, layout);
   if (typeof box === "string") return box;
   const point = center(box);
@@ -219,10 +220,11 @@ export function fieldExposure(field: HTMLInputElement, layout: Layout): FillRefu
  * as [fieldExposure], but on top at the left quarter, the center or the right
  * quarter of its middle, those in the viewport, or under one of its labels
  * there. A floating label, a mask or a placeholder layer may lie over the
- * center; a click in the menu still takes [fieldExposure].
+ * center; a click in the menu still takes [fieldExposure]. Only consider a
+ * read-only field when planning a focus attempt, never when writing.
  */
-export function fieldShown(field: HTMLInputElement, layout: Layout): FillRefusal | null {
-  const box = fieldBox(field, layout);
+export function fieldShown(field: FieldControl, layout: Layout, allowReadOnly = false): FillRefusal | null {
+  const box = fieldBox(field, layout, allowReadOnly);
   if (typeof box === "string") return box;
   const viewport = layout.viewport();
   const labels = Array.from(field.labels ?? []);
@@ -241,11 +243,12 @@ export function fieldShown(field: HTMLInputElement, layout: Layout): FillRefusal
  * field's box when they pass, with its center in the viewport.
  */
 function fieldBox(
-  field: HTMLInputElement,
+  field: FieldControl,
   layout: Layout,
+  allowReadOnly = false,
 ): FillRefusal | { left: number; top: number; width: number; height: number } {
   // Read-only with focus: the page shows the field, it doesn't ask for it.
-  if (field.readOnly && field.isConnected) return "not_editable";
+  if (!allowReadOnly && "readOnly" in field && field.readOnly && field.isConnected) return "not_editable";
   const refusal = fieldRefusal(field, layout);
   if (refusal !== null) return refusal;
   const rect = layout.rect(field);

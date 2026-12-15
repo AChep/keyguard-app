@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Language
@@ -41,6 +42,7 @@ import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpress
 import com.artemchep.keyguard.platform.LocalLeContext
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserTransport
 import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.res.browser_extension_approval_card_message
 import com.artemchep.keyguard.res.browser_extension_approval_add_uri
 import com.artemchep.keyguard.res.browser_extension_approval_always_ask_note
 import com.artemchep.keyguard.res.browser_extension_approval_authorize_message_known_app
@@ -133,6 +135,7 @@ fun BrowserApprovalContent(
             is BrowserOperation.Release -> BrowserReleaseContent(
                 release = operation.release,
                 icon = operation.presentation().first,
+                card = operation as? BrowserOperation.FillCard,
                 addUri = addUri,
                 onAddUriChange = onAddUriChange.takeUnless { busy },
             )
@@ -148,6 +151,7 @@ fun BrowserApprovalContent(
 
 /** The icon of the item that the operation releases, and the message of its prompt. */
 private fun BrowserOperation.Release.presentation(): Pair<ImageVector, StringResource> = when (this) {
+    is BrowserOperation.FillCard -> Icons.Outlined.CreditCard to Res.string.browser_extension_approval_card_message
     is BrowserOperation.Fill -> Icons.Outlined.Password to Res.string.browser_extension_approval_fill_message
     is BrowserOperation.Totp -> Icons.Outlined.Pin to Res.string.browser_extension_approval_totp_message
     is BrowserOperation.PasskeyGet -> Icons.Outlined.Key to Res.string.browser_extension_approval_passkey_get_message
@@ -315,6 +319,7 @@ internal fun BrowserReleasePageNotes(
 private fun ColumnScope.BrowserReleaseContent(
     release: BrowserRelease,
     icon: ImageVector,
+    card: BrowserOperation.FillCard?,
     addUri: Boolean,
     onAddUriChange: ((Boolean) -> Unit)?,
 ) {
@@ -337,6 +342,7 @@ private fun ColumnScope.BrowserReleaseContent(
     }
     BrowserReleasePageNotes(release)
     BrowserReleaseNote(release)
+    if (card != null) BrowserCardRecipients(card.targets)
     val uri = release.addUri
         ?.sanitizedAgentDisplayValue(MAX_AGENT_CALLER_APP_BUNDLE_PATH_LENGTH)
     if (uri != null) {
@@ -401,7 +407,7 @@ internal fun BrowserReleaseNote(
 }
 
 @Composable
-private fun BrowserApprovalNote(
+internal fun BrowserApprovalNote(
     text: String,
 ) {
     Text(

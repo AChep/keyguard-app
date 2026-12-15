@@ -17,13 +17,22 @@
 //   card shows. The content script gets no details: only the card's place and size.
 //   The card copies a login's fields and URIs: the background writes the clipboard.
 import type { AliasOptions, CallError, ExtensionStatus } from "../background/api";
-import type { SearchItem, SuggestItem } from "../protocol/messages";
+import {
+  CARD_FIELDS,
+  isCardField,
+  type CardField,
+  type CardFieldMap,
+  type CardSuggestion,
+  type CardValues,
+  type SearchItem,
+  type SuggestItem,
+} from "../protocol/messages";
 import { isCopyAction, popupActions, type CopyAction } from "../ui/popupKeys";
 import { randomBytes, toHex } from "../util/bytes";
 import { isObject } from "../util/json";
 
 /** The role of a field in its form, see ../content/detect.ts. */
-export type FieldRole = "email" | "username" | "current-password" | "new-password" | "otp";
+export type FieldRole = "email" | "username" | "current-password" | "new-password" | "otp" | "card";
 
 /** Which form a fill goes to, in the frame that gets it. */
 export type FillTarget =
@@ -43,7 +52,37 @@ export interface SaveCandidate {
   previous_password?: string;
 }
 
+/** Opaque control and group IDs, never the contents of a field. */
+export interface CardGroup {
+  id: string;
+  fields: CardFieldMap<"controlIds">;
+  /** Extra control IDs for segmented numbers and names, in fill order. */
+  parts?: string[];
+  /** Fields whose controls all have matching card autocomplete tokens. */
+  explicit: CardField[];
+  focused: boolean;
+}
+
+/** Focus may move to the approval dialog. The controls and explicit hints must stay the same. */
+export function sameCardGroup(a: CardGroup, b: CardGroup): boolean {
+  return (
+    a.id === b.id &&
+    a.parts?.join() === b.parts?.join() &&
+    a.explicit.join() === b.explicit.join() &&
+    CARD_FIELDS.every((field) => a.fields[field] === b.fields[field])
+  );
+}
+
+export const MAX_CARD_DEPTH = 6;
+export interface CardReport {
+  /** Window indices from the top document to this one. */
+  path: number[];
+  groups: CardGroup[];
+  children: { index: number; id: string; group: string; origin: string }[];
+}
+
 export type ContentRequest =
+  | { kind: "card_report"; probe: string; report: CardReport }
   /**
    * A user clicked the inline icon of a field. `webauthn`: the field has that
    * `autocomplete` token, so the menu lists the passkeys of a pending
@@ -132,6 +171,7 @@ export type GuardedPopup = "menu" | "menu_details" | "save_bar";
 
 /** Why a frame didn't fill, or refused a click in a popup. */
 export type FillRefusal =
+  | "card_incomplete"
   /** No form for the fill. */
   | "no_form"
   /** The form has no field for the values: no new-password field, or none for the login's values. */
@@ -186,6 +226,8 @@ export type FillCommand =
  * it.
  */
 export type DocumentCommand =
+  | { kind: "card_incomplete" }
+  | { kind: "fill_card"; group: CardGroup; values: CardValues }
   | FillCommand
   /**
    * Checks, before acting on a click in a popup, that the page shows it: the
@@ -251,6 +293,8 @@ export type DocumentResult =
 
 /** Each [DocumentCommand]: whether it expects a [DocumentResult], or only notifies. */
 const DOCUMENT_COMMANDS: { readonly [K in DocumentCommand["kind"]]: "answer" | "notify" } = {
+  card_incomplete: "notify",
+  fill_card: "answer",
   fill: "answer",
   fill_totp: "answer",
   fill_password: "answer",
@@ -279,6 +323,7 @@ export function documentCommandOf(kind: unknown): "answer" | "notify" | null {
 }
 
 export type ContentCommand =
+  | { kind: "card_probe"; probe: string }
   /** With the token and the origin of the document it's for. */
   | (DocumentCommand & { doc: string; origin: string })
   /** Sent to the top frame, whatever its document: now, or after the navigation that follows. */
@@ -425,6 +470,7 @@ export interface MenuPasskey {
 }
 
 export type MenuView =
+  | { kind: "cards"; items: Omit<CardSuggestion, "details">[]; truncated: boolean }
   | { kind: "loading" }
   /** Not connected, not paired and the like: the popup has the details. */
   | { kind: "status"; status: ExtensionStatus }
@@ -452,6 +498,8 @@ export type MenuView =
     };
 
 export type MenuRequest =
+  | { kind: "fill_card"; handle: string }
+  | { kind: "more_cards" }
   | { kind: "bind"; token: string }
   /** Fills the login of an item. */
   | { kind: "fill"; handle: string }
@@ -586,13 +634,21 @@ export type SaveBarEvent =
 // background gets messages from every content script, which a compromised
 // renderer controls.
 
-const ROLES: ReadonlySet<string> = new Set<FieldRole>(["email", "username", "current-password", "new-password", "otp"]);
+const ROLES: ReadonlySet<string> = new Set<FieldRole>([
+  "email",
+  "username",
+  "current-password",
+  "new-password",
+  "otp",
+  "card",
+]);
 /** Tokens, probes and document tokens: 32 hex characters, 128 random bits. */
 const TOKEN = /^[0-9a-f]{32}$/;
 const MAX_VALUE_LENGTH = 4096;
 const MAX_HANDLE_LENGTH = 64;
 /** Every [FillRefusal]: the compiler checks that none is missing. */
 export const FILL_REFUSALS = Object.keys({
+  card_incomplete: true,
   no_form: true,
   nothing_to_fill: true,
   no_otp_field: true,
@@ -748,6 +804,10 @@ function parseRequest(message: Record<string, unknown>): ContentRequest | null {
       return isToken(message.probe) && (message.role === null || isRole(message.role))
         ? { kind: "focus_report", probe: message.probe, role: message.role }
         : null;
+    case "card_report":
+      return isToken(message.probe) && isCardReport(message.report)
+        ? { kind: "card_report", probe: message.probe, report: message.report }
+        : null;
     case "form_report": {
       const at = message.focused_at;
       return isToken(message.probe) &&
@@ -779,11 +839,13 @@ export function parseMenuRequest(message: unknown): MenuRequest | null {
   switch (message.kind) {
     case "bind":
       return isToken(message.token) ? { kind: "bind", token: message.token } : null;
+    case "fill_card":
     case "fill":
     case "totp":
     case "passkey":
     case "create_alias":
       return isHandle(message.handle) ? { kind: message.kind, handle: message.handle } : null;
+    case "more_cards":
     case "reuse_alias":
     case "generate":
     case "create":
@@ -860,3 +922,37 @@ export function parseSaveBarRequest(message: unknown): SaveBarRequest | null {
 }
 
 // endregion
+
+function isCardReport(value: unknown): value is CardReport {
+  return (
+    isObject(value) &&
+    Array.isArray(value.path) &&
+    value.path.length <= MAX_CARD_DEPTH &&
+    value.path.every((index: unknown) => typeof index === "number" && Number.isSafeInteger(index) && index >= 0) &&
+    Array.isArray(value.groups) &&
+    value.groups.length <= 32 &&
+    value.groups.every(
+      (group: unknown) =>
+        isObject(group) &&
+        isToken(group.id) &&
+        Array.isArray(group.explicit) &&
+        group.explicit.length <= CARD_FIELDS.length &&
+        group.explicit.every(isCardField) &&
+        typeof group.focused === "boolean" &&
+        (group.parts === undefined ||
+          (Array.isArray(group.parts) && group.parts.length <= 6 && group.parts.every(isToken))) &&
+        isObject(group.fields) &&
+        Object.entries(group.fields).every(([key, id]) => isCardField(key) && isToken(id)),
+    ) &&
+    Array.isArray(value.children) &&
+    value.children.length <= 128 &&
+    value.children.every(
+      (child: unknown) =>
+        isObject(child) &&
+        Number.isSafeInteger(child.index) &&
+        isToken(child.id) &&
+        isToken(child.group) &&
+        typeof child.origin === "string",
+    )
+  );
+}

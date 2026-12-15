@@ -31,6 +31,7 @@
 //   app's prompt closes: when the menu or the save bar that asked closes (the
 //   user dismissed it, or its frame navigated), or for the shortcut and the
 //   popup's fill, when the tab closes or leaves the page.
+import { CardFills, type CardFrame, type CardList } from "./cards";
 import {
   copiesPassword,
   fillValues,
@@ -203,7 +204,10 @@ interface FormReport {
 }
 
 /** A content script's answer to a probe. */
-type ProbeReport = Extract<ContentRequest, { kind: "focus_report" | "top_report" | "form_report" | "frame_report" }>;
+type ProbeReport = Extract<
+  ContentRequest,
+  { kind: "card_report" | "focus_report" | "top_report" | "form_report" | "frame_report" }
+>;
 
 /** A probe in flight, see [PageController.probeFrames]. */
 interface Probe {
@@ -293,6 +297,7 @@ export interface EmbeddedSession {
 
 /** An inline menu, from its bind until it closes. */
 export interface MenuSession extends EmbeddedSession {
+  cards?: CardList | null;
   aliasTarget?: string;
   kind: "menu";
   frame: FrameRef;
@@ -440,6 +445,8 @@ export class PageController {
   private readonly tokens = new Map<string, IssuedToken>();
   private readonly menus = new Set<MenuSession>();
   private readonly saveBars = new Set<SaveBarSession>();
+  private readonly cards: CardFills;
+  private readonly popupCards = new Map<number, CardList>();
   private readonly aliases: EmailAliases;
   private readonly fills = new Map<number, FillMemory>();
   private readonly listed = new Map<number, Listed>();
@@ -475,6 +482,22 @@ export class PageController {
         () => false,
       );
       return { ...recent, copied };
+    },
+    suggest_cards: async ({ tabId, origin, more }) => {
+      await this.popupPage(tabId, origin);
+      const list = await this.cards.list(tabId, undefined, more ? this.popupCards.get(tabId) : undefined);
+      this.popupCards.delete(tabId);
+      if (!list || list.plan.page.origin !== origin) return null;
+      this.popupCards.set(tabId, list);
+      return list.response;
+    },
+    fill_card: async ({ tabId, origin, handle }) => {
+      const { url } = await this.popupPage(tabId, origin);
+      const list = this.popupCards.get(tabId);
+      if (!list || list.plan.page.origin !== origin) throw new CallFailure("origin");
+      this.popupCards.delete(tabId);
+      await this.deps.tabs.run(tabId, url.href, (signal) => this.cards.fill(list, handle, signal));
+      return null;
     },
     suggest: ({ tabId }) => this.suggest(tabId),
     search: ({ tabId, query }) => this.search(tabId, query),
@@ -516,6 +539,22 @@ export class PageController {
   };
 
   constructor(private readonly deps: PageDeps) {
+    this.cards = new CardFills(
+      deps,
+      async (tabId) => {
+        const frames: CardFrame[] = [];
+        await this.probeFrames(
+          tabId,
+          (probe) => deps.sendToTab(tabId, { kind: "card_probe", probe }),
+          (frame, answer) => {
+            if (answer.kind === "card_report") frames.push({ frame, report: answer.report });
+            return false;
+          },
+        );
+        return frames;
+      },
+      (frame, command) => this.send(frame, command),
+    );
     this.now = deps.now ?? Date.now;
     this.aliases = new EmailAliases(deps.app, deps.tabs, this.now);
     this.randomToken = deps.randomToken ?? randomToken;
@@ -595,7 +634,8 @@ export class PageController {
           if (issued.kind === "menu" && sameFrame(issued.frame, frame)) this.drop(key);
         // For the page the user is on, see [currentUrl].
         const page = { ...frame, url: currentUrl(frame, request.url) ?? frame.url };
-        const prefetch = this.prefetchMenu(page, request.webauthn);
+        if (request.role === "card" && !(await this.deps.options.options()).cards) return { error: "not_allowed" };
+        const prefetch = request.role === "card" ? undefined : this.prefetchMenu(page, request.webauthn);
         // The card beside the menu is its child page.
         const link = this.details.newLink();
         const children = newChildPages();
@@ -657,6 +697,7 @@ export class PageController {
         return null;
       case "focus_report":
       case "top_report":
+      case "card_report":
       case "form_report":
       case "frame_report": {
         const probe = this.probes.get(request.probe);
@@ -773,6 +814,7 @@ export class PageController {
 
   /** The app's status changed: menus show the new state, and those still binding ask again for another session or state. */
   statusChanged(): void {
+    this.popupCards.clear();
     this.aliases.reset();
     const { snapshot, sessionId } = this.deps.app;
     for (const issued of this.tokens.values()) {
@@ -793,6 +835,7 @@ export class PageController {
   /** A tab closed: forget it. */
   tabRemoved(tabId: number): void {
     this.fills.delete(tabId);
+    this.popupCards.delete(tabId);
     this.listed.delete(tabId);
     this.saves.delete(tabId);
     this.usernames.delete(tabId);
@@ -923,6 +966,18 @@ export class PageController {
       return;
     }
     if (menu.items.size === 0 && menu.passkeys.size === 0) this.showMenu(menu, { kind: "loading" });
+    if (menu.role === "card") {
+      menu.cards = null;
+      try {
+        const list = await this.cards.list(menu.frame.tabId, menu.frame, undefined, menu.abort.signal);
+        if (!latest()) return;
+        menu.cards = list;
+        this.showMenu(menu, { kind: "cards", ...(list?.response ?? { items: [], truncated: false }) });
+      } catch (error) {
+        if (latest()) this.post(menu.port, { kind: "error", error: callErrorOf(error) });
+      }
+      return;
+    }
     const host = hostOf(menu.frame.url);
     const {
       logins,
@@ -1042,6 +1097,23 @@ export class PageController {
     switch (request.kind) {
       case "bind":
         return;
+      case "more_cards":
+      case "fill_card": {
+        const list = menu.cards;
+        if (!list || menu.shown.kind !== "cards") return;
+        return this.act(menu, async (signal) => {
+          if (!(await this.guardMenu(menu))) return;
+          if (request.kind === "more_cards") {
+            const next = await this.cards.list(frame.tabId, frame, list, signal);
+            if (!next) throw new CallFailure("origin");
+            menu.cards = next;
+            this.showMenu(menu, { kind: "cards", ...next.response });
+          } else {
+            await this.cards.fill(list, request.handle, signal, frame);
+            this.end(menu, { notify: true });
+          }
+        });
+      }
       case "fill": {
         const item = menu.items.get(request.handle);
         if (item === undefined) return this.post(menu.port, { kind: "error", error: "invalid_request" });
@@ -1506,7 +1578,7 @@ export class PageController {
       return;
     }
     const { frame, role } = report;
-    if (role === "email") return this.openPicker(tabId, frame, signal);
+    if (role === "email" || role === "card") return this.openPicker(tabId, frame, signal);
     const remembered = role === "otp" ? this.rememberedTotp(frame) : null;
     if (remembered !== null) {
       await this.fillTotp(frame, remembered.handle, "focused", signal);

@@ -10,6 +10,7 @@
 // (../../src/lib/content/passwordStep.ts). After a login fill, it selects
 // the sign-in button when the background asks
 // (../../src/lib/content/submit.ts).
+import { CardDocument } from "../../src/lib/content/cards";
 import { browser } from "wxt/browser";
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
 import { defineContentScript } from "wxt/utils/define-content-script";
@@ -194,6 +195,15 @@ function startContentScript(ctx: ContentScriptContext) {
   /** Whether the popup's fill may write into a field: it picks the form it fills by this. */
   const pageCanFill = (input: HTMLInputElement) => pageFieldCheck(input) === null;
 
+  // The open menu may itself overlap the expiry and security code below the number.
+  const cards = new CardDocument(doc, detect, {
+    ...guardLayout,
+    hit: (x, y) => {
+      const hit = guardLayout.hit(x, y);
+      return hit === ui.host ? (doc.elementsFromPoint(x, y).find((el) => el !== ui.host) ?? null) : hit;
+    },
+  });
+
   /** Values Keyguard filled from the vault, to tell them from typed ones. */
   const filled = new WeakMap<HTMLInputElement, string>();
   const filledValue: FilledValue = (input) => filled.get(input);
@@ -217,7 +227,7 @@ function startContentScript(ctx: ContentScriptContext) {
       const stop = watchOptions(browser.storage.local as unknown as ObservableStorageArea, (next) => {
         options = next;
         resolve();
-        if (!next.inlineMenu) {
+        if (!next.inlineMenu || (!next.cards && ui.menuField && cards.isCardField(ui.menuField))) {
           ui.hideIcon();
           ui.closeMenu();
         }
@@ -268,7 +278,8 @@ function startContentScript(ctx: ContentScriptContext) {
   function roleOf(
     input: HTMLInputElement,
     form = detectFormOf(input, detect),
-  ): { form: DetectedForm; role: FieldRole } | null {
+  ): { form: DetectedForm | null; role: FieldRole } | null {
+    if (location.protocol === "https:" && !input.value && cards.isCardField(input)) return { form: null, role: "card" };
     const role = form === null ? null : roleIn(form, input);
     return form === null || role === null ? null : { form, role };
   }
@@ -290,7 +301,7 @@ function startContentScript(ctx: ContentScriptContext) {
       void readOptions();
       return;
     }
-    if (!options.inlineMenu || fieldShown(input, layout) !== null) {
+    if (!options.inlineMenu || (found.role === "card" && !options.cards) || fieldShown(input, layout) !== null) {
       ui.hideIcon();
       return;
     }
@@ -389,7 +400,7 @@ function startContentScript(ctx: ContentScriptContext) {
 
   async function requestMenu(
     field: HTMLInputElement,
-    { form, role }: { form: DetectedForm; role: FieldRole },
+    { form, role }: { form: DetectedForm | null; role: FieldRole },
     keyboard: boolean,
   ): Promise<boolean> {
     const token =
@@ -398,7 +409,7 @@ function startContentScript(ctx: ContentScriptContext) {
       ...(token ? { aliasTarget: token } : {}),
       kind: "menu_open",
       role,
-      webauthn: form.webauthn.includes(field),
+      webauthn: form?.webauthn.includes(field) ?? false,
       url: location.href,
     });
     // `null` when the background failed.
@@ -829,6 +840,33 @@ function startContentScript(ctx: ContentScriptContext) {
       case "save_bar_close":
         ui.closeSaveBar();
         return false;
+      case "card_probe": {
+        const report = cards.report(ui.menuField ?? deepActiveElement());
+        if (report && (isTop || report.groups.length || report.children.length))
+          void send({ kind: "card_report", probe: command.probe, report });
+        sendResponse(null);
+        return false;
+      }
+      case "card_incomplete":
+        if (isTop) ui.showNotice(t("browser_extension_card_incomplete"));
+        return false;
+      case "fill_card":
+        submitting?.stop();
+        filling = true;
+        cards
+          .fill(command.group, command.values)
+          .then(
+            (result) => {
+              sendResponse(result);
+              if (result.ok) {
+                ui.closeMenu();
+                ui.hideIcon();
+              }
+            },
+            () => sendResponse({ ok: false, reason: "card_incomplete" }),
+          )
+          .finally(() => (filling = false));
+        return true;
       case "focus_probe": {
         const active = deepActiveElement();
         // `hasFocus()` holds for every frame on the way to the focused one; the

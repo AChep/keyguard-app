@@ -9,8 +9,10 @@ import { SerialQueue } from "../util/serial";
 export const OPTIONS_KEY = "options";
 
 export interface ExtensionOptions {
-  /** The inline icon and menu on login fields. */
+  /** The inline icon and menu on login and payment fields. */
   inlineMenu: boolean;
+  /** Saved payment cards in the inline menu and toolbar popup. */
+  cards: boolean;
   /** After a fill of only a username, fills the password on the sign-in's next page. */
   fillPasswordStep: boolean;
   /** Selects the form's sign-in or next button after a login fill. */
@@ -27,6 +29,7 @@ export interface ExtensionOptions {
 
 export const DEFAULT_OPTIONS: Readonly<ExtensionOptions> = {
   inlineMenu: true,
+  cards: true,
   fillPasswordStep: true,
   submitAfterFill: false,
   savePrompts: true,

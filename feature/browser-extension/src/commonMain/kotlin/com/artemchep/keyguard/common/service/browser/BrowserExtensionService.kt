@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.common.service.browser
 
+import com.artemchep.keyguard.feature.browserextension.protocol.BrowserCardTargets
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserProtocol
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserTransport
 import kotlin.time.Duration
@@ -285,6 +286,11 @@ sealed interface BrowserOperation {
     /** Filling the username and the password of an item on a page. */
     data class Fill(
         override val release: BrowserRelease,
+    ) : Release
+
+    data class FillCard(
+        override val release: BrowserRelease,
+        val targets: BrowserCardTargets,
     ) : Release
 
     /** Filling a one-time password of an item on a page. */

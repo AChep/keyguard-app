@@ -92,7 +92,7 @@ class BrowserSessionTest {
         assertEquals(2, hello.int("protocol"))
         assertEquals(false, hello.bool("paired"))
         assertEquals("unlocked", hello.string("vault"))
-        assertEquals("[\"passkeys\",\"save\",\"email_aliases\",\"links\"]", hello["capabilities"].toString())
+        assertEquals("[\"passkeys\",\"save\",\"email_aliases\",\"links\",\"cards\"]", hello["capabilities"].toString())
 
         for ((type, error) in listOf(
             "unlock" to "unpaired",
@@ -100,6 +100,8 @@ class BrowserSessionTest {
             """fill","handle":"h","url":"https://example.com""" to "unpaired",
             "generate" to "unpaired",
             "list_links" to "unpaired",
+            "suggest_cards" to "unpaired",
+            "fill_card" to "unpaired",
             "list_email_alias_providers" to "unpaired",
             "create_email_alias" to "unpaired",
             """save","url":"https://example.com""" to "unpaired",
@@ -151,7 +153,11 @@ class BrowserSessionTest {
         // Another one is refused, and changes nothing.
         val again = client.call("""{"id":3,"type":"hello","protocol":2,"capabilities":["passkeys","save"]}""")
         assertEquals("invalid_request", again.string("error"))
-        for (type in listOf("passkey_get", "list_links", "list_email_alias_providers", "create_email_alias")) {
+        val unsupported = listOf(
+            "passkey_get", "list_links", "suggest_cards", "fill_card",
+            "list_email_alias_providers", "create_email_alias",
+        )
+        for (type in unsupported) {
             assertEquals("not_supported", client.call("""{"id":4,"type":"$type"}""").string("error"))
         }
         assertEquals("unpaired", client.call("""{"id":5,"type":"save","url":"https://example.com"}""").string("error"))

@@ -1,6 +1,6 @@
 ---
 title: Browser extension
-description: "Fill logins, one-time passwords and passkeys from the Keyguard desktop app in Chrome, Edge, Firefox, Safari and other browsers."
+description: "Fill logins, one-time passwords, payment cards and passkeys from the Keyguard desktop app in Chrome, Edge, Firefox, Safari and other browsers."
 section: autofill
 type: feature
 order: 70
@@ -8,15 +8,18 @@ platforms: [linux, macos, windows]
 related: [agent-approvals, url-matching, blocked-uris, passkeys, cli]
 ---
 
-The Keyguard extension fills logins, one-time passwords and passkeys in your
-browser from the Keyguard desktop app. A connector bundled with Keyguard
-relays the extension's end-to-end encrypted traffic to the running app.
+The extension fills logins, one-time passwords, payment cards and passkeys
+from Keyguard desktop. Its bundled connector relays end-to-end encrypted traffic.
 
-A paired and confirmed browser gets matching logins and their secrets while the vault is
-unlocked. Keyguard still asks for items with **Auth re-prompt**, logins that
-don't match the site, and fills in another site's frame.
-[Agent approvals](/docs/agent-approvals/#approval-window) covers how to make
-Keyguard ask.
+Paired, confirmed browsers can fill matching logins while Keyguard is unlocked.
+Keyguard asks for **Auth re-prompt** items, unmatched logins and fills in
+another site's frame. See [Agent approvals](/docs/agent-approvals/#approval-window).
+
+At HTTPS checkout, select the Keyguard icon in an empty card number field
+or open the toolbar popup. Only cards within their validity period
+and with a saved expiry appear. Search the popup by name, brand or last four digits. Select a card, then **Fill**.
+Keyguard always asks for approval. Check which sites receive each field,
+including any saved security code. Review and submit the payment yourself.
 
 ### Before you begin
 
@@ -55,14 +58,12 @@ Downgrading Keyguard after a pairing upgrade can disconnect all browsers.
 Update both to reconnect.
 
 :::platform[Flatpak]{linux #flatpak}
-Inside Flatpak, Keyguard finds a browser only if its connector folder exists
-on the host. For Firefox, that's `~/.mozilla/native-messaging-hosts`; for
-other browsers, `NativeMessagingHosts` in their `~/.config` folder, such as
-`~/.config/google-chrome/NativeMessagingHosts`. Flathub browsers keep theirs
-in `~/.var/app/<app ID>`, such as
-`~/.var/app/org.mozilla.firefox/.mozilla/native-messaging-hosts`. To
-add a browser, create its folder, then restart Keyguard. LibreWolf, Waterfox,
-Zen Browser and Floorp use Firefox's folder and show as Firefox.
+Flatpak detects only existing host connector folders. Create the folder
+and restart Keyguard if needed. Use `~/.mozilla/native-messaging-hosts` for
+Firefox, LibreWolf, Waterfox, Zen Browser and Floorp. Other browsers use
+`NativeMessagingHosts` under `~/.config/<browser>`. For Flathub browsers,
+replace `~` with `~/.var/app/<app ID>`, as in
+`~/.var/app/org.mozilla.firefox/.mozilla/native-messaging-hosts`.
 
 Prompts show "Unverified connector: Keyguard couldn’t check the program that
 connected." because the sandbox hides the connector's process.
@@ -95,9 +96,9 @@ In the popup, select a login, then **Fill**. Or press Ctrl+Shift+L
 **Open** (Shift+Enter) opens the first linked website in a new tab without
 filling. For another address, select its open icon under **Linked URIs**.
 
-The **Favorites** grid opens on new tabs and sites without logins. Select a
-favorite or its link count for more addresses. To show the row above logins,
-enable **Favorites on sign-in pages** in extension settings.
+**Favorites** opens on new tabs and sites without logins. Select a favorite
+or its link count for more addresses. Enable **Favorites on sign-in pages**
+to show favorites above logins.
 
 Matches come first, then **Suggested** logins whose name or username looks
 like the site. **Last used** marks the login filled in this tab and
@@ -150,25 +151,21 @@ key or another site's frame.
 
 ## Manage paired browsers
 
-**Paired browsers**, in **Settings > Autofill > Browser extension**, lists each
-browser with its last use; an open connection shows **Connected**.
-
-Select a browser, then **Rename** or **Remove**. Removal disconnects it
-until you pair again. Retry interrupted verification in the same browser.
+**Settings > Autofill > Browser extension > Paired browsers** shows last use
+and connection status. Select a browser to **Rename** or **Remove** it.
+Removed browsers must pair again. Retry interrupted verification in the same browser.
 
 ## Review request history
 
-In **Settings > Autofill > Browser extension**, select **Request log**. It
-lists each request with its browser and result. Requests from private windows
-aren't logged and don't change the item's usage history.
+**Settings > Autofill > Browser extension > Request log** lists requests,
+browsers and results. Private windows leave no request or item usage history.
 
 ## Extension options
 
-Open these in the extension's options page.
-
 | Option | What it does | Default |
 | --- | --- | --- |
-| **Inline suggestions** | Shows matching logins next to login fields | On |
+| **Inline suggestions** | Shows suggestions next to login and payment fields | On |
+| **Payment cards** | Offers saved cards in the inline menu and toolbar popup | On |
 | **Fill the password step** | Fills the password on the page after a username fill, once, within 2 minutes | On |
 | **Sign in after filling** | Selects the sign-in or next button after a login fill | Off |
 | **Ask to save data** | Offers to save a login after you sign in or sign up | On |
@@ -177,8 +174,6 @@ Open these in the extension's options page.
 | **Connection** | **Browser connector** or **WebSocket** | Browser connector |
 
 ## Connector statuses
-
-Each browser under **Browser connectors** has a switch and shows one of these.
 
 | Status | Meaning | Fix |
 | --- | --- | --- |
@@ -195,8 +190,6 @@ macOS. On Windows, one switch covers every browser.
 
 ## Connection statuses
 
-When the extension can't use Keyguard, the popup shows one of these.
-
 | Message | Cause | Fix |
 | --- | --- | --- |
 | "Connector not installed" | The browser has no connector. | Turn on **Enable browser extension**, or the browser's switch under **Browser connectors**. Then switch back to the browser. |
@@ -211,6 +204,10 @@ When the extension can't use Keyguard, the popup shows one of these.
 | "WebAssembly is blocked" | The browser blocks WebAssembly, which the extension needs for encryption. | In Chromium browsers, allow **JavaScript optimization** for the extension in site settings. In Firefox, set `javascript.options.wasm` to `true` in `about:config`. Then restart the browser. |
 
 ## Limitations
+
+Use the popup for small payment frames. Keyguard can fill expiry on the
+merchant page and the security code on a payment provider’s subdomain
+when the checkout marks those card fields explicitly.
 
 | Build or platform | Limitation |
 | --- | --- |

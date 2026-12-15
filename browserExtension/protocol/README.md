@@ -520,14 +520,14 @@ The plaintext of each transport message is a flags byte followed by data.
 
 ### Gates
 
-| Gate       | Requirement                                                                                                                                                                                                                                                                                                                                                                                                             |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| none       | Any session.                                                                                                                                                                                                                                                                                                                                                                                                            |
-| unpaired   | An unpaired session; a paired one gets `invalid_request`.                                                                                                                                                                                                                                                                                                                                                               |
-| paired     | A paired session; an unpaired one gets `unpaired`.                                                                                                                                                                                                                                                                                                                                                                      |
-| authorized | Paired, and the session holds the current [run token](#run-tokens) of its pairing; otherwise `unauthorized`.                                                                                                                                                                                                                                                                                                            |
-| unlocked   | Authorized, and the vault is unlocked; otherwise `vault_locked`.                                                                                                                                                                                                                                                                                                                                                        |
-| approval   | Unlocked, and the user approves the release. An approval window may cover later releases of the same item on the same site to the same run token; locking the vault or a new run token ends it. Items with master-password re-prompt always ask, and the user confirms their identity. A `fill` or `totp` of a handle that isn't matched, or in a frame of another site, always asks, see [`fill`, `totp`](#fill-totp). |
+| Gate       | Requirement                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| none       | Any session.                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| unpaired   | An unpaired session; a paired one gets `invalid_request`.                                                                                                                                                                                                                                                                                                                                                                                          |
+| paired     | A paired session; an unpaired one gets `unpaired`.                                                                                                                                                                                                                                                                                                                                                                                                 |
+| authorized | Paired, and the session holds the current [run token](#run-tokens) of its pairing; otherwise `unauthorized`.                                                                                                                                                                                                                                                                                                                                       |
+| unlocked   | Authorized, and the vault is unlocked; otherwise `vault_locked`.                                                                                                                                                                                                                                                                                                                                                                                   |
+| approval   | Unlocked, and the user approves the release. An approval window may cover later releases of the same item on the same site to the same run token; locking the vault or a new run token ends it. Items with master-password re-prompt always ask, and the user confirms their identity. A `fill_card` always asks. A `fill` or `totp` of a handle that isn't matched, or in a frame of another site, always asks, see [`fill`, `totp`](#fill-totp). |
 
 ### Pages and sites
 
@@ -552,7 +552,7 @@ What the user saves is stored as usual: the login of `save`, the rule of
 `never_save`, the passkey of `passkey_create`, and the URI that the prompt of
 `fill` or `totp` adds.
 
-Requests that carry it: `suggest`, `search`, `fill`, `totp`, `generate`,
+Requests that carry it: `suggest_cards`, `fill_card`, `suggest`, `search`, `fill`, `totp`, `generate`,
 `list_email_alias_providers`, `create_email_alias`, `save`, `never_save`, `passkey_get`
 and `passkey_create`.
 
@@ -617,6 +617,7 @@ Capabilities:
 | `passkeys`      | `passkey_get`, `passkey_create`                    |
 | `save`          | `save`, `never_save`                               |
 | `email_aliases` | `list_email_alias_providers`, `create_email_alias` |
+| `cards`         | `suggest_cards`, `fill_card`                       |
 | `links`         | `list_links`                                       |
 
 A request of a capability missing from the response gets `not_supported`.
@@ -851,6 +852,57 @@ regular expressions, addresses with embedded credentials and addresses over
 1024 characters. Only logins with a destination are listed. The same
 visibility rules as `search` apply. With a query, the name, username or URI
 host must match as in `search`, including logins outside favorites.
+
+### `suggest_cards`, `fill_card`
+
+Both require the `cards` capability. The request carries the top page's
+`origin`, a `targets` object, and optionally [`private_window`](#private-windows).
+The keys of `targets` are the fields requested. Each value is the exact HTTPS
+origin receiving that field, identified by the browser. The top page and
+all recipients must use HTTPS and pass the [blocked URI](#blocked-uris) check.
+
+- `number` is required. It may go to the merchant or its payment provider.
+- `month` and `year` must share one origin. A combined expiry requests both.
+  The merchant may host expiry even when the provider hosts the number.
+- Expiry and `code` (security code) may go to the number's origin or a
+  provider frame on the same registrable domain and port. The merchant
+  may receive the code only if it also receives the number. For expiry or
+  code on a different origin from the number, the extension requires explicit
+  card autocomplete tokens on both the number and those fields.
+- `name` (cardholder) and `brand` (network) may go to the merchant or the
+  number's origin. The extension splits names and segmented numbers only
+  within the document receiving that value.
+
+`suggest_cards` requires an unlocked vault. The optional integer `offset`
+defaults to zero and must be nonnegative. The response lists up to 50
+`items`, with `truncated` set when more remain. Each item has an opaque
+`handle`, the four digits `last4` and an optional `brand`. The app lists
+vault favorites first.
+
+The toolbar popup sends `include_details: true` to request an optional
+`details` object with the vault item's `title`, display name of the
+`account`, optional `folder` and ISO-8601 `revision_date`. The inline menu
+omits this flag and never receives these labels. Neither suggestion includes
+the full number, cardholder name, expiry or security code. The popup
+filters loaded results by brand, final digits and, when available, title.
+
+Cards are independent of login URI matches. The app excludes hidden profiles,
+archived and deleted items, collections that hide passwords, and cards without
+a 12–19 digit number after removing spaces and hyphens. Before pagination
+and again before and after fill approval, the app requires a valid expiry
+month and year. Cards are valid through the end of that month in the
+desktop's local time. If present, the start date must also be valid and
+its month must have begun. Two-digit years represent 2000–2099.
+
+`fill_card` requires approval and the selected `handle`. The app asks for
+each fill, showing the merchant and the fields available for each recipient.
+After approval it rechecks the vault, item and sites. The response contains
+`number` as digits and only the other requested, available fields, all strings.
+The extension rechecks the documents and controls, sends each document only
+its fields, and never submits the form. It checks up to six levels of visible
+frames. Each ancestor must belong to the merchant or the payment provider.
+Replacing an ancestor invalidates the fill. Card fills follow the private-window
+request log rule and don't update login usage.
 
 ### `fill`, `totp`
 
@@ -1165,6 +1217,8 @@ paired sessions.
 
 - A handle is an opaque string of at most 64 characters.
 - The app creates handles at random for each session. They die with the session.
+- A card handle binds the account, item and revision to the merchant origin,
+  exact field-to-origin mapping and private-window flag. Only `fill_card` accepts it.
 - An item handle is bound to its account, item and [site](#pages-and-sites),
   and to whether the item matched the page. A handle from `suggest` or
   `search` is matched when its item's `matched` is `true`. A `fill` or `totp`

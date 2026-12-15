@@ -3526,7 +3526,7 @@
     <string name="app_link_alert_left_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> left.</string>
     <!-- Browser extension: the name and description in the browser's extension list -->
     <string name="browser_extension_name" translatable="false">Keyguard</string>
-    <string name="browser_extension_description">Fill logins and one-time passwords from the Keyguard desktop app.</string>
+    <string name="browser_extension_description">Fill logins, one-time passwords and payment cards from the Keyguard desktop app.</string>
     <string name="browser_extension_connector_missing_title">Connector not installed</string>
     <string name="browser_extension_connector_missing_text">Turn on Settings → Autofill → Browser extension in the Keyguard desktop app.</string>
     <string name="browser_extension_app_unavailable_title">Keyguard isn’t running</string>
@@ -3615,7 +3615,7 @@
     <string name="browser_extension_save_title">Save this login in Keyguard?</string>
     <string name="browser_extension_save_not_now">Not now</string>
     <string name="browser_extension_save_never">Never for this site</string>
-    <string name="browser_extension_options_inline_menu_text">Shows matching logins next to login fields.</string>
+    <string name="browser_extension_options_inline_menu_text">Shows suggestions next to login and payment fields.</string>
     <!-- Browser extension options: a sign-in that asks for the username on one page and for the password on the next -->
     <string name="browser_extension_options_password_step_title">Fill the password step</string>
     <string name="browser_extension_options_password_step_text">After you fill a username on its own page, fills the password on the next one.</string>
@@ -3678,6 +3678,7 @@
     <string name="cli_agent_history_request_browser_pair">Pair a browser</string>
     <string name="cli_agent_history_request_browser_authorize">Confirm a browser</string>
     <string name="cli_agent_history_request_browser_unlock">Unlock the vault</string>
+    <string name="cli_agent_history_request_browser_fill_card">Fill a payment card</string>
     <string name="cli_agent_history_request_browser_fill">Fill a login</string>
     <string name="cli_agent_history_request_browser_totp">Fill a one-time password</string>
     <string name="cli_agent_history_request_browser_save">Save a login</string>
@@ -3710,6 +3711,14 @@
     <string name="browser_extension_approval_unidentified_extension">Keyguard can’t identify the extension.</string>
     <string name="browser_extension_approval_origin">Extension: <xliff:g id="origin" example="chrome-extension://abcdefghijklmnop/">%1$s</xliff:g></string>
     <string name="browser_extension_approval_fill_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wants to fill a login on <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
+    <string name="browser_extension_approval_card_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wants to fill a payment card on <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
+    <string name="browser_extension_logins">Logins</string>
+    <string name="browser_extension_more_cards">Show more cards</string>
+    <string name="browser_extension_vault_search_empty">No matching cards or logins</string>
+    <string name="browser_extension_cards">Payment cards</string>
+    <string name="browser_extension_cards_text">Suggest saved cards on payment forms. Each fill asks for approval in Keyguard.</string>
+    <string name="browser_extension_cards_empty">No cards available for this form.</string>
+    <string name="browser_extension_card_incomplete">Some payment fields couldn’t be filled. Check the form before paying.</string>
     <string name="browser_extension_approval_totp_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wants a one-time password for <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_remember_note">Keyguard remembers this approval for this item and site: <xliff:g id="duration" example="1 hour">%1$s</xliff:g>.</string>
     <string name="browser_extension_approval_always_ask_note">Keyguard asks every time.</string>

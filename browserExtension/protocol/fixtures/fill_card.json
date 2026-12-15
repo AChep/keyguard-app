@@ -1,0 +1,23 @@
+{
+  "request": {
+    "id": 33,
+    "type": "fill_card",
+    "origin": "https://shop.example",
+    "targets": {
+      "number": "https://pay.example",
+      "name": "https://shop.example",
+      "code": "https://pay.example",
+      "brand": "https://shop.example"
+    },
+    "private_window": true,
+    "handle": "cardHandle"
+  },
+  "response": {
+    "id": 33,
+    "ok": true,
+    "number": "4242424242424242",
+    "code": "012",
+    "name": "Test Card",
+    "brand": "Visa"
+  }
+}

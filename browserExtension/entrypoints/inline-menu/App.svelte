@@ -44,8 +44,8 @@
     port.onEvent((event) => {
       switch (event.kind) {
         case "view":
-          // A delayed list of providers can move rows under the pointer.
-          if (event.view.kind === "items" && event.view.aliases) gate.restart();
+          // Loading cards or alias providers can move rows under the pointer.
+          if (event.view.kind === "cards" || (event.view.kind === "items" && event.view.aliases)) gate.restart();
           view = event.view;
           pickingAlias = false;
           error = null;
@@ -308,6 +308,28 @@
         <p class="body-small medium">{t("browser_extension_site_blocked_text")}</p>
       </div>
     </div>
+  {:else if view.kind === "cards"}
+    {#each view.items as item (item.handle)}
+      <button
+        class="row"
+        role="menuitem"
+        disabled={busy}
+        onclick={(event) => act(event, { kind: "fill_card", handle: item.handle })}
+      >
+        <span class="tile primary"><Icon name="credit_card" size={20} /></span>
+        <span class="row-content">
+          <bdi class="row-title">{item.brand || t("cipher_type_card")}</bdi>
+          <bdi class="row-text" dir="ltr">•••• {item.last4}</bdi>
+        </span>
+      </button>
+    {:else}
+      <p class="empty body-medium">{t("browser_extension_cards_empty")}</p>
+    {/each}
+    {#if view.truncated}
+      <button class="row" role="menuitem" disabled={busy} onclick={(event) => act(event, { kind: "more_cards" })}>
+        {t("browser_extension_more_cards")}
+      </button>
+    {/if}
   {:else if view.kind === "items"}
     {@const generate = PASSWORD_GENERATOR && view.role === "new-password"}
     {@const aliases = view.aliases}

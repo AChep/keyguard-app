@@ -57,20 +57,19 @@
   // the row doesn't show a wrong text.
   let allSites = $state<boolean | undefined>();
 
-  type Toggle = { key: keyof ExtensionOptions; icon: IconName; title: I18nKey; text: I18nKey };
+  // A row's text only where the title alone doesn't say what the switch does.
+  type Toggle = { key: keyof ExtensionOptions; icon: IconName; title: I18nKey; text?: I18nKey };
 
   const generalToggles: Toggle[] = [
     {
       key: "inlineMenu",
       icon: "list",
-      title: "pref_item_autofill_inline_suggestions_title",
-      text: "browser_extension_options_inline_menu_text",
+      title: "browser_extension_options_inline_menu_title",
     },
     {
       key: "cards",
       icon: "credit_card",
       title: "browser_extension_cards",
-      text: "browser_extension_cards_text",
     },
     {
       key: "fillPasswordStep",
@@ -82,7 +81,6 @@
       key: "submitAfterFill",
       icon: "keyboard_return",
       title: "browser_extension_options_submit_title",
-      text: "browser_extension_options_submit_text",
     },
   ];
 
@@ -96,7 +94,7 @@
   const savePrompts: Toggle = {
     key: "savePrompts",
     icon: "save",
-    title: "pref_item_autofill_save_request_title",
+    title: "browser_extension_options_save_title",
     text: "browser_extension_options_save_text",
   };
 
@@ -104,7 +102,6 @@
     key: "passkeys",
     icon: "key",
     title: "pref_item_autofill_passkeys_enabled_title",
-    text: "browser_extension_options_passkeys_text",
   };
 
   // How the extension reaches the app, protocol/README.md §1: one transport at a time.
@@ -171,7 +168,9 @@
     <span class="leading"><Icon name={toggle.icon} /></span>
     <span class="row-content">
       <span class="body-large">{t(toggle.title)}</span>
-      <span class="body-medium medium">{t(toggle.text)}</span>
+      {#if toggle.text}
+        <span class="body-medium medium">{t(toggle.text)}</span>
+      {/if}
     </span>
     <input
       class="switch"
@@ -252,7 +251,6 @@
             <span class="leading"><Icon name="password" /></span>
             <span class="row-content">
               <span class="body-large">{t("browser_extension_options_browser_saving_title")}</span>
-              <span class="body-medium medium">{t("browser_extension_options_browser_saving_text")}</span>
               {#if browserSavingNoteKey}
                 <span class="note body-small">{t(browserSavingNoteKey)}</span>
               {/if}

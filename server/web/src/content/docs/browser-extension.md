@@ -164,11 +164,11 @@ browsers and results. Private windows leave no request or item usage history.
 
 | Option | What it does | Default |
 | --- | --- | --- |
-| **Inline suggestions** | Shows suggestions next to login and payment fields | On |
+| **Inline menu** | Shows suggestions next to login and payment fields | On |
 | **Payment cards** | Offers saved cards in the inline menu and toolbar popup | On |
 | **Fill the password step** | Fills the password on the page after a username fill, once, within 2 minutes | On |
 | **Sign in after filling** | Selects the sign-in or next button after a login fill | Off |
-| **Ask to save data** | Offers to save a login after you sign in or sign up | On |
+| **Offer to save data** | Offers to save a login after a sign-in, sign-up or password change | On |
 | **Turn off browser password saving** | Stops the browser from offering to save passwords, with the `privacy` permission | Off |
 | **Passkeys support** | Lets Keyguard answer websites' passkey requests | On |
 | **Connection** | **Browser connector** or **WebSocket** | Browser connector |

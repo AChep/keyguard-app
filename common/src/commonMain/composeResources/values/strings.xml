@@ -3615,13 +3615,15 @@
     <string name="browser_extension_save_title">Save this login in Keyguard?</string>
     <string name="browser_extension_save_not_now">Not now</string>
     <string name="browser_extension_save_never">Never for this site</string>
-    <string name="browser_extension_options_inline_menu_text">Shows suggestions next to login and payment fields.</string>
+    <!-- Browser extension options: the menu that the extension shows next to login and payment fields -->
+    <string name="browser_extension_options_inline_menu_title">Inline menu</string>
     <!-- Browser extension options: a sign-in that asks for the username on one page and for the password on the next -->
     <string name="browser_extension_options_password_step_title">Fill the password step</string>
     <string name="browser_extension_options_password_step_text">After you fill a username on its own page, fills the password on the next one.</string>
     <string name="browser_extension_options_submit_title">Sign in after filling</string>
-    <string name="browser_extension_options_submit_text">Selects the form’s sign-in or next button after a login fill.</string>
-    <string name="browser_extension_options_save_text">Offers to save a login after you sign in or sign up.</string>
+    <!-- Browser extension options: the save bar after a form submit; "data" because it will save more than logins -->
+    <string name="browser_extension_options_save_title">Offer to save data</string>
+    <string name="browser_extension_options_save_text">After you sign in, sign up or change a password.</string>
     <string name="browser_extension_options_favorites_row_title">Favorites on sign-in pages</string>
     <string name="browser_extension_options_favorites_row_text">Shows a row of favorite sites above logins in the toolbar popup.</string>
     <string name="browser_extension_identity_missing_title">Browser identity unavailable</string>
@@ -3635,25 +3637,23 @@
     <string name="browser_extension_identity_other_websocket">The WebSocket pairing is unreadable. Pair again to clear that pairing only. The browser connector is unaffected.</string>
     <string name="browser_extension_identity_reset">Reset key and remove pairings</string>
     <string name="browser_extension_identity_migrate">Unlock Keyguard and compare a new code to verify this browser connection.</string>
-    <string name="browser_extension_options_passkeys_text">Keyguard answers passkey requests of websites.</string>
     <!-- Browser extension options: how the extension reaches the Keyguard app, a choice between the browser connector and WebSocket -->
     <string name="browser_extension_options_connection_title">Connection</string>
     <string name="browser_extension_options_connection_native">Browser connector</string>
-    <string name="browser_extension_options_connection_native_text">Recommended. Uses the browser’s native messaging, and Keyguard verifies the connector.</string>
+    <string name="browser_extension_options_connection_native_text">Recommended. Uses the browser’s native messaging with a verified connector.</string>
     <string name="browser_extension_options_connection_websocket">WebSocket</string>
-    <string name="browser_extension_options_websocket_text">For browsers that can’t start the connector, such as Snap browsers. Less secure: any app on this computer can ask to pair. Turn it on in Keyguard too.</string>
+    <string name="browser_extension_options_websocket_text">For browsers that can’t start the connector, such as Snap browsers. Less secure: any app on this computer can ask to pair. Turn it on in the app too.</string>
     <!-- Browser extension options: where the sites of "Never for this site" are kept -->
-    <string name="browser_extension_options_never_save_text">Never for this site adds the site to Blocked URIs in the Keyguard app: Settings → Autofill → Block autofill.</string>
+    <string name="browser_extension_options_never_save_text">Never for this site adds the site to Blocked URIs in the app: Settings → Autofill → Block autofill.</string>
     <string name="browser_extension_options_browser_saving_title">Turn off browser password saving</string>
-    <string name="browser_extension_options_browser_saving_text">Stops the browser from offering to save passwords, so only Keyguard asks.</string>
     <string name="browser_extension_options_browser_saving_other_extension">Another extension manages this setting.</string>
     <string name="browser_extension_options_browser_saving_not_controllable">The browser or a policy manages this setting.</string>
     <!-- Browser extension options, in Safari: Safari's own list of saved passwords opens on login fields over the extension's menu. "AutoFill" and "User names and passwords" are the names in Safari's settings, Safari → Settings → AutoFill -->
-    <string name="browser_extension_options_safari_autofill_text">Safari shows its own AutoFill list over Keyguard’s menu. To hide it, turn off User names and passwords in Safari → Settings → AutoFill.</string>
+    <string name="browser_extension_options_safari_autofill_text">Safari shows its own AutoFill list over the inline menu. To hide it, turn off User names and passwords in Safari → Settings → AutoFill.</string>
     <!-- Browser extension: the access to websites that the browser grants the extension; without it the extension doesn't run on a website -->
     <string name="browser_extension_site_access_title">Website access</string>
-    <string name="browser_extension_site_access_all_text">Keyguard works on every website.</string>
-    <string name="browser_extension_site_access_missing_text">Keyguard works only on websites you allowed. Other websites get no inline menu or save prompts.</string>
+    <string name="browser_extension_site_access_all_text">Allowed on every website.</string>
+    <string name="browser_extension_site_access_missing_text">Limited to websites you allowed. Others get no inline menu or save prompts.</string>
     <string name="browser_extension_site_access_popup_text">No access to this website</string>
     <!-- Browser extension popup: the hint of "No access to this website", why the access matters -->
     <string name="browser_extension_site_access_popup_hint">Keyguard needs access to a website to show its inline menu in login fields and to offer to save new logins. Your browser hasn’t granted it access to this website. Filling from this popup still works.</string>
@@ -3716,7 +3716,6 @@
     <string name="browser_extension_more_cards">Show more cards</string>
     <string name="browser_extension_vault_search_empty">No matching cards or logins</string>
     <string name="browser_extension_cards">Payment cards</string>
-    <string name="browser_extension_cards_text">Suggest saved cards on payment forms. Each fill asks for approval in Keyguard.</string>
     <string name="browser_extension_cards_empty">No cards available for this form.</string>
     <string name="browser_extension_card_incomplete">Some payment fields couldn’t be filled. Check the form before paying.</string>
     <string name="browser_extension_approval_totp_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wants a one-time password for <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
@@ -3731,7 +3730,7 @@
     <string name="browser_extension_save_window_title">Save login</string>
     <!-- Browser extension: the settings of the desktop app -->
     <string name="browser_extension_enable">Enable browser extension</string>
-    <string name="browser_extension_enable_text">Fill logins, one-time passwords and passkeys in your browser.</string>
+    <string name="browser_extension_enable_text">Fill logins, one-time passwords, payment cards and passkeys in your browser.</string>
     <string name="browser_extension_status_connector_failed">A browser connector failed. See Browser connectors.</string>
     <string name="browser_extension_websocket_title">Connect over WebSocket</string>
     <string name="browser_extension_websocket_text">Lets the extension connect without the browser connector. Any app on this computer can then ask to pair.</string>

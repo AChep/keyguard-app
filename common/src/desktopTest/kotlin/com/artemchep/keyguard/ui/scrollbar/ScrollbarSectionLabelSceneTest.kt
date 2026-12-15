@@ -2,10 +2,13 @@
 
 package com.artemchep.keyguard.ui.scrollbar
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -17,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
@@ -35,6 +39,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.use
 import com.artemchep.keyguard.feature.localization.TextHolder
+import com.artemchep.keyguard.ui.FabState
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
 import com.artemchep.keyguard.ui.advanceTimeBy
 import com.artemchep.keyguard.ui.frameTimeNanos
@@ -48,6 +53,7 @@ import java.io.File
 import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -57,6 +63,7 @@ import org.jetbrains.skia.EncodedImageFormat
  * Drags the thumb of a list with sections, as the vault and
  * send lists have, and saves the frames to `build/scrollbar-sections`.
  */
+@Suppress("TooManyFunctions")
 class ScrollbarSectionLabelSceneTest {
     companion object {
         private const val DENSITY = 2
@@ -71,20 +78,32 @@ class ScrollbarSectionLabelSceneTest {
 
         private const val FAB_TAG = "fab"
         private val FAB_COLOR = Color.Red
+
+        private const val BOTTOM_BAR_HEIGHT_DP = 80
+
+        /** The rows of a section, after its header. */
+        private const val SECTION_ROWS = 12
     }
 
-    private fun items(labels: List<String>) = labels.flatMap { label ->
-        listOf("#$label") + (1..12).map { "$label item $it" }
+    private fun items(
+        labels: List<String>,
+        lastSectionRows: Int,
+    ) = labels.flatMapIndexed { index, label ->
+        val rows = if (index == labels.lastIndex) lastSectionRows else SECTION_ROWS
+        listOf("#$label") + (1..rows).map { "$label item $it" }
     }
 
     @Test
-    fun draggingTheThumbShowsTheSectionOfTheTopItem() = withList("letters") {
+    fun draggingTheThumbShowsTheSectionOfTheItemAtTheThumb() = withList("letters") {
         reveal()
         assertTrue(labels().isEmpty(), "No label before the drag")
 
         drag(fromY = 30f, toY = 300f)
         snapshot("dragging")
-        val expected = (sections.labelAt(listState.firstVisibleItemIndex) as TextHolder.Value).data
+        val layoutInfo = listState.layoutInfo
+        val anchor = assertNotNull(layoutInfo.window(listState.firstVisibleItemIndex))
+            .anchorIndex(layoutInfo.totalItemsCount)
+        val expected = (sections.labelAt(anchor) as TextHolder.Value).data
         assertEquals(listOf(expected), labels())
         assertTrue(listState.firstVisibleItemIndex > 0, "The drag scrolls the list")
 
@@ -180,16 +199,46 @@ class ScrollbarSectionLabelSceneTest {
         assertEquals(plainLightColorScheme().primary, color, "The bubble is on top")
     }
 
+    @Test
+    fun draggingTheThumbToTheBottomScrollsToTheEnd() = withList(
+        name = "end",
+        fab = true,
+        bottomBar = true,
+    ) {
+        reveal()
+        // Past the end of the track, which ends at the bottom bar.
+        drag(fromY = 30f, toY = HEIGHT_DP.toFloat())
+        snapshot("dragging")
+        assertFalse(listState.canScrollForward, "The list is at its end")
+    }
+
+    @Test
+    fun draggingTheThumbToTheBottomShowsTheLastSection() = withList(
+        name = "last",
+        // Too short to ever reach the top of the screen.
+        lastSectionRows = 2,
+        fab = true,
+        bottomBar = true,
+    ) {
+        reveal()
+        drag(fromY = 30f, toY = HEIGHT_DP.toFloat())
+        snapshot("dragging")
+        assertFalse(listState.canScrollForward, "The list is at its end")
+        assertEquals(listOf("Z"), labels())
+    }
+
     private fun withList(
         name: String,
         labels: List<String> = ('A'..'Z').map(Char::toString),
+        lastSectionRows: Int = SECTION_ROWS,
         dark: Boolean = false,
         fab: Boolean = false,
+        bottomBar: Boolean = false,
         // As on a phone.
         pointerType: PointerType = PointerType.Touch,
         block: SceneScope.() -> Unit,
     ) {
-        val items = items(labels)
+        val items = items(labels, lastSectionRows)
         val sections = assertNotNull(scrollbarSectionsOf(items))
         val listState = LazyListState()
         val clicks = mutableListOf<String>()
@@ -202,6 +251,7 @@ class ScrollbarSectionLabelSceneTest {
                 WizardPreview(dark = dark) {
                     SceneContent(
                         fab = fab,
+                        bottomBar = bottomBar,
                         listState = listState,
                         sections = sections,
                         items = items,
@@ -219,12 +269,14 @@ class ScrollbarSectionLabelSceneTest {
 
     /**
      * The list in a scaffold with a FAB, as on the vault and
-     * send screens, or the list with its scrollbar alone.
+     * send screens, or the list with its scrollbar alone. The
+     * scaffold may have an opaque bottom bar too.
      */
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     private fun SceneContent(
         fab: Boolean,
+        bottomBar: Boolean,
         listState: LazyListState,
         sections: ScrollbarSections,
         items: List<String>,
@@ -233,6 +285,19 @@ class ScrollbarSectionLabelSceneTest {
         if (fab) {
             ScaffoldLazyColumn(
                 topAppBarScrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(),
+                bottomBar = {
+                    if (bottomBar) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(BOTTOM_BAR_HEIGHT_DP.dp)
+                                .background(Color.DarkGray),
+                        )
+                    }
+                },
+                // As on the real screens: the list
+                // leaves a gap for the FAB at its end.
+                floatingActionState = rememberUpdatedState(FabState(onClick = {}, model = null)),
                 floatingActionButton = {
                     FloatingActionButton(
                         modifier = Modifier.testTag(FAB_TAG),

@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyLayoutScrollScope
-import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LocalContentColor
@@ -151,45 +150,20 @@ fun InternalLazyColumnScrollbar(
 
     val reverseLayout by remember { derivedStateOf { listState.layoutInfo.reverseLayout } }
 
-    val realFirstVisibleItem by remember {
+    // The items between the content paddings: the
+    // thumb's position and size both come from it.
+    val window by remember {
         derivedStateOf {
-            listState.layoutInfo.visibleItemsInfo.firstOrNull {
-                it.index == listState.firstVisibleItemIndex
-            }
+            listState.layoutInfo.window(listState.firstVisibleItemIndex)
         }
     }
-
-    val isStickyHeaderInAction by remember {
-        derivedStateOf {
-            val realIndex = realFirstVisibleItem?.index ?: return@derivedStateOf false
-            val firstVisibleIndex = listState.layoutInfo.visibleItemsInfo.firstOrNull()?.index
-                ?: return@derivedStateOf false
-            realIndex != firstVisibleIndex
-        }
-    }
-
-    fun LazyListItemInfo.fractionHiddenTop() =
-        if (size == 0) 0f else -offset.toFloat() / size.toFloat()
-
-    fun LazyListItemInfo.fractionVisibleBottom(viewportEndOffset: Int) =
-        if (size == 0) 0f else (viewportEndOffset - offset).toFloat() / size.toFloat()
 
     val normalizedThumbSizeReal by remember {
         derivedStateOf {
-            listState.layoutInfo.let {
-                if (it.totalItemsCount == 0) {
-                    return@let 0f
-                }
-
-                val firstItem = realFirstVisibleItem ?: return@let 0f
-                val firstPartial = firstItem.fractionHiddenTop()
-                val lastPartial =
-                    1f - it.visibleItemsInfo.last().fractionVisibleBottom(it.viewportEndOffset)
-
-                val realSize = it.visibleItemsInfo.size - if (isStickyHeaderInAction) 1 else 0
-                val realVisibleSize = realSize.toFloat() - firstPartial - lastPartial
-                realVisibleSize / it.totalItemsCount.toFloat()
-            }
+            val window = window
+                ?: return@derivedStateOf 0f
+            val totalItemsCount = listState.layoutInfo.totalItemsCount
+            (window.size / totalItemsCount.toFloat()).coerceIn(0f, 1f)
         }
     }
 
@@ -227,16 +201,10 @@ fun InternalLazyColumnScrollbar(
 
     val normalizedOffsetPosition by remember {
         derivedStateOf {
-            listState.layoutInfo.let {
-                if (it.totalItemsCount == 0 || it.visibleItemsInfo.isEmpty()) {
-                    return@let 0f
-                }
-
-                val firstItem = realFirstVisibleItem ?: return@let 0f
-                val top = firstItem
-                    .run { index.toFloat() + fractionHiddenTop() } / it.totalItemsCount.toFloat()
-                offsetCorrection(top)
-            }
+            val window = window
+                ?: return@derivedStateOf 0f
+            val totalItemsCount = listState.layoutInfo.totalItemsCount
+            offsetCorrection(window.start / totalItemsCount.toFloat())
         }
     }
 
@@ -247,8 +215,15 @@ fun InternalLazyColumnScrollbar(
 
     fun setScrollOffset(newOffset: Float) {
         setDragOffset(newOffset)
-        val totalItemsCount = listState.layoutInfo.totalItemsCount.toFloat()
-        val exactIndex = offsetCorrectionInverse(totalItemsCount * dragOffset)
+        val totalItemsCount = listState.layoutInfo.totalItemsCount
+        val maxDragOffset = 1f - normalizedThumbSize
+        val exactIndex = if (maxDragOffset > 0f && dragOffset >= maxDragOffset) {
+            // The end of the track is the end of the list. The rows may
+            // differ in height, so the list finds its end from the last item.
+            (totalItemsCount - 1).coerceAtLeast(0).toFloat()
+        } else {
+            offsetCorrectionInverse(totalItemsCount * dragOffset)
+        }
         val index: Int = floor(exactIndex).toInt()
         val remainder: Float = exactIndex - floor(exactIndex)
 
@@ -258,7 +233,8 @@ fun InternalLazyColumnScrollbar(
             listState.scroll(MutatePriority.UserInput) {
                 val scope = LazyLayoutScrollScope(listState, this)
                 scope.snapToItem(index = index, offset = 0)
-                val offset = realFirstVisibleItem
+                val offset = listState.layoutInfo.visibleItemsInfo
+                    .firstOrNull { it.index == listState.firstVisibleItemIndex }
                     ?.size
                     ?.let { it.toFloat() * remainder }
                     ?.toInt() ?: 0
@@ -273,7 +249,12 @@ fun InternalLazyColumnScrollbar(
             if (!isSelected) {
                 return@derivedStateOf null
             }
-            sectionsState.value?.labelAt(listState.firstVisibleItemIndex)
+            val sections = sectionsState.value
+                ?: return@derivedStateOf null
+            val window = window
+                ?: return@derivedStateOf null
+            val index = window.anchorIndex(listState.layoutInfo.totalItemsCount)
+            sections.labelAt(index)
         }
     }
 

@@ -7,7 +7,8 @@ import com.artemchep.keyguard.feature.localization.TextHolder
 
 /**
  * The sections of a lazy list. While its thumb is dragged, the
- * scrollbar shows the label of the section at the top of the list.
+ * scrollbar shows the section of the item at the thumb's place in
+ * the list: the top item at the start, the last item at the end.
  */
 @Immutable
 class ScrollbarSections private constructor(

@@ -159,6 +159,29 @@ describe("detect", () => {
     expect(count.newPasswords).toEqual([byId("c2"), byId("c3")]);
   });
 
+  it("excludes payment security codes from login and one-time code roles", () => {
+    render(`
+      <form><input name="verification_value" placeholder="Security code" autocomplete="cc-csc" inputmode="numeric" maxlength="4"></form>
+      <form><input type="password" autocomplete="section-checkout billing CC-CSC"></form>
+      <form><input name="cvc" aria-label="Security code"></form>
+      <form><input name="code" inputmode="numeric" placeholder="CVV2"></form>
+      <form><input placeholder="Card verification code"></form>`);
+    expect(detectForms(document, detectOptions)).toEqual([]);
+  });
+
+  it("keeps a real verification code and a login beside a card code", () => {
+    render(`
+      <form><input id="security" placeholder="Security code" maxlength="4"></form>
+      <form><input id="login" autocomplete="username"><input id="card" type="password" autocomplete="cc-csc">
+        <input id="password" type="password"><input id="otp" autocomplete="one-time-code" placeholder="Security code"></form>`);
+    expect(formOf("security").kind).toBe("otp");
+    const form = formOf("login");
+    expect(form.kind).toBe("login");
+    expect(roleIn(form, byId("card"))).toBeNull();
+    expect(form.currentPassword).toBe(byId("password"));
+    expect(form.otp).toEqual([byId("otp")]);
+  });
+
   it("finds a one-time code in one field", () => {
     render(`
       <form id="a"><input id="code" name="code" inputmode="numeric" maxlength="6"></form>
@@ -184,6 +207,16 @@ describe("detect", () => {
     const form = formOf("d3");
     expect(form.kind).toBe("otp");
     expect(form.otp).toEqual([1, 2, 3, 4, 5, 6].map((i) => byId(`d${i}`)));
+  });
+
+  it("keeps each digit group separate from other codes on the same form", () => {
+    const row = (id: string) =>
+      `<div>${[1, 2, 3, 4].map((i) => `<input id="${id}${i}" maxlength="1">`).join("")}</div>`;
+    render(`<form>${row("a")}${row("b")}<input id="code" autocomplete="one-time-code"></form>`);
+    const form = formOf("b2");
+    expect(form.otpGroups?.get(byId("b2"))).toEqual([1, 2, 3, 4].map((i) => byId(`b${i}`)));
+    expect(form.otpGroups?.get(byId("a4"))).toEqual([1, 2, 3, 4].map((i) => byId(`a${i}`)));
+    expect(form.otpGroups?.has(byId("code"))).toBe(false);
   });
 
   it("skips hidden, disabled and non-text fields", () => {

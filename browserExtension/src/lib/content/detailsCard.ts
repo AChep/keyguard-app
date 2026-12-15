@@ -4,7 +4,7 @@
 // it, tells which side of the menu it shows on, and moves focus between its
 // frame and the menu's. The UI makes its popover with the card's page, puts
 // it in the top layer after the menu's, and styles it.
-import type { DetailsSide, PopupShown } from "../page/messages";
+import type { DetailsSide, MenuBox, PopupShown } from "../page/messages";
 
 /** A layer of a box shadow: its x and y offsets, blur and spread in px, and the alpha of its black. */
 export type ShadowLayer = readonly [x: number, y: number, blur: number, spread: number, alpha: number];
@@ -42,19 +42,6 @@ export const ELEVATION_3_LAYERS: readonly ShadowLayer[] = [
  */
 export const DETAILS_GAP = shadowReach(ELEVATION_3_LAYERS) + 1;
 
-export interface Box {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-}
-
-/** The window's size. */
-export interface Viewport {
-  width: number;
-  height: number;
-}
-
 /** Where the card goes beside the menu: see [DetailsCard.show]. */
 interface Card {
   /** The top of the selected row in the menu's frame. */
@@ -91,11 +78,11 @@ export interface CardPopup {
  * DETAILS_GAP from the menu: it never overlaps it, nor does its shadow.
  */
 function detailsBox(
-  menu: Box,
+  menu: MenuBox,
   card: Card,
-  viewport: Viewport,
+  viewport: MenuBox,
   layout: CardLayout,
-): (Box & { side: DetailsSide }) | "no_room" | null {
+): (MenuBox & { side: DetailsSide }) | "no_room" | null {
   const { width, margin } = layout;
   const row = menu.top + card.top;
   const middle = row + card.row / 2;
@@ -106,10 +93,10 @@ function detailsBox(
   const after = menu.left + menu.width + DETAILS_GAP;
   const before = menu.left - DETAILS_GAP - width;
   const left = (layout.rtl ? [before, after] : [after, before]).find(
-    (x) => x >= margin && x + width <= viewport.width - margin,
+    (x) => x >= viewport.left + margin && x + width <= viewport.left + viewport.width - margin,
   );
   if (left === undefined) return "no_room";
-  const top = Math.min(Math.max(row, margin), viewport.height - margin - height);
+  const top = Math.min(Math.max(row, viewport.top + margin), viewport.top + viewport.height - margin - height);
   const side = left === after ? "right" : "left";
   return { left: Math.round(left), top: Math.round(top), width, height, side };
 }
@@ -128,7 +115,7 @@ export class DetailsCard {
   /** The menu's side that the card shows on, while it does. */
   private side: DetailsSide | null = null;
   /** The menu's box and the window's size, as the UI placed the menu last: the card goes beside it. */
-  private menu: { box: Box; viewport: Viewport } | null = null;
+  private menu: { box: MenuBox; viewport: MenuBox } | null = null;
   /** Whether the menu shows: it's hidden until its page tells its height. */
   private menuShown = false;
 
@@ -181,8 +168,8 @@ export class DetailsCard {
     this.place();
   }
 
-  /** The UI placed the menu at [box], in a window of [viewport]'s size: the card follows it. */
-  menuPlaced(box: Box, viewport: Viewport): void {
+  /** The UI placed the menu at [box], within [viewport]: the card follows it. */
+  menuPlaced(box: MenuBox, viewport: MenuBox): void {
     this.menu = { box, viewport };
     this.place();
   }

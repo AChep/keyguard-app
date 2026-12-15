@@ -29,6 +29,7 @@ import {
 import type { UriCopy } from "../ui/itemDetails";
 import { popupActions, type CopyAction } from "../ui/popupKeys";
 import { CallFailure, releaseCopy } from "./calls";
+import type { MenuRoute } from "./menuRoute";
 import type { FrameRef } from "./frames";
 import type { AppAccess, EmbeddedSession, MenuSession, PagePort } from "./pages";
 
@@ -40,6 +41,8 @@ import type { AppAccess, EmbeddedSession, MenuSession, PagePort } from "./pages"
  * card shows while the menu selects the login, and hides once it selects none.
  */
 export interface MenuDetailsLink {
+  /** Present when the menu is hosted above an embedded field. */
+  route?: MenuRoute;
   /** The menu, once bound. */
   menu: MenuSession | null;
   /** The card's page, once bound. */
@@ -242,7 +245,7 @@ export class MenuDetailsController {
   async blurred(menu: MenuSession) {
     if (menu.details.selected === null) return;
     // A document that went has no focus: its menu goes too.
-    const focused = await this.host.hasFocus(menu.frame);
+    const focused = await this.host.hasFocus(menu.renderer);
     if (!focused && !menu.abort.signal.aborted) this.dropSelection(menu);
   }
 
@@ -272,7 +275,7 @@ export class MenuDetailsController {
   private async placeDetails(menu: MenuSession) {
     const { row, height, handle } = menu.details;
     if (handle === null || row === null || height === null) return;
-    await this.host.notify(menu.frame, { kind: "menu_details", top: row.top, row: row.height, height });
+    await this.host.notify(menu.renderer, { kind: "menu_details", top: row.top, row: row.height, height });
   }
 
   /**
@@ -287,7 +290,7 @@ export class MenuDetailsController {
     link.row = null;
     link.height = null;
     if (link.card !== null) this.host.post(link.card.port, { kind: "hidden" });
-    void this.host.notify(menu.frame, { kind: "menu_details_hide" });
+    void this.host.notify(menu.renderer, { kind: "menu_details_hide" });
   }
 
   /**
@@ -302,7 +305,7 @@ export class MenuDetailsController {
     const card = link.card;
     if (!menu.items.has(handle) || card === null || link.handle !== handle || link.height === null) return;
     const seq = link.seq;
-    if (!(await this.host.focusPopup(menu.frame, "menu_details"))) return;
+    if (!(await this.host.focusPopup(menu.renderer, "menu_details"))) return;
     if (link.card === card && link.seq === seq) this.host.post(card.port, { kind: "focus" });
   }
 
@@ -328,7 +331,7 @@ export class MenuDetailsController {
         // To the login's row: the content script moves focus, then the menu's page takes the background's word.
         if (menu === null) return;
         const handle = link.handle;
-        if (!(await this.host.focusPopup(menu.frame, "menu"))) return;
+        if (!(await this.host.focusPopup(menu.renderer, "menu"))) return;
         this.host.post(menu.port, handle === null ? { kind: "focus" } : { kind: "focus_row", handle });
         return;
       }

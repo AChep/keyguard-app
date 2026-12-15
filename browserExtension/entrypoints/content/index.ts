@@ -14,6 +14,7 @@ import { CardDocument } from "../../src/lib/content/cards";
 import { browser } from "wxt/browser";
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
 import { defineContentScript } from "wxt/utils/define-content-script";
+import { comboboxExpanded } from "../../src/lib/content/combobox";
 import {
   detectFormOf,
   detectForms,
@@ -53,6 +54,7 @@ import {
   type Layout,
   type WatchedDocument,
 } from "../../src/lib/content/guards";
+import { MenuFrames } from "../../src/lib/content/menuFrames";
 import { orphanSafe } from "../../src/lib/content/orphan";
 import { PasswordStepReporter, type StepReport } from "../../src/lib/content/passwordStep";
 import { SaveTracker } from "../../src/lib/content/save";
@@ -81,7 +83,7 @@ import {
 } from "../../src/lib/page/messages";
 import { MIN_VISIBLE_MS, tracksVisibility } from "../../src/lib/ui/clickGate";
 import { frameColors, watchTheme } from "../../src/lib/ui/storedTheme";
-import { extensionPageOrigin } from "../../src/lib/util/browserInfo";
+import { extensionPageOrigins } from "../../src/lib/util/browserInfo";
 import { isObject } from "../../src/lib/util/json";
 
 export default defineContentScript({
@@ -128,23 +130,24 @@ function startContentScript(ctx: ContentScriptContext) {
   const signal = abort.signal;
   ctx.onInvalidated(() => abort.abort());
 
-  // The extension's pages run as its own origin; Chromium may load them by a
-  // dynamic URL (`use_dynamic_url`), which is what `getURL` returns here.
-  const extensionOrigins = [
-    ...new Set([extensionPageOrigin(browser.runtime.getURL("/" as never)), `chrome-extension://${browser.runtime.id}`]),
-  ].filter((it) => it !== null);
-  const ui = new ContentUi(
+  const ui: ContentUi = new ContentUi(
     doc,
     {
       iconClicked: (field) => toggleMenu(field),
-      arrowDownPressed: (field) => openMenu(field, true) !== null,
+      // The UI focuses a local menu of the field itself: this is for the rest.
+      arrowDownPressed: (field) => {
+        if (menuField() !== field) return openMenu(field, true) !== null;
+        focusMenu();
+        return true;
+      },
       menuFocused: () => void send({ kind: "menu_focus" }),
-      menuDismissed: () => ui.closeMenu(),
+      menuDismissed: () => closeMenu(),
       popupShown: (report) => void send({ kind: "popup_shown", ...report }),
     },
     (path) => browser.runtime.getURL(path as never),
-    extensionOrigins,
+    extensionPageOrigins(browser.runtime),
     t("browser_extension_name"),
+    t("browser_extension_menu_available"),
     // The UI's language, not the page's: the card beside the menu reads in it.
     uiDirection(),
   );
@@ -157,6 +160,24 @@ function startContentScript(ctx: ContentScriptContext) {
   // popup is open, look into closed roots of built-in elements too.
   const guardReader = shadowRootReader(dom, ui.host, { everyHost: true });
   const guardLayout = browserLayout(doc, guardReader);
+  const remote = new MenuFrames(window, ui, guardLayout, send, (field) => {
+    if (!signal.aborted && !ui.menuField && focusedInput() === field) evaluate(field);
+  });
+  signal.addEventListener("abort", () => remote.dismiss());
+
+  function menuField() {
+    return remote.menuOpen ? remote.field : ui.menuField;
+  }
+
+  function closeMenu() {
+    remote.dismiss();
+    ui.closeMenu();
+  }
+
+  function focusMenu() {
+    if (remote.field) remote.focus();
+    else ui.focusMenu();
+  }
 
   /**
    * The frame elements that hold this frame, up through the ancestors of its
@@ -174,10 +195,19 @@ function startContentScript(ctx: ContentScriptContext) {
   }
 
   const topLayer = new TopLayerWatch({
-    documents: () => [{ doc, host: ui.host, layout: guardLayout }, ...(ancestors() ?? [])],
-    open: () => ui.menuElement !== null || ui.saveBarElement !== null,
+    // Each document on a remote menu's path watches its own top layer.
+    documents: () => [{ doc, host: ui.host, layout: guardLayout }, ...(remote.menuOpen ? [] : (ancestors() ?? []))],
+    open: () => remote.menuOpen || ui.menuElement !== null || ui.saveBarElement !== null,
   });
   signal.addEventListener("abort", () => topLayer.stop());
+
+  function startMenuWatch() {
+    // A child can switch between local and remote without an idle frame.
+    // Only the local menu needs to watch its same-origin ancestors too.
+    if (!isTop) topLayer.stop();
+    topLayer.start();
+  }
+
   /** The password fields seen on the page, as show/hide toggles make them text: the [PageWatcher] adds them. */
   const passwordFields = new WeakSet<HTMLInputElement>();
   const detect: DetectOptions = {
@@ -227,9 +257,10 @@ function startContentScript(ctx: ContentScriptContext) {
       const stop = watchOptions(browser.storage.local as unknown as ObservableStorageArea, (next) => {
         options = next;
         resolve();
-        if (!next.inlineMenu || (!next.cards && ui.menuField && cards.isCardField(ui.menuField))) {
+        const field = remote.field ?? ui.menuField;
+        if (!next.inlineMenu || (!next.cards && field && cards.isCardField(field))) {
           ui.hideIcon();
-          ui.closeMenu();
+          closeMenu();
         }
         // The first read shows the icon of the field that asked for them.
         const active = inputOf(deepActiveElement());
@@ -284,6 +315,10 @@ function startContentScript(ctx: ContentScriptContext) {
     return form === null || role === null ? null : { form, role };
   }
 
+  function menuEnabled(role: FieldRole): boolean {
+    return !!options?.inlineMenu && (role !== "card" || options.cards);
+  }
+
   /** Shows the icon on a focused field with a role, if the page shows the field. [form]: its form, when detected already. */
   function evaluate(input: HTMLInputElement, form?: DetectedForm | null) {
     // An update of the extension may have orphaned this script: the read then
@@ -292,6 +327,7 @@ function startContentScript(ctx: ContentScriptContext) {
     if (ctx.isInvalid) return;
     const found = roleOf(input, form);
     if (found === null) {
+      if (remote.field === input) remote.dismiss(false);
       if (ui.iconTarget === input) ui.hideIcon();
       return;
     }
@@ -301,11 +337,15 @@ function startContentScript(ctx: ContentScriptContext) {
       void readOptions();
       return;
     }
-    if (!options.inlineMenu || (found.role === "card" && !options.cards) || fieldShown(input, layout) !== null) {
+    if (!menuEnabled(found.role) || fieldShown(input, layout) !== null) {
+      if (remote.field === input && !remote.menuOpen) remote.dismiss(false);
       ui.hideIcon();
       return;
     }
-    ui.showIcon(input);
+    ui.otpGroup = found.form?.otpGroups?.get(input);
+    if (remote.field === input) return;
+    if (isTop || ui.iconTarget === input || ui.menuField === input) ui.showIcon(input);
+    else if (doc.hasFocus() && !filling) void remote.showIcon(input);
   }
 
   doc.addEventListener(
@@ -313,6 +353,11 @@ function startContentScript(ctx: ContentScriptContext) {
     (event) => {
       // An orphaned script tears down here, before it takes in shadow roots; see [evaluate].
       if (ctx.isInvalid) return;
+      // Focus can return from the top menu to another control without a local focusout.
+      if (!filling && remote.field) {
+        const active = deepActiveElement();
+        if (active !== remote.field && active !== ui.host) remote.dismiss(false);
+      }
       // A closed shadow root shows up as its host; look inside where reachable.
       const input = inputOf(event.composedPath()[0]) ?? inputOf(deepActiveElement());
       if (input === null) return;
@@ -322,7 +367,11 @@ function startContentScript(ctx: ContentScriptContext) {
       // reads go before the icon's writes.
       if (input.type === "password" && !filling) passwordSteps.focused(input, form);
       evaluate(input, form);
-      if (lastField === input) focusedAt = Date.now();
+      if (lastField === input) {
+        focusedAt = Date.now();
+        // A pointer event in this document doesn't reach a menu in another one.
+        if (!filling && !remote.menuOpen && doc.hasFocus()) void send({ kind: "menu_field_focus" });
+      }
       // A shadow root attached after its host was added makes no mutation
       // record: take in the roots around the field.
       watcher.adopt(input);
@@ -340,8 +389,8 @@ function startContentScript(ctx: ContentScriptContext) {
         if (signal.aborted || !doc.hasFocus()) return;
         const active = deepActiveElement();
         if (active === ui.host) return;
-        if (active !== ui.iconTarget) ui.hideIcon();
-        if (active !== ui.menuField) ui.closeMenu();
+        if (ui.iconTarget && active !== ui.iconTarget) ui.hideIcon();
+        if (active !== (remote.frame ?? remote.field ?? ui.menuField)) closeMenu();
         // Focus left the menu or the card beside it for the field: the menu
         // stays, and the card hides. Their frames are in the host.
         else if (ui.leftUi(event)) void send({ kind: "menu_blur" });
@@ -371,8 +420,18 @@ function startContentScript(ctx: ContentScriptContext) {
   listenSettled(doc);
   signal.addEventListener("abort", () => clearTimeout(settleTimer));
 
+  /** Only the document with the original field decides what a trusted icon click opens. */
+  function activateIcon(id: string) {
+    const field = remote.field;
+    if (!field || remote.id !== id || !field.isConnected) return;
+    // A click on the top document or tabbing to its button can blur the child
+    // even when the button prevents the default mousedown action.
+    if (!doc.hasFocus()) field.focus({ preventScroll: true });
+    if (focusedInput() === field && remote.id === id) toggleMenu(field);
+  }
+
   function toggleMenu(field: HTMLInputElement) {
-    if (ui.menuField === field) ui.closeMenu();
+    if (menuField() === field) closeMenu();
     else void openMenu(field, false);
   }
 
@@ -382,7 +441,7 @@ function startContentScript(ctx: ContentScriptContext) {
    */
   function openMenu(field: HTMLInputElement, keyboard: boolean): Promise<boolean> | null {
     const found = roleOf(field);
-    if (found === null || !options?.inlineMenu || fieldShown(field, layout) !== null) return null;
+    if (found === null || !menuEnabled(found.role) || fieldShown(field, layout) !== null) return null;
     return requestMenu(field, found, keyboard);
   }
 
@@ -392,9 +451,16 @@ function startContentScript(ctx: ContentScriptContext) {
     return (
       token === aliasTarget &&
       field !== null &&
-      field === ui.menuField &&
+      field === menuField() &&
       field.isConnected &&
       isSignupEmail(form ?? detectFormOf(field, detect), field)
+    );
+  }
+
+  function canShowEmbeddedMenu(field: HTMLInputElement): boolean {
+    return (
+      (focusedInput() === field || (doc.hasFocus() && ui.focusedIconField === field)) &&
+      fieldShown(field, layout) === null
     );
   }
 
@@ -405,18 +471,39 @@ function startContentScript(ctx: ContentScriptContext) {
   ): Promise<boolean> {
     const token =
       isSignupEmail(form, field) && window === window.top && location.protocol === "https:" ? randomToken() : undefined;
+    ui.otpGroup = form?.otpGroups?.get(field);
+    if (isTop) remote.dismiss(false);
+    const anchor = isTop ? null : remote.begin(field, keyboard);
+    ui.clearAnnouncement();
+    // A deep or unindexed child can still show its own menu if a row fits.
+    if (!isTop && !anchor && !ui.canFitMenu(field)) return false;
+    const wasExpanded = comboboxExpanded(field);
     const result = await send<MenuOpenResult>({
+      ...(anchor ? { anchor } : {}),
       ...(token ? { aliasTarget: token } : {}),
       kind: "menu_open",
       role,
       webauthn: form?.webauthn.includes(field) ?? false,
       url: location.href,
     });
+    if (anchor) {
+      if (remote.id !== anchor.id) return false;
+      const queued = remote.finishOpen(anchor.id);
+      if (result && "mounted" in result) {
+        if (queued && !keyboard) remote.focus();
+        return true;
+      }
+      keyboard ||= queued;
+      remote.useLocalIcon(anchor.id);
+      if (!ui.canFitMenu(field) || !canShowEmbeddedMenu(field)) return false;
+    }
     // `null` when the background failed.
-    if (!result || !("token" in result) || signal.aborted || !field.isConnected) return false;
+    if (!result || !("token" in result) || signal.aborted || !field.isConnected || !menuEnabled(role)) return false;
     // Focus left the field, or the page covered it, while the background
     // answered: no menu that would take focus back or show over the cover.
     if (keyboard && (focusedInput() !== field || fieldShown(field, layout) !== null)) return false;
+    // A site list opened while we waited for the local menu's tokens.
+    if (!wasExpanded && comboboxExpanded(field)) return false;
     aliasTarget = token;
     ui.openMenu(
       field,
@@ -424,10 +511,10 @@ function startContentScript(ctx: ContentScriptContext) {
       MENU_PAGE,
       typeof result.details === "string" ? { token: result.details, page: MENU_DETAILS_PAGE } : undefined,
     );
-    topLayer.start();
+    startMenuWatch();
     if (keyboard) ui.focusMenu();
     // The UI may have had no place for it.
-    return ui.menuField === field;
+    return menuField() === field;
   }
 
   /** The input with focus, while this document has it: not after focus moved to another frame. */
@@ -444,8 +531,8 @@ function startContentScript(ctx: ContentScriptContext) {
     if (options === null && !signal.aborted) await readOptions();
     const field = focusedInput();
     if (field === null) return { ok: false, reason: "field_gone" };
-    if (ui.menuField === field) {
-      ui.focusMenu();
+    if (menuField() === field) {
+      focusMenu();
       return { ok: true };
     }
     const opened = openMenu(field, true);
@@ -489,7 +576,7 @@ function startContentScript(ctx: ContentScriptContext) {
       case "focused": {
         const field =
           command.target === "menu"
-            ? ui.menuField
+            ? menuField()
             : (inputOf(deepActiveElement()) ?? (lastField?.isConnected ? lastField : null));
         const form = field === null ? null : roleOf(field)?.form;
         return form ? { form, field } : null;
@@ -582,7 +669,7 @@ function startContentScript(ctx: ContentScriptContext) {
     }
     const fields = result.written;
     if (fields.length === 0) return { result: { ok: false, reason: result.refusal ?? "nothing_to_fill" } };
-    ui.closeMenu();
+    closeMenu();
     if (command.kind !== "fill") return { result: { ok: true } };
     const wrote = (input: HTMLInputElement | null) => input !== null && fields.includes(input);
     // The username alone of a username step, or of a sign-in form whose password it couldn't write.
@@ -785,10 +872,76 @@ function startContentScript(ctx: ContentScriptContext) {
             },
           );
         return true;
+      case "menu_probe": {
+        const depth = remote.parentDepth(command.path);
+        if (depth !== null) void send({ kind: "menu_parent", probe: command.probe, depth });
+        return false;
+      }
+      case "menu_reset":
+        if (command.action === "activate") activateIcon(command.id);
+        else remote.stop(command.id, false, command.action === "refresh");
+        return false;
+      case "menu_activate":
+        activateIcon(command.id);
+        return false;
+      case "menu_show_icon":
+        sendResponse(isTop && remote.renderIcon(command.id, command.box) !== null);
+        return false;
+      case "menu_watch": {
+        if (command.child === undefined && (!remote.field || !canShowEmbeddedMenu(remote.field))) {
+          sendResponse(null);
+          return false;
+        }
+        const box = remote.watch(command.id, command.path, command.child, command.iconOnly);
+        if (box && !isTop && !command.iconOnly) startMenuWatch();
+        sendResponse(box);
+        return false;
+      }
+      case "menu_render": {
+        const frame = remote.frame;
+        if (!isTop || command.id !== remote.id || !frame) {
+          sendResponse(null);
+          return false;
+        }
+        const box = remote.renderIcon(command.id, command.box);
+        if (!box) {
+          sendResponse(false);
+          return false;
+        }
+        watchFrameTheme();
+        ui.openMenu({ frame, box }, command.token, MENU_PAGE, {
+          token: command.details,
+          page: MENU_DETAILS_PAGE,
+        });
+        startMenuWatch();
+        if (command.keyboard) ui.focusMenu();
+        sendResponse(ui.menuElement !== null);
+        return false;
+      }
+      case "menu_position":
+        if (command.id === remote.id) {
+          const box = remote.translate(command.box);
+          if (box) ui.positionRemote(box);
+          else remote.dismiss(false);
+        }
+        return false;
+      case "menu_take_focus":
+        if (command.id === remote.id) ui.focusMenu();
+        return false;
+      case "menu_check":
+        sendResponse(
+          topLayer.seenWithin(MIN_VISIBLE_MS)
+            ? { ok: false, reason: "popup_covered" }
+            : remote.check(command.id, command.box, command.point),
+        );
+        return false;
+      case "menu_stop":
+        sendResponse(remote.stop(command.id, command.restore));
+        return false;
       case "guard":
         // An unknown popup is refused: see [ContentUi.guardTarget].
         sendResponse(
-          command.aliasTarget !== undefined && !acceptsAlias(ui.menuField, command.aliasTarget)
+          command.aliasTarget !== undefined && !acceptsAlias(menuField(), command.aliasTarget)
             ? ({ ok: false, reason: "field_gone" } satisfies DocumentResult)
             : guard(command.popup),
         );
@@ -822,7 +975,7 @@ function startContentScript(ctx: ContentScriptContext) {
         if (typeof command.height === "number") ui.resizeMenu(command.height);
         return false;
       case "menu_close":
-        ui.closeMenu();
+        if (ui.menuField) ui.closeMenu(command.restore);
         return false;
       case "menu_details":
         if (typeof command.top === "number" && typeof command.row === "number" && typeof command.height === "number")
@@ -841,7 +994,7 @@ function startContentScript(ctx: ContentScriptContext) {
         ui.closeSaveBar();
         return false;
       case "card_probe": {
-        const report = cards.report(ui.menuField ?? deepActiveElement());
+        const report = cards.report(menuField() ?? deepActiveElement());
         if (report && (isTop || report.groups.length || report.children.length))
           void send({ kind: "card_report", probe: command.probe, report });
         sendResponse(null);
@@ -859,8 +1012,11 @@ function startContentScript(ctx: ContentScriptContext) {
             (result) => {
               sendResponse(result);
               if (result.ok) {
-                ui.closeMenu();
-                ui.hideIcon();
+                // A popup fill can leave a delegated icon in the top document.
+                // An open route belongs to the background until all frames answer.
+                if (remote.field && !remote.menuOpen) remote.dismiss(false);
+                if (ui.menuField) ui.closeMenu();
+                if (!remote.frame) ui.hideIcon();
               }
             },
             () => sendResponse({ ok: false, reason: "card_incomplete" }),

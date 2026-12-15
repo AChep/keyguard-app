@@ -40,6 +40,20 @@ describe("menu details", () => {
     return { ...context, card, place, menu, at };
   }
 
+  it("keeps the card inside a panned visual viewport", () => {
+    viewport(1600, 1000);
+    const visible = Object.assign(new EventTarget(), { offsetLeft: 400, offsetTop: 200, width: 800, height: 500 });
+    vi.stubGlobal("visualViewport", visible);
+    const { ui, place } = open({ left: 860, top: 250, width: 200, height: 30 });
+    ui.resizeMenu(200);
+    ui.showMenuDetails(40, 48, 450);
+    expect(place()).toEqual([860 - DETAILS_GAP - 320, 246, 320, 450]);
+    visible.offsetLeft = 600;
+    visible.width = 600;
+    runFrame();
+    expect(place()).toBeNull();
+  });
+
   it("loads hidden with the menu, then takes the pointer and focus as the menu does, and says when it shows", () => {
     viewport(1024, 768);
     const { ui, card, cardShown } = open({ left: 10, top: 100, width: 200, height: 30 });
@@ -343,14 +357,18 @@ describe("menu details", () => {
           const { ui, place, menu } = open({ left, top: 100, width: 200, height: 30 }, direction);
           ui.resizeMenu(200);
           ui.showMenuDetails(20, 48, 150);
-          const card = place();
-          const [menuLeft, , menuWidth] = menu();
-          if (card !== null) {
-            const [cardLeft, , cardWidth] = card;
-            const apart =
-              cardLeft! >= menuLeft! + menuWidth! + DETAILS_GAP || cardLeft! + cardWidth! <= menuLeft! - DETAILS_GAP;
-            expect(apart, `${width} ${left} ${direction}`).toBe(true);
-            expect(cardLeft! >= 4 && cardLeft! + cardWidth! <= width - 4, `${width} ${left} ${direction}`).toBe(true);
+          if (left >= width) {
+            expect(ui.menuElement).toBeNull();
+          } else {
+            const card = place();
+            const [menuLeft, , menuWidth] = menu();
+            if (card !== null) {
+              const [cardLeft, , cardWidth] = card;
+              const apart =
+                cardLeft! >= menuLeft! + menuWidth! + DETAILS_GAP || cardLeft! + cardWidth! <= menuLeft! - DETAILS_GAP;
+              expect(apart, `${width} ${left} ${direction}`).toBe(true);
+              expect(cardLeft! >= 4 && cardLeft! + cardWidth! <= width - 4, `${width} ${left} ${direction}`).toBe(true);
+            }
           }
           ui.destroy();
           document.body.innerHTML = "";

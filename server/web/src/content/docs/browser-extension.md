@@ -8,18 +8,18 @@ platforms: [linux, macos, windows]
 related: [agent-approvals, url-matching, blocked-uris, passkeys, cli]
 ---
 
-The extension fills logins, one-time passwords, payment cards and passkeys
-from Keyguard desktop. Its bundled connector relays end-to-end encrypted traffic.
+The extension fills logins, one-time passwords, cards and passkeys from
+Keyguard desktop. The connector uses end-to-end encryption.
 
 Paired, confirmed browsers can fill matching logins while Keyguard is unlocked.
 Keyguard asks for **Auth re-prompt** items, unmatched logins and fills in
 another site's frame. See [Agent approvals](/docs/agent-approvals/#approval-window).
 
 At HTTPS checkout, select the Keyguard icon in an empty card number field
-or open the toolbar popup. Only cards within their validity period
-and with a saved expiry appear. Search the popup by name, brand or last four digits. Select a card, then **Fill**.
-Keyguard always asks for approval. Check which sites receive each field,
-including any saved security code. Review and submit the payment yourself.
+or search the toolbar popup by name, brand or last four digits. Only
+valid cards with saved expiry dates appear. Select a card, then **Fill**.
+Keyguard always asks for approval. Check each field’s destination,
+including the security code. Submit the payment yourself.
 
 ### Before you begin
 
@@ -81,15 +81,15 @@ connected." because the sandbox hides the connector's process.
 
 ## Fill a login
 
-1. On a sign-in page, select the Keyguard icon in the username or password
-   field.
+1. Select the Keyguard icon in a login field or press Down Arrow.
+   Screen readers announce the shortcut.
 2. Select a login.
-3. If Keyguard asks, select **Approve**.
+3. If prompted, select **Approve**.
 
 ![The inline menu under an email field, with the selected login's details beside it](../../assets/screenshots/browser-extension-inline-menu.png)
 
 In the popup, select a login, then **Fill**. Or press Ctrl+Shift+L
-(Cmd+Shift+L on macOS). Browser shortcut settings change it.
+(Cmd+Shift+L on macOS). Customize shortcuts in your browser.
 
 ![The popup with the site's logins, the selected login's details and its actions](../../assets/screenshots/browser-extension-popup.png)
 
@@ -110,7 +110,7 @@ only `http://` URLs match. Sites in [Blocked URIs](/docs/blocked-uris/) get
 no logins, unless their rule is **Saving only**. Only **Fill the password
 step** fills on its own. The extension skips hidden or transparent fields.
 
-Unlock via **Unlock** in the popup or **Unlock Keyguard** in the inline menu.
+Select **Unlock** in the popup or **Unlock Keyguard** in the inline menu.
 
 Set up an email alias provider in the [Generator](/docs/generator/#email-aliases).
 On an HTTPS sign-up form, select **Create email alias** in an empty email field.
@@ -205,9 +205,11 @@ macOS. On Windows, one switch covers every browser.
 
 ## Limitations
 
-Use the popup for small payment frames. Keyguard can fill expiry on the
-merchant page and the security code on a payment provider’s subdomain
-when the checkout marks those card fields explicitly.
+The menu extends beyond embedded frames, including scaled and rotated
+frames. If it doesn’t fit, use the toolbar popup.
+
+For explicitly marked fields, Keyguard can fill expiry on the merchant
+page and the security code on a payment provider’s subdomain.
 
 | Build or platform | Limitation |
 | --- | --- |

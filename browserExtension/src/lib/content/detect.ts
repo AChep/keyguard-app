@@ -49,6 +49,8 @@ export interface DetectedForm {
   newPasswords: HTMLInputElement[];
   /** One field, or one box per digit. */
   otp: HTMLInputElement[];
+  /** Each digit maps to just its own group, even when a form has several codes. */
+  otpGroups?: ReadonlyMap<HTMLInputElement, readonly HTMLInputElement[]>;
   /** Fields with the `webauthn` autocomplete token, for passkeys. */
   webauthn: HTMLInputElement[];
 }
@@ -168,7 +170,7 @@ function looksLikeOtp(input: HTMLInputElement, hint: Hint, words: string): boole
  * Groups of 4 to 8 one-character boxes with a common parent (or grandparent,
  * as boxes are often wrapped once), as in a code entered digit by digit.
  */
-function otpBoxes(inputs: HTMLInputElement[]): Set<HTMLInputElement> {
+function otpBoxes(inputs: HTMLInputElement[]) {
   const groups = new Map<Element | null, HTMLInputElement[]>();
   for (const input of inputs) {
     if (input.maxLength !== 1 || input.type === "password" || input.type === "email") continue;
@@ -178,9 +180,9 @@ function otpBoxes(inputs: HTMLInputElement[]): Set<HTMLInputElement> {
     group.push(input);
     groups.set(key ?? null, group);
   }
-  const boxes = new Set<HTMLInputElement>();
+  const boxes = new Map<HTMLInputElement, HTMLInputElement[]>();
   for (const group of groups.values()) {
-    if (group.length >= 4 && group.length <= 8) for (const input of group) boxes.add(input);
+    if (group.length >= 4 && group.length <= 8) for (const input of group) boxes.set(input, group);
   }
   return boxes;
 }
@@ -320,6 +322,7 @@ export function classifyForm(
     currentPassword: null,
     newPasswords: [],
     otp,
+    ...(boxes.size ? { otpGroups: boxes } : {}),
     webauthn,
   };
 

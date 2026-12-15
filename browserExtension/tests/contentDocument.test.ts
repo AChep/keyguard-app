@@ -566,6 +566,127 @@ describe("the shortcut's menu", () => {
   /** The shortcut's command, for the document of [doc]. */
   const openFocused = (doc: string) => deliver({ kind: "menu_open_focused", doc, origin: ORIGIN });
 
+  function startEmbedded(html: string) {
+    fakeLayout();
+    const parent = { length: 1, 0: window } as unknown as Window;
+    Object.assign(parent, { top: parent });
+    vi.spyOn(window, "top", "get").mockReturnValue(parent);
+    vi.spyOn(window, "parent", "get").mockReturnValue(parent);
+    startDocument(html + '<button id="other">Continue</button>');
+  }
+
+  /** A child whose field starts being watched before the parent answers the open request. */
+  async function openEmbedded(fallback: boolean, html = FORM) {
+    startEmbedded(html);
+    byId("username").focus();
+    await vi.waitFor(() => expect(tokens.length).toBeGreaterThan(0));
+    const doc = tokens[0]!;
+    let watched: unknown;
+    vi.spyOn(pages, "onContentMessage").mockImplementation(async (raw) => {
+      const message = raw as ContentMessage;
+      if (message.kind !== "menu_open" || !message.anchor) return null;
+      const { id, path } = message.anchor;
+      watched = await deliver({ kind: "menu_watch", doc, origin: ORIGIN, id, path });
+      return fallback ? { token: STALE, details: "1".repeat(32) } : { mounted: true };
+    });
+    expect(await openFocused(doc)).toEqual({ ok: true });
+    expect(watched).toMatchObject({ width: 200, height: 32 });
+  }
+
+  it("watches the same-origin ancestors again after falling back to a local menu", async () => {
+    const parentDoc = document.implementation.createHTMLDocument();
+    const frame = parentDoc.createElement("iframe");
+    const listen = vi.spyOn(parentDoc, "addEventListener");
+    vi.stubGlobal("frameElement", frame);
+    try {
+      await openEmbedded(true);
+      expect(listen).toHaveBeenCalledWith("fullscreenchange", expect.any(Function), expect.any(Object));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  const cardForm = '<form><input id="username" autocomplete="cc-number"></form>';
+
+  it("keeps the hosted card group selected while the top menu has keyboard focus", async () => {
+    await openEmbedded(false, cardForm);
+    expect(menuRequests().at(-1)).toMatchObject({ role: "card", webauthn: false, anchor: { path: [0] } });
+    vi.spyOn(document, "activeElement", "get").mockReturnValue(document.body);
+    vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    await deliver({ kind: "card_probe", probe: STALE });
+    expect(messages.at(-1)).toMatchObject({
+      kind: "card_report",
+      report: { path: [0], groups: [{ focused: true, fields: { number: expect.any(String) } }] },
+    });
+    await new OptionsStore(fakeBrowser.storage.local).setOptions({ cards: false });
+    await vi.waitFor(() => expect(messages.at(-1)).toMatchObject({ kind: "menu_dismiss", restore: false }));
+  });
+
+  it("retires the top-frame icon after a popup fills a hosted card field", async () => {
+    startEmbedded(cardForm);
+    vi.spyOn(pages, "onContentMessage").mockImplementation(async (raw) => (raw as ContentMessage).kind === "menu_icon");
+    byId("username").focus();
+    await vi.waitFor(() => expect(messages.some((it) => it.kind === "menu_icon")).toBe(true));
+    const icon = messages.find((it) => it.kind === "menu_icon")!;
+    await deliver({ kind: "card_probe", probe: STALE });
+    const report = messages.find((it) => it.kind === "card_report")!;
+    const result = await deliver({
+      kind: "fill_card",
+      doc: icon.doc,
+      origin: ORIGIN,
+      group: report.report.groups[0]!,
+      values: { number: "4242424242424242" },
+    });
+    expect(result).toEqual({ ok: true });
+    await vi.waitFor(() =>
+      expect(messages).toContainEqual(expect.objectContaining({ kind: "menu_dismiss", id: icon.id, restore: false })),
+    );
+  });
+
+  it("does not open a disabled card menu with the keyboard shortcut", async () => {
+    fakeLayout();
+    await new OptionsStore(fakeBrowser.storage.local).setOptions({ cards: false });
+    startDocument(cardForm);
+    byId("username").focus();
+    await vi.waitFor(() => expect(tokens.length).toBeGreaterThan(0));
+    expect(await openFocused(tokens[0]!)).toMatchObject({ ok: false });
+    expect(menuRequests()).toEqual([]);
+  });
+
+  it("dismisses the top-frame menu when the source combobox expands", async () => {
+    await openEmbedded(false, FORM.replace('id="username"', 'id="username" role="combobox"'));
+    const send = vi.spyOn(fakeBrowser.runtime, "sendMessage");
+    byId("username").setAttribute("aria-expanded", "true");
+    await vi.waitFor(() =>
+      expect(send).toHaveBeenCalledWith(expect.objectContaining({ kind: "menu_dismiss", restore: false })),
+    );
+  });
+
+  it("dismisses when focus returns to another control in the field document", async () => {
+    await openEmbedded(false);
+    const send = vi.spyOn(fakeBrowser.runtime, "sendMessage");
+    byId<HTMLButtonElement>("other").focus();
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ kind: "menu_dismiss", restore: false }));
+  });
+
+  it("reports a top-level field taking focus without a pointer event", async () => {
+    fakeLayout();
+    startDocument();
+    byId("username").focus();
+    await vi.waitFor(() => expect(messages.some((it) => it.kind === "menu_field_focus")).toBe(true));
+  });
+
+  it("keeps a usable local menu if a child has no indexed frame path", async () => {
+    fakeLayout();
+    vi.spyOn(window, "top", "get").mockReturnValue({} as Window);
+    startDocument();
+    byId("username").focus();
+    await vi.waitFor(() => expect(tokens.length).toBeGreaterThan(0));
+    expect(await openFocused(tokens[0]!)).toEqual({ ok: true });
+    expect(menuRequests()).toHaveLength(1);
+    expect(menuRequests()[0]).not.toHaveProperty("anchor");
+  });
+
   it("binds a signup alias to the original empty email and keeps a separate username", async () => {
     fakeLayout();
     startDocument(
@@ -693,6 +814,21 @@ describe("the shortcut's menu", () => {
       await expectNoMenu(doc);
     }
     expect(menuRequests()).toHaveLength(2);
+  });
+
+  it("drops an opening menu when the site expands, but allows a new explicit shortcut", async () => {
+    fakeLayout();
+    startDocument(FORM.replace('id="username"', 'id="username" role="combobox"'));
+    const doc = await ownToken();
+    const field = byId("username");
+    field.focus();
+    answerMenuOpen((real) => {
+      field.setAttribute("aria-expanded", "true");
+      return real();
+    });
+    expect(await openFocused(doc)).toMatchObject({ ok: false });
+    await expectNoMenu(doc);
+    expect(await openFocused(doc)).toEqual({ ok: true });
   });
 
   it("opens no menu when focus leaves the field, or the page covers it, while the background answers", async () => {

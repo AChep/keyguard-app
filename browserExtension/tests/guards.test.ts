@@ -6,6 +6,8 @@ import {
   fieldExposure,
   fieldRefusal,
   fieldShown,
+  frameBox,
+  fieldFrameVisible,
   frameElementOf,
   frameExposure,
   isOpaqueOrigin,
@@ -639,7 +641,65 @@ describe("frames that hold the menu", () => {
     expect(frameExposure(frame, { x: 60, y: 40 }, layout, document)).toBeNull();
   });
 
-  it("refuses a frame the parent scales, rotates or skews, but takes a translation", () => {
+  it("projects a hosted field past scaled borders and padding, while the popup itself stays unscaled", () => {
+    const { frame, layout, cover } = setup();
+    frame.style.padding = "4px";
+    byId("wrap").style.transform = "matrix(0.5, 0, 0, 1.5, -40, 20)";
+    const box = frameBox(frame, layout)!;
+    expect(box).toMatchObject({ left: 103, top: 59, axes: { a: 0.5, b: 0, c: 0, d: 1.5 } });
+    const hit = vi.spyOn(layout, "hit");
+    const field = { box, point: { x: 60, y: 40 } };
+    expect(fieldFrameVisible(frame, layout, document, field)).toBe(true);
+    expect(hit).toHaveBeenLastCalledWith(133, 119);
+    expect(fieldFrameVisible(frame, layout, document)).toBe(true);
+    expect(hit).toHaveBeenLastCalledWith(300, 200);
+    cover(byId("decoy"));
+    expect(fieldFrameVisible(frame, layout, document, field)).toBe(false);
+    expect(fieldFrameVisible(frame, layout, document)).toBe(false);
+  });
+
+  it("composes individual CSS scale and rotation with zoom and a transformed wrapper", () => {
+    const { frame, layout } = setup();
+    const style = layout.style;
+    byId("wrap").style.transform = "matrix(2, 0, 0, 1, 0, 0)";
+    layout.style = (el) =>
+      el !== frame
+        ? style(el)
+        : ({
+            transform: "none",
+            scale: "0.5 2",
+            rotate: "90deg",
+            zoom: "0.5",
+            width: "120px",
+            height: "50px",
+            boxSizing: "border-box",
+            borderLeftWidth: "2px",
+            paddingTop: "3px",
+          } as CSSStyleDeclaration);
+    const box = frameBox(frame, layout)!;
+    expect(box.left).toBeCloseTo(194);
+    expect(box.top).toBeCloseTo(50.5);
+    expect(box.axes?.b).toBeCloseTo(0.25);
+    expect(box.axes?.c).toBeCloseTo(-2);
+  });
+
+  it("declines perspective, out-of-plane rotations and collapsed hosted fields", () => {
+    const { frame, layout } = setup();
+    const style = layout.style;
+    for (const unsupported of [
+      { perspective: "600px" },
+      { rotate: "x 45deg" },
+      { scale: "0 1" },
+      { transform: "matrix3d(1,0,0,0,0,1,0,0,0,0,1,-0.002,0,0,0,1)" },
+    ]) {
+      const declaration = Object.assign(document.createElement("div").style, unsupported);
+      layout.style = (el) => (el === frame ? declaration : style(el));
+      expect(frameBox(frame, layout)).toBeNull();
+      expect(fieldFrameVisible(frame, layout, document)).toBe(false);
+    }
+  });
+
+  it("refuses a locally rendered popup the parent scales, rotates or skews, but takes a translation", () => {
     const { frame, layout } = setup();
     const wrap = byId<HTMLElement>("wrap");
     // As browsers compute them: matrices.

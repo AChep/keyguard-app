@@ -19,6 +19,59 @@ import { byId, render } from "./support/dom";
 
 useContentUiHooks();
 
+describe("autofill availability", () => {
+  it("announces once from the field document, including when the icon moves to a parent", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    render('<input id="a"><input id="b">');
+    const { ui, shadow } = setup();
+    const region = shadow.querySelector('[role="status"]')!;
+    expect(region.getAttribute("aria-live")).toBe("polite");
+    const a = byId<HTMLInputElement>("a");
+    const b = byId<HTMLInputElement>("b");
+    a.focus();
+    ui.showIcon(a, true);
+    expect(region.textContent).toBe("");
+    vi.advanceTimersByTime(200);
+    expect(region.textContent).toBe("Autofill available");
+    const first = region.firstChild;
+    ui.showIcon(a);
+    vi.advanceTimersByTime(200);
+    expect(region.firstChild).toBe(first);
+    b.focus();
+    ui.showIcon(b);
+    expect(region.textContent).toBe("");
+    vi.advanceTimersByTime(200);
+    expect(region.textContent).toBe("Autofill available");
+    ui.hideIcon();
+    expect(region.textContent).toBe("");
+  });
+
+  it("does not announce a stale field, an expanded site list or a remote pointer target", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    render('<input id="a"><input id="b" role="combobox" aria-expanded="true"><iframe id="frame"></iframe>');
+    const { ui, shadow } = setup();
+    const region = shadow.querySelector('[role="status"]')!;
+    const a = byId<HTMLInputElement>("a");
+    const b = byId<HTMLInputElement>("b");
+    a.focus();
+    ui.showIcon(a);
+    b.focus();
+    vi.advanceTimersByTime(200);
+    expect(region.textContent).toBe("");
+    ui.showIcon(b);
+    vi.advanceTimersByTime(200);
+    expect(region.textContent).toBe("");
+    ui.showRemoteIcon(byId("frame"), { left: 2, top: 2, width: 120, height: 32 }, () => undefined);
+    vi.advanceTimersByTime(200);
+    expect(region.textContent).toBe("");
+    a.focus();
+    ui.showIcon(a);
+    ui.clearAnnouncement();
+    vi.advanceTimersByTime(200);
+    expect(region.textContent).toBe("");
+  });
+});
+
 /** Opens [dialog] with `showModal()`; it then matches `:modal`, as in a browser. */
 function showModal(dialog: HTMLDialogElement) {
   const matches = dialog.matches.bind(dialog);
@@ -184,6 +237,68 @@ describe("placement", () => {
 });
 
 describe("menu size", () => {
+  it("identifies the field of a keyboard-focused icon only while the button has focus", () => {
+    render('<input id="field"><input id="other">');
+    const field = byId("field");
+    const { ui, icon } = setup();
+    ui.showIcon(field);
+    icon.focus();
+    expect(ui.focusedIconField === field).toBe(true);
+    byId("other").focus();
+    expect(ui.focusedIconField).toBeNull();
+  });
+
+  it("uses the translated field box and the top viewport for a menu from a field-sized frame", () => {
+    render('<dialog id="dialog"><iframe id="frame"></iframe></dialog>');
+    const dialog = byId<HTMLDialogElement>("dialog");
+    showModal(dialog);
+    const frame = byId<HTMLIFrameElement>("frame");
+    const { ui } = setup();
+    viewport(1000, 700);
+    const box = { left: 210, top: 172, width: 184, height: 46 };
+    ui.openMenu({ frame, box }, "token", "inline-menu.html");
+    ui.resizeMenu(168);
+    const element = ui.menuElement!;
+    expect(ui.host.parentNode).toBe(dialog);
+    expect(ui.menuField).toBeNull();
+    expect(ui.guardTarget("menu")).toEqual({ element, field: null });
+    expect(element.style).toMatchObject({ left: "210px", top: "222px", width: "320px", height: "168px" });
+    ui.positionRemote({ ...box, left: 285, top: 620 });
+    runFrame();
+    expect(element.style).toMatchObject({ left: "285px", top: "448px" });
+    frame.remove();
+    runFrame();
+    expect(ui.menuElement).toBeNull();
+  });
+
+  it("follows pinch zoom and panning while the embedded field stays still", () => {
+    render('<iframe id="frame"></iframe>');
+    viewport(1000, 700);
+    const visible = Object.assign(new EventTarget(), { offsetLeft: 0, offsetTop: 0, width: 1000, height: 700 });
+    vi.stubGlobal("visualViewport", visible);
+    const { ui } = setup();
+    const frame = byId<HTMLIFrameElement>("frame");
+    const box = { left: 300, top: 247, width: 184, height: 46 };
+    ui.openMenu({ frame, box }, "token", "inline-menu.html");
+    ui.resizeMenu(98);
+    const style = ui.menuElement!.style;
+    expect(style).toMatchObject({ left: "300px", top: "297px" });
+    for (let i = 0; i < 35; i++) runFrame();
+    Object.assign(visible, { width: 500, height: 350 });
+    visible.dispatchEvent(new Event("resize"));
+    runFrame();
+    expect(style).toMatchObject({ left: "176px", top: "145px" });
+    for (let i = 0; i < 35; i++) runFrame();
+    Object.assign(visible, { offsetLeft: 150, offsetTop: 100 });
+    visible.dispatchEvent(new Event("scroll"));
+    runFrame();
+    expect(style).toMatchObject({ left: "300px", top: "297px" });
+    visible.offsetLeft = 500;
+    visible.dispatchEvent(new Event("scroll"));
+    runFrame();
+    expect(ui.menuElement).toBeNull();
+  });
+
   it("fits the menu in a small frame, on the side of the field with more room", () => {
     render(`<input id="field">`);
     const field = byId("field");
@@ -207,10 +322,12 @@ describe("menu size", () => {
     // No room on either side: still one row.
     viewport(300, 60);
     box = { ...box, top: 15 };
+    expect(ui.canFitMenu(field)).toBe(false);
     ui.resizeMenu(360);
     expect(style.height).toBe("48px");
 
     viewport(1024, 768);
+    expect(ui.canFitMenu(field)).toBe(true);
     ui.resizeMenu(360);
     expect(style.height).toBe("360px");
   });
@@ -372,13 +489,13 @@ describe("following the field", () => {
     const { ui, icon } = setup();
     ui.showIcon(field);
     ui.openMenu(field, "token", "inline-menu.html");
-    expect(icon.style.top).toBe("105px");
+    expect(icon.style.top).toBe("106px");
     expect(ui.menuElement!.style.top).toBe("134px");
 
     // A message shows above the field.
     boxOf(field, { left: 10, top: 140, width: 200, height: 30 });
     runFrame();
-    expect(icon.style.top).toBe("145px");
+    expect(icon.style.top).toBe("146px");
     expect(ui.menuElement!.style.top).toBe("174px");
   });
 
@@ -463,7 +580,7 @@ describe("following the field", () => {
     // The page moves the field without an event: the next check sees it, and checks every frame again.
     boxOf(field, { left: 10, top: 140, width: 200, height: 30 });
     vi.advanceTimersByTime(500);
-    expect(icon.style.top).toBe("145px");
+    expect(icon.style.top).toBe("146px");
     expect(frames.size).toBe(1);
     expect(framesUntilIdle()).toBe(30);
 
@@ -529,6 +646,43 @@ describe("keyboard", () => {
   function loadMenu(ui: ContentUi) {
     ui.menuElement!.querySelector("iframe")!.dispatchEvent(new Event("load"));
   }
+
+  it.each(["input", "wrapper"])("yields to the expanded combobox on the %s until it closes", async (kind) => {
+    render('<div id="wrap"><input id="field"></div>');
+    const field = byId("field");
+    const control = kind === "input" ? field : byId("wrap");
+    control.setAttribute("role", "combobox");
+    control.setAttribute("aria-expanded", "false");
+    const { ui } = setup({ arrowDownPressed: () => true });
+    field.focus();
+    ui.showIcon(field);
+    ui.openMenu(field, "token", "inline-menu.html");
+    control.setAttribute("aria-expanded", "true");
+    await mutations();
+    expect(ui.menuElement).toBeNull();
+    expect(ui.iconTarget).toBe(field);
+    expect(press(field, "ArrowDown").defaultPrevented).toBe(false);
+    control.setAttribute("aria-expanded", "false");
+    await mutations();
+    expect(ui.menuElement).toBeNull();
+    expect(press(field, "ArrowDown").defaultPrevented).toBe(true);
+    control.setAttribute("aria-expanded", "true");
+    ui.openMenu(field, "explicit", "inline-menu.html");
+    control.setAttribute("aria-expanded", "true");
+    await mutations();
+    expect(ui.menuField).toBe(field);
+  });
+
+  it("stops watching an old combobox and ignores unrelated expansion controls", async () => {
+    render('<input id="old" role="combobox"><input id="field">');
+    const { ui } = setup();
+    ui.openMenu(byId("old"), "first", "inline-menu.html");
+    ui.openMenu(byId("field"), "second", "inline-menu.html");
+    byId("old").setAttribute("aria-expanded", "true");
+    byId("field").setAttribute("aria-expanded", "true");
+    await mutations();
+    expect(ui.menuField).toBe(byId("field"));
+  });
 
   it("opens the menu on a trusted ArrowDown in the field with the icon, and moves focus into it once it loads", () => {
     render(`<input id="field"><input id="other">`);
@@ -676,8 +830,185 @@ describe("binding the pages", () => {
   });
 });
 
+describe("inline icon placement", () => {
+  it("follows the digit row across focus changes and moves of the outer digits", () => {
+    viewport(1000, 600);
+    render("<input><input><input><input><input><input>");
+    const fields = Array.from(document.querySelectorAll("input"));
+    const { ui, icon } = setup();
+    ui.otpGroup = fields;
+    for (const [i, field] of fields.entries()) field.getBoundingClientRect = () => new DOMRect(50 + i * 60, 60, 48, 40);
+    for (const field of fields) {
+      ui.showIcon(field);
+      ui.openMenu(field, "token", "inline-menu.html");
+      expect(ui.menuField).toBe(field);
+      expect(ui.menuElement!.style).toMatchObject({ left: "50px", width: "348px" });
+      expect(icon.style.left).toBe("402px");
+    }
+    fields[0]!.getBoundingClientRect = () => new DOMRect(10, 60, 48, 40);
+    runFrame();
+    expect(ui.menuElement!.style).toMatchObject({ left: "10px", width: "388px" });
+    fields[0]!.remove();
+    fields[1]!.getBoundingClientRect = () => new DOMRect(10, 0, 48, 40);
+    runFrame();
+    expect(ui.menuElement!.style.left).toBe("170px");
+  });
+
+  it("shrinks an icon to the available margin before covering a digit", () => {
+    viewport(360, 640);
+    render('<iframe id="frame"></iframe>');
+    const { ui, icon } = setup();
+    const box = { left: 24, top: 12, width: 40, height: 40, group: { before: 0, after: 272 } };
+    ui.showRemoteIcon(byId("frame"), box, vi.fn());
+    expect(icon.style).toMatchObject({ left: "340px", width: "20px", top: "22px" });
+    ui.positionRemote({ ...box, icon: { left: true, inset: 6 } });
+    expect(icon.style).toMatchObject({ left: "0px", width: "20px" });
+    viewport(380, 640);
+    runFrame();
+    expect(icon.style).toMatchObject({ left: "340px", width: "24px" });
+  });
+
+  it("places a remote digit row relative to the translated field, including at the viewport edge", () => {
+    viewport(600, 400);
+    render('<iframe id="frame"></iframe>');
+    const { ui, icon } = setup();
+    const frame = byId("frame");
+    const box = { left: 340, top: 60, width: 40, height: 40, group: { before: 120, after: 212 } };
+    ui.showRemoteIcon(frame, box, vi.fn());
+    ui.openMenu({ frame, box }, "token", "inline-menu.html");
+    expect(ui.menuElement!.style).toMatchObject({ left: "220px", width: "372px" });
+    expect(icon.style.left).toBe("192px");
+    ui.positionRemote({ ...box, group: { before: 332, after: 212 } });
+    expect(ui.menuElement!.style).toMatchObject({ left: "8px", width: "584px" });
+    expect(icon.style.top).toBe("36px");
+    ui.positionRemote({ ...box, top: 20, group: { before: 332, after: 212 } });
+    expect(icon.style).toMatchObject({ top: "0px", width: "20px" });
+  });
+
+  it("sizes the button with the input and keeps it clear of the reserved padding", () => {
+    viewport(1024, 768);
+    render('<input id="field" style="padding-right: 40px">');
+    const field = byId("field");
+    const { ui, icon } = setup();
+    let height = 20;
+    field.getBoundingClientRect = () => new DOMRect(100, 100, 200, height);
+    ui.showIcon(field);
+    expect(icon.style).toMatchObject({ width: "16px", height: "16px", left: "244px", top: "102px" });
+    height = 32;
+    runFrame();
+    expect(icon.style).toMatchObject({ width: "20px", height: "20px", left: "240px", top: "106px" });
+    height = 90;
+    runFrame();
+    expect(icon.style).toMatchObject({ width: "24px", height: "24px", left: "236px", top: "133px" });
+  });
+
+  it("uses the field's alignment and updates when only the padding changes", () => {
+    viewport(1024, 768);
+    render('<input id="field" style="padding-right: 40px">');
+    const field = byId("field");
+    const { ui, icon } = setup();
+    ui.showIcon(field);
+    expect(icon.style.left).toBe("150px");
+    field.style.paddingRight = "32px";
+    runFrame();
+    expect(icon.style.left).toBe("158px");
+    field.style.textAlign = "right";
+    field.style.paddingLeft = "36px";
+    runFrame();
+    expect(icon.style.left).toBe("46px");
+    field.style.direction = "rtl";
+    field.style.textAlign = "end";
+    runFrame();
+    expect(icon.style.left).toBe("158px");
+  });
+
+  it("uses the visible margin when the text field's far edge is clipped", () => {
+    viewport(200, 100);
+    render('<input id="field">');
+    const { ui, icon } = setup();
+    const field = byId("field");
+    field.getBoundingClientRect = () => new DOMRect(24, 10, 200, 40);
+    ui.showIcon(field);
+    expect(icon.style).toMatchObject({ left: "0px", width: "20px", visibility: "visible" });
+    field.style.direction = "rtl";
+    field.getBoundingClientRect = () => new DOMRect(-24, 10, 200, 40);
+    runFrame();
+    expect(icon.style).toMatchObject({ left: "180px", width: "20px", visibility: "visible" });
+  });
+
+  it("places a narrow field's button beyond its iframe, or inside when neither side fits", () => {
+    viewport(800, 600);
+    render('<iframe id="frame"></iframe><input id="field">');
+    const { ui, icon } = setup();
+    const box = { left: 100, top: 30, width: 80, height: 40 };
+    const frame = byId<HTMLIFrameElement>("frame");
+    expect(ui.showRemoteIcon(frame, box, vi.fn())).toBe(true);
+    expect(icon.style).toMatchObject({ left: "184px", top: "38px", width: "24px", height: "24px" });
+    expect(icon.tabIndex).toBe(-1);
+    ui.positionRemote({ ...box, icon: { left: false, inset: 6, focused: true } });
+    expect(icon.classList.contains("focused")).toBe(true);
+    ui.positionRemote({ ...box, icon: { left: false, inset: 6, hidden: true } });
+    expect(icon.style.visibility).toBe("hidden");
+    ui.positionRemote({ ...box, left: 720 });
+    expect(icon.style.left).toBe("692px");
+    ui.hideRemoteIcon();
+    viewport(80, 48);
+    const field = byId("field");
+    field.getBoundingClientRect = () => new DOMRect(0, 2, 80, 44);
+    ui.showIcon(field);
+    expect(icon.style.left).toBe("50px");
+    viewport(26, 48);
+    field.getBoundingClientRect = () => new DOMRect(0, 2, 26, 44);
+    runFrame();
+    expect(icon.style).toMatchObject({ left: "0px", width: "20px", visibility: "visible" });
+    ui.hideRemoteIcon();
+    expect(ui.iconTarget).toBe(field);
+  });
+});
+
 describe("right-to-left fields", () => {
+  it("aligns a shortcut menu without a visible icon and follows text alignment changes", () => {
+    viewport(1024, 768);
+    render('<input id="field" style="direction:rtl;text-align:start">');
+    const field = byId("field");
+    field.getBoundingClientRect = () => new DOMRect(500, 100, 160, 40);
+    const { ui } = setup();
+    ui.openMenu(field, "token", "inline-menu.html");
+    const style = ui.menuElement!.style;
+    expect(style.left).toBe("340px");
+    field.style.textAlign = "end";
+    runFrame();
+    expect(style.left).toBe("500px");
+    field.style.direction = "ltr";
+    runFrame();
+    expect(style.left).toBe("340px");
+  });
+
+  it("aligns to the right edge of a translated group, clamped to the visible viewport", () => {
+    viewport(900, 600);
+    render('<iframe id="frame"></iframe>');
+    const { ui, icon } = setup();
+    const frame = byId("frame");
+    const box = {
+      left: 480,
+      top: 52,
+      width: 40,
+      height: 40,
+      group: { before: 48, after: 96 },
+      icon: { left: true, inset: 6 },
+    };
+    ui.showRemoteIcon(frame, box, vi.fn());
+    ui.openMenu({ frame, box }, "token", "inline-menu.html");
+    const style = ui.menuElement!.style;
+    expect(style.left).toBe("296px");
+    expect(icon.style).toMatchObject({ width: "24px", left: "404px" });
+    ui.positionRemote({ ...box, left: 120, height: 24 });
+    expect(style.left).toBe("4px");
+    expect(icon.style).toMatchObject({ width: "16px", left: "52px" });
+  });
+
   it("puts the icon at the left end of a right-to-left field", () => {
+    viewport(1024, 768);
     render(`<input id="ltr"><input id="rtl" dir="rtl" style="direction: rtl">`);
     const { ui, icon } = setup();
     ui.showIcon(byId("ltr"));

@@ -112,6 +112,7 @@ browser_extension_alias_private
 browser_extension_alias_failure
 browser_extension_alias_copy
 browser_extension_alias_creating
+browser_extension_menu_available
 browser_extension_menu_fill_totp
 browser_extension_new_login
 passkey

@@ -18,6 +18,14 @@ export function extensionPageOrigin(url: string): string | null {
   return /^[a-z][a-z\d+.-]*:\/\/[^/?#]+/i.exec(url)?.[0] ?? null;
 }
 
+/** Chromium can load a popup at either its dynamic URL or the extension's own URL. */
+export function extensionPageOrigins(runtime: RuntimeLike): string[] {
+  const origin = extensionPageOrigin(runtime.getURL("/"));
+  if (!origin) return [];
+  const stable = `chrome-extension://${runtime.id}`;
+  return origin.startsWith("chrome-extension://") && origin !== stable ? [origin, stable] : [origin];
+}
+
 /**
  * The extension origin of the protocol's prologue: `chrome-extension://<id>/`
  * on Chromium browsers, the add-on ID on Firefox (protocol/README.md §2). It's

@@ -12,8 +12,8 @@
 //   first matches, asked for as the token is issued, wait with the token: only
 //   the page it binds gets them.
 // - Fills and passkey picks follow a user gesture: a trusted click in the menu (checked by the
-//   menu page, then the content script's clickjacking checks, and without
-//   IntersectionObserver v2 those of the frame's parents of another origin), a click in the
+//   menu page, then the content scripts of the popup and the field, including
+//   each parent on the route from an embedded field), a click in the
 //   popup, or the keyboard shortcut. Nothing fills on page load, but the
 //   password step of a sign-in one of those started, see
 //   [PageController.passwordStep]. Save and Never of the save bar, and the
@@ -96,6 +96,7 @@ import {
   type TabInfo,
   type TabWatch,
 } from "./frames";
+import { MenuRoute } from "./menuRoute";
 import { MenuDetailsController, type MenuDetailsLink, type MenuDetailsSession } from "./menuDetails";
 
 /** A token binds an embedded page for this long after the content script asked. */
@@ -206,7 +207,7 @@ interface FormReport {
 /** A content script's answer to a probe. */
 type ProbeReport = Extract<
   ContentRequest,
-  { kind: "card_report" | "focus_report" | "top_report" | "form_report" | "frame_report" }
+  { kind: "card_report" | "focus_report" | "top_report" | "form_report" | "frame_report" | "menu_parent" }
 >;
 
 /** A probe in flight, see [PageController.probeFrames]. */
@@ -218,7 +219,9 @@ interface Probe {
 
 /** What an issued token binds, by its kind: a menu and its card share their [MenuDetailsLink]. */
 type TokenKind =
-  { kind: "save_bar" } | { kind: "menu"; link: MenuDetailsLink } | { kind: "menu_details"; link: MenuDetailsLink };
+  | { kind: "save_bar" }
+  | { kind: "menu"; link: MenuDetailsLink; rendererId: number; anchorId?: string }
+  | { kind: "menu_details"; link: MenuDetailsLink };
 
 /**
  * The child pages of an embedded page, as the card of the inline menu: their
@@ -237,6 +240,27 @@ type IssuedToken = TokenKind & TokenFields & { issuedAt: number };
 
 /** An [IssuedToken] of [kind]. */
 type TokenOf<K extends IssuedToken["kind"]> = Extract<IssuedToken, { kind: K }>;
+
+/** Tracks discovery as well as the idle route, until a menu takes it over. */
+interface InlineIcon {
+  id: string;
+  frame: FrameRef;
+  route?: MenuRoute;
+  unwatch(): void;
+}
+
+/** A menu, bound or still loading, as [PageController.dismissMenus] matches it. */
+interface MenuOwner {
+  /** The field's document. */
+  frame: FrameRef;
+  rendererId: number;
+  link: MenuDetailsLink;
+}
+
+/** The document that holds a menu: the top one of its route, or the field's. */
+function rendererOf({ frame, link }: { frame: FrameRef; link: MenuDetailsLink }): FrameRef {
+  return link.route?.renderer ?? frame;
+}
 
 interface TokenFields {
   aliasTarget?: string;
@@ -300,7 +324,10 @@ export interface MenuSession extends EmbeddedSession {
   cards?: CardList | null;
   aliasTarget?: string;
   kind: "menu";
+  /** The field's document. Only this document can receive the fill. */
   frame: FrameRef;
+  /** The document holding the menu and its details card. */
+  renderer: FrameRef;
   role: FieldRole;
   webauthn: boolean;
   /** The items the menu shows, by handle. */
@@ -505,6 +532,10 @@ export class PageController {
     create: ({ tabId, origin }) => this.createPopup(tabId, origin),
   };
 
+  private readonly routes = new Map<string, MenuRoute>();
+  /** At most one passive icon per tab. A menu takes ownership of its route on open. */
+  private readonly icons = new Map<number, InlineIcon>();
+
   private readonly menuPage: EmbeddedPage<MenuSession, MenuRequest> = {
     path: MENU_PAGE,
     parse: parseMenuRequest,
@@ -512,9 +543,12 @@ export class PageController {
     handle: (menu, request) => this.onMenuRequest(menu, request),
     ended: (menu) => {
       this.menus.delete(menu);
+      this.stopRoute(menu.details);
       this.details.menuEnded(menu);
     },
-    close: (menu) => void this.notify(menu.frame, { kind: "menu_close" }),
+    close: (menu) => {
+      if (!menu.details.route) void this.notify(menu.frame, { kind: "menu_close" });
+    },
     // The card would hide what the action brings up, as the app's prompt.
     beforeAction: (menu) => this.details.hideDetails(menu),
     // The card of the row the menu still selects shows again.
@@ -626,15 +660,21 @@ export class PageController {
     const frame = frameOf(sender, this.deps.extensionId, request.doc);
     if (frame === null) return request.kind === "menu_open" ? { error: "unsupported_page" } : null;
     switch (request.kind) {
+      case "menu_icon":
+        if (frame.frameId === 0) return false;
+        return this.showIcon(frame, request);
       case "menu_open": {
-        if (!(await this.deps.options.options()).inlineMenu) return { error: "not_allowed" };
-        // One menu per frame: a new one replaces the old, with its child pages.
-        for (const menu of this.menus) if (sameFrame(menu.frame, frame)) this.end(menu, { notify: false });
-        for (const [key, issued] of this.tokens)
-          if (issued.kind === "menu" && sameFrame(issued.frame, frame)) this.drop(key);
+        const options = await this.deps.options.options();
+        if (!options.inlineMenu || (request.role === "card" && !options.cards)) return { error: "not_allowed" };
+        const anchor = request.anchor;
+        // Replace the menu of this field document and any sharing its renderer.
+        const rendererId = anchor ? 0 : frame.frameId;
+        this.dismissMenus(
+          (it) => sameFrame(it.frame, frame) || (it.frame.tabId === frame.tabId && it.rendererId === rendererId),
+          anchor ? undefined : frame,
+        );
         // For the page the user is on, see [currentUrl].
         const page = { ...frame, url: currentUrl(frame, request.url) ?? frame.url };
-        if (request.role === "card" && !(await this.deps.options.options()).cards) return { error: "not_allowed" };
         const prefetch = request.role === "card" ? undefined : this.prefetchMenu(page, request.webauthn);
         // The card beside the menu is its child page.
         const link = this.details.newLink();
@@ -644,10 +684,12 @@ export class PageController {
           frame.frameId === 0 && frame.origin.startsWith("https://") && (role === "username" || role === "email")
             ? request.aliasTarget
             : undefined;
-        return {
+        const tokens = {
           token: this.issue({
             kind: "menu",
             frame: page,
+            rendererId,
+            anchorId: anchor?.id,
             role,
             webauthn,
             ...(aliasTarget ? { aliasTarget } : {}),
@@ -657,6 +699,91 @@ export class PageController {
           }),
           details: this.issue({ kind: "menu_details", frame: page, role: null, link, parent: children }),
         };
+        if (!anchor || frame.frameId === 0) return tokens;
+        const icon = this.icons.get(frame.tabId);
+        const route =
+          icon?.id === anchor.id && sameDocument(icon.frame, frame) ? this.takeIcon(frame.tabId) : undefined;
+        const parents = route ? null : await this.menuParents(frame, anchor.path);
+        const pending = this.tokens.get(tokens.token);
+        if (pending?.kind !== "menu") return null;
+        const active = route ?? (parents && this.newRoute(anchor.id, parents, frame));
+        if (active) {
+          link.route = active;
+          this.routes.set(active.id, active);
+          const result = await active.mount(anchor, tokens.token, tokens.details);
+          if (result === "mounted") return { mounted: true };
+          if (this.tokens.get(tokens.token) !== pending) return null;
+          if (result === "cancelled" || !anchor.canFit) {
+            this.drop(tokens.token);
+            return null;
+          }
+          this.routes.delete(active.id);
+          delete link.route;
+          active.releaseParents();
+        } else if (!anchor.canFit) {
+          this.drop(tokens.token);
+          return null;
+        }
+        // A parent can lack site access or be unable to host the popup.
+        pending.rendererId = frame.frameId;
+        return tokens;
+      }
+      case "menu_field_focus": {
+        const icon = this.icons.get(frame.tabId);
+        if (icon && !sameDocument(icon.frame, frame)) void this.takeIcon(frame.tabId)?.stop(false);
+        this.dismissMenus((it) => it.frame.tabId === frame.tabId && !sameDocument(it.frame, frame));
+        return null;
+      }
+      case "menu_icon_click":
+      case "menu_move":
+      case "menu_dismiss":
+      case "menu_refocus": {
+        const icon = this.icons.get(frame.tabId);
+        const idle = icon?.id === request.id;
+        const route = idle ? icon.route : this.routes.get(request.id);
+        if (!route) {
+          if (idle) {
+            if (request.kind === "menu_dismiss" && sameDocument(icon.frame, frame)) this.takeIcon(frame.tabId);
+            return null;
+          }
+          // Escape can precede the first parent response and route creation.
+          if (request.kind === "menu_dismiss") {
+            for (const [key, issued] of this.tokens)
+              if (issued.kind === "menu" && issued.anchorId === request.id && sameDocument(issued.frame, frame)) {
+                this.drop(key);
+                return null;
+              }
+          }
+          // A suspended worker may have forgotten an idle route. Only the exact
+          // anchor can respond, and only the top frame can activate its button.
+          if (
+            request.kind === "menu_dismiss" ||
+            (request.kind === "menu_move" && request.iconOnly) ||
+            (request.kind === "menu_icon_click" && frame.frameId === 0)
+          )
+            await this.deps
+              .sendToTab(frame.tabId, {
+                kind: "menu_reset",
+                id: request.id,
+                action:
+                  request.kind === "menu_icon_click" ? "activate" : request.kind === "menu_move" ? "refresh" : "stop",
+              })
+              .catch(() => undefined);
+          return null;
+        }
+        const depth = route.depth(frame);
+        if (depth < 0) return null;
+        if (request.kind === "menu_icon_click") {
+          if (depth === 0) await this.notify(route.source, { kind: "menu_activate", id: route.id });
+        } else if (request.kind === "menu_move") route.move(depth, request.box);
+        else if (request.kind === "menu_refocus") {
+          await this.notify(route.renderer, { kind: "menu_take_focus", id: route.id });
+        } else {
+          if (idle) this.takeIcon(frame.tabId);
+          void route.stop(request.restore === true && (depth === 0 || sameDocument(route.source, frame)));
+          this.dismissMenus((it) => it.link.route === route);
+        }
+        return null;
       }
       case "save_candidate":
         await this.offerSave(frame, request.candidate);
@@ -677,24 +804,26 @@ export class PageController {
         return { token: this.issue({ kind: "save_bar", frame, role: null }) };
       case "menu_focus":
         // Only the menu of the sender's document; one still binding gets it once bound.
-        for (const menu of this.menus) if (sameDocument(menu.frame, frame)) this.post(menu.port, { kind: "focus" });
+        for (const menu of this.menus) if (sameDocument(menu.renderer, frame)) this.post(menu.port, { kind: "focus" });
         for (const issued of this.tokens.values())
-          if (issued.kind === "menu" && sameDocument(issued.frame, frame)) issued.focus = true;
+          if (issued.kind === "menu" && sameDocument(rendererOf(issued), frame)) issued.focus = true;
         return null;
       case "popup_shown":
         // As for menu_focus: the popup of the sender's document.
         if (request.popup === "menu_details") {
-          for (const menu of this.menus) if (sameDocument(menu.frame, frame)) this.details.detailsShown(menu, request);
+          for (const menu of this.menus)
+            if (sameDocument(menu.renderer, frame)) this.details.detailsShown(menu, request);
           return null;
         }
         // The menu's click gate starts now: the frame was hidden till then.
-        for (const menu of this.menus) if (sameDocument(menu.frame, frame)) this.post(menu.port, { kind: "shown" });
+        for (const menu of this.menus) if (sameDocument(menu.renderer, frame)) this.post(menu.port, { kind: "shown" });
         for (const issued of this.tokens.values())
-          if (issued.kind === "menu" && sameDocument(issued.frame, frame)) issued.shown = true;
+          if (issued.kind === "menu" && sameDocument(rendererOf(issued), frame)) issued.shown = true;
         return null;
       case "menu_blur":
-        for (const menu of this.menus) if (sameDocument(menu.frame, frame)) this.details.dropSelection(menu);
+        for (const menu of this.menus) if (sameDocument(menu.renderer, frame)) this.details.dropSelection(menu);
         return null;
+      case "menu_parent":
       case "focus_report":
       case "top_report":
       case "card_report":
@@ -707,6 +836,85 @@ export class PageController {
     }
   }
 
+  /**
+   * Close both bound menus and those still loading without taking focus back.
+   * A local replacement takes down the old popup itself, in the same document.
+   */
+  private dismissMenus(matches: (menu: MenuOwner) => boolean, localReplacement?: FrameRef) {
+    const close = ({ frame, rendererId, link }: MenuOwner) => {
+      if (link.route) void link.route.stop(false);
+      else if (rendererId === frame.frameId && (!localReplacement || !sameDocument(frame, localReplacement)))
+        void this.notify(frame, { kind: "menu_close", restore: false });
+    };
+    for (const menu of this.menus) {
+      const owner = { frame: menu.frame, rendererId: menu.renderer.frameId, link: menu.details };
+      if (!matches(owner)) continue;
+      close(owner);
+      this.end(menu, { notify: false });
+    }
+    for (const [key, issued] of this.tokens) {
+      if (issued.kind !== "menu" || !matches(issued)) continue;
+      close(issued);
+      this.drop(key);
+    }
+  }
+
+  private stopRoute(link: MenuDetailsLink) {
+    if (!link.route) return;
+    this.routes.delete(link.route.id);
+    void link.route.stop();
+  }
+
+  private newRoute(id: string, parents: FrameRef[], frame: FrameRef) {
+    return new MenuRoute(id, [...parents, frame], (target, command) => this.send(target, command));
+  }
+
+  private takeIcon(tabId: number): MenuRoute | undefined {
+    const icon = this.icons.get(tabId);
+    if (!icon) return;
+    this.icons.delete(tabId);
+    icon.unwatch();
+    return icon.route;
+  }
+
+  private async showIcon(frame: FrameRef, { id, path }: Extract<ContentRequest, { kind: "menu_icon" }>) {
+    const { tabId } = frame;
+    void this.takeIcon(tabId)?.stop(false);
+    const watch = this.deps.tabs.watch(tabId, frame.topOrigin ?? undefined);
+    const icon: InlineIcon = { id, frame, unwatch: watch.stop };
+    this.icons.set(tabId, icon);
+    watch.signal.addEventListener("abort", () => void this.takeIcon(tabId)?.stop(false));
+    const parents = await this.menuParents(frame, path);
+    if (this.icons.get(tabId) !== icon) return false;
+    if (parents) {
+      icon.route = this.newRoute(id, parents, frame);
+      if (await icon.route.showIcon(path)) return true;
+    }
+    if (this.icons.get(tabId) === icon) this.takeIcon(tabId)?.releaseParents();
+    return false;
+  }
+
+  /** Resolve the ancestor chain once. Subsequent messages target those exact documents. */
+  private async menuParents(source: FrameRef, path: number[]): Promise<FrameRef[] | null> {
+    const parents = new Map<number, FrameRef>();
+    await this.probeFrames(
+      source.tabId,
+      (probe) => this.deps.sendToTab(source.tabId, { kind: "menu_probe", probe, path }).catch(() => undefined),
+      (parent, report) => {
+        if (
+          report.kind !== "menu_parent" ||
+          report.depth >= path.length ||
+          (report.depth === 0) !== (parent.frameId === 0) ||
+          sameFrame(parent, source)
+        )
+          return false;
+        parents.set(report.depth, parent);
+        return parents.size === path.length;
+      },
+    );
+    return parents.size === path.length ? path.map((_, i) => parents.get(i)!) : null;
+  }
+
   private issue(token: TokenKind & TokenFields): string {
     const now = this.now();
     for (const [key, issued] of this.tokens) if (!this.live(issued, now)) this.drop(key);
@@ -714,10 +922,10 @@ export class PageController {
     const issued: IssuedToken = { ...token, issuedAt: now };
     this.tokens.set(key, issued);
     issued.parent?.tokens.add(key);
-    if (issued.prefetch !== undefined) {
-      // A token nobody takes keeps neither requests nor matches past its time.
+    if (issued.kind === "menu") {
+      // A blocked or unloaded menu page must leave no layout watches behind.
       setTimeout(() => {
-        if (this.tokens.get(key) === issued) this.dropPrefetch(issued);
+        if (this.tokens.get(key) === issued) this.drop(key);
       }, TOKEN_TTL_MS);
     }
     return key;
@@ -750,6 +958,7 @@ export class PageController {
     if (issued === undefined) return;
     this.tokens.delete(key);
     issued.parent?.tokens.delete(key);
+    if (issued.kind === "menu") this.stopRoute(issued.link);
     this.dropPrefetch(issued);
     if (issued.children !== undefined) this.closeChildren(issued.children);
   }
@@ -903,6 +1112,7 @@ export class PageController {
       kind: "menu",
       port,
       frame: issued.frame,
+      renderer: rendererOf(issued),
       role: issued.role ?? "username",
       ...(issued.aliasTarget ? { aliasTarget: issued.aliasTarget } : {}),
       webauthn: issued.webauthn === true,
@@ -1189,7 +1399,7 @@ export class PageController {
       case "generate":
         if (menu.role !== "new-password") return this.post(menu.port, { kind: "error", error: "invalid_request" });
         return this.act(menu, async (signal) => {
-          await this.guard(frame);
+          if (!(await this.guardMenu(menu))) return;
           const { password } = await this.deps.app.request(
             "generate",
             { url: frame.url, ...privateWindow(frame.privateWindow) },
@@ -1217,7 +1427,7 @@ export class PageController {
         return;
       case "resize":
         // The content script keeps the menu's frame within its bounds.
-        await this.notify(frame, { kind: "menu_resize", height: request.height });
+        await this.notify(menu.renderer, { kind: "menu_resize", height: request.height });
         return;
       case "select":
         this.details.selectDetails(menu, request);
@@ -1324,7 +1534,12 @@ export class PageController {
    * or copies till they come, nor after a refresh that fails. False then.
    */
   private async guardMenu(menu: MenuSession, popup: GuardedPopup = "menu", aliasTarget?: string): Promise<boolean> {
-    const url = await this.guard(menu.frame, popup, aliasTarget);
+    const route = menu.details.route;
+    const reported = route
+      ? (await Promise.all([route.check(), this.guard(menu.renderer, popup)]))[0]
+      : await this.guard(menu.frame, popup, aliasTarget);
+    const url = currentUrl(menu.frame, reported);
+    if (url === null) throw new CallFailure("origin");
     if (url === menu.frame.url) return true;
     menu.frame = { ...menu.frame, url };
     // The passkeys too: the old URL's `suggest` listed them, past its blocked URIs.

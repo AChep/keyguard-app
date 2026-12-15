@@ -10,7 +10,8 @@ import {
   paymentSection,
   type PaymentRole,
 } from "./paymentClassifier";
-import { fieldShown, frameExposure, opacityOf, type Layout } from "./guards";
+import { fieldShown, fieldFrameVisible, opacityOf, type Layout } from "./guards";
+import { framePath, indexOfFrame } from "./framePath";
 import { setFieldValue } from "./fill";
 import {
   MAX_CARD_DEPTH,
@@ -30,11 +31,6 @@ function id(node: Node): string {
     identifiers.set(node, token);
   }
   return token;
-}
-
-function indexOfFrame(parent: Window, child: Window | null): number {
-  for (let i = 0; i < parent.length; i++) if (parent[i] === child) return i;
-  return -1;
 }
 
 // A zero value may represent January or the first year in an indexed list.
@@ -212,13 +208,8 @@ export class CardDocument {
   report(focused: Element | null): CardReport | null {
     const win = this.doc.defaultView!;
     if (win.location.protocol !== "https:") return null;
-    const path: number[] = [];
-    for (let current: Window = win; current !== win.top; current = current.parent) {
-      if (path.length >= MAX_CARD_DEPTH) return null;
-      const index = indexOfFrame(current.parent, current);
-      if (index < 0) return null;
-      path.unshift(index);
-    }
+    const path = framePath(win, MAX_CARD_DEPTH);
+    if (!path) return null;
     const children: CardReport["children"] = [];
     if (path.length < MAX_CARD_DEPTH) {
       for (const frame of collectElements(
@@ -229,12 +220,7 @@ export class CardDocument {
         const url = URL.parse(frame.src);
         if (url?.protocol !== "https:" || frame.hasAttribute("srcdoc")) continue;
         const rect = this.layout.rect(frame);
-        if (
-          rect.width < 4 ||
-          rect.height < 4 ||
-          !frameExposure(frame, { x: rect.width / 2, y: rect.height / 2 }, this.layout, this.doc)
-        )
-          continue;
+        if (rect.width < 4 || rect.height < 4 || !fieldFrameVisible(frame, this.layout, this.doc)) continue;
         const parent = paymentContainer(frame);
         children.push({
           index: indexOfFrame(win, frame.contentWindow),

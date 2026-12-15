@@ -28,6 +28,7 @@
 //   asks, on browsers without IntersectionObserver v2 (../ui/clickGate.ts).
 //
 // Layout comes through [Layout], so the checks run in tests without a browser.
+import { compose, mapPoint, validAxes, type Axes, type MenuBox } from "../page/geometry";
 import type { FillRefusal } from "../page/messages";
 import { isIgnored } from "./detect";
 import type { FieldControl } from "./fieldHints";
@@ -550,7 +551,6 @@ export function sameOriginFrames(win: Pick<Window, "frameElement">): Element[] |
 
 /** The 2D matrix of a computed `transform`, `null` for one that isn't 2D. */
 function matrixOf(transform: string): number[] | null {
-  if (transform === "" || transform === "none") return [1, 0, 0, 1, 0, 0];
   const values = /^matrix(3d)?\(([^)]*)\)$/.exec(transform);
   if (values === null) return null;
   const m = values[2]!.split(",").map((value) => Number.parseFloat(value));
@@ -560,55 +560,112 @@ function matrixOf(transform: string): number[] | null {
   return m.length === 16 && flat ? [m[0]!, m[1]!, m[4]!, m[5]!, m[12]!, m[13]!] : null;
 }
 
-/**
- * Whether an element only moves what it draws, if anything: no scale, zoom,
- * rotation, skew or 3D. The center of a popup in a frame then maps into the
- * frame's parent by offsets alone.
- */
-function onlyTranslates(style: CSSStyleDeclaration): boolean {
-  const matrix = matrixOf(style.transform ?? "");
-  if (matrix === null || matrix[0] !== 1 || matrix[1] !== 0 || matrix[2] !== 0 || matrix[3] !== 1) return false;
-  const none = (value: string | undefined) => value === undefined || value === "" || value === "none";
-  if (!none(style.scale) || !none(style.rotate)) return false;
-  // A translation along z changes the size under a perspective.
-  if (!none(style.translate) && style.translate.trim().split(/\s+/).length > 2) return false;
-  const zoom = (style as CSSStyleDeclaration & { zoom?: string }).zoom;
-  return zoom === undefined || zoom === "" || zoom === "normal" || Number.parseFloat(zoom) === 1;
+const identity: Axes = { a: 1, b: 0, c: 0, d: 1 };
+const none = (value?: string) => !value || value === "none";
+
+/** CSS applies the individual translate, rotate and scale properties before transform. */
+function elementAxes(style: CSSStyleDeclaration): Axes | null {
+  if (!none(style.perspective) || !none(style.offsetPath)) return null;
+  if (!none(style.translate) && style.translate.trim().split(/\s+/).length > 2) return null;
+  const zoom = !style.zoom || style.zoom === "normal" ? 1 : Number(style.zoom);
+  let axes = identity;
+  if (!none(style.transform)) {
+    const m = matrixOf(style.transform);
+    if (!m) return null;
+    axes = { a: m[0]!, b: m[1]!, c: m[2]!, d: m[3]! };
+  }
+  if (!none(style.scale) || zoom !== 1) {
+    const scale = none(style.scale) ? [1] : style.scale.trim().split(/\s+/).map(Number);
+    if (scale.length > 2) return null;
+    axes = compose({ a: zoom * scale[0]!, b: 0, c: 0, d: zoom * (scale[1] ?? scale[0]!) }, axes);
+  }
+  if (!none(style.rotate)) {
+    // The computed value of an in-plane rotation is an angle in degrees.
+    if (!style.rotate.endsWith("deg")) return null;
+    const angle = (Number(style.rotate.slice(0, -3)) * Math.PI) / 180;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    axes = compose({ a: cos, b: sin, c: -sin, d: cos }, axes);
+  }
+  return axes;
 }
 
-/**
- * Whether the parent shows a frame where its popup is: [frame] is the frame
- * element in [doc], the parent's document, and [point] the popup's center in
- * the frame's viewport. Like [popupExposure], one level up: nothing from the
- * frame up is transparent, hidden or transformed past a translation, the
- * frame is on top at that point, and the parent has no top layer of its own
- * open but the modal dialogs around the frame. Resolves with [point] in the
- * parent's viewport, `null` when the parent doesn't show the frame there.
- */
+/** The child viewport's origin and axes in the parent. The measured bounds already
+ * include scroll, translations and the transform origins of every ancestor. */
+export function frameBox(
+  frame: Element,
+  layout: Pick<Layout, "rect" | "style" | "shadowRoot">,
+  popup = false,
+): MenuBox | null {
+  const style = layout.style(frame);
+  let axes = identity;
+  for (
+    let node: Element | null | undefined = frame;
+    node !== null;
+    node = flatParentOf(node, (it) => layout.shadowRoot(it))
+  ) {
+    if (node === undefined) return null;
+    const outer = elementAxes(node === frame ? style : layout.style(node));
+    if (!outer || (popup && (outer.a !== 1 || outer.b !== 0 || outer.c !== 0 || outer.d !== 1))) return null;
+    if (outer !== identity) axes = compose(outer, axes);
+  }
+  if (!validAxes(axes)) return null;
+  const { a, b, c, d } = axes;
+  const rect = layout.rect(frame);
+  const px = (value: string) => Number.parseFloat(value) || 0;
+  const x = px(style.borderLeftWidth) + px(style.paddingLeft);
+  const y = px(style.borderTopWidth) + px(style.paddingTop);
+  let left = rect.left + a * x + c * y;
+  let top = rect.top + b * x + d * y;
+  // A rotated, skewed or reflected border box need not start at its bounding
+  // rectangle's top-left. Recover the origin from the two projected edges.
+  if (a < 0 || b < 0 || c < 0 || d < 0) {
+    const borderBox = style.boxSizing === "border-box";
+    const width = px(style.width) + (borderBox ? 0 : x + px(style.borderRightWidth) + px(style.paddingRight));
+    const height = px(style.height) + (borderBox ? 0 : y + px(style.borderBottomWidth) + px(style.paddingBottom));
+    if (!(width > 0 && height > 0)) return null;
+    left -= Math.min(0, a * width) + Math.min(0, c * height);
+    top -= Math.min(0, b * width) + Math.min(0, d * height);
+  }
+  const box: MenuBox = { left, top, width: rect.width, height: rect.height };
+  if (a !== 1 || b !== 0 || c !== 0 || d !== 1) box.axes = axes;
+  return box;
+}
+
+/** The parent must show the frame at the projected point, without a covering top layer. */
+function exposedAt(frame: Element, point: { x: number; y: number }, layout: Layout, doc: Document) {
+  return (
+    layout.rendered(frame) &&
+    transparency(frame, layout) === null &&
+    inViewport(point, layout.viewport()) &&
+    layout.hit(point.x, point.y) === frame &&
+    !pageTopLayer(frame, layout, doc)
+  );
+}
+
+/** A popup rendered inside a child must itself remain untransformed. */
 export function frameExposure(
   frame: Element,
   point: { x: number; y: number },
   layout: Layout,
   doc: Document,
 ): { x: number; y: number } | null {
-  if (!layout.rendered(frame) || transparency(frame, layout) !== null) return null;
-  for (
-    let node: Element | null | undefined = frame;
-    node !== null;
-    node = flatParentOf(node, (it) => layout.shadowRoot(it))
-  ) {
-    if (node === undefined || !onlyTranslates(layout.style(node))) return null;
-  }
-  // The frame's viewport starts inside its border and padding.
-  const rect = layout.rect(frame);
-  const style = layout.style(frame);
-  const px = (value: string) => Number.parseFloat(value) || 0;
-  const mapped = {
-    x: rect.left + px(style.borderLeftWidth) + px(style.paddingLeft) + point.x,
-    y: rect.top + px(style.borderTopWidth) + px(style.paddingTop) + point.y,
-  };
-  if (!inViewport(mapped, layout.viewport()) || layout.hit(mapped.x, mapped.y) !== frame) return null;
-  return pageTopLayer(frame, layout, doc) ? null : mapped;
+  const box = frameBox(frame, layout, true);
+  if (!box) return null;
+  const mapped = mapPoint(box, point.x, point.y);
+  return exposedAt(frame, mapped, layout, doc) ? mapped : null;
+}
+
+/** A hosted field can be transformed independently of the popup in the top document.
+ * Card discovery checks the visible frame center, already in parent coordinates. */
+export function fieldFrameVisible(
+  frame: Element,
+  layout: Layout,
+  doc: Document,
+  field?: { box: MenuBox; point: { x: number; y: number } },
+): boolean {
+  if (field) return exposedAt(frame, mapPoint(field.box, field.point.x, field.point.y), layout, doc);
+  return frameBox(frame, layout) !== null && exposedAt(frame, center(layout.rect(frame)), layout, doc);
 }
 
 /** The center of [popup], in its document's viewport. */
@@ -629,10 +686,20 @@ export function frameElementOf(
   id: number,
   frameIdOf: (element: Element) => number,
 ): Element | null {
+  return findFrameElement(doc, host, layout, (element) => frameIdOf(element) === id);
+}
+
+/** Find a child frame, also in the page's reachable shadow roots. */
+export function findFrameElement(
+  doc: Document,
+  host: Element,
+  layout: Pick<Layout, "shadowRoot">,
+  matchesFrame: (frame: HTMLIFrameElement | HTMLFrameElement) => boolean,
+): HTMLIFrameElement | HTMLFrameElement | null {
   for (const root of rootsOf(doc, host, layout)) {
-    for (const element of Array.from(root.querySelectorAll("iframe, frame"))) {
+    for (const element of Array.from(root.querySelectorAll<HTMLIFrameElement | HTMLFrameElement>("iframe, frame"))) {
       try {
-        if (frameIdOf(element) === id) return element;
+        if (matchesFrame(element)) return element;
       } catch {
         // Not a frame the browser knows.
       }

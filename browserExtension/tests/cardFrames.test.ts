@@ -1,8 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
-import { parseContentRequest, sameCardGroup, type CardGroup, type CardReport } from "../src/lib/page/messages";
+import {
+  MENU_PORT,
+  parseContentRequest,
+  sameCardGroup,
+  type CardGroup,
+  type CardReport,
+} from "../src/lib/page/messages";
 import { CARD_FIELDS } from "../src/lib/protocol/messages";
-import { contentSender, finish, fromContent, LOGIN_ORIGIN, setup, timeUp } from "./support/pages";
+import { contentSender, FakePort, finish, fromContent, LOGIN_ORIGIN, pageSender, setup, timeUp } from "./support/pages";
 
 const provider = "https://pay.example.org";
 const merchant = contentSender({ frameId: 0, documentId: "top" });
@@ -207,6 +213,49 @@ describe("hosted card checkout", () => {
     await timeUp();
     expect(requests.map((r) => r.type)).toEqual(["suggest_cards", "fill_card"]);
     expect(fills()).toHaveLength(4);
+  });
+  it("renders the menu above a hosted number field and fills the approved checkout across frames", async () => {
+    const { state, pages, sent, children, requests, fills } = payment();
+    const respond = state.contentScript;
+    const source = children[0]!;
+    const anchor = { id: "f".repeat(32), path: [0], keyboard: true, canFit: false };
+    state.contentScript = (message, target) => {
+      switch (message.kind) {
+        case "menu_probe":
+          void fromContent(pages, { kind: "menu_parent", probe: message.probe, depth: 0 }, merchant);
+          return;
+        case "menu_watch":
+          return { left: 0, top: 0, width: 180, height: 36 };
+        case "menu_render":
+          return true;
+        case "menu_check":
+          return { ok: true, url: target?.frameId === 0 ? merchant.url : source.url };
+        default:
+          return respond(message, target);
+      }
+    };
+    expect(await fromContent(pages, { kind: "menu_open", role: "card", webauthn: false, anchor }, source)).toEqual({
+      mounted: true,
+    });
+    const render = sent.find(({ message }) => message.kind === "menu_render");
+    expect(render?.target?.frameId).toBe(0);
+    if (render?.message.kind !== "menu_render") throw new Error("missing menu");
+    const port = new FakePort(MENU_PORT, pageSender("/inline-menu.html"));
+    pages.connect(port);
+    port.emit({ kind: "bind", token: render.message.token });
+    await timeUp();
+    expect(port.lastView()).toEqual({ kind: "cards", ...response });
+    port.emit({ kind: "fill_card", handle: "h" });
+    await timeUp();
+    await timeUp();
+    expect(requests.map((r) => r.type)).toEqual(["suggest_cards", "fill_card"]);
+    expect(requests[1]).toMatchObject({ origin: LOGIN_ORIGIN, targets: { number: provider, name: LOGIN_ORIGIN } });
+    expect(fills().map(({ target }) => target?.frameId)).toEqual([0, 1, 2, 3]);
+    const frames = (kind: string) =>
+      sent.filter(({ message }) => message.kind === kind).map(({ target }) => target?.frameId);
+    expect(frames("guard")).toEqual([0]);
+    expect(frames("menu_check").sort()).toEqual([0, 1]);
+    expect(frames("menu_stop").sort()).toEqual([0, 1]);
   });
   it("rejects a frame that navigates while the approval is open", async () => {
     const { state, pages, children, fills } = payment();

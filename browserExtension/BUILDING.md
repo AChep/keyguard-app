@@ -291,6 +291,10 @@ pnpm test
 pnpm build:firefox && pnpm lint:firefox
 ```
 
+To check focus and positioning in nested, scaled and rotated frames in Chromium, run
+`pnpm exec playwright install chromium`, then `pnpm build` and
+`node scripts/check-frame-focus.ts`. The check uses local fixtures.
+
 Run `pnpm format` to apply Prettier formatting to the extension source.
 
 The build fails when it bundles an npm package under a license outside the

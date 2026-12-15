@@ -12,7 +12,8 @@
 //   which has no `documentId`, this keeps a command from the next document of
 //   a frame that navigated within its origin.
 // - Inline menu / its details card / save bar ⇄ background: a `runtime.Port`
-//   per embedded page, bound to the frame that embedded it by a one-time token.
+//   per embedded page, bound to the requesting document by a one-time token.
+//   An inline menu for an embedded field normally renders in the top document.
 //   These pages never get secrets, only names, usernames and the details the
 //   card shows. The content script gets no details: only the card's place and size.
 //   The card copies a login's fields and URIs: the background writes the clipboard.
@@ -30,6 +31,9 @@ import {
 import { isCopyAction, popupActions, type CopyAction } from "../ui/popupKeys";
 import { randomBytes, toHex } from "../util/bytes";
 import { isObject } from "../util/json";
+import { validAxes, type MenuBox } from "./geometry";
+
+export type { MenuBox } from "./geometry";
 
 /** The role of a field in its form, see ../content/detect.ts. */
 export type FieldRole = "email" | "username" | "current-password" | "new-password" | "otp" | "card";
@@ -81,8 +85,28 @@ export interface CardReport {
   children: { index: number; id: string; group: string; origin: string }[];
 }
 
+export const MAX_MENU_DEPTH = 16;
+
+/** Indices in window.frames from the top document down to the field's document. */
+export interface MenuAnchor {
+  id: string;
+  path: number[];
+  keyboard: boolean;
+  /** Whether a local menu could show a row if a parent cannot participate. */
+  canFit: boolean;
+}
+
 export type ContentRequest =
   | { kind: "card_report"; probe: string; report: CardReport }
+  /** A field took focus. A menu in another frame may not have heard the click. */
+  | { kind: "menu_field_focus" }
+  /** Prepare the field's anchor without opening a menu or requesting suggestions. */
+  | { kind: "menu_icon"; id: string; path: number[] }
+  | { kind: "menu_icon_click"; id: string }
+  | { kind: "menu_parent"; probe: string; depth: number }
+  | { kind: "menu_move"; id: string; box: MenuBox; iconOnly?: boolean }
+  | { kind: "menu_dismiss"; id: string; restore?: boolean }
+  | { kind: "menu_refocus"; id: string }
   /**
    * A user clicked the inline icon of a field. `webauthn`: the field has that
    * `autocomplete` token, so the menu lists the passkeys of a pending
@@ -90,7 +114,7 @@ export type ContentRequest =
    * may have changed since it loaded; the background takes it for the
    * sender's origin only. Answers [MenuOpenResult].
    */
-  | { kind: "menu_open"; role: FieldRole; webauthn: boolean; url?: string; aliasTarget?: string }
+  | { kind: "menu_open"; role: FieldRole; webauthn: boolean; url?: string; aliasTarget?: string; anchor?: MenuAnchor }
   /** A form with a typed password was submitted. Answers `null`. */
   | { kind: "save_candidate"; candidate: SaveCandidate }
   /** A username-only step was submitted, for the password step that follows. Answers `null`. */
@@ -161,7 +185,7 @@ export type PopupShown =
   { popup: "menu"; shown: true } | { popup: "menu_details"; shown: boolean; side?: DetailsSide; room?: false };
 
 /** `token` binds the menu's page; `details`, the page of the card beside it, see [MenuDetailsRequest]. */
-export type MenuOpenResult = { token: string; details: string } | { error: CallError };
+export type MenuOpenResult = { mounted: true } | { token: string; details: string } | { error: CallError };
 export interface UiToken {
   token: string;
 }
@@ -229,6 +253,16 @@ export type DocumentCommand =
   | { kind: "card_incomplete" }
   | { kind: "fill_card"; group: CardGroup; values: CardValues }
   | FillCommand
+  /** Follow the field or the child frame at this level. Answers its current box. */
+  | { kind: "menu_watch"; id: string; path: number[]; child?: number; iconOnly?: boolean }
+  | { kind: "menu_show_icon"; id: string; box: MenuBox }
+  | { kind: "menu_activate"; id: string }
+  /** Render and update positions relative to the outermost child viewport. */
+  | { kind: "menu_render"; id: string; box: MenuBox; keyboard: boolean; token: string; details: string }
+  | { kind: "menu_position"; id: string; box: MenuBox }
+  | { kind: "menu_check"; id: string; box: MenuBox; point?: { x: number; y: number } }
+  | { kind: "menu_stop"; id: string; restore?: boolean }
+  | { kind: "menu_take_focus"; id: string }
   /**
    * Checks, before acting on a click in a popup, that the page shows it: the
    * menu and its field, the card beside the menu and the menu's field, or the
@@ -236,7 +270,7 @@ export type DocumentCommand =
    */
   | { kind: "guard"; popup: GuardedPopup; aliasTarget?: string }
   | { kind: "menu_resize"; height: number }
-  | { kind: "menu_close" }
+  | { kind: "menu_close"; restore?: false }
   /**
    * Shows the card of the menu's selected login beside it: [top] and [row],
    * the row's top and height in the menu's frame; [height], the height of the
@@ -299,6 +333,14 @@ const DOCUMENT_COMMANDS: { readonly [K in DocumentCommand["kind"]]: "answer" | "
   fill_totp: "answer",
   fill_password: "answer",
   fill_email_alias: "answer",
+  menu_watch: "answer",
+  menu_show_icon: "answer",
+  menu_activate: "notify",
+  menu_render: "answer",
+  menu_position: "notify",
+  menu_check: "answer",
+  menu_stop: "answer",
+  menu_take_focus: "notify",
   guard: "answer",
   menu_resize: "notify",
   menu_close: "notify",
@@ -328,6 +370,9 @@ export type ContentCommand =
   | (DocumentCommand & { doc: string; origin: string })
   /** Sent to the top frame, whatever its document: now, or after the navigation that follows. */
   | { kind: "save_bar_show" }
+  | { kind: "menu_probe"; probe: string; path: number[] }
+  /** A sleeping background can lose an idle icon route. Only the matching anchor answers. */
+  | { kind: "menu_reset"; id: string; action: "activate" | "refresh" | "stop" }
   /** The frame with focus answers with a `focus_report`. Sent to all frames. */
   | { kind: "focus_probe"; probe: string }
   /**
@@ -733,6 +778,50 @@ function isHandle(value: unknown): value is string {
   return typeof value === "string" && value.length > 0 && value.length <= MAX_HANDLE_LENGTH;
 }
 
+export function isMenuBox(value: unknown): value is MenuBox {
+  return (
+    isObject(value) &&
+    (value.axes === undefined || validAxes(value.axes)) &&
+    (value.group === undefined ||
+      (isObject(value.group) &&
+        isFiniteNumber(value.group.before) &&
+        value.group.before >= 0 &&
+        isFiniteNumber(value.group.after) &&
+        value.group.after >= 0)) &&
+    (value.icon === undefined ||
+      (isObject(value.icon) &&
+        typeof value.icon.left === "boolean" &&
+        isOptionalBoolean(value.icon.focused) &&
+        isOptionalBoolean(value.icon.hidden) &&
+        isFiniteNumber(value.icon.inset) &&
+        value.icon.inset >= 0)) &&
+    isFiniteNumber(value.left) &&
+    isFiniteNumber(value.top) &&
+    isFiniteNumber(value.width) &&
+    value.width > 0 &&
+    isFiniteNumber(value.height) &&
+    value.height > 0
+  );
+}
+
+/** An index of `window.frames`, or a depth along a [MenuAnchor.path]. */
+const isFrameIndex = (value: unknown): value is number =>
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+
+function isFramePath(path: unknown): path is number[] {
+  return Array.isArray(path) && path.length > 0 && path.length <= MAX_MENU_DEPTH && path.every(isFrameIndex);
+}
+
+function isMenuAnchor(value: unknown): value is MenuAnchor {
+  return (
+    isObject(value) &&
+    isToken(value.id) &&
+    typeof value.keyboard === "boolean" &&
+    typeof value.canFit === "boolean" &&
+    isFramePath(value.path)
+  );
+}
+
 export function parseContentRequest(message: unknown): ContentMessage | null {
   if (!isObject(message) || !isToken(message.doc)) return null;
   const request = parseRequest(message);
@@ -741,11 +830,30 @@ export function parseContentRequest(message: unknown): ContentMessage | null {
 
 function parseRequest(message: Record<string, unknown>): ContentRequest | null {
   switch (message.kind) {
+    case "menu_icon":
+      return isToken(message.id) && isFramePath(message.path)
+        ? { kind: message.kind, id: message.id, path: message.path }
+        : null;
+    case "menu_parent":
+      return isToken(message.probe) && isFrameIndex(message.depth) && message.depth < MAX_MENU_DEPTH
+        ? { kind: message.kind, probe: message.probe, depth: message.depth }
+        : null;
+    case "menu_move":
+      return isToken(message.id) && isMenuBox(message.box)
+        ? { kind: message.kind, id: message.id, box: message.box, iconOnly: message.iconOnly === true }
+        : null;
+    case "menu_dismiss":
+      return isToken(message.id) ? { kind: message.kind, id: message.id, restore: message.restore === true } : null;
+    case "menu_icon_click":
+    case "menu_refocus":
+      return isToken(message.id) ? { kind: message.kind, id: message.id } : null;
     case "menu_open":
+      if (message.anchor !== undefined && !isMenuAnchor(message.anchor)) return null;
       return isRole(message.role) && isOptionalBoolean(message.webauthn) && isOptionalString(message.url)
         ? {
             kind: "menu_open",
             role: message.role,
+            ...(message.anchor ? { anchor: message.anchor } : {}),
             ...(isToken(message.aliasTarget) ? { aliasTarget: message.aliasTarget } : {}),
             webauthn: message.webauthn === true,
             ...(message.url !== undefined ? { url: message.url } : {}),
@@ -778,6 +886,7 @@ function parseRequest(message: Record<string, unknown>): ContentRequest | null {
           }
         : null;
     case "save_bar_open":
+    case "menu_field_focus":
     case "menu_focus":
     case "menu_blur":
       return { kind: message.kind };

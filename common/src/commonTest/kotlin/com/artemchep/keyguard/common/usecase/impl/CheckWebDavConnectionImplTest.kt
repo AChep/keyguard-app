@@ -19,10 +19,31 @@ import kotlin.test.assertFalse
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import kotlinx.io.Source
 
 class CheckWebDavConnectionImplTest {
+    @Test
+    fun `cancelling a collection check during read still deletes the probe`() = runTest {
+        val client = FakeWebDavClient(beforeRead = { awaitCancellation() })
+        val check = CheckWebDavConnectionImpl { client }
+        val job = launch(start = CoroutineStart.UNDISPATCHED) {
+            check(defaultRequest()).bind()
+        }
+        val path = assertNotNull(client.writtenPath)
+        job.cancelAndJoin()
+
+        assertEquals(path, client.deletedPath)
+        assertEquals(listOf("open", "write", "read", "delete", "close"), client.events)
+    }
+
     @Test
     fun `checks web dav connection with basic authorization`() = runTest {
         val client = FakeWebDavClient()
@@ -152,6 +173,25 @@ class CheckWebDavConnectionImplTest {
     }
 
     @Test
+    fun `stalled cleanup times out without masking the read failure`() = runTest {
+        var finished = false
+        val client = FakeWebDavClient(
+            readBytes = "unexpected".encodeToByteArray(),
+            onDelete = {
+                delay(6.seconds)
+                finished = true
+            },
+        )
+        val check = CheckWebDavConnectionImpl { client }
+
+        val error = assertFailsWith<IllegalStateException> { check(defaultRequest()).bind() }
+
+        assertFalse(finished)
+        assertTrue(error.message.orEmpty().contains("different bytes"))
+        assertEquals(listOf("open", "write", "read", "delete", "close"), client.events)
+    }
+
+    @Test
     fun `suppresses delete failure and closes client`() = runTest {
         val client = FakeWebDavClient(
             deleteError = RuntimeException("delete failed"),
@@ -169,8 +209,10 @@ private fun defaultRequest() = WebDavLocation.Collection(
 )
 
 private class FakeWebDavClient(
+    private val beforeRead: suspend () -> Unit = {},
     private val readBytes: ByteArray? = null,
     private val deleteError: Exception? = null,
+    private val onDelete: suspend () -> Unit = {},
 ) : StubWebDavClient() {
     val events = mutableListOf<String>()
     var writtenPath: String? = null
@@ -208,6 +250,7 @@ private class FakeWebDavClient(
     ): Source {
         events += "read"
         readPath = path
+        beforeRead()
         return (readBytes
             ?: writtenBytes
             ?: error("Nothing was written before read."))
@@ -236,8 +279,10 @@ private class FakeWebDavClient(
     override suspend fun delete(
         path: String,
     ) {
+        yield()
         events += "delete"
         deletedPath = path
+        onDelete()
         deleteError?.let { throw it }
     }
 

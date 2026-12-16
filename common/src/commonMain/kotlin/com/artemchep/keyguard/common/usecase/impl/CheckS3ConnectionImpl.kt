@@ -3,6 +3,7 @@ package com.artemchep.keyguard.common.usecase.impl
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.model.S3Location
+import com.artemchep.keyguard.common.service.deleteProbeQuietly
 import com.artemchep.keyguard.common.service.s3.S3ClientFactory
 import com.artemchep.keyguard.common.service.s3.requireConditionalWrites
 import com.artemchep.keyguard.common.service.s3.toS3ClientConfig
@@ -54,11 +55,7 @@ class CheckS3ConnectionImpl(
             }
             client.requireConditionalWrites(probeKey, payload)
         } finally {
-            try {
-                client.deleteObject(probeKey)
-            } catch (_: Exception) {
-                // Best-effort cleanup must not hide the primary probe failure.
-            }
+            deleteProbeQuietly { client.deleteObject(probeKey) }
         }
     }
 

@@ -3,6 +3,7 @@ package com.artemchep.keyguard.common.usecase.impl
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.model.WebDavLocation
+import com.artemchep.keyguard.common.service.deleteProbeQuietly
 import com.artemchep.keyguard.common.service.webdav.WebDavClientFactory
 import com.artemchep.keyguard.common.service.webdav.parseWebDavKeePassFileUrl
 import com.artemchep.keyguard.common.service.webdav.toWebDavAuthorization
@@ -68,11 +69,7 @@ class CheckWebDavConnectionImpl(
                 "WebDAV probe read returned different bytes."
             }
         } finally {
-            try {
-                client.delete(probePath)
-            } catch (_: Exception) {
-                // Best-effort cleanup must not hide the primary probe failure.
-            }
+            deleteProbeQuietly { client.delete(probePath) }
             client.close()
         }
     }

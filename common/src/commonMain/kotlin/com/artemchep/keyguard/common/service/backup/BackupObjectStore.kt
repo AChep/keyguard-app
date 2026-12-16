@@ -2,6 +2,7 @@ package com.artemchep.keyguard.common.service.backup
 
 import com.artemchep.keyguard.common.exception.Readable
 import com.artemchep.keyguard.common.model.NoAnalytics
+import com.artemchep.keyguard.common.service.deleteProbeQuietly
 import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.error_backup_storage_full
@@ -527,11 +528,7 @@ interface BackupObjectStore {
             )
         } finally {
             if (writeCompleted) {
-                try {
-                    delete(probeKey)
-                } catch (_: Exception) {
-                    // Best-effort cleanup must not hide the primary probe failure.
-                }
+                deleteProbeQuietly { delete(probeKey) }
             }
         }
     }

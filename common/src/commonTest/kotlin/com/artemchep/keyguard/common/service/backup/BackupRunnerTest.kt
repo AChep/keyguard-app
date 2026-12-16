@@ -39,6 +39,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -599,6 +600,40 @@ class BackupRunnerTest {
     }
 
     @Test
+    fun `cancelled index verification preserves published blobs when listings can lag`() = runTest {
+        val stored = MemoryBackupRepository()
+        val repository = object : BackupRepository by stored {
+            override suspend fun writeIndex(
+                store: BackupObjectStore,
+                metadata: BackupRepositoryMetadata,
+                password: Password?,
+                index: BackupIndex,
+            ) {
+                stored.writeIndex(store, metadata, password, index)
+                throw CancellationException("Cancelled before verification")
+            }
+
+            override suspend fun readIndexes(
+                store: BackupObjectStore,
+                metadata: BackupRepositoryMetadata,
+                password: Password?,
+            ): List<BackupIndex> = emptyList()
+        }
+        val factory = object : BackupObjectStoreFactory {
+            override suspend fun open(store: BackupStoreConfig) = object : BackupObjectStore by FakeBackupObjectStore {
+                override val capabilities = FakeBackupObjectStore.capabilities.copy(strongListAfterWrite = false)
+            }
+        }
+
+        assertFailsWith<CancellationException> {
+            runner(repository, CountingDownloadTask(), storeFactory = factory).run(config())
+        }
+
+        val published = stored.index.blobs.values.single()
+        assertTrue(published.path in stored.blobs)
+    }
+
+    @Test
     fun `index read failure fails run without writing snapshot or index`() = runTest {
         val repository = MemoryBackupRepository().apply {
             failReadIndexes = BackupObjectStoreException.Transient(
@@ -1085,10 +1120,11 @@ class BackupRunnerTest {
         cryptoGenerator: CryptoGenerator = IncrementingCryptoGenerator(),
         diagnostics: BackupDiagnostics = BackupDiagnostics.NoOp,
         exportVaultDataService: ExportVaultDataService = StaticExportVaultDataService(),
+        storeFactory: BackupObjectStoreFactory = FakeBackupObjectStoreFactory,
     ) = BackupRunner(
         exportVaultDataService = exportVaultDataService,
         backupRepository = repository,
-        backupObjectStoreFactory = FakeBackupObjectStoreFactory,
+        backupObjectStoreFactory = storeFactory,
         cryptoGenerator = cryptoGenerator,
         base64Service = Base64ServiceImpl(),
         dateFormatter = FixedDateFormatter,

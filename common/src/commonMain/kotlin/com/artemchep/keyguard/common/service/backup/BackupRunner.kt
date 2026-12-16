@@ -521,14 +521,14 @@ class BackupRunner(
         blobPaths: Set<String>,
         startedIndexMetadata: BackupRepositoryMetadata?,
     ) {
-        if (blobPaths.isEmpty()) {
+        // A cancelled write may already have published the index. A stale
+        // listing cannot prove that the new blobs are safe to delete.
+        val uncertainPublication = startedIndexMetadata != null && !store.capabilities.strongListAfterWrite
+        if (blobPaths.isEmpty() || uncertainPublication) {
             return
         }
 
         val indexedBlobPaths = if (startedIndexMetadata != null) {
-            // We do not know if the index was actually written to the store
-            // or not, therefore we have to fetch the latest index and check
-            // that it doesn't contain the newly downloaded blobs.
             try {
                 readIndex(
                     store = store,

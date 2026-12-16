@@ -14,6 +14,7 @@ import com.artemchep.keyguard.common.service.text.impl.Base64ServiceImpl
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.common.util.CodeException
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -250,14 +251,17 @@ class DownloadManagerImplTest {
         val fileStore = FakeDownloadFileStore().apply {
             existingIds += "download-1"
         }
+        val scheduler = RecordingDownloadBackgroundScheduler()
         val manager = createManager(
             repository = repository,
             fileStore = fileStore,
+            scheduler = scheduler,
             scope = backgroundScope,
         )
         repository.put(downloadInfo()).bind()
 
         manager.removeByTag(downloadTag())
+        assertEquals(listOf("download-1"), scheduler.cancelledIds)
 
         assertEquals(null, repository.getById("download-1").bind())
         assertEquals(listOf("download-1"), fileStore.deletedIds)
@@ -677,27 +681,80 @@ class DownloadManagerImplTest {
         assertEquals(null, repository.getById("download-1").bind())
         assertEquals(listOf("download-1"), store.deletedIds)
     }
-
-    private fun createManager(
-        repository: DownloadRepository = DownloadRepositoryInMemory(),
-        fileStore: DownloadFileStore = FakeDownloadFileStore(),
-        scheduler: DownloadBackgroundScheduler = RecordingDownloadBackgroundScheduler(),
-        task: DownloadTask = FakeDownloadTask {
-            flowOf(DownloadProgress.Complete("file://download-1".right()))
-        },
-        sourceLoader: DownloadAttachmentSourceLoader = task.asSourceLoader(),
-        scope: CoroutineScope,
-        cryptoGenerator: CryptoGenerator = FixedUuidCryptoGenerator("download-1"),
-    ) = DownloadManagerImpl(
-        windowCoroutineScope = TestWindowCoroutineScope(scope),
-        downloadRepository = repository,
-        sourceLoader = sourceLoader,
-        downloadFileStore = fileStore,
-        downloadBackgroundScheduler = scheduler,
-        base64Service = Base64ServiceImpl(),
-        cryptoGenerator = cryptoGenerator,
-    )
 }
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class DownloadManagerCancellationTest {
+    @Test
+    fun `removing a running writer releases current and late worker collectors`() = runTest {
+        val scheduler = RecordingDownloadBackgroundScheduler()
+        val manager = createManager(scope = backgroundScope, scheduler = scheduler, task = FakeDownloadTask {
+            flow {
+                emit(DownloadProgress.Loading(1, 2))
+                awaitCancellation()
+            }
+        })
+        val queued = manager.queue(downloadQueueRequest().copy(scheduleBackground = true))
+        val worker = async { queued.flow.awaitCompleteResult() }
+        runCurrent()
+        assertFalse(worker.isCompleted)
+
+        manager.removeByDownloadId(queued.info.id)
+        runCurrent()
+
+        assertEquals(listOf(queued.info.id), scheduler.cancelledIds)
+        assertTrue(worker.isCompleted)
+        assertIs<CancellationException>(worker.await().leftOrNull())
+        assertIs<CancellationException>(queued.flow.awaitCompleteResult().leftOrNull())
+    }
+
+    @Test
+    fun `worker gets the producer failure if collection throws before completion`() = runTest {
+        val failure = IllegalStateException("Source unavailable")
+        val manager = createManager(scope = backgroundScope, task = FakeDownloadTask {
+            flow { throw failure }
+        })
+        val queued = manager.queue(downloadQueueRequest().copy(
+            source = DownloadQueueRequest.Source.Url("https://example.com/file", urlIsOneTime = true),
+        ))
+        runCurrent()
+        assertEquals(failure, queued.flow.awaitCompleteResult().leftOrNull())
+        val status = assertIs<DownloadProgress.Complete>(manager.statusByDownloadId2(queued.info.id).first())
+        assertTrue(status.result.isLeft())
+    }
+
+    @Test
+    fun `one-time status stops loading if the producer cancels itself`() = runTest {
+        val manager = createManager(scope = backgroundScope, task = FakeDownloadTask {
+            flow { throw CancellationException("Stopped") }
+        })
+        val queued = manager.queue(downloadQueueRequest().copy(
+            source = DownloadQueueRequest.Source.Url("https://example.com/file", urlIsOneTime = true),
+        ))
+        runCurrent()
+        assertIs<DownloadProgress.None>(manager.statusByDownloadId2(queued.info.id).first())
+    }
+}
+
+private fun createManager(
+    repository: DownloadRepository = DownloadRepositoryInMemory(),
+    fileStore: DownloadFileStore = FakeDownloadFileStore(),
+    scheduler: DownloadBackgroundScheduler = RecordingDownloadBackgroundScheduler(),
+    task: DownloadTask = FakeDownloadTask {
+        flowOf(DownloadProgress.Complete("file://download-1".right()))
+    },
+    sourceLoader: DownloadAttachmentSourceLoader = task.asSourceLoader(),
+    scope: CoroutineScope,
+    cryptoGenerator: CryptoGenerator = FixedUuidCryptoGenerator("download-1"),
+) = DownloadManagerImpl(
+    windowCoroutineScope = TestWindowCoroutineScope(scope),
+    downloadRepository = repository,
+    sourceLoader = sourceLoader,
+    downloadFileStore = fileStore,
+    downloadBackgroundScheduler = scheduler,
+    base64Service = Base64ServiceImpl(),
+    cryptoGenerator = cryptoGenerator,
+)
 
 private fun downloadTag() = DownloadInfoEntity.AttachmentDownloadTag(
     localCipherId = "local-cipher",
@@ -763,6 +820,11 @@ private class FakeDownloadFileStore(
 
 private class RecordingDownloadBackgroundScheduler : DownloadBackgroundScheduler {
     val enqueuedIds = mutableListOf<String>()
+    val cancelledIds = mutableListOf<String>()
+
+    override fun cancel(downloadId: String) {
+        cancelledIds += downloadId
+    }
 
     override suspend fun enqueue(downloadId: String) {
         enqueuedIds += downloadId

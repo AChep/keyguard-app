@@ -21,10 +21,7 @@ import androidx.work.WorkerParameters
 import com.artemchep.keyguard.android.Notifications
 import com.artemchep.keyguard.android.downloader.receiver.AttachmentDownloadActionReceiver
 import com.artemchep.keyguard.common.R
-import com.artemchep.keyguard.common.io.attempt
 import com.artemchep.keyguard.common.io.bind
-import com.artemchep.keyguard.common.io.timeout
-import com.artemchep.keyguard.common.io.toIO
 import com.artemchep.keyguard.common.service.download.DownloadManager
 import com.artemchep.keyguard.common.service.download.DownloadProgress
 import com.artemchep.keyguard.common.service.download.DownloadRepository
@@ -35,11 +32,11 @@ import com.artemchep.keyguard.di.keyguardKoin
 import com.artemchep.keyguard.feature.filepicker.humanReadableByteCountSI
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.last
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.transformWhile
 
 class AttachmentDownloadWorker(
     context: Context,
@@ -53,6 +50,7 @@ class AttachmentDownloadWorker(
         fun enqueueOnce(
             context: Context,
             args: Args,
+            policy: ExistingWorkPolicy = ExistingWorkPolicy.KEEP,
         ): Operation {
             val data = Data.Builder()
                 .apply {
@@ -71,7 +69,11 @@ class AttachmentDownloadWorker(
             val workId = buildWorkKey(args.downloadId)
             return WorkManager
                 .getInstance(context)
-                .enqueueUniqueWork(workId, ExistingWorkPolicy.KEEP, request)
+                .enqueueUniqueWork(workId, policy, request)
+        }
+
+        fun cancel(context: Context, downloadId: String) {
+            WorkManager.getInstance(context).cancelUniqueWork(buildWorkKey(downloadId))
         }
 
         private fun buildWorkKey(id: String) = "$WORK_ID:$id"
@@ -127,19 +129,7 @@ class AttachmentDownloadWorker(
             if (downloadIsOneTime || downloadFailed) {
                 // We can not restart the download, but we
                 // can check if it's already there.
-                val downloadStatusFlow = downloadManager
-                    .statusByDownloadId2(downloadId = downloadInfo.id)
-                // ...check if the status is other then None.
-                val result = downloadStatusFlow
-                    .filter { it !is DownloadProgress.None }
-                    .toIO()
-                    .timeout(500L)
-                    .attempt()
-                    .bind()
-                if (result.isLeft()) {
-                    return Result.failure()
-                }
-                downloadStatusFlow
+                downloadManager.statusByDownloadId2(downloadId = downloadInfo.id)
             } else {
                 // Start downloading.
                 downloadManager
@@ -148,7 +138,7 @@ class AttachmentDownloadWorker(
             }
         }
 
-        val result = downloadStatusFlow
+        val failure = downloadStatusFlow
             .onStart {
                 val foregroundInfo = createForegroundInfo(
                     id = notificationId,
@@ -194,27 +184,12 @@ class AttachmentDownloadWorker(
                     }
                 }
             }
-            // complete once we finish the download
-            .transformWhile { progress ->
-                emit(progress) // always emit progress
-                progress !is DownloadProgress.Complete
-            }
-            .last()
-        require(result is DownloadProgress.Complete)
-        return result.result
-            .fold(
-                ifLeft = { e ->
-                    val canRetry = e.getHttpCode().canRetry()
-                    if (canRetry) {
-                        Result.retry()
-                    } else {
-                        Result.failure()
-                    }
-                },
-                ifRight = {
-                    Result.success()
-                },
-            )
+            .awaitDownloadFailure()
+        return when {
+            failure == null -> Result.success()
+            failure.getHttpCode().canRetry() -> Result.retry()
+            else -> Result.failure()
+        }
     }
 
     override suspend fun getForegroundInfo() = createForegroundInfo(notificationId)
@@ -324,4 +299,11 @@ class AttachmentDownloadWorker(
         notificationManager.createNotificationChannel(channel)
         return channel.id
     }
+}
+
+/** Removing a one-time source emits None. A cancelled queue reports its writer's cancellation. */
+internal suspend fun Flow<DownloadProgress>.awaitDownloadFailure(): Throwable? {
+    val terminal = first { it !is DownloadProgress.Loading }
+    return (terminal as? DownloadProgress.Complete)?.result?.leftOrNull()
+        ?.takeUnless { it is CancellationException }
 }

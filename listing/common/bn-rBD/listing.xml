@@ -3,7 +3,7 @@
     <string name="listing_summary">পাসওয়ার্ড পরিচালনা করুন</string>
     <string name="listing_summary_long">সহজে পাসওয়ার্ড পরিচালনা করুন</string>
     <string name="listing_description_title">Keyguard একটি নিরাপদ ও সহজে ব্যবহারযোগ্য পাসওয়ার্ড ম্যানেজার। এটি অফলাইনে চলে এবং Bitwarden® ও KeePass (KDBX)-এর সঙ্গে সিঙ্ক করে।</string>
-    <string name="listing_description_disclaimer_bitwarden_legal">যেকোনো বিটওয়ার্ডেন® ইনস্টলেশনের সাথে ব্যবহার করা যেতে পারে। এই প্রোডাক্টটি বিটওয়ার্ডেন প্রজেক্ট কিংবা বিটওয়ার্ডেন lnc এর সাথে সম্পৃক্ত নয়। বিটওয়ার্ডেন® হলো বিটওয়ার্ডেন lnc এর একটি নিবন্ধিত ট্রেডমার্ক।</string>
+    <string name="listing_description_disclaimer_bitwarden_legal">যেকোনো Bitwarden® ইনস্টলেশনের সাথে ব্যবহার করা যেতে পারে। এই প্রোডাক্টটি Bitwarden প্রজেক্ট কিংবা Bitwarden, Inc.-এর সাথে সম্পৃক্ত নয়। Bitwarden® হলো Bitwarden Inc.-এর একটি নিবন্ধিত ট্রেডমার্ক।</string>
     <!-- A heading above the list of the most used features -->
     <string name="listing_description_section_essentials">প্রয়োজনীয় সুবিধা</string>
     <!-- A heading above the list of the security features -->
@@ -15,7 +15,7 @@
     <!-- Android only. A list item that starts with the name of the feature -->
     <string name="listing_description_highlight_autofill_android">অটোফিল: অ্যাপ ও ব্রাউজারে ব্যবহারকারীর নাম ও পাসওয়ার্ড পূরণ করুন এবং সাইন ইন করার সময় নতুন লগইন সংরক্ষণ করুন।</string>
     <!-- Android only. A list item that starts with the name of the feature -->
-    <string name="listing_description_highlight_passkeys_android">পাসকি: পাসকি তৈরি করে অ্যাপ, ব্রাউজার ও কাছের কম্পিউটারে সাইন ইন করুন।</string>
+    <string name="listing_description_highlight_passkeys_android">পাসকী: পাসকী তৈরি করে অ্যাপ, ব্রাউজার ও কাছের কম্পিউটারে সাইন ইন করুন।</string>
     <!-- A list item that starts with the name of the feature. TOTP, HOTP, Steam and mOTP are the names of the code formats -->
     <string name="listing_description_highlight_totp">একবারের পাসওয়ার্ড: লগইনে অথেনটিকেটর কী রেখে TOTP, HOTP, Steam ও mOTP কোড পান।</string>
     <string name="listing_description_highlight_generator">জেনারেটর: নিজস্ব শব্দতালিকা দিয়ে পাসওয়ার্ড, পাসফ্রেজ, ব্যবহারকারীর নাম, ইমেইল অ্যালিয়াস এবং SSH ও GPG কী তৈরি করুন।</string>
@@ -36,7 +36,7 @@
     <!-- A list item that starts with the name of the feature -->
     <string name="listing_description_highlight_import">ইমপোর্ট: ব্রাউজার ও অন্য পাসওয়ার্ড ম্যানেজার থেকে পাসওয়ার্ড আনুন।</string>
     <!-- Android only. A list item that starts with the name of the feature -->
-    <string name="listing_description_highlight_credential_exchange_android">ক্রেডেনশিয়াল বিনিময়: আপনার ডিভাইসে Keyguard ও অন্য অ্যাপের মধ্যে সরাসরি পাসওয়ার্ড ও পাসকি স্থানান্তর করুন।</string>
+    <string name="listing_description_highlight_credential_exchange_android">ক্রেডেনশিয়াল বিনিময়: আপনার ডিভাইসে Keyguard ও অন্য অ্যাপের মধ্যে সরাসরি পাসওয়ার্ড ও পাসকী স্থানান্তর করুন।</string>
     <string name="listing_description_highlight_export">এক্সপোর্ট: আইটেম ও সংযুক্তি এনক্রিপ্ট করা ZIP আর্কাইভ বা KeePass ডেটাবেসে সংরক্ষণ করুন।</string>
     <string name="listing_description_highlight_backup">ব্যাকআপ: ভল্টের সংস্করণভিত্তিক স্ন্যাপশট ফোল্ডার, WebDAV সার্ভার বা S3-সমর্থিত স্টোরেজে রাখুন।</string>
     <string name="listing_description_highlight_attachment_preview">সংযুক্তি: ভল্টে ফাইল আপলোড করুন। ডিস্কে সংরক্ষণ ছাড়াই ছবি, টেক্সট ও ZIP আর্কাইভের প্রিভিউ দেখুন।</string>
@@ -59,7 +59,7 @@
     <!-- A content description shown below the Home screenshot, made with the default settings -->
     <string name="listing_screenshot_home_default">হোম স্ক্রিন</string>
     <!-- A content description shown below the Home screenshot, made with the dark theme settings -->
-    <string name="listing_screenshot_home_dark">হোম স্কিন, ডার্ক থিম</string>
+    <string name="listing_screenshot_home_dark">হোম স্ক্রিন, ডার্ক থিম</string>
     <!-- A content description shown below the Generator screenshot, made with the default settings -->
     <string name="listing_screenshot_generator_default">জেনেরেটর স্ক্রিন</string>
     <!-- A content description shown below the Watchtower screenshot, made with the default settings -->

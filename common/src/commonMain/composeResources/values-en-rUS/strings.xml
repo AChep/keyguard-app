@@ -408,6 +408,20 @@
     <string name="filter_auth_reprompt_items">Auth re-prompt</string>
     <string name="filter_pending_items">Pending</string>
     <string name="filter_failed_items">Failed</string>
+    <string name="storage_title">Storage</string>
+    <string name="account_storage_personal">Personal files</string>
+    <string name="account_storage_unique">Unique files</string>
+    <string name="account_storage_kdbx">KDBX file</string>
+    <string name="account_storage_at_sync">Size at last sync</string>
+    <string name="account_storage_organization">Organization files</string>
+    <string name="account_storage_sends">File Sends</string>
+    <string name="account_storage_largest">Largest files</string>
+    <string name="account_storage_unknown_size">Size unknown</string>
+    <string name="account_storage_minimum">At least <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
+    <string name="account_storage_detail"><xliff:g id="first" example="Attachments">%1$s</xliff:g> · <xliff:g id="second" example="20">%2$s</xliff:g></string>
+    <string name="account_premium_organization">Through an organization</string>
+    <string name="account_premium_personal">Personal subscription</string>
+    <string name="account_created_date">Created on <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
     <string name="bitwarden_premium">Bitwarden premium</string>
     <string name="bitwarden_premium_required">Requires Bitwarden premium</string>
     <string name="bitwarden_unofficial_server">Unofficial Bitwarden server</string>
@@ -869,7 +883,7 @@
     <string name="autofill_setup_required">Open Keyguard and set up or sync your vault before using AutoFill.</string>
     <string name="autofill_request_failed">This credential is no longer available or could not be read. Open Keyguard to check your vault, then try again.</string>
     <string name="autofill_choose_passkey">Choose a passkey</string>
-    <string name="autofill_unsupported_algorithm">This site does not support the passkey algorithm provided by Keyguard.</string>
+    <string name="autofill_unsupported_algorithm">This site does not accept any of the passkey algorithms Keyguard supports.</string>
     <string name="autofill_suggested">Suggested</string>
     <string name="autofill_other_logins">Other logins</string>
     <string name="autofill_registration_failed">Could not save this passkey. Open Keyguard to check that you can edit this login, then try again.</string>
@@ -1390,7 +1404,7 @@
     <string name="yubikey_unlock_error_failed_text">Try the YubiKey again or unlock the vault with your password.</string>
     <string name="yubikey_slot_picker_title">Which YubiKey slot do you want to use?</string>
     <string name="yubikey_slot_label">Slot <xliff:g id="slot" example="2">%1$d</xliff:g></string>
-    <string name="yubikey_slot_picker_note">Most keys use slot <xliff:g id="slot" example="2">%1$d</xliff:g> for challenge-response. An empty slot will be configured for you.</string>
+    <string name="yubikey_slot_picker_note">Most keys use slot <xliff:g id="slot" example="2">%1$d</xliff:g> for challenge-response. Keyguard will check the slot before you confirm setup.</string>
     <string name="yubikey_slot_configured_warning">Slot %1$d already has a configuration</string>
     <string name="yubikey_slot_use_existing_action">Use the existing configuration</string>
     <string name="yubikey_slot_overwrite_action">Overwrite the slot</string>
@@ -1865,6 +1879,8 @@
     <string name="exportaccount_header_title">Export items</string>
     <string name="exportaccount_password_label">Archive password</string>
     <string name="exportaccount_format_note">Export vault as an encrypted ZIP archive.</string>
+    <string name="exportaccount_bitwarden_compatibility">Bitwarden compatibility</string>
+    <string name="exportaccount_bitwarden_compatibility_note">Improves compatibility with Bitwarden imports. Some data may be changed or lost in the export.</string>
     <string name="exportaccount_format_title">Format</string>
     <string name="exportaccount_format_zip">ZIP archive</string>
     <string name="exportaccount_format_zip_age">ZIP archive + age</string>
@@ -2399,6 +2415,10 @@
     <string name="pref_item_system_auth_unlock_title">System authentication unlock</string>
     <string name="pref_item_biometric_unlock_require_confirmation_title">Require confirmation</string>
     <string name="pref_item_biometric_unlock_require_confirmation_text">Require an additional confirmation button tap after a successful biometric authentication</string>
+    <string name="pref_item_auto_unlock_method_title">Automatically prompt for</string>
+    <string name="pref_item_auto_unlock_method_text">Choose which method to prompt for when the unlock screen opens. Select None to unlock manually.</string>
+    <string name="pref_item_auto_unlock_fallback_title">Fall back to biometric unlock</string>
+    <string name="pref_item_auto_unlock_fallback_text">Prompt for biometrics if Keyguard can’t detect a single USB key for the selected method.</string>
     <string name="pref_item_yubikey_unlock_title">YubiKey unlock</string>
     <string name="pref_item_yubikey_unlock_text_on_slot_n">Configured with slot <xliff:g id="slot_number" example="1">%1$s</xliff:g></string>
     <string name="pref_item_yubikey_unlock_provision_slot_title">Provision slot</string>
@@ -2478,6 +2498,7 @@
     <string name="pref_item_premium_membership_footer">A subscription or a one-time purchase unlocks the full experience. Lifetime is a single payment.</string>
     <string name="pref_item_premium_membership_direct_note">This build includes all premium features.</string>
     <string name="pref_item_premium_membership_included_note">For historical reasons, this build includes some premium features.</string>
+    <string name="pref_item_premium_membership_relay_note">Vault editing and multiple accounts are included. To link devices through Keyguard’s relay, buy a license or link an existing entitlement token.</string>
     <string name="pref_item_premium_membership_buy_license_title">Buy a license</string>
     <string name="pref_item_premium_status_active">Active</string>
     <string name="pref_item_premium_status_free_trial_n">Free <xliff:g id="period" example="1 month">%1$s</xliff:g> trial</string>
@@ -2854,6 +2875,29 @@
     <string name="pref_item_automatic_backups_wizard_ready_title">Keep a backup of your vault</string>
     <string name="pref_item_automatic_backups_wizard_ready_detail">Choose where to save your snapshots, protect them with a password, and decide what to keep.</string>
     <string name="yubikey_error_title">Failed to use YubiKey</string>
+    <string name="yubikey_inspect_title">Checking YubiKey slot <xliff:g id="slot" example="2">%1$d</xliff:g></string>
+    <string name="yubikey_inspect_note">Connect your YubiKey by USB. Keyguard will check whether the slot is configured.</string>
+    <string name="yubikey_touch_note">Connect your YubiKey by USB and touch it when it flashes.</string>
+    <string name="yubikey_error_inspect">Couldn’t read the YubiKey slot</string>
+    <string name="yubikey_error_provision">Couldn’t finish YubiKey setup</string>
+    <string name="yubikey_error_challenge">Couldn’t verify the YubiKey</string>
+    <string name="yubikey_error_permission">Keyguard doesn’t have permission to access the YubiKey’s OTP interface.</string>
+    <string name="yubikey_error_permission_linux">Linux denied access to the YubiKey’s OTP interface. Check the YubiKey udev rules on the host, then reconnect the key.</string>
+    <string name="yubikey_error_open">Keyguard couldn’t open the YubiKey. Reconnect it and try again.</string>
+    <string name="yubikey_error_io">Keyguard couldn’t communicate with the YubiKey. Check the connection and try again.</string>
+    <string name="yubikey_error_timeout">The YubiKey didn’t respond in time. Reconnect the key and try again.</string>
+    <string name="yubikey_error_protocol">Keyguard received an unexpected response from the YubiKey. Reconnect it and try again.</string>
+    <string name="yubikey_error_internal">An internal error prevented Keyguard from using the YubiKey. Restart Keyguard and try again.</string>
+    <string name="yubikey_error_unconfigured">This slot isn’t configured for challenge-response. Check that you selected the right key and slot.</string>
+    <string name="yubikey_error_confirmation">This slot is already configured. Check its contents before confirming an overwrite.</string>
+    <string name="yubikey_error_rejected">The YubiKey rejected the request. Check that the slot supports HMAC-SHA1 challenge-response.</string>
+    <string name="yubikey_error_provision_rejected">The YubiKey rejected setup or verification. The slot may already have changed. Check the same slot before trying again.</string>
+    <string name="yubikey_error_save">Couldn’t save YubiKey unlock</string>
+    <string name="yubikey_error_save_text">Keyguard verified the YubiKey but couldn’t save the unlock settings. Retry with the same key to use this slot without overwriting it.</string>
+    <string name="yubikey_error_save_after_write">The slot was configured, but Keyguard couldn’t save the unlock settings. Retry with the same key to use this slot without overwriting it.</string>
+    <string name="yubikey_unlock_error_unconfigured">The saved slot isn’t configured for challenge-response. Try the original YubiKey or unlock with your password and set up YubiKey unlock again.</string>
+    <string name="yubikey_provision_warning">Keyguard writes to the slot before verification. Canceling or failing verification won’t undo the change.</string>
+    <string name="yubikey_copy_details">Copy details</string>
     <string name="yubikey_error_no_device">Connect a YubiKey with its OTP interface enabled and try again.</string>
     <string name="yubikey_error_multiple_devices">Connect only the YubiKey you want to use, then try again.</string>
     <string name="yubikey_error_busy">Another operation is using the YubiKey. Wait for it to finish and try again.</string>
@@ -3318,7 +3362,7 @@
     <string name="app_link_alert_removed_with_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> was removed with the device that added it.</string>
     <string name="app_link_alert_left_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> left.</string>
     <!-- Browser extension: the name and description in the browser's extension list -->
-    <string name="browser_extension_description">Fill logins and one-time passwords from the Keyguard desktop app.</string>
+    <string name="browser_extension_description">Fill logins, one-time passwords and payment cards from the Keyguard desktop app.</string>
     <string name="browser_extension_connector_missing_title">Connector not installed</string>
     <string name="browser_extension_connector_missing_text">Turn on Settings → Autofill → Browser extension in the Keyguard desktop app.</string>
     <string name="browser_extension_app_unavailable_title">Keyguard isn’t running</string>
@@ -3340,6 +3384,9 @@
     <string name="browser_extension_websocket_unavailable_title">Can’t reach Keyguard</string>
     <string name="browser_extension_websocket_unavailable_text">Open the Keyguard desktop app and turn on Connect over WebSocket in Settings → Autofill → Browser extension.</string>
     <string name="browser_extension_not_paired_title">Pair with Keyguard</string>
+    <string name="browser_extension_verify_pairing_title">Verify browser pairing</string>
+    <string name="browser_extension_verify_pairing_code">Does Keyguard show the same code for this browser?</string>
+    <string name="browser_extension_verify_pairing_mismatch">The codes didn’t match. Verification stopped.</string>
     <string name="browser_extension_not_paired_text">Pair this browser with the Keyguard desktop app to fill logins.</string>
     <string name="browser_extension_pair_button">Pair</string>
     <string name="browser_extension_pairing_code_title">Compare the code</string>
@@ -3349,6 +3396,7 @@
     <string name="browser_extension_pairing_code_mismatch_button">It doesn’t match</string>
     <string name="browser_extension_error_pairing_mismatch">The codes didn’t match. This browser isn’t paired.</string>
     <string name="browser_extension_key_mismatch_title">Keyguard’s key changed</string>
+    <string name="browser_extension_provisional_key_mismatch_text">Keyguard’s key changed while connecting. Check that the correct app is running before you retry.</string>
     <string name="browser_extension_key_mismatch_text">The app that answered isn’t the one this browser paired with. If you didn’t reinstall Keyguard or remove this browser from it, someone may be intercepting the connection.</string>
     <string name="browser_extension_pair_again_button">Pair again</string>
     <string name="browser_extension_locked_text">The vault is locked. Unlock it to fill logins.</string>
@@ -3356,6 +3404,9 @@
     <string name="browser_extension_page_unsupported_text">Keyguard can’t fill on this page.</string>
     <string name="browser_extension_site_blocked_text">This site matches a blocked URI. Keyguard doesn’t fill here.</string>
     <string name="browser_extension_fill_button">Fill</string>
+    <string name="browser_extension_open_new_tab">Open in new tab</string>
+    <string name="browser_extension_more_links">Show more</string>
+    <string name="browser_extension_no_favorites">Mark a login with a web address as a favorite in Keyguard to see it here.</string>
     <!-- Browser extension: goes back from an item's details to the list in a narrow popup -->
     <string name="browser_extension_back">Back</string>
     <string name="browser_extension_error_user_denied">Declined in Keyguard.</string>
@@ -3364,6 +3415,8 @@
     <string name="browser_extension_error_not_supported">This version of Keyguard doesn’t support this.</string>
     <string name="browser_extension_error_not_allowed">Keyguard refused the request.</string>
     <string name="browser_extension_error_busy">Keyguard is busy. Try again.</string>
+    <string name="browser_extension_key_exchange">Connection security · %1$s</string>
+    <string name="browser_extension_suite_error_text">Couldn’t agree on an encryption method. Check that both Keyguard and the extension are up to date, then retry.</string>
     <string name="browser_extension_error_disconnected">Lost the connection to Keyguard.</string>
     <string name="browser_extension_pair_locked_text">Unlock Keyguard in the app, then pair.</string>
     <string name="browser_extension_unconfirmed_title">Confirm this browser</string>
@@ -3386,6 +3439,10 @@
     <string name="browser_extension_alias_copy">Create and copy email alias</string>
     <string name="browser_extension_alias_creating">Creating email alias…</string>
     <string name="browser_extension_menu_generate_password">Generate password</string>
+    <string name="browser_extension_show_all_items">Show all items</string>
+    <string name="browser_extension_filtered_logins_truncated">Only loaded suggestions are filtered. Open Keyguard to search all logins.</string>
+    <string name="browser_extension_suggestions_shown">Keyguard suggestions shown. Press Down Arrow to browse.</string>
+    <string name="browser_extension_menu_available">Keyguard autofill available. Press Down Arrow to open the menu.</string>
     <string name="browser_extension_menu_fill_totp">Fill one-time password</string>
     <!-- Browser extension: the popup button and the inline menu row that open the app's window with a new login for the page -->
     <string name="browser_extension_new_login">New login</string>
@@ -3398,32 +3455,46 @@
     <string name="browser_extension_save_title">Save this login in Keyguard?</string>
     <string name="browser_extension_save_not_now">Not now</string>
     <string name="browser_extension_save_never">Never for this site</string>
-    <string name="browser_extension_options_inline_menu_text">Shows matching logins next to login fields.</string>
+    <!-- Browser extension options: the menu that the extension shows next to login and payment fields -->
+    <string name="browser_extension_options_inline_menu_title">Show the Keyguard icon in form fields</string>
+    <string name="browser_extension_options_auto_menu_title">Show autofill suggestions when a form field is in focus</string>
     <!-- Browser extension options: a sign-in that asks for the username on one page and for the password on the next -->
     <string name="browser_extension_options_password_step_title">Fill the password step</string>
     <string name="browser_extension_options_password_step_text">After you fill a username on its own page, fills the password on the next one.</string>
     <string name="browser_extension_options_submit_title">Sign in after filling</string>
-    <string name="browser_extension_options_submit_text">Selects the form’s sign-in or next button after a login fill.</string>
-    <string name="browser_extension_options_save_text">Offers to save a login after you sign in or sign up.</string>
-    <string name="browser_extension_options_passkeys_text">Keyguard answers passkey requests of websites.</string>
+    <!-- Browser extension options: the save bar after a form submit; "data" because it will save more than logins -->
+    <string name="browser_extension_options_save_title">Offer to save data</string>
+    <string name="browser_extension_options_save_text">After you sign in, sign up or change a password.</string>
+    <string name="browser_extension_options_favorites_row_title">Favorites on sign-in pages</string>
+    <string name="browser_extension_options_favorites_row_text">Shows a row of favorite sites above logins in the toolbar popup.</string>
+    <string name="browser_extension_identity_missing_title">Browser identity unavailable</string>
+    <string name="browser_extension_identity_bad_pin">This pairing is unreadable. Select Pair again to clear it. The other connection method is unaffected.</string>
+    <string name="browser_extension_identity_bad_key">This extension’s shared key is unreadable. Resetting it removes all its pairings. Remove those pairings in Keyguard too, then pair each browser again.</string>
+    <string name="browser_extension_identity_missing_text">Resetting the key removes this extension’s post-quantum pairings for both connection methods. Remove the affected pairings in Keyguard too, then compare codes again.</string>
+    <string name="browser_extension_identity_conflict_title">Browser pairing conflict</string>
+    <string name="browser_extension_identity_conflict_text">Check that the correct copy of Keyguard is running. Remove this browser’s pairing for this connection method in Keyguard, then retry and compare codes again.</string>
+    <string name="browser_extension_identity_interrupted">The connection closed during browser verification. Check that Keyguard is running and up to date. If this keeps happening, check the browser pairings in Keyguard.</string>
+    <string name="browser_extension_identity_other_native">The browser connector pairing is unreadable. Pair again to clear that pairing only. WebSocket is unaffected.</string>
+    <string name="browser_extension_identity_other_websocket">The WebSocket pairing is unreadable. Pair again to clear that pairing only. The browser connector is unaffected.</string>
+    <string name="browser_extension_identity_reset">Reset key and remove pairings</string>
+    <string name="browser_extension_identity_migrate">Unlock Keyguard and compare a new code to verify this browser connection.</string>
     <!-- Browser extension options: how the extension reaches the Keyguard app, a choice between the browser connector and WebSocket -->
     <string name="browser_extension_options_connection_title">Connection</string>
     <string name="browser_extension_options_connection_native">Browser connector</string>
-    <string name="browser_extension_options_connection_native_text">Recommended. Uses the browser’s native messaging, and Keyguard verifies the connector.</string>
+    <string name="browser_extension_options_connection_native_text">Recommended. Uses the browser’s native messaging with a verified connector.</string>
     <string name="browser_extension_options_connection_websocket">WebSocket</string>
-    <string name="browser_extension_options_websocket_text">For browsers that can’t start the connector, such as Snap browsers. Less secure: any app on this computer can ask to pair. Turn it on in Keyguard too.</string>
+    <string name="browser_extension_options_websocket_text">For browsers that can’t start the connector, such as Snap browsers. Less secure: any app on this computer can ask to pair. Turn it on in the app too.</string>
     <!-- Browser extension options: where the sites of "Never for this site" are kept -->
-    <string name="browser_extension_options_never_save_text">Never for this site adds the site to Blocked URIs in the Keyguard app: Settings → Autofill → Block autofill.</string>
+    <string name="browser_extension_options_never_save_text">Never for this site adds the site to Blocked URIs in the app: Settings → Autofill → Block autofill.</string>
     <string name="browser_extension_options_browser_saving_title">Turn off browser password saving</string>
-    <string name="browser_extension_options_browser_saving_text">Stops the browser from offering to save passwords, so only Keyguard asks.</string>
     <string name="browser_extension_options_browser_saving_other_extension">Another extension manages this setting.</string>
     <string name="browser_extension_options_browser_saving_not_controllable">The browser or a policy manages this setting.</string>
     <!-- Browser extension options, in Safari: Safari's own list of saved passwords opens on login fields over the extension's menu. "AutoFill" and "User names and passwords" are the names in Safari's settings, Safari → Settings → AutoFill -->
-    <string name="browser_extension_options_safari_autofill_text">Safari shows its own AutoFill list over Keyguard’s menu. To hide it, turn off User names and passwords in Safari → Settings → AutoFill.</string>
+    <string name="browser_extension_options_safari_autofill_text">Safari shows its own AutoFill list over the inline menu. To hide it, turn off User names and passwords in Safari → Settings → AutoFill.</string>
     <!-- Browser extension: the access to websites that the browser grants the extension; without it the extension doesn't run on a website -->
     <string name="browser_extension_site_access_title">Website access</string>
-    <string name="browser_extension_site_access_all_text">Keyguard works on every website.</string>
-    <string name="browser_extension_site_access_missing_text">Keyguard works only on websites you allowed. Other websites get no inline menu or save prompts.</string>
+    <string name="browser_extension_site_access_all_text">Allowed on every website.</string>
+    <string name="browser_extension_site_access_missing_text">Limited to websites you allowed. Others get no inline menu or save prompts.</string>
     <string name="browser_extension_site_access_popup_text">No access to this website</string>
     <!-- Browser extension popup: the hint of "No access to this website", why the access matters -->
     <string name="browser_extension_site_access_popup_hint">Keyguard needs access to a website to show its inline menu in login fields and to offer to save new logins. Your browser hasn’t granted it access to this website. Filling from this popup still works.</string>
@@ -3448,6 +3519,8 @@
     <string name="cli_agent_history_request_browser_pair">Pair a browser</string>
     <string name="cli_agent_history_request_browser_authorize">Confirm a browser</string>
     <string name="cli_agent_history_request_browser_unlock">Unlock the vault</string>
+    <string name="cli_agent_history_request_browser_fill_card">Fill a payment card</string>
+    <string name="cli_agent_history_request_browser_fill_key">Fill a public key</string>
     <string name="cli_agent_history_request_browser_fill">Fill a login</string>
     <string name="cli_agent_history_request_browser_totp">Fill a one-time password</string>
     <string name="cli_agent_history_request_browser_save">Save a login</string>
@@ -3460,6 +3533,11 @@
     <!-- Browser extension: the approval prompts of the desktop app -->
     <string name="browser_extension_approval_title">Browser extension request</string>
     <string name="browser_extension_approval_unlock_reason">A browser asks to unlock the vault</string>
+    <string name="browser_extension_approval_verify_title">Verify an existing browser pairing</string>
+    <string name="browser_extension_approval_verify_message">Compare the code to verify the post-quantum identity of <xliff:g id="name" example="Work browser">%1$s</xliff:g> over <xliff:g id="transport" example="WebSocket">%2$s</xliff:g>.</string>
+    <string name="browser_extension_pairing_missing_key">Signing key unavailable. Remove all affected pairings, then pair each browser again.</string>
+    <string name="browser_extension_pairing_conflict">The saved browser identities disagree. Remove this pairing and compare codes again.</string>
+    <string name="browser_extension_pairing_pending">Verification incomplete. Compare codes again in the same browser. If you reset its key, remove this pairing first.</string>
     <string name="browser_extension_approval_pair_title">Pair a browser</string>
     <string name="browser_extension_approval_pair_message_known_app"><xliff:g id="who" example="Google Chrome">%1$s</xliff:g> wants to pair with Keyguard.</string>
     <string name="browser_extension_approval_pair_message_unknown_app">A browser wants to pair with Keyguard.</string>
@@ -3475,6 +3553,17 @@
     <string name="browser_extension_approval_unidentified_extension">Keyguard can’t identify the extension.</string>
     <string name="browser_extension_approval_origin">Extension: <xliff:g id="origin" example="chrome-extension://abcdefghijklmnop/">%1$s</xliff:g></string>
     <string name="browser_extension_approval_fill_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wants to fill a login on <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
+    <string name="browser_extension_approval_card_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wants to fill a payment card on <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
+    <string name="browser_extension_approval_ssh_key_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wants to fill an SSH public key on <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
+    <string name="browser_extension_approval_gpg_key_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wants to fill a GPG public key on <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
+    <string name="browser_extension_logins">Logins</string>
+    <string name="browser_extension_more_cards">Show more cards</string>
+    <string name="browser_extension_vault_search_empty">No matching cards or logins</string>
+    <string name="browser_extension_cards">Payment cards</string>
+    <string name="browser_extension_cards_empty">No cards available for this form.</string>
+    <string name="browser_extension_ssh_keys_empty">No SSH keys available.</string>
+    <string name="browser_extension_gpg_keys_empty">No GPG keys available.</string>
+    <string name="browser_extension_card_incomplete">Some payment fields couldn’t be filled. Check the form before paying.</string>
     <string name="browser_extension_approval_totp_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wants a one-time password for <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_remember_note">Keyguard remembers this approval for this item and site: <xliff:g id="duration" example="1 hour">%1$s</xliff:g>.</string>
     <string name="browser_extension_approval_always_ask_note">Keyguard asks every time.</string>
@@ -3487,7 +3576,7 @@
     <string name="browser_extension_save_window_title">Save login</string>
     <!-- Browser extension: the settings of the desktop app -->
     <string name="browser_extension_enable">Enable browser extension</string>
-    <string name="browser_extension_enable_text">Fill logins, one-time passwords and passkeys in your browser.</string>
+    <string name="browser_extension_enable_text">Fill logins, one-time passwords, payment cards and passkeys in your browser.</string>
     <string name="browser_extension_status_connector_failed">A browser connector failed. See Browser connectors.</string>
     <string name="browser_extension_websocket_title">Connect over WebSocket</string>
     <string name="browser_extension_websocket_text">Lets the extension connect without the browser connector. Any app on this computer can then ask to pair.</string>

@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <plurals name="account_storage_visible_files_plural">
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> visible files</item>
+    </plurals>
+    <plurals name="storage_files_plural">
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> files</item>
+    </plurals>
     <plurals name="emailleak_breach_accounts_count_plural">
         <item quantity="other"><xliff:g id="number">%1$s</xliff:g> 帳號</item>
     </plurals>
@@ -142,7 +148,7 @@
         <item quantity="other">另有 <xliff:g id="number">%1$d</xliff:g> 個條目</item>
     </plurals>
     <plurals name="import_success_text">
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> items have been added to the account.</item>
+        <item quantity="other">已將 <xliff:g id="number">%1$d</xliff:g> 個項目新增至此帳戶。</item>
     </plurals>
     <plurals name="years_plural">
         <item quantity="other"><xliff:g id="number">%1$s</xliff:g> 年</item>
@@ -164,7 +170,7 @@
         <item quantity="other">請輸入 <xliff:g id="length" example="32">%1$d</xliff:g> 個字元的十六進位 HIBP API 權杖</item>
     </plurals>
     <plurals name="pref_item_check_pin_passwords_text">
-        <item quantity="other">Include passwords of up to <xliff:g id="length" example="12">%1$d</xliff:g> digits, such as bank card PINs, in the weak and pwned password checks</item>
+        <item quantity="other">檢查弱密碼和已外洩的密碼時，也檢查不超過 <xliff:g id="length" example="12">%1$d</xliff:g> 位數的密碼，例如金融卡 PIN 碼</item>
     </plurals>
     <plurals name="ciphers_action_trash_confirmation_text_plural">
         <item quantity="other">在回收站中超過 <xliff:g id="days" example="30">%1$d</xliff:g> 天的項目會自動刪除。</item>
@@ -173,7 +179,7 @@
         <item quantity="other"><xliff:g id="seconds" example="30">%1$d</xliff:g> 秒後到期</item>
     </plurals>
     <plurals name="agent_approval_expires_in_minutes_plural">
-        <item quantity="other">Expires in <xliff:g id="minutes" example="5">%1$d</xliff:g> minutes</item>
+        <item quantity="other"><xliff:g id="minutes" example="5">%1$d</xliff:g> 分鐘後到期</item>
     </plurals>
     <plurals name="gpg_user_ids_count_plural">
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> 個有效的使用者 ID</item>
@@ -185,100 +191,103 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> 個條目</item>
     </plurals>
     <plurals name="attachment_preview_gpg_skipped_certificates_plural">
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> certificates could not be read</item>
+        <item quantity="other">有 <xliff:g id="count" example="2">%1$d</xliff:g> 份憑證無法讀取</item>
     </plurals>
     <plurals name="attachment_preview_pem_skipped_blocks_plural">
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> additional blocks not shown</item>
+        <item quantity="other">另有 <xliff:g id="count" example="2">%1$d</xliff:g> 個區塊未顯示</item>
     </plurals>
     <plurals name="attachment_preview_json_properties">
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> properties</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> 個屬性</item>
     </plurals>
     <plurals name="attachment_preview_json_items">
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> items</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> 個項目</item>
     </plurals>
     <plurals name="pref_item_ssh_agent_bookmarks_config_hosts_plural">
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> hosts pinned</item>
+        <item quantity="other">已固定 <xliff:g id="count" example="2">%1$d</xliff:g> 個主機</item>
     </plurals>
     <plurals name="pref_item_ssh_agent_bookmarks_config_skipped_plural">
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> bookmarks skipped: their URLs are invalid, or the agent doesn't offer their keys</item>
+        <item quantity="other">已略過 <xliff:g id="count" example="2">%1$d</xliff:g> 個書籤：其 URL 無效，或代理程式未提供其金鑰</item>
     </plurals>
     <plurals name="app_link_status_devices_up_to_date_plural">
-        <item quantity="other"><xliff:g id="count" example="1">%1$d</xliff:g> of <xliff:g id="total" example="2">%2$d</xliff:g> devices up to date</item>
+        <item quantity="other"><xliff:g id="total" example="2">%2$d</xliff:g> 部裝置中有 <xliff:g id="count" example="1">%1$d</xliff:g> 部已是最新</item>
     </plurals>
     <plurals name="app_link_status_relay_storage_waiting_plural">
-        <item quantity="other">Relay storage is off on <xliff:g id="count" example="2">%1$d</xliff:g> devices</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> 部裝置已關閉中繼儲存空間</item>
     </plurals>
     <plurals name="masterkdf_summary_iterations_plural">
-        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> iterations</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> 次迭代</item>
     </plurals>
     <!-- The parallelism of the Argon2id key derivation: the number of lanes of its memory -->
     <plurals name="masterkdf_summary_parallelism_plural">
-        <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> lanes</item>
+        <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> 條通道</item>
     </plurals>
     <plurals name="changepassword_authority_not_resealed_plural">
         <item quantity="other">This device can no longer add, remove or unlink linked devices in <xliff:g id="count" example="2">%1$d</xliff:g> groups.</item>
     </plurals>
     <plurals name="browser_extension_logins_truncated_plural">
-        <item quantity="other">Showing the first <xliff:g id="count" example="50">%1$d</xliff:g> logins. Open Keyguard to see the rest.</item>
+        <item quantity="other">顯示前 <xliff:g id="count" example="50">%1$d</xliff:g> 筆登入資料。開啟 Keyguard 以查看其餘項目。</item>
     </plurals>
     <plurals name="browser_extension_search_truncated_plural">
-        <item quantity="other">Showing the first <xliff:g id="count" example="20">%1$d</xliff:g> logins. Type more to narrow the search.</item>
+        <item quantity="other">顯示前 <xliff:g id="count" example="20">%1$d</xliff:g> 筆登入資料。輸入更多字詞以縮小搜尋範圍。</item>
     </plurals>
     <plurals name="browser_extension_not_paired_websocket_text_plural">
-        <item quantity="other">In the Keyguard desktop app, select Pair over WebSocket in Settings → Autofill → Browser extension. Then pair here within <xliff:g id="count" example="5">%1$d</xliff:g> minutes.</item>
+        <item quantity="other">在 Keyguard 桌面應用程式中，選取「設定 → 自動填充 → 瀏覽器擴充功能」中的「透過 WebSocket 配對」。然後在 <xliff:g id="count" example="5">%1$d</xliff:g> 分鐘內於此處配對。</item>
+    </plurals>
+    <plurals name="browser_extension_verify_websocket_text_plural">
+        <item quantity="other">解鎖 Keyguard，並選取「設定 → 自動填充 → 瀏覽器擴充功能」中的「透過 WebSocket 配對」。然後在 <xliff:g id="count" example="5">%1$d</xliff:g> 分鐘內於此處選取「驗證」。</item>
     </plurals>
     <plurals name="browser_extension_pairings_count_plural">
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> paired browsers</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> 個已配對的瀏覽器</item>
     </plurals>
     <plurals name="browser_extension_connected_count_plural">
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> connected</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> 個已連線</item>
     </plurals>
     <plurals name="browser_extension_websocket_pair_text_plural">
-        <item quantity="other">Allows pairing over WebSocket for <xliff:g id="count" example="5">%1$d</xliff:g> minutes</item>
+        <item quantity="other">允許透過 WebSocket 配對 <xliff:g id="count" example="5">%1$d</xliff:g> 分鐘</item>
     </plurals>
     <plurals name="secret_scan_checked_plural">
-        <item quantity="other">Checked <xliff:g id="count" example="1200">%1$d</xliff:g> files</item>
+        <item quantity="other">已檢查 <xliff:g id="count" example="1200">%1$d</xliff:g> 個檔案</item>
     </plurals>
     <plurals name="secret_scan_variables_plural">
-        <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> variables</item>
+        <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> 個變數</item>
     </plurals>
     <plurals name="secret_scan_skipped_plural">
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> files skipped</item>
+        <item quantity="other">已略過 <xliff:g id="count" example="2">%1$d</xliff:g> 個檔案</item>
     </plurals>
     <plurals name="secret_scan_changed_files_plural">
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> files changed since the scan and were skipped</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> 個檔案在掃描後已變更，已略過</item>
     </plurals>
     <plurals name="syncstatus_problems_plural">
-        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> problems to fix</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> 個待解決的問題</item>
     </plurals>
     <plurals name="syncstatus_syncing_accounts_plural">
-        <item quantity="other">Updating <xliff:g id="number" example="2">%1$d</xliff:g> accounts</item>
+        <item quantity="other">正在更新 <xliff:g id="number" example="2">%1$d</xliff:g> 個帳戶</item>
     </plurals>
     <plurals name="syncstatus_pending_changes_plural">
-        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> changes waiting to upload</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> 項變更等待上傳</item>
     </plurals>
     <plurals name="syncstatus_issue_failed_items_plural">
-        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> items failed to sync</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> 個項目同步失敗</item>
     </plurals>
     <plurals name="syncstatus_issue_failed_folders_plural">
-        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> folders failed to sync</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> 個資料夾同步失敗</item>
     </plurals>
     <plurals name="otp_migration_batch_progress">
-        <item quantity="other"><xliff:g id="scanned">%1$d</xliff:g> of <xliff:g id="total">%2$d</xliff:g> QR codes scanned</item>
+        <item quantity="other">已掃描 <xliff:g id="scanned">%1$d</xliff:g>/<xliff:g id="total">%2$d</xliff:g> 個 QR 碼</item>
     </plurals>
     <plurals name="otp_migration_unsupported">
-        <item quantity="other">Skipped <xliff:g id="number">%1$d</xliff:g> accounts: Keyguard can't generate their codes.</item>
+        <item quantity="other">已略過 <xliff:g id="number">%1$d</xliff:g> 個帳戶：Keyguard 無法產生其驗證碼。</item>
     </plurals>
     <plurals name="otp_migration_summary_create">
-        <item quantity="other">Create <xliff:g id="number">%1$d</xliff:g> new items.</item>
+        <item quantity="other">建立 <xliff:g id="number">%1$d</xliff:g> 個新項目。</item>
     </plurals>
     <plurals name="otp_migration_summary_update">
-        <item quantity="other">Add one-time passwords to <xliff:g id="number">%1$d</xliff:g> existing items.</item>
+        <item quantity="other">為 <xliff:g id="number">%1$d</xliff:g> 個現有項目新增一次性密碼。</item>
     </plurals>
     <plurals name="otp_migration_summary_replace">
-        <item quantity="other">Replace <xliff:g id="number">%1$d</xliff:g> existing one-time passwords.</item>
+        <item quantity="other">取代 <xliff:g id="number">%1$d</xliff:g> 個現有的一次性密碼。</item>
     </plurals>
     <plurals name="otp_migration_success_text">
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> one-time passwords have been imported.</item>
+        <item quantity="other">已匯入 <xliff:g id="number">%1$d</xliff:g> 個一次性密碼。</item>
     </plurals>
 </resources>

@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <plurals name="account_storage_visible_files_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> visible file</item>
+        <item quantity="few"><xliff:g id="count" example="3">%1$d</xliff:g> visible files</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> visible files</item>
+    </plurals>
+    <plurals name="storage_files_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> file</item>
+        <item quantity="few"><xliff:g id="count" example="3">%1$d</xliff:g> files</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> files</item>
+    </plurals>
     <plurals name="emailleak_breach_accounts_count_plural">
         <item quantity="one"><xliff:g id="number" example="1">%1$s</xliff:g> cont</item>
         <item quantity="few"><xliff:g id="number">%1$s</xliff:g> conturi</item>
@@ -236,9 +246,9 @@
         <item quantity="other">și încă <xliff:g id="number">%1$d</xliff:g></item>
     </plurals>
     <plurals name="import_success_text">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> item has been added to the account.</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> items have been added to the account.</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> items have been added to the account.</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> element a fost adăugat în cont.</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> elemente au fost adăugate în cont.</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> de elemente au fost adăugate în cont.</item>
     </plurals>
     <plurals name="years_plural">
         <item quantity="one"><xliff:g id="number" example="1">%1$s</xliff:g> an</item>
@@ -272,9 +282,9 @@
         <item quantity="other">Introdu un token API HIBP hexazecimal de <xliff:g id="length" example="32">%1$d</xliff:g> de caractere</item>
     </plurals>
     <plurals name="pref_item_check_pin_passwords_text">
-        <item quantity="one">Include passwords of up to <xliff:g id="length" example="1">%1$d</xliff:g> digit, such as bank card PINs, in the weak and pwned password checks</item>
-        <item quantity="few">Include passwords of up to <xliff:g id="length" example="12">%1$d</xliff:g> digits, such as bank card PINs, in the weak and pwned password checks</item>
-        <item quantity="other">Include passwords of up to <xliff:g id="length" example="12">%1$d</xliff:g> digits, such as bank card PINs, in the weak and pwned password checks</item>
+        <item quantity="one">Include în verificările parolelor slabe și expuse parolele de până la <xliff:g id="length" example="1">%1$d</xliff:g> cifră, precum PIN-urile cardurilor bancare</item>
+        <item quantity="few">Include în verificările parolelor slabe și expuse parolele de până la <xliff:g id="length" example="12">%1$d</xliff:g> cifre, precum PIN-urile cardurilor bancare</item>
+        <item quantity="other">Include în verificările parolelor slabe și expuse parolele de până la <xliff:g id="length" example="12">%1$d</xliff:g> de cifre, precum PIN-urile cardurilor bancare</item>
     </plurals>
     <plurals name="ciphers_action_trash_confirmation_text_plural">
         <item quantity="one">Elementele aflate în Coșul de gunoi de peste <xliff:g id="days" example="1">%1$d</xliff:g> zi vor fi șterse automat.</item>
@@ -287,9 +297,9 @@
         <item quantity="other">Expiră în <xliff:g id="seconds" example="30">%1$d</xliff:g> de secunde</item>
     </plurals>
     <plurals name="agent_approval_expires_in_minutes_plural">
-        <item quantity="one">Expires in <xliff:g id="minutes" example="1">%1$d</xliff:g> minute</item>
-        <item quantity="few">Expires in <xliff:g id="minutes" example="5">%1$d</xliff:g> minutes</item>
-        <item quantity="other">Expires in <xliff:g id="minutes" example="5">%1$d</xliff:g> minutes</item>
+        <item quantity="one">Expiră în <xliff:g id="minutes" example="1">%1$d</xliff:g> minut</item>
+        <item quantity="few">Expiră în <xliff:g id="minutes" example="5">%1$d</xliff:g> minute</item>
+        <item quantity="other">Expiră în <xliff:g id="minutes" example="5">%1$d</xliff:g> de minute</item>
     </plurals>
     <plurals name="gpg_user_ids_count_plural">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> ID de utilizator activ</item>
@@ -307,55 +317,55 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> de elemente</item>
     </plurals>
     <plurals name="attachment_preview_gpg_skipped_certificates_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> certificate could not be read</item>
-        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> certificates could not be read</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> certificates could not be read</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> certificat nu a putut fi citit</item>
+        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> certificate nu au putut fi citite</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> de certificate nu au putut fi citite</item>
     </plurals>
     <plurals name="attachment_preview_pem_skipped_blocks_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> additional block not shown</item>
-        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> additional blocks not shown</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> additional blocks not shown</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> bloc suplimentar nu este afișat</item>
+        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> blocuri suplimentare nu sunt afișate</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> de blocuri suplimentare nu sunt afișate</item>
     </plurals>
     <plurals name="attachment_preview_json_properties">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> property</item>
-        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> properties</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> properties</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> proprietate</item>
+        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> proprietăți</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> de proprietăți</item>
     </plurals>
     <plurals name="attachment_preview_json_items">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> item</item>
-        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> items</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> items</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> element</item>
+        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> elemente</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> de elemente</item>
     </plurals>
     <plurals name="pref_item_ssh_agent_bookmarks_config_hosts_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> host pinned</item>
-        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> hosts pinned</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> hosts pinned</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> gazdă fixată</item>
+        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> gazde fixate</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> de gazde fixate</item>
     </plurals>
     <plurals name="pref_item_ssh_agent_bookmarks_config_skipped_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> bookmark skipped: its URL is invalid, or the agent doesn't offer its key</item>
-        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> bookmarks skipped: their URLs are invalid, or the agent doesn't offer their keys</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> bookmarks skipped: their URLs are invalid, or the agent doesn't offer their keys</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> marcaj omis: URL-ul lui este invalid sau agentul nu oferă cheia lui</item>
+        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> marcaje omise: URL-urile lor sunt invalide sau agentul nu oferă cheile lor</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> de marcaje omise: URL-urile lor sunt invalide sau agentul nu oferă cheile lor</item>
     </plurals>
     <plurals name="app_link_status_devices_up_to_date_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> of <xliff:g id="total" example="1">%2$d</xliff:g> device up to date</item>
-        <item quantity="few"><xliff:g id="count" example="1">%1$d</xliff:g> of <xliff:g id="total" example="2">%2$d</xliff:g> devices up to date</item>
-        <item quantity="other"><xliff:g id="count" example="1">%1$d</xliff:g> of <xliff:g id="total" example="2">%2$d</xliff:g> devices up to date</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> din <xliff:g id="total" example="1">%2$d</xliff:g> dispozitiv actualizat</item>
+        <item quantity="few"><xliff:g id="count" example="1">%1$d</xliff:g> din <xliff:g id="total" example="2">%2$d</xliff:g> dispozitive actualizate</item>
+        <item quantity="other"><xliff:g id="count" example="1">%1$d</xliff:g> din <xliff:g id="total" example="2">%2$d</xliff:g> de dispozitive actualizate</item>
     </plurals>
     <plurals name="app_link_status_relay_storage_waiting_plural">
-        <item quantity="one">Relay storage is off on <xliff:g id="count" example="1">%1$d</xliff:g> device</item>
-        <item quantity="few">Relay storage is off on <xliff:g id="count" example="2">%1$d</xliff:g> devices</item>
-        <item quantity="other">Relay storage is off on <xliff:g id="count" example="2">%1$d</xliff:g> devices</item>
+        <item quantity="one">Stocarea pe releu este dezactivată pe <xliff:g id="count" example="1">%1$d</xliff:g> dispozitiv</item>
+        <item quantity="few">Stocarea pe releu este dezactivată pe <xliff:g id="count" example="2">%1$d</xliff:g> dispozitive</item>
+        <item quantity="other">Stocarea pe releu este dezactivată pe <xliff:g id="count" example="2">%1$d</xliff:g> de dispozitive</item>
     </plurals>
     <plurals name="masterkdf_summary_iterations_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> iteration</item>
-        <item quantity="few"><xliff:g id="count" example="3">%1$d</xliff:g> iterations</item>
-        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> iterations</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> iterație</item>
+        <item quantity="few"><xliff:g id="count" example="3">%1$d</xliff:g> iterații</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> de iterații</item>
     </plurals>
     <!-- The parallelism of the Argon2id key derivation: the number of lanes of its memory -->
     <plurals name="masterkdf_summary_parallelism_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> lane</item>
-        <item quantity="few"><xliff:g id="count" example="4">%1$d</xliff:g> lanes</item>
-        <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> lanes</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> cale</item>
+        <item quantity="few"><xliff:g id="count" example="4">%1$d</xliff:g> căi</item>
+        <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> de căi</item>
     </plurals>
     <plurals name="changepassword_authority_not_resealed_plural">
         <item quantity="one">This device can no longer add, remove or unlink linked devices.</item>
@@ -363,108 +373,113 @@
         <item quantity="other">This device can no longer add, remove or unlink linked devices in <xliff:g id="count" example="2">%1$d</xliff:g> groups.</item>
     </plurals>
     <plurals name="browser_extension_logins_truncated_plural">
-        <item quantity="one">Showing the first <xliff:g id="count" example="1">%1$d</xliff:g> login. Open Keyguard to see the rest.</item>
-        <item quantity="few">Showing the first <xliff:g id="count" example="50">%1$d</xliff:g> logins. Open Keyguard to see the rest.</item>
-        <item quantity="other">Showing the first <xliff:g id="count" example="50">%1$d</xliff:g> logins. Open Keyguard to see the rest.</item>
+        <item quantity="one">Se afișează primul set de date de conectare (<xliff:g id="count" example="1">%1$d</xliff:g>). Deschide Keyguard pentru restul.</item>
+        <item quantity="few">Se afișează primele <xliff:g id="count" example="50">%1$d</xliff:g> seturi de date de conectare. Deschide Keyguard pentru restul.</item>
+        <item quantity="other">Se afișează primele <xliff:g id="count" example="50">%1$d</xliff:g> de seturi de date de conectare. Deschide Keyguard pentru restul.</item>
     </plurals>
     <plurals name="browser_extension_search_truncated_plural">
-        <item quantity="one">Showing the first <xliff:g id="count" example="1">%1$d</xliff:g> login. Type more to narrow the search.</item>
-        <item quantity="few">Showing the first <xliff:g id="count" example="20">%1$d</xliff:g> logins. Type more to narrow the search.</item>
-        <item quantity="other">Showing the first <xliff:g id="count" example="20">%1$d</xliff:g> logins. Type more to narrow the search.</item>
+        <item quantity="one">Se afișează primul set de date de conectare (<xliff:g id="count" example="1">%1$d</xliff:g>). Scrie mai mult pentru a restrânge căutarea.</item>
+        <item quantity="few">Se afișează primele <xliff:g id="count" example="20">%1$d</xliff:g> seturi de date de conectare. Scrie mai mult pentru a restrânge căutarea.</item>
+        <item quantity="other">Se afișează primele <xliff:g id="count" example="20">%1$d</xliff:g> de seturi de date de conectare. Scrie mai mult pentru a restrânge căutarea.</item>
     </plurals>
     <plurals name="browser_extension_not_paired_websocket_text_plural">
-        <item quantity="one">In the Keyguard desktop app, select Pair over WebSocket in Settings → Autofill → Browser extension. Then pair here within <xliff:g id="count" example="1">%1$d</xliff:g> minute.</item>
-        <item quantity="few">In the Keyguard desktop app, select Pair over WebSocket in Settings → Autofill → Browser extension. Then pair here within <xliff:g id="count" example="5">%1$d</xliff:g> minutes.</item>
-        <item quantity="other">In the Keyguard desktop app, select Pair over WebSocket in Settings → Autofill → Browser extension. Then pair here within <xliff:g id="count" example="5">%1$d</xliff:g> minutes.</item>
+        <item quantity="one">În aplicația desktop Keyguard, selectează Asociază prin WebSocket în Setări → Completare automată → Extensie de browser. Apoi asociază aici în decurs de <xliff:g id="count" example="1">%1$d</xliff:g> minut.</item>
+        <item quantity="few">În aplicația desktop Keyguard, selectează Asociază prin WebSocket în Setări → Completare automată → Extensie de browser. Apoi asociază aici în decurs de <xliff:g id="count" example="5">%1$d</xliff:g> minute.</item>
+        <item quantity="other">În aplicația desktop Keyguard, selectează Asociază prin WebSocket în Setări → Completare automată → Extensie de browser. Apoi asociază aici în decurs de <xliff:g id="count" example="5">%1$d</xliff:g> de minute.</item>
+    </plurals>
+    <plurals name="browser_extension_verify_websocket_text_plural">
+        <item quantity="one">Deblochează Keyguard și selectează Asociază prin WebSocket în Setări → Completare automată → Extensie de browser. Apoi selectează Verifică aici în decurs de <xliff:g id="count" example="1">%1$d</xliff:g> minut.</item>
+        <item quantity="few">Deblochează Keyguard și selectează Asociază prin WebSocket în Setări → Completare automată → Extensie de browser. Apoi selectează Verifică aici în decurs de <xliff:g id="count" example="5">%1$d</xliff:g> minute.</item>
+        <item quantity="other">Deblochează Keyguard și selectează Asociază prin WebSocket în Setări → Completare automată → Extensie de browser. Apoi selectează Verifică aici în decurs de <xliff:g id="count" example="5">%1$d</xliff:g> de minute.</item>
     </plurals>
     <plurals name="browser_extension_pairings_count_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> paired browser</item>
-        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> paired browsers</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> paired browsers</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> browser asociat</item>
+        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> browsere asociate</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> de browsere asociate</item>
     </plurals>
     <plurals name="browser_extension_connected_count_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> connected</item>
-        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> connected</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> connected</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> conectat</item>
+        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> conectate</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> de conectate</item>
     </plurals>
     <plurals name="browser_extension_websocket_pair_text_plural">
-        <item quantity="one">Allows pairing over WebSocket for <xliff:g id="count" example="1">%1$d</xliff:g> minute</item>
-        <item quantity="few">Allows pairing over WebSocket for <xliff:g id="count" example="5">%1$d</xliff:g> minutes</item>
-        <item quantity="other">Allows pairing over WebSocket for <xliff:g id="count" example="5">%1$d</xliff:g> minutes</item>
+        <item quantity="one">Permite asocierea prin WebSocket timp de <xliff:g id="count" example="1">%1$d</xliff:g> minut</item>
+        <item quantity="few">Permite asocierea prin WebSocket timp de <xliff:g id="count" example="5">%1$d</xliff:g> minute</item>
+        <item quantity="other">Permite asocierea prin WebSocket timp de <xliff:g id="count" example="5">%1$d</xliff:g> de minute</item>
     </plurals>
     <plurals name="secret_scan_checked_plural">
-        <item quantity="one">Checked <xliff:g id="count" example="1">%1$d</xliff:g> file</item>
-        <item quantity="few">Checked <xliff:g id="count" example="1200">%1$d</xliff:g> files</item>
-        <item quantity="other">Checked <xliff:g id="count" example="1200">%1$d</xliff:g> files</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> fișier verificat</item>
+        <item quantity="few"><xliff:g id="count" example="1200">%1$d</xliff:g> fișiere verificate</item>
+        <item quantity="other"><xliff:g id="count" example="1200">%1$d</xliff:g> de fișiere verificate</item>
     </plurals>
     <plurals name="secret_scan_variables_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> variable</item>
-        <item quantity="few"><xliff:g id="count" example="4">%1$d</xliff:g> variables</item>
-        <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> variables</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> variabilă</item>
+        <item quantity="few"><xliff:g id="count" example="4">%1$d</xliff:g> variabile</item>
+        <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> de variabile</item>
     </plurals>
     <plurals name="secret_scan_skipped_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> file skipped</item>
-        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> files skipped</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> files skipped</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> fișier omis</item>
+        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> fișiere omise</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> de fișiere omise</item>
     </plurals>
     <plurals name="secret_scan_changed_files_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> file changed since the scan and was skipped</item>
-        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> files changed since the scan and were skipped</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> files changed since the scan and were skipped</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> fișier a fost modificat de la scanare și a fost omis</item>
+        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> fișiere au fost modificate de la scanare și au fost omise</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> de fișiere au fost modificate de la scanare și au fost omise</item>
     </plurals>
     <plurals name="syncstatus_problems_plural">
-        <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> problem to fix</item>
-        <item quantity="few"><xliff:g id="number" example="2">%1$d</xliff:g> problems to fix</item>
-        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> problems to fix</item>
+        <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> problemă de rezolvat</item>
+        <item quantity="few"><xliff:g id="number" example="2">%1$d</xliff:g> probleme de rezolvat</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> de probleme de rezolvat</item>
     </plurals>
     <plurals name="syncstatus_syncing_accounts_plural">
-        <item quantity="one">Updating <xliff:g id="number" example="2">%1$d</xliff:g> account</item>
-        <item quantity="few">Updating <xliff:g id="number" example="2">%1$d</xliff:g> accounts</item>
-        <item quantity="other">Updating <xliff:g id="number" example="2">%1$d</xliff:g> accounts</item>
+        <item quantity="one">Se actualizează <xliff:g id="number" example="2">%1$d</xliff:g> cont</item>
+        <item quantity="few">Se actualizează <xliff:g id="number" example="2">%1$d</xliff:g> conturi</item>
+        <item quantity="other">Se actualizează <xliff:g id="number" example="2">%1$d</xliff:g> de conturi</item>
     </plurals>
     <plurals name="syncstatus_pending_changes_plural">
-        <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> change waiting to upload</item>
-        <item quantity="few"><xliff:g id="number" example="2">%1$d</xliff:g> changes waiting to upload</item>
-        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> changes waiting to upload</item>
+        <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> modificare așteaptă încărcarea</item>
+        <item quantity="few"><xliff:g id="number" example="2">%1$d</xliff:g> modificări așteaptă încărcarea</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> de modificări așteaptă încărcarea</item>
     </plurals>
     <plurals name="syncstatus_issue_failed_items_plural">
-        <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> item failed to sync</item>
-        <item quantity="few"><xliff:g id="number" example="2">%1$d</xliff:g> items failed to sync</item>
-        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> items failed to sync</item>
+        <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> element nu s-a sincronizat</item>
+        <item quantity="few"><xliff:g id="number" example="2">%1$d</xliff:g> elemente nu s-au sincronizat</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> de elemente nu s-au sincronizat</item>
     </plurals>
     <plurals name="syncstatus_issue_failed_folders_plural">
-        <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> folder failed to sync</item>
-        <item quantity="few"><xliff:g id="number" example="2">%1$d</xliff:g> folders failed to sync</item>
-        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> folders failed to sync</item>
+        <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> dosar nu s-a sincronizat</item>
+        <item quantity="few"><xliff:g id="number" example="2">%1$d</xliff:g> dosare nu s-au sincronizat</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> de dosare nu s-au sincronizat</item>
     </plurals>
     <plurals name="otp_migration_batch_progress">
-        <item quantity="one"><xliff:g id="scanned" example="1">%1$d</xliff:g> of <xliff:g id="total" example="1">%2$d</xliff:g> QR code scanned</item>
-        <item quantity="few"><xliff:g id="scanned">%1$d</xliff:g> of <xliff:g id="total">%2$d</xliff:g> QR codes scanned</item>
-        <item quantity="other"><xliff:g id="scanned">%1$d</xliff:g> of <xliff:g id="total">%2$d</xliff:g> QR codes scanned</item>
+        <item quantity="one"><xliff:g id="scanned" example="1">%1$d</xliff:g> din <xliff:g id="total" example="1">%2$d</xliff:g> cod QR scanat</item>
+        <item quantity="few"><xliff:g id="scanned">%1$d</xliff:g> din <xliff:g id="total">%2$d</xliff:g> coduri QR scanate</item>
+        <item quantity="other"><xliff:g id="scanned">%1$d</xliff:g> din <xliff:g id="total">%2$d</xliff:g> de coduri QR scanate</item>
     </plurals>
     <plurals name="otp_migration_unsupported">
-        <item quantity="one">Skipped <xliff:g id="number" example="1">%1$d</xliff:g> account: Keyguard can't generate its codes.</item>
-        <item quantity="few">Skipped <xliff:g id="number">%1$d</xliff:g> accounts: Keyguard can't generate their codes.</item>
-        <item quantity="other">Skipped <xliff:g id="number">%1$d</xliff:g> accounts: Keyguard can't generate their codes.</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> cont omis: Keyguard nu poate genera codurile acestuia.</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> conturi omise: Keyguard nu poate genera codurile acestora.</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> de conturi omise: Keyguard nu poate genera codurile acestora.</item>
     </plurals>
     <plurals name="otp_migration_summary_create">
-        <item quantity="one">Create <xliff:g id="number" example="1">%1$d</xliff:g> new item.</item>
-        <item quantity="few">Create <xliff:g id="number">%1$d</xliff:g> new items.</item>
-        <item quantity="other">Create <xliff:g id="number">%1$d</xliff:g> new items.</item>
+        <item quantity="one">Creează <xliff:g id="number" example="1">%1$d</xliff:g> element nou.</item>
+        <item quantity="few">Creează <xliff:g id="number">%1$d</xliff:g> elemente noi.</item>
+        <item quantity="other">Creează <xliff:g id="number">%1$d</xliff:g> de elemente noi.</item>
     </plurals>
     <plurals name="otp_migration_summary_update">
-        <item quantity="one">Add a one-time password to <xliff:g id="number" example="1">%1$d</xliff:g> existing item.</item>
-        <item quantity="few">Add one-time passwords to <xliff:g id="number">%1$d</xliff:g> existing items.</item>
-        <item quantity="other">Add one-time passwords to <xliff:g id="number">%1$d</xliff:g> existing items.</item>
+        <item quantity="one">Adaugă o parolă de unică folosință la <xliff:g id="number" example="1">%1$d</xliff:g> element existent.</item>
+        <item quantity="few">Adaugă parole de unică folosință la <xliff:g id="number">%1$d</xliff:g> elemente existente.</item>
+        <item quantity="other">Adaugă parole de unică folosință la <xliff:g id="number">%1$d</xliff:g> de elemente existente.</item>
     </plurals>
     <plurals name="otp_migration_summary_replace">
-        <item quantity="one">Replace <xliff:g id="number" example="1">%1$d</xliff:g> existing one-time password.</item>
-        <item quantity="few">Replace <xliff:g id="number">%1$d</xliff:g> existing one-time passwords.</item>
-        <item quantity="other">Replace <xliff:g id="number">%1$d</xliff:g> existing one-time passwords.</item>
+        <item quantity="one">Înlocuiește <xliff:g id="number" example="1">%1$d</xliff:g> parolă de unică folosință existentă.</item>
+        <item quantity="few">Înlocuiește <xliff:g id="number">%1$d</xliff:g> parole de unică folosință existente.</item>
+        <item quantity="other">Înlocuiește <xliff:g id="number">%1$d</xliff:g> de parole de unică folosință existente.</item>
     </plurals>
     <plurals name="otp_migration_success_text">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> one-time password has been imported.</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> one-time passwords have been imported.</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> one-time passwords have been imported.</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> parolă de unică folosință a fost importată.</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> parole de unică folosință au fost importate.</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> de parole de unică folosință au fost importate.</item>
     </plurals>
 </resources>

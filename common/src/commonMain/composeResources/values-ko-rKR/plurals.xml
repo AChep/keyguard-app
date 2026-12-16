@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <plurals name="account_storage_visible_files_plural">
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> visible files</item>
+    </plurals>
+    <plurals name="storage_files_plural">
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> files</item>
+    </plurals>
     <plurals name="emailleak_breach_accounts_count_plural">
         <item quantity="other">계정 <xliff:g id="number">%1$s</xliff:g>개</item>
     </plurals>
@@ -164,7 +170,7 @@
         <item quantity="other"><xliff:g id="length" example="32">%1$d</xliff:g>자리 16진수 HIBP API 토큰을 입력하세요</item>
     </plurals>
     <plurals name="pref_item_check_pin_passwords_text">
-        <item quantity="other">Include passwords of up to <xliff:g id="length" example="12">%1$d</xliff:g> digits, such as bank card PINs, in the weak and pwned password checks</item>
+        <item quantity="other">은행 카드 PIN 등 최대 <xliff:g id="length" example="12">%1$d</xliff:g>자리 비밀번호를 약한 비밀번호 및 유출된 비밀번호 검사에 포함합니다</item>
     </plurals>
     <plurals name="ciphers_action_trash_confirmation_text_plural">
         <item quantity="other">휴지통에 <xliff:g id="days" example="30">%1$d</xliff:g>일 넘게 보관된 항목은 자동으로 삭제됩니다.</item>
@@ -185,10 +191,10 @@
         <item quantity="other">항목 <xliff:g id="number">%1$d</xliff:g>개</item>
     </plurals>
     <plurals name="attachment_preview_gpg_skipped_certificates_plural">
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> certificates could not be read</item>
+        <item quantity="other">인증서 <xliff:g id="count" example="2">%1$d</xliff:g>개를 읽을 수 없습니다</item>
     </plurals>
     <plurals name="attachment_preview_pem_skipped_blocks_plural">
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> additional blocks not shown</item>
+        <item quantity="other">추가 블록 <xliff:g id="count" example="2">%1$d</xliff:g>개는 표시되지 않음</item>
     </plurals>
     <plurals name="attachment_preview_json_properties">
         <item quantity="other">속성 <xliff:g id="count" example="2">%1$d</xliff:g>개</item>
@@ -197,88 +203,91 @@
         <item quantity="other">항목 <xliff:g id="count" example="2">%1$d</xliff:g>개</item>
     </plurals>
     <plurals name="pref_item_ssh_agent_bookmarks_config_hosts_plural">
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> hosts pinned</item>
+        <item quantity="other">호스트 <xliff:g id="count" example="2">%1$d</xliff:g>개 고정됨</item>
     </plurals>
     <plurals name="pref_item_ssh_agent_bookmarks_config_skipped_plural">
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> bookmarks skipped: their URLs are invalid, or the agent doesn't offer their keys</item>
+        <item quantity="other">북마크 <xliff:g id="count" example="2">%1$d</xliff:g>개 건너뜀: URL이 잘못되었거나 에이전트가 해당 키를 제공하지 않습니다</item>
     </plurals>
     <plurals name="app_link_status_devices_up_to_date_plural">
-        <item quantity="other"><xliff:g id="count" example="1">%1$d</xliff:g> of <xliff:g id="total" example="2">%2$d</xliff:g> devices up to date</item>
+        <item quantity="other">기기 <xliff:g id="total" example="2">%2$d</xliff:g>대 중 <xliff:g id="count" example="1">%1$d</xliff:g>대가 최신 상태입니다</item>
     </plurals>
     <plurals name="app_link_status_relay_storage_waiting_plural">
-        <item quantity="other">Relay storage is off on <xliff:g id="count" example="2">%1$d</xliff:g> devices</item>
+        <item quantity="other">기기 <xliff:g id="count" example="2">%1$d</xliff:g>대에서 릴레이 저장소가 꺼져 있습니다</item>
     </plurals>
     <plurals name="masterkdf_summary_iterations_plural">
-        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> iterations</item>
+        <item quantity="other">반복 <xliff:g id="count" example="3">%1$d</xliff:g>회</item>
     </plurals>
     <!-- The parallelism of the Argon2id key derivation: the number of lanes of its memory -->
     <plurals name="masterkdf_summary_parallelism_plural">
-        <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> lanes</item>
+        <item quantity="other">레인 <xliff:g id="count" example="4">%1$d</xliff:g>개</item>
     </plurals>
     <plurals name="changepassword_authority_not_resealed_plural">
         <item quantity="other">This device can no longer add, remove or unlink linked devices in <xliff:g id="count" example="2">%1$d</xliff:g> groups.</item>
     </plurals>
     <plurals name="browser_extension_logins_truncated_plural">
-        <item quantity="other">Showing the first <xliff:g id="count" example="50">%1$d</xliff:g> logins. Open Keyguard to see the rest.</item>
+        <item quantity="other">처음 <xliff:g id="count" example="50">%1$d</xliff:g>개의 로그인 항목을 표시합니다. 나머지는 Keyguard에서 확인하세요.</item>
     </plurals>
     <plurals name="browser_extension_search_truncated_plural">
-        <item quantity="other">Showing the first <xliff:g id="count" example="20">%1$d</xliff:g> logins. Type more to narrow the search.</item>
+        <item quantity="other">처음 <xliff:g id="count" example="20">%1$d</xliff:g>개의 로그인 항목을 표시합니다. 검색어를 더 입력해 범위를 좁히세요.</item>
     </plurals>
     <plurals name="browser_extension_not_paired_websocket_text_plural">
-        <item quantity="other">In the Keyguard desktop app, select Pair over WebSocket in Settings → Autofill → Browser extension. Then pair here within <xliff:g id="count" example="5">%1$d</xliff:g> minutes.</item>
+        <item quantity="other">Keyguard 데스크톱 앱에서 설정 → 자동 완성 → 브라우저 확장 프로그램의 WebSocket으로 페어링을 선택하세요. 그런 다음 <xliff:g id="count" example="5">%1$d</xliff:g>분 이내에 여기서 페어링하세요.</item>
+    </plurals>
+    <plurals name="browser_extension_verify_websocket_text_plural">
+        <item quantity="other">Keyguard 잠금을 해제하고 설정 → 자동 완성 → 브라우저 확장 프로그램에서 WebSocket으로 페어링을 선택하세요. 그런 다음 <xliff:g id="count" example="5">%1$d</xliff:g>분 이내에 여기서 검증을 선택하세요.</item>
     </plurals>
     <plurals name="browser_extension_pairings_count_plural">
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> paired browsers</item>
+        <item quantity="other">페어링된 브라우저 <xliff:g id="count" example="2">%1$d</xliff:g>개</item>
     </plurals>
     <plurals name="browser_extension_connected_count_plural">
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> connected</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g>개 연결됨</item>
     </plurals>
     <plurals name="browser_extension_websocket_pair_text_plural">
-        <item quantity="other">Allows pairing over WebSocket for <xliff:g id="count" example="5">%1$d</xliff:g> minutes</item>
+        <item quantity="other"><xliff:g id="count" example="5">%1$d</xliff:g>분 동안 WebSocket으로 페어링 허용</item>
     </plurals>
     <plurals name="secret_scan_checked_plural">
-        <item quantity="other">Checked <xliff:g id="count" example="1200">%1$d</xliff:g> files</item>
+        <item quantity="other">파일 <xliff:g id="count" example="1200">%1$d</xliff:g>개를 확인했습니다</item>
     </plurals>
     <plurals name="secret_scan_variables_plural">
-        <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> variables</item>
+        <item quantity="other">변수 <xliff:g id="count" example="4">%1$d</xliff:g>개</item>
     </plurals>
     <plurals name="secret_scan_skipped_plural">
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> files skipped</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g>개 파일을 건너뛰었습니다</item>
     </plurals>
     <plurals name="secret_scan_changed_files_plural">
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> files changed since the scan and were skipped</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g>개 파일이 검사 이후 변경되어 건너뛰었습니다</item>
     </plurals>
     <plurals name="syncstatus_problems_plural">
-        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> problems to fix</item>
+        <item quantity="other">해결할 문제 <xliff:g id="number" example="2">%1$d</xliff:g>개</item>
     </plurals>
     <plurals name="syncstatus_syncing_accounts_plural">
-        <item quantity="other">Updating <xliff:g id="number" example="2">%1$d</xliff:g> accounts</item>
+        <item quantity="other">계정 <xliff:g id="number" example="2">%1$d</xliff:g>개 업데이트 중</item>
     </plurals>
     <plurals name="syncstatus_pending_changes_plural">
-        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> changes waiting to upload</item>
+        <item quantity="other">업로드 대기 중인 변경 사항 <xliff:g id="number" example="2">%1$d</xliff:g>개</item>
     </plurals>
     <plurals name="syncstatus_issue_failed_items_plural">
-        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> items failed to sync</item>
+        <item quantity="other">항목 <xliff:g id="number" example="2">%1$d</xliff:g>개 동기화 실패</item>
     </plurals>
     <plurals name="syncstatus_issue_failed_folders_plural">
-        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> folders failed to sync</item>
+        <item quantity="other">폴더 <xliff:g id="number" example="2">%1$d</xliff:g>개 동기화 실패</item>
     </plurals>
     <plurals name="otp_migration_batch_progress">
-        <item quantity="other"><xliff:g id="scanned">%1$d</xliff:g> of <xliff:g id="total">%2$d</xliff:g> QR codes scanned</item>
+        <item quantity="other">QR 코드 <xliff:g id="total">%2$d</xliff:g>개 중 <xliff:g id="scanned">%1$d</xliff:g>개 스캔됨</item>
     </plurals>
     <plurals name="otp_migration_unsupported">
-        <item quantity="other">Skipped <xliff:g id="number">%1$d</xliff:g> accounts: Keyguard can't generate their codes.</item>
+        <item quantity="other">계정 <xliff:g id="number">%1$d</xliff:g>개를 건너뜀: Keyguard에서 코드를 생성할 수 없습니다.</item>
     </plurals>
     <plurals name="otp_migration_summary_create">
-        <item quantity="other">Create <xliff:g id="number">%1$d</xliff:g> new items.</item>
+        <item quantity="other">새 항목 <xliff:g id="number">%1$d</xliff:g>개를 만듭니다.</item>
     </plurals>
     <plurals name="otp_migration_summary_update">
-        <item quantity="other">Add one-time passwords to <xliff:g id="number">%1$d</xliff:g> existing items.</item>
+        <item quantity="other">기존 항목 <xliff:g id="number">%1$d</xliff:g>개에 일회용 비밀번호를 추가합니다.</item>
     </plurals>
     <plurals name="otp_migration_summary_replace">
-        <item quantity="other">Replace <xliff:g id="number">%1$d</xliff:g> existing one-time passwords.</item>
+        <item quantity="other">기존 일회용 비밀번호 <xliff:g id="number">%1$d</xliff:g>개를 교체합니다.</item>
     </plurals>
     <plurals name="otp_migration_success_text">
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> one-time passwords have been imported.</item>
+        <item quantity="other">일회용 비밀번호 <xliff:g id="number">%1$d</xliff:g>개를 가져왔습니다.</item>
     </plurals>
 </resources>

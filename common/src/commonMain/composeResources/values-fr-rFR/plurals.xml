@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <plurals name="account_storage_visible_files_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> visible file</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> visible files</item>
+    </plurals>
+    <plurals name="storage_files_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> file</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> files</item>
+    </plurals>
     <plurals name="emailleak_breach_accounts_count_plural">
         <item quantity="one"><xliff:g id="number" example="1">%1$s</xliff:g> compte</item>
         <item quantity="other"><xliff:g id="number">%1$s</xliff:g> comptes</item>
@@ -218,8 +226,8 @@
         <item quantity="other">Saisissez un jeton API HIBP hexadécimal de <xliff:g id="length" example="32">%1$d</xliff:g> caractères</item>
     </plurals>
     <plurals name="pref_item_check_pin_passwords_text">
-        <item quantity="one">Include passwords of up to <xliff:g id="length" example="1">%1$d</xliff:g> digit, such as bank card PINs, in the weak and pwned password checks</item>
-        <item quantity="other">Include passwords of up to <xliff:g id="length" example="12">%1$d</xliff:g> digits, such as bank card PINs, in the weak and pwned password checks</item>
+        <item quantity="one">Inclure les mots de passe de <xliff:g id="length" example="1">%1$d</xliff:g> chiffre au maximum, comme les codes PIN de cartes bancaires, dans les contrôles des mots de passe faibles et exposés</item>
+        <item quantity="other">Inclure les mots de passe de <xliff:g id="length" example="12">%1$d</xliff:g> chiffres au maximum, comme les codes PIN de cartes bancaires, dans les contrôles des mots de passe faibles et exposés</item>
     </plurals>
     <plurals name="ciphers_action_trash_confirmation_text_plural">
         <item quantity="one">Les éléments restés dans la Corbeille plus de <xliff:g id="days" example="1">%1$d</xliff:g> jour seront supprimés automatiquement.</item>
@@ -274,7 +282,7 @@
         <item quantity="other"><xliff:g id="count" example="1">%1$d</xliff:g> sur <xliff:g id="total" example="2">%2$d</xliff:g> appareils à jour</item>
     </plurals>
     <plurals name="app_link_status_relay_storage_waiting_plural">
-        <item quantity="one">Le stockage du relais est éteint sur appareil <xliff:g id="count" example="1">%1$d</xliff:g> appareil</item>
+        <item quantity="one">Le stockage du relais est désactivé sur <xliff:g id="count" example="1">%1$d</xliff:g> appareil</item>
         <item quantity="other">Le stockage du relais est éteint sur <xliff:g id="count" example="2">%1$d</xliff:g> appareils</item>
     </plurals>
     <plurals name="masterkdf_summary_iterations_plural">
@@ -302,6 +310,10 @@
         <item quantity="one">Dans l'application de bureau Keyguard, sélectionnez Association via WebSocket dans Paramètres → Remplissage automatique → Extension de navigateur. Associez ensuite ici dans un délai de <xliff:g id="count" example="1">%1$d</xliff:g> minute.</item>
         <item quantity="other">Dans l'application de bureau Keyguard, sélectionnez Association via WebSocket dans Paramètres → Remplissage automatique → Extension de navigateur. Associez ensuite ici dans un délai de <xliff:g id="count" example="5">%1$d</xliff:g> minutes.</item>
     </plurals>
+    <plurals name="browser_extension_verify_websocket_text_plural">
+        <item quantity="one">Déverrouillez Keyguard et sélectionnez Association via WebSocket dans Paramètres → Remplissage automatique → Extension de navigateur. Sélectionnez ensuite Vérifier ici dans un délai de <xliff:g id="count" example="1">%1$d</xliff:g> minute.</item>
+        <item quantity="other">Déverrouillez Keyguard et sélectionnez Association via WebSocket dans Paramètres → Remplissage automatique → Extension de navigateur. Sélectionnez ensuite Vérifier ici dans un délai de <xliff:g id="count" example="5">%1$d</xliff:g> minutes.</item>
+    </plurals>
     <plurals name="browser_extension_pairings_count_plural">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> navigateur associé</item>
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> navigateurs associés</item>
@@ -327,8 +339,8 @@
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> fichiers ignorés</item>
     </plurals>
     <plurals name="secret_scan_changed_files_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> fichier modifié depuis le scan et a été ignoré</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> fichiers modifiés depuis l'analyse et ont été ignorés</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> fichier a été modifié depuis l'analyse et a été ignoré</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> fichiers ont été modifiés depuis l'analyse et ont été ignorés</item>
     </plurals>
     <plurals name="syncstatus_problems_plural">
         <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> problème à résoudre</item>
@@ -351,27 +363,27 @@
         <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> dossiers n'ont pas pu être synchronisés</item>
     </plurals>
     <plurals name="otp_migration_batch_progress">
-        <item quantity="one"><xliff:g id="scanned" example="1">%1$d</xliff:g> of <xliff:g id="total" example="1">%2$d</xliff:g> QR code scanned</item>
-        <item quantity="other"><xliff:g id="scanned">%1$d</xliff:g> of <xliff:g id="total">%2$d</xliff:g> QR codes scanned</item>
+        <item quantity="one">Codes QR scannés : <xliff:g id="scanned" example="1">%1$d</xliff:g> sur <xliff:g id="total" example="1">%2$d</xliff:g></item>
+        <item quantity="other">Codes QR scannés : <xliff:g id="scanned">%1$d</xliff:g> sur <xliff:g id="total">%2$d</xliff:g></item>
     </plurals>
     <plurals name="otp_migration_unsupported">
-        <item quantity="one">Skipped <xliff:g id="number" example="1">%1$d</xliff:g> account: Keyguard can't generate its codes.</item>
-        <item quantity="other">Skipped <xliff:g id="number">%1$d</xliff:g> accounts: Keyguard can't generate their codes.</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> compte ignoré : Keyguard ne peut pas générer ses codes.</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> comptes ignorés : Keyguard ne peut pas générer leurs codes.</item>
     </plurals>
     <plurals name="otp_migration_summary_create">
-        <item quantity="one">Create <xliff:g id="number" example="1">%1$d</xliff:g> new item.</item>
-        <item quantity="other">Create <xliff:g id="number">%1$d</xliff:g> new items.</item>
+        <item quantity="one">Créer <xliff:g id="number" example="1">%1$d</xliff:g> nouvel élément.</item>
+        <item quantity="other">Créer <xliff:g id="number">%1$d</xliff:g> nouveaux éléments.</item>
     </plurals>
     <plurals name="otp_migration_summary_update">
-        <item quantity="one">Add a one-time password to <xliff:g id="number" example="1">%1$d</xliff:g> existing item.</item>
-        <item quantity="other">Add one-time passwords to <xliff:g id="number">%1$d</xliff:g> existing items.</item>
+        <item quantity="one">Ajouter un mot de passe à usage unique à <xliff:g id="number" example="1">%1$d</xliff:g> élément existant.</item>
+        <item quantity="other">Ajouter des mots de passe à usage unique à <xliff:g id="number">%1$d</xliff:g> éléments existants.</item>
     </plurals>
     <plurals name="otp_migration_summary_replace">
-        <item quantity="one">Replace <xliff:g id="number" example="1">%1$d</xliff:g> existing one-time password.</item>
-        <item quantity="other">Replace <xliff:g id="number">%1$d</xliff:g> existing one-time passwords.</item>
+        <item quantity="one">Remplacer <xliff:g id="number" example="1">%1$d</xliff:g> mot de passe à usage unique existant.</item>
+        <item quantity="other">Remplacer <xliff:g id="number">%1$d</xliff:g> mots de passe à usage unique existants.</item>
     </plurals>
     <plurals name="otp_migration_success_text">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> one-time password has been imported.</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> one-time passwords have been imported.</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> mot de passe à usage unique a été importé.</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> mots de passe à usage unique ont été importés.</item>
     </plurals>
 </resources>

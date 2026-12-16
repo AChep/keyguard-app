@@ -22,7 +22,7 @@
     <string name="listing_description_highlight_search">Haku: Etsi kohteita hakufraaseilla, poissuluilla ja kenttämääreillä. Tallenna usein käyttämäsi suodattimet.</string>
     <!-- Desktop only. A list item that starts with the name of the feature -->
     <string name="listing_description_highlight_quick_search_desktop">Pikahaku: Etsi kohde mistä tahansa sovelluksesta yleisellä pikanäppäimellä ja kopioi sen arvot.</string>
-    <string name="listing_description_highlight_watchtower">Watchtower: Löydä vuotaneet, uudelleenkäytetyt ja heikot salasanat, murretut tilit, puuttuva kaksivaiheinen todennus, turvattomat sivustot sekä päällekkäiset tai vanhenevat kohteet.</string>
+    <string name="listing_description_highlight_watchtower">Watchtower: Löydä vuotaneet, uudelleenkäytetyt ja heikot salasanat, tietovuodon kohteena olleet tilit, puuttuva kaksivaiheinen todennus, turvattomat sivustot sekä päällekkäiset tai vanhenevat kohteet.</string>
     <!-- A list item that starts with the name of the feature. The app password is the password that unlocks Keyguard -->
     <string name="listing_description_highlight_unlock">Lukituksen avaus: Käytä sovelluksen salasanaa tai nopeampaa tapaa, kuten biometriikkaa, YubiKey-avainta tai turva-avainta.</string>
     <string name="listing_description_highlight_ssh_agent">SSH-agentti: Tunnistaudu palvelimille ja Git-palveluihin SSH-avaimilla, jotka eivät koskaan poistu holvistasi.</string>

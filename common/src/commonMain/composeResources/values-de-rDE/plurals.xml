@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <plurals name="account_storage_visible_files_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> visible file</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> visible files</item>
+    </plurals>
+    <plurals name="storage_files_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> file</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> files</item>
+    </plurals>
     <plurals name="emailleak_breach_accounts_count_plural">
         <item quantity="one"><xliff:g id="number" example="1">%1$s</xliff:g> Konto</item>
         <item quantity="other"><xliff:g id="number">%1$s</xliff:g> Konten</item>
@@ -218,8 +226,8 @@
         <item quantity="other">Geben Sie ein HIBP-API-Token mit <xliff:g id="length" example="32">%1$d</xliff:g> Hexadezimalzeichen ein</item>
     </plurals>
     <plurals name="pref_item_check_pin_passwords_text">
-        <item quantity="one">Include passwords of up to <xliff:g id="length" example="1">%1$d</xliff:g> digit, such as bank card PINs, in the weak and pwned password checks</item>
-        <item quantity="other">Include passwords of up to <xliff:g id="length" example="12">%1$d</xliff:g> digits, such as bank card PINs, in the weak and pwned password checks</item>
+        <item quantity="one">Passwörter mit bis zu <xliff:g id="length" example="1">%1$d</xliff:g> Ziffer, etwa PINs von Bankkarten, in die Prüfungen auf schwache und offengelegte Passwörter einbeziehen</item>
+        <item quantity="other">Passwörter mit bis zu <xliff:g id="length" example="12">%1$d</xliff:g> Ziffern, etwa PINs von Bankkarten, in die Prüfungen auf schwache und offengelegte Passwörter einbeziehen</item>
     </plurals>
     <plurals name="ciphers_action_trash_confirmation_text_plural">
         <item quantity="one">Einträge, die sich länger als <xliff:g id="days" example="1">%1$d</xliff:g> Tag im Papierkorb befinden, werden automatisch gelöscht.</item>
@@ -270,8 +278,8 @@
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> Lesezeichen wurden übersprungen: Ihre URLs sind ungültig oder der Agent stellt die zugehörigen Schlüssel nicht bereit</item>
     </plurals>
     <plurals name="app_link_status_devices_up_to_date_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> von <xliff:g id="total" example="1">%2$d</xliff:g> Geräten ist auf dem neuesten Stand</item>
-        <item quantity="other"><xliff:g id="count" example="1">%1$d</xliff:g> von <xliff:g id="total" example="2">%2$d</xliff:g> Geräten sind auf dem neuesten Stand</item>
+        <item quantity="one">Geräte auf dem neuesten Stand: <xliff:g id="count" example="1">%1$d</xliff:g> von <xliff:g id="total" example="1">%2$d</xliff:g></item>
+        <item quantity="other">Geräte auf dem neuesten Stand: <xliff:g id="count" example="1">%1$d</xliff:g> von <xliff:g id="total" example="2">%2$d</xliff:g></item>
     </plurals>
     <plurals name="app_link_status_relay_storage_waiting_plural">
         <item quantity="one">Die Relay-Speicherung ist auf <xliff:g id="count" example="1">%1$d</xliff:g> Gerät deaktiviert</item>
@@ -291,16 +299,20 @@
         <item quantity="other">Dieses Gerät kann in <xliff:g id="count" example="2">%1$d</xliff:g> Gruppen keine verknüpften Geräte mehr hinzufügen, entfernen oder deren Verknüpfung aufheben.</item>
     </plurals>
     <plurals name="browser_extension_logins_truncated_plural">
-        <item quantity="one">Erster <xliff:g id="count" example="1">%1$d</xliff:g> Anmeldevorgang wird angezeigt. Öffne Keyguard, um den Rest zu sehen.</item>
-        <item quantity="other">Es werden die ersten <xliff:g id="count" example="50">%1$d</xliff:g> Anmeldungen angezeigt. Öffne Keyguard, um den Rest zu sehen.</item>
+        <item quantity="one">Angezeigt wird <xliff:g id="count" example="1">%1$d</xliff:g> Login. Öffnen Sie Keyguard, um die übrigen zu sehen.</item>
+        <item quantity="other">Es werden die ersten <xliff:g id="count" example="50">%1$d</xliff:g> Logins angezeigt. Öffnen Sie Keyguard, um den Rest zu sehen.</item>
     </plurals>
     <plurals name="browser_extension_search_truncated_plural">
-        <item quantity="one">Anzeige der ersten <xliff:g id="count" example="1">%1$d</xliff:g> Anmeldungen. Geben Sie weitere Zeichen ein, um die Suche einzugrenzen.</item>
-        <item quantity="other">Es werden die ersten <xliff:g id="count" example="20">%1$d</xliff:g> Anmeldungen angezeigt. Gib weitere Zeichen ein, um die Suche einzugrenzen.</item>
+        <item quantity="one">Angezeigt wird <xliff:g id="count" example="1">%1$d</xliff:g> Login. Geben Sie weitere Zeichen ein, um die Suche einzugrenzen.</item>
+        <item quantity="other">Es werden die ersten <xliff:g id="count" example="20">%1$d</xliff:g> Logins angezeigt. Geben Sie weitere Zeichen ein, um die Suche einzugrenzen.</item>
     </plurals>
     <plurals name="browser_extension_not_paired_websocket_text_plural">
-        <item quantity="one">Wählen Sie in der Keyguard-Desktop-App unter Einstellungen → Autofüllen → Browser-Erweiterung die Option „Über WebSocket koppeln“ aus. Führen Sie die Kopplung anschließend innerhalb von <xliff:g id="count" example="1">%1$d</xliff:g> Minute durch.</item>
-        <item quantity="other">Wählen Sie in der Keyguard-Desktop-App unter Einstellungen → Autofüllen → Browser-Erweiterung die Option „Über WebSocket koppeln“ aus. Führen Sie die Kopplung anschließend innerhalb von <xliff:g id="count" example="5">%1$d</xliff:g> Minuten durch.</item>
+        <item quantity="one">Wählen Sie in der Keyguard-Desktop-App unter Einstellungen → Automatisches Ausfüllen → Browser-Erweiterung die Option „Über WebSocket koppeln“ aus. Führen Sie die Kopplung anschließend innerhalb von <xliff:g id="count" example="1">%1$d</xliff:g> Minute durch.</item>
+        <item quantity="other">Wählen Sie in der Keyguard-Desktop-App unter Einstellungen → Automatisches Ausfüllen → Browser-Erweiterung die Option „Über WebSocket koppeln“ aus. Führen Sie die Kopplung anschließend innerhalb von <xliff:g id="count" example="5">%1$d</xliff:g> Minuten durch.</item>
+    </plurals>
+    <plurals name="browser_extension_verify_websocket_text_plural">
+        <item quantity="one">Entsperren Sie Keyguard und wählen Sie unter Einstellungen → Automatisches Ausfüllen → Browser-Erweiterung „Über WebSocket koppeln“. Wählen Sie dann hier innerhalb von <xliff:g id="count" example="1">%1$d</xliff:g> Minute „Überprüfen“.</item>
+        <item quantity="other">Entsperren Sie Keyguard und wählen Sie unter Einstellungen → Automatisches Ausfüllen → Browser-Erweiterung „Über WebSocket koppeln“. Wählen Sie dann hier innerhalb von <xliff:g id="count" example="5">%1$d</xliff:g> Minuten „Überprüfen“.</item>
     </plurals>
     <plurals name="browser_extension_pairings_count_plural">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> gekoppelter Browser</item>
@@ -351,27 +363,27 @@
         <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> Ordner konnten nicht synchronisiert werden</item>
     </plurals>
     <plurals name="otp_migration_batch_progress">
-        <item quantity="one"><xliff:g id="scanned" example="1">%1$d</xliff:g> of <xliff:g id="total" example="1">%2$d</xliff:g> QR code scanned</item>
-        <item quantity="other"><xliff:g id="scanned">%1$d</xliff:g> of <xliff:g id="total">%2$d</xliff:g> QR codes scanned</item>
+        <item quantity="one"><xliff:g id="scanned" example="1">%1$d</xliff:g> von <xliff:g id="total" example="1">%2$d</xliff:g> QR-Code gescannt</item>
+        <item quantity="other"><xliff:g id="scanned">%1$d</xliff:g> von <xliff:g id="total">%2$d</xliff:g> QR-Codes gescannt</item>
     </plurals>
     <plurals name="otp_migration_unsupported">
-        <item quantity="one">Skipped <xliff:g id="number" example="1">%1$d</xliff:g> account: Keyguard can't generate its codes.</item>
-        <item quantity="other">Skipped <xliff:g id="number">%1$d</xliff:g> accounts: Keyguard can't generate their codes.</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> Konto übersprungen: Keyguard kann dessen Codes nicht generieren.</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> Konten übersprungen: Keyguard kann deren Codes nicht generieren.</item>
     </plurals>
     <plurals name="otp_migration_summary_create">
-        <item quantity="one">Create <xliff:g id="number" example="1">%1$d</xliff:g> new item.</item>
-        <item quantity="other">Create <xliff:g id="number">%1$d</xliff:g> new items.</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> neues Element erstellen.</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> neue Elemente erstellen.</item>
     </plurals>
     <plurals name="otp_migration_summary_update">
-        <item quantity="one">Add a one-time password to <xliff:g id="number" example="1">%1$d</xliff:g> existing item.</item>
-        <item quantity="other">Add one-time passwords to <xliff:g id="number">%1$d</xliff:g> existing items.</item>
+        <item quantity="one">Einmalpasswort zu <xliff:g id="number" example="1">%1$d</xliff:g> vorhandenem Element hinzufügen.</item>
+        <item quantity="other">Einmalpasswörter zu <xliff:g id="number">%1$d</xliff:g> vorhandenen Elementen hinzufügen.</item>
     </plurals>
     <plurals name="otp_migration_summary_replace">
-        <item quantity="one">Replace <xliff:g id="number" example="1">%1$d</xliff:g> existing one-time password.</item>
-        <item quantity="other">Replace <xliff:g id="number">%1$d</xliff:g> existing one-time passwords.</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> vorhandenes Einmalpasswort ersetzen.</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> vorhandene Einmalpasswörter ersetzen.</item>
     </plurals>
     <plurals name="otp_migration_success_text">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> one-time password has been imported.</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> one-time passwords have been imported.</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> Einmalpasswort wurde importiert.</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> Einmalpasswörter wurden importiert.</item>
     </plurals>
 </resources>

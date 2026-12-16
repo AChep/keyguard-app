@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <plurals name="account_storage_visible_files_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> visible file</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> visible files</item>
+    </plurals>
+    <plurals name="storage_files_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> file</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> files</item>
+    </plurals>
     <plurals name="emailleak_breach_accounts_count_plural">
         <item quantity="one"><xliff:g id="number" example="1">%1$s</xliff:g> tili</item>
         <item quantity="other"><xliff:g id="number">%1$s</xliff:g> tiliä</item>
@@ -189,8 +197,8 @@
         <item quantity="other">ja <xliff:g id="number">%1$d</xliff:g> muuta</item>
     </plurals>
     <plurals name="import_success_text">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> item has been added to the account.</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> items have been added to the account.</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> kohde on lisätty tiliin.</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> kohdetta on lisätty tiliin.</item>
     </plurals>
     <plurals name="years_plural">
         <item quantity="one"><xliff:g id="number" example="1">%1$s</xliff:g> vuosi</item>
@@ -218,8 +226,8 @@
         <item quantity="other">Anna <xliff:g id="length" example="32">%1$d</xliff:g>-merkkinen heksadesimaalinen HIBP-API-tunnus</item>
     </plurals>
     <plurals name="pref_item_check_pin_passwords_text">
-        <item quantity="one">Include passwords of up to <xliff:g id="length" example="1">%1$d</xliff:g> digit, such as bank card PINs, in the weak and pwned password checks</item>
-        <item quantity="other">Include passwords of up to <xliff:g id="length" example="12">%1$d</xliff:g> digits, such as bank card PINs, in the weak and pwned password checks</item>
+        <item quantity="one">Sisällytä enintään <xliff:g id="length" example="1">%1$d</xliff:g> numeron pituiset salasanat, kuten pankkikorttien PIN-koodit, heikkojen ja paljastuneiden salasanojen tarkistuksiin</item>
+        <item quantity="other">Sisällytä enintään <xliff:g id="length" example="12">%1$d</xliff:g> numeron pituiset salasanat, kuten pankkikorttien PIN-koodit, heikkojen ja paljastuneiden salasanojen tarkistuksiin</item>
     </plurals>
     <plurals name="ciphers_action_trash_confirmation_text_plural">
         <item quantity="one">Roskakorissa yli <xliff:g id="days" example="1">%1$d</xliff:g> päivän ajan olleet kohteet poistetaan automaattisesti.</item>
@@ -230,8 +238,8 @@
         <item quantity="other">Vanhenee <xliff:g id="seconds" example="30">%1$d</xliff:g> sekunnin kuluttua</item>
     </plurals>
     <plurals name="agent_approval_expires_in_minutes_plural">
-        <item quantity="one">Expires in <xliff:g id="minutes" example="1">%1$d</xliff:g> minute</item>
-        <item quantity="other">Expires in <xliff:g id="minutes" example="5">%1$d</xliff:g> minutes</item>
+        <item quantity="one">Vanhenee <xliff:g id="minutes" example="1">%1$d</xliff:g> minuutin kuluttua</item>
+        <item quantity="other">Vanhenee <xliff:g id="minutes" example="5">%1$d</xliff:g> minuutin kuluttua</item>
     </plurals>
     <plurals name="gpg_user_ids_count_plural">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> aktiivinen käyttäjätunniste</item>
@@ -246,132 +254,136 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> kohdetta</item>
     </plurals>
     <plurals name="attachment_preview_gpg_skipped_certificates_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> certificate could not be read</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> certificates could not be read</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> varmennetta ei voitu lukea</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> varmennetta ei voitu lukea</item>
     </plurals>
     <plurals name="attachment_preview_pem_skipped_blocks_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> additional block not shown</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> additional blocks not shown</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> lisälohko ei näkyvissä</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> lisälohkoa ei näkyvissä</item>
     </plurals>
     <plurals name="attachment_preview_json_properties">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> property</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> properties</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> ominaisuus</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> ominaisuutta</item>
     </plurals>
     <plurals name="attachment_preview_json_items">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> item</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> items</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> alkio</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> alkiota</item>
     </plurals>
     <plurals name="pref_item_ssh_agent_bookmarks_config_hosts_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> host pinned</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> hosts pinned</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> isäntä kiinnitetty</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> isäntää kiinnitetty</item>
     </plurals>
     <plurals name="pref_item_ssh_agent_bookmarks_config_skipped_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> bookmark skipped: its URL is invalid, or the agent doesn't offer its key</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> bookmarks skipped: their URLs are invalid, or the agent doesn't offer their keys</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> kirjanmerkki ohitettu: sen URL-osoite on virheellinen tai agentti ei tarjoa sen avainta</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> kirjanmerkkiä ohitettu: niiden URL-osoitteet ovat virheellisiä tai agentti ei tarjoa niiden avaimia</item>
     </plurals>
     <plurals name="app_link_status_devices_up_to_date_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> of <xliff:g id="total" example="1">%2$d</xliff:g> device up to date</item>
-        <item quantity="other"><xliff:g id="count" example="1">%1$d</xliff:g> of <xliff:g id="total" example="2">%2$d</xliff:g> devices up to date</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> / <xliff:g id="total" example="1">%2$d</xliff:g> laite ajan tasalla</item>
+        <item quantity="other"><xliff:g id="count" example="1">%1$d</xliff:g> / <xliff:g id="total" example="2">%2$d</xliff:g> laitetta ajan tasalla</item>
     </plurals>
     <plurals name="app_link_status_relay_storage_waiting_plural">
-        <item quantity="one">Relay storage is off on <xliff:g id="count" example="1">%1$d</xliff:g> device</item>
-        <item quantity="other">Relay storage is off on <xliff:g id="count" example="2">%1$d</xliff:g> devices</item>
+        <item quantity="one">Välittäjän tallennustila on pois päältä <xliff:g id="count" example="1">%1$d</xliff:g> laitteessa</item>
+        <item quantity="other">Välittäjän tallennustila on pois päältä <xliff:g id="count" example="2">%1$d</xliff:g> laitteessa</item>
     </plurals>
     <plurals name="masterkdf_summary_iterations_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> iteration</item>
-        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> iterations</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> iteraatio</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> iteraatiota</item>
     </plurals>
     <!-- The parallelism of the Argon2id key derivation: the number of lanes of its memory -->
     <plurals name="masterkdf_summary_parallelism_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> lane</item>
-        <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> lanes</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> kaista</item>
+        <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> kaistaa</item>
     </plurals>
     <plurals name="changepassword_authority_not_resealed_plural">
         <item quantity="one">This device can no longer add, remove or unlink linked devices.</item>
         <item quantity="other">This device can no longer add, remove or unlink linked devices in <xliff:g id="count" example="2">%1$d</xliff:g> groups.</item>
     </plurals>
     <plurals name="browser_extension_logins_truncated_plural">
-        <item quantity="one">Showing the first <xliff:g id="count" example="1">%1$d</xliff:g> login. Open Keyguard to see the rest.</item>
-        <item quantity="other">Showing the first <xliff:g id="count" example="50">%1$d</xliff:g> logins. Open Keyguard to see the rest.</item>
+        <item quantity="one">Näytetään ensimmäinen <xliff:g id="count" example="1">%1$d</xliff:g> kirjautumistieto. Avaa Keyguard nähdäksesi loput.</item>
+        <item quantity="other">Näytetään ensimmäiset <xliff:g id="count" example="50">%1$d</xliff:g> kirjautumistietoa. Avaa Keyguard nähdäksesi loput.</item>
     </plurals>
     <plurals name="browser_extension_search_truncated_plural">
-        <item quantity="one">Showing the first <xliff:g id="count" example="1">%1$d</xliff:g> login. Type more to narrow the search.</item>
-        <item quantity="other">Showing the first <xliff:g id="count" example="20">%1$d</xliff:g> logins. Type more to narrow the search.</item>
+        <item quantity="one">Näytetään ensimmäinen <xliff:g id="count" example="1">%1$d</xliff:g> kirjautumistieto. Tarkenna hakua kirjoittamalla lisää.</item>
+        <item quantity="other">Näytetään ensimmäiset <xliff:g id="count" example="20">%1$d</xliff:g> kirjautumistietoa. Tarkenna hakua kirjoittamalla lisää.</item>
     </plurals>
     <plurals name="browser_extension_not_paired_websocket_text_plural">
-        <item quantity="one">In the Keyguard desktop app, select Pair over WebSocket in Settings → Autofill → Browser extension. Then pair here within <xliff:g id="count" example="1">%1$d</xliff:g> minute.</item>
-        <item quantity="other">In the Keyguard desktop app, select Pair over WebSocket in Settings → Autofill → Browser extension. Then pair here within <xliff:g id="count" example="5">%1$d</xliff:g> minutes.</item>
+        <item quantity="one">Valitse Keyguardin työpöytäsovelluksessa Muodosta pariliitos WebSocketin kautta kohdassa Asetukset → Automaattinen täyttö → Selainlaajennus. Muodosta sitten pariliitos tässä <xliff:g id="count" example="1">%1$d</xliff:g> minuutin kuluessa.</item>
+        <item quantity="other">Valitse Keyguardin työpöytäsovelluksessa Muodosta pariliitos WebSocketin kautta kohdassa Asetukset → Automaattinen täyttö → Selainlaajennus. Muodosta sitten pariliitos tässä <xliff:g id="count" example="5">%1$d</xliff:g> minuutin kuluessa.</item>
+    </plurals>
+    <plurals name="browser_extension_verify_websocket_text_plural">
+        <item quantity="one">Avaa Keyguardin lukitus ja valitse Muodosta pariliitos WebSocketin kautta kohdassa Asetukset → Automaattinen täyttö → Selainlaajennus. Valitse sitten tässä Tarkista <xliff:g id="count" example="1">%1$d</xliff:g> minuutin kuluessa.</item>
+        <item quantity="other">Avaa Keyguardin lukitus ja valitse Muodosta pariliitos WebSocketin kautta kohdassa Asetukset → Automaattinen täyttö → Selainlaajennus. Valitse sitten tässä Tarkista <xliff:g id="count" example="5">%1$d</xliff:g> minuutin kuluessa.</item>
     </plurals>
     <plurals name="browser_extension_pairings_count_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> paired browser</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> paired browsers</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> pariliitetty selain</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> pariliitettyä selainta</item>
     </plurals>
     <plurals name="browser_extension_connected_count_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> connected</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> connected</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> yhteydessä</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> yhteydessä</item>
     </plurals>
     <plurals name="browser_extension_websocket_pair_text_plural">
-        <item quantity="one">Allows pairing over WebSocket for <xliff:g id="count" example="1">%1$d</xliff:g> minute</item>
-        <item quantity="other">Allows pairing over WebSocket for <xliff:g id="count" example="5">%1$d</xliff:g> minutes</item>
+        <item quantity="one">Sallii pariliitoksen muodostamisen WebSocketin kautta <xliff:g id="count" example="1">%1$d</xliff:g> minuutin ajan</item>
+        <item quantity="other">Sallii pariliitoksen muodostamisen WebSocketin kautta <xliff:g id="count" example="5">%1$d</xliff:g> minuutin ajan</item>
     </plurals>
     <plurals name="secret_scan_checked_plural">
-        <item quantity="one">Checked <xliff:g id="count" example="1">%1$d</xliff:g> file</item>
-        <item quantity="other">Checked <xliff:g id="count" example="1200">%1$d</xliff:g> files</item>
+        <item quantity="one">Tarkistettu <xliff:g id="count" example="1">%1$d</xliff:g> tiedosto</item>
+        <item quantity="other">Tarkistettu <xliff:g id="count" example="1200">%1$d</xliff:g> tiedostoa</item>
     </plurals>
     <plurals name="secret_scan_variables_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> variable</item>
-        <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> variables</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> muuttuja</item>
+        <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> muuttujaa</item>
     </plurals>
     <plurals name="secret_scan_skipped_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> file skipped</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> files skipped</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> tiedosto ohitettu</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> tiedostoa ohitettu</item>
     </plurals>
     <plurals name="secret_scan_changed_files_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> file changed since the scan and was skipped</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> files changed since the scan and were skipped</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> tiedosto muuttui skannauksen jälkeen ja ohitettiin</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> tiedostoa muuttui skannauksen jälkeen ja ohitettiin</item>
     </plurals>
     <plurals name="syncstatus_problems_plural">
-        <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> problem to fix</item>
-        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> problems to fix</item>
+        <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> korjattava ongelma</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> korjattavaa ongelmaa</item>
     </plurals>
     <plurals name="syncstatus_syncing_accounts_plural">
-        <item quantity="one">Updating <xliff:g id="number" example="2">%1$d</xliff:g> account</item>
-        <item quantity="other">Updating <xliff:g id="number" example="2">%1$d</xliff:g> accounts</item>
+        <item quantity="one">Päivitetään <xliff:g id="number" example="2">%1$d</xliff:g> tiliä</item>
+        <item quantity="other">Päivitetään <xliff:g id="number" example="2">%1$d</xliff:g> tiliä</item>
     </plurals>
     <plurals name="syncstatus_pending_changes_plural">
-        <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> change waiting to upload</item>
-        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> changes waiting to upload</item>
+        <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> muutos odottaa lähetystä</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> muutosta odottaa lähetystä</item>
     </plurals>
     <plurals name="syncstatus_issue_failed_items_plural">
-        <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> item failed to sync</item>
-        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> items failed to sync</item>
+        <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> kohteen synkronointi epäonnistui</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> kohdetta ei voitu synkronoida</item>
     </plurals>
     <plurals name="syncstatus_issue_failed_folders_plural">
-        <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> folder failed to sync</item>
-        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> folders failed to sync</item>
+        <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> kansion synkronointi epäonnistui</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> kansiota ei voitu synkronoida</item>
     </plurals>
     <plurals name="otp_migration_batch_progress">
-        <item quantity="one"><xliff:g id="scanned" example="1">%1$d</xliff:g> of <xliff:g id="total" example="1">%2$d</xliff:g> QR code scanned</item>
-        <item quantity="other"><xliff:g id="scanned">%1$d</xliff:g> of <xliff:g id="total">%2$d</xliff:g> QR codes scanned</item>
+        <item quantity="one">Skannatut QR-koodit: <xliff:g id="scanned" example="1">%1$d</xliff:g>/<xliff:g id="total" example="1">%2$d</xliff:g></item>
+        <item quantity="other">Skannatut QR-koodit: <xliff:g id="scanned">%1$d</xliff:g>/<xliff:g id="total">%2$d</xliff:g></item>
     </plurals>
     <plurals name="otp_migration_unsupported">
-        <item quantity="one">Skipped <xliff:g id="number" example="1">%1$d</xliff:g> account: Keyguard can't generate its codes.</item>
-        <item quantity="other">Skipped <xliff:g id="number">%1$d</xliff:g> accounts: Keyguard can't generate their codes.</item>
+        <item quantity="one">Ohitettiin <xliff:g id="number" example="1">%1$d</xliff:g> tili: Keyguard ei voi luoda sen koodeja.</item>
+        <item quantity="other">Ohitettiin <xliff:g id="number">%1$d</xliff:g> tiliä: Keyguard ei voi luoda niiden koodeja.</item>
     </plurals>
     <plurals name="otp_migration_summary_create">
-        <item quantity="one">Create <xliff:g id="number" example="1">%1$d</xliff:g> new item.</item>
-        <item quantity="other">Create <xliff:g id="number">%1$d</xliff:g> new items.</item>
+        <item quantity="one">Luo <xliff:g id="number" example="1">%1$d</xliff:g> uusi kohde.</item>
+        <item quantity="other">Luo <xliff:g id="number">%1$d</xliff:g> uutta kohdetta.</item>
     </plurals>
     <plurals name="otp_migration_summary_update">
-        <item quantity="one">Add a one-time password to <xliff:g id="number" example="1">%1$d</xliff:g> existing item.</item>
-        <item quantity="other">Add one-time passwords to <xliff:g id="number">%1$d</xliff:g> existing items.</item>
+        <item quantity="one">Lisää kertakäyttöinen salasana <xliff:g id="number" example="1">%1$d</xliff:g> olemassa olevaan kohteeseen.</item>
+        <item quantity="other">Lisää kertakäyttöisiä salasanoja <xliff:g id="number">%1$d</xliff:g> olemassa olevaan kohteeseen.</item>
     </plurals>
     <plurals name="otp_migration_summary_replace">
-        <item quantity="one">Replace <xliff:g id="number" example="1">%1$d</xliff:g> existing one-time password.</item>
-        <item quantity="other">Replace <xliff:g id="number">%1$d</xliff:g> existing one-time passwords.</item>
+        <item quantity="one">Korvaa <xliff:g id="number" example="1">%1$d</xliff:g> olemassa oleva kertakäyttöinen salasana.</item>
+        <item quantity="other">Korvaa <xliff:g id="number">%1$d</xliff:g> olemassa olevaa kertakäyttöistä salasanaa.</item>
     </plurals>
     <plurals name="otp_migration_success_text">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> one-time password has been imported.</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> one-time passwords have been imported.</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> kertakäyttöinen salasana on tuotu.</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> kertakäyttöistä salasanaa on tuotu.</item>
     </plurals>
 </resources>

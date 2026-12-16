@@ -22,7 +22,7 @@
     <string name="listing_description_highlight_search">Поиск: находите записи по фразам, исключениям и уточнениям полей. Сохраняйте частые фильтры.</string>
     <!-- Desktop only. A list item that starts with the name of the feature -->
     <string name="listing_description_highlight_quick_search_desktop">Быстрый поиск: находите запись из любого приложения глобальным сочетанием клавиш и копируйте её значения.</string>
-    <string name="listing_description_highlight_watchtower">Watchtower: находите утёкшие, повторяющиеся и слабые пароли, взломанные аккаунты, отсутствие двухфакторной аутентификации, небезопасные сайты, дубликаты и записи с истекающим сроком.</string>
+    <string name="listing_description_highlight_watchtower">Дозорная башня: находите утёкшие, повторно используемые и слабые пароли, аккаунты, затронутые утечками данных, отсутствие двухфакторной аутентификации, небезопасные сайты, дубликаты и записи с истекающим сроком действия.</string>
     <!-- A list item that starts with the name of the feature. The app password is the password that unlocks Keyguard -->
     <string name="listing_description_highlight_unlock">Разблокировка: вводите пароль приложения или используйте биометрию, YubiKey либо ключ безопасности для быстрого доступа.</string>
     <string name="listing_description_highlight_ssh_agent">SSH-агент: входите на серверы и Git-хостинги с ключами SSH, которые не покидают хранилище.</string>
@@ -63,5 +63,5 @@
     <!-- A content description shown below the Generator screenshot, made with the default settings -->
     <string name="listing_screenshot_generator_default">Экран генератора</string>
     <!-- A content description shown below the Watchtower screenshot, made with the default settings -->
-    <string name="listing_screenshot_watchtower_default">Экран Watchtower</string>
+    <string name="listing_screenshot_watchtower_default">Экран «Дозорная башня»</string>
 </resources>

@@ -1,9 +1,6 @@
 package com.artemchep.keyguard.common.service.browser
 
-import arrow.core.Either
 import arrow.core.getOrElse
-import arrow.core.left
-import arrow.core.right
 import arrow.optics.Getter
 import com.artemchep.keyguard.common.io.attempt
 import com.artemchep.keyguard.common.io.bind
@@ -33,7 +30,6 @@ import com.artemchep.keyguard.common.usecase.filterHiddenProfiles
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserEmailAliasProvider
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserError
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserReply
-import com.artemchep.keyguard.feature.browserextension.protocol.BrowserRequestException
 import com.artemchep.keyguard.feature.browserextension.protocol.CreateEmailAliasRequest
 import com.artemchep.keyguard.feature.browserextension.protocol.CreateEmailAliasResponse
 import com.artemchep.keyguard.feature.browserextension.protocol.FillResponse
@@ -60,8 +56,6 @@ import com.artemchep.keyguard.util.webauthn.canAnswer
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 
 /**
@@ -73,7 +67,7 @@ import kotlinx.coroutines.flow.first
 @Suppress("TooManyFunctions", "LongParameterList") // One function per step of the requests, one dependency per concern.
 internal class BrowserVaultOperations(
     private val vaultAccess: BrowserVaultAccess,
-    private val approvals: BrowserApprovals,
+    approvals: BrowserApprovals,
     private val saveWindows: BrowserSaveWindows,
     private val requestLog: BrowserRequestLog,
     private val cryptoGenerator: CryptoGenerator,
@@ -84,17 +78,16 @@ internal class BrowserVaultOperations(
     private val logRepository: LogRepository,
     private val session: () -> BrowserExtensionSession,
     private val pairing: () -> BrowserPairing?,
-    /** The run token of the session, which the approvals of the run belong to; `null` without one. */
-    private val runId: () -> String?,
+    runId: () -> String?,
     private val handles: BrowserHandles = BrowserHandles(cryptoGenerator),
 ) {
-    val cards = BrowserCards(
-        vaultAccess, approvals, handles, requestLog, session, pairing, runId, tldService,
+    private val releases = BrowserReleases(
+        vaultAccess, approvals, requestLog, tldService, session, pairing, runId,
     )
 
-    val keys = BrowserKeys(
-        vaultAccess, approvals, handles, requestLog, session, pairing, runId, tldService,
-    )
+    val cards = BrowserCards(vaultAccess, releases, handles, tldService)
+
+    val keys = BrowserKeys(vaultAccess, releases, handles, tldService)
 
     /**
      * The logins that match the page of the request, by a URI or by a name
@@ -276,9 +269,9 @@ internal class BrowserVaultOperations(
         if (request.offset < 0 || (query != null && !query.isValidQuery())) {
             return BrowserReply.Error(BrowserError.INVALID_REQUEST)
         }
-        val vault = vaultAccess.currentVault() ?: throw BrowserRequestException(BrowserError.VAULT_LOCKED)
+        val vault = vaultAccess.currentVault() ?: fail(BrowserError.VAULT_LOCKED)
         val result = vault.dependencies.logins().linkPage(query, request.offset)
-        if (!vaultAccess.isCurrent(vault.key)) throw BrowserRequestException(BrowserError.VAULT_LOCKED)
+        vaultAccess.requireCurrent(vault.key)
         return browserOk(result)
     }
 
@@ -363,7 +356,7 @@ internal class BrowserVaultOperations(
     suspend fun totp(request: HandleRequest): BrowserReply =
         release(request, CliAgentUsageHistoryRequestType.BROWSER_TOTP, BrowserOperation::Totp) { dependencies, cipher ->
             val code = currentTotpCode(dependencies, cipher)
-                ?: return@release BrowserReply.Error(BrowserError.INVALID_REQUEST)
+                ?: fail(BrowserError.INVALID_REQUEST)
             browserOk(TotpResponse(code = code))
         }
 
@@ -380,13 +373,13 @@ internal class BrowserVaultOperations(
     }
 
     private suspend fun BrowserVault.requireAliasAccess(page: BrowserPage) {
-        if (dependencies.isBlocked(page)) throw BrowserRequestException(BrowserError.NOT_ALLOWED)
-        if (!vaultAccess.isCurrent(key)) throw BrowserRequestException(BrowserError.VAULT_LOCKED)
+        if (dependencies.isBlocked(page)) fail(BrowserError.NOT_ALLOWED)
+        vaultAccess.requireCurrent(key)
     }
 
     suspend fun listEmailAliasProviders(request: ListEmailAliasProvidersRequest): BrowserReply {
-        val page = BrowserPage.parse(request.url) ?: throw BrowserRequestException(BrowserError.INVALID_REQUEST)
-        val vault = vaultAccess.currentVault() ?: throw BrowserRequestException(BrowserError.VAULT_LOCKED)
+        val page = BrowserPage.parse(request.url) ?: fail(BrowserError.INVALID_REQUEST)
+        val vault = vaultAccess.currentVault() ?: fail(BrowserError.VAULT_LOCKED)
         vault.requireAliasAccess(page)
         val providers = vault.dependencies.emailAliases
             .providers(vault.key.session.id, page.origin, cryptoGenerator)
@@ -400,18 +393,18 @@ internal class BrowserVaultOperations(
     suspend fun createEmailAlias(request: CreateEmailAliasRequest): BrowserReply =
         recorded(CliAgentUsageHistoryRequestType.BROWSER_CREATE_EMAIL_ALIAS, request.privateWindow) { usage ->
             val page = BrowserPage.parse(request.url)
-                ?: throw BrowserRequestException(BrowserError.INVALID_REQUEST)
+                ?: fail(BrowserError.INVALID_REQUEST)
             usage.origin = page.origin
             val vault = vaultAccess.currentVault()
-                ?: throw BrowserRequestException(BrowserError.VAULT_LOCKED)
+                ?: fail(BrowserError.VAULT_LOCKED)
             val key = handles.resolve(request.handle) as? BrowserAliasProviderHandle
-                ?: throw BrowserRequestException(BrowserError.INVALID_REQUEST)
+                ?: fail(BrowserError.INVALID_REQUEST)
             val aliases = vault.dependencies.emailAliases
             val config = aliases.providers(vault.key.session.id, page.origin, cryptoGenerator, onlyId = key.id)[key]
-                ?: throw BrowserRequestException(BrowserError.INVALID_REQUEST)
+                ?: fail(BrowserError.INVALID_REQUEST)
             vault.requireAliasAccess(page)
             val alias = aliases.create(config, request.privateWindow == true)
-                ?: throw BrowserRequestException(BrowserError.NOT_ALLOWED)
+                ?: fail(BrowserError.NOT_ALLOWED)
             vault.requireAliasAccess(page)
             browserOk(CreateEmailAliasResponse(alias))
         }
@@ -505,40 +498,48 @@ internal class BrowserVaultOperations(
      * Releases a secret of the item of the handle in [request] to its page:
      * checks that the page is on the site of the handle and that the user
      * approves the [operation], then answers with what [answer] reads from
-     * the item as it is, if the approval still covers it, see [approvedItem].
-     * Then records the use of the item, unless the page is of a private
-     * window, and adds the page to an unmatched item, if the user asked.
-     * One vault session serves the whole release.
+     * the item as it is, if the approval still covers it, see
+     * [BrowserReleases.approvedItem]. Then records the use of the item,
+     * unless the page is of a private window, and adds the page to an
+     * unmatched item, if the user asked. One vault session serves the whole
+     * release.
      */
     private suspend fun release(
         request: HandleRequest,
         type: CliAgentUsageHistoryRequestType,
         operation: (BrowserRelease) -> BrowserOperation,
         answer: suspend (BrowserExtensionSessionDependencies, DSecret) -> BrowserReply,
-    ): BrowserReply = recorded(type, request.privateWindow) { usage ->
+    ): BrowserReply = releases.recorded(type, request.privateWindow) { usage ->
         val handle = handles.resolve(request.handle) as? BrowserItemHandle
-            ?: return@recorded BrowserReply.Error(BrowserError.INVALID_REQUEST)
-        val (page, topPage) = request.pages()
-            ?: return@recorded BrowserReply.Error(BrowserError.INVALID_REQUEST)
-        usage.origin = page.origin
-        // A handle never leaves the site of the page it was issued for.
-        if (page.site(tldService) != handle.site) return@recorded BrowserReply.Error(BrowserError.NOT_ALLOWED)
-        val vault = vaultAccess.currentVault()
-            ?: return@recorded BrowserReply.Error(BrowserError.VAULT_LOCKED)
-        val dependencies = vault.dependencies
-        if (dependencies.isBlocked(page)) return@recorded BrowserReply.Error(BrowserError.NOT_ALLOWED)
+            ?: fail(BrowserError.INVALID_REQUEST)
+        val to = releases.open(request, handle.site, usage)
+        val dependencies = to.vault.dependencies
         val cipher = dependencies.login(handle)
-            ?: return@recorded BrowserReply.Error(BrowserError.INVALID_REQUEST)
+            ?: fail(BrowserError.INVALID_REQUEST)
         usage.cipherId = cipher.id
         if (type == CliAgentUsageHistoryRequestType.BROWSER_TOTP && cipher.totpToken() == null) {
-            return@recorded BrowserReply.Error(BrowserError.INVALID_REQUEST)
+            fail(BrowserError.INVALID_REQUEST)
         }
         // A matched handle doesn't outlive an edit of the item's URIs.
-        val matched = handle.matched && dependencies.uriMatcher(page, strictHttp = true)(cipher)
-        val approval = approve(vault, handle, matched, page, topPage, cipher, operation)
-            .getOrElse { return@recorded BrowserReply.Error(it) }
-        val item = approvedItem(vault, handle, page, approved = cipher, matched = matched)
-            .getOrElse { return@recorded BrowserReply.Error(it) }
+        val matched = handle.matched && dependencies.uriMatcher(to.page, strictHttp = true)(cipher)
+        // What `AddUriCipher` writes; offered only for an item the user can edit.
+        val addUri = "${to.page.scheme}://${to.page.host}"
+            .takeIf { !matched && dependencies.canEdit(cipher) }
+        val approval = releases.approve(
+            to = to,
+            item = cipher,
+            username = cipher.login?.username,
+            matched = matched,
+            addUri = addUri,
+            operation = operation,
+        )
+        val item = releases.approvedItem(
+            to = to,
+            approved = cipher,
+            read = { login(handle) },
+            // An item matched at approval must still match.
+            covers = { !matched || uriMatcher(to.page, strictHttp = true)(it) },
+        )
         answer(dependencies, item).also { reply ->
             if (reply is BrowserReply.Ok) {
                 // A private window leaves no use, which would rank the item first on the site.
@@ -549,98 +550,8 @@ internal class BrowserVaultOperations(
                     )
                     dependencies.addCipherUsedAutofillHistory(history).attempt().bind()
                 }
-                if (approval.addUri) dependencies.addPage(item, page)
+                if (approval.addUri) dependencies.addPage(item, to.page)
             }
-        }
-    }
-
-    /**
-     * The item of the [handle] as it is now, after the user approved its
-     * release to the [page] as the [approved] item, or why the approval no
-     * longer covers it: the vault session ended, the page was blocked, the
-     * item turned on master-password re-prompt, or an item [matched] at
-     * approval no longer matches. A change that asks for less, such as
-     * turning re-prompt off, is still covered.
-     */
-    private suspend fun approvedItem(
-        vault: BrowserVault,
-        handle: BrowserItemHandle,
-        page: BrowserPage,
-        approved: DSecret,
-        matched: Boolean,
-    ): Either<BrowserError, DSecret> {
-        val dependencies = vault.dependencies
-        val item = dependencies.login(handle)
-        val blocked = dependencies.isBlocked(page)
-        val unmatched = matched && item != null && !dependencies.uriMatcher(page, strictHttp = true)(item)
-        // After the reads: a lock during them ends the release too.
-        currentCoroutineContext().ensureActive()
-        return when {
-            !vaultAccess.isCurrent(vault.key) -> BrowserError.VAULT_LOCKED.left()
-            blocked -> BrowserError.NOT_ALLOWED.left()
-            item == null -> BrowserError.INVALID_REQUEST.left()
-            // Only an item with re-prompt asks for the user's identity to approve it.
-            item.reprompt && !approved.reprompt -> BrowserError.NOT_ALLOWED.left()
-            unmatched -> BrowserError.NOT_ALLOWED.left()
-            else -> item.right()
-        }
-    }
-
-    /**
-     * Asks the user to approve the [operation] that releases the [cipher] of
-     * the [vault] to the [page], a frame of the [topPage] if not `null`. An
-     * item that isn't [matched] always asks, and offers to add the page to
-     * it. A frame of another site's page always asks too.
-     */
-    @Suppress("ReturnCount") // Each refusal has its own error code.
-    private suspend fun approve(
-        vault: BrowserVault,
-        handle: BrowserItemHandle,
-        matched: Boolean,
-        page: BrowserPage,
-        topPage: BrowserPage?,
-        cipher: DSecret,
-        operation: (BrowserRelease) -> BrowserOperation,
-    ): Either<BrowserError, BrowserApproval.Approved> {
-        val pairing = pairing()
-            ?: return BrowserError.UNPAIRED.left()
-        val runId = runId()
-            ?: return BrowserError.UNAUTHORIZED.left()
-        val accountName = vault.dependencies.accountNames()[cipher.accountId]
-        // What `AddUriCipher` writes; offered only for an item the user can edit.
-        val addUri = "${page.scheme}://${page.host}"
-            .takeIf { !matched && vault.dependencies.canEdit(cipher) }
-        // A frame of another site's page: the page around it may be anyone's.
-        val topSite = topPage
-            ?.site(tldService)
-            ?.takeIf { it != handle.site }
-        val grant = BrowserGrant(
-            runId = runId,
-            site = handle.site,
-            accountId = handle.accountId,
-            cipherId = handle.cipherId,
-        )
-        return approvals.approveRelease(
-            key = vault.key,
-            session = session(),
-            pairing = pairing,
-            runId = runId,
-            grant = grant,
-            reprompt = cipher.reprompt,
-            matched = matched,
-            crossSite = topSite != null,
-        ) { approvalWindow ->
-            val release = cipher.toRelease(
-                page = page,
-                site = handle.site,
-                username = cipher.login?.username,
-                accountName = accountName,
-                approvalWindow = approvalWindow,
-                topSite = topSite,
-                matched = matched,
-                addUri = addUri,
-            )
-            operation(release)
         }
     }
 
@@ -763,7 +674,7 @@ internal class BrowserVaultOperations(
     companion object {
         private const val TAG = "BrowserVaultOperations"
 
-        /** The most items of a `suggest` response. */
+        /** The most items of a `suggest`, `suggest_cards` or `suggest_keys` response. */
         const val MAX_SUGGESTIONS = 50
 
         /** The most URIs listed per item in `suggest` and `search`. */
@@ -784,17 +695,6 @@ internal class BrowserVaultOperations(
 
         private const val SCHEME_HTTP = "http"
     }
-}
-
-/**
- * The page of a `fill`, `totp` or `fill_key`, and the page that embeds its
- * frame if the request names one; `null` if either is invalid.
- */
-internal fun HandleRequest.pages(): Pair<BrowserPage, BrowserPage?>? {
-    val page = BrowserPage.parse(url)
-        ?: return null
-    val topPage = topOrigin?.let(BrowserPage::parseOrigin)
-    return (page to topPage).takeIf { topOrigin == null || topPage != null }
 }
 
 /** Whether a blocked URI of the user stops autofill on the page; see [blocksFill]. */

@@ -5,7 +5,6 @@ import com.artemchep.keyguard.common.model.CliAgentUsageHistoryRequestType
 import com.artemchep.keyguard.common.model.CliAgentUsageHistoryResponseType
 import com.artemchep.keyguard.common.model.DGlobalUrlBlock
 import com.artemchep.keyguard.common.model.DSecret
-import com.artemchep.keyguard.common.model.MasterSession
 import com.artemchep.keyguard.common.model.MatchDetection
 import com.artemchep.keyguard.common.service.agent.AGENT_APPROVAL_WINDOW_NEVER_ASK
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentFields
@@ -270,7 +269,7 @@ class BrowserKeysTest {
             client.send(fillKey(13, handle))
             val locked = fixture.service.approvals.first { it.isNotEmpty() }.single()
             // The session ends in place, so the prompt isn't denied first: the check after it refuses.
-            (fixture.session.value as MasterSession.Key).session.retire()
+            fixture.retire()
             fixture.service.respondToApproval(locked.id, approved = true)
             assertEquals("vault_locked", client.receiveResponse(13).string("error"))
         }

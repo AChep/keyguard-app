@@ -1,6 +1,5 @@
 package com.artemchep.keyguard.common.service.browser
 
-import arrow.core.getOrElse
 import com.artemchep.keyguard.common.model.CliAgentUsageHistoryRequestType
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.isPasswordHidden
@@ -12,7 +11,6 @@ import com.artemchep.keyguard.feature.browserextension.protocol.BrowserCardSugge
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserCardTargets
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserError
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserReply
-import com.artemchep.keyguard.feature.browserextension.protocol.BrowserRequestException
 import com.artemchep.keyguard.feature.browserextension.protocol.FillCardRequest
 import com.artemchep.keyguard.feature.browserextension.protocol.FillCardResponse
 import com.artemchep.keyguard.feature.browserextension.protocol.SuggestCardsRequest
@@ -20,15 +18,12 @@ import com.artemchep.keyguard.feature.browserextension.protocol.SuggestCardsResp
 import com.artemchep.keyguard.feature.browserextension.protocol.browserOk
 import kotlin.time.Clock
 import kotlin.time.Instant
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.todayIn
 
-private const val PAGE_SIZE = 50
 private val CARD_LENGTHS = 12..19
 private val CARD_MONTH = Regex("0?[1-9]|1[0-2]")
 private val CARD_YEAR = Regex("[0-9]{2}|[0-9]{4}")
@@ -43,15 +38,10 @@ private data class CardHandle(
 ) : BrowserHandle
 
 /** Cards can be used anywhere. Only the explicit, one-time approval authorizes their release. */
-@Suppress("LongParameterList")
 internal class BrowserCards(
     private val vaultAccess: BrowserVaultAccess,
-    private val approvals: BrowserApprovals,
+    private val releases: BrowserReleases,
     private val handles: BrowserHandles,
-    private val requestLog: BrowserRequestLog,
-    private val session: () -> BrowserExtensionSession,
-    private val pairing: () -> BrowserPairing?,
-    private val runId: () -> String?,
     private val tldService: TldService,
 ) {
     suspend fun suggest(request: SuggestCardsRequest): BrowserReply {
@@ -59,13 +49,13 @@ internal class BrowserCards(
         val vault = vaultAccess.currentVault() ?: fail(BrowserError.VAULT_LOCKED)
         vault.dependencies.checkTargets(request.origin, request.targets, tldService)
         val cards = vault.dependencies.cards().drop(request.offset)
-        val listed = cards.take(PAGE_SIZE)
+        val listed = cards.take(BrowserVaultOperations.MAX_SUGGESTIONS)
         val details = if (request.includeDetails == true) {
             vault.dependencies.cardDetails(listed)
         } else {
             emptyList()
         }
-        checkVault(vault)
+        vaultAccess.requireCurrent(vault.key)
         val items = listed.mapIndexed { index, item ->
             val card = requireNotNull(item.card)
             val handle = CardHandle(
@@ -83,11 +73,12 @@ internal class BrowserCards(
                 details = details.getOrNull(index),
             )
         }
-        return browserOk(SuggestCardsResponse(items, truncated = cards.size > PAGE_SIZE))
+        return browserOk(SuggestCardsResponse(items, truncated = cards.size > BrowserVaultOperations.MAX_SUGGESTIONS))
     }
 
-    suspend fun fill(request: FillCardRequest): BrowserReply = requestLog.recorded(
-        session, pairing, CliAgentUsageHistoryRequestType.BROWSER_FILL_CARD, request.privateWindow == true,
+    suspend fun fill(request: FillCardRequest): BrowserReply = releases.recorded(
+        CliAgentUsageHistoryRequestType.BROWSER_FILL_CARD,
+        request.privateWindow,
     ) { usage ->
         val handle = handles.resolve(request.handle) as? CardHandle
             ?: fail(BrowserError.INVALID_REQUEST)
@@ -105,13 +96,25 @@ internal class BrowserCards(
             brand = request.targets.brand.takeIf { card.creditCardType != null },
             code = request.targets.code.takeUnless { card.code.isNullOrBlank() },
         )
-        approve(vault, page, item, targets)
-        vault.dependencies.checkTargets(handle.origin, handle.targets, tldService)
-        val current = vault.dependencies.card(handle)
-        if (current.card != card || current.reprompt != item.reprompt) {
-            fail(BrowserError.NOT_ALLOWED)
-        }
-        checkVault(vault)
+        val masked = "•••• " + card.digits().takeLast(4)
+        val to = BrowserReleaseTarget(vault, page, site = page.origin, topSite = null)
+        releases.approve(
+            to = to,
+            item = item,
+            username = masked,
+            // Cards have no URI match and can never use a remembered grant.
+            coverable = false,
+        ) { release -> BrowserOperation.FillCard(release, targets) }
+        // A card that is gone or edited is not allowed: the handle is bound to its revision.
+        releases.approvedItem(
+            to = to,
+            approved = item,
+            read = {
+                checkTargets(handle.origin, handle.targets, tldService)
+                card(handle)
+            },
+            covers = { it.card == card && it.reprompt == item.reprompt },
+        )
         browserOk(
             FillCardResponse(
                 number = card.digits(),
@@ -123,33 +126,7 @@ internal class BrowserCards(
             ),
         )
     }
-
-    private suspend fun approve(vault: BrowserVault, page: BrowserPage, item: DSecret, targets: BrowserCardTargets) {
-        val run = runId() ?: fail(BrowserError.UNAUTHORIZED)
-        val account = vault.dependencies.accountNames()[item.accountId]
-        val masked = "•••• " + requireNotNull(item.card).digits().takeLast(4)
-        approvals.approveRelease(
-            key = vault.key,
-            session = session(),
-            pairing = pairing() ?: fail(BrowserError.UNPAIRED),
-            runId = run,
-            grant = BrowserGrant(run, page.origin, item.accountId, item.id),
-            reprompt = item.reprompt,
-            // Cards have no URI match and can never use a remembered grant.
-            matched = false,
-        ) { window ->
-            val release = item.toRelease(page, page.origin, masked, account, window)
-            BrowserOperation.FillCard(release, targets)
-        }.getOrElse { fail(it) }
-    }
-
-    private suspend fun checkVault(vault: BrowserVault) {
-        currentCoroutineContext().ensureActive()
-        if (!vaultAccess.isCurrent(vault.key)) fail(BrowserError.VAULT_LOCKED)
-    }
 }
-
-private fun fail(error: BrowserError): Nothing = throw BrowserRequestException(error)
 
 private suspend fun BrowserExtensionSessionDependencies.checkTargets(
     origin: String,

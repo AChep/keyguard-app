@@ -130,6 +130,7 @@ class BrowserVaultOperationsTest {
         val operation = assertIs<BrowserOperation.FillCard>(prompt.operation)
         assertEquals("https://pay.example", operation.targets.code)
         assertEquals(Duration.ZERO, operation.release.approvalWindow)
+        assertTrue(operation.release.matched)
         fixture.service.respondToApproval(prompt.id, approved = true)
         val response = checkNotNull(client.receive())
         assertEquals("4242424242424242", response.string("number"))
@@ -140,6 +141,23 @@ class BrowserVaultOperationsTest {
         fixture.ciphers.value = emptyList()
         fixture.service.respondToApproval(next.id, approved = true)
         assertEquals("not_allowed", client.receive()?.string("error"))
+    }
+
+    @Test
+    fun `a card is not filled once the vault locks while the user is asked`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        fixture.ciphers.value = listOf(
+            fixture.login("a").copy(type = DSecret.Type.Card, login = null, card = activeCard),
+        )
+        val client = paired(fixture)
+        val page = """"origin":"https://shop.example","targets":{"number":"https://shop.example"}"""
+        val handle = client.call("""{"id":10,"type":"suggest_cards",$page}""").items().single().string("handle")
+        client.send("""{"id":11,"type":"fill_card",$page,"handle":"$handle"}""")
+        val prompt = fixture.service.approvals.first { it.isNotEmpty() }.single()
+        // The session ends in place, so the prompt isn't denied first: the check after it refuses.
+        fixture.retire()
+        fixture.service.respondToApproval(prompt.id, approved = true)
+        assertEquals("vault_locked", client.receiveResponse(11).string("error"))
     }
 
     @Test

@@ -209,11 +209,10 @@ internal class BrowserApprovals(
      *   requires the user to confirm their identity, which starts a check.
      *   An approved release always verified the user. Remembered for later
      *   releases that don't verify.
-     * @param matched Whether the item matched the page. An unmatched release
-     *   always prompts, with an approval window of zero, and is never
-     *   remembered; no grant covers it.
-     * @param crossSite The page is a frame of another site's page, see
-     *   [BrowserRelease.topSite]. The release always prompts, as an unmatched one does.
+     * @param coverable Whether a grant or "Never ask" may cover the release.
+     *   One that may not always prompts, with an approval window of zero,
+     *   and approving it grants nothing: an item that doesn't match the
+     *   page, a frame of another site's page, or a card.
      * @param operation What the prompt shows, given the approval window;
      *   built only when prompting.
      * @return The approval, otherwise why not.
@@ -227,14 +226,11 @@ internal class BrowserApprovals(
         grant: BrowserGrant,
         reprompt: Boolean,
         verify: Boolean = false,
-        matched: Boolean = true,
-        crossSite: Boolean = false,
+        coverable: Boolean = true,
         operation: (approvalWindow: Duration) -> BrowserOperation,
     ): Either<BrowserError, BrowserApproval.Approved> {
         if (!vaultAccess.isCurrent(key)) return BrowserError.VAULT_LOCKED.left()
         val epoch = generation.value
-        // Neither "Never ask" nor a grant covers these, and approving them grants nothing.
-        val coverable = matched && !crossSite
         val access = if (coverable) grants.getOrGenerateSession(key).access { grant } else null
         val requiresIdentity = !isIdentityCovered(key, runId, reprompt, verify)
         if (access?.isRemembered == true && !requiresIdentity) return BrowserApproval.Approved(name = null).right()

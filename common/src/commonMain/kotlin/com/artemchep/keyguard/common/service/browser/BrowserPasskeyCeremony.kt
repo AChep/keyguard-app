@@ -480,8 +480,7 @@ internal class BrowserPasskeyCeremony(
      */
     private suspend fun Vault.requireCurrent(page: BrowserPage) {
         // A cancelled request stores and signs nothing.
-        currentCoroutineContext().ensureActive()
-        if (!vaultAccess.isCurrent(key)) fail(BrowserError.VAULT_LOCKED)
+        vaultAccess.requireCurrent(key)
         // Blocked meanwhile: the browser serves the page, as for one blocked before the request.
         if (dependencies.isBlocked(page)) fail(BrowserError.NOT_SUPPORTED)
     }
@@ -702,9 +701,6 @@ private fun originPage(origin: String): BrowserPage = BrowserPage.parseOrigin(or
     // A browser writes it in lowercase ASCII, with the host in Punycode; the parser keeps the case and Unicode.
     ?.takeIf { it.origin == origin && origin == origin.lowercase() && origin.all { c -> c in '!'..'~' } }
     ?: fail(BrowserError.SECURITY)
-
-/** Ends the request with the [error]. */
-private fun fail(error: BrowserError): Nothing = throw BrowserRequestException(error)
 
 /** Runs a step of WebAuthn; its failure ends the request with the matching error. */
 private inline fun <T> webAuthn(block: () -> T): T = try {

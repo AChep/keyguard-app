@@ -1,6 +1,5 @@
 package com.artemchep.keyguard.common.service.browser
 
-import arrow.core.getOrElse
 import com.artemchep.keyguard.common.model.CliAgentUsageHistoryRequestType
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.service.gpgagent.getGpgAgentFingerprint
@@ -11,17 +10,12 @@ import com.artemchep.keyguard.common.usecase.filterHiddenProfiles
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserError
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserKeySuggestion
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserReply
-import com.artemchep.keyguard.feature.browserextension.protocol.BrowserRequestException
 import com.artemchep.keyguard.feature.browserextension.protocol.FillKeyResponse
 import com.artemchep.keyguard.feature.browserextension.protocol.HandleRequest
 import com.artemchep.keyguard.feature.browserextension.protocol.SuggestKeysRequest
 import com.artemchep.keyguard.feature.browserextension.protocol.SuggestKeysResponse
 import com.artemchep.keyguard.feature.browserextension.protocol.browserOk
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
-
-private const val PAGE_SIZE = 50
 
 /** What a key handle stands for: a key item of the [kind], on the site of the `suggest_keys` that issued it. */
 private data class KeyHandle(
@@ -36,15 +30,10 @@ private data class KeyHandle(
  * The public keys of SSH and GPG key items, README `suggest_keys`, `fill_key`.
  * A key matches no page: every page that isn't blocked lists the same keys.
  */
-@Suppress("LongParameterList")
 internal class BrowserKeys(
     private val vaultAccess: BrowserVaultAccess,
-    private val approvals: BrowserApprovals,
+    private val releases: BrowserReleases,
     private val handles: BrowserHandles,
-    private val requestLog: BrowserRequestLog,
-    private val session: () -> BrowserExtensionSession,
-    private val pairing: () -> BrowserPairing?,
-    private val runId: () -> String?,
     private val tldService: TldService,
 ) {
     suspend fun suggest(request: SuggestKeysRequest): BrowserReply {
@@ -62,8 +51,8 @@ internal class BrowserKeys(
             )
         val site = page.site(tldService)
         val accounts = dependencies.accountNames()
-        checkVault(vault)
-        val items = keys.take(PAGE_SIZE).map { item ->
+        vaultAccess.requireCurrent(vault.key)
+        val items = keys.take(BrowserVaultOperations.MAX_SUGGESTIONS).map { item ->
             val handle = KeyHandle(
                 accountId = item.accountId,
                 cipherId = item.id,
@@ -79,89 +68,39 @@ internal class BrowserKeys(
                 favorite = true.takeIf { item.favorite },
             )
         }
-        return browserOk(SuggestKeysResponse(blocked = false, truncated = keys.size > PAGE_SIZE, items = items))
+        val truncated = keys.size > BrowserVaultOperations.MAX_SUGGESTIONS
+        return browserOk(SuggestKeysResponse(blocked = false, truncated = truncated, items = items))
     }
 
     /** The public key of the item of the handle, once the user approves. A key fill is not a use of the item. */
-    suspend fun fill(request: HandleRequest): BrowserReply = requestLog.recorded(
-        session, pairing, CliAgentUsageHistoryRequestType.BROWSER_FILL_KEY, request.privateWindow == true,
+    suspend fun fill(request: HandleRequest): BrowserReply = releases.recorded(
+        CliAgentUsageHistoryRequestType.BROWSER_FILL_KEY,
+        request.privateWindow,
     ) { usage ->
         val handle = handles.resolve(request.handle) as? KeyHandle
             ?: fail(BrowserError.INVALID_REQUEST)
-        val (page, topPage) = request.pages()
+        val to = releases.open(request, handle.site, usage)
+        val item = to.vault.dependencies.key(handle)
             ?: fail(BrowserError.INVALID_REQUEST)
-        usage.origin = page.origin
-        // A handle never leaves the site of the page it was issued for.
-        if (page.site(tldService) != handle.site) fail(BrowserError.NOT_ALLOWED)
-        val vault = vaultAccess.currentVault() ?: fail(BrowserError.VAULT_LOCKED)
-        val dependencies = vault.dependencies
-        if (dependencies.isBlocked(page)) fail(BrowserError.NOT_ALLOWED)
-        val item = dependencies.key(handle) ?: fail(BrowserError.INVALID_REQUEST)
         usage.cipherId = item.id
         val publicKey = requireNotNull(item.publicKey(handle.kind))
-        approve(vault, handle, page, topPage, item)
-        // The item as it is now: the approval covers it only if it asks for no more.
-        val current = dependencies.key(handle)
-        val blocked = dependencies.isBlocked(page)
-        // After the reads: a lock during them ends the release too.
-        currentCoroutineContext().ensureActive()
-        val approved = when {
-            !vaultAccess.isCurrent(vault.key) -> fail(BrowserError.VAULT_LOCKED)
-            blocked -> fail(BrowserError.NOT_ALLOWED)
-            current == null -> fail(BrowserError.INVALID_REQUEST)
-            // Only an item with re-prompt asks for the user's identity to approve it.
-            current.reprompt && !item.reprompt -> fail(BrowserError.NOT_ALLOWED)
-            current.publicKey(handle.kind) != publicKey -> fail(BrowserError.NOT_ALLOWED)
-            else -> current
-        }
-        browserOk(FillKeyResponse(publicKey = publicKey, name = approved.name))
-    }
-
-    private suspend fun approve(
-        vault: BrowserVault,
-        handle: KeyHandle,
-        page: BrowserPage,
-        topPage: BrowserPage?,
-        item: DSecret,
-    ) {
-        val pairing = pairing() ?: fail(BrowserError.UNPAIRED)
-        val run = runId() ?: fail(BrowserError.UNAUTHORIZED)
-        val account = vault.dependencies.accountNames()[item.accountId]
-        // A frame of another site's page: the page around it may be anyone's.
-        val topSite = topPage
-            ?.site(tldService)
-            ?.takeIf { it != handle.site }
-        approvals.approveRelease(
-            key = vault.key,
-            session = session(),
-            pairing = pairing,
-            runId = run,
-            grant = BrowserGrant(run, handle.site, handle.accountId, handle.cipherId),
-            reprompt = item.reprompt,
+        releases.approve(
+            to = to,
+            item = item,
+            username = item.fingerprint(handle.kind),
             // A public key has no URI to match the page: its approval window
             // covers the site, as a matched login's does.
             matched = true,
-            crossSite = topSite != null,
-        ) { window ->
-            val release = item.toRelease(
-                page = page,
-                site = handle.site,
-                username = item.fingerprint(handle.kind),
-                accountName = account,
-                approvalWindow = window,
-                topSite = topSite,
-            )
-            BrowserOperation.FillKey(release, handle.kind)
-        }.getOrElse { fail(it) }
-    }
-
-    private suspend fun checkVault(vault: BrowserVault) {
-        currentCoroutineContext().ensureActive()
-        if (!vaultAccess.isCurrent(vault.key)) fail(BrowserError.VAULT_LOCKED)
+        ) { release -> BrowserOperation.FillKey(release, handle.kind) }
+        val approved = releases.approvedItem(
+            to = to,
+            approved = item,
+            read = { key(handle) },
+            covers = { it.publicKey(handle.kind) == publicKey },
+        )
+        browserOk(FillKeyResponse(publicKey = publicKey, name = approved.name))
     }
 }
-
-private fun fail(error: BrowserError): Nothing = throw BrowserRequestException(error)
 
 /** The type of the items of the [BrowserKeyKind]. */
 private val BrowserKeyKind.type: DSecret.Type

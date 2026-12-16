@@ -603,8 +603,16 @@ internal class BrowserFixture(
 
     /** Locks the vault, which retires its session. */
     fun lock() {
-        (session.value as? MasterSession.Key)?.session?.retire()
+        retire()
         session.value = MasterSession.Empty()
+    }
+
+    /**
+     * Ends the vault session in place: the session stays the same, so the
+     * prompts aren't denied, and the checks after them refuse.
+     */
+    fun retire() {
+        (session.value as? MasterSession.Key)?.session?.retire()
     }
 
     /**

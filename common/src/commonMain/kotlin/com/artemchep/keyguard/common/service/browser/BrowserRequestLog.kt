@@ -117,6 +117,9 @@ internal class BrowserRequestLog(
     }
 }
 
+/** Ends the request with the [error], see [BrowserRequestLog.recorded]. */
+internal fun fail(error: BrowserError): Nothing = throw BrowserRequestException(error)
+
 /** What the request log records of a request. */
 internal class BrowserUsage {
     var cipherId: String? = null

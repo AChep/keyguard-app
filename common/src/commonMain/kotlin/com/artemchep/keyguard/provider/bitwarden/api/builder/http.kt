@@ -1,6 +1,8 @@
 package com.artemchep.keyguard.provider.bitwarden.api.builder
 
 import com.artemchep.keyguard.common.exception.HttpException
+import com.artemchep.keyguard.common.io.runCatchingNonFatal
+import com.artemchep.keyguard.common.io.throwIfFatalOrCancellation
 import com.artemchep.keyguard.platform.recordException
 import com.artemchep.keyguard.platform.recordLog
 import com.artemchep.keyguard.provider.bitwarden.entity.ErrorEntity
@@ -56,6 +58,7 @@ suspend inline fun <reified T : Any> HttpResponse.bodyOrApiException(): T = kotl
     try {
         b.body<T>()
     } catch (e: Exception) {
+        e.throwIfFatalOrCancellation()
         throw response.buildApiException(
             body = b,
             status = newStatus,
@@ -78,13 +81,14 @@ internal suspend fun HttpResponse.buildApiException(
                 route = call.attributes.getOrNull(routeAttribute),
             )
     } catch (f: Exception) {
+        f.throwIfFatalOrCancellation()
         if (f !== exception) {
             exception.addSuppressed(f)
         }
 
         // Try to parse an unknown exception, it might still contain
         // the message content.
-        val json = runCatching {
+        val json = runCatchingNonFatal {
             body.body<JsonObject>()
         }.getOrNull()
             ?: run {

@@ -1,4 +1,4 @@
-# docs/native-accounts-v6-format/vectors.json, `seal`: section 11 made by vectors.py,
+# docs/native-accounts-format/vectors.json, `seal`: section 11 made by vectors.py,
 # which writes out X25519, the hash, the key derivation and XChaCha20-Poly1305, with
 # OpenSSL encapsulating to ML-KEM-1024. Fields are numbered by case.
 x25519Private_0=8b9a6da279d81636a54b950a77219b6b3aa18a382aea70ccaa126dcc16287fdd

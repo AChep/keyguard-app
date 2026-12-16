@@ -34,6 +34,7 @@ use pgp::{
 use zeroize::Zeroizing;
 
 use super::secret::{SecretKeyAdapterError, SecretPacketRef};
+use crate::ml_dsa::{ML_DSA_65, ML_DSA_87};
 
 /// RFC 9980 sections 5.3.1 and 6.2.1: digests of at least 256 bits.
 const MIN_PQ_SIGNATURE_DIGEST_BYTES: usize = 32;
@@ -99,8 +100,8 @@ pub(crate) fn ml_dsa_signature_canonical(algorithm: PublicKeyAlgorithm, signatur
     // ECC signature, ML-DSA signature, hint indices (omega) and the number
     // of polynomials (k), per FIPS 204 table 1 and table 2.
     let (ecc_bytes, ml_dsa_bytes, omega, polynomials) = match algorithm {
-        PublicKeyAlgorithm::MlDsa65Ed25519 => (64, 3_309, 55, 6),
-        PublicKeyAlgorithm::MlDsa87Ed448 => (114, 4_627, 75, 8),
+        PublicKeyAlgorithm::MlDsa65Ed25519 => (64, ML_DSA_65.signature_bytes, 55, 6),
+        PublicKeyAlgorithm::MlDsa87Ed448 => (114, ML_DSA_87.signature_bytes, 75, 8),
         _ => return true,
     };
     if signature.len() != ecc_bytes + ml_dsa_bytes {

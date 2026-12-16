@@ -7,7 +7,7 @@ The build also reads, from outside it:
   protobuf bindings and third-party notices.
 - The root pnpm workspace and lockfile.
 - `../util/crypto`: the Rust crypto, compiled to WebAssembly with Emscripten.
-  The extension uses its Noise-only build. The `keyguard-crypto-wasm`
+  The extension uses the build with Noise and browser identity. The `keyguard-crypto-wasm`
   dependency links to its output, `../util/crypto/build/wasm/npm-noise`.
 - `../gradle/libs.versions.toml`: the extension's version, `appVersionName`.
 - The app's strings in `../common`, from which `pnpm generate` makes `_locales`.

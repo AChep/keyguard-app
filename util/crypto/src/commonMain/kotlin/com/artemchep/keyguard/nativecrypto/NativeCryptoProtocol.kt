@@ -423,6 +423,27 @@ internal data class MlDsaVerifyOperationProto(
 ) : NativeRequestOperationProto
 
 @Serializable
+@SerialName("ml_dsa_65_public_key_from_seed")
+internal data class MlDsa65PublicKeyFromSeedOperationProto(
+    @ProtoNumber(102)
+    val value: MlDsaPublicKeyFromSeedRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+@SerialName("ml_dsa_65_sign")
+internal data class MlDsa65SignOperationProto(
+    @ProtoNumber(103)
+    val value: MlDsaSignRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+@SerialName("ml_dsa_65_verify")
+internal data class MlDsa65VerifyOperationProto(
+    @ProtoNumber(104)
+    val value: MlDsaVerifyRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
 @SerialName("passkey_key_generate")
 internal data class PasskeyKeyGenerateOperationProto(
     @ProtoNumber(48)

@@ -105,9 +105,15 @@ public enum class NativeCryptoCapability(
      * ML-DSA-87 public keys and signatures by the key pair of a 32-byte seed, FIPS 204
      * `KeyGen_internal`, and verification.
      */
-    ML_DSA(bit = 1L shl 53),
+    ML_DSA_87(bit = 1L shl 53),
     PASSKEYS_ES384(bit = 1L shl 54),
     PASSKEYS_ML_DSA(bit = 1L shl 55),
+
+    /** ML-DSA-65 public key derivation, signing and verification. */
+    ML_DSA_65(bit = 1L shl 56),
+
+    /** ML-DSA-87 identity keys, extension proof signing and desktop proof verification. */
+    BROWSER_IDENTITY(bit = 1L shl 57),
 }
 
 internal val nativeCryptoCapabilitiesMask: Long = NativeCryptoCapability.entries

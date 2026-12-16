@@ -70,6 +70,18 @@ class NativeCryptoClientTest {
     }
 
     @Test
+    fun rejectsLegacyMlDsa87LibraryBeforeDispatch() {
+        // ABI 1, protocol 3, with all capabilities through bit 55.
+        val bridge = FakeBridge(capabilities = 0xFF_FFFF_7FFF_FFFFL)
+        val failure = assertFailsWith<NativeCryptoException> {
+            NativeCryptoClient(bridge).ensureReady()
+        }
+        assertEquals(NativeCryptoErrorCode.MISSING_CAPABILITY, failure.code)
+        assertEquals("bootstrap.capabilities", failure.operation)
+        assertNull(bridge.lastCallRequest)
+    }
+
+    @Test
     fun webProfileAcceptsOnlyItsDeclaredCapabilities() {
         val bridge = FakeBridge(
             capabilities = webCryptoCapabilitiesMask,
@@ -109,7 +121,9 @@ class NativeCryptoClientTest {
             NativeCryptoCapability.PUBLIC_KEY_CHECK,
             NativeCryptoCapability.X25519_ML_KEM_SEAL,
             NativeCryptoCapability.PASSWORD_WRAP,
-            NativeCryptoCapability.ML_DSA,
+            NativeCryptoCapability.ML_DSA_87,
+            NativeCryptoCapability.ML_DSA_65,
+            NativeCryptoCapability.BROWSER_IDENTITY,
             NativeCryptoCapability.PASSKEYS_ES384,
             NativeCryptoCapability.PASSKEYS_ML_DSA,
             NativeCryptoCapability.SSH_PUBLIC_KEY_DECODE,
@@ -1353,7 +1367,10 @@ class NativeCryptoClientTest {
             )
         }
         assertEquals(1L shl 35, NativeCryptoCapability.OPENPGP_V6_GENERATION_MUTATION.bit)
-        assertEquals(0xFF_FFFF_7FFF_FFFFL, allNativeCryptoCapabilitiesMask)
+        assertEquals(1L shl 53, NativeCryptoCapability.ML_DSA_87.bit)
+        assertEquals(1L shl 56, NativeCryptoCapability.ML_DSA_65.bit)
+        assertEquals(1L shl 57, NativeCryptoCapability.BROWSER_IDENTITY.bit)
+        assertEquals(0x03FF_FFFF_7FFF_FFFFL, allNativeCryptoCapabilitiesMask)
     }
 
     private fun openPgpProtocolExtensions(): List<

@@ -149,7 +149,7 @@ jobs:
         run: cargo clippy --workspace --all-targets --all-features --locked --no-deps -- -D warnings
       # The browser extension's Wasm builds without the `full` feature. Tests
       # that need `full` are gated on it; the benches are left out.
-      - name: "Run Clippy and tests on the Noise-only build"
+      - name: "Run Clippy and tests on the browser build"
         working-directory: util/crypto/rust
         run: |
           cargo clippy -p keyguard-crypto-core -p keyguard-crypto-c --no-default-features --lib --tests --locked --no-deps -- -D warnings

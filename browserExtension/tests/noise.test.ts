@@ -57,9 +57,9 @@ describe("Noise through the Wasm", () => {
       concatBytes(app, offer),
     );
     expect(toHex(hash)).toBe(v.transcript);
-    expect(noise.verifyIdentity(app, hash, fromBase64(v.app_signature)!)).toBe(true);
-    expect(noise.verifyIdentity(extension, hash, noise.signIdentity(seed, hash))).toBe(false);
-    expect(code(() => noise.signIdentity(seed, hash.slice(1)))).toBe("INVALID_ARGUMENT");
+    expect(noise.verifyAppProof(app, hash, fromBase64(v.app_signature)!)).toBe(true);
+    expect(noise.verifyAppProof(extension, hash, noise.signExtensionProof(seed, hash))).toBe(false);
+    expect(code(() => noise.signExtensionProof(seed, hash.slice(1)))).toBe("INVALID_ARGUMENT");
   });
 
   it("derives the public keys of the vectors", () => {

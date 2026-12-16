@@ -89,6 +89,7 @@ message NativeRequest {
     X25519MlKemOpenRequest x25519_ml_kem_open = 94;
     PasswordWrapRequest password_wrap = 95;
     PasswordUnwrapRequest password_unwrap = 96;
+    // ML-DSA-87, also used by browser identity proofs.
     MlDsaPublicKeyFromSeedRequest ml_dsa_public_key_from_seed = 97;
     MlDsaSignRequest ml_dsa_sign = 98;
     MlDsaVerifyRequest ml_dsa_verify = 99;
@@ -96,6 +97,10 @@ message NativeRequest {
     // Same result types as ml_dsa_sign and ml_dsa_verify.
     MlDsaSignRequest browser_identity_sign = 100;
     MlDsaVerifyRequest browser_identity_verify = 101;
+    // Native accounts use ML-DSA-65 with the same request and result types.
+    MlDsaPublicKeyFromSeedRequest ml_dsa_65_public_key_from_seed = 102;
+    MlDsaSignRequest ml_dsa_65_sign = 103;
+    MlDsaVerifyRequest ml_dsa_65_verify = 104;
   }
 }
 
@@ -775,20 +780,20 @@ message MlKemKeyFromSeedRequest {
   bytes seed = 1;
 }
 
-// FIPS 204 ML-DSA-87 KeyGen_internal(xi) of a 32-byte seed xi: the public key
+// FIPS 204 ML-DSA KeyGen_internal(xi) of a 32-byte seed xi: the public key
 // only. bytes_value holds an MlDsaPublicKeyFromSeedResult. A seed of another
 // size is an invalid argument.
 message MlDsaPublicKeyFromSeedRequest {
   bytes seed = 1;
 }
 
-// Domain payload returned inside NativeResponse.bytes_value: the 2592-byte
-// ML-DSA-87 public key.
+// Domain payload returned inside NativeResponse.bytes_value: the public key
+// (2592 bytes for ML-DSA-87, 1952 for ML-DSA-65).
 message MlDsaPublicKeyFromSeedResult {
   bytes public_key = 1;
 }
 
-// FIPS 204 ML-DSA-87 Sign of message, hedged, with an empty context, by the key
+// FIPS 204 ML-DSA Sign of message, hedged, with an empty context, by the key
 // pair of the 32-byte seed xi (KeyGen_internal). bytes_value holds an
 // MlDsaSignResult. A seed of another size is an invalid argument.
 message MlDsaSignRequest {
@@ -796,14 +801,14 @@ message MlDsaSignRequest {
   bytes message = 2;
 }
 
-// Domain payload returned inside NativeResponse.bytes_value: the 4627-byte
-// signature.
+// Domain payload returned inside NativeResponse.bytes_value: the signature
+// (4627 bytes for ML-DSA-87, 3309 for ML-DSA-65).
 message MlDsaSignResult {
   bytes signature = 1;
 }
 
-// FIPS 204 ML-DSA-87 Verify of signature over message, with an empty context,
-// under a 2592-byte public_key. A key or a signature of another size, or a
+// FIPS 204 ML-DSA Verify of signature over message, with an empty context,
+// under public_key. A key or a signature of another size, or a
 // key that does not decode, is an invalid signature, not an error, as in
 // Ed25519VerifyRequest. bytes_value holds an MlDsaVerifyResult.
 message MlDsaVerifyRequest {

@@ -627,15 +627,19 @@ fn browser_identity_proof_is_role_bound() {
     .unwrap();
     let digest = hex(vector["transcript"].as_str().unwrap());
     let signature = Base64::decode_vec(vector["app_signature"].as_str().unwrap()).unwrap();
-    let key = crate::ml_dsa::public_key_from_seed(&counting(32)).unwrap();
-    for extension in [false, true] {
-        let message = crate::ml_dsa::browser_proof(extension, &digest).unwrap();
-        assert_eq!(
-            crate::ml_dsa::is_valid(&key, &message, &signature),
-            !extension
-        );
-    }
-    assert!(crate::ml_dsa::browser_proof(false, &[0; 31]).is_err());
+    let seed = counting(32);
+    let key = crate::ml_dsa::ML_DSA_87
+        .public_key_from_seed(&seed)
+        .unwrap();
+    assert!(crate::ml_dsa::verify_app_proof(&key, &digest, &signature).unwrap());
+
+    // Use the same key to isolate the role byte from the choice of key.
+    let extension = crate::ml_dsa::sign_extension_proof(&seed, &digest).unwrap();
+    let message = [b"keyguard-browser-proof/v1\n\x01".as_slice(), &digest].concat();
+    assert!(crate::ml_dsa::ML_DSA_87.is_valid(&key, &message, &extension));
+    assert!(!crate::ml_dsa::verify_app_proof(&key, &digest, &extension).unwrap());
+    assert!(crate::ml_dsa::sign_extension_proof(&seed, &[0; 31]).is_err());
+    assert!(crate::ml_dsa::verify_app_proof(&key, &[0; 33], &signature).is_err());
 }
 
 #[test]

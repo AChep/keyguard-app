@@ -1,10 +1,7 @@
-import type { NativeCryptoNoise } from "@keyguard/browser-shared/noise";
+import { IDENTITY_KEY_SIZE, IDENTITY_SIGNATURE_SIZE, type NativeCryptoNoise } from "@keyguard/browser-shared/noise";
 import type { TransportKind } from "../transport/transport";
 import { concatBytes, toBase64, utf8 } from "@keyguard/browser-shared/bytes";
 import { validOffer, type BrowserSuite } from "./suites";
-
-const KEY = 2592;
-const SIGNATURE = 4627;
 
 export type SigningMode = { kind: "enroll" } | { kind: "migrate" } | { kind: "resume"; pin: string };
 const MODE = { enroll: 0, migrate: 1, resume: 2 } as const;
@@ -51,9 +48,9 @@ export async function identityTranscript(
     h,
     extension,
     app,
-    Uint8Array.of(request.length - KEY - 1),
+    Uint8Array.of(request.length - IDENTITY_KEY_SIZE - 1),
     request,
-    Uint8Array.of(response.length - KEY),
+    Uint8Array.of(response.length - IDENTITY_KEY_SIZE),
     response,
   );
 }
@@ -68,10 +65,10 @@ export async function checkIdentity(
   request: Uint8Array,
   frame: Uint8Array,
 ) {
-  const response = frame.slice(0, -SIGNATURE);
-  const offer = Array.from(response.subarray(KEY));
+  const response = frame.slice(0, -IDENTITY_SIGNATURE_SIZE);
+  const offer = Array.from(response.subarray(IDENTITY_KEY_SIZE));
   if (!validOffer(offer) || !offer.includes(suite.id)) throw new Error("Invalid identity offer");
-  const peer = response.subarray(0, KEY);
+  const peer = response.subarray(0, IDENTITY_KEY_SIZE);
   const hash = await identityTranscript(
     suite,
     identity.transport,
@@ -82,8 +79,10 @@ export async function checkIdentity(
     request,
     response,
   );
-  if (!noise.verifyIdentity(peer, hash, frame.slice(-SIGNATURE))) throw new Error("Invalid app proof");
-  const pin = toBase64(await digest(utf8("keyguard-browser-keys/v1\n"), request.subarray(1, 1 + KEY), peer));
+  if (!noise.verifyAppProof(peer, hash, frame.slice(-IDENTITY_SIGNATURE_SIZE))) throw new Error("Invalid app proof");
+  const pin = toBase64(
+    await digest(utf8("keyguard-browser-keys/v1\n"), request.subarray(1, 1 + IDENTITY_KEY_SIZE), peer),
+  );
   if (identity.mode.kind === "resume" && pin !== identity.mode.pin) return null;
   const purpose = identity.mode.kind === "enroll" ? "enroll" : "migrate";
   return { hash, identity: { pin, offer, purpose } satisfies VerifiedIdentity };

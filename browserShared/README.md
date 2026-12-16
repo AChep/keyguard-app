@@ -18,7 +18,7 @@ The trailing dots in the filter include the website's workspace dependencies. Th
 
 For the extension, follow the [extension build instructions](../browserExtension/BUILDING.md#build). To work on both applications, build the Wasm package first, then run `pnpm install --frozen-lockfile` at the root and `pnpm --dir browserExtension generate`. This also generates the shared files.
 
-The [CI setup action](../.github/actions/setup_browser_shared/action.yml) builds the Noise-only Wasm package, installs the chosen application and generates [protobuf bindings](buf.gen.yaml) and [Rust license notices](scripts/rust-licenses.ts). Regenerate after changes to the schema, Wasm or Rust license inputs. For TypeScript changes, rebuild the affected applications. Keep generated files out of Git.
+The [CI setup action](../.github/actions/setup_browser_shared/action.yml) builds the Wasm package with Noise and browser identity, installs the chosen application and generates [protobuf bindings](buf.gen.yaml) and [Rust license notices](scripts/rust-licenses.ts). Regenerate after changes to the schema, Wasm or Rust license inputs. For TypeScript changes, rebuild the affected applications. Keep generated files out of Git.
 
 ## Public API
 

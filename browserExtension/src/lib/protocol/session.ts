@@ -334,7 +334,7 @@ export class ProtocolSession {
     );
     if (this.state !== state) return;
     if (!verified) return this.end({ reason: "pinned_key_mismatch" });
-    const proof = noise.signIdentity(identity!.seed, verified.hash);
+    const proof = noise.signExtensionProof(identity!.seed, verified.hash);
     identity!.seed.fill(0);
     this.state = { kind: "transport", transport };
     this.options.send(transport.writeMessage(proof));

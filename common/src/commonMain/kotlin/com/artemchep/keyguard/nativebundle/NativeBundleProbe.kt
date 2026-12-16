@@ -6,6 +6,7 @@ import com.artemchep.keyguard.util.age.AgeZipReader
 import kotlinx.io.Buffer
 import com.artemchep.keyguard.nativecrypto.NativeCrypto
 import com.artemchep.keyguard.nativecrypto.NativeCryptoNoise
+import com.artemchep.keyguard.nativecrypto.NativeMlDsa
 import com.artemchep.keyguard.nativecrypto.NativeNoiseHandshake
 import com.artemchep.keyguard.util.io.LocalPath
 import com.artemchep.keyguard.util.io.atomic.AtomicFileDestination
@@ -48,11 +49,26 @@ object NativeBundleProbe {
 
     private fun verifyCrypto() {
         NativeCrypto.ensureReady()
-        val expectedDigest = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
-            .hexToByteArray()
-        check(NativeCrypto.primitives.sha256("abc".encodeToByteArray()).contentEquals(expectedDigest)) {
+        val primitives = NativeCrypto.primitives
+        val digest = primitives.sha256("abc".encodeToByteArray())
+        check(digest.toHexString() == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad") {
             "Native crypto SHA-256 result mismatch"
         }
+
+        // OpenSSL public-key vectors for the fixed seed 00..1f, also checked in NativeCryptoMlDsaTest.
+        fun checkMlDsa(name: String, algorithm: NativeMlDsa, publicKeyDigest: String) {
+            val seed = ByteArray(32) { it.toByte() }
+            val key = algorithm.publicKeyFromSeed(seed)
+            check(primitives.sha256(key).toHexString() == publicKeyDigest) {
+                "Native crypto $name public key digest mismatch"
+            }
+            val signature = algorithm.sign(seed, digest)
+            check(algorithm.verify(key, digest, signature)) {
+                "Native crypto $name round trip failed"
+            }
+        }
+        checkMlDsa("ML-DSA-65", primitives.mlDsa65, "d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9")
+        checkMlDsa("ML-DSA-87", primitives.mlDsa87, "91dc389cfaa01470b7f66eee45a4ae9026d154817c754dfe22298b3fa241ffcd")
     }
 
     /** Runs an in-process XXpsk3 handshake, then one transport message. */

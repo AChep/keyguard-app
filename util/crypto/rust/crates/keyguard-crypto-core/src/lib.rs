@@ -206,16 +206,20 @@ pub const CAPABILITY_X25519_ML_KEM_SEAL: u64 = 1 << 51;
 pub const CAPABILITY_PASSWORD_WRAP: u64 = 1 << 52;
 /// ML-DSA-87 public keys and signatures by the key pair of a 32-byte seed,
 /// FIPS 204 `KeyGen_internal`, and verification.
-pub const CAPABILITY_ML_DSA: u64 = 1 << 53;
+pub const CAPABILITY_ML_DSA_87: u64 = 1 << 53;
 /// P-384 passkey generation, PKCS#8 validation, and ES384 signing.
 pub const CAPABILITY_PASSKEYS_ES384: u64 = 1 << 54;
 /// ML-DSA-44 and ML-DSA-65 passkeys with RFC 9881 seed-only or combined keys.
 pub const CAPABILITY_PASSKEYS_ML_DSA: u64 = 1 << 55;
+/// ML-DSA-65 public key derivation, signing and verification from the full API.
+pub const CAPABILITY_ML_DSA_65: u64 = 1 << 56;
+/// ML-DSA-87 public key derivation, extension proof signing and desktop proof verification.
+pub const CAPABILITY_BROWSER_IDENTITY: u64 = 1 << 57;
 
-// Noise-only builds include browser XXhfs but no standalone ML-KEM API.
+// Browser builds include browser XXhfs but no standalone ML-KEM API.
 // The experimental Emscripten backend has no pthread/shared-memory runtime.
 const UNAVAILABLE_CAPABILITIES: u64 = if !cfg!(feature = "full") {
-    !CAPABILITY_NOISE
+    !(CAPABILITY_NOISE | CAPABILITY_BROWSER_IDENTITY)
 } else if cfg!(target_os = "emscripten") {
     CAPABILITY_OPENPGP_DETACHED_VERIFY_STREAMING
         | CAPABILITY_OPENPGP_MESSAGE_STREAMING
@@ -279,7 +283,9 @@ pub const CAPABILITIES: u64 = (CAPABILITY_HKDF_SHA256
     | CAPABILITY_PUBLIC_KEY_CHECK
     | CAPABILITY_X25519_ML_KEM_SEAL
     | CAPABILITY_PASSWORD_WRAP
-    | CAPABILITY_ML_DSA)
+    | CAPABILITY_ML_DSA_87
+    | CAPABILITY_ML_DSA_65
+    | CAPABILITY_BROWSER_IDENTITY)
     & !UNAVAILABLE_CAPABILITIES;
 
 static PANIC_HOOK: Once = Once::new();
@@ -888,24 +894,40 @@ fn execute_one_shot(
         native_request::Operation::MlKemKeyFromSeed(mut request) => {
             ml_kem::key_from_seed_op(std::mem::take(&mut request.seed))?
         }
-        native_request::Operation::BrowserIdentitySign(mut request) => {
-            let message = ml_dsa::browser_proof(true, &request.message)?;
-            ml_dsa::sign_op(std::mem::take(&mut request.seed), &message)?
+        native_request::Operation::BrowserIdentitySign(request) => protocol::MlDsaSignResult {
+            signature: ml_dsa::sign_extension_proof(&request.seed, &request.message)?,
         }
-        native_request::Operation::BrowserIdentityVerify(request) => {
-            let message = ml_dsa::browser_proof(false, &request.message)?;
-            ml_dsa::verify_op(&request.public_key, &message, &request.signature)
+        .encode_to_vec(),
+        native_request::Operation::BrowserIdentityVerify(request) => protocol::MlDsaVerifyResult {
+            valid: ml_dsa::verify_app_proof(
+                &request.public_key,
+                &request.message,
+                &request.signature,
+            )?,
         }
+        .encode_to_vec(),
         native_request::Operation::MlDsaPublicKeyFromSeed(mut request) => {
-            ml_dsa::public_key_from_seed_op(std::mem::take(&mut request.seed))?
+            ml_dsa::ML_DSA_87.public_key_from_seed_op(std::mem::take(&mut request.seed))?
         }
         #[cfg(feature = "full")]
         native_request::Operation::MlDsaSign(mut request) => {
-            ml_dsa::sign_op(std::mem::take(&mut request.seed), &request.message)?
+            ml_dsa::ML_DSA_87.sign_op(std::mem::take(&mut request.seed), &request.message)?
         }
         #[cfg(feature = "full")]
         native_request::Operation::MlDsaVerify(request) => {
-            ml_dsa::verify_op(&request.public_key, &request.message, &request.signature)
+            ml_dsa::ML_DSA_87.verify_op(&request.public_key, &request.message, &request.signature)
+        }
+        #[cfg(feature = "full")]
+        native_request::Operation::MlDsa65PublicKeyFromSeed(mut request) => {
+            ml_dsa::ML_DSA_65.public_key_from_seed_op(std::mem::take(&mut request.seed))?
+        }
+        #[cfg(feature = "full")]
+        native_request::Operation::MlDsa65Sign(mut request) => {
+            ml_dsa::ML_DSA_65.sign_op(std::mem::take(&mut request.seed), &request.message)?
+        }
+        #[cfg(feature = "full")]
+        native_request::Operation::MlDsa65Verify(request) => {
+            ml_dsa::ML_DSA_65.verify_op(&request.public_key, &request.message, &request.signature)
         }
         #[cfg(feature = "full")]
         native_request::Operation::PublicKeyCheck(request) => {
@@ -1124,6 +1146,9 @@ fn one_shot_operation_name(operation: &native_request::Operation) -> &'static st
         native_request::Operation::MlDsaPublicKeyFromSeed(_) => "ml_dsa_public_key_from_seed",
         native_request::Operation::MlDsaSign(_) => "ml_dsa_sign",
         native_request::Operation::MlDsaVerify(_) => "ml_dsa_verify",
+        native_request::Operation::MlDsa65PublicKeyFromSeed(_) => "ml_dsa_65_public_key_from_seed",
+        native_request::Operation::MlDsa65Sign(_) => "ml_dsa_65_sign",
+        native_request::Operation::MlDsa65Verify(_) => "ml_dsa_65_verify",
         native_request::Operation::PublicKeyCheck(_) => "public_key_check",
         native_request::Operation::X25519MlKemSeal(_) => "x25519_ml_kem_seal",
         native_request::Operation::X25519MlKemOpen(_) => "x25519_ml_kem_open",
@@ -1802,7 +1827,10 @@ mod tests {
     fn reports_stable_abi_and_capabilities() {
         assert_eq!(ABI_VERSION, 1);
         assert_eq!(PROTOCOL_VERSION, 3);
-        assert_eq!(CAPABILITIES, 0xffffff7fffffff & !UNAVAILABLE_CAPABILITIES);
+        assert_eq!(
+            CAPABILITIES,
+            0x03ff_ffff_7fff_ffff & !UNAVAILABLE_CAPABILITIES
+        );
         assert_eq!(CAPABILITIES & (1 << 31), 0, "bit 31 is retired");
         assert_eq!(CAPABILITY_PEM_INSPECT, 1 << 45);
         assert_eq!(CAPABILITY_OPENPGP_V6_GENERATION_MUTATION, 1 << 35);
@@ -1835,9 +1863,11 @@ mod tests {
         assert_eq!(CAPABILITY_PUBLIC_KEY_CHECK, 1 << 50);
         assert_eq!(CAPABILITY_X25519_ML_KEM_SEAL, 1 << 51);
         assert_eq!(CAPABILITY_PASSWORD_WRAP, 1 << 52);
-        assert_eq!(CAPABILITY_ML_DSA, 1 << 53);
+        assert_eq!(CAPABILITY_ML_DSA_87, 1 << 53);
         assert_eq!(CAPABILITY_PASSKEYS_ES384, 1 << 54);
         assert_eq!(CAPABILITY_PASSKEYS_ML_DSA, 1 << 55);
+        assert_eq!(CAPABILITY_ML_DSA_65, 1 << 56);
+        assert_eq!(CAPABILITY_BROWSER_IDENTITY, 1 << 57);
     }
 
     #[test]

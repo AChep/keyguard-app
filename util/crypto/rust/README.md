@@ -106,12 +106,14 @@ The extension's Wasm builds `keyguard-crypto-c` without the default `full`
 feature. It includes the envelope, session registry, Noise and the browser
 identity operations. The browser can derive ML-DSA-87 public keys, sign
 extension proofs and verify app proofs. Generic signing stays full-only.
-Other operations, the
-data-plane exports and KKhfs answer `UNSUPPORTED_OPERATION`, and
-the capability mask holds Noise only. Browser XXhfs and XXhfs+psk3 include ML-KEM-1024
+The extension checks for Noise (bit 40) and browser identity (bit 57).
+The full build also advertises generic ML-DSA-87 (bit 53) and ML-DSA-65
+(bit 56). The app requires all four bits before using the library.
+Other operations, the data-plane exports and KKhfs answer
+`UNSUPPORTED_OPERATION` in the browser build. Browser XXhfs and XXhfs+psk3 include ML-KEM-1024
 through AWS-LC without exposing standalone ML-KEM operations. Linking
 AWS-LC’s `EVP_PKEY` for the hybrid handshake roughly triples the size of
-the Noise-only Wasm compared with the classical build. The tests of the core and of
+the extension Wasm compared with the classical build. The tests of the core and of
 `keyguard-crypto-c` also run without `full`; the ones that need it are gated
 on it.
 
@@ -137,7 +139,7 @@ XAES-256-GCM.
 Native accounts get one-call operations, so that their keys stay here: the
 Ed25519 public key of a seed; ML-KEM-1024 key pairs from a 64-byte seed, FIPS
 203 `KeyGen_internal`, through AWS-LC's `EVP_PKEY_keygen_deterministic`;
-ML-DSA-87 of a 32-byte seed, FIPS 204 `KeyGen_internal`, through `aws-lc-rs`'s
+ML-DSA-65 of a 32-byte seed, FIPS 204 `KeyGen_internal`, through `aws-lc-rs`'s
 `PqdsaKeyPair::from_seed`: its public key, a hedged signature with an empty
 context, made with a key pair that lives for the one call, and verification;
 checks of Ed25519, X25519 and ML-KEM-1024 public keys; a seal to an X25519 +

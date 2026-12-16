@@ -612,11 +612,52 @@ fn handles_of_the_wrong_kind_or_never_issued_are_rejected() {
     }
 }
 
-/// The Noise-only package excludes the KKhfs pattern.
+/// The extension can derive its identity key and prove its role, but cannot
+/// use the general signing API or any ML-DSA-65 operation.
 #[cfg(not(feature = "full"))]
 #[test]
-fn a_noise_only_build_refuses_kk_hfs() {
-    assert_eq!(crate::CAPABILITIES, crate::CAPABILITY_NOISE);
+fn browser_build_exposes_only_noise_and_identity_proofs() {
+    use crate::protocol::{
+        MlDsaPublicKeyFromSeedRequest, MlDsaSignRequest, MlDsaVerifyRequest,
+        native_request::Operation,
+    };
+
+    assert_eq!(crate::CAPABILITIES, (1 << 40) | (1 << 57));
+    let key = MlDsaPublicKeyFromSeedRequest { seed: vec![0; 32] };
+    let sign = MlDsaSignRequest {
+        seed: vec![0; 32],
+        message: vec![1; 32],
+    };
+    let verify = MlDsaVerifyRequest::default();
+    for operation in [
+        Operation::MlDsaPublicKeyFromSeed(key.clone()),
+        Operation::BrowserIdentitySign(sign.clone()),
+        Operation::BrowserIdentityVerify(MlDsaVerifyRequest {
+            message: vec![1; 32],
+            public_key: vec![],
+            signature: vec![],
+        }),
+    ] {
+        assert_eq!(code(&invoke(operation)), NativeErrorCode::Ok);
+    }
+    for operation in [
+        Operation::MlDsaSign(sign.clone()),
+        Operation::MlDsaVerify(verify.clone()),
+        Operation::MlDsa65PublicKeyFromSeed(key),
+        Operation::MlDsa65Sign(sign),
+        Operation::MlDsa65Verify(verify),
+    ] {
+        assert_eq!(
+            code(&invoke(operation)),
+            NativeErrorCode::UnsupportedOperation
+        );
+    }
+}
+
+/// The browser package excludes the KKhfs pattern.
+#[cfg(not(feature = "full"))]
+#[test]
+fn a_browser_build_refuses_kk_hfs() {
     let (alice, bob) = (keys(), keys());
     for initiator in [true, false] {
         assert_eq!(

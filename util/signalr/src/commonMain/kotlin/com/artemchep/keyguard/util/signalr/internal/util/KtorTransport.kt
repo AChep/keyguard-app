@@ -96,6 +96,13 @@ private suspend fun HttpClient.openWebSocketSession(
         }
     }
 
+    // A closed client can cancel launch before its try block runs.
+    upgradeJob.invokeOnCompletion { cause ->
+        if (cause != null) {
+            sessionDeferred.completeExceptionally(cause)
+        }
+    }
+
     return try {
         sessionDeferred.await()
     } catch (cause: CancellationException) {

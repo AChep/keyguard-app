@@ -13,11 +13,14 @@ import io.ktor.http.HttpProtocolVersion
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import io.ktor.util.date.GMTDate
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
@@ -26,6 +29,7 @@ import kotlinx.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
@@ -48,6 +52,24 @@ class KtorTransportTest {
             url = "https-example.com/hub",
             expectedUrl = "https-example.com/hub",
         )
+    }
+
+    @Test
+    fun `closed client cancels the websocket upgrade before its coroutine starts`() = runTest {
+        val client = HttpClient(MockEngine { error("Unexpected upgrade") }) {
+            install(WebSockets)
+        }
+        client.close()
+        client.coroutineContext.job.join()
+
+        val cancellation = assertFailsWith<CancellationException> {
+            withContext(Dispatchers.Default) {
+                withTimeout(5.seconds) {
+                    client.connectTransport("https://example.com/hub", emptyMap())
+                }
+            }
+        }
+        assertFalse(cancellation is TimeoutCancellationException)
     }
 
     @Test

@@ -293,6 +293,12 @@ sealed interface BrowserOperation {
         val targets: BrowserCardTargets,
     ) : Release
 
+    /** Filling the public key of an SSH or a GPG key item on a page. */
+    data class FillKey(
+        override val release: BrowserRelease,
+        val kind: BrowserKeyKind,
+    ) : Release
+
     /** Filling a one-time password of an item on a page. */
     data class Totp(
         override val release: BrowserRelease,
@@ -322,6 +328,17 @@ sealed interface BrowserOperation {
     data class PasskeyCreate(
         override val release: BrowserRelease,
     ) : Release
+}
+
+/** The kind of key item whose public key `fill_key` fills, by its name in `suggest_keys`. */
+enum class BrowserKeyKind(val wireName: String) {
+    SSH("ssh"),
+    GPG("gpg"),
+    ;
+
+    companion object {
+        fun of(wireName: String): BrowserKeyKind? = entries.firstOrNull { it.wireName == wireName }
+    }
 }
 
 /** One passkey of a [BrowserOperation.PasskeyPick]: what a [BrowserOperation.PasskeyGet] of it asks. */

@@ -33,6 +33,7 @@ import com.artemchep.keyguard.common.service.agent.AGENT_APPROVAL_WINDOW_NEVER_A
 import com.artemchep.keyguard.common.service.agent.MAX_AGENT_CALLER_APP_BUNDLE_PATH_LENGTH
 import com.artemchep.keyguard.common.service.agent.sanitizedAgentDisplayValue
 import com.artemchep.keyguard.common.service.browser.BrowserApprovalRequest
+import com.artemchep.keyguard.common.service.browser.BrowserKeyKind
 import com.artemchep.keyguard.common.service.browser.BrowserOperation
 import com.artemchep.keyguard.common.service.browser.BrowserRelease
 import com.artemchep.keyguard.feature.agent.AgentApprovalChoiceList
@@ -49,6 +50,7 @@ import com.artemchep.keyguard.res.browser_extension_approval_authorize_message_k
 import com.artemchep.keyguard.res.browser_extension_approval_authorize_message_unknown_app
 import com.artemchep.keyguard.res.browser_extension_approval_authorize_title
 import com.artemchep.keyguard.res.browser_extension_approval_fill_message
+import com.artemchep.keyguard.res.browser_extension_approval_gpg_key_message
 import com.artemchep.keyguard.res.browser_extension_approval_origin_note
 import com.artemchep.keyguard.res.browser_extension_approval_pair_code_note
 import com.artemchep.keyguard.res.browser_extension_approval_pair_message_known_app
@@ -64,6 +66,7 @@ import com.artemchep.keyguard.res.browser_extension_approval_passkey_get_message
 import com.artemchep.keyguard.res.browser_extension_approval_remember_note
 import com.artemchep.keyguard.res.browser_extension_approval_reprompt_note
 import com.artemchep.keyguard.res.browser_extension_approval_rp_id_note
+import com.artemchep.keyguard.res.browser_extension_approval_ssh_key_message
 import com.artemchep.keyguard.res.browser_extension_approval_title
 import com.artemchep.keyguard.res.browser_extension_approval_top_site_note
 import com.artemchep.keyguard.res.browser_extension_approval_totp_message
@@ -72,6 +75,8 @@ import com.artemchep.keyguard.res.browser_extension_approval_user_verification_n
 import com.artemchep.keyguard.ui.FlatSimpleNote
 import com.artemchep.keyguard.ui.FlatTextField
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
+import com.artemchep.keyguard.ui.icons.KeyguardGpgKey
+import com.artemchep.keyguard.ui.icons.KeyguardSshKey
 import com.artemchep.keyguard.ui.SimpleNote
 import com.artemchep.keyguard.ui.text.annotatedResource
 import com.artemchep.keyguard.ui.theme.Dimens
@@ -152,6 +157,10 @@ fun BrowserApprovalContent(
 /** The icon of the item that the operation releases, and the message of its prompt. */
 private fun BrowserOperation.Release.presentation(): Pair<ImageVector, StringResource> = when (this) {
     is BrowserOperation.FillCard -> Icons.Outlined.CreditCard to Res.string.browser_extension_approval_card_message
+    is BrowserOperation.FillKey -> when (kind) {
+        BrowserKeyKind.SSH -> Icons.Outlined.KeyguardSshKey to Res.string.browser_extension_approval_ssh_key_message
+        BrowserKeyKind.GPG -> Icons.Outlined.KeyguardGpgKey to Res.string.browser_extension_approval_gpg_key_message
+    }
     is BrowserOperation.Fill -> Icons.Outlined.Password to Res.string.browser_extension_approval_fill_message
     is BrowserOperation.Totp -> Icons.Outlined.Pin to Res.string.browser_extension_approval_totp_message
     is BrowserOperation.PasskeyGet -> Icons.Outlined.Key to Res.string.browser_extension_approval_passkey_get_message

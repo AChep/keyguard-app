@@ -1,14 +1,14 @@
 // Some sites put the combobox role on a wrapper around the editable input.
-function comboboxOf(field: HTMLInputElement) {
+function comboboxOf(field: Element) {
   return field.closest('[role="combobox"]');
 }
 
-export function comboboxExpanded(field: HTMLInputElement): boolean {
+export function comboboxExpanded(field: Element): boolean {
   return comboboxOf(field)?.getAttribute("aria-expanded") === "true";
 }
 
 /** Yield when the site's list opens. A later explicit click or shortcut can reopen Keyguard. */
-export function watchCombobox(field: HTMLInputElement, signal: AbortSignal, dismiss: () => void) {
+export function watchCombobox(field: Element, signal: AbortSignal, dismiss: () => void) {
   const control = comboboxOf(field);
   if (!control) return;
   // A render that repeats the same value must not undo a user's explicit reopen.

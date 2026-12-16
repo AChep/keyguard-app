@@ -14,6 +14,8 @@ import {
   autocompleteHint,
   autocompleteTokens,
   fieldHints,
+  folded,
+  identifier,
   type FieldHint,
   type FieldSource,
   type FieldControl,
@@ -111,13 +113,8 @@ function compatible(type: string, role: PaymentRole): boolean {
 }
 
 function normalize({ source, text }: FieldHint): string {
-  // Split lower-to-upper transitions and acronym endings before folding case.
-  if (isIdentifier(source)) text = text.replace(/([a-z0-9])([A-Z])/g, "$1-$2").replace(/([A-Z])([A-Z][a-z])/g, "$1-$2");
-  return text
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .normalize("NFC");
+  // Split camelCase words before folding case.
+  return folded(isIdentifier(source) ? identifier(text) : text);
 }
 
 const terms = Object.entries(paymentTerms) as [PaymentRole, RegExp[]][];

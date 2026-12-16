@@ -18,6 +18,7 @@ import { OptionsStore } from "../src/lib/options/store";
 import { documentCommandOf, MAX_MENU_QUERY, type ContentCommand, type ContentMessage } from "../src/lib/page/messages";
 import { ProtocolError } from "../src/lib/protocol/session";
 import { byId, render } from "./support/dom";
+import { SSH_KEY } from "./support/forms";
 
 const PAGE = "https://login.example.com/sign-in";
 const ORIGIN = "https://login.example.com";
@@ -297,6 +298,18 @@ async function ownToken(): Promise<string> {
   return tokens.at(-1)!;
 }
 
+/** Focuses [field] and opens its menu with a trusted Down Arrow, as the user does. */
+async function openMenuOn(field: HTMLElement): Promise<void> {
+  field.focus();
+  // The options are read, then the icon shows.
+  await scanned();
+  const arrowDown = new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true });
+  Object.defineProperty(arrowDown, "isTrusted", { value: true });
+  field.dispatchEvent(arrowDown);
+  // The menu reveals.
+  await scanned();
+}
+
 describe("a fill that writes nothing", () => {
   const fill = (doc: string, values: { username?: string; password?: string }) =>
     deliver({ kind: "fill", target: "page", ...values, doc, origin: ORIGIN });
@@ -411,14 +424,7 @@ describe("faded fields", () => {
     vi.spyOn(document, "elementFromPoint").mockImplementation(() => byId("username"));
     startDocument(`<div id="wrap">${FORM}</div>`);
     const doc = await ownToken();
-    const field = byId("username");
-    field.focus();
-    // The options are read, then the icon shows.
-    await scanned();
-    const arrowDown = new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true });
-    Object.defineProperty(arrowDown, "isTrusted", { value: true });
-    field.dispatchEvent(arrowDown);
-    await scanned();
+    await openMenuOn(byId("username"));
     expect(messages.map((it) => it.kind)).toContain("menu_open");
 
     byId<HTMLElement>("wrap").style.opacity = "0.5";
@@ -429,6 +435,32 @@ describe("faded fields", () => {
     // Fully opaque again: the menu's field takes it.
     byId<HTMLElement>("wrap").removeAttribute("style");
     expect(await deliver(fill)).toEqual({ ok: true });
+  });
+});
+
+describe("a public key", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("opens the menu of a key field, and fills the key and its title into the menu's form only", async () => {
+    // happy-dom has no layout: each field has a box, and the focused one is on top.
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(10, 10, 200, 32));
+    vi.spyOn(document, "elementFromPoint").mockImplementation(() => document.activeElement);
+    startDocument(`<form>
+      <input id="title" name="ssh_key[title]">
+      <textarea id="key" name="ssh_key[key]" placeholder="Begins with 'ssh-rsa', 'ssh-ed25519'"></textarea>
+    </form>`);
+    const doc = await ownToken();
+    const fill = { kind: "fill_key", role: "ssh-key", key: SSH_KEY, name: "Work laptop", doc, origin: ORIGIN } as const;
+    // No menu yet.
+    expect(await deliver(fill)).toEqual({ ok: false, reason: "field_gone" });
+
+    await openMenuOn(byId("key"));
+    expect(messages).toContainEqual(expect.objectContaining({ kind: "menu_open", role: "ssh-key" }));
+
+    // Not a key of another kind.
+    expect(await deliver({ ...fill, role: "gpg-key" })).toEqual({ ok: false, reason: "field_gone" });
+    expect(await deliver(fill)).toEqual({ ok: true });
+    expect([byId("key").value, byId("title").value]).toEqual([SSH_KEY, "Work laptop"]);
   });
 });
 
@@ -464,15 +496,7 @@ describe("the page's top layer", () => {
   /** Opens the menu of the username field from the keyboard; resolves with the document's token. */
   async function openMenu(): Promise<string> {
     const doc = await ownToken();
-    const field = byId("username");
-    field.focus();
-    // The options are read, then the icon shows.
-    await scanned();
-    const arrowDown = new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true });
-    Object.defineProperty(arrowDown, "isTrusted", { value: true });
-    field.dispatchEvent(arrowDown);
-    // The menu reveals.
-    await scanned();
+    await openMenuOn(byId("username"));
     expect(messages.map((it) => it.kind)).toContain("menu_open");
     return doc;
   }
@@ -1682,6 +1706,20 @@ describe("the password step", () => {
       );
       stop();
     }
+  });
+
+  it("fills the form of the last login field when focus moved into a comment box", async () => {
+    const stop = startDocument(
+      `<form><input id="username" name="username"><input id="password" type="password"></form><textarea id="comment"></textarea>`,
+    );
+    byId("username").focus();
+    await scanned();
+    byId("comment").focus();
+    await deliver({ kind: "save_bar_show" });
+    const fill = { kind: "fill", target: "focused", username: "ann", password: "pw", origin: ORIGIN } as const;
+    expect(await deliver({ ...fill, doc: tokens.at(-1)! })).toEqual({ ok: true });
+    expect([byId("username").value, byId("password").value]).toEqual(["ann", "pw"]);
+    stop();
   });
 
   it("asks nothing with the option off, or on a form with a username to type", async () => {

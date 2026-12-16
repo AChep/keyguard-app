@@ -74,6 +74,24 @@ describe("autofill availability", () => {
     expect(region.textContent).toBe("");
   });
 
+  it("does not tell of Down Arrow in a key's textarea that holds text, where it moves the caret", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    render('<textarea id="key"></textarea>');
+    const { ui, shadow } = setup();
+    const region = shadow.querySelector('[role="status"]')!;
+    const key = byId<HTMLTextAreaElement>("key");
+    key.value = "ssh-ed25519 AAAA";
+    key.focus();
+    ui.showIcon(key);
+    vi.advanceTimersByTime(200);
+    expect(region.textContent).toBe("");
+    key.value = "";
+    ui.hideIcon();
+    ui.showIcon(key);
+    vi.advanceTimersByTime(200);
+    expect(region.textContent).toBe("Autofill available");
+  });
+
   it("does not announce a stale field, an expanded site list or a remote pointer target", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     render('<input id="a"><input id="b" role="combobox" aria-expanded="true"><iframe id="frame"></iframe>');
@@ -710,6 +728,18 @@ describe("keyboard", () => {
     byId("field").setAttribute("aria-expanded", "true");
     await mutations();
     expect(ui.menuField).toBe(byId("field"));
+  });
+
+  it("leaves ArrowDown to a key's textarea that holds text: it moves the caret through the lines", () => {
+    render(`<textarea id="field"></textarea>`);
+    const field = byId<HTMLTextAreaElement>("field");
+    const { ui } = setup({ arrowDownPressed: () => true });
+    ui.showIcon(field);
+    field.focus();
+    field.value = "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nmDMEZ...";
+    expect(press(field, "ArrowDown").defaultPrevented).toBe(false);
+    field.value = "";
+    expect(press(field, "ArrowDown").defaultPrevented).toBe(true);
   });
 
   it("opens the menu on a trusted ArrowDown in the field with the icon, and moves focus into it once it loads", () => {

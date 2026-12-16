@@ -16,10 +16,10 @@ export interface PageWatcherOptions {
   /** A shadow root seen for the first time; it's observed already. */
   found(root: ShadowRoot): void;
   /**
-   * After a scan: elements were added, or inputs changed type, hints or
-   * `readonly`. [inputs]: an input or a label was among them, or an input
-   * changed; else forms are as they were. [seen]: those inputs, added or
-   * changed, for checks of what's new only.
+   * After a scan: elements were added, or fields changed type, hints or
+   * `readonly`. [inputs]: a field or a label was among them, or a field
+   * changed; else forms are as they were. [seen]: the inputs among them,
+   * added or changed, for checks of what's new only.
    */
   changed(inputs: boolean, seen: readonly HTMLInputElement[]): void;
   /** How long changes gather before a scan. */
@@ -36,7 +36,7 @@ export class PageWatcher {
   private readonly observer: MutationObserver;
   /** Elements added since the last scan; dropped at the scan. */
   private added = new Set<Element>();
-  /** Whether an input changed since the last scan. */
+  /** Whether a field changed since the last scan. */
   private inputChanged = false;
   /** The inputs walked or changed since the last scan; dropped at the scan. */
   private seen = new Set<HTMLInputElement>();
@@ -75,14 +75,17 @@ export class PageWatcher {
   }
 
   private onMutations(records: MutationRecord[]) {
-    // Only new elements, or inputs that changed type, hints or `readonly`, matter.
+    // Only new elements, or fields that changed type, hints or `readonly`, matter.
     let relevant = false;
     for (const record of records) {
       if (record.type === "attributes") {
-        if ((record.target as Element).localName === "input") {
+        const name = (record.target as Element).localName;
+        // An input, or a key's textarea that turns writable.
+        if (name !== "input" && name !== "textarea") continue;
+        relevant = true;
+        this.inputChanged = true;
+        if (name === "input") {
           const input = record.target as HTMLInputElement;
-          relevant = true;
-          this.inputChanged = true;
           this.seen.add(input);
           // A show/hide toggle may make a password text before the scan.
           if (input.type === "password" || typeWasPassword(record)) this.options.passwords?.add(input);
@@ -141,14 +144,14 @@ export class PageWatcher {
     this.options.found(root);
   }
 
-  /** Takes in the shadow roots under a node, and theirs; whether it saw an input or a label. */
+  /** Takes in the shadow roots under a node, and theirs; whether it saw a field or a label. */
   private visit(node: Document | ShadowRoot | Element): boolean {
     let inputs = false;
     for (const element of node.querySelectorAll("*")) if (this.visitElement(element)) inputs = true;
     return inputs;
   }
 
-  /** Takes in an element's shadow root, and what's in it; whether it saw an input or a label. */
+  /** Takes in an element's shadow root, and what's in it; whether it saw a field or a label. */
   private visitElement(element: Element): boolean {
     const name = element.localName;
     if (name === "input") {
@@ -156,7 +159,7 @@ export class PageWatcher {
       this.seen.add(input);
       if (input.type === "password") this.options.passwords?.add(input);
     }
-    if (name === "input" || name === "label") return true;
+    if (name === "input" || name === "textarea" || name === "label") return true;
     if (!canHostShadow(element)) return false;
     const shadow = this.options.shadowRootOf(element);
     if (shadow === null) return false;

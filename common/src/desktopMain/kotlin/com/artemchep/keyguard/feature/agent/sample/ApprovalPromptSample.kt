@@ -5,6 +5,7 @@ import com.artemchep.keyguard.common.service.agent.CallerIdentity
 import com.artemchep.keyguard.common.service.browser.BrowserApprovalRequest
 import com.artemchep.keyguard.common.service.browser.BrowserCaller
 import com.artemchep.keyguard.common.service.browser.BrowserExtensionSession
+import com.artemchep.keyguard.common.service.browser.BrowserKeyKind
 import com.artemchep.keyguard.common.service.browser.BrowserOperation
 import com.artemchep.keyguard.common.service.browser.BrowserPasskeyChoice
 import com.artemchep.keyguard.common.service.browser.BrowserRelease
@@ -246,6 +247,47 @@ enum class ApprovalPromptSample(
                         accountName = "Personal",
                         reprompt = true,
                     ),
+                ),
+                requiresIdentity = true,
+            ),
+        )
+    },
+    BrowserFillSshKey("Browser: fill an SSH public key") {
+        override fun build(id: String, expiresAt: Instant): AgentPrompt = AgentPrompt.Browser(
+            BrowserApprovalRequest(
+                id = id,
+                session = sampleChromeSession,
+                pairingName = "Chrome on the desktop",
+                expiresAt = expiresAt,
+                operation = BrowserOperation.FillKey(
+                    sampleRelease(
+                        origin = "https://code.example.com",
+                        name = "Work laptop",
+                        // A key shows its fingerprint where a login shows its username.
+                        username = "SHA256:nThbg6kXUpJWGl7E1IGOCspRomTxdCARLviKw6E5SY8",
+                        accountName = "Personal",
+                    ),
+                    BrowserKeyKind.SSH,
+                ),
+            ),
+        )
+    },
+    BrowserFillGpgKeyReprompt("Browser: fill a GPG public key, re-prompt") {
+        override fun build(id: String, expiresAt: Instant): AgentPrompt = AgentPrompt.Browser(
+            BrowserApprovalRequest(
+                id = id,
+                session = sampleFirefoxSession,
+                pairingName = "Firefox on the laptop",
+                expiresAt = expiresAt,
+                operation = BrowserOperation.FillKey(
+                    sampleRelease(
+                        origin = "https://code.example.com",
+                        name = "Release signing",
+                        username = "6E3A1F0C9B2D4E57A8C1F3B2D9E0A4C7B5F21D38",
+                        accountName = "Work",
+                        reprompt = true,
+                    ),
+                    BrowserKeyKind.GPG,
                 ),
                 requiresIdentity = true,
             ),

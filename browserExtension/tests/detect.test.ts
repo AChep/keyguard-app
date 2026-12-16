@@ -2,6 +2,7 @@
 // Form and field detection on fixture forms.
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  claimOf,
   classifyForm,
   collectInputs,
   describe as describeField,
@@ -167,6 +168,23 @@ describe("detect", () => {
       <form><input name="code" inputmode="numeric" placeholder="CVV2"></form>
       <form><input placeholder="Card verification code"></form>`);
     expect(detectForms(document, detectOptions)).toEqual([]);
+  });
+
+  it("leaves out a field that a card's or a key's classifier claims, a card's first", () => {
+    render(`
+      <form>
+        <label for="username">Username</label><input id="username" name="username">
+        <label for="key">SSH public key</label><input id="key" name="ssh_key">
+        <label for="box">SSH key</label><textarea id="box" name="ssh_key"></textarea>
+        <input id="password" type="password"><input id="confirm" name="password_confirmation" type="password">
+      </form>`);
+    const form = formOf("password");
+    expect(form.username).toBe(byId("username"));
+    expect(roleIn(form, byId("key"))).toBeNull();
+    expect(claimOf(byId("key"), () => false, detectOptions)).toBe("ssh-key");
+    expect(claimOf(byId("key"), () => true, detectOptions)).toBe("card");
+    // A textarea is never a card's.
+    expect(claimOf(byId<HTMLTextAreaElement>("box"), () => true, detectOptions)).toBe("ssh-key");
   });
 
   it("keeps a real verification code and a login beside a card code", () => {

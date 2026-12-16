@@ -10,6 +10,7 @@ import {
   type MenuAnchor,
   type MenuBox,
 } from "../page/messages";
+import type { TextField } from "./detect";
 import { framePath } from "./framePath";
 import { watchCombobox } from "./combobox";
 import { fieldExposure, findFrameElement, frameBox, fieldFrameVisible, type Layout } from "./guards";
@@ -19,7 +20,7 @@ interface TrackedAnchor {
   id: string;
   element: HTMLElement;
   /** The input in the innermost document, or null for a frame around it. */
-  field: HTMLInputElement | null;
+  field: TextField | null;
   path: number[];
   child?: number;
   relative?: MenuBox;
@@ -42,7 +43,7 @@ export class MenuFrames {
     private readonly ui: ContentUi,
     private readonly layout: Layout,
     private readonly send: (request: ContentRequest) => Promise<unknown>,
-    private readonly refreshIcon?: (field: HTMLInputElement) => void,
+    private readonly refreshIcon?: (field: TextField) => void,
   ) {}
 
   get field() {
@@ -66,7 +67,7 @@ export class MenuFrames {
   }
 
   /** The same route follows the icon, then the menu. Neither asks the page to relay anything. */
-  private start(field: HTMLInputElement, phase: "pending" | "menu"): TrackedAnchor | null {
+  private start(field: TextField, phase: "pending" | "menu"): TrackedAnchor | null {
     const path = framePath(this.win, MAX_MENU_DEPTH);
     if (!path?.length) return null;
     this.dismiss(false);
@@ -76,7 +77,7 @@ export class MenuFrames {
     return anchor;
   }
 
-  async showIcon(field: HTMLInputElement) {
+  async showIcon(field: TextField) {
     if (this.field === field) return;
     const anchor = this.start(field, "pending");
     if (!anchor) {
@@ -98,7 +99,7 @@ export class MenuFrames {
   }
 
   /** A shortcut can overtake the initial discovery. Do not wait for a stale reply. */
-  begin(field: HTMLInputElement, keyboard: boolean): MenuAnchor | null {
+  begin(field: TextField, keyboard: boolean): MenuAnchor | null {
     const anchor =
       this.tracked?.field === field && this.tracked.phase === "icon" ? this.tracked : this.start(field, "menu");
     if (!anchor) return null;

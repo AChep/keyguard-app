@@ -182,6 +182,15 @@ describe("page watcher", () => {
     expect(changes()).toBe(2);
   });
 
+  it("scans after a textarea turns writable, as a key's field, though it sees no input", async () => {
+    render(`<textarea id="key" readonly></textarea>`);
+    const { inputs, seen } = watch();
+    byId("key").removeAttribute("readonly");
+    await settle();
+    expect(inputs).toEqual([true, true]);
+    expect(seen).toEqual([[], []]);
+  });
+
   it("takes in a root attached after its host was added once a field in it gets focus", async () => {
     const { watcher, found } = watch();
     const host = document.createElement("x-late");

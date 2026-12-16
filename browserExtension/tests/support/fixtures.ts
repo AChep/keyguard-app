@@ -21,6 +21,8 @@ export const { exchanges, events, errors } = frozen(PROTOCOL_VERSIONS.max);
 for (const type of [
   "suggest_cards",
   "fill_card",
+  "suggest_keys",
+  "fill_key",
   "search",
   "list_links",
   "list_email_alias_providers",

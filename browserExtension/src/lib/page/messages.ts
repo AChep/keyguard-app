@@ -25,6 +25,8 @@ import {
   type CardFieldMap,
   type CardSuggestion,
   type CardValues,
+  type KeyKind,
+  type KeySuggestion,
   type SearchItem,
   type SuggestItem,
 } from "../protocol/messages";
@@ -35,8 +37,20 @@ import { validAxes, type MenuBox } from "./geometry";
 
 export type { MenuBox } from "./geometry";
 
-/** The role of a field in its form, see ../content/detect.ts. */
-export type FieldRole = "email" | "username" | "current-password" | "new-password" | "otp" | "card";
+/** The role of a field in its form, see ../content/detect.ts, ../content/keys.ts and ../content/cards.ts. */
+export type FieldRole = "email" | "username" | "current-password" | "new-password" | "otp" | "card" | KeyRole;
+
+/** The role of a field that takes a public key, see ../content/keys.ts. */
+export type KeyRole = "ssh-key" | "gpg-key";
+
+export function isKeyRole(role: FieldRole): role is KeyRole {
+  return role === "ssh-key" || role === "gpg-key";
+}
+
+/** The kind of key a field of [role] takes, for `suggest_keys`. */
+export function keyKindOf(role: KeyRole): KeyKind {
+  return role === "ssh-key" ? "ssh" : "gpg";
+}
 
 /** Which form a fill goes to, in the frame that gets it. */
 export type FillTarget =
@@ -101,7 +115,7 @@ export const MAX_MENU_QUERY = 256;
 export type MenuTrigger = "focus" | "icon" | "keyboard";
 
 export function isAutomaticMenuRole(role: FieldRole): boolean {
-  return role === "username" || role === "current-password" || role === "otp" || role === "card";
+  return role === "username" || role === "current-password" || role === "otp" || role === "card" || isKeyRole(role);
 }
 
 export type ContentRequest =
@@ -275,6 +289,11 @@ export type FillCommand =
 export type DocumentCommand =
   | { kind: "card_incomplete" }
   | { kind: "fill_card"; group: CardGroup; values: CardValues }
+  /**
+   * Fills a public key into the menu's field of [role], and [name] into an
+   * empty title field of its form. Answers a [DocumentResult].
+   */
+  | { kind: "fill_key"; role: KeyRole; key: string; name: string }
   | FillCommand
   /** Follow the field or the child frame at this level. Answers its current box. */
   | { kind: "menu_watch"; id: string; path: number[]; child?: number; iconOnly?: boolean }
@@ -352,6 +371,7 @@ export type DocumentResult =
 const DOCUMENT_COMMANDS: { readonly [K in DocumentCommand["kind"]]: "answer" | "notify" } = {
   card_incomplete: "notify",
   fill_card: "answer",
+  fill_key: "answer",
   fill: "answer",
   fill_totp: "answer",
   fill_password: "answer",
@@ -539,6 +559,8 @@ export interface MenuPasskey {
 
 export type MenuView =
   | { kind: "cards"; items: Omit<CardSuggestion, "details">[]; truncated: boolean }
+  /** The keys a field of [role] takes, from `suggest_keys`. */
+  | { kind: "keys"; role: KeyRole; items: KeySuggestion[] }
   | { kind: "loading" }
   /** Not connected, not paired and the like: the popup has the details. */
   | { kind: "status"; status: ExtensionStatus }
@@ -569,6 +591,7 @@ export type MenuView =
 
 export type MenuRequest =
   | { kind: "fill_card"; handle: string }
+  | { kind: "fill_key"; handle: string }
   | { kind: "more_cards" }
   /** Restore the loaded rows until the username changes. */
   | { kind: "show_all" }
@@ -713,6 +736,8 @@ const ROLES: ReadonlySet<string> = new Set<FieldRole>([
   "new-password",
   "otp",
   "card",
+  "ssh-key",
+  "gpg-key",
 ]);
 /** Tokens, probes and document tokens: 32 hex characters, 128 random bits. */
 const TOKEN = /^[0-9a-f]{32}$/;
@@ -1012,6 +1037,7 @@ export function parseMenuRequest(message: unknown): MenuRequest | null {
     case "bind":
       return isToken(message.token) ? { kind: "bind", token: message.token } : null;
     case "fill_card":
+    case "fill_key":
     case "fill":
     case "totp":
     case "passkey":

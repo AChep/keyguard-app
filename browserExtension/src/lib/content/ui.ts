@@ -28,6 +28,8 @@ import {
 } from "../ui/logo";
 import type { FrameColors } from "../ui/storedTheme";
 import { comboboxExpanded, watchCombobox } from "./combobox";
+import type { TextField } from "./detect";
+import { isTextArea } from "./fieldHints";
 import { boxShadow, DetailsCard, ELEVATION_2_LAYERS, ELEVATION_3_LAYERS } from "./detailsCard";
 import { flatParentOf } from "./guards";
 import { digitBounds, fieldBounds, iconMetrics, iconPosition, rowEdges } from "./icon";
@@ -196,12 +198,12 @@ function frameCss(colors: FrameColors): string {
 
 export interface UiCallbacks {
   /** A trusted click on the icon of [field]. */
-  iconClicked(field: HTMLInputElement): void;
+  iconClicked(field: TextField): void;
   /**
    * A trusted ArrowDown in [field] while its icon shows. True when the menu
    * opens for it; [ContentUi.focusMenu] then moves focus into it.
    */
-  arrowDownPressed(field: HTMLInputElement): boolean;
+  arrowDownPressed(field: TextField): boolean;
   /**
    * Focus moved from the field into the menu's frame. The menu's page then
    * focuses a row only when the background tells it to: the page can focus
@@ -267,7 +269,7 @@ function gone(field: Element, rect: MenuBox): boolean {
 
 /** A remote icon has one tab stop in the source and one pointer target in the renderer. */
 type IconAnchor =
-  | { kind: "local" | "delegated"; element: HTMLInputElement }
+  | { kind: "local" | "delegated"; element: TextField }
   | { kind: "remote"; element: HTMLElement; box: MenuBox; activate: () => void };
 
 /** What the UI's place depends on: the visible viewport and the boxes of the fields with the icon and the menu. */
@@ -306,7 +308,7 @@ export class ContentUi {
   private announcementTimer?: ReturnType<typeof setTimeout>;
   private iconAnchor: IconAnchor | null = null;
   /** Only the active field's group, refreshed by form detection, never by a layout pass. */
-  otpGroup?: readonly HTMLInputElement[];
+  otpGroup?: readonly TextField[];
   private menu: Menu | null = null;
   private saveBar: SaveBar | null = null;
   private frameRequest = 0;
@@ -429,6 +431,7 @@ export class ContentUi {
     if (event.repeat || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     // Keys go to what has focus; this sees into the field's closed shadow root too.
     if ((field.getRootNode() as Document | ShadowRoot).activeElement !== field || comboboxExpanded(field)) return;
+    if (!arrowOpensMenu(field)) return;
     if (this.menu?.field === field) this.focusMenu();
     else if (!this.callbacks.arrowDownPressed(field)) return;
     event.preventDefault();
@@ -456,12 +459,12 @@ export class ContentUi {
   }
 
   /** The field whose icon shows, if any. */
-  get iconTarget(): HTMLInputElement | null {
+  get iconTarget(): TextField | null {
     return this.iconAnchor && this.iconAnchor.kind !== "remote" ? this.iconAnchor.element : null;
   }
 
   /** Tab can move focus from the field to its inline button. */
-  get focusedIconField(): HTMLInputElement | null {
+  get focusedIconField(): TextField | null {
     return this.root.activeElement === this.icon ? this.iconTarget : null;
   }
 
@@ -470,8 +473,8 @@ export class ContentUi {
   }
 
   /** The field of a local menu. A remote field stays in its original document. */
-  get menuField(): HTMLInputElement | null {
-    return this.menu?.remote === null ? (this.menu.field as HTMLInputElement) : null;
+  get menuField(): TextField | null {
+    return this.menu?.remote === null ? (this.menu.field as TextField) : null;
   }
 
   get menuHasFocus(): boolean {
@@ -489,7 +492,7 @@ export class ContentUi {
   }
 
   /** A local fallback in an embedded frame needs space for at least one row. */
-  canFitMenu(field: HTMLInputElement): boolean {
+  canFitMenu(field: TextField): boolean {
     const rect = field.getBoundingClientRect();
     return Math.max(rect.top, this.doc.defaultView!.innerHeight - rect.bottom) >= MENU_MIN_HEIGHT + 2 * MENU_GAP;
   }
@@ -514,7 +517,7 @@ export class ContentUi {
    * shows, and the menu's field for the menu and the card beside it. `null`
    * when it doesn't show, or for an unknown popup.
    */
-  guardTarget(popup: GuardedPopup): { element: HTMLElement; field: HTMLInputElement | null } | null {
+  guardTarget(popup: GuardedPopup): { element: HTMLElement; field: TextField | null } | null {
     let element: HTMLElement | null;
     switch (popup) {
       case "save_bar":
@@ -614,7 +617,7 @@ export class ContentUi {
     this.originLoaded = false;
   }
 
-  showIcon(field: HTMLInputElement, delegated = false): void {
+  showIcon(field: TextField, delegated = false): void {
     this.drawIcon({ kind: delegated ? "delegated" : "local", element: field });
   }
 
@@ -661,7 +664,8 @@ export class ContentUi {
             this.doc.hasFocus() &&
             (field.getRootNode() as Document | ShadowRoot).activeElement === field &&
             !this.menu &&
-            !comboboxExpanded(field)
+            !comboboxExpanded(field) &&
+            arrowOpensMenu(field)
           )
             this.availability.textContent = this.menuAvailable;
         }, 150);
@@ -721,7 +725,7 @@ export class ContentUi {
    * the background's word only, see [focusMenuDetails].
    */
   openMenu(
-    anchor: HTMLInputElement | { frame: HTMLElement; box: MenuBox },
+    anchor: TextField | { frame: HTMLElement; box: MenuBox },
     token: string,
     page: string,
     details?: { token: string; page: string },
@@ -1113,7 +1117,7 @@ export class ContentUi {
 
   /** Shared by the local renderer and the field document of an embedded menu. */
   fieldBox(
-    field: HTMLInputElement,
+    field: TextField,
     { left, top, width, height }: MenuBox,
     style = this.doc.defaultView!.getComputedStyle(field),
   ) {
@@ -1214,4 +1218,9 @@ export class ContentUi {
       menu.details?.menuPlaced(box, viewport);
     }
   }
+}
+
+/** Whether ArrowDown in [field] may open its menu: in a textarea with text, it moves the caret through a key's lines. */
+function arrowOpensMenu(field: TextField): boolean {
+  return !isTextArea(field) || field.value === "";
 }

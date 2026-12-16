@@ -16,13 +16,26 @@
 // Fields a page opts out of password managers, on the field or its form, are
 // skipped. Read-only ones count: pages lift `readonly` on focus to keep
 // autofill out, and fills check again then (./fill.ts).
-import type { FieldRole } from "../page/messages";
-import { autocompleteHint, autocompleteTokens, describe, fieldHints, type Hint, type FieldControl } from "./fieldHints";
+//
+// A field that a card's or a key's classifier claims is never a login's
+// ([claimOf]): the form is classified without it.
+import type { FieldRole, KeyRole } from "../page/messages";
+import {
+  autocompleteHint,
+  autocompleteTokens,
+  describe,
+  fieldHints,
+  isIgnored,
+  isTextArea,
+  type FieldHint,
+  type Hint,
+} from "./fieldHints";
+import { keyRole } from "./keys";
 import { paymentFeatures, reservedForPayment } from "./paymentClassifier";
 import { classifyPayments } from "./paymentContext";
 
 export type { FieldRole };
-export { autocompleteTokens, describe };
+export { autocompleteTokens, describe, isIgnored };
 
 export type FormKind =
   /** A username (optional) and the current password. */
@@ -55,9 +68,12 @@ export interface DetectedForm {
   webauthn: HTMLInputElement[];
 }
 
+/** A field that takes text: an input, or a textarea as a key field (./keys.ts). */
+export type TextField = HTMLInputElement | HTMLTextAreaElement;
+
 export interface DetectOptions {
-  /** Whether the input has a box. Defaults to `getClientRects().length > 0`. */
-  rendered?(input: HTMLInputElement): boolean;
+  /** Whether the field has a box. Defaults to `getClientRects().length > 0`. */
+  rendered?(input: TextField): boolean;
   /** The shadow root of a host: open or, where the browser lets extensions, closed. */
   shadowRootOf?(element: Element): ShadowRoot | null;
   /** An element to skip with its subtree: the extension's own UI. */
@@ -105,36 +121,12 @@ const OTP_WORDS =
 const CODE_NAME = /^(code|token|pin)$/i;
 /** Fields about something else than signing in. */
 const IGNORED_WORDS = /search|captcha|coupon|promo|voucher|postal|zip-?code|newsletter|subscribe/i;
-/**
- * Attributes that opt a field or form out of password managers: Keyguard's,
- * 1Password's, LastPass's, Bitwarden's and Proton Pass's. Any value but
- * "false" counts; React writes `data-lpignore={false}` as "false".
- */
-const IGNORE_ATTRIBUTES = [
-  "data-keyguard-ignore",
-  "data-1p-ignore",
-  "data-lpignore",
-  "data-bwignore",
-  "data-protonpass-ignore",
-];
 function isPasswordHint(hint: Hint): hint is "current-password" | "new-password" {
   return hint === "current-password" || hint === "new-password";
 }
 
 export function isFillableType(input: HTMLInputElement): boolean {
   return TEXT_TYPES.has(input.type) && !input.disabled;
-}
-
-function optsOut(element: Element): boolean {
-  return IGNORE_ATTRIBUTES.some((name) => {
-    const value = element.getAttribute(name);
-    return value !== null && value.trim().toLowerCase() !== "false";
-  });
-}
-
-/** Whether the page opts a field out of password managers, on the field or its form. */
-export function isIgnored(input: FieldControl): boolean {
-  return optsOut(input) || (input.form !== null && optsOut(input.form));
 }
 
 /** The writable ones of [inputs], or all when none is: a read-only field only stands in for a missing one. */
@@ -195,6 +187,13 @@ export function canHostShadow(element: Element): boolean {
 /** [target] when it's an input. */
 export function inputOf(target: EventTarget | null | undefined): HTMLInputElement | null {
   return target instanceof Element && target.localName === "input" ? (target as HTMLInputElement) : null;
+}
+
+/** [target] when it's an input or a textarea. */
+export function textFieldOf(target: EventTarget | null | undefined): TextField | null {
+  return target instanceof Element && (target.localName === "input" || target.localName === "textarea")
+    ? (target as TextField)
+    : null;
 }
 
 /** The inputs of a form, with those outside it that name it in their `form` attribute. */
@@ -276,14 +275,16 @@ export function classifyForm(
   const rendered = options.rendered ?? defaultRendered;
   const visible = inputs.filter((input) => isFillableType(input) && !isIgnored(input) && rendered(input));
   const tokens = new Map(visible.map((input) => [input, autocompleteTokens(input)]));
-  const words = new Map<HTMLInputElement, string>();
-  const features = visible.map((input) => {
-    const hints = fieldHints(input);
-    words.set(input, describe(input, hints));
-    return paymentFeatures(input, hints, tokens.get(input));
-  });
+  const read = visible.map((input) => fieldHints(input));
+  const words = new Map(visible.map((input, index) => [input, describe(input, read[index])]));
+  const features = visible.map((input, index) => paymentFeatures(input, read[index], tokens.get(input)));
   const payment = classifyPayments(visible, features);
-  const fields = visible.filter((input, index) => !reservedForPayment(payment[index]!, tokens.get(input)!));
+  // Shown already: no need to measure them again.
+  const shown = { ...options, rendered: () => true };
+  const fields = visible.filter(
+    (input, index) =>
+      claimOf(input, () => reservedForPayment(payment[index]!, tokens.get(input)!), shown, read[index]) === null,
+  );
   if (fields.length === 0) return null;
 
   const webauthn = fields.filter((input) => tokens.get(input)!.includes("webauthn"));
@@ -394,6 +395,22 @@ export function classifyForm(
     form.kind = form.username !== null ? "login" : "password";
   }
   return form;
+}
+
+/**
+ * What the classifiers that go before the login one claim [input] as, in
+ * order: a card field, by [isCard], then a key field (./keys.ts). A login
+ * form never takes a claimed field, and the field's menu offers the claim.
+ * [hints]: the field's, when read already.
+ */
+export function claimOf(
+  input: TextField,
+  isCard: (input: HTMLInputElement) => boolean,
+  options: DetectOptions = {},
+  hints?: FieldHint[],
+): "card" | KeyRole | null {
+  if (!isTextArea(input) && isCard(input)) return "card";
+  return keyRole(input, options, hints);
 }
 
 /** Classifies the form of one input. */

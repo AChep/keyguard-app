@@ -1,6 +1,6 @@
 ---
 title: Browser extension
-description: "Fill logins, one-time passwords, payment cards and passkeys from the Keyguard desktop app in Chrome, Edge, Firefox, Safari and other browsers."
+description: "Fill logins, one-time passwords, cards, passkeys and public SSH and GPG keys from the Keyguard desktop app in Chrome, Edge, Firefox, Safari and other browsers."
 section: autofill
 type: feature
 order: 70
@@ -8,8 +8,8 @@ platforms: [linux, macos, windows]
 related: [agent-approvals, url-matching, blocked-uris, passkeys, cli]
 ---
 
-The extension fills logins, one-time passwords, cards and passkeys from
-Keyguard desktop. The connector uses end-to-end encryption.
+The extension fills logins, one-time passwords, cards, passkeys and public
+SSH and GPG keys from Keyguard desktop. The connector uses end-to-end encryption.
 
 Paired, confirmed browsers can fill matching logins while Keyguard is unlocked.
 Keyguard asks for **Auth re-prompt** items, unmatched logins and fills in
@@ -166,7 +166,7 @@ browsers and results. Private windows leave no request or item usage history.
 
 | Option | What it does | Default |
 | --- | --- | --- |
-| **Show the Keyguard icon in form fields** | Enables the login and payment menu | On |
+| **Show the Keyguard icon in form fields** | Enables the inline menu | On |
 | **Show autofill suggestions when a form field is in focus** | Shows matches in empty fields while unlocked | On for new installs, off on upgrade |
 | **Payment cards** | Lists cards in the menu and popup | On |
 | **Fill the password step** | Fills the next page’s password once, within 2 minutes of filling a username | On |
@@ -209,7 +209,7 @@ macOS. On Windows, one switch covers every browser.
 ## Limitations
 
 The menu extends beyond embedded frames, including scaled and rotated
-frames. If it doesn’t fit, use the toolbar popup.
+frames. If it doesn’t fit, use the toolbar popup, except for public keys.
 
 For explicitly marked fields, Keyguard can fill expiry on the merchant
 page and the security code on a payment provider’s subdomain.

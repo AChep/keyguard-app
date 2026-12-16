@@ -520,14 +520,14 @@ The plaintext of each transport message is a flags byte followed by data.
 
 ### Gates
 
-| Gate       | Requirement                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| none       | Any session.                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| unpaired   | An unpaired session; a paired one gets `invalid_request`.                                                                                                                                                                                                                                                                                                                                                                                          |
-| paired     | A paired session; an unpaired one gets `unpaired`.                                                                                                                                                                                                                                                                                                                                                                                                 |
-| authorized | Paired, and the session holds the current [run token](#run-tokens) of its pairing; otherwise `unauthorized`.                                                                                                                                                                                                                                                                                                                                       |
-| unlocked   | Authorized, and the vault is unlocked; otherwise `vault_locked`.                                                                                                                                                                                                                                                                                                                                                                                   |
-| approval   | Unlocked, and the user approves the release. An approval window may cover later releases of the same item on the same site to the same run token; locking the vault or a new run token ends it. Items with master-password re-prompt always ask, and the user confirms their identity. A `fill_card` always asks. A `fill` or `totp` of a handle that isn't matched, or in a frame of another site, always asks, see [`fill`, `totp`](#fill-totp). |
+| Gate       | Requirement                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| none       | Any session.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| unpaired   | An unpaired session; a paired one gets `invalid_request`.                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| paired     | A paired session; an unpaired one gets `unpaired`.                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| authorized | Paired, and the session holds the current [run token](#run-tokens) of its pairing; otherwise `unauthorized`.                                                                                                                                                                                                                                                                                                                                                                                            |
+| unlocked   | Authorized, and the vault is unlocked; otherwise `vault_locked`.                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| approval   | Unlocked, and the user approves the release. An approval window may cover later releases of the same item on the same site to the same run token; locking the vault or a new run token ends it. Items with master-password re-prompt always ask, and the user confirms their identity. A `fill_card` always asks. A `fill` or `totp` of a handle that isn't matched, or in a frame of another site, always asks, see [`fill`, `totp`](#fill-totp). A `fill_key` in a frame of another site always asks. |
 
 ### Pages and sites
 
@@ -552,7 +552,7 @@ What the user saves is stored as usual: the login of `save`, the rule of
 `never_save`, the passkey of `passkey_create`, and the URI that the prompt of
 `fill` or `totp` adds.
 
-Requests that carry it: `suggest_cards`, `fill_card`, `suggest`, `search`, `fill`, `totp`, `generate`,
+Requests that carry it: `suggest_cards`, `fill_card`, `suggest_keys`, `fill_key`, `suggest`, `search`, `fill`, `totp`, `generate`,
 `list_email_alias_providers`, `create_email_alias`, `save`, `never_save`, `passkey_get`
 and `passkey_create`.
 
@@ -618,6 +618,7 @@ Capabilities:
 | `save`          | `save`, `never_save`                               |
 | `email_aliases` | `list_email_alias_providers`, `create_email_alias` |
 | `cards`         | `suggest_cards`, `fill_card`                       |
+| `keys`          | `suggest_keys`, `fill_key`                         |
 | `links`         | `list_links`                                       |
 
 A request of a capability missing from the response gets `not_supported`.
@@ -904,17 +905,75 @@ frames. Each ancestor must belong to the merchant or the payment provider.
 Replacing an ancestor invalidates the fill. Card fills follow the private-window
 request log rule and don't update login usage.
 
+### `suggest_keys`, `fill_key`
+
+Capability: `keys`. Public keys of SSH and GPG key items, for the forms that
+register a key, such as GitHub's "Add new SSH key".
+
+`suggest_keys`: gate unlocked. No prompt.
+
+| Request field    | Type               |                                                              |
+| ---------------- | ------------------ | ------------------------------------------------------------ |
+| `url`            | string             | As for `suggest`.                                            |
+| `kind`           | `"ssh"` \| `"gpg"` | The key the field takes. Any other value: `invalid_request`. |
+| `private_window` | boolean?           | `true` for a page of a [private window](#private-windows).   |
+
+| Response field | Type    |                                                         |
+| -------------- | ------- | ------------------------------------------------------- |
+| `blocked`      | boolean | The page is [blocked](#blocked-uris); `items` is empty. |
+| `truncated`    | boolean | There are more than 50 keys.                            |
+| `items`        | key[]   | At most 50.                                             |
+
+The items are the SSH key items with a public key, or the GPG key items with
+an armored public key, of the accounts the user didn't hide, and not in the
+trash or the archive. Keys match no page: every page that isn't blocked gets
+the same list. Favorites come first, then the rest, each sorted by name,
+ignoring case.
+
+| Key field     | Type     |                                                                                         |
+| ------------- | -------- | --------------------------------------------------------------------------------------- |
+| `handle`      | string   | See [Handles](#7-handles).                                                              |
+| `name`        | string   |                                                                                         |
+| `account`     | string   | The account the item belongs to, for display.                                           |
+| `fingerprint` | string?  | The key's fingerprint as the app shows it, such as `SHA256:…`. Absent when it has none. |
+| `reprompt`    | boolean  | Releasing it always prompts.                                                            |
+| `favorite`    | boolean? | `true` when the item is a favorite. Absent otherwise.                                   |
+
+`fill_key`: gate approval. The request has the fields of [`fill`](#fill-totp),
+without `totp`, and a `handle` from `suggest_keys`. Its `url` must be on the
+site of the request that issued the handle, and not be blocked; otherwise
+`not_allowed`.
+
+The prompt treats a key as a login that matches the page: an approval window
+may cover later fills of the same key on the same site. A frame of another
+site, and an item with master-password re-prompt, always ask.
+
+| Response field | Type   |                                                                     |
+| -------------- | ------ | ------------------------------------------------------------------- |
+| `public_key`   | string | The OpenSSH public key line, or the ASCII-armored public key block. |
+| `name`         | string | The item's name, for the form's title field.                        |
+
+An item that is gone, that moved to the trash, the archive or a hidden
+account, or that has no public key any more gets `invalid_request`. If the
+public key changed, or the item got master-password re-prompt, while the user
+was asked: `not_allowed`.
+
+The extension writes `public_key` into the field of the inline menu, and
+`name` into an empty title field of its form. It never submits the form. A key
+fill follows the private-window rule of the request log and isn't a use, see
+[`suggest`](#suggest).
+
 ### `fill`, `totp`
 
 Gate: approval.
 
-| Request field    | Type     |                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| ---------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `handle`         | string   | An item handle from `suggest` or `search`.                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `url`            | string   | The URL to fill, from the sender. It must be on the same [site](#pages-and-sites) as the URL of the request that issued the handle, and not be [blocked](#blocked-uris); otherwise `not_allowed`.                                                                                                                                                                                                                                                           |
-| `top_origin`     | string?  | The origin of the tab's top frame, such as `https://example.com`, when the frame of `url` has another origin. The background takes it from the browser, never from page content: from the tab's URL or, when that isn't `http` or `https`, from the sender of a message of the top frame's content script, as for an `about:blank` popup. It sends no `fill` or `totp` when neither tells. Anything but an `http` or `https` origin gets `invalid_request`. |
-| `private_window` | boolean? | `true` for a page of a [private window](#private-windows).                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `totp`           | boolean? | `fill` only: `true` asks for the item's current one-time password too, see the `fill` response. The `totp` request ignores it.                                                                                                                                                                                                                                                                                                                              |
+| Request field    | Type     |                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ---------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `handle`         | string   | An item handle from `suggest` or `search`.                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `url`            | string   | The URL to fill, from the sender. It must be on the same [site](#pages-and-sites) as the URL of the request that issued the handle, and not be [blocked](#blocked-uris); otherwise `not_allowed`.                                                                                                                                                                                                                                                                       |
+| `top_origin`     | string?  | The origin of the tab's top frame, such as `https://example.com`, when the frame of `url` has another origin. The background takes it from the browser, never from page content: from the tab's URL or, when that isn't `http` or `https`, from the sender of a message of the top frame's content script, as for an `about:blank` popup. It sends no `fill`, `totp` or `fill_key` when neither tells. Anything but an `http` or `https` origin gets `invalid_request`. |
+| `private_window` | boolean? | `true` for a page of a [private window](#private-windows).                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `totp`           | boolean? | `fill` only: `true` asks for the item's current one-time password too, see the `fill` response. The `totp` request ignores it.                                                                                                                                                                                                                                                                                                                                          |
 
 A frame of another site, whose `top_origin` isn't on the site of `url`:
 
@@ -1219,6 +1278,8 @@ paired sessions.
 - The app creates handles at random for each session. They die with the session.
 - A card handle binds the account, item and revision to the merchant origin,
   exact field-to-origin mapping and private-window flag. Only `fill_card` accepts it.
+- A key handle binds the account, item and kind to the [site](#pages-and-sites)
+  of the request that issued it. Only `fill_key` accepts it.
 - An item handle is bound to its account, item and [site](#pages-and-sites),
   and to whether the item matched the page. A handle from `suggest` or
   `search` is matched when its item's `matched` is `true`. A `fill` or `totp`

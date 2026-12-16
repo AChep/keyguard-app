@@ -92,6 +92,10 @@ internal class BrowserVaultOperations(
         vaultAccess, approvals, handles, requestLog, session, pairing, runId, tldService,
     )
 
+    val keys = BrowserKeys(
+        vaultAccess, approvals, handles, requestLog, session, pairing, runId, tldService,
+    )
+
     /**
      * The logins that match the page of the request, by a URI or by a name
      * alike its site, and with `"passkey"`, the logins with a passkey of the
@@ -783,10 +787,10 @@ internal class BrowserVaultOperations(
 }
 
 /**
- * The page of a `fill` or `totp`, and the page that embeds its frame if the
- * request names one; `null` if either is invalid.
+ * The page of a `fill`, `totp` or `fill_key`, and the page that embeds its
+ * frame if the request names one; `null` if either is invalid.
  */
-private fun HandleRequest.pages(): Pair<BrowserPage, BrowserPage?>? {
+internal fun HandleRequest.pages(): Pair<BrowserPage, BrowserPage?>? {
     val page = BrowserPage.parse(url)
         ?: return null
     val topPage = topOrigin?.let(BrowserPage::parseOrigin)

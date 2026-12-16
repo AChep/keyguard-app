@@ -281,6 +281,7 @@ private fun CliAgentUsageHistoryRequestType.icon(): ImageVector = when (this) {
     CliAgentUsageHistoryRequestType.BROWSER_NEVER_SAVE -> Icons.Outlined.Block
     CliAgentUsageHistoryRequestType.BROWSER_PASSKEY_GET,
     CliAgentUsageHistoryRequestType.BROWSER_PASSKEY_CREATE,
+    CliAgentUsageHistoryRequestType.BROWSER_FILL_KEY,
     -> Icons.Outlined.Key
     CliAgentUsageHistoryRequestType.UNKNOWN -> Icons.Stub
 }

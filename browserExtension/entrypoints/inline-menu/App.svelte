@@ -17,7 +17,7 @@
   import Logo from "../../src/lib/ui/components/Logo.svelte";
   import { contentHeight, reportHeight, type EmbeddedPort } from "../../src/lib/ui/embedded";
   import { PASSWORD_GENERATOR } from "../../src/lib/ui/features";
-  import { itemMarkers, joined } from "../../src/lib/ui/itemDetails";
+  import { itemMarkers, joined, type ItemMarker } from "../../src/lib/ui/itemDetails";
   import { MenuFocus, onMenuKeydown, onMenuKeyup } from "../../src/lib/ui/menuKeyboard";
   import { errorText, statusTitle } from "../../src/lib/ui/statusText";
 
@@ -45,8 +45,13 @@
       switch (event.kind) {
         case "view":
           if (event.refiltered) selected = null;
-          // Loading cards or alias providers can move rows under the pointer.
-          if (event.refiltered || event.view.kind === "cards" || (event.view.kind === "items" && event.view.aliases))
+          // Loading cards, keys or alias providers can move rows under the pointer.
+          if (
+            event.refiltered ||
+            event.view.kind === "cards" ||
+            event.view.kind === "keys" ||
+            (event.view.kind === "items" && event.view.aliases)
+          )
             gate.restart();
           view = event.view;
           pickingAlias = false;
@@ -226,6 +231,14 @@
   }
 </script>
 
+{#snippet markerIcons(markers: ItemMarker[])}
+  {#each markers as marker (marker.icon)}
+    <span class="marker" title={marker.label}
+      ><Icon name={marker.icon} size={16} /><span class="sr-only">{marker.label}</span></span
+    >
+  {/each}
+{/snippet}
+
 {#snippet login(item: MenuItem, lastHandle: string | null, icon: string | null)}
   {@const markers = itemMarkers(item)}
   {@const last = item.handle === lastHandle}
@@ -238,11 +251,7 @@
     </span>
     {#if markers.length > 0 || last}
       <span class="trailing">
-        {#each markers as marker (marker.icon)}
-          <span class="marker" title={marker.label}
-            ><Icon name={marker.icon} size={16} /><span class="sr-only">{marker.label}</span></span
-          >
-        {/each}
+        {@render markerIcons(markers)}
         {#if last}
           <span class="chip">{t("browser_extension_last_used")}</span>
         {/if}
@@ -332,6 +341,29 @@
         {t("browser_extension_more_cards")}
       </button>
     {/if}
+  {:else if view.kind === "keys"}
+    {#each view.items as item (item.handle)}
+      {@const markers = itemMarkers(item)}
+      <button
+        class="row"
+        role="menuitem"
+        disabled={busy}
+        onclick={(event) => act(event, { kind: "fill_key", handle: item.handle })}
+      >
+        <span class="tile primary"><Icon name="key" size={20} /></span>
+        <span class="row-content">
+          <bdi class="row-title">{item.name}</bdi>
+          <bdi class="row-text">{joined(item.account, item.fingerprint)}</bdi>
+        </span>
+        {#if markers.length > 0}
+          <span class="trailing">{@render markerIcons(markers)}</span>
+        {/if}
+      </button>
+    {:else}
+      <p class="empty body-medium">
+        {t(view.role === "gpg-key" ? "browser_extension_gpg_keys_empty" : "browser_extension_ssh_keys_empty")}
+      </p>
+    {/each}
   {:else if view.kind === "items"}
     {@const generate = PASSWORD_GENERATOR && view.role === "new-password"}
     {@const aliases = view.aliases}

@@ -1,9 +1,9 @@
 import { randomToken, type ContentRequest, type FieldRole } from "../page/messages";
-import type { DetectedForm } from "./detect";
+import type { DetectedForm, TextField } from "./detect";
 import { comboboxExpanded, watchCombobox } from "./combobox";
 
 interface Attempt {
-  field: HTMLInputElement;
+  field: TextField;
   abort: AbortController;
   id?: string;
 }
@@ -16,15 +16,15 @@ export class AutoMenuController {
 
   constructor(
     private readonly send: (message: ContentRequest) => Promise<unknown>,
-    private readonly eligible: (field: HTMLInputElement) => MenuTarget | null,
-    private readonly open: (field: HTMLInputElement, id: string, target: MenuTarget) => void,
+    private readonly eligible: (field: TextField) => MenuTarget | null,
+    private readonly open: (field: TextField, id: string, target: MenuTarget) => void,
   ) {}
 
   get pendingField() {
     return this.pending?.field;
   }
 
-  focus(field: HTMLInputElement) {
+  focus(field: TextField) {
     this.cancel();
     if (field.value || field.readOnly || field.disabled || comboboxExpanded(field)) return;
     const attempt: Attempt = { field, abort: new AbortController() };
@@ -69,7 +69,7 @@ export class AutoMenuController {
   }
 
   /** A click or keyboard open can promote an in-flight lookup. */
-  take(field: HTMLInputElement) {
+  take(field: TextField) {
     const pending = this.pending;
     if (!pending || pending.field !== field) return;
     this.pending = undefined;

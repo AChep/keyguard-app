@@ -1,0 +1,31 @@
+{
+  "request": {
+    "id": 34,
+    "type": "suggest_keys",
+    "url": "https://github.com/settings/ssh/new",
+    "kind": "ssh",
+    "private_window": true
+  },
+  "response": {
+    "id": 34,
+    "ok": true,
+    "blocked": false,
+    "truncated": false,
+    "items": [
+      {
+        "handle": "sshKeyHandle",
+        "name": "Work laptop",
+        "account": "Personal",
+        "fingerprint": "SHA256:nThbg6kXUpJWGl7E1IGOCspRomTxdCARLviKw6E5SY8",
+        "reprompt": false,
+        "favorite": true
+      },
+      {
+        "handle": "otherKeyHandle",
+        "name": "Deploy key",
+        "account": "Work",
+        "reprompt": true
+      }
+    ]
+  }
+}

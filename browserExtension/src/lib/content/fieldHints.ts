@@ -1,18 +1,57 @@
 import type { FieldRole } from "../page/messages";
 
-export type FieldControl = HTMLInputElement | HTMLSelectElement;
+export type FieldControl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 export type FieldSource = "name" | "id" | "aria" | "placeholder" | "label" | "nearby";
 export interface FieldHint {
   source: FieldSource;
   text: string;
 }
 
+/** A hint is cut to this many characters. */
+const HINT_MAX = 200;
 /** Text before a field longer than this is prose, not its label. */
 const NEARBY_TEXT_MAX = 64;
 /** Nodes read for the text before a field: a label has few. */
 const NEARBY_NODES_MAX = 32;
 const CONTROLS: ReadonlySet<string> = new Set(["input", "select", "textarea", "button"]);
-const UNSHOWN: ReadonlySet<string> = new Set(["script", "style", "template", "noscript"]);
+/** Elements whose text the page doesn't show, as a form's inline JSON. */
+export const UNSHOWN: ReadonlySet<string> = new Set(["script", "style", "template", "noscript"]);
+
+export function isTextArea(field: Element): field is HTMLTextAreaElement {
+  return field.localName === "textarea";
+}
+
+/** The text of each element that [field]'s [attribute] names, as `aria-labelledby`. */
+export function referencedTexts(field: Element, attribute: string): (string | null | undefined)[] {
+  const ids = field.getAttribute(attribute)?.trim();
+  if (!ids) return [];
+  const root = field.getRootNode() as Document | ShadowRoot;
+  return ids.split(/\s+/).map((id) => root.getElementById?.(id)?.textContent);
+}
+/**
+ * Attributes that opt a field or form out of password managers: Keyguard's,
+ * 1Password's, LastPass's, Bitwarden's and Proton Pass's. Any value but
+ * "false" counts; React writes `data-lpignore={false}` as "false".
+ */
+const IGNORE_ATTRIBUTES = [
+  "data-keyguard-ignore",
+  "data-1p-ignore",
+  "data-lpignore",
+  "data-bwignore",
+  "data-protonpass-ignore",
+];
+
+function optsOut(element: Element): boolean {
+  return IGNORE_ATTRIBUTES.some((name) => {
+    const value = element.getAttribute(name);
+    return value !== null && value.trim().toLowerCase() !== "false";
+  });
+}
+
+/** Whether the page opts a field out of password managers, on the field or its form. */
+export function isIgnored(input: FieldControl): boolean {
+  return optsOut(input) || (input.form !== null && optsOut(input.form));
+}
 
 /** The `autocomplete` tokens of an input, lowercase. */
 export function autocompleteTokens(input: FieldControl): string[] {
@@ -40,18 +79,36 @@ export function autocompleteHint(tokens: string[]): Hint {
   return null;
 }
 
-function normalized(text: string | null | undefined): string {
-  return (text ?? "")
-    .trim()
-    .replace(/[\s_]+/g, "-")
-    .slice(0, 200);
+// The text forms every classifier matches its words against.
+
+/** [text] trimmed, each run of whitespace or `_` a `-`: "Card number" is "Card-number". */
+export function normalized(text: string | null | undefined): string {
+  return (text ?? "").trim().replace(/[\s_]+/g, "-");
+}
+
+/** A name or id normalized, its camelCase words apart: `sshKeyName` is `ssh-Key-Name`, `CVCCode` is `CVC-Code`. */
+export function identifier(text: string): string {
+  return normalized(text.replace(/([a-z0-9])([A-Z])/g, "$1-$2").replace(/([A-Z])([A-Z][a-z])/g, "$1-$2"));
+}
+
+/** [text] in lowercase, without accents: "Número" is "numero". */
+export function folded(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .normalize("NFC");
+}
+
+function hintText(text: string | null | undefined): string {
+  return normalized(text).slice(0, HINT_MAX);
 }
 
 /** Preserve the source of each hint. Attributes never concatenate into a label. */
 export function fieldHints(input: FieldControl): FieldHint[] {
   const hints: FieldHint[] = [];
   const add = (source: FieldSource, value: string | null) => {
-    const text = normalized(value);
+    const text = hintText(value);
     if (text) hints.push({ source, text });
   };
   add("name", input.name);
@@ -60,15 +117,8 @@ export function fieldHints(input: FieldControl): FieldHint[] {
   add("placeholder", input.getAttribute("placeholder"));
   const labels = Array.from(input.labels ?? []);
   for (const label of labels) add("label", label.textContent);
-  const labelledBy = input.getAttribute("aria-labelledby");
-  if (labelledBy) {
-    const root = input.getRootNode() as Document | ShadowRoot;
-    const text = labelledBy
-      .trim()
-      .split(/\s+/)
-      .map((id) => normalized(root.getElementById?.(id)?.textContent))
-      .filter(Boolean)
-      .join("-");
+  if (input.getAttribute("aria-labelledby")) {
+    const text = referencedTexts(input, "aria-labelledby").map(hintText).filter(Boolean).join("-");
     if (text) hints.push({ source: "aria", text });
   } else if (!labels.length) add("nearby", nearbyText(input));
   return hints;

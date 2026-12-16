@@ -1,0 +1,16 @@
+{
+  "request": {
+    "id": 35,
+    "type": "fill_key",
+    "handle": "sshKeyHandle",
+    "url": "https://github.com/settings/ssh/new",
+    "top_origin": "https://www.github.com",
+    "private_window": true
+  },
+  "response": {
+    "id": 35,
+    "ok": true,
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl ann@laptop",
+    "name": "Work laptop"
+  }
+}

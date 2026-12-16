@@ -55,6 +55,8 @@ import {
   SAVE_BAR_PAGE,
   SAVE_BAR_PORT,
   isAutomaticMenuRole,
+  isKeyRole,
+  keyKindOf,
   parseContentRequest,
   parseDocumentResult,
   parseMenuDetailsRequest,
@@ -64,9 +66,10 @@ import {
   type ContentCommand,
   type ContentRequest,
   type DocumentCommand,
-  type FieldRole,
   type FillCommand,
+  type FieldRole,
   type FillTarget,
+  type KeyRole,
   type FrameCheck,
   type GuardedPopup,
   type MenuDetailsEvent,
@@ -304,7 +307,7 @@ interface MenuFetch {
 
 /** Initial requests, owned by the focus attempt, then the token, then the bound menu. */
 interface MenuPrefetch {
-  fetch: MenuFetch | { cards: Promise<CardList | null> };
+  fetch: MenuFetch | { cards: Promise<CardList | null> } | { keys: Promise<ResponseOf<"suggest_keys">> };
   /** Cancels its requests: the token expired or was replaced, its tab closed, or the app's state changed. */
   abort: AbortController;
   /** The app session it asked; handles die with theirs. */
@@ -346,6 +349,8 @@ export interface MenuSession extends EmbeddedSession {
   input: MenuInput;
   automatic: boolean;
   cards?: CardList | null;
+  /** The handles of the keys a key field's menu shows. */
+  keyHandles?: Set<string>;
   aliasTarget?: string;
   kind: "menu";
   /** The field's document. Only this document can receive the fill. */
@@ -740,7 +745,8 @@ export class PageController {
           (it) => sameFrame(it.frame, frame) || (it.frame.tabId === frame.tabId && it.rendererId === rendererId),
           anchor ? undefined : frame,
         );
-        const prefetch = prepared ?? (request.role === "card" ? undefined : this.prefetchMenu(page, request.webauthn));
+        const prefetch =
+          prepared ?? (request.role === "card" ? undefined : this.prefetchMenu(page, request.webauthn, request.role));
         // The card beside the menu is its child page.
         const link = this.details.newLink();
         const children = newChildPages();
@@ -1314,6 +1320,7 @@ export class PageController {
       }
       return;
     }
+    if (isKeyRole(menu.role)) return this.refreshKeys(menu, menu.role, latest, early);
     const host = hostOf(menu.frame.url);
     const {
       logins,
@@ -1373,6 +1380,46 @@ export class PageController {
     }
   }
 
+  /**
+   * The keys of a key field's menu, see [refreshMenu]: an automatic menu
+   * without any closes, as on a blocked page.
+   */
+  private async refreshKeys(
+    menu: MenuSession,
+    role: KeyRole,
+    latest: () => boolean,
+    early: MenuPrefetch["fetch"] | null,
+  ) {
+    menu.keyHandles = new Set();
+    let response: ResponseOf<"suggest_keys">;
+    try {
+      response = await (early && "keys" in early ? early.keys : this.suggestKeys(menu.frame, role, menu.abort.signal));
+    } catch (error) {
+      if (!latest()) return;
+      if (menu.automatic) return this.end(menu, { notify: true });
+      this.post(menu.port, { kind: "error", error: callErrorOf(error) });
+      return;
+    }
+    if (!latest()) return;
+    if (menu.automatic && (response.blocked || response.items.length === 0)) return this.end(menu, { notify: true });
+    if (response.blocked) {
+      this.showMenu(menu, { kind: "blocked", host: hostOf(menu.frame.url) });
+      return;
+    }
+    menu.keyHandles = new Set(response.items.map((item) => item.handle));
+    this.showMenu(menu, { kind: "keys", role, items: response.items });
+  }
+
+  /** The keys of [role] for [frame]'s page; `not_supported` from an app without the `keys` capability. */
+  private async suggestKeys(frame: FrameRef, role: KeyRole, signal: AbortSignal) {
+    if (!this.deps.app.supports("keys")) throw new CallFailure("not_supported");
+    return this.deps.app.request(
+      "suggest_keys",
+      { url: frame.url, kind: keyKindOf(role), ...privateWindow(frame.privateWindow) },
+      signal,
+    );
+  }
+
   /** Leave the icon alone until there is a useful first view. An explicit open can
    * take the same requests while they are still in flight. */
   private async prepareMenu(
@@ -1382,7 +1429,7 @@ export class PageController {
     if (!isAutomaticMenuRole(role)) return false;
     const previous = this.preparing.get(frame.tabId);
     if (previous) this.cancelPreparation(previous);
-    const prefetch = this.prefetchMenu(frame, webauthn, role === "card");
+    const prefetch = this.prefetchMenu(frame, webauthn, role);
     if (!prefetch) return false;
     const pending: MenuPreparation = {
       id,
@@ -1397,7 +1444,10 @@ export class PageController {
     try {
       const { fetch } = prefetch;
       if ("cards" in fetch) pending.ready = !!(await fetch.cards)?.response.items.length;
-      else {
+      else if ("keys" in fetch) {
+        const response = await fetch.keys;
+        pending.ready = !response.blocked && response.items.length > 0;
+      } else {
         const response = await fetch.logins;
         if (response.blocked) return false;
         let lookup: Promise<MenuPasskey[]>;
@@ -1474,14 +1524,19 @@ export class PageController {
    * Prepares automatic suggestions or overlaps a manual open with the first lookup.
    * Only explicit menus show locked and disconnected states.
    */
-  private prefetchMenu(frame: FrameRef, webauthn: boolean, card = false): MenuPrefetch | undefined {
+  private prefetchMenu(frame: FrameRef, webauthn: boolean, role: FieldRole): MenuPrefetch | undefined {
     if (this.deps.app.snapshot.kind !== "unlocked") return undefined;
+    if (isKeyRole(role) && !this.deps.app.supports("keys")) return undefined;
     const abort = new AbortController();
-    const fetch = card
-      ? { cards: this.cards.list(frame.tabId, frame, undefined, abort.signal) }
-      : this.fetchMenu(frame, webauthn, abort.signal);
+    const fetch: MenuPrefetch["fetch"] =
+      role === "card"
+        ? { cards: this.cards.list(frame.tabId, frame, undefined, abort.signal) }
+        : isKeyRole(role)
+          ? { keys: this.suggestKeys(frame, role, abort.signal) }
+          : this.fetchMenu(frame, webauthn, abort.signal);
     // A token nobody takes leaves its failure unread.
     if ("logins" in fetch) fetch.logins.catch(() => undefined);
+    if ("keys" in fetch) fetch.keys.catch(() => undefined);
     return { fetch, abort, sessionId: this.deps.app.sessionId };
   }
 
@@ -1544,6 +1599,19 @@ export class PageController {
             await this.cards.fill(list, request.handle, signal, frame);
             this.end(menu, { notify: true });
           }
+        });
+      }
+      case "fill_key": {
+        const shown = menu.shown;
+        if (shown.kind !== "keys" || !menu.keyHandles?.has(request.handle))
+          return this.post(menu.port, { kind: "error", error: "invalid_request" });
+        const { role } = shown;
+        return this.act(menu, async (signal) => {
+          if (!(await this.guardMenu(menu))) return;
+          const page = await this.pageOf(frame);
+          const response = await this.deps.app.request("fill_key", { handle: request.handle, ...page }, signal);
+          await this.fill(frame, { kind: "fill_key", role, key: response.public_key, name: response.name });
+          this.end(menu, { notify: true });
         });
       }
       case "fill": {
@@ -1810,7 +1878,10 @@ export class PageController {
    * Sends values to the one document they're for. Resolves with whether a
    * `fill` wrote the username alone of a sign-in, see [DocumentResult].
    */
-  private async fill(frame: FrameRef, command: FillCommand): Promise<boolean> {
+  private async fill(
+    frame: FrameRef,
+    command: FillCommand | Extract<DocumentCommand, { kind: "fill_key" }>,
+  ): Promise<boolean> {
     let answer: unknown;
     try {
       answer = await this.send(frame, command);
@@ -1831,7 +1902,7 @@ export class PageController {
   }
 
   /**
-   * The page of a `fill` or `totp` for [frame]: its URL, and the origin of the
+   * The page of a `fill`, `totp` or `fill_key` for [frame]: its URL, and the origin of the
    * tab's top frame when the frame is embedded in another origin's page, for
    * the app's prompt. Both from the browser's senders: when the tab's URL
    * doesn't tell, the top frame's answer to a probe does. Refuses, before
@@ -1986,7 +2057,7 @@ export class PageController {
    * Matched logins only: with none, or on a blocked page, it opens the inline
    * menu of the focused login field, with focus in it; else, or when the menu
    * doesn't open, it tries the popup, which lists the suggested ones. See
-   * [openPicker].
+   * [openPicker]. An email, card or key field opens its menu at once.
    *
    * Without a vault to fill from, as when Keyguard isn't paired or running,
    * it opens the popup instead: at once, before anything awaits, so call it
@@ -2017,7 +2088,8 @@ export class PageController {
       return;
     }
     const { frame, role } = report;
-    if (role === "email" || role === "card") return this.openPicker(tabId, frame, signal);
+    if (role === "email" || role === "card" || (role !== null && isKeyRole(role)))
+      return this.openPicker(tabId, frame, signal);
     const remembered = role === "otp" ? this.rememberedTotp(frame) : null;
     if (remembered !== null) {
       await this.fillTotp(frame, remembered.handle, "focused", signal);

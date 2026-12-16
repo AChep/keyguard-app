@@ -17,6 +17,7 @@ import type { ContentScriptContext } from "wxt/utils/content-script-context";
 import { defineContentScript } from "wxt/utils/define-content-script";
 import { comboboxExpanded } from "../../src/lib/content/combobox";
 import {
+  claimOf,
   detectFormOf,
   detectForms,
   formRootOf,
@@ -24,10 +25,12 @@ import {
   isFillableType,
   isSignupEmail,
   roleIn,
+  textFieldOf,
   type DetectedForm,
   type DetectOptions,
   type FieldRole,
   type FormRoot,
+  type TextField,
 } from "../../src/lib/content/detect";
 import {
   fillLogin,
@@ -58,6 +61,8 @@ import {
   type Layout,
   type WatchedDocument,
 } from "../../src/lib/content/guards";
+import { isTextArea } from "../../src/lib/content/fieldHints";
+import { fillKey } from "../../src/lib/content/keys";
 import { MenuFrames } from "../../src/lib/content/menuFrames";
 import { orphanSafe } from "../../src/lib/content/orphan";
 import { paymentRole } from "../../src/lib/content/paymentClassifier";
@@ -267,7 +272,7 @@ function startContentScript(ctx: ContentScriptContext) {
   const filled = new WeakMap<HTMLInputElement, string>();
   const filledValue: FilledValue = (input) => filled.get(input);
   /** The last field with a role that had focus. */
-  let lastField: HTMLInputElement | null = null;
+  let lastField: TextField | null = null;
   /** When [lastField] got focus, by `Date.now()`: the popup fills the frame focused last. */
   let focusedAt: number | null = null;
 
@@ -290,12 +295,12 @@ function startContentScript(ctx: ContentScriptContext) {
         if (!next.inlineMenu || !next.autoShowInlineMenu) autoMenu.cancel();
         if (!next.inlineMenu) ui.releaseMenuOrigin();
         else prepareEmbeddedForm();
-        if (!next.inlineMenu || (!next.cards && field && cards.isCardField(field))) {
+        if (!next.inlineMenu || (!next.cards && field && !isTextArea(field) && cards.isCardField(field))) {
           ui.hideIcon();
           closeMenu();
         } else if (!next.autoShowInlineMenu && currentMenu?.trigger === "focus") closeMenu();
         // The first read shows the icon of the field that asked for them.
-        const active = inputOf(deepActiveElement());
+        const active = textFieldOf(deepActiveElement());
         if (next.inlineMenu && active !== null) evaluate(active);
       });
       signal.addEventListener("abort", stop);
@@ -337,14 +342,20 @@ function startContentScript(ctx: ContentScriptContext) {
     return element;
   }
 
-  /** The form of [input], [form] when detected already, and the input's role in it. */
-  function roleOf(
-    input: HTMLInputElement,
-    form = detectFormOf(input, detect),
-  ): { form: DetectedForm | null; role: FieldRole } | null {
-    if (location.protocol === "https:" && !input.value && cards.isCardField(input)) return { form: null, role: "card" };
-    const role = form === null ? null : roleIn(form, input);
-    return form === null || role === null ? null : { form, role };
+  /**
+   * The form of [input], [form] when detected already, and the input's role
+   * in it. A card field or a key field has no login form, as in [claimOf].
+   * A textarea is only ever a key field.
+   */
+  function roleOf(input: TextField, form?: DetectedForm | null): { form: DetectedForm | null; role: FieldRole } | null {
+    const isCard = (field: HTMLInputElement) =>
+      location.protocol === "https:" && !field.value && cards.isCardField(field);
+    const claim = claimOf(input, isCard, detect);
+    if (claim !== null) return { form: null, role: claim };
+    if (isTextArea(input)) return null;
+    const found = form === undefined ? detectFormOf(input, detect) : form;
+    const role = found === null ? null : roleIn(found, input);
+    return found === null || role === null ? null : { form: found, role };
   }
 
   function menuEnabled(role: FieldRole): boolean {
@@ -352,7 +363,7 @@ function startContentScript(ctx: ContentScriptContext) {
   }
 
   /** Shows the icon on a focused field with a role, if the page shows the field. [form]: its form, when detected already. */
-  function evaluate(input: HTMLInputElement, form?: DetectedForm | null) {
+  function evaluate(input: TextField, form?: DetectedForm | null) {
     // An update of the extension may have orphaned this script: the read then
     // tears it down, rather than show an icon that does nothing. See
     // ../../src/lib/content/orphan.ts.
@@ -377,7 +388,7 @@ function startContentScript(ctx: ContentScriptContext) {
       ui.hideIcon();
       return;
     }
-    ui.otpGroup = found.form?.otpGroups?.get(input);
+    ui.otpGroup = isTextArea(input) ? undefined : found.form?.otpGroups?.get(input);
     if (remote.field === input) return;
     if (isTop || ui.iconTarget === input || ui.menuField === input) ui.showIcon(input);
     else if (doc.hasFocus() && !filling) void remote.showIcon(input);
@@ -411,10 +422,10 @@ function startContentScript(ctx: ContentScriptContext) {
     else if (options.inlineMenu && (originWanted === "login" || options.cards)) ui.prepareMenuOrigin();
   }
 
-  function menuTarget(field: HTMLInputElement): MenuTarget | null {
+  function menuTarget(field: TextField): MenuTarget | null {
     const found = roleOf(field);
     if (!found || !menuEnabled(found.role) || fieldShown(field, layout) !== null) return null;
-    return { ...found, webauthn: found.form?.webauthn.includes(field) ?? false };
+    return { ...found, webauthn: !isTextArea(field) && (found.form?.webauthn.includes(field) ?? false) };
   }
 
   const autoMenu = new AutoMenuController(
@@ -442,7 +453,7 @@ function startContentScript(ctx: ContentScriptContext) {
 
   // A browser may replay focusin when returning to the window. Only a
   // dismissal suppresses that retry, so unlocking elsewhere still works.
-  let dismissedField: WeakRef<HTMLInputElement> | undefined;
+  let dismissedField: WeakRef<TextField> | undefined;
   doc.addEventListener(
     "focusin",
     (event) => {
@@ -454,14 +465,14 @@ function startContentScript(ctx: ContentScriptContext) {
         if (active !== remote.field && active !== ui.host) remote.dismiss(false);
       }
       // A closed shadow root shows up as its host; look inside where reachable.
-      const input = inputOf(event.composedPath()[0]) ?? inputOf(deepActiveElement());
+      const input = textFieldOf(event.composedPath()[0]) ?? textFieldOf(deepActiveElement());
       if (event.relatedTarget || input !== dismissedField?.deref()) dismissedField = undefined;
       if (input === null) return;
-      const form = detectFormOf(input, detect);
+      const form = isTextArea(input) ? null : detectFormOf(input, detect);
       // A password step may show without a change the watcher sees, as by a
       // style. Not as a fill moves focus: it asks again once answered. Its
       // reads go before the icon's writes.
-      if (input.type === "password" && !filling) passwordSteps.focused(input, form);
+      if (!isTextArea(input) && input.type === "password" && !filling) passwordSteps.focused(input, form);
       evaluate(input, form);
       if (lastField === input) {
         focusedAt = Date.now();
@@ -510,8 +521,8 @@ function startContentScript(ctx: ContentScriptContext) {
 
   // Both opening and typing use a freshly classified role. Never include a
   // password a reveal button changed to text.
-  function usernameQuery(field: HTMLInputElement, target?: MenuTarget) {
-    if (passwordFields.has(field) || (field.type !== "text" && field.type !== "email" && field.type !== "tel")) return;
+  function usernameQuery(field: TextField, target?: MenuTarget) {
+    if (isTextArea(field) || passwordFields.has(field) || !["text", "email", "tel"].includes(field.type)) return;
     if ((target ?? roleOf(field))?.role !== "username") return;
     return field.value.slice(0, MAX_MENU_QUERY);
   }
@@ -543,7 +554,7 @@ function startContentScript(ctx: ContentScriptContext) {
     clearTimeout(settleTimer);
     settleTimer = setTimeout(() => {
       if (signal.aborted) return;
-      const active = inputOf(deepActiveElement());
+      const active = textFieldOf(deepActiveElement());
       if (active !== null && active === lastField) evaluate(active);
     }, DEBOUNCE_MS);
   };
@@ -574,7 +585,7 @@ function startContentScript(ctx: ContentScriptContext) {
     return whileRestoring(restore, () => remote.stop(id, restore));
   }
 
-  function toggleMenu(field: HTMLInputElement) {
+  function toggleMenu(field: TextField) {
     // An embedded route tracks the field before the renderer is visible.
     if (menuField() === field && !(currentMenu?.opening && currentMenu.trigger === "focus")) closeMenu();
     else void openMenu(field, "icon");
@@ -582,7 +593,7 @@ function startContentScript(ctx: ContentScriptContext) {
 
   interface FieldMenu {
     id: string;
-    field: HTMLInputElement;
+    field: TextField;
     role: FieldRole;
     trigger: MenuTrigger;
     opening?: Promise<boolean>;
@@ -627,7 +638,7 @@ function startContentScript(ctx: ContentScriptContext) {
    * the field gets none; else resolves with whether it opened.
    */
   function openMenu(
-    field: HTMLInputElement,
+    field: TextField,
     trigger: MenuTrigger,
     prepared?: { id: string; target: MenuTarget },
   ): Promise<boolean> | null {
@@ -670,17 +681,18 @@ function startContentScript(ctx: ContentScriptContext) {
 
   let aliasTarget: string | undefined;
 
-  function acceptsAlias(field: HTMLInputElement | null, token: string, form?: DetectedForm): field is HTMLInputElement {
+  function acceptsAlias(field: TextField | null, token: string, form?: DetectedForm): field is HTMLInputElement {
     return (
       token === aliasTarget &&
       field !== null &&
+      !isTextArea(field) &&
       field === menuField() &&
       field.isConnected &&
       isSignupEmail(form ?? detectFormOf(field, detect), field)
     );
   }
 
-  function canShowEmbeddedMenu(field: HTMLInputElement): boolean {
+  function canShowEmbeddedMenu(field: TextField): boolean {
     return (
       (focusedInput() === field || (doc.hasFocus() && ui.focusedIconField === field)) &&
       fieldShown(field, layout) === null
@@ -691,8 +703,10 @@ function startContentScript(ctx: ContentScriptContext) {
     const { field, role, id, trigger } = active;
     let keyboard = trigger === "keyboard";
     const token =
-      isSignupEmail(form, field) && window === window.top && location.protocol === "https:" ? randomToken() : undefined;
-    ui.otpGroup = form?.otpGroups?.get(field);
+      !isTextArea(field) && isSignupEmail(form, field) && window === window.top && location.protocol === "https:"
+        ? randomToken()
+        : undefined;
+    ui.otpGroup = isTextArea(field) ? undefined : form?.otpGroups?.get(field);
     if (isTop) remote.dismiss(false);
     const anchor = isTop ? null : remote.begin(field, keyboard);
     ui.clearAnnouncement();
@@ -744,9 +758,9 @@ function startContentScript(ctx: ContentScriptContext) {
     return menuField() === field;
   }
 
-  /** The input with focus, while this document has it: not after focus moved to another frame. */
-  function focusedInput(): HTMLInputElement | null {
-    return doc.hasFocus() ? inputOf(deepActiveElement()) : null;
+  /** The field with focus, while this document has it: not after focus moved to another frame. */
+  function focusedInput(): TextField | null {
+    return doc.hasFocus() ? textFieldOf(deepActiveElement()) : null;
   }
 
   /**
@@ -786,7 +800,7 @@ function startContentScript(ctx: ContentScriptContext) {
         return pageFieldCheck;
       case "focused": {
         // The field the user focused, as an invisible code input under drawn boxes.
-        const focused = inputOf(deepActiveElement());
+        const focused = textFieldOf(deepActiveElement());
         return (input) => fieldRefusal(input, layout, input === focused ? 0 : MIN_SHOWN_OPACITY);
       }
       default:
@@ -797,14 +811,15 @@ function startContentScript(ctx: ContentScriptContext) {
 
   function targetForm(
     command: FillCommand,
-  ): { form: DetectedForm; field: HTMLInputElement | null; report?: StepReport } | null {
+  ): { form: DetectedForm; field: TextField | null; report?: StepReport } | null {
     switch (command.target) {
       case "menu":
       case "focused": {
         const field =
           command.target === "menu"
             ? menuField()
-            : (inputOf(deepActiveElement()) ?? (lastField?.isConnected ? lastField : null));
+            : // A login's: focus in a textarea, as a comment box, leaves it to the last field.
+              (inputOf(deepActiveElement()) ?? (lastField?.isConnected ? lastField : null));
         const form = field === null ? null : roleOf(field)?.form;
         return form ? { form, field } : null;
       }
@@ -881,7 +896,7 @@ function startContentScript(ctx: ContentScriptContext) {
         case "fill_password": {
           // A password field the detector didn't take as new still gets the
           // value; when it gets none either, its refusal tells why.
-          const password = field?.type === "password" ? field : null;
+          const password = field !== null && !isTextArea(field) && field.type === "password" ? field : null;
           result = await fillNewPassword(form, command.password, check);
           if (result.written.length === 0 && password !== null) {
             result = await fillNewPassword({ ...form, newPasswords: [password] }, command.password, check);
@@ -1055,7 +1070,7 @@ function startContentScript(ctx: ContentScriptContext) {
       // The password steps' reads go before the icon's writes.
       if (inputs) passwordSteps.report(seen);
       if (seen.length) prepareEmbeddedForm(seen);
-      const active = inputs ? inputOf(deepActiveElement()) : null;
+      const active = inputs ? textFieldOf(deepActiveElement()) : null;
       if (active !== null) evaluate(active);
       else if (ui.iconTarget && !ui.iconTarget.isConnected) ui.hideIcon();
     },
@@ -1257,12 +1272,36 @@ function startContentScript(ctx: ContentScriptContext) {
           )
           .finally(() => (filling = false));
         return true;
+      case "fill_key": {
+        submitting?.stop();
+        autoMenu.cancel();
+        // Only into the menu's field, while it still takes the key: see fillKey.
+        const field = menuField();
+        if (field === null) {
+          sendResponse({ ok: false, reason: "field_gone" } satisfies DocumentResult);
+          return false;
+        }
+        filling = true;
+        fillKey(field, command.role, command.key, command.name, fieldCheck, detect)
+          .then(
+            (refusal) => {
+              if (refusal === null) closeMenu();
+              sendResponse((refusal === null ? { ok: true } : { ok: false, reason: refusal }) satisfies DocumentResult);
+            },
+            (error: unknown) => {
+              console.warn("Keyguard: a key fill failed", error);
+              sendResponse(null);
+            },
+          )
+          .finally(() => (filling = false));
+        return true;
+      }
       case "focus_probe": {
         const active = deepActiveElement();
         // `hasFocus()` holds for every frame on the way to the focused one; the
         // focused frame is the one whose active element isn't a frame.
         if (doc.hasFocus() && !(active instanceof Element && /^(iframe|frame|object|embed)$/.test(active.localName))) {
-          const input = inputOf(active);
+          const input = textFieldOf(active);
           void send({
             kind: "focus_report",
             probe: command.probe,

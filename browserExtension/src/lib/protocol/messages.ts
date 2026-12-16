@@ -38,10 +38,10 @@ export function checkVersion(
 }
 
 export type VaultState = "locked" | "unlocked";
-export type Capability = "passkeys" | "save" | "email_aliases" | "links" | "cards";
+export type Capability = "passkeys" | "save" | "email_aliases" | "links" | "cards" | "keys";
 
 /** The optional features this extension implements, offered in every `hello`. */
-export const CAPABILITIES: readonly Capability[] = ["passkeys", "save", "email_aliases", "links", "cards"];
+export const CAPABILITIES: readonly Capability[] = ["passkeys", "save", "email_aliases", "links", "cards", "keys"];
 
 /** The error codes of §9. Unknown codes are failures without a retry. */
 export type ProtocolErrorCode =
@@ -175,6 +175,37 @@ export interface CardPage extends PagePrivacy {
   targets: CardTargets;
 }
 
+/** The public keys a key field takes, see `suggest_keys`. */
+export type KeyKind = "ssh" | "gpg";
+
+export interface SuggestKeysRequest extends PagePrivacy {
+  url: string;
+  kind: KeyKind;
+}
+
+/** An SSH or GPG key item of `suggest_keys`: names and its fingerprint, never the key. */
+export interface KeySuggestion {
+  handle: string;
+  name: string;
+  account: string;
+  fingerprint?: string;
+  reprompt: boolean;
+  favorite?: boolean;
+}
+
+export interface SuggestKeysResponse {
+  blocked: boolean;
+  truncated: boolean;
+  items: KeySuggestion[];
+}
+
+export interface FillKeyResponse {
+  /** The OpenSSH public key line, or the ASCII-armored public key block. */
+  public_key: string;
+  /** The item's name, for the form's title field. */
+  name: string;
+}
+
 export type SuggestKind = "login" | "passkey";
 
 export interface SuggestRequest extends PagePrivacy {
@@ -275,7 +306,7 @@ export interface SearchResponse {
   items: SearchItem[];
 }
 
-/** The page of a `fill` or `totp`. */
+/** The page of a `fill`, `totp` or `fill_key`. */
 export interface FramePage extends PagePrivacy {
   url: string;
   /** The origin of the tab's top frame, when it isn't the origin of `url`. */
@@ -372,6 +403,8 @@ export interface Requests {
     { items: CardSuggestion[]; truncated: boolean },
   ];
   fill_card: [CardPage & { handle: string }, CardValues & { number: string }];
+  suggest_keys: [SuggestKeysRequest, SuggestKeysResponse];
+  fill_key: [HandleRequest, FillKeyResponse];
   suggest: [SuggestRequest, SuggestResponse];
   search: [SearchRequest, SearchResponse];
   list_links: [{ query?: string; offset?: number }, LinkPage];
@@ -490,6 +523,21 @@ const RESPONSE_SHAPES: { [T in RequestType]: Check } = {
     year: optional(isString),
     code: optional(isString),
   }),
+  suggest_keys: shape({
+    blocked: isBoolean,
+    truncated: isBoolean,
+    items: arrayOf(
+      shape({
+        handle: isString,
+        name: isString,
+        account: isString,
+        fingerprint: optional(isString),
+        reprompt: isBoolean,
+        favorite: optional(isBoolean),
+      }),
+    ),
+  }),
+  fill_key: shape({ public_key: isString, name: isString }),
   suggest: shape({ blocked: isBoolean, save_blocked: isBoolean, truncated: isBoolean, items: arrayOf(isItem) }),
   list_links: shape({ truncated: isBoolean, items: arrayOf(shape({ name: isString, uris: arrayOf(isString) })) }),
   search: shape({ blocked: isBoolean, truncated: isBoolean, items: arrayOf(isSearchItem) }),

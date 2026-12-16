@@ -16,7 +16,7 @@ export function iconMetrics(style: CSSStyleDeclaration): NonNullable<MenuBox["ic
 }
 
 /** Measure only the detected digits on this row. Keep the actual field box for visibility and focus checks. */
-export function digitBounds(field: HTMLInputElement, rect: MenuBox, group: readonly HTMLInputElement[]) {
+export function digitBounds(field: Element, rect: MenuBox, group: readonly Element[]) {
   let left = rect.left;
   const end = rect.left + rect.width;
   let right = end;

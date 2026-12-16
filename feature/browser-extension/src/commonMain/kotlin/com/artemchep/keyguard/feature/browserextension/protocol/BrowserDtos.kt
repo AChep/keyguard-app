@@ -221,7 +221,7 @@ data class SearchItem(
     val regexUris: List<Int>? = null,
 )
 
-/** The request of `fill` and of `totp`. */
+/** The request of `fill`, `totp` and `fill_key`. */
 @Serializable
 data class HandleRequest(
     val handle: String,
@@ -234,7 +234,7 @@ data class HandleRequest(
     val privateWindow: Boolean? = null,
     /**
      * `fill` only: `true` asks for the item's current one-time password too,
-     * see [FillResponse.totp]. The `totp` request ignores it.
+     * see [FillResponse.totp]. The `totp` and `fill_key` requests ignore it.
      */
     val totp: Boolean? = null,
 )
@@ -427,4 +427,38 @@ class FillCardResponse(
     val year: String? = null,
     val code: String? = null,
     val brand: String? = null,
+)
+
+@Serializable
+data class SuggestKeysRequest(
+    val url: String,
+    /** `"ssh"` or `"gpg"`: the key the field takes. */
+    val kind: String,
+    @SerialName("private_window") val privateWindow: Boolean? = null,
+)
+
+@Serializable
+data class BrowserKeySuggestion(
+    val handle: String,
+    val name: String,
+    val account: String,
+    /** As the app shows it; absent when the key has none. */
+    val fingerprint: String? = null,
+    val reprompt: Boolean,
+    /** `true` when the item is a favorite; absent otherwise. */
+    val favorite: Boolean? = null,
+)
+
+@Serializable
+data class SuggestKeysResponse(
+    val blocked: Boolean,
+    val truncated: Boolean,
+    val items: List<BrowserKeySuggestion>,
+)
+
+@Serializable
+data class FillKeyResponse(
+    /** The OpenSSH public key line, or the ASCII-armored public key block. */
+    @SerialName("public_key") val publicKey: String,
+    val name: String,
 )

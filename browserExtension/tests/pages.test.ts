@@ -2080,6 +2080,14 @@ describe("shortcut and popup", () => {
     expectMenu(context);
   });
 
+  it.each(["ssh-key", "gpg-key"])("opens the menu of a focused %s field, not a matching login's fill", async (role) => {
+    const context = menuSetup();
+    context.state.suggest = [item("h1")];
+    expect(await shortcut(context, role, FOCUSED)).toBeUndefined();
+    expect(context.requests).toEqual([]);
+    expectMenu(context);
+  });
+
   it("opens the popup once when the focused frame opens no menu: a refusal, no answer, or a failed send", async () => {
     for (const [name, answer] of [
       ["refusal", () => ({ ok: false, reason: "field_covered" })],

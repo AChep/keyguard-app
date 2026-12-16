@@ -983,7 +983,7 @@ describe("BackgroundController", () => {
       type: "hello",
       protocol: PROTOCOL_VERSIONS.max,
       supported_suites: [6, 3],
-      capabilities: ["passkeys", "save", "email_aliases", "links", "cards"],
+      capabilities: ["passkeys", "save", "email_aliases", "links", "cards", "keys"],
     });
 
     app.vault = "unlocked";
@@ -2169,7 +2169,7 @@ describe("BackgroundController", () => {
       await older.waitFor("not_paired");
       expect(app.requests[0]).toMatchObject({
         type: "hello",
-        capabilities: ["passkeys", "save", "email_aliases", "links", "cards"],
+        capabilities: ["passkeys", "save", "email_aliases", "links", "cards", "keys"],
       });
       expect(await older.controller.calls.list_links({})).toBeNull();
       expect(app.requests).toHaveLength(1);

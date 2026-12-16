@@ -86,18 +86,19 @@ export interface ItemMarker {
 }
 
 /**
- * The small icons of a login's row in the inline menu and the popup's list:
- * what else it has. The menu's rows have no passkeys.
+ * The small icons of a login's or a key's row in the inline menu and the
+ * popup's list: what else it has. The menu's rows have no passkeys. An item
+ * without [matched], as a key, is the page's.
  */
 export function itemMarkers(item: {
-  matched: boolean;
-  has_totp: boolean;
+  matched?: boolean;
+  has_totp?: boolean;
   reprompt: boolean;
   favorite?: boolean;
   passkeys?: readonly unknown[];
 }): ItemMarker[] {
   const markers: ItemMarker[] = [];
-  if (!item.matched) markers.push({ icon: "warning_amber", label: t("browser_extension_search_unmatched") });
+  if (item.matched === false) markers.push({ icon: "warning_amber", label: t("browser_extension_search_unmatched") });
   if (item.favorite) markers.push({ icon: "star", label: t("favorite") });
   if (item.has_totp) markers.push({ icon: "two_fa", label: t("one_time_password") });
   if (item.reprompt) markers.push({ icon: "lock", label: t("additem_auth_reprompt_title") });

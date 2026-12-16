@@ -212,5 +212,7 @@ browser_extension_vault_search_empty
 card_type
 card_number
 browser_extension_cards_empty
+browser_extension_ssh_keys_empty
+browser_extension_gpg_keys_empty
 browser_extension_card_incomplete
 cipher_type_card

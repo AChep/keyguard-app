@@ -85,7 +85,6 @@ class PlatformVaultModule {
                     downloadSourceLoader = get(),
                     downloadAttachmentMetadata = get(),
                     vaultSessionLocker = get(),
-                    onLaunch = {},
                 )
             }
             scoped<ConnectivityService> {

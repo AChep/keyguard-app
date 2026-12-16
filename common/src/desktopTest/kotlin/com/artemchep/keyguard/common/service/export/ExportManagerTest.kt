@@ -240,16 +240,19 @@ class ExportManagerTest {
                     cleaned = true
                 }
             }
-        }) {}
+        }, onLaunch = {}) {}
         val existingJobs = windowJob.children.toSet()
         try {
             val result = manager.queue(ExportRequest(DFilter.All, "secret", false))
             withTimeout(5000) { started.await() }
+            val observer = assertNotNull(manager.getProgressFlowByExportId(result.exportId).first())
             manager.cancel(result.exportId)
             val complete = withTimeout(5000) { result.flow.awaitCompleteResult() }
             assertTrue(complete.leftOrNull() is CancellationException)
             assertTrue(cleaned)
             withTimeout(5000) { windowJob.children.filter { it !in existingJobs }.toList().forEach { it.join() } }
+            assertNull(manager.getProgressFlowByExportId(result.exportId).first())
+            assertNull(withTimeout(5000) { observer.awaitExportNotification() })
         } finally {
             windowJob.cancelAndJoin()
         }
@@ -274,6 +277,33 @@ class ExportManagerTest {
             assertIs<IllegalStateException>(reported)
             assertEquals(failure.message, reported.message)
             withTimeout(5000) { windowJob.children.filter { it !in existingJobs }.toList().forEach { it.join() } }
+        } finally {
+            windowJob.cancelAndJoin()
+        }
+    }
+
+    @Test
+    fun lateNotificationObserverReceivesWriteFailureAfterScopeCleanup() = runBlocking {
+        val windowJob = Job()
+        val window = object : WindowCoroutineScope {
+            override val coroutineContext = windowJob + Dispatchers.Default
+        }
+        val manager = manager(window, object : DirsService {
+            override fun saveToDownloads(fileName: String, write: suspend (Sink) -> Unit) = ioEffect<String?> {
+                error("disk full")
+            }
+        }, onLaunch = {}) {}
+        val existingJobs = windowJob.children.toSet()
+        try {
+            val result = manager.queue(ExportRequest(DFilter.All, "secret", false))
+            withTimeout(5000) { windowJob.children.filter { it !in existingJobs }.toList().forEach { it.join() } }
+
+            val direct = withTimeout(5000) { result.flow.awaitCompleteResult().leftOrNull() }
+            assertEquals("disk full", direct?.message)
+            val progress = assertNotNull(manager.getProgressFlowByExportId(result.exportId).first())
+            val failure = withTimeout(5000) { progress.awaitExportNotification()?.result?.leftOrNull() }
+            assertEquals("disk full", failure?.message)
+            assertNull(manager.getProgressFlowByExportId(result.exportId).first())
         } finally {
             windowJob.cancelAndJoin()
         }
@@ -339,6 +369,7 @@ class ExportManagerTest {
         dirs: DirsService,
         kdbx: KdbxExportService = stub { error("Must not export a KDBX file") },
         expectedTarget: JsonExportTarget = JsonExportTarget.Keyguard,
+        onLaunch: (ExportManager.(String) -> Unit)? = null,
         onFilter: (DFilter) -> Unit,
     ): ExportManagerBase {
         val lockerScope = CoroutineScope(window.coroutineContext)
@@ -391,7 +422,7 @@ class ExportManagerTest {
                 clearVaultSession = stub { error("Must not lock during export") },
                 scope = lockerScope,
             ),
-            onLaunch = {},
+            onLaunch = onLaunch,
         )
     }
 

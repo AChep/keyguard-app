@@ -36,6 +36,7 @@ import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.time.Clock
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -56,6 +57,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.io.Sink
 
+// Bound the results left behind if a platform observer never starts.
+private const val MAX_PENDING_EXPORT_RESULTS = 16
+
 open class ExportManagerBase(
     private val windowCoroutineScope: WindowCoroutineScope,
     private val cryptoGenerator: CryptoGenerator,
@@ -67,11 +71,11 @@ open class ExportManagerBase(
     private val downloadSourceLoader: DownloadAttachmentSourceLoader,
     private val downloadAttachmentMetadata: DownloadAttachmentMetadata,
     private val vaultSessionLocker: VaultSessionLocker,
-    private val onLaunch: ExportManager.(String) -> Unit,
+    private val onLaunch: (ExportManager.(String) -> Unit)? = null,
 ) : ExportManager {
     private data class PoolEntry(
         val id: String,
-        val scope: CoroutineScope,
+        val scope: CoroutineScope?,
         val flow: Flow<DownloadProgress>,
     )
 
@@ -82,21 +86,25 @@ open class ExportManagerBase(
         exportId: String,
     ): Flow<Flow<DownloadProgress>?> = sink
         .map { state ->
-            state.values
-                .firstOrNull { it.id == exportId }?.flow
+            val flow = state[exportId]?.flow ?: return@map null
+            flow.onEach { status ->
+                if (status is DownloadProgress.Complete) {
+                    sink.update { entries ->
+                        if (entries[exportId]?.flow === flow) entries.removing(exportId) else entries
+                    }
+                }
+            }
         }
 
     override fun cancel(exportId: String) {
-        val entry = sink.value.values
-                .firstOrNull { it.id == exportId }
-        entry?.scope?.cancel()
+        sink.value[exportId]?.scope?.cancel()
     }
 
     override suspend fun queue(
         request: ExportRequest,
     ): ExportManager.QueueResult {
         val entry = launchExport(request)
-        onLaunch(entry.id)
+        onLaunch?.invoke(this, entry.id)
         return ExportManager.QueueResult(
             exportId = entry.id,
             flow = entry.flow,
@@ -122,7 +130,7 @@ open class ExportManagerBase(
             },
         )
         // Register before starting, and retain the terminal value for late subscribers.
-        sink.update { it.put(id, entry) }
+        sink.update { it.putting(id, entry) }
         // UNDISPATCHED enters try/finally even if the window scope is already cancelled,
         // so cancellation completes progress and removes the registered entry.
         sharedScope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -136,11 +144,34 @@ open class ExportManagerBase(
                 progress.value = DownloadProgress.Complete(e.left())
                 e.throwIfFatalOrCancellation()
             } finally {
-                sink.update { it.remove(id) }
                 sharedScope.cancel()
+                finishExport(entry, progress.value)
             }
         }
         return entry
+    }
+
+    private fun finishExport(entry: PoolEntry, progress: DownloadProgress) {
+        // WorkManager and the desktop notifier may look up the ID after the
+        // writer exits. Keep only the unconsumed flow, never its scope.
+        sink.update { entries ->
+            if (entries[entry.id] !== entry) return@update entries
+
+            val remaining = entries.removing(entry.id)
+            if (onLaunch == null || progress !is DownloadProgress.Complete ||
+                progress.result.leftOrNull() is CancellationException
+            ) {
+                return@update remaining
+            }
+
+            val pending = remaining.values.filter { it.scope == null }
+            val trimmed = if (pending.size >= MAX_PENDING_EXPORT_RESULTS) {
+                remaining.removing(pending.first().id)
+            } else {
+                remaining
+            }
+            trimmed.putting(entry.id, entry.copy(scope = null))
+        }
     }
 
     private suspend fun ProducerScope<DownloadProgress>.writeExport(

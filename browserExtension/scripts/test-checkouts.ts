@@ -81,7 +81,7 @@ async function run(browser: Browser, fixture: Checkout, counts?: FieldCounts) {
       await frame.addScriptTag({ content: source });
       const snapshot = await frame.evaluate(() => {
         window.sample = window.KGCheckout.probe();
-        return { report: window.sample.report, before: window.sample.before };
+        return { report: window.sample.report, before: window.sample.before, decisions: window.sample.decisions };
       });
       samples.push({
         url: frame.url(),
@@ -99,7 +99,7 @@ async function run(browser: Browser, fixture: Checkout, counts?: FieldCounts) {
     const result = await check(
       fixture,
       samples,
-      (reports) => page.evaluate((r) => window.KGCheckout.cardPlan(r), reports),
+      (reports) => page.evaluate((r) => window.KGCheckout.resolveCardPlan(r), reports),
       counts,
     );
     if (unexpected.length) throw new Error(unexpected.join(", "));
@@ -111,22 +111,27 @@ async function run(browser: Browser, fixture: Checkout, counts?: FieldCounts) {
   }
 }
 
+function fieldCounts(): FieldCounts {
+  return { correct: 0, missed: 0, wrongFormat: 0, diagnostics: { refusals: {}, errors: {} } };
+}
+
 const folder = join(import.meta.dirname, "../../build/checkout-tests");
 await mkdir(folder, { recursive: true });
 for (const [name, type] of Object.entries(engines)) {
   if (engine !== "all" && engine !== name) continue;
   const browser = await type.launch();
   const results = [];
+  const development = fieldCounts();
   const totals: Record<string, number> = {};
   const byGroup: Record<string, { outcomes: Record<string, number>; fields: FieldCounts }> = {};
   try {
     for (const fixture of cases) {
       const expected = baseline(fixture);
       const group = groups.get(fixture);
-      const summary = group
-        ? (byGroup[group] ??= { outcomes: {}, fields: { correct: 0, missed: 0, wrongFormat: 0 } })
-        : undefined;
-      const verdict = await run(browser, fixture, summary?.fields).catch((e: unknown) => "HARNESS_ERROR: " + String(e));
+      const summary = group ? (byGroup[group] ??= { outcomes: {}, fields: fieldCounts() }) : undefined;
+      const verdict = await run(browser, fixture, fixture.stale ? undefined : (summary?.fields ?? development)).catch(
+        (e: unknown) => "HARNESS_ERROR: " + String(e),
+      );
       if (summary) {
         // The holdout measures coverage without giving individual examples to rule authors.
         // Never accept unexpected writes, submissions, policy failures or broken fixtures.
@@ -159,7 +164,10 @@ for (const [name, type] of Object.entries(engines)) {
       continue;
     }
     const file = join(folder, name + (filter ? "-subset" : "") + ".json");
-    await writeFile(file, JSON.stringify({ browser: name, version: browser.version(), results }, null, 2) + "\n");
+    await writeFile(
+      file,
+      JSON.stringify({ browser: name, version: browser.version(), results, fields: development }, null, 2) + "\n",
+    );
     const passed = results.filter((r) => r.verdict === "PASS").length;
     const blocked = results.filter((r) => r.verdict === "POLICY_BLOCKED").length;
     const gaps = results.filter(

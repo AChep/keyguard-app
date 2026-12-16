@@ -9,6 +9,7 @@ export const card = {
   year: "2031",
   code: "012",
 };
+export const amex = { number: "378282246310005", code: "0123", brand: "Amex" };
 
 // One expectation per input/select in document order. null means preserve its original value.
 // A tuple specifies the exact formatted value, including the actual value of a select option.
@@ -165,7 +166,7 @@ export const localCases: Checkout[] = [
     "controls/amex",
     [4, 6, 5].map((n) => `<input maxlength="${n}" autocomplete="cc-number">`).join("") + code,
     [["number", "3782"], ["number", "822463"], ["number", "10005"], "code"],
-    { card: { number: "378282246310005", code: "0123", brand: "Amex" } },
+    { card: amex },
   ),
   local("controls/native-month", number + '<input type="month" autocomplete="cc-exp">', [
     "number",

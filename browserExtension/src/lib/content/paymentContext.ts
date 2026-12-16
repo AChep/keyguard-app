@@ -1,3 +1,4 @@
+import { selectPrompt, zeroBasedMonths } from "./paymentSelect";
 import { providerContainer } from "./paymentProviders";
 import type { FieldControl } from "./fieldHints";
 import {
@@ -10,14 +11,12 @@ import {
   type PaymentRole,
 } from "./paymentClassifier";
 
-export function zeroBasedMonths(options: HTMLOptionElement[]): boolean {
-  return options.length === 12 && options.every((o, i) => Number(o.value) === i);
-}
-
 /** An unlabeled select needs both a recognizable sequence and a complementary date part. */
 function sequence(control: FieldControl): "month" | "year" | null {
   if (!(control instanceof HTMLSelectElement) || control.options.length > 40) return null;
   const options = Array.from(control.options).filter((o) => o.value !== "" && !o.disabled);
+  const first = options[0];
+  if (first && (selectPrompt(first, "month") || selectPrompt(first, "year"))) options.shift();
   const labels = options.map((o) => Number((o.label || o.textContent || "").trim().split(/[\s-]/)[0]));
   if (zeroBasedMonths(options)) return "month";
   const numbers = labels.every(Number.isInteger) ? labels : options.map((o) => Number(o.value));
@@ -81,7 +80,26 @@ function scoreGroup(inputs: FieldControl[], fields: PaymentFeatures[], results: 
     if (role === "month") month.push(i);
     if (role === "year") year.push(i);
   }
-  if (!month.length && !year.length) splitDate(fields, results, group, has("name") || has("code"));
+  if (!month.length && !year.length) {
+    splitDate(fields, results, group, has("name") || has("code"));
+    // Two short lists need adjacent complementary prompts and another
+    // independently identified payment detail in the same section.
+    if ((has("name") || has("code")) && !has("expiry") && !has("month") && !has("year")) {
+      const pair = group.filter((i) => fields[i]!.promptPart);
+      const [a, b] = pair;
+      if (
+        pair.length === 2 &&
+        a !== undefined &&
+        b !== undefined &&
+        group.indexOf(b) === group.indexOf(a) + 1 &&
+        fields[a]!.promptPart !== fields[b]!.promptPart
+      ) {
+        const reversed = fields[a]!.promptPart === "year";
+        month.push(reversed ? b : a);
+        year.push(reversed ? a : b);
+      }
+    }
+  }
   if (!has("expiry") && !has("month") && !has("year") && month.length === 1 && year.length === 1) {
     results[month[0]!] = decidePayment(fields[month[0]!]!, [
       { role: "month", source: "datePair", weight: paymentWeights.dateSelects },
@@ -110,8 +128,8 @@ function scoreGroup(inputs: FieldControl[], fields: PaymentFeatures[], results: 
   if (!has("code") && hasExpiry()) promoteSingle("code");
 
   // A pair of otherwise identical "Name on card" labels can be split when
-  // their autocomplete hints distinguish the two parts. Keep them inferred.
-  const parts = group.filter((i) => fields[i]!.namePart && results[i]!.role === "name");
+  // a hint such as given-name distinguishes the two parts. Keep them inferred.
+  const parts = group.filter((i) => fields[i]!.namePart && results[i]!.reason === "weak");
   if (parts.length === 2 && fields[parts[0]!]!.namePart !== fields[parts[1]!]!.namePart) {
     for (const i of parts) {
       const field = fields[i]!;

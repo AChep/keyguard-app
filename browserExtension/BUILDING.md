@@ -338,6 +338,15 @@ pnpm test:checkouts all variation/
 pnpm test:checkouts all detection/
 pnpm test:checkouts all security-code/
 pnpm test:checkouts all identifier/
+pnpm test:checkouts all classification/
+pnpm test:checkouts all storefront/
+pnpm test:checkouts all expiry-select/
+pnpm test:checkouts all translated/
+pnpm test:checkouts all widget/
+pnpm test:checkouts all changing/
+pnpm test:checkouts all duckduckgo/
+pnpm test:checkouts all layout/
+pnpm test:checkouts all sites/
 pnpm test:checkouts:validation
 ```
 
@@ -353,18 +362,26 @@ correctly offered no fill. `POLICY_BLOCKED` covers deliberate refusals.
 The runner prints known misses separately and fails on any change, including
 an improvement. Investigate `HARNESS_ERROR` as a test setup failure.
 
-Keep the 108 validation cases separate from the 296 development cases.
-The original 20 stay together for comparison with earlier runs.
+Keep the 455 validation cases separate from the 1,226 development cases.
+The `layout/` group covers 12 synthetic checkouts and related forms,
+including nested frames, duplicate fields and a banking login.
+The development set also includes 47 layouts from 46 DuckDuckGo test forms
+and four site fixtures. The latter include the Bilka and Salling gift card
+regressions. Both forms previously triggered fill proposals. Only complete
+supported segments can use number inputs shorter than 12 digits. The two
+Malta layouts preserve the short lists and the full calendar. The full
+version shifts the year options and test card together.
+
+The first 108 validation cases retain their original groups for comparison.
+The earliest 20 form the `original` group.
 `validationArchive.ts` reduces Chromium’s historical autofill examples to
 30 checkout forms, 11 translations of one layout and 10 unrelated forms.
 `validationProviders.ts` models nine integrations from provider guides.
 The iframe markup and autocomplete hints are synthetic. Source links and
 archive IDs live next to the examples.
 
-For a fresh measurement, compare the three newer groups separately from the
-first 80 cases. `validationStores.ts` adds 13 archived payment forms (`stores`)
-and four nonpayment forms (`storeNegatives`) from previously unused Chromium
-samples. `validationTemplates.ts` adds 11 storefronts (`templates`), one per
+The next 28 cases cover 13 archived payment forms (`stores`), four
+nonpayment forms (`storeNegatives`) and 11 storefronts (`templates`), one per
 platform, with links to pinned source revisions. These are local reductions
 of historical forms and server-rendered or client-rendered templates.
 They use synthetic defaults, shortened option lists and dates adjusted to
@@ -374,6 +391,28 @@ They do not measure current live sites or the frequency of each layout.
 The first run flagged a proposed cardholder fill into a billing address in
 archive 151. That case now provides regression coverage within the group.
 Its expected fields are unchanged.
+
+The other 347 validation cases have separate scores by source and purpose.
+
+- `additionalStores` and `additionalNegatives` cover eight more Chromium
+  payment forms and three unrelated forms.
+- `commerce` and `gateways` cover 30 open-source checkout templates.
+  `embedded` models ten integrations from their mounting code. `inactive`
+  covers six saved, read-only or ambiguous card layouts.
+- The Firefox archive contributes 110 payment panels across `firefoxCrawl`,
+  `firefoxTesting` and `firefoxTraining`, plus 14 `firefoxFrames` layouts
+  and 22 `firefoxNegatives`. Two more cases are in `inactive`. The filenames
+  refer to the upstream dataset splits. Embedded documents use synthetic
+  inputs when the archive contains only the merchant's page.
+- `fathomEn`, `fathomDe` and `fathomFr` reconstruct 144 groups from 614
+  annotated controls in Mozilla's cleaned dataset. It has no form IDs.
+  These groups use neighboring observations and synthetic select choices.
+  Their IDs contain zero-based source row numbers. Prefer complete archived
+  forms when matching observations are available.
+
+Different sources can cover the same merchant or payment platform. Each
+case represents one layout. Source comments pin the archives
+and templates. Keep only the relevant control attributes and labels.
 
 Run `pnpm test:checkouts:validation` after freezing detection rules. It accepts
 an optional engine, runs the entire validation set and writes aggregate results
@@ -386,6 +425,14 @@ to `missed`. Unrelated fields stay out of the denominator. When a fill leaves
 controls empty, `fields.partialByRole` counts them by role across partial
 fills only. This breakdown excludes undetected forms and formatting errors.
 
+Inspect `fields.diagnostics` in the development report or in each validation
+group. `refusals` counts missed plans on intended fills. `errors` records one
+reason for each missing or incorrect control, distinguishing given and family
+names. A field can fail classification, be skipped during group selection,
+or fail during formatting or writing. `nonemptySelect` includes unrecognized
+prompts. `planRefused` means a recognized control had no approved fill plan.
+The counters contain no page text, field identifiers or values.
+
 Misses, partial fills and formatting errors count against coverage.
 Wrong destinations, unintended writes, policy violations, submissions and
 runner errors fail the command. Avoid tuning rules to individual validation
@@ -393,6 +440,12 @@ cases. The regular test suite checks their metadata only.
 
 The 32 generated cases in `variations.ts` change identifiers, order, wrappers,
 spacing and labels. Run the same set before and after a classifier change.
+The development set also pairs synthetic checkout layouts with different
+date formats, languages, control states and frame arrangements. For example,
+`translated/` tests payment and nonpayment cards in the same language,
+and `hosted-detail/` moves the same field between origins. Each combination
+has a stable ID and expected values independent of the classifier.
+
 For a local explanation, inspect `classifyPayments(controls)` in a unit test.
 It returns ranked roles, scores and evidence sources, without field contents.
 Scores are relative weights. A weak result or close tie leaves the role

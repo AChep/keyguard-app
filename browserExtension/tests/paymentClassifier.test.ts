@@ -245,3 +245,15 @@ it.each(["billing", "shipping"])("respects %s contact names even under misleadin
     <input autocomplete="section-x ${scope} cc-family-name">`);
   expect(decisions.map((d) => d.role)).toEqual([null, null, null, "name", "given", "family"]);
 });
+
+it("distinguishes exclusions, missing hints, weak evidence and ties", () => {
+  const decisions = classify(`<input autocomplete=one-time-code name=cvv><input name=reference>
+    <input aria-label="CID" maxlength=3><input id=cvv name=cardNumber>`);
+  expect(decisions.map((d) => d.reason)).toEqual(["excluded", "noMatch", "weak", "ambiguous"]);
+});
+
+it("does not infer a whole expiry from a date with a day", () => {
+  expect(
+    classify(payment + '<input placeholder="DD/MM/YYYY"><input placeholder="YYYY-MM-DD">').map((d) => d.role),
+  ).toEqual(["number", "code", null, null]);
+});

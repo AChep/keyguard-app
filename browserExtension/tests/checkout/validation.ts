@@ -1,12 +1,20 @@
 // Held out of routine runs and rule development. Use only to measure generalization.
-// These are independent integration models, not captures of provider SDK internals.
 import { code, expiry, local, name, negative, number, type Checkout } from "./cases.ts";
 import { language, mixed, scripted } from "./expansion.ts";
 import { embed, frame, hosted } from "./hosted.ts";
 import { fields } from "./providers.ts";
 import { archivedNegatives, archivedPayments, translatedCases } from "./validationArchive.ts";
+import { commerceCases } from "./validationCommerce.ts";
+import { embeddedCases, inactiveCases } from "./validationEmbeds.ts";
+import { fathomDe } from "./validationFathomDe.ts";
+import { fathomEn } from "./validationFathomEn.ts";
+import { fathomFr } from "./validationFathomFr.ts";
+import { firefoxCrawl, firefoxTesting, firefoxTraining } from "./validationFirefox.ts";
+import { firefoxFrames } from "./validationFirefoxFrames.ts";
+import { firefoxNegatives } from "./validationFirefoxNegatives.ts";
+import { gatewayCases } from "./validationGateways.ts";
 import { integrationCases } from "./validationProviders.ts";
-import { storeCases, storeNegatives } from "./validationStores.ts";
+import { additionalNegatives, additionalStores, storeCases, storeNegatives } from "./validationStores.ts";
 import { templateCases } from "./validationTemplates.ts";
 
 const secureNumber = frame("payment-number", '<input type="tel" autocomplete="cc-number" inputmode="numeric">', [
@@ -153,5 +161,19 @@ export const validationGroups = {
   stores: storeCases,
   templates: templateCases,
   storeNegatives,
+  additionalStores,
+  additionalNegatives,
+  commerce: commerceCases,
+  gateways: gatewayCases,
+  embedded: embeddedCases,
+  inactive: inactiveCases,
+  firefoxCrawl,
+  firefoxTesting,
+  firefoxTraining,
+  firefoxFrames,
+  firefoxNegatives,
+  fathomEn,
+  fathomDe,
+  fathomFr,
 };
 export const validationCases = Object.values(validationGroups).flat();

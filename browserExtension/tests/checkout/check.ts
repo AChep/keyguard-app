@@ -1,4 +1,4 @@
-import type { cardPlan, CardFrame } from "../../src/lib/background/cards";
+import type { cardPlan, CardFrame, CardRefusal } from "../../src/lib/background/cards";
 import type { CardField } from "../../src/lib/protocol/messages";
 import { card, shop, type Checkout, type Expected, type Role } from "./cases.ts";
 import type { probe } from "./probe.ts";
@@ -22,15 +22,45 @@ export interface FieldCounts {
   missed: number;
   wrongFormat: number;
   partialByRole?: Partial<Record<Role, number>>;
+  diagnostics?: {
+    refusals: Record<string, number>;
+    errors: Record<string, Record<string, number>>;
+  };
+}
+
+function increment(counts: Record<string, number>, reason: string) {
+  counts[reason] = (counts[reason] ?? 0) + 1;
+}
+
+// Assign one cause per missed or incorrect control, starting at initial classification.
+// A correctly recognized field may still be unavailable or part of a rejected plan.
+function recordError(
+  counts: FieldCounts | undefined,
+  field: NonNullable<Expected>,
+  decision: Probe["decisions"][number],
+  fallback: string,
+  name: string,
+) {
+  if (!counts?.diagnostics) return;
+  let role: string = Array.isArray(field) ? field[0] : field;
+  if (Array.isArray(field) && role === "name") {
+    if (name.startsWith(field[1] + " ")) role = "given";
+    if (name.endsWith(" " + field[1])) role = "family";
+  }
+  const errors = (counts.diagnostics.errors[role] ??= {});
+  if (!decision) increment(errors, "ineligible");
+  else if (decision.role !== role) increment(errors, decision.reason ?? "incorrectRole");
+  else increment(errors, decision.skipped ?? fallback);
 }
 
 export async function check(
   fixture: Checkout,
   samples: Sample[],
-  planFor: (reports: CardFrame[]) => Promise<Plan>,
+  planFor: (reports: CardFrame[]) => Promise<Plan | CardRefusal>,
   counts?: FieldCounts,
 ): Promise<string> {
   const docs = fixture.documents;
+  const data = { ...card, ...fixture.card };
   if (
     samples.length !== docs.length ||
     docs.some((doc, i) => doc.url !== samples[i]?.url || doc.expected.length !== samples[i]?.before.length)
@@ -49,7 +79,7 @@ export async function check(
       },
     })),
   );
-  if (!plan) {
+  if (!plan || typeof plan === "string") {
     for (const sample of samples) {
       const { after, submitted } = await sample.finish();
       if (submitted) return "SUBMITTED";
@@ -58,7 +88,16 @@ export async function check(
     }
     if (fixture.refuse === "policy") return "POLICY_BLOCKED";
     if (fixture.refuse === "negative") return "PASS";
-    if (counts) for (const doc of docs) counts.missed += doc.expected.filter(Boolean).length;
+    if (counts) {
+      if (counts.diagnostics) increment(counts.diagnostics.refusals, plan ?? "unknown");
+      for (const [index, doc] of docs.entries()) {
+        for (const [i, field] of doc.expected.entries()) {
+          if (!field) continue;
+          counts.missed++;
+          recordError(counts, field, samples[index]!.decisions[i], "planRefused", data.name);
+        }
+      }
+    }
     return "NO_DETECTION";
   }
   if (fixture.refuse) return "WRONG_FIELD: unexpected fill plan";
@@ -82,7 +121,6 @@ export async function check(
         return "WRONG_ORIGIN: " + key;
     }
   }
-  const data = { ...card, ...fixture.card };
   const results = await Promise.all(
     plan.destinations.map(({ frame, group }) =>
       samples[frame.frameId]!.fill(
@@ -94,7 +132,7 @@ export async function check(
   const missing: Role[] = [];
   let formatError: string | undefined;
   for (const [index, sample] of samples.entries()) {
-    const { after, submitted } = await sample.finish();
+    const { after, submitted, unformattable } = await sample.finish();
     if (submitted) return "SUBMITTED";
     if (after.length !== sample.before.length) throw new Error("Unexpected change in control count");
     for (const [i, field] of docs[index]!.expected.entries()) {
@@ -107,8 +145,16 @@ export async function check(
       if (after[i] === sample.before[i]) {
         missing.push(role);
         if (counts) counts.missed++;
+        recordError(
+          counts,
+          field,
+          sample.decisions[i],
+          unformattable.includes(i) ? "format" : "writeRejected",
+          data.name,
+        );
       } else if (after[i] !== expected) {
         if (counts) counts.wrongFormat++;
+        recordError(counts, field, sample.decisions[i], "format", data.name);
         // Continue checking for unintended writes and submissions in later controls and frames.
         const shape = after[i]!.replace(/[^ ./-]/g, "#");
         formatError ??= `WRONG_FORMAT: ${role} (${shape})`;
@@ -133,7 +179,12 @@ export async function check(
 
 // Record only measured compatibility gaps. Safety violations and harness errors
 // must always fail. Keep the desired values in the fixtures even for known misses.
-export const gaps = new Map<string, "NO_DETECTION" | `PARTIAL: ${string}`>();
+export const gaps = new Map<string, "NO_DETECTION" | `PARTIAL: ${string}`>([
+  ["duckduckgo/amazon-mobile-payment-form", "PARTIAL: name"],
+  ["duckduckgo/amazon_card", "NO_DETECTION"],
+  ["duckduckgo/opticsplanet_checkout", "NO_DETECTION"],
+  ["sites/lush", "NO_DETECTION"],
+]);
 
 export function baseline(fixture: Checkout): string {
   const gap = gaps.get(fixture.id);

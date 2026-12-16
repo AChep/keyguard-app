@@ -2,6 +2,7 @@ import type { CardField } from "../protocol/messages";
 import {
   paymentTerms,
   contextualTerms,
+  cardholderContact,
   codeHint,
   genericNumber,
   expiryCaption,
@@ -20,6 +21,8 @@ import {
   type FieldSource,
   type FieldControl,
 } from "./fieldHints";
+import { promptPart, selectPrompt } from "./paymentSelect";
+import { expiryMask } from "./paymentExpiry";
 import { providerRole } from "./paymentProviders";
 
 export type PaymentRole = CardField | "given" | "family" | "expiry";
@@ -91,16 +94,19 @@ export interface Evidence {
 }
 
 export interface PaymentFeatures {
+  excluded?: boolean;
   evidence: Evidence[];
   contextual: PaymentRole[];
   generic?: "number" | "name" | "code";
   namePart?: "given" | "family";
+  promptPart?: "month" | "year";
   dateSequence?: "labeled" | "unlabeled";
   dateInput?: { caption?: number; part?: "month" | "year" };
   section: string;
 }
 
 export interface Decision {
+  reason?: "excluded" | "noMatch" | "weak" | "ambiguous";
   role: PaymentRole | null;
   candidates: { role: PaymentRole; score: number; evidence: Evidence[] }[];
 }
@@ -115,6 +121,12 @@ function compatible(type: string, role: PaymentRole): boolean {
 function normalize({ source, text }: FieldHint): string {
   // Split camelCase words before folding case.
   return folded(isIdentifier(source) ? identifier(text) : text);
+}
+
+// Keep path prefixes for conflict checks. In particular a nested generic
+// verification code must still pass inferredCodeSource with every hint.
+function identifierPath(text: string): string {
+  return text.replace(/\]?\[|\.(?=\w)/g, "-").replace(/\]$/, "");
 }
 
 const terms = Object.entries(paymentTerms) as [PaymentRole, RegExp[]][];
@@ -203,12 +215,14 @@ export function paymentFeatures(
     section: paymentSection(tokens),
   };
   const type = input.type;
-  if (!/^(text|tel|number|password|month|select-one)$/.test(type) || autocompleteHint(tokens) !== null) return result;
+  if (!/^(text|tel|number|password|month|select-one)$/.test(type) || autocompleteHint(tokens) !== null)
+    return { ...result, excluded: true };
   const token = paymentToken(tokens);
   const explicit = CARD_TOKENS.get(token);
   if (explicit) {
     if (compatible(type, explicit))
       result.evidence.push({ role: explicit, source: "autocomplete", weight: paymentWeights.autocomplete });
+    else result.excluded = true;
     return result;
   }
   // Checkout pages may give every billing or shipping control a card-prefixed
@@ -217,14 +231,14 @@ export function paymentFeatures(
     (tokens.includes("billing") || tokens.includes("shipping")) &&
     tokens.some((t) => t === "name" || t === "given-name" || t === "additional-name" || t === "family-name")
   )
-    return result;
+    return { ...result, excluded: true };
   const provider = providerRole(input, token);
   if (
     tokens.some(
       (t) => t.startsWith("bday") || t === "postal-code" || (t.startsWith("cc-") && (!provider || t !== token)),
     )
   )
-    return result;
+    return { ...result, excluded: true };
 
   hints ??= fieldHints(input);
   // A generated identifier is neutral only when a separate label is present.
@@ -235,48 +249,99 @@ export function paymentFeatures(
   )
     hints = hints.filter((hint) => !generatedIdentifier(hint));
   const words = hints.map(normalize);
-  if (words.some((text) => unrelatedTerms.some((pattern) => pattern.test(text)))) return result;
+  const paths = words.map((text, i) => (isIdentifier(hints[i]!.source) ? identifierPath(text) : text));
+  if (paths.some((text) => unrelatedTerms.some((pattern) => pattern.test(text)))) return { ...result, excluded: true };
   if (provider && compatible(type, provider))
     result.evidence.push({ role: provider, source: "provider", weight: paymentWeights.provider });
   const unmarked = tokens.every((t) => t === "on" || t === "off" || t.startsWith("section-"));
-  const otherDate = words.some((text) => unrelatedDate.test(text));
+  const otherDate = paths.some((text) => unrelatedDate.test(text));
   const dateAllowed = unmarked && !otherDate;
   if (dateAllowed && type === "select-one") result.dateSequence = words.length ? "labeled" : "unlabeled";
+  const addContext = (role: PaymentRole, source: FieldSource) => {
+    if (!result.contextual.includes(role)) result.contextual.push(role);
+    result.evidence.push({ role, source, weight: paymentWeights.contextual });
+  };
+  let combined = false;
   for (const [i, text] of words.entries()) {
     const source = hints[i]!.source;
+    const path = paths[i]!;
     const matches = terms.filter(
-      ([role, patterns]) => compatible(type, role) && patterns.some((pattern) => pattern.test(text)),
+      ([role, patterns]) =>
+        compatible(type, role) && patterns.some((pattern) => pattern.test(role === "code" ? text : path)),
     );
+    // "Exp MM/YY" and "expiration month and year" describe the whole
+    // field even though their prefixes also match a single month.
+    const mask = compatible(type, "expiry") && !otherDate && expiryMask(text);
+    const whole = !!mask || (matches.some(([role]) => role === "expiry") && /month-(?:and-|&-)?year\b/.test(text));
+    if (whole) combined = true;
+    if (mask && !matches.some(([role]) => role === "expiry")) {
+      if (!mask.contextual) result.evidence.push({ role: "expiry", source, weight: paymentWeights[source] });
+      else if (dateAllowed) addContext("expiry", source);
+    }
     for (const [role] of matches) {
+      if (whole && (role === "month" || role === "year")) continue;
       // Start, issue and delivery dates can use the same mask as expiration.
       if (otherDate && (role === "month" || role === "year" || role === "expiry")) continue;
-      // A specific phrase such as "first name on card" also contains the more general one.
-      if (role === "name" && matches.some(([r]) => r === "given" || r === "family")) continue;
-      if (role === "expiry" && matches.some(([r]) => r === "month" || r === "year")) continue;
+      if (role === "expiry" && !whole && matches.some(([r]) => r === "month" || r === "year")) continue;
       result.evidence.push({ role, source, weight: paymentWeights[source] });
     }
     // Exact localized captions also support single combined date fields.
     if (dateAllowed && compatible(type, "expiry") && !matches.length && expiryCaption(text) !== undefined) {
-      if (!result.contextual.includes("expiry")) result.contextual.push("expiry");
-      result.evidence.push({ role: "expiry", source, weight: paymentWeights.contextual });
+      addContext("expiry", source);
     }
     for (const [role, pattern] of contextual) {
       if (!compatible(type, role) || !pattern.test(text) || (role !== "code" && !dateAllowed)) continue;
-      if (!result.contextual.includes(role)) result.contextual.push(role);
-      result.evidence.push({ role, source, weight: paymentWeights.contextual });
+      addContext(role, source);
     }
   }
-  if (dateAllowed && !provider) result.dateInput = dateInput(input, hints, words, result);
+  // A qualified part is more specific than a shared "Cardholder" label.
+  if (
+    paths.some((path) => cardholderContact.test(path)) ||
+    result.evidence.some((item) => item.role === "given" || item.role === "family")
+  ) {
+    result.evidence = result.evidence.filter((item) => item.role !== "name" || item.source === "provider");
+  }
+  if (dateAllowed && !provider && !combined) result.dateInput = dateInput(input, hints, words, result);
+  if (
+    result.dateSequence &&
+    !result.evidence.length &&
+    input instanceof HTMLSelectElement &&
+    input.options.length <= 40
+  ) {
+    const first = input.options[0];
+    const part = first && promptPart(first);
+    if (
+      part &&
+      selectPrompt(first, part) &&
+      words.every(
+        (word) =>
+          expiryCaption(word) !== undefined ||
+          (part === "month" ? monthPart : yearPart).test(word.replace(/^(?:ddl|select|sel)-/, "")),
+      )
+    )
+      result.promptPart = part;
+  }
   // Generic contact hints can clarify a pair of cardholder labels. They
   // never promote an ordinary billing or shipping contact to a cardholder.
   if (!tokens.includes("shipping") && result.evidence.some((e) => e.role === "name" && e.source !== "provider")) {
-    if (token === "given-name") result.namePart = "given";
-    if (token === "family-name") result.namePart = "family";
+    const given = token === "given-name" || paths.some((path) => /^(?:first|given)-?name$/.test(path));
+    const family = token === "family-name" || paths.some((path) => /^(?:last|family)-?name$/.test(path));
+    if (given && family) return { ...result, evidence: [], excluded: true };
+    if (given || family) result.namePart = given ? "given" : "family";
   }
   // Generic terms need independent corroboration from the same payment group.
   if (!unmarked || !words.length || result.evidence.length) return result;
   let source = hints[0]!.source;
-  if (type === "text" && words.every((text) => text === "name")) result.generic = "name";
+  if (
+    type === "text" &&
+    paths.every((text, i) => text === "name" || (isIdentifier(hints[i]!.source) && text === "payment-name"))
+  ) {
+    const caption = hints.find((hint) => isLabel(hint.source));
+    if (!paths.includes("payment-name") || caption) {
+      result.generic = "name";
+      source = caption?.source ?? source;
+    }
+  }
   if (input instanceof HTMLInputElement && /^(tel|text|number)$/.test(type)) {
     const codeSource = inferredCodeSource(input, hints, words);
     if (codeSource) {
@@ -324,8 +389,11 @@ export function decidePayment(field: PaymentFeatures, extra: Evidence[] = []): D
   }
   candidates.sort((a, b) => b.score - a.score);
   const [best, next] = candidates;
-  const role = best && best.score >= MIN_SCORE && (!next || best.score - next.score >= MIN_LEAD) ? best.role : null;
-  return { role, candidates };
+  if (!best) return { role: null, candidates, reason: field.excluded ? "excluded" : "noMatch" };
+  if (best.score < MIN_SCORE || (field.namePart && best.role === "name"))
+    return { role: null, candidates, reason: "weak" };
+  if (next && best.score - next.score < MIN_LEAD) return { role: null, candidates, reason: "ambiguous" };
+  return { role: best.role, candidates };
 }
 
 export function cardContext(field: PaymentFeatures): Evidence[] {

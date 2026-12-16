@@ -1,17 +1,20 @@
 // Build document-local card groups and recheck their controls as the page reacts to filling.
 import { collectElements, isIgnored, type DetectOptions } from "./detect";
 import { autocompleteTokens, type FieldControl } from "./fieldHints";
-import { paymentContainer, paymentRoles, zeroBasedMonths } from "./paymentContext";
+import { classifyPayments, paymentContainer, paymentRoles } from "./paymentContext";
 import {
   decidePayment,
   explicitPaymentRole,
   paymentFeatures,
   paymentRole,
   paymentSection,
+  type Decision,
   type PaymentRole,
 } from "./paymentClassifier";
 import { fieldShown, fieldFrameVisible, opacityOf, type Layout } from "./guards";
 import { framePath, indexOfFrame } from "./framePath";
+import { selectPrompt, zeroBasedMonths } from "./paymentSelect";
+import { formatExpiry } from "./paymentExpiry";
 import { setFieldValue } from "./fill";
 import {
   MAX_CARD_DEPTH,
@@ -33,27 +36,11 @@ function id(node: Node): string {
   return token;
 }
 
-// A zero value may represent January or the first year in an indexed list.
-// Only treat it as a blank prompt if the other values establish a calendar.
-function expiryPrompt(option: HTMLOptionElement, role: PaymentRole): boolean {
-  if ((role !== "month" && role !== "year") || option.index !== 0) return false;
-  const label = (option.label || option.textContent || "").trim().toLowerCase();
-  const value = option.value.trim().toLowerCase();
-  if (label === role && value === role) return true;
-  if (label || value !== "0") return false;
-  const select = option.closest("select");
-  if (!select) return false;
-  const options = Array.from(select.options).slice(1);
-  return role === "month"
-    ? options.length === 12 && options.every((o, i) => Number(o.value) === i + 1)
-    : options.length >= 2 && options.every((o) => /^20\d{2}$/.test(o.value));
-}
-
 function empty(input: FieldControl, role: PaymentRole): boolean {
   if (input.value.trim() === "") return true;
   if (!(input instanceof HTMLSelectElement)) return false;
   const selected = input.selectedOptions[0];
-  return !!selected && (selected.disabled || expiryPrompt(selected, role));
+  return !!selected && (selected.disabled || selectPrompt(selected, role));
 }
 
 function hiddenNumberCopy(input: FieldControl, layout: Layout): boolean {
@@ -80,7 +67,9 @@ function roles(role: PaymentRole): CardField[] {
 }
 
 function numberSegment(input: FieldControl): input is HTMLInputElement {
-  return input instanceof HTMLInputElement && [4, 5, 6].includes(input.maxLength);
+  // The desktop supplies 12–19 digits. A shorter control can only be
+  // filled as part of a complete layout accepted by supportedSegments.
+  return input instanceof HTMLInputElement && input.maxLength >= 0 && input.maxLength < 12;
 }
 
 function supportedSegments(segments: HTMLInputElement[]): boolean {
@@ -95,6 +84,9 @@ interface LocalGroup {
   segments: HTMLInputElement[];
 }
 
+type GroupRefusal = "ineligibleNumber" | "duplicateRole" | "unsupportedSegments" | "emptyGroup";
+type InspectGroup = (inputs: FieldControl[], decisions: Decision[], result: LocalGroup | GroupRefusal) => void;
+
 /** Stable ids bind a proposal to the exact elements, including across the desktop prompt. */
 export class CardDocument {
   constructor(
@@ -107,7 +99,7 @@ export class CardDocument {
   isCardField(input: HTMLInputElement): boolean {
     const features = paymentFeatures(input);
     if (decidePayment(features).role) return true;
-    if (!features.generic && !features.contextual.length && !features.dateInput) return false;
+    if (!features.generic && !features.contextual.length && !features.dateInput && !features.namePart) return false;
     return this.groups(input).some((group) => group.report.focused && group.report.fields.number);
   }
 
@@ -138,17 +130,18 @@ export class CardDocument {
     return null;
   }
 
-  private groups(focused: Element | null): LocalGroup[] {
+  private groups(focused: Element | null, inspect?: InspectGroup): LocalGroup[] {
     const result: LocalGroup[] = [];
     for (const inputs of this.buckets().values()) {
-      const group = this.group(inputs, focused);
-      if (group) result.push(group);
+      const decisions = classifyPayments(inputs);
+      const group = this.group(inputs, decisions, focused);
+      inspect?.(inputs, decisions, group);
+      if (typeof group !== "string") result.push(group);
     }
     return result;
   }
 
-  private group(inputs: FieldControl[], focused: Element | null): LocalGroup | null {
-    const detected = paymentRoles(inputs);
+  private group(inputs: FieldControl[], decisions: Decision[], focused: Element | null): LocalGroup | GroupRefusal {
     const fields: CardGroup["fields"] = {};
     const controls = new Map<FieldControl, PaymentRole>();
     const segments: HTMLInputElement[] = [];
@@ -156,7 +149,7 @@ export class CardDocument {
     const parts: string[] = [];
     let numberMirror = false;
     for (const [index, input] of inputs.entries()) {
-      const role = detected[index];
+      const role = decisions[index]!.role;
       if (!role) continue;
       const marked = explicitPaymentRole(autocompleteTokens(input)) === role;
       const blank = empty(input, role);
@@ -164,7 +157,8 @@ export class CardDocument {
         if (role !== "number") continue;
         // A hosted field can have a single hidden copy of the card number.
         const win = this.doc.defaultView!;
-        if (numberMirror || win === win.top || !marked || !blank || !hiddenNumberCopy(input, this.layout)) return null;
+        if (numberMirror || win === win.top || !marked || !blank || !hiddenNumberCopy(input, this.layout))
+          return "ineligibleNumber";
         numberMirror = true;
         continue;
       }
@@ -172,16 +166,16 @@ export class CardDocument {
       const splitName = role === "given" || role === "family";
       const segment = role === "number" && numberSegment(input);
       if (segment) {
-        if (segments.length && segments.at(-1) !== inputs[index - 1]) return null;
+        if (segments.length && segments.at(-1) !== inputs[index - 1]) return "unsupportedSegments";
         segments.push(input);
       }
       if (splitName) {
         const previous = Array.from(controls.values());
-        if (previous.includes(role) || previous.includes("name")) return null;
+        if (previous.includes(role) || previous.includes("name")) return "duplicateRole";
       }
       if (splitName || segment) parts.push(id(input));
       for (const key of roles(role)) {
-        if (fields[key] && !splitName && !(segment && segments.length > 1)) return null;
+        if (fields[key] && !splitName && !(segment && segments.length > 1)) return "duplicateRole";
         if (!marked) inferred.add(key);
         fields[key] ??= id(input);
       }
@@ -189,9 +183,10 @@ export class CardDocument {
     }
 
     // Only one explicit non-number control may accompany a hidden copy.
-    if (numberMirror && (controls.size !== 1 || fields.number || inferred.size)) return null;
+    if (numberMirror && (controls.size !== 1 || fields.number || inferred.size)) return "ineligibleNumber";
     const first = controls.keys().next().value;
-    if (!first || !supportedSegments(segments)) return null;
+    if (!first) return "emptyGroup";
+    if (!supportedSegments(segments)) return "unsupportedSegments";
     return {
       report: {
         id: id(paymentContainer(first)),
@@ -205,7 +200,7 @@ export class CardDocument {
     };
   }
 
-  report(focused: Element | null): CardReport | null {
+  report(focused: Element | null, inspect?: InspectGroup): CardReport | null {
     const win = this.doc.defaultView!;
     if (win.location.protocol !== "https:") return null;
     const path = framePath(win, MAX_CARD_DEPTH);
@@ -231,7 +226,7 @@ export class CardDocument {
         });
       }
     }
-    return { path, groups: this.groups(focused).map(({ report }) => report), children };
+    return { path, groups: this.groups(focused, inspect).map(({ report }) => report), children };
   }
 
   async fill(expected: CardGroup, values: CardValues): Promise<DocumentResult> {
@@ -293,7 +288,7 @@ export function cardValue(input: FieldControl, role: PaymentRole, values: CardVa
   const month = /^(?:0?[1-9]|1[0-2])$/.test(values.month ?? "") ? values.month!.padStart(2, "0") : null;
   const year = /^(?:\d{2}|\d{4})$/.test(values.year ?? "") ? values.year!.padStart(4, "20") : null;
   if (input instanceof HTMLSelectElement) {
-    const options = Array.from(input.options).filter((o) => !o.disabled && o.value !== "" && !expiryPrompt(o, role));
+    const options = Array.from(input.options).filter((o) => !o.disabled && o.value !== "" && !selectPrompt(o, role));
     if (role === "brand") {
       const brand = network(values.brand);
       if (!brand) return null;
@@ -314,12 +309,6 @@ export function cardValue(input: FieldControl, role: PaymentRole, values: CardVa
     const byValue = options.filter((o) => matches(o.value));
     return byValue.length === 1 ? byValue[0]!.value : null;
   }
-  const hint = input.placeholder
-    .toLowerCase()
-    .replaceAll(/\s/g, "")
-    .replaceAll("м", "m")
-    .replace(/^(?:aa(?=[./-]?yy)|ll(?=[./-]?aa))/, "mm")
-    .replace(/aa|jj|rr|рр|гг/g, "yy");
   const max = input.maxLength;
   let value: string | null;
   switch (role) {
@@ -346,21 +335,11 @@ export function cardValue(input: FieldControl, role: PaymentRole, values: CardVa
       value = month;
       break;
     case "year":
-      value = year && (max === 2 || hint === "yy" ? year.slice(-2) : year);
+      value = year && (max === 2 || /^(?:yy|aa|jj|rr|рр|гг)$/i.test(input.placeholder.trim()) ? year.slice(-2) : year);
       break;
-    case "expiry": {
-      if (!month || !year) return null;
-      // Browsers without a month picker expose type="month" as a text input.
-      if (input.getAttribute("type")?.toLowerCase() === "month") {
-        value = year + "-" + month;
-        break;
-      }
-      const pattern = /^(mm|yy(?:yy)?)([./-]?)(mm|yy(?:yy)?)$/.exec(hint);
-      const full = pattern ? hint.includes("yyyy") : max === 7 || max === 6;
-      const separator = pattern?.[2] ?? (max === 4 || max === 6 ? "" : "/");
-      const parts = [month, full ? year : year.slice(-2)];
-      value = (pattern?.[1]?.startsWith("y") ? parts.reverse() : parts).join(separator);
-    }
+    case "expiry":
+      value = month && year ? formatExpiry(input, month, year) : null;
+      break;
   }
   return value && (max < 0 || value.length <= max) ? value : null;
 }

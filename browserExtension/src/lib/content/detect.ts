@@ -110,7 +110,8 @@ const SHADOW_HOSTS: ReadonlySet<string> = new Set([
 
 // Matched against normalized text, where whitespace and `_` became `-`. The
 // `(^|[^a-z])` prefix keeps "renew" and "golden" out; camelCase still matches.
-const USERNAME_WORDS = /user|login|log-in|logon|e-?mail|account|identifier|sign-?in|phone|mobile/i;
+// An account holder's name alone doesn't identify a sign-in step.
+const USERNAME_WORDS = /user|login|log-in|logon|e-?mail|account(?!-?holder-?name\b)|identifier|sign-?in|phone|mobile/i;
 const NEW_PASSWORD_WORDS =
   /(^|[^a-z])new|confirm|repeat|re-?type|re-?enter|again|verif|create|choose|sign-?up|regist|password-?2|passwd-?2|pass-?2|pwd-?2/i;
 const CURRENT_PASSWORD_WORDS = /current|(^|[^a-z])old|existing/i;

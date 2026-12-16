@@ -202,3 +202,135 @@ export const storeNegatives = [
     4,
   ),
 ];
+
+// Additional Chromium samples (same pinned revision as above). Keep these out of
+// the original stores group so its first measurement remains comparable.
+export const additionalStores: Checkout[] = [
+  // 063_register_officedepot.com. Two prompts are spaces. The third is -1.
+  archived(
+    "063-office-depot",
+    `Credit Card Type: <select name="paymentFormInfo.creditCardType">
+       <option value=" " selected>(Select your card type)</option><option value="VS">Visa</option><option value="WV">Worklife Rewards Visa</option>
+     </select>
+     Credit Card Number: <input name="paymentFormInfo.creditCardNumber" maxlength="20">
+     Expiration Date: <select name="paymentFormInfo.creditCardExpMonth"><option value=" " selected>--</option>${monthOptions()}</select>
+     <select name="paymentFormInfo.creditCardExpYear"><option value="-1" selected>--</option><option value="31">2031</option></select>
+     CID <input name="paymentFormInfo.creditCardCvv" maxlength="4">`,
+    [["brand", "VS"], "number", "month", ["year", "31"], "code"],
+  ),
+  // 086_crbug_98269. The preselected date has an MMYYYY value under an YYMM name.
+  archived(
+    "086-combined-select",
+    `Type: <select name="cardType" id="cardType"><option value="VI">Visa</option><option value="MC">MasterCard</option></select>
+     Number: <input name="CreditCardNumber" maxlength="18">
+     Expiration: <select name="CreditCardExpYYMM"><option value="092029">09/2029</option><option value="032031">03/2031</option></select>
+     Security Code: <input name="CVV" maxlength="4">
+     <input type="checkbox" name="useGiftCard" id="giftCardBox">
+     Card Number: <input name="GiftCardNum"> Security ID Number: <input name="GiftCardPIN">`,
+    [null, "number", null, "code", null, null, null],
+  ),
+  // 102_checkout_m_macys.com. Both date selects reference the same month caption.
+  archived(
+    "102-macys-mobile",
+    `<label id="ariaCreditCardType" for="paymentCardType">card type:</label>
+     <select id="paymentCardType" name="creditCard.cardType.code" aria-labelledby="ariaCreditCardType">
+       <option value="-1">Select card</option><option value="Y">Macy's</option><option value="V">Visa</option>
+     </select>
+     <label>card number:<input type="tel" id="paymentCardNumber" name="creditCard.cardNumber" maxlength="20"></label>
+     <label id="ariaCreditCardExpMonth" for="paymentCardExpMonth">expiration:</label>
+     <select id="paymentCardExpMonth" name="creditCard.expMonth" aria-labelledby="ariaCreditCardExpMonth"><option value="-1">Month</option><option value="03">03 - March</option></select>
+     <select id="paymentCardExpYear" name="creditCard.expYear" aria-labelledby="ariaCreditCardExpMonth" title="payment card expiration date"><option value="-1">Year</option>${years}</select>
+     <label>please enter security code:<input type="tel" name="creditCard.securityCode" id="paymentCardSecCode" maxlength="4"></label>
+     <label>first name:<input id="paymentFirstName" name="creditCard.billingContact.firstName"></label>
+     <label>last name:<input id="paymentLastName" name="creditCard.billingContact.lastName"></label>`,
+    [["brand", "V"], "number", "month", "year", "code", null, null],
+  ),
+  // 109_checkout_m_nordstroms.com. Indexed, unnamed selects and three short codes.
+  // Preserve the snapshot's initial maxlength="0" on the card verification field.
+  archived(
+    "109-nordstrom-mobile",
+    `<label>Note Number<input maxlength="16"></label><label>Access Code<input maxlength="3"></label>
+     <label>Gift Card Number<input maxlength="16"></label><label>Access Code<input maxlength="3"></label>
+     <select><option value="">Select or Add New Card</option></select>
+     <label>Card Number<input maxlength="16" pattern="[0-9]*" data-ng-model="enteredCreditCardInfo.cardNumber"></label>
+     <select data-ng-model="enteredCreditCardInfo.selectedMonth"><option value="">Month</option>${months.map((name, i) => `<option value="${i}">${String(i + 1).padStart(2, "0")} ${name}</option>`).join("")}</select>
+     <select data-ng-model="enteredCreditCardInfo.selectedYear"><option value="">Year</option>${indexedYears}</select>
+     <label>Security Code<input id="credit-ccv" maxlength="0" pattern="[0-9]*"></label>`,
+    [null, null, null, null, null, "number", ["month", "2"], ["year", "2"], "code"],
+  ),
+  // 117_cc_checkout_macys.com. The desktop form starts with actual date values.
+  archived(
+    "117-macys",
+    `<label>Card type<select name="creditCard.cardType.code" id="rc-payment-card-type"><option value="-1">Select</option><option value="Y">Macy's</option><option value="V">Visa</option></select></label>
+     <label>Card number<input name="creditCard.cardNumber" id="rc-payment-card-number" maxlength="20"></label>
+     <select name="creditCard.expMonth" id="rc-payment-card-month" aria-label="Expiration">${monthOptions()}</select>
+     <select name="creditCard.expYear" id="rc-payment-card-year" aria-label="Expiration">${years}</select>
+     <input name="fake-password" id="rc-fake-password" style="display:none">
+     <label>Security code<input name="creditCard.securityCode" id="rc-payment-scode" maxlength="4"></label>
+     <input name="billingContact.firstName"><input name="billingContact.lastName">`,
+    [["brand", "V"], "number", null, null, null, "code", null, null],
+  ),
+  // 118_checkout_cvs.com. Use the desktop credit card panel. The alternate mobile
+  // CVV shares its ID. The source's placeholder-change gives the unseparated mask.
+  archived(
+    "118-cvs",
+    `<div>Credit Card<input type="tel" name="ccfield" id="inputSuccess1" placeholder="Credit Card Number" pattern="[0-9]*"></div>
+     <div>Exp<input type="tel" name="expfield" id="inputSuccess2" placeholder="| Exp" placeholder-change="MMYY" pattern="[0-9]*"></div>
+     <div>CVV<input type="password" name="cvvfield" id="inputSuccess3" placeholder="| CVV" inputmode="numeric">
+     <input type="tel" name="cvvfield" id="inputSuccess3" placeholder="| CVV" inputmode="numeric" style="display:none"></div>`,
+    ["number", ["expiry", "0331"], "code", null],
+  ),
+  // 133_bug_469472. The debit and prepaid option accepts payment network cards.
+  archived(
+    "133-debit-prepaid",
+    `<label>Debit or Prepaid gift card number<input name="cc_number" id="cc_number" maxlength="19"></label>
+     <label>Visa<input type="radio" name="credit_card_type" id="visa"></label>
+     <label>MasterCard<input type="radio" name="credit_card_type" id="mastercard"></label>
+     <label>Month<input name="expdate_month" maxlength="2"></label>
+     <label>Year<input name="expdate_year" maxlength="2"></label>
+     <label>CSC<input name="cvv2_number" maxlength="4"></label>`,
+    ["number", null, null, "month", ["year", "31"], "code"],
+  ),
+  // 137_bug_555010. Only the billing panel. The source describes expirationMonth
+  // as a combined month/year control despite the singular name.
+  archived(
+    "137-manage-card",
+    `<input id="id_skCOName" placeholder="Card Holder Name" maxlength="128" autocomplete="on">
+     <input id="id_skCOShipAddress" placeholder="Billing Address" maxlength="128">
+     <input type="tel" id="id_skCOPhoneno" placeholder="Phone" maxlength="16">
+     <input type="tel" name="cardNumber" id="id_skManageCreditCard" placeholder="0000 0000 0000 0000" maxlength="19">
+     <input type="tel" name="expirationMonth" fieldtype="mnthYr" placeholder="EXP" scvalue="month/year">
+     <input type="tel" name="cvv" placeholder="CVV" maxlength="4">`,
+    ["name", null, null, "number", "expiry", "code"],
+  ),
+];
+
+export const additionalNegatives = [
+  // 079_crbug_52198
+  unrelated(
+    "079-ut-austin",
+    `<label>U.S. Social Security Number:<input name="studentSSNa" maxlength="3"></label>
+     <input name="studentSSNb" maxlength="2"><input name="studentSSNc" maxlength="4">
+     <label>UT Austin ID Card Number:<input name="idCardNumber"></label>
+     <label>E-mail Address:<input name="emailAddress"></label>`,
+    5,
+  ),
+  // 147_panera.custhelp.com_app_ask
+  unrelated(
+    "147-panera",
+    `<label>Gift Card - New Card #<input name="Incident.CustomFields.c.gift_card_new_card" maxlength="19"></label>
+     <label>Gift Card Box #<input name="Incident.CustomFields.c.gift_card_box_number" maxlength="20"></label>
+     <label>Gift Card Amount (frozen)<input name="Incident.CustomFields.c.gift_card_frozen_amount" maxlength="10"></label>
+     <label>Gift Card Frozen Card #<input name="Incident.CustomFields.c.gift_card_frozen_card_number" maxlength="19"></label>`,
+    4,
+  ),
+  // 167_helity.es. The "card" is an identity document.
+  unrelated(
+    "167-helity",
+    `<label>Nombre<input name="SignupForm[name]"></label><label>Primer apellido<input name="SignupForm[surname]"></label>
+     <label>Documento<select name="SignupForm[card_type]" id="signupform-card_type"><option value="1">DNI</option><option value="2">NIE</option><option value="3">Pasaporte / DNI extranjero</option></select></label>
+     <label>Número de documento<input name="SignupForm[card_number]" id="signupform-card_number"></label>
+     <label>Teléfono<input name="SignupForm[phone]"></label>`,
+    5,
+  ),
+];

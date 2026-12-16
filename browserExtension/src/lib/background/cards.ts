@@ -66,10 +66,19 @@ function allowedDestination(number: Destination, other: Destination, keys: CardF
 }
 
 export function cardPlan(reports: CardFrame[], anchor?: FrameRef): Plan | null {
+  const result = resolveCardPlan(reports, anchor);
+  return typeof result === "string" ? null : result;
+}
+
+export type CardRefusal =
+  "originPolicy" | "focus" | "competingNumbers" | "missingNumber" | "duplicateRole" | "missingCorroboration";
+
+/** Keep refusal reasons local. Only successful plans have destinations. */
+export function resolveCardPlan(reports: CardFrame[], anchor?: FrameRef): Plan | CardRefusal {
   const paths = new Map(reports.map((entry) => [entry.report.path.join("/"), entry]));
   const top = paths.get("");
   if (!top || paths.size !== reports.length || top.frame.frameId !== 0 || !top.frame.origin.startsWith("https://"))
-    return null;
+    return "originPolicy";
   const candidates: Destination[] = [];
   for (const entry of reports) {
     const hosts = resolveHosts(paths, entry, top);
@@ -87,34 +96,34 @@ export function cardPlan(reports: CardFrame[], anchor?: FrameRef): Plan | null {
           ? b.group.id === a.hosts[0]?.group
           : a.container === b.container;
   const focused = candidates.filter((d) => d.group.focused && (!anchor || sameDocument(anchor, d.frame)));
-  if (anchor && focused.length !== 1) return null;
+  if (anchor && focused.length !== 1) return "focus";
   const selected = focused.length === 1 ? focused[0] : undefined;
   const numbers = candidates.filter((d) => d.group.fields.number && (!selected || together(selected, d)));
-  if (numbers.length !== 1) return null;
+  if (numbers.length !== 1) return numbers.length ? "competingNumbers" : "missingNumber";
   const number = numbers[0]!;
   const destinations = [number];
   const assigned = new Set(CARD_FIELDS.filter((key) => number.group.fields[key]));
   for (const other of candidates) {
     if (other === number || !together(number, other)) continue;
     const keys = CARD_FIELDS.filter((key) => other.group.fields[key]);
-    if (!allowedDestination(number, other, keys, top.frame)) return null;
-    if (keys.some((key) => assigned.has(key))) return null;
+    if (!allowedDestination(number, other, keys, top.frame)) return "originPolicy";
+    if (keys.some((key) => assigned.has(key))) return "duplicateRole";
     keys.forEach((key) => assigned.add(key));
     destinations.push(other);
   }
-  if (selected && !destinations.includes(selected)) return null;
+  if (selected && !destinations.includes(selected)) return "focus";
   if (
     !number.group.explicit.includes("number") &&
     !assigned.has("code") &&
     !(assigned.has("month") && assigned.has("year"))
   )
-    return null;
+    return "missingCorroboration";
   destinations.sort((a, b) => a.frame.frameId - b.frame.frameId);
   const targets: CardPage["targets"] = { number: number.frame.origin };
   for (const { frame, group } of destinations) {
     for (const key of CARD_FIELDS) if (group.fields[key]) targets[key] = frame.origin;
   }
-  if (targets.month && targets.year && targets.month !== targets.year) return null;
+  if (targets.month && targets.year && targets.month !== targets.year) return "originPolicy";
   return {
     top: top.frame,
     destinations,

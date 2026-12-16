@@ -517,6 +517,16 @@ describe("checkout compatibility", () => {
     );
     expect(Object.keys(doc.report(null)!.groups[0]!.fields)).toEqual(["number"]);
   });
+  it.each([0, 3, 4, 6, 8, 10, 11])("rejects an isolated %i-digit number before offering any card details", (size) => {
+    const doc = checkout(`<input autocomplete="cc-number" maxlength="${size}"><input autocomplete="cc-csc">`);
+    expect(doc.report(null)!.groups).toEqual([]);
+  });
+  it("accepts a single number at the lower end of the desktop's supported range", async () => {
+    const doc = checkout('<input id="pan" autocomplete="cc-number" maxlength="12">');
+    const number = values.number.slice(0, 12);
+    expect(await doc.fill(doc.report(null)!.groups[0]!, { number })).toEqual({ ok: true });
+    expect(byId("pan").value).toBe(number);
+  });
   it.each([
     [16, [4, 4, 4, 4]],
     [15, [4, 6, 5]],
@@ -540,4 +550,33 @@ describe("checkout compatibility", () => {
     expect((await doc.fill(group, values)).ok).toBe(false);
     expect([...document.querySelectorAll("input")].every((input) => input.value === "")).toBe(true);
   });
+});
+
+it("uses the same scoped payment name inline and on the toolbar, then rechecks it after focus", async () => {
+  const doc = checkout(`<form><label>Name<input name="payment[name]"></label>
+    <input autocomplete="cc-number"><input autocomplete="cc-exp"><input autocomplete="cc-csc"></form>`);
+  const input = document.querySelector("input")!;
+  expect(doc.isCardField(input)).toBe(true);
+  const group = doc.report(null)!.groups[0]!;
+  expect(group.fields.name).toBeDefined();
+  expect(group.explicit).not.toContain("name");
+  input.onfocus = () => input.form!.insertAdjacentHTML("beforeend", '<input name="shippingStreet">');
+  expect((await doc.fill(group, values)).ok).toBe(false);
+  expect(input.value).toBe("");
+  expect(doc.isCardField(input)).toBe(false);
+});
+
+it("leaves a conflicting expiry mask or one too long for the control empty", () => {
+  render(`<input id="ambiguous" placeholder="MM/YY" aria-label="Expiry MM-YYYY">
+    <input id="short" maxlength="4" aria-label="Exp MM/YY">`);
+  for (const id of ["ambiguous", "short"]) expect(cardValue(byId(id), "expiry", values)).toBeNull();
+});
+
+it("preserves a preselection made while a textual month prompt gains focus", async () => {
+  const doc = checkout(`<select id="m" autocomplete=cc-exp-month><option value="-1">MM</option>
+    <option value="0">January</option><option value="2">March</option></select>`);
+  const month = byId<HTMLSelectElement>("m");
+  month.onfocus = () => (month.value = "0");
+  expect((await doc.fill(doc.report(null)!.groups[0]!, values)).ok).toBe(false);
+  expect(month.value).toBe("0");
 });

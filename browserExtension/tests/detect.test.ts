@@ -79,6 +79,17 @@ describe("detect", () => {
     expect(form.webauthn).toEqual([byId("user")]);
   });
 
+  it("distinguishes an account holder's name from an account login", () => {
+    render('<form><input id="field" name="account_holder_name"></form>');
+    const field = byId("field");
+    expect(detectFormOf(field, detectOptions)).toBeNull();
+    field.autocomplete = "username";
+    expect(formOf("field").username).toBe(field);
+    field.removeAttribute("autocomplete");
+    field.name = "accountName";
+    expect(formOf("field").username).toBe(field);
+  });
+
   it("finds the username step of a username-first sign-in", () => {
     render(`
       <form>

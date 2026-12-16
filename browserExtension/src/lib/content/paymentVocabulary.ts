@@ -4,21 +4,27 @@ import type { PaymentRole } from "./paymentClassifier";
 // and an unrelated placeholder of "number" must never form "card-number".
 export const paymentTerms: Record<PaymentRole, RegExp[]> = {
   number: [
+    /\b(?:cc|card|(?:kredit-?)?karten?)-?nr\b|\b(?:n[°ºo]\.?|numero)-(?:de-)?(?:cb|carte)\b/,
     /\b(?:(?:credit|debit|payment)-?)?(?:card|cc)-?(?:num(?:ber)?|no|pan)(?:-?[1-4])?\b/,
     /^(?:(?:credit|debit|payment)-?)?(?:card|cc)-?#[:*]?$/,
     /^no\.?-kartu-(?:kredit|debit)[:*]?$/,
     /numero-(?:(?:de|da|du|di|de-la|della)-)?(?:carte|tarjeta|cartao|carta)|numero-do-cartao/,
-    /kartennummer|номер-(?:(?:кредитнои|банковскои|дебетовои)-)?карт(?:ки|[иы])|numer-karty|カード番号|卡[号號]|\bnomor-kartu\b/,
+    /nummer-der-(?:kredit-?)?karte\b|kartennummer|номер-(?:(?:кредитнои|банковскои|дебетовои)-)?карт(?:ки|[иы])|numer-karty|カード番号|卡[号號]|\bnomor-kartu\b/,
     /(?:^|[^\p{L}\p{N}])(?:رقم-البطاقة|מספר-כרטיס|카드-?번호|kart-numaras[ıi]|kaartnummer|cislo-karty|numarul-cardului|कार्ड-नंबर)(?![\p{L}\p{N}])/u,
   ],
   brand: [/(?:card|cc)-?(?:type|brand|network)/],
-  given: [/(?:card-?holder|cc|card)-?(?:first|given)-?name|\b(?:first|given)-?name-on-card\b/],
-  family: [/(?:card-?holder|cc|card)-?(?:last|family)-?name|\b(?:last|family)-?name-on-card\b/],
+  given: [
+    /(?:card-?holder|cc|card)-?(?:first-?name|given-?name|fname)\b|\b(?:first|given)-?name-on-(?:(?:the|your)-)?(?:credit-)?card\b/,
+  ],
+  family: [
+    /(?:card-?holder|cc|card)-?(?:last-?name|family-?name|lname)\b|\b(?:last|family)-?name-on-(?:(?:the|your)-)?(?:credit-)?card\b/,
+  ],
   code: [
     /\bc[.-]?(?:v[.-]?[vc](?:[.-]?2)?|s[.-]?c)\b|(?:cc|card)-?(?:cvv|cvc|csc|security-?code)/,
     /\b(?:cc|card)[.-]?(?:sec-?code|(?:security|verification)-?(?:value|number|code))\b/,
   ],
   name: [
+    /\bname-on-(?:credit|debit)-card\b|\bnom-(?:du-porteur|sur-la-carte)\b|\binhaber-der-karte\b/,
     /^(?:(?:credit|debit)-?)?(?:card|cc)-?owner(?:-name)?[:*]?$|\bname-on-(?:the|your)-(?:credit-)?card\b/,
     /card-?holder|name-?on-?card|(?:card|\bcc)-?(?:full-?)?name/,
     /\bname-(?:as-)?(?:it-appears|printed|shown|embossed)-on-(?:(?:the|your)-)?(?:credit-)?card\b/,
@@ -27,19 +33,20 @@ export const paymentTerms: Record<PaymentRole, RegExp[]> = {
     /владельца-карты|владелец-карты|持卡人姓名|nama-(?:di|pemegang)-kartu/,
   ],
   month: [
-    /(?:exp(?:ir[ey]|iration)?|card|\bcc)-?(?:month|mm)/,
-    /mes-de-(?:caducidad|vencimiento)|mois-d['’]expiration|gultig-bis-\(?monat\b/,
+    /(?:exp(?:ir[ey]|iration)?(?:-?date)?|card|\bcc)-?(?:month|mm|mth\b|mo\b)/,
+    /\b(?:cc|card)-?exp-?m\b|mes-de-(?:caducidad|vencimiento)|mois-d['’]expiration|gultig-bis-\(?monat\b/,
   ],
   year: [
-    /(?:exp(?:ir[ey]|iration)?|card|\bcc)-?(?:year|yy)/,
-    /ano-de-(?:caducidad|vencimiento)|annee-d['’]expiration|gultig-bis-\(?jahr\b/,
+    /(?:exp(?:ir[ey]|iration)?(?:-?date)?|card|\bcc)-?(?:year|yy|yr\b)/,
+    /\b(?:cc|card)-?exp-?y\b|ano-de-(?:caducidad|vencimiento)|annee-d['’]expiration|gultig-bis-\(?jahr\b/,
   ],
-  expiry: [
-    /card-?exp|\bcc-?exp|expir(?:y|ation)/,
-    /mm[-/.]*(?:yy|aa|jj|rr)|мм[-/.]*(?:рр|гг)/,
-    /fecha-de-(?:caducidad|vencimiento)|gultig-bis|термін-діі|有効期限/,
-  ],
+  expiry: [/card-?exp|\bcc-?exp|expir(?:y|ation)/, /fecha-de-(?:caducidad|vencimiento)|gultig-bis|термін-діі|有効期限/],
 };
+
+// In checkout paths, an address may own a cardholder field, or a
+// cardholder may own an address field. Only the latter is a contact.
+export const cardholderContact =
+  /(?:card-?holder|name-?on-?card|card-?name)-(?:address|street|city|zip|state|province|country|county|phone|telephone|e-?mail)(?:$|[-0-9])/;
 
 // These words have common non-payment meanings. Require a card number
 // in the same section before they can contribute to a decision.
@@ -47,7 +54,7 @@ export const contextualTerms = {
   code: /^(?:ccv-number|(?:credit-)?card-verification-?#)[:*]?$|security-?code|cod(?:igo|e)-(?:de-)?se(?:gu|cu)ri|prufnummer|код-безпеки|cryptogramme|guvenlik-kodu/,
   month: /^(?:month|mm)$/,
   year: /^(?:year|yy|yyyy)$/,
-  expiry: /\b(?:aa[-/.]*yy(?:yy)?|ll[-/.]*aa(?:aa)?)\b|^(?:exp(?:ire)?\.?-?date|valid-(?:thru|through))[:*]?$/,
+  expiry: /^(?:exp(?:ire)?\.?-?date|valid-?(?:thru|through|until))[:*]?$/,
 };
 
 export const genericNumber = /^(?:number|numero|pan|(?:credit|debit)-?card)$/;
@@ -55,9 +62,9 @@ export const genericNumber = /^(?:number|numero|pan|(?:credit|debit)-?card)$/;
 // These hints still need both a number and an expiration date in the same
 // group. Ambiguous labels such as CID additionally need a short input.
 const shortCode =
-  /^(?:cid|ccv|cvn|cvd|security-(?:number|value)|verification-value|(?:credit-)?card-(?:identification-(?:number|code)|verification))[:*]?$/;
+  /^(?:cid|ccid|ccv|cvn|cvd|cv2|security-(?:number|value)|verification-value|(?:credit-)?card-(?:identification-(?:number|code)|verification))[:*]?$/;
 const localizedCode =
-  /^(?:codigo-de-seguranca(?:-do-cartao)?|codice-di-sicurezza|sicherheitscode|セキュリティコード)[:*]?$/;
+  /^(?:codigo-de-seguranca(?:-do-cartao)?|codice-di-sicurezza|sicherheitscode|(?:karten-?)?prufziffer|セキュリティコード)[:*]?$/;
 const cardCode =
   /^(?:payment-)?(?:(?:credit|debit)-?)?(?:cc|card)-(?:code|(?:verification|validation)-(?:value|number|num|no\.?|code))[:*]?$/;
 
@@ -81,9 +88,9 @@ export function codeHint(text: string, identifier: boolean): "short" | "qualifie
 export const unrelatedTerms = [
   /gift|loyalty|membership|member-?card|coupon|voucher|postal|birth|\bdob\b|one-?time|sms|otp|passcode/,
   /\b(?:library|insurance|identity|rewards?|student|id)-?card\b/,
-  /cadeau|regalo|geschenk|cartao-presente|fidelidade|подарунк|подарочн|лояльности/,
+  /kunden-?karte|treue-?karte|fidelite|cadeau|regalo|geschenk|gavekort|cartao-presente|fidelidade|подарунк|подарочн|лояльности/,
   /会员|會員|礼品|禮品|礼物|禮物|kartu-(?:hadiah|identitas|anggota|keluarga|pelajar|pasien)|buono-regalo|carta-fedelta/,
-  /هدايا|هدية|מתנה|기프트|hediye|darkov|cadou|गिफ्ट/,
+  /هدايا|هدية|מתנה|기프트|ギフト-?カード|hediye|darkov|cadou|गिफ्ट/,
 ];
 
 export const unrelatedDate =

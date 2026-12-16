@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <plurals name="account_storage_visible_files_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> visible file</item>
+        <item quantity="few"><xliff:g id="count" example="3">%1$d</xliff:g> visible files</item>
+        <item quantity="many"><xliff:g id="count" example="3">%1$d</xliff:g> visible files</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> visible files</item>
+    </plurals>
+    <plurals name="storage_files_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> file</item>
+        <item quantity="few"><xliff:g id="count" example="3">%1$d</xliff:g> files</item>
+        <item quantity="many"><xliff:g id="count" example="3">%1$d</xliff:g> files</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> files</item>
+    </plurals>
     <plurals name="emailleak_breach_accounts_count_plural">
         <item quantity="one"><xliff:g id="number" example="1">%1$s</xliff:g> účet</item>
         <item quantity="few"><xliff:g id="number">%1$s</xliff:g> účty</item>
@@ -283,10 +295,10 @@
         <item quantity="other">a <xliff:g id="number">%1$d</xliff:g> dalších</item>
     </plurals>
     <plurals name="import_success_text">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> item has been added to the account.</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> items have been added to the account.</item>
-        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> items have been added to the account.</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> items have been added to the account.</item>
+        <item quantity="one">Do účtu byla přidána <xliff:g id="number" example="1">%1$d</xliff:g> položka.</item>
+        <item quantity="few">Do účtu byly přidány <xliff:g id="number">%1$d</xliff:g> položky.</item>
+        <item quantity="many">Do účtu bylo přidáno <xliff:g id="number">%1$d</xliff:g> položky.</item>
+        <item quantity="other">Do účtu bylo přidáno <xliff:g id="number">%1$d</xliff:g> položek.</item>
     </plurals>
     <plurals name="years_plural">
         <item quantity="one"><xliff:g id="number" example="1">%1$s</xliff:g> rok</item>
@@ -326,10 +338,10 @@
         <item quantity="other">Zadejte hexadecimální token API HIBP o délce <xliff:g id="length" example="32">%1$d</xliff:g> znaků</item>
     </plurals>
     <plurals name="pref_item_check_pin_passwords_text">
-        <item quantity="one">Include passwords of up to <xliff:g id="length" example="1">%1$d</xliff:g> digit, such as bank card PINs, in the weak and pwned password checks</item>
-        <item quantity="few">Include passwords of up to <xliff:g id="length" example="12">%1$d</xliff:g> digits, such as bank card PINs, in the weak and pwned password checks</item>
-        <item quantity="many">Include passwords of up to <xliff:g id="length" example="12">%1$d</xliff:g> digits, such as bank card PINs, in the weak and pwned password checks</item>
-        <item quantity="other">Include passwords of up to <xliff:g id="length" example="12">%1$d</xliff:g> digits, such as bank card PINs, in the weak and pwned password checks</item>
+        <item quantity="one">Zahrnout hesla s nejvýše <xliff:g id="length" example="1">%1$d</xliff:g> číslicí, například PIN bankovních karet, do kontrol slabých a odhalených hesel</item>
+        <item quantity="few">Zahrnout hesla s nejvýše <xliff:g id="length" example="12">%1$d</xliff:g> číslicemi, například PIN bankovních karet, do kontrol slabých a odhalených hesel</item>
+        <item quantity="many">Zahrnout hesla s nejvýše <xliff:g id="length" example="12">%1$d</xliff:g> číslice, například PIN bankovních karet, do kontrol slabých a odhalených hesel</item>
+        <item quantity="other">Zahrnout hesla s nejvýše <xliff:g id="length" example="12">%1$d</xliff:g> číslicemi, například PIN bankovních karet, do kontrol slabých a odhalených hesel</item>
     </plurals>
     <plurals name="ciphers_action_trash_confirmation_text_plural">
         <item quantity="one">Položky, které jsou v koši déle než <xliff:g id="days" example="1">%1$d</xliff:g> den, budou automaticky smazány.</item>
@@ -344,10 +356,10 @@
         <item quantity="other">Vyprší za <xliff:g id="seconds" example="30">%1$d</xliff:g> sekund</item>
     </plurals>
     <plurals name="agent_approval_expires_in_minutes_plural">
-        <item quantity="one">Expires in <xliff:g id="minutes" example="1">%1$d</xliff:g> minute</item>
-        <item quantity="few">Expires in <xliff:g id="minutes" example="5">%1$d</xliff:g> minutes</item>
-        <item quantity="many">Expires in <xliff:g id="minutes" example="5">%1$d</xliff:g> minutes</item>
-        <item quantity="other">Expires in <xliff:g id="minutes" example="5">%1$d</xliff:g> minutes</item>
+        <item quantity="one">Vyprší za <xliff:g id="minutes" example="1">%1$d</xliff:g> minutu</item>
+        <item quantity="few">Vyprší za <xliff:g id="minutes" example="5">%1$d</xliff:g> minuty</item>
+        <item quantity="many">Vyprší za <xliff:g id="minutes" example="5">%1$d</xliff:g> minuty</item>
+        <item quantity="other">Vyprší za <xliff:g id="minutes" example="5">%1$d</xliff:g> minut</item>
     </plurals>
     <plurals name="gpg_user_ids_count_plural">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> aktivní ID uživatele</item>
@@ -368,65 +380,65 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> položek</item>
     </plurals>
     <plurals name="attachment_preview_gpg_skipped_certificates_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> certificate could not be read</item>
-        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> certificates could not be read</item>
-        <item quantity="many"><xliff:g id="count" example="2">%1$d</xliff:g> certificates could not be read</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> certificates could not be read</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> certifikát nelze přečíst</item>
+        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> certifikáty nelze přečíst</item>
+        <item quantity="many"><xliff:g id="count" example="2">%1$d</xliff:g> certifikátu nelze přečíst</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> certifikátů nelze přečíst</item>
     </plurals>
     <plurals name="attachment_preview_pem_skipped_blocks_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> additional block not shown</item>
-        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> additional blocks not shown</item>
-        <item quantity="many"><xliff:g id="count" example="2">%1$d</xliff:g> additional blocks not shown</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> additional blocks not shown</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> další blok nezobrazen</item>
+        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> další bloky nezobrazeny</item>
+        <item quantity="many"><xliff:g id="count" example="2">%1$d</xliff:g> dalšího bloku nezobrazeno</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> dalších bloků nezobrazeno</item>
     </plurals>
     <plurals name="attachment_preview_json_properties">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> property</item>
-        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> properties</item>
-        <item quantity="many"><xliff:g id="count" example="2">%1$d</xliff:g> properties</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> properties</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> vlastnost</item>
+        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> vlastnosti</item>
+        <item quantity="many"><xliff:g id="count" example="2">%1$d</xliff:g> vlastnosti</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> vlastností</item>
     </plurals>
     <plurals name="attachment_preview_json_items">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> item</item>
-        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> items</item>
-        <item quantity="many"><xliff:g id="count" example="2">%1$d</xliff:g> items</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> items</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> položka</item>
+        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> položky</item>
+        <item quantity="many"><xliff:g id="count" example="2">%1$d</xliff:g> položky</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> položek</item>
     </plurals>
     <plurals name="pref_item_ssh_agent_bookmarks_config_hosts_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> host pinned</item>
-        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> hosts pinned</item>
-        <item quantity="many"><xliff:g id="count" example="2">%1$d</xliff:g> hosts pinned</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> hosts pinned</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> připnutý hostitel</item>
+        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> připnutí hostitelé</item>
+        <item quantity="many"><xliff:g id="count" example="2">%1$d</xliff:g> připnutého hostitele</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> připnutých hostitelů</item>
     </plurals>
     <plurals name="pref_item_ssh_agent_bookmarks_config_skipped_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> bookmark skipped: its URL is invalid, or the agent doesn't offer its key</item>
-        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> bookmarks skipped: their URLs are invalid, or the agent doesn't offer their keys</item>
-        <item quantity="many"><xliff:g id="count" example="2">%1$d</xliff:g> bookmarks skipped: their URLs are invalid, or the agent doesn't offer their keys</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> bookmarks skipped: their URLs are invalid, or the agent doesn't offer their keys</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> záložka přeskočena: její URL je neplatná nebo agent nenabízí její klíč</item>
+        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> záložky přeskočeny: jejich URL jsou neplatná nebo agent nenabízí jejich klíče</item>
+        <item quantity="many"><xliff:g id="count" example="2">%1$d</xliff:g> záložky přeskočeno: jejich URL jsou neplatná nebo agent nenabízí jejich klíče</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> záložek přeskočeno: jejich URL jsou neplatná nebo agent nenabízí jejich klíče</item>
     </plurals>
     <plurals name="app_link_status_devices_up_to_date_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> of <xliff:g id="total" example="1">%2$d</xliff:g> device up to date</item>
-        <item quantity="few"><xliff:g id="count" example="1">%1$d</xliff:g> of <xliff:g id="total" example="2">%2$d</xliff:g> devices up to date</item>
-        <item quantity="many"><xliff:g id="count" example="1">%1$d</xliff:g> of <xliff:g id="total" example="2">%2$d</xliff:g> devices up to date</item>
-        <item quantity="other"><xliff:g id="count" example="1">%1$d</xliff:g> of <xliff:g id="total" example="2">%2$d</xliff:g> devices up to date</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> z <xliff:g id="total" example="1">%2$d</xliff:g> zařízení je aktuální</item>
+        <item quantity="few"><xliff:g id="count" example="1">%1$d</xliff:g> z <xliff:g id="total" example="2">%2$d</xliff:g> zařízení je aktuální</item>
+        <item quantity="many"><xliff:g id="count" example="1">%1$d</xliff:g> z <xliff:g id="total" example="2">%2$d</xliff:g> zařízení je aktuální</item>
+        <item quantity="other"><xliff:g id="count" example="1">%1$d</xliff:g> z <xliff:g id="total" example="2">%2$d</xliff:g> zařízení je aktuální</item>
     </plurals>
     <plurals name="app_link_status_relay_storage_waiting_plural">
-        <item quantity="one">Relay storage is off on <xliff:g id="count" example="1">%1$d</xliff:g> device</item>
-        <item quantity="few">Relay storage is off on <xliff:g id="count" example="2">%1$d</xliff:g> devices</item>
-        <item quantity="many">Relay storage is off on <xliff:g id="count" example="2">%1$d</xliff:g> devices</item>
-        <item quantity="other">Relay storage is off on <xliff:g id="count" example="2">%1$d</xliff:g> devices</item>
+        <item quantity="one">Úložiště relay je vypnuté na <xliff:g id="count" example="1">%1$d</xliff:g> zařízení</item>
+        <item quantity="few">Úložiště relay je vypnuté na <xliff:g id="count" example="2">%1$d</xliff:g> zařízeních</item>
+        <item quantity="many">Úložiště relay je vypnuté na <xliff:g id="count" example="2">%1$d</xliff:g> zařízení</item>
+        <item quantity="other">Úložiště relay je vypnuté na <xliff:g id="count" example="2">%1$d</xliff:g> zařízeních</item>
     </plurals>
     <plurals name="masterkdf_summary_iterations_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> iteration</item>
-        <item quantity="few"><xliff:g id="count" example="3">%1$d</xliff:g> iterations</item>
-        <item quantity="many"><xliff:g id="count" example="3">%1$d</xliff:g> iterations</item>
-        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> iterations</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> iterace</item>
+        <item quantity="few"><xliff:g id="count" example="3">%1$d</xliff:g> iterace</item>
+        <item quantity="many"><xliff:g id="count" example="3">%1$d</xliff:g> iterace</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> iterací</item>
     </plurals>
     <!-- The parallelism of the Argon2id key derivation: the number of lanes of its memory -->
     <plurals name="masterkdf_summary_parallelism_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> lane</item>
-        <item quantity="few"><xliff:g id="count" example="4">%1$d</xliff:g> lanes</item>
-        <item quantity="many"><xliff:g id="count" example="4">%1$d</xliff:g> lanes</item>
-        <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> lanes</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> dráha</item>
+        <item quantity="few"><xliff:g id="count" example="4">%1$d</xliff:g> dráhy</item>
+        <item quantity="many"><xliff:g id="count" example="4">%1$d</xliff:g> dráhy</item>
+        <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> drah</item>
     </plurals>
     <plurals name="changepassword_authority_not_resealed_plural">
         <item quantity="one">This device can no longer add, remove or unlink linked devices.</item>
@@ -435,129 +447,135 @@
         <item quantity="other">This device can no longer add, remove or unlink linked devices in <xliff:g id="count" example="2">%1$d</xliff:g> groups.</item>
     </plurals>
     <plurals name="browser_extension_logins_truncated_plural">
-        <item quantity="one">Showing the first <xliff:g id="count" example="1">%1$d</xliff:g> login. Open Keyguard to see the rest.</item>
-        <item quantity="few">Showing the first <xliff:g id="count" example="50">%1$d</xliff:g> logins. Open Keyguard to see the rest.</item>
-        <item quantity="many">Showing the first <xliff:g id="count" example="50">%1$d</xliff:g> logins. Open Keyguard to see the rest.</item>
-        <item quantity="other">Showing the first <xliff:g id="count" example="50">%1$d</xliff:g> logins. Open Keyguard to see the rest.</item>
+        <item quantity="one">Zobrazeno prvních <xliff:g id="count" example="1">%1$d</xliff:g> přihlášení. Zbytek uvidíte po otevření Keyguardu.</item>
+        <item quantity="few">Zobrazeno prvních <xliff:g id="count" example="50">%1$d</xliff:g> přihlášení. Zbytek uvidíte po otevření Keyguardu.</item>
+        <item quantity="many">Zobrazeno prvních <xliff:g id="count" example="50">%1$d</xliff:g> přihlášení. Zbytek uvidíte po otevření Keyguardu.</item>
+        <item quantity="other">Zobrazeno prvních <xliff:g id="count" example="50">%1$d</xliff:g> přihlášení. Zbytek uvidíte po otevření Keyguardu.</item>
     </plurals>
     <plurals name="browser_extension_search_truncated_plural">
-        <item quantity="one">Showing the first <xliff:g id="count" example="1">%1$d</xliff:g> login. Type more to narrow the search.</item>
-        <item quantity="few">Showing the first <xliff:g id="count" example="20">%1$d</xliff:g> logins. Type more to narrow the search.</item>
-        <item quantity="many">Showing the first <xliff:g id="count" example="20">%1$d</xliff:g> logins. Type more to narrow the search.</item>
-        <item quantity="other">Showing the first <xliff:g id="count" example="20">%1$d</xliff:g> logins. Type more to narrow the search.</item>
+        <item quantity="one">Zobrazeno prvních <xliff:g id="count" example="1">%1$d</xliff:g> přihlášení. Zúžit hledání můžete zadáním dalších znaků.</item>
+        <item quantity="few">Zobrazeno prvních <xliff:g id="count" example="20">%1$d</xliff:g> přihlášení. Zúžit hledání můžete zadáním dalších znaků.</item>
+        <item quantity="many">Zobrazeno prvních <xliff:g id="count" example="20">%1$d</xliff:g> přihlášení. Zúžit hledání můžete zadáním dalších znaků.</item>
+        <item quantity="other">Zobrazeno prvních <xliff:g id="count" example="20">%1$d</xliff:g> přihlášení. Zúžit hledání můžete zadáním dalších znaků.</item>
     </plurals>
     <plurals name="browser_extension_not_paired_websocket_text_plural">
-        <item quantity="one">In the Keyguard desktop app, select Pair over WebSocket in Settings → Autofill → Browser extension. Then pair here within <xliff:g id="count" example="1">%1$d</xliff:g> minute.</item>
-        <item quantity="few">In the Keyguard desktop app, select Pair over WebSocket in Settings → Autofill → Browser extension. Then pair here within <xliff:g id="count" example="5">%1$d</xliff:g> minutes.</item>
-        <item quantity="many">In the Keyguard desktop app, select Pair over WebSocket in Settings → Autofill → Browser extension. Then pair here within <xliff:g id="count" example="5">%1$d</xliff:g> minutes.</item>
-        <item quantity="other">In the Keyguard desktop app, select Pair over WebSocket in Settings → Autofill → Browser extension. Then pair here within <xliff:g id="count" example="5">%1$d</xliff:g> minutes.</item>
+        <item quantity="one">V desktopové aplikaci Keyguard vyberte Spárovat přes WebSocket v nabídce Nastavení → Automatické vyplňování → Rozšíření prohlížeče. Poté se zde spárujte do <xliff:g id="count" example="1">%1$d</xliff:g> min.</item>
+        <item quantity="few">V desktopové aplikaci Keyguard vyberte Spárovat přes WebSocket v nabídce Nastavení → Automatické vyplňování → Rozšíření prohlížeče. Poté se zde spárujte do <xliff:g id="count" example="5">%1$d</xliff:g> min.</item>
+        <item quantity="many">V desktopové aplikaci Keyguard vyberte Spárovat přes WebSocket v nabídce Nastavení → Automatické vyplňování → Rozšíření prohlížeče. Poté se zde spárujte do <xliff:g id="count" example="5">%1$d</xliff:g> min.</item>
+        <item quantity="other">V desktopové aplikaci Keyguard vyberte Spárovat přes WebSocket v nabídce Nastavení → Automatické vyplňování → Rozšíření prohlížeče. Poté se zde spárujte do <xliff:g id="count" example="5">%1$d</xliff:g> min.</item>
+    </plurals>
+    <plurals name="browser_extension_verify_websocket_text_plural">
+        <item quantity="one">Odemkněte Keyguard a v Nastavení → Automatické vyplňování → Rozšíření prohlížeče vyberte Spárovat přes WebSocket. Poté zde vyberte Ověřit do <xliff:g id="count" example="1">%1$d</xliff:g> min.</item>
+        <item quantity="few">Odemkněte Keyguard a v Nastavení → Automatické vyplňování → Rozšíření prohlížeče vyberte Spárovat přes WebSocket. Poté zde vyberte Ověřit do <xliff:g id="count" example="5">%1$d</xliff:g> min.</item>
+        <item quantity="many">Odemkněte Keyguard a v Nastavení → Automatické vyplňování → Rozšíření prohlížeče vyberte Spárovat přes WebSocket. Poté zde vyberte Ověřit do <xliff:g id="count" example="5">%1$d</xliff:g> min.</item>
+        <item quantity="other">Odemkněte Keyguard a v Nastavení → Automatické vyplňování → Rozšíření prohlížeče vyberte Spárovat přes WebSocket. Poté zde vyberte Ověřit do <xliff:g id="count" example="5">%1$d</xliff:g> min.</item>
     </plurals>
     <plurals name="browser_extension_pairings_count_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> paired browser</item>
-        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> paired browsers</item>
-        <item quantity="many"><xliff:g id="count" example="2">%1$d</xliff:g> paired browsers</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> paired browsers</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> spárovaný prohlížeč</item>
+        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> spárované prohlížeče</item>
+        <item quantity="many"><xliff:g id="count" example="2">%1$d</xliff:g> spárovaného prohlížeče</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> spárovaných prohlížečů</item>
     </plurals>
     <plurals name="browser_extension_connected_count_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> connected</item>
-        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> connected</item>
-        <item quantity="many"><xliff:g id="count" example="2">%1$d</xliff:g> connected</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> connected</item>
+        <item quantity="one">Připojeno: <xliff:g id="count" example="1">%1$d</xliff:g></item>
+        <item quantity="few">Připojeno: <xliff:g id="count" example="2">%1$d</xliff:g></item>
+        <item quantity="many">Připojeno: <xliff:g id="count" example="2">%1$d</xliff:g></item>
+        <item quantity="other">Připojeno: <xliff:g id="count" example="2">%1$d</xliff:g></item>
     </plurals>
     <plurals name="browser_extension_websocket_pair_text_plural">
-        <item quantity="one">Allows pairing over WebSocket for <xliff:g id="count" example="1">%1$d</xliff:g> minute</item>
-        <item quantity="few">Allows pairing over WebSocket for <xliff:g id="count" example="5">%1$d</xliff:g> minutes</item>
-        <item quantity="many">Allows pairing over WebSocket for <xliff:g id="count" example="5">%1$d</xliff:g> minutes</item>
-        <item quantity="other">Allows pairing over WebSocket for <xliff:g id="count" example="5">%1$d</xliff:g> minutes</item>
+        <item quantity="one">Povoluje párování přes WebSocket po dobu <xliff:g id="count" example="1">%1$d</xliff:g> min</item>
+        <item quantity="few">Povoluje párování přes WebSocket po dobu <xliff:g id="count" example="5">%1$d</xliff:g> min</item>
+        <item quantity="many">Povoluje párování přes WebSocket po dobu <xliff:g id="count" example="5">%1$d</xliff:g> min</item>
+        <item quantity="other">Povoluje párování přes WebSocket po dobu <xliff:g id="count" example="5">%1$d</xliff:g> min</item>
     </plurals>
     <plurals name="secret_scan_checked_plural">
-        <item quantity="one">Checked <xliff:g id="count" example="1">%1$d</xliff:g> file</item>
-        <item quantity="few">Checked <xliff:g id="count" example="1200">%1$d</xliff:g> files</item>
-        <item quantity="many">Checked <xliff:g id="count" example="1200">%1$d</xliff:g> files</item>
-        <item quantity="other">Checked <xliff:g id="count" example="1200">%1$d</xliff:g> files</item>
+        <item quantity="one">Zkontrolován <xliff:g id="count" example="1">%1$d</xliff:g> soubor</item>
+        <item quantity="few">Zkontrolovány <xliff:g id="count" example="1200">%1$d</xliff:g> soubory</item>
+        <item quantity="many">Zkontrolováno <xliff:g id="count" example="1200">%1$d</xliff:g> souboru</item>
+        <item quantity="other">Zkontrolováno <xliff:g id="count" example="1200">%1$d</xliff:g> souborů</item>
     </plurals>
     <plurals name="secret_scan_variables_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> variable</item>
-        <item quantity="few"><xliff:g id="count" example="4">%1$d</xliff:g> variables</item>
-        <item quantity="many"><xliff:g id="count" example="4">%1$d</xliff:g> variables</item>
-        <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> variables</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> proměnná</item>
+        <item quantity="few"><xliff:g id="count" example="4">%1$d</xliff:g> proměnné</item>
+        <item quantity="many"><xliff:g id="count" example="4">%1$d</xliff:g> proměnné</item>
+        <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> proměnných</item>
     </plurals>
     <plurals name="secret_scan_skipped_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> file skipped</item>
-        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> files skipped</item>
-        <item quantity="many"><xliff:g id="count" example="2">%1$d</xliff:g> files skipped</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> files skipped</item>
+        <item quantity="one">Přeskočen <xliff:g id="count" example="1">%1$d</xliff:g> soubor</item>
+        <item quantity="few">Přeskočeny <xliff:g id="count" example="2">%1$d</xliff:g> soubory</item>
+        <item quantity="many">Přeskočeno <xliff:g id="count" example="2">%1$d</xliff:g> souboru</item>
+        <item quantity="other">Přeskočeno <xliff:g id="count" example="2">%1$d</xliff:g> souborů</item>
     </plurals>
     <plurals name="secret_scan_changed_files_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> file changed since the scan and was skipped</item>
-        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> files changed since the scan and were skipped</item>
-        <item quantity="many"><xliff:g id="count" example="2">%1$d</xliff:g> files changed since the scan and were skipped</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> files changed since the scan and were skipped</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> soubor se změnil od prohledání a byl přeskočen</item>
+        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> soubory se změnily od prohledání a byly přeskočeny</item>
+        <item quantity="many"><xliff:g id="count" example="2">%1$d</xliff:g> souboru se změnilo od prohledání a bylo přeskočeno</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> souborů se změnilo od prohledání a bylo přeskočeno</item>
     </plurals>
     <plurals name="syncstatus_problems_plural">
-        <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> problem to fix</item>
-        <item quantity="few"><xliff:g id="number" example="2">%1$d</xliff:g> problems to fix</item>
-        <item quantity="many"><xliff:g id="number" example="2">%1$d</xliff:g> problems to fix</item>
-        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> problems to fix</item>
+        <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> problém k vyřešení</item>
+        <item quantity="few"><xliff:g id="number" example="2">%1$d</xliff:g> problémy k vyřešení</item>
+        <item quantity="many"><xliff:g id="number" example="2">%1$d</xliff:g> problému k vyřešení</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> problémů k vyřešení</item>
     </plurals>
     <plurals name="syncstatus_syncing_accounts_plural">
-        <item quantity="one">Updating <xliff:g id="number" example="2">%1$d</xliff:g> account</item>
-        <item quantity="few">Updating <xliff:g id="number" example="2">%1$d</xliff:g> accounts</item>
-        <item quantity="many">Updating <xliff:g id="number" example="2">%1$d</xliff:g> accounts</item>
-        <item quantity="other">Updating <xliff:g id="number" example="2">%1$d</xliff:g> accounts</item>
+        <item quantity="one">Aktualizuje se <xliff:g id="number" example="2">%1$d</xliff:g> účet</item>
+        <item quantity="few">Aktualizují se <xliff:g id="number" example="2">%1$d</xliff:g> účty</item>
+        <item quantity="many">Aktualizuje se <xliff:g id="number" example="2">%1$d</xliff:g> účtu</item>
+        <item quantity="other">Aktualizuje se <xliff:g id="number" example="2">%1$d</xliff:g> účtů</item>
     </plurals>
     <plurals name="syncstatus_pending_changes_plural">
-        <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> change waiting to upload</item>
-        <item quantity="few"><xliff:g id="number" example="2">%1$d</xliff:g> changes waiting to upload</item>
-        <item quantity="many"><xliff:g id="number" example="2">%1$d</xliff:g> changes waiting to upload</item>
-        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> changes waiting to upload</item>
+        <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> změna čeká na odeslání</item>
+        <item quantity="few"><xliff:g id="number" example="2">%1$d</xliff:g> změny čekají na odeslání</item>
+        <item quantity="many"><xliff:g id="number" example="2">%1$d</xliff:g> změny čekají na odeslání</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> změn čeká na odeslání</item>
     </plurals>
     <plurals name="syncstatus_issue_failed_items_plural">
-        <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> item failed to sync</item>
-        <item quantity="few"><xliff:g id="number" example="2">%1$d</xliff:g> items failed to sync</item>
-        <item quantity="many"><xliff:g id="number" example="2">%1$d</xliff:g> items failed to sync</item>
-        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> items failed to sync</item>
+        <item quantity="one">Nepodařilo se synchronizovat <xliff:g id="number" example="2">%1$d</xliff:g> položku</item>
+        <item quantity="few">Nepodařilo se synchronizovat <xliff:g id="number" example="2">%1$d</xliff:g> položky</item>
+        <item quantity="many">Nepodařilo se synchronizovat <xliff:g id="number" example="2">%1$d</xliff:g> položky</item>
+        <item quantity="other">Nepodařilo se synchronizovat <xliff:g id="number" example="2">%1$d</xliff:g> položek</item>
     </plurals>
     <plurals name="syncstatus_issue_failed_folders_plural">
-        <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> folder failed to sync</item>
-        <item quantity="few"><xliff:g id="number" example="2">%1$d</xliff:g> folders failed to sync</item>
-        <item quantity="many"><xliff:g id="number" example="2">%1$d</xliff:g> folders failed to sync</item>
-        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> folders failed to sync</item>
+        <item quantity="one">Nepodařilo se synchronizovat <xliff:g id="number" example="2">%1$d</xliff:g> složku</item>
+        <item quantity="few">Nepodařilo se synchronizovat <xliff:g id="number" example="2">%1$d</xliff:g> složky</item>
+        <item quantity="many">Nepodařilo se synchronizovat <xliff:g id="number" example="2">%1$d</xliff:g> složky</item>
+        <item quantity="other">Nepodařilo se synchronizovat <xliff:g id="number" example="2">%1$d</xliff:g> složek</item>
     </plurals>
     <plurals name="otp_migration_batch_progress">
-        <item quantity="one"><xliff:g id="scanned" example="1">%1$d</xliff:g> of <xliff:g id="total" example="1">%2$d</xliff:g> QR code scanned</item>
-        <item quantity="few"><xliff:g id="scanned">%1$d</xliff:g> of <xliff:g id="total">%2$d</xliff:g> QR codes scanned</item>
-        <item quantity="many"><xliff:g id="scanned">%1$d</xliff:g> of <xliff:g id="total">%2$d</xliff:g> QR codes scanned</item>
-        <item quantity="other"><xliff:g id="scanned">%1$d</xliff:g> of <xliff:g id="total">%2$d</xliff:g> QR codes scanned</item>
+        <item quantity="one">Naskenováno QR kódů: <xliff:g id="scanned" example="1">%1$d</xliff:g> z <xliff:g id="total" example="1">%2$d</xliff:g></item>
+        <item quantity="few">Naskenováno QR kódů: <xliff:g id="scanned">%1$d</xliff:g> z <xliff:g id="total">%2$d</xliff:g></item>
+        <item quantity="many">Naskenováno QR kódů: <xliff:g id="scanned">%1$d</xliff:g> z <xliff:g id="total">%2$d</xliff:g></item>
+        <item quantity="other">Naskenováno QR kódů: <xliff:g id="scanned">%1$d</xliff:g> z <xliff:g id="total">%2$d</xliff:g></item>
     </plurals>
     <plurals name="otp_migration_unsupported">
-        <item quantity="one">Skipped <xliff:g id="number" example="1">%1$d</xliff:g> account: Keyguard can't generate its codes.</item>
-        <item quantity="few">Skipped <xliff:g id="number">%1$d</xliff:g> accounts: Keyguard can't generate their codes.</item>
-        <item quantity="many">Skipped <xliff:g id="number">%1$d</xliff:g> accounts: Keyguard can't generate their codes.</item>
-        <item quantity="other">Skipped <xliff:g id="number">%1$d</xliff:g> accounts: Keyguard can't generate their codes.</item>
+        <item quantity="one">Přeskočen <xliff:g id="number" example="1">%1$d</xliff:g> účet: Keyguard nedokáže generovat jeho kódy.</item>
+        <item quantity="few">Přeskočeno <xliff:g id="number">%1$d</xliff:g> účty: Keyguard nedokáže generovat jejich kódy.</item>
+        <item quantity="many">Přeskočeno <xliff:g id="number">%1$d</xliff:g> účtu: Keyguard nedokáže generovat jeho kódy.</item>
+        <item quantity="other">Přeskočeno <xliff:g id="number">%1$d</xliff:g> účtů: Keyguard nedokáže generovat jejich kódy.</item>
     </plurals>
     <plurals name="otp_migration_summary_create">
-        <item quantity="one">Create <xliff:g id="number" example="1">%1$d</xliff:g> new item.</item>
-        <item quantity="few">Create <xliff:g id="number">%1$d</xliff:g> new items.</item>
-        <item quantity="many">Create <xliff:g id="number">%1$d</xliff:g> new items.</item>
-        <item quantity="other">Create <xliff:g id="number">%1$d</xliff:g> new items.</item>
+        <item quantity="one">Vytvořit <xliff:g id="number" example="1">%1$d</xliff:g> novou položku.</item>
+        <item quantity="few">Vytvořit <xliff:g id="number">%1$d</xliff:g> nové položky.</item>
+        <item quantity="many">Vytvořit <xliff:g id="number">%1$d</xliff:g> nové položky.</item>
+        <item quantity="other">Vytvořit <xliff:g id="number">%1$d</xliff:g> nových položek.</item>
     </plurals>
     <plurals name="otp_migration_summary_update">
-        <item quantity="one">Add a one-time password to <xliff:g id="number" example="1">%1$d</xliff:g> existing item.</item>
-        <item quantity="few">Add one-time passwords to <xliff:g id="number">%1$d</xliff:g> existing items.</item>
-        <item quantity="many">Add one-time passwords to <xliff:g id="number">%1$d</xliff:g> existing items.</item>
-        <item quantity="other">Add one-time passwords to <xliff:g id="number">%1$d</xliff:g> existing items.</item>
+        <item quantity="one">Přidat jednorázové heslo do <xliff:g id="number" example="1">%1$d</xliff:g> existující položky.</item>
+        <item quantity="few">Přidat jednorázová hesla do <xliff:g id="number">%1$d</xliff:g> existujících položek.</item>
+        <item quantity="many">Přidat jednorázová hesla do <xliff:g id="number">%1$d</xliff:g> existující položky.</item>
+        <item quantity="other">Přidat jednorázová hesla do <xliff:g id="number">%1$d</xliff:g> existujících položek.</item>
     </plurals>
     <plurals name="otp_migration_summary_replace">
-        <item quantity="one">Replace <xliff:g id="number" example="1">%1$d</xliff:g> existing one-time password.</item>
-        <item quantity="few">Replace <xliff:g id="number">%1$d</xliff:g> existing one-time passwords.</item>
-        <item quantity="many">Replace <xliff:g id="number">%1$d</xliff:g> existing one-time passwords.</item>
-        <item quantity="other">Replace <xliff:g id="number">%1$d</xliff:g> existing one-time passwords.</item>
+        <item quantity="one">Nahradit <xliff:g id="number" example="1">%1$d</xliff:g> existující jednorázové heslo.</item>
+        <item quantity="few">Nahradit <xliff:g id="number">%1$d</xliff:g> existující jednorázová hesla.</item>
+        <item quantity="many">Nahradit <xliff:g id="number">%1$d</xliff:g> existujícího jednorázového hesla.</item>
+        <item quantity="other">Nahradit <xliff:g id="number">%1$d</xliff:g> existujících jednorázových hesel.</item>
     </plurals>
     <plurals name="otp_migration_success_text">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> one-time password has been imported.</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> one-time passwords have been imported.</item>
-        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> one-time passwords have been imported.</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> one-time passwords have been imported.</item>
+        <item quantity="one">Bylo importováno <xliff:g id="number" example="1">%1$d</xliff:g> jednorázové heslo.</item>
+        <item quantity="few">Bylo importováno <xliff:g id="number">%1$d</xliff:g> jednorázová hesla.</item>
+        <item quantity="many">Bylo importováno <xliff:g id="number">%1$d</xliff:g> jednorázového hesla.</item>
+        <item quantity="other">Bylo importováno <xliff:g id="number">%1$d</xliff:g> jednorázových hesel.</item>
     </plurals>
 </resources>

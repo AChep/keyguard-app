@@ -22,7 +22,7 @@
     <string name="listing_description_highlight_search">Suche: Einträge mit Phrasen, Ausschlüssen und feldbezogenen Suchoperatoren finden. Häufig genutzte Filter speichern.</string>
     <!-- Desktop only. A list item that starts with the name of the feature -->
     <string name="listing_description_highlight_quick_search_desktop">Schnellsuche: Per globaler Tastenkombination aus jeder App Einträge finden und deren Werte kopieren.</string>
-    <string name="listing_description_highlight_watchtower">Watchtower: Offengelegte, mehrfach verwendete und schwache Passwörter, kompromittierte Konten, fehlende Zwei-Faktor-Authentifizierung, unsichere Websites sowie doppelte oder ablaufende Einträge finden.</string>
+    <string name="listing_description_highlight_watchtower">Wachturm: Offengelegte, mehrfach verwendete und schwache Passwörter, von Datenlecks betroffene Konten, fehlende Zwei-Faktor-Authentifizierung, unsichere Websites sowie doppelte oder ablaufende Einträge finden.</string>
     <!-- A list item that starts with the name of the feature. The app password is the password that unlocks Keyguard -->
     <string name="listing_description_highlight_unlock">Entsperren: Mit dem App-Passwort oder schneller, etwa per Biometrie, YubiKey oder Sicherheitsschlüssel.</string>
     <string name="listing_description_highlight_ssh_agent">SSH-Agent: Mit SSH-Schlüsseln bei Servern und Git-Hosts authentifizieren, ohne dass die Schlüssel den Tresor verlassen.</string>
@@ -63,5 +63,5 @@
     <!-- A content description shown below the Generator screenshot, made with the default settings -->
     <string name="listing_screenshot_generator_default">Generator-Bildschirm</string>
     <!-- A content description shown below the Watchtower screenshot, made with the default settings -->
-    <string name="listing_screenshot_watchtower_default">Watchtower-Bildschirm</string>
+    <string name="listing_screenshot_watchtower_default">Wachturm-Bildschirm</string>
 </resources>

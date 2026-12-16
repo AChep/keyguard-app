@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <plurals name="account_storage_visible_files_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> visible file</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> visible files</item>
+    </plurals>
+    <plurals name="storage_files_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> file</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> files</item>
+    </plurals>
     <plurals name="emailleak_breach_accounts_count_plural">
         <item quantity="one"><xliff:g id="number" example="1">%1$s</xliff:g> account</item>
         <item quantity="other"><xliff:g id="number">%1$s</xliff:g> accounts</item>
@@ -301,6 +309,10 @@
     <plurals name="browser_extension_not_paired_websocket_text_plural">
         <item quantity="one">In the Keyguard desktop app, select Pair over WebSocket in Settings → Autofill → Browser extension. Then pair here within <xliff:g id="count" example="1">%1$d</xliff:g> minute.</item>
         <item quantity="other">In the Keyguard desktop app, select Pair over WebSocket in Settings → Autofill → Browser extension. Then pair here within <xliff:g id="count" example="5">%1$d</xliff:g> minutes.</item>
+    </plurals>
+    <plurals name="browser_extension_verify_websocket_text_plural">
+        <item quantity="one">Unlock Keyguard and select Pair over WebSocket in Settings → Autofill → Browser extension. Then select Verify here within <xliff:g id="count" example="1">%1$d</xliff:g> minute.</item>
+        <item quantity="other">Unlock Keyguard and select Pair over WebSocket in Settings → Autofill → Browser extension. Then select Verify here within <xliff:g id="count" example="5">%1$d</xliff:g> minutes.</item>
     </plurals>
     <plurals name="browser_extension_pairings_count_plural">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> paired browser</item>

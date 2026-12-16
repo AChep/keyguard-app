@@ -116,56 +116,56 @@
     <string name="card_expiry_month">卡過期月份</string>
     <string name="card_expiry_year">卡過期年份</string>
     <string name="cardholder_name">持卡人姓名</string>
-    <string name="bank_account_bank_name">Bank name</string>
-    <string name="bank_account_name_on_account">Name on account</string>
-    <string name="bank_account_type">Account type</string>
-    <string name="bank_account_number">Account number</string>
+    <string name="bank_account_bank_name">銀行名稱</string>
+    <string name="bank_account_name_on_account">戶名</string>
+    <string name="bank_account_type">帳戶類型</string>
+    <string name="bank_account_number">帳戶號碼</string>
     <!-- The number that identifies a bank, such as the ABA routing number in the US -->
-    <string name="bank_account_routing_number">Routing number</string>
-    <string name="bank_account_branch_number">Branch number</string>
+    <string name="bank_account_routing_number">金融機構代號</string>
+    <string name="bank_account_branch_number">分行代號</string>
     <!-- Personal identification number of a bank account -->
     <string name="bank_account_pin">PIN</string>
     <!-- The SWIFT (BIC) code of a bank -->
-    <string name="bank_account_swift_code">SWIFT code</string>
+    <string name="bank_account_swift_code">SWIFT 代碼</string>
     <!-- International Bank Account Number -->
     <string name="bank_account_iban">IBAN</string>
     <!-- The phone number to contact the bank -->
-    <string name="bank_account_phone">Bank phone</string>
+    <string name="bank_account_phone">銀行電話</string>
     <!-- A type of a bank account -->
-    <string name="bank_account_type_checking">Checking</string>
+    <string name="bank_account_type_checking">活期存款</string>
     <!-- A type of a bank account -->
-    <string name="bank_account_type_savings">Savings</string>
+    <string name="bank_account_type_savings">儲蓄存款</string>
     <!-- A type of a bank account -->
-    <string name="bank_account_type_certificate_of_deposit">Certificate of deposit</string>
+    <string name="bank_account_type_certificate_of_deposit">定期存單</string>
     <!-- A type of a bank account -->
-    <string name="bank_account_type_line_of_credit">Line of credit</string>
+    <string name="bank_account_type_line_of_credit">信用額度</string>
     <!-- A type of a bank account -->
-    <string name="bank_account_type_investment_brokerage">Investment or brokerage</string>
+    <string name="bank_account_type_investment_brokerage">投資或證券</string>
     <!-- A type of a bank account -->
-    <string name="bank_account_type_money_market">Money market</string>
+    <string name="bank_account_type_money_market">貨幣市場帳戶</string>
     <!-- A type of a bank account -->
-    <string name="bank_account_type_other">Other</string>
-    <string name="date_of_birth">Date of birth</string>
+    <string name="bank_account_type_other">其他</string>
+    <string name="date_of_birth">出生日期</string>
     <!-- The country that issued a document, such as a driver's license or a passport -->
-    <string name="issuing_country">Issuing country</string>
+    <string name="issuing_country">簽發國家</string>
     <!-- The state or province that issued a driver's license -->
-    <string name="drivers_license_issuing_state">Issuing state / province</string>
+    <string name="drivers_license_issuing_state">簽發州/省</string>
     <!-- The date a document, such as a driver's license or a passport, was issued -->
-    <string name="issue_date">Issue date</string>
+    <string name="issue_date">簽發日期</string>
     <!-- The office or agency that issued a document, such as a driver's license or a passport -->
-    <string name="issuing_authority">Issuing authority</string>
+    <string name="issuing_authority">簽發機關</string>
     <!-- The class of a driver's license: the kinds of vehicles it allows to drive -->
-    <string name="drivers_license_class">License class</string>
+    <string name="drivers_license_class">駕照種類</string>
     <!-- The sex of a passport holder, as the passport writes it -->
-    <string name="passport_sex">Sex</string>
+    <string name="passport_sex">性別</string>
     <!-- The place a passport holder was born -->
-    <string name="passport_birth_place">Place of birth</string>
+    <string name="passport_birth_place">出生地</string>
     <!-- The nationality of a passport holder -->
-    <string name="passport_nationality">Nationality</string>
+    <string name="passport_nationality">國籍</string>
     <!-- The type of a passport, as the passport writes it, such as P for a personal passport -->
-    <string name="passport_type">Passport type</string>
+    <string name="passport_type">護照類型</string>
     <!-- The national identification number of a passport holder -->
-    <string name="passport_national_identification_number">National ID number</string>
+    <string name="passport_national_identification_number">身分證字號</string>
     <string name="valid_from">有效期自</string>
     <string name="expiry_date">有效期至</string>
     <string name="company">公司</string>
@@ -178,9 +178,9 @@
     <!-- Shows up instead of a value if a value is an empty text -->
     <string name="empty_value">空</string>
     <!-- Social Security Number -->
-    <string name="ssn">社會保險號碼（SSN）</string>
+    <string name="ssn">身分證字號</string>
     <string name="city">城市</string>
-    <string name="state">州/省</string>
+    <string name="state">縣市</string>
     <string name="info">資訊</string>
     <string name="info_dialog_empty_text">沒有其他資訊</string>
     <string name="cancel">取消</string>
@@ -208,7 +208,7 @@
     <string name="expiring_soon">即將過期</string>
     <string name="item_incomplete_title">不完整的資料</string>
     <string name="item_incomplete_text">此條目缺少一些重要資訊。</string>
-    <string name="item_content_missing_text">The server sent this item without its content. Keyguard keeps the copy it has.</string>
+    <string name="item_content_missing_text">伺服器傳送此項目時未附內容。Keyguard 會保留現有副本。</string>
     <string name="item_totp_unsupported_title">Unsupported one-time password</string>
     <string name="item_totp_unsupported_text">Keyguard can't generate codes from this one-time password. The value is kept as is.</string>
     <string name="item_totp_unsupported_badge">Unsupported</string>
@@ -264,7 +264,7 @@
     <string name="length">長度</string>
     <string name="security">安全性</string>
     <string name="contact_info">聯絡人資訊</string>
-    <string name="identity_title">標題</string>
+    <string name="identity_title">稱謂</string>
     <string name="identity_first_name">名</string>
     <string name="identity_middle_name">中間名</string>
     <string name="identity_last_name">姓</string>
@@ -291,7 +291,7 @@
     <string name="backup_disclaimer_title">自己的資料由自己負責。</string>
     <string name="backup_disclaimer_text">為了確保資料永不遺失，請遵循 3-2-1 備份規則：在兩種不同的儲存媒體上保留三份資料副本，並將其中一份存放在異地且安全的空間。</string>
     <string name="passkey">通行金鑰</string>
-    <string name="credential_login_create_header">建立登入</string>
+    <string name="credential_login_create_header">建立登入資料</string>
     <string name="credential_password_create_header">建立密碼</string>
     <string name="passkey_create_header">建立通行金鑰</string>
     <string name="passkey_unlock_header">解鎖 Keyguard</string>
@@ -366,13 +366,13 @@
     <string name="downloads">下載</string>
     <string name="downloads_empty_label">無下載</string>
     <string name="duplicates_empty_label">無重複項目</string>
-    <string name="duplicate">重複項</string>
+    <string name="duplicate">建立副本</string>
     <string name="regex">正則表示式</string>
     <string name="encryption">加密</string>
     <!-- Encryption key -->
     <string name="encryption_key">金鑰</string>
     <string name="encryption_hash">雜湊值</string>
-    <string name="encryption_salt">鹽</string>
+    <string name="encryption_salt">鹽值</string>
     <!-- A key that encrypts another key, such as the key of the vault -->
     <string name="encryption_key_encryption_key">Key-encryption key</string>
     <string name="encryption_algorithm_256bit_aes">256位 AES</string>
@@ -408,6 +408,20 @@
     <string name="filter_auth_reprompt_items">身份驗證重新提示</string>
     <string name="filter_pending_items">等待中</string>
     <string name="filter_failed_items">失敗</string>
+    <string name="storage_title">Storage</string>
+    <string name="account_storage_personal">Personal files</string>
+    <string name="account_storage_unique">Unique files</string>
+    <string name="account_storage_kdbx">KDBX file</string>
+    <string name="account_storage_at_sync">Size at last sync</string>
+    <string name="account_storage_organization">Organization files</string>
+    <string name="account_storage_sends">File Sends</string>
+    <string name="account_storage_largest">Largest files</string>
+    <string name="account_storage_unknown_size">Size unknown</string>
+    <string name="account_storage_minimum">At least <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
+    <string name="account_storage_detail"><xliff:g id="first" example="Attachments">%1$s</xliff:g> · <xliff:g id="second" example="20">%2$s</xliff:g></string>
+    <string name="account_premium_organization">Through an organization</string>
+    <string name="account_premium_personal">Personal subscription</string>
+    <string name="account_created_date">Created on <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
     <string name="bitwarden_premium">Bitwarden 高階版</string>
     <string name="bitwarden_premium_required">需要 Bitwarden 高階版</string>
     <string name="bitwarden_unofficial_server">非官方的 Bitwarden 伺服器</string>
@@ -429,21 +443,21 @@
     <string name="addaccount_method_phone_title">在手機上登入</string>
     <string name="addaccount_method_phone_text">使用已配對的 Android 手機</string>
     <string name="addaccount_method_phone_unavailable">找不到已配對的 Android 手機</string>
-    <string name="addaccount_method_phone_checking">Checking for a paired Android phone</string>
-    <string name="addaccount_method_phone_services_unavailable">Google Play services is unavailable. Reopen this screen to try again.</string>
+    <string name="addaccount_method_phone_checking">正在檢查已配對的 Android 手機</string>
+    <string name="addaccount_method_phone_services_unavailable">Google Play 服務無法使用。請重新開啟此畫面後再試。</string>
     <string name="addaccount_method_phone_waiting">等待手機回應</string>
     <string name="addaccount_method_phone_importing">正在匯入帳號</string>
     <string name="addaccount_method_phone_failed">透過手機登入失敗</string>
-    <string name="addaccount_method_phone_cancelled">Phone login cancelled on the phone</string>
-    <string name="addaccount_method_phone_error_unreachable">The phone is not reachable</string>
-    <string name="addaccount_method_phone_error_multiple_phones">More than one phone is reachable</string>
-    <string name="addaccount_method_phone_error_launch">Couldn't open Keyguard on the phone</string>
-    <string name="addaccount_method_phone_error_timeout">Phone login timed out</string>
-    <string name="addaccount_method_phone_error_too_large">Too much data to transfer to the watch</string>
-    <string name="addaccount_method_phone_error_version">Keyguard versions on the phone and the watch don't match. Update both.</string>
-    <string name="addaccount_method_phone_error_verification">Couldn't verify the response from the phone</string>
-    <string name="addaccount_method_phone_error_on_phone">Login failed on the phone. Check the phone for details.</string>
-    <string name="addaccount_method_phone_error_import">Couldn't add the account to the watch</string>
+    <string name="addaccount_method_phone_cancelled">已在手機上取消登入</string>
+    <string name="addaccount_method_phone_error_unreachable">無法連線到手機</string>
+    <string name="addaccount_method_phone_error_multiple_phones">偵測到多支可連線的手機</string>
+    <string name="addaccount_method_phone_error_launch">無法在手機上開啟 Keyguard</string>
+    <string name="addaccount_method_phone_error_timeout">手機登入逾時</string>
+    <string name="addaccount_method_phone_error_too_large">要傳輸到手錶的資料過多</string>
+    <string name="addaccount_method_phone_error_version">手機與手錶上的 Keyguard 版本不相符。請將兩者都更新。</string>
+    <string name="addaccount_method_phone_error_verification">無法驗證手機的回應</string>
+    <string name="addaccount_method_phone_error_on_phone">手機上登入失敗。請在手機上查看詳細資料。</string>
+    <string name="addaccount_method_phone_error_import">無法將帳戶新增至手錶</string>
     <string name="addaccount_method_phone_pick">選擇手機</string>
     <string name="companionauth_header_title">手錶設定</string>
     <string name="companionauth_header_text">登入以將此帳號新增至手錶</string>
@@ -527,7 +541,7 @@
     <string name="ciphers_action_unarchive_confirmation_title">從封存還原？</string>
     <string name="ciphers_action_trash_title">回收站</string>
     <string name="ciphers_action_trash_confirmation_title">移至回收站？</string>
-    <string name="ciphers_action_restore_title">恢復</string>
+    <string name="ciphers_action_restore_title">從垃圾桶還原</string>
     <string name="ciphers_action_restore_confirmation_title">從回收站還原？</string>
     <string name="ciphers_action_delete_title">永久刪除</string>
     <string name="ciphers_action_delete_confirmation_title">確認永久刪除?</string>
@@ -575,47 +589,47 @@
     <string name="attachment_preview_error_decryption">無法解密附件預覽。</string>
     <string name="attachment_preview_error_text_decode">無法預覽此文字檔。</string>
     <string name="attachment_preview_error_image_decode">無法預覽此圖片。</string>
-    <string name="attachment_preview_error_gpg_key">This file is not an OpenPGP key.</string>
-    <string name="attachment_preview_error_gzip_invalid">This Gzip file is damaged.</string>
-    <string name="attachment_preview_error_gzip_size_limit">The decompressed file is larger than the <xliff:g id="size_limit" example="8.0 MiB">%1$s</xliff:g> preview limit.</string>
+    <string name="attachment_preview_error_gpg_key">此檔案不是 OpenPGP 金鑰。</string>
+    <string name="attachment_preview_error_gzip_invalid">此 Gzip 檔案已損毀。</string>
+    <string name="attachment_preview_error_gzip_size_limit">解壓縮後的檔案超過 <xliff:g id="size_limit" example="8.0 MiB">%1$s</xliff:g> 的預覽上限。</string>
     <string name="attachment_preview_action_wrap_lines">自動換行</string>
     <string name="attachment_preview_action_source">原始碼</string>
     <string name="attachment_preview_action_rendered_preview">預覽</string>
-    <string name="attachment_preview_action_tree">Tree</string>
-    <string name="attachment_preview_json_tree_view">Tree view</string>
-    <string name="attachment_preview_json_object">Object</string>
-    <string name="attachment_preview_json_array">Array</string>
-    <string name="attachment_preview_json_string">String</string>
-    <string name="attachment_preview_json_number">Number</string>
-    <string name="attachment_preview_json_boolean">Boolean</string>
+    <string name="attachment_preview_action_tree">樹狀檢視</string>
+    <string name="attachment_preview_json_tree_view">樹狀檢視</string>
+    <string name="attachment_preview_json_object">物件</string>
+    <string name="attachment_preview_json_array">陣列</string>
+    <string name="attachment_preview_json_string">字串</string>
+    <string name="attachment_preview_json_number">數字</string>
+    <string name="attachment_preview_json_boolean">布林值</string>
     <string name="attachment_preview_json_null">Null</string>
-    <string name="attachment_preview_json_expanded">Expanded</string>
-    <string name="attachment_preview_json_collapsed">Collapsed</string>
-    <string name="attachment_preview_json_error_invalid">This file is not valid JSON. Showing source.</string>
-    <string name="attachment_preview_json_error_too_large">This file is too large for the tree preview. Showing source.</string>
-    <string name="attachment_preview_json_error_too_deep">This JSON has too many nested levels for the tree preview. Showing source.</string>
-    <string name="attachment_preview_json_error_too_many_nodes">This JSON has too many values for the tree preview. Showing source.</string>
-    <string name="attachment_preview_json_error_duplicate_keys">This JSON has duplicate property names. Showing source to preserve every value.</string>
-    <string name="attachment_preview_pem_certificate">Certificate</string>
+    <string name="attachment_preview_json_expanded">已展開</string>
+    <string name="attachment_preview_json_collapsed">已收合</string>
+    <string name="attachment_preview_json_error_invalid">此檔案不是有效的 JSON。已顯示原始內容。</string>
+    <string name="attachment_preview_json_error_too_large">此檔案過大，無法以樹狀檢視預覽。已顯示原始內容。</string>
+    <string name="attachment_preview_json_error_too_deep">此 JSON 的巢狀層級過多，無法以樹狀檢視預覽。已顯示原始內容。</string>
+    <string name="attachment_preview_json_error_too_many_nodes">此 JSON 的值過多，無法以樹狀檢視預覽。已顯示原始內容。</string>
+    <string name="attachment_preview_json_error_duplicate_keys">此 JSON 含有重複的屬性名稱。為保留每個值，已顯示原始內容。</string>
+    <string name="attachment_preview_pem_certificate">數位憑證</string>
     <string name="attachment_preview_pem_block_title"><xliff:g id="kind" example="Certificate">%1$s</xliff:g> · <xliff:g id="detail" example="example.com">%2$s</xliff:g></string>
-    <string name="attachment_preview_pem_ca">Certificate authority</string>
-    <string name="attachment_preview_pem_version">Version</string>
+    <string name="attachment_preview_pem_ca">憑證授權單位</string>
+    <string name="attachment_preview_pem_version">版本</string>
     <string name="attachment_preview_pem_version_value">v<xliff:g id="version" example="3">%1$d</xliff:g></string>
-    <string name="attachment_preview_pem_signature_algorithm">Signature algorithm</string>
-    <string name="attachment_preview_pem_public_key_fingerprint_sha256">Public key SHA-256</string>
-    <string name="attachment_preview_pem_format">Format</string>
-    <string name="attachment_preview_pem_size">Size</string>
-    <string name="attachment_preview_pem_comment">Comment</string>
-    <string name="attachment_preview_pem_encrypted">Encrypted</string>
-    <string name="attachment_preview_pem_encrypted_with_algorithm">Encrypted (<xliff:g id="algorithm" example="AES-256-CBC">%1$s</xliff:g>)</string>
-    <string name="attachment_preview_pem_unencrypted">Unencrypted</string>
-    <string name="attachment_preview_pem_status_expired_text">This certificate has expired.</string>
-    <string name="attachment_preview_pem_status_not_yet_valid_title">Not yet valid</string>
-    <string name="attachment_preview_pem_status_not_yet_valid_text">This certificate is not valid yet.</string>
-    <string name="attachment_preview_pem_status_unencrypted_private_key_title">Unencrypted private key</string>
-    <string name="attachment_preview_pem_status_unencrypted_private_key_text">This block contains a private key without passphrase protection.</string>
-    <string name="attachment_preview_pem_block_malformed_title">Unreadable block</string>
-    <string name="attachment_preview_pem_block_malformed_text">This PEM block could not be parsed.</string>
+    <string name="attachment_preview_pem_signature_algorithm">簽章演算法</string>
+    <string name="attachment_preview_pem_public_key_fingerprint_sha256">公開金鑰 SHA-256</string>
+    <string name="attachment_preview_pem_format">格式</string>
+    <string name="attachment_preview_pem_size">大小</string>
+    <string name="attachment_preview_pem_comment">註解</string>
+    <string name="attachment_preview_pem_encrypted">已加密</string>
+    <string name="attachment_preview_pem_encrypted_with_algorithm">已加密（<xliff:g id="algorithm" example="AES-256-CBC">%1$s</xliff:g>）</string>
+    <string name="attachment_preview_pem_unencrypted">未加密</string>
+    <string name="attachment_preview_pem_status_expired_text">此憑證已過期。</string>
+    <string name="attachment_preview_pem_status_not_yet_valid_title">尚未生效</string>
+    <string name="attachment_preview_pem_status_not_yet_valid_text">此憑證尚未生效。</string>
+    <string name="attachment_preview_pem_status_unencrypted_private_key_title">未加密的私密金鑰</string>
+    <string name="attachment_preview_pem_status_unencrypted_private_key_text">此區塊包含未受密碼短語保護的私密金鑰。</string>
+    <string name="attachment_preview_pem_block_malformed_title">無法讀取的區塊</string>
+    <string name="attachment_preview_pem_block_malformed_text">無法解析此 PEM 區塊。</string>
     <string name="vault_action_always_show_keyboard_title">總是顯示鍵盤</string>
     <string name="vault_action_remember_sorting_title">記住排序方法</string>
     <string name="vault_action_sync_vault_title">同步密碼庫</string>
@@ -663,7 +677,7 @@
     <string name="field_linked_to_card_code"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 已被關聯至卡片安全碼</string>
     <string name="field_linked_to_card_brand"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 已被關聯至卡片品牌</string>
     <string name="field_linked_to_card_number"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 至卡號</string>
-    <string name="field_linked_to_identity_title"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 已被關聯至標題</string>
+    <string name="field_linked_to_identity_title"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 已被關聯至稱謂</string>
     <string name="field_linked_to_identity_middlename"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 已被關聯至中間名</string>
     <string name="field_linked_to_identity_address1"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 已被關聯至地址行 1</string>
     <string name="field_linked_to_identity_address2"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 已被關聯至地址行 2</string>
@@ -770,7 +784,7 @@
     <string name="gpg_user_id_mutation_key_revoked_message">已撤銷的 GPG 金鑰無法變更。</string>
     <string name="ssh_key_import_drop_here">拖放檔案以匯入 SSH 金鑰或憑證</string>
     <string name="ssh_key_import_error_unsupported_format">不支援此 SSH 私鑰格式。</string>
-    <string name="ssh_key_import_error_unsupported_algorithm">僅支援 RSA 和 Ed25519 SSH 金鑰。</string>
+    <string name="ssh_key_import_error_unsupported_algorithm">僅支援 RSA、Ed25519 和 ML-DSA-44 + Ed25519 SSH 金鑰。</string>
     <string name="key_import_error_read">無法讀取所選檔案。</string>
     <string name="key_import_passphrase_title">通關密語</string>
     <string name="ssh_key_import_passphrase_dialog_message">此 <xliff:g id="format_label" example="OpenSSH">%1$s</xliff:g> 金鑰已加密。</string>
@@ -818,9 +832,9 @@
     <string name="copy_license_number">複製駕照號碼</string>
     <string name="copy_card_number">複製卡號</string>
     <string name="copy_cardholder_name">複製持卡人姓名</string>
-    <string name="copy_account_number">Copy account number</string>
-    <string name="copy_routing_number">Copy routing number</string>
-    <string name="copy_iban">Copy IBAN</string>
+    <string name="copy_account_number">複製帳戶號碼</string>
+    <string name="copy_routing_number">複製金融機構代號</string>
+    <string name="copy_iban">複製 IBAN</string>
     <string name="copy_expiration_year">複製過期年份</string>
     <string name="copy_expiration_month">複製過期月份</string>
     <string name="copy_cvv_code">複製安全碼（CVV）</string>
@@ -875,32 +889,32 @@
     <string name="autofill_registration_failed">無法儲存此通行金鑰。請開啟 Keyguard，確認您可以編輯此登入資料後再試一次。</string>
     <string name="autofill_empty">此要求沒有可用的憑證。請在 Keyguard 中新增或同步條目。</string>
     <!-- Keyguard keyboard, Android: a panel without letters that fills logins into the focused field. Shown under the app or website name, says how the logins were matched -->
-    <string name="autofill_keyboard_matched_by_website">matched by website</string>
-    <string name="autofill_keyboard_matched_by_app">matched by app</string>
+    <string name="autofill_keyboard_matched_by_website">依網站比對</string>
+    <string name="autofill_keyboard_matched_by_app">依應用程式比對</string>
     <!-- Keyguard keyboard: shown under the browser's name instead of the match reason, when the website is unknown and the user picked the login in Keyguard -->
-    <string name="autofill_keyboard_picked_in_keyguard">picked in Keyguard</string>
+    <string name="autofill_keyboard_picked_in_keyguard">在 Keyguard 中選擇</string>
     <!-- Keyguard keyboard, in a browser: the open website is unknown, so no logins are suggested -->
-    <string name="autofill_keyboard_site_unknown">Can't tell which website is open</string>
-    <string name="autofill_keyboard_site_unknown_autofill_off">Turn on Keyguard autofill to detect websites</string>
-    <string name="autofill_keyboard_blocked">Autofill is blocked here</string>
+    <string name="autofill_keyboard_site_unknown">無法判斷目前開啟的網站</string>
+    <string name="autofill_keyboard_site_unknown_autofill_off">開啟 Keyguard 自動填入服務以偵測網站</string>
+    <string name="autofill_keyboard_blocked">此處已封鎖自動填入</string>
     <!-- Keyguard keyboard: shown in Keyguard's own fields and on the lock screen, where it can't help -->
-    <string name="autofill_keyboard_switch_away">Switch to your keyboard to type here</string>
-    <string name="autofill_keyboard_switch_action">Switch</string>
+    <string name="autofill_keyboard_switch_away">切換到您的鍵盤以在此輸入</string>
+    <string name="autofill_keyboard_switch_action">切換</string>
     <!-- Keyguard keyboard: describes the key that switches to the previous keyboard -->
-    <string name="autofill_keyboard_switch_keyboard">Switch keyboard</string>
+    <string name="autofill_keyboard_switch_keyboard">切換鍵盤</string>
     <!-- Keyguard keyboard: describes the long press of the switch key, which lists the keyboards -->
-    <string name="autofill_keyboard_choose_keyboard">Choose keyboard</string>
+    <string name="autofill_keyboard_choose_keyboard">選擇鍵盤</string>
     <!-- Keyguard keyboard: labels of the key that runs the field's action -->
-    <string name="autofill_keyboard_action_go">Go</string>
-    <string name="autofill_keyboard_action_next">Next</string>
-    <string name="autofill_keyboard_action_previous">Previous</string>
-    <string name="autofill_keyboard_action_search">Search</string>
+    <string name="autofill_keyboard_action_go">前往</string>
+    <string name="autofill_keyboard_action_next">下一步</string>
+    <string name="autofill_keyboard_action_previous">上一步</string>
+    <string name="autofill_keyboard_action_search">搜尋</string>
     <!-- Keyguard keyboard: the key that types the item's one-time code. Keep it short, it shares a row with the Username and Password keys -->
-    <string name="autofill_keyboard_key_code">Code</string>
+    <string name="autofill_keyboard_key_code">驗證碼</string>
     <!-- Keyguard keyboard: the key that lists all fields of the selected item, such as custom fields and card details -->
-    <string name="autofill_keyboard_fields">Fields</string>
+    <string name="autofill_keyboard_fields">欄位</string>
     <!-- Keyguard keyboard, in the list of fields: types the one-time password one digit at a time, moving to the next field after each digit, for codes split into one box per digit -->
-    <string name="autofill_keyboard_field_code_digits">One-time password, digit by digit</string>
+    <string name="autofill_keyboard_field_code_digits">一次性密碼，逐位輸入</string>
     <string name="january">一月</string>
     <string name="february">二月</string>
     <string name="march">三月</string>
@@ -922,7 +936,7 @@
     <string name="list_move_up">上移</string>
     <string name="list_move_down">下移</string>
     <string name="list_remove">移除</string>
-    <string name="list_remove_confirmation_title">刪除一個項目？</string>
+    <string name="list_remove_confirmation_title">要移除此項目嗎？</string>
     <string name="list_add">新增更多</string>
     <string name="fido2webauthn_action_go_title">驗證 WebAuthn</string>
     <string name="fido2webauthn_action_return_title">返回應用</string>
@@ -943,24 +957,24 @@
     <string name="error_invalid_regex">無效的正則表示式</string>
     <string name="error_must_be_custom_domain">必須為第三方域名</string>
     <string name="error_must_be_number">必須為數字</string>
-    <string name="error_must_be_less_than_days">從當前時間起必須小於 <xliff:g id="days" example="15">%1$d</xliff:g> 天</string>
+    <string name="error_must_be_less_than_days">必須在從現在起算的 <xliff:g id="days" example="15">%1$d</xliff:g> 天內</string>
     <string name="error_must_contain_only_us_ascii_chars">必須只包含 US-ASCII 字元</string>
     <!--
         The placeholder is a space-separated list of the
         characters that are not allowed, e.g. "< > ( )" -->
-    <string name="error_must_not_contain_chars">Must not contain <xliff:g id="chars" example="&lt; &gt; ( )">%1$s</xliff:g></string>
+    <string name="error_must_not_contain_chars">不得包含 <xliff:g id="chars" example="&lt; &gt; ( )">%1$s</xliff:g></string>
     <string name="error_must_have_at_least_n_symbols">長度須至少為 <xliff:g id="length" example="15">%1$d</xliff:g> 位字元</string>
     <string name="error_must_have_exactly_n_symbols">長度必須為 <xliff:g id="length" example="15">%1$d</xliff:g> 位字元</string>
     <string name="error_invalid_domain">無效域名</string>
     <string name="error_invalid_email">電子郵件無效</string>
     <string name="error_invalid_url">URL無效</string>
     <string name="error_invalid_uri">URI 無效</string>
-    <string name="error_invalid_host">Invalid host</string>
-    <string name="error_invalid_port">Must be a number from 1 to 65535</string>
-    <string name="error_must_be_n_chars_or_fewer">Must be <xliff:g id="length" example="255">%1$d</xliff:g> characters or fewer</string>
-    <string name="error_network_proxy_password_without_username">Enter a username to use a password</string>
+    <string name="error_invalid_host">主機無效</string>
+    <string name="error_invalid_port">必須是 1 到 65535 的數字</string>
+    <string name="error_must_be_n_chars_or_fewer">不得超過 <xliff:g id="length" example="255">%1$d</xliff:g> 個字元</string>
+    <string name="error_network_proxy_password_without_username">請輸入使用者名稱以使用密碼</string>
     <!-- SOCKS5 sends the username and password as Latin-1 (ISO-8859-1): letters such as é work, Cyrillic or emoji do not. -->
-    <string name="error_network_proxy_socks5_not_latin1">Use only Latin-1 characters</string>
+    <string name="error_network_proxy_socks5_not_latin1">僅限使用 Latin-1 字元</string>
     <string name="error_invalid_key">金鑰無效</string>
     <string name="error_invalid_card_number">卡號無效</string>
     <string name="error_webdav_url_required">請輸入 WebDAV 網址</string>
@@ -976,30 +990,30 @@
     <string name="error_s3_access_key_id_invalid">請輸入有效的存取金鑰 ID</string>
     <string name="error_s3_secret_access_key_required">請輸入秘密存取金鑰</string>
     <string name="error_s3_conditional_writes_unsupported">S3 伺服器會忽略條件式寫入</string>
-    <string name="error_backup_storage_full">The backup location is out of space. Free up space, or choose another location.</string>
-    <string name="error_google_drive_reauthorize">Access to Google Drive has expired or was removed. Sign in to Google Drive again.</string>
-    <string name="error_google_drive_reauthorize_keepass">Access to Google Drive has expired or was removed. Add the database again to reconnect.</string>
-    <string name="error_google_drive_unavailable">This build of Keyguard does not support Google Drive</string>
-    <string name="error_google_drive_scope_denied">Keyguard needs access to the files it creates in Google Drive. Sign in again and allow it.</string>
-    <string name="error_google_drive_sign_in_failed">Google sign-in could not be completed. Try again.</string>
-    <string name="error_google_drive_backup_folder_missing">The backup folder is gone from Google Drive, or is in its trash. Restore it, or choose another folder.</string>
-    <string name="error_google_drive_picker_failed">Google Drive could not show its file picker. Try again.</string>
-    <string name="error_google_drive_file_trashed">The database is in the Google Drive trash. Restore it in Google Drive to use it again.</string>
+    <string name="error_backup_storage_full">備份位置空間不足。請釋出空間，或選擇其他位置。</string>
+    <string name="error_google_drive_reauthorize">對 Google Drive 的存取權已過期或遭移除。請重新登入 Google Drive。</string>
+    <string name="error_google_drive_reauthorize_keepass">對 Google Drive 的存取權已過期或遭移除。請重新新增資料庫以重新連線。</string>
+    <string name="error_google_drive_unavailable">此版本的 Keyguard 不支援 Google Drive</string>
+    <string name="error_google_drive_scope_denied">Keyguard 需要存取其在 Google Drive 中建立的檔案。請重新登入並允許存取。</string>
+    <string name="error_google_drive_sign_in_failed">無法完成 Google 登入，請再試一次。</string>
+    <string name="error_google_drive_backup_folder_missing">備份資料夾已從 Google Drive 中消失，或已在垃圾桶中。請還原該資料夾，或選擇其他資料夾。</string>
+    <string name="error_google_drive_picker_failed">Google Drive 無法顯示檔案選擇器，請再試一次。</string>
+    <string name="error_google_drive_file_trashed">資料庫位於 Google Drive 垃圾桶中。請在 Google Drive 中還原後再使用。</string>
     <string name="error_incorrect_password">密碼錯誤</string>
     <string name="error_not_found">未找到</string>
     <string name="error_file_must_be_n_or_smaller">檔案大小不得超過 <xliff:g id="size" example="500MB">%1$s</xliff:g></string>
     <string name="error_otp_key_must_not_be_empty">一次性密碼的金鑰不能為空</string>
     <string name="error_otp_key_is_invalid">一次性密碼的秘密金鑰無效</string>
     <string name="error_failed_file_already_exists">無法建立檔案。不允許取代現有檔案</string>
-    <string name="error_wordlist_url_returned_web_page">The URL returned a web page, not a wordlist. Use a link to the raw file.</string>
-    <string name="error_wordlist_word_exists">This word is already in the wordlist</string>
-    <string name="error_wordlist_no_new_words">All of these words are already in the wordlist</string>
-    <string name="error_wordlist_word_too_long">Words must be <xliff:g id="length" example="512">%1$d</xliff:g> characters or fewer</string>
-    <string name="error_must_not_contain_line_breaks">Must not contain line breaks</string>
+    <string name="error_wordlist_url_returned_web_page">該 URL 傳回的是網頁，而非詞彙表。請使用指向原始檔案的連結。</string>
+    <string name="error_wordlist_word_exists">此詞彙已在詞彙表中</string>
+    <string name="error_wordlist_no_new_words">這些詞彙都已在詞彙表中</string>
+    <string name="error_wordlist_word_too_long">詞彙不得超過 <xliff:g id="length" example="512">%1$d</xliff:g> 個字元</string>
+    <string name="error_must_not_contain_line_breaks">不得包含換行字元</string>
     <string name="error_account_already_exists">此帳號已新增至 Keyguard</string>
     <string name="error_failed_generate_kdf_hash_oom">建立金鑰失敗，記憶體不足。請檢查您的 KDF 伺服器設定。</string>
-    <string name="error_master_kdf_out_of_memory">Not enough memory to derive the key. Lower the memory of the key derivation.</string>
-    <string name="error_master_password_changed_meanwhile">The app password changed in the meantime. Try again.</string>
+    <string name="error_master_kdf_out_of_memory">記憶體不足，無法衍生金鑰。請降低金鑰衍生的記憶體用量。</string>
+    <string name="error_master_password_changed_meanwhile">應用程式密碼在此期間已變更，請再試一次。</string>
     <string name="error_failed_generate_otp_code">生成一次性驗證碼失敗</string>
     <string name="error_failed_create_passkey">建立通行金鑰失敗</string>
     <string name="error_failed_create_password">建立密碼失敗</string>
@@ -1217,22 +1231,22 @@
     <string name="setup_action_erase_data_text">關閉應用並清除所有本地應用資料</string>
     <string name="setup_erase_vault_confirmation_text">這會永久刪除此裝置上的本地密碼庫。此操作無法復原。</string>
     <!-- Key derivation (Argon2id) of the app password -->
-    <string name="masterkdf_note">Argon2id key derivation. More memory and iterations make the app password harder to guess and unlocking slower. Parallelism sets the number of lanes.</string>
-    <string name="masterkdf_iterations_label">Iterations</string>
-    <string name="masterkdf_memory_label">Memory (MiB)</string>
-    <string name="masterkdf_parallelism_label">Parallelism</string>
-    <string name="masterkdf_error_out_of_range">Must be between <xliff:g id="min" example="2">%1$s</xliff:g> and <xliff:g id="max" example="100">%2$s</xliff:g></string>
+    <string name="masterkdf_note">Argon2id 金鑰衍生。記憶體和迭代次數越高，應用程式密碼越難猜，解鎖也越慢；平行度決定通道數量。</string>
+    <string name="masterkdf_iterations_label">迭代次數</string>
+    <string name="masterkdf_memory_label">記憶體（MiB）</string>
+    <string name="masterkdf_parallelism_label">平行度</string>
+    <string name="masterkdf_error_out_of_range">必須介於 <xliff:g id="min" example="2">%1$s</xliff:g> 和 <xliff:g id="max" example="100">%2$s</xliff:g> 之間</string>
     <!-- A button that derives a key once with the entered values and shows how long it took -->
-    <string name="masterkdf_test_button">Test</string>
+    <string name="masterkdf_test_button">測試</string>
     <!-- The result of the test; the placeholder is a number of seconds, such as 1.2 -->
-    <string name="masterkdf_test_result">Unlocking takes about <xliff:g id="seconds" example="1.2">%1$s</xliff:g> s on this device.</string>
-    <string name="masterkdf_memory_warning_ios">AutoFill may fail to unlock the vault with more than <xliff:g id="memory" example="64">%1$s</xliff:g> MiB of memory.</string>
-    <string name="masterkdf_title">Key derivation</string>
+    <string name="masterkdf_test_result">在此裝置上解鎖大約需要 <xliff:g id="seconds" example="1.2">%1$s</xliff:g> 秒。</string>
+    <string name="masterkdf_memory_warning_ios">記憶體超過 <xliff:g id="memory" example="64">%1$s</xliff:g> MiB 時，自動填入可能無法解鎖密碼庫。</string>
+    <string name="masterkdf_title">金鑰衍生</string>
     <!-- The key derivation of the vault in the settings; the placeholders are the localized memory, iterations and parallelism, such as 64 MiB, 3 iterations and 4 lanes -->
     <string name="masterkdf_summary_argon2id">Argon2id · <xliff:g id="memory" example="64 MiB">%1$s</xliff:g> · <xliff:g id="iterations" example="3 iterations">%2$s</xliff:g> · <xliff:g id="parallelism" example="4 lanes">%3$s</xliff:g></string>
     <string name="masterkdf_summary_memory"><xliff:g id="memory" example="64">%1$s</xliff:g> MiB</string>
     <!-- The key derivation of a vault created by an older version of the app -->
-    <string name="masterkdf_summary_pbkdf2_legacy">PBKDF2 (legacy)</string>
+    <string name="masterkdf_summary_pbkdf2_legacy">PBKDF2（舊版）</string>
     <string name="changekdf_changed_successfully">Key derivation changed</string>
     <string name="unlock_header_text">密碼庫已鎖定，輸入應用專用密碼以繼續。</string>
     <string name="unlock_button_unlock">解鎖</string>
@@ -1258,19 +1272,19 @@
     <string name="syncstatus_status_pending">等待</string>
     <string name="syncstatus_status_syncing">正在同步</string>
     <string name="syncstatus_status_failed">同步失敗</string>
-    <string name="syncstatus_status_signed_out">Signed out</string>
-    <string name="syncstatus_last_synced">Last synced <xliff:g id="time" example="2m ago">%1$s</xliff:g></string>
-    <string name="syncstatus_never_synced">Not synced yet</string>
-    <string name="syncstatus_sync_now">Sync now</string>
-    <string name="syncstatus_upload_progress"><xliff:g id="uploaded" example="3">%1$d</xliff:g> of <xliff:g id="total" example="8">%2$d</xliff:g> uploaded</string>
-    <string name="syncstatus_needs_attention">Needs attention</string>
-    <string name="syncstatus_issue_sign_in_title">Sign in to <xliff:g id="account" example="me@example.com">%1$s</xliff:g></string>
-    <string name="syncstatus_issue_sign_in_text">The session expired. Sign in to resume the sync.</string>
-    <string name="syncstatus_issue_sync_failed_title">Couldn’t sync <xliff:g id="account" example="me@example.com">%1$s</xliff:g></string>
-    <string name="syncstatus_issue_sync_failed_text">Keyguard retries on its own.</string>
-    <string name="syncstatus_action_review">Review</string>
-    <string name="syncstatus_action_allow">Allow</string>
-    <string name="syncstatus_action_update">Update</string>
+    <string name="syncstatus_status_signed_out">已登出</string>
+    <string name="syncstatus_last_synced">上次同步 <xliff:g id="time" example="2m ago">%1$s</xliff:g></string>
+    <string name="syncstatus_never_synced">尚未同步</string>
+    <string name="syncstatus_sync_now">立即同步</string>
+    <string name="syncstatus_upload_progress">已上傳 <xliff:g id="uploaded" example="3">%1$d</xliff:g>/<xliff:g id="total" example="8">%2$d</xliff:g></string>
+    <string name="syncstatus_needs_attention">需要注意</string>
+    <string name="syncstatus_issue_sign_in_title">登入 <xliff:g id="account" example="me@example.com">%1$s</xliff:g></string>
+    <string name="syncstatus_issue_sign_in_text">工作階段已過期。請登入以繼續同步。</string>
+    <string name="syncstatus_issue_sync_failed_title">無法同步 <xliff:g id="account" example="me@example.com">%1$s</xliff:g></string>
+    <string name="syncstatus_issue_sync_failed_text">Keyguard 會自動重試。</string>
+    <string name="syncstatus_action_review">查看</string>
+    <string name="syncstatus_action_allow">允許</string>
+    <string name="syncstatus_action_update">更新</string>
     <string name="additem_header_new_title">新專案</string>
     <string name="additem_header_edit_title">編輯專案</string>
     <string name="additem_header_merge_title">合併專案</string>
@@ -1334,7 +1348,7 @@
     <string name="addaccount_custom_env_web_vault_url_label">網頁密碼庫的伺服器 URL</string>
     <string name="addaccount_custom_env_api_url_label">API 伺服器 URL</string>
     <string name="addaccount_custom_env_icons_url_label">圖示伺服器 URL</string>
-    <string name="addaccount_custom_env_identity_url_label">身份驗證器 URL</string>
+    <string name="addaccount_custom_env_identity_url_label">身分伺服器 URL</string>
     <string name="addaccount_custom_env_notifications_url_label">通知伺服器 URL</string>
     <!-- Looks up the server published in the DNS records of the email domain and fills it in. -->
     <string name="addaccount_server_discovery_button">自動尋找伺服器</string>
@@ -1344,7 +1358,7 @@
     <string name="addaccount_server_discovery_not_found">找不到 <xliff:g id="domain" example="example.com">%1$s</xliff:g> 的伺服器</string>
     <string name="addaccount_server_discovery_failed">無法查詢 <xliff:g id="domain" example="example.com">%1$s</xliff:g> 的伺服器</string>
     <!-- The DNS lookup would go around the network proxy set in Settings > Other. -->
-    <string name="addaccount_server_discovery_unavailable_network_proxy">Auto-discovery is unavailable while a network proxy is set. Enter the server manually.</string>
+    <string name="addaccount_server_discovery_unavailable_network_proxy">設定網路代理伺服器時，無法自動探索。請手動輸入伺服器。</string>
     <string name="addaccount_mutual_tls_section">雙向 TLS</string>
     <string name="addaccount_mutual_tls_file_label">用戶端憑證</string>
     <string name="addaccount_mutual_tls_note">用於用戶端驗證的憑證。</string>
@@ -1390,7 +1404,7 @@
     <string name="yubikey_unlock_error_failed_text">請重試 YubiKey，或使用密碼解鎖密碼庫。</string>
     <string name="yubikey_slot_picker_title">您要使用哪個 YubiKey 插槽？</string>
     <string name="yubikey_slot_label">插槽 <xliff:g id="slot" example="2">%1$d</xliff:g></string>
-    <string name="yubikey_slot_picker_note">大多數 YubiKey 會使用插槽 <xliff:g id="slot" example="2">%1$d</xliff:g> 進行挑戰回應。系統會為您設定空的插槽。</string>
+    <string name="yubikey_slot_picker_note">大多數金鑰會使用插槽 <xliff:g id="slot" example="2">%1$d</xliff:g> 進行挑戰回應。Keyguard 會在您確認設定前檢查該插槽。</string>
     <string name="yubikey_slot_configured_warning">插槽 %1$d 已有設定</string>
     <string name="yubikey_slot_use_existing_action">使用現有設定</string>
     <string name="yubikey_slot_overwrite_action">覆寫插槽</string>
@@ -1407,7 +1421,7 @@
     <string name="home_other_label">其他</string>
     <string name="home_send_label">傳送</string>
     <string name="home_generator_label">生成器</string>
-    <string name="home_watchtower_label">概況</string>
+    <string name="home_watchtower_label">Watchtower</string>
     <string name="home_settings_label">設定</string>
     <string name="lock_reason_inactivity">因不活動而被鎖定</string>
     <string name="lock_reason_screen_off">因螢幕關閉而鎖定</string>
@@ -1416,24 +1430,24 @@
     <string name="lock_reason_manually">手動鎖定</string>
     <string name="send_type_text">文字</string>
     <string name="send_type_file">檔案</string>
-    <string name="send_type_item">Item</string>
-    <string name="send_item_content_unsupported">Keyguard can't show the content of this item</string>
-    <string name="send_item_source_missing">The original item is not in your vault.</string>
-    <string name="send_item_changed_note">The item changed after it was sent. Recipients see the earlier version.</string>
-    <string name="send_item_open_action">Open item</string>
+    <string name="send_type_item">項目</string>
+    <string name="send_item_content_unsupported">Keyguard 無法顯示此項目的內容</string>
+    <string name="send_item_source_missing">原始項目不在您的密碼庫中。</string>
+    <string name="send_item_changed_note">項目在傳送後已變更。收件者看到的是較早的版本。</string>
+    <string name="send_item_open_action">開啟原始項目</string>
     <string name="send_auth_title">誰可以檢視</string>
     <string name="send_auth_type_none">持有連結的任何人</string>
     <string name="send_auth_type_password">持有連結及密碼的任何人</string>
     <string name="send_auth_type_email">特定對象</string>
-    <string name="cipher_type_login">登入</string>
+    <string name="cipher_type_login">登入資料</string>
     <string name="cipher_type_card">卡片</string>
     <string name="cipher_type_identity">身份</string>
     <string name="cipher_type_note">備註</string>
     <string name="cipher_type_ssh_key">SSH 金鑰</string>
     <string name="cipher_type_gpg_key">GPG 金鑰</string>
-    <string name="cipher_type_bank_account">Bank account</string>
-    <string name="cipher_type_drivers_license">Driver's license</string>
-    <string name="cipher_type_passport">Passport</string>
+    <string name="cipher_type_bank_account">銀行帳戶</string>
+    <string name="cipher_type_drivers_license">駕駛執照</string>
+    <string name="cipher_type_passport">護照</string>
     <string name="cipher_type_passkey">通行金鑰</string>
     <string name="cipher_type_environment">環境</string>
     <string name="field_type_text">文字</string>
@@ -1483,36 +1497,36 @@
     <string name="agent_history_response_key_not_found">找不到金鑰</string>
     <string name="agent_history_response_failure">失敗</string>
     <string name="agent_history_response_vault_locked">密碼庫已鎖定</string>
-    <string name="agent_history_response_timed_out">Timed out</string>
+    <string name="agent_history_response_timed_out">已逾時</string>
     <!-- The client left before Keyguard answered its request -->
-    <string name="agent_history_response_cancelled">Cancelled</string>
+    <string name="agent_history_response_cancelled">已取消</string>
     <string name="agent_history_unknown_caller">未知的呼叫端</string>
     <string name="agent_history_unknown_key">未知的金鑰</string>
     <!-- The section of a request log entry about the program that sent the request -->
-    <string name="agent_history_details_caller">Caller</string>
-    <string name="agent_history_details_application">Application</string>
-    <string name="agent_history_details_application_path">Application path</string>
-    <string name="agent_history_details_process">Process</string>
-    <string name="agent_history_details_executable">Executable</string>
-    <string name="agent_history_details_process_id">Process ID</string>
+    <string name="agent_history_details_caller">呼叫端</string>
+    <string name="agent_history_details_application">應用程式</string>
+    <string name="agent_history_details_application_path">應用程式路徑</string>
+    <string name="agent_history_details_process">處理程序</string>
+    <string name="agent_history_details_executable">可執行檔</string>
+    <string name="agent_history_details_process_id">處理程序 ID</string>
     <!-- The vault item with the key that a request used -->
-    <string name="agent_history_details_key">Key</string>
+    <string name="agent_history_details_key">金鑰</string>
     <!-- How a request reached Keyguard: the command-line tool, an MCP client or a local .env file -->
-    <string name="agent_history_details_client">Client</string>
+    <string name="agent_history_details_client">用戶端</string>
     <!-- The name an MCP client reports for itself; Keyguard can not check it -->
-    <string name="agent_history_details_client_name">Client name (unverified)</string>
-    <string name="agent_history_details_working_directory">Working directory</string>
-    <string name="agent_history_details_error">Error</string>
-    <string name="agent_history_details_error_code">Error code</string>
+    <string name="agent_history_details_client_name">用戶端名稱 (未驗證)</string>
+    <string name="agent_history_details_working_directory">工作目錄</string>
+    <string name="agent_history_details_error">錯誤</string>
+    <string name="agent_history_details_error_code">錯誤碼</string>
     <string name="ssh_agent_history_all_accessible_keys">所有可存取的金鑰</string>
     <string name="agent_history_clear_history_title">清除記錄</string>
     <string name="agent_history_clear_history_confirmation_title">要清除 <xliff:g id="protocol" example="SSH">%1$s</xliff:g> 代理程式記錄嗎？</string>
     <string name="agent_history_clear_history_confirmation_text">這會移除所有 <xliff:g id="protocol" example="SSH">%1$s</xliff:g> 代理程式使用記錄。</string>
     <string name="ssh_agent_history_empty_text">此處會顯示提供給 ssh/git 的金鑰，以及 ssh/git 提出的簽署請求。</string>
-    <string name="cli_agent_history_request_run">Run a command</string>
-    <string name="cli_agent_history_request_read_local_env_file">Read a local .env file</string>
-    <string name="cli_agent_history_clear_history_confirmation_title">Clear request log?</string>
-    <string name="cli_agent_history_clear_history_confirmation_text">This will remove all requests in this log.</string>
+    <string name="cli_agent_history_request_run">執行指令</string>
+    <string name="cli_agent_history_request_read_local_env_file">讀取本機 .env 檔案</string>
+    <string name="cli_agent_history_clear_history_confirmation_title">清除要求記錄？</string>
+    <string name="cli_agent_history_clear_history_confirmation_text">這會移除此記錄中的所有要求。</string>
     <string name="agent_setup_title">設定 <xliff:g id="protocol" example="SSH">%1$s</xliff:g> 用戶端</string>
     <string name="ssh_agent_setup_intro">設定 SSH 用戶端以連線至 Keyguard 的 SSH 代理程式，讓代理程式使用您核准的金鑰進行驗證或簽署，而不洩露私鑰資料。</string>
     <string name="ssh_agent_setup_intro_text">使用密碼庫中儲存的 SSH 金鑰，為您的 Git 和 SSH 用戶端進行身分驗證。</string>
@@ -1681,7 +1695,7 @@
     <!-- Call the phone number. The text should be as short as possible! -->
     <string name="vault_view_call_phone_action">呼叫</string>
     <!-- Text the phone number (SMS). The text should be as short as possible! -->
-    <string name="vault_view_text_phone_action">手機號</string>
+    <string name="vault_view_text_phone_action">傳簡訊</string>
     <!-- Compose an email. The text should be as short as possible! -->
     <string name="vault_view_email_action">電子郵件</string>
     <!-- Open navigation to address. The text should be as short as possible! -->
@@ -1720,7 +1734,7 @@
     <string name="generator_regenerate_button">重新生成</string>
     <!-- 'Use' generated password as a password -->
     <string name="generator_use_button">使用</string>
-    <string name="generator_passphrase_type">口令</string>
+    <string name="generator_passphrase_type">密碼短語</string>
     <string name="generator_passphrase_note">隨機口令是可記憶性和安全性的最佳組合。</string>
     <string name="generator_passphrase_delimiter_title">分隔符</string>
     <string name="generator_passphrase_capitalize_title">首字母大寫</string>
@@ -1798,7 +1812,7 @@
     <string name="passwordhistory_empty_title">暫無密碼歷史記錄</string>
     <string name="passwordhistory_empty_text">此條目先前使用過的密碼會顯示在此處。</string>
     <string name="block_autofill_header_title">封鎖自動填入</string>
-    <string name="watchtower_header_title">概況</string>
+    <string name="watchtower_header_title">Watchtower</string>
     <string name="watchtower_section_password_strength_label">密碼強度</string>
     <string name="watchtower_section_security_label">安全性</string>
     <string name="watchtower_section_maintenance_label">維護</string>
@@ -1865,6 +1879,8 @@
     <string name="exportaccount_header_title">匯出專案</string>
     <string name="exportaccount_password_label">歸檔密碼</string>
     <string name="exportaccount_format_note">匯出密碼庫為加密的 ZIP 歸檔。</string>
+    <string name="exportaccount_bitwarden_compatibility">Bitwarden compatibility</string>
+    <string name="exportaccount_bitwarden_compatibility_note">Improves compatibility with Bitwarden imports. Some data may be changed or lost in the export.</string>
     <string name="exportaccount_format_title">格式</string>
     <string name="exportaccount_format_zip">ZIP 封存檔</string>
     <string name="exportaccount_format_zip_age">ZIP archive + age</string>
@@ -1913,10 +1929,10 @@
     <string name="credential_exchange_export_error_account_unavailable">此帳號已無法使用。</string>
     <string name="skipped_items_text">部分條目已略過。</string>
     <string name="account_action_import_credentials_title">從其他應用程式匯入</string>
-    <string name="import_header_title">Import credentials</string>
+    <string name="import_header_title">匯入憑證</string>
     <string name="credential_exchange_import_header_text">直接從此裝置上安裝的其他密碼管理工具移轉憑證。</string>
-    <string name="import_retry_button">Retry import</string>
-    <string name="import_confirm_button">Import</string>
+    <string name="import_retry_button">重試匯入</string>
+    <string name="import_confirm_button">匯入</string>
     <string name="credential_exchange_import_review_source_label">接收來源</string>
     <string name="credential_exchange_import_review_items_section">要匯入的條目</string>
     <string name="credential_exchange_import_empty_label">所選的應用程式未傳送任何可匯入的條目。</string>
@@ -1924,28 +1940,28 @@
     <string name="credential_exchange_import_error_no_providers">已安裝的應用程式都無法透過此方式分享憑證。</string>
     <string name="credential_exchange_import_error_parse">無法讀取收到的資料。</string>
     <string name="credential_exchange_import_error_unknown">匯入條目時發生錯誤。</string>
-    <string name="import_error_save">Failed to import the credentials.</string>
-    <string name="import_success_title">Import complete</string>
+    <string name="import_error_save">匯入憑證失敗。</string>
+    <string name="import_success_title">匯入完成</string>
     <string name="untitled">Untitled</string>
-    <string name="import_header_text">Move items from another password manager. Nothing is saved until you review the items and confirm the import.</string>
-    <string name="import_source_device_section">Another app on this device</string>
-    <string name="import_source_credential_exchange_title">Credential Exchange</string>
-    <string name="import_source_file_section">Export file</string>
-    <string name="import_learn_more">How to export from another app</string>
-    <string name="import_empty_file_label">The file has no items that can be imported.</string>
-    <string name="import_error_parse">The file isn't a <xliff:g id="format" example="Chrome">%1$s</xliff:g> export.</string>
-    <string name="import_error_too_large">The file is too large to import.</string>
-    <string name="import_error_attachment_too_large">An attachment is too large to import.</string>
-    <string name="import_error_unreadable">The file couldn't be read.</string>
-    <string name="import_error_premium">Importing items requires Keyguard Premium.</string>
-    <string name="import_error_wrong_password">Wrong password</string>
-    <string name="import_error_unsupported_encryption">Keyguard does not support this file's encryption. Export it again without encryption or in a supported password-protected format.</string>
-    <string name="import_error_gpg_key_required">No GPG key in your vault can decrypt this store. Add the private key it is encrypted for as a GPG Key item, then try again.</string>
-    <string name="import_error_gpg_key_required_recipients">No GPG key in your vault can decrypt this store. Add the private key it is encrypted for as a GPG Key item, then try again. The store is encrypted for: <xliff:g id="recipients" example="pass@example.com, 0xC09936F120DF57A7">%1$s</xliff:g></string>
-    <string name="import_password_text">The <xliff:g id="format" example="Bitwarden">%1$s</xliff:g> export is protected with a password. Enter the password you set when exporting it.</string>
-    <string name="import_source_backup_section">Keyguard backup</string>
-    <string name="import_key_file_password_text">The <xliff:g id="format" example="KeePass">%1$s</xliff:g> database is locked. Enter its password, select its key file, or both.</string>
-    <string name="import_error_wrong_password_or_key_file">Wrong password or key file</string>
+    <string name="import_header_text">從其他密碼管理器移轉項目。在您檢閱項目並確認匯入之前，不會儲存任何內容。</string>
+    <string name="import_source_device_section">此裝置上的其他應用程式</string>
+    <string name="import_source_credential_exchange_title">憑證交換</string>
+    <string name="import_source_file_section">匯出檔案</string>
+    <string name="import_learn_more">如何從其他應用程式匯出</string>
+    <string name="import_empty_file_label">此檔案中沒有可匯入的項目。</string>
+    <string name="import_error_parse">此檔案不是 <xliff:g id="format" example="Chrome">%1$s</xliff:g> 匯出檔。</string>
+    <string name="import_error_too_large">檔案過大，無法匯入。</string>
+    <string name="import_error_attachment_too_large">附件過大，無法匯入。</string>
+    <string name="import_error_unreadable">無法讀取檔案。</string>
+    <string name="import_error_premium">匯入項目需要 Keyguard Premium。</string>
+    <string name="import_error_wrong_password">密碼錯誤</string>
+    <string name="import_error_unsupported_encryption">Keyguard 不支援此檔案的加密方式。請以不加密或支援的密碼保護格式重新匯出。</string>
+    <string name="import_error_gpg_key_required">密碼庫中沒有可解密此儲存區的 GPG 金鑰。請將收件者的私密金鑰新增為 GPG 金鑰項目，然後再試一次。</string>
+    <string name="import_error_gpg_key_required_recipients">密碼庫中沒有可解密此儲存區的 GPG 金鑰。請將收件者的私密金鑰新增為 GPG 金鑰項目，然後再試一次。此儲存區的收件者為：<xliff:g id="recipients" example="pass@example.com, 0xC09936F120DF57A7">%1$s</xliff:g></string>
+    <string name="import_password_text"><xliff:g id="format" example="Bitwarden">%1$s</xliff:g> 匯出檔受密碼保護。請輸入匯出時設定的密碼。</string>
+    <string name="import_source_backup_section">Keyguard 備份</string>
+    <string name="import_key_file_password_text"><xliff:g id="format" example="KeePass">%1$s</xliff:g> 資料庫已鎖定。請輸入密碼、選取金鑰檔案，或兩者都使用。</string>
+    <string name="import_error_wrong_password_or_key_file">密碼或金鑰檔案錯誤</string>
     <string name="import_backup_password_text">The backup is encrypted. Enter the backup password.</string>
     <string name="import_backup_snapshots_text">Choose the snapshot to import.</string>
     <string name="import_backup_empty_label">The snapshot has no items that can be imported.</string>
@@ -1954,24 +1970,24 @@
     <string name="import_backup_error_unreachable">The location couldn't be reached.</string>
     <string name="import_backup_error_unreadable">The backup couldn't be read. It may be damaged, or made by a newer version of Keyguard.</string>
     <string name="import_backup_error_empty">The backup has no snapshots.</string>
-    <string name="import_source_authenticator_section">Authenticator app</string>
-    <string name="import_source_google_authenticator_text">Scan the QR codes of an export.</string>
-    <string name="otp_migration_header_text">In <xliff:g id="app" example="Google Authenticator">%1$s</xliff:g>, export your accounts and scan every QR code it shows. Nothing is saved until you import.</string>
-    <string name="otp_migration_accounts_section">Accounts</string>
-    <string name="otp_migration_paste_link">Paste a link</string>
-    <string name="otp_migration_empty_label">No accounts yet</string>
-    <string name="otp_migration_pick_account_title">Choose an account</string>
+    <string name="import_source_authenticator_section">驗證器應用程式</string>
+    <string name="import_source_google_authenticator_text">掃描匯出內容中的 QR 碼。</string>
+    <string name="otp_migration_header_text">在 <xliff:g id="app" example="Google Authenticator">%1$s</xliff:g> 中匯出您的帳戶，並掃描其顯示的每個 QR 碼。匯入前不會儲存任何內容。</string>
+    <string name="otp_migration_accounts_section">帳戶</string>
+    <string name="otp_migration_paste_link">貼上連結</string>
+    <string name="otp_migration_empty_label">尚無帳戶</string>
+    <string name="otp_migration_pick_account_title">選擇帳戶</string>
     <!-- Menu option and chip on an imported account: the account becomes a new item -->
-    <string name="otp_migration_target_new">New item</string>
-    <string name="otp_migration_target_existing_action">Existing item…</string>
-    <string name="otp_migration_target_existing">Add to <xliff:g id="item" example="GitHub">%1$s</xliff:g></string>
-    <string name="otp_migration_target_replaces">Replaces the item's one-time password</string>
-    <string name="otp_migration_in_vault">Already in <xliff:g id="item" example="GitHub">%1$s</xliff:g></string>
-    <string name="otp_migration_picker_title">Choose an item</string>
-    <string name="otp_migration_error_not_export">This QR code isn't a <xliff:g id="app" example="Google Authenticator">%1$s</xliff:g> export.</string>
-    <string name="otp_migration_already_added">The accounts of this QR code are already in the list.</string>
-    <string name="otp_migration_confirm_title">Import one-time passwords?</string>
-    <string name="otp_migration_error_update_partial">Some one-time passwords weren't added: their items changed or failed to save. They stay in the list.</string>
+    <string name="otp_migration_target_new">新項目</string>
+    <string name="otp_migration_target_existing_action">現有項目……</string>
+    <string name="otp_migration_target_existing">新增至 <xliff:g id="item" example="GitHub">%1$s</xliff:g></string>
+    <string name="otp_migration_target_replaces">將取代該項目的一次性密碼</string>
+    <string name="otp_migration_in_vault">已在 <xliff:g id="item" example="GitHub">%1$s</xliff:g> 中</string>
+    <string name="otp_migration_picker_title">選擇項目</string>
+    <string name="otp_migration_error_not_export">此 QR 碼不是 <xliff:g id="app" example="Google Authenticator">%1$s</xliff:g> 的匯出內容。</string>
+    <string name="otp_migration_already_added">此 QR 碼中的帳戶已在清單中。</string>
+    <string name="otp_migration_confirm_title">匯入一次性密碼？</string>
+    <string name="otp_migration_error_update_partial">部分一次性密碼未新增：其項目已變更或儲存失敗。它們會保留在清單中。</string>
     <string name="contactus_header_title">聯絡我們</string>
     <string name="contactus_message_label">您的留言</string>
     <string name="contactus_english_note">使用英語來確保您的反饋不會被誤解。</string>
@@ -2061,15 +2077,15 @@
     <string name="pref_item_watchtower_text">洩露的和不安全的密碼</string>
     <string name="pref_item_automatic_backups_title">備份</string>
     <string name="pref_item_automatic_backups_text">自動建立加密的密碼庫備份</string>
-    <string name="pref_item_app_link_title">Linked devices</string>
-    <string name="pref_item_app_link_text">Sync app settings, such as email forwarders and wordlists, with your other devices</string>
+    <string name="pref_item_app_link_title">已連結的裝置</string>
+    <string name="pref_item_app_link_text">與其他裝置同步應用程式設定，例如電子郵件轉寄服務和詞彙表</string>
     <string name="pref_item_notifications_title">通知</string>
     <string name="pref_item_notifications_text">警報</string>
     <string name="pref_item_appearance_title">外觀</string>
     <string name="pref_item_appearance_text">語言、主題和動畫</string>
-    <string name="pref_item_behavior_title">Behavior</string>
-    <string name="pref_item_behavior_desktop_text">Startup, window, and shortcuts</string>
-    <string name="pref_item_behavior_mobile_text">Links and screen</string>
+    <string name="pref_item_behavior_title">行為</string>
+    <string name="pref_item_behavior_desktop_text">啟動、視窗與快速鍵</string>
+    <string name="pref_item_behavior_mobile_text">連結與螢幕</string>
     <string name="pref_item_appearance_restart_note">重新啟動 Keyguard 後生效。</string>
     <string name="pref_item_dev_title">開發</string>
     <string name="pref_item_dev_text">開發測試設定</string>
@@ -2098,7 +2114,7 @@
     <string name="pref_item_automatic_backups_status_finished_text">於 %1$s 完成。</string>
     <string name="pref_item_automatic_backups_status_error_title">上次備份失敗</string>
     <string name="pref_item_automatic_backups_status_error_text">%1$s</string>
-    <string name="pref_item_automatic_backups_status_upgrade_pending_text">The backup encryption upgrade was interrupted. Run the upgrade again to finish it.</string>
+    <string name="pref_item_automatic_backups_status_upgrade_pending_text">備份加密升級已中斷。請再次執行升級以完成。</string>
     <string name="pref_item_automatic_backups_status_skipped_title">已略過上次備份</string>
     <string name="pref_item_automatic_backups_status_skipped_text">%1$s</string>
     <string name="pref_item_automatic_backups_status_never_title">尚無備份</string>
@@ -2122,8 +2138,8 @@
     <string name="pref_item_automatic_backups_panel_last_change_label">密碼庫上次變更時間</string>
     <string name="pref_item_automatic_backups_panel_pending_changes_label">待備份的變更</string>
     <string name="pref_item_automatic_backups_run_now_title">立即執行備份</string>
-    <string name="pref_item_automatic_backups_import_title">Import from backup</string>
-    <string name="pref_item_automatic_backups_import_account_title">Import into</string>
+    <string name="pref_item_automatic_backups_import_title">從備份匯入</string>
+    <string name="pref_item_automatic_backups_import_account_title">匯入至</string>
     <string name="pref_item_automatic_backups_unsupported_title">不支援的平台</string>
     <string name="pref_item_automatic_backups_unsupported_text">Android、桌面版、macOS 及 iOS 均支援自動備份。</string>
     <string name="pref_item_automatic_backups_enable_button">啟用備份</string>
@@ -2134,7 +2150,7 @@
     <string name="pref_item_automatic_backups_details_321_two">兩個獨立位置或不同類型的儲存媒體</string>
     <string name="pref_item_automatic_backups_details_321_one">一份存放在其他裝置或異地</string>
     <string name="pref_item_automatic_backups_details_repository_structure_title">儲存庫結構</string>
-    <string name="pref_item_automatic_backups_details_repository_structure_text">加密儲存庫使用 ZIP AES-256 加密。使用備份密碼開啟 repo.zip 及最新可讀取的 indexes/*.zip；索引會指向各個 snapshots/*.zip 及 blobs/**/*.zip 封存檔，並以 encryption.keyBase64 儲存各封存檔的 ZIP 密碼。若未設定備份密碼，這些檔案就是一般的 ZIP 封存檔。</string>
+    <string name="pref_item_automatic_backups_details_repository_structure_text">加密儲存庫以 age 加密中繼資料和索引，並以 ZIP AES-256 加密快照和 blob。請使用任何 age 工具，以備份密碼解密 repo.zip.age，再解壓縮；repo.json 會以 keys.index 儲存索引金鑰。請用該金鑰解密最新的 indexes/*.zip.age。索引會指向各個 snapshots/*.zip 及 blobs/**/*.zip 封存檔，並以 encryption.keyBase64 儲存其 ZIP 密碼。repo.zip 只是不含任何金鑰的標記檔。舊版儲存庫全程使用 ZIP AES-256：請以備份密碼開啟 repo.zip 和 indexes/*.zip。若未設定備份密碼，這些檔案就是一般的 ZIP 封存檔。</string>
     <string name="pref_item_automatic_backups_details_retention_title">快照保留方式</string>
     <string name="pref_item_automatic_backups_details_retention_text">快照會依時段分組保留，因此歷史紀錄不只是依序保留最近幾份快照。Keyguard 會保留最新的快照，接著優先保留過去一週的每日快照，以及過去一個月的每週快照；剩餘名額則用來保留其他最新的快照。</string>
     <string name="pref_item_automatic_backups_details_sync_title">雲端同步</string>
@@ -2158,8 +2174,8 @@
     <string name="pref_item_automatic_backups_disable_title">關閉自動備份</string>
     <string name="pref_item_automatic_backups_disable_message">這只會關閉之後的自動備份，並清除 Keyguard 中儲存的本地資料夾位置、密碼及附件設定。現有的備份儲存庫及該資料夾中的檔案都不會被刪除。</string>
     <string name="pref_item_automatic_backups_disable_action">停用……</string>
-    <string name="pref_item_automatic_backups_upgrade_title">Upgrade backup encryption</string>
-    <string name="pref_item_automatic_backups_upgrade_message">Stop backups on other devices and update Keyguard on all of them first. Older versions cannot open the upgraded repository. This switches repository metadata and future indexes to age encryption; existing indexes, snapshots and attachments are kept. Old indexes keep their weaker protection, so anyone who cracks the backup password through them can also decrypt the new archives. If interrupted, run the upgrade again.</string>
+    <string name="pref_item_automatic_backups_upgrade_title">升級備份加密</string>
+    <string name="pref_item_automatic_backups_upgrade_message">請先停止其他裝置上的備份，並在所有裝置上更新 Keyguard。舊版本無法開啟已升級的備份儲存庫。此升級會將儲存庫中繼資料和之後的索引切換為 age 加密；既有的索引、快照和附件都會保留。舊索引仍維持較弱的保護，因此任何人透過這些索引破解備份密碼，也能解密新的封存檔。若升級中斷，請再次執行升級。</string>
     <string name="pref_item_nav_items_title">導航項目</string>
     <string name="pref_item_nav_label_title">在導航按鈕上顯示標籤</string>
     <string name="pref_item_nav_label_short_title">顯示導航標籤</string>
@@ -2173,18 +2189,18 @@
     <string name="navigation_items_predefined_route_text">預先定義的路由</string>
     <string name="pref_item_app_version_title">應用版本</string>
     <!-- Shown under the installed app version. The placeholder is the version of the new release, e.g. 3.9.0. -->
-    <string name="pref_item_app_version_update_text">Update available: %1$s</string>
+    <string name="pref_item_app_version_update_text">有可用更新：%1$s</string>
     <string name="pref_item_app_build_date_title">應用構建日期</string>
     <string name="pref_item_app_build_ref_title">應用程式構建參考值</string>
     <string name="pref_item_app_changelog_title">應用更新日誌</string>
-    <string name="pref_item_app_update_level_title">Notify about updates</string>
+    <string name="pref_item_app_update_level_title">更新通知</string>
     <string name="app_update_level_off">Off</string>
     <string name="app_update_level_major">Major releases</string>
     <string name="app_update_level_minor">Major and minor releases</string>
     <string name="app_update_level_all">All releases</string>
     <!-- A title of the setting: how long a new release must be public before the app tells the user about it. -->
-    <string name="pref_item_app_update_delay_title">Wait after a release</string>
-    <string name="pref_item_app_update_delay_immediately_text">Immediately</string>
+    <string name="pref_item_app_update_delay_title">發布後等待</string>
+    <string name="pref_item_app_update_delay_immediately_text">立即</string>
     <string name="pref_item_app_team_title">開發團隊</string>
     <string name="pref_item_reddit_community_title">Reddit 社群</string>
     <string name="pref_item_github_title">GitHub 專案</string>
@@ -2209,16 +2225,16 @@
     <string name="pref_item_open_links_in_external_browser_title">在外部瀏覽器中開啟連結</string>
     <string name="pref_item_close_to_tray_title">關閉至系統托盤</string>
     <!-- Shown under Close to system tray while it is off, above the list of services that are turned on -->
-    <string name="pref_item_close_to_tray_services_text">Closing the window quits Keyguard and stops these services until you open it again.</string>
+    <string name="pref_item_close_to_tray_services_text">關閉視窗會結束 Keyguard，並停止這些服務，直到您再次開啟為止。</string>
     <string name="pref_item_close_to_menu_bar_title">關閉視窗後留在選單列</string>
     <string name="pref_item_minimize_on_copy_title">複製時最小化</string>
-    <string name="pref_item_ui_scale_title">Interface scale</string>
-    <string name="pref_item_ui_scale_decrease">Decrease interface scale</string>
-    <string name="pref_item_ui_scale_increase">Increase interface scale</string>
-    <string name="pref_item_ui_scale_preview_default">Default</string>
-    <string name="pref_item_ui_scale_preview_selected">Selected</string>
+    <string name="pref_item_ui_scale_title">介面縮放比例</string>
+    <string name="pref_item_ui_scale_decrease">縮小介面比例</string>
+    <string name="pref_item_ui_scale_increase">放大介面比例</string>
+    <string name="pref_item_ui_scale_preview_default">預設</string>
+    <string name="pref_item_ui_scale_preview_selected">已選取</string>
     <string name="pref_item_check_pwned_passwords_title">檢視被洩露的密碼</string>
-    <string name="pref_item_check_pwned_services_title">檢視資料破壞情況</string>
+    <string name="pref_item_check_pwned_services_title">檢視資料外洩情況</string>
     <string name="pref_item_hibp_api_token_title">Have I Been Pwned API 權杖</string>
     <string name="pref_item_hibp_api_token_text">直接使用 HIBP，無須透過 Bitwarden 的付費版代理服務。適用於僅儲存在本機的密碼庫。</string>
     <string name="pref_item_hibp_api_token_field_label">API 權杖</string>
@@ -2231,7 +2247,7 @@
     <string name="pref_item_hibp_api_token_input_note">貼上個人 API 金鑰，以提高資料外洩檢查的頻率上限。留空即可移除。</string>
     <string name="pref_item_check_inactive_2fa_title">檢視未啟用雙因素身份認證的專案</string>
     <string name="pref_item_check_inactive_passkeys_title">檢視未啟用通行金鑰的專案</string>
-    <string name="pref_item_check_pin_passwords_title">Check PINs</string>
+    <string name="pref_item_check_pin_passwords_title">檢查 PIN 碼</string>
     <string name="pref_item_conceal_fields_title">隱藏欄位</string>
     <string name="pref_item_conceal_fields_text">隱藏敏感資訊，例如密碼和信用卡號碼</string>
     <!--
@@ -2285,26 +2301,26 @@
     <string name="pref_item_features_overview_title">功能概述</string>
     <string name="pref_item_url_override_title">URL 覆寫</string>
     <string name="pref_item_webdav_transactions_title">優先使用 WebDAV 交易</string>
-    <string name="pref_item_attachments_offline_all_title">Make all attachments available offline</string>
-    <string name="pref_item_attachments_offline_all_text">Keep an encrypted copy of synced attachments on this device, including new ones</string>
-    <string name="pref_item_attachments_offline_max_size_title">Maximum attachment size</string>
-    <string name="pref_item_attachments_offline_max_size_no_limit_text">No limit</string>
+    <string name="pref_item_attachments_offline_all_title">讓所有附件可離線使用</string>
+    <string name="pref_item_attachments_offline_all_text">在此裝置上保留已同步附件的加密副本，包含新附件</string>
+    <string name="pref_item_attachments_offline_max_size_title">附件大小上限</string>
+    <string name="pref_item_attachments_offline_max_size_no_limit_text">無限制</string>
     <!-- A title of the setting: over which networks the app downloads the offline copies of all attachments. "Unmetered" networks are the ones the system does not report as metered, e.g. not mobile data. -->
-    <string name="pref_item_attachments_offline_network_title">Download over</string>
-    <string name="pref_item_attachments_offline_network_any_text">Any network</string>
-    <string name="pref_item_attachments_offline_network_unmetered_text">Unmetered networks only</string>
+    <string name="pref_item_attachments_offline_network_title">下載時使用的網路</string>
+    <string name="pref_item_attachments_offline_network_any_text">任何網路</string>
+    <string name="pref_item_attachments_offline_network_unmetered_text">僅限非計量付費網路</string>
     <!-- Routes the app's network traffic through a proxy. -->
-    <string name="pref_item_network_proxy_title">Network proxy</string>
-    <string name="pref_item_network_proxy_mode_system">System</string>
-    <string name="pref_item_network_proxy_mode_system_note">Use the proxy settings of the device.</string>
-    <string name="pref_item_network_proxy_mode_none">No proxy</string>
-    <string name="pref_item_network_proxy_mode_none_note">Connect directly, ignoring the proxy settings of the device.</string>
+    <string name="pref_item_network_proxy_title">網路代理</string>
+    <string name="pref_item_network_proxy_mode_system">系統</string>
+    <string name="pref_item_network_proxy_mode_system_note">使用裝置的代理設定。</string>
+    <string name="pref_item_network_proxy_mode_none">不使用代理</string>
+    <string name="pref_item_network_proxy_mode_none_note">直接連線，忽略裝置的代理設定。</string>
     <string name="pref_item_network_proxy_mode_http">HTTP</string>
-    <string name="pref_item_network_proxy_mode_http_note">Tunnel connections through an HTTP proxy.</string>
+    <string name="pref_item_network_proxy_mode_http_note">透過 HTTP 代理伺服器以通道方式連線。</string>
     <string name="pref_item_network_proxy_mode_socks5">SOCKS5</string>
-    <string name="pref_item_network_proxy_mode_socks5_note">Send connections and host names through a SOCKS5 proxy.</string>
-    <string name="pref_item_network_proxy_host_label">Host</string>
-    <string name="pref_item_network_proxy_port_label">Port</string>
+    <string name="pref_item_network_proxy_mode_socks5_note">透過 SOCKS5 代理伺服器傳送連線和主機名稱。</string>
+    <string name="pref_item_network_proxy_host_label">主機</string>
+    <string name="pref_item_network_proxy_port_label">連接埠</string>
     <!-- The page of a two-factor method can not use the network proxy, for example a SOCKS5 proxy with a password. -->
     <string name="network_proxy_webview_unsupported">This page can't load through the network proxy. Change the proxy in Settings &gt; Other, or use another method.</string>
     <string name="pref_item_autotype_speed_title">自動輸入速度</string>
@@ -2342,27 +2358,27 @@
     <string name="pref_item_agent_local_storage_text">啟用 <xliff:g id="protocol" example="SSH">%1$s</xliff:g> 代理程式時，Keyguard 會將未加密的公鑰副本儲存在磁碟上，讓用戶端在密碼庫鎖定時仍可列出金鑰。私鑰不會外露；只有啟用對應選項時，才會儲存金鑰名稱。</string>
     <string name="pref_item_agent_display_key_names_title">解鎖密碼庫前顯示金鑰名稱</string>
     <string name="pref_item_agent_display_key_names_note">金鑰項目的標題副本會以未加密形式儲存在本機</string>
-    <string name="pref_item_ssh_agent_bookmarks_config_title">Generate SSH config for bookmarked hosts</string>
-    <string name="pref_item_ssh_agent_bookmarks_config_text">Pins each host from an ssh:// field of an SSH key item to that key, so ssh offers only that key</string>
-    <string name="pref_item_ssh_agent_bookmarks_config_note">Host names and public keys are stored unencrypted on disk.</string>
-    <string name="pref_item_ssh_agent_bookmarks_config_include_title">Include the config in ~/.ssh/config</string>
-    <string name="pref_item_ssh_agent_bookmarks_config_include_text">SSH ignores the bookmarks until ~/.ssh/config includes the generated config. Run SSH client setup, or add this line to the top of the file:</string>
-    <string name="pref_item_ssh_agent_bookmarks_config_include_retry">Then turn the setting on again.</string>
-    <string name="pref_item_ssh_agent_bookmarks_config_include_setup_action">Run SSH client setup</string>
+    <string name="pref_item_ssh_agent_bookmarks_config_title">為已加書籤的主機產生 SSH 設定</string>
+    <string name="pref_item_ssh_agent_bookmarks_config_text">將 SSH 金鑰項目 ssh:// 欄位中的每個主機固定到該金鑰，使 ssh 只提供該金鑰</string>
+    <string name="pref_item_ssh_agent_bookmarks_config_note">主機名稱和公開金鑰以未加密形式儲存在磁碟上。</string>
+    <string name="pref_item_ssh_agent_bookmarks_config_include_title">在 ~/.ssh/config 中包含此設定</string>
+    <string name="pref_item_ssh_agent_bookmarks_config_include_text">在 ~/.ssh/config 包含產生的設定之前，SSH 會忽略這些書籤。請執行 SSH 用戶端設定，或將此行加到檔案頂端：</string>
+    <string name="pref_item_ssh_agent_bookmarks_config_include_retry">然後再次開啟此設定。</string>
+    <string name="pref_item_ssh_agent_bookmarks_config_include_setup_action">執行 SSH 用戶端設定</string>
     <string name="pref_item_agent_approval_window_always_ask">每次都詢問</string>
     <string name="pref_item_agent_approval_window_until_lock">直到密碼庫鎖定</string>
-    <string name="pref_item_agent_approval_window_never_ask">Never ask</string>
+    <string name="pref_item_agent_approval_window_never_ask">永不詢問</string>
     <string name="pref_item_approval_window_title">記住核准</string>
-    <string name="pref_item_agent_approval_timeout_title">Approval timeout</string>
+    <string name="pref_item_agent_approval_timeout_title">核准逾時</string>
     <string name="pref_item_ssh_agent_approval_remember_note">每個金鑰與應用程式組合的簽署核准會保留這段時間，無須每次都詢問。</string>
     <string name="pref_item_agent_filters_text">選擇哪些 <xliff:g id="protocol" example="SSH">%1$s</xliff:g> 金鑰可供 %1$s 代理程式存取</string>
     <string name="pref_item_agent_filters_summary_all">所有金鑰皆可存取</string>
     <string name="pref_item_agent_filters_summary_active">已啟用篩選器</string>
     <string name="pref_item_agent_history_title">請求記錄</string>
-    <string name="pref_item_generator_history_retention_title">Delete generator history after</string>
+    <string name="pref_item_generator_history_retention_title">在此時間後刪除產生器歷史記錄</string>
     <string name="settingssearch_history_retention_keywords">retention cleanup</string>
-    <string name="pref_item_agent_history_retention_title">Delete request logs after</string>
-    <string name="pref_item_agent_history_retention_note">Applies to the SSH agent, GPG agent and command line request logs.</string>
+    <string name="pref_item_agent_history_retention_title">在此時間後刪除要求記錄</string>
+    <string name="pref_item_agent_history_retention_note">適用於 SSH 代理程式、GPG 代理程式和命令列的要求記錄。</string>
     <string name="pref_item_ssh_agent_enable_title">啟用 SSH 代理程式</string>
     <string name="pref_item_ssh_agent_description">Keyguard 會將密碼庫中的 SSH 金鑰提供給 ssh/git 使用。每次簽署都需要您核准。</string>
     <string name="pref_item_license_key_title">連結現有的授權權杖</string>
@@ -2401,6 +2417,10 @@
     <string name="pref_item_system_auth_unlock_title">透過系統驗證解鎖</string>
     <string name="pref_item_biometric_unlock_require_confirmation_title">需要確認</string>
     <string name="pref_item_biometric_unlock_require_confirmation_text">需要在成功的生物識別認證後點擊額外的確認按鈕</string>
+    <string name="pref_item_auto_unlock_method_title">自動提示</string>
+    <string name="pref_item_auto_unlock_method_text">選擇解鎖畫面開啟時要提示的方式。選擇「無」可手動解鎖。</string>
+    <string name="pref_item_auto_unlock_fallback_title">後備使用生物辨識解鎖</string>
+    <string name="pref_item_auto_unlock_fallback_text">若 Keyguard 偵測不到所選方式對應的單一 USB 金鑰，則提示使用生物辨識。</string>
     <string name="pref_item_yubikey_unlock_title">YubiKey 解鎖</string>
     <string name="pref_item_yubikey_unlock_text_on_slot_n">已設定為使用插槽 <xliff:g id="slot_number" example="1">%1$s</xliff:g></string>
     <string name="pref_item_yubikey_unlock_provision_slot_title">設定插槽</string>
@@ -2437,12 +2457,12 @@
     <string name="pref_item_autofill_inline_suggestions_title">填充建議</string>
     <string name="pref_item_autofill_inline_suggestions_text">在支援的鍵盤中嵌入填充建議</string>
     <!-- Keyguard keyboard, Android: the name of Keyguard's fill keyboard, a panel without letters that fills logins into the focused field. Titles its settings switch -->
-    <string name="pref_item_autofill_keyboard_title">Keyguard keyboard</string>
-    <string name="pref_item_autofill_keyboard_move_to_next_field_title">Move to the next field after filling</string>
+    <string name="pref_item_autofill_keyboard_title">Keyguard 鍵盤</string>
+    <string name="pref_item_autofill_keyboard_move_to_next_field_title">填入後移至下一個欄位</string>
     <!-- Keyguard keyboard: "Next" is the action key of the field, as on a regular keyboard -->
-    <string name="pref_item_autofill_keyboard_move_to_next_field_text">After filling a field with a Next action, moves to the next field</string>
-    <string name="pref_item_autofill_keyboard_switch_back_title">Switch back after filling the password</string>
-    <string name="pref_item_autofill_keyboard_switch_back_text">Returns to your keyboard after filling the password, unless the item has a one-time password</string>
+    <string name="pref_item_autofill_keyboard_move_to_next_field_text">填入具有「下一步」動作的欄位後，移至下一個欄位</string>
+    <string name="pref_item_autofill_keyboard_switch_back_title">填入密碼後切換回去</string>
+    <string name="pref_item_autofill_keyboard_switch_back_text">填入密碼後返回原本的鍵盤，除非項目含有一次性密碼</string>
     <string name="pref_item_autofill_manual_selection_title">手動選擇</string>
     <string name="pref_item_autofill_manual_selection_text">顯示手動搜尋密碼庫的選項</string>
     <string name="pref_item_autofill_respect_autofill_disabled_title">尊重自動填充禁用標識</string>
@@ -2480,6 +2500,7 @@
     <string name="pref_item_premium_membership_footer">訂閱或一次性購買即可解鎖完整功能。終身版只需付款一次。</string>
     <string name="pref_item_premium_membership_direct_note">此版本包含所有高階版功能。</string>
     <string name="pref_item_premium_membership_included_note">基於歷史原因，此版本包含所有高階功能。</string>
+    <string name="pref_item_premium_membership_relay_note">包含密碼庫編輯和多個帳號。若要透過 Keyguard 的中繼伺服器連結裝置，請購買授權，或連結現有的授權權杖。</string>
     <string name="pref_item_premium_membership_buy_license_title">購買授權</string>
     <string name="pref_item_premium_status_active">已啟用</string>
     <string name="pref_item_premium_status_free_trial_n">免費 <xliff:g id="period" example="1 month">%1$s</xliff:g> 試用版</string>
@@ -2615,25 +2636,25 @@
     <string name="s3_settings_path_style_text">將儲存貯體放在 URL 路徑中，而非主機名稱中。大多數自行架設的伺服器都需要此設定。</string>
     <string name="s3_picker_header_title">瀏覽 S3 儲存貯體</string>
     <string name="google_drive_settings_header_title">Google Drive</string>
-    <string name="google_drive_settings_note">Keyguard can only see the files and folders it created in your Google Drive, and the files you chose for it.</string>
-    <string name="google_drive_settings_sign_in">Sign in to Google Drive</string>
-    <string name="google_drive_settings_switch_account">Switch account</string>
-    <string name="google_drive_settings_folder_note">Keyguard creates the folder at the top of My Drive if it does not exist.</string>
-    <string name="google_drive_settings_folder_required">Enter a folder name.</string>
-    <string name="google_drive_settings_folder_default_backups">Keyguard backups</string>
+    <string name="google_drive_settings_note">Keyguard 只能看到它在您的 Google Drive 中建立的檔案和資料夾，以及您選擇的檔案。</string>
+    <string name="google_drive_settings_sign_in">登入 Google Drive</string>
+    <string name="google_drive_settings_switch_account">切換帳戶</string>
+    <string name="google_drive_settings_folder_note">若資料夾不存在，Keyguard 會在「我的雲端硬碟」根目錄建立。</string>
+    <string name="google_drive_settings_folder_required">請輸入資料夾名稱。</string>
+    <string name="google_drive_settings_folder_default_backups">Keyguard 備份</string>
     <string name="google_drive_settings_folder_default_databases">Keyguard</string>
-    <string name="google_drive_settings_folders_title">Folders created by Keyguard</string>
-    <string name="google_drive_settings_folders_empty">Keyguard has not created any folders yet.</string>
-    <string name="google_drive_settings_databases_title">Databases Keyguard can open</string>
-    <string name="google_drive_settings_databases_empty">There are no databases here yet. Choose one from Google Drive, or create one.</string>
-    <string name="google_drive_settings_pick_file">Choose from Google Drive</string>
-    <string name="google_drive_settings_pick_file_text">Open a database that another app created</string>
-    <string name="google_drive_settings_picker_waiting">Continue in the browser</string>
-    <string name="google_drive_picker_title">Choose a KeePass database</string>
-    <string name="google_drive_picker_loading">Opening Google Drive…</string>
-    <string name="google_drive_picker_failed">Google Drive could not show its file picker. Return to Keyguard and try again.</string>
+    <string name="google_drive_settings_folders_title">由 Keyguard 建立的資料夾</string>
+    <string name="google_drive_settings_folders_empty">Keyguard 尚未建立任何資料夾。</string>
+    <string name="google_drive_settings_databases_title">Keyguard 可以開啟的資料庫</string>
+    <string name="google_drive_settings_databases_empty">這裡還沒有資料庫。請從 Google Drive 選擇一個，或建立新的。</string>
+    <string name="google_drive_settings_pick_file">從 Google Drive 選擇</string>
+    <string name="google_drive_settings_pick_file_text">開啟由其他應用程式建立的資料庫</string>
+    <string name="google_drive_settings_picker_waiting">請在瀏覽器中繼續</string>
+    <string name="google_drive_picker_title">選擇 KeePass 資料庫</string>
+    <string name="google_drive_picker_loading">正在開啟 Google Drive……</string>
+    <string name="google_drive_picker_failed">Google Drive 無法顯示其檔案選擇器。請返回 Keyguard 後再試一次。</string>
     <string name="s3_location_summary">%1$s 位於 %2$s</string>
-    <string name="google_drive_location_summary">%1$s in the Google Drive of %2$s</string>
+    <string name="google_drive_location_summary">%1$s 位於 %2$s 的 Google Drive 中</string>
     <!-- Title of the 'Localization contributors' screen -->
     <string name="localization_contributors_title">翻譯貢獻者</string>
     <string name="localization_contributors_search_placeholder">搜尋貢獻者</string>
@@ -2803,15 +2824,15 @@
     <string name="pref_item_automatic_backups_folder_access_help">若失去資料夾存取權，請重新選擇資料夾以恢復權限。</string>
     <string name="pref_item_automatic_backups_webdav_keep_password">將密碼欄位留空，即可保留已儲存的密碼。</string>
     <string name="pref_item_automatic_backups_s3_keep_secret">將秘密存取金鑰留空，即可保留已儲存的金鑰。</string>
-    <string name="pref_item_start_in_background_title">Start in background at login</string>
-    <string name="pref_item_start_in_background_text">Keep the main window closed when Keyguard starts at login. Open Keyguard from the launcher or system tray.</string>
-    <string name="pref_item_launch_at_login_failed_text">Could not update launch at login. Try again.</string>
-    <string name="pref_item_launch_at_login_disabled_text">Disabled in system settings. Enable it there to launch at login.</string>
-    <string name="pref_item_launch_at_login_policy_text">Managed by system policy.</string>
-    <string name="pref_item_launch_at_login_stale_text">The startup entry points to a missing app. Enable it again to update the entry.</string>
-    <string name="pref_item_launch_at_login_state_unknown_text">Keyguard can't read the startup state.</string>
-    <string name="pref_item_launch_at_login_open_settings">Open startup settings</string>
-    <string name="pref_item_launch_at_login_reason">Start Keyguard at login to make its desktop integrations available.</string>
+    <string name="pref_item_start_in_background_title">登入時在背景啟動</string>
+    <string name="pref_item_start_in_background_text">在登入時啟動 Keyguard 後，保持主視窗關閉。請從啟動器或系統匣開啟 Keyguard。</string>
+    <string name="pref_item_launch_at_login_failed_text">無法更新登入時啟動的設定。請再試一次。</string>
+    <string name="pref_item_launch_at_login_disabled_text">已在系統設定中停用。請在該處啟用，以便登入時啟動。</string>
+    <string name="pref_item_launch_at_login_policy_text">由系統原則管理。</string>
+    <string name="pref_item_launch_at_login_stale_text">啟動項目指向不存在的應用程式。請重新啟用以更新項目。</string>
+    <string name="pref_item_launch_at_login_state_unknown_text">Keyguard 無法讀取啟動狀態。</string>
+    <string name="pref_item_launch_at_login_open_settings">開啟啟動設定</string>
+    <string name="pref_item_launch_at_login_reason">在登入時啟動 Keyguard，以使用其桌面整合功能。</string>
     <string name="pref_item_launch_at_login_title">登入時啟動 Keyguard</string>
     <string name="pref_item_launch_at_login_approval_note">需要在「系統設定」▸「登入項目」中核准。</string>
     <string name="pref_item_launch_at_login_unavailable_text">此版本不支援登入時啟動。</string>
@@ -2856,6 +2877,29 @@
     <string name="pref_item_automatic_backups_wizard_ready_title">保留密碼庫的備份</string>
     <string name="pref_item_automatic_backups_wizard_ready_detail">選擇快照的儲存位置、設定密碼加以保護，並決定要保留的內容。</string>
     <string name="yubikey_error_title">無法使用 YubiKey</string>
+    <string name="yubikey_inspect_title">正在檢查 YubiKey 插槽 <xliff:g id="slot" example="2">%1$d</xliff:g></string>
+    <string name="yubikey_inspect_note">透過 USB 連接 YubiKey。Keyguard 會檢查該插槽是否已設定。</string>
+    <string name="yubikey_touch_note">透過 USB 連接 YubiKey，並在它閃爍時觸碰。</string>
+    <string name="yubikey_error_inspect">無法讀取 YubiKey 插槽</string>
+    <string name="yubikey_error_provision">無法完成 YubiKey 設定</string>
+    <string name="yubikey_error_challenge">無法驗證 YubiKey</string>
+    <string name="yubikey_error_permission">Keyguard 沒有存取 YubiKey OTP 介面的權限。</string>
+    <string name="yubikey_error_permission_linux">Linux 拒絕存取 YubiKey 的 OTP 介面。請檢查主機上的 YubiKey udev 規則，然後重新連接金鑰。</string>
+    <string name="yubikey_error_open">Keyguard 無法開啟 YubiKey。請重新連接後再試一次。</string>
+    <string name="yubikey_error_io">Keyguard 無法與 YubiKey 通訊。請檢查連線後再試一次。</string>
+    <string name="yubikey_error_timeout">YubiKey 未在時限內回應。請重新連接金鑰後再試一次。</string>
+    <string name="yubikey_error_protocol">Keyguard 收到 YubiKey 傳回的非預期回應。請重新連接後再試一次。</string>
+    <string name="yubikey_error_internal">發生內部錯誤，Keyguard 無法使用 YubiKey。請重新啟動 Keyguard 後再試一次。</string>
+    <string name="yubikey_error_unconfigured">此插槽尚未設定為挑戰回應。請確認您選擇的金鑰和插槽是否正確。</string>
+    <string name="yubikey_error_confirmation">此插槽已有設定。確認覆寫前，請先檢查其內容。</string>
+    <string name="yubikey_error_rejected">YubiKey 拒絕了此要求。請確認該插槽支援 HMAC-SHA1 挑戰回應。</string>
+    <string name="yubikey_error_provision_rejected">YubiKey 拒絕了設定或驗證，插槽可能已經變更。請先檢查同一個插槽，再重試。</string>
+    <string name="yubikey_error_save">無法儲存 YubiKey 解鎖設定</string>
+    <string name="yubikey_error_save_text">Keyguard 已驗證 YubiKey，但無法儲存解鎖設定。請使用同一把金鑰重試，即可沿用此插槽而不覆寫。</string>
+    <string name="yubikey_error_save_after_write">插槽已完成設定，但 Keyguard 無法儲存解鎖設定。請使用同一把金鑰重試，即可沿用此插槽而不覆寫。</string>
+    <string name="yubikey_unlock_error_unconfigured">已儲存的插槽尚未設定為挑戰回應。請嘗試原本的 YubiKey，或使用應用程式密碼解鎖後重新設定 YubiKey 解鎖。</string>
+    <string name="yubikey_provision_warning">Keyguard 會在驗證前寫入插槽。取消或驗證失敗都不會還原這項變更。</string>
+    <string name="yubikey_copy_details">複製詳細資料</string>
     <string name="yubikey_error_no_device">請連接已啟用 OTP 介面的 YubiKey，然後再試一次。</string>
     <string name="yubikey_error_multiple_devices">請只連接您要使用的 YubiKey，然後再試一次。</string>
     <string name="yubikey_error_busy">另一項操作正在使用 YubiKey。請等候操作完成後再試一次。</string>
@@ -3117,467 +3161,512 @@
     <string name="attachment_drag_hint">Drag attachment to another app</string>
     <string name="attachment_drag_error">Could not prepare the attachment for dragging</string>
     <string name="drag_out_error">Could not start dragging</string>
-    <string name="client_certificate">Client certificate</string>
-    <string name="client_certificate_not_configured">Not configured</string>
-    <string name="client_certificate_add">Add certificate</string>
-    <string name="client_certificate_replace">Replace certificate</string>
-    <string name="client_certificate_remove">Remove certificate</string>
-    <string name="client_certificate_remove_title">Remove client certificate?</string>
-    <string name="client_certificate_remove_note">This account may stop syncing if the server requires a client certificate.</string>
-    <string name="client_certificate_note">Keyguard presents this certificate when it connects to this server. Its private key is stored in your encrypted vault.</string>
-    <string name="client_certificate_saved">Client certificate saved</string>
-    <string name="client_certificate_removed">Client certificate removed</string>
-    <string name="client_certificate_conflict">The certificate changed elsewhere. Reopen this screen to edit the latest certificate.</string>
-    <string name="client_certificate_unavailable">This account is no longer available for certificate changes.</string>
-    <string name="client_certificate_expired">This certificate has expired. The server may reject it.</string>
-    <string name="client_certificate_too_large">The certificate file must be 4 MB or smaller.</string>
-    <string name="client_certificate_expires">Expires %1$s</string>
-    <string name="client_certificate_issuer">Issued by %1$s</string>
-    <string name="client_certificate_empty_title">No client certificate</string>
-    <string name="client_certificate_empty_text">Add one if your server requires mutual TLS.</string>
-    <string name="client_certificate_file_types">PKCS#12 file (.p12 or .pfx)</string>
-    <string name="client_certificate_unsaved">Not saved</string>
-    <string name="client_certificate_details">Details</string>
-    <string name="client_certificate_subject">Subject</string>
-    <string name="client_certificate_serial_number">Serial number</string>
-    <string name="client_certificate_fingerprint_sha256">SHA-256 fingerprint</string>
-    <string name="client_certificate_drop_here">Drop a .p12 or .pfx file to use it</string>
+    <string name="client_certificate">用戶端憑證</string>
+    <string name="client_certificate_not_configured">未設定</string>
+    <string name="client_certificate_add">新增憑證</string>
+    <string name="client_certificate_replace">取代憑證</string>
+    <string name="client_certificate_remove">移除憑證</string>
+    <string name="client_certificate_remove_title">要移除用戶端憑證嗎？</string>
+    <string name="client_certificate_remove_note">如果伺服器需要用戶端憑證，此帳戶可能無法繼續同步。</string>
+    <string name="client_certificate_note">Keyguard 連線到此伺服器時會出示此憑證。其私密金鑰儲存在您的加密密碼庫中。</string>
+    <string name="client_certificate_saved">已儲存用戶端憑證</string>
+    <string name="client_certificate_removed">已移除用戶端憑證</string>
+    <string name="client_certificate_conflict">憑證已在其他地方變更。請重新開啟此畫面，以編輯最新的憑證。</string>
+    <string name="client_certificate_unavailable">此帳戶已無法變更憑證。</string>
+    <string name="client_certificate_expired">此憑證已過期，伺服器可能會拒絕。</string>
+    <string name="client_certificate_too_large">憑證檔案不得超過 4 MB。</string>
+    <string name="client_certificate_expires">到期日：%1$s</string>
+    <string name="client_certificate_issuer">簽發者：%1$s</string>
+    <string name="client_certificate_empty_title">沒有用戶端憑證</string>
+    <string name="client_certificate_empty_text">如果伺服器需要雙向 TLS，請新增一個。</string>
+    <string name="client_certificate_file_types">PKCS#12 檔案（.p12 或 .pfx）</string>
+    <string name="client_certificate_unsaved">未儲存</string>
+    <string name="client_certificate_details">詳細資料</string>
+    <string name="client_certificate_subject">主體</string>
+    <string name="client_certificate_serial_number">序號</string>
+    <string name="client_certificate_fingerprint_sha256">SHA-256 指紋</string>
+    <string name="client_certificate_drop_here">拖放 .p12 或 .pfx 檔案即可使用</string>
     <!-- Opens the certificate chooser of the operating system. -->
-    <string name="client_certificate_system_choose">Choose from device</string>
-    <string name="client_certificate_system_choose_text">Certificate installed on this device</string>
-    <string name="client_certificate_system_note">Keyguard presents this certificate when it connects to this server. Its private key stays in the certificate store of this device.</string>
+    <string name="client_certificate_system_choose">從裝置選擇</string>
+    <string name="client_certificate_system_choose_text">已安裝在此裝置上的憑證</string>
+    <string name="client_certificate_system_note">Keyguard 連線到此伺服器時會出示此憑證。其私密金鑰保留在此裝置的憑證存放區中。</string>
     <!-- Status of a certificate that was removed from the operating system. -->
-    <string name="client_certificate_system_missing">Not available on this device</string>
-    <string name="client_certificate_system_missing_note">This certificate is no longer available on this device. Choose it again.</string>
-    <string name="client_certificate_system_none">No certificate selected</string>
-    <string name="client_certificate_system_none_text">Install one in the device settings.</string>
+    <string name="client_certificate_system_missing">此裝置上無法使用</string>
+    <string name="client_certificate_system_missing_note">此憑證已無法在此裝置上使用。請重新選擇。</string>
+    <string name="client_certificate_system_none">未選取憑證</string>
+    <string name="client_certificate_system_none_text">請在裝置設定中安裝一個。</string>
     <!-- Compact counts. %1$s is an already localized number with at most one decimal place. -->
-    <string name="passkey_hybrid_title">Use passkeys on another device</string>
-    <string name="passkey_hybrid_intro_title">Sign in on a nearby computer</string>
-    <string name="passkey_hybrid_intro_text">Sign in or create a passkey in a browser on another device. Keyguard doesn’t need to be installed there.</string>
-    <string name="passkey_hybrid_step_1_title">Choose another device</string>
-    <string name="passkey_hybrid_step_1_text">In the computer’s passkey prompt, choose “Use another device”.</string>
-    <string name="passkey_hybrid_step_2_title">Scan the QR code</string>
-    <string name="passkey_hybrid_step_2_text">Tap Scan QR code and point the camera at the code on the computer.</string>
-    <string name="passkey_hybrid_step_3_title">Confirm on this phone</string>
-    <string name="passkey_hybrid_step_3_text">Choose a passkey or where to save a new one, then verify it’s you.</string>
-    <string name="passkey_hybrid_requirements">Keep Bluetooth on and this phone near the computer. Both devices need internet access.</string>
-    <string name="passkey_hybrid_relay_title">Relay server</string>
+    <string name="passkey_hybrid_title">在其他裝置上使用密碼金鑰</string>
+    <string name="passkey_hybrid_intro_title">在附近的電腦上登入</string>
+    <string name="passkey_hybrid_intro_text">在另一部裝置的瀏覽器中登入或建立密碼金鑰。該裝置不需要安裝 Keyguard。</string>
+    <string name="passkey_hybrid_step_1_title">選擇其他裝置</string>
+    <string name="passkey_hybrid_step_1_text">在電腦的密碼金鑰提示中，選擇「使用其他裝置」。</string>
+    <string name="passkey_hybrid_step_2_title">掃描 QR 碼</string>
+    <string name="passkey_hybrid_step_2_text">點選「掃描 QR Code」，並將相機對準電腦上的 QR 碼。</string>
+    <string name="passkey_hybrid_step_3_title">在此手機上確認</string>
+    <string name="passkey_hybrid_step_3_text">選擇密碼金鑰或儲存新密碼金鑰的位置，然後驗證是您本人。</string>
+    <string name="passkey_hybrid_requirements">請保持 Bluetooth 開啟，並讓此手機靠近電腦。兩部裝置都需要網際網路連線。</string>
+    <string name="passkey_hybrid_relay_title">中繼伺服器</string>
     <string name="passkey_hybrid_relay_google">Google</string>
     <string name="passkey_hybrid_relay_apple">Apple</string>
-    <string name="passkey_hybrid_relay_experimental">%1$s (experimental)</string>
-    <string name="passkey_hybrid_relay_custom_title">Custom relay</string>
-    <string name="passkey_hybrid_relay_custom_value">Custom (ID %1$s)</string>
-    <string name="passkey_hybrid_relay_domain_id">Domain ID</string>
-    <string name="passkey_hybrid_relay_domain_hint">Enter a number from 256 to 65535.</string>
-    <string name="passkey_hybrid_relay_custom_help">Use the ID from your relay operator. Check that the hostname matches before saving.</string>
-    <string name="passkey_hybrid_relay_hostname">Relay hostname</string>
-    <string name="passkey_hybrid_relay_privacy">Requests are encrypted between the two devices. The relay server can see connection times and IP addresses.</string>
-    <string name="passkey_hybrid_permission_title">Allow Nearby devices</string>
-    <string name="passkey_hybrid_permission_text">Bluetooth shows the computer that this phone is nearby.</string>
-    <string name="passkey_hybrid_connecting">Connecting…</string>
-    <string name="passkey_hybrid_connecting_text">Setting up an encrypted connection with the computer.</string>
-    <string name="passkey_hybrid_waiting">Waiting for the computer</string>
-    <string name="passkey_hybrid_waiting_text">Keep its passkey prompt open.</string>
-    <string name="passkey_hybrid_sending">Sending passkey…</string>
-    <string name="passkey_hybrid_sending_text">Keep this screen open until it finishes.</string>
-    <string name="passkey_hybrid_request_sign_in">Sign-in request</string>
-    <string name="passkey_hybrid_choose">Choose a passkey</string>
-    <string name="passkey_hybrid_save">Create passkey for %1$s</string>
-    <string name="passkey_hybrid_success_sign_in">Passkey sent</string>
-    <string name="passkey_hybrid_success_create">Passkey created</string>
-    <string name="passkey_hybrid_success_text">Continue on the computer.</string>
-    <string name="passkey_hybrid_scan_again">Scan again</string>
-    <string name="passkey_hybrid_error_qr_title">Not a passkey QR code</string>
-    <string name="passkey_hybrid_error_qr">Start again with a new code from the computer.</string>
-    <string name="passkey_hybrid_error_permission_title">Nearby devices access needed</string>
-    <string name="passkey_hybrid_error_permission">Allow Nearby devices in the app settings, then scan again.</string>
-    <string name="passkey_hybrid_error_credentials_title">No matching passkeys</string>
-    <string name="passkey_hybrid_error_credentials">None of your visible vault accounts has a passkey for this website.</string>
-    <string name="passkey_hybrid_error_write_title">Can’t save to this item</string>
-    <string name="passkey_hybrid_error_write">Choose an editable login in a writable account or collection.</string>
-    <string name="passkey_hybrid_error_excluded_title">Passkey already exists</string>
-    <string name="passkey_hybrid_error_excluded">The vault already has a passkey for this account.</string>
-    <string name="passkey_hybrid_error_connection_title">Connection ended</string>
-    <string name="passkey_hybrid_error_connection">Check internet access and Bluetooth on both devices, then scan a new QR code.</string>
-    <string name="app_link_hero_title">Sync between your devices</string>
-    <string name="app_link_hero_text">Link Keyguard on your devices to sync app settings, such as email forwarders and wordlists, between them.</string>
-    <string name="app_link_premium_note">To link devices, purchase Premium or self-host a relay server.</string>
-    <string name="app_link_link_device_title">Link a device</string>
-    <string name="app_link_link_device_text">Show a code here, or scan the code of the other device.</string>
-    <string name="app_link_link_another_device">Link another device</string>
-    <string name="app_link_sync_section_title">Sync on this device</string>
-    <string name="app_link_other_devices_section_title">Other devices</string>
-    <string name="app_link_this_device">This device</string>
-    <string name="app_link_device_name_label">Device name</string>
-    <string name="app_link_device_name_error_invalid">Must be <xliff:g id="length" example="64">%1$d</xliff:g> characters or fewer, without line breaks or control characters</string>
-    <string name="app_link_device_name_rename_text">Your other devices show the new name after they sync.</string>
-    <string name="app_link_device_name_default_android">Android device</string>
-    <string name="app_link_device_name_default_wear">Wear OS watch</string>
-    <string name="app_link_device_name_default_desktop">Computer</string>
-    <string name="app_link_device_name_default_ios">iPhone or iPad</string>
+    <string name="passkey_hybrid_relay_experimental">%1$s（實驗性）</string>
+    <string name="passkey_hybrid_relay_custom_title">自訂中繼</string>
+    <string name="passkey_hybrid_relay_custom_value">自訂（ID %1$s）</string>
+    <string name="passkey_hybrid_relay_domain_id">網域 ID</string>
+    <string name="passkey_hybrid_relay_domain_hint">請輸入 256 至 65535 之間的數字。</string>
+    <string name="passkey_hybrid_relay_custom_help">請使用中繼營運者提供的 ID。儲存前請確認主機名稱相符。</string>
+    <string name="passkey_hybrid_relay_hostname">中繼主機名稱</string>
+    <string name="passkey_hybrid_relay_privacy">請求會在兩部裝置之間加密。中繼伺服器可看到連線時間和 IP 位址。</string>
+    <string name="passkey_hybrid_permission_title">允許「附近的裝置」</string>
+    <string name="passkey_hybrid_permission_text">Bluetooth 可讓電腦得知此手機就在附近。</string>
+    <string name="passkey_hybrid_connecting">連線中……</string>
+    <string name="passkey_hybrid_connecting_text">正在與電腦建立加密連線。</string>
+    <string name="passkey_hybrid_waiting">正在等待電腦</string>
+    <string name="passkey_hybrid_waiting_text">請保持電腦的密碼金鑰提示開啟。</string>
+    <string name="passkey_hybrid_sending">正在傳送密碼金鑰……</string>
+    <string name="passkey_hybrid_sending_text">請保持此畫面開啟，直到完成。</string>
+    <string name="passkey_hybrid_request_sign_in">登入要求</string>
+    <string name="passkey_hybrid_choose">選擇密碼金鑰</string>
+    <string name="passkey_hybrid_save">為 %1$s 建立密碼金鑰</string>
+    <string name="passkey_hybrid_success_sign_in">已傳送密碼金鑰</string>
+    <string name="passkey_hybrid_success_create">已建立密碼金鑰</string>
+    <string name="passkey_hybrid_success_text">請繼續在電腦上操作。</string>
+    <string name="passkey_hybrid_scan_again">重新掃描</string>
+    <string name="passkey_hybrid_error_qr_title">不是密碼金鑰 QR 碼</string>
+    <string name="passkey_hybrid_error_qr">請使用電腦上的新代碼重新開始。</string>
+    <string name="passkey_hybrid_error_permission_title">需要「附近的裝置」權限</string>
+    <string name="passkey_hybrid_error_permission">請在應用程式設定中允許「附近的裝置」，然後再次掃描。</string>
+    <string name="passkey_hybrid_error_credentials_title">沒有相符的密碼金鑰</string>
+    <string name="passkey_hybrid_error_credentials">您可見的密碼庫帳戶中，沒有此網站的密碼金鑰。</string>
+    <string name="passkey_hybrid_error_write_title">無法儲存至此項目</string>
+    <string name="passkey_hybrid_error_write">請在可寫入的帳戶或集合中，選擇可編輯的登入資料。</string>
+    <string name="passkey_hybrid_error_excluded_title">密碼金鑰已存在</string>
+    <string name="passkey_hybrid_error_excluded">密碼庫中已有此帳戶的密碼金鑰。</string>
+    <string name="passkey_hybrid_error_connection_title">連線已結束</string>
+    <string name="passkey_hybrid_error_connection">請檢查兩部裝置的網際網路連線與 Bluetooth，然後掃描新的 QR 碼。</string>
+    <string name="app_link_hero_title">在您的裝置之間同步</string>
+    <string name="app_link_hero_text">在各裝置上連結 Keyguard，即可在裝置之間同步應用程式設定，例如電子郵件轉寄服務和詞彙表。</string>
+    <string name="app_link_premium_note">若要連結裝置，請購買高階版或自行架設中繼伺服器。</string>
+    <string name="app_link_link_device_title">連結裝置</string>
+    <string name="app_link_link_device_text">在此顯示配對碼，或掃描另一部裝置的配對碼。</string>
+    <string name="app_link_link_another_device">連結其他裝置</string>
+    <string name="app_link_sync_section_title">在此裝置上同步</string>
+    <string name="app_link_other_devices_section_title">其他裝置</string>
+    <string name="app_link_this_device">此裝置</string>
+    <string name="app_link_device_name_label">裝置名稱</string>
+    <string name="app_link_device_name_error_invalid">長度不可超過 <xliff:g id="length" example="64">%1$d</xliff:g> 個字元，且不可包含換行或控制字元</string>
+    <string name="app_link_device_name_rename_text">您的其他裝置在同步後會顯示新名稱。</string>
+    <string name="app_link_device_name_default_android">Android 裝置</string>
+    <string name="app_link_device_name_default_wear">Wear OS 手錶</string>
+    <string name="app_link_device_name_default_desktop">電腦</string>
+    <string name="app_link_device_name_default_ios">iPhone 或 iPad</string>
     <string name="app_link_device_name_default_macos">Mac</string>
-    <string name="app_link_device_added_on">Added <xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g></string>
-    <string name="app_link_device_added_by">Added <xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g> by <xliff:g id="device" example="Work laptop">%2$s</xliff:g></string>
-    <string name="app_link_device_last_seen">Last seen <xliff:g id="time" example="5m ago">%1$s</xliff:g> via <xliff:g id="transport" example="relay">%2$s</xliff:g></string>
-    <string name="app_link_device_connected_via">Connected via <xliff:g id="transport" example="relay">%1$s</xliff:g></string>
-    <string name="app_link_device_never_seen">Never connected</string>
-    <string name="app_link_transport_lan">local network</string>
-    <string name="app_link_transport_stun">direct connection</string>
-    <string name="app_link_transport_turn">TURN server</string>
-    <string name="app_link_transport_relay">relay</string>
-    <string name="app_link_remove_confirm_title">Remove this device?</string>
-    <string name="app_link_remove_confirm_text"><xliff:g id="device" example="Pixel 9">%1$s</xliff:g> stops syncing with your linked devices. The data already on it stays there.</string>
-    <string name="app_link_remove_confirm_readd_note">To sync it again, add it from another device.</string>
-    <string name="app_link_remove_confirm_added_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> added these devices. Select the ones to remove too.</string>
-    <string name="app_link_unlink_title">Unlink this device</string>
-    <string name="app_link_unlink_text">Keep the data on this device only.</string>
-    <string name="app_link_unlink_confirm_text">This device stops syncing with your linked devices. Its data stays on this device.</string>
-    <string name="app_link_removed_this_device_text">This device was removed. Re-add it from another device.</string>
-    <string name="app_link_authority_password_title">Enter your app password</string>
-    <string name="app_link_authority_password_text">Adding, removing or unlinking a device needs your app password.</string>
-    <string name="app_link_connection_title">Relay server</string>
-    <string name="app_link_connection_default_relay">Keyguard relay</string>
-    <string name="app_link_connection_lan_off">Local network off</string>
-    <string name="app_link_connection_relay_url_label">Relay URL</string>
-    <string name="app_link_connection_relay_url_hint">Leave the relay URL empty to use the default relay. A custom URL starts with wss:// or https://.</string>
-    <string name="app_link_connection_ice_url_label">ICE servers URL</string>
-    <string name="app_link_connection_relay_token_label">Access token</string>
-    <string name="app_link_connection_relay_token_error_invalid">Use only letters, digits, and - . _ ~</string>
-    <string name="app_link_connection_allow_lan_title">Allow local network</string>
-    <string name="app_link_connection_allow_lan_text">Connect directly to your devices on the same network.</string>
-    <string name="app_link_connection_relay_storage_title">Relay storage</string>
-    <string name="app_link_connection_relay_storage_text">The relay holds encrypted changes for offline devices, up to 7 days. Every linked device must turn it on.</string>
-    <string name="app_link_relay_how_title">How devices use it</string>
-    <string name="app_link_relay_how_text">Devices meet on the relay and connect directly when they can. Otherwise, the relay forwards their encrypted traffic. Use the same relay on every device.</string>
-    <string name="app_link_relay_sees_title">What it sees</string>
-    <string name="app_link_relay_sees_text">Your devices' IP addresses, when they connect, and the size of their encrypted messages. With relay storage on, it keeps encrypted changes for up to 7 days.</string>
-    <string name="app_link_status_relay_offline">Not connected to the relay</string>
-    <string name="app_link_status_relay_connecting">Connecting to the relay</string>
-    <string name="app_link_status_relay_connected">Connected to the relay</string>
-    <string name="app_link_status_relay_failed">Can't reach the relay</string>
-    <string name="app_link_status_relay_incompatible">The relay doesn't support this version of Keyguard</string>
-    <string name="app_link_status_relay_storage_active">Relay storage is on</string>
-    <string name="app_link_status_relay_storage_unsupported">The relay doesn't support relay storage</string>
-    <string name="app_link_status_relay_storage_starting">Turning on relay storage…</string>
-    <string name="app_link_status_relay_storage_waiting">Relay storage is off on <xliff:g id="device" example="Phone">%1$s</xliff:g></string>
-    <string name="app_link_status_relay_storage_paused">Relay storage is paused until <xliff:g id="time" example="Nov 8, 2026, 14:05">%1$s</xliff:g></string>
-    <string name="app_link_status_relay_storage_too_large">Too much data for relay storage. Devices sync while online together.</string>
-    <string name="app_link_how_pair_title">Pairing</string>
-    <string name="app_link_how_pair_text">Show a code on one device and scan it with the other. Then check that both show the same 6 digits.</string>
-    <string name="app_link_how_sync_title">Syncing</string>
-    <string name="app_link_how_sync_text">Devices sync while Keyguard is open and unlocked on both, or through relay storage. Each device picks what it syncs, and what is off stays on that device.</string>
-    <string name="app_link_how_privacy_title">Privacy</string>
-    <string name="app_link_how_privacy_text">Everything is end-to-end encrypted, so only your devices can read it.</string>
-    <string name="app_link_how_security_title">Security</string>
-    <string name="app_link_how_security_text">Adding or removing a device asks for your app password.</string>
-    <string name="app_link_pairing_method_scan_title">Scan a code</string>
-    <string name="app_link_pairing_method_scan_text">Use the camera, or paste the code as text.</string>
-    <string name="app_link_pairing_method_show_title">Show a code</string>
-    <string name="app_link_pairing_method_show_text">The other device scans it with its camera.</string>
-    <string name="app_link_pairing_as">Pairing as <xliff:g id="device" example="Pixel 9">%1$s</xliff:g> via <xliff:g id="relay" example="Keyguard relay">%2$s</xliff:g></string>
-    <string name="app_link_pairing_starting_text">Getting ready…</string>
-    <string name="app_link_pairing_show_code_text">Scan this code with the other device, or copy it there.</string>
-    <string name="app_link_pairing_code_sensitive_note">Show this code only to your own device. You approve each device before it joins.</string>
-    <string name="app_link_pairing_expires_in">Expires in <xliff:g id="time" example="2:59">%1$s</xliff:g></string>
-    <string name="app_link_pairing_new_code">New code</string>
-    <string name="app_link_pairing_copy_code">Copy code</string>
-    <string name="app_link_pairing_scan_text">Scan the code shown on the other device, or paste it.</string>
-    <string name="app_link_pairing_paste_code_label">Pairing code</string>
-    <string name="app_link_pairing_connecting_text">Connecting to the other device…</string>
-    <string name="app_link_pairing_transferring_text">Copying the data…</string>
-    <string name="app_link_pairing_sas_title">Enter these digits on the other device</string>
-    <string name="app_link_pairing_sas_compare_text">Once the other device shows the same digits, select Yes, they match.</string>
-    <string name="app_link_pairing_sas_match_yes">Yes, they match</string>
-    <string name="app_link_pairing_sas_enter_title">Enter the digits shown on the other device</string>
-    <string name="app_link_pairing_sas_enter_label">Digits</string>
-    <string name="app_link_pairing_sas_enter_error_wrong">These digits don't match. Check the other device and try again.</string>
-    <string name="app_link_pairing_sas_matched_title">The digits match</string>
-    <string name="app_link_pairing_sas_matched_text">Now select Yes, they match on the other device.</string>
-    <string name="app_link_pairing_sas_waiting_text">Waiting for the other device…</string>
-    <string name="app_link_pairing_done_title">Devices linked</string>
-    <string name="app_link_pairing_failed_title">Failed to link the devices</string>
-    <string name="app_link_pairing_error_expired">The code expired.</string>
-    <string name="app_link_pairing_error_rejected">The other device rejected the pairing.</string>
-    <string name="app_link_pairing_error_mismatch">The digits didn't match. Nothing was shared.</string>
-    <string name="app_link_pairing_error_update_required">Update Keyguard on this device, then pair again.</string>
-    <string name="app_link_pairing_error_peer_update_required">Update Keyguard on the other device, then pair again.</string>
-    <string name="app_link_pairing_error_network">The devices couldn't reach each other.</string>
-    <string name="app_link_pairing_error_cancelled">The pairing was cancelled.</string>
-    <string name="app_link_pairing_error_invalid_code">This is not a Keyguard pairing code.</string>
-    <string name="app_link_pairing_error_wrong_kind">This code is for a different kind of pairing. Use the same option on both devices.</string>
-    <string name="app_link_pairing_error_already_linked">Both devices are linked to other devices. Unlink one of them first.</string>
-    <string name="app_link_pairing_error_linked_together">These devices are linked already.</string>
-    <string name="app_link_pairing_error_too_large">The synced data is too large to send to a new device.</string>
-    <string name="app_link_pairing_error_failed">Couldn't save the data on this device.</string>
-    <string name="app_link_alert_added_title">New linked device</string>
-    <string name="app_link_alert_added_text"><xliff:g id="by" example="Work laptop">%2$s</xliff:g> added <xliff:g id="device" example="Phone">%1$s</xliff:g>.</string>
-    <string name="app_link_alert_removed_title">Linked device removed</string>
-    <string name="app_link_alert_removed_text"><xliff:g id="by" example="Work laptop">%2$s</xliff:g> removed <xliff:g id="device" example="Phone">%1$s</xliff:g>.</string>
-    <string name="app_link_alert_removed_this_text"><xliff:g id="by" example="Work laptop">%1$s</xliff:g> removed this device.</string>
-    <string name="app_link_alert_removed_by_former_text">A device that is no longer linked removed <xliff:g id="device" example="Phone">%1$s</xliff:g>. If you didn't do this, link your devices again.</string>
-    <string name="app_link_alert_removed_this_by_former_text">A device that is no longer linked removed this device. If you didn't do this, link your devices again.</string>
-    <string name="app_link_alert_removed_with_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> was removed with the device that added it.</string>
-    <string name="app_link_alert_left_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> left.</string>
+    <string name="app_link_device_added_on">新增於 <xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g></string>
+    <string name="app_link_device_added_by">由 <xliff:g id="device" example="Work laptop">%2$s</xliff:g> 於 <xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g> 新增</string>
+    <string name="app_link_device_last_seen">上次上線：<xliff:g id="time" example="5m ago">%1$s</xliff:g>，透過<xliff:g id="transport" example="relay">%2$s</xliff:g></string>
+    <string name="app_link_device_connected_via">透過<xliff:g id="transport" example="relay">%1$s</xliff:g>連線</string>
+    <string name="app_link_device_never_seen">從未連線</string>
+    <string name="app_link_transport_lan">區域網路</string>
+    <string name="app_link_transport_stun">直接連線</string>
+    <string name="app_link_transport_turn">TURN 伺服器</string>
+    <string name="app_link_transport_relay">中繼</string>
+    <string name="app_link_remove_confirm_title">要移除此裝置嗎？</string>
+    <string name="app_link_remove_confirm_text"><xliff:g id="device" example="Pixel 9">%1$s</xliff:g> 將停止與您已連結的裝置同步。裝置上現有的資料會保留。</string>
+    <string name="app_link_remove_confirm_readd_note">若要再次同步，請從另一部裝置重新新增。</string>
+    <string name="app_link_remove_confirm_added_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> 新增了這些裝置。請一併選取要移除的裝置。</string>
+    <string name="app_link_unlink_title">取消連結此裝置</string>
+    <string name="app_link_unlink_text">資料僅保留在此裝置上。</string>
+    <string name="app_link_unlink_confirm_text">此裝置將停止與您已連結的裝置同步。其資料會保留在此裝置上。</string>
+    <string name="app_link_removed_this_device_text">此裝置已被移除。請從另一部裝置重新新增。</string>
+    <string name="app_link_authority_password_title">輸入您的應用程式密碼</string>
+    <string name="app_link_authority_password_text">新增、移除或取消連結裝置需要輸入應用程式密碼。</string>
+    <string name="app_link_connection_title">中繼伺服器</string>
+    <string name="app_link_connection_default_relay">Keyguard 中繼</string>
+    <string name="app_link_connection_lan_off">區域網路已關閉</string>
+    <string name="app_link_connection_relay_url_label">中繼 URL</string>
+    <string name="app_link_connection_relay_url_hint">將中繼 URL 留空即使用預設中繼。自訂 URL 須以 wss:// 或 https:// 開頭。</string>
+    <string name="app_link_connection_ice_url_label">ICE 伺服器 URL</string>
+    <string name="app_link_connection_relay_token_label">存取權杖</string>
+    <string name="app_link_connection_relay_token_error_invalid">僅可使用字母、數字及 - . _ ~</string>
+    <string name="app_link_connection_allow_lan_title">允許區域網路</string>
+    <string name="app_link_connection_allow_lan_text">直接連線到位於同一網路的裝置。</string>
+    <string name="app_link_connection_relay_storage_title">中繼儲存空間</string>
+    <string name="app_link_connection_relay_storage_text">中繼會為離線裝置保留加密的變更，最長 7 天。每部已連結的裝置都必須開啟此功能。</string>
+    <string name="app_link_relay_how_title">裝置如何使用</string>
+    <string name="app_link_relay_how_text">裝置會在中繼上會合，並盡可能直接連線；否則由中繼轉送加密的流量。所有裝置請使用同一個中繼。</string>
+    <string name="app_link_relay_sees_title">可見內容</string>
+    <string name="app_link_relay_sees_text">您裝置的 IP 位址、連線時間，以及加密訊息的大小。開啟中繼儲存空間後，它會保留加密的變更，最長 7 天。</string>
+    <string name="app_link_status_relay_offline">未連線到中繼</string>
+    <string name="app_link_status_relay_connecting">正在連線到中繼</string>
+    <string name="app_link_status_relay_connected">已連線到中繼</string>
+    <string name="app_link_status_relay_failed">無法連線到中繼</string>
+    <string name="app_link_status_relay_incompatible">中繼不支援此版本的 Keyguard</string>
+    <string name="app_link_status_relay_storage_active">中繼儲存空間已開啟</string>
+    <string name="app_link_status_relay_storage_unsupported">中繼不支援中繼儲存空間</string>
+    <string name="app_link_status_relay_storage_starting">正在開啟中繼儲存空間…</string>
+    <string name="app_link_status_relay_storage_waiting"><xliff:g id="device" example="Phone">%1$s</xliff:g> 已關閉中繼儲存空間</string>
+    <string name="app_link_status_relay_storage_paused">中繼儲存空間已暫停，直到 <xliff:g id="time" example="Nov 8, 2026, 14:05">%1$s</xliff:g></string>
+    <string name="app_link_status_relay_storage_too_large">資料量超出中繼儲存空間的上限。裝置僅會在同時上線時同步。</string>
+    <string name="app_link_how_pair_title">配對</string>
+    <string name="app_link_how_pair_text">在一部裝置上顯示 QR 碼，並用另一部裝置掃描。接著確認兩部裝置顯示相同的 6 位數字。</string>
+    <string name="app_link_how_sync_title">同步</string>
+    <string name="app_link_how_sync_text">當兩部裝置都開啟並解鎖 Keyguard，或透過中繼儲存空間時，裝置便會同步。每部裝置各自選擇要同步的項目，未開啟的項目只會留在該裝置上。</string>
+    <string name="app_link_how_privacy_title">隱私</string>
+    <string name="app_link_how_privacy_text">所有內容皆經過端對端加密，只有您的裝置能讀取。</string>
+    <string name="app_link_how_security_title">安全性</string>
+    <string name="app_link_how_security_text">新增或移除裝置時，會要求輸入您的應用程式密碼。</string>
+    <string name="app_link_pairing_method_scan_title">掃描配對碼</string>
+    <string name="app_link_pairing_method_scan_text">使用相機，或以文字貼上配對碼。</string>
+    <string name="app_link_pairing_method_show_title">顯示配對碼</string>
+    <string name="app_link_pairing_method_show_text">另一部裝置會用相機掃描。</string>
+    <string name="app_link_pairing_as">以 <xliff:g id="device" example="Pixel 9">%1$s</xliff:g> 的身分透過 <xliff:g id="relay" example="Keyguard relay">%2$s</xliff:g> 配對</string>
+    <string name="app_link_pairing_starting_text">正在準備…</string>
+    <string name="app_link_pairing_show_code_text">請用另一部裝置掃描此配對碼，或將配對碼複製到該裝置。</string>
+    <string name="app_link_pairing_code_sensitive_note">請僅向您自己的裝置顯示此配對碼。每部裝置加入前都需經過您的核准。</string>
+    <string name="app_link_pairing_expires_in"><xliff:g id="time" example="2:59">%1$s</xliff:g> 後到期</string>
+    <string name="app_link_pairing_new_code">新的配對碼</string>
+    <string name="app_link_pairing_copy_code">複製配對碼</string>
+    <string name="app_link_pairing_scan_text">掃描另一部裝置上顯示的 QR 碼，或貼上配對碼。</string>
+    <string name="app_link_pairing_paste_code_label">配對碼</string>
+    <string name="app_link_pairing_connecting_text">正在連線到另一部裝置…</string>
+    <string name="app_link_pairing_transferring_text">正在複製資料…</string>
+    <string name="app_link_pairing_sas_title">請在另一部裝置上輸入這些數字</string>
+    <string name="app_link_pairing_sas_compare_text">另一部裝置顯示相同數字後，請選取「是，數字相符」。</string>
+    <string name="app_link_pairing_sas_match_yes">是，數字相符</string>
+    <string name="app_link_pairing_sas_enter_title">請輸入另一部裝置上顯示的數字</string>
+    <string name="app_link_pairing_sas_enter_label">數字</string>
+    <string name="app_link_pairing_sas_enter_error_wrong">數字不相符。請檢查另一部裝置後再試一次。</string>
+    <string name="app_link_pairing_sas_matched_title">數字相符</string>
+    <string name="app_link_pairing_sas_matched_text">現在請在另一部裝置上選取「是，數字相符」。</string>
+    <string name="app_link_pairing_sas_waiting_text">正在等待另一部裝置…</string>
+    <string name="app_link_pairing_done_title">裝置已連結</string>
+    <string name="app_link_pairing_failed_title">無法連結裝置</string>
+    <string name="app_link_pairing_error_expired">配對碼已過期。</string>
+    <string name="app_link_pairing_error_rejected">另一部裝置拒絕了配對。</string>
+    <string name="app_link_pairing_error_mismatch">數字不相符，未分享任何內容。</string>
+    <string name="app_link_pairing_error_update_required">請更新此裝置上的 Keyguard，然後重新配對。</string>
+    <string name="app_link_pairing_error_peer_update_required">請更新另一部裝置上的 Keyguard，然後重新配對。</string>
+    <string name="app_link_pairing_error_network">裝置之間無法互相連線。</string>
+    <string name="app_link_pairing_error_cancelled">配對已取消。</string>
+    <string name="app_link_pairing_error_invalid_code">這不是 Keyguard 配對碼。</string>
+    <string name="app_link_pairing_error_wrong_kind">此配對碼屬於另一種配對方式。請在兩部裝置上使用相同的選項。</string>
+    <string name="app_link_pairing_error_already_linked">兩部裝置都已連結到其他裝置。請先取消其中一部的連結。</string>
+    <string name="app_link_pairing_error_linked_together">這些裝置已經連結在一起。</string>
+    <string name="app_link_pairing_error_too_large">已同步的資料過大，無法傳送到新裝置。</string>
+    <string name="app_link_pairing_error_failed">無法將資料儲存到此裝置。</string>
+    <string name="app_link_alert_added_title">新的已連結裝置</string>
+    <string name="app_link_alert_added_text"><xliff:g id="by" example="Work laptop">%2$s</xliff:g> 新增了 <xliff:g id="device" example="Phone">%1$s</xliff:g>。</string>
+    <string name="app_link_alert_removed_title">已移除已連結的裝置</string>
+    <string name="app_link_alert_removed_text"><xliff:g id="by" example="Work laptop">%2$s</xliff:g> 移除了 <xliff:g id="device" example="Phone">%1$s</xliff:g>。</string>
+    <string name="app_link_alert_removed_this_text"><xliff:g id="by" example="Work laptop">%1$s</xliff:g> 移除了此裝置。</string>
+    <string name="app_link_alert_removed_by_former_text">已不再連結的裝置移除了 <xliff:g id="device" example="Phone">%1$s</xliff:g>。若這不是您的操作，請重新連結您的裝置。</string>
+    <string name="app_link_alert_removed_this_by_former_text">已不再連結的裝置移除了此裝置。若這不是您的操作，請重新連結您的裝置。</string>
+    <string name="app_link_alert_removed_with_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> 已隨新增它的裝置一併移除。</string>
+    <string name="app_link_alert_left_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> 已離開。</string>
     <!-- Browser extension: the name and description in the browser's extension list -->
-    <string name="browser_extension_description">Fill logins and one-time passwords from the Keyguard desktop app.</string>
-    <string name="browser_extension_connector_missing_title">Connector not installed</string>
-    <string name="browser_extension_connector_missing_text">Turn on Settings → Autofill → Browser extension in the Keyguard desktop app.</string>
-    <string name="browser_extension_app_unavailable_title">Keyguard isn’t running</string>
-    <string name="browser_extension_app_unavailable_text">Open the Keyguard desktop app.</string>
-    <string name="browser_extension_integration_disabled_title">Browser extension is off</string>
-    <string name="browser_extension_integration_disabled_text">Turn it on in the Keyguard app: Settings → Autofill → Browser extension.</string>
-    <string name="browser_extension_update_required_title">Connector needs an update</string>
-    <string name="browser_extension_update_required_text">Update the Keyguard app, then open it.</string>
-    <string name="browser_extension_extension_update_required_title">Update the Keyguard extension</string>
-    <string name="browser_extension_extension_update_required_text">The Keyguard app no longer supports this version of the extension. Update the extension.</string>
-    <string name="browser_extension_app_update_required_title">Update the Keyguard app</string>
-    <string name="browser_extension_app_update_required_text">The desktop app cannot read its browser pairings. Update the app, then retry to use your existing pairing.</string>
-    <string name="browser_extension_unverified_host_title">Connector not verified</string>
-    <string name="browser_extension_unverified_host_text">Keyguard refused the browser connector: it isn’t the one bundled with the app. Open the Keyguard app to repair it.</string>
-    <string name="browser_extension_too_many_sessions_title">Too many browsers connected</string>
-    <string name="browser_extension_too_many_sessions_text">Close Keyguard in another browser, then try again.</string>
-    <string name="browser_extension_wasm_unavailable_title">WebAssembly is blocked</string>
-    <string name="browser_extension_wasm_unavailable_text">Keyguard needs WebAssembly for encryption. Allow it for this extension in the browser’s settings, then restart the browser.</string>
-    <string name="browser_extension_websocket_unavailable_title">Can’t reach Keyguard</string>
-    <string name="browser_extension_websocket_unavailable_text">Open the Keyguard desktop app and turn on Connect over WebSocket in Settings → Autofill → Browser extension.</string>
-    <string name="browser_extension_not_paired_title">Pair with Keyguard</string>
-    <string name="browser_extension_not_paired_text">Pair this browser with the Keyguard desktop app to fill logins.</string>
-    <string name="browser_extension_pair_button">Pair</string>
-    <string name="browser_extension_pairing_code_title">Compare the code</string>
-    <string name="browser_extension_pairing_code_text">Keyguard shows a pairing request. Confirm it only if it shows the same code.</string>
-    <string name="browser_extension_pairing_code_websocket_text">Keyguard shows a pairing request. Does it show the same code?</string>
-    <string name="browser_extension_pairing_code_match_button">Keyguard shows this code</string>
-    <string name="browser_extension_pairing_code_mismatch_button">It doesn’t match</string>
-    <string name="browser_extension_error_pairing_mismatch">The codes didn’t match. This browser isn’t paired.</string>
-    <string name="browser_extension_key_mismatch_title">Keyguard’s key changed</string>
-    <string name="browser_extension_key_mismatch_text">The app that answered isn’t the one this browser paired with. If you didn’t reinstall Keyguard or remove this browser from it, someone may be intercepting the connection.</string>
-    <string name="browser_extension_pair_again_button">Pair again</string>
-    <string name="browser_extension_locked_text">The vault is locked. Unlock it to fill logins.</string>
-    <string name="browser_extension_unlock_pending_text">Unlock the vault in the Keyguard app.</string>
-    <string name="browser_extension_page_unsupported_text">Keyguard can’t fill on this page.</string>
-    <string name="browser_extension_site_blocked_text">This site matches a blocked URI. Keyguard doesn’t fill here.</string>
-    <string name="browser_extension_fill_button">Fill</string>
+    <string name="browser_extension_description">從 Keyguard 桌面應用程式填入登入資料、一次性密碼和付款卡。</string>
+    <string name="browser_extension_connector_missing_title">未安裝連接器</string>
+    <string name="browser_extension_connector_missing_text">在 Keyguard 桌面應用程式中開啟「設定 → 自動填充 → 瀏覽器擴充功能」。</string>
+    <string name="browser_extension_app_unavailable_title">Keyguard 未在執行</string>
+    <string name="browser_extension_app_unavailable_text">請開啟 Keyguard 桌面應用程式。</string>
+    <string name="browser_extension_integration_disabled_title">瀏覽器擴充功能已關閉</string>
+    <string name="browser_extension_integration_disabled_text">請在 Keyguard 應用程式中開啟：設定 → 自動填充 → 瀏覽器擴充功能。</string>
+    <string name="browser_extension_update_required_title">連接器需要更新</string>
+    <string name="browser_extension_update_required_text">請更新 Keyguard 應用程式，然後開啟它。</string>
+    <string name="browser_extension_extension_update_required_title">更新 Keyguard 擴充功能</string>
+    <string name="browser_extension_extension_update_required_text">Keyguard 應用程式已不再支援此版本的擴充功能。請更新擴充功能。</string>
+    <string name="browser_extension_app_update_required_title">更新 Keyguard 應用程式</string>
+    <string name="browser_extension_app_update_required_text">桌面應用程式無法讀取其瀏覽器配對。請更新應用程式，然後重試，即可使用現有配對。</string>
+    <string name="browser_extension_unverified_host_title">連接器未驗證</string>
+    <string name="browser_extension_unverified_host_text">Keyguard 拒絕了此瀏覽器連接器：它不是應用程式隨附的連接器。請開啟 Keyguard 應用程式進行修復。</string>
+    <string name="browser_extension_too_many_sessions_title">已連線的瀏覽器過多</string>
+    <string name="browser_extension_too_many_sessions_text">請在其他瀏覽器中關閉 Keyguard，然後再試一次。</string>
+    <string name="browser_extension_wasm_unavailable_title">WebAssembly 已被封鎖</string>
+    <string name="browser_extension_wasm_unavailable_text">Keyguard 需要 WebAssembly 才能進行加密。請在瀏覽器設定中允許此擴充功能使用它，然後重新啟動瀏覽器。</string>
+    <string name="browser_extension_websocket_unavailable_title">無法連線至 Keyguard</string>
+    <string name="browser_extension_websocket_unavailable_text">請開啟 Keyguard 桌面應用程式，並在「設定 → 自動填充 → 瀏覽器擴充功能」中開啟「透過 WebSocket 連線」。</string>
+    <string name="browser_extension_not_paired_title">與 Keyguard 配對</string>
+    <string name="browser_extension_verify_pairing_title">驗證瀏覽器配對</string>
+    <string name="browser_extension_verify_pairing_code">Keyguard 是否為此瀏覽器顯示相同的驗證碼？</string>
+    <string name="browser_extension_verify_pairing_mismatch">驗證碼不相符。已停止驗證。</string>
+    <string name="browser_extension_not_paired_text">將此瀏覽器與 Keyguard 桌面應用程式配對，即可填入登入資料。</string>
+    <string name="browser_extension_pair_button">配對</string>
+    <string name="browser_extension_pairing_code_title">比對驗證碼</string>
+    <string name="browser_extension_pairing_code_text">Keyguard 顯示了配對要求。僅在其顯示相同的驗證碼時才確認。</string>
+    <string name="browser_extension_pairing_code_websocket_text">Keyguard 顯示了配對要求。是否顯示相同的驗證碼？</string>
+    <string name="browser_extension_pairing_code_match_button">Keyguard 顯示此驗證碼</string>
+    <string name="browser_extension_pairing_code_mismatch_button">不相符</string>
+    <string name="browser_extension_error_pairing_mismatch">驗證碼不相符。此瀏覽器未配對。</string>
+    <string name="browser_extension_key_mismatch_title">Keyguard 的金鑰已變更</string>
+    <string name="browser_extension_provisional_key_mismatch_text">連線時 Keyguard 的金鑰已變更。重試前，請確認執行的是正確的應用程式。</string>
+    <string name="browser_extension_key_mismatch_text">回應的應用程式不是此瀏覽器先前配對的應用程式。如果您沒有重新安裝 Keyguard，也沒有從中移除此瀏覽器，可能有人正在攔截連線。</string>
+    <string name="browser_extension_pair_again_button">重新配對</string>
+    <string name="browser_extension_locked_text">密碼庫已鎖定。請解鎖後再填入登入資料。</string>
+    <string name="browser_extension_unlock_pending_text">請在 Keyguard 應用程式中解鎖密碼庫。</string>
+    <string name="browser_extension_page_unsupported_text">Keyguard 無法在此頁面填入。</string>
+    <string name="browser_extension_site_blocked_text">此網站符合已封鎖的 URI。Keyguard 不會在此填入。</string>
+    <string name="browser_extension_fill_button">填入</string>
+    <string name="browser_extension_open_new_tab">在新分頁中開啟</string>
+    <string name="browser_extension_more_links">顯示更多</string>
+    <string name="browser_extension_no_favorites">在 Keyguard 中將含有網址的登入資料標為我的最愛，即可在此處看到。</string>
     <!-- Browser extension: goes back from an item's details to the list in a narrow popup -->
-    <string name="browser_extension_back">Back</string>
-    <string name="browser_extension_error_user_denied">Declined in Keyguard.</string>
-    <string name="browser_extension_error_approval_timeout">The request timed out in Keyguard.</string>
-    <string name="browser_extension_error_vault_locked">The vault is locked.</string>
-    <string name="browser_extension_error_not_supported">This version of Keyguard doesn’t support this.</string>
-    <string name="browser_extension_error_not_allowed">Keyguard refused the request.</string>
-    <string name="browser_extension_error_busy">Keyguard is busy. Try again.</string>
-    <string name="browser_extension_error_disconnected">Lost the connection to Keyguard.</string>
-    <string name="browser_extension_pair_locked_text">Unlock Keyguard in the app, then pair.</string>
-    <string name="browser_extension_unconfirmed_title">Confirm this browser</string>
-    <string name="browser_extension_unconfirmed_text">Keyguard asks to confirm this browser each time it starts.</string>
-    <string name="browser_extension_confirm_button">Confirm</string>
-    <string name="browser_extension_confirm_code_text">Keyguard shows a confirmation request. Approve it only if it shows the same code.</string>
-    <string name="browser_extension_error_unauthorized">Confirm this browser in the Keyguard popup first.</string>
+    <string name="browser_extension_back">返回</string>
+    <string name="browser_extension_error_user_denied">已在 Keyguard 中拒絕。</string>
+    <string name="browser_extension_error_approval_timeout">Keyguard 中的要求已逾時。</string>
+    <string name="browser_extension_error_vault_locked">密碼庫已鎖定。</string>
+    <string name="browser_extension_error_not_supported">此版本的 Keyguard 不支援此功能。</string>
+    <string name="browser_extension_error_not_allowed">Keyguard 拒絕了此要求。</string>
+    <string name="browser_extension_error_busy">Keyguard 忙碌中。請再試一次。</string>
+    <string name="browser_extension_key_exchange">連線安全性 · %1$s</string>
+    <string name="browser_extension_suite_error_text">無法協商出加密方式。請確認 Keyguard 和擴充功能都是最新版本，然後重試。</string>
+    <string name="browser_extension_error_disconnected">與 Keyguard 的連線已中斷。</string>
+    <string name="browser_extension_pair_locked_text">請在應用程式中解鎖 Keyguard，然後再配對。</string>
+    <string name="browser_extension_unconfirmed_title">確認此瀏覽器</string>
+    <string name="browser_extension_unconfirmed_text">Keyguard 每次啟動時都會要求確認此瀏覽器。</string>
+    <string name="browser_extension_confirm_button">確認</string>
+    <string name="browser_extension_confirm_code_text">Keyguard 顯示了確認要求。僅在其顯示相同的驗證碼時才核准。</string>
+    <string name="browser_extension_error_unauthorized">請先在 Keyguard 彈出視窗中確認此瀏覽器。</string>
     <!-- Browser extension: the description of the keyboard shortcut in the browser's shortcut settings -->
-    <string name="browser_extension_command_fill_login">Fill the login</string>
-    <string name="browser_extension_alias_create">Create email alias</string>
-    <string name="browser_extension_alias_with_provider">Create email alias with <xliff:g id="provider" example="Personal">%1$s</xliff:g></string>
-    <string name="browser_extension_alias_reuse">Use this alias again</string>
-    <string name="browser_extension_alias_another">Create another alias</string>
-    <string name="browser_extension_alias_recent">Recent email alias</string>
-    <string name="browser_extension_alias_providers">Email alias providers</string>
-    <string name="browser_extension_alias_empty">No email alias providers added</string>
-    <string name="browser_extension_alias_setup">In Keyguard, open the Generator menu and add an integration for your alias provider.</string>
-    <string name="browser_extension_alias_private">Email aliases stay active after you close a private window.</string>
-    <string name="browser_extension_alias_failure">Couldn’t confirm creation. Check your alias provider before creating another alias.</string>
-    <string name="browser_extension_alias_copy">Create and copy email alias</string>
-    <string name="browser_extension_alias_creating">Creating email alias…</string>
-    <string name="browser_extension_menu_generate_password">Generate password</string>
-    <string name="browser_extension_menu_fill_totp">Fill one-time password</string>
+    <string name="browser_extension_command_fill_login">填入登入資料</string>
+    <string name="browser_extension_alias_create">建立電子郵件別名</string>
+    <string name="browser_extension_alias_with_provider">使用 <xliff:g id="provider" example="Personal">%1$s</xliff:g> 建立電子郵件別名</string>
+    <string name="browser_extension_alias_reuse">再次使用此別名</string>
+    <string name="browser_extension_alias_another">建立另一個別名</string>
+    <string name="browser_extension_alias_recent">最近的電子郵件別名</string>
+    <string name="browser_extension_alias_providers">電子郵件別名提供者</string>
+    <string name="browser_extension_alias_empty">尚未新增電子郵件別名提供者</string>
+    <string name="browser_extension_alias_setup">在 Keyguard 中，開啟「生成器」選單，並為您的別名提供者新增整合。</string>
+    <string name="browser_extension_alias_private">關閉無痕視窗後，電子郵件別名仍會保持有效。</string>
+    <string name="browser_extension_alias_failure">無法確認是否已建立。建立另一個別名前，請先檢查您的別名提供者。</string>
+    <string name="browser_extension_alias_copy">建立並複製電子郵件別名</string>
+    <string name="browser_extension_alias_creating">正在建立電子郵件別名…</string>
+    <string name="browser_extension_menu_generate_password">生成密碼</string>
+    <string name="browser_extension_show_all_items">顯示所有項目</string>
+    <string name="browser_extension_filtered_logins_truncated">僅篩選已載入的建議。開啟 Keyguard 以搜尋所有登入資料。</string>
+    <string name="browser_extension_suggestions_shown">已顯示 Keyguard 建議。按向下鍵瀏覽。</string>
+    <string name="browser_extension_menu_available">Keyguard 自動填入可用。按向下鍵開啟選單。</string>
+    <string name="browser_extension_menu_fill_totp">填入一次性密碼</string>
     <!-- Browser extension: the popup button and the inline menu row that open the app's window with a new login for the page -->
-    <string name="browser_extension_new_login">New login</string>
+    <string name="browser_extension_new_login">新增登入資料</string>
     <!-- Browser extension: marks the login filled last on the tab, listed first on the next step of a sign-in -->
-    <string name="browser_extension_last_used">Last used</string>
+    <string name="browser_extension_last_used">上次使用</string>
     <!-- Browser extension: the popup searches the whole vault -->
-    <string name="browser_extension_search_empty">No logins found</string>
+    <string name="browser_extension_search_empty">找不到登入資料</string>
     <!-- Browser extension: marks a search result whose URIs don’t match the page; Keyguard asks before it fills it -->
-    <string name="browser_extension_search_unmatched">Not saved for this site</string>
-    <string name="browser_extension_save_title">Save this login in Keyguard?</string>
-    <string name="browser_extension_save_not_now">Not now</string>
-    <string name="browser_extension_save_never">Never for this site</string>
-    <string name="browser_extension_options_inline_menu_text">Shows matching logins next to login fields.</string>
+    <string name="browser_extension_search_unmatched">未儲存於此網站</string>
+    <string name="browser_extension_save_title">要在 Keyguard 中儲存此登入資料嗎？</string>
+    <string name="browser_extension_save_not_now">暫時不要</string>
+    <string name="browser_extension_save_never">不再針對此網站</string>
+    <!-- Browser extension options: the menu that the extension shows next to login and payment fields -->
+    <string name="browser_extension_options_inline_menu_title">在表單欄位中顯示 Keyguard 圖示</string>
+    <string name="browser_extension_options_auto_menu_title">表單欄位取得焦點時顯示自動填入建議</string>
     <!-- Browser extension options: a sign-in that asks for the username on one page and for the password on the next -->
-    <string name="browser_extension_options_password_step_title">Fill the password step</string>
-    <string name="browser_extension_options_password_step_text">After you fill a username on its own page, fills the password on the next one.</string>
-    <string name="browser_extension_options_submit_title">Sign in after filling</string>
-    <string name="browser_extension_options_submit_text">Selects the form’s sign-in or next button after a login fill.</string>
-    <string name="browser_extension_options_save_text">Offers to save a login after you sign in or sign up.</string>
-    <string name="browser_extension_options_passkeys_text">Keyguard answers passkey requests of websites.</string>
+    <string name="browser_extension_options_password_step_title">填入密碼步驟</string>
+    <string name="browser_extension_options_password_step_text">在單獨的頁面填入使用者名稱後，於下一頁填入密碼。</string>
+    <string name="browser_extension_options_submit_title">填入後登入</string>
+    <!-- Browser extension options: the save bar after a form submit; "data" because it will save more than logins -->
+    <string name="browser_extension_options_save_title">提示儲存資料</string>
+    <string name="browser_extension_options_save_text">在您登入、註冊或變更密碼後。</string>
+    <string name="browser_extension_options_favorites_row_title">登入頁面上的我的最愛</string>
+    <string name="browser_extension_options_favorites_row_text">在工具列彈出視窗的登入資料上方顯示我的最愛網站列。</string>
+    <string name="browser_extension_identity_missing_title">瀏覽器身分識別無法使用</string>
+    <string name="browser_extension_identity_bad_pin">此配對無法讀取。請選取「重新配對」以清除。另一種連線方式不受影響。</string>
+    <string name="browser_extension_identity_bad_key">此擴充功能的共用金鑰無法讀取。重設會移除其所有配對。請同時在 Keyguard 中移除這些配對，然後重新配對每個瀏覽器。</string>
+    <string name="browser_extension_identity_missing_text">重設金鑰會移除此擴充功能在兩種連線方式下的後量子配對。請同時在 Keyguard 中移除受影響的配對，然後再次比對驗證碼。</string>
+    <string name="browser_extension_identity_conflict_title">瀏覽器配對衝突</string>
+    <string name="browser_extension_identity_conflict_text">請確認執行的是正確的 Keyguard 副本。在 Keyguard 中移除此瀏覽器在此連線方式下的配對，然後重試並再次比對驗證碼。</string>
+    <string name="browser_extension_identity_interrupted">瀏覽器驗證期間連線已中斷。請確認 Keyguard 正在執行且為最新版本。如果持續發生，請檢查 Keyguard 中的瀏覽器配對。</string>
+    <string name="browser_extension_identity_other_native">瀏覽器連接器配對無法讀取。重新配對只會清除該配對。WebSocket 不受影響。</string>
+    <string name="browser_extension_identity_other_websocket">WebSocket 配對無法讀取。重新配對只會清除該配對。瀏覽器連接器不受影響。</string>
+    <string name="browser_extension_identity_reset">重設金鑰並移除配對</string>
+    <string name="browser_extension_identity_migrate">解鎖 Keyguard 並比對新的驗證碼，以驗證此瀏覽器連線。</string>
     <!-- Browser extension options: how the extension reaches the Keyguard app, a choice between the browser connector and WebSocket -->
-    <string name="browser_extension_options_connection_title">Connection</string>
-    <string name="browser_extension_options_connection_native">Browser connector</string>
-    <string name="browser_extension_options_connection_native_text">Recommended. Uses the browser’s native messaging, and Keyguard verifies the connector.</string>
+    <string name="browser_extension_options_connection_title">連線</string>
+    <string name="browser_extension_options_connection_native">瀏覽器連接器</string>
+    <string name="browser_extension_options_connection_native_text">建議使用。透過瀏覽器的原生訊息傳遞與已驗證的連接器連線。</string>
     <string name="browser_extension_options_connection_websocket">WebSocket</string>
-    <string name="browser_extension_options_websocket_text">For browsers that can’t start the connector, such as Snap browsers. Less secure: any app on this computer can ask to pair. Turn it on in Keyguard too.</string>
+    <string name="browser_extension_options_websocket_text">適用於無法啟動連接器的瀏覽器，例如 Snap 瀏覽器。安全性較低：此電腦上的任何應用程式都可以要求配對。也請在應用程式中開啟。</string>
     <!-- Browser extension options: where the sites of "Never for this site" are kept -->
-    <string name="browser_extension_options_never_save_text">Never for this site adds the site to Blocked URIs in the Keyguard app: Settings → Autofill → Block autofill.</string>
-    <string name="browser_extension_options_browser_saving_title">Turn off browser password saving</string>
-    <string name="browser_extension_options_browser_saving_text">Stops the browser from offering to save passwords, so only Keyguard asks.</string>
-    <string name="browser_extension_options_browser_saving_other_extension">Another extension manages this setting.</string>
-    <string name="browser_extension_options_browser_saving_not_controllable">The browser or a policy manages this setting.</string>
+    <string name="browser_extension_options_never_save_text">「不再針對此網站」會將該網站加入應用程式中的已封鎖的 URI：設定 → 自動填充 → 封鎖自動填入。</string>
+    <string name="browser_extension_options_browser_saving_title">關閉瀏覽器的密碼儲存功能</string>
+    <string name="browser_extension_options_browser_saving_other_extension">此設定由其他擴充功能管理。</string>
+    <string name="browser_extension_options_browser_saving_not_controllable">此設定由瀏覽器或政策管理。</string>
     <!-- Browser extension options, in Safari: Safari's own list of saved passwords opens on login fields over the extension's menu. "AutoFill" and "User names and passwords" are the names in Safari's settings, Safari → Settings → AutoFill -->
-    <string name="browser_extension_options_safari_autofill_text">Safari shows its own AutoFill list over Keyguard’s menu. To hide it, turn off User names and passwords in Safari → Settings → AutoFill.</string>
+    <string name="browser_extension_options_safari_autofill_text">Safari 會在內嵌選單上方顯示其自己的「自動填寫」清單。若要隱藏，請在 Safari → 設定 → 自動填寫中關閉「使用者名稱與密碼」。</string>
     <!-- Browser extension: the access to websites that the browser grants the extension; without it the extension doesn't run on a website -->
-    <string name="browser_extension_site_access_title">Website access</string>
-    <string name="browser_extension_site_access_all_text">Keyguard works on every website.</string>
-    <string name="browser_extension_site_access_missing_text">Keyguard works only on websites you allowed. Other websites get no inline menu or save prompts.</string>
-    <string name="browser_extension_site_access_popup_text">No access to this website</string>
+    <string name="browser_extension_site_access_title">網站存取權</string>
+    <string name="browser_extension_site_access_all_text">允許在所有網站上使用。</string>
+    <string name="browser_extension_site_access_missing_text">僅限您允許的網站。其他網站不會顯示內嵌選單或儲存提示。</string>
+    <string name="browser_extension_site_access_popup_text">無法存取此網站</string>
     <!-- Browser extension popup: the hint of "No access to this website", why the access matters -->
-    <string name="browser_extension_site_access_popup_hint">Keyguard needs access to a website to show its inline menu in login fields and to offer to save new logins. Your browser hasn’t granted it access to this website. Filling from this popup still works.</string>
-    <string name="browser_extension_site_access_allow_all_button">Allow on all websites</string>
-    <string name="browser_extension_site_access_allow_site_button">Only this website</string>
+    <string name="browser_extension_site_access_popup_hint">Keyguard 需要網站存取權，才能在登入欄位中顯示內嵌選單，並提示儲存新的登入資料。您的瀏覽器尚未授予此網站的存取權。仍可從此彈出視窗填入。</string>
+    <string name="browser_extension_site_access_allow_all_button">允許在所有網站上使用</string>
+    <string name="browser_extension_site_access_allow_site_button">僅限此網站</string>
     <!-- Browser extension options: how to allow one website instead of all -->
-    <string name="browser_extension_site_access_guide">To allow a single website, open it and pick Keyguard in the browser’s extensions menu.</string>
-    <string name="browser_extension_error_no_form">Keyguard found no login form on this page.</string>
-    <string name="browser_extension_error_nothing_to_fill">This login has nothing to fill into this form.</string>
-    <string name="browser_extension_error_no_otp_field">Keyguard found no one-time code field on this page.</string>
-    <string name="browser_extension_error_not_editable">The field is read-only, so Keyguard didn’t fill it.</string>
-    <string name="browser_extension_error_field_opted_out">The page asks password managers not to fill this field.</string>
-    <string name="browser_extension_error_field_hidden">The page hides the field, so Keyguard didn’t fill it.</string>
-    <string name="browser_extension_error_field_off_screen">The field is off screen. Scroll to it, then try again.</string>
-    <string name="browser_extension_error_field_covered">Something on the page covers the field, so Keyguard didn’t fill it.</string>
-    <string name="browser_extension_error_popup_covered">The page covers Keyguard. Close what’s open on the page, then try again.</string>
-    <string name="browser_extension_error_frame_hidden">The page hides or covers the frame with this field.</string>
-    <string name="browser_extension_error_frame_unchecked">Keyguard couldn’t check the page around this frame, so it didn’t fill it.</string>
-    <string name="browser_extension_error_page_changed">The page changed. Try again.</string>
+    <string name="browser_extension_site_access_guide">若要僅允許單一網站，請開啟該網站，並在瀏覽器的擴充功能選單中選擇 Keyguard。</string>
+    <string name="browser_extension_error_no_form">Keyguard 在此頁面上找不到登入表單。</string>
+    <string name="browser_extension_error_nothing_to_fill">此登入資料沒有可填入此表單的內容。</string>
+    <string name="browser_extension_error_no_otp_field">Keyguard 在此頁面上找不到一次性驗證碼欄位。</string>
+    <string name="browser_extension_error_not_editable">此欄位為唯讀，因此 Keyguard 未填入。</string>
+    <string name="browser_extension_error_field_opted_out">此頁面要求密碼管理工具不要填入此欄位。</string>
+    <string name="browser_extension_error_field_hidden">此頁面隱藏了該欄位，因此 Keyguard 未填入。</string>
+    <string name="browser_extension_error_field_off_screen">該欄位在畫面之外。請捲動到該欄位，然後再試一次。</string>
+    <string name="browser_extension_error_field_covered">頁面上有內容遮住了該欄位，因此 Keyguard 未填入。</string>
+    <string name="browser_extension_error_popup_covered">頁面遮住了 Keyguard。請關閉頁面上已開啟的內容，然後再試一次。</string>
+    <string name="browser_extension_error_frame_hidden">頁面隱藏或遮住了包含此欄位的框架。</string>
+    <string name="browser_extension_error_frame_unchecked">Keyguard 無法檢查此框架周圍的頁面，因此未填入。</string>
+    <string name="browser_extension_error_page_changed">頁面已變更。請再試一次。</string>
     <!-- Browser extension: the integration in the app's settings and request log -->
-    <string name="browser_extension_title">Browser extension</string>
-    <string name="cli_agent_history_request_browser_pair">Pair a browser</string>
-    <string name="cli_agent_history_request_browser_authorize">Confirm a browser</string>
-    <string name="cli_agent_history_request_browser_unlock">Unlock the vault</string>
-    <string name="cli_agent_history_request_browser_fill">Fill a login</string>
-    <string name="cli_agent_history_request_browser_totp">Fill a one-time password</string>
-    <string name="cli_agent_history_request_browser_save">Save a login</string>
+    <string name="browser_extension_title">瀏覽器擴充功能</string>
+    <string name="cli_agent_history_request_browser_pair">配對瀏覽器</string>
+    <string name="cli_agent_history_request_browser_authorize">確認瀏覽器</string>
+    <string name="cli_agent_history_request_browser_unlock">解鎖密碼庫</string>
+    <string name="cli_agent_history_request_browser_fill_card">填入付款卡資料</string>
+    <string name="cli_agent_history_request_browser_fill_key">填入公開金鑰</string>
+    <string name="cli_agent_history_request_browser_fill">填入登入資料</string>
+    <string name="cli_agent_history_request_browser_totp">填入一次性密碼</string>
+    <string name="cli_agent_history_request_browser_save">儲存登入資料</string>
     <!-- Request log: the browser extension added a "Saving only" blocked URI for a site -->
-    <string name="cli_agent_history_request_browser_never_save">Never save on a site</string>
-    <string name="browser_extension_history_pairing">Pairing: <xliff:g id="name" example="Work laptop">%1$s</xliff:g></string>
-    <string name="browser_extension_pairing_name">Pairing name</string>
+    <string name="cli_agent_history_request_browser_never_save">永不在網站上儲存登入資料</string>
+    <string name="browser_extension_history_pairing">配對：<xliff:g id="name" example="Work laptop">%1$s</xliff:g></string>
+    <string name="browser_extension_pairing_name">配對名稱</string>
     <!-- Request log: the label of the browser extension's ID, such as chrome-extension://abcdefghijklmnop/ -->
-    <string name="browser_extension_history_extension">Extension</string>
+    <string name="browser_extension_history_extension">擴充功能</string>
     <!-- Browser extension: the approval prompts of the desktop app -->
-    <string name="browser_extension_approval_title">Browser extension request</string>
-    <string name="browser_extension_approval_unlock_reason">A browser asks to unlock the vault</string>
-    <string name="browser_extension_approval_pair_title">Pair a browser</string>
-    <string name="browser_extension_approval_pair_message_known_app"><xliff:g id="who" example="Google Chrome">%1$s</xliff:g> wants to pair with Keyguard.</string>
-    <string name="browser_extension_approval_pair_message_unknown_app">A browser wants to pair with Keyguard.</string>
-    <string name="browser_extension_approval_pair_code_note">Approve only if the browser shows the same code.</string>
-    <string name="browser_extension_approval_pair_name_label">Browser name</string>
-    <string name="browser_extension_approval_authorize_title">Confirm a browser</string>
-    <string name="browser_extension_approval_authorize_message_known_app"><xliff:g id="who" example="Chrome on the laptop">%1$s</xliff:g> started again and wants to use Keyguard.</string>
-    <string name="browser_extension_approval_authorize_message_unknown_app">A paired browser started again and wants to use Keyguard.</string>
-    <string name="browser_extension_approval_unverified">Unverified connector: Keyguard couldn’t check the program that connected.</string>
+    <string name="browser_extension_approval_title">瀏覽器擴充功能要求</string>
+    <string name="browser_extension_approval_unlock_reason">瀏覽器要求解鎖密碼庫</string>
+    <string name="browser_extension_approval_verify_title">驗證現有的瀏覽器配對</string>
+    <string name="browser_extension_approval_verify_message">比對驗證碼，以驗證 <xliff:g id="name" example="Work browser">%1$s</xliff:g> 透過 <xliff:g id="transport" example="WebSocket">%2$s</xliff:g> 連線的後量子身分識別。</string>
+    <string name="browser_extension_pairing_missing_key">簽署金鑰無法使用。請移除所有受影響的配對，然後重新配對每個瀏覽器。</string>
+    <string name="browser_extension_pairing_conflict">已儲存的瀏覽器身分識別不一致。請移除此配對，然後再次比對驗證碼。</string>
+    <string name="browser_extension_pairing_pending">驗證尚未完成。請在同一個瀏覽器中再次比對驗證碼。如果您已重設其金鑰，請先移除此配對。</string>
+    <string name="browser_extension_approval_pair_title">配對瀏覽器</string>
+    <string name="browser_extension_approval_pair_message_known_app"><xliff:g id="who" example="Google Chrome">%1$s</xliff:g> 想要與 Keyguard 配對。</string>
+    <string name="browser_extension_approval_pair_message_unknown_app">有瀏覽器想要與 Keyguard 配對。</string>
+    <string name="browser_extension_approval_pair_code_note">僅在瀏覽器顯示相同的驗證碼時才核准。</string>
+    <string name="browser_extension_approval_pair_name_label">瀏覽器名稱</string>
+    <string name="browser_extension_approval_authorize_title">確認瀏覽器</string>
+    <string name="browser_extension_approval_authorize_message_known_app"><xliff:g id="who" example="Chrome on the laptop">%1$s</xliff:g> 已重新啟動，並想要使用 Keyguard。</string>
+    <string name="browser_extension_approval_authorize_message_unknown_app">已配對的瀏覽器已重新啟動，並想要使用 Keyguard。</string>
+    <string name="browser_extension_approval_unverified">未驗證的連接器：Keyguard 無法檢查已連線的程式。</string>
     <!-- Browser extension: the prompt line for an extension that connected over WebSocket, without the browser connector -->
-    <string name="browser_extension_approval_websocket">Connected over WebSocket. Keyguard can’t verify the browser.</string>
+    <string name="browser_extension_approval_websocket">已透過 WebSocket 連線。Keyguard 無法驗證此瀏覽器。</string>
     <!-- Browser extension: Firefox gives each extension a random origin over WebSocket, and Safari one origin for all extensions, so the origin names no extension -->
-    <string name="browser_extension_approval_unidentified_extension">Keyguard can’t identify the extension.</string>
-    <string name="browser_extension_approval_origin">Extension: <xliff:g id="origin" example="chrome-extension://abcdefghijklmnop/">%1$s</xliff:g></string>
-    <string name="browser_extension_approval_fill_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wants to fill a login on <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
-    <string name="browser_extension_approval_totp_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wants a one-time password for <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
-    <string name="browser_extension_approval_remember_note">Keyguard remembers this approval for this item and site: <xliff:g id="duration" example="1 hour">%1$s</xliff:g>.</string>
-    <string name="browser_extension_approval_always_ask_note">Keyguard asks every time.</string>
+    <string name="browser_extension_approval_unidentified_extension">Keyguard 無法識別此擴充功能。</string>
+    <string name="browser_extension_approval_origin">擴充功能：<xliff:g id="origin" example="chrome-extension://abcdefghijklmnop/">%1$s</xliff:g></string>
+    <string name="browser_extension_approval_fill_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> 想要在 <xliff:g id="site" example="https://example.com">%2$s</xliff:g> 上填入登入資料：</string>
+    <string name="browser_extension_approval_card_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> 想要在 <xliff:g id="site" example="https://example.com">%2$s</xliff:g> 上填入付款卡：</string>
+    <string name="browser_extension_approval_ssh_key_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> 想要在 <xliff:g id="site" example="https://example.com">%2$s</xliff:g> 上填入 SSH 公鑰：</string>
+    <string name="browser_extension_approval_gpg_key_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> 想要在 <xliff:g id="site" example="https://example.com">%2$s</xliff:g> 上填入 GPG 公鑰：</string>
+    <string name="browser_extension_logins">登入資料</string>
+    <string name="browser_extension_more_cards">顯示更多付款卡</string>
+    <string name="browser_extension_vault_search_empty">找不到相符的付款卡或登入資料</string>
+    <string name="browser_extension_cards">付款卡</string>
+    <string name="browser_extension_cards_empty">沒有可用於此表單的付款卡。</string>
+    <string name="browser_extension_ssh_keys_empty">沒有可用的 SSH 金鑰。</string>
+    <string name="browser_extension_gpg_keys_empty">沒有可用的 GPG 金鑰。</string>
+    <string name="browser_extension_card_incomplete">部分付款欄位無法填入。付款前請檢查表單。</string>
+    <string name="browser_extension_approval_totp_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> 想要取得 <xliff:g id="site" example="https://example.com">%2$s</xliff:g> 的一次性密碼：</string>
+    <string name="browser_extension_approval_remember_note">Keyguard 會記住此項目在此網站的這項核准：<xliff:g id="duration" example="1 hour">%1$s</xliff:g>。</string>
+    <string name="browser_extension_approval_always_ask_note">Keyguard 每次都會詢問。</string>
     <string name="browser_extension_approval_reprompt_note">This item asks for your master password every time.</string>
-    <string name="browser_extension_approval_top_site_note">The site is embedded in a page of <xliff:g id="site" example="https://example.net">%1$s</xliff:g>.</string>
+    <string name="browser_extension_approval_top_site_note">此網站嵌入在 <xliff:g id="site" example="https://example.net">%1$s</xliff:g> 的頁面中。</string>
     <!-- Browser extension: the page that asks, when its host isn't the site that the prompt names -->
-    <string name="browser_extension_approval_origin_note">The request comes from <xliff:g id="origin" example="https://login.example.com">%1$s</xliff:g>.</string>
-    <string name="browser_extension_approval_unmatched_note">This item isn’t saved for <xliff:g id="site" example="https://example.com">%1$s</xliff:g>.</string>
-    <string name="browser_extension_approval_add_uri">Add <xliff:g id="uri" example="https://login.example.com">%1$s</xliff:g> to this item</string>
-    <string name="browser_extension_save_window_title">Save login</string>
+    <string name="browser_extension_approval_origin_note">此要求來自 <xliff:g id="origin" example="https://login.example.com">%1$s</xliff:g>。</string>
+    <string name="browser_extension_approval_unmatched_note">此項目未儲存於 <xliff:g id="site" example="https://example.com">%1$s</xliff:g>。</string>
+    <string name="browser_extension_approval_add_uri">將 <xliff:g id="uri" example="https://login.example.com">%1$s</xliff:g> 新增至此項目</string>
+    <string name="browser_extension_save_window_title">儲存登入資料</string>
     <!-- Browser extension: the settings of the desktop app -->
-    <string name="browser_extension_enable">Enable browser extension</string>
-    <string name="browser_extension_enable_text">Fill logins, one-time passwords and passkeys in your browser.</string>
-    <string name="browser_extension_status_connector_failed">A browser connector failed. See Browser connectors.</string>
-    <string name="browser_extension_websocket_title">Connect over WebSocket</string>
-    <string name="browser_extension_websocket_text">Lets the extension connect without the browser connector. Any app on this computer can then ask to pair.</string>
-    <string name="browser_extension_websocket_listening">Listening on port <xliff:g id="port" example="27584">%1$s</xliff:g></string>
-    <string name="browser_extension_websocket_port_in_use">Another app uses port <xliff:g id="port" example="27584">%1$s</xliff:g></string>
-    <string name="browser_extension_websocket_failed">Can’t listen on port <xliff:g id="port" example="27584">%1$s</xliff:g></string>
-    <string name="browser_extension_websocket_pair_title">Pair over WebSocket</string>
-    <string name="browser_extension_websocket_pair_stop_title">Stop pairing over WebSocket</string>
+    <string name="browser_extension_enable">啟用瀏覽器擴充功能</string>
+    <string name="browser_extension_enable_text">在瀏覽器中填入登入資料、一次性密碼、付款卡和密碼金鑰。</string>
+    <string name="browser_extension_status_connector_failed">瀏覽器連接器發生失敗。請參閱瀏覽器連接器。</string>
+    <string name="browser_extension_websocket_title">透過 WebSocket 連線</string>
+    <string name="browser_extension_websocket_text">讓擴充功能無需瀏覽器連接器即可連線。此電腦上的任何應用程式隨後都可以要求配對。</string>
+    <string name="browser_extension_websocket_listening">正在監聽連接埠 <xliff:g id="port" example="27584">%1$s</xliff:g></string>
+    <string name="browser_extension_websocket_port_in_use">另一個應用程式正在使用連接埠 <xliff:g id="port" example="27584">%1$s</xliff:g></string>
+    <string name="browser_extension_websocket_failed">無法監聽連接埠 <xliff:g id="port" example="27584">%1$s</xliff:g></string>
+    <string name="browser_extension_websocket_pair_title">透過 WebSocket 配對</string>
+    <string name="browser_extension_websocket_pair_stop_title">停止透過 WebSocket 配對</string>
     <!-- Browser extension: the time left to pair over WebSocket, such as 4:59 or 42 (seconds) -->
-    <string name="browser_extension_websocket_pair_open_text">Pairing is open. Time left: <xliff:g id="time" example="4:59">%1$s</xliff:g></string>
-    <string name="browser_extension_connectors_title">Browser connectors</string>
-    <string name="browser_extension_connectors_note">Keyguard installs a connector for each browser it finds. Turn a browser off to remove its connector.</string>
-    <string name="browser_extension_connectors_flatpak_note">Browsers installed as Snap aren’t supported. Inside Flatpak, Keyguard installs a connector for each browser whose native messaging folder it can see.</string>
-    <string name="browser_extension_connectors_windows_note">On Windows, browsers share their connectors, so one switch covers all of them.</string>
-    <string name="browser_extension_connector_all_browsers">All browsers</string>
-    <string name="browser_extension_connector_installed">Installed</string>
-    <string name="browser_extension_connector_not_installed">Not installed</string>
-    <string name="browser_extension_connector_needs_repair">Needs repair</string>
+    <string name="browser_extension_websocket_pair_open_text">已開放配對。剩餘時間：<xliff:g id="time" example="4:59">%1$s</xliff:g></string>
+    <string name="browser_extension_connectors_title">瀏覽器連接器</string>
+    <string name="browser_extension_connectors_note">Keyguard 會為找到的每個瀏覽器安裝連接器。關閉瀏覽器即可移除其連接器。</string>
+    <string name="browser_extension_connectors_flatpak_note">不支援以 Snap 安裝的瀏覽器。在 Flatpak 中，Keyguard 會為其能看到原生訊息傳遞資料夾的每個瀏覽器安裝連接器。</string>
+    <string name="browser_extension_connectors_windows_note">在 Windows 上，各瀏覽器共用連接器，因此一個開關即可控制全部瀏覽器。</string>
+    <string name="browser_extension_connector_all_browsers">所有瀏覽器</string>
+    <string name="browser_extension_connector_installed">已安裝</string>
+    <string name="browser_extension_connector_not_installed">未安裝</string>
+    <string name="browser_extension_connector_needs_repair">需要修復</string>
     <!-- Browser extension: a note after the list of browser connectors, on macOS. "Connect over WebSocket" is the name of the switch below the list; Safari → Settings → Extensions is a path in Safari -->
-    <string name="browser_extension_safari_note">Safari needs no connector: its extension connects over WebSocket. Turn on Connect over WebSocket below, and the extension in Safari → Settings → Extensions.</string>
-    <string name="browser_extension_connector_error_host_missing">This copy of Keyguard has no browser connector. Reinstall Keyguard.</string>
+    <string name="browser_extension_safari_note">Safari 不需要連接器：其擴充功能透過 WebSocket 連線。請在下方開啟「透過 WebSocket 連線」，並在 Safari → 設定 → 擴充功能中開啟此擴充功能。</string>
+    <string name="browser_extension_connector_error_host_missing">此 Keyguard 副本沒有瀏覽器連接器。請重新安裝 Keyguard。</string>
     <!-- Windows doesn't start Keyguard's browser connector through its alias. "App execution aliases" is the name of a page in Windows Settings -->
-    <string name="browser_extension_connector_error_host_alias">Windows doesn’t start Keyguard’s browser connector. In Windows Settings, open App execution aliases and turn on <xliff:g id="alias" example="keyguard-browser-host.exe">%1$s</xliff:g> for Keyguard, then try again.</string>
-    <string name="browser_extension_connector_error_browser_absent">Keyguard didn’t find the browser. Open it once, then try again.</string>
-    <string name="browser_extension_connector_error_foreign_file">Keyguard didn’t write <xliff:g id="path" example="/home/user/.mozilla/native-messaging-hosts/com.artemchep.keyguard.json">%1$s</xliff:g>, so it left the file alone. Remove the file, then try again.</string>
-    <string name="browser_extension_connector_error_unsupported">This build of Keyguard can’t install browser connectors.</string>
-    <string name="browser_extension_connector_error_unsafe_file">Keyguard didn’t change <xliff:g id="path" example="/home/user/.config">%1$s</xliff:g>: it’s a link, belongs to another user, or other users can change it.</string>
-    <string name="browser_extension_connector_error_update_required">The command-line tool doesn’t match this version of Keyguard. Reinstall Keyguard.</string>
-    <string name="browser_extension_connector_error_failed">Keyguard couldn’t change the browser connector: <xliff:g id="error" example="Permission denied">%1$s</xliff:g></string>
-    <string name="browser_extension_pairings_title">Paired browsers</string>
-    <string name="browser_extension_pairings_error">Keyguard couldn’t change the paired browser.</string>
-    <string name="browser_extension_pairing_paired_at">Paired: <xliff:g id="date" example="15 Nov 2026">%1$s</xliff:g></string>
-    <string name="browser_extension_pairing_last_used_at">Last used: <xliff:g id="date" example="15 Nov 2026">%1$s</xliff:g></string>
-    <string name="browser_extension_pairing_connected">Connected</string>
-    <string name="browser_extension_pairing_remove_title">Remove the paired browser?</string>
-    <string name="browser_extension_autofill_windows_text">Browser extension &amp; passkeys</string>
-    <string name="browser_extension_pairing_remove_text"><xliff:g id="name" example="Work laptop">%1$s</xliff:g> can’t use Keyguard until you pair it again. Its open connections end.</string>
+    <string name="browser_extension_connector_error_host_alias">Windows 不會啟動 Keyguard 的瀏覽器連接器。請在 Windows 設定中開啟「應用程式執行別名」，為 Keyguard 開啟 <xliff:g id="alias" example="keyguard-browser-host.exe">%1$s</xliff:g>，然後再試一次。</string>
+    <string name="browser_extension_connector_error_browser_absent">Keyguard 找不到此瀏覽器。請先開啟一次瀏覽器，然後再試一次。</string>
+    <string name="browser_extension_connector_error_foreign_file">檔案 <xliff:g id="path" example="/home/user/.mozilla/native-messaging-hosts/com.artemchep.keyguard.json">%1$s</xliff:g> 不是由 Keyguard 寫入的，因此未變動。請移除該檔案，然後再試一次。</string>
+    <string name="browser_extension_connector_error_unsupported">此版本的 Keyguard 無法安裝瀏覽器連接器。</string>
+    <string name="browser_extension_connector_error_unsafe_file">Keyguard 未變更 <xliff:g id="path" example="/home/user/.config">%1$s</xliff:g>：它是連結、屬於其他使用者，或其他使用者可以變更它。</string>
+    <string name="browser_extension_connector_error_update_required">命令列工具與此版本的 Keyguard 不相符。請重新安裝 Keyguard。</string>
+    <string name="browser_extension_connector_error_failed">Keyguard 無法變更瀏覽器連接器：<xliff:g id="error" example="Permission denied">%1$s</xliff:g></string>
+    <string name="browser_extension_pairings_title">已配對的瀏覽器</string>
+    <string name="browser_extension_pairings_error">Keyguard 無法變更已配對的瀏覽器。</string>
+    <string name="browser_extension_pairing_paired_at">配對時間：<xliff:g id="date" example="15 Nov 2026">%1$s</xliff:g></string>
+    <string name="browser_extension_pairing_last_used_at">上次使用：<xliff:g id="date" example="15 Nov 2026">%1$s</xliff:g></string>
+    <string name="browser_extension_pairing_connected">已連線</string>
+    <string name="browser_extension_pairing_remove_title">要移除已配對的瀏覽器嗎？</string>
+    <string name="browser_extension_autofill_windows_text">瀏覽器擴充功能與密碼金鑰</string>
+    <string name="browser_extension_pairing_remove_text">在您重新配對之前，<xliff:g id="name" example="Work laptop">%1$s</xliff:g> 無法使用 Keyguard。其開啟中的連線將會結束。</string>
     <!-- The Flathub build of a browser, on Linux -->
     <string name="browser_name_flatpak"><xliff:g id="browser" example="Google Chrome">%1$s</xliff:g> (Flatpak)</string>
     <!-- Browser extension: the passkeys that the desktop app serves to the browser -->
-    <string name="browser_extension_passkey_get_title">Sign in with a passkey</string>
-    <string name="browser_extension_passkey_create_title">Save a passkey</string>
-    <string name="browser_extension_passkey_another_device">Use another device</string>
+    <string name="browser_extension_passkey_get_title">使用密碼金鑰登入</string>
+    <string name="browser_extension_passkey_create_title">儲存密碼金鑰</string>
+    <string name="browser_extension_passkey_another_device">使用其他裝置</string>
     <!-- Browser extension: the relying party of the passkey, in the window where the user picks an item -->
-    <string name="browser_extension_passkey_rp_id">Relying party: <xliff:g id="rp_id" example="example.com">%1$s</xliff:g></string>
-    <string name="browser_extension_approval_passkey_get_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wants to sign in to <xliff:g id="site" example="https://example.com">%2$s</xliff:g> with a passkey:</string>
-    <string name="browser_extension_approval_passkey_create_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wants to save a passkey for <xliff:g id="site" example="https://example.com">%2$s</xliff:g> in:</string>
-    <string name="browser_extension_approval_user_verification_note">The site asks Keyguard to verify it’s you.</string>
+    <string name="browser_extension_passkey_rp_id">依賴方：<xliff:g id="rp_id" example="example.com">%1$s</xliff:g></string>
+    <string name="browser_extension_approval_passkey_get_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> 想要使用密碼金鑰登入 <xliff:g id="site" example="https://example.com">%2$s</xliff:g>：</string>
+    <string name="browser_extension_approval_passkey_create_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> 想要將 <xliff:g id="site" example="https://example.com">%2$s</xliff:g> 的密碼金鑰儲存至：</string>
+    <string name="browser_extension_approval_user_verification_note">此網站要求 Keyguard 驗證是您本人。</string>
     <!-- Browser extension: the relying party of the passkey, when it is of another site than the page -->
-    <string name="browser_extension_approval_rp_id_note">The passkey belongs to <xliff:g id="rp_id" example="example.org">%1$s</xliff:g>.</string>
-    <string name="cli_agent_history_request_browser_passkey_get">Sign in with a passkey</string>
-    <string name="cli_agent_history_request_browser_passkey_create">Save a passkey</string>
+    <string name="browser_extension_approval_rp_id_note">此密碼金鑰屬於 <xliff:g id="rp_id" example="example.org">%1$s</xliff:g>。</string>
+    <string name="cli_agent_history_request_browser_passkey_get">使用密碼金鑰登入</string>
+    <string name="cli_agent_history_request_browser_passkey_create">儲存密碼金鑰</string>
     <!-- Find plaintext secrets: screens that scan the disk for SSH private keys or .env files -->
-    <string name="secret_scan_ssh_title">Find plaintext SSH keys</string>
-    <string name="secret_scan_dotenv_title">Find plaintext .env files</string>
-    <string name="secret_scan_scan">Scan</string>
-    <string name="secret_scan_ssh_intro">Find SSH keys saved as files on this computer and import them into your vault.</string>
-    <string name="secret_scan_dotenv_intro">Find .env files on this computer and import them into your vault.</string>
+    <string name="secret_scan_ssh_title">尋找儲存為檔案的 SSH 金鑰</string>
+    <string name="secret_scan_dotenv_title">尋找純文字 .env 檔案</string>
+    <string name="secret_scan_scan">掃描</string>
+    <string name="secret_scan_ssh_intro">尋找此電腦上以檔案形式儲存的 SSH 金鑰，並匯入密碼庫。</string>
+    <string name="secret_scan_dotenv_intro">尋找此電腦上的 .env 檔案，並匯入密碼庫。</string>
     <!-- The list of folders is comma-separated, for example "~, /work" -->
-    <string name="secret_scan_intro_where">Searches <xliff:g id="folders" example="~, /work">%1$s</xliff:g>.</string>
-    <string name="secret_scan_ssh_intro_import">Nothing leaves this device, and the files stay where they are. Once the SSH agent is set up, you can delete them.</string>
-    <string name="secret_scan_dotenv_intro_import">Nothing leaves this device, and the files stay where they are.</string>
-    <string name="secret_scan_rescan">Rescan</string>
-    <string name="secret_scan_add_folder">Add folder</string>
-    <string name="secret_scan_import_button">Import selected</string>
-    <string name="secret_scan_chip_no_passphrase">No passphrase</string>
-    <string name="secret_scan_chip_passphrase">Passphrase</string>
-    <string name="secret_scan_chip_in_vault">In vault</string>
-    <string name="secret_scan_empty_title">No plaintext secrets found</string>
-    <string name="secret_scan_scanned_folders">Scanned folders:</string>
-    <string name="secret_scan_flatpak_note">Keyguard can't see your home folder here. Use Add folder to choose where to search.</string>
-    <string name="secret_scan_import_account_title">Import into</string>
-    <string name="secret_scan_passphrase_message"><xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> is encrypted. Cancel to skip this key.</string>
-    <string name="secret_scan_passphrase_wrong_message">Wrong passphrase for <xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g>. Cancel to skip this key.</string>
-    <string name="auth_request_title">Access requested</string>
+    <string name="secret_scan_intro_where">搜尋 <xliff:g id="folders" example="~, /work">%1$s</xliff:g>。</string>
+    <string name="secret_scan_ssh_intro_import">資料不會離開此裝置，檔案也會保留在原處。SSH 代理程式設定完成後，您可以刪除這些檔案。</string>
+    <string name="secret_scan_dotenv_intro_import">資料不會離開此裝置，檔案也會保留在原處。</string>
+    <string name="secret_scan_rescan">重新掃描</string>
+    <string name="secret_scan_add_folder">新增資料夾</string>
+    <string name="secret_scan_import_button">匯入所選項目</string>
+    <string name="secret_scan_chip_no_passphrase">無密碼短語</string>
+    <string name="secret_scan_chip_passphrase">有密碼短語</string>
+    <string name="secret_scan_chip_in_vault">已在密碼庫中</string>
+    <string name="secret_scan_empty_title">找不到純文字機密</string>
+    <string name="secret_scan_scanned_folders">已掃描的資料夾：</string>
+    <string name="secret_scan_flatpak_note">Keyguard 在此處無法存取您的主目錄。請使用「新增資料夾」選擇要搜尋的位置。</string>
+    <string name="secret_scan_import_account_title">匯入至</string>
+    <string name="secret_scan_passphrase_message"><xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> 已加密。取消即可略過此金鑰。</string>
+    <string name="secret_scan_passphrase_wrong_message"><xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> 的密碼短語不正確。取消即可略過此金鑰。</string>
+    <string name="auth_request_title">存取要求</string>
     <string name="auth_requests_title">Pending access requests</string>
     <string name="auth_requests_empty_label">No pending requests</string>
-    <string name="auth_request_device">Device</string>
-    <string name="auth_request_ip_address">IP address</string>
-    <string name="auth_request_requested">Requested</string>
-    <string name="auth_request_unknown_device">Unknown device</string>
-    <string name="auth_request_confirm">Confirm access</string>
-    <string name="auth_request_deny">Deny access</string>
-    <string name="auth_request_fingerprint_note">Confirm access only if the fingerprint phrase matches the one on the other device.</string>
-    <string name="auth_request_confirmed">Access approved</string>
-    <string name="auth_request_denied">Access denied</string>
-    <string name="auth_request_expired_note">This access request has expired.</string>
-    <string name="auth_request_changed_note">This access request has changed on the server and can no longer be approved.</string>
-    <string name="auth_request_superseded_note">The device has sent a newer access request, which replaces this one.</string>
-    <string name="auth_request_closed_note">This access request is no longer pending.</string>
+    <string name="auth_request_device">裝置</string>
+    <string name="auth_request_ip_address">IP 位址</string>
+    <string name="auth_request_requested">要求時間</string>
+    <string name="auth_request_unknown_device">未知裝置</string>
+    <string name="auth_request_confirm">核准存取</string>
+    <string name="auth_request_deny">拒絕存取</string>
+    <string name="auth_request_fingerprint_note">請僅在此裝置顯示的指紋短語與另一個裝置上的相符時，才核准存取。</string>
+    <string name="auth_request_confirmed">已核准存取</string>
+    <string name="auth_request_denied">已拒絕存取</string>
+    <string name="auth_request_expired_note">此存取要求已過期。</string>
+    <string name="auth_request_changed_note">此存取要求已在伺服器上變更，無法再核准。</string>
+    <string name="auth_request_superseded_note">該裝置已傳送較新的存取要求，取代了這項要求。</string>
+    <string name="auth_request_closed_note">此存取要求已不再處於待處理狀態。</string>
 </resources>

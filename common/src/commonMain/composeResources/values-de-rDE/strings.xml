@@ -9,7 +9,7 @@
     <!-- On click brings Keyguard app to the front -->
     <string name="show_keyguard">Keyguard anzeigen</string>
     <!-- On click closes the Keyguard app -->
-    <string name="quit_keyguard">Quit Keyguard</string>
+    <string name="quit_keyguard">Keyguard beenden</string>
     <string name="loading">Wird geladen…</string>
     <string name="select">Auswählen</string>
     <string name="open_action">Öffnen</string>
@@ -132,15 +132,15 @@
     <!-- The phone number to contact the bank -->
     <string name="bank_account_phone">Bank Telefon</string>
     <!-- A type of a bank account -->
-    <string name="bank_account_type_checking">Wird überprüft</string>
+    <string name="bank_account_type_checking">Girokonto</string>
     <!-- A type of a bank account -->
-    <string name="bank_account_type_savings">Ersparnisse</string>
+    <string name="bank_account_type_savings">Sparkonto</string>
     <!-- A type of a bank account -->
     <string name="bank_account_type_certificate_of_deposit">Festgeldanlage</string>
     <!-- A type of a bank account -->
     <string name="bank_account_type_line_of_credit">Kreditlinie</string>
     <!-- A type of a bank account -->
-    <string name="bank_account_type_investment_brokerage">Anlage oder Vermittlung</string>
+    <string name="bank_account_type_investment_brokerage">Anlage- oder Wertpapierdepot</string>
     <!-- A type of a bank account -->
     <string name="bank_account_type_money_market">Geldmarktkonto</string>
     <!-- A type of a bank account -->
@@ -149,7 +149,7 @@
     <!-- The country that issued a document, such as a driver's license or a passport -->
     <string name="issuing_country">Ausstellungsland</string>
     <!-- The state or province that issued a driver's license -->
-    <string name="drivers_license_issuing_state">Ausstellendes Bundesland / Landkreis</string>
+    <string name="drivers_license_issuing_state">Ausstellendes Bundesland / Region</string>
     <!-- The date a document, such as a driver's license or a passport, was issued -->
     <string name="issue_date">Ausstellungsdatum</string>
     <!-- The office or agency that issued a document, such as a driver's license or a passport -->
@@ -180,7 +180,7 @@
     <!-- Social Security Number -->
     <string name="ssn">Sozialversicherungsnummer</string>
     <string name="city">Ort</string>
-    <string name="state">Staat/Provinz</string>
+    <string name="state">Bundesland</string>
     <string name="info">Info</string>
     <string name="info_dialog_empty_text">Keine weiteren Informationen</string>
     <string name="cancel">Abbrechen</string>
@@ -237,7 +237,7 @@
     <string name="collections_empty_text">Hier erscheinen Sammlungen, die mit diesem Konto geteilt werden.</string>
     <string name="organization_none">Mein Tresor</string>
     <string name="grouping_view_items_action">Elemente anzeigen</string>
-    <string name="organization">Unternehmen</string>
+    <string name="organization">Organisation</string>
     <string name="organizations">Organisationen</string>
     <string name="organizations_empty_label">Keine Organisationen vorhanden</string>
     <string name="organizations_empty_text">Hier erscheinen Organisationen, denen Sie angehören.</string>
@@ -264,7 +264,7 @@
     <string name="length">Länge</string>
     <string name="security">Sicherheit</string>
     <string name="contact_info">Kontaktdaten</string>
-    <string name="identity_title">Titel</string>
+    <string name="identity_title">Anrede</string>
     <string name="identity_first_name">Vorname</string>
     <string name="identity_middle_name">Zweitname</string>
     <string name="identity_last_name">Nachname</string>
@@ -366,7 +366,7 @@
     <string name="downloads">Downloads</string>
     <string name="downloads_empty_label">Keine Downloads vorhanden</string>
     <string name="duplicates_empty_label">Keine Duplikate vorhanden</string>
-    <string name="duplicate">Duplikat</string>
+    <string name="duplicate">Duplizieren</string>
     <string name="regex">Regulärer Ausdruck</string>
     <string name="encryption">Verschlüsselung</string>
     <!-- Encryption key -->
@@ -374,7 +374,7 @@
     <string name="encryption_hash">Hash</string>
     <string name="encryption_salt">Salt</string>
     <!-- A key that encrypts another key, such as the key of the vault -->
-    <string name="encryption_key_encryption_key">Schlüssel zur Verschlüsselung</string>
+    <string name="encryption_key_encryption_key">Schlüsselverschlüsselungsschlüssel</string>
     <string name="encryption_algorithm_256bit_aes">256-Bit AES</string>
     <string name="encryption_random_bits_data">Zufällige <xliff:g id="length" example="64">%1$d</xliff:g> Bits von Daten</string>
     <string name="none">Keine</string>
@@ -408,6 +408,20 @@
     <string name="filter_auth_reprompt_items">Authentifizierung erneut anfordern</string>
     <string name="filter_pending_items">Ausstehend</string>
     <string name="filter_failed_items">Fehlgeschlagen</string>
+    <string name="storage_title">Storage</string>
+    <string name="account_storage_personal">Personal files</string>
+    <string name="account_storage_unique">Unique files</string>
+    <string name="account_storage_kdbx">KDBX file</string>
+    <string name="account_storage_at_sync">Size at last sync</string>
+    <string name="account_storage_organization">Organization files</string>
+    <string name="account_storage_sends">File Sends</string>
+    <string name="account_storage_largest">Largest files</string>
+    <string name="account_storage_unknown_size">Size unknown</string>
+    <string name="account_storage_minimum">At least <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
+    <string name="account_storage_detail"><xliff:g id="first" example="Attachments">%1$s</xliff:g> · <xliff:g id="second" example="20">%2$s</xliff:g></string>
+    <string name="account_premium_organization">Through an organization</string>
+    <string name="account_premium_personal">Personal subscription</string>
+    <string name="account_created_date">Created on <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
     <string name="bitwarden_premium">Bitwarden Premium</string>
     <string name="bitwarden_premium_required">Benötigt Bitwarden Premium</string>
     <string name="bitwarden_unofficial_server">Inoffizieller Bitwarden-Server</string>
@@ -525,9 +539,9 @@
     <string name="ciphers_action_archive_confirmation_title">Ins Archiv verschieben?</string>
     <string name="ciphers_action_unarchive_title">Aus dem Archiv wiederherstellen</string>
     <string name="ciphers_action_unarchive_confirmation_title">Aus dem Archiv wiederherstellen?</string>
-    <string name="ciphers_action_trash_title">Papierkorb</string>
+    <string name="ciphers_action_trash_title">In den Papierkorb</string>
     <string name="ciphers_action_trash_confirmation_title">In den Papierkorb verschieben?</string>
-    <string name="ciphers_action_restore_title">Wiederherstellen</string>
+    <string name="ciphers_action_restore_title">Aus dem Papierkorb wiederherstellen</string>
     <string name="ciphers_action_restore_confirmation_title">Aus dem Papierkorb wiederherstellen?</string>
     <string name="ciphers_action_delete_title">Für immer löschen</string>
     <string name="ciphers_action_delete_confirmation_title">Endgültig löschen?</string>
@@ -586,11 +600,11 @@
     <string name="attachment_preview_json_object">Objekt</string>
     <string name="attachment_preview_json_array">Array</string>
     <string name="attachment_preview_json_string">Zeichenfolge</string>
-    <string name="attachment_preview_json_number">Nummer</string>
+    <string name="attachment_preview_json_number">Zahl</string>
     <string name="attachment_preview_json_boolean">Boolescher Wert</string>
     <string name="attachment_preview_json_null">Null</string>
-    <string name="attachment_preview_json_expanded">Erweitert</string>
-    <string name="attachment_preview_json_collapsed">Einklappen</string>
+    <string name="attachment_preview_json_expanded">Ausgeklappt</string>
+    <string name="attachment_preview_json_collapsed">Eingeklappt</string>
     <string name="attachment_preview_json_error_invalid">Diese Datei ist kein gültiges JSON. Quelltext wird angezeigt.</string>
     <string name="attachment_preview_json_error_too_large">Diese Datei ist zu groß für die Baumansicht. Quelltext wird angezeigt.</string>
     <string name="attachment_preview_json_error_too_deep">Dieses JSON weist zu viele Verschachtelungsebenen für die Baumansicht auf. Der Quelltext wird angezeigt.</string>
@@ -601,7 +615,7 @@
     <string name="attachment_preview_pem_ca">Zertifizierungsstelle</string>
     <string name="attachment_preview_pem_version">Version</string>
     <string name="attachment_preview_pem_version_value">v<xliff:g id="version" example="3">%1$d</xliff:g></string>
-    <string name="attachment_preview_pem_signature_algorithm">Signatur Algorithmus</string>
+    <string name="attachment_preview_pem_signature_algorithm">Signaturalgorithmus</string>
     <string name="attachment_preview_pem_public_key_fingerprint_sha256">Öffentlicher Schlüssel SHA-256</string>
     <string name="attachment_preview_pem_format">Format</string>
     <string name="attachment_preview_pem_size">Größe</string>
@@ -663,7 +677,7 @@
     <string name="field_linked_to_card_code"><xliff:g id="name" example="usernameField">%1$s</xliff:g> mit dem Kartencode verknüpft</string>
     <string name="field_linked_to_card_brand"><xliff:g id="name" example="usernameField">%1$s</xliff:g> mit der Kartenmarke verknüpft</string>
     <string name="field_linked_to_card_number"><xliff:g id="name" example="usernameField">%1$s</xliff:g> mit der Kartennummer verknüpft</string>
-    <string name="field_linked_to_identity_title"><xliff:g id="name" example="usernameField">%1$s</xliff:g> mit dem Titel verknüpft</string>
+    <string name="field_linked_to_identity_title"><xliff:g id="name" example="usernameField">%1$s</xliff:g> mit der Anrede verknüpft</string>
     <string name="field_linked_to_identity_middlename"><xliff:g id="name" example="usernameField">%1$s</xliff:g> mit dem mittleren Namen verknüpft</string>
     <string name="field_linked_to_identity_address1"><xliff:g id="name" example="usernameField">%1$s</xliff:g> mit der Adresszeile (1) verknüpft</string>
     <string name="field_linked_to_identity_address2"><xliff:g id="name" example="usernameField">%1$s</xliff:g> mit der Adresszeile (2) verknüpft</string>
@@ -770,7 +784,7 @@
     <string name="gpg_user_id_mutation_key_revoked_message">Ein widerrufener GPG-Schlüssel kann nicht geändert werden.</string>
     <string name="ssh_key_import_drop_here">Datei hier ablegen, um einen SSH-Schlüssel zu importieren</string>
     <string name="ssh_key_import_error_unsupported_format">Nicht unterstütztes SSH-Privatschlüsselformat.</string>
-    <string name="ssh_key_import_error_unsupported_algorithm">Nur RSA und Ed25519 SSH-Schlüssel werden unterstützt.</string>
+    <string name="ssh_key_import_error_unsupported_algorithm">Nur RSA-, Ed25519- und ML-DSA-44 + Ed25519-SSH-Schlüssel werden unterstützt.</string>
     <string name="key_import_error_read">Die ausgewählte Datei konnte nicht gelesen werden.</string>
     <string name="key_import_passphrase_title">Passphrase</string>
     <string name="ssh_key_import_passphrase_dialog_message">Dieser <xliff:g id="format_label" example="OpenSSH">%1$s</xliff:g>-Schlüssel ist verschlüsselt.</string>
@@ -875,32 +889,32 @@
     <string name="autofill_registration_failed">Dieser Passkey konnte nicht gespeichert werden. Öffnen Sie Keyguard und prüfen Sie, ob Sie diesen Login bearbeiten können. Versuchen Sie es dann erneut.</string>
     <string name="autofill_empty">Für diese Anfrage sind keine Anmeldedaten verfügbar. Fügen Sie in Keyguard ein Element hinzu oder synchronisieren Sie Ihren Tresor.</string>
     <!-- Keyguard keyboard, Android: a panel without letters that fills logins into the focused field. Shown under the app or website name, says how the logins were matched -->
-    <string name="autofill_keyboard_matched_by_website">matched by website</string>
-    <string name="autofill_keyboard_matched_by_app">matched by app</string>
+    <string name="autofill_keyboard_matched_by_website">Abgleich über Website</string>
+    <string name="autofill_keyboard_matched_by_app">Abgleich über App</string>
     <!-- Keyguard keyboard: shown under the browser's name instead of the match reason, when the website is unknown and the user picked the login in Keyguard -->
-    <string name="autofill_keyboard_picked_in_keyguard">picked in Keyguard</string>
+    <string name="autofill_keyboard_picked_in_keyguard">In Keyguard ausgewählt</string>
     <!-- Keyguard keyboard, in a browser: the open website is unknown, so no logins are suggested -->
-    <string name="autofill_keyboard_site_unknown">Can't tell which website is open</string>
-    <string name="autofill_keyboard_site_unknown_autofill_off">Turn on Keyguard autofill to detect websites</string>
-    <string name="autofill_keyboard_blocked">Autofill is blocked here</string>
+    <string name="autofill_keyboard_site_unknown">Es lässt sich nicht erkennen, welche Website geöffnet ist</string>
+    <string name="autofill_keyboard_site_unknown_autofill_off">Aktiviere die automatische Ausfüllfunktion von Keyguard, um Websites zu erkennen</string>
+    <string name="autofill_keyboard_blocked">Automatisches Ausfüllen ist hier blockiert</string>
     <!-- Keyguard keyboard: shown in Keyguard's own fields and on the lock screen, where it can't help -->
-    <string name="autofill_keyboard_switch_away">Switch to your keyboard to type here</string>
-    <string name="autofill_keyboard_switch_action">Switch</string>
+    <string name="autofill_keyboard_switch_away">Wechseln Sie zu Ihrer Tastatur, um hier zu tippen</string>
+    <string name="autofill_keyboard_switch_action">Wechseln</string>
     <!-- Keyguard keyboard: describes the key that switches to the previous keyboard -->
-    <string name="autofill_keyboard_switch_keyboard">Switch keyboard</string>
+    <string name="autofill_keyboard_switch_keyboard">Tastatur wechseln</string>
     <!-- Keyguard keyboard: describes the long press of the switch key, which lists the keyboards -->
-    <string name="autofill_keyboard_choose_keyboard">Choose keyboard</string>
+    <string name="autofill_keyboard_choose_keyboard">Tastatur auswählen</string>
     <!-- Keyguard keyboard: labels of the key that runs the field's action -->
-    <string name="autofill_keyboard_action_go">Go</string>
-    <string name="autofill_keyboard_action_next">Next</string>
-    <string name="autofill_keyboard_action_previous">Previous</string>
-    <string name="autofill_keyboard_action_search">Search</string>
+    <string name="autofill_keyboard_action_go">Los</string>
+    <string name="autofill_keyboard_action_next">Weiter</string>
+    <string name="autofill_keyboard_action_previous">Zurück</string>
+    <string name="autofill_keyboard_action_search">Suchen</string>
     <!-- Keyguard keyboard: the key that types the item's one-time code. Keep it short, it shares a row with the Username and Password keys -->
     <string name="autofill_keyboard_key_code">Code</string>
     <!-- Keyguard keyboard: the key that lists all fields of the selected item, such as custom fields and card details -->
-    <string name="autofill_keyboard_fields">Fields</string>
+    <string name="autofill_keyboard_fields">Felder</string>
     <!-- Keyguard keyboard, in the list of fields: types the one-time password one digit at a time, moving to the next field after each digit, for codes split into one box per digit -->
-    <string name="autofill_keyboard_field_code_digits">One-time password, digit by digit</string>
+    <string name="autofill_keyboard_field_code_digits">Einmalpasswort, Ziffer für Ziffer</string>
     <string name="january">Januar</string>
     <string name="february">Februar</string>
     <string name="march">März</string>
@@ -943,7 +957,7 @@
     <string name="error_invalid_regex">Ungültiger regulärer Ausdruck</string>
     <string name="error_must_be_custom_domain">Muss eine eigene Domain sein</string>
     <string name="error_must_be_number">Muss eine Zahl sein</string>
-    <string name="error_must_be_less_than_days">Muss kleiner als <xliff:g id="days" example="15">%1$d</xliff:g> Tage von der aktuellen Zeit sein</string>
+    <string name="error_must_be_less_than_days">Darf höchstens <xliff:g id="days" example="15">%1$d</xliff:g> Tage in der Zukunft liegen</string>
     <string name="error_must_contain_only_us_ascii_chars">Darf nur US-ASCII-Zeichen enthalten</string>
     <!--
         The placeholder is a space-separated list of the
@@ -1270,7 +1284,7 @@
     <string name="syncstatus_issue_sync_failed_text">Keyguard führt selbstständig Wiederholungsversuche durch.</string>
     <string name="syncstatus_action_review">Überprüfen</string>
     <string name="syncstatus_action_allow">Erlauben</string>
-    <string name="syncstatus_action_update">Update</string>
+    <string name="syncstatus_action_update">Aktualisieren</string>
     <string name="additem_header_new_title">Neues Element</string>
     <string name="additem_header_edit_title">Element bearbeiten</string>
     <string name="additem_header_merge_title">Elemente zusammenführen</string>
@@ -1390,7 +1404,7 @@
     <string name="yubikey_unlock_error_failed_text">Versuchen Sie es erneut mit dem YubiKey oder entsperren Sie den Tresor mit Ihrem Passwort.</string>
     <string name="yubikey_slot_picker_title">Welchen YubiKey-Slot möchten Sie verwenden?</string>
     <string name="yubikey_slot_label">Slot <xliff:g id="slot" example="2">%1$d</xliff:g></string>
-    <string name="yubikey_slot_picker_note">Die meisten YubiKeys verwenden Slot <xliff:g id="slot" example="2">%1$d</xliff:g> für Challenge-Response. Ein freier Slot wird automatisch für Sie konfiguriert.</string>
+    <string name="yubikey_slot_picker_note">Die meisten Schlüssel verwenden Slot <xliff:g id="slot" example="2">%1$d</xliff:g> für Challenge-Response. Keyguard prüft den Slot, bevor Sie die Einrichtung bestätigen.</string>
     <string name="yubikey_slot_configured_warning">Slot %1$d ist bereits konfiguriert</string>
     <string name="yubikey_slot_use_existing_action">Vorhandene Konfiguration verwenden</string>
     <string name="yubikey_slot_overwrite_action">Slot überschreiben</string>
@@ -1418,7 +1432,7 @@
     <string name="send_type_file">Datei</string>
     <string name="send_type_item">Element</string>
     <string name="send_item_content_unsupported">Keyguard kann den Inhalt dieses Elements nicht anzeigen</string>
-    <string name="send_item_source_missing">Der ursprüngliche Gegenstand befindet sich nicht in deinem Tresor.</string>
+    <string name="send_item_source_missing">Das ursprüngliche Element befindet sich nicht in deinem Tresor.</string>
     <string name="send_item_changed_note">Der Inhalt hat sich nach dem Versand geändert. Die Empfänger sehen die frühere Version.</string>
     <string name="send_item_open_action">Element öffnen</string>
     <string name="send_auth_title">Wer kann das sehen</string>
@@ -1433,7 +1447,7 @@
     <string name="cipher_type_gpg_key">GPG-Schlüssel</string>
     <string name="cipher_type_bank_account">Bankkonto</string>
     <string name="cipher_type_drivers_license">Führerschein</string>
-    <string name="cipher_type_passport">Ausweis</string>
+    <string name="cipher_type_passport">Reisepass</string>
     <string name="cipher_type_passkey">Passkey</string>
     <string name="cipher_type_environment">Umgebung</string>
     <string name="field_type_text">Text</string>
@@ -1489,12 +1503,12 @@
     <string name="agent_history_unknown_caller">Unbekannter Aufrufer</string>
     <string name="agent_history_unknown_key">Unbekannter Schlüssel</string>
     <!-- The section of a request log entry about the program that sent the request -->
-    <string name="agent_history_details_caller">Anrufer</string>
+    <string name="agent_history_details_caller">Aufrufer</string>
     <string name="agent_history_details_application">Anwendung</string>
     <string name="agent_history_details_application_path">Anwendungspfad</string>
     <string name="agent_history_details_process">Prozess</string>
-    <string name="agent_history_details_executable">Ausführbar</string>
-    <string name="agent_history_details_process_id">Prozess ID</string>
+    <string name="agent_history_details_executable">Ausführbare Datei</string>
+    <string name="agent_history_details_process_id">Prozess-ID</string>
     <!-- The vault item with the key that a request used -->
     <string name="agent_history_details_key">Schlüssel</string>
     <!-- How a request reached Keyguard: the command-line tool, an MCP client or a local .env file -->
@@ -1503,7 +1517,7 @@
     <string name="agent_history_details_client_name">Clientname (nicht verifiziert)</string>
     <string name="agent_history_details_working_directory">Arbeitsverzeichnis</string>
     <string name="agent_history_details_error">Fehler</string>
-    <string name="agent_history_details_error_code">Fehler Code</string>
+    <string name="agent_history_details_error_code">Fehlercode</string>
     <string name="ssh_agent_history_all_accessible_keys">Alle zugänglichen Schlüssel</string>
     <string name="agent_history_clear_history_title">Verlauf leeren</string>
     <string name="agent_history_clear_history_confirmation_title"><xliff:g id="protocol" example="SSH">%1$s</xliff:g>-Agenten-Verlauf löschen?</string>
@@ -1527,7 +1541,7 @@
     <string name="ssh_agent_setup_option_identityagent_label">Setzen Sie IdentityAgent in Ihrer SSH-Konfiguration.</string>
     <string name="ssh_agent_setup_step_3_title">3. Überprüfen</string>
     <string name="ssh_agent_setup_step_3_text">Führen Sie diese Befehle in derselben Shell-Sitzung aus, in der Sie den Agenten konfiguriert haben.</string>
-    <string name="ssh_agent_setup_windows_text">Die aktuelle Desktop-SSH-Agent-Laufzeitumgebung von Keyguard ist vorerst nicht unter Windows verfügbar, daher dienen die Einrichtungsschritte hier nur zu Informationszwecken.</string>
+    <string name="ssh_agent_setup_windows_text">Keyguard lauscht an einer benannten Pipe unter Windows. Konfigurieren Sie OpenSSH für Windows so, dass es diese Pipe verwendet.</string>
     <string name="ssh_agent_setup_android_termux_text">Auf Android stellt Keyguard den SSH-Agenten über ein spezielles Hilfspaket bereit. Aktivieren Sie den SSH-Agenten in Keyguard, installieren und konfigurieren Sie das Paket und genehmigen Sie Anfragen, sobald Ihr SSH-Client eine Verbindung herstellt.</string>
     <string name="ssh_agent_setup_android_termux_step_1_title">Termux installieren</string>
     <string name="ssh_agent_setup_android_termux_step_1_text">Termux ist eine Terminal-App und eine Linux-Umgebung für Android.</string>
@@ -1830,19 +1844,19 @@
     <string name="watchtower_item_inactive_passkey_text">Sites, die Passkeys haben, die Sie aber noch nicht eingerichtet haben.</string>
     <string name="watchtower_item_incomplete_items_title">Unvollständige Elemente</string>
     <string name="watchtower_item_incomplete_items_text">Hilft dabei, fehlende oder unvollständige Daten im Tresor zu identifizieren. Dies kann sich auf Identitäten mit fehlenden Namen oder Anmeldungen ohne Benutzernamen beziehen.</string>
-    <string name="watchtower_item_expiring_items_title">Abgelaufene Elemente</string>
+    <string name="watchtower_item_expiring_items_title">Ablaufende Elemente</string>
     <string name="watchtower_item_expiring_items_text">Elemente, die abgelaufen sind oder bald ablaufen.</string>
     <string name="watchtower_item_duplicate_websites_title">Duplizierte URIs</string>
     <string name="watchtower_item_duplicate_websites_text">Elemente, die eine oder mehrere URIs haben, die die gleiche Website abdecken, nachdem die Match-Erkennung angewendet wurde.</string>
     <string name="watchtower_item_broad_websites_title">Breite URI-Übereinstimmungserkennung</string>
     <string name="watchtower_item_broad_websites_text">Gegenstände, die eine oder mehr URIs haben und den Erkennungsregeln entsprechen, sollten am besten verengt werden.</string>
-    <string name="watchtower_item_trashed_items_title">Gelöschte Elemente</string>
+    <string name="watchtower_item_trashed_items_title">Elemente im Papierkorb</string>
     <string name="watchtower_item_trashed_items_text">Elemente, die in den Papierkorb verschoben wurden. Wenn sich zu viele Elemente im Papierkorb befinden, kann dies den Betrieb des Tresors verlangsamen.</string>
     <string name="watchtower_item_empty_folders_title">Leere Ordner</string>
     <string name="watchtower_item_empty_folders_text">Ordner, in denen keine Elemente enthalten sind.</string>
     <string name="watchtower_item_duplicate_items_title">Duplizierte Elemente</string>
     <string name="watchtower_item_duplicate_items_text">Hilft dabei, identische Elemente in deinem Tresor zu identifizieren und zu entfernen.</string>
-    <string name="watchtower_item_compromised_accounts_title">Komprimierte Konten</string>
+    <string name="watchtower_item_compromised_accounts_title">Kompromittierte Konten</string>
     <string name="watchtower_item_compromised_accounts_text">Datenlecks nach Nutzernamen oder E-Mail-Adressen überprüfen.</string>
     <string name="watchtower_notification_new_alerts_title">Neue Wachturmalarme</string>
     <string name="update_available_title">Update verfügbar</string>
@@ -1865,9 +1879,11 @@
     <string name="exportaccount_header_title">Elemente exportieren</string>
     <string name="exportaccount_password_label">Passwort archivieren</string>
     <string name="exportaccount_format_note">Tresor als verschlüsseltes ZIP-Archiv exportieren.</string>
+    <string name="exportaccount_bitwarden_compatibility">Bitwarden compatibility</string>
+    <string name="exportaccount_bitwarden_compatibility_note">Improves compatibility with Bitwarden imports. Some data may be changed or lost in the export.</string>
     <string name="exportaccount_format_title">Format</string>
     <string name="exportaccount_format_zip">ZIP-Archiv</string>
-    <string name="exportaccount_format_zip_age">ZIP-Archiv + Alter</string>
+    <string name="exportaccount_format_zip_age">ZIP-Archiv + age</string>
     <string name="exportaccount_format_zip_age_note">Exportiere den Tresor als ein mit „age“ verschlüsseltes ZIP-Archiv. Importiere es in Keyguard oder entschlüssele es mit „age“ und entpacke das ZIP-Archiv.</string>
     <string name="exportaccount_format_kdbx">KeePass-Datenbank (KDBX)</string>
     <string name="exportaccount_kdbx_password_label">Datenbankpasswort</string>
@@ -1928,7 +1944,7 @@
     <string name="import_header_text">Übertragen Sie Einträge aus einem anderen Passwort-Manager. Es wird nichts gespeichert, bevor Sie die Einträge überprüft und den Import bestätigt haben.</string>
     <string name="import_source_device_section">Eine weitere App auf diesem Gerät</string>
     <string name="import_source_credential_exchange_title">Austausch von Zugangsdaten</string>
-    <string name="import_source_file_section">Datei exportieren</string>
+    <string name="import_source_file_section">Exportdatei</string>
     <string name="import_learn_more">Exportieren aus einer anderen App</string>
     <string name="import_empty_file_label">Die Datei enthält keine Elemente, die importiert werden können.</string>
     <string name="import_error_parse">Die Datei ist kein <xliff:g id="format" example="Chrome">%1$s</xliff:g>-Export.</string>
@@ -1938,12 +1954,12 @@
     <string name="import_error_premium">Für den Import von Elementen ist Keyguard Premium erforderlich.</string>
     <string name="import_error_wrong_password">Falsches Passwort</string>
     <string name="import_error_unsupported_encryption">Keyguard unterstützt die Verschlüsselung dieser Datei nicht. Exportieren Sie sie erneut – entweder ohne Verschlüsselung oder in einem unterstützten, passwortgeschützten Format.</string>
-    <string name="import_error_gpg_key_required">No GPG key in your vault can decrypt this store. Add the private key it is encrypted for as a GPG Key item, then try again.</string>
-    <string name="import_error_gpg_key_required_recipients">No GPG key in your vault can decrypt this store. Add the private key it is encrypted for as a GPG Key item, then try again. The store is encrypted for: <xliff:g id="recipients" example="pass@example.com, 0xC09936F120DF57A7">%1$s</xliff:g></string>
+    <string name="import_error_gpg_key_required">Kein GPG-Schlüssel in Ihrem Tresor kann diesen Passwortspeicher entschlüsseln. Fügen Sie den privaten Schlüssel des Empfängers als Element vom Typ „GPG-Schlüssel“ hinzu und versuchen Sie es dann erneut.</string>
+    <string name="import_error_gpg_key_required_recipients">Kein GPG-Schlüssel in Ihrem Tresor kann diesen Passwortspeicher entschlüsseln. Fügen Sie den privaten Schlüssel des Empfängers als Element vom Typ „GPG-Schlüssel“ hinzu und versuchen Sie es dann erneut. Der Speicher ist für folgende Empfänger verschlüsselt: <xliff:g id="recipients" example="pass@example.com, 0xC09936F120DF57A7">%1$s</xliff:g></string>
     <string name="import_password_text">Der <xliff:g id="format" example="Bitwarden">%1$s</xliff:g>-Export ist mit einem Passwort geschützt. Geben Sie das Passwort ein, das Sie beim Exportieren festgelegt haben.</string>
     <string name="import_source_backup_section">Keyguard Sicherung</string>
-    <string name="import_key_file_password_text">The <xliff:g id="format" example="KeePass">%1$s</xliff:g> database is locked. Enter its password, select its key file, or both.</string>
-    <string name="import_error_wrong_password_or_key_file">Wrong password or key file</string>
+    <string name="import_key_file_password_text">Die <xliff:g id="format" example="KeePass">%1$s</xliff:g>-Datenbank ist gesperrt. Geben Sie das Passwort ein, wählen Sie die Schlüsseldatei aus oder tun Sie beides.</string>
+    <string name="import_error_wrong_password_or_key_file">Falsches Passwort oder falsche Schlüsseldatei</string>
     <string name="import_backup_password_text">Das Backup ist verschlüsselt. Geben Sie das Backup-Passwort ein.</string>
     <string name="import_backup_snapshots_text">Wählen Sie den zu importierenden Snapshot aus.</string>
     <string name="import_backup_empty_label">Der Snapshot enthält keine Elemente, die importiert werden können.</string>
@@ -1952,24 +1968,24 @@
     <string name="import_backup_error_unreachable">Der Speicherort konnte nicht erreicht werden.</string>
     <string name="import_backup_error_unreadable">Die Sicherung konnte nicht gelesen werden. Es ist möglicherweise beschädigt oder wurde mit einer neueren Version von Keyguard erstellt.</string>
     <string name="import_backup_error_empty">Die Sicherung enthält keine Snapshots.</string>
-    <string name="import_source_authenticator_section">Authenticator app</string>
-    <string name="import_source_google_authenticator_text">Scan the QR codes of an export.</string>
-    <string name="otp_migration_header_text">In <xliff:g id="app" example="Google Authenticator">%1$s</xliff:g>, export your accounts and scan every QR code it shows. Nothing is saved until you import.</string>
-    <string name="otp_migration_accounts_section">Accounts</string>
-    <string name="otp_migration_paste_link">Paste a link</string>
-    <string name="otp_migration_empty_label">No accounts yet</string>
-    <string name="otp_migration_pick_account_title">Choose an account</string>
+    <string name="import_source_authenticator_section">Authenticator-App</string>
+    <string name="import_source_google_authenticator_text">Scannen Sie die QR-Codes eines Exports.</string>
+    <string name="otp_migration_header_text">Exportieren Sie in <xliff:g id="app" example="Google Authenticator">%1$s</xliff:g> Ihre Konten und scannen Sie jeden angezeigten QR-Code. Bis zum Import wird nichts gespeichert.</string>
+    <string name="otp_migration_accounts_section">Konten</string>
+    <string name="otp_migration_paste_link">Link einfügen</string>
+    <string name="otp_migration_empty_label">Noch keine Konten</string>
+    <string name="otp_migration_pick_account_title">Konto auswählen</string>
     <!-- Menu option and chip on an imported account: the account becomes a new item -->
-    <string name="otp_migration_target_new">New item</string>
-    <string name="otp_migration_target_existing_action">Existing item…</string>
-    <string name="otp_migration_target_existing">Add to <xliff:g id="item" example="GitHub">%1$s</xliff:g></string>
-    <string name="otp_migration_target_replaces">Replaces the item's one-time password</string>
-    <string name="otp_migration_in_vault">Already in <xliff:g id="item" example="GitHub">%1$s</xliff:g></string>
-    <string name="otp_migration_picker_title">Choose an item</string>
-    <string name="otp_migration_error_not_export">This QR code isn't a <xliff:g id="app" example="Google Authenticator">%1$s</xliff:g> export.</string>
-    <string name="otp_migration_already_added">The accounts of this QR code are already in the list.</string>
-    <string name="otp_migration_confirm_title">Import one-time passwords?</string>
-    <string name="otp_migration_error_update_partial">Some one-time passwords weren't added: their items changed or failed to save. They stay in the list.</string>
+    <string name="otp_migration_target_new">Neues Element</string>
+    <string name="otp_migration_target_existing_action">Vorhandenes Element…</string>
+    <string name="otp_migration_target_existing">Zu <xliff:g id="item" example="GitHub">%1$s</xliff:g> hinzufügen</string>
+    <string name="otp_migration_target_replaces">Ersetzt das Einmalpasswort des Elements</string>
+    <string name="otp_migration_in_vault">Bereits in <xliff:g id="item" example="GitHub">%1$s</xliff:g></string>
+    <string name="otp_migration_picker_title">Element auswählen</string>
+    <string name="otp_migration_error_not_export">Dieser QR-Code ist kein Export von <xliff:g id="app" example="Google Authenticator">%1$s</xliff:g>.</string>
+    <string name="otp_migration_already_added">Die Konten dieses QR-Codes sind bereits in der Liste.</string>
+    <string name="otp_migration_confirm_title">Einmalpasswörter importieren?</string>
+    <string name="otp_migration_error_update_partial">Einige Einmalpasswörter wurden nicht hinzugefügt, weil die zugehörigen Elemente geändert wurden oder nicht gespeichert werden konnten. Diese Einmalpasswörter bleiben in der Liste.</string>
     <string name="contactus_header_title">Kontaktiere uns</string>
     <string name="contactus_message_label">Ihre Nachricht</string>
     <string name="contactus_english_note">Benutzen Sie Englisch um sicherzustellen, dass Ihr Feedback nicht missverstanden wird.</string>
@@ -2004,7 +2020,7 @@
     <string name="settingssearch_app_update_level_keywords">Benachrichtigung über die Veröffentlichung einer neuen Version</string>
     <string name="settingssearch_app_update_delay_keywords">Verzögerung bei der Veröffentlichung einer neuen Version</string>
     <string name="settingssearch_license_keywords">Lizenz Berechtigungscode Token</string>
-    <string name="settingssearch_search_placeholder">Sucheinstellungen</string>
+    <string name="settingssearch_search_placeholder">Einstellungen durchsuchen</string>
     <string name="settings_appearance_header_title">Erscheinung</string>
     <string name="settings_behavior_header_title">Verhalten</string>
     <string name="settings_autofill_header_title">Automatisches Ausfüllen</string>
@@ -2132,7 +2148,7 @@
     <string name="pref_item_automatic_backups_details_321_two">Zwei unabhängige Speicherorte oder Speichermedien</string>
     <string name="pref_item_automatic_backups_details_321_one">Eine Kopie außerhalb des Geräts oder an einem anderen Standort</string>
     <string name="pref_item_automatic_backups_details_repository_structure_title">Repository-Struktur</string>
-    <string name="pref_item_automatic_backups_details_repository_structure_text">Verschlüsselte Repositorys verwenden eine ZIP-Verschlüsselung mit AES-256. Öffnen Sie repo.zip und die neueste lesbare Datei, die dem Muster indexes/*.zip entspricht, mit dem Backup-Passwort. Der Index verweist auf jedes Archiv unter snapshots/*.zip und blobs/**/*.zip und speichert dessen ZIP-Passwort als encryption.keyBase64. Wenn kein Backup-Passwort festgelegt wurde, handelt es sich bei diesen Dateien um normale ZIP-Archive.</string>
+    <string name="pref_item_automatic_backups_details_repository_structure_text">Verschlüsselte Repositorys verwenden age für Metadaten und Indizes sowie ZIP AES-256 für Snapshots und Blobs. Entschlüsseln Sie repo.zip.age mit dem Backup-Passwort über ein beliebiges age-Tool und entpacken Sie die Datei anschließend; repo.json speichert den Indexschlüssel als keys.index. Entschlüsseln Sie die neueste Datei indexes/*.zip.age mit diesem Schlüssel. Der Index verweist auf jedes Archiv unter snapshots/*.zip und blobs/**/*.zip und speichert dessen ZIP-Passwort als encryption.keyBase64. repo.zip ist eine Markierungsdatei ohne Schlüssel. Ältere Repositorys verwenden durchgehend ZIP AES-256: Öffnen Sie repo.zip und indexes/*.zip mit dem Backup-Passwort. Wenn kein Backup-Passwort festgelegt wurde, handelt es sich bei diesen Dateien um normale ZIP-Archive.</string>
     <string name="pref_item_automatic_backups_details_retention_title">Snapshot-Aufbewahrung</string>
     <string name="pref_item_automatic_backups_details_retention_text">Die Aufbewahrung wird nach Zeiträumen gestaffelt; der Verlauf besteht also nicht einfach aus den letzten aufeinanderfolgenden Snapshots. Keyguard behält den neuesten Snapshot und bevorzugt anschließend tägliche Sicherungspunkte aus der letzten Woche sowie wöchentliche Sicherungspunkte aus dem letzten Monat. Verbleibende Plätze werden mit den neuesten verfügbaren Snapshots gefüllt.</string>
     <string name="pref_item_automatic_backups_details_sync_title">Cloud-Synchronisierung</string>
@@ -2207,7 +2223,7 @@
     <string name="pref_item_open_links_in_external_browser_title">Links in externem Browser öffnen</string>
     <string name="pref_item_close_to_tray_title">In die Taskleiste schließen</string>
     <!-- Shown under Close to system tray while it is off, above the list of services that are turned on -->
-    <string name="pref_item_close_to_tray_services_text">Closing the window quits Keyguard and stops these services until you open it again.</string>
+    <string name="pref_item_close_to_tray_services_text">Beim Schließen des Fensters wird Keyguard beendet und diese Dienste werden gestoppt, bis Sie es wieder öffnen.</string>
     <string name="pref_item_close_to_menu_bar_title">Beim Schließen in der Menüleiste behalten</string>
     <string name="pref_item_minimize_on_copy_title">Beim Kopieren minimieren</string>
     <string name="pref_item_ui_scale_title">Oberflächen-Skalierung</string>
@@ -2229,7 +2245,7 @@
     <string name="pref_item_hibp_api_token_input_note">Fügen Sie einen persönlichen API-Schlüssel ein, um mehr Datenleckprüfungen pro Zeiteinheit zu ermöglichen. Lassen Sie das Feld leer, um ihn zu entfernen.</string>
     <string name="pref_item_check_inactive_2fa_title">Auf inaktive Zwei-Faktor-Authentifizierung prüfen</string>
     <string name="pref_item_check_inactive_passkeys_title">Auf inaktive Passkeys prüfen</string>
-    <string name="pref_item_check_pin_passwords_title">Check PINs</string>
+    <string name="pref_item_check_pin_passwords_title">PINs prüfen</string>
     <string name="pref_item_conceal_fields_title">Felder verbergen</string>
     <string name="pref_item_conceal_fields_text">Vertrauliche Informationen wie Passwörter und Kreditkartennummern verbergen</string>
     <!--
@@ -2399,6 +2415,10 @@
     <string name="pref_item_system_auth_unlock_title">Mit Systemauthentifizierung entsperren</string>
     <string name="pref_item_biometric_unlock_require_confirmation_title">Bestätigung erforderlich</string>
     <string name="pref_item_biometric_unlock_require_confirmation_text">Erfordert eine zusätzliche Bestätigung nach erfolgreicher biometrischer Authentifizierung</string>
+    <string name="pref_item_auto_unlock_method_title">Automatisch abfragen</string>
+    <string name="pref_item_auto_unlock_method_text">Legt fest, welche Methode beim Öffnen des Entsperrbildschirms abgefragt wird. Wählen Sie „Keine“, um manuell zu entsperren.</string>
+    <string name="pref_item_auto_unlock_fallback_title">Auf Entsperren per Biometrie zurückgreifen</string>
+    <string name="pref_item_auto_unlock_fallback_text">Biometrie abfragen, wenn Keyguard für die gewählte Methode nicht genau einen USB-Schlüssel erkennt.</string>
     <string name="pref_item_yubikey_unlock_title">Entsperren mit YubiKey</string>
     <string name="pref_item_yubikey_unlock_text_on_slot_n">Konfiguriert für Slot <xliff:g id="slot_number" example="1">%1$s</xliff:g></string>
     <string name="pref_item_yubikey_unlock_provision_slot_title">Slot konfigurieren</string>
@@ -2435,12 +2455,12 @@
     <string name="pref_item_autofill_inline_suggestions_title">Inline-Vorschläge</string>
     <string name="pref_item_autofill_inline_suggestions_text">Füllvorschläge direkt in kompatiblen Tastaturen anzeigen</string>
     <!-- Keyguard keyboard, Android: the name of Keyguard's fill keyboard, a panel without letters that fills logins into the focused field. Titles its settings switch -->
-    <string name="pref_item_autofill_keyboard_title">Keyguard keyboard</string>
-    <string name="pref_item_autofill_keyboard_move_to_next_field_title">Move to the next field after filling</string>
+    <string name="pref_item_autofill_keyboard_title">Keyguard-Tastatur</string>
+    <string name="pref_item_autofill_keyboard_move_to_next_field_title">Nach dem Ausfüllen zum nächsten Feld wechseln</string>
     <!-- Keyguard keyboard: "Next" is the action key of the field, as on a regular keyboard -->
-    <string name="pref_item_autofill_keyboard_move_to_next_field_text">After filling a field with a Next action, moves to the next field</string>
-    <string name="pref_item_autofill_keyboard_switch_back_title">Switch back after filling the password</string>
-    <string name="pref_item_autofill_keyboard_switch_back_text">Returns to your keyboard after filling the password, unless the item has a one-time password</string>
+    <string name="pref_item_autofill_keyboard_move_to_next_field_text">Wechselt nach dem Ausfüllen eines Felds mit der Tastaturaktion „Weiter“ zum nächsten Feld</string>
+    <string name="pref_item_autofill_keyboard_switch_back_title">Nach dem Ausfüllen des Passworts zurückwechseln</string>
+    <string name="pref_item_autofill_keyboard_switch_back_text">Wechselt nach dem Ausfüllen des Passworts zurück zu Ihrer Tastatur, außer der Eintrag enthält ein Einmalpasswort</string>
     <string name="pref_item_autofill_manual_selection_title">Manuelle Auswahl</string>
     <string name="pref_item_autofill_manual_selection_text">Zeigt eine Option an, um manuell einen Tresor nach einem Eintrag zu durchsuchen</string>
     <string name="pref_item_autofill_respect_autofill_disabled_title">Autofill deaktiviert Markierung respektieren</string>
@@ -2478,6 +2498,7 @@
     <string name="pref_item_premium_membership_footer">Ein Abonnement oder ein Einmalkauf schaltet alle Funktionen frei. Für die lebenslange Nutzung zahlen Sie nur einmal.</string>
     <string name="pref_item_premium_membership_direct_note">Diese Version enthält alle Premium-Funktionen.</string>
     <string name="pref_item_premium_membership_included_note">Aus historischen Gründen enthält dieser Build alle Premium-Funktionen.</string>
+    <string name="pref_item_premium_membership_relay_note">Das Bearbeiten des Tresors und mehrere Konten sind enthalten. Um Geräte über den Relay-Server von Keyguard zu verknüpfen, kaufen Sie eine Lizenz oder verknüpfen Sie einen vorhandenen Berechtigungscode.</string>
     <string name="pref_item_premium_membership_buy_license_title">Lizenz kaufen</string>
     <string name="pref_item_premium_status_active">Aktiv</string>
     <string name="pref_item_premium_status_free_trial_n">Kostenlose <xliff:g id="period" example="1 month">%1$s</xliff:g> Testversion</string>
@@ -2572,9 +2593,9 @@
     <string name="datasafety_local_settings_section">Benutzereinstellungen</string>
     <string name="datasafety_local_settings_note">Die Benutzereinstellungen werden mittels eines gerätespezifischen Schlüssels verschlüsselt.</string>
     <string name="datasafety_local_settings_no_app_encryption_note">Benutzereinstellungen werden lokal gespeichert und nicht durch die App verschlüsselt.</string>
-    <string name="datasafety_local_vault_section">Benutzereinstellungen</string>
+    <string name="datasafety_local_vault_section">Tresor</string>
     <string name="datasafety_local_encryption_algorithm_intro_v2">Der Tresor ist mit einem zufälligen Schlüssel verschlüsselt. Das App-Passwort schützt diesen Schlüssel:</string>
-    <string name="datasafety_local_encryption_algorithm_outro_v2">Der Salt und der Schlüssel – verschlüsselt mit dem Schlüssel – werden anschließend lokal auf einem Gerät gespeichert. Beim Entsperren wird der Schlüssel erneut abgeleitet, um diesen zu entschlüsseln.</string>
+    <string name="datasafety_local_encryption_algorithm_outro_v2">Der Salt und der Schlüssel, verschlüsselt mit dem Schlüsselverschlüsselungsschlüssel, werden anschließend lokal auf einem Gerät gespeichert. Beim Entsperren wird der Schlüsselverschlüsselungsschlüssel erneut abgeleitet, um den Schlüssel zu entschlüsseln.</string>
     <string name="datasafety_local_unlocking_vault">Das Entsperren eines Tresors bedeutet, dass ein korrekter Schlüssel im Arbeitsspeicher eines Geräts gespeichert wird, wodurch die Fähigkeit erlangt wird, verschlüsselte Tresore zu lesen und zu ändern.</string>
     <string name="datasafety_local_stored_on_device_text">Zu den lokalen Daten gehören Downloads, Benutzereinstellungen und der auf diesem Gerät gespeicherte Tresor.</string>
     <string name="datasafety_local_kdf_versions_note">Die Schlüsselableitung (KDF) verwendet Argon2id für Version 1 und PBKDF2 für die ältere Version 0.</string>
@@ -2622,12 +2643,12 @@
     <string name="google_drive_settings_folder_default_databases">Keyguard</string>
     <string name="google_drive_settings_folders_title">Von Keyguard erstellte Ordner</string>
     <string name="google_drive_settings_folders_empty">Keyguard hat noch keine Ordner erstellt.</string>
-    <string name="google_drive_settings_databases_title">Datenbanken die Keyguard öffnen kann</string>
+    <string name="google_drive_settings_databases_title">Datenbanken, die Keyguard öffnen kann</string>
     <string name="google_drive_settings_databases_empty">Es sind noch keine Datenbanken vorhanden. Wähle eine aus Google Drive aus oder erstelle eine neue.</string>
     <string name="google_drive_settings_pick_file">Aus Google Drive auswählen</string>
     <string name="google_drive_settings_pick_file_text">Öffne eine Datenbank, die von einer anderen App erstellt wurde</string>
     <string name="google_drive_settings_picker_waiting">Im Browser fortfahren</string>
-    <string name="google_drive_picker_title">KeePass Datenbank auswählen</string>
+    <string name="google_drive_picker_title">KeePass-Datenbank auswählen</string>
     <string name="google_drive_picker_loading">Öffne Google Drive…</string>
     <string name="google_drive_picker_failed">Google Drive konnte die Dateiauswahl nicht anzeigen. Kehren Sie zu Keyguard zurück und versuchen Sie es erneut.</string>
     <string name="s3_location_summary">%1$s auf %2$s</string>
@@ -2809,7 +2830,7 @@
     <string name="pref_item_launch_at_login_stale_text">Der Starteintrag verweist auf eine nicht mehr vorhandene App. Aktivieren Sie ihn erneut, um den Eintrag zu aktualisieren.</string>
     <string name="pref_item_launch_at_login_state_unknown_text">Keyguard kann den Startzustand nicht auslesen.</string>
     <string name="pref_item_launch_at_login_open_settings">Starteinstellungen öffnen</string>
-    <string name="pref_item_launch_at_login_reason">Start Keyguard at login to make its desktop integrations available.</string>
+    <string name="pref_item_launch_at_login_reason">Keyguard bei der Anmeldung starten, damit die Desktop-Integrationen verfügbar sind.</string>
     <string name="pref_item_launch_at_login_title">Keyguard bei der Anmeldung starten</string>
     <string name="pref_item_launch_at_login_approval_note">Genehmigung unter Systemeinstellungen ▸ Anmeldeobjekte erforderlich.</string>
     <string name="pref_item_launch_at_login_unavailable_text">Der Start bei der Anmeldung ist in dieser Version nicht verfügbar.</string>
@@ -2854,6 +2875,29 @@
     <string name="pref_item_automatic_backups_wizard_ready_title">Ein Backup Ihres Tresors aufbewahren</string>
     <string name="pref_item_automatic_backups_wizard_ready_detail">Wählen Sie einen Speicherort für Ihre Snapshots, schützen Sie sie mit einem Passwort und legen Sie fest, was aufbewahrt werden soll.</string>
     <string name="yubikey_error_title">Fehler bei der YubiKey-Nutzung</string>
+    <string name="yubikey_inspect_title">YubiKey-Slot <xliff:g id="slot" example="2">%1$d</xliff:g> wird geprüft</string>
+    <string name="yubikey_inspect_note">Schließen Sie Ihren YubiKey per USB an. Keyguard prüft, ob der Slot konfiguriert ist.</string>
+    <string name="yubikey_touch_note">Schließen Sie Ihren YubiKey per USB an und berühren Sie ihn, wenn er blinkt.</string>
+    <string name="yubikey_error_inspect">YubiKey-Slot konnte nicht gelesen werden</string>
+    <string name="yubikey_error_provision">Die YubiKey-Einrichtung konnte nicht abgeschlossen werden</string>
+    <string name="yubikey_error_challenge">YubiKey konnte nicht überprüft werden</string>
+    <string name="yubikey_error_permission">Keyguard hat keine Berechtigung für den Zugriff auf die OTP-Schnittstelle des YubiKey.</string>
+    <string name="yubikey_error_permission_linux">Linux hat den Zugriff auf die OTP-Schnittstelle des YubiKey verweigert. Prüfen Sie die udev-Regeln für den YubiKey auf dem Host und schließen Sie den Schlüssel dann erneut an.</string>
+    <string name="yubikey_error_open">Keyguard konnte den YubiKey nicht öffnen. Schließen Sie ihn erneut an und versuchen Sie es noch einmal.</string>
+    <string name="yubikey_error_io">Keyguard konnte nicht mit dem YubiKey kommunizieren. Prüfen Sie die Verbindung und versuchen Sie es erneut.</string>
+    <string name="yubikey_error_timeout">Der YubiKey hat nicht rechtzeitig geantwortet. Schließen Sie den Schlüssel erneut an und versuchen Sie es noch einmal.</string>
+    <string name="yubikey_error_protocol">Keyguard hat eine unerwartete Antwort vom YubiKey erhalten. Schließen Sie ihn erneut an und versuchen Sie es noch einmal.</string>
+    <string name="yubikey_error_internal">Ein interner Fehler hat verhindert, dass Keyguard den YubiKey verwenden konnte. Starten Sie Keyguard neu und versuchen Sie es erneut.</string>
+    <string name="yubikey_error_unconfigured">Dieser Slot ist nicht für Challenge-Response konfiguriert. Prüfen Sie, ob Sie den richtigen Schlüssel und Slot ausgewählt haben.</string>
+    <string name="yubikey_error_confirmation">Dieser Slot ist bereits konfiguriert. Prüfen Sie seinen Inhalt, bevor Sie das Überschreiben bestätigen.</string>
+    <string name="yubikey_error_rejected">Der YubiKey hat die Anfrage abgelehnt. Prüfen Sie, ob der Slot HMAC-SHA1-Challenge-Response unterstützt.</string>
+    <string name="yubikey_error_provision_rejected">Der YubiKey hat die Einrichtung oder Überprüfung abgelehnt. Der Slot hat sich möglicherweise bereits geändert. Prüfen Sie denselben Slot, bevor Sie es erneut versuchen.</string>
+    <string name="yubikey_error_save">YubiKey-Entsperrung konnte nicht gespeichert werden</string>
+    <string name="yubikey_error_save_text">Keyguard hat den YubiKey überprüft, konnte aber die Entsperreinstellungen nicht speichern. Versuchen Sie es erneut mit demselben Schlüssel, um diesen Slot zu verwenden, ohne ihn zu überschreiben.</string>
+    <string name="yubikey_error_save_after_write">Der Slot wurde konfiguriert, aber Keyguard konnte die Entsperreinstellungen nicht speichern. Versuchen Sie es erneut mit demselben Schlüssel, um diesen Slot zu verwenden, ohne ihn zu überschreiben.</string>
+    <string name="yubikey_unlock_error_unconfigured">Der gespeicherte Slot ist nicht für Challenge-Response konfiguriert. Verwenden Sie den ursprünglichen YubiKey oder entsperren Sie mit Ihrem App-Passwort und richten Sie die YubiKey-Entsperrung erneut ein.</string>
+    <string name="yubikey_provision_warning">Keyguard schreibt in den Slot, bevor die Überprüfung erfolgt. Ein Abbruch oder eine fehlgeschlagene Überprüfung macht die Änderung nicht rückgängig.</string>
+    <string name="yubikey_copy_details">Details kopieren</string>
     <string name="yubikey_error_no_device">Schließen Sie einen YubiKey mit aktivierter OTP-Schnittstelle an und versuchen Sie es erneut.</string>
     <string name="yubikey_error_multiple_devices">Schließen Sie nur den YubiKey an, den Sie verwenden möchten, und versuchen Sie es erneut.</string>
     <string name="yubikey_error_busy">Ein anderer Vorgang verwendet den YubiKey. Warten Sie, bis er abgeschlossen ist, und versuchen Sie es erneut.</string>
@@ -3115,467 +3159,512 @@
     <string name="attachment_drag_hint">Drag attachment to another app</string>
     <string name="attachment_drag_error">Could not prepare the attachment for dragging</string>
     <string name="drag_out_error">Could not start dragging</string>
-    <string name="client_certificate">Client certificate</string>
-    <string name="client_certificate_not_configured">Not configured</string>
-    <string name="client_certificate_add">Add certificate</string>
-    <string name="client_certificate_replace">Replace certificate</string>
-    <string name="client_certificate_remove">Remove certificate</string>
-    <string name="client_certificate_remove_title">Remove client certificate?</string>
-    <string name="client_certificate_remove_note">This account may stop syncing if the server requires a client certificate.</string>
-    <string name="client_certificate_note">Keyguard presents this certificate when it connects to this server. Its private key is stored in your encrypted vault.</string>
-    <string name="client_certificate_saved">Client certificate saved</string>
-    <string name="client_certificate_removed">Client certificate removed</string>
-    <string name="client_certificate_conflict">The certificate changed elsewhere. Reopen this screen to edit the latest certificate.</string>
-    <string name="client_certificate_unavailable">This account is no longer available for certificate changes.</string>
-    <string name="client_certificate_expired">This certificate has expired. The server may reject it.</string>
-    <string name="client_certificate_too_large">The certificate file must be 4 MB or smaller.</string>
-    <string name="client_certificate_expires">Expires %1$s</string>
-    <string name="client_certificate_issuer">Issued by %1$s</string>
-    <string name="client_certificate_empty_title">No client certificate</string>
-    <string name="client_certificate_empty_text">Add one if your server requires mutual TLS.</string>
-    <string name="client_certificate_file_types">PKCS#12 file (.p12 or .pfx)</string>
-    <string name="client_certificate_unsaved">Not saved</string>
+    <string name="client_certificate">Client-Zertifikat</string>
+    <string name="client_certificate_not_configured">Nicht konfiguriert</string>
+    <string name="client_certificate_add">Zertifikat hinzufügen</string>
+    <string name="client_certificate_replace">Zertifikat ersetzen</string>
+    <string name="client_certificate_remove">Zertifikat entfernen</string>
+    <string name="client_certificate_remove_title">Client-Zertifikat entfernen?</string>
+    <string name="client_certificate_remove_note">Dieses Konto wird möglicherweise nicht mehr synchronisiert, wenn der Server ein Client-Zertifikat verlangt.</string>
+    <string name="client_certificate_note">Keyguard legt dieses Zertifikat vor, wenn es sich mit diesem Server verbindet. Der private Schlüssel ist in Ihrem verschlüsselten Tresor gespeichert.</string>
+    <string name="client_certificate_saved">Client-Zertifikat gespeichert</string>
+    <string name="client_certificate_removed">Client-Zertifikat entfernt</string>
+    <string name="client_certificate_conflict">Das Zertifikat wurde an anderer Stelle geändert. Öffnen Sie diesen Bildschirm erneut, um das neueste Zertifikat zu bearbeiten.</string>
+    <string name="client_certificate_unavailable">Änderungen am Zertifikat sind für dieses Konto nicht mehr möglich.</string>
+    <string name="client_certificate_expired">Dieses Zertifikat ist abgelaufen. Der Server lehnt es möglicherweise ab.</string>
+    <string name="client_certificate_too_large">Die Zertifikatsdatei darf höchstens 4 MB groß sein.</string>
+    <string name="client_certificate_expires">Läuft am %1$s ab</string>
+    <string name="client_certificate_issuer">Ausgestellt von %1$s</string>
+    <string name="client_certificate_empty_title">Kein Client-Zertifikat</string>
+    <string name="client_certificate_empty_text">Fügen Sie eines hinzu, wenn Ihr Server gegenseitiges TLS verlangt.</string>
+    <string name="client_certificate_file_types">PKCS#12-Datei (.p12 oder .pfx)</string>
+    <string name="client_certificate_unsaved">Nicht gespeichert</string>
     <string name="client_certificate_details">Details</string>
-    <string name="client_certificate_subject">Subject</string>
-    <string name="client_certificate_serial_number">Serial number</string>
-    <string name="client_certificate_fingerprint_sha256">SHA-256 fingerprint</string>
-    <string name="client_certificate_drop_here">Drop a .p12 or .pfx file to use it</string>
+    <string name="client_certificate_subject">Antragsteller</string>
+    <string name="client_certificate_serial_number">Seriennummer</string>
+    <string name="client_certificate_fingerprint_sha256">SHA-256-Fingerabdruck</string>
+    <string name="client_certificate_drop_here">.p12- oder .pfx-Datei hierher ziehen, um sie zu verwenden</string>
     <!-- Opens the certificate chooser of the operating system. -->
-    <string name="client_certificate_system_choose">Choose from device</string>
-    <string name="client_certificate_system_choose_text">Certificate installed on this device</string>
-    <string name="client_certificate_system_note">Keyguard presents this certificate when it connects to this server. Its private key stays in the certificate store of this device.</string>
+    <string name="client_certificate_system_choose">Aus Gerät auswählen</string>
+    <string name="client_certificate_system_choose_text">Auf diesem Gerät installiertes Zertifikat</string>
+    <string name="client_certificate_system_note">Keyguard legt dieses Zertifikat vor, wenn es sich mit diesem Server verbindet. Der private Schlüssel bleibt im Zertifikatspeicher dieses Geräts.</string>
     <!-- Status of a certificate that was removed from the operating system. -->
-    <string name="client_certificate_system_missing">Not available on this device</string>
-    <string name="client_certificate_system_missing_note">This certificate is no longer available on this device. Choose it again.</string>
-    <string name="client_certificate_system_none">No certificate selected</string>
-    <string name="client_certificate_system_none_text">Install one in the device settings.</string>
+    <string name="client_certificate_system_missing">Auf diesem Gerät nicht verfügbar</string>
+    <string name="client_certificate_system_missing_note">Dieses Zertifikat ist auf diesem Gerät nicht mehr verfügbar. Wählen Sie es erneut aus.</string>
+    <string name="client_certificate_system_none">Kein Zertifikat ausgewählt</string>
+    <string name="client_certificate_system_none_text">Installieren Sie eines in den Geräteeinstellungen.</string>
     <!-- Compact counts. %1$s is an already localized number with at most one decimal place. -->
-    <string name="passkey_hybrid_title">Use passkeys on another device</string>
-    <string name="passkey_hybrid_intro_title">Sign in on a nearby computer</string>
-    <string name="passkey_hybrid_intro_text">Sign in or create a passkey in a browser on another device. Keyguard doesn’t need to be installed there.</string>
-    <string name="passkey_hybrid_step_1_title">Choose another device</string>
-    <string name="passkey_hybrid_step_1_text">In the computer’s passkey prompt, choose “Use another device”.</string>
-    <string name="passkey_hybrid_step_2_title">Scan the QR code</string>
-    <string name="passkey_hybrid_step_2_text">Tap Scan QR code and point the camera at the code on the computer.</string>
-    <string name="passkey_hybrid_step_3_title">Confirm on this phone</string>
-    <string name="passkey_hybrid_step_3_text">Choose a passkey or where to save a new one, then verify it’s you.</string>
-    <string name="passkey_hybrid_requirements">Keep Bluetooth on and this phone near the computer. Both devices need internet access.</string>
-    <string name="passkey_hybrid_relay_title">Relay server</string>
+    <string name="passkey_hybrid_title">Passkeys auf einem anderen Gerät verwenden</string>
+    <string name="passkey_hybrid_intro_title">Auf einem Computer in der Nähe anmelden</string>
+    <string name="passkey_hybrid_intro_text">In einem Browser auf einem anderen Gerät anmelden oder einen Passkey erstellen. Keyguard muss dort nicht installiert sein.</string>
+    <string name="passkey_hybrid_step_1_title">Anderes Gerät auswählen</string>
+    <string name="passkey_hybrid_step_1_text">In der Passkey-Abfrage des Computers „Anderes Gerät verwenden“ auswählen.</string>
+    <string name="passkey_hybrid_step_2_title">QR-Code scannen</string>
+    <string name="passkey_hybrid_step_2_text">Auf „QR-Code scannen“ tippen und die Kamera auf den Code am Computer richten.</string>
+    <string name="passkey_hybrid_step_3_title">Auf diesem Smartphone bestätigen</string>
+    <string name="passkey_hybrid_step_3_text">Einen Passkey oder den Speicherort für einen neuen auswählen, dann die Identität bestätigen.</string>
+    <string name="passkey_hybrid_requirements">Bluetooth eingeschaltet lassen und das Smartphone in der Nähe des Computers halten. Beide Geräte benötigen Internetzugriff.</string>
+    <string name="passkey_hybrid_relay_title">Relay-Server</string>
     <string name="passkey_hybrid_relay_google">Google</string>
     <string name="passkey_hybrid_relay_apple">Apple</string>
-    <string name="passkey_hybrid_relay_experimental">%1$s (experimental)</string>
-    <string name="passkey_hybrid_relay_custom_title">Custom relay</string>
-    <string name="passkey_hybrid_relay_custom_value">Custom (ID %1$s)</string>
-    <string name="passkey_hybrid_relay_domain_id">Domain ID</string>
-    <string name="passkey_hybrid_relay_domain_hint">Enter a number from 256 to 65535.</string>
-    <string name="passkey_hybrid_relay_custom_help">Use the ID from your relay operator. Check that the hostname matches before saving.</string>
-    <string name="passkey_hybrid_relay_hostname">Relay hostname</string>
-    <string name="passkey_hybrid_relay_privacy">Requests are encrypted between the two devices. The relay server can see connection times and IP addresses.</string>
-    <string name="passkey_hybrid_permission_title">Allow Nearby devices</string>
-    <string name="passkey_hybrid_permission_text">Bluetooth shows the computer that this phone is nearby.</string>
-    <string name="passkey_hybrid_connecting">Connecting…</string>
-    <string name="passkey_hybrid_connecting_text">Setting up an encrypted connection with the computer.</string>
-    <string name="passkey_hybrid_waiting">Waiting for the computer</string>
-    <string name="passkey_hybrid_waiting_text">Keep its passkey prompt open.</string>
-    <string name="passkey_hybrid_sending">Sending passkey…</string>
-    <string name="passkey_hybrid_sending_text">Keep this screen open until it finishes.</string>
-    <string name="passkey_hybrid_request_sign_in">Sign-in request</string>
-    <string name="passkey_hybrid_choose">Choose a passkey</string>
-    <string name="passkey_hybrid_save">Create passkey for %1$s</string>
-    <string name="passkey_hybrid_success_sign_in">Passkey sent</string>
-    <string name="passkey_hybrid_success_create">Passkey created</string>
-    <string name="passkey_hybrid_success_text">Continue on the computer.</string>
-    <string name="passkey_hybrid_scan_again">Scan again</string>
-    <string name="passkey_hybrid_error_qr_title">Not a passkey QR code</string>
-    <string name="passkey_hybrid_error_qr">Start again with a new code from the computer.</string>
-    <string name="passkey_hybrid_error_permission_title">Nearby devices access needed</string>
-    <string name="passkey_hybrid_error_permission">Allow Nearby devices in the app settings, then scan again.</string>
-    <string name="passkey_hybrid_error_credentials_title">No matching passkeys</string>
-    <string name="passkey_hybrid_error_credentials">None of your visible vault accounts has a passkey for this website.</string>
-    <string name="passkey_hybrid_error_write_title">Can’t save to this item</string>
-    <string name="passkey_hybrid_error_write">Choose an editable login in a writable account or collection.</string>
-    <string name="passkey_hybrid_error_excluded_title">Passkey already exists</string>
-    <string name="passkey_hybrid_error_excluded">The vault already has a passkey for this account.</string>
-    <string name="passkey_hybrid_error_connection_title">Connection ended</string>
-    <string name="passkey_hybrid_error_connection">Check internet access and Bluetooth on both devices, then scan a new QR code.</string>
-    <string name="app_link_hero_title">Sync between your devices</string>
-    <string name="app_link_hero_text">Link Keyguard on your devices to sync app settings, such as email forwarders and wordlists, between them.</string>
-    <string name="app_link_premium_note">To link devices, purchase Premium or self-host a relay server.</string>
-    <string name="app_link_link_device_title">Link a device</string>
-    <string name="app_link_link_device_text">Show a code here, or scan the code of the other device.</string>
-    <string name="app_link_link_another_device">Link another device</string>
-    <string name="app_link_sync_section_title">Sync on this device</string>
-    <string name="app_link_other_devices_section_title">Other devices</string>
-    <string name="app_link_this_device">This device</string>
-    <string name="app_link_device_name_label">Device name</string>
-    <string name="app_link_device_name_error_invalid">Must be <xliff:g id="length" example="64">%1$d</xliff:g> characters or fewer, without line breaks or control characters</string>
-    <string name="app_link_device_name_rename_text">Your other devices show the new name after they sync.</string>
-    <string name="app_link_device_name_default_android">Android device</string>
-    <string name="app_link_device_name_default_wear">Wear OS watch</string>
+    <string name="passkey_hybrid_relay_experimental">%1$s (experimentell)</string>
+    <string name="passkey_hybrid_relay_custom_title">Eigenes Relay</string>
+    <string name="passkey_hybrid_relay_custom_value">Benutzerdefiniert (ID %1$s)</string>
+    <string name="passkey_hybrid_relay_domain_id">Domain-ID</string>
+    <string name="passkey_hybrid_relay_domain_hint">Eine Zahl von 256 bis 65535 eingeben.</string>
+    <string name="passkey_hybrid_relay_custom_help">Die ID vom Relay-Betreiber verwenden. Vor dem Speichern prüfen, ob der Hostname übereinstimmt.</string>
+    <string name="passkey_hybrid_relay_hostname">Relay-Hostname</string>
+    <string name="passkey_hybrid_relay_privacy">Anfragen sind zwischen den beiden Geräten verschlüsselt. Der Relay-Server sieht Verbindungszeiten und IP-Adressen.</string>
+    <string name="passkey_hybrid_permission_title">Geräte in der Nähe erlauben</string>
+    <string name="passkey_hybrid_permission_text">Bluetooth zeigt dem Computer, dass sich dieses Smartphone in der Nähe befindet.</string>
+    <string name="passkey_hybrid_connecting">Verbindung wird hergestellt …</string>
+    <string name="passkey_hybrid_connecting_text">Eine verschlüsselte Verbindung mit dem Computer wird aufgebaut.</string>
+    <string name="passkey_hybrid_waiting">Warten auf den Computer</string>
+    <string name="passkey_hybrid_waiting_text">Die Passkey-Abfrage dort geöffnet lassen.</string>
+    <string name="passkey_hybrid_sending">Passkey wird gesendet …</string>
+    <string name="passkey_hybrid_sending_text">Diesen Bildschirm geöffnet lassen, bis der Vorgang abgeschlossen ist.</string>
+    <string name="passkey_hybrid_request_sign_in">Anmeldeanfrage</string>
+    <string name="passkey_hybrid_choose">Passkey auswählen</string>
+    <string name="passkey_hybrid_save">Passkey für %1$s erstellen</string>
+    <string name="passkey_hybrid_success_sign_in">Passkey gesendet</string>
+    <string name="passkey_hybrid_success_create">Passkey erstellt</string>
+    <string name="passkey_hybrid_success_text">Auf dem Computer fortfahren.</string>
+    <string name="passkey_hybrid_scan_again">Erneut scannen</string>
+    <string name="passkey_hybrid_error_qr_title">Kein Passkey-QR-Code</string>
+    <string name="passkey_hybrid_error_qr">Mit einem neuen Code vom Computer erneut beginnen.</string>
+    <string name="passkey_hybrid_error_permission_title">Zugriff auf Geräte in der Nähe erforderlich</string>
+    <string name="passkey_hybrid_error_permission">Zugriff auf Geräte in der Nähe in den App-Einstellungen erlauben, dann erneut scannen.</string>
+    <string name="passkey_hybrid_error_credentials_title">Keine passenden Passkeys</string>
+    <string name="passkey_hybrid_error_credentials">Kein sichtbares Tresor-Konto enthält einen Passkey für diese Website.</string>
+    <string name="passkey_hybrid_error_write_title">Speichern in diesem Element nicht möglich</string>
+    <string name="passkey_hybrid_error_write">Ein bearbeitbares Login in einem beschreibbaren Konto oder einer beschreibbaren Sammlung auswählen.</string>
+    <string name="passkey_hybrid_error_excluded_title">Passkey bereits vorhanden</string>
+    <string name="passkey_hybrid_error_excluded">Der Tresor enthält bereits einen Passkey für dieses Konto.</string>
+    <string name="passkey_hybrid_error_connection_title">Verbindung beendet</string>
+    <string name="passkey_hybrid_error_connection">Internetzugriff und Bluetooth auf beiden Geräten prüfen, dann einen neuen QR-Code scannen.</string>
+    <string name="app_link_hero_title">Synchronisierung zwischen Ihren Geräten</string>
+    <string name="app_link_hero_text">Verknüpfen Sie Keyguard auf Ihren Geräten, um App-Einstellungen wie E-Mail-Weiterleitungen und Wortlisten zwischen ihnen zu synchronisieren.</string>
+    <string name="app_link_premium_note">Um Geräte zu verknüpfen, erwerben Sie Premium oder hosten Sie einen Relay-Server selbst.</string>
+    <string name="app_link_link_device_title">Gerät verknüpfen</string>
+    <string name="app_link_link_device_text">Zeigen Sie hier einen Code an oder scannen Sie den Code des anderen Geräts.</string>
+    <string name="app_link_link_another_device">Weiteres Gerät verknüpfen</string>
+    <string name="app_link_sync_section_title">Synchronisierung auf diesem Gerät</string>
+    <string name="app_link_other_devices_section_title">Andere Geräte</string>
+    <string name="app_link_this_device">Dieses Gerät</string>
+    <string name="app_link_device_name_label">Gerätename</string>
+    <string name="app_link_device_name_error_invalid">Maximal <xliff:g id="length" example="64">%1$d</xliff:g> Zeichen, ohne Zeilenumbrüche oder Steuerzeichen</string>
+    <string name="app_link_device_name_rename_text">Ihre anderen Geräte zeigen den neuen Namen nach der Synchronisierung an.</string>
+    <string name="app_link_device_name_default_android">Android-Gerät</string>
+    <string name="app_link_device_name_default_wear">Wear OS-Uhr</string>
     <string name="app_link_device_name_default_desktop">Computer</string>
-    <string name="app_link_device_name_default_ios">iPhone or iPad</string>
+    <string name="app_link_device_name_default_ios">iPhone oder iPad</string>
     <string name="app_link_device_name_default_macos">Mac</string>
-    <string name="app_link_device_added_on">Added <xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g></string>
-    <string name="app_link_device_added_by">Added <xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g> by <xliff:g id="device" example="Work laptop">%2$s</xliff:g></string>
-    <string name="app_link_device_last_seen">Last seen <xliff:g id="time" example="5m ago">%1$s</xliff:g> via <xliff:g id="transport" example="relay">%2$s</xliff:g></string>
-    <string name="app_link_device_connected_via">Connected via <xliff:g id="transport" example="relay">%1$s</xliff:g></string>
-    <string name="app_link_device_never_seen">Never connected</string>
-    <string name="app_link_transport_lan">local network</string>
-    <string name="app_link_transport_stun">direct connection</string>
-    <string name="app_link_transport_turn">TURN server</string>
-    <string name="app_link_transport_relay">relay</string>
-    <string name="app_link_remove_confirm_title">Remove this device?</string>
-    <string name="app_link_remove_confirm_text"><xliff:g id="device" example="Pixel 9">%1$s</xliff:g> stops syncing with your linked devices. The data already on it stays there.</string>
-    <string name="app_link_remove_confirm_readd_note">To sync it again, add it from another device.</string>
-    <string name="app_link_remove_confirm_added_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> added these devices. Select the ones to remove too.</string>
-    <string name="app_link_unlink_title">Unlink this device</string>
-    <string name="app_link_unlink_text">Keep the data on this device only.</string>
-    <string name="app_link_unlink_confirm_text">This device stops syncing with your linked devices. Its data stays on this device.</string>
-    <string name="app_link_removed_this_device_text">This device was removed. Re-add it from another device.</string>
-    <string name="app_link_authority_password_title">Enter your app password</string>
-    <string name="app_link_authority_password_text">Adding, removing or unlinking a device needs your app password.</string>
-    <string name="app_link_connection_title">Relay server</string>
-    <string name="app_link_connection_default_relay">Keyguard relay</string>
-    <string name="app_link_connection_lan_off">Local network off</string>
-    <string name="app_link_connection_relay_url_label">Relay URL</string>
-    <string name="app_link_connection_relay_url_hint">Leave the relay URL empty to use the default relay. A custom URL starts with wss:// or https://.</string>
-    <string name="app_link_connection_ice_url_label">ICE servers URL</string>
-    <string name="app_link_connection_relay_token_label">Access token</string>
-    <string name="app_link_connection_relay_token_error_invalid">Use only letters, digits, and - . _ ~</string>
-    <string name="app_link_connection_allow_lan_title">Allow local network</string>
-    <string name="app_link_connection_allow_lan_text">Connect directly to your devices on the same network.</string>
-    <string name="app_link_connection_relay_storage_title">Relay storage</string>
-    <string name="app_link_connection_relay_storage_text">The relay holds encrypted changes for offline devices, up to 7 days. Every linked device must turn it on.</string>
-    <string name="app_link_relay_how_title">How devices use it</string>
-    <string name="app_link_relay_how_text">Devices meet on the relay and connect directly when they can. Otherwise, the relay forwards their encrypted traffic. Use the same relay on every device.</string>
-    <string name="app_link_relay_sees_title">What it sees</string>
-    <string name="app_link_relay_sees_text">Your devices' IP addresses, when they connect, and the size of their encrypted messages. With relay storage on, it keeps encrypted changes for up to 7 days.</string>
-    <string name="app_link_status_relay_offline">Not connected to the relay</string>
-    <string name="app_link_status_relay_connecting">Connecting to the relay</string>
-    <string name="app_link_status_relay_connected">Connected to the relay</string>
-    <string name="app_link_status_relay_failed">Can't reach the relay</string>
-    <string name="app_link_status_relay_incompatible">The relay doesn't support this version of Keyguard</string>
-    <string name="app_link_status_relay_storage_active">Relay storage is on</string>
-    <string name="app_link_status_relay_storage_unsupported">The relay doesn't support relay storage</string>
-    <string name="app_link_status_relay_storage_starting">Turning on relay storage…</string>
-    <string name="app_link_status_relay_storage_waiting">Relay storage is off on <xliff:g id="device" example="Phone">%1$s</xliff:g></string>
-    <string name="app_link_status_relay_storage_paused">Relay storage is paused until <xliff:g id="time" example="Nov 8, 2026, 14:05">%1$s</xliff:g></string>
-    <string name="app_link_status_relay_storage_too_large">Too much data for relay storage. Devices sync while online together.</string>
-    <string name="app_link_how_pair_title">Pairing</string>
-    <string name="app_link_how_pair_text">Show a code on one device and scan it with the other. Then check that both show the same 6 digits.</string>
-    <string name="app_link_how_sync_title">Syncing</string>
-    <string name="app_link_how_sync_text">Devices sync while Keyguard is open and unlocked on both, or through relay storage. Each device picks what it syncs, and what is off stays on that device.</string>
-    <string name="app_link_how_privacy_title">Privacy</string>
-    <string name="app_link_how_privacy_text">Everything is end-to-end encrypted, so only your devices can read it.</string>
-    <string name="app_link_how_security_title">Security</string>
-    <string name="app_link_how_security_text">Adding or removing a device asks for your app password.</string>
-    <string name="app_link_pairing_method_scan_title">Scan a code</string>
-    <string name="app_link_pairing_method_scan_text">Use the camera, or paste the code as text.</string>
-    <string name="app_link_pairing_method_show_title">Show a code</string>
-    <string name="app_link_pairing_method_show_text">The other device scans it with its camera.</string>
-    <string name="app_link_pairing_as">Pairing as <xliff:g id="device" example="Pixel 9">%1$s</xliff:g> via <xliff:g id="relay" example="Keyguard relay">%2$s</xliff:g></string>
-    <string name="app_link_pairing_starting_text">Getting ready…</string>
-    <string name="app_link_pairing_show_code_text">Scan this code with the other device, or copy it there.</string>
-    <string name="app_link_pairing_code_sensitive_note">Show this code only to your own device. You approve each device before it joins.</string>
-    <string name="app_link_pairing_expires_in">Expires in <xliff:g id="time" example="2:59">%1$s</xliff:g></string>
-    <string name="app_link_pairing_new_code">New code</string>
-    <string name="app_link_pairing_copy_code">Copy code</string>
-    <string name="app_link_pairing_scan_text">Scan the code shown on the other device, or paste it.</string>
-    <string name="app_link_pairing_paste_code_label">Pairing code</string>
-    <string name="app_link_pairing_connecting_text">Connecting to the other device…</string>
-    <string name="app_link_pairing_transferring_text">Copying the data…</string>
-    <string name="app_link_pairing_sas_title">Enter these digits on the other device</string>
-    <string name="app_link_pairing_sas_compare_text">Once the other device shows the same digits, select Yes, they match.</string>
-    <string name="app_link_pairing_sas_match_yes">Yes, they match</string>
-    <string name="app_link_pairing_sas_enter_title">Enter the digits shown on the other device</string>
-    <string name="app_link_pairing_sas_enter_label">Digits</string>
-    <string name="app_link_pairing_sas_enter_error_wrong">These digits don't match. Check the other device and try again.</string>
-    <string name="app_link_pairing_sas_matched_title">The digits match</string>
-    <string name="app_link_pairing_sas_matched_text">Now select Yes, they match on the other device.</string>
-    <string name="app_link_pairing_sas_waiting_text">Waiting for the other device…</string>
-    <string name="app_link_pairing_done_title">Devices linked</string>
-    <string name="app_link_pairing_failed_title">Failed to link the devices</string>
-    <string name="app_link_pairing_error_expired">The code expired.</string>
-    <string name="app_link_pairing_error_rejected">The other device rejected the pairing.</string>
-    <string name="app_link_pairing_error_mismatch">The digits didn't match. Nothing was shared.</string>
-    <string name="app_link_pairing_error_update_required">Update Keyguard on this device, then pair again.</string>
-    <string name="app_link_pairing_error_peer_update_required">Update Keyguard on the other device, then pair again.</string>
-    <string name="app_link_pairing_error_network">The devices couldn't reach each other.</string>
-    <string name="app_link_pairing_error_cancelled">The pairing was cancelled.</string>
-    <string name="app_link_pairing_error_invalid_code">This is not a Keyguard pairing code.</string>
-    <string name="app_link_pairing_error_wrong_kind">This code is for a different kind of pairing. Use the same option on both devices.</string>
-    <string name="app_link_pairing_error_already_linked">Both devices are linked to other devices. Unlink one of them first.</string>
-    <string name="app_link_pairing_error_linked_together">These devices are linked already.</string>
-    <string name="app_link_pairing_error_too_large">The synced data is too large to send to a new device.</string>
-    <string name="app_link_pairing_error_failed">Couldn't save the data on this device.</string>
-    <string name="app_link_alert_added_title">New linked device</string>
-    <string name="app_link_alert_added_text"><xliff:g id="by" example="Work laptop">%2$s</xliff:g> added <xliff:g id="device" example="Phone">%1$s</xliff:g>.</string>
-    <string name="app_link_alert_removed_title">Linked device removed</string>
-    <string name="app_link_alert_removed_text"><xliff:g id="by" example="Work laptop">%2$s</xliff:g> removed <xliff:g id="device" example="Phone">%1$s</xliff:g>.</string>
-    <string name="app_link_alert_removed_this_text"><xliff:g id="by" example="Work laptop">%1$s</xliff:g> removed this device.</string>
-    <string name="app_link_alert_removed_by_former_text">A device that is no longer linked removed <xliff:g id="device" example="Phone">%1$s</xliff:g>. If you didn't do this, link your devices again.</string>
-    <string name="app_link_alert_removed_this_by_former_text">A device that is no longer linked removed this device. If you didn't do this, link your devices again.</string>
-    <string name="app_link_alert_removed_with_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> was removed with the device that added it.</string>
-    <string name="app_link_alert_left_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> left.</string>
+    <string name="app_link_device_added_on">Hinzugefügt am <xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g></string>
+    <string name="app_link_device_added_by">Hinzugefügt am <xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g> von <xliff:g id="device" example="Work laptop">%2$s</xliff:g></string>
+    <string name="app_link_device_last_seen">Zuletzt gesehen: <xliff:g id="time" example="5m ago">%1$s</xliff:g> (<xliff:g id="transport" example="relay">%2$s</xliff:g>)</string>
+    <string name="app_link_device_connected_via">Verbunden: <xliff:g id="transport" example="relay">%1$s</xliff:g></string>
+    <string name="app_link_device_never_seen">Nie verbunden</string>
+    <string name="app_link_transport_lan">Lokales Netzwerk</string>
+    <string name="app_link_transport_stun">Direkte Verbindung</string>
+    <string name="app_link_transport_turn">TURN-Server</string>
+    <string name="app_link_transport_relay">Relay</string>
+    <string name="app_link_remove_confirm_title">Dieses Gerät entfernen?</string>
+    <string name="app_link_remove_confirm_text"><xliff:g id="device" example="Pixel 9">%1$s</xliff:g> wird nicht mehr mit Ihren verknüpften Geräten synchronisiert. Die bereits darauf vorhandenen Daten bleiben erhalten.</string>
+    <string name="app_link_remove_confirm_readd_note">Um es wieder zu synchronisieren, fügen Sie es von einem anderen Gerät aus hinzu.</string>
+    <string name="app_link_remove_confirm_added_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> hat diese Geräte hinzugefügt. Wählen Sie die aus, die ebenfalls entfernt werden sollen.</string>
+    <string name="app_link_unlink_title">Verknüpfung dieses Geräts aufheben</string>
+    <string name="app_link_unlink_text">Daten nur auf diesem Gerät behalten.</string>
+    <string name="app_link_unlink_confirm_text">Dieses Gerät wird nicht mehr mit Ihren verknüpften Geräten synchronisiert. Seine Daten bleiben auf diesem Gerät.</string>
+    <string name="app_link_removed_this_device_text">Dieses Gerät wurde entfernt. Fügen Sie es von einem anderen Gerät aus erneut hinzu.</string>
+    <string name="app_link_authority_password_title">App-Passwort eingeben</string>
+    <string name="app_link_authority_password_text">Zum Hinzufügen oder Entfernen eines Geräts sowie zum Aufheben der Verknüpfung ist Ihr App-Passwort erforderlich.</string>
+    <string name="app_link_connection_title">Relay-Server</string>
+    <string name="app_link_connection_default_relay">Keyguard-Relay</string>
+    <string name="app_link_connection_lan_off">Lokales Netzwerk aus</string>
+    <string name="app_link_connection_relay_url_label">Relay-URL</string>
+    <string name="app_link_connection_relay_url_hint">Lassen Sie die Relay-URL leer, um das Standard-Relay zu verwenden. Eine benutzerdefinierte URL beginnt mit wss:// oder https://.</string>
+    <string name="app_link_connection_ice_url_label">ICE-Server-URL</string>
+    <string name="app_link_connection_relay_token_label">Zugriffstoken</string>
+    <string name="app_link_connection_relay_token_error_invalid">Nur Buchstaben, Ziffern und - . _ ~ verwenden</string>
+    <string name="app_link_connection_allow_lan_title">Lokales Netzwerk zulassen</string>
+    <string name="app_link_connection_allow_lan_text">Direkt mit Ihren Geräten im selben Netzwerk verbinden.</string>
+    <string name="app_link_connection_relay_storage_title">Relay-Speicher</string>
+    <string name="app_link_connection_relay_storage_text">Das Relay speichert verschlüsselte Änderungen für Offline-Geräte bis zu 7 Tage lang. Jedes verknüpfte Gerät muss die Funktion aktivieren.</string>
+    <string name="app_link_relay_how_title">So nutzen Geräte es</string>
+    <string name="app_link_relay_how_text">Geräte treffen sich über das Relay und verbinden sich direkt, wenn möglich. Andernfalls leitet das Relay ihren verschlüsselten Datenverkehr weiter. Verwenden Sie auf allen Geräten dasselbe Relay.</string>
+    <string name="app_link_relay_sees_title">Was es sieht</string>
+    <string name="app_link_relay_sees_text">Die IP-Adressen Ihrer Geräte, den Zeitpunkt ihrer Verbindung und die Größe ihrer verschlüsselten Nachrichten. Bei aktivem Relay-Speicher bewahrt es verschlüsselte Änderungen bis zu 7 Tage lang auf.</string>
+    <string name="app_link_status_relay_offline">Nicht mit dem Relay verbunden</string>
+    <string name="app_link_status_relay_connecting">Verbindung zum Relay wird hergestellt</string>
+    <string name="app_link_status_relay_connected">Mit dem Relay verbunden</string>
+    <string name="app_link_status_relay_failed">Relay nicht erreichbar</string>
+    <string name="app_link_status_relay_incompatible">Das Relay unterstützt diese Version von Keyguard nicht</string>
+    <string name="app_link_status_relay_storage_active">Relay-Speicher ist aktiviert</string>
+    <string name="app_link_status_relay_storage_unsupported">Das Relay unterstützt keinen Relay-Speicher</string>
+    <string name="app_link_status_relay_storage_starting">Relay-Speicher wird aktiviert …</string>
+    <string name="app_link_status_relay_storage_waiting">Relay-Speicher ist auf <xliff:g id="device" example="Phone">%1$s</xliff:g> deaktiviert</string>
+    <string name="app_link_status_relay_storage_paused">Relay-Speicher pausiert bis <xliff:g id="time" example="Nov 8, 2026, 14:05">%1$s</xliff:g></string>
+    <string name="app_link_status_relay_storage_too_large">Zu viele Daten für den Relay-Speicher. Geräte synchronisieren sich, solange sie gleichzeitig online sind.</string>
+    <string name="app_link_how_pair_title">Kopplung</string>
+    <string name="app_link_how_pair_text">Zeigen Sie auf einem Gerät einen Code an und scannen Sie ihn mit dem anderen. Prüfen Sie dann, ob beide dieselben 6 Ziffern anzeigen.</string>
+    <string name="app_link_how_sync_title">Synchronisierung</string>
+    <string name="app_link_how_sync_text">Geräte synchronisieren sich, solange Keyguard auf beiden geöffnet und entsperrt ist, oder über den Relay-Speicher. Jedes Gerät wählt selbst, was es synchronisiert; was deaktiviert ist, bleibt auf diesem Gerät.</string>
+    <string name="app_link_how_privacy_title">Datenschutz</string>
+    <string name="app_link_how_privacy_text">Alles ist Ende-zu-Ende-verschlüsselt, sodass nur Ihre Geräte es lesen können.</string>
+    <string name="app_link_how_security_title">Sicherheit</string>
+    <string name="app_link_how_security_text">Zum Hinzufügen oder Entfernen eines Geräts ist Ihr App-Passwort erforderlich.</string>
+    <string name="app_link_pairing_method_scan_title">Code scannen</string>
+    <string name="app_link_pairing_method_scan_text">Kamera verwenden oder den Code als Text einfügen.</string>
+    <string name="app_link_pairing_method_show_title">Code anzeigen</string>
+    <string name="app_link_pairing_method_show_text">Das andere Gerät scannt ihn mit seiner Kamera.</string>
+    <string name="app_link_pairing_as">Kopplung als <xliff:g id="device" example="Pixel 9">%1$s</xliff:g> (<xliff:g id="relay" example="Keyguard relay">%2$s</xliff:g>)</string>
+    <string name="app_link_pairing_starting_text">Wird vorbereitet …</string>
+    <string name="app_link_pairing_show_code_text">Scannen Sie diesen Code mit dem anderen Gerät oder kopieren Sie ihn dorthin.</string>
+    <string name="app_link_pairing_code_sensitive_note">Zeigen Sie diesen Code nur Ihrem eigenen Gerät. Sie bestätigen jedes Gerät, bevor es beitritt.</string>
+    <string name="app_link_pairing_expires_in">Läuft ab in <xliff:g id="time" example="2:59">%1$s</xliff:g></string>
+    <string name="app_link_pairing_new_code">Neuer Code</string>
+    <string name="app_link_pairing_copy_code">Code kopieren</string>
+    <string name="app_link_pairing_scan_text">Scannen Sie den auf dem anderen Gerät angezeigten Code oder fügen Sie ihn ein.</string>
+    <string name="app_link_pairing_paste_code_label">Kopplungscode</string>
+    <string name="app_link_pairing_connecting_text">Verbindung zum anderen Gerät wird hergestellt …</string>
+    <string name="app_link_pairing_transferring_text">Daten werden kopiert …</string>
+    <string name="app_link_pairing_sas_title">Geben Sie diese Ziffern auf dem anderen Gerät ein</string>
+    <string name="app_link_pairing_sas_compare_text">Sobald das andere Gerät dieselben Ziffern anzeigt, wählen Sie Ja, sie stimmen überein.</string>
+    <string name="app_link_pairing_sas_match_yes">Ja, sie stimmen überein</string>
+    <string name="app_link_pairing_sas_enter_title">Geben Sie die auf dem anderen Gerät angezeigten Ziffern ein</string>
+    <string name="app_link_pairing_sas_enter_label">Ziffern</string>
+    <string name="app_link_pairing_sas_enter_error_wrong">Diese Ziffern stimmen nicht überein. Prüfen Sie das andere Gerät und versuchen Sie es erneut.</string>
+    <string name="app_link_pairing_sas_matched_title">Die Ziffern stimmen überein</string>
+    <string name="app_link_pairing_sas_matched_text">Wählen Sie nun auf dem anderen Gerät Ja, sie stimmen überein.</string>
+    <string name="app_link_pairing_sas_waiting_text">Warten auf das andere Gerät …</string>
+    <string name="app_link_pairing_done_title">Geräte verknüpft</string>
+    <string name="app_link_pairing_failed_title">Geräte konnten nicht verknüpft werden</string>
+    <string name="app_link_pairing_error_expired">Der Code ist abgelaufen.</string>
+    <string name="app_link_pairing_error_rejected">Das andere Gerät hat die Kopplung abgelehnt.</string>
+    <string name="app_link_pairing_error_mismatch">Die Ziffern stimmten nicht überein. Es wurde nichts geteilt.</string>
+    <string name="app_link_pairing_error_update_required">Aktualisieren Sie Keyguard auf diesem Gerät und koppeln Sie dann erneut.</string>
+    <string name="app_link_pairing_error_peer_update_required">Aktualisieren Sie Keyguard auf dem anderen Gerät und koppeln Sie dann erneut.</string>
+    <string name="app_link_pairing_error_network">Die Geräte konnten sich nicht erreichen.</string>
+    <string name="app_link_pairing_error_cancelled">Die Kopplung wurde abgebrochen.</string>
+    <string name="app_link_pairing_error_invalid_code">Dies ist kein Keyguard-Kopplungscode.</string>
+    <string name="app_link_pairing_error_wrong_kind">Dieser Code gilt für eine andere Art der Kopplung. Verwenden Sie auf beiden Geräten dieselbe Option.</string>
+    <string name="app_link_pairing_error_already_linked">Beide Geräte sind mit anderen Geräten verknüpft. Heben Sie zuerst die Verknüpfung eines der Geräte auf.</string>
+    <string name="app_link_pairing_error_linked_together">Diese Geräte sind bereits miteinander verknüpft.</string>
+    <string name="app_link_pairing_error_too_large">Die synchronisierten Daten sind zu groß, um sie an ein neues Gerät zu senden.</string>
+    <string name="app_link_pairing_error_failed">Die Daten konnten auf diesem Gerät nicht gespeichert werden.</string>
+    <string name="app_link_alert_added_title">Neues verknüpftes Gerät</string>
+    <string name="app_link_alert_added_text"><xliff:g id="by" example="Work laptop">%2$s</xliff:g> hat <xliff:g id="device" example="Phone">%1$s</xliff:g> hinzugefügt.</string>
+    <string name="app_link_alert_removed_title">Verknüpftes Gerät entfernt</string>
+    <string name="app_link_alert_removed_text"><xliff:g id="by" example="Work laptop">%2$s</xliff:g> hat <xliff:g id="device" example="Phone">%1$s</xliff:g> entfernt.</string>
+    <string name="app_link_alert_removed_this_text"><xliff:g id="by" example="Work laptop">%1$s</xliff:g> hat dieses Gerät entfernt.</string>
+    <string name="app_link_alert_removed_by_former_text">Ein nicht mehr verknüpftes Gerät hat <xliff:g id="device" example="Phone">%1$s</xliff:g> entfernt. Falls Sie das nicht waren, verknüpfen Sie Ihre Geräte erneut.</string>
+    <string name="app_link_alert_removed_this_by_former_text">Ein nicht mehr verknüpftes Gerät hat dieses Gerät entfernt. Falls Sie das nicht waren, verknüpfen Sie Ihre Geräte erneut.</string>
+    <string name="app_link_alert_removed_with_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> wurde zusammen mit dem Gerät entfernt, das es hinzugefügt hat.</string>
+    <string name="app_link_alert_left_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> hat die Verknüpfung selbst aufgehoben.</string>
     <!-- Browser extension: the name and description in the browser's extension list -->
-    <string name="browser_extension_description">Fill logins and one-time passwords from the Keyguard desktop app.</string>
-    <string name="browser_extension_connector_missing_title">Connector not installed</string>
-    <string name="browser_extension_connector_missing_text">Turn on Settings → Autofill → Browser extension in the Keyguard desktop app.</string>
-    <string name="browser_extension_app_unavailable_title">Keyguard isn’t running</string>
-    <string name="browser_extension_app_unavailable_text">Open the Keyguard desktop app.</string>
-    <string name="browser_extension_integration_disabled_title">Browser extension is off</string>
-    <string name="browser_extension_integration_disabled_text">Turn it on in the Keyguard app: Settings → Autofill → Browser extension.</string>
-    <string name="browser_extension_update_required_title">Connector needs an update</string>
-    <string name="browser_extension_update_required_text">Update the Keyguard app, then open it.</string>
-    <string name="browser_extension_extension_update_required_title">Update the Keyguard extension</string>
-    <string name="browser_extension_extension_update_required_text">The Keyguard app no longer supports this version of the extension. Update the extension.</string>
-    <string name="browser_extension_app_update_required_title">Update the Keyguard app</string>
-    <string name="browser_extension_app_update_required_text">The desktop app cannot read its browser pairings. Update the app, then retry to use your existing pairing.</string>
-    <string name="browser_extension_unverified_host_title">Connector not verified</string>
-    <string name="browser_extension_unverified_host_text">Keyguard refused the browser connector: it isn’t the one bundled with the app. Open the Keyguard app to repair it.</string>
-    <string name="browser_extension_too_many_sessions_title">Too many browsers connected</string>
-    <string name="browser_extension_too_many_sessions_text">Close Keyguard in another browser, then try again.</string>
-    <string name="browser_extension_wasm_unavailable_title">WebAssembly is blocked</string>
-    <string name="browser_extension_wasm_unavailable_text">Keyguard needs WebAssembly for encryption. Allow it for this extension in the browser’s settings, then restart the browser.</string>
-    <string name="browser_extension_websocket_unavailable_title">Can’t reach Keyguard</string>
-    <string name="browser_extension_websocket_unavailable_text">Open the Keyguard desktop app and turn on Connect over WebSocket in Settings → Autofill → Browser extension.</string>
-    <string name="browser_extension_not_paired_title">Pair with Keyguard</string>
-    <string name="browser_extension_not_paired_text">Pair this browser with the Keyguard desktop app to fill logins.</string>
-    <string name="browser_extension_pair_button">Pair</string>
-    <string name="browser_extension_pairing_code_title">Compare the code</string>
-    <string name="browser_extension_pairing_code_text">Keyguard shows a pairing request. Confirm it only if it shows the same code.</string>
-    <string name="browser_extension_pairing_code_websocket_text">Keyguard shows a pairing request. Does it show the same code?</string>
-    <string name="browser_extension_pairing_code_match_button">Keyguard shows this code</string>
-    <string name="browser_extension_pairing_code_mismatch_button">It doesn’t match</string>
-    <string name="browser_extension_error_pairing_mismatch">The codes didn’t match. This browser isn’t paired.</string>
-    <string name="browser_extension_key_mismatch_title">Keyguard’s key changed</string>
-    <string name="browser_extension_key_mismatch_text">The app that answered isn’t the one this browser paired with. If you didn’t reinstall Keyguard or remove this browser from it, someone may be intercepting the connection.</string>
-    <string name="browser_extension_pair_again_button">Pair again</string>
-    <string name="browser_extension_locked_text">The vault is locked. Unlock it to fill logins.</string>
-    <string name="browser_extension_unlock_pending_text">Unlock the vault in the Keyguard app.</string>
-    <string name="browser_extension_page_unsupported_text">Keyguard can’t fill on this page.</string>
-    <string name="browser_extension_site_blocked_text">This site matches a blocked URI. Keyguard doesn’t fill here.</string>
-    <string name="browser_extension_fill_button">Fill</string>
+    <string name="browser_extension_description">Füllt Logins, Einmalpasswörter und Zahlungskarten aus der Keyguard-Desktop-App aus.</string>
+    <string name="browser_extension_connector_missing_title">Connector nicht installiert</string>
+    <string name="browser_extension_connector_missing_text">Schalten Sie in der Keyguard-Desktop-App Einstellungen → Automatisches Ausfüllen → Browser-Erweiterung ein.</string>
+    <string name="browser_extension_app_unavailable_title">Keyguard läuft nicht</string>
+    <string name="browser_extension_app_unavailable_text">Öffnen Sie die Keyguard-Desktop-App.</string>
+    <string name="browser_extension_integration_disabled_title">Browser-Erweiterung ist ausgeschaltet</string>
+    <string name="browser_extension_integration_disabled_text">Schalten Sie sie in der Keyguard-App ein: Einstellungen → Automatisches Ausfüllen → Browser-Erweiterung.</string>
+    <string name="browser_extension_update_required_title">Connector muss aktualisiert werden</string>
+    <string name="browser_extension_update_required_text">Aktualisieren Sie die Keyguard-App und öffnen Sie sie dann.</string>
+    <string name="browser_extension_extension_update_required_title">Keyguard-Erweiterung aktualisieren</string>
+    <string name="browser_extension_extension_update_required_text">Die Keyguard-App unterstützt diese Version der Erweiterung nicht mehr. Aktualisieren Sie die Erweiterung.</string>
+    <string name="browser_extension_app_update_required_title">Keyguard-App aktualisieren</string>
+    <string name="browser_extension_app_update_required_text">Die Desktop-App kann ihre Browser-Kopplungen nicht lesen. Aktualisieren Sie die App und versuchen Sie es dann erneut, um Ihre bestehende Kopplung weiterzuverwenden.</string>
+    <string name="browser_extension_unverified_host_title">Connector nicht verifiziert</string>
+    <string name="browser_extension_unverified_host_text">Keyguard hat den Browser-Connector abgelehnt: Es ist nicht der Connector, der mit der App mitgeliefert wird. Öffnen Sie die Keyguard-App, um ihn zu reparieren.</string>
+    <string name="browser_extension_too_many_sessions_title">Zu viele Browser verbunden</string>
+    <string name="browser_extension_too_many_sessions_text">Schließen Sie Keyguard in einem anderen Browser und versuchen Sie es dann erneut.</string>
+    <string name="browser_extension_wasm_unavailable_title">WebAssembly ist blockiert</string>
+    <string name="browser_extension_wasm_unavailable_text">Keyguard benötigt WebAssembly für die Verschlüsselung. Erlauben Sie es für diese Erweiterung in den Browsereinstellungen und starten Sie den Browser dann neu.</string>
+    <string name="browser_extension_websocket_unavailable_title">Keyguard nicht erreichbar</string>
+    <string name="browser_extension_websocket_unavailable_text">Öffnen Sie die Keyguard-Desktop-App und schalten Sie unter Einstellungen → Automatisches Ausfüllen → Browser-Erweiterung „Über WebSocket verbinden“ ein.</string>
+    <string name="browser_extension_not_paired_title">Mit Keyguard koppeln</string>
+    <string name="browser_extension_verify_pairing_title">Browser-Kopplung überprüfen</string>
+    <string name="browser_extension_verify_pairing_code">Zeigt Keyguard für diesen Browser denselben Code an?</string>
+    <string name="browser_extension_verify_pairing_mismatch">Die Codes stimmten nicht überein. Die Überprüfung wurde beendet.</string>
+    <string name="browser_extension_not_paired_text">Koppeln Sie diesen Browser mit der Keyguard-Desktop-App, um Logins auszufüllen.</string>
+    <string name="browser_extension_pair_button">Koppeln</string>
+    <string name="browser_extension_pairing_code_title">Code vergleichen</string>
+    <string name="browser_extension_pairing_code_text">Keyguard zeigt eine Kopplungsanfrage an. Bestätigen Sie sie nur, wenn derselbe Code angezeigt wird.</string>
+    <string name="browser_extension_pairing_code_websocket_text">Keyguard zeigt eine Kopplungsanfrage an. Wird derselbe Code angezeigt?</string>
+    <string name="browser_extension_pairing_code_match_button">Keyguard zeigt diesen Code</string>
+    <string name="browser_extension_pairing_code_mismatch_button">Er stimmt nicht überein</string>
+    <string name="browser_extension_error_pairing_mismatch">Die Codes stimmten nicht überein. Dieser Browser ist nicht gekoppelt.</string>
+    <string name="browser_extension_key_mismatch_title">Keyguard-Schlüssel hat sich geändert</string>
+    <string name="browser_extension_provisional_key_mismatch_text">Der Schlüssel von Keyguard hat sich beim Verbinden geändert. Prüfen Sie, ob die richtige App läuft, bevor Sie es erneut versuchen.</string>
+    <string name="browser_extension_key_mismatch_text">Die App, die geantwortet hat, ist nicht die, mit der dieser Browser gekoppelt wurde. Wenn Sie Keyguard nicht neu installiert oder diesen Browser nicht daraus entfernt haben, fängt möglicherweise jemand die Verbindung ab.</string>
+    <string name="browser_extension_pair_again_button">Erneut koppeln</string>
+    <string name="browser_extension_locked_text">Der Tresor ist gesperrt. Entsperren Sie ihn, um Logins auszufüllen.</string>
+    <string name="browser_extension_unlock_pending_text">Entsperren Sie den Tresor in der Keyguard-App.</string>
+    <string name="browser_extension_page_unsupported_text">Keyguard kann auf dieser Seite nichts ausfüllen.</string>
+    <string name="browser_extension_site_blocked_text">Diese Website stimmt mit einem Eintrag unter „Blockierte URIs“ überein. Keyguard füllt hier nichts aus.</string>
+    <string name="browser_extension_fill_button">Ausfüllen</string>
+    <string name="browser_extension_open_new_tab">In neuem Tab öffnen</string>
+    <string name="browser_extension_more_links">Mehr anzeigen</string>
+    <string name="browser_extension_no_favorites">Markieren Sie in Keyguard ein Login mit einer Webadresse als Favorit, damit es hier erscheint.</string>
     <!-- Browser extension: goes back from an item's details to the list in a narrow popup -->
-    <string name="browser_extension_back">Back</string>
-    <string name="browser_extension_error_user_denied">Declined in Keyguard.</string>
-    <string name="browser_extension_error_approval_timeout">The request timed out in Keyguard.</string>
-    <string name="browser_extension_error_vault_locked">The vault is locked.</string>
-    <string name="browser_extension_error_not_supported">This version of Keyguard doesn’t support this.</string>
-    <string name="browser_extension_error_not_allowed">Keyguard refused the request.</string>
-    <string name="browser_extension_error_busy">Keyguard is busy. Try again.</string>
-    <string name="browser_extension_error_disconnected">Lost the connection to Keyguard.</string>
-    <string name="browser_extension_pair_locked_text">Unlock Keyguard in the app, then pair.</string>
-    <string name="browser_extension_unconfirmed_title">Confirm this browser</string>
-    <string name="browser_extension_unconfirmed_text">Keyguard asks to confirm this browser each time it starts.</string>
-    <string name="browser_extension_confirm_button">Confirm</string>
-    <string name="browser_extension_confirm_code_text">Keyguard shows a confirmation request. Approve it only if it shows the same code.</string>
-    <string name="browser_extension_error_unauthorized">Confirm this browser in the Keyguard popup first.</string>
+    <string name="browser_extension_back">Zurück</string>
+    <string name="browser_extension_error_user_denied">In Keyguard abgelehnt.</string>
+    <string name="browser_extension_error_approval_timeout">Zeitüberschreitung der Anfrage in Keyguard.</string>
+    <string name="browser_extension_error_vault_locked">Der Tresor ist gesperrt.</string>
+    <string name="browser_extension_error_not_supported">Diese Version von Keyguard unterstützt das nicht.</string>
+    <string name="browser_extension_error_not_allowed">Keyguard hat die Anfrage abgelehnt.</string>
+    <string name="browser_extension_error_busy">Keyguard ist beschäftigt. Versuchen Sie es erneut.</string>
+    <string name="browser_extension_key_exchange">Verbindungssicherheit · %1$s</string>
+    <string name="browser_extension_suite_error_text">Es konnte keine Verschlüsselungsmethode vereinbart werden. Prüfen Sie, ob Keyguard und die Erweiterung auf dem neuesten Stand sind, und versuchen Sie es dann erneut.</string>
+    <string name="browser_extension_error_disconnected">Die Verbindung zu Keyguard wurde unterbrochen.</string>
+    <string name="browser_extension_pair_locked_text">Entsperren Sie Keyguard in der App und koppeln Sie dann.</string>
+    <string name="browser_extension_unconfirmed_title">Diesen Browser bestätigen</string>
+    <string name="browser_extension_unconfirmed_text">Keyguard bittet bei jedem Start darum, diesen Browser zu bestätigen.</string>
+    <string name="browser_extension_confirm_button">Bestätigen</string>
+    <string name="browser_extension_confirm_code_text">Keyguard zeigt eine Bestätigungsanfrage an. Genehmigen Sie sie nur, wenn derselbe Code angezeigt wird.</string>
+    <string name="browser_extension_error_unauthorized">Bestätigen Sie diesen Browser zuerst im Keyguard-Popup.</string>
     <!-- Browser extension: the description of the keyboard shortcut in the browser's shortcut settings -->
-    <string name="browser_extension_command_fill_login">Fill the login</string>
-    <string name="browser_extension_alias_create">Create email alias</string>
-    <string name="browser_extension_alias_with_provider">Create email alias with <xliff:g id="provider" example="Personal">%1$s</xliff:g></string>
-    <string name="browser_extension_alias_reuse">Use this alias again</string>
-    <string name="browser_extension_alias_another">Create another alias</string>
-    <string name="browser_extension_alias_recent">Recent email alias</string>
-    <string name="browser_extension_alias_providers">Email alias providers</string>
-    <string name="browser_extension_alias_empty">No email alias providers added</string>
-    <string name="browser_extension_alias_setup">In Keyguard, open the Generator menu and add an integration for your alias provider.</string>
-    <string name="browser_extension_alias_private">Email aliases stay active after you close a private window.</string>
-    <string name="browser_extension_alias_failure">Couldn’t confirm creation. Check your alias provider before creating another alias.</string>
-    <string name="browser_extension_alias_copy">Create and copy email alias</string>
-    <string name="browser_extension_alias_creating">Creating email alias…</string>
-    <string name="browser_extension_menu_generate_password">Generate password</string>
-    <string name="browser_extension_menu_fill_totp">Fill one-time password</string>
+    <string name="browser_extension_command_fill_login">Login ausfüllen</string>
+    <string name="browser_extension_alias_create">E-Mail-Alias erstellen</string>
+    <string name="browser_extension_alias_with_provider">E-Mail-Alias mit <xliff:g id="provider" example="Personal">%1$s</xliff:g> erstellen</string>
+    <string name="browser_extension_alias_reuse">Diesen Alias erneut verwenden</string>
+    <string name="browser_extension_alias_another">Weiteren Alias erstellen</string>
+    <string name="browser_extension_alias_recent">Letzter E-Mail-Alias</string>
+    <string name="browser_extension_alias_providers">E-Mail-Alias-Anbieter</string>
+    <string name="browser_extension_alias_empty">Keine E-Mail-Alias-Anbieter hinzugefügt</string>
+    <string name="browser_extension_alias_setup">Öffnen Sie in Keyguard das Generator-Menü und fügen Sie eine Integration für Ihren Alias-Anbieter hinzu.</string>
+    <string name="browser_extension_alias_private">E-Mail-Aliasse bleiben aktiv, nachdem Sie ein privates Fenster schließen.</string>
+    <string name="browser_extension_alias_failure">Die Erstellung konnte nicht bestätigt werden. Prüfen Sie Ihren Alias-Anbieter, bevor Sie einen weiteren Alias erstellen.</string>
+    <string name="browser_extension_alias_copy">E-Mail-Alias erstellen und kopieren</string>
+    <string name="browser_extension_alias_creating">E-Mail-Alias wird erstellt …</string>
+    <string name="browser_extension_menu_generate_password">Passwort generieren</string>
+    <string name="browser_extension_show_all_items">Alle Elemente anzeigen</string>
+    <string name="browser_extension_filtered_logins_truncated">Nur geladene Vorschläge werden gefiltert. Öffnen Sie Keyguard, um alle Logins zu durchsuchen.</string>
+    <string name="browser_extension_suggestions_shown">Keyguard-Vorschläge werden angezeigt. Drücken Sie die Pfeiltaste nach unten, um sie zu durchsuchen.</string>
+    <string name="browser_extension_menu_available">Keyguard-Autofill verfügbar. Drücken Sie die Pfeiltaste nach unten, um das Menü zu öffnen.</string>
+    <string name="browser_extension_menu_fill_totp">Einmalpasswort ausfüllen</string>
     <!-- Browser extension: the popup button and the inline menu row that open the app's window with a new login for the page -->
-    <string name="browser_extension_new_login">New login</string>
+    <string name="browser_extension_new_login">Neues Login</string>
     <!-- Browser extension: marks the login filled last on the tab, listed first on the next step of a sign-in -->
-    <string name="browser_extension_last_used">Last used</string>
+    <string name="browser_extension_last_used">Zuletzt verwendet</string>
     <!-- Browser extension: the popup searches the whole vault -->
-    <string name="browser_extension_search_empty">No logins found</string>
+    <string name="browser_extension_search_empty">Keine Logins gefunden</string>
     <!-- Browser extension: marks a search result whose URIs don’t match the page; Keyguard asks before it fills it -->
-    <string name="browser_extension_search_unmatched">Not saved for this site</string>
-    <string name="browser_extension_save_title">Save this login in Keyguard?</string>
-    <string name="browser_extension_save_not_now">Not now</string>
-    <string name="browser_extension_save_never">Never for this site</string>
-    <string name="browser_extension_options_inline_menu_text">Shows matching logins next to login fields.</string>
+    <string name="browser_extension_search_unmatched">Nicht für diese Website gespeichert</string>
+    <string name="browser_extension_save_title">Dieses Login in Keyguard speichern?</string>
+    <string name="browser_extension_save_not_now">Nicht jetzt</string>
+    <string name="browser_extension_save_never">Nie für diese Website</string>
+    <!-- Browser extension options: the menu that the extension shows next to login and payment fields -->
+    <string name="browser_extension_options_inline_menu_title">Keyguard-Symbol in Formularfeldern anzeigen</string>
+    <string name="browser_extension_options_auto_menu_title">Autofill-Vorschläge anzeigen, wenn ein Formularfeld fokussiert ist</string>
     <!-- Browser extension options: a sign-in that asks for the username on one page and for the password on the next -->
-    <string name="browser_extension_options_password_step_title">Fill the password step</string>
-    <string name="browser_extension_options_password_step_text">After you fill a username on its own page, fills the password on the next one.</string>
-    <string name="browser_extension_options_submit_title">Sign in after filling</string>
-    <string name="browser_extension_options_submit_text">Selects the form’s sign-in or next button after a login fill.</string>
-    <string name="browser_extension_options_save_text">Offers to save a login after you sign in or sign up.</string>
-    <string name="browser_extension_options_passkeys_text">Keyguard answers passkey requests of websites.</string>
+    <string name="browser_extension_options_password_step_title">Passwortschritt ausfüllen</string>
+    <string name="browser_extension_options_password_step_text">Wenn Sie einen Benutzernamen auf einer eigenen Seite ausgefüllt haben, wird das Passwort auf der nächsten Seite ausgefüllt.</string>
+    <string name="browser_extension_options_submit_title">Nach dem Ausfüllen anmelden</string>
+    <!-- Browser extension options: the save bar after a form submit; "data" because it will save more than logins -->
+    <string name="browser_extension_options_save_title">Speichern von Daten anbieten</string>
+    <string name="browser_extension_options_save_text">Nach Anmeldung, Registrierung oder Passwortänderung.</string>
+    <string name="browser_extension_options_favorites_row_title">Favoriten auf Anmeldeseiten</string>
+    <string name="browser_extension_options_favorites_row_text">Zeigt oberhalb der Logins im Popup der Symbolleiste eine Zeile mit Favoriten an.</string>
+    <string name="browser_extension_identity_missing_title">Browser-Identität nicht verfügbar</string>
+    <string name="browser_extension_identity_bad_pin">Diese Kopplung ist nicht lesbar. Wählen Sie „Erneut koppeln“, um sie zu löschen. Die andere Verbindungsmethode bleibt unberührt.</string>
+    <string name="browser_extension_identity_bad_key">Der gemeinsame Schlüssel dieser Erweiterung ist nicht lesbar. Beim Zurücksetzen werden alle ihre Kopplungen entfernt. Entfernen Sie diese Kopplungen auch in Keyguard und koppeln Sie dann jeden Browser erneut.</string>
+    <string name="browser_extension_identity_missing_text">Beim Zurücksetzen des Schlüssels werden die Post-Quanten-Kopplungen dieser Erweiterung für beide Verbindungsmethoden entfernt. Entfernen Sie die betroffenen Kopplungen auch in Keyguard und vergleichen Sie dann erneut die Codes.</string>
+    <string name="browser_extension_identity_conflict_title">Konflikt bei der Browser-Kopplung</string>
+    <string name="browser_extension_identity_conflict_text">Prüfen Sie, ob die richtige Kopie von Keyguard läuft. Entfernen Sie in Keyguard die Kopplung dieses Browsers für diese Verbindungsmethode, versuchen Sie es dann erneut und vergleichen Sie die Codes noch einmal.</string>
+    <string name="browser_extension_identity_interrupted">Die Verbindung wurde während der Browser-Überprüfung getrennt. Prüfen Sie, ob Keyguard läuft und auf dem neuesten Stand ist. Wenn das weiterhin passiert, prüfen Sie die Browser-Kopplungen in Keyguard.</string>
+    <string name="browser_extension_identity_other_native">Die Kopplung über den Browser-Connector ist nicht lesbar. Koppeln Sie erneut, um nur diese Kopplung zu löschen. WebSocket ist nicht betroffen.</string>
+    <string name="browser_extension_identity_other_websocket">Die WebSocket-Kopplung ist nicht lesbar. Koppeln Sie erneut, um nur diese Kopplung zu löschen. Der Browser-Connector ist nicht betroffen.</string>
+    <string name="browser_extension_identity_reset">Schlüssel zurücksetzen und Kopplungen entfernen</string>
+    <string name="browser_extension_identity_migrate">Entsperren Sie Keyguard und vergleichen Sie einen neuen Code, um diese Browser-Verbindung zu überprüfen.</string>
     <!-- Browser extension options: how the extension reaches the Keyguard app, a choice between the browser connector and WebSocket -->
-    <string name="browser_extension_options_connection_title">Connection</string>
-    <string name="browser_extension_options_connection_native">Browser connector</string>
-    <string name="browser_extension_options_connection_native_text">Recommended. Uses the browser’s native messaging, and Keyguard verifies the connector.</string>
+    <string name="browser_extension_options_connection_title">Verbindung</string>
+    <string name="browser_extension_options_connection_native">Browser-Connector</string>
+    <string name="browser_extension_options_connection_native_text">Empfohlen. Nutzt Native Messaging des Browsers mit einem verifizierten Connector.</string>
     <string name="browser_extension_options_connection_websocket">WebSocket</string>
-    <string name="browser_extension_options_websocket_text">For browsers that can’t start the connector, such as Snap browsers. Less secure: any app on this computer can ask to pair. Turn it on in Keyguard too.</string>
+    <string name="browser_extension_options_websocket_text">Für Browser, die den Connector nicht starten können, z. B. als Snap installierte Browser. Weniger sicher: Jede App auf diesem Computer kann eine Kopplung anfragen. Schalten Sie es auch in der App ein.</string>
     <!-- Browser extension options: where the sites of "Never for this site" are kept -->
-    <string name="browser_extension_options_never_save_text">Never for this site adds the site to Blocked URIs in the Keyguard app: Settings → Autofill → Block autofill.</string>
-    <string name="browser_extension_options_browser_saving_title">Turn off browser password saving</string>
-    <string name="browser_extension_options_browser_saving_text">Stops the browser from offering to save passwords, so only Keyguard asks.</string>
-    <string name="browser_extension_options_browser_saving_other_extension">Another extension manages this setting.</string>
-    <string name="browser_extension_options_browser_saving_not_controllable">The browser or a policy manages this setting.</string>
+    <string name="browser_extension_options_never_save_text">„Nie für diese Website“ fügt die Website der Liste „Blockierte URIs“ in der App hinzu: Einstellungen → Automatisches Ausfüllen → Autofill blockieren.</string>
+    <string name="browser_extension_options_browser_saving_title">Passwortspeicherung des Browsers ausschalten</string>
+    <string name="browser_extension_options_browser_saving_other_extension">Eine andere Erweiterung verwaltet diese Einstellung.</string>
+    <string name="browser_extension_options_browser_saving_not_controllable">Der Browser oder eine Richtlinie verwaltet diese Einstellung.</string>
     <!-- Browser extension options, in Safari: Safari's own list of saved passwords opens on login fields over the extension's menu. "AutoFill" and "User names and passwords" are the names in Safari's settings, Safari → Settings → AutoFill -->
-    <string name="browser_extension_options_safari_autofill_text">Safari shows its own AutoFill list over Keyguard’s menu. To hide it, turn off User names and passwords in Safari → Settings → AutoFill.</string>
+    <string name="browser_extension_options_safari_autofill_text">Safari zeigt über dem Inline-Menü eine eigene AutoFill-Liste an. Um sie auszublenden, schalten Sie in Safari → Einstellungen → Automatisch ausfüllen „Benutzernamen und Passwörter“ aus.</string>
     <!-- Browser extension: the access to websites that the browser grants the extension; without it the extension doesn't run on a website -->
-    <string name="browser_extension_site_access_title">Website access</string>
-    <string name="browser_extension_site_access_all_text">Keyguard works on every website.</string>
-    <string name="browser_extension_site_access_missing_text">Keyguard works only on websites you allowed. Other websites get no inline menu or save prompts.</string>
-    <string name="browser_extension_site_access_popup_text">No access to this website</string>
+    <string name="browser_extension_site_access_title">Website-Zugriff</string>
+    <string name="browser_extension_site_access_all_text">Auf allen Websites erlaubt.</string>
+    <string name="browser_extension_site_access_missing_text">Auf die von Ihnen erlaubten Websites beschränkt. Andere erhalten kein Inline-Menü und keine Speicherabfragen.</string>
+    <string name="browser_extension_site_access_popup_text">Kein Zugriff auf diese Website</string>
     <!-- Browser extension popup: the hint of "No access to this website", why the access matters -->
-    <string name="browser_extension_site_access_popup_hint">Keyguard needs access to a website to show its inline menu in login fields and to offer to save new logins. Your browser hasn’t granted it access to this website. Filling from this popup still works.</string>
-    <string name="browser_extension_site_access_allow_all_button">Allow on all websites</string>
-    <string name="browser_extension_site_access_allow_site_button">Only this website</string>
+    <string name="browser_extension_site_access_popup_hint">Keyguard braucht Zugriff auf eine Website, um dort das Inline-Menü in Login-Feldern anzuzeigen und das Speichern neuer Logins anzubieten. Ihr Browser hat ihm für diese Website keinen Zugriff gewährt. Das Ausfüllen über dieses Popup funktioniert weiterhin.</string>
+    <string name="browser_extension_site_access_allow_all_button">Auf allen Websites erlauben</string>
+    <string name="browser_extension_site_access_allow_site_button">Nur diese Website</string>
     <!-- Browser extension options: how to allow one website instead of all -->
-    <string name="browser_extension_site_access_guide">To allow a single website, open it and pick Keyguard in the browser’s extensions menu.</string>
-    <string name="browser_extension_error_no_form">Keyguard found no login form on this page.</string>
-    <string name="browser_extension_error_nothing_to_fill">This login has nothing to fill into this form.</string>
-    <string name="browser_extension_error_no_otp_field">Keyguard found no one-time code field on this page.</string>
-    <string name="browser_extension_error_not_editable">The field is read-only, so Keyguard didn’t fill it.</string>
-    <string name="browser_extension_error_field_opted_out">The page asks password managers not to fill this field.</string>
-    <string name="browser_extension_error_field_hidden">The page hides the field, so Keyguard didn’t fill it.</string>
-    <string name="browser_extension_error_field_off_screen">The field is off screen. Scroll to it, then try again.</string>
-    <string name="browser_extension_error_field_covered">Something on the page covers the field, so Keyguard didn’t fill it.</string>
-    <string name="browser_extension_error_popup_covered">The page covers Keyguard. Close what’s open on the page, then try again.</string>
-    <string name="browser_extension_error_frame_hidden">The page hides or covers the frame with this field.</string>
-    <string name="browser_extension_error_frame_unchecked">Keyguard couldn’t check the page around this frame, so it didn’t fill it.</string>
-    <string name="browser_extension_error_page_changed">The page changed. Try again.</string>
+    <string name="browser_extension_site_access_guide">Um eine einzelne Website zu erlauben, öffnen Sie sie und wählen Sie Keyguard im Erweiterungsmenü des Browsers.</string>
+    <string name="browser_extension_error_no_form">Keyguard hat auf dieser Seite kein Login-Formular gefunden.</string>
+    <string name="browser_extension_error_nothing_to_fill">Dieses Login enthält nichts, was in dieses Formular ausgefüllt werden kann.</string>
+    <string name="browser_extension_error_no_otp_field">Keyguard hat auf dieser Seite kein Feld für Einmalcodes gefunden.</string>
+    <string name="browser_extension_error_not_editable">Das Feld ist schreibgeschützt, daher hat Keyguard es nicht ausgefüllt.</string>
+    <string name="browser_extension_error_field_opted_out">Die Seite verlangt, dass Passwortmanager dieses Feld nicht ausfüllen.</string>
+    <string name="browser_extension_error_field_hidden">Die Seite blendet das Feld aus, daher hat Keyguard es nicht ausgefüllt.</string>
+    <string name="browser_extension_error_field_off_screen">Das Feld liegt außerhalb des sichtbaren Bereichs. Scrollen Sie dorthin und versuchen Sie es erneut.</string>
+    <string name="browser_extension_error_field_covered">Etwas auf der Seite verdeckt das Feld, daher hat Keyguard es nicht ausgefüllt.</string>
+    <string name="browser_extension_error_popup_covered">Die Seite verdeckt Keyguard. Schließen Sie, was auf der Seite geöffnet ist, und versuchen Sie es erneut.</string>
+    <string name="browser_extension_error_frame_hidden">Die Seite blendet den Frame mit diesem Feld aus oder verdeckt ihn.</string>
+    <string name="browser_extension_error_frame_unchecked">Keyguard konnte die Seite um diesen Frame nicht prüfen und hat daher nichts ausgefüllt.</string>
+    <string name="browser_extension_error_page_changed">Die Seite hat sich geändert. Versuchen Sie es erneut.</string>
     <!-- Browser extension: the integration in the app's settings and request log -->
-    <string name="browser_extension_title">Browser extension</string>
-    <string name="cli_agent_history_request_browser_pair">Pair a browser</string>
-    <string name="cli_agent_history_request_browser_authorize">Confirm a browser</string>
-    <string name="cli_agent_history_request_browser_unlock">Unlock the vault</string>
-    <string name="cli_agent_history_request_browser_fill">Fill a login</string>
-    <string name="cli_agent_history_request_browser_totp">Fill a one-time password</string>
-    <string name="cli_agent_history_request_browser_save">Save a login</string>
+    <string name="browser_extension_title">Browser-Erweiterung</string>
+    <string name="cli_agent_history_request_browser_pair">Browser koppeln</string>
+    <string name="cli_agent_history_request_browser_authorize">Browser bestätigen</string>
+    <string name="cli_agent_history_request_browser_unlock">Tresor entsperren</string>
+    <string name="cli_agent_history_request_browser_fill_card">Kartendaten ausfüllen</string>
+    <string name="cli_agent_history_request_browser_fill_key">Öffentlichen Schlüssel einfügen</string>
+    <string name="cli_agent_history_request_browser_fill">Anmeldedaten ausfüllen</string>
+    <string name="cli_agent_history_request_browser_totp">Einmalpasswort ausfüllen</string>
+    <string name="cli_agent_history_request_browser_save">Login speichern</string>
     <!-- Request log: the browser extension added a "Saving only" blocked URI for a site -->
-    <string name="cli_agent_history_request_browser_never_save">Never save on a site</string>
-    <string name="browser_extension_history_pairing">Pairing: <xliff:g id="name" example="Work laptop">%1$s</xliff:g></string>
-    <string name="browser_extension_pairing_name">Pairing name</string>
+    <string name="cli_agent_history_request_browser_never_save">Für diese Website nie speichern</string>
+    <string name="browser_extension_history_pairing">Kopplung: <xliff:g id="name" example="Work laptop">%1$s</xliff:g></string>
+    <string name="browser_extension_pairing_name">Name der Kopplung</string>
     <!-- Request log: the label of the browser extension's ID, such as chrome-extension://abcdefghijklmnop/ -->
-    <string name="browser_extension_history_extension">Extension</string>
+    <string name="browser_extension_history_extension">Erweiterung</string>
     <!-- Browser extension: the approval prompts of the desktop app -->
-    <string name="browser_extension_approval_title">Browser extension request</string>
-    <string name="browser_extension_approval_unlock_reason">A browser asks to unlock the vault</string>
-    <string name="browser_extension_approval_pair_title">Pair a browser</string>
-    <string name="browser_extension_approval_pair_message_known_app"><xliff:g id="who" example="Google Chrome">%1$s</xliff:g> wants to pair with Keyguard.</string>
-    <string name="browser_extension_approval_pair_message_unknown_app">A browser wants to pair with Keyguard.</string>
-    <string name="browser_extension_approval_pair_code_note">Approve only if the browser shows the same code.</string>
-    <string name="browser_extension_approval_pair_name_label">Browser name</string>
-    <string name="browser_extension_approval_authorize_title">Confirm a browser</string>
-    <string name="browser_extension_approval_authorize_message_known_app"><xliff:g id="who" example="Chrome on the laptop">%1$s</xliff:g> started again and wants to use Keyguard.</string>
-    <string name="browser_extension_approval_authorize_message_unknown_app">A paired browser started again and wants to use Keyguard.</string>
-    <string name="browser_extension_approval_unverified">Unverified connector: Keyguard couldn’t check the program that connected.</string>
+    <string name="browser_extension_approval_title">Anfrage der Browser-Erweiterung</string>
+    <string name="browser_extension_approval_unlock_reason">Ein Browser bittet darum, den Tresor zu entsperren</string>
+    <string name="browser_extension_approval_verify_title">Bestehende Browser-Kopplung überprüfen</string>
+    <string name="browser_extension_approval_verify_message">Vergleichen Sie den Code, um die Post-Quanten-Identität von <xliff:g id="name" example="Work browser">%1$s</xliff:g> über <xliff:g id="transport" example="WebSocket">%2$s</xliff:g> zu überprüfen.</string>
+    <string name="browser_extension_pairing_missing_key">Signierschlüssel nicht verfügbar. Entfernen Sie alle betroffenen Kopplungen und koppeln Sie dann jeden Browser erneut.</string>
+    <string name="browser_extension_pairing_conflict">Die gespeicherten Browser-Identitäten stimmen nicht überein. Entfernen Sie diese Kopplung und vergleichen Sie die Codes erneut.</string>
+    <string name="browser_extension_pairing_pending">Überprüfung unvollständig. Vergleichen Sie die Codes im selben Browser erneut. Wenn Sie dessen Schlüssel zurückgesetzt haben, entfernen Sie zuerst diese Kopplung.</string>
+    <string name="browser_extension_approval_pair_title">Browser koppeln</string>
+    <string name="browser_extension_approval_pair_message_known_app"><xliff:g id="who" example="Google Chrome">%1$s</xliff:g> möchte sich mit Keyguard koppeln.</string>
+    <string name="browser_extension_approval_pair_message_unknown_app">Ein Browser möchte sich mit Keyguard koppeln.</string>
+    <string name="browser_extension_approval_pair_code_note">Genehmigen Sie nur, wenn der Browser denselben Code anzeigt.</string>
+    <string name="browser_extension_approval_pair_name_label">Browsername</string>
+    <string name="browser_extension_approval_authorize_title">Browser bestätigen</string>
+    <string name="browser_extension_approval_authorize_message_known_app"><xliff:g id="who" example="Chrome on the laptop">%1$s</xliff:g> wurde erneut gestartet und möchte Keyguard verwenden.</string>
+    <string name="browser_extension_approval_authorize_message_unknown_app">Ein gekoppelter Browser wurde erneut gestartet und möchte Keyguard verwenden.</string>
+    <string name="browser_extension_approval_unverified">Nicht verifizierter Connector: Keyguard konnte das verbundene Programm nicht prüfen.</string>
     <!-- Browser extension: the prompt line for an extension that connected over WebSocket, without the browser connector -->
-    <string name="browser_extension_approval_websocket">Connected over WebSocket. Keyguard can’t verify the browser.</string>
+    <string name="browser_extension_approval_websocket">Über WebSocket verbunden. Keyguard kann den Browser nicht verifizieren.</string>
     <!-- Browser extension: Firefox gives each extension a random origin over WebSocket, and Safari one origin for all extensions, so the origin names no extension -->
-    <string name="browser_extension_approval_unidentified_extension">Keyguard can’t identify the extension.</string>
-    <string name="browser_extension_approval_origin">Extension: <xliff:g id="origin" example="chrome-extension://abcdefghijklmnop/">%1$s</xliff:g></string>
-    <string name="browser_extension_approval_fill_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wants to fill a login on <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
-    <string name="browser_extension_approval_totp_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wants a one-time password for <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
-    <string name="browser_extension_approval_remember_note">Keyguard remembers this approval for this item and site: <xliff:g id="duration" example="1 hour">%1$s</xliff:g>.</string>
-    <string name="browser_extension_approval_always_ask_note">Keyguard asks every time.</string>
+    <string name="browser_extension_approval_unidentified_extension">Keyguard kann die Erweiterung nicht identifizieren.</string>
+    <string name="browser_extension_approval_origin">Erweiterung: <xliff:g id="origin" example="chrome-extension://abcdefghijklmnop/">%1$s</xliff:g></string>
+    <string name="browser_extension_approval_fill_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> möchte ein Login auf <xliff:g id="site" example="https://example.com">%2$s</xliff:g> ausfüllen:</string>
+    <string name="browser_extension_approval_card_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> möchte eine Zahlungskarte auf <xliff:g id="site" example="https://example.com">%2$s</xliff:g> ausfüllen:</string>
+    <string name="browser_extension_approval_ssh_key_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> möchte einen öffentlichen SSH-Schlüssel auf <xliff:g id="site" example="https://example.com">%2$s</xliff:g> ausfüllen:</string>
+    <string name="browser_extension_approval_gpg_key_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> möchte einen öffentlichen GPG-Schlüssel auf <xliff:g id="site" example="https://example.com">%2$s</xliff:g> ausfüllen:</string>
+    <string name="browser_extension_logins">Logins</string>
+    <string name="browser_extension_more_cards">Weitere Karten anzeigen</string>
+    <string name="browser_extension_vault_search_empty">Keine passenden Karten oder Logins</string>
+    <string name="browser_extension_cards">Zahlungskarten</string>
+    <string name="browser_extension_cards_empty">Keine Karten für dieses Formular verfügbar.</string>
+    <string name="browser_extension_ssh_keys_empty">Keine SSH-Schlüssel verfügbar.</string>
+    <string name="browser_extension_gpg_keys_empty">Keine GPG-Schlüssel verfügbar.</string>
+    <string name="browser_extension_card_incomplete">Einige Zahlungsfelder konnten nicht ausgefüllt werden. Prüfen Sie das Formular, bevor Sie bezahlen.</string>
+    <string name="browser_extension_approval_totp_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> möchte ein Einmalpasswort für <xliff:g id="site" example="https://example.com">%2$s</xliff:g> ausfüllen:</string>
+    <string name="browser_extension_approval_remember_note">Keyguard merkt sich diese Genehmigung für dieses Element und diese Website: <xliff:g id="duration" example="1 hour">%1$s</xliff:g>.</string>
+    <string name="browser_extension_approval_always_ask_note">Keyguard fragt jedes Mal nach.</string>
     <string name="browser_extension_approval_reprompt_note">This item asks for your master password every time.</string>
-    <string name="browser_extension_approval_top_site_note">The site is embedded in a page of <xliff:g id="site" example="https://example.net">%1$s</xliff:g>.</string>
+    <string name="browser_extension_approval_top_site_note">Die Website ist in eine Seite von <xliff:g id="site" example="https://example.net">%1$s</xliff:g> eingebettet.</string>
     <!-- Browser extension: the page that asks, when its host isn't the site that the prompt names -->
-    <string name="browser_extension_approval_origin_note">The request comes from <xliff:g id="origin" example="https://login.example.com">%1$s</xliff:g>.</string>
-    <string name="browser_extension_approval_unmatched_note">This item isn’t saved for <xliff:g id="site" example="https://example.com">%1$s</xliff:g>.</string>
-    <string name="browser_extension_approval_add_uri">Add <xliff:g id="uri" example="https://login.example.com">%1$s</xliff:g> to this item</string>
-    <string name="browser_extension_save_window_title">Save login</string>
+    <string name="browser_extension_approval_origin_note">Die Anfrage stammt von <xliff:g id="origin" example="https://login.example.com">%1$s</xliff:g>.</string>
+    <string name="browser_extension_approval_unmatched_note">Dieses Element ist nicht für <xliff:g id="site" example="https://example.com">%1$s</xliff:g> gespeichert.</string>
+    <string name="browser_extension_approval_add_uri"><xliff:g id="uri" example="https://login.example.com">%1$s</xliff:g> zu diesem Element hinzufügen</string>
+    <string name="browser_extension_save_window_title">Login speichern</string>
     <!-- Browser extension: the settings of the desktop app -->
-    <string name="browser_extension_enable">Enable browser extension</string>
-    <string name="browser_extension_enable_text">Fill logins, one-time passwords and passkeys in your browser.</string>
-    <string name="browser_extension_status_connector_failed">A browser connector failed. See Browser connectors.</string>
-    <string name="browser_extension_websocket_title">Connect over WebSocket</string>
-    <string name="browser_extension_websocket_text">Lets the extension connect without the browser connector. Any app on this computer can then ask to pair.</string>
-    <string name="browser_extension_websocket_listening">Listening on port <xliff:g id="port" example="27584">%1$s</xliff:g></string>
-    <string name="browser_extension_websocket_port_in_use">Another app uses port <xliff:g id="port" example="27584">%1$s</xliff:g></string>
-    <string name="browser_extension_websocket_failed">Can’t listen on port <xliff:g id="port" example="27584">%1$s</xliff:g></string>
-    <string name="browser_extension_websocket_pair_title">Pair over WebSocket</string>
-    <string name="browser_extension_websocket_pair_stop_title">Stop pairing over WebSocket</string>
+    <string name="browser_extension_enable">Browser-Erweiterung aktivieren</string>
+    <string name="browser_extension_enable_text">Logins, Einmalpasswörter, Zahlungskarten und Passkeys in Ihrem Browser ausfüllen.</string>
+    <string name="browser_extension_status_connector_failed">Ein Browser-Connector ist fehlgeschlagen. Siehe Browser-Connectors.</string>
+    <string name="browser_extension_websocket_title">Über WebSocket verbinden</string>
+    <string name="browser_extension_websocket_text">Lässt die Erweiterung ohne den Browser-Connector eine Verbindung herstellen. Danach kann jede App auf diesem Computer eine Kopplung anfragen.</string>
+    <string name="browser_extension_websocket_listening">Wartet auf Verbindungen an Port <xliff:g id="port" example="27584">%1$s</xliff:g></string>
+    <string name="browser_extension_websocket_port_in_use">Eine andere App verwendet Port <xliff:g id="port" example="27584">%1$s</xliff:g></string>
+    <string name="browser_extension_websocket_failed">Lauschen auf Port <xliff:g id="port" example="27584">%1$s</xliff:g> nicht möglich</string>
+    <string name="browser_extension_websocket_pair_title">Über WebSocket koppeln</string>
+    <string name="browser_extension_websocket_pair_stop_title">Kopplung über WebSocket beenden</string>
     <!-- Browser extension: the time left to pair over WebSocket, such as 4:59 or 42 (seconds) -->
-    <string name="browser_extension_websocket_pair_open_text">Pairing is open. Time left: <xliff:g id="time" example="4:59">%1$s</xliff:g></string>
-    <string name="browser_extension_connectors_title">Browser connectors</string>
-    <string name="browser_extension_connectors_note">Keyguard installs a connector for each browser it finds. Turn a browser off to remove its connector.</string>
-    <string name="browser_extension_connectors_flatpak_note">Browsers installed as Snap aren’t supported. Inside Flatpak, Keyguard installs a connector for each browser whose native messaging folder it can see.</string>
-    <string name="browser_extension_connectors_windows_note">On Windows, browsers share their connectors, so one switch covers all of them.</string>
-    <string name="browser_extension_connector_all_browsers">All browsers</string>
-    <string name="browser_extension_connector_installed">Installed</string>
-    <string name="browser_extension_connector_not_installed">Not installed</string>
-    <string name="browser_extension_connector_needs_repair">Needs repair</string>
+    <string name="browser_extension_websocket_pair_open_text">Kopplung ist offen. Verbleibende Zeit: <xliff:g id="time" example="4:59">%1$s</xliff:g></string>
+    <string name="browser_extension_connectors_title">Browser-Connectors</string>
+    <string name="browser_extension_connectors_note">Keyguard installiert für jeden gefundenen Browser einen Connector. Schalten Sie einen Browser aus, um seinen Connector zu entfernen.</string>
+    <string name="browser_extension_connectors_flatpak_note">Als Snap installierte Browser werden nicht unterstützt. Unter Flatpak installiert Keyguard einen Connector für jeden Browser, dessen Native-Messaging-Ordner sichtbar ist.</string>
+    <string name="browser_extension_connectors_windows_note">Unter Windows teilen sich Browser ihre Connectors, daher gilt ein Schalter für alle.</string>
+    <string name="browser_extension_connector_all_browsers">Alle Browser</string>
+    <string name="browser_extension_connector_installed">Installiert</string>
+    <string name="browser_extension_connector_not_installed">Nicht installiert</string>
+    <string name="browser_extension_connector_needs_repair">Reparatur nötig</string>
     <!-- Browser extension: a note after the list of browser connectors, on macOS. "Connect over WebSocket" is the name of the switch below the list; Safari → Settings → Extensions is a path in Safari -->
-    <string name="browser_extension_safari_note">Safari needs no connector: its extension connects over WebSocket. Turn on Connect over WebSocket below, and the extension in Safari → Settings → Extensions.</string>
-    <string name="browser_extension_connector_error_host_missing">This copy of Keyguard has no browser connector. Reinstall Keyguard.</string>
+    <string name="browser_extension_safari_note">Safari braucht keinen Connector: Die Erweiterung verbindet sich über WebSocket. Schalten Sie unten „Über WebSocket verbinden“ ein und aktivieren Sie die Erweiterung in Safari → Einstellungen → Erweiterungen.</string>
+    <string name="browser_extension_connector_error_host_missing">Diese Kopie von Keyguard enthält keinen Browser-Connector. Installieren Sie Keyguard neu.</string>
     <!-- Windows doesn't start Keyguard's browser connector through its alias. "App execution aliases" is the name of a page in Windows Settings -->
-    <string name="browser_extension_connector_error_host_alias">Windows doesn’t start Keyguard’s browser connector. In Windows Settings, open App execution aliases and turn on <xliff:g id="alias" example="keyguard-browser-host.exe">%1$s</xliff:g> for Keyguard, then try again.</string>
-    <string name="browser_extension_connector_error_browser_absent">Keyguard didn’t find the browser. Open it once, then try again.</string>
-    <string name="browser_extension_connector_error_foreign_file">Keyguard didn’t write <xliff:g id="path" example="/home/user/.mozilla/native-messaging-hosts/com.artemchep.keyguard.json">%1$s</xliff:g>, so it left the file alone. Remove the file, then try again.</string>
-    <string name="browser_extension_connector_error_unsupported">This build of Keyguard can’t install browser connectors.</string>
-    <string name="browser_extension_connector_error_unsafe_file">Keyguard didn’t change <xliff:g id="path" example="/home/user/.config">%1$s</xliff:g>: it’s a link, belongs to another user, or other users can change it.</string>
-    <string name="browser_extension_connector_error_update_required">The command-line tool doesn’t match this version of Keyguard. Reinstall Keyguard.</string>
-    <string name="browser_extension_connector_error_failed">Keyguard couldn’t change the browser connector: <xliff:g id="error" example="Permission denied">%1$s</xliff:g></string>
-    <string name="browser_extension_pairings_title">Paired browsers</string>
-    <string name="browser_extension_pairings_error">Keyguard couldn’t change the paired browser.</string>
-    <string name="browser_extension_pairing_paired_at">Paired: <xliff:g id="date" example="15 Nov 2026">%1$s</xliff:g></string>
-    <string name="browser_extension_pairing_last_used_at">Last used: <xliff:g id="date" example="15 Nov 2026">%1$s</xliff:g></string>
-    <string name="browser_extension_pairing_connected">Connected</string>
-    <string name="browser_extension_pairing_remove_title">Remove the paired browser?</string>
-    <string name="browser_extension_autofill_windows_text">Browser extension &amp; passkeys</string>
-    <string name="browser_extension_pairing_remove_text"><xliff:g id="name" example="Work laptop">%1$s</xliff:g> can’t use Keyguard until you pair it again. Its open connections end.</string>
+    <string name="browser_extension_connector_error_host_alias">Windows startet den Browser-Connector von Keyguard nicht. Öffnen Sie in den Windows-Einstellungen „App-Ausführungsaliase“, schalten Sie <xliff:g id="alias" example="keyguard-browser-host.exe">%1$s</xliff:g> für Keyguard ein und versuchen Sie es dann erneut.</string>
+    <string name="browser_extension_connector_error_browser_absent">Keyguard hat den Browser nicht gefunden. Öffnen Sie ihn einmal und versuchen Sie es dann erneut.</string>
+    <string name="browser_extension_connector_error_foreign_file">Keyguard hat <xliff:g id="path" example="/home/user/.mozilla/native-messaging-hosts/com.artemchep.keyguard.json">%1$s</xliff:g> nicht geschrieben und die Datei daher unverändert gelassen. Entfernen Sie die Datei und versuchen Sie es dann erneut.</string>
+    <string name="browser_extension_connector_error_unsupported">Diese Version von Keyguard kann keine Browser-Connectors installieren.</string>
+    <string name="browser_extension_connector_error_unsafe_file">Keyguard hat <xliff:g id="path" example="/home/user/.config">%1$s</xliff:g> nicht geändert: Die Datei ist ein Link, gehört einem anderen Benutzer oder kann von anderen Benutzern geändert werden.</string>
+    <string name="browser_extension_connector_error_update_required">Das Befehlszeilentool passt nicht zu dieser Version von Keyguard. Installieren Sie Keyguard neu.</string>
+    <string name="browser_extension_connector_error_failed">Keyguard konnte den Browser-Connector nicht ändern: <xliff:g id="error" example="Permission denied">%1$s</xliff:g></string>
+    <string name="browser_extension_pairings_title">Gekoppelte Browser</string>
+    <string name="browser_extension_pairings_error">Keyguard konnte den gekoppelten Browser nicht ändern.</string>
+    <string name="browser_extension_pairing_paired_at">Gekoppelt: <xliff:g id="date" example="15 Nov 2026">%1$s</xliff:g></string>
+    <string name="browser_extension_pairing_last_used_at">Zuletzt verwendet: <xliff:g id="date" example="15 Nov 2026">%1$s</xliff:g></string>
+    <string name="browser_extension_pairing_connected">Verbunden</string>
+    <string name="browser_extension_pairing_remove_title">Gekoppelten Browser entfernen?</string>
+    <string name="browser_extension_autofill_windows_text">Browser-Erweiterung und Passkeys</string>
+    <string name="browser_extension_pairing_remove_text"><xliff:g id="name" example="Work laptop">%1$s</xliff:g> kann Keyguard nicht verwenden, bis Sie die Kopplung erneut herstellen. Offene Verbindungen werden beendet.</string>
     <!-- The Flathub build of a browser, on Linux -->
     <string name="browser_name_flatpak"><xliff:g id="browser" example="Google Chrome">%1$s</xliff:g> (Flatpak)</string>
     <!-- Browser extension: the passkeys that the desktop app serves to the browser -->
-    <string name="browser_extension_passkey_get_title">Sign in with a passkey</string>
-    <string name="browser_extension_passkey_create_title">Save a passkey</string>
-    <string name="browser_extension_passkey_another_device">Use another device</string>
+    <string name="browser_extension_passkey_get_title">Mit einem Passkey anmelden</string>
+    <string name="browser_extension_passkey_create_title">Passkey speichern</string>
+    <string name="browser_extension_passkey_another_device">Anderes Gerät verwenden</string>
     <!-- Browser extension: the relying party of the passkey, in the window where the user picks an item -->
-    <string name="browser_extension_passkey_rp_id">Relying party: <xliff:g id="rp_id" example="example.com">%1$s</xliff:g></string>
-    <string name="browser_extension_approval_passkey_get_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wants to sign in to <xliff:g id="site" example="https://example.com">%2$s</xliff:g> with a passkey:</string>
-    <string name="browser_extension_approval_passkey_create_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wants to save a passkey for <xliff:g id="site" example="https://example.com">%2$s</xliff:g> in:</string>
-    <string name="browser_extension_approval_user_verification_note">The site asks Keyguard to verify it’s you.</string>
+    <string name="browser_extension_passkey_rp_id">Relying Party: <xliff:g id="rp_id" example="example.com">%1$s</xliff:g></string>
+    <string name="browser_extension_approval_passkey_get_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> möchte sich mit einem Passkey bei <xliff:g id="site" example="https://example.com">%2$s</xliff:g> anmelden:</string>
+    <string name="browser_extension_approval_passkey_create_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> möchte einen Passkey für <xliff:g id="site" example="https://example.com">%2$s</xliff:g> speichern in:</string>
+    <string name="browser_extension_approval_user_verification_note">Die Website verlangt, dass Keyguard überprüft, ob Sie es sind.</string>
     <!-- Browser extension: the relying party of the passkey, when it is of another site than the page -->
-    <string name="browser_extension_approval_rp_id_note">The passkey belongs to <xliff:g id="rp_id" example="example.org">%1$s</xliff:g>.</string>
-    <string name="cli_agent_history_request_browser_passkey_get">Sign in with a passkey</string>
-    <string name="cli_agent_history_request_browser_passkey_create">Save a passkey</string>
+    <string name="browser_extension_approval_rp_id_note">Der Passkey gehört zu <xliff:g id="rp_id" example="example.org">%1$s</xliff:g>.</string>
+    <string name="cli_agent_history_request_browser_passkey_get">Mit Passkey anmelden</string>
+    <string name="cli_agent_history_request_browser_passkey_create">Passkey speichern</string>
     <!-- Find plaintext secrets: screens that scan the disk for SSH private keys or .env files -->
-    <string name="secret_scan_ssh_title">Find plaintext SSH keys</string>
-    <string name="secret_scan_dotenv_title">Find plaintext .env files</string>
-    <string name="secret_scan_scan">Scan</string>
-    <string name="secret_scan_ssh_intro">Find SSH keys saved as files on this computer and import them into your vault.</string>
-    <string name="secret_scan_dotenv_intro">Find .env files on this computer and import them into your vault.</string>
+    <string name="secret_scan_ssh_title">Als Dateien gespeicherte SSH-Schlüssel finden</string>
+    <string name="secret_scan_dotenv_title">.env-Dateien im Klartext finden</string>
+    <string name="secret_scan_scan">Scannen</string>
+    <string name="secret_scan_ssh_intro">Suchen Sie nach SSH-Schlüsseln, die als Dateien auf diesem Computer gespeichert sind, und importieren Sie sie in Ihren Tresor.</string>
+    <string name="secret_scan_dotenv_intro">Suchen Sie nach .env-Dateien auf diesem Computer und importieren Sie sie in Ihren Tresor.</string>
     <!-- The list of folders is comma-separated, for example "~, /work" -->
-    <string name="secret_scan_intro_where">Searches <xliff:g id="folders" example="~, /work">%1$s</xliff:g>.</string>
-    <string name="secret_scan_ssh_intro_import">Nothing leaves this device, and the files stay where they are. Once the SSH agent is set up, you can delete them.</string>
-    <string name="secret_scan_dotenv_intro_import">Nothing leaves this device, and the files stay where they are.</string>
-    <string name="secret_scan_rescan">Rescan</string>
-    <string name="secret_scan_add_folder">Add folder</string>
-    <string name="secret_scan_import_button">Import selected</string>
-    <string name="secret_scan_chip_no_passphrase">No passphrase</string>
+    <string name="secret_scan_intro_where">Durchsucht <xliff:g id="folders" example="~, /work">%1$s</xliff:g>.</string>
+    <string name="secret_scan_ssh_intro_import">Nichts verlässt dieses Gerät, und die Dateien bleiben, wo sie sind. Sobald der SSH-Agent eingerichtet ist, können Sie sie löschen.</string>
+    <string name="secret_scan_dotenv_intro_import">Nichts verlässt dieses Gerät, und die Dateien bleiben, wo sie sind.</string>
+    <string name="secret_scan_rescan">Erneut scannen</string>
+    <string name="secret_scan_add_folder">Ordner hinzufügen</string>
+    <string name="secret_scan_import_button">Auswahl importieren</string>
+    <string name="secret_scan_chip_no_passphrase">Keine Passphrase</string>
     <string name="secret_scan_chip_passphrase">Passphrase</string>
-    <string name="secret_scan_chip_in_vault">In vault</string>
-    <string name="secret_scan_empty_title">No plaintext secrets found</string>
-    <string name="secret_scan_scanned_folders">Scanned folders:</string>
-    <string name="secret_scan_flatpak_note">Keyguard can't see your home folder here. Use Add folder to choose where to search.</string>
-    <string name="secret_scan_import_account_title">Import into</string>
-    <string name="secret_scan_passphrase_message"><xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> is encrypted. Cancel to skip this key.</string>
-    <string name="secret_scan_passphrase_wrong_message">Wrong passphrase for <xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g>. Cancel to skip this key.</string>
-    <string name="auth_request_title">Access requested</string>
+    <string name="secret_scan_chip_in_vault">Im Tresor</string>
+    <string name="secret_scan_empty_title">Keine Geheimnisse im Klartext gefunden</string>
+    <string name="secret_scan_scanned_folders">Gescannte Ordner:</string>
+    <string name="secret_scan_flatpak_note">Keyguard kann Ihren Home-Ordner hier nicht sehen. Wählen Sie mit „Ordner hinzufügen“ aus, wo gesucht werden soll.</string>
+    <string name="secret_scan_import_account_title">Importieren in</string>
+    <string name="secret_scan_passphrase_message"><xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> ist verschlüsselt. Abbrechen, um diesen Schlüssel zu überspringen.</string>
+    <string name="secret_scan_passphrase_wrong_message">Falsche Passphrase für <xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g>. Abbrechen, um diesen Schlüssel zu überspringen.</string>
+    <string name="auth_request_title">Zugriff angefragt</string>
     <string name="auth_requests_title">Pending access requests</string>
     <string name="auth_requests_empty_label">No pending requests</string>
-    <string name="auth_request_device">Device</string>
-    <string name="auth_request_ip_address">IP address</string>
-    <string name="auth_request_requested">Requested</string>
-    <string name="auth_request_unknown_device">Unknown device</string>
-    <string name="auth_request_confirm">Confirm access</string>
-    <string name="auth_request_deny">Deny access</string>
-    <string name="auth_request_fingerprint_note">Confirm access only if the fingerprint phrase matches the one on the other device.</string>
-    <string name="auth_request_confirmed">Access approved</string>
-    <string name="auth_request_denied">Access denied</string>
-    <string name="auth_request_expired_note">This access request has expired.</string>
-    <string name="auth_request_changed_note">This access request has changed on the server and can no longer be approved.</string>
-    <string name="auth_request_superseded_note">The device has sent a newer access request, which replaces this one.</string>
-    <string name="auth_request_closed_note">This access request is no longer pending.</string>
+    <string name="auth_request_device">Gerät</string>
+    <string name="auth_request_ip_address">IP-Adresse</string>
+    <string name="auth_request_requested">Angefragt am</string>
+    <string name="auth_request_unknown_device">Unbekanntes Gerät</string>
+    <string name="auth_request_confirm">Zugriff genehmigen</string>
+    <string name="auth_request_deny">Zugriff ablehnen</string>
+    <string name="auth_request_fingerprint_note">Genehmigen Sie den Zugriff nur, wenn der Fingerabdrucksatz mit dem auf dem anderen Gerät übereinstimmt.</string>
+    <string name="auth_request_confirmed">Zugriff genehmigt</string>
+    <string name="auth_request_denied">Zugriff abgelehnt</string>
+    <string name="auth_request_expired_note">Diese Zugriffsanfrage ist abgelaufen.</string>
+    <string name="auth_request_changed_note">Diese Zugriffsanfrage wurde auf dem Server geändert und kann nicht mehr genehmigt werden.</string>
+    <string name="auth_request_superseded_note">Das Gerät hat eine neuere Zugriffsanfrage gesendet, die diese ersetzt.</string>
+    <string name="auth_request_closed_note">Diese Zugriffsanfrage ist nicht mehr ausstehend.</string>
 </resources>

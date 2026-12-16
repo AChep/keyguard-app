@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <plurals name="account_storage_visible_files_plural">
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> 个可见文件</item>
+    </plurals>
+    <plurals name="storage_files_plural">
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> 个文件</item>
+    </plurals>
     <plurals name="emailleak_breach_accounts_count_plural">
         <item quantity="other"><xliff:g id="number">%1$s</xliff:g> 个账户</item>
     </plurals>
@@ -191,7 +197,7 @@
         <item quantity="other">另有 <xliff:g id="count" example="2">%1$d</xliff:g> 个块未显示</item>
     </plurals>
     <plurals name="attachment_preview_json_properties">
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> 属性</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> 个属性</item>
     </plurals>
     <plurals name="attachment_preview_json_items">
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> 个条目</item>
@@ -226,6 +232,9 @@
     </plurals>
     <plurals name="browser_extension_not_paired_websocket_text_plural">
         <item quantity="other">在 Keyguard 桌面应用中，依次打开 设置 → 自动填充 → 浏览器扩展，选择通过 WebSocket 配对。然后在 <xliff:g id="count" example="5">%1$d</xliff:g> 分钟内于此处完成配对。</item>
+    </plurals>
+    <plurals name="browser_extension_verify_websocket_text_plural">
+        <item quantity="other">解锁 Keyguard，并在「设置 → 自动填充 → 浏览器扩展」中选择通过 WebSocket 配对。然后在 <xliff:g id="count" example="5">%1$d</xliff:g> 分钟内于此处选择「验证」。</item>
     </plurals>
     <plurals name="browser_extension_pairings_count_plural">
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> 个已配对的浏览器</item>

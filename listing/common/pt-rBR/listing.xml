@@ -22,7 +22,7 @@
     <string name="listing_description_highlight_search">Pesquisa: Encontre itens com frases, exclusões e qualificadores de campo. Salve os filtros mais usados.</string>
     <!-- Desktop only. A list item that starts with the name of the feature -->
     <string name="listing_description_highlight_quick_search_desktop">Pesquisa rápida: Encontre um item em qualquer app com um atalho global e copie seus valores.</string>
-    <string name="listing_description_highlight_watchtower">Torre de Vigia: Detecte senhas vazadas, reutilizadas e fracas, contas comprometidas, falta de autenticação de dois fatores, sites inseguros e itens duplicados ou prestes a expirar.</string>
+    <string name="listing_description_highlight_watchtower">Watchtower: Detecte senhas vazadas, reutilizadas e fracas, contas envolvidas em vazamentos, falta de autenticação de dois fatores, sites inseguros e itens duplicados ou prestes a expirar.</string>
     <!-- A list item that starts with the name of the feature. The app password is the password that unlocks Keyguard -->
     <string name="listing_description_highlight_unlock">Desbloqueio: Use a senha do app ou um método mais rápido, como biometria, uma YubiKey ou uma chave de segurança.</string>
     <string name="listing_description_highlight_ssh_agent">Agente SSH: Autentique-se em servidores e serviços Git com chaves SSH que nunca saem do cofre.</string>
@@ -63,5 +63,5 @@
     <!-- A content description shown below the Generator screenshot, made with the default settings -->
     <string name="listing_screenshot_generator_default">Tela geradora</string>
     <!-- A content description shown below the Watchtower screenshot, made with the default settings -->
-    <string name="listing_screenshot_watchtower_default">Tela da Torre de Vigia</string>
+    <string name="listing_screenshot_watchtower_default">Tela do Watchtower</string>
 </resources>

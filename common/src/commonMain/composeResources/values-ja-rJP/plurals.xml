@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <plurals name="account_storage_visible_files_plural">
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> visible files</item>
+    </plurals>
+    <plurals name="storage_files_plural">
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> files</item>
+    </plurals>
     <plurals name="emailleak_breach_accounts_count_plural">
         <item quantity="other"><xliff:g id="number">%1$s</xliff:g> アカウント</item>
     </plurals>
@@ -142,7 +148,7 @@
         <item quantity="other">ほか <xliff:g id="number">%1$d</xliff:g> 件</item>
     </plurals>
     <plurals name="import_success_text">
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> items have been added to the account.</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> 件のアイテムをアカウントに追加しました。</item>
     </plurals>
     <plurals name="years_plural">
         <item quantity="other"><xliff:g id="number">%1$s</xliff:g> 年</item>
@@ -164,7 +170,7 @@
         <item quantity="other"><xliff:g id="length" example="32">%1$d</xliff:g>文字の16進数形式の HIBP API トークンを入力してください</item>
     </plurals>
     <plurals name="pref_item_check_pin_passwords_text">
-        <item quantity="other">Include passwords of up to <xliff:g id="length" example="12">%1$d</xliff:g> digits, such as bank card PINs, in the weak and pwned password checks</item>
+        <item quantity="other">銀行カードの暗証番号など、<xliff:g id="length" example="12">%1$d</xliff:g> 桁までのパスワードを、弱いパスワードと流出したパスワードのチェックに含めます</item>
     </plurals>
     <plurals name="ciphers_action_trash_confirmation_text_plural">
         <item quantity="other">ごみ箱に入ってから<xliff:g id="days" example="30">%1$d</xliff:g>日を過ぎたアイテムは自動的に削除されます。</item>
@@ -173,7 +179,7 @@
         <item quantity="other"><xliff:g id="seconds" example="30">%1$d</xliff:g> 秒後に期限切れ</item>
     </plurals>
     <plurals name="agent_approval_expires_in_minutes_plural">
-        <item quantity="other">Expires in <xliff:g id="minutes" example="5">%1$d</xliff:g> minutes</item>
+        <item quantity="other"><xliff:g id="minutes" example="5">%1$d</xliff:g> 分後に期限切れ</item>
     </plurals>
     <plurals name="gpg_user_ids_count_plural">
         <item quantity="other">有効なユーザー ID：<xliff:g id="count" example="2">%1$d</xliff:g> 件</item>
@@ -185,100 +191,103 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> 件のアイテム</item>
     </plurals>
     <plurals name="attachment_preview_gpg_skipped_certificates_plural">
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> certificates could not be read</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g>件の証明書を読み取れませんでした</item>
     </plurals>
     <plurals name="attachment_preview_pem_skipped_blocks_plural">
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> additional blocks not shown</item>
+        <item quantity="other">表示されていない追加ブロックが<xliff:g id="count" example="2">%1$d</xliff:g>件あります</item>
     </plurals>
     <plurals name="attachment_preview_json_properties">
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> properties</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g>個のプロパティ</item>
     </plurals>
     <plurals name="attachment_preview_json_items">
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> items</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g>個の要素</item>
     </plurals>
     <plurals name="pref_item_ssh_agent_bookmarks_config_hosts_plural">
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> hosts pinned</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> 件のホストを固定済み</item>
     </plurals>
     <plurals name="pref_item_ssh_agent_bookmarks_config_skipped_plural">
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> bookmarks skipped: their URLs are invalid, or the agent doesn't offer their keys</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> 件のブックマークをスキップしました: URL が無効か、エージェントがそのキーを提供していません</item>
     </plurals>
     <plurals name="app_link_status_devices_up_to_date_plural">
-        <item quantity="other"><xliff:g id="count" example="1">%1$d</xliff:g> of <xliff:g id="total" example="2">%2$d</xliff:g> devices up to date</item>
+        <item quantity="other"><xliff:g id="total" example="2">%2$d</xliff:g> 台中 <xliff:g id="count" example="1">%1$d</xliff:g> 台が最新の状態です</item>
     </plurals>
     <plurals name="app_link_status_relay_storage_waiting_plural">
-        <item quantity="other">Relay storage is off on <xliff:g id="count" example="2">%1$d</xliff:g> devices</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> 台のデバイスでリレーストレージがオフです</item>
     </plurals>
     <plurals name="masterkdf_summary_iterations_plural">
-        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> iterations</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> 回の反復</item>
     </plurals>
     <!-- The parallelism of the Argon2id key derivation: the number of lanes of its memory -->
     <plurals name="masterkdf_summary_parallelism_plural">
-        <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> lanes</item>
+        <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> レーン</item>
     </plurals>
     <plurals name="changepassword_authority_not_resealed_plural">
         <item quantity="other">This device can no longer add, remove or unlink linked devices in <xliff:g id="count" example="2">%1$d</xliff:g> groups.</item>
     </plurals>
     <plurals name="browser_extension_logins_truncated_plural">
-        <item quantity="other">Showing the first <xliff:g id="count" example="50">%1$d</xliff:g> logins. Open Keyguard to see the rest.</item>
+        <item quantity="other">最初の <xliff:g id="count" example="50">%1$d</xliff:g> 件のログイン情報を表示しています。残りは Keyguard で確認してください。</item>
     </plurals>
     <plurals name="browser_extension_search_truncated_plural">
-        <item quantity="other">Showing the first <xliff:g id="count" example="20">%1$d</xliff:g> logins. Type more to narrow the search.</item>
+        <item quantity="other">最初の <xliff:g id="count" example="20">%1$d</xliff:g> 件のログイン情報を表示しています。検索ワードを追加して絞り込んでください。</item>
     </plurals>
     <plurals name="browser_extension_not_paired_websocket_text_plural">
-        <item quantity="other">In the Keyguard desktop app, select Pair over WebSocket in Settings → Autofill → Browser extension. Then pair here within <xliff:g id="count" example="5">%1$d</xliff:g> minutes.</item>
+        <item quantity="other">Keyguard デスクトップアプリで、設定 → 自動入力 → ブラウザー拡張機能 の「WebSocket でペアリング」を選択してください。その後 <xliff:g id="count" example="5">%1$d</xliff:g> 分以内にここでペアリングしてください。</item>
+    </plurals>
+    <plurals name="browser_extension_verify_websocket_text_plural">
+        <item quantity="other">Keyguard のロックを解除し、設定 → 自動入力 → ブラウザー拡張機能 で「WebSocket でペアリング」を選択してください。その後 <xliff:g id="count" example="5">%1$d</xliff:g> 分以内にここで「検証」を選択してください。</item>
     </plurals>
     <plurals name="browser_extension_pairings_count_plural">
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> paired browsers</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> 件のペアリング済みブラウザー</item>
     </plurals>
     <plurals name="browser_extension_connected_count_plural">
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> connected</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> 件が接続中</item>
     </plurals>
     <plurals name="browser_extension_websocket_pair_text_plural">
-        <item quantity="other">Allows pairing over WebSocket for <xliff:g id="count" example="5">%1$d</xliff:g> minutes</item>
+        <item quantity="other"><xliff:g id="count" example="5">%1$d</xliff:g> 分間、WebSocket でのペアリングを許可します</item>
     </plurals>
     <plurals name="secret_scan_checked_plural">
-        <item quantity="other">Checked <xliff:g id="count" example="1200">%1$d</xliff:g> files</item>
+        <item quantity="other"><xliff:g id="count" example="1200">%1$d</xliff:g> 個のファイルをチェックしました</item>
     </plurals>
     <plurals name="secret_scan_variables_plural">
-        <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> variables</item>
+        <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> 個の変数</item>
     </plurals>
     <plurals name="secret_scan_skipped_plural">
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> files skipped</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> 個のファイルをスキップしました</item>
     </plurals>
     <plurals name="secret_scan_changed_files_plural">
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> files changed since the scan and were skipped</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> 個のファイルがスキャン後に変更されたため、スキップしました</item>
     </plurals>
     <plurals name="syncstatus_problems_plural">
-        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> problems to fix</item>
+        <item quantity="other">解決が必要な問題: <xliff:g id="number" example="2">%1$d</xliff:g> 件</item>
     </plurals>
     <plurals name="syncstatus_syncing_accounts_plural">
-        <item quantity="other">Updating <xliff:g id="number" example="2">%1$d</xliff:g> accounts</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> 件のアカウントを更新中</item>
     </plurals>
     <plurals name="syncstatus_pending_changes_plural">
-        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> changes waiting to upload</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> 件の変更がアップロード待ちです</item>
     </plurals>
     <plurals name="syncstatus_issue_failed_items_plural">
-        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> items failed to sync</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> 件のアイテムの同期に失敗しました</item>
     </plurals>
     <plurals name="syncstatus_issue_failed_folders_plural">
-        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> folders failed to sync</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> 件のフォルダーの同期に失敗しました</item>
     </plurals>
     <plurals name="otp_migration_batch_progress">
-        <item quantity="other"><xliff:g id="scanned">%1$d</xliff:g> of <xliff:g id="total">%2$d</xliff:g> QR codes scanned</item>
+        <item quantity="other"><xliff:g id="scanned">%1$d</xliff:g>/<xliff:g id="total">%2$d</xliff:g> 個の QR コードをスキャン済み</item>
     </plurals>
     <plurals name="otp_migration_unsupported">
-        <item quantity="other">Skipped <xliff:g id="number">%1$d</xliff:g> accounts: Keyguard can't generate their codes.</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> 件のアカウントをスキップしました。Keyguard はそれらのコードを生成できません。</item>
     </plurals>
     <plurals name="otp_migration_summary_create">
-        <item quantity="other">Create <xliff:g id="number">%1$d</xliff:g> new items.</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> 件の新しいアイテムを作成します。</item>
     </plurals>
     <plurals name="otp_migration_summary_update">
-        <item quantity="other">Add one-time passwords to <xliff:g id="number">%1$d</xliff:g> existing items.</item>
+        <item quantity="other">既存の <xliff:g id="number">%1$d</xliff:g> 件のアイテムにワンタイムパスワードを追加します。</item>
     </plurals>
     <plurals name="otp_migration_summary_replace">
-        <item quantity="other">Replace <xliff:g id="number">%1$d</xliff:g> existing one-time passwords.</item>
+        <item quantity="other">既存の <xliff:g id="number">%1$d</xliff:g> 件のワンタイムパスワードを置き換えます。</item>
     </plurals>
     <plurals name="otp_migration_success_text">
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> one-time passwords have been imported.</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> 件のワンタイムパスワードをインポートしました。</item>
     </plurals>
 </resources>

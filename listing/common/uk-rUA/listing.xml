@@ -22,7 +22,7 @@
     <string name="listing_description_highlight_search">Пошук: знаходьте записи за фразами, виключеннями та кваліфікаторами полів. Зберігайте часто вживані фільтри.</string>
     <!-- Desktop only. A list item that starts with the name of the feature -->
     <string name="listing_description_highlight_quick_search_desktop">Швидкий пошук: знаходьте запис із будь-якого застосунку глобальною комбінацією клавіш і копіюйте його значення.</string>
-    <string name="listing_description_highlight_watchtower">Вартова вежа: виявляйте паролі з витоків, повторно використані й слабкі паролі, зламані облікові записи, відсутність двофакторної автентифікації, небезпечні сайти, дублікати та записи, строк дії яких спливає.</string>
+    <string name="listing_description_highlight_watchtower">Вартова вежа: виявляйте паролі з витоків, повторно використані й слабкі паролі, облікові записи з витоком даних, відсутність двофакторної автентифікації, небезпечні сайти, дублікати та записи, строк дії яких спливає.</string>
     <!-- A list item that starts with the name of the feature. The app password is the password that unlocks Keyguard -->
     <string name="listing_description_highlight_unlock">Розблокування: використовуйте пароль застосунку або швидші способи: біометрію, YubiKey чи ключ безпеки.</string>
     <string name="listing_description_highlight_ssh_agent">SSH-агент: автентифікуйтеся на серверах і сервісах Git ключами SSH, що ніколи не залишають сховища.</string>
@@ -41,7 +41,7 @@
     <string name="listing_description_highlight_backup">Резервні копії: зберігайте знімки сховища з історією версій у теці, на сервері WebDAV або в S3-сумісному сховищі.</string>
     <string name="listing_description_highlight_attachment_preview">Вкладення: завантажуйте файли у сховище та переглядайте зображення, текст і архіви ZIP без збереження на диск.</string>
     <!-- A list item that starts with the name of the feature. A send is a Bitwarden feature for sharing text or a file -->
-    <string name="listing_description_highlight_sends">Надсилання: діліться текстом чи файлом за посиланням з обмеженим строком дії, за потреби додайте пароль або ліміт доступу.</string>
+    <string name="listing_description_highlight_sends">Відправлення: діліться текстом чи файлом за посиланням з обмеженим строком дії, за потреби додайте пароль або ліміт доступу.</string>
     <!-- Android only. A list item that starts with the name of the platform -->
     <string name="listing_description_highlight_wear_os_android">Wear OS: читайте записи й одноразові паролі на годиннику та входьте в застосунки годинника.</string>
     <!-- A list item that starts with the name of the feature -->

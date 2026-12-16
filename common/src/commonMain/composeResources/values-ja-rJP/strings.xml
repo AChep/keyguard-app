@@ -116,56 +116,56 @@
     <string name="card_expiry_month">有効期限月</string>
     <string name="card_expiry_year">有効期限年</string>
     <string name="cardholder_name">カードの名義人名</string>
-    <string name="bank_account_bank_name">Bank name</string>
-    <string name="bank_account_name_on_account">Name on account</string>
-    <string name="bank_account_type">Account type</string>
-    <string name="bank_account_number">Account number</string>
+    <string name="bank_account_bank_name">金融機関名</string>
+    <string name="bank_account_name_on_account">口座名義人</string>
+    <string name="bank_account_type">口座種別</string>
+    <string name="bank_account_number">口座番号</string>
     <!-- The number that identifies a bank, such as the ABA routing number in the US -->
-    <string name="bank_account_routing_number">Routing number</string>
-    <string name="bank_account_branch_number">Branch number</string>
+    <string name="bank_account_routing_number">金融機関コード</string>
+    <string name="bank_account_branch_number">支店番号</string>
     <!-- Personal identification number of a bank account -->
-    <string name="bank_account_pin">PIN</string>
+    <string name="bank_account_pin">暗証番号</string>
     <!-- The SWIFT (BIC) code of a bank -->
-    <string name="bank_account_swift_code">SWIFT code</string>
+    <string name="bank_account_swift_code">SWIFT コード</string>
     <!-- International Bank Account Number -->
     <string name="bank_account_iban">IBAN</string>
     <!-- The phone number to contact the bank -->
-    <string name="bank_account_phone">Bank phone</string>
+    <string name="bank_account_phone">金融機関の電話番号</string>
     <!-- A type of a bank account -->
-    <string name="bank_account_type_checking">Checking</string>
+    <string name="bank_account_type_checking">普通預金</string>
     <!-- A type of a bank account -->
-    <string name="bank_account_type_savings">Savings</string>
+    <string name="bank_account_type_savings">貯蓄預金</string>
     <!-- A type of a bank account -->
-    <string name="bank_account_type_certificate_of_deposit">Certificate of deposit</string>
+    <string name="bank_account_type_certificate_of_deposit">定期預金</string>
     <!-- A type of a bank account -->
-    <string name="bank_account_type_line_of_credit">Line of credit</string>
+    <string name="bank_account_type_line_of_credit">融資枠</string>
     <!-- A type of a bank account -->
-    <string name="bank_account_type_investment_brokerage">Investment or brokerage</string>
+    <string name="bank_account_type_investment_brokerage">投資・証券口座</string>
     <!-- A type of a bank account -->
-    <string name="bank_account_type_money_market">Money market</string>
+    <string name="bank_account_type_money_market">マネーマーケット口座</string>
     <!-- A type of a bank account -->
-    <string name="bank_account_type_other">Other</string>
-    <string name="date_of_birth">Date of birth</string>
+    <string name="bank_account_type_other">その他</string>
+    <string name="date_of_birth">生年月日</string>
     <!-- The country that issued a document, such as a driver's license or a passport -->
-    <string name="issuing_country">Issuing country</string>
+    <string name="issuing_country">発行国</string>
     <!-- The state or province that issued a driver's license -->
-    <string name="drivers_license_issuing_state">Issuing state / province</string>
+    <string name="drivers_license_issuing_state">発行州・都道府県</string>
     <!-- The date a document, such as a driver's license or a passport, was issued -->
-    <string name="issue_date">Issue date</string>
+    <string name="issue_date">発行日</string>
     <!-- The office or agency that issued a document, such as a driver's license or a passport -->
-    <string name="issuing_authority">Issuing authority</string>
+    <string name="issuing_authority">発行機関</string>
     <!-- The class of a driver's license: the kinds of vehicles it allows to drive -->
-    <string name="drivers_license_class">License class</string>
+    <string name="drivers_license_class">免許の種類</string>
     <!-- The sex of a passport holder, as the passport writes it -->
-    <string name="passport_sex">Sex</string>
+    <string name="passport_sex">性別</string>
     <!-- The place a passport holder was born -->
-    <string name="passport_birth_place">Place of birth</string>
+    <string name="passport_birth_place">出生地</string>
     <!-- The nationality of a passport holder -->
-    <string name="passport_nationality">Nationality</string>
+    <string name="passport_nationality">国籍</string>
     <!-- The type of a passport, as the passport writes it, such as P for a personal passport -->
-    <string name="passport_type">Passport type</string>
+    <string name="passport_type">パスポート種別</string>
     <!-- The national identification number of a passport holder -->
-    <string name="passport_national_identification_number">National ID number</string>
+    <string name="passport_national_identification_number">国民識別番号</string>
     <string name="valid_from">有効開始</string>
     <string name="expiry_date">有効期限</string>
     <string name="company">会社名</string>
@@ -208,7 +208,7 @@
     <string name="expiring_soon">まもなく期限切れ</string>
     <string name="item_incomplete_title">不完全なデータ</string>
     <string name="item_incomplete_text">このアイテムは重要な情報の一部が欠けています。</string>
-    <string name="item_content_missing_text">The server sent this item without its content. Keyguard keeps the copy it has.</string>
+    <string name="item_content_missing_text">サーバーからこのアイテムの内容が送られませんでした。Keyguard は現在のコピーを保持します。</string>
     <string name="item_totp_unsupported_title">Unsupported one-time password</string>
     <string name="item_totp_unsupported_text">Keyguard can't generate codes from this one-time password. The value is kept as is.</string>
     <string name="item_totp_unsupported_badge">Unsupported</string>
@@ -291,7 +291,7 @@
     <string name="backup_disclaimer_title">データはあなた自身の責任で管理してください。</string>
     <string name="backup_disclaimer_text">データを失わないように、3-2-1 バックアップルールに従いましょう。保管庫のコピーを三つ作り、二種類の異なる記録媒体に保存し、そのうち一つは離れた安全な場所に保管します。</string>
     <string name="passkey">パスキー</string>
-    <string name="credential_login_create_header">ログインを作成</string>
+    <string name="credential_login_create_header">ログイン情報を作成</string>
     <string name="credential_password_create_header">パスワードを作成</string>
     <string name="passkey_create_header">パスキーを作成する</string>
     <string name="passkey_unlock_header">Keyguard のロック解除</string>
@@ -393,7 +393,7 @@
     <string name="private_key">秘密鍵</string>
     <string name="fingerprint">フィンガープリント</string>
     <string name="key_type">キータイプ</string>
-    <string name="key_pair">キーをペア</string>
+    <string name="key_pair">キーペア</string>
     <string name="key_id">キー ID</string>
     <string name="keygrip">キーグリップ</string>
     <string name="algorithm">アルゴリズム</string>
@@ -408,6 +408,20 @@
     <string name="filter_auth_reprompt_items">認証の再要求</string>
     <string name="filter_pending_items">保留中のアイテム</string>
     <string name="filter_failed_items">失敗</string>
+    <string name="storage_title">Storage</string>
+    <string name="account_storage_personal">Personal files</string>
+    <string name="account_storage_unique">Unique files</string>
+    <string name="account_storage_kdbx">KDBX file</string>
+    <string name="account_storage_at_sync">Size at last sync</string>
+    <string name="account_storage_organization">Organization files</string>
+    <string name="account_storage_sends">File Sends</string>
+    <string name="account_storage_largest">Largest files</string>
+    <string name="account_storage_unknown_size">Size unknown</string>
+    <string name="account_storage_minimum">At least <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
+    <string name="account_storage_detail"><xliff:g id="first" example="Attachments">%1$s</xliff:g> · <xliff:g id="second" example="20">%2$s</xliff:g></string>
+    <string name="account_premium_organization">Through an organization</string>
+    <string name="account_premium_personal">Personal subscription</string>
+    <string name="account_created_date">Created on <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
     <string name="bitwarden_premium">Bitwarden プレミアム</string>
     <string name="bitwarden_premium_required">Bitwarden プレミアムが必要です</string>
     <string name="bitwarden_unofficial_server">非公式 Bitwarden サーバー</string>
@@ -429,21 +443,21 @@
     <string name="addaccount_method_phone_title">スマートフォンでログイン</string>
     <string name="addaccount_method_phone_text">ペア設定済みの Android スマートフォンを使用</string>
     <string name="addaccount_method_phone_unavailable">ペア設定済みの Android スマートフォンが見つかりません</string>
-    <string name="addaccount_method_phone_checking">Checking for a paired Android phone</string>
-    <string name="addaccount_method_phone_services_unavailable">Google Play services is unavailable. Reopen this screen to try again.</string>
+    <string name="addaccount_method_phone_checking">ペア設定済みの Android スマートフォンを確認しています</string>
+    <string name="addaccount_method_phone_services_unavailable">Google Play 開発者サービスを利用できません。この画面を開き直して、もう一度お試しください。</string>
     <string name="addaccount_method_phone_waiting">スマートフォンの応答を待機中</string>
     <string name="addaccount_method_phone_importing">アカウントをインポート中</string>
     <string name="addaccount_method_phone_failed">スマートフォンでのログインに失敗しました</string>
-    <string name="addaccount_method_phone_cancelled">Phone login cancelled on the phone</string>
-    <string name="addaccount_method_phone_error_unreachable">The phone is not reachable</string>
-    <string name="addaccount_method_phone_error_multiple_phones">More than one phone is reachable</string>
-    <string name="addaccount_method_phone_error_launch">Couldn't open Keyguard on the phone</string>
-    <string name="addaccount_method_phone_error_timeout">Phone login timed out</string>
-    <string name="addaccount_method_phone_error_too_large">Too much data to transfer to the watch</string>
-    <string name="addaccount_method_phone_error_version">Keyguard versions on the phone and the watch don't match. Update both.</string>
-    <string name="addaccount_method_phone_error_verification">Couldn't verify the response from the phone</string>
-    <string name="addaccount_method_phone_error_on_phone">Login failed on the phone. Check the phone for details.</string>
-    <string name="addaccount_method_phone_error_import">Couldn't add the account to the watch</string>
+    <string name="addaccount_method_phone_cancelled">スマートフォンでのログインがキャンセルされました</string>
+    <string name="addaccount_method_phone_error_unreachable">スマートフォンに接続できません</string>
+    <string name="addaccount_method_phone_error_multiple_phones">接続可能なスマートフォンが複数あります</string>
+    <string name="addaccount_method_phone_error_launch">スマートフォンで Keyguard を開けませんでした</string>
+    <string name="addaccount_method_phone_error_timeout">スマートフォンでのログインがタイムアウトしました</string>
+    <string name="addaccount_method_phone_error_too_large">ウォッチに転送するデータが多すぎます</string>
+    <string name="addaccount_method_phone_error_version">スマートフォンとウォッチの Keyguard のバージョンが一致しません。両方を更新してください。</string>
+    <string name="addaccount_method_phone_error_verification">スマートフォンからの応答を確認できませんでした</string>
+    <string name="addaccount_method_phone_error_on_phone">スマートフォンでのログインに失敗しました。詳細はスマートフォンで確認してください。</string>
+    <string name="addaccount_method_phone_error_import">アカウントをウォッチに追加できませんでした</string>
     <string name="addaccount_method_phone_pick">スマートフォンを選択</string>
     <string name="companionauth_header_title">ウォッチの設定</string>
     <string name="companionauth_header_text">ログインして、このアカウントをウォッチに追加してください</string>
@@ -527,7 +541,7 @@
     <string name="ciphers_action_unarchive_confirmation_title">アーカイブから復元しますか？</string>
     <string name="ciphers_action_trash_title">ごみ箱へ移動</string>
     <string name="ciphers_action_trash_confirmation_title">ごみ箱に移動しますか？</string>
-    <string name="ciphers_action_restore_title">元に戻す</string>
+    <string name="ciphers_action_restore_title">ごみ箱から復元</string>
     <string name="ciphers_action_restore_confirmation_title">ごみ箱から元に戻しますか？</string>
     <string name="ciphers_action_delete_title">完全に削除</string>
     <string name="ciphers_action_delete_confirmation_title">完全に削除しますか？</string>
@@ -575,47 +589,47 @@
     <string name="attachment_preview_error_decryption">添付ファイルのプレビューの復号に失敗しました。</string>
     <string name="attachment_preview_error_text_decode">このテキストファイルはプレビューできません。</string>
     <string name="attachment_preview_error_image_decode">この画像はプレビューできません。</string>
-    <string name="attachment_preview_error_gpg_key">This file is not an OpenPGP key.</string>
-    <string name="attachment_preview_error_gzip_invalid">This Gzip file is damaged.</string>
-    <string name="attachment_preview_error_gzip_size_limit">The decompressed file is larger than the <xliff:g id="size_limit" example="8.0 MiB">%1$s</xliff:g> preview limit.</string>
+    <string name="attachment_preview_error_gpg_key">このファイルは OpenPGP 鍵ではありません。</string>
+    <string name="attachment_preview_error_gzip_invalid">この Gzip ファイルは破損しています。</string>
+    <string name="attachment_preview_error_gzip_size_limit">展開後のファイルがプレビュー上限の<xliff:g id="size_limit" example="8.0 MiB">%1$s</xliff:g>を超えています。</string>
     <string name="attachment_preview_action_wrap_lines">行を折り返す</string>
     <string name="attachment_preview_action_source">ソース</string>
     <string name="attachment_preview_action_rendered_preview">プレビュー</string>
-    <string name="attachment_preview_action_tree">Tree</string>
-    <string name="attachment_preview_json_tree_view">Tree view</string>
-    <string name="attachment_preview_json_object">Object</string>
-    <string name="attachment_preview_json_array">Array</string>
-    <string name="attachment_preview_json_string">String</string>
-    <string name="attachment_preview_json_number">Number</string>
-    <string name="attachment_preview_json_boolean">Boolean</string>
-    <string name="attachment_preview_json_null">Null</string>
-    <string name="attachment_preview_json_expanded">Expanded</string>
-    <string name="attachment_preview_json_collapsed">Collapsed</string>
-    <string name="attachment_preview_json_error_invalid">This file is not valid JSON. Showing source.</string>
-    <string name="attachment_preview_json_error_too_large">This file is too large for the tree preview. Showing source.</string>
-    <string name="attachment_preview_json_error_too_deep">This JSON has too many nested levels for the tree preview. Showing source.</string>
-    <string name="attachment_preview_json_error_too_many_nodes">This JSON has too many values for the tree preview. Showing source.</string>
-    <string name="attachment_preview_json_error_duplicate_keys">This JSON has duplicate property names. Showing source to preserve every value.</string>
-    <string name="attachment_preview_pem_certificate">Certificate</string>
+    <string name="attachment_preview_action_tree">ツリー</string>
+    <string name="attachment_preview_json_tree_view">ツリー表示</string>
+    <string name="attachment_preview_json_object">オブジェクト</string>
+    <string name="attachment_preview_json_array">配列</string>
+    <string name="attachment_preview_json_string">文字列</string>
+    <string name="attachment_preview_json_number">数値</string>
+    <string name="attachment_preview_json_boolean">真偽値</string>
+    <string name="attachment_preview_json_null">ヌル</string>
+    <string name="attachment_preview_json_expanded">展開済み</string>
+    <string name="attachment_preview_json_collapsed">折りたたみ済み</string>
+    <string name="attachment_preview_json_error_invalid">このファイルは有効な JSON ではありません。ソースを表示しています。</string>
+    <string name="attachment_preview_json_error_too_large">このファイルは大きすぎるため、ツリープレビューを表示できません。ソースを表示しています。</string>
+    <string name="attachment_preview_json_error_too_deep">この JSON はネストが深すぎるため、ツリープレビューを表示できません。ソースを表示しています。</string>
+    <string name="attachment_preview_json_error_too_many_nodes">この JSON は値が多すぎるため、ツリープレビューを表示できません。ソースを表示しています。</string>
+    <string name="attachment_preview_json_error_duplicate_keys">この JSON に重複したプロパティ名があります。すべての値を保持するため、ソースを表示しています。</string>
+    <string name="attachment_preview_pem_certificate">証明書</string>
     <string name="attachment_preview_pem_block_title"><xliff:g id="kind" example="Certificate">%1$s</xliff:g> · <xliff:g id="detail" example="example.com">%2$s</xliff:g></string>
-    <string name="attachment_preview_pem_ca">Certificate authority</string>
-    <string name="attachment_preview_pem_version">Version</string>
+    <string name="attachment_preview_pem_ca">認証局</string>
+    <string name="attachment_preview_pem_version">バージョン</string>
     <string name="attachment_preview_pem_version_value">v<xliff:g id="version" example="3">%1$d</xliff:g></string>
-    <string name="attachment_preview_pem_signature_algorithm">Signature algorithm</string>
-    <string name="attachment_preview_pem_public_key_fingerprint_sha256">Public key SHA-256</string>
-    <string name="attachment_preview_pem_format">Format</string>
-    <string name="attachment_preview_pem_size">Size</string>
-    <string name="attachment_preview_pem_comment">Comment</string>
-    <string name="attachment_preview_pem_encrypted">Encrypted</string>
-    <string name="attachment_preview_pem_encrypted_with_algorithm">Encrypted (<xliff:g id="algorithm" example="AES-256-CBC">%1$s</xliff:g>)</string>
-    <string name="attachment_preview_pem_unencrypted">Unencrypted</string>
-    <string name="attachment_preview_pem_status_expired_text">This certificate has expired.</string>
-    <string name="attachment_preview_pem_status_not_yet_valid_title">Not yet valid</string>
-    <string name="attachment_preview_pem_status_not_yet_valid_text">This certificate is not valid yet.</string>
-    <string name="attachment_preview_pem_status_unencrypted_private_key_title">Unencrypted private key</string>
-    <string name="attachment_preview_pem_status_unencrypted_private_key_text">This block contains a private key without passphrase protection.</string>
-    <string name="attachment_preview_pem_block_malformed_title">Unreadable block</string>
-    <string name="attachment_preview_pem_block_malformed_text">This PEM block could not be parsed.</string>
+    <string name="attachment_preview_pem_signature_algorithm">署名アルゴリズム</string>
+    <string name="attachment_preview_pem_public_key_fingerprint_sha256">公開鍵 SHA-256</string>
+    <string name="attachment_preview_pem_format">形式</string>
+    <string name="attachment_preview_pem_size">サイズ</string>
+    <string name="attachment_preview_pem_comment">コメント</string>
+    <string name="attachment_preview_pem_encrypted">暗号化済み</string>
+    <string name="attachment_preview_pem_encrypted_with_algorithm">暗号化済み(<xliff:g id="algorithm" example="AES-256-CBC">%1$s</xliff:g>)</string>
+    <string name="attachment_preview_pem_unencrypted">暗号化なし</string>
+    <string name="attachment_preview_pem_status_expired_text">この証明書は有効期限が切れています。</string>
+    <string name="attachment_preview_pem_status_not_yet_valid_title">有効期間の開始前</string>
+    <string name="attachment_preview_pem_status_not_yet_valid_text">この証明書はまだ有効ではありません。</string>
+    <string name="attachment_preview_pem_status_unencrypted_private_key_title">暗号化されていない秘密鍵</string>
+    <string name="attachment_preview_pem_status_unencrypted_private_key_text">このブロックには、パスフレーズで保護されていない秘密鍵が含まれています。</string>
+    <string name="attachment_preview_pem_block_malformed_title">読み取れないブロック</string>
+    <string name="attachment_preview_pem_block_malformed_text">この PEM ブロックを解析できませんでした。</string>
     <string name="vault_action_always_show_keyboard_title">常にキーボードを表示</string>
     <string name="vault_action_remember_sorting_title">並べ替え方法を保存</string>
     <string name="vault_action_sync_vault_title">保管庫を同期</string>
@@ -661,21 +675,21 @@
     <string name="field_linked_to_card_expmonth"><xliff:g id="name" example="usernameField">%1$s</xliff:g> が有効期限の月にリンクされています</string>
     <string name="field_linked_to_card_expyear"><xliff:g id="name" example="usernameField">%1$s</xliff:g> が有効期限の年にリンクされています</string>
     <string name="field_linked_to_card_code"><xliff:g id="name" example="usernameField">%1$s</xliff:g> のカードコードがリンクされています</string>
-    <string name="field_linked_to_card_brand"><xliff:g id="name" example="usernameField">%1$s</xliff:g> のカード会社がリンクされています</string>
+    <string name="field_linked_to_card_brand"><xliff:g id="name" example="usernameField">%1$s</xliff:g> がカードブランドにリンクされています</string>
     <string name="field_linked_to_card_number"><xliff:g id="name" example="usernameField">%1$s</xliff:g> のカード番号がリンクされています</string>
-    <string name="field_linked_to_identity_title"><xliff:g id="name" example="usernameField">%1$s</xliff:g> のタイトルがリンクされています</string>
+    <string name="field_linked_to_identity_title"><xliff:g id="name" example="usernameField">%1$s</xliff:g> が敬称にリンクされています</string>
     <string name="field_linked_to_identity_middlename"><xliff:g id="name" example="usernameField">%1$s</xliff:g> がミドルネームにリンクされています</string>
     <string name="field_linked_to_identity_address1"><xliff:g id="name" example="usernameField">%1$s</xliff:g> が住所行 (1) にリンクされています</string>
     <string name="field_linked_to_identity_address2"><xliff:g id="name" example="usernameField">%1$s</xliff:g> が住所行 (2) にリンクされています</string>
     <string name="field_linked_to_identity_address3"><xliff:g id="name" example="usernameField">%1$s</xliff:g> が住所行 (3) にリンクされています</string>
     <string name="field_linked_to_identity_city"><xliff:g id="name" example="usernameField">%1$s</xliff:g> が都市にリンクされています</string>
-    <string name="field_linked_to_identity_state"><xliff:g id="name" example="usernameField">%1$s</xliff:g> が州にリンクされています</string>
+    <string name="field_linked_to_identity_state"><xliff:g id="name" example="usernameField">%1$s</xliff:g> が都道府県にリンクされています</string>
     <string name="field_linked_to_identity_postalcode"><xliff:g id="name" example="usernameField">%1$s</xliff:g> が郵便番号にリンクされています</string>
     <string name="field_linked_to_identity_country"><xliff:g id="name" example="usernameField">%1$s</xliff:g> が国にリンクされています</string>
     <string name="field_linked_to_identity_company"><xliff:g id="name" example="usernameField">%1$s</xliff:g> が会社名にリンクされています</string>
     <string name="field_linked_to_identity_email"><xliff:g id="name" example="usernameField">%1$s</xliff:g> のメールアドレスがリンクされています</string>
     <string name="field_linked_to_identity_phone"><xliff:g id="name" example="usernameField">%1$s</xliff:g> の電話番号がリンクされています</string>
-    <string name="field_linked_to_identity_ssn"><xliff:g id="name" example="usernameField">%1$s</xliff:g> が SSN にリンクされています</string>
+    <string name="field_linked_to_identity_ssn"><xliff:g id="name" example="usernameField">%1$s</xliff:g> がマイナンバーにリンクされています</string>
     <string name="field_linked_to_identity_username"><xliff:g id="name" example="usernameField">%1$s</xliff:g> がユーザー名にリンクされています</string>
     <string name="field_linked_to_identity_passportnumber"><xliff:g id="name" example="usernameField">%1$s</xliff:g> がパスポート番号にリンクされています</string>
     <string name="field_linked_to_identity_licensenumber"><xliff:g id="name" example="usernameField">%1$s</xliff:g> がライセンス番号にリンクされています</string>
@@ -770,7 +784,7 @@
     <string name="gpg_user_id_mutation_key_revoked_message">失効した GPG キーは変更できません。</string>
     <string name="ssh_key_import_drop_here">ファイルをドロップして SSH キーまたは証明書をインポート</string>
     <string name="ssh_key_import_error_unsupported_format">この SSH 秘密鍵の形式はサポートされていません。</string>
-    <string name="ssh_key_import_error_unsupported_algorithm">RSA と Ed25519 の SSH キーのみサポートされています。</string>
+    <string name="ssh_key_import_error_unsupported_algorithm">対応している SSH キーは RSA、Ed25519、ML-DSA-44 + Ed25519 のみです。</string>
     <string name="key_import_error_read">選択したファイルを読み取れません。</string>
     <string name="key_import_passphrase_title">パスフレーズ</string>
     <string name="ssh_key_import_passphrase_dialog_message">この <xliff:g id="format_label" example="OpenSSH">%1$s</xliff:g> キーは暗号化されています。</string>
@@ -818,9 +832,9 @@
     <string name="copy_license_number">免許証番号をコピー</string>
     <string name="copy_card_number">カード番号をコピー</string>
     <string name="copy_cardholder_name">カードの名義人名をコピー</string>
-    <string name="copy_account_number">Copy account number</string>
-    <string name="copy_routing_number">Copy routing number</string>
-    <string name="copy_iban">Copy IBAN</string>
+    <string name="copy_account_number">口座番号をコピー</string>
+    <string name="copy_routing_number">金融機関コードをコピー</string>
+    <string name="copy_iban">IBAN をコピー</string>
     <string name="copy_expiration_year">有効期限年をコピー</string>
     <string name="copy_expiration_month">有効期限月をコピー</string>
     <string name="copy_cvv_code">CVV コードをコピー</string>
@@ -875,32 +889,32 @@
     <string name="autofill_registration_failed">このパスキーを保存できませんでした。Keyguard を開いて、このログイン情報を編集できることを確認し、もう一度お試しください。</string>
     <string name="autofill_empty">このリクエストに使用できる認証情報がありません。Keyguard でアイテムを追加または同期してください。</string>
     <!-- Keyguard keyboard, Android: a panel without letters that fills logins into the focused field. Shown under the app or website name, says how the logins were matched -->
-    <string name="autofill_keyboard_matched_by_website">matched by website</string>
-    <string name="autofill_keyboard_matched_by_app">matched by app</string>
+    <string name="autofill_keyboard_matched_by_website">Webサイトで照合</string>
+    <string name="autofill_keyboard_matched_by_app">アプリで照合</string>
     <!-- Keyguard keyboard: shown under the browser's name instead of the match reason, when the website is unknown and the user picked the login in Keyguard -->
-    <string name="autofill_keyboard_picked_in_keyguard">picked in Keyguard</string>
+    <string name="autofill_keyboard_picked_in_keyguard">Keyguard で選択</string>
     <!-- Keyguard keyboard, in a browser: the open website is unknown, so no logins are suggested -->
-    <string name="autofill_keyboard_site_unknown">Can't tell which website is open</string>
-    <string name="autofill_keyboard_site_unknown_autofill_off">Turn on Keyguard autofill to detect websites</string>
-    <string name="autofill_keyboard_blocked">Autofill is blocked here</string>
+    <string name="autofill_keyboard_site_unknown">開いているWebサイトを判別できません</string>
+    <string name="autofill_keyboard_site_unknown_autofill_off">Keyguard の自動入力をオンにすると、Webサイトを検出できます</string>
+    <string name="autofill_keyboard_blocked">ここでは自動入力がブロックされています</string>
     <!-- Keyguard keyboard: shown in Keyguard's own fields and on the lock screen, where it can't help -->
-    <string name="autofill_keyboard_switch_away">Switch to your keyboard to type here</string>
-    <string name="autofill_keyboard_switch_action">Switch</string>
+    <string name="autofill_keyboard_switch_away">キーボードを切り替えてここに入力</string>
+    <string name="autofill_keyboard_switch_action">切り替え</string>
     <!-- Keyguard keyboard: describes the key that switches to the previous keyboard -->
-    <string name="autofill_keyboard_switch_keyboard">Switch keyboard</string>
+    <string name="autofill_keyboard_switch_keyboard">キーボードを切り替える</string>
     <!-- Keyguard keyboard: describes the long press of the switch key, which lists the keyboards -->
-    <string name="autofill_keyboard_choose_keyboard">Choose keyboard</string>
+    <string name="autofill_keyboard_choose_keyboard">キーボードを選択</string>
     <!-- Keyguard keyboard: labels of the key that runs the field's action -->
-    <string name="autofill_keyboard_action_go">Go</string>
-    <string name="autofill_keyboard_action_next">Next</string>
-    <string name="autofill_keyboard_action_previous">Previous</string>
-    <string name="autofill_keyboard_action_search">Search</string>
+    <string name="autofill_keyboard_action_go">移動</string>
+    <string name="autofill_keyboard_action_next">次へ</string>
+    <string name="autofill_keyboard_action_previous">前へ</string>
+    <string name="autofill_keyboard_action_search">検索</string>
     <!-- Keyguard keyboard: the key that types the item's one-time code. Keep it short, it shares a row with the Username and Password keys -->
-    <string name="autofill_keyboard_key_code">Code</string>
+    <string name="autofill_keyboard_key_code">コード</string>
     <!-- Keyguard keyboard: the key that lists all fields of the selected item, such as custom fields and card details -->
-    <string name="autofill_keyboard_fields">Fields</string>
+    <string name="autofill_keyboard_fields">フィールド</string>
     <!-- Keyguard keyboard, in the list of fields: types the one-time password one digit at a time, moving to the next field after each digit, for codes split into one box per digit -->
-    <string name="autofill_keyboard_field_code_digits">One-time password, digit by digit</string>
+    <string name="autofill_keyboard_field_code_digits">ワンタイムパスワードを一桁ずつ入力</string>
     <string name="january">1月</string>
     <string name="february">2月</string>
     <string name="march">3月</string>
@@ -943,24 +957,24 @@
     <string name="error_invalid_regex">無効な正規表現</string>
     <string name="error_must_be_custom_domain">カスタムドメインである必要があります</string>
     <string name="error_must_be_number">数字でなければなりません</string>
-    <string name="error_must_be_less_than_days">今から <xliff:g id="days" example="15">%1$d</xliff:g> 日未満である必要があります</string>
+    <string name="error_must_be_less_than_days">今から <xliff:g id="days" example="15">%1$d</xliff:g> 日以内にする必要があります</string>
     <string name="error_must_contain_only_us_ascii_chars">US-ASCII 文字のみである必要があります</string>
     <!--
         The placeholder is a space-separated list of the
         characters that are not allowed, e.g. "< > ( )" -->
-    <string name="error_must_not_contain_chars">Must not contain <xliff:g id="chars" example="&lt; &gt; ( )">%1$s</xliff:g></string>
+    <string name="error_must_not_contain_chars"><xliff:g id="chars" example="&lt; &gt; ( )">%1$s</xliff:g> を含めることはできません</string>
     <string name="error_must_have_at_least_n_symbols">少なくとも<xliff:g id="length" example="15">%1$d</xliff:g>文字以上である必要があります</string>
     <string name="error_must_have_exactly_n_symbols"><xliff:g id="length" example="15">%1$d</xliff:g>文字である必要があります</string>
     <string name="error_invalid_domain">無効なドメイン</string>
     <string name="error_invalid_email">無効なメールアドレス</string>
     <string name="error_invalid_url">無効な URL</string>
     <string name="error_invalid_uri">無効な URI</string>
-    <string name="error_invalid_host">Invalid host</string>
-    <string name="error_invalid_port">Must be a number from 1 to 65535</string>
-    <string name="error_must_be_n_chars_or_fewer">Must be <xliff:g id="length" example="255">%1$d</xliff:g> characters or fewer</string>
-    <string name="error_network_proxy_password_without_username">Enter a username to use a password</string>
+    <string name="error_invalid_host">ホストが無効です</string>
+    <string name="error_invalid_port">1 から 65535 までの数値を指定してください</string>
+    <string name="error_must_be_n_chars_or_fewer"><xliff:g id="length" example="255">%1$d</xliff:g> 文字以内にしてください</string>
+    <string name="error_network_proxy_password_without_username">パスワードを使用するには、ユーザー名を入力してください</string>
     <!-- SOCKS5 sends the username and password as Latin-1 (ISO-8859-1): letters such as é work, Cyrillic or emoji do not. -->
-    <string name="error_network_proxy_socks5_not_latin1">Use only Latin-1 characters</string>
+    <string name="error_network_proxy_socks5_not_latin1">Latin-1 の文字のみ使用してください</string>
     <string name="error_invalid_key">無効なキー</string>
     <string name="error_invalid_card_number">無効なカード番号</string>
     <string name="error_webdav_url_required">WebDAV URL を入力してください</string>
@@ -976,30 +990,30 @@
     <string name="error_s3_access_key_id_invalid">有効なアクセスキー ID を入力してください</string>
     <string name="error_s3_secret_access_key_required">シークレットアクセスキーは必須です</string>
     <string name="error_s3_conditional_writes_unsupported">S3 サーバーが条件付き書き込みを無視しています</string>
-    <string name="error_backup_storage_full">The backup location is out of space. Free up space, or choose another location.</string>
-    <string name="error_google_drive_reauthorize">Access to Google Drive has expired or was removed. Sign in to Google Drive again.</string>
-    <string name="error_google_drive_reauthorize_keepass">Access to Google Drive has expired or was removed. Add the database again to reconnect.</string>
-    <string name="error_google_drive_unavailable">This build of Keyguard does not support Google Drive</string>
-    <string name="error_google_drive_scope_denied">Keyguard needs access to the files it creates in Google Drive. Sign in again and allow it.</string>
-    <string name="error_google_drive_sign_in_failed">Google sign-in could not be completed. Try again.</string>
-    <string name="error_google_drive_backup_folder_missing">The backup folder is gone from Google Drive, or is in its trash. Restore it, or choose another folder.</string>
-    <string name="error_google_drive_picker_failed">Google Drive could not show its file picker. Try again.</string>
-    <string name="error_google_drive_file_trashed">The database is in the Google Drive trash. Restore it in Google Drive to use it again.</string>
+    <string name="error_backup_storage_full">バックアップ先の空き容量が不足しています。容量を空けるか、別の保存先を選んでください。</string>
+    <string name="error_google_drive_reauthorize">Google Drive へのアクセスが期限切れになったか、削除されました。Google Drive に再度ログインしてください。</string>
+    <string name="error_google_drive_reauthorize_keepass">Google Drive へのアクセスが期限切れになったか、削除されました。データベースをもう一度追加して再接続してください。</string>
+    <string name="error_google_drive_unavailable">このビルドの Keyguard は Google Drive に対応していません</string>
+    <string name="error_google_drive_scope_denied">Keyguard が Google Drive 内に作成するファイルへのアクセス権限が必要です。もう一度ログインして許可してください。</string>
+    <string name="error_google_drive_sign_in_failed">Google へのログインを完了できませんでした。もう一度お試しください。</string>
+    <string name="error_google_drive_backup_folder_missing">バックアップフォルダーが Google Drive から見つからないか、ごみ箱に入っています。フォルダーを復元するか、別のフォルダーを選んでください。</string>
+    <string name="error_google_drive_picker_failed">Google Drive でファイルピッカーを表示できませんでした。もう一度お試しください。</string>
+    <string name="error_google_drive_file_trashed">データベースが Google Drive のごみ箱に入っています。再び使用するには、Google Drive で復元してください。</string>
     <string name="error_incorrect_password">パスワードが間違っています</string>
     <string name="error_not_found">見つかりません</string>
     <string name="error_file_must_be_n_or_smaller">ファイルサイズは <xliff:g id="size" example="500MB">%1$s</xliff:g> 以下にしてください</string>
     <string name="error_otp_key_must_not_be_empty">ワンタイムパスワードの秘密鍵は空にできません</string>
     <string name="error_otp_key_is_invalid">ワンタイムパスワードの秘密鍵が無効です</string>
     <string name="error_failed_file_already_exists">ファイルを作成できませんでした。既存のファイルは置き換えられません</string>
-    <string name="error_wordlist_url_returned_web_page">The URL returned a web page, not a wordlist. Use a link to the raw file.</string>
-    <string name="error_wordlist_word_exists">This word is already in the wordlist</string>
-    <string name="error_wordlist_no_new_words">All of these words are already in the wordlist</string>
-    <string name="error_wordlist_word_too_long">Words must be <xliff:g id="length" example="512">%1$d</xliff:g> characters or fewer</string>
-    <string name="error_must_not_contain_line_breaks">Must not contain line breaks</string>
+    <string name="error_wordlist_url_returned_web_page">URL から返されたのは Web ページで、ワードリストではありません。ファイル本体への直接リンクを使用してください。</string>
+    <string name="error_wordlist_word_exists">この単語はすでにワードリストにあります</string>
+    <string name="error_wordlist_no_new_words">これらの単語はすべてワードリストに追加済みです</string>
+    <string name="error_wordlist_word_too_long">単語は <xliff:g id="length" example="512">%1$d</xliff:g> 文字以内にしてください</string>
+    <string name="error_must_not_contain_line_breaks">改行は使用できません</string>
     <string name="error_account_already_exists">このアカウントはすでに Keyguard に追加されています</string>
     <string name="error_failed_generate_kdf_hash_oom">メモリが不足しているためキーの作成に失敗しました。KDF サーバーの設定を確認してください。</string>
-    <string name="error_master_kdf_out_of_memory">Not enough memory to derive the key. Lower the memory of the key derivation.</string>
-    <string name="error_master_password_changed_meanwhile">The app password changed in the meantime. Try again.</string>
+    <string name="error_master_kdf_out_of_memory">メモリが不足しているため、鍵を導出できません。鍵導出のメモリ設定を下げてください。</string>
+    <string name="error_master_password_changed_meanwhile">アプリのパスワードが、その間に変更されました。もう一度お試しください。</string>
     <string name="error_failed_generate_otp_code">OTP コードの生成に失敗しました</string>
     <string name="error_failed_create_passkey">パスキーの生成に失敗しました</string>
     <string name="error_failed_create_password">パスワードの作成に失敗しました</string>
@@ -1049,7 +1063,7 @@
     <!-- Title of the 'Show as Barcode' dialog -->
     <string name="barcodetype_title">バーコード</string>
     <string name="barcodetype_action_show_in_barcode_title">バーコードとして表示</string>
-    <string name="barcodetype_copy_otp_secret_code_note">QR コードをスキャンして、この認証コードを別のデバイスにコピーします。</string>
+    <string name="barcodetype_copy_otp_secret_code_note">QR コードをスキャンして、この認証アプリの設定キーを別のデバイスにコピーします。</string>
     <string name="barcode_invalid_or_unsupported_text">このバーコード形式はサポートされていないか、値が無効または長すぎるため表示できません。</string>
     <!-- Title of the 'Date picker' dialog -->
     <string name="datepicker_title">日付の選択</string>
@@ -1217,22 +1231,22 @@
     <string name="setup_action_erase_data_text">アプリを閉じて、ローカルのアプリデータをすべて消去します</string>
     <string name="setup_erase_vault_confirmation_text">このデバイス上のローカル保管庫を完全に削除します。この操作は取り消せません。</string>
     <!-- Key derivation (Argon2id) of the app password -->
-    <string name="masterkdf_note">Argon2id key derivation. More memory and iterations make the app password harder to guess and unlocking slower. Parallelism sets the number of lanes.</string>
-    <string name="masterkdf_iterations_label">Iterations</string>
-    <string name="masterkdf_memory_label">Memory (MiB)</string>
-    <string name="masterkdf_parallelism_label">Parallelism</string>
-    <string name="masterkdf_error_out_of_range">Must be between <xliff:g id="min" example="2">%1$s</xliff:g> and <xliff:g id="max" example="100">%2$s</xliff:g></string>
+    <string name="masterkdf_note">Argon2id による鍵導出です。メモリと反復回数を増やすと、アプリのパスワードは推測されにくくなりますが、ロック解除は遅くなります。並列度はレーン数を指定します。</string>
+    <string name="masterkdf_iterations_label">反復回数</string>
+    <string name="masterkdf_memory_label">メモリ（MiB）</string>
+    <string name="masterkdf_parallelism_label">並列度</string>
+    <string name="masterkdf_error_out_of_range"><xliff:g id="min" example="2">%1$s</xliff:g> ～ <xliff:g id="max" example="100">%2$s</xliff:g> の範囲で入力してください</string>
     <!-- A button that derives a key once with the entered values and shows how long it took -->
-    <string name="masterkdf_test_button">Test</string>
+    <string name="masterkdf_test_button">テスト</string>
     <!-- The result of the test; the placeholder is a number of seconds, such as 1.2 -->
-    <string name="masterkdf_test_result">Unlocking takes about <xliff:g id="seconds" example="1.2">%1$s</xliff:g> s on this device.</string>
-    <string name="masterkdf_memory_warning_ios">AutoFill may fail to unlock the vault with more than <xliff:g id="memory" example="64">%1$s</xliff:g> MiB of memory.</string>
-    <string name="masterkdf_title">Key derivation</string>
+    <string name="masterkdf_test_result">この端末でのロック解除には約 <xliff:g id="seconds" example="1.2">%1$s</xliff:g> 秒かかります。</string>
+    <string name="masterkdf_memory_warning_ios">メモリが <xliff:g id="memory" example="64">%1$s</xliff:g> MiB を超えると、自動入力で保管庫のロックを解除できない場合があります。</string>
+    <string name="masterkdf_title">鍵導出</string>
     <!-- The key derivation of the vault in the settings; the placeholders are the localized memory, iterations and parallelism, such as 64 MiB, 3 iterations and 4 lanes -->
     <string name="masterkdf_summary_argon2id">Argon2id · <xliff:g id="memory" example="64 MiB">%1$s</xliff:g> · <xliff:g id="iterations" example="3 iterations">%2$s</xliff:g> · <xliff:g id="parallelism" example="4 lanes">%3$s</xliff:g></string>
     <string name="masterkdf_summary_memory"><xliff:g id="memory" example="64">%1$s</xliff:g> MiB</string>
     <!-- The key derivation of a vault created by an older version of the app -->
-    <string name="masterkdf_summary_pbkdf2_legacy">PBKDF2 (legacy)</string>
+    <string name="masterkdf_summary_pbkdf2_legacy">PBKDF2（旧形式）</string>
     <string name="changekdf_changed_successfully">Key derivation changed</string>
     <string name="unlock_header_text">保管庫がロックされています。続行するには、アプリのパスワードを入力してください。</string>
     <string name="unlock_button_unlock">ロック解除</string>
@@ -1258,19 +1272,19 @@
     <string name="syncstatus_status_pending">保留中</string>
     <string name="syncstatus_status_syncing">同期中</string>
     <string name="syncstatus_status_failed">同期失敗</string>
-    <string name="syncstatus_status_signed_out">Signed out</string>
-    <string name="syncstatus_last_synced">Last synced <xliff:g id="time" example="2m ago">%1$s</xliff:g></string>
-    <string name="syncstatus_never_synced">Not synced yet</string>
-    <string name="syncstatus_sync_now">Sync now</string>
-    <string name="syncstatus_upload_progress"><xliff:g id="uploaded" example="3">%1$d</xliff:g> of <xliff:g id="total" example="8">%2$d</xliff:g> uploaded</string>
-    <string name="syncstatus_needs_attention">Needs attention</string>
-    <string name="syncstatus_issue_sign_in_title">Sign in to <xliff:g id="account" example="me@example.com">%1$s</xliff:g></string>
-    <string name="syncstatus_issue_sign_in_text">The session expired. Sign in to resume the sync.</string>
-    <string name="syncstatus_issue_sync_failed_title">Couldn’t sync <xliff:g id="account" example="me@example.com">%1$s</xliff:g></string>
-    <string name="syncstatus_issue_sync_failed_text">Keyguard retries on its own.</string>
-    <string name="syncstatus_action_review">Review</string>
-    <string name="syncstatus_action_allow">Allow</string>
-    <string name="syncstatus_action_update">Update</string>
+    <string name="syncstatus_status_signed_out">ログアウト済み</string>
+    <string name="syncstatus_last_synced">最終同期: <xliff:g id="time" example="2m ago">%1$s</xliff:g></string>
+    <string name="syncstatus_never_synced">まだ同期されていません</string>
+    <string name="syncstatus_sync_now">今すぐ同期</string>
+    <string name="syncstatus_upload_progress"><xliff:g id="uploaded" example="3">%1$d</xliff:g>/<xliff:g id="total" example="8">%2$d</xliff:g> 件アップロード済み</string>
+    <string name="syncstatus_needs_attention">要対応</string>
+    <string name="syncstatus_issue_sign_in_title"><xliff:g id="account" example="me@example.com">%1$s</xliff:g> にログイン</string>
+    <string name="syncstatus_issue_sign_in_text">セッションの有効期限が切れました。ログインして同期を再開してください。</string>
+    <string name="syncstatus_issue_sync_failed_title"><xliff:g id="account" example="me@example.com">%1$s</xliff:g> を同期できませんでした</string>
+    <string name="syncstatus_issue_sync_failed_text">Keyguard が自動的に再試行します。</string>
+    <string name="syncstatus_action_review">確認</string>
+    <string name="syncstatus_action_allow">許可</string>
+    <string name="syncstatus_action_update">アップデート</string>
     <string name="additem_header_new_title">新しいアイテム</string>
     <string name="additem_header_edit_title">アイテムの編集</string>
     <string name="additem_header_merge_title">アイテムを統合</string>
@@ -1344,7 +1358,7 @@
     <string name="addaccount_server_discovery_not_found"><xliff:g id="domain" example="example.com">%1$s</xliff:g>のサーバーが見つかりません</string>
     <string name="addaccount_server_discovery_failed"><xliff:g id="domain" example="example.com">%1$s</xliff:g>のサーバーを検索できませんでした</string>
     <!-- The DNS lookup would go around the network proxy set in Settings > Other. -->
-    <string name="addaccount_server_discovery_unavailable_network_proxy">Auto-discovery is unavailable while a network proxy is set. Enter the server manually.</string>
+    <string name="addaccount_server_discovery_unavailable_network_proxy">ネットワークプロキシが設定されている場合、自動検出は利用できません。サーバーを手動で入力してください。</string>
     <string name="addaccount_mutual_tls_section">相互 TLS</string>
     <string name="addaccount_mutual_tls_file_label">クライアント証明書</string>
     <string name="addaccount_mutual_tls_note">クライアント認証に使用する証明書です。</string>
@@ -1390,7 +1404,7 @@
     <string name="yubikey_unlock_error_failed_text">YubiKey の操作を再試行するか、パスワードで保管庫のロックを解除してください。</string>
     <string name="yubikey_slot_picker_title">YubiKey のどのスロットを使用しますか？</string>
     <string name="yubikey_slot_label">スロット<xliff:g id="slot" example="2">%1$d</xliff:g></string>
-    <string name="yubikey_slot_picker_note">チャレンジ・レスポンスには、通常スロット<xliff:g id="slot" example="2">%1$d</xliff:g>を使用します。空いているスロットを設定します。</string>
+    <string name="yubikey_slot_picker_note">チャレンジレスポンスには、通常スロット<xliff:g id="slot" example="2">%1$d</xliff:g>を使用します。Keyguard は、設定を確定する前にスロットを確認します。</string>
     <string name="yubikey_slot_configured_warning">スロット %1$d はすでに設定されています</string>
     <string name="yubikey_slot_use_existing_action">既存の設定を使用</string>
     <string name="yubikey_slot_overwrite_action">スロットを上書き</string>
@@ -1416,11 +1430,11 @@
     <string name="lock_reason_manually">手動でロック中</string>
     <string name="send_type_text">テキスト</string>
     <string name="send_type_file">ファイル</string>
-    <string name="send_type_item">Item</string>
-    <string name="send_item_content_unsupported">Keyguard can't show the content of this item</string>
-    <string name="send_item_source_missing">The original item is not in your vault.</string>
-    <string name="send_item_changed_note">The item changed after it was sent. Recipients see the earlier version.</string>
-    <string name="send_item_open_action">Open item</string>
+    <string name="send_type_item">アイテム</string>
+    <string name="send_item_content_unsupported">Keyguard ではこのアイテムの内容を表示できません</string>
+    <string name="send_item_source_missing">元のアイテムが保管庫にありません。</string>
+    <string name="send_item_changed_note">共有後にアイテムが変更されました。受信者には以前のバージョンが表示されます。</string>
+    <string name="send_item_open_action">元のアイテムを開く</string>
     <string name="send_auth_title">アクセスできる人</string>
     <string name="send_auth_type_none">リンクを知っている全員</string>
     <string name="send_auth_type_password">リンクとパスワードを知っている全員</string>
@@ -1431,9 +1445,9 @@
     <string name="cipher_type_note">メモ</string>
     <string name="cipher_type_ssh_key">SSH キー</string>
     <string name="cipher_type_gpg_key">GPG キー</string>
-    <string name="cipher_type_bank_account">Bank account</string>
-    <string name="cipher_type_drivers_license">Driver's license</string>
-    <string name="cipher_type_passport">Passport</string>
+    <string name="cipher_type_bank_account">銀行口座</string>
+    <string name="cipher_type_drivers_license">運転免許証</string>
+    <string name="cipher_type_passport">パスポート</string>
     <string name="cipher_type_passkey">パスキー</string>
     <string name="cipher_type_environment">環境</string>
     <string name="field_type_text">テキスト</string>
@@ -1483,36 +1497,36 @@
     <string name="agent_history_response_key_not_found">キーが見つかりません</string>
     <string name="agent_history_response_failure">失敗</string>
     <string name="agent_history_response_vault_locked">保管庫がロックされています</string>
-    <string name="agent_history_response_timed_out">Timed out</string>
+    <string name="agent_history_response_timed_out">タイムアウト</string>
     <!-- The client left before Keyguard answered its request -->
-    <string name="agent_history_response_cancelled">Cancelled</string>
+    <string name="agent_history_response_cancelled">キャンセル済み</string>
     <string name="agent_history_unknown_caller">不明な呼び出し元</string>
     <string name="agent_history_unknown_key">不明なキー</string>
     <!-- The section of a request log entry about the program that sent the request -->
-    <string name="agent_history_details_caller">Caller</string>
-    <string name="agent_history_details_application">Application</string>
-    <string name="agent_history_details_application_path">Application path</string>
-    <string name="agent_history_details_process">Process</string>
-    <string name="agent_history_details_executable">Executable</string>
-    <string name="agent_history_details_process_id">Process ID</string>
+    <string name="agent_history_details_caller">呼び出し元</string>
+    <string name="agent_history_details_application">アプリケーション</string>
+    <string name="agent_history_details_application_path">アプリケーションのパス</string>
+    <string name="agent_history_details_process">プロセス</string>
+    <string name="agent_history_details_executable">実行ファイル</string>
+    <string name="agent_history_details_process_id">プロセス ID</string>
     <!-- The vault item with the key that a request used -->
-    <string name="agent_history_details_key">Key</string>
+    <string name="agent_history_details_key">鍵</string>
     <!-- How a request reached Keyguard: the command-line tool, an MCP client or a local .env file -->
-    <string name="agent_history_details_client">Client</string>
+    <string name="agent_history_details_client">クライアント</string>
     <!-- The name an MCP client reports for itself; Keyguard can not check it -->
-    <string name="agent_history_details_client_name">Client name (unverified)</string>
-    <string name="agent_history_details_working_directory">Working directory</string>
-    <string name="agent_history_details_error">Error</string>
-    <string name="agent_history_details_error_code">Error code</string>
+    <string name="agent_history_details_client_name">クライアント名 (未確認)</string>
+    <string name="agent_history_details_working_directory">作業ディレクトリ</string>
+    <string name="agent_history_details_error">エラー</string>
+    <string name="agent_history_details_error_code">エラーコード</string>
     <string name="ssh_agent_history_all_accessible_keys">アクセス可能なすべてのキー</string>
     <string name="agent_history_clear_history_title">履歴を消去</string>
     <string name="agent_history_clear_history_confirmation_title"><xliff:g id="protocol" example="SSH">%1$s</xliff:g> エージェントの履歴を消去しますか？</string>
     <string name="agent_history_clear_history_confirmation_text"><xliff:g id="protocol" example="SSH">%1$s</xliff:g> エージェントの使用履歴をすべて削除します。</string>
     <string name="ssh_agent_history_empty_text">ssh/git に提供したキーと、リクエストされた署名がここに表示されます。</string>
-    <string name="cli_agent_history_request_run">Run a command</string>
-    <string name="cli_agent_history_request_read_local_env_file">Read a local .env file</string>
-    <string name="cli_agent_history_clear_history_confirmation_title">Clear request log?</string>
-    <string name="cli_agent_history_clear_history_confirmation_text">This will remove all requests in this log.</string>
+    <string name="cli_agent_history_request_run">コマンドを実行</string>
+    <string name="cli_agent_history_request_read_local_env_file">ローカルの .env ファイルを読み取り</string>
+    <string name="cli_agent_history_clear_history_confirmation_title">リクエストログを削除しますか？</string>
+    <string name="cli_agent_history_clear_history_confirmation_text">このログのすべてのリクエストを削除します。</string>
     <string name="agent_setup_title"><xliff:g id="protocol" example="SSH">%1$s</xliff:g> クライアントのセットアップ</string>
     <string name="ssh_agent_setup_intro">SSHクライアントをKeyguardのSSHエージェントに接続して設定すると、秘密鍵の情報を外部に公開することなく、承認済みキーで認証や署名を行うことができます。</string>
     <string name="ssh_agent_setup_intro_text">保管庫に保存した SSH キーで、Git や SSH クライアントの認証を行います。</string>
@@ -1527,7 +1541,7 @@
     <string name="ssh_agent_setup_option_identityagent_label">SSH設定ファイルでIdentityAgentを設定します。</string>
     <string name="ssh_agent_setup_step_3_title">3. 確認</string>
     <string name="ssh_agent_setup_step_3_text">エージェントを設定したのと同じシェルセッションで、以下のコマンドを実行します。</string>
-    <string name="ssh_agent_setup_windows_text">現在、デスクトップ版KeyguardのSSHエージェントはWindowsでは利用できません。以下のセットアップ手順は参考用です。</string>
+    <string name="ssh_agent_setup_windows_text">Keyguard は Windows の名前付きパイプで待ち受けます。Windows の OpenSSH がこのパイプを使うように設定してください。</string>
     <string name="ssh_agent_setup_android_termux_text">Android では、Keyguard は専用のヘルパーパッケージを通じて SSH エージェントを提供します。Keyguard で SSH エージェントを有効にし、パッケージをインストールして設定してください。SSH クライアントの接続時にリクエストを承認します。</string>
     <string name="ssh_agent_setup_android_termux_step_1_title">Termux のインストール</string>
     <string name="ssh_agent_setup_android_termux_step_1_text">Termux は、Android 向けのターミナルアプリ兼 Linux 環境です。</string>
@@ -1865,6 +1879,8 @@
     <string name="exportaccount_header_title">アイテムをエクスポート</string>
     <string name="exportaccount_password_label">アーカイブのパスワード</string>
     <string name="exportaccount_format_note">暗号化された ZIP アーカイブとして保管庫をエクスポートします。</string>
+    <string name="exportaccount_bitwarden_compatibility">Bitwarden compatibility</string>
+    <string name="exportaccount_bitwarden_compatibility_note">Improves compatibility with Bitwarden imports. Some data may be changed or lost in the export.</string>
     <string name="exportaccount_format_title">形式</string>
     <string name="exportaccount_format_zip">ZIP アーカイブ</string>
     <string name="exportaccount_format_zip_age">ZIP archive + age</string>
@@ -1911,10 +1927,10 @@
     <string name="credential_exchange_export_error_account_unavailable">このアカウントは利用できなくなりました。</string>
     <string name="skipped_items_text">一部のアイテムがスキップされました。</string>
     <string name="account_action_import_credentials_title">別のアプリからインポート</string>
-    <string name="import_header_title">Import credentials</string>
+    <string name="import_header_title">認証情報をインポート</string>
     <string name="credential_exchange_import_header_text">このデバイスにインストールされている別のパスワードマネージャーから、認証情報を直接移行します。</string>
-    <string name="import_retry_button">Retry import</string>
-    <string name="import_confirm_button">Import</string>
+    <string name="import_retry_button">インポートを再試行</string>
+    <string name="import_confirm_button">インポート</string>
     <string name="credential_exchange_import_review_source_label">受信元</string>
     <string name="credential_exchange_import_review_items_section">インポートするアイテム</string>
     <string name="credential_exchange_import_empty_label">選択したアプリから、インポート可能なアイテムが送信されませんでした。</string>
@@ -1922,28 +1938,28 @@
     <string name="credential_exchange_import_error_no_providers">インストールされているアプリの中に、この方法で認証情報を共有できるものがありません。</string>
     <string name="credential_exchange_import_error_parse">受信したデータを読み取れませんでした。</string>
     <string name="credential_exchange_import_error_unknown">アイテムのインポート中にエラーが発生しました。</string>
-    <string name="import_error_save">Failed to import the credentials.</string>
-    <string name="import_success_title">Import complete</string>
+    <string name="import_error_save">認証情報をインポートできませんでした。</string>
+    <string name="import_success_title">インポートが完了しました</string>
     <string name="untitled">Untitled</string>
-    <string name="import_header_text">Move items from another password manager. Nothing is saved until you review the items and confirm the import.</string>
-    <string name="import_source_device_section">Another app on this device</string>
+    <string name="import_header_text">他のパスワードマネージャーからアイテムを移行します。アイテムを確認してインポートを確定するまで、何も保存されません。</string>
+    <string name="import_source_device_section">このデバイス上の他のアプリ</string>
     <string name="import_source_credential_exchange_title">Credential Exchange</string>
-    <string name="import_source_file_section">Export file</string>
-    <string name="import_learn_more">How to export from another app</string>
-    <string name="import_empty_file_label">The file has no items that can be imported.</string>
-    <string name="import_error_parse">The file isn't a <xliff:g id="format" example="Chrome">%1$s</xliff:g> export.</string>
-    <string name="import_error_too_large">The file is too large to import.</string>
-    <string name="import_error_attachment_too_large">An attachment is too large to import.</string>
-    <string name="import_error_unreadable">The file couldn't be read.</string>
-    <string name="import_error_premium">Importing items requires Keyguard Premium.</string>
-    <string name="import_error_wrong_password">Wrong password</string>
-    <string name="import_error_unsupported_encryption">Keyguard does not support this file's encryption. Export it again without encryption or in a supported password-protected format.</string>
-    <string name="import_error_gpg_key_required">No GPG key in your vault can decrypt this store. Add the private key it is encrypted for as a GPG Key item, then try again.</string>
-    <string name="import_error_gpg_key_required_recipients">No GPG key in your vault can decrypt this store. Add the private key it is encrypted for as a GPG Key item, then try again. The store is encrypted for: <xliff:g id="recipients" example="pass@example.com, 0xC09936F120DF57A7">%1$s</xliff:g></string>
-    <string name="import_password_text">The <xliff:g id="format" example="Bitwarden">%1$s</xliff:g> export is protected with a password. Enter the password you set when exporting it.</string>
-    <string name="import_source_backup_section">Keyguard backup</string>
-    <string name="import_key_file_password_text">The <xliff:g id="format" example="KeePass">%1$s</xliff:g> database is locked. Enter its password, select its key file, or both.</string>
-    <string name="import_error_wrong_password_or_key_file">Wrong password or key file</string>
+    <string name="import_source_file_section">エクスポートファイル</string>
+    <string name="import_learn_more">他のアプリからエクスポートする方法</string>
+    <string name="import_empty_file_label">ファイルにインポートできるアイテムがありません。</string>
+    <string name="import_error_parse">このファイルは <xliff:g id="format" example="Chrome">%1$s</xliff:g> のエクスポートではありません。</string>
+    <string name="import_error_too_large">ファイルが大きすぎるためインポートできません。</string>
+    <string name="import_error_attachment_too_large">添付ファイルが大きすぎるためインポートできません。</string>
+    <string name="import_error_unreadable">ファイルを読み取れませんでした。</string>
+    <string name="import_error_premium">アイテムをインポートするには Keyguard Premium が必要です。</string>
+    <string name="import_error_wrong_password">パスワードが正しくありません</string>
+    <string name="import_error_unsupported_encryption">Keyguard はこのファイルの暗号化に対応していません。暗号化なし、または対応しているパスワード保護形式でもう一度エクスポートしてください。</string>
+    <string name="import_error_gpg_key_required">この保管庫内のどの GPG キーでも、このパスワードストアを復号できません。受信者の秘密鍵を GPG キーのアイテムとして追加してから、もう一度お試しください。</string>
+    <string name="import_error_gpg_key_required_recipients">この保管庫内のどの GPG キーでも、このパスワードストアを復号できません。受信者の秘密鍵を GPG キーのアイテムとして追加してから、もう一度お試しください。このパスワードストアの暗号化先: <xliff:g id="recipients" example="pass@example.com, 0xC09936F120DF57A7">%1$s</xliff:g></string>
+    <string name="import_password_text"><xliff:g id="format" example="Bitwarden">%1$s</xliff:g> のエクスポートはパスワードで保護されています。エクスポート時に設定したパスワードを入力してください。</string>
+    <string name="import_source_backup_section">Keyguard バックアップ</string>
+    <string name="import_key_file_password_text"><xliff:g id="format" example="KeePass">%1$s</xliff:g> データベースはロックされています。パスワードを入力するか、キーファイルを選択するか、その両方を使用してください。</string>
+    <string name="import_error_wrong_password_or_key_file">パスワードまたはキーファイルが正しくありません</string>
     <string name="import_backup_password_text">The backup is encrypted. Enter the backup password.</string>
     <string name="import_backup_snapshots_text">Choose the snapshot to import.</string>
     <string name="import_backup_empty_label">The snapshot has no items that can be imported.</string>
@@ -1952,24 +1968,24 @@
     <string name="import_backup_error_unreachable">The location couldn't be reached.</string>
     <string name="import_backup_error_unreadable">The backup couldn't be read. It may be damaged, or made by a newer version of Keyguard.</string>
     <string name="import_backup_error_empty">The backup has no snapshots.</string>
-    <string name="import_source_authenticator_section">Authenticator app</string>
-    <string name="import_source_google_authenticator_text">Scan the QR codes of an export.</string>
-    <string name="otp_migration_header_text">In <xliff:g id="app" example="Google Authenticator">%1$s</xliff:g>, export your accounts and scan every QR code it shows. Nothing is saved until you import.</string>
-    <string name="otp_migration_accounts_section">Accounts</string>
-    <string name="otp_migration_paste_link">Paste a link</string>
-    <string name="otp_migration_empty_label">No accounts yet</string>
-    <string name="otp_migration_pick_account_title">Choose an account</string>
+    <string name="import_source_authenticator_section">認証アプリ</string>
+    <string name="import_source_google_authenticator_text">エクスポートで作成された QR コードをスキャンします。</string>
+    <string name="otp_migration_header_text"><xliff:g id="app" example="Google Authenticator">%1$s</xliff:g> でアカウントをエクスポートし、表示されるすべての QR コードをスキャンしてください。インポートするまで何も保存されません。</string>
+    <string name="otp_migration_accounts_section">アカウント</string>
+    <string name="otp_migration_paste_link">リンクを貼り付け</string>
+    <string name="otp_migration_empty_label">アカウントはまだありません</string>
+    <string name="otp_migration_pick_account_title">アカウントを選択</string>
     <!-- Menu option and chip on an imported account: the account becomes a new item -->
-    <string name="otp_migration_target_new">New item</string>
-    <string name="otp_migration_target_existing_action">Existing item…</string>
-    <string name="otp_migration_target_existing">Add to <xliff:g id="item" example="GitHub">%1$s</xliff:g></string>
-    <string name="otp_migration_target_replaces">Replaces the item's one-time password</string>
-    <string name="otp_migration_in_vault">Already in <xliff:g id="item" example="GitHub">%1$s</xliff:g></string>
-    <string name="otp_migration_picker_title">Choose an item</string>
-    <string name="otp_migration_error_not_export">This QR code isn't a <xliff:g id="app" example="Google Authenticator">%1$s</xliff:g> export.</string>
-    <string name="otp_migration_already_added">The accounts of this QR code are already in the list.</string>
-    <string name="otp_migration_confirm_title">Import one-time passwords?</string>
-    <string name="otp_migration_error_update_partial">Some one-time passwords weren't added: their items changed or failed to save. They stay in the list.</string>
+    <string name="otp_migration_target_new">新しいアイテム</string>
+    <string name="otp_migration_target_existing_action">既存のアイテム…</string>
+    <string name="otp_migration_target_existing"><xliff:g id="item" example="GitHub">%1$s</xliff:g> に追加</string>
+    <string name="otp_migration_target_replaces">このアイテムのワンタイムパスワードが置き換えられます</string>
+    <string name="otp_migration_in_vault">すでに <xliff:g id="item" example="GitHub">%1$s</xliff:g> にあります</string>
+    <string name="otp_migration_picker_title">アイテムを選択</string>
+    <string name="otp_migration_error_not_export">この QR コードは <xliff:g id="app" example="Google Authenticator">%1$s</xliff:g> のエクスポートではありません。</string>
+    <string name="otp_migration_already_added">この QR コードのアカウントはすでにリストにあります。</string>
+    <string name="otp_migration_confirm_title">ワンタイムパスワードをインポートしますか？</string>
+    <string name="otp_migration_error_update_partial">一部のワンタイムパスワードは追加されませんでした。アイテムが変更されたか、保存に失敗しました。該当のアカウントはリストに残ります。</string>
     <string name="contactus_header_title">お問い合わせ</string>
     <string name="contactus_message_label">メッセージ</string>
     <string name="contactus_english_note">フィードバックが誤解されないように、英語を使用してください。</string>
@@ -2059,15 +2075,15 @@
     <string name="pref_item_watchtower_text">侵害されたサービス、脆弱なパスワード</string>
     <string name="pref_item_automatic_backups_title">バックアップ</string>
     <string name="pref_item_automatic_backups_text">保管庫の暗号化バックアップを自動作成</string>
-    <string name="pref_item_app_link_title">Linked devices</string>
-    <string name="pref_item_app_link_text">Sync app settings, such as email forwarders and wordlists, with your other devices</string>
+    <string name="pref_item_app_link_title">リンク済みデバイス</string>
+    <string name="pref_item_app_link_text">メール転送やワードリストなどのアプリ設定を、他のデバイスと同期します</string>
     <string name="pref_item_notifications_title">通知</string>
     <string name="pref_item_notifications_text">アラート</string>
     <string name="pref_item_appearance_title">外観</string>
     <string name="pref_item_appearance_text">言語、テーマ、アニメーション</string>
-    <string name="pref_item_behavior_title">Behavior</string>
-    <string name="pref_item_behavior_desktop_text">Startup, window, and shortcuts</string>
-    <string name="pref_item_behavior_mobile_text">Links and screen</string>
+    <string name="pref_item_behavior_title">動作</string>
+    <string name="pref_item_behavior_desktop_text">起動、ウィンドウ、ショートカット</string>
+    <string name="pref_item_behavior_mobile_text">リンクと画面</string>
     <string name="pref_item_appearance_restart_note">Keyguard の再起動後に反映されます。</string>
     <string name="pref_item_dev_title">開発</string>
     <string name="pref_item_dev_text">開発用テスト設定</string>
@@ -2096,7 +2112,7 @@
     <string name="pref_item_automatic_backups_status_finished_text">%1$sに完了しました。</string>
     <string name="pref_item_automatic_backups_status_error_title">前回のバックアップに失敗しました</string>
     <string name="pref_item_automatic_backups_status_error_text">%1$s</string>
-    <string name="pref_item_automatic_backups_status_upgrade_pending_text">The backup encryption upgrade was interrupted. Run the upgrade again to finish it.</string>
+    <string name="pref_item_automatic_backups_status_upgrade_pending_text">バックアップ暗号化のアップグレードが中断されました。もう一度実行して完了してください。</string>
     <string name="pref_item_automatic_backups_status_skipped_title">前回のバックアップをスキップしました</string>
     <string name="pref_item_automatic_backups_status_skipped_text">%1$s</string>
     <string name="pref_item_automatic_backups_status_never_title">バックアップはまだありません</string>
@@ -2120,8 +2136,8 @@
     <string name="pref_item_automatic_backups_panel_last_change_label">保管庫の最終変更日時</string>
     <string name="pref_item_automatic_backups_panel_pending_changes_label">未バックアップの変更</string>
     <string name="pref_item_automatic_backups_run_now_title">今すぐバックアップ</string>
-    <string name="pref_item_automatic_backups_import_title">Import from backup</string>
-    <string name="pref_item_automatic_backups_import_account_title">Import into</string>
+    <string name="pref_item_automatic_backups_import_title">バックアップからインポート</string>
+    <string name="pref_item_automatic_backups_import_account_title">インポート先</string>
     <string name="pref_item_automatic_backups_unsupported_title">未対応のプラットフォーム</string>
     <string name="pref_item_automatic_backups_unsupported_text">自動バックアップはAndroid、デスクトップ、macOS、iOSで利用できます。</string>
     <string name="pref_item_automatic_backups_enable_button">バックアップを有効にする</string>
@@ -2132,7 +2148,7 @@
     <string name="pref_item_automatic_backups_details_321_two">二つの独立した保存場所または二種類のストレージ</string>
     <string name="pref_item_automatic_backups_details_321_one">一つのコピーをこの端末以外、または離れた場所に保管</string>
     <string name="pref_item_automatic_backups_details_repository_structure_title">リポジトリの構造</string>
-    <string name="pref_item_automatic_backups_details_repository_structure_text">暗号化されたリポジトリにはZIP AES-256を使用します。バックアップのパスワードでrepo.zipと、読み取り可能な最新のindexes/*.zipを開いてください。インデックスは各snapshots/*.zipおよびblobs/**/*.zipアーカイブを参照し、それぞれのZIPパスワードをencryption.keyBase64として保存しています。バックアップのパスワードを設定していない場合、これらのファイルは通常のZIPアーカイブです。</string>
+    <string name="pref_item_automatic_backups_details_repository_structure_text">暗号化されたリポジトリでは、メタデータとインデックスにage、スナップショットとブロブにZIP AES-256を使用します。任意のageツールで、バックアップのパスワードを使ってrepo.zip.ageを復号し、展開してください。repo.jsonにはインデックスキーがkeys.indexとして保存されています。このキーで、最新のindexes/*.zip.ageを復号してください。インデックスは各snapshots/*.zipおよびblobs/**/*.zipアーカイブを参照し、それぞれのZIPパスワードをencryption.keyBase64として保存しています。repo.zipはキーを含まないマーカーです。古いリポジトリでは、すべてにZIP AES-256を使用します。バックアップのパスワードでrepo.zipとindexes/*.zipを開いてください。バックアップのパスワードを設定していない場合、これらのファイルは通常のZIPアーカイブです。</string>
     <string name="pref_item_automatic_backups_details_retention_title">スナップショットの保持</string>
     <string name="pref_item_automatic_backups_details_retention_text">スナップショットは期間ごとに選んで保持するため、履歴には最新のものが順番に並ぶわけではありません。Keyguardは最新のスナップショットを保持したうえで、過去一週間の各日と過去一か月の各週のスナップショットを優先します。保持数に余裕があれば、残りは新しいものから順に保持します。</string>
     <string name="pref_item_automatic_backups_details_sync_title">クラウド同期</string>
@@ -2156,8 +2172,8 @@
     <string name="pref_item_automatic_backups_disable_title">自動バックアップを無効にする</string>
     <string name="pref_item_automatic_backups_disable_message">今後の自動バックアップを停止します。この端末のKeyguardに保存されたフォルダー、パスワード、添付ファイルの設定を消去します。既存のバックアップリポジトリと、そのフォルダー内のファイルは削除されません。</string>
     <string name="pref_item_automatic_backups_disable_action">無効にする…</string>
-    <string name="pref_item_automatic_backups_upgrade_title">Upgrade backup encryption</string>
-    <string name="pref_item_automatic_backups_upgrade_message">Stop backups on other devices and update Keyguard on all of them first. Older versions cannot open the upgraded repository. This switches repository metadata and future indexes to age encryption; existing indexes, snapshots and attachments are kept. Old indexes keep their weaker protection, so anyone who cracks the backup password through them can also decrypt the new archives. If interrupted, run the upgrade again.</string>
+    <string name="pref_item_automatic_backups_upgrade_title">バックアップ暗号化をアップグレード</string>
+    <string name="pref_item_automatic_backups_upgrade_message">他のデバイスでのバックアップを停止し、すべてのデバイスで先に Keyguard を更新してください。古いバージョンでは、アップグレードしたリポジトリを開けません。リポジトリのメタデータと今後のインデックスが age 暗号化に切り替わります。既存のインデックス、スナップショット、添付ファイルは保持されます。古いインデックスの保護は弱いままのため、それらを通じてバックアップのパスワードを解読されると、新しいアーカイブも復号される可能性があります。中断した場合は、もう一度アップグレードを実行してください。</string>
     <string name="pref_item_nav_items_title">ナビゲーションアイテム</string>
     <string name="pref_item_nav_label_title">ナビゲーションのラベル表示</string>
     <string name="pref_item_nav_label_short_title">ナビゲーションのラベルを表示</string>
@@ -2171,18 +2187,18 @@
     <string name="navigation_items_predefined_route_text">定義済みのルート</string>
     <string name="pref_item_app_version_title">アプリのバージョン</string>
     <!-- Shown under the installed app version. The placeholder is the version of the new release, e.g. 3.9.0. -->
-    <string name="pref_item_app_version_update_text">Update available: %1$s</string>
+    <string name="pref_item_app_version_update_text">アップデートがあります: %1$s</string>
     <string name="pref_item_app_build_date_title">アプリのビルド日</string>
     <string name="pref_item_app_build_ref_title">アプリビルドを参照</string>
     <string name="pref_item_app_changelog_title">アプリの更新履歴</string>
-    <string name="pref_item_app_update_level_title">Notify about updates</string>
+    <string name="pref_item_app_update_level_title">アップデートの通知</string>
     <string name="app_update_level_off">Off</string>
     <string name="app_update_level_major">Major releases</string>
     <string name="app_update_level_minor">Major and minor releases</string>
     <string name="app_update_level_all">All releases</string>
     <!-- A title of the setting: how long a new release must be public before the app tells the user about it. -->
-    <string name="pref_item_app_update_delay_title">Wait after a release</string>
-    <string name="pref_item_app_update_delay_immediately_text">Immediately</string>
+    <string name="pref_item_app_update_delay_title">リリース後の待機時間</string>
+    <string name="pref_item_app_update_delay_immediately_text">すぐに</string>
     <string name="pref_item_app_team_title">アプリの開発チーム</string>
     <string name="pref_item_reddit_community_title">Reddit コミュニティ</string>
     <string name="pref_item_github_title">GitHub プロジェクト</string>
@@ -2207,14 +2223,14 @@
     <string name="pref_item_open_links_in_external_browser_title">外部ブラウザでリンクを開く</string>
     <string name="pref_item_close_to_tray_title">システムトレイに閉じる</string>
     <!-- Shown under Close to system tray while it is off, above the list of services that are turned on -->
-    <string name="pref_item_close_to_tray_services_text">Closing the window quits Keyguard and stops these services until you open it again.</string>
+    <string name="pref_item_close_to_tray_services_text">ウィンドウを閉じると Keyguard が終了し、再び開くまでこれらのサービスが停止します。</string>
     <string name="pref_item_close_to_menu_bar_title">閉じたときにメニューバーに格納</string>
     <string name="pref_item_minimize_on_copy_title">コピー時に最小化</string>
-    <string name="pref_item_ui_scale_title">Interface scale</string>
-    <string name="pref_item_ui_scale_decrease">Decrease interface scale</string>
-    <string name="pref_item_ui_scale_increase">Increase interface scale</string>
-    <string name="pref_item_ui_scale_preview_default">Default</string>
-    <string name="pref_item_ui_scale_preview_selected">Selected</string>
+    <string name="pref_item_ui_scale_title">インターフェースの拡大率</string>
+    <string name="pref_item_ui_scale_decrease">インターフェースの拡大率を下げる</string>
+    <string name="pref_item_ui_scale_increase">インターフェースの拡大率を上げる</string>
+    <string name="pref_item_ui_scale_preview_default">デフォルト</string>
+    <string name="pref_item_ui_scale_preview_selected">選択中</string>
     <string name="pref_item_check_pwned_passwords_title">漏洩したパスワードをチェック</string>
     <string name="pref_item_check_pwned_services_title">脆弱なアカウントをチェック</string>
     <string name="pref_item_hibp_api_token_title">Have I Been Pwned API トークン</string>
@@ -2229,14 +2245,14 @@
     <string name="pref_item_hibp_api_token_input_note">個人用 API キーを貼り付けると、漏洩チェックのリクエスト数の上限を引き上げられます。削除するには空欄にしてください。</string>
     <string name="pref_item_check_inactive_2fa_title">非アクティブな二要素認証をチェック</string>
     <string name="pref_item_check_inactive_passkeys_title">非アクティブなパスキーをチェック</string>
-    <string name="pref_item_check_pin_passwords_title">Check PINs</string>
+    <string name="pref_item_check_pin_passwords_title">暗証番号をチェック</string>
     <string name="pref_item_conceal_fields_title">フィールドを隠す</string>
     <string name="pref_item_conceal_fields_text">パスワードやクレジットカード番号などの機密情報を隠します</string>
     <!--
         When a user clicks this button, the app crashes. Not visible to
         regular users. -->
     <string name="pref_item_crash_title">クラッシュ</string>
-    <string name="pref_item_credential_provider_title">認証プロバイダー</string>
+    <string name="pref_item_credential_provider_title">認証情報プロバイダー</string>
     <string name="pref_item_credential_provider_text">パスキー、パスワード、データサービス</string>
     <string name="pref_item_credential_provider_no_feature_note">このデバイスは資格情報プロバイダーとの統合によるユーザー資格情報の取得をサポートしていません。詳細については製造元にお問い合わせください。</string>
     <string name="pref_item_privacy_policy_title">プライバシーポリシー</string>
@@ -2283,26 +2299,26 @@
     <string name="pref_item_features_overview_title">機能の概要</string>
     <string name="pref_item_url_override_title">URL の上書き</string>
     <string name="pref_item_webdav_transactions_title">WebDAV トランザクションを優先</string>
-    <string name="pref_item_attachments_offline_all_title">Make all attachments available offline</string>
-    <string name="pref_item_attachments_offline_all_text">Keep an encrypted copy of synced attachments on this device, including new ones</string>
-    <string name="pref_item_attachments_offline_max_size_title">Maximum attachment size</string>
-    <string name="pref_item_attachments_offline_max_size_no_limit_text">No limit</string>
+    <string name="pref_item_attachments_offline_all_title">すべての添付ファイルをオフラインで利用可能にする</string>
+    <string name="pref_item_attachments_offline_all_text">同期した添付ファイルの暗号化コピーを、新しいものも含めてこのデバイスに保存します</string>
+    <string name="pref_item_attachments_offline_max_size_title">添付ファイルの最大サイズ</string>
+    <string name="pref_item_attachments_offline_max_size_no_limit_text">制限なし</string>
     <!-- A title of the setting: over which networks the app downloads the offline copies of all attachments. "Unmetered" networks are the ones the system does not report as metered, e.g. not mobile data. -->
-    <string name="pref_item_attachments_offline_network_title">Download over</string>
-    <string name="pref_item_attachments_offline_network_any_text">Any network</string>
-    <string name="pref_item_attachments_offline_network_unmetered_text">Unmetered networks only</string>
+    <string name="pref_item_attachments_offline_network_title">ダウンロードに使用する接続</string>
+    <string name="pref_item_attachments_offline_network_any_text">すべてのネットワーク</string>
+    <string name="pref_item_attachments_offline_network_unmetered_text">従量制でないネットワークのみ</string>
     <!-- Routes the app's network traffic through a proxy. -->
-    <string name="pref_item_network_proxy_title">Network proxy</string>
-    <string name="pref_item_network_proxy_mode_system">System</string>
-    <string name="pref_item_network_proxy_mode_system_note">Use the proxy settings of the device.</string>
-    <string name="pref_item_network_proxy_mode_none">No proxy</string>
-    <string name="pref_item_network_proxy_mode_none_note">Connect directly, ignoring the proxy settings of the device.</string>
+    <string name="pref_item_network_proxy_title">ネットワークプロキシ</string>
+    <string name="pref_item_network_proxy_mode_system">システム</string>
+    <string name="pref_item_network_proxy_mode_system_note">デバイスのプロキシ設定を使用します。</string>
+    <string name="pref_item_network_proxy_mode_none">プロキシなし</string>
+    <string name="pref_item_network_proxy_mode_none_note">デバイスのプロキシ設定を無視して直接接続します。</string>
     <string name="pref_item_network_proxy_mode_http">HTTP</string>
-    <string name="pref_item_network_proxy_mode_http_note">Tunnel connections through an HTTP proxy.</string>
+    <string name="pref_item_network_proxy_mode_http_note">HTTP プロキシ経由で接続をトンネリングします。</string>
     <string name="pref_item_network_proxy_mode_socks5">SOCKS5</string>
-    <string name="pref_item_network_proxy_mode_socks5_note">Send connections and host names through a SOCKS5 proxy.</string>
-    <string name="pref_item_network_proxy_host_label">Host</string>
-    <string name="pref_item_network_proxy_port_label">Port</string>
+    <string name="pref_item_network_proxy_mode_socks5_note">SOCKS5 プロキシ経由で、接続とホスト名を送信します。</string>
+    <string name="pref_item_network_proxy_host_label">ホスト</string>
+    <string name="pref_item_network_proxy_port_label">ポート</string>
     <!-- The page of a two-factor method can not use the network proxy, for example a SOCKS5 proxy with a password. -->
     <string name="network_proxy_webview_unsupported">This page can't load through the network proxy. Change the proxy in Settings &gt; Other, or use another method.</string>
     <string name="pref_item_autotype_speed_title">自動入力の速度</string>
@@ -2340,27 +2356,27 @@
     <string name="pref_item_agent_local_storage_text"><xliff:g id="protocol" example="SSH">%1$s</xliff:g> エージェントが有効な間、Keyguard は公開鍵の暗号化されていないコピーをディスクに保存します。これにより、保管庫がロックされていてもクライアントはキーを一覧表示できます。秘密鍵が外部に公開されることはありません。対応するオプションを有効にした場合に限り、キー名も保存されます。</string>
     <string name="pref_item_agent_display_key_names_title">保管庫のロック解除前にキー名を表示</string>
     <string name="pref_item_agent_display_key_names_note">アイテム名の暗号化されていないコピーがローカルに保存されます</string>
-    <string name="pref_item_ssh_agent_bookmarks_config_title">Generate SSH config for bookmarked hosts</string>
-    <string name="pref_item_ssh_agent_bookmarks_config_text">Pins each host from an ssh:// field of an SSH key item to that key, so ssh offers only that key</string>
-    <string name="pref_item_ssh_agent_bookmarks_config_note">Host names and public keys are stored unencrypted on disk.</string>
-    <string name="pref_item_ssh_agent_bookmarks_config_include_title">Include the config in ~/.ssh/config</string>
-    <string name="pref_item_ssh_agent_bookmarks_config_include_text">SSH ignores the bookmarks until ~/.ssh/config includes the generated config. Run SSH client setup, or add this line to the top of the file:</string>
-    <string name="pref_item_ssh_agent_bookmarks_config_include_retry">Then turn the setting on again.</string>
-    <string name="pref_item_ssh_agent_bookmarks_config_include_setup_action">Run SSH client setup</string>
+    <string name="pref_item_ssh_agent_bookmarks_config_title">ブックマークしたホスト用の SSH 設定を生成</string>
+    <string name="pref_item_ssh_agent_bookmarks_config_text">SSH キーアイテムの ssh:// フィールドにある各ホストをそのキーに固定し、ssh がそのキーだけを提示するようにします</string>
+    <string name="pref_item_ssh_agent_bookmarks_config_note">ホスト名と公開鍵は、暗号化されずにディスクに保存されます。</string>
+    <string name="pref_item_ssh_agent_bookmarks_config_include_title">~/.ssh/config に設定を含める</string>
+    <string name="pref_item_ssh_agent_bookmarks_config_include_text">生成された設定が ~/.ssh/config に含まれるまで、SSH はブックマークを無視します。SSH クライアントのセットアップを実行するか、ファイルの先頭に次の行を追加してください:</string>
+    <string name="pref_item_ssh_agent_bookmarks_config_include_retry">その後、もう一度設定をオンにしてください。</string>
+    <string name="pref_item_ssh_agent_bookmarks_config_include_setup_action">SSH クライアントのセットアップを実行</string>
     <string name="pref_item_agent_approval_window_always_ask">毎回確認</string>
     <string name="pref_item_agent_approval_window_until_lock">保管庫がロックされるまで</string>
-    <string name="pref_item_agent_approval_window_never_ask">Never ask</string>
+    <string name="pref_item_agent_approval_window_never_ask">確認しない</string>
     <string name="pref_item_approval_window_title">承認を記憶</string>
-    <string name="pref_item_agent_approval_timeout_title">Approval timeout</string>
+    <string name="pref_item_agent_approval_timeout_title">承認の待機時間</string>
     <string name="pref_item_ssh_agent_approval_remember_note">署名の承認をキーとアプリごとに指定した期間記憶し、その間は毎回の確認を省略します。</string>
     <string name="pref_item_agent_filters_text">使用を許可する <xliff:g id="protocol" example="SSH">%1$s</xliff:g> キーを選択します。%1$s エージェントは選択したキーのみ使用できます</string>
     <string name="pref_item_agent_filters_summary_all">すべてのキーを使用可能</string>
     <string name="pref_item_agent_filters_summary_active">フィルター有効</string>
     <string name="pref_item_agent_history_title">リクエストログ</string>
-    <string name="pref_item_generator_history_retention_title">Delete generator history after</string>
+    <string name="pref_item_generator_history_retention_title">ジェネレーターの履歴を削除するまでの期間</string>
     <string name="settingssearch_history_retention_keywords">retention cleanup</string>
-    <string name="pref_item_agent_history_retention_title">Delete request logs after</string>
-    <string name="pref_item_agent_history_retention_note">Applies to the SSH agent, GPG agent and command line request logs.</string>
+    <string name="pref_item_agent_history_retention_title">リクエストログを削除するまでの期間</string>
+    <string name="pref_item_agent_history_retention_note">SSH エージェント、GPG エージェント、コマンドラインのリクエストログに適用されます。</string>
     <string name="pref_item_ssh_agent_enable_title">SSH エージェントを有効にする</string>
     <string name="pref_item_ssh_agent_description">Keyguard は保管庫の SSH キーを ssh/git に提供します。署名のたびに承認が必要です。</string>
     <string name="pref_item_license_key_title">既存の利用権コードをリンク</string>
@@ -2399,13 +2415,17 @@
     <string name="pref_item_system_auth_unlock_title">システム認証でロック解除</string>
     <string name="pref_item_biometric_unlock_require_confirmation_title">確認を求める</string>
     <string name="pref_item_biometric_unlock_require_confirmation_text">生体認証の成功後に追加の確認ボタンのタップを要求します。</string>
+    <string name="pref_item_auto_unlock_method_title">自動的に求める方法</string>
+    <string name="pref_item_auto_unlock_method_text">ロック解除画面を開いたときに求める方法を選びます。「なし」を選ぶと手動でロック解除します。</string>
+    <string name="pref_item_auto_unlock_fallback_title">生体認証のロック解除にフォールバック</string>
+    <string name="pref_item_auto_unlock_fallback_text">選択した方法に対応する USB キーを Keyguard がちょうど一つだけ検出できない場合は、生体認証を求めます。</string>
     <string name="pref_item_yubikey_unlock_title">YubiKey ロック解除</string>
     <string name="pref_item_yubikey_unlock_text_on_slot_n">スロット <xliff:g id="slot_number" example="1">%1$s</xliff:g> に設定済み</string>
     <string name="pref_item_yubikey_unlock_provision_slot_title">スロットの設定</string>
     <string name="pref_item_yubikey_unlock_disable_title">無効にする</string>
     <string name="pref_item_yubikey_unlock_confirm_title">YubiKeyスロットを設定しますか？</string>
     <string name="pref_item_yubikey_unlock_confirm_message_empty">保管庫のロック解除用にスロット <xliff:g id="slot_number" example="1">%1$s</xliff:g> を設定しますか？</string>
-    <string name="pref_item_yubikey_unlock_confirm_message_configured">スロット <xliff:g id="slot_number" example="1">%1$s</xliff:g> はすでに設定されています。再設定にはUSB接続が必要であり、現在のスロット設定は上書きされます。</string>
+    <string name="pref_item_yubikey_unlock_confirm_message_configured">スロット <xliff:g id="slot_number" example="1">%1$s</xliff:g> はすでに設定されています。再設定すると、現在のスロット設定は上書きされます。</string>
     <string name="pref_item_yubikey_unlock_note">HMAC-SHA1 チャレンジ・レスポンスを設定した YubiKey に触れると、保管庫のロックを解除できます。Keyguard で空のスロットを設定することも、YubiKey Manager で設定済みのスロットを使用することもできます。</string>
     <!--
         A title of the system popup that asks a user to use his biometric to later
@@ -2435,12 +2455,12 @@
     <string name="pref_item_autofill_inline_suggestions_title">インライン自動入力の候補</string>
     <string name="pref_item_autofill_inline_suggestions_text">互換性のあるキーボードに自動入力の候補を表示します。</string>
     <!-- Keyguard keyboard, Android: the name of Keyguard's fill keyboard, a panel without letters that fills logins into the focused field. Titles its settings switch -->
-    <string name="pref_item_autofill_keyboard_title">Keyguard keyboard</string>
-    <string name="pref_item_autofill_keyboard_move_to_next_field_title">Move to the next field after filling</string>
+    <string name="pref_item_autofill_keyboard_title">Keyguard キーボード</string>
+    <string name="pref_item_autofill_keyboard_move_to_next_field_title">入力後に次のフィールドへ移動</string>
     <!-- Keyguard keyboard: "Next" is the action key of the field, as on a regular keyboard -->
-    <string name="pref_item_autofill_keyboard_move_to_next_field_text">After filling a field with a Next action, moves to the next field</string>
-    <string name="pref_item_autofill_keyboard_switch_back_title">Switch back after filling the password</string>
-    <string name="pref_item_autofill_keyboard_switch_back_text">Returns to your keyboard after filling the password, unless the item has a one-time password</string>
+    <string name="pref_item_autofill_keyboard_move_to_next_field_text">「次へ」キーがある入力欄に自動入力した後、次の入力欄に移動します</string>
+    <string name="pref_item_autofill_keyboard_switch_back_title">パスワード入力後に元のキーボードへ戻る</string>
+    <string name="pref_item_autofill_keyboard_switch_back_text">パスワードの入力後にキーボードを元に戻します。アイテムにワンタイムパスワードがある場合は戻しません</string>
     <string name="pref_item_autofill_manual_selection_title">手動選択</string>
     <string name="pref_item_autofill_manual_selection_text">保管庫内のエントリを手動で検索するオプションを表示します。</string>
     <string name="pref_item_autofill_respect_autofill_disabled_title">自動入力無効フラグに従う</string>
@@ -2478,6 +2498,7 @@
     <string name="pref_item_premium_membership_footer">サブスクリプションまたは買い切りの購入で、すべての機能を利用できます。永久ライセンスのお支払いは一度のみです。</string>
     <string name="pref_item_premium_membership_direct_note">このビルドには、すべてのプレミアム機能が含まれています。</string>
     <string name="pref_item_premium_membership_included_note">これまでの経緯により、このビルドにはすべてのプレミアム機能が含まれています。</string>
+    <string name="pref_item_premium_membership_relay_note">保管庫の編集と複数アカウントが含まれます。Keyguard のリレー経由でデバイスをリンクするには、ライセンスを購入するか、既存の利用権コードをリンクしてください。</string>
     <string name="pref_item_premium_membership_buy_license_title">ライセンスを購入</string>
     <string name="pref_item_premium_status_active">アクティブ</string>
     <string name="pref_item_premium_status_free_trial_n"><xliff:g id="period" example="1 month">%1$s</xliff:g> の無料トライアル</string>
@@ -2613,25 +2634,25 @@
     <string name="s3_settings_path_style_text">バケット名をホスト名ではなく URL のパスに含めます。ほとんどのセルフホスト型サーバーで必要です。</string>
     <string name="s3_picker_header_title">S3 バケットを参照</string>
     <string name="google_drive_settings_header_title">Google Drive</string>
-    <string name="google_drive_settings_note">Keyguard can only see the files and folders it created in your Google Drive, and the files you chose for it.</string>
-    <string name="google_drive_settings_sign_in">Sign in to Google Drive</string>
-    <string name="google_drive_settings_switch_account">Switch account</string>
-    <string name="google_drive_settings_folder_note">Keyguard creates the folder at the top of My Drive if it does not exist.</string>
-    <string name="google_drive_settings_folder_required">Enter a folder name.</string>
-    <string name="google_drive_settings_folder_default_backups">Keyguard backups</string>
+    <string name="google_drive_settings_note">Keyguard が参照できるのは、Google Drive 内で自身が作成したファイルとフォルダー、およびユーザーが選択したファイルだけです。</string>
+    <string name="google_drive_settings_sign_in">Google Drive にログイン</string>
+    <string name="google_drive_settings_switch_account">アカウントを切り替え</string>
+    <string name="google_drive_settings_folder_note">フォルダーがない場合、Keyguard はマイドライブ直下に作成します。</string>
+    <string name="google_drive_settings_folder_required">フォルダー名を入力してください。</string>
+    <string name="google_drive_settings_folder_default_backups">Keyguard バックアップ</string>
     <string name="google_drive_settings_folder_default_databases">Keyguard</string>
-    <string name="google_drive_settings_folders_title">Folders created by Keyguard</string>
-    <string name="google_drive_settings_folders_empty">Keyguard has not created any folders yet.</string>
-    <string name="google_drive_settings_databases_title">Databases Keyguard can open</string>
-    <string name="google_drive_settings_databases_empty">There are no databases here yet. Choose one from Google Drive, or create one.</string>
-    <string name="google_drive_settings_pick_file">Choose from Google Drive</string>
-    <string name="google_drive_settings_pick_file_text">Open a database that another app created</string>
-    <string name="google_drive_settings_picker_waiting">Continue in the browser</string>
-    <string name="google_drive_picker_title">Choose a KeePass database</string>
-    <string name="google_drive_picker_loading">Opening Google Drive…</string>
-    <string name="google_drive_picker_failed">Google Drive could not show its file picker. Return to Keyguard and try again.</string>
+    <string name="google_drive_settings_folders_title">Keyguard が作成したフォルダー</string>
+    <string name="google_drive_settings_folders_empty">Keyguard が作成したフォルダーはまだありません。</string>
+    <string name="google_drive_settings_databases_title">Keyguard が開けるデータベース</string>
+    <string name="google_drive_settings_databases_empty">ここにはまだデータベースがありません。Google Drive から選択するか、新しく作成してください。</string>
+    <string name="google_drive_settings_pick_file">Google Drive から選択</string>
+    <string name="google_drive_settings_pick_file_text">他のアプリが作成したデータベースを開く</string>
+    <string name="google_drive_settings_picker_waiting">ブラウザーで続行してください</string>
+    <string name="google_drive_picker_title">KeePass データベースを選択</string>
+    <string name="google_drive_picker_loading">Google Drive を開いています…</string>
+    <string name="google_drive_picker_failed">Google Drive でファイルピッカーを表示できませんでした。Keyguard に戻って、もう一度お試しください。</string>
     <string name="s3_location_summary">%2$s 上の %1$s</string>
-    <string name="google_drive_location_summary">%1$s in the Google Drive of %2$s</string>
+    <string name="google_drive_location_summary">%2$s の Google Drive 内の %1$s</string>
     <!-- Title of the 'Localization contributors' screen -->
     <string name="localization_contributors_title">翻訳の貢献者</string>
     <string name="localization_contributors_search_placeholder">貢献者を検索</string>
@@ -2801,15 +2822,15 @@
     <string name="pref_item_automatic_backups_folder_access_help">フォルダーにアクセスできなくなった場合は、フォルダーを選択し直してアクセス権を復元してください。</string>
     <string name="pref_item_automatic_backups_webdav_keep_password">保存済みのパスワードを使い続けるには、パスワードを空欄にしてください。</string>
     <string name="pref_item_automatic_backups_s3_keep_secret">保存済みのキーを使い続けるには、シークレットアクセスキーを空欄にしてください。</string>
-    <string name="pref_item_start_in_background_title">Start in background at login</string>
-    <string name="pref_item_start_in_background_text">Keep the main window closed when Keyguard starts at login. Open Keyguard from the launcher or system tray.</string>
-    <string name="pref_item_launch_at_login_failed_text">Could not update launch at login. Try again.</string>
-    <string name="pref_item_launch_at_login_disabled_text">Disabled in system settings. Enable it there to launch at login.</string>
-    <string name="pref_item_launch_at_login_policy_text">Managed by system policy.</string>
-    <string name="pref_item_launch_at_login_stale_text">The startup entry points to a missing app. Enable it again to update the entry.</string>
-    <string name="pref_item_launch_at_login_state_unknown_text">Keyguard can't read the startup state.</string>
-    <string name="pref_item_launch_at_login_open_settings">Open startup settings</string>
-    <string name="pref_item_launch_at_login_reason">Start Keyguard at login to make its desktop integrations available.</string>
+    <string name="pref_item_start_in_background_title">ログイン時にバックグラウンドで起動</string>
+    <string name="pref_item_start_in_background_text">ログイン時に Keyguard を起動しても、メインウィンドウは閉じたままにします。ランチャーまたはシステムトレイから Keyguard を開いてください。</string>
+    <string name="pref_item_launch_at_login_failed_text">ログイン時の起動設定を更新できませんでした。もう一度お試しください。</string>
+    <string name="pref_item_launch_at_login_disabled_text">システム設定で無効になっています。ログイン時に起動するには、そこで有効にしてください。</string>
+    <string name="pref_item_launch_at_login_policy_text">システムポリシーによって管理されています。</string>
+    <string name="pref_item_launch_at_login_stale_text">スタートアップ項目が存在しないアプリを指しています。もう一度有効にして項目を更新してください。</string>
+    <string name="pref_item_launch_at_login_state_unknown_text">Keyguard はスタートアップの状態を読み取れません。</string>
+    <string name="pref_item_launch_at_login_open_settings">スタートアップ設定を開く</string>
+    <string name="pref_item_launch_at_login_reason">ログイン時に Keyguard を起動して、デスクトップ連携を利用できるようにします。</string>
     <string name="pref_item_launch_at_login_title">ログイン時に Keyguard を起動</string>
     <string name="pref_item_launch_at_login_approval_note">システム設定 ▸ ログイン項目で承認が必要です。</string>
     <string name="pref_item_launch_at_login_unavailable_text">このビルドではログイン時の起動を利用できません。</string>
@@ -2854,6 +2875,29 @@
     <string name="pref_item_automatic_backups_wizard_ready_title">保管庫のバックアップを保持</string>
     <string name="pref_item_automatic_backups_wizard_ready_detail">スナップショットの保存先を選択し、パスワードで保護して、保持する内容を指定します。</string>
     <string name="yubikey_error_title">YubiKey の使用に失敗しました</string>
+    <string name="yubikey_inspect_title">YubiKey のスロット<xliff:g id="slot" example="2">%1$d</xliff:g>を確認しています</string>
+    <string name="yubikey_inspect_note">YubiKey を USB で接続してください。Keyguard がスロットの設定状況を確認します。</string>
+    <string name="yubikey_touch_note">YubiKey を USB で接続し、点滅したらタッチしてください。</string>
+    <string name="yubikey_error_inspect">YubiKey のスロットを読み取れませんでした</string>
+    <string name="yubikey_error_provision">YubiKey の設定を完了できませんでした</string>
+    <string name="yubikey_error_challenge">YubiKey を検証できませんでした</string>
+    <string name="yubikey_error_permission">Keyguard には、YubiKey の OTP インターフェースにアクセスする権限がありません。</string>
+    <string name="yubikey_error_permission_linux">Linux が YubiKey の OTP インターフェースへのアクセスを拒否しました。ホスト上の YubiKey の udev ルールを確認してから、キーを接続し直してください。</string>
+    <string name="yubikey_error_open">Keyguard が YubiKey を開けませんでした。接続し直して、もう一度お試しください。</string>
+    <string name="yubikey_error_io">Keyguard が YubiKey と通信できませんでした。接続を確認して、もう一度お試しください。</string>
+    <string name="yubikey_error_timeout">YubiKey が時間内に応答しませんでした。キーを接続し直して、もう一度お試しください。</string>
+    <string name="yubikey_error_protocol">Keyguard が YubiKey から予期しない応答を受信しました。接続し直して、もう一度お試しください。</string>
+    <string name="yubikey_error_internal">内部エラーのため、Keyguard は YubiKey を使用できませんでした。Keyguard を再起動して、もう一度お試しください。</string>
+    <string name="yubikey_error_unconfigured">このスロットはチャレンジレスポンス用に設定されていません。選択したキーとスロットが正しいか確認してください。</string>
+    <string name="yubikey_error_confirmation">このスロットはすでに設定されています。上書きを確定する前に、内容を確認してください。</string>
+    <string name="yubikey_error_rejected">YubiKey がリクエストを拒否しました。スロットが HMAC-SHA1 チャレンジレスポンスに対応していることを確認してください。</string>
+    <string name="yubikey_error_provision_rejected">YubiKey が設定または検証を拒否しました。スロットはすでに変更されている可能性があります。もう一度試す前に、同じスロットを確認してください。</string>
+    <string name="yubikey_error_save">YubiKey によるロック解除を保存できませんでした</string>
+    <string name="yubikey_error_save_text">Keyguard は YubiKey を検証しましたが、ロック解除の設定を保存できませんでした。同じキーでもう一度試すと、このスロットを上書きせずに使用できます。</string>
+    <string name="yubikey_error_save_after_write">スロットは設定されましたが、Keyguard はロック解除の設定を保存できませんでした。同じキーでもう一度試すと、このスロットを上書きせずに使用できます。</string>
+    <string name="yubikey_unlock_error_unconfigured">保存されているスロットがチャレンジレスポンス用に設定されていません。元の YubiKey を試すか、アプリのパスワードでロックを解除してから、YubiKey によるロック解除をもう一度設定してください。</string>
+    <string name="yubikey_provision_warning">Keyguard は検証の前にスロットへ書き込みます。キャンセルしたり検証に失敗したりしても、この変更は元に戻りません。</string>
+    <string name="yubikey_copy_details">詳細をコピー</string>
     <string name="yubikey_error_no_device">OTP インターフェースが有効な YubiKey を接続して、もう一度お試しください。</string>
     <string name="yubikey_error_multiple_devices">使用する YubiKey のみを接続して、もう一度お試しください。</string>
     <string name="yubikey_error_busy">別の操作が YubiKey を使用中です。完了を待ってから、もう一度お試しください。</string>
@@ -3115,467 +3159,512 @@
     <string name="attachment_drag_hint">Drag attachment to another app</string>
     <string name="attachment_drag_error">Could not prepare the attachment for dragging</string>
     <string name="drag_out_error">Could not start dragging</string>
-    <string name="client_certificate">Client certificate</string>
-    <string name="client_certificate_not_configured">Not configured</string>
-    <string name="client_certificate_add">Add certificate</string>
-    <string name="client_certificate_replace">Replace certificate</string>
-    <string name="client_certificate_remove">Remove certificate</string>
-    <string name="client_certificate_remove_title">Remove client certificate?</string>
-    <string name="client_certificate_remove_note">This account may stop syncing if the server requires a client certificate.</string>
-    <string name="client_certificate_note">Keyguard presents this certificate when it connects to this server. Its private key is stored in your encrypted vault.</string>
-    <string name="client_certificate_saved">Client certificate saved</string>
-    <string name="client_certificate_removed">Client certificate removed</string>
-    <string name="client_certificate_conflict">The certificate changed elsewhere. Reopen this screen to edit the latest certificate.</string>
-    <string name="client_certificate_unavailable">This account is no longer available for certificate changes.</string>
-    <string name="client_certificate_expired">This certificate has expired. The server may reject it.</string>
-    <string name="client_certificate_too_large">The certificate file must be 4 MB or smaller.</string>
-    <string name="client_certificate_expires">Expires %1$s</string>
-    <string name="client_certificate_issuer">Issued by %1$s</string>
-    <string name="client_certificate_empty_title">No client certificate</string>
-    <string name="client_certificate_empty_text">Add one if your server requires mutual TLS.</string>
-    <string name="client_certificate_file_types">PKCS#12 file (.p12 or .pfx)</string>
-    <string name="client_certificate_unsaved">Not saved</string>
-    <string name="client_certificate_details">Details</string>
-    <string name="client_certificate_subject">Subject</string>
-    <string name="client_certificate_serial_number">Serial number</string>
-    <string name="client_certificate_fingerprint_sha256">SHA-256 fingerprint</string>
-    <string name="client_certificate_drop_here">Drop a .p12 or .pfx file to use it</string>
+    <string name="client_certificate">クライアント証明書</string>
+    <string name="client_certificate_not_configured">未設定</string>
+    <string name="client_certificate_add">証明書を追加</string>
+    <string name="client_certificate_replace">証明書を置き換え</string>
+    <string name="client_certificate_remove">証明書を外す</string>
+    <string name="client_certificate_remove_title">このアカウントからクライアント証明書を外しますか？</string>
+    <string name="client_certificate_remove_note">サーバーがクライアント証明書を必要とする場合、このアカウントは同期できなくなる可能性があります。</string>
+    <string name="client_certificate_note">Keyguard は、このサーバーへの接続時にこの証明書を提示します。秘密鍵は暗号化された保管庫に保存されます。</string>
+    <string name="client_certificate_saved">クライアント証明書を保存しました</string>
+    <string name="client_certificate_removed">アカウントからクライアント証明書を外しました</string>
+    <string name="client_certificate_conflict">証明書が別の場所で変更されました。この画面を開き直して、最新の証明書を編集してください。</string>
+    <string name="client_certificate_unavailable">このアカウントの証明書は変更できなくなりました。</string>
+    <string name="client_certificate_expired">この証明書は有効期限が切れています。サーバーに拒否される可能性があります。</string>
+    <string name="client_certificate_too_large">証明書ファイルは 4 MB 以下にしてください。</string>
+    <string name="client_certificate_expires">有効期限: %1$s</string>
+    <string name="client_certificate_issuer">発行者: %1$s</string>
+    <string name="client_certificate_empty_title">クライアント証明書がありません</string>
+    <string name="client_certificate_empty_text">サーバーが相互 TLS を必要とする場合は追加してください。</string>
+    <string name="client_certificate_file_types">PKCS#12 ファイル (.p12 または .pfx)</string>
+    <string name="client_certificate_unsaved">未保存</string>
+    <string name="client_certificate_details">詳細</string>
+    <string name="client_certificate_subject">サブジェクト</string>
+    <string name="client_certificate_serial_number">シリアル番号</string>
+    <string name="client_certificate_fingerprint_sha256">SHA-256 フィンガープリント</string>
+    <string name="client_certificate_drop_here">使用する .p12 または .pfx ファイルをドロップ</string>
     <!-- Opens the certificate chooser of the operating system. -->
-    <string name="client_certificate_system_choose">Choose from device</string>
-    <string name="client_certificate_system_choose_text">Certificate installed on this device</string>
-    <string name="client_certificate_system_note">Keyguard presents this certificate when it connects to this server. Its private key stays in the certificate store of this device.</string>
+    <string name="client_certificate_system_choose">デバイスから選択</string>
+    <string name="client_certificate_system_choose_text">このデバイスにインストールされている証明書</string>
+    <string name="client_certificate_system_note">Keyguard は、このサーバーへの接続時にこの証明書を提示します。秘密鍵はこのデバイスの証明書ストアに残ります。</string>
     <!-- Status of a certificate that was removed from the operating system. -->
-    <string name="client_certificate_system_missing">Not available on this device</string>
-    <string name="client_certificate_system_missing_note">This certificate is no longer available on this device. Choose it again.</string>
-    <string name="client_certificate_system_none">No certificate selected</string>
-    <string name="client_certificate_system_none_text">Install one in the device settings.</string>
+    <string name="client_certificate_system_missing">このデバイスでは利用できません</string>
+    <string name="client_certificate_system_missing_note">この証明書はこのデバイスで利用できなくなりました。もう一度選択してください。</string>
+    <string name="client_certificate_system_none">証明書が選択されていません</string>
+    <string name="client_certificate_system_none_text">デバイスの設定でインストールしてください。</string>
     <!-- Compact counts. %1$s is an already localized number with at most one decimal place. -->
-    <string name="passkey_hybrid_title">Use passkeys on another device</string>
-    <string name="passkey_hybrid_intro_title">Sign in on a nearby computer</string>
-    <string name="passkey_hybrid_intro_text">Sign in or create a passkey in a browser on another device. Keyguard doesn’t need to be installed there.</string>
-    <string name="passkey_hybrid_step_1_title">Choose another device</string>
-    <string name="passkey_hybrid_step_1_text">In the computer’s passkey prompt, choose “Use another device”.</string>
-    <string name="passkey_hybrid_step_2_title">Scan the QR code</string>
-    <string name="passkey_hybrid_step_2_text">Tap Scan QR code and point the camera at the code on the computer.</string>
-    <string name="passkey_hybrid_step_3_title">Confirm on this phone</string>
-    <string name="passkey_hybrid_step_3_text">Choose a passkey or where to save a new one, then verify it’s you.</string>
-    <string name="passkey_hybrid_requirements">Keep Bluetooth on and this phone near the computer. Both devices need internet access.</string>
-    <string name="passkey_hybrid_relay_title">Relay server</string>
+    <string name="passkey_hybrid_title">別のデバイスでパスキーを使用</string>
+    <string name="passkey_hybrid_intro_title">近くのコンピューターでログイン</string>
+    <string name="passkey_hybrid_intro_text">別のデバイスのブラウザーでログインするか、パスキーを作成します。そのデバイスに Keyguard をインストールする必要はありません。</string>
+    <string name="passkey_hybrid_step_1_title">別のデバイスを選択</string>
+    <string name="passkey_hybrid_step_1_text">コンピューターのパスキー画面で「別のデバイスを使用」を選択します。</string>
+    <string name="passkey_hybrid_step_2_title">QR コードをスキャン</string>
+    <string name="passkey_hybrid_step_2_text">「QR コードをスキャン」をタップし、コンピューターに表示されているコードにカメラを向けます。</string>
+    <string name="passkey_hybrid_step_3_title">このスマートフォンで確認</string>
+    <string name="passkey_hybrid_step_3_text">パスキーまたは新しいパスキーの保存先を選択し、本人確認を行います。</string>
+    <string name="passkey_hybrid_requirements">Bluetooth をオンにして、このスマートフォンをコンピューターの近くに置いてください。両方のデバイスでインターネットに接続している必要があります。</string>
+    <string name="passkey_hybrid_relay_title">リレーサーバー</string>
     <string name="passkey_hybrid_relay_google">Google</string>
     <string name="passkey_hybrid_relay_apple">Apple</string>
-    <string name="passkey_hybrid_relay_experimental">%1$s (experimental)</string>
-    <string name="passkey_hybrid_relay_custom_title">Custom relay</string>
-    <string name="passkey_hybrid_relay_custom_value">Custom (ID %1$s)</string>
-    <string name="passkey_hybrid_relay_domain_id">Domain ID</string>
-    <string name="passkey_hybrid_relay_domain_hint">Enter a number from 256 to 65535.</string>
-    <string name="passkey_hybrid_relay_custom_help">Use the ID from your relay operator. Check that the hostname matches before saving.</string>
-    <string name="passkey_hybrid_relay_hostname">Relay hostname</string>
-    <string name="passkey_hybrid_relay_privacy">Requests are encrypted between the two devices. The relay server can see connection times and IP addresses.</string>
-    <string name="passkey_hybrid_permission_title">Allow Nearby devices</string>
-    <string name="passkey_hybrid_permission_text">Bluetooth shows the computer that this phone is nearby.</string>
-    <string name="passkey_hybrid_connecting">Connecting…</string>
-    <string name="passkey_hybrid_connecting_text">Setting up an encrypted connection with the computer.</string>
-    <string name="passkey_hybrid_waiting">Waiting for the computer</string>
-    <string name="passkey_hybrid_waiting_text">Keep its passkey prompt open.</string>
-    <string name="passkey_hybrid_sending">Sending passkey…</string>
-    <string name="passkey_hybrid_sending_text">Keep this screen open until it finishes.</string>
-    <string name="passkey_hybrid_request_sign_in">Sign-in request</string>
-    <string name="passkey_hybrid_choose">Choose a passkey</string>
-    <string name="passkey_hybrid_save">Create passkey for %1$s</string>
-    <string name="passkey_hybrid_success_sign_in">Passkey sent</string>
-    <string name="passkey_hybrid_success_create">Passkey created</string>
-    <string name="passkey_hybrid_success_text">Continue on the computer.</string>
-    <string name="passkey_hybrid_scan_again">Scan again</string>
-    <string name="passkey_hybrid_error_qr_title">Not a passkey QR code</string>
-    <string name="passkey_hybrid_error_qr">Start again with a new code from the computer.</string>
-    <string name="passkey_hybrid_error_permission_title">Nearby devices access needed</string>
-    <string name="passkey_hybrid_error_permission">Allow Nearby devices in the app settings, then scan again.</string>
-    <string name="passkey_hybrid_error_credentials_title">No matching passkeys</string>
-    <string name="passkey_hybrid_error_credentials">None of your visible vault accounts has a passkey for this website.</string>
-    <string name="passkey_hybrid_error_write_title">Can’t save to this item</string>
-    <string name="passkey_hybrid_error_write">Choose an editable login in a writable account or collection.</string>
-    <string name="passkey_hybrid_error_excluded_title">Passkey already exists</string>
-    <string name="passkey_hybrid_error_excluded">The vault already has a passkey for this account.</string>
-    <string name="passkey_hybrid_error_connection_title">Connection ended</string>
-    <string name="passkey_hybrid_error_connection">Check internet access and Bluetooth on both devices, then scan a new QR code.</string>
-    <string name="app_link_hero_title">Sync between your devices</string>
-    <string name="app_link_hero_text">Link Keyguard on your devices to sync app settings, such as email forwarders and wordlists, between them.</string>
-    <string name="app_link_premium_note">To link devices, purchase Premium or self-host a relay server.</string>
-    <string name="app_link_link_device_title">Link a device</string>
-    <string name="app_link_link_device_text">Show a code here, or scan the code of the other device.</string>
-    <string name="app_link_link_another_device">Link another device</string>
-    <string name="app_link_sync_section_title">Sync on this device</string>
-    <string name="app_link_other_devices_section_title">Other devices</string>
-    <string name="app_link_this_device">This device</string>
-    <string name="app_link_device_name_label">Device name</string>
-    <string name="app_link_device_name_error_invalid">Must be <xliff:g id="length" example="64">%1$d</xliff:g> characters or fewer, without line breaks or control characters</string>
-    <string name="app_link_device_name_rename_text">Your other devices show the new name after they sync.</string>
-    <string name="app_link_device_name_default_android">Android device</string>
-    <string name="app_link_device_name_default_wear">Wear OS watch</string>
-    <string name="app_link_device_name_default_desktop">Computer</string>
-    <string name="app_link_device_name_default_ios">iPhone or iPad</string>
+    <string name="passkey_hybrid_relay_experimental">%1$s (試験運用)</string>
+    <string name="passkey_hybrid_relay_custom_title">カスタムリレー</string>
+    <string name="passkey_hybrid_relay_custom_value">カスタム (ID %1$s)</string>
+    <string name="passkey_hybrid_relay_domain_id">ドメイン ID</string>
+    <string name="passkey_hybrid_relay_domain_hint">256 から 65535 までの数値を入力してください。</string>
+    <string name="passkey_hybrid_relay_custom_help">リレー運営者から提供された ID を入力してください。保存する前にホスト名が一致することを確認してください。</string>
+    <string name="passkey_hybrid_relay_hostname">リレーのホスト名</string>
+    <string name="passkey_hybrid_relay_privacy">リクエストは両方のデバイス間で暗号化されます。リレーサーバーは接続日時と IP アドレスを確認できます。</string>
+    <string name="passkey_hybrid_permission_title">「近くのデバイス」を許可</string>
+    <string name="passkey_hybrid_permission_text">Bluetooth により、このスマートフォンが近くにあることがコンピューターに伝わります。</string>
+    <string name="passkey_hybrid_connecting">接続中…</string>
+    <string name="passkey_hybrid_connecting_text">コンピューターとの暗号化接続を設定しています。</string>
+    <string name="passkey_hybrid_waiting">コンピューターを待っています</string>
+    <string name="passkey_hybrid_waiting_text">コンピューターのパスキー画面を開いたままにしてください。</string>
+    <string name="passkey_hybrid_sending">パスキーを送信中…</string>
+    <string name="passkey_hybrid_sending_text">完了するまでこの画面を開いたままにしてください。</string>
+    <string name="passkey_hybrid_request_sign_in">ログインのリクエスト</string>
+    <string name="passkey_hybrid_choose">パスキーを選択</string>
+    <string name="passkey_hybrid_save">%1$s のパスキーを作成</string>
+    <string name="passkey_hybrid_success_sign_in">パスキーを送信しました</string>
+    <string name="passkey_hybrid_success_create">パスキーを作成しました</string>
+    <string name="passkey_hybrid_success_text">コンピューターで続行してください。</string>
+    <string name="passkey_hybrid_scan_again">もう一度スキャン</string>
+    <string name="passkey_hybrid_error_qr_title">パスキーの QR コードではありません</string>
+    <string name="passkey_hybrid_error_qr">コンピューターに表示された新しいコードで、最初からやり直してください。</string>
+    <string name="passkey_hybrid_error_permission_title">「近くのデバイス」へのアクセスが必要です</string>
+    <string name="passkey_hybrid_error_permission">アプリの設定で「近くのデバイス」を許可してから、もう一度スキャンしてください。</string>
+    <string name="passkey_hybrid_error_credentials_title">一致するパスキーがありません</string>
+    <string name="passkey_hybrid_error_credentials">表示されている保管庫のアカウントに、このウェブサイトのパスキーはありません。</string>
+    <string name="passkey_hybrid_error_write_title">このアイテムには保存できません</string>
+    <string name="passkey_hybrid_error_write">書き込み可能なアカウントまたはコレクションにある、編集可能なログイン情報を選択してください。</string>
+    <string name="passkey_hybrid_error_excluded_title">パスキーはすでに存在します</string>
+    <string name="passkey_hybrid_error_excluded">保管庫には、このアカウントのパスキーがすでにあります。</string>
+    <string name="passkey_hybrid_error_connection_title">接続が終了しました</string>
+    <string name="passkey_hybrid_error_connection">両方のデバイスでインターネット接続と Bluetooth を確認してから、新しい QR コードをスキャンしてください。</string>
+    <string name="app_link_hero_title">デバイス間で同期</string>
+    <string name="app_link_hero_text">デバイスに Keyguard をリンクすると、メール転送やワードリストなどのアプリ設定をデバイス間で同期できます。</string>
+    <string name="app_link_premium_note">デバイスをリンクするには、Premium を購入するか、リレーサーバーを自分でホストしてください。</string>
+    <string name="app_link_link_device_title">デバイスをリンク</string>
+    <string name="app_link_link_device_text">ここにコードを表示するか、他のデバイスのコードをスキャンします。</string>
+    <string name="app_link_link_another_device">別のデバイスをリンク</string>
+    <string name="app_link_sync_section_title">このデバイスでの同期</string>
+    <string name="app_link_other_devices_section_title">他のデバイス</string>
+    <string name="app_link_this_device">このデバイス</string>
+    <string name="app_link_device_name_label">デバイス名</string>
+    <string name="app_link_device_name_error_invalid"><xliff:g id="length" example="64">%1$d</xliff:g> 文字以内で、改行や制御文字を含めないでください</string>
+    <string name="app_link_device_name_rename_text">他のデバイスには、同期後に新しい名前が表示されます。</string>
+    <string name="app_link_device_name_default_android">Android デバイス</string>
+    <string name="app_link_device_name_default_wear">Wear OS ウォッチ</string>
+    <string name="app_link_device_name_default_desktop">コンピューター</string>
+    <string name="app_link_device_name_default_ios">iPhone または iPad</string>
     <string name="app_link_device_name_default_macos">Mac</string>
-    <string name="app_link_device_added_on">Added <xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g></string>
-    <string name="app_link_device_added_by">Added <xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g> by <xliff:g id="device" example="Work laptop">%2$s</xliff:g></string>
-    <string name="app_link_device_last_seen">Last seen <xliff:g id="time" example="5m ago">%1$s</xliff:g> via <xliff:g id="transport" example="relay">%2$s</xliff:g></string>
-    <string name="app_link_device_connected_via">Connected via <xliff:g id="transport" example="relay">%1$s</xliff:g></string>
-    <string name="app_link_device_never_seen">Never connected</string>
-    <string name="app_link_transport_lan">local network</string>
-    <string name="app_link_transport_stun">direct connection</string>
-    <string name="app_link_transport_turn">TURN server</string>
-    <string name="app_link_transport_relay">relay</string>
-    <string name="app_link_remove_confirm_title">Remove this device?</string>
-    <string name="app_link_remove_confirm_text"><xliff:g id="device" example="Pixel 9">%1$s</xliff:g> stops syncing with your linked devices. The data already on it stays there.</string>
-    <string name="app_link_remove_confirm_readd_note">To sync it again, add it from another device.</string>
-    <string name="app_link_remove_confirm_added_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> added these devices. Select the ones to remove too.</string>
-    <string name="app_link_unlink_title">Unlink this device</string>
-    <string name="app_link_unlink_text">Keep the data on this device only.</string>
-    <string name="app_link_unlink_confirm_text">This device stops syncing with your linked devices. Its data stays on this device.</string>
-    <string name="app_link_removed_this_device_text">This device was removed. Re-add it from another device.</string>
-    <string name="app_link_authority_password_title">Enter your app password</string>
-    <string name="app_link_authority_password_text">Adding, removing or unlinking a device needs your app password.</string>
-    <string name="app_link_connection_title">Relay server</string>
-    <string name="app_link_connection_default_relay">Keyguard relay</string>
-    <string name="app_link_connection_lan_off">Local network off</string>
-    <string name="app_link_connection_relay_url_label">Relay URL</string>
-    <string name="app_link_connection_relay_url_hint">Leave the relay URL empty to use the default relay. A custom URL starts with wss:// or https://.</string>
-    <string name="app_link_connection_ice_url_label">ICE servers URL</string>
-    <string name="app_link_connection_relay_token_label">Access token</string>
-    <string name="app_link_connection_relay_token_error_invalid">Use only letters, digits, and - . _ ~</string>
-    <string name="app_link_connection_allow_lan_title">Allow local network</string>
-    <string name="app_link_connection_allow_lan_text">Connect directly to your devices on the same network.</string>
-    <string name="app_link_connection_relay_storage_title">Relay storage</string>
-    <string name="app_link_connection_relay_storage_text">The relay holds encrypted changes for offline devices, up to 7 days. Every linked device must turn it on.</string>
-    <string name="app_link_relay_how_title">How devices use it</string>
-    <string name="app_link_relay_how_text">Devices meet on the relay and connect directly when they can. Otherwise, the relay forwards their encrypted traffic. Use the same relay on every device.</string>
-    <string name="app_link_relay_sees_title">What it sees</string>
-    <string name="app_link_relay_sees_text">Your devices' IP addresses, when they connect, and the size of their encrypted messages. With relay storage on, it keeps encrypted changes for up to 7 days.</string>
-    <string name="app_link_status_relay_offline">Not connected to the relay</string>
-    <string name="app_link_status_relay_connecting">Connecting to the relay</string>
-    <string name="app_link_status_relay_connected">Connected to the relay</string>
-    <string name="app_link_status_relay_failed">Can't reach the relay</string>
-    <string name="app_link_status_relay_incompatible">The relay doesn't support this version of Keyguard</string>
-    <string name="app_link_status_relay_storage_active">Relay storage is on</string>
-    <string name="app_link_status_relay_storage_unsupported">The relay doesn't support relay storage</string>
-    <string name="app_link_status_relay_storage_starting">Turning on relay storage…</string>
-    <string name="app_link_status_relay_storage_waiting">Relay storage is off on <xliff:g id="device" example="Phone">%1$s</xliff:g></string>
-    <string name="app_link_status_relay_storage_paused">Relay storage is paused until <xliff:g id="time" example="Nov 8, 2026, 14:05">%1$s</xliff:g></string>
-    <string name="app_link_status_relay_storage_too_large">Too much data for relay storage. Devices sync while online together.</string>
-    <string name="app_link_how_pair_title">Pairing</string>
-    <string name="app_link_how_pair_text">Show a code on one device and scan it with the other. Then check that both show the same 6 digits.</string>
-    <string name="app_link_how_sync_title">Syncing</string>
-    <string name="app_link_how_sync_text">Devices sync while Keyguard is open and unlocked on both, or through relay storage. Each device picks what it syncs, and what is off stays on that device.</string>
-    <string name="app_link_how_privacy_title">Privacy</string>
-    <string name="app_link_how_privacy_text">Everything is end-to-end encrypted, so only your devices can read it.</string>
-    <string name="app_link_how_security_title">Security</string>
-    <string name="app_link_how_security_text">Adding or removing a device asks for your app password.</string>
-    <string name="app_link_pairing_method_scan_title">Scan a code</string>
-    <string name="app_link_pairing_method_scan_text">Use the camera, or paste the code as text.</string>
-    <string name="app_link_pairing_method_show_title">Show a code</string>
-    <string name="app_link_pairing_method_show_text">The other device scans it with its camera.</string>
-    <string name="app_link_pairing_as">Pairing as <xliff:g id="device" example="Pixel 9">%1$s</xliff:g> via <xliff:g id="relay" example="Keyguard relay">%2$s</xliff:g></string>
-    <string name="app_link_pairing_starting_text">Getting ready…</string>
-    <string name="app_link_pairing_show_code_text">Scan this code with the other device, or copy it there.</string>
-    <string name="app_link_pairing_code_sensitive_note">Show this code only to your own device. You approve each device before it joins.</string>
-    <string name="app_link_pairing_expires_in">Expires in <xliff:g id="time" example="2:59">%1$s</xliff:g></string>
-    <string name="app_link_pairing_new_code">New code</string>
-    <string name="app_link_pairing_copy_code">Copy code</string>
-    <string name="app_link_pairing_scan_text">Scan the code shown on the other device, or paste it.</string>
-    <string name="app_link_pairing_paste_code_label">Pairing code</string>
-    <string name="app_link_pairing_connecting_text">Connecting to the other device…</string>
-    <string name="app_link_pairing_transferring_text">Copying the data…</string>
-    <string name="app_link_pairing_sas_title">Enter these digits on the other device</string>
-    <string name="app_link_pairing_sas_compare_text">Once the other device shows the same digits, select Yes, they match.</string>
-    <string name="app_link_pairing_sas_match_yes">Yes, they match</string>
-    <string name="app_link_pairing_sas_enter_title">Enter the digits shown on the other device</string>
-    <string name="app_link_pairing_sas_enter_label">Digits</string>
-    <string name="app_link_pairing_sas_enter_error_wrong">These digits don't match. Check the other device and try again.</string>
-    <string name="app_link_pairing_sas_matched_title">The digits match</string>
-    <string name="app_link_pairing_sas_matched_text">Now select Yes, they match on the other device.</string>
-    <string name="app_link_pairing_sas_waiting_text">Waiting for the other device…</string>
-    <string name="app_link_pairing_done_title">Devices linked</string>
-    <string name="app_link_pairing_failed_title">Failed to link the devices</string>
-    <string name="app_link_pairing_error_expired">The code expired.</string>
-    <string name="app_link_pairing_error_rejected">The other device rejected the pairing.</string>
-    <string name="app_link_pairing_error_mismatch">The digits didn't match. Nothing was shared.</string>
-    <string name="app_link_pairing_error_update_required">Update Keyguard on this device, then pair again.</string>
-    <string name="app_link_pairing_error_peer_update_required">Update Keyguard on the other device, then pair again.</string>
-    <string name="app_link_pairing_error_network">The devices couldn't reach each other.</string>
-    <string name="app_link_pairing_error_cancelled">The pairing was cancelled.</string>
-    <string name="app_link_pairing_error_invalid_code">This is not a Keyguard pairing code.</string>
-    <string name="app_link_pairing_error_wrong_kind">This code is for a different kind of pairing. Use the same option on both devices.</string>
-    <string name="app_link_pairing_error_already_linked">Both devices are linked to other devices. Unlink one of them first.</string>
-    <string name="app_link_pairing_error_linked_together">These devices are linked already.</string>
-    <string name="app_link_pairing_error_too_large">The synced data is too large to send to a new device.</string>
-    <string name="app_link_pairing_error_failed">Couldn't save the data on this device.</string>
-    <string name="app_link_alert_added_title">New linked device</string>
-    <string name="app_link_alert_added_text"><xliff:g id="by" example="Work laptop">%2$s</xliff:g> added <xliff:g id="device" example="Phone">%1$s</xliff:g>.</string>
-    <string name="app_link_alert_removed_title">Linked device removed</string>
-    <string name="app_link_alert_removed_text"><xliff:g id="by" example="Work laptop">%2$s</xliff:g> removed <xliff:g id="device" example="Phone">%1$s</xliff:g>.</string>
-    <string name="app_link_alert_removed_this_text"><xliff:g id="by" example="Work laptop">%1$s</xliff:g> removed this device.</string>
-    <string name="app_link_alert_removed_by_former_text">A device that is no longer linked removed <xliff:g id="device" example="Phone">%1$s</xliff:g>. If you didn't do this, link your devices again.</string>
-    <string name="app_link_alert_removed_this_by_former_text">A device that is no longer linked removed this device. If you didn't do this, link your devices again.</string>
-    <string name="app_link_alert_removed_with_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> was removed with the device that added it.</string>
-    <string name="app_link_alert_left_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> left.</string>
+    <string name="app_link_device_added_on">追加日: <xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g></string>
+    <string name="app_link_device_added_by">追加日: <xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g>、追加したデバイス: <xliff:g id="device" example="Work laptop">%2$s</xliff:g></string>
+    <string name="app_link_device_last_seen">最終接続: <xliff:g id="time" example="5m ago">%1$s</xliff:g>（<xliff:g id="transport" example="relay">%2$s</xliff:g>経由）</string>
+    <string name="app_link_device_connected_via">接続方法: <xliff:g id="transport" example="relay">%1$s</xliff:g></string>
+    <string name="app_link_device_never_seen">接続履歴なし</string>
+    <string name="app_link_transport_lan">ローカルネットワーク</string>
+    <string name="app_link_transport_stun">直接接続</string>
+    <string name="app_link_transport_turn">TURN サーバー</string>
+    <string name="app_link_transport_relay">リレー</string>
+    <string name="app_link_remove_confirm_title">このデバイスを削除しますか？</string>
+    <string name="app_link_remove_confirm_text"><xliff:g id="device" example="Pixel 9">%1$s</xliff:g> はリンク済みデバイスとの同期を停止します。すでに保存されているデータはそのまま残ります。</string>
+    <string name="app_link_remove_confirm_readd_note">再び同期するには、別のデバイスから追加してください。</string>
+    <string name="app_link_remove_confirm_added_text">これらのデバイスは <xliff:g id="device" example="Phone">%1$s</xliff:g> が追加しました。あわせて削除するデバイスを選択してください。</string>
+    <string name="app_link_unlink_title">このデバイスのリンクを解除</string>
+    <string name="app_link_unlink_text">データはこのデバイスにのみ残します。</string>
+    <string name="app_link_unlink_confirm_text">このデバイスはリンク済みデバイスとの同期を停止します。データはこのデバイスに残ります。</string>
+    <string name="app_link_removed_this_device_text">このデバイスは削除されました。別のデバイスから再度追加してください。</string>
+    <string name="app_link_authority_password_title">アプリのパスワードを入力</string>
+    <string name="app_link_authority_password_text">デバイスの追加、削除、リンク解除にはアプリのパスワードが必要です。</string>
+    <string name="app_link_connection_title">リレーサーバー</string>
+    <string name="app_link_connection_default_relay">Keyguard リレー</string>
+    <string name="app_link_connection_lan_off">ローカルネットワークはオフ</string>
+    <string name="app_link_connection_relay_url_label">リレー URL</string>
+    <string name="app_link_connection_relay_url_hint">デフォルトのリレーを使うには、リレー URL を空のままにします。カスタム URL は wss:// または https:// で始まります。</string>
+    <string name="app_link_connection_ice_url_label">ICE サーバー URL</string>
+    <string name="app_link_connection_relay_token_label">アクセストークン</string>
+    <string name="app_link_connection_relay_token_error_invalid">使用できるのは英字、数字、および - . _ ~ のみです</string>
+    <string name="app_link_connection_allow_lan_title">ローカルネットワークを許可</string>
+    <string name="app_link_connection_allow_lan_text">同じネットワーク上のデバイスに直接接続します。</string>
+    <string name="app_link_connection_relay_storage_title">リレーストレージ</string>
+    <string name="app_link_connection_relay_storage_text">リレーは、オフラインのデバイス向けに暗号化された変更を最大 7 日間保持します。リンクしたすべてのデバイスでオンにする必要があります。</string>
+    <string name="app_link_relay_how_title">デバイスでの使われ方</string>
+    <string name="app_link_relay_how_text">デバイスはリレー上で互いを見つけ、可能な場合は直接接続します。それ以外の場合、リレーが暗号化されたトラフィックを転送します。すべてのデバイスで同じリレーを使用してください。</string>
+    <string name="app_link_relay_sees_title">リレーが把握する情報</string>
+    <string name="app_link_relay_sees_text">デバイスの IP アドレス、接続した日時、暗号化されたメッセージのサイズ。リレーストレージがオンの場合は、暗号化された変更を最大 7 日間保持します。</string>
+    <string name="app_link_status_relay_offline">リレーに接続していません</string>
+    <string name="app_link_status_relay_connecting">リレーに接続中</string>
+    <string name="app_link_status_relay_connected">リレーに接続済み</string>
+    <string name="app_link_status_relay_failed">リレーに接続できません</string>
+    <string name="app_link_status_relay_incompatible">このリレーは、この Keyguard のバージョンに対応していません</string>
+    <string name="app_link_status_relay_storage_active">リレーストレージはオンです</string>
+    <string name="app_link_status_relay_storage_unsupported">このリレーはリレーストレージに対応していません</string>
+    <string name="app_link_status_relay_storage_starting">リレーストレージをオンにしています…</string>
+    <string name="app_link_status_relay_storage_waiting"><xliff:g id="device" example="Phone">%1$s</xliff:g> でリレーストレージがオフです</string>
+    <string name="app_link_status_relay_storage_paused">リレーストレージは <xliff:g id="time" example="Nov 8, 2026, 14:05">%1$s</xliff:g> まで一時停止中です</string>
+    <string name="app_link_status_relay_storage_too_large">リレーストレージに保存するにはデータが大きすぎます。デバイスがオンラインで同時に接続している間は同期されます。</string>
+    <string name="app_link_how_pair_title">ペアリング</string>
+    <string name="app_link_how_pair_text">一方のデバイスにコードを表示し、もう一方でスキャンします。その後、両方に同じ 6 桁の数字が表示されていることを確認します。</string>
+    <string name="app_link_how_sync_title">同期</string>
+    <string name="app_link_how_sync_text">デバイスは、両方で Keyguard が開いてロック解除されている間、またはリレーストレージ経由で同期します。同期する内容はデバイスごとに選べ、オフにした項目はそのデバイスにのみ残ります。</string>
+    <string name="app_link_how_privacy_title">プライバシー</string>
+    <string name="app_link_how_privacy_text">すべてエンドツーエンドで暗号化されるため、読み取れるのはあなたのデバイスだけです。</string>
+    <string name="app_link_how_security_title">セキュリティ</string>
+    <string name="app_link_how_security_text">デバイスの追加や削除には、アプリのパスワードが必要です。</string>
+    <string name="app_link_pairing_method_scan_title">コードをスキャン</string>
+    <string name="app_link_pairing_method_scan_text">カメラを使うか、コードをテキストとして貼り付けます。</string>
+    <string name="app_link_pairing_method_show_title">コードを表示</string>
+    <string name="app_link_pairing_method_show_text">もう一方のデバイスがカメラでスキャンします。</string>
+    <string name="app_link_pairing_as"><xliff:g id="relay" example="Keyguard relay">%2$s</xliff:g> 経由で <xliff:g id="device" example="Pixel 9">%1$s</xliff:g> としてペアリング中</string>
+    <string name="app_link_pairing_starting_text">準備中…</string>
+    <string name="app_link_pairing_show_code_text">このコードをもう一方のデバイスでスキャンするか、そちらにコピーしてください。</string>
+    <string name="app_link_pairing_code_sensitive_note">このコードは、ご自身のデバイスにのみ表示してください。デバイスが参加する前に、毎回承認します。</string>
+    <string name="app_link_pairing_expires_in">有効期限まで <xliff:g id="time" example="2:59">%1$s</xliff:g></string>
+    <string name="app_link_pairing_new_code">新しいコード</string>
+    <string name="app_link_pairing_copy_code">コードをコピー</string>
+    <string name="app_link_pairing_scan_text">もう一方のデバイスに表示されたコードをスキャンするか、貼り付けます。</string>
+    <string name="app_link_pairing_paste_code_label">ペアリングコード</string>
+    <string name="app_link_pairing_connecting_text">もう一方のデバイスに接続中…</string>
+    <string name="app_link_pairing_transferring_text">データをコピー中…</string>
+    <string name="app_link_pairing_sas_title">もう一方のデバイスでこの数字を入力してください</string>
+    <string name="app_link_pairing_sas_compare_text">もう一方のデバイスに同じ数字が表示されたら、「はい、一致しています」を選択します。</string>
+    <string name="app_link_pairing_sas_match_yes">はい、一致しています</string>
+    <string name="app_link_pairing_sas_enter_title">もう一方のデバイスに表示された数字を入力してください</string>
+    <string name="app_link_pairing_sas_enter_label">数字</string>
+    <string name="app_link_pairing_sas_enter_error_wrong">数字が一致しません。もう一方のデバイスを確認して、もう一度お試しください。</string>
+    <string name="app_link_pairing_sas_matched_title">数字が一致しました</string>
+    <string name="app_link_pairing_sas_matched_text">次に、もう一方のデバイスで「はい、一致しています」を選択してください。</string>
+    <string name="app_link_pairing_sas_waiting_text">もう一方のデバイスを待っています…</string>
+    <string name="app_link_pairing_done_title">デバイスをリンクしました</string>
+    <string name="app_link_pairing_failed_title">デバイスをリンクできませんでした</string>
+    <string name="app_link_pairing_error_expired">コードの有効期限が切れました。</string>
+    <string name="app_link_pairing_error_rejected">もう一方のデバイスがペアリングを拒否しました。</string>
+    <string name="app_link_pairing_error_mismatch">数字が一致しませんでした。何も共有されていません。</string>
+    <string name="app_link_pairing_error_update_required">このデバイスの Keyguard を更新してから、もう一度ペアリングしてください。</string>
+    <string name="app_link_pairing_error_peer_update_required">もう一方のデバイスの Keyguard を更新してから、もう一度ペアリングしてください。</string>
+    <string name="app_link_pairing_error_network">デバイス同士が接続できませんでした。</string>
+    <string name="app_link_pairing_error_cancelled">ペアリングはキャンセルされました。</string>
+    <string name="app_link_pairing_error_invalid_code">Keyguard のペアリングコードではありません。</string>
+    <string name="app_link_pairing_error_wrong_kind">このコードは別の種類のペアリング用です。両方のデバイスで同じオプションを使用してください。</string>
+    <string name="app_link_pairing_error_already_linked">両方のデバイスがすでに別のデバイスとリンクされています。どちらか一方のリンクを先に解除してください。</string>
+    <string name="app_link_pairing_error_linked_together">これらのデバイスはすでにリンクされています。</string>
+    <string name="app_link_pairing_error_too_large">同期データが大きすぎて、新しいデバイスに送信できません。</string>
+    <string name="app_link_pairing_error_failed">このデバイスにデータを保存できませんでした。</string>
+    <string name="app_link_alert_added_title">新しいリンク済みデバイス</string>
+    <string name="app_link_alert_added_text"><xliff:g id="by" example="Work laptop">%2$s</xliff:g> が <xliff:g id="device" example="Phone">%1$s</xliff:g> を追加しました。</string>
+    <string name="app_link_alert_removed_title">リンク済みデバイスを削除しました</string>
+    <string name="app_link_alert_removed_text"><xliff:g id="by" example="Work laptop">%2$s</xliff:g> が <xliff:g id="device" example="Phone">%1$s</xliff:g> を削除しました。</string>
+    <string name="app_link_alert_removed_this_text"><xliff:g id="by" example="Work laptop">%1$s</xliff:g> がこのデバイスを削除しました。</string>
+    <string name="app_link_alert_removed_by_former_text">リンクされていないデバイスが <xliff:g id="device" example="Phone">%1$s</xliff:g> を削除しました。心当たりがない場合は、デバイスをもう一度リンクしてください。</string>
+    <string name="app_link_alert_removed_this_by_former_text">リンクされていないデバイスがこのデバイスを削除しました。心当たりがない場合は、デバイスをもう一度リンクしてください。</string>
+    <string name="app_link_alert_removed_with_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> は、追加したデバイスとともに削除されました。</string>
+    <string name="app_link_alert_left_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> がリンクから抜けました。</string>
     <!-- Browser extension: the name and description in the browser's extension list -->
-    <string name="browser_extension_description">Fill logins and one-time passwords from the Keyguard desktop app.</string>
-    <string name="browser_extension_connector_missing_title">Connector not installed</string>
-    <string name="browser_extension_connector_missing_text">Turn on Settings → Autofill → Browser extension in the Keyguard desktop app.</string>
-    <string name="browser_extension_app_unavailable_title">Keyguard isn’t running</string>
-    <string name="browser_extension_app_unavailable_text">Open the Keyguard desktop app.</string>
-    <string name="browser_extension_integration_disabled_title">Browser extension is off</string>
-    <string name="browser_extension_integration_disabled_text">Turn it on in the Keyguard app: Settings → Autofill → Browser extension.</string>
-    <string name="browser_extension_update_required_title">Connector needs an update</string>
-    <string name="browser_extension_update_required_text">Update the Keyguard app, then open it.</string>
-    <string name="browser_extension_extension_update_required_title">Update the Keyguard extension</string>
-    <string name="browser_extension_extension_update_required_text">The Keyguard app no longer supports this version of the extension. Update the extension.</string>
-    <string name="browser_extension_app_update_required_title">Update the Keyguard app</string>
-    <string name="browser_extension_app_update_required_text">The desktop app cannot read its browser pairings. Update the app, then retry to use your existing pairing.</string>
-    <string name="browser_extension_unverified_host_title">Connector not verified</string>
-    <string name="browser_extension_unverified_host_text">Keyguard refused the browser connector: it isn’t the one bundled with the app. Open the Keyguard app to repair it.</string>
-    <string name="browser_extension_too_many_sessions_title">Too many browsers connected</string>
-    <string name="browser_extension_too_many_sessions_text">Close Keyguard in another browser, then try again.</string>
-    <string name="browser_extension_wasm_unavailable_title">WebAssembly is blocked</string>
-    <string name="browser_extension_wasm_unavailable_text">Keyguard needs WebAssembly for encryption. Allow it for this extension in the browser’s settings, then restart the browser.</string>
-    <string name="browser_extension_websocket_unavailable_title">Can’t reach Keyguard</string>
-    <string name="browser_extension_websocket_unavailable_text">Open the Keyguard desktop app and turn on Connect over WebSocket in Settings → Autofill → Browser extension.</string>
-    <string name="browser_extension_not_paired_title">Pair with Keyguard</string>
-    <string name="browser_extension_not_paired_text">Pair this browser with the Keyguard desktop app to fill logins.</string>
-    <string name="browser_extension_pair_button">Pair</string>
-    <string name="browser_extension_pairing_code_title">Compare the code</string>
-    <string name="browser_extension_pairing_code_text">Keyguard shows a pairing request. Confirm it only if it shows the same code.</string>
-    <string name="browser_extension_pairing_code_websocket_text">Keyguard shows a pairing request. Does it show the same code?</string>
-    <string name="browser_extension_pairing_code_match_button">Keyguard shows this code</string>
-    <string name="browser_extension_pairing_code_mismatch_button">It doesn’t match</string>
-    <string name="browser_extension_error_pairing_mismatch">The codes didn’t match. This browser isn’t paired.</string>
-    <string name="browser_extension_key_mismatch_title">Keyguard’s key changed</string>
-    <string name="browser_extension_key_mismatch_text">The app that answered isn’t the one this browser paired with. If you didn’t reinstall Keyguard or remove this browser from it, someone may be intercepting the connection.</string>
-    <string name="browser_extension_pair_again_button">Pair again</string>
-    <string name="browser_extension_locked_text">The vault is locked. Unlock it to fill logins.</string>
-    <string name="browser_extension_unlock_pending_text">Unlock the vault in the Keyguard app.</string>
-    <string name="browser_extension_page_unsupported_text">Keyguard can’t fill on this page.</string>
-    <string name="browser_extension_site_blocked_text">This site matches a blocked URI. Keyguard doesn’t fill here.</string>
-    <string name="browser_extension_fill_button">Fill</string>
+    <string name="browser_extension_description">Keyguard デスクトップアプリから、ログイン情報、ワンタイムパスワード、支払いカードを入力します。</string>
+    <string name="browser_extension_connector_missing_title">コネクターが未インストール</string>
+    <string name="browser_extension_connector_missing_text">Keyguard デスクトップアプリで、設定 → 自動入力 → ブラウザー拡張機能 をオンにしてください。</string>
+    <string name="browser_extension_app_unavailable_title">Keyguard が起動していません</string>
+    <string name="browser_extension_app_unavailable_text">Keyguard デスクトップアプリを開いてください。</string>
+    <string name="browser_extension_integration_disabled_title">ブラウザー拡張機能がオフです</string>
+    <string name="browser_extension_integration_disabled_text">Keyguard アプリで、設定 → 自動入力 → ブラウザー拡張機能 をオンにしてください。</string>
+    <string name="browser_extension_update_required_title">コネクターの更新が必要です</string>
+    <string name="browser_extension_update_required_text">Keyguard アプリを更新してから、開いてください。</string>
+    <string name="browser_extension_extension_update_required_title">Keyguard 拡張機能を更新してください</string>
+    <string name="browser_extension_extension_update_required_text">この拡張機能のバージョンは、Keyguard アプリでサポートされなくなりました。拡張機能を更新してください。</string>
+    <string name="browser_extension_app_update_required_title">Keyguard アプリを更新してください</string>
+    <string name="browser_extension_app_update_required_text">デスクトップアプリがブラウザーのペアリングを読み取れません。アプリを更新してから再試行すると、既存のペアリングを使えます。</string>
+    <string name="browser_extension_unverified_host_title">コネクターが未検証です</string>
+    <string name="browser_extension_unverified_host_text">Keyguard がブラウザーコネクターを拒否しました。アプリに同梱されているものではありません。Keyguard アプリを開いて修復してください。</string>
+    <string name="browser_extension_too_many_sessions_title">接続中のブラウザーが多すぎます</string>
+    <string name="browser_extension_too_many_sessions_text">別のブラウザーで Keyguard を閉じてから、もう一度お試しください。</string>
+    <string name="browser_extension_wasm_unavailable_title">WebAssembly がブロックされています</string>
+    <string name="browser_extension_wasm_unavailable_text">Keyguard は暗号化に WebAssembly を必要とします。ブラウザーの設定でこの拡張機能に対して許可してから、ブラウザーを再起動してください。</string>
+    <string name="browser_extension_websocket_unavailable_title">Keyguard に接続できません</string>
+    <string name="browser_extension_websocket_unavailable_text">Keyguard デスクトップアプリを開き、設定 → 自動入力 → ブラウザー拡張機能 で「WebSocket で接続」をオンにしてください。</string>
+    <string name="browser_extension_not_paired_title">Keyguard とペアリング</string>
+    <string name="browser_extension_verify_pairing_title">ブラウザーのペアリングを検証</string>
+    <string name="browser_extension_verify_pairing_code">このブラウザーに対して Keyguard に同じコードが表示されていますか？</string>
+    <string name="browser_extension_verify_pairing_mismatch">コードが一致しませんでした。検証を中止しました。</string>
+    <string name="browser_extension_not_paired_text">ログイン情報を入力するには、このブラウザーを Keyguard デスクトップアプリとペアリングしてください。</string>
+    <string name="browser_extension_pair_button">ペアリング</string>
+    <string name="browser_extension_pairing_code_title">コードを比較</string>
+    <string name="browser_extension_pairing_code_text">Keyguard にペアリングリクエストが表示されています。同じコードが表示されている場合のみ承認してください。</string>
+    <string name="browser_extension_pairing_code_websocket_text">Keyguard にペアリングリクエストが表示されています。同じコードが表示されていますか？</string>
+    <string name="browser_extension_pairing_code_match_button">Keyguard にこのコードが表示されている</string>
+    <string name="browser_extension_pairing_code_mismatch_button">一致しない</string>
+    <string name="browser_extension_error_pairing_mismatch">コードが一致しませんでした。このブラウザーはペアリングされていません。</string>
+    <string name="browser_extension_key_mismatch_title">Keyguard のキーが変更されました</string>
+    <string name="browser_extension_provisional_key_mismatch_text">接続中に Keyguard のキーが変更されました。再試行する前に、正しいアプリが実行されていることを確認してください。</string>
+    <string name="browser_extension_key_mismatch_text">応答したアプリは、このブラウザーがペアリングしたものではありません。Keyguard を再インストールしておらず、このブラウザーをそこから削除してもいない場合、接続が傍受されている可能性があります。</string>
+    <string name="browser_extension_pair_again_button">再ペアリング</string>
+    <string name="browser_extension_locked_text">保管庫がロックされています。ログイン情報を入力するにはロックを解除してください。</string>
+    <string name="browser_extension_unlock_pending_text">Keyguard アプリで保管庫のロックを解除してください。</string>
+    <string name="browser_extension_page_unsupported_text">Keyguard はこのページでは入力できません。</string>
+    <string name="browser_extension_site_blocked_text">このサイトはブロックした URI に一致します。Keyguard はここでは入力しません。</string>
+    <string name="browser_extension_fill_button">入力</string>
+    <string name="browser_extension_open_new_tab">新しいタブで開く</string>
+    <string name="browser_extension_more_links">さらに表示</string>
+    <string name="browser_extension_no_favorites">Keyguard でウェブアドレスのあるログイン情報をお気に入りにすると、ここに表示されます。</string>
     <!-- Browser extension: goes back from an item's details to the list in a narrow popup -->
-    <string name="browser_extension_back">Back</string>
-    <string name="browser_extension_error_user_denied">Declined in Keyguard.</string>
-    <string name="browser_extension_error_approval_timeout">The request timed out in Keyguard.</string>
-    <string name="browser_extension_error_vault_locked">The vault is locked.</string>
-    <string name="browser_extension_error_not_supported">This version of Keyguard doesn’t support this.</string>
-    <string name="browser_extension_error_not_allowed">Keyguard refused the request.</string>
-    <string name="browser_extension_error_busy">Keyguard is busy. Try again.</string>
-    <string name="browser_extension_error_disconnected">Lost the connection to Keyguard.</string>
-    <string name="browser_extension_pair_locked_text">Unlock Keyguard in the app, then pair.</string>
-    <string name="browser_extension_unconfirmed_title">Confirm this browser</string>
-    <string name="browser_extension_unconfirmed_text">Keyguard asks to confirm this browser each time it starts.</string>
-    <string name="browser_extension_confirm_button">Confirm</string>
-    <string name="browser_extension_confirm_code_text">Keyguard shows a confirmation request. Approve it only if it shows the same code.</string>
-    <string name="browser_extension_error_unauthorized">Confirm this browser in the Keyguard popup first.</string>
+    <string name="browser_extension_back">戻る</string>
+    <string name="browser_extension_error_user_denied">Keyguard で拒否されました。</string>
+    <string name="browser_extension_error_approval_timeout">Keyguard でリクエストがタイムアウトしました。</string>
+    <string name="browser_extension_error_vault_locked">保管庫がロックされています。</string>
+    <string name="browser_extension_error_not_supported">このバージョンの Keyguard ではサポートされていません。</string>
+    <string name="browser_extension_error_not_allowed">Keyguard がリクエストを拒否しました。</string>
+    <string name="browser_extension_error_busy">Keyguard はビジー状態です。もう一度お試しください。</string>
+    <string name="browser_extension_key_exchange">接続のセキュリティ · %1$s</string>
+    <string name="browser_extension_suite_error_text">暗号化方式で合意できませんでした。Keyguard と拡張機能の両方が最新であることを確認してから、再試行してください。</string>
+    <string name="browser_extension_error_disconnected">Keyguard との接続が切断されました。</string>
+    <string name="browser_extension_pair_locked_text">アプリで Keyguard のロックを解除してから、ペアリングしてください。</string>
+    <string name="browser_extension_unconfirmed_title">このブラウザーを確認</string>
+    <string name="browser_extension_unconfirmed_text">Keyguard は起動するたびに、このブラウザーの確認を求めます。</string>
+    <string name="browser_extension_confirm_button">確認</string>
+    <string name="browser_extension_confirm_code_text">Keyguard に確認リクエストが表示されています。同じコードが表示されている場合のみ承認してください。</string>
+    <string name="browser_extension_error_unauthorized">先に Keyguard のポップアップでこのブラウザーを確認してください。</string>
     <!-- Browser extension: the description of the keyboard shortcut in the browser's shortcut settings -->
-    <string name="browser_extension_command_fill_login">Fill the login</string>
-    <string name="browser_extension_alias_create">Create email alias</string>
-    <string name="browser_extension_alias_with_provider">Create email alias with <xliff:g id="provider" example="Personal">%1$s</xliff:g></string>
-    <string name="browser_extension_alias_reuse">Use this alias again</string>
-    <string name="browser_extension_alias_another">Create another alias</string>
-    <string name="browser_extension_alias_recent">Recent email alias</string>
-    <string name="browser_extension_alias_providers">Email alias providers</string>
-    <string name="browser_extension_alias_empty">No email alias providers added</string>
-    <string name="browser_extension_alias_setup">In Keyguard, open the Generator menu and add an integration for your alias provider.</string>
-    <string name="browser_extension_alias_private">Email aliases stay active after you close a private window.</string>
-    <string name="browser_extension_alias_failure">Couldn’t confirm creation. Check your alias provider before creating another alias.</string>
-    <string name="browser_extension_alias_copy">Create and copy email alias</string>
-    <string name="browser_extension_alias_creating">Creating email alias…</string>
-    <string name="browser_extension_menu_generate_password">Generate password</string>
-    <string name="browser_extension_menu_fill_totp">Fill one-time password</string>
+    <string name="browser_extension_command_fill_login">ログイン情報を入力</string>
+    <string name="browser_extension_alias_create">メールエイリアスを作成</string>
+    <string name="browser_extension_alias_with_provider"><xliff:g id="provider" example="Personal">%1$s</xliff:g> でメールエイリアスを作成</string>
+    <string name="browser_extension_alias_reuse">このエイリアスを再利用</string>
+    <string name="browser_extension_alias_another">別のエイリアスを作成</string>
+    <string name="browser_extension_alias_recent">最近のメールエイリアス</string>
+    <string name="browser_extension_alias_providers">メールエイリアスプロバイダー</string>
+    <string name="browser_extension_alias_empty">メールエイリアスプロバイダーが追加されていません</string>
+    <string name="browser_extension_alias_setup">Keyguard で「パス生成」メニューを開き、エイリアスプロバイダーの連携を追加してください。</string>
+    <string name="browser_extension_alias_private">プライベートウィンドウを閉じても、メールエイリアスは有効なままです。</string>
+    <string name="browser_extension_alias_failure">作成を確認できませんでした。別のエイリアスを作成する前に、エイリアスプロバイダーを確認してください。</string>
+    <string name="browser_extension_alias_copy">メールエイリアスを作成してコピー</string>
+    <string name="browser_extension_alias_creating">メールエイリアスを作成中…</string>
+    <string name="browser_extension_menu_generate_password">パスワードを生成</string>
+    <string name="browser_extension_show_all_items">すべてのアイテムを表示</string>
+    <string name="browser_extension_filtered_logins_truncated">読み込み済みの候補のみが絞り込まれます。すべてのログイン情報を検索するには Keyguard を開いてください。</string>
+    <string name="browser_extension_suggestions_shown">Keyguard の候補が表示されています。下矢印キーを押して閲覧します。</string>
+    <string name="browser_extension_menu_available">Keyguard の自動入力が利用できます。下矢印キーを押してメニューを開きます。</string>
+    <string name="browser_extension_menu_fill_totp">ワンタイムパスワードを入力</string>
     <!-- Browser extension: the popup button and the inline menu row that open the app's window with a new login for the page -->
-    <string name="browser_extension_new_login">New login</string>
+    <string name="browser_extension_new_login">新しいログイン情報</string>
     <!-- Browser extension: marks the login filled last on the tab, listed first on the next step of a sign-in -->
-    <string name="browser_extension_last_used">Last used</string>
+    <string name="browser_extension_last_used">最終使用</string>
     <!-- Browser extension: the popup searches the whole vault -->
-    <string name="browser_extension_search_empty">No logins found</string>
+    <string name="browser_extension_search_empty">ログイン情報が見つかりません</string>
     <!-- Browser extension: marks a search result whose URIs don’t match the page; Keyguard asks before it fills it -->
-    <string name="browser_extension_search_unmatched">Not saved for this site</string>
-    <string name="browser_extension_save_title">Save this login in Keyguard?</string>
-    <string name="browser_extension_save_not_now">Not now</string>
-    <string name="browser_extension_save_never">Never for this site</string>
-    <string name="browser_extension_options_inline_menu_text">Shows matching logins next to login fields.</string>
+    <string name="browser_extension_search_unmatched">このサイトには保存されていません</string>
+    <string name="browser_extension_save_title">このログイン情報を Keyguard に保存しますか？</string>
+    <string name="browser_extension_save_not_now">今はしない</string>
+    <string name="browser_extension_save_never">このサイトでは保存しない</string>
+    <!-- Browser extension options: the menu that the extension shows next to login and payment fields -->
+    <string name="browser_extension_options_inline_menu_title">フォーム欄に Keyguard アイコンを表示</string>
+    <string name="browser_extension_options_auto_menu_title">フォーム欄にフォーカスしたとき自動入力の候補を表示</string>
     <!-- Browser extension options: a sign-in that asks for the username on one page and for the password on the next -->
-    <string name="browser_extension_options_password_step_title">Fill the password step</string>
-    <string name="browser_extension_options_password_step_text">After you fill a username on its own page, fills the password on the next one.</string>
-    <string name="browser_extension_options_submit_title">Sign in after filling</string>
-    <string name="browser_extension_options_submit_text">Selects the form’s sign-in or next button after a login fill.</string>
-    <string name="browser_extension_options_save_text">Offers to save a login after you sign in or sign up.</string>
-    <string name="browser_extension_options_passkeys_text">Keyguard answers passkey requests of websites.</string>
+    <string name="browser_extension_options_password_step_title">パスワードのステップを入力</string>
+    <string name="browser_extension_options_password_step_text">ユーザー名だけのページで入力した後、次のページでパスワードを入力します。</string>
+    <string name="browser_extension_options_submit_title">入力後にログイン</string>
+    <!-- Browser extension options: the save bar after a form submit; "data" because it will save more than logins -->
+    <string name="browser_extension_options_save_title">データの保存を提案</string>
+    <string name="browser_extension_options_save_text">ログイン、新規登録、パスワード変更の後。</string>
+    <string name="browser_extension_options_favorites_row_title">ログインページのお気に入り</string>
+    <string name="browser_extension_options_favorites_row_text">ツールバーポップアップのログイン情報の上に、お気に入りサイトの行を表示します。</string>
+    <string name="browser_extension_identity_missing_title">ブラウザー ID を利用できません</string>
+    <string name="browser_extension_identity_bad_pin">このペアリングは読み取れません。「再ペアリング」を選択して消去してください。もう一方の接続方法には影響しません。</string>
+    <string name="browser_extension_identity_bad_key">この拡張機能の共有キーが読み取れません。リセットすると、そのすべてのペアリングが削除されます。Keyguard でもそれらのペアリングを削除してから、各ブラウザーを再ペアリングしてください。</string>
+    <string name="browser_extension_identity_missing_text">キーをリセットすると、この拡張機能のポスト量子ペアリングが両方の接続方法で削除されます。影響を受けるペアリングを Keyguard でも削除してから、もう一度コードを比較してください。</string>
+    <string name="browser_extension_identity_conflict_title">ブラウザーのペアリングの競合</string>
+    <string name="browser_extension_identity_conflict_text">正しい Keyguard が実行されていることを確認してください。Keyguard でこの接続方法のこのブラウザーのペアリングを削除し、再試行してからもう一度コードを比較してください。</string>
+    <string name="browser_extension_identity_interrupted">ブラウザーの検証中に接続が閉じられました。Keyguard が実行中で最新であることを確認してください。繰り返し発生する場合は、Keyguard でブラウザーのペアリングを確認してください。</string>
+    <string name="browser_extension_identity_other_native">ブラウザーコネクターのペアリングが読み取れません。再ペアリングすると、そのペアリングのみ消去されます。WebSocket には影響しません。</string>
+    <string name="browser_extension_identity_other_websocket">WebSocket のペアリングが読み取れません。再ペアリングすると、そのペアリングのみ消去されます。ブラウザーコネクターには影響しません。</string>
+    <string name="browser_extension_identity_reset">キーをリセットしてペアリングを削除</string>
+    <string name="browser_extension_identity_migrate">Keyguard のロックを解除し、新しいコードを比較してこのブラウザー接続を検証してください。</string>
     <!-- Browser extension options: how the extension reaches the Keyguard app, a choice between the browser connector and WebSocket -->
-    <string name="browser_extension_options_connection_title">Connection</string>
-    <string name="browser_extension_options_connection_native">Browser connector</string>
-    <string name="browser_extension_options_connection_native_text">Recommended. Uses the browser’s native messaging, and Keyguard verifies the connector.</string>
+    <string name="browser_extension_options_connection_title">接続</string>
+    <string name="browser_extension_options_connection_native">ブラウザーコネクター</string>
+    <string name="browser_extension_options_connection_native_text">推奨。ブラウザーのネイティブメッセージングと検証済みコネクターを使用します。</string>
     <string name="browser_extension_options_connection_websocket">WebSocket</string>
-    <string name="browser_extension_options_websocket_text">For browsers that can’t start the connector, such as Snap browsers. Less secure: any app on this computer can ask to pair. Turn it on in Keyguard too.</string>
+    <string name="browser_extension_options_websocket_text">コネクターを起動できないブラウザー（Snap ブラウザーなど）向け。安全性は低くなります。このコンピューター上のどのアプリでもペアリングを要求できます。アプリ側でもオンにしてください。</string>
     <!-- Browser extension options: where the sites of "Never for this site" are kept -->
-    <string name="browser_extension_options_never_save_text">Never for this site adds the site to Blocked URIs in the Keyguard app: Settings → Autofill → Block autofill.</string>
-    <string name="browser_extension_options_browser_saving_title">Turn off browser password saving</string>
-    <string name="browser_extension_options_browser_saving_text">Stops the browser from offering to save passwords, so only Keyguard asks.</string>
-    <string name="browser_extension_options_browser_saving_other_extension">Another extension manages this setting.</string>
-    <string name="browser_extension_options_browser_saving_not_controllable">The browser or a policy manages this setting.</string>
+    <string name="browser_extension_options_never_save_text">「このサイトでは保存しない」を選ぶと、そのサイトがアプリのブロックした URI に追加されます：設定 → 自動入力 → 自動入力ブロックリスト。</string>
+    <string name="browser_extension_options_browser_saving_title">ブラウザーのパスワード保存をオフにする</string>
+    <string name="browser_extension_options_browser_saving_other_extension">別の拡張機能がこの設定を管理しています。</string>
+    <string name="browser_extension_options_browser_saving_not_controllable">ブラウザーまたはポリシーがこの設定を管理しています。</string>
     <!-- Browser extension options, in Safari: Safari's own list of saved passwords opens on login fields over the extension's menu. "AutoFill" and "User names and passwords" are the names in Safari's settings, Safari → Settings → AutoFill -->
-    <string name="browser_extension_options_safari_autofill_text">Safari shows its own AutoFill list over Keyguard’s menu. To hide it, turn off User names and passwords in Safari → Settings → AutoFill.</string>
+    <string name="browser_extension_options_safari_autofill_text">Safari はインラインメニューの上に独自の自動入力リストを表示します。非表示にするには、Safari → 設定 → 自動入力 で「ユーザ名とパスワード」をオフにしてください。</string>
     <!-- Browser extension: the access to websites that the browser grants the extension; without it the extension doesn't run on a website -->
-    <string name="browser_extension_site_access_title">Website access</string>
-    <string name="browser_extension_site_access_all_text">Keyguard works on every website.</string>
-    <string name="browser_extension_site_access_missing_text">Keyguard works only on websites you allowed. Other websites get no inline menu or save prompts.</string>
-    <string name="browser_extension_site_access_popup_text">No access to this website</string>
+    <string name="browser_extension_site_access_title">ウェブサイトへのアクセス</string>
+    <string name="browser_extension_site_access_all_text">すべてのウェブサイトで許可されています。</string>
+    <string name="browser_extension_site_access_missing_text">許可したウェブサイトに限定されています。それ以外ではインラインメニューや保存プロンプトは表示されません。</string>
+    <string name="browser_extension_site_access_popup_text">このウェブサイトへのアクセスなし</string>
     <!-- Browser extension popup: the hint of "No access to this website", why the access matters -->
-    <string name="browser_extension_site_access_popup_hint">Keyguard needs access to a website to show its inline menu in login fields and to offer to save new logins. Your browser hasn’t granted it access to this website. Filling from this popup still works.</string>
-    <string name="browser_extension_site_access_allow_all_button">Allow on all websites</string>
-    <string name="browser_extension_site_access_allow_site_button">Only this website</string>
+    <string name="browser_extension_site_access_popup_hint">Keyguard がログイン欄にインラインメニューを表示し、新しいログイン情報の保存を提案するには、ウェブサイトへのアクセスが必要です。ブラウザーがこのウェブサイトへのアクセスを許可していません。このポップアップからの入力は引き続き使えます。</string>
+    <string name="browser_extension_site_access_allow_all_button">すべてのウェブサイトで許可</string>
+    <string name="browser_extension_site_access_allow_site_button">このウェブサイトのみ</string>
     <!-- Browser extension options: how to allow one website instead of all -->
-    <string name="browser_extension_site_access_guide">To allow a single website, open it and pick Keyguard in the browser’s extensions menu.</string>
-    <string name="browser_extension_error_no_form">Keyguard found no login form on this page.</string>
-    <string name="browser_extension_error_nothing_to_fill">This login has nothing to fill into this form.</string>
-    <string name="browser_extension_error_no_otp_field">Keyguard found no one-time code field on this page.</string>
-    <string name="browser_extension_error_not_editable">The field is read-only, so Keyguard didn’t fill it.</string>
-    <string name="browser_extension_error_field_opted_out">The page asks password managers not to fill this field.</string>
-    <string name="browser_extension_error_field_hidden">The page hides the field, so Keyguard didn’t fill it.</string>
-    <string name="browser_extension_error_field_off_screen">The field is off screen. Scroll to it, then try again.</string>
-    <string name="browser_extension_error_field_covered">Something on the page covers the field, so Keyguard didn’t fill it.</string>
-    <string name="browser_extension_error_popup_covered">The page covers Keyguard. Close what’s open on the page, then try again.</string>
-    <string name="browser_extension_error_frame_hidden">The page hides or covers the frame with this field.</string>
-    <string name="browser_extension_error_frame_unchecked">Keyguard couldn’t check the page around this frame, so it didn’t fill it.</string>
-    <string name="browser_extension_error_page_changed">The page changed. Try again.</string>
+    <string name="browser_extension_site_access_guide">1つのウェブサイトだけを許可するには、そのサイトを開き、ブラウザーの拡張機能メニューで Keyguard を選択してください。</string>
+    <string name="browser_extension_error_no_form">Keyguard はこのページでログインフォームを見つけられませんでした。</string>
+    <string name="browser_extension_error_nothing_to_fill">このログイン情報には、このフォームに入力できるものがありません。</string>
+    <string name="browser_extension_error_no_otp_field">Keyguard はこのページでワンタイムコード欄を見つけられませんでした。</string>
+    <string name="browser_extension_error_not_editable">欄が読み取り専用のため、Keyguard は入力しませんでした。</string>
+    <string name="browser_extension_error_field_opted_out">このページは、パスワードマネージャーによるこの欄への入力を許可していません。</string>
+    <string name="browser_extension_error_field_hidden">ページが欄を非表示にしているため、Keyguard は入力しませんでした。</string>
+    <string name="browser_extension_error_field_off_screen">欄が画面外にあります。そこまでスクロールしてから、もう一度お試しください。</string>
+    <string name="browser_extension_error_field_covered">ページ上の何かが欄を覆っているため、Keyguard は入力しませんでした。</string>
+    <string name="browser_extension_error_popup_covered">ページが Keyguard を覆っています。ページ上で開いているものを閉じてから、もう一度お試しください。</string>
+    <string name="browser_extension_error_frame_hidden">ページが、この欄のあるフレームを非表示にしているか、覆っています。</string>
+    <string name="browser_extension_error_frame_unchecked">Keyguard はこのフレーム周辺のページを確認できなかったため、入力しませんでした。</string>
+    <string name="browser_extension_error_page_changed">ページが変更されました。もう一度お試しください。</string>
     <!-- Browser extension: the integration in the app's settings and request log -->
-    <string name="browser_extension_title">Browser extension</string>
-    <string name="cli_agent_history_request_browser_pair">Pair a browser</string>
-    <string name="cli_agent_history_request_browser_authorize">Confirm a browser</string>
-    <string name="cli_agent_history_request_browser_unlock">Unlock the vault</string>
-    <string name="cli_agent_history_request_browser_fill">Fill a login</string>
-    <string name="cli_agent_history_request_browser_totp">Fill a one-time password</string>
-    <string name="cli_agent_history_request_browser_save">Save a login</string>
+    <string name="browser_extension_title">ブラウザー拡張機能</string>
+    <string name="cli_agent_history_request_browser_pair">ブラウザーをペアリング</string>
+    <string name="cli_agent_history_request_browser_authorize">ブラウザーを確認</string>
+    <string name="cli_agent_history_request_browser_unlock">保管庫のロックを解除</string>
+    <string name="cli_agent_history_request_browser_fill_card">支払いカード情報を入力</string>
+    <string name="cli_agent_history_request_browser_fill_key">公開鍵を入力</string>
+    <string name="cli_agent_history_request_browser_fill">ログイン情報を入力</string>
+    <string name="cli_agent_history_request_browser_totp">ワンタイムパスワードを入力</string>
+    <string name="cli_agent_history_request_browser_save">ログイン情報を保存</string>
     <!-- Request log: the browser extension added a "Saving only" blocked URI for a site -->
-    <string name="cli_agent_history_request_browser_never_save">Never save on a site</string>
-    <string name="browser_extension_history_pairing">Pairing: <xliff:g id="name" example="Work laptop">%1$s</xliff:g></string>
-    <string name="browser_extension_pairing_name">Pairing name</string>
+    <string name="cli_agent_history_request_browser_never_save">このサイトでは今後保存しない</string>
+    <string name="browser_extension_history_pairing">ペアリング: <xliff:g id="name" example="Work laptop">%1$s</xliff:g></string>
+    <string name="browser_extension_pairing_name">ペアリング名</string>
     <!-- Request log: the label of the browser extension's ID, such as chrome-extension://abcdefghijklmnop/ -->
-    <string name="browser_extension_history_extension">Extension</string>
+    <string name="browser_extension_history_extension">拡張機能</string>
     <!-- Browser extension: the approval prompts of the desktop app -->
-    <string name="browser_extension_approval_title">Browser extension request</string>
-    <string name="browser_extension_approval_unlock_reason">A browser asks to unlock the vault</string>
-    <string name="browser_extension_approval_pair_title">Pair a browser</string>
-    <string name="browser_extension_approval_pair_message_known_app"><xliff:g id="who" example="Google Chrome">%1$s</xliff:g> wants to pair with Keyguard.</string>
-    <string name="browser_extension_approval_pair_message_unknown_app">A browser wants to pair with Keyguard.</string>
-    <string name="browser_extension_approval_pair_code_note">Approve only if the browser shows the same code.</string>
-    <string name="browser_extension_approval_pair_name_label">Browser name</string>
-    <string name="browser_extension_approval_authorize_title">Confirm a browser</string>
-    <string name="browser_extension_approval_authorize_message_known_app"><xliff:g id="who" example="Chrome on the laptop">%1$s</xliff:g> started again and wants to use Keyguard.</string>
-    <string name="browser_extension_approval_authorize_message_unknown_app">A paired browser started again and wants to use Keyguard.</string>
-    <string name="browser_extension_approval_unverified">Unverified connector: Keyguard couldn’t check the program that connected.</string>
+    <string name="browser_extension_approval_title">ブラウザー拡張機能のリクエスト</string>
+    <string name="browser_extension_approval_unlock_reason">ブラウザーが保管庫のロック解除を求めています</string>
+    <string name="browser_extension_approval_verify_title">既存のブラウザーペアリングを検証</string>
+    <string name="browser_extension_approval_verify_message">コードを比較して、<xliff:g id="transport" example="WebSocket">%2$s</xliff:g> 経由での <xliff:g id="name" example="Work browser">%1$s</xliff:g> のポスト量子 ID を検証してください。</string>
+    <string name="browser_extension_pairing_missing_key">署名キーを利用できません。影響を受けるすべてのペアリングを削除してから、各ブラウザーを再ペアリングしてください。</string>
+    <string name="browser_extension_pairing_conflict">保存されているブラウザー ID が一致しません。このペアリングを削除してから、もう一度コードを比較してください。</string>
+    <string name="browser_extension_pairing_pending">検証が完了していません。同じブラウザーでもう一度コードを比較してください。キーをリセットした場合は、先にこのペアリングを削除してください。</string>
+    <string name="browser_extension_approval_pair_title">ブラウザーをペアリング</string>
+    <string name="browser_extension_approval_pair_message_known_app"><xliff:g id="who" example="Google Chrome">%1$s</xliff:g> が Keyguard とのペアリングを求めています。</string>
+    <string name="browser_extension_approval_pair_message_unknown_app">ブラウザーが Keyguard とのペアリングを求めています。</string>
+    <string name="browser_extension_approval_pair_code_note">ブラウザーに同じコードが表示されている場合のみ承認してください。</string>
+    <string name="browser_extension_approval_pair_name_label">ブラウザー名</string>
+    <string name="browser_extension_approval_authorize_title">ブラウザーを確認</string>
+    <string name="browser_extension_approval_authorize_message_known_app"><xliff:g id="who" example="Chrome on the laptop">%1$s</xliff:g> が再び起動し、Keyguard を使用しようとしています。</string>
+    <string name="browser_extension_approval_authorize_message_unknown_app">ペアリング済みのブラウザーが再び起動し、Keyguard を使用しようとしています。</string>
+    <string name="browser_extension_approval_unverified">未検証のコネクター: Keyguard は接続したプログラムを確認できませんでした。</string>
     <!-- Browser extension: the prompt line for an extension that connected over WebSocket, without the browser connector -->
-    <string name="browser_extension_approval_websocket">Connected over WebSocket. Keyguard can’t verify the browser.</string>
+    <string name="browser_extension_approval_websocket">WebSocket 経由で接続されています。Keyguard はブラウザーを検証できません。</string>
     <!-- Browser extension: Firefox gives each extension a random origin over WebSocket, and Safari one origin for all extensions, so the origin names no extension -->
-    <string name="browser_extension_approval_unidentified_extension">Keyguard can’t identify the extension.</string>
-    <string name="browser_extension_approval_origin">Extension: <xliff:g id="origin" example="chrome-extension://abcdefghijklmnop/">%1$s</xliff:g></string>
-    <string name="browser_extension_approval_fill_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wants to fill a login on <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
-    <string name="browser_extension_approval_totp_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wants a one-time password for <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
-    <string name="browser_extension_approval_remember_note">Keyguard remembers this approval for this item and site: <xliff:g id="duration" example="1 hour">%1$s</xliff:g>.</string>
-    <string name="browser_extension_approval_always_ask_note">Keyguard asks every time.</string>
+    <string name="browser_extension_approval_unidentified_extension">Keyguard は拡張機能を識別できません。</string>
+    <string name="browser_extension_approval_origin">拡張機能: <xliff:g id="origin" example="chrome-extension://abcdefghijklmnop/">%1$s</xliff:g></string>
+    <string name="browser_extension_approval_fill_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> が <xliff:g id="site" example="https://example.com">%2$s</xliff:g> のログイン情報を入力しようとしています:</string>
+    <string name="browser_extension_approval_card_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> が <xliff:g id="site" example="https://example.com">%2$s</xliff:g> の支払いカードを入力しようとしています:</string>
+    <string name="browser_extension_approval_ssh_key_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> が <xliff:g id="site" example="https://example.com">%2$s</xliff:g> の SSH 公開キーを入力しようとしています:</string>
+    <string name="browser_extension_approval_gpg_key_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> が <xliff:g id="site" example="https://example.com">%2$s</xliff:g> の GPG 公開キーを入力しようとしています:</string>
+    <string name="browser_extension_logins">ログイン情報</string>
+    <string name="browser_extension_more_cards">さらにカードを表示</string>
+    <string name="browser_extension_vault_search_empty">一致するカードやログイン情報がありません</string>
+    <string name="browser_extension_cards">支払いカード</string>
+    <string name="browser_extension_cards_empty">このフォームで使えるカードはありません。</string>
+    <string name="browser_extension_ssh_keys_empty">使える SSH キーがありません。</string>
+    <string name="browser_extension_gpg_keys_empty">使える GPG キーがありません。</string>
+    <string name="browser_extension_card_incomplete">一部の支払い欄に入力できませんでした。支払う前にフォームを確認してください。</string>
+    <string name="browser_extension_approval_totp_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> が <xliff:g id="site" example="https://example.com">%2$s</xliff:g> のワンタイムパスワードを求めています:</string>
+    <string name="browser_extension_approval_remember_note">Keyguard はこのアイテムとサイトに対するこの承認を記憶します: <xliff:g id="duration" example="1 hour">%1$s</xliff:g>。</string>
+    <string name="browser_extension_approval_always_ask_note">Keyguard は毎回確認します。</string>
     <string name="browser_extension_approval_reprompt_note">This item asks for your master password every time.</string>
-    <string name="browser_extension_approval_top_site_note">The site is embedded in a page of <xliff:g id="site" example="https://example.net">%1$s</xliff:g>.</string>
+    <string name="browser_extension_approval_top_site_note">このサイトは <xliff:g id="site" example="https://example.net">%1$s</xliff:g> のページに埋め込まれています。</string>
     <!-- Browser extension: the page that asks, when its host isn't the site that the prompt names -->
-    <string name="browser_extension_approval_origin_note">The request comes from <xliff:g id="origin" example="https://login.example.com">%1$s</xliff:g>.</string>
-    <string name="browser_extension_approval_unmatched_note">This item isn’t saved for <xliff:g id="site" example="https://example.com">%1$s</xliff:g>.</string>
-    <string name="browser_extension_approval_add_uri">Add <xliff:g id="uri" example="https://login.example.com">%1$s</xliff:g> to this item</string>
-    <string name="browser_extension_save_window_title">Save login</string>
+    <string name="browser_extension_approval_origin_note">リクエスト元: <xliff:g id="origin" example="https://login.example.com">%1$s</xliff:g>。</string>
+    <string name="browser_extension_approval_unmatched_note">このアイテムは <xliff:g id="site" example="https://example.com">%1$s</xliff:g> 用に保存されていません。</string>
+    <string name="browser_extension_approval_add_uri"><xliff:g id="uri" example="https://login.example.com">%1$s</xliff:g> をこのアイテムに追加</string>
+    <string name="browser_extension_save_window_title">ログイン情報を保存</string>
     <!-- Browser extension: the settings of the desktop app -->
-    <string name="browser_extension_enable">Enable browser extension</string>
-    <string name="browser_extension_enable_text">Fill logins, one-time passwords and passkeys in your browser.</string>
-    <string name="browser_extension_status_connector_failed">A browser connector failed. See Browser connectors.</string>
-    <string name="browser_extension_websocket_title">Connect over WebSocket</string>
-    <string name="browser_extension_websocket_text">Lets the extension connect without the browser connector. Any app on this computer can then ask to pair.</string>
-    <string name="browser_extension_websocket_listening">Listening on port <xliff:g id="port" example="27584">%1$s</xliff:g></string>
-    <string name="browser_extension_websocket_port_in_use">Another app uses port <xliff:g id="port" example="27584">%1$s</xliff:g></string>
-    <string name="browser_extension_websocket_failed">Can’t listen on port <xliff:g id="port" example="27584">%1$s</xliff:g></string>
-    <string name="browser_extension_websocket_pair_title">Pair over WebSocket</string>
-    <string name="browser_extension_websocket_pair_stop_title">Stop pairing over WebSocket</string>
+    <string name="browser_extension_enable">ブラウザー拡張機能を有効にする</string>
+    <string name="browser_extension_enable_text">ブラウザーで、ログイン情報、ワンタイムパスワード、支払いカード、パスキーを入力します。</string>
+    <string name="browser_extension_status_connector_failed">ブラウザーコネクターでエラーが発生しました。ブラウザーコネクターを確認してください。</string>
+    <string name="browser_extension_websocket_title">WebSocket で接続</string>
+    <string name="browser_extension_websocket_text">ブラウザーコネクターなしで拡張機能を接続できるようにします。その場合、このコンピューター上のどのアプリでもペアリングを要求できます。</string>
+    <string name="browser_extension_websocket_listening">ポート <xliff:g id="port" example="27584">%1$s</xliff:g> で待ち受け中</string>
+    <string name="browser_extension_websocket_port_in_use">別のアプリがポート <xliff:g id="port" example="27584">%1$s</xliff:g> を使用しています</string>
+    <string name="browser_extension_websocket_failed">ポート <xliff:g id="port" example="27584">%1$s</xliff:g> で待ち受けできません</string>
+    <string name="browser_extension_websocket_pair_title">WebSocket でペアリング</string>
+    <string name="browser_extension_websocket_pair_stop_title">WebSocket でのペアリングを停止</string>
     <!-- Browser extension: the time left to pair over WebSocket, such as 4:59 or 42 (seconds) -->
-    <string name="browser_extension_websocket_pair_open_text">Pairing is open. Time left: <xliff:g id="time" example="4:59">%1$s</xliff:g></string>
-    <string name="browser_extension_connectors_title">Browser connectors</string>
-    <string name="browser_extension_connectors_note">Keyguard installs a connector for each browser it finds. Turn a browser off to remove its connector.</string>
-    <string name="browser_extension_connectors_flatpak_note">Browsers installed as Snap aren’t supported. Inside Flatpak, Keyguard installs a connector for each browser whose native messaging folder it can see.</string>
-    <string name="browser_extension_connectors_windows_note">On Windows, browsers share their connectors, so one switch covers all of them.</string>
-    <string name="browser_extension_connector_all_browsers">All browsers</string>
-    <string name="browser_extension_connector_installed">Installed</string>
-    <string name="browser_extension_connector_not_installed">Not installed</string>
-    <string name="browser_extension_connector_needs_repair">Needs repair</string>
+    <string name="browser_extension_websocket_pair_open_text">ペアリングを受け付け中。残り時間: <xliff:g id="time" example="4:59">%1$s</xliff:g></string>
+    <string name="browser_extension_connectors_title">ブラウザーコネクター</string>
+    <string name="browser_extension_connectors_note">Keyguard は見つかった各ブラウザーにコネクターをインストールします。ブラウザーをオフにすると、そのコネクターが削除されます。</string>
+    <string name="browser_extension_connectors_flatpak_note">Snap としてインストールされたブラウザーはサポートされていません。Flatpak 内では、Keyguard はネイティブメッセージングフォルダーが見えるブラウザーごとにコネクターをインストールします。</string>
+    <string name="browser_extension_connectors_windows_note">Windows では、ブラウザー同士でコネクターを共有するため、スイッチ1つですべてに適用されます。</string>
+    <string name="browser_extension_connector_all_browsers">すべてのブラウザー</string>
+    <string name="browser_extension_connector_installed">インストール済み</string>
+    <string name="browser_extension_connector_not_installed">未インストール</string>
+    <string name="browser_extension_connector_needs_repair">修復が必要</string>
     <!-- Browser extension: a note after the list of browser connectors, on macOS. "Connect over WebSocket" is the name of the switch below the list; Safari → Settings → Extensions is a path in Safari -->
-    <string name="browser_extension_safari_note">Safari needs no connector: its extension connects over WebSocket. Turn on Connect over WebSocket below, and the extension in Safari → Settings → Extensions.</string>
-    <string name="browser_extension_connector_error_host_missing">This copy of Keyguard has no browser connector. Reinstall Keyguard.</string>
+    <string name="browser_extension_safari_note">Safari にコネクターは不要です。拡張機能が WebSocket で接続します。下の「WebSocket で接続」をオンにし、Safari → 設定 → 拡張機能 で拡張機能をオンにしてください。</string>
+    <string name="browser_extension_connector_error_host_missing">この Keyguard にはブラウザーコネクターが含まれていません。Keyguard を再インストールしてください。</string>
     <!-- Windows doesn't start Keyguard's browser connector through its alias. "App execution aliases" is the name of a page in Windows Settings -->
-    <string name="browser_extension_connector_error_host_alias">Windows doesn’t start Keyguard’s browser connector. In Windows Settings, open App execution aliases and turn on <xliff:g id="alias" example="keyguard-browser-host.exe">%1$s</xliff:g> for Keyguard, then try again.</string>
-    <string name="browser_extension_connector_error_browser_absent">Keyguard didn’t find the browser. Open it once, then try again.</string>
-    <string name="browser_extension_connector_error_foreign_file">Keyguard didn’t write <xliff:g id="path" example="/home/user/.mozilla/native-messaging-hosts/com.artemchep.keyguard.json">%1$s</xliff:g>, so it left the file alone. Remove the file, then try again.</string>
-    <string name="browser_extension_connector_error_unsupported">This build of Keyguard can’t install browser connectors.</string>
-    <string name="browser_extension_connector_error_unsafe_file">Keyguard didn’t change <xliff:g id="path" example="/home/user/.config">%1$s</xliff:g>: it’s a link, belongs to another user, or other users can change it.</string>
-    <string name="browser_extension_connector_error_update_required">The command-line tool doesn’t match this version of Keyguard. Reinstall Keyguard.</string>
-    <string name="browser_extension_connector_error_failed">Keyguard couldn’t change the browser connector: <xliff:g id="error" example="Permission denied">%1$s</xliff:g></string>
-    <string name="browser_extension_pairings_title">Paired browsers</string>
-    <string name="browser_extension_pairings_error">Keyguard couldn’t change the paired browser.</string>
-    <string name="browser_extension_pairing_paired_at">Paired: <xliff:g id="date" example="15 Nov 2026">%1$s</xliff:g></string>
-    <string name="browser_extension_pairing_last_used_at">Last used: <xliff:g id="date" example="15 Nov 2026">%1$s</xliff:g></string>
-    <string name="browser_extension_pairing_connected">Connected</string>
-    <string name="browser_extension_pairing_remove_title">Remove the paired browser?</string>
-    <string name="browser_extension_autofill_windows_text">Browser extension &amp; passkeys</string>
-    <string name="browser_extension_pairing_remove_text"><xliff:g id="name" example="Work laptop">%1$s</xliff:g> can’t use Keyguard until you pair it again. Its open connections end.</string>
+    <string name="browser_extension_connector_error_host_alias">Windows が Keyguard のブラウザーコネクターを起動しません。Windows の設定でアプリ実行エイリアスを開き、Keyguard の <xliff:g id="alias" example="keyguard-browser-host.exe">%1$s</xliff:g> をオンにしてから、もう一度お試しください。</string>
+    <string name="browser_extension_connector_error_browser_absent">Keyguard はブラウザーを見つけられませんでした。一度ブラウザーを開いてから、もう一度お試しください。</string>
+    <string name="browser_extension_connector_error_foreign_file">Keyguard は <xliff:g id="path" example="/home/user/.mozilla/native-messaging-hosts/com.artemchep.keyguard.json">%1$s</xliff:g> を書き込んでいないため、そのファイルには触れていません。ファイルを削除してから、もう一度お試しください。</string>
+    <string name="browser_extension_connector_error_unsupported">このビルドの Keyguard はブラウザーコネクターをインストールできません。</string>
+    <string name="browser_extension_connector_error_unsafe_file">Keyguard は <xliff:g id="path" example="/home/user/.config">%1$s</xliff:g> を変更しませんでした: リンクである、別のユーザーのものである、または他のユーザーが変更できる状態です。</string>
+    <string name="browser_extension_connector_error_update_required">コマンドラインツールが、このバージョンの Keyguard と一致しません。Keyguard を再インストールしてください。</string>
+    <string name="browser_extension_connector_error_failed">Keyguard がブラウザーコネクターを変更できませんでした: <xliff:g id="error" example="Permission denied">%1$s</xliff:g></string>
+    <string name="browser_extension_pairings_title">ペアリング済みブラウザー</string>
+    <string name="browser_extension_pairings_error">Keyguard がペアリング済みブラウザーを変更できませんでした。</string>
+    <string name="browser_extension_pairing_paired_at">ペアリング日時: <xliff:g id="date" example="15 Nov 2026">%1$s</xliff:g></string>
+    <string name="browser_extension_pairing_last_used_at">最終使用: <xliff:g id="date" example="15 Nov 2026">%1$s</xliff:g></string>
+    <string name="browser_extension_pairing_connected">接続中</string>
+    <string name="browser_extension_pairing_remove_title">ペアリング済みブラウザーを削除しますか？</string>
+    <string name="browser_extension_autofill_windows_text">ブラウザー拡張機能とパスキー</string>
+    <string name="browser_extension_pairing_remove_text"><xliff:g id="name" example="Work laptop">%1$s</xliff:g> は、再びペアリングするまで Keyguard を使えません。開いている接続は終了します。</string>
     <!-- The Flathub build of a browser, on Linux -->
     <string name="browser_name_flatpak"><xliff:g id="browser" example="Google Chrome">%1$s</xliff:g> (Flatpak)</string>
     <!-- Browser extension: the passkeys that the desktop app serves to the browser -->
-    <string name="browser_extension_passkey_get_title">Sign in with a passkey</string>
-    <string name="browser_extension_passkey_create_title">Save a passkey</string>
-    <string name="browser_extension_passkey_another_device">Use another device</string>
+    <string name="browser_extension_passkey_get_title">パスキーでログイン</string>
+    <string name="browser_extension_passkey_create_title">パスキーを保存</string>
+    <string name="browser_extension_passkey_another_device">別のデバイスを使用</string>
     <!-- Browser extension: the relying party of the passkey, in the window where the user picks an item -->
-    <string name="browser_extension_passkey_rp_id">Relying party: <xliff:g id="rp_id" example="example.com">%1$s</xliff:g></string>
-    <string name="browser_extension_approval_passkey_get_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wants to sign in to <xliff:g id="site" example="https://example.com">%2$s</xliff:g> with a passkey:</string>
-    <string name="browser_extension_approval_passkey_create_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wants to save a passkey for <xliff:g id="site" example="https://example.com">%2$s</xliff:g> in:</string>
-    <string name="browser_extension_approval_user_verification_note">The site asks Keyguard to verify it’s you.</string>
+    <string name="browser_extension_passkey_rp_id">Relying Party: <xliff:g id="rp_id" example="example.com">%1$s</xliff:g></string>
+    <string name="browser_extension_approval_passkey_get_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> が <xliff:g id="site" example="https://example.com">%2$s</xliff:g> にパスキーでログインしようとしています:</string>
+    <string name="browser_extension_approval_passkey_create_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> が <xliff:g id="site" example="https://example.com">%2$s</xliff:g> のパスキーを次に保存しようとしています:</string>
+    <string name="browser_extension_approval_user_verification_note">サイトが、本人確認を Keyguard に求めています。</string>
     <!-- Browser extension: the relying party of the passkey, when it is of another site than the page -->
-    <string name="browser_extension_approval_rp_id_note">The passkey belongs to <xliff:g id="rp_id" example="example.org">%1$s</xliff:g>.</string>
-    <string name="cli_agent_history_request_browser_passkey_get">Sign in with a passkey</string>
-    <string name="cli_agent_history_request_browser_passkey_create">Save a passkey</string>
+    <string name="browser_extension_approval_rp_id_note">このパスキーは <xliff:g id="rp_id" example="example.org">%1$s</xliff:g> のものです。</string>
+    <string name="cli_agent_history_request_browser_passkey_get">パスキーでログイン</string>
+    <string name="cli_agent_history_request_browser_passkey_create">パスキーを保存</string>
     <!-- Find plaintext secrets: screens that scan the disk for SSH private keys or .env files -->
-    <string name="secret_scan_ssh_title">Find plaintext SSH keys</string>
-    <string name="secret_scan_dotenv_title">Find plaintext .env files</string>
-    <string name="secret_scan_scan">Scan</string>
-    <string name="secret_scan_ssh_intro">Find SSH keys saved as files on this computer and import them into your vault.</string>
-    <string name="secret_scan_dotenv_intro">Find .env files on this computer and import them into your vault.</string>
+    <string name="secret_scan_ssh_title">ファイルとして保存された SSH キーを検索</string>
+    <string name="secret_scan_dotenv_title">平文の .env ファイルを検索</string>
+    <string name="secret_scan_scan">スキャン</string>
+    <string name="secret_scan_ssh_intro">このコンピューター上にファイルとして保存されている SSH キーを検索し、保管庫にインポートします。</string>
+    <string name="secret_scan_dotenv_intro">このコンピューター上の .env ファイルを検索し、保管庫にインポートします。</string>
     <!-- The list of folders is comma-separated, for example "~, /work" -->
-    <string name="secret_scan_intro_where">Searches <xliff:g id="folders" example="~, /work">%1$s</xliff:g>.</string>
-    <string name="secret_scan_ssh_intro_import">Nothing leaves this device, and the files stay where they are. Once the SSH agent is set up, you can delete them.</string>
-    <string name="secret_scan_dotenv_intro_import">Nothing leaves this device, and the files stay where they are.</string>
-    <string name="secret_scan_rescan">Rescan</string>
-    <string name="secret_scan_add_folder">Add folder</string>
-    <string name="secret_scan_import_button">Import selected</string>
-    <string name="secret_scan_chip_no_passphrase">No passphrase</string>
-    <string name="secret_scan_chip_passphrase">Passphrase</string>
-    <string name="secret_scan_chip_in_vault">In vault</string>
-    <string name="secret_scan_empty_title">No plaintext secrets found</string>
-    <string name="secret_scan_scanned_folders">Scanned folders:</string>
-    <string name="secret_scan_flatpak_note">Keyguard can't see your home folder here. Use Add folder to choose where to search.</string>
-    <string name="secret_scan_import_account_title">Import into</string>
-    <string name="secret_scan_passphrase_message"><xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> is encrypted. Cancel to skip this key.</string>
-    <string name="secret_scan_passphrase_wrong_message">Wrong passphrase for <xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g>. Cancel to skip this key.</string>
-    <string name="auth_request_title">Access requested</string>
+    <string name="secret_scan_intro_where"><xliff:g id="folders" example="~, /work">%1$s</xliff:g> を検索します。</string>
+    <string name="secret_scan_ssh_intro_import">データがこのデバイスの外に出ることはなく、ファイルはそのまま残ります。SSH エージェントの設定が完了したら、ファイルを削除できます。</string>
+    <string name="secret_scan_dotenv_intro_import">データがこのデバイスの外に出ることはなく、ファイルはそのまま残ります。</string>
+    <string name="secret_scan_rescan">再スキャン</string>
+    <string name="secret_scan_add_folder">フォルダーを追加</string>
+    <string name="secret_scan_import_button">選択項目をインポート</string>
+    <string name="secret_scan_chip_no_passphrase">パスフレーズなし</string>
+    <string name="secret_scan_chip_passphrase">パスフレーズ保護</string>
+    <string name="secret_scan_chip_in_vault">保管庫に追加済み</string>
+    <string name="secret_scan_empty_title">平文のシークレットは見つかりませんでした</string>
+    <string name="secret_scan_scanned_folders">スキャンしたフォルダー：</string>
+    <string name="secret_scan_flatpak_note">ここでは Keyguard からホームフォルダーを参照できません。「フォルダーを追加」で検索する場所を選択してください。</string>
+    <string name="secret_scan_import_account_title">インポート先</string>
+    <string name="secret_scan_passphrase_message"><xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> は暗号化されています。キャンセルすると、このキーをスキップします。</string>
+    <string name="secret_scan_passphrase_wrong_message"><xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> のパスフレーズが正しくありません。キャンセルすると、このキーをスキップします。</string>
+    <string name="auth_request_title">アクセスリクエスト</string>
     <string name="auth_requests_title">Pending access requests</string>
     <string name="auth_requests_empty_label">No pending requests</string>
-    <string name="auth_request_device">Device</string>
-    <string name="auth_request_ip_address">IP address</string>
-    <string name="auth_request_requested">Requested</string>
-    <string name="auth_request_unknown_device">Unknown device</string>
-    <string name="auth_request_confirm">Confirm access</string>
-    <string name="auth_request_deny">Deny access</string>
-    <string name="auth_request_fingerprint_note">Confirm access only if the fingerprint phrase matches the one on the other device.</string>
-    <string name="auth_request_confirmed">Access approved</string>
-    <string name="auth_request_denied">Access denied</string>
-    <string name="auth_request_expired_note">This access request has expired.</string>
-    <string name="auth_request_changed_note">This access request has changed on the server and can no longer be approved.</string>
-    <string name="auth_request_superseded_note">The device has sent a newer access request, which replaces this one.</string>
-    <string name="auth_request_closed_note">This access request is no longer pending.</string>
+    <string name="auth_request_device">デバイス</string>
+    <string name="auth_request_ip_address">IP アドレス</string>
+    <string name="auth_request_requested">リクエスト日時</string>
+    <string name="auth_request_unknown_device">不明なデバイス</string>
+    <string name="auth_request_confirm">アクセスを承認</string>
+    <string name="auth_request_deny">アクセスを拒否</string>
+    <string name="auth_request_fingerprint_note">このデバイスに表示されているフィンガープリントフレーズが、もう一方のデバイスのものと一致する場合にのみ、アクセスを承認してください。</string>
+    <string name="auth_request_confirmed">アクセスを承認しました</string>
+    <string name="auth_request_denied">アクセスを拒否しました</string>
+    <string name="auth_request_expired_note">このアクセスリクエストは期限切れです。</string>
+    <string name="auth_request_changed_note">このアクセスリクエストはサーバー上で変更されたため、承認できなくなりました。</string>
+    <string name="auth_request_superseded_note">このデバイスからより新しいアクセスリクエストが送信されたため、このリクエストは置き換えられました。</string>
+    <string name="auth_request_closed_note">このアクセスリクエストは保留中ではなくなりました。</string>
 </resources>

@@ -5,6 +5,7 @@ import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.model.GeneratorContext
 import com.artemchep.keyguard.common.service.relays.api.EmailRelay
 import com.artemchep.keyguard.common.service.relays.api.EmailRelaySchema
+import com.artemchep.keyguard.common.service.relays.api.requireRelaySuccess
 import com.artemchep.keyguard.common.service.text.Base64Service
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRoute
 import com.artemchep.keyguard.feature.localization.TextHolder
@@ -16,9 +17,7 @@ import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
-import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
-import io.ktor.http.isSuccess
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.serialization.Serializable
@@ -86,21 +85,7 @@ class ForwardEmailEmailRelay(
                 contentType(ContentType.Application.Json)
                 setBody(body)
             }
-        require(response.status.isSuccess()) {
-            // Example of an error:
-            // {
-            //   "statusCode": 401,
-            //   "error": "Unauthorized",
-            //   "message": "Invalid API token."
-            // }
-            val message = runCatching {
-                val result = response
-                    .body<JsonObject>()
-                result["message"]?.jsonPrimitive?.content
-                    ?: result["error"]?.jsonPrimitive?.content
-            }.getOrNull()
-            message ?: HttpStatusCode.fromValue(response.status.value).description
-        }
+        response.requireRelaySuccess("message", "error")
         val result = response
             .body<JsonObject>()
         val aliasName = result["name"]?.jsonPrimitive?.content

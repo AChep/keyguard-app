@@ -37,4 +37,12 @@ class AddableAccountTypesTest {
             addableAccountTypes(watch),
         )
     }
+
+    @Test
+    fun `the portable app does not offer a KeePass account`() {
+        assertEquals(
+            listOf(AccountType.BITWARDEN, AccountType.NATIVE),
+            addableAccountTypes(Platform.Desktop.Windows, portable = true),
+        )
+    }
 }

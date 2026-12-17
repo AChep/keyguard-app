@@ -70,6 +70,7 @@ import com.artemchep.keyguard.feature.send.search.createFilter
 import com.artemchep.keyguard.feature.send.search.createFilterItemsFlow
 import com.artemchep.keyguard.feature.send.search.filter.FilterSendHolder
 import com.artemchep.keyguard.feature.send.util.SendUtil
+import com.artemchep.keyguard.platform.isPortable
 import com.artemchep.keyguard.platform.parcelize.LeParcelable
 import com.artemchep.keyguard.platform.parcelize.LeParcelize
 import com.artemchep.keyguard.res.*
@@ -636,7 +637,7 @@ suspend fun RememberStateFlowScope.sendListScreenStateProducer(
         getAccounts(),
         getProfiles(),
     ) { accounts, profiles ->
-        hasEligibleAccountForSendType(
+        !isPortable && hasEligibleAccountForSendType(
             accounts = accounts,
             profiles = profiles,
             type = DSend.Type.File,

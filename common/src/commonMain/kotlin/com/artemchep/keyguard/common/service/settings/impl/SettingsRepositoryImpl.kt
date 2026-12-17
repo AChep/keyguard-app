@@ -51,6 +51,7 @@ import com.artemchep.keyguard.common.service.settings.entity.toDomain
 import com.artemchep.keyguard.common.service.shortcut.GlobalShortcutsConfigState
 import com.artemchep.keyguard.common.service.text.Base64Service
 import com.artemchep.keyguard.platform.CurrentPlatform
+import com.artemchep.keyguard.platform.isPortable
 import com.artemchep.keyguard.platform.util.defaultAutofillLockedSuggestions
 import com.artemchep.keyguard.platform.util.hasWatch
 import com.artemchep.keyguard.platform.util.isRelease
@@ -72,6 +73,7 @@ class SettingsRepositoryImpl(
     private val store: KeyValueStore,
     private val json: Json,
     private val base64Service: Base64Service,
+    private val portable: Boolean = isPortable,
 ) : SettingsReadWriteRepository {
     companion object {
         private const val KEY_AUTOFILL_DEFAULT_MATCH_DETECTION = "autofill.default_match_detection"
@@ -876,7 +878,10 @@ class SettingsRepositoryImpl(
     override fun setVaultPersist(enabled: Boolean): IO<Unit> = vaultPersistPref
         .setAndCommit(enabled)
 
-    override fun getVaultPersist(): Flow<Boolean> = vaultPersistPref
+    // A restored settings backup can contain options that are unavailable here.
+    private fun Flow<Boolean>.installedOnly(): Flow<Boolean> = if (portable) flowOf(false) else this
+
+    override fun getVaultPersist() = vaultPersistPref.installedOnly()
 
     override fun setVaultLockAfterReboot(enabled: Boolean): IO<Unit> = vaultLockAfterRebootPref
         .setAndCommit(enabled)
@@ -1054,7 +1059,7 @@ class SettingsRepositoryImpl(
     override fun setSshAgent(sshAgent: Boolean) = sshAgentPref
         .setAndCommit(sshAgent)
 
-    override fun getSshAgent() = sshAgentPref
+    override fun getSshAgent() = sshAgentPref.installedOnly()
 
     override fun setSshAgentApprovalWindow(duration: Duration) = sshAgentApproval.windowPref
         .setAndCommit(duration)
@@ -1095,17 +1100,17 @@ class SettingsRepositoryImpl(
     override fun setGpgAgent(gpgAgent: Boolean) = gpgAgentPref
         .setAndCommit(gpgAgent)
 
-    override fun getGpgAgent() = gpgAgentPref
+    override fun getGpgAgent() = gpgAgentPref.installedOnly()
 
     override fun setBrowserExtensionEnabled(enabled: Boolean) = browserExtensionPref
         .setAndCommit(enabled)
 
-    override fun getBrowserExtensionEnabled() = browserExtensionPref
+    override fun getBrowserExtensionEnabled() = browserExtensionPref.installedOnly()
 
     override fun setBrowserExtensionWebSocket(enabled: Boolean) = browserExtensionWebSocketPref
         .setAndCommit(enabled)
 
-    override fun getBrowserExtensionWebSocket() = browserExtensionWebSocketPref
+    override fun getBrowserExtensionWebSocket() = browserExtensionWebSocketPref.installedOnly()
 
     override fun setBrowserExtensionRemovedConnectors(ids: Set<String>) = browserExtensionRemovedConnectorsPref
         .setAndCommit(ids)
@@ -1346,14 +1351,14 @@ class SettingsRepositoryImpl(
     ) = startInBackgroundPref
         .setAndCommit(startInBackground)
 
-    override fun getStartInBackground() = startInBackgroundPref
+    override fun getStartInBackground() = startInBackgroundPref.installedOnly()
 
     override fun setCloseToTray(
         closeToTray: Boolean,
     ) = closeToTrayPref
         .setAndCommit(closeToTray)
 
-    override fun getCloseToTray() = closeToTrayPref
+    override fun getCloseToTray() = closeToTrayPref.installedOnly()
 
     override fun setMinimizeOnCopy(
         minimizeOnCopy: Boolean,

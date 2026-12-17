@@ -5,6 +5,7 @@ import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.service.dirs.DirsService
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.Platform
+import com.artemchep.keyguard.platform.isPortable
 import com.artemchep.keyguard.platform.util.isAotTrainingRun
 import com.artemchep.keyguard.platform.util.isRelease
 import com.artemchep.keyguard.util.io.atomic.AtomicDirectoryPermissions
@@ -47,7 +48,11 @@ private val EXPORT_ATOMIC_WRITE_OPTIONS = AtomicWriteOptions(
     ),
 )
 
-class DataDirectory : DirsService {
+class DataDirectory internal constructor(
+    val portableRoot: Path?,
+) : DirsService {
+    constructor() : this(if (isPortable) portableDataRoot(System.getProperty("jpackage.app-path")) else null)
+
     companion object {
         internal val APP_NAME = if (isRelease) "keyguard" else "keyguard-dev"
         internal const val APP_AUTHOR = "ArtemChepurnyi"
@@ -77,31 +82,34 @@ class DataDirectory : DirsService {
         dataBlocking()
     }
 
-    fun dataBlocking(): String = appDirectory(dataPlatformBlocking())
+    fun dataBlocking(): String = dataDirectory(dataPlatformBlocking())
 
     /**
      * The platform directory that contains [dataBlocking].
      */
-    internal fun dataPlatformBlocking(): String = aotTrainingRunDirectory
+    internal fun dataPlatformBlocking(): String = portableRoot?.toString()
+        ?: aotTrainingRunDirectory
         ?: appDirs.getUserDataDir(null, null, null)
 
     fun config(): IO<String> = ioEffect(Dispatchers.IO) {
-        appDirs.getUserConfigDir(APP_NAME, null, APP_AUTHOR, true)
+        portable("config")
+            ?: appDirs.getUserConfigDir(APP_NAME, null, APP_AUTHOR, true)
     }
 
     fun cache(): IO<String> = ioEffect(Dispatchers.IO) { cacheBlocking() }
 
-    fun cacheBlocking(): String = aotTrainingRunDirectory
-        ?.let { Path.of(it, "cache").toString() }
+    fun cacheBlocking(): String = portable("cache")
+        ?: aotTrainingRunDirectory?.let { Path.of(it, "cache").toString() }
         ?: appDirs.getUserCacheDir(APP_NAME, null, APP_AUTHOR)
 
-    fun downloadsBlocking(): String = appDirectory(downloadsPlatformBlocking())
+    fun downloadsBlocking(): String = downloadsDirectory(downloadsPlatformBlocking())
 
     /**
      * The platform directory that contains [downloadsBlocking]. On Linux,
      * each call runs `xdg-user-dir`.
      */
-    internal fun downloadsPlatformBlocking(): String = appDirs.getUserDownloadsDir(null, null, null)
+    internal fun downloadsPlatformBlocking(): String = portableRoot?.toString()
+        ?: appDirs.getUserDownloadsDir(null, null, null)
 
     /**
      * The app directory below [platformDirectory], in the layout AppDirs uses.
@@ -134,3 +142,11 @@ class DataDirectory : DirsService {
         destination.path.toFileUriString()
     }
 }
+
+internal fun DataDirectory.dataDirectory(platformDirectory: String): String =
+    portable("vault") ?: appDirectory(platformDirectory)
+
+internal fun DataDirectory.downloadsDirectory(platformDirectory: String): String =
+    portable("downloads") ?: appDirectory(platformDirectory)
+
+private fun DataDirectory.portable(name: String): String? = portableRoot?.resolve(name)?.toString()

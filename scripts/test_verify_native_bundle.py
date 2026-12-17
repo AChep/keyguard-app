@@ -551,6 +551,32 @@ class NativeBundleTest(unittest.TestCase):
 
 
 class WindowsRuntimeTest(unittest.TestCase):
+    def test_portable_requires_a_clean_zip_and_real_profile_initialization(self) -> None:
+        option = "java-options=-Dkeyguard.distribution=portable"
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            package = directory / "Keyguard-1.0-windows-x64-portable.zip"
+
+            def build(config: str, data: bool = False) -> None:
+                with zipfile.ZipFile(package, "w") as archive:
+                    archive.writestr("Keyguard/app/Keyguard.cfg", config)
+                    if data:
+                        archive.writestr("Keyguard/data/settings", "unexpected")
+
+            for config, data in (("", False), (option, True)):
+                build(config, data)
+                with self.assertRaisesRegex(verify.InspectionError, "portable launcher"):
+                    verify.inspect_portable_zip(directory, "x86_64")
+            build(option)
+            with self.assertRaisesRegex(verify.InspectionError, "arm64"):
+                verify.inspect_portable_zip(directory, "aarch64")
+            with patch.object(verify, "inspect_desktop"), patch.object(verify, "inspect_dependency_policy"), \
+                    patch.object(verify, "run_smoke") as smoke:
+                with self.assertRaisesRegex(verify.InspectionError, "initialize"):
+                    verify.inspect_portable_zip(directory, "x86_64")
+                smoke.side_effect = lambda root, platform: (root / "data").mkdir()
+                verify.inspect_portable_zip(directory, "x86_64")
+
     def test_requires_matching_launcher_and_jvm(self) -> None:
         for arch, machine, wrong in (("x86_64", 0x8664, 0xAA64), ("aarch64", 0xAA64, 0x8664)):
             for prefix in ("", "Program Files/Keyguard"):

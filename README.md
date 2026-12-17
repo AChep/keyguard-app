@@ -126,7 +126,7 @@ brew install --cask keyguard
 ```
 
 ### Windows
-You can find the `.msi` binary on the [releases page](https://github.com/AChep/keyguard-app/releases/latest).
+Download the `.msi` installer or the portable ZIP for x64 or ARM64 from the [releases page](https://github.com/AChep/keyguard-app/releases/latest).
 
 ##### [Microsoft Store](https://apps.microsoft.com/detail/9NN4SMXJN5SF)
 Installs the MSIX package. It shares the vault with the `.msi` install, uninstall the `.msi` after switching.

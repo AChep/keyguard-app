@@ -14,6 +14,7 @@ import com.artemchep.keyguard.common.model.NoAnalytics
 import com.artemchep.keyguard.common.service.database.DatabaseSqlHelper
 import com.artemchep.keyguard.common.service.database.DatabaseSqlManager
 import com.artemchep.keyguard.common.util.toHex
+import com.artemchep.keyguard.platform.isPortable
 import com.artemchep.keyguard.platform.recordException
 import org.sqlite.mc.SQLiteMCSqlCipherConfig
 import java.io.File
@@ -22,6 +23,7 @@ import java.util.*
 
 class DatabaseSqlManagerInFileJvm<Database>(
     private val fileIo: IO<File>,
+    private val portable: Boolean = isPortable,
 ) : DatabaseSqlManager<Database> {
     override fun create(
         masterKey: MasterKey,
@@ -42,6 +44,9 @@ class DatabaseSqlManagerInFileJvm<Database>(
         } catch (e: DatabaseSchemaDowngradeException) {
             throw e
         } catch (e: Exception) {
+            // A damaged or incomplete portable profile may contain unsynced edits.
+            // Leave it intact for recovery instead of deleting it and retrying.
+            if (portable) throw e
             recordException(e)
             if ("is not a database" in e.message.orEmpty()) {
                 file.delete()

@@ -18,12 +18,14 @@ import com.artemchep.keyguard.feature.home.vault.add.attachment.AttachmentRowFac
 import com.artemchep.keyguard.feature.home.vault.add.attachment.SkeletonAttachment
 import com.artemchep.keyguard.feature.home.vault.add.attachment.handleVaultAttachmentSelection
 import com.artemchep.keyguard.feature.navigation.state.translate
+import com.artemchep.keyguard.platform.isPortable
 import com.artemchep.keyguard.platform.leParseUri
 import com.artemchep.keyguard.presentation.editor.EditorAction
 import com.artemchep.keyguard.res.*
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -44,7 +46,12 @@ internal suspend fun VaultPage.attachments(): RepeatableRows<EditorItem, Skeleto
         },
         extra = {
             val rows = this
-            accountTypes.map { type -> listOf(attachmentPicker(rows, type)) }
+            // Pending uploads persist absolute file paths, which break after a move.
+            if (isPortable) {
+                flowOf(emptyList())
+            } else {
+                accountTypes.map { type -> listOf(attachmentPicker(rows, type)) }
+            }
         },
     )
 }

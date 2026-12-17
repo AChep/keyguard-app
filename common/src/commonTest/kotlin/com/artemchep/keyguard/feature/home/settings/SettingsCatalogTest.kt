@@ -14,6 +14,26 @@ import kotlin.test.assertTrue
 
 class SettingsCatalogTest {
     @Test
+    fun portableWindowsOmitsHostIntegrationsFromNavigationAndSearch() {
+        val ids = settingsCatalog(
+            config = FlavorConfig(isFreeAsBeer = true),
+            platform = Platform.Desktop.Windows,
+            release = true,
+            portable = true,
+        ).map { it.id }
+        assertFalse(ids.any { it in setOf("developer", "automatic_backups", "autofill") })
+        assertTrue(ids.containsAll(listOf("security", "behavior", "watchtower")))
+        val hidden = listOf(
+            Setting.SSH_AGENT_SETUP, Setting.GPG_AGENT, Setting.CLI, Setting.ENVIRONMENTS_MCP,
+            Setting.BROWSER_EXTENSION_CONNECTORS, Setting.CREDENTIAL_PROVIDER, Setting.BIOMETRIC,
+            Setting.LAUNCH_AT_LOGIN, Setting.START_IN_BACKGROUND, Setting.CLOSE_TO_TRAY, Setting.VAULT_PERSIST,
+        )
+        assertTrue(hidden.none(::portableSettingAvailable))
+        assertTrue(portableSettingAvailable(Setting.YUBIKEY_UNLOCK))
+        assertTrue(portableSettingAvailable(Setting.VAULT_LOCK_AFTER_TIMEOUT))
+    }
+
+    @Test
     fun `Android offers Premium through the web on direct builds and the store on Play builds`() {
         val phone = Platform.Mobile.Android(isChromebook = false, isWatch = false, sdk = 35)
         val direct = FlavorConfig(isFreeAsBeer = true)

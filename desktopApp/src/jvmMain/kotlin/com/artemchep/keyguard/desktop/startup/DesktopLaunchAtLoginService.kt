@@ -5,6 +5,7 @@ import com.artemchep.keyguard.common.service.startup.LaunchAtLoginRegistration
 import com.artemchep.keyguard.common.service.startup.LaunchAtLoginService
 import com.artemchep.keyguard.common.service.startup.LaunchAtLoginStatus
 import com.artemchep.keyguard.common.service.startup.impl.LaunchAtLoginServiceImpl
+import com.artemchep.keyguard.platform.isPortable
 import com.artemchep.keyguard.presentation.startup.DesktopLaunchReason
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.pref_item_launch_at_login_reason
@@ -44,8 +45,8 @@ private inline fun <T> linkageAsException(block: () -> T): T = try {
 }
 
 private suspend fun createDesktopLoginRegistration(): LaunchAtLoginRegistration? {
-    // Development Java/Gradle launchers are not stable installed application entry points.
-    if (System.getProperty("compose.application.resources.dir").isNullOrBlank()) return null
+    // Only installed apps may repair or register a startup entry.
+    if (isPortable || System.getProperty("compose.application.resources.dir").isNullOrBlank()) return null
     val target = installedDesktopLoginTarget(reason = getString(Res.string.pref_item_launch_at_login_reason))
     return target?.let { NativeDesktopLoginRegistration(LaunchAtLogin(it)) }
 }

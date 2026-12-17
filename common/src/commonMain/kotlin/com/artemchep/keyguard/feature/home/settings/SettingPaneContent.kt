@@ -199,6 +199,7 @@ import com.artemchep.keyguard.feature.home.settings.component.settingAutoUnlockF
 import com.artemchep.keyguard.feature.home.settings.component.settingYubiKeyUnlockProvider
 import com.artemchep.keyguard.feature.home.vault.component.LocalItemShapeState
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
+import com.artemchep.keyguard.platform.isPortable
 import com.artemchep.keyguard.ui.rememberListScreenState
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
@@ -574,7 +575,22 @@ val hub = mapOf<String, (Scope) -> SettingComponent>(
     Setting.LICENSE_REDEEM to ::settingRedeemLicenseProvider,
     Setting.SCREEN_DELAY to ::settingScreenDelay,
     Setting.KEEP_SCREEN_ON to ::settingKeepScreenOnProvider,
-)
+).let { providers ->
+    // Both the settings panes and search instantiate providers from this registry.
+    if (isPortable) providers.filterKeys(::portableSettingAvailable) else providers
+}
+
+internal fun portableSettingAvailable(key: String): Boolean = when (key) {
+    Setting.VAULT_PERSIST, Setting.BIOMETRIC, Setting.BIOMETRIC_REQUIRE_CONFIRMATION,
+    Setting.REQUIRE_MASTER_PASSWORD, Setting.AUTO_UNLOCK_FALLBACK, Setting.CREDENTIAL_PROVIDER,
+    Setting.LAUNCH_AT_LOGIN, Setting.START_IN_BACKGROUND, Setting.CLOSE_TO_TRAY,
+    Setting.CONNECTED_APPS, Setting.AGENT_HISTORY_RETENTION, Setting.GPG_SETTINGS,
+    Setting.PLAINTEXT_SSH_KEY_SCAN, Setting.PLAINTEXT_DOTENV_SCAN,
+    -> false
+    else -> !key.startsWith("ssh_") && !key.startsWith("gpg_agent") &&
+        !key.startsWith("cli_") && key != Setting.CLI &&
+        !key.startsWith("browser_extension") && !key.startsWith("environments")
+}
 
 @Composable
 fun SettingPaneContent(

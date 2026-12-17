@@ -3,6 +3,7 @@ package com.artemchep.keyguard.core.session
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentDirProvider
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentDirProviderDesktop
 import com.artemchep.keyguard.common.service.backup.GoogleDriveBackupObjectStoreFactory
+import com.artemchep.keyguard.platform.isPortable
 import com.artemchep.keyguard.util.fido2.NativeFido2Client
 
 import com.artemchep.keyguard.common.usecase.Fido2UnlockAvailability
@@ -154,7 +155,7 @@ class BiometricStatusUseCaseImpl(
     override fun invoke(): Flow<BiometricStatus> = flow {
         // Only the platforms that have a biometric backend
         // get to probe the native library.
-        val hasBiometrics = when (CurrentPlatform) {
+        val hasBiometrics = !isPortable && when (CurrentPlatform) {
             is Platform.Desktop.MacOS,
             is Platform.Desktop.Windows,
             is Platform.Desktop.Linux,
@@ -269,22 +270,25 @@ class PlatformApplicationModule {
         single { PlatformLogSinkRegistry(listOf(get<LogRepositoryKotlin>())) }
         single {
             WorkerRegistry(
-                listOf(
-                    get<BackupSchedulerWorker>(),
-                    get<WatchtowerSyncer>(),
-                    get<SshBookmarksConfigSyncer>(),
-                ),
+                buildList {
+                    if (!isPortable) add(get<BackupSchedulerWorker>())
+                    add(get<WatchtowerSyncer>())
+                    // Even a disabled agent clears generated files under the user's home.
+                    if (!isPortable) add(get<SshBookmarksConfigSyncer>())
+                },
             )
         }
         single<SshBookmarksConfigSyncer>()
         single {
             ClearDataHookRegistry(
-                // Runs first: a refused removal aborts the erase before anything is torn down.
-                listOf<ClearDataHook>(LaunchAtLoginClearDataHook(get<LaunchAtLoginService>())) +
-                    when (CurrentPlatform) {
-                        is Platform.Desktop.Windows -> listOf(get<WindowsPasskeyService>())
-                        else -> emptyList()
-                    } + get<SshBookmarksConfigStoreImpl>(),
+                buildList<ClearDataHook> {
+                    if (!isPortable) {
+                        // A refused removal aborts the erase before anything is torn down.
+                        add(LaunchAtLoginClearDataHook(get<LaunchAtLoginService>()))
+                        if (CurrentPlatform is Platform.Desktop.Windows) add(get<WindowsPasskeyService>())
+                        add(get<SshBookmarksConfigStoreImpl>())
+                    }
+                },
             )
         }
         single<SshBookmarksConfigStoreImpl> {

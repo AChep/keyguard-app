@@ -7,15 +7,39 @@ import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.db.SqlPreparedStatement
 import app.cash.sqldelight.db.SqlSchema
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import com.artemchep.keyguard.common.io.bind
+import com.artemchep.keyguard.common.io.io
+import com.artemchep.keyguard.common.model.MasterKdfVersion
+import com.artemchep.keyguard.common.model.MasterKey
 import com.artemchep.keyguard.dataexposed.DatabaseExposed
 import com.artemchep.keyguard.test.withTempDirectory
 import org.sqlite.mc.SQLiteMCSqlCipherConfig
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlinx.coroutines.test.runTest
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 class DatabaseSchemaTransactionTest {
+    @Test
+    fun portableVaultPreservesUnreadableDatabase() = runTest {
+        withTempDirectory { root ->
+            val file = root.resolve("database.sqlite").toFile()
+            val original = ByteArray(4096) { it.toByte() }
+            file.writeBytes(original)
+            val manager = DatabaseSqlManagerInFileJvm<Unit>(io(file), portable = true)
+            assertFailsWith<java.sql.SQLException> {
+                manager.create(
+                    masterKey = MasterKey(MasterKdfVersion.V1, ByteArray(32)),
+                    databaseFactory = {},
+                    databaseSchema = schema(1),
+                ).bind()
+            }
+            assertContentEquals(original, file.readBytes())
+        }
+    }
+
     @Test
     fun `creation and version survive reopening`() = withDatabase { open ->
         open().use { it.initializeSchema(schema(1)) }

@@ -18,6 +18,10 @@ class DesktopKeyValueStoreFactory(
 
     override fun get(file: Files): KeyValueStore = synchronized(stores) {
         stores.getOrPut(file) {
+            // Never read or persist a session key next to a portable vault.
+            if (file == Files.KEY && dataDirectory.portableRoot != null) {
+                return@getOrPut JsonKeyValueStore()
+            }
             JsonKeyValueStore(
                 FileJsonKeyValueStoreStore(
                     fileIo = dataDirectory.data().map {

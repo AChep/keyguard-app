@@ -78,9 +78,13 @@ internal class DesktopInstance private constructor(
 
         private inline fun arbitrate(takeOwnership: (InstanceConfig) -> PrimaryInstance?): DesktopInstance? {
             val identity = if (isRelease) "keyguard" else "keyguard-dev"
-            val dataDirectory = Path.of(DataDirectory().dataBlocking()).toAbsolutePath()
+            val directories = DataDirectory()
+            // Let the native coordinator create and verify the private portable root.
+            // Erasing a profile must leave its lock and the root itself intact.
+            val coordination = directories.portableRoot
+                ?: instanceCoordinationDirectory(Path.of(directories.dataBlocking()))
             val configuration = InstanceConfig(
-                coordinationDirectory = instanceCoordinationDirectory(dataDirectory).toString(),
+                coordinationDirectory = coordination.toString(),
                 runtimeDirectory = instanceRuntimeDirectory().toString(),
                 identity = identity,
             )

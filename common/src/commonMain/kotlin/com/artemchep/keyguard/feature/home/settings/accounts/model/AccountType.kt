@@ -7,6 +7,7 @@ import androidx.compose.material.icons.outlined.FilePresent
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.Platform
+import com.artemchep.keyguard.platform.isPortable
 import com.artemchep.keyguard.platform.util.hasWatch
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.ic_logo_bitwarden
@@ -53,12 +54,16 @@ enum class AccountType(
 }
 
 /** Account types available to [addableAccountOptions] and the account screen on this platform. */
-fun addableAccountTypes(platform: Platform = CurrentPlatform): List<AccountType> = AccountType.entries
+fun addableAccountTypes(
+    platform: Platform = CurrentPlatform,
+    portable: Boolean = isPortable,
+): List<AccountType> = AccountType.entries
     .filter { type ->
         when (type) {
-            AccountType.BITWARDEN,
-            AccountType.KEEPASS,
-            -> true
+            AccountType.BITWARDEN -> true
+
+            // The account of a local database keeps its absolute path.
+            AccountType.KEEPASS -> !portable
 
             AccountType.NATIVE -> !platform.hasWatch()
         }

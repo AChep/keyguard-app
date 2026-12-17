@@ -6,6 +6,8 @@
     <string name="quit">Quit</string>
     <string name="yes">Yes</string>
     <string name="no">No</string>
+    <!-- Main window title for the portable edition of Keyguard -->
+    <string name="portable_window_title">Keyguard Portable</string>
     <!-- On click brings Keyguard app to the front -->
     <string name="show_keyguard">Show Keyguard</string>
     <!-- On click closes the Keyguard app -->
@@ -2758,6 +2760,7 @@
     <string name="pref_item_behavior_title">Behavior</string>
     <string name="pref_item_behavior_desktop_text">Startup, window, and shortcuts</string>
     <string name="pref_item_behavior_mobile_text">Links and screen</string>
+    <string name="pref_item_behavior_portable_text">Minimize on copy, keyboard shortcuts, and auto-type</string>
     <string name="pref_item_appearance_restart_note">Takes effect after Keyguard is restarted.</string>
     <string name="pref_item_dev_title">Development</string>
     <string name="pref_item_dev_text">Test settings for development</string>
@@ -3616,6 +3619,7 @@
     <string name="storage_missing_configuration">This build is missing its shared storage configuration. Install a correctly configured build to continue.</string>
     <string name="storage_unavailable">Keyguard cannot access its storage container. Try again. If the problem persists, check the app’s signing and App Group configuration.</string>
     <string name="storage_unwritable">Keyguard cannot write to its storage container. Check available space and storage access, then try again.</string>
+    <string name="portable_data_error_text">Keyguard cannot open its portable data folder. Run the app from a writable folder on a local drive that supports file permissions. If the data folder already exists, use the account that created it.</string>
     <string name="sso_login">Sign in with SSO</string>
     <string name="sso_unlock">Continue</string>
     <string name="sso_unlock_note">Enter your Bitwarden master password to decrypt your account.</string>

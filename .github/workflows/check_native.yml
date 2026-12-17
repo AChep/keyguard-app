@@ -660,7 +660,15 @@ jobs:
           ${{ matrix.gradle }} --max-workers=1
           "-Pkeyguard.nativeCargo.cargoOffline=true"
           "-Pkeyguard.safariExtension=false"
-          :desktopApp:createDistributable
+          ${{ matrix.platform == 'windows' && ':desktopApp:packagePortableZip' || ':desktopApp:createDistributable' }}
+      - name: "Verify Windows portable ZIP"
+        if: matrix.platform == 'windows' && needs.changes.outputs.desktop == 'true'
+        env:
+          JAVA_TOOL_OPTIONS: ${{ format('{0} -Dkeyguard.windows.excludeHeapFromErrorReports=true', env.JAVA_TOOL_OPTIONS) }}
+        run: >-
+          python scripts/verify_native_bundle.py portable
+          desktopApp/build/compose/binaries/main/portable
+          --arch ${{ matrix.arch }}
       - name: "Verify desktop bundle"
         if: needs.changes.outputs.desktop == 'true'
         env:

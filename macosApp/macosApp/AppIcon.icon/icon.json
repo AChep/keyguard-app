@@ -1,0 +1,68 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "extended-srgb:0.27059,0.76863,0.91373,1.00000",
+      "extended-srgb:0.09412,0.58431,0.80392,1.00000"
+    ]
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "Body.svg",
+          "name": "Body"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.8
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    },
+    {
+      "layers": [
+        {
+          "image-name": "Shackle.svg",
+          "name": "Shackle",
+          "fill-specializations": [
+            {
+              "appearance": "dark",
+              "value": {
+                "linear-gradient": [
+                  "extended-srgb:0.46000,0.92500,1.00000,1.00000",
+                  "extended-srgb:0.00000,0.40000,0.90000,1.00000"
+                ]
+              }
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "gray:0.8,1.0"
+              }
+            }
+          ]
+        },
+        {
+          "image-name": "Keyhole.svg",
+          "name": "Keyhole"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "macOS"
+    ]
+  }
+}

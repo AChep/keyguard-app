@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Generated from artwork/keyguard-macos.svg. Edit the master SVG. -->
+  <defs>
+    <linearGradient id="porcelain" x1="0.38" y1="0" x2="0.62" y2="1">
+      <stop stop-color="#FFFFFF" />
+      <stop offset="0.48" stop-color="#E1F6FF" />
+      <stop offset="1" stop-color="#96D7FF" />
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0.9" x2="0.8" y2="0">
+      <stop stop-color="#DCF8FF" stop-opacity="0" />
+      <stop offset="0.45" stop-color="#1489D2" stop-opacity="0.21" />
+      <stop offset="1" stop-color="#6EDBFF" stop-opacity="0.05" />
+    </linearGradient>
+  </defs>
+  <path fill="url(#porcelain)" fill-rule="evenodd" d="M296 438H728Q788 438 788 498V638C788 758 694 852 574 852H450C330 852 236 758 236 638V498Q236 438 296 438Z M512 526A77 77 0 0 1 547 671.6V723Q547 746 524 746H500Q477 746 477 723V671.6A77 77 0 0 1 512 526Z" />
+  <path fill="url(#edge)" d="M690 438H728Q788 438 788 498V638C788 758 694 852 574 852H450C330 852 236 758 236 638C246 749 330 826 450 826H548C658 826 750 738 750 626V498Q750 438 690 438Z" />
+</svg>

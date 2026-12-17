@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <defs>
+    <linearGradient id="blue" x2="0" y2="1">
+      <stop stop-color="#45C4E9"/>
+      <stop offset="1" stop-color="#1895CD"/>
+    </linearGradient>
+    <linearGradient id="graphite" x2="0" y2="1">
+      <stop stop-color="#263F54"/>
+      <stop offset="0.55" stop-color="#102235"/>
+      <stop offset="1" stop-color="#041326"/>
+    </linearGradient>
+    <linearGradient id="ice" x2="0" y2="1">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset="0.45" stop-color="#E1F6FF"/>
+      <stop offset="1" stop-color="#A4DEFF"/>
+    </linearGradient>
+  </defs>
+  <rect width="16" height="16" rx="3.6" fill="url(#blue)"/>
+  <path fill="url(#graphite)" d="M4 8V6a4 4 0 0 1 8 0v2h-2V6a2 2 0 0 0-4 0v2Z"/>
+  <path fill="url(#ice)" d="M4 7h8q1 0 1 1v2a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8q0-1 1-1Z"/>
+  <path fill="#081D32" d="M7.2 11a1.6 1.6 0 1 1 1.6 0v.9q0 .6-.6.6h-.4q-.6 0-.6-.6Z"/>
+</svg>

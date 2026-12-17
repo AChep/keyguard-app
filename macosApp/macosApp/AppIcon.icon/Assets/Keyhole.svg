@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Generated from artwork/keyguard-macos.svg. Edit the master SVG. -->
+  <defs>
+    <linearGradient id="ink" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#020B22" />
+      <stop offset="1" stop-color="#124668" />
+    </linearGradient>
+  </defs>
+  <rect x="398" y="482" width="228" height="306" rx="94" fill="url(#ink)" />
+</svg>

@@ -15,7 +15,10 @@ export default defineConfig({
   build: {
     format: 'directory',
   },
-  integrations: [mdx(), sitemap()],
+  integrations: [
+    mdx(),
+    sitemap({ filter: (url) => !new URL(url).pathname.startsWith('/glossary/') }),
+  ],
   // Merged or renamed docs. Released apps and old links keep these URLs, so
   // never remove an entry.
   redirects: {

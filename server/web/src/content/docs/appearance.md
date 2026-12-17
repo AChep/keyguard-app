@@ -55,6 +55,8 @@ languages.
 
 The community translates the app on
 [Crowdin](https://crowdin.com/project/keyguard). Coverage varies by language.
+The [translator glossary](/glossary/) lists preferred terms and explains how
+Keyguard uses them.
 
 ## Theme and color
 

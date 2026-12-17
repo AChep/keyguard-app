@@ -1,0 +1,33 @@
+locale,language,android_code
+af,Afrikaans,af-rZA
+ar,Arabic,ar-rSA
+bn,Bengali,bn-rBD
+ca,Catalan,ca-rES
+cs,Czech,cs-rCZ
+da,Danish,da-rDK
+de,German,de-rDE
+el,Greek,el-rGR
+en,English (US),en-rUS
+en-GB,English (UK),en-rGB
+es-ES,Spanish (Spain),es-rES
+fi,Finnish,fi-rFI
+fr,French,fr-rFR
+he,Hebrew,iw-rIL
+hu,Hungarian,hu-rHU
+it,Italian,it-rIT
+ja,Japanese,ja-rJP
+ko,Korean,ko-rKR
+nl,Dutch,nl-rNL
+no,Norwegian Bokmål,no-rNO
+pl,Polish,pl-rPL
+pt-BR,Portuguese (Brazil),pt-rBR
+pt-PT,Portuguese (Portugal),pt-rPT
+ro,Romanian,ro-rRO
+ru,Russian,ru-rRU
+sr,Serbian (Cyrillic),sr-rSP
+sv-SE,Swedish,sv-rSE
+tr,Turkish,tr-rTR
+uk,Ukrainian,uk-rUA
+vi,Vietnamese,vi-rVN
+zh-CN,Chinese (Simplified),zh-rCN
+zh-TW,"Chinese (Traditional, Taiwan)",zh-rTW

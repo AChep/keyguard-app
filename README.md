@@ -88,7 +88,7 @@ Read more about implementation details:
 
 ## Localisation
 
- [Help us to translate the app](https://crowdin.com/project/keyguard). Even a short glance is helpful. 
+ [Help translate Keyguard](https://crowdin.com/project/keyguard). Browse the [translator glossary](https://keyguard.dev/glossary/).
  If you do not see the language you want to translate to, do not hesitate to [open an issue](https://github.com/AChep/AcDisplay/issues/new) with a request to add it.
 
  

@@ -1,0 +1,326 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Icon from '../../components/Icon.astro';
+import HeroKeystream from '../../components/HeroKeystream.astro';
+import { glossary, glossaryPath, languages } from '../../lib/glossary';
+
+export function getStaticPaths() {
+  return languages.map(({ locale, language }) => ({
+    params: { locale: locale === 'en' ? undefined : locale },
+    props: { locale, language },
+  }));
+}
+
+const { locale, language } = Astro.props;
+const topics = glossary(locale);
+const policy = {
+  localize: 'Translate the term',
+  preserve: 'Keep the original spelling',
+  platform: 'Follow platform wording',
+  context: 'Check the context',
+};
+const crowdin = 'https://crowdin.com/project/keyguard' + (locale === 'en' ? '' : '/' + locale);
+---
+
+<BaseLayout title={`Translator glossary · ${language}`} description={`Look up Keyguard terms, definitions and translation guidance for ${language}.`}>
+  <meta slot="head" name="robots" content="noindex" />
+  <div class="relative isolate overflow-hidden py-10 text-center sm:py-14">
+    <HeroKeystream />
+    <div data-keystream-quiet class="mx-auto w-fit px-5">
+      <h1 class="opsz-text text-4xl font-medium tracking-tight sm:text-6xl">Translator glossary</h1>
+      <p class="mt-4 text-balance text-on-surface-variant">
+        Look up preferred Keyguard terms in {languages.length} languages.
+        <a href={crowdin} class="inline-flex items-center gap-1 font-medium text-on-surface underline decoration-outline underline-offset-4 hover:decoration-primary">
+          Translate on Crowdin <Icon name="arrow-up-right" class="size-4" />
+        </a>
+      </p>
+    </div>
+  </div>
+
+  <div class="mx-auto max-w-5xl px-4 pb-16 sm:px-6">
+    <div class="tools grid grid-cols-2 gap-2 bg-surface py-3 md:sticky md:top-[73px] md:z-10 md:grid-cols-[1fr_14rem_14rem] md:gap-3">
+      <label class="col-span-2 md:col-span-1">
+        <Icon name="search" class="size-5 shrink-0" />
+        <input id="term-search" type="search" aria-label="Search glossary" placeholder="Search terms, translations or keys" autocomplete="off" />
+      </label>
+      <label>
+        <Icon name="languages" class="pointer-events-none absolute left-4 hidden size-5 sm:block" />
+        <select id="language" aria-label="Language">
+          {languages.map(l => <option value={glossaryPath(l.locale)} selected={l.locale === locale}>{l.language}</option>)}
+        </select>
+        <Icon name="chevron-down" class="pointer-events-none absolute right-4 size-4" />
+      </label>
+      <label>
+        <select id="topic" aria-label="Topic">
+          <option value="">All topics</option>
+          {Array.from(topics.keys(), domain => <option>{domain}</option>)}
+        </select>
+        <Icon name="chevron-down" class="pointer-events-none absolute right-4 size-4" />
+      </label>
+    </div>
+    <output id="count" for="term-search topic" class="block px-1 pt-1 text-sm font-medium text-on-surface-variant"></output>
+
+    <div id="terms" data-pagefind-ignore>
+      {Array.from(topics, ([domain, entries]) => (
+        <section class="mt-9">
+          <h2 class="mb-3 px-1 text-2xl font-medium tracking-tight">{domain}</h2>
+          {entries.map(term => (
+            <details id={term.id} name="term">
+              <summary>
+                <span>
+                  <strong>{term.english}</strong>
+                  {(locale !== 'en' || term.preferred !== term.english) &&
+                    <bdi lang={locale} class="block">{term.preferred}</bdi>}
+                </span>
+                <span class="definition">{term.definition}</span>
+              </summary>
+              <div class="guidance">
+                <div>
+                  <p>{term.part_of_speech} · {policy[term.policy]}</p>
+                  <button type="button" class="permalink">
+                    <Icon name="link" class="size-4" /> <span aria-live="polite">Copy link</span>
+                  </button>
+                </div>
+                <dl>
+                  {term.usage && <><dt>Usage</dt><dd>{term.usage}</dd></>}
+                  {term.aliases && <><dt>English aliases</dt><dd class="aliases">{term.aliases.split('|').join(', ')}</dd></>}
+                  {term.variants && <><dt>Variants</dt><dd><bdi lang={locale}>{term.variants.split('|').join(', ')}</bdi></dd></>}
+                  {term.avoid_in_context && <><dt>Avoid in this context</dt><dd><bdi lang={locale}>{term.avoid_in_context.split('|').join(', ')}</bdi></dd></>}
+                  <dt>Resource keys</dt>
+                  <dd>{term.examples.split(' ').map(key => <code>{key}</code>)}</dd>
+                </dl>
+              </div>
+            </details>
+          ))}
+        </section>
+      ))}
+    </div>
+    <div id="empty" hidden class="py-16 text-center">
+      <h2 class="text-xl font-medium">No matching terms</h2>
+      <button class="mt-4 rounded-full bg-primary-container px-5 py-2 font-medium text-on-primary-container">Clear filters</button>
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .tools label {
+    display: flex;
+    position: relative;
+    align-items: center;
+    gap: .65rem;
+    border-radius: 2rem;
+    background: var(--surface-container);
+    color: var(--on-surface-variant);
+  }
+  .tools label:focus-within {
+    outline: 2px solid var(--primary);
+  }
+  .tools input, .tools select {
+    width: 100%;
+    min-width: 0;
+    height: 3.25rem;
+    outline: none;
+    color: var(--on-surface);
+  }
+  .tools label:has(input) { padding-inline: 1.1rem; }
+  .tools input::placeholder { color: var(--on-surface-variant); }
+  .tools select {
+    cursor: pointer;
+    appearance: none;
+    padding-inline: 1.1rem 2.5rem;
+    text-overflow: ellipsis;
+  }
+  @media (width >= 40rem) {
+    #language { padding-left: 3rem; }
+  }
+  /* The site's Inter subset covers Latin. Avoid its enlarged fallback for other scripts. */
+  bdi, .tools input { font-family: system-ui, sans-serif; }
+  details {
+    border-top: 1px solid var(--outline-variant);
+    scroll-margin-top: 5rem;
+    overflow-wrap: anywhere;
+  }
+  summary, .guidance {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr) 1rem;
+    gap: 1.5rem;
+    padding: 1.25rem 1rem;
+    color: var(--on-surface-variant);
+    font-size: .9375rem;
+    line-height: 1.55;
+  }
+  summary {
+    cursor: pointer;
+    transition: background-color .15s;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary:focus-visible { outline: 2px solid var(--primary); }
+  summary:hover, details[open] { background: var(--surface-container); }
+  strong { font-weight: 600; font-size: 1rem; color: var(--on-surface); }
+  summary::after {
+    content: '';
+    margin: .35rem auto;
+    width: .55rem;
+    height: .55rem;
+    border: solid currentColor;
+    border-width: 0 1.75px 1.75px 0;
+    transform: rotate(45deg);
+    transition: transform .15s;
+  }
+  details[open] summary::after { transform: rotate(225deg); }
+  .guidance { padding-top: 0; font-size: .875rem; }
+  .permalink {
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    margin-top: .75rem;
+    color: var(--on-primary-container);
+    font-weight: 500;
+  }
+  .permalink:hover { text-decoration: underline; }
+  dt { font-weight: 600; color: var(--on-surface); }
+  dd + dt { margin-top: .8rem; }
+  code {
+    display: inline-block;
+    max-width: 100%;
+    margin: .25rem .25rem 0 0;
+    border-radius: .375rem;
+    padding: .125rem .4rem;
+    background: var(--surface);
+    font-size: .8125rem;
+  }
+  @media (width < 48rem) {
+    details { scroll-margin-top: .5rem; }
+    summary, .guidance {
+      grid-template-columns: minmax(0, 1fr) 1rem;
+      gap: .4rem .75rem;
+      padding-inline: .75rem;
+    }
+    summary::after { grid-column: 2; grid-row: 1; }
+    .definition, .guidance > * { grid-column: 1 / -1; }
+    .guidance > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; }
+    .permalink { margin-top: 0; }
+  }
+</style>
+
+<script>
+  const search = document.querySelector<HTMLInputElement>('#term-search')!;
+  const language = document.querySelector<HTMLSelectElement>('#language')!;
+  const topic = document.querySelector<HTMLSelectElement>('#topic')!;
+  const count = document.querySelector<HTMLOutputElement>('#count')!;
+  const empty = document.querySelector<HTMLElement>('#empty')!;
+  const terms = document.querySelector<HTMLElement>('#terms')!;
+  const normalize = (value: string) => value.normalize('NFKC').toLowerCase().replaceAll('’', "'");
+  const sections = Array.from(terms.querySelectorAll('section'), section => ({
+    section,
+    domain: section.querySelector('h2')!.textContent!,
+    entries: Array.from(section.querySelectorAll('details'), row => {
+      const names = [row.id, ...Array.from(row.querySelectorAll('strong, summary bdi, .aliases'), el => el.textContent!)]
+        .flatMap(name => normalize(name).split(', '));
+      const extra = Array.from(row.querySelectorAll('.definition, dd:not(:has(code)), code'), el => el.textContent);
+      return { row, names, text: normalize([...names, ...extra].join(' ')) };
+    }),
+  }));
+
+  // Keep keyboard navigation in display order. Start from catalog order on every search.
+  function exactFirst(nodes: HTMLElement[], exact: Set<HTMLElement>) {
+    const sorted = nodes.sort((a, b) => Number(exact.has(b)) - Number(exact.has(a)));
+    let next: HTMLElement | null = null;
+    for (const node of sorted.reverse()) {
+      if (node.nextElementSibling !== next) node.parentElement!.insertBefore(node, next);
+      next = node;
+    }
+  }
+
+  function filter() {
+    let total = 0;
+    const query = normalize(search.value.trim());
+    const exact = new Set<HTMLElement>();
+    for (const { section, domain, entries } of sections) {
+      let matches = 0;
+      for (const { row, names, text } of entries) {
+        row.hidden = (!!topic.value && domain !== topic.value) || !text.includes(query);
+        if (row.hidden) {
+          if (row.open) row.open = false;
+          continue;
+        }
+        matches++;
+        if (names.includes(query)) {
+          exact.add(row);
+          exact.add(section);
+        }
+      }
+      exactFirst(entries.map(entry => entry.row), exact);
+      section.hidden = !matches;
+      total += matches;
+    }
+    exactFirst(sections.map(group => group.section), exact);
+    empty.hidden = total > 0;
+    count.value = total === 1 ? '1 term' : `${total} terms`;
+  }
+
+  function followLink() {
+    const target = document.getElementById(location.hash.slice(1));
+    if (!(target instanceof HTMLDetailsElement) || !terms.contains(target)) return;
+    if (target.hidden) {
+      search.value = topic.value = '';
+      filter();
+    }
+    target.open = true;
+    target.scrollIntoView({ behavior: 'instant' });
+  }
+
+  const params = new URLSearchParams(location.search);
+  search.value = params.get('q') ?? '';
+  topic.value = params.get('topic') ?? '';
+  if (topic.selectedIndex < 0) topic.value = '';
+  filter();
+  followLink();
+  window.addEventListener('hashchange', followLink);
+
+  function update() {
+    filter();
+    if (terms.getBoundingClientRect().top < 0) {
+      search.closest('.tools')!.parentElement!.scrollIntoView({ behavior: 'instant' });
+    }
+    // Keep shared links independent of a visitor's search.
+    history.replaceState(null, '', location.pathname + (terms.querySelector('details[open]') ? location.hash : ''));
+  }
+  search.addEventListener('input', update);
+  topic.addEventListener('change', update);
+  empty.querySelector('button')!.addEventListener('click', () => {
+    search.value = topic.value = '';
+    update();
+    search.focus();
+  });
+
+  language.addEventListener('change', () => {
+    const url = new URL(language.value, location.origin);
+    if (search.value) url.searchParams.set('q', search.value);
+    if (topic.value) url.searchParams.set('topic', topic.value);
+    url.hash = location.hash;
+    location.assign(url);
+  });
+
+  terms.addEventListener('click', async event => {
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest('.permalink');
+    if (!button) return;
+    const label = button.querySelector('span')!;
+    const id = button.closest('details')!.id;
+    try {
+      await navigator.clipboard.writeText(location.origin + location.pathname + '#' + id);
+      label.textContent = 'Copied';
+    } catch {
+      label.textContent = 'Copy the address bar link';
+    }
+    setTimeout(() => label.textContent = 'Copy link', 2000);
+  });
+
+  terms.addEventListener('toggle', event => {
+    if (!(event.target instanceof HTMLDetailsElement)) return;
+    const active = terms.querySelector('details[open]');
+    history.replaceState(null, '', location.pathname + (active ? '#' + active.id : ''));
+  }, true);
+</script>

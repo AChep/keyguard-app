@@ -2,13 +2,15 @@ name: "✔️ Check website"
 
 on:
   workflow_dispatch:
-  # The website, the inputs to its relay Compose download and the files
+  # The website, glossary, inputs to its relay Compose download and the files
   # that link into its docs (see server/web/scripts/check-app-links.mjs).
   push:
     branches:
       - master
     paths:
       - 'server/web/**'
+      - 'localization/**'
+      - 'scripts/check_glossary.py'
       - 'server/relay/docker-compose.yml'
       - 'server/relay/coturn/turnserver.conf.template'
       - 'README.md'
@@ -22,6 +24,8 @@ on:
       - master
     paths:
       - 'server/web/**'
+      - 'localization/**'
+      - 'scripts/check_glossary.py'
       - 'server/relay/docker-compose.yml'
       - 'server/relay/coturn/turnserver.conf.template'
       - 'README.md'
@@ -73,6 +77,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/vale"
           tar -xzf "${archive}" -C "$RUNNER_TEMP/vale" vale
           echo "$RUNNER_TEMP/vale" >> "$GITHUB_PATH"
+      - name: "Validate translator glossary"
+        run: python3 ../../scripts/check_glossary.py
       - name: "Type-check & validate content"
         run: pnpm check
       - name: "Check page structure"
@@ -81,9 +87,9 @@ jobs:
         run: pnpm lint:prose
       - name: "Test checkout configuration"
         run: pnpm test
-      - name: "Install checkout test browser"
+      - name: "Install test browser"
         run: pnpm exec playwright install --with-deps chromium
-      - name: "Test checkout in the browser"
+      - name: "Test website in the browser"
         run: pnpm test:browser
       - name: "Build"
         run: pnpm build

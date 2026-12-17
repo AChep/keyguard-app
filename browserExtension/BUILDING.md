@@ -319,6 +319,37 @@ texts to `licenses/npm/<package>/`.
   `innerHTML` to templates compiled into the extension, never to page or user
   data.
 
+### One-time password compatibility
+
+`pnpm test` exercises the public-template cases through the content script and
+background with a fake desktop. The browser suite adds page navigation,
+dynamic forms, delayed reveals, segmented inputs and shadow roots. It serves
+local HTTPS documents from memory, writes a synthetic password and runs the
+extension’s page watcher, OTP reporter and field writes. A simulated
+background supplies the pending attempt and code. It never signs in to a
+live account or connects to a vault.
+
+```sh
+pnpm exec playwright install chromium firefox webkit
+pnpm test:otp
+pnpm test:otp chrome
+pnpm test:otp firefox sites/
+pnpm test:otp webkit dynamic/
+```
+
+The default runs Chromium, Firefox and WebKit. `chrome` uses an installed
+Google Chrome. WebKit exercises the engine only. CI runs Chromium. Add
+reduced examples with source links to `tests/otp/cases.ts`. Mark expected
+destinations with `data-code` and leave all credentials out.
+
+Each engine writes JSON to `../build/otp-tests/`, with separate files for
+filtered runs. `requestMs` and `fillMs` measure from the initial scan,
+insertion or reveal to the first request and the completed automatic write.
+They exclude real desktop latency. `MANUAL` requires an explicit fill to
+succeed with no automatic request. `REJECTED` requires no request or write.
+Investigate any false positive or unexpected write. `HARNESS_ERROR` means
+the test setup failed. The runner fails on any unexpected outcome.
+
 ### Checkout compatibility
 
 `pnpm test` runs the single-document checkout cases that work with a simulated

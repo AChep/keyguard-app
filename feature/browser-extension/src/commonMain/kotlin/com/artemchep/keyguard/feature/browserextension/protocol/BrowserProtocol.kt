@@ -176,6 +176,7 @@ enum class BrowserCapability(val wireName: String) {
     LINKS("links"),
     CARDS("cards"),
     KEYS("keys"),
+    TOTP_STEP("totp_step"),
     ;
 
     companion object {
@@ -249,6 +250,7 @@ enum class BrowserRequestType(
     FILL_KEY("fill_key", BrowserGate.APPROVAL, BrowserCapability.KEYS),
     FILL("fill", BrowserGate.APPROVAL),
     TOTP("totp", BrowserGate.APPROVAL),
+    TOTP_STEP("totp_step", BrowserGate.APPROVAL, BrowserCapability.TOTP_STEP),
     GENERATE("generate", BrowserGate.AUTHORIZED),
     LIST_EMAIL_ALIAS_PROVIDERS("list_email_alias_providers", BrowserGate.UNLOCKED, BrowserCapability.EMAIL_ALIASES),
     CREATE_EMAIL_ALIAS("create_email_alias", BrowserGate.UNLOCKED, BrowserCapability.EMAIL_ALIASES),

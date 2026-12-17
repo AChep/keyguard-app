@@ -118,7 +118,9 @@ class BrowserProtocolFixturesTest {
         BrowserRequestType.FILL_KEY -> read<HandleRequest>(request) to write<FillKeyResponse>(response)
         BrowserRequestType.SEARCH -> read<SearchRequest>(request) to write<SearchResponse>(response)
         BrowserRequestType.FILL -> read<HandleRequest>(request) to write<FillResponse>(response)
-        BrowserRequestType.TOTP -> read<HandleRequest>(request) to write<TotpResponse>(response)
+        BrowserRequestType.TOTP,
+        BrowserRequestType.TOTP_STEP,
+        -> read<HandleRequest>(request) to write<TotpResponse>(response)
         BrowserRequestType.GENERATE -> read<GenerateRequest>(request) to write<GenerateResponse>(response)
         // Answered with no fields.
         BrowserRequestType.LIST_EMAIL_ALIAS_PROVIDERS ->

@@ -213,6 +213,7 @@ internal class BrowserApprovals(
      *   One that may not always prompts, with an approval window of zero,
      *   and approving it grants nothing: an item that doesn't match the
      *   page, a frame of another site's page, or a card.
+     * @param allowPrompt When false, refuse any release that would require a prompt.
      * @param operation What the prompt shows, given the approval window;
      *   built only when prompting.
      * @return The approval, otherwise why not.
@@ -227,6 +228,7 @@ internal class BrowserApprovals(
         reprompt: Boolean,
         verify: Boolean = false,
         coverable: Boolean = true,
+        allowPrompt: Boolean = true,
         operation: (approvalWindow: Duration) -> BrowserOperation,
     ): Either<BrowserError, BrowserApproval.Approved> {
         if (!vaultAccess.isCurrent(key)) return BrowserError.VAULT_LOCKED.left()
@@ -234,6 +236,8 @@ internal class BrowserApprovals(
         val access = if (coverable) grants.getOrGenerateSession(key).access { grant } else null
         val requiresIdentity = !isIdentityCovered(key, runId, reprompt, verify)
         if (access?.isRemembered == true && !requiresIdentity) return BrowserApproval.Approved(name = null).right()
+        // An automatic code step may use an existing grant, never ask for a new one.
+        if (!allowPrompt) return BrowserError.NOT_ALLOWED.left()
         val approvalWindow = if (coverable) approvalCacheConfig.get().approvalWindow else Duration.ZERO
         val approval = ask(
             session = session,

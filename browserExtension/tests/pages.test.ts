@@ -16,13 +16,13 @@ import {
   PASSWORD_STEP_WINDOW_MS,
   SAVE_TTL_MS,
   TOKEN_TTL_MS,
-  TOTP_WINDOW_MS,
 } from "../src/lib/background/pages";
 import type { NativeCryptoNoise } from "../src/lib/crypto/noise";
 import { loadNoise } from "../src/lib/crypto/wasm";
 import { OptionsStore } from "../src/lib/options/store";
 import {
   MENU_PORT,
+  TOTP_WINDOW_MS,
   parseContentRequest,
   parseMenuRequest,
   SAVE_BAR_PORT,
@@ -60,6 +60,372 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+});
+
+describe("automatic authenticator step", () => {
+  const login = contentSender({ frameId: 0, documentId: "doc-login" });
+  const url = LOGIN_ORIGIN + "/verify";
+  const next = contentSender({ frameId: 0, documentId: "doc-verify", url });
+  async function arm({ enabled = true, supported = true, written = true, reprompt = false } = {}) {
+    const context = setup({ capabilities: supported ? ["totp_step"] : [] });
+    await context.options.setOptions({ fillTotpStep: enabled });
+    context.state.suggest = [item("h1", { has_totp: true }), item("h2", { username: "bob", has_totp: true, reprompt })];
+    context.state.contentScript = (message) =>
+      message.kind === "fill" && written ? { ok: true, passwordFilled: true } : { ok: true };
+    const { port } = await context.openMenu("current-password", login);
+    port.emit({ kind: "fill", handle: "h2" });
+    await settle();
+    expect(context.fills()).toHaveLength(1);
+    const step = await fromContent(context.pages, { kind: "totp_pending" }, next);
+    const report = { kind: "totp_step", step, url, account: "bob" };
+    return { ...context, step, report };
+  }
+
+  for (const usernameFirst of [false, true]) {
+    it.each(["popup", "menu", "shortcut"])(
+      `continues a %s fill from ${usernameFirst ? "username through password" : "password"} to one OTP`,
+      async (source) => {
+        const ctx = setup({ capabilities: ["totp_step"] });
+        ctx.state.contentScript = (message) => {
+          if (message.kind !== "fill") return { ok: true };
+          return usernameFirst && message.target !== "step"
+            ? { ok: true, passwordStep: true }
+            : { ok: true, passwordFilled: true };
+        };
+        const role = usernameFirst ? "username" : "current-password";
+        if (source === "menu") {
+          const { port } = await ctx.openMenu(role, login);
+          port.emit({ kind: "fill", handle: "h1" });
+          await settle();
+        } else if (source === "shortcut") await shortcut(ctx, role, login);
+        else {
+          await ctx.pages.calls.suggest({ tabId: 7 });
+          await finish(ctx.pages.calls.fill({ tabId: 7, handle: "h1", origin: LOGIN_ORIGIN }));
+        }
+        if (usernameFirst) {
+          expect(await fromContent(ctx.pages, { kind: "totp_pending" }, next)).toBeNull();
+          ctx.advance(PASSWORD_STEP_WINDOW_MS - 1);
+          await fromContent(ctx.pages, { kind: "password_step", step: "5".repeat(32), url: NEXT_URL }, NEXT);
+          expect(ctx.fills().at(-1)?.message).toMatchObject({ kind: "fill", target: "step", password: "secret-h1" });
+        }
+        ctx.advance(TOTP_WINDOW_MS - 1);
+        const step = await fromContent(ctx.pages, { kind: "totp_pending" }, next);
+        expect(step).toBeTypeOf("string");
+        const report = { kind: "totp_step", step, url, account: "ann" };
+        await fromContent(ctx.pages, report, next);
+        await fromContent(ctx.pages, report, next);
+        expect(ctx.requests.filter((r) => r.type === "totp_step")).toEqual([{ type: "totp_step", handle: "h1", url }]);
+        expect(ctx.fills()).toHaveLength(usernameFirst ? 3 : 2);
+        expect(ctx.fills().at(-1)?.message).toMatchObject({ kind: "fill_totp", step, code: "123456" });
+        expect(ctx.state.copies).toEqual([]);
+      },
+    );
+  }
+
+  it("leaves the recent code to a manual shortcut after desktop approval is required", async () => {
+    const ctx = await arm();
+    ctx.state.app = (r) => (r.type === "totp_step" ? new ProtocolError("not_allowed") : undefined);
+    await fromContent(ctx.pages, ctx.report, next);
+    expect(ctx.requests.at(-1)?.type).toBe("totp_step");
+    expect(ctx.fills()).toHaveLength(1);
+    const before = ctx.requests.length;
+    await shortcut(ctx, "otp", next);
+    expect(ctx.requests.slice(before)).toEqual([{ type: "totp", handle: "h2", url }]);
+    expect(ctx.fills().at(-1)?.message).toMatchObject({ kind: "fill_totp", target: "focused" });
+    ctx.advance(TOTP_WINDOW_MS + 1);
+    await shortcut(ctx, "otp", next);
+    expect(ctx.requests.slice(before + 1)).toEqual([{ type: "suggest", url }]);
+    expect(ctx.sent.at(-1)?.message.kind).toBe("menu_open_focused");
+  });
+
+  it("lists the recent OTP once and keeps the other account selectable", async () => {
+    const ctx = await arm();
+    const { port } = await ctx.openMenu("otp", next);
+    expect(port.lastView()).toMatchObject({
+      totp: { handle: "h2", username: "bob" },
+      items: [{ handle: "h1", username: "ann" }],
+    });
+    // The picker must never release a password for an OTP field.
+    const before = ctx.requests.length;
+    port.emit({ kind: "fill", handle: "h1" });
+    await settle();
+    expect(ctx.requests).toHaveLength(before);
+    expect(port.posted.at(-1)).toEqual({ kind: "error", error: "invalid_request" });
+    port.emit({ kind: "totp", handle: "h1" });
+    await settle();
+    expect(ctx.requests.at(-1)).toEqual({ type: "totp", handle: "h1", url });
+    expect(ctx.fills().at(-1)?.message).toMatchObject({ kind: "fill_totp", target: "menu" });
+  });
+
+  it("preserves manual suggestions after a refused replacement without reviving automation", async () => {
+    const ctx = await arm();
+    ctx.state.app = (r) => (r.type === "fill" ? new ProtocolError("not_allowed") : undefined);
+    await expect(ctx.fillFromPopup("h1")).rejects.toMatchObject({ code: "not_allowed" });
+    await fromContent(ctx.pages, ctx.report, next);
+    expect(await fromContent(ctx.pages, { kind: "totp_pending" }, next)).toBeNull();
+    expect(ctx.fills()).toHaveLength(1);
+    expect(ctx.pages.lastFirst(7, LOGIN_URL, ctx.state.suggest).last).toBe("h2");
+    expect((await ctx.openMenu("otp", next)).port.lastView()).toMatchObject({ totp: { handle: "h2" } });
+  });
+
+  it("keeps an attempt when a shortcut just opens a picker", async () => {
+    const ctx = await arm();
+    ctx.state.suggest = [];
+    await finish(ctx.pages.fillCommand(7));
+    expect(ctx.state.popups).toBe(1);
+    expect(await fromContent(ctx.pages, { kind: "totp_pending" }, next)).toBe(ctx.step);
+  });
+
+  it("keeps simultaneous choices and attempts independent across tabs", async () => {
+    const ctx = await arm();
+    const other = contentSender({ frameId: 0, documentId: "doc-other", tab: { id: 8, url: LOGIN_URL } });
+    const { port } = await ctx.openMenu("current-password", other);
+    port.emit({ kind: "fill", handle: "h1" });
+    await settle();
+    const second = await fromContent(ctx.pages, { kind: "totp_pending" }, other);
+    expect(second).toBeTypeOf("string");
+    expect(second).not.toBe(ctx.step);
+    await fromContent(ctx.pages, ctx.report, next);
+    await fromContent(ctx.pages, { kind: "totp_step", step: second, url: LOGIN_URL }, other);
+    expect(ctx.requests.filter((r) => r.type === "totp_step")).toMatchObject([{ handle: "h2" }, { handle: "h1" }]);
+    expect(ctx.fills().slice(-2)).toMatchObject([{ tabId: 7 }, { tabId: 8 }]);
+  });
+
+  it.each(["popup", "menu", "shortcut"])(
+    "supersedes an earlier %s request before its desktop reply",
+    async (source) => {
+      const ctx = setup({ capabilities: ["totp_step"] });
+      await ctx.options.setOptions({ fillTotpStep: true });
+      ctx.state.suggest = [item("h1", { has_totp: true }), item("h2", { username: "bob", has_totp: true })];
+      await ctx.pages.calls.suggest({ tabId: 7 });
+      const sender = topForm().sender;
+      const menu = async (handle: string) => {
+        const { port } = await ctx.openMenu("current-password", sender);
+        port.emit({ kind: "fill", handle });
+        await settle();
+      };
+      const popup = (handle: string) => ctx.pages.calls.fill({ tabId: 7, handle, origin: LOGIN_ORIGIN });
+      let release!: () => void;
+      const held = new Promise<JsonObject>((resolve) => {
+        release = () => resolve({ username: "ann", password: "first", totp: "111111" });
+      });
+      ctx.state.app = (request) => (request.type === "fill" && request.handle === "h1" ? held : undefined);
+      ctx.state.contentScript = (m) => (m.kind === "fill" ? { ok: true, passwordFilled: true } : { ok: true });
+      const first = (
+        source === "menu" ? menu("h1") : source === "popup" ? popup("h1") : ctx.pages.fillCommand(7)
+      ).catch((error: unknown) => expect(error).toMatchObject({ code: "cancelled" }));
+      await timeUp();
+      expect(ctx.requests.filter((r) => r.type === "fill")).toMatchObject([{ handle: "h1" }]);
+      const signal = ctx.signalOf("fill");
+      if (source === "menu") await finish(popup("h2"));
+      else await menu("h2");
+      const id = await fromContent(ctx.pages, { kind: "totp_pending" }, next);
+      expect(id).toBeTypeOf("string");
+      release();
+      await first;
+      await settle();
+      expect(ctx.fills()).toHaveLength(1);
+      expect(ctx.state.copies).toEqual([]);
+      expect(ctx.pages.lastFirst(7, LOGIN_URL, ctx.state.suggest).last).toBe("h2");
+      expect(await fromContent(ctx.pages, { kind: "totp_pending" }, next)).toBe(id);
+      expect(signal?.aborted).toBe(true);
+    },
+  );
+
+  it.each(["popup", "shortcut"])("cancels the superseded %s probe before its timeout", async (source) => {
+    const ctx = setup();
+    const { port } = await ctx.openMenu("current-password", login);
+    ctx.state.forms = [];
+    const pending = source === "popup" ? ctx.pages.fillTab(7, LOGIN_URL, "h1") : ctx.pages.fillCommand(7);
+    let done = false;
+    const finished = pending
+      .catch((error: unknown) => expect(error).toMatchObject({ code: "cancelled" }))
+      .then(() => {
+        done = true;
+      });
+    await settle();
+    expect(done).toBe(false);
+    port.emit({ kind: "fill", handle: "h2" });
+    await settle();
+    expect(done).toBe(true);
+    await finished;
+    expect(ctx.state.injected).toEqual([]);
+    expect(ctx.requests.filter((r) => r.type === "fill")).toMatchObject([{ handle: "h2" }]);
+    expect(ctx.tabs.busy).toBe(false);
+  });
+
+  it.each(["popup", "shortcut"])("orders a slow %s tab lookup before a later menu choice", async (source) => {
+    const ctx = setup();
+    let release!: () => void;
+    ctx.state.tabLookup = () =>
+      new Promise<void>((resolve) => {
+        release = resolve;
+      });
+    const first = (
+      source === "popup"
+        ? ctx.pages.calls.fill({ tabId: 7, handle: "h1", origin: LOGIN_ORIGIN })
+        : ctx.pages.fillCommand(7)
+    ).catch((error: unknown) => expect(error).toMatchObject({ code: "cancelled" }));
+    await settle();
+    const { port } = await ctx.openMenu("current-password", topForm().sender);
+    port.emit({ kind: "fill", handle: "h2" });
+    await settle();
+    release();
+    await finish(first);
+    expect(ctx.requests.filter((r) => r.type === "fill")).toMatchObject([{ handle: "h2" }]);
+    expect(ctx.fills()).toHaveLength(1);
+  });
+
+  it("keeps the newer login when the first document acknowledgement arrives last", async () => {
+    const ctx = setup({ capabilities: ["totp_step"] });
+    await ctx.options.setOptions({ fillTotpStep: true });
+    ctx.state.suggest = [item("h1", { has_totp: true }), item("h2", { username: "bob", has_totp: true })];
+    let finish!: () => void;
+    ctx.state.contentScript = (message) => {
+      if (message.kind !== "fill") return { ok: true };
+      const written = { ok: true, passwordFilled: true };
+      if (message.password !== "secret-h1") return written;
+      return new Promise((resolve) => {
+        finish = () => resolve(written);
+      });
+    };
+    for (const handle of ["h1", "h2"]) {
+      const { port } = await ctx.openMenu("current-password", login);
+      port.emit({ kind: "fill", handle });
+      await settle();
+    }
+    const id = await fromContent(ctx.pages, { kind: "totp_pending" }, next);
+    expect(id).toBeTypeOf("string");
+    finish();
+    await settle();
+    expect(await fromContent(ctx.pages, { kind: "totp_pending" }, next)).toBe(id);
+    await fromContent(ctx.pages, { kind: "totp_step", step: id, url, account: "bob" }, next);
+    expect(ctx.requests.filter((r) => r.type === "totp_step")).toEqual([{ type: "totp_step", handle: "h2", url }]);
+  });
+
+  it.each(["lock", "close", "navigate"])("does not arm if a %s interrupts the password write", async (reason) => {
+    const ctx = setup({ capabilities: ["totp_step"] });
+    await ctx.options.setOptions({ fillTotpStep: true });
+    ctx.state.app = (request) => (request.type === "fill" ? { password: "secret-h1", totp: "123456" } : undefined);
+    ctx.state.contentScript = (message) => {
+      if (message.kind === "fill") {
+        if (reason === "lock") {
+          ctx.state.status = { kind: "locked", unlocking: false };
+          ctx.pages.statusChanged();
+          ctx.state.status = { kind: "unlocked" };
+          ctx.pages.statusChanged();
+        } else if (reason === "close") {
+          ctx.tabs.removed(7);
+          ctx.pages.tabRemoved(7);
+        } else ctx.tabs.navigated(7, "https://elsewhere.example");
+        return { ok: true, passwordFilled: true };
+      }
+      return { ok: true };
+    };
+    const { port } = await ctx.openMenu("current-password", login);
+    port.emit({ kind: "fill", handle: "h1" });
+    await settle();
+    expect(ctx.fills()).toHaveLength(1);
+    expect(ctx.state.copies).toEqual(reason === "navigate" ? ["123456"] : []);
+    if (reason === "navigate") {
+      ctx.tabs.navigated(7, LOGIN_URL);
+      expect((await ctx.openMenu("otp", next)).port.lastView()).toMatchObject({ totp: { handle: "h1" } });
+    }
+    expect(await fromContent(ctx.pages, { kind: "totp_pending" }, next)).toBeNull();
+  });
+
+  it("keeps the new write when a lookup expires the previous fill", async () => {
+    const ctx = await arm();
+    const { port } = await ctx.openMenu("current-password", login);
+    ctx.state.contentScript = async (message) => {
+      if (message.kind !== "fill") return { ok: true };
+      ctx.advance(Math.max(CONTINUE_WINDOW_MS, PASSWORD_STEP_WINDOW_MS, TOTP_WINDOW_MS) + 1);
+      expect(await fromContent(ctx.pages, { kind: "totp_pending" }, next)).toBeNull();
+      return { ok: true, passwordFilled: true };
+    };
+    port.emit({ kind: "fill", handle: "h1" });
+    await settle();
+    expect(await fromContent(ctx.pages, { kind: "totp_pending" }, next)).toBeTypeOf("string");
+  });
+
+  it("claims the chosen login once, only for the reporting document", async () => {
+    const ctx = await arm();
+    expect(ctx.step).toBeTypeOf("string");
+    expect(await fromContent(ctx.pages, { kind: "totp_pending" }, contentSender())).toBeNull();
+    await fromContent(ctx.pages, ctx.report, contentSender());
+    await fromContent(ctx.pages, { ...ctx.report, step: "f".repeat(32) }, next);
+    expect(ctx.requests.filter((r) => r.type === "totp_step")).toEqual([]);
+    await Promise.all([fromContent(ctx.pages, ctx.report, next), fromContent(ctx.pages, ctx.report, next)]);
+    expect(ctx.requests.filter((r) => r.type === "totp_step")).toEqual([{ type: "totp_step", handle: "h2", url }]);
+    expect(ctx.fills().at(-1)).toMatchObject({
+      message: { kind: "fill_totp", target: "step", step: ctx.step, code: "123456" },
+      target: { frameId: 0, documentId: "doc-verify" },
+    });
+    expect(ctx.state.copies).toEqual([]);
+    expect(await fromContent(ctx.pages, { kind: "totp_pending" }, next)).toBeNull();
+  });
+
+  it.each([{ supported: false }, { enabled: false }, { written: false }, { reprompt: true }])(
+    "does not arm with %o",
+    async (options) => {
+      expect((await arm(options)).step).toBeNull();
+    },
+  );
+
+  it.each(["account", "origin", "timeout", "tab", "cancel", "session", "disabled"])(
+    "skips the code after a change of %s",
+    async (reason) => {
+      const ctx = await arm();
+      expect(ctx.step).toBeTypeOf("string");
+      if (reason === "account") ctx.report.account = "ann";
+      if (reason === "origin") {
+        ctx.tabs.navigated(7, "https://other.example");
+        ctx.tabs.navigated(7, LOGIN_URL);
+      }
+      if (reason === "timeout") ctx.advance(TOTP_WINDOW_MS + 1);
+      if (reason === "tab") ctx.state.active = false;
+      if (reason === "session") ctx.state.sessionId = 2;
+      if (reason === "disabled") await ctx.options.setOptions({ fillTotpStep: false });
+      if (reason === "cancel") await fromContent(ctx.pages, { kind: "totp_cancel", step: ctx.step }, next);
+      await fromContent(ctx.pages, ctx.report, next);
+      expect(ctx.requests.some((r) => r.type === "totp_step")).toBe(false);
+      expect(ctx.fills()).toHaveLength(1);
+    },
+  );
+
+  it.each(["disabled", "manual", "login"])("drops a late reply after %s and preserves manual fill", async (reason) => {
+    const ctx = await arm();
+    let finish!: (value: JsonObject) => void;
+    ctx.state.app = (request) =>
+      request.type === "totp_step"
+        ? new Promise<JsonObject>((resolve) => {
+            finish = resolve;
+          })
+        : undefined;
+    const pending = fromContent(ctx.pages, ctx.report, next);
+    await settle();
+    if (reason === "disabled") ctx.pages.cancelTotpSteps();
+    else if (reason === "manual") {
+      const { port } = await ctx.openMenu("otp", next);
+      port.emit({ kind: "totp", handle: "h2" });
+      await settle();
+    } else {
+      const { port } = await ctx.openMenu("current-password", login);
+      port.emit({ kind: "fill", handle: "h1" });
+      await settle();
+    }
+    expect(ctx.signalOf("totp_step")?.aborted).toBe(true);
+    finish({ code: "654321" });
+    await pending;
+    expect(ctx.fills()).toHaveLength(reason === "disabled" ? 1 : 2);
+    expect(ctx.fills().some(({ message }) => message.kind === "fill_totp" && message.target === "step")).toBe(false);
+    const { port } = await ctx.openMenu("otp", next);
+    const handle = reason === "login" ? "h1" : "h2";
+    expect(port.lastView()).toMatchObject({ totp: { handle } });
+    port.emit({ kind: "totp", handle });
+    await settle();
+    expect(ctx.fills().at(-1)?.message).toMatchObject({ kind: "fill_totp", target: "menu", code: "123456" });
+  });
 });
 
 describe("content script requests", () => {
@@ -762,8 +1128,8 @@ describe("inline menu", () => {
     expect(otp.port.lastView()).toMatchObject({
       kind: "items",
       role: "otp",
-      totp: { handle: "h1" },
-      items: [{ handle: "h1" }],
+      totp: { handle: "h1", username: "ann" },
+      items: [],
     });
     otp.port.emit({ kind: "totp", handle: "h1" });
     await settle();
@@ -775,7 +1141,7 @@ describe("inline menu", () => {
 
     context.advance(TOTP_WINDOW_MS + 1);
     const later = await context.openMenu("otp", otpSender);
-    expect(later.port.lastView()).toMatchObject({ kind: "items", totp: null });
+    expect(later.port.lastView()).toMatchObject({ kind: "items", totp: null, items: [{ handle: "h1" }] });
   });
 
   it("offers Fill TOTP on the origin of the fill only, not on another of its site or scheme", async () => {
@@ -1982,6 +2348,8 @@ describe("shortcut and popup", () => {
     locked.state.unlocking = new Promise(() => undefined);
     const unlocking = locked.pages.fillCommand(7);
     await settle();
+    locked.state.status = { kind: "locked", unlocking: true };
+    locked.pages.statusChanged();
     locked.tabs.navigated(7, "https://login.example.com/next");
     locked.tabs.navigated(8, "https://elsewhere.example/");
     expect(locked.signalOf("unlock")?.aborted).toBe(false);
@@ -2187,10 +2555,42 @@ describe("shortcut and popup", () => {
     }
   });
 
-  it("opens the menu of a focused one-time-code field without a code filled on the tab, not the popup", async () => {
+  it.each([false, true])("fills only the sole matched code in a focused OTP field (private %s)", async (incognito) => {
     const context = menuSetup();
-    context.state.suggest = [];
-    expect(await shortcut(context, "otp", FOCUSED)).toBeUndefined();
+    context.state.incognito = incognito;
+    context.state.suggest = [
+      item("password", { last_used: true }),
+      item("suggested", { matched: false, has_totp: true }),
+      item("code", { has_totp: true, reprompt: true }),
+    ];
+    await shortcut(context, "otp", { ...FOCUSED, tab: { id: 7, url: LOGIN_URL, incognito } });
+    const page = { url: FOCUSED.url, ...(incognito ? { private_window: true } : {}) };
+    expect(context.requests).toEqual([
+      { type: "suggest", ...page },
+      { type: "totp", handle: "code", ...page },
+    ]);
+    expect(context.fills()).toMatchObject([
+      { message: { kind: "fill_totp", target: "focused", code: "123456" }, target: { frameId: 5 } },
+    ]);
+    expect(menuCommands(context)).toEqual([]);
+  });
+
+  const code = item("code", { has_totp: true, last_used: true });
+  it.each([
+    ["empty", []],
+    ["password only", [item("password")]],
+    ["suggested only", [{ ...code, matched: false }]],
+    ["multiple", [code, item("other", { has_totp: true })]],
+    ["truncated", [code]],
+    ["blocked", [code]],
+  ])("opens the OTP picker without releasing anything for %s results", async (reason, items) => {
+    const context = menuSetup();
+    context.state.app = (r) =>
+      r.type === "suggest"
+        ? { items, blocked: reason === "blocked", truncated: reason === "truncated", save_blocked: false }
+        : undefined;
+    await shortcut(context, "otp", FOCUSED);
+    expect(context.requests).toEqual([{ type: "suggest", url: FOCUSED.url }]);
     expectMenu(context);
   });
 
@@ -2571,9 +2971,11 @@ describe("the next step of a sign-in", () => {
     });
     const username = await context.openMenu("username", NEXT);
     expect(username.port.lastView()).toMatchObject({ items: [{ handle: "h2" }, { handle: "h1" }], last: "h2" });
-    // Nothing fills before the user picks.
-    expect(context.requests.at(-1)).toEqual({ type: "suggest", url: NEXT_URL });
+    // Opening the username menu replaced the password menu. Only the live menu can fill.
     password.port.emit({ kind: "fill", handle: "h2" });
+    await settle();
+    expect(context.requests.at(-1)).toEqual({ type: "suggest", url: NEXT_URL });
+    username.port.emit({ kind: "fill", handle: "h2" });
     await settle();
     expect(context.requests.at(-1)).toEqual({ type: "fill", handle: "h2", url: NEXT_URL, totp: true });
   });
@@ -2890,6 +3292,19 @@ describe("the password step", () => {
       await settle();
     };
   }
+
+  it("aborts a pending password release across a lock and unlock in the same session", async () => {
+    const ctx = await usernameStep(setup());
+    const release = await heldStep(ctx);
+    ctx.state.status = { kind: "locked", unlocking: false };
+    ctx.pages.statusChanged();
+    ctx.state.status = { kind: "unlocked" };
+    ctx.pages.statusChanged();
+    expect(ctx.signalOf("fill")?.aborted).toBe(true);
+    await release();
+    expect(await passwordStep(ctx)).toEqual([]);
+    expect(ctx.fills()).toHaveLength(1);
+  });
 
   it("fills the password of a login whose username alone was filled, into the field its report names", async () => {
     const context = await usernameStep(setup());

@@ -27,6 +27,7 @@ describe("options", () => {
       autoShowInlineMenu: false,
       cards: true,
       fillPasswordStep: true,
+      fillTotpStep: true,
       submitAfterFill: false,
       savePrompts: true,
       passkeys: true,
@@ -45,6 +46,23 @@ describe("options", () => {
     await store.setOptions({ inlineMenu: true, autoShowInlineMenu: false });
     await store.initializeInstall();
     expect((await store.options()).autoShowInlineMenu).toBe(false);
+  });
+
+  it("enables the OTP step on install and upgrade while preserving an explicit opt-out", async () => {
+    const storage = localArea();
+    const fresh = new OptionsStore(storage);
+    await fresh.initializeInstall();
+    expect((await fresh.options()).fillTotpStep).toBe(true);
+
+    await storage.set({ [OPTIONS_KEY]: { version: 1, fillPasswordStep: false } });
+    const upgraded = new OptionsStore(storage);
+    expect(await upgraded.options()).toMatchObject({
+      fillTotpStep: true,
+      fillPasswordStep: false,
+      submitAfterFill: false,
+    });
+    await upgraded.setOptions({ fillTotpStep: false });
+    expect((await new OptionsStore(storage).options()).fillTotpStep).toBe(false);
   });
 
   it("reads the password step and submit options", () => {

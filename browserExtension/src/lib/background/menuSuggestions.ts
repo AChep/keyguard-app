@@ -1,10 +1,17 @@
-import type { FieldRole, MenuView } from "../page/messages";
-import { matchedFirst, type SuggestItem } from "../protocol/messages";
+import type { MenuItem, MenuView } from "../page/messages";
+import { matchedFirst, type SuggestResponse } from "../protocol/messages";
 
-/** An alias-only signup field has no logins. OTP fields only offer items with a code. */
-export function loginChoices(role: FieldRole, items: SuggestItem[]) {
-  if (role === "email") return [];
-  return role === "otp" ? items.filter((item) => item.has_totp) : items;
+/**
+ * The recent login has its own action, even if the new page doesn't list it.
+ * Otherwise the shortcut needs a complete answer with just one URI match
+ * that has a code. Name-only suggestions always require a pick.
+ */
+export function otpChoices(remembered: MenuItem | null, response?: SuggestResponse) {
+  if (response?.blocked) return { matches: [], remembered: null, shortcut: null };
+  const matches = (response?.items ?? []).filter((item) => item.has_totp && item.handle !== remembered?.handle);
+  const matched = matches.filter((item) => item.matched);
+  const shortcut = remembered ?? (!response?.truncated && matched.length === 1 ? matched[0]! : null);
+  return { matches, remembered, shortcut };
 }
 
 export interface MenuFilter {

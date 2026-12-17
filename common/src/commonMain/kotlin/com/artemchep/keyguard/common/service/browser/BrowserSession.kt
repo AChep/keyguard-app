@@ -524,6 +524,7 @@ internal class BrowserSession(
         BrowserRequestType.SEARCH -> operations.search(request.decode()).answer()
         BrowserRequestType.FILL -> operations.fill(request.decode()).answer()
         BrowserRequestType.TOTP -> operations.totp(request.decode()).answer()
+        BrowserRequestType.TOTP_STEP -> operations.totp(request.decode(), automaticStep = true).answer()
         BrowserRequestType.GENERATE -> operations.generate(request.decode()).answer()
         BrowserRequestType.LIST_EMAIL_ALIAS_PROVIDERS -> operations.listEmailAliasProviders(request.decode()).answer()
         BrowserRequestType.CREATE_EMAIL_ALIAS -> operations.createEmailAlias(request.decode()).answer()

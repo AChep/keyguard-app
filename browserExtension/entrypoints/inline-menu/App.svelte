@@ -398,7 +398,7 @@
         <span class="tile primary"><Icon name="two_fa" size={20} /></span>
         <span class="row-content">
           <span class="row-title">{t("browser_extension_menu_fill_totp")}</span>
-          <span class="row-text">{remembered.name}</span>
+          <span class="row-text">{joined(remembered.name, remembered.username)}</span>
         </span>
       </button>
     {/if}
@@ -481,7 +481,9 @@
       </div>
     {/if}
     {#if view.items.length === 0 && !actions && !(view.filtered && view.truncated)}
-      <p class="empty body-medium">{t("autofill_no_matching_logins")}</p>
+      <p class="empty body-medium">
+        {view.role === "otp" ? t("browser_extension_menu_no_totp") : t("autofill_no_matching_logins")}
+      </p>
     {/if}
     {#if view.filtered}
       <button class="row" role="menuitem" disabled={busy} onclick={(event) => act(event, { kind: "show_all" })}>

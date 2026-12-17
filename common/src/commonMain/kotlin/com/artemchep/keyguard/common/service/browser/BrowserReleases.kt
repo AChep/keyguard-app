@@ -84,6 +84,7 @@ internal class BrowserReleases(
      * @param coverable Whether a grant may cover the release, as it may for
      *   an item that matches the page. A frame of another site's page is
      *   never covered.
+     * @param allowPrompt When false, refuse any release that would require a prompt.
      * @param addUri What the prompt offers to add to the [item], if anything.
      */
     suspend fun approve(
@@ -93,6 +94,7 @@ internal class BrowserReleases(
         matched: Boolean = true,
         coverable: Boolean = matched,
         addUri: String? = null,
+        allowPrompt: Boolean = true,
         operation: (BrowserRelease) -> BrowserOperation,
     ): BrowserApproval.Approved {
         val pairing = pairing()
@@ -115,6 +117,7 @@ internal class BrowserReleases(
             reprompt = item.reprompt,
             // A frame of another site's page: the page around it may be anyone's.
             coverable = coverable && to.topSite == null,
+            allowPrompt = allowPrompt,
         ) { approvalWindow ->
             val release = item.toRelease(
                 page = to.page,

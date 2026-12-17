@@ -60,6 +60,18 @@ describe("preparing the inline menu", () => {
     expect(pages.busy).toBe(false);
   });
 
+  it("offers the recent account on OTP focus even when the new page has no matches", async () => {
+    const ctx = await automatic();
+    const login = await ctx.openMenu("current-password");
+    login.port.emit({ kind: "fill", handle: "h1" });
+    await settle();
+    ctx.state.suggest = [];
+    expect(await fromContent(ctx.pages, { ...prepare, role: "otp" })).toBe(true);
+    const port = await bind(ctx.pages, await fromContent(ctx.pages, { ...open, role: "otp" }));
+    expect(port.lastView()).toMatchObject({ kind: "items", totp: { handle: "h1", username: "ann" }, items: [] });
+    expect(ctx.requests.some((r) => r.type === "totp")).toBe(false);
+  });
+
   it("skips empty, suggested-only, blocked and failed responses and unrelated OTPs", async () => {
     const { pages, state } = await automatic();
     state.suggest = [];

@@ -17,6 +17,8 @@ export interface ExtensionOptions {
   cards: boolean;
   /** After a fill of only a username, fills the password on the sign-in's next page. */
   fillPasswordStep: boolean;
+  /** After a password fill, fill the next authenticator challenge once. */
+  fillTotpStep: boolean;
   /** Selects the form's sign-in or next button after a login fill. */
   submitAfterFill: boolean;
   /** The save bar after a sign-in or sign-up with a new password. */
@@ -35,6 +37,7 @@ export const DEFAULT_OPTIONS: Readonly<ExtensionOptions> = {
   autoShowInlineMenu: false,
   cards: true,
   fillPasswordStep: true,
+  fillTotpStep: true,
   submitAfterFill: false,
   savePrompts: true,
   passkeys: true,

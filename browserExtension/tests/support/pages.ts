@@ -270,6 +270,7 @@ export function setup(
           return { blocked: false, save_blocked: false, truncated: false, items: state.suggest };
         case "fill":
           return { username: "ann", password: `secret-${fields.handle as string}` };
+        case "totp_step":
         case "totp":
           return { code: "123456" };
         case "generate":

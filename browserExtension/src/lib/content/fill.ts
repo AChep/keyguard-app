@@ -241,9 +241,18 @@ export async function fillNewPassword(form: DetectedForm, password: string, chec
  * A one-time code: into one field, or one character per box, of those
  * [check] allows. `no_otp_field` without a one-time code field.
  */
-export async function fillOtp(form: DetectedForm, code: string, check: FieldCheck): Promise<FillResult> {
-  const { allowed: fields, refusal } = allowedOf(form.otp, check);
+export async function fillOtp(
+  form: DetectedForm,
+  code: string,
+  check: FieldCheck,
+  target?: HTMLInputElement | null,
+): Promise<FillResult> {
   const characters = Array.from(code);
+  // Explicitly marked boxes may span several rows or enforce one digit in script.
+  const split = form.otp.length === characters.length && form.otp.every((field) => field.maxLength <= 1);
+  const group =
+    target && form.otp.includes(target) ? (form.otpGroups?.get(target) ?? (split ? form.otp : [target])) : form.otp;
+  const { allowed: fields, refusal } = allowedOf([...group], check);
   const result =
     fields.length === 0
       ? { written: [], refusal: null }

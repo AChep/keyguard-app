@@ -239,6 +239,10 @@ internal class BrowserFixture(
     @Volatile
     var totpCodeFails = false
 
+    /** Code and time until rollover at the instant the app requests a code. */
+    @Volatile
+    var totpAt: (Instant) -> Pair<String, Duration> = { "123456" to 20.seconds }
+
     /** Whether the user may write to the vault. */
     val canWrite = MutableStateFlow(true)
 
@@ -384,11 +388,13 @@ internal class BrowserFixture(
                 if (totpCodeFails) {
                     IllegalStateException("The code can't be generated").left()
                 } else {
+                    val now = Clock.System.now()
+                    val (code, remaining) = totpAt(now)
                     TotpCode(
-                        code = "123456",
+                        code = code,
                         counter = TotpCode.TimeBasedCounter(
-                            timestamp = Clock.System.now(),
-                            expiration = Clock.System.now() + 20.seconds,
+                            timestamp = now,
+                            expiration = now + remaining,
                             duration = 30.seconds,
                         ),
                     ).right()
@@ -829,7 +835,7 @@ internal class BrowserClient(
     suspend fun hello(id: Int = 1, protocol: Int = BrowserProtocol.VERSIONS.last): JsonObject =
         call(
             """{"id":$id,"type":"hello","protocol":$protocol,
-                "capabilities":["passkeys","save","email_aliases","links","cards","keys"]}""",
+                "capabilities":["passkeys","save","email_aliases","links","cards","keys","totp_step"]}""",
         )
 
     /** Presents the run [token], as an extension does after `hello` in the same run of the browser. */

@@ -104,15 +104,14 @@ filling. For another address, select its open icon under **Linked URIs**.
 or its link count for more addresses. Enable **Favorites on sign-in pages**
 to show favorites above logins.
 
-Matches come first, then **Suggested** logins whose name or username looks
-like the site. **Last used** marks the login filled in this tab and
-origin within 5 minutes, else on this device. The shortcut fills a match,
-**Last used** first, else opens the inline menu.
+Matches precede **Suggested** logins whose name or username resembles the site.
+**Last used** marks the login filled in this tab and origin within
+5 minutes, else on this device. The shortcut prefers **Last used**
+among matches. Without matches, it opens the menu.
 
-Logins match as in [URL matching](/docs/url-matching/); on an `http` page,
-only `http://` URLs match. Sites in [Blocked URIs](/docs/blocked-uris/) get
-no logins, unless their rule is **Saving only**. Only **Fill the password
-step** fills on its own. The extension skips hidden or transparent fields.
+HTTP pages match only HTTP logins ([URL matching](/docs/url-matching/)).
+[Blocked URIs](/docs/blocked-uris/) prevent filling unless set to **Saving only**.
+Keyguard skips hidden or transparent fields.
 
 Select **Unlock** in the popup or **Unlock Keyguard** in the inline menu.
 
@@ -124,8 +123,11 @@ toolbar popup.
 
 ## Fill a one-time password
 
-For 2 minutes after filling a login, use **Fill one-time password** or the
-shortcut in the same tab and origin. The popup offers **Copy one-time password**.
+For 2 minutes, **Fill one-time password** and the shortcut reuse the login
+filled in this tab and origin. Otherwise, the shortcut fills a single
+matching code or opens the menu. Some sites submit immediately.
+
+The popup offers **Copy one-time password**.
 
 ## Save a login
 
@@ -169,7 +171,8 @@ browsers and results. Private windows leave no request or item usage history.
 | **Show the Keyguard icon in form fields** | Enables the inline menu | On |
 | **Show autofill suggestions when a form field is in focus** | Shows matches in empty fields while unlocked | On for new installs, off on upgrade |
 | **Payment cards** | Lists cards in the menu and popup | On |
-| **Fill the password step** | Fills the next page’s password once, within 2 minutes of filling a username | On |
+| **Fill the password step** | Fills the password within 2 minutes of filling a username | On |
+| **Fill the one-time password step** | Autofills one authenticator code on HTTPS | On |
 | **Sign in after filling** | Selects sign-in or next after filling | Off |
 | **Offer to save data** | Prompts after sign-in, sign-up or password changes | On |
 | **Turn off browser password saving** | Suppresses browser save prompts with the `privacy` permission | Off |

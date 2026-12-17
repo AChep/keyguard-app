@@ -18,6 +18,7 @@ import { OptionsStore } from "../src/lib/options/store";
 import { documentCommandOf, MAX_MENU_QUERY, type ContentCommand, type ContentMessage } from "../src/lib/page/messages";
 import { ProtocolError } from "../src/lib/protocol/session";
 import { byId, render } from "./support/dom";
+import { siteCases } from "./otp/cases";
 import { SSH_KEY } from "./support/forms";
 
 const PAGE = "https://login.example.com/sign-in";
@@ -87,6 +88,25 @@ beforeEach(() => {
     supports: () => true,
     unlock: async () => null,
     request: (async (type: string) => {
+      if (type === "suggest")
+        return {
+          blocked: false,
+          save_blocked: false,
+          truncated: false,
+          items: [
+            {
+              handle: "h1",
+              name: "Login",
+              account: "Personal",
+              username: "ann",
+              matched: true,
+              has_password: true,
+              has_totp: true,
+              reprompt: false,
+            },
+          ],
+        };
+      if (type === "totp_step") return { code: "012345" };
       if (type === "suggest_cards") return { items: [{ handle: "card", last4: "4242" }], truncated: false };
       if ((type === "fill" || type === "fill_card") && fillPrompt !== null) return fillPrompt();
       throw new ProtocolError("not_supported");
@@ -1395,6 +1415,462 @@ describe("the password step", () => {
     else state.mockReturnValue("hidden");
     document.dispatchEvent(new Event("visibilitychange"));
   }
+
+  describe("automatic authenticator step", () => {
+    const otp = '<form><label>Authenticator code<input id="totp" autocomplete="one-time-code"></label></form>';
+    beforeEach(async () => {
+      vi.spyOn(document, "hasFocus").mockReturnValue(true);
+      await pages.calls.suggest({ tabId: 7 });
+      fillPrompt = async () => ({ username: "ann", password: "secret" });
+    });
+
+    it.each(siteCases)("continues only eligible sign-ins on $id", async (fixture) => {
+      const stop = startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      stop();
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+      try {
+        startDocument(fixture.html);
+        const fields = Array.from(document.querySelectorAll("input"));
+        const before = fields.map((field) => field.value);
+        await vi.advanceTimersByTimeAsync(600);
+        const fill = fixture.expect === "fill";
+        expect(messages.filter((m) => m.kind === "totp_step")).toHaveLength(fill ? 1 : 0);
+        expect(fields.map((field) => field.value)).toEqual(
+          fields.map((field, i) => (fill && field.hasAttribute("data-code") ? "012345" : before[i])),
+        );
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("continues across username, password and code documents, without submitting", async () => {
+      const stop = await signIn();
+      await until(() => byId("password").value !== "");
+      expect(byId("password").value).toBe("secret");
+      stop();
+      startDocument(otp.replace("</form>", '<button id="go">Verify</button></form>'));
+      const click = vi.fn();
+      byId("go").addEventListener("click", click);
+      await until(() => byId("totp").value !== "");
+      expect(byId("totp").value).toBe("012345");
+      expect(click).not.toHaveBeenCalled();
+      expect(messages.filter((message) => message.kind === "totp_step")).toHaveLength(1);
+    });
+
+    it("catches a synchronous replacement and fills only one logical group", async () => {
+      startDocument();
+      byId("password").addEventListener("input", () => {
+        render("<fieldset><legend>Authenticator app</legend>" + '<input maxlength="1">'.repeat(6) + "</fieldset>");
+      });
+      await pages.fillTab(7, PAGE, "h1");
+      const digits = () => Array.from(document.querySelectorAll("input"), (field) => field.value).join("");
+      await until(() => digits() === "012345");
+      expect(digits()).toBe("012345");
+      render(otp);
+      await scanned();
+      expect(byId("totp").value).toBe("");
+    });
+
+    it.each([0, 265])("counts the time a field added %i ms into a scan already waited", async (offset) => {
+      const stop = startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      stop();
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+      try {
+        startDocument("<main></main>");
+        document.body.append(document.createElement("div"));
+        await vi.advanceTimersByTimeAsync(offset);
+        render(otp);
+        // The page scan runs at 300 ms. Even the last field gets 100 ms to settle.
+        const due = Math.max(300 - offset, 100);
+        await vi.advanceTimersByTimeAsync(due - 5);
+        expect(messages.some((m) => m.kind === "totp_step")).toBe(false);
+        await vi.advanceTimersByTimeAsync(10);
+        expect(messages.filter((m) => m.kind === "totp_step")).toHaveLength(1);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("recognizes a delayed challenge after the password step disappears", async () => {
+      startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      await scanned();
+      render(otp);
+      await until(() => byId("totp").value !== "");
+      expect(byId("totp").value).toBe("012345");
+    });
+
+    it.each([
+      '<input autocomplete="one-time-code">',
+      otp.replace("Authenticator code", "SMS code"),
+      otp.replace("Authenticator code", "Email code"),
+      otp.replace("Authenticator code", "Recovery code"),
+      otp.replace("Authenticator code", "Set up authenticator"),
+      otp.replace("</form>", "<h2>Set up authenticator</h2></form>"),
+      otp.replace("<form>", "<form><h2>Set up your authenticator</h2>"),
+      otp.replace("Authenticator code", "Резервний код"),
+      otp.replace("Authenticator code", "Card verification"),
+      otp.replace("<input", '<input value="1"'),
+      otp + otp,
+      "<header><h2>Set up authenticator</h2></header>" + otp,
+      otp.replace("<form>", "<form><h1>Sign in</h1><h2>Set up authenticator</h2>"),
+      '<h1>Acme</h1><main><h2>Set up authenticator</h2><input id="totp" autocomplete="one-time-code"></main>',
+      "<h2>Set up authenticator</h2>" + otp,
+      "<h2>Set up authenticator</h2><p>Enter your first code.</p>" + otp,
+      "<main><h2>Set up authenticator</h2><p>Enter your first code.</p>" + otp + "</main>",
+      otp.replace("<form>", '<form><input name="login" readonly value="bob">'),
+      otp.replace("<form>", '<form><input autocomplete="section-login username" value="bob">'),
+      otp.replace("<form>", '<form><input autocomplete="username" value="bob">'),
+    ])("leaves manual challenges alone for %s", async (markup) => {
+      const stop = startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      stop();
+      startDocument(markup);
+      await scanned();
+      const code = document.querySelector<HTMLInputElement>('[autocomplete="one-time-code"]');
+      expect(code?.value).toBe(code?.getAttribute("value") ?? "");
+    });
+
+    it.each([
+      otp + "<section><h2>Use a recovery code</h2></section>",
+      "<div hidden><h2>SMS verification</h2></div>" + otp,
+      '<h2 style="visibility:hidden">SMS verification</h2>' + otp,
+      '<form><h2 style="visibility:hidden">SMS verification</h2><input id="totp"></form>',
+    ])("ignores unrelated or hidden headings in %s", async (markup) => {
+      const stop = startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      stop();
+      startDocument("<main>" + markup + "</main>");
+      // Model the missing layout box inside a hidden panel in happy-dom.
+      const hidden = document.querySelector("[hidden] h2");
+      if (hidden) vi.spyOn(hidden, "getClientRects").mockReturnValue(Object.assign([], { item: () => null }));
+      await until(() => byId("totp").value !== "");
+      expect(byId("totp").value).toBe("012345");
+    });
+
+    const titled = "<h2>Enter the code from your authenticator app</h2>";
+    const generic = '<form><label>Verification code<input id="code" autocomplete="one-time-code"></label></form>';
+
+    it.each([
+      titled + generic,
+      generic.replace("<form>", "<form>" + titled),
+      '<div role="heading">認証アプリ</div>' + generic,
+      titled + "<form>" + '<input maxlength="1">'.repeat(6) + "</form>",
+    ])("uses the form title to identify a challenge in %s", async (markup) => {
+      const stop = startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      stop();
+      startDocument(markup);
+      const digits = () => Array.from(document.querySelectorAll("input"), (field) => field.value).join("");
+      await until(() => digits() === "012345");
+      expect(digits()).toBe("012345");
+      expect(messages.filter((m) => m.kind === "totp_step")).toHaveLength(1);
+    });
+
+    it.each([
+      "<h2>Verification code</h2>" + generic,
+      "<h2>Set up your authenticator app</h2>" + generic,
+      "<h2>Link your authenticator app</h2>" + generic,
+      "<h2>Lost access to your authenticator app?</h2>" + generic,
+      titled + '<form id="other"></form><input form="other" id="code" autocomplete="one-time-code">',
+      titled + generic.replace("<form>", "<form><p>Scan the QR code first</p>"),
+      titled + generic.replace("<form>", "<form><p>We sent an SMS</p>"),
+      titled + generic.replace("Verification code", "Recovery code"),
+      titled + generic.replace("Verification code", "Email code"),
+      titled + generic.replace("Verification code", "Payment code"),
+      titled + generic.replace("<form>", '<form><input name="login" value="a"><input name="username" value="b">'),
+      titled + generic.replace('autocomplete="one-time-code"', 'inputmode="numeric"'),
+      titled + "<div>Another section</div>" + generic,
+      titled.replace("<h2>", '<h2 style="opacity:0">') + generic,
+      titled.replace("<h2>", '<h2 style="visibility:hidden">') + generic,
+      generic + titled,
+    ])("does not request a code from an ambiguous title or field in %s", async (markup) => {
+      const stop = startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      stop();
+      startDocument(markup);
+      await scanned();
+      expect(messages.some((m) => m.kind === "totp_step")).toBe(false);
+      expect(byId("code").value).toBe("");
+    });
+
+    it("rechecks the authenticator title after focus", async () => {
+      const stop = startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      stop();
+      startDocument(titled + generic);
+      byId("code").addEventListener("focus", () => {
+        document.querySelector("h2")!.textContent = "Enter the code from your email";
+      });
+      await scanned();
+      expect(messages.some((m) => m.kind === "totp_step")).toBe(true);
+      expect(byId("code").value).toBe("");
+    });
+
+    it("accepts a localized authenticator label without a TOTP identifier", async () => {
+      startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      render(otp.replace("Authenticator code", "認証アプリ").replace("totp", "code"));
+      await until(() => byId("code").value !== "");
+      expect(byId("code").value).toBe("012345");
+    });
+
+    it("continues when a challenge becomes enabled after page load", async () => {
+      const stop = startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      stop();
+      startDocument(otp.replace("<input", "<input disabled"));
+      await scanned();
+      byId("totp").disabled = false;
+      await until(() => byId("totp").value !== "");
+      expect(byId("totp").value).toBe("012345");
+    });
+
+    it("ignores a remember-account checkbox when checking the username", async () => {
+      startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      render(otp.replace("</form>", '<label>Remember this account<input type="checkbox" value="on"></label></form>'));
+      await until(() => byId("totp").value !== "");
+      expect(byId("totp").value).toBe("012345");
+    });
+
+    it.each(["account", "heading", "group", "form"])(
+      "rechecks a changed %s on focus before writing",
+      async (change) => {
+        startDocument();
+        await pages.fillTab(7, PAGE, "h1");
+        render(otp);
+        byId("totp").addEventListener("focus", () => {
+          if (change === "form") {
+            document.body.insertAdjacentHTML("beforeend", otp.replace('id="totp"', 'id="other"'));
+            return;
+          }
+          const content =
+            change === "account"
+              ? '<input autocomplete="username" value="bob">'
+              : change === "heading"
+                ? "<h2>Set up authenticator</h2>"
+                : '<input autocomplete="one-time-code">';
+          byId("totp").form!.insertAdjacentHTML("afterbegin", content);
+        });
+        await until(() => messages.some((m) => m.kind === "totp_step"));
+        await scanned();
+        expect(byId("totp").value).toBe("");
+      },
+    );
+
+    it("honors Escape before a dynamically added field is scanned", async () => {
+      const stop = startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      stop();
+      startDocument("<main></main>");
+      render(otp);
+      const key = new KeyboardEvent("keydown", { key: "Escape", bubbles: true });
+      Object.defineProperty(key, "isTrusted", { value: true });
+      byId("totp").dispatchEvent(key);
+      await until(() => messages.some((m) => m.kind === "totp_cancel" || m.kind === "totp_step"));
+      expect(messages.some((m) => m.kind === "totp_cancel")).toBe(true);
+      expect(byId("totp").value).toBe("");
+    });
+
+    it("resumes when a challenge slides into view without focus", async () => {
+      const stop = startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      stop();
+      startDocument("<main></main>");
+      render(otp);
+      const field = byId("totp");
+      field.style.transform = "translateX(200vw)";
+      vi.spyOn(field, "getBoundingClientRect").mockImplementation(
+        () => new DOMRect(field.style.transform ? 10000 : 10, 10, 200, 32),
+      );
+      await scanned();
+      await scanned();
+      expect(field.value).toBe("");
+      field.removeAttribute("style");
+      await until(() => field.value !== "");
+      expect(field.value).toBe("012345");
+    });
+
+    it("honors dismissal while the new document looks up the pending sign-in", async () => {
+      const stop = startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      stop();
+      const original = pages.onContentMessage.bind(pages);
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      vi.spyOn(pages, "onContentMessage").mockImplementation(async (message, sender) => {
+        const result = await original(message, sender);
+        if ((message as ContentMessage).kind === "totp_pending") await gate;
+        return result;
+      });
+      startDocument(otp);
+      await until(() => messages.filter((m) => m.kind === "totp_pending").length >= 2);
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      release();
+      await scanned();
+      expect(byId("totp").value).toBe("");
+      expect(messages.some((m) => m.kind === "totp_cancel")).toBe(true);
+    });
+
+    it("rechecks the challenge after the field takes focus", async () => {
+      startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      render(otp);
+      byId("totp").addEventListener("focus", () => byId("totp").setAttribute("aria-label", "SMS code"));
+      await until(() => messages.some((m) => m.kind === "totp_step"));
+      await scanned();
+      expect(byId("totp").value).toBe("");
+    });
+
+    it("ignores synthetic input events from an empty widget", async () => {
+      startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      render(otp);
+      byId("totp").dispatchEvent(new Event("input", { bubbles: true }));
+      await until(() => byId("totp").value !== "");
+      expect(byId("totp").value).toBe("012345");
+    });
+
+    it("cancels a background page even if it becomes visible before the first input", async () => {
+      const stop = startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      stop();
+      setVisible(false);
+      startDocument("<main></main>");
+      setVisible(true);
+      render(otp);
+      await until(() => messages.some((m) => m.kind === "totp_cancel" || m.kind === "totp_step"));
+      expect(messages.some((m) => m.kind === "totp_cancel")).toBe(true);
+      expect(byId("totp").value).toBe("");
+    });
+
+    it("rejects a challenge that first loads in a background tab", async () => {
+      const stop = startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      stop();
+      setVisible(false);
+      startDocument(otp);
+      await scanned();
+      setVisible(true);
+      window.dispatchEvent(new Event("focus"));
+      await scanned();
+      expect(byId("totp").value).toBe("");
+      expect(messages.some((m) => m.kind === "totp_cancel")).toBe(true);
+    });
+
+    it.each(["checkbox", "radio"])("keeps waiting after a %s toggle", async (type) => {
+      startDocument(FORM + '<input id="remember" type="' + type + '">');
+      await pages.fillTab(7, PAGE, "h1");
+      const toggle = new Event("input", { bubbles: true });
+      Object.defineProperty(toggle, "isTrusted", { value: true });
+      byId("remember").dispatchEvent(toggle);
+      render(otp);
+      await until(() => byId("totp").value !== "");
+      expect(byId("totp").value).toBe("012345");
+    });
+
+    it("skips the lookup on pages without fillable inputs", async () => {
+      startDocument('<input type="hidden"><input type="search"><input type="checkbox">');
+      await scanned();
+      expect(messages.some((m) => m.kind === "totp_pending")).toBe(false);
+    });
+
+    it.each(["revealed", "shadow"])("detects removal of a %s password", async (variant) => {
+      const stop = startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      stop();
+      startDocument('<div id="stage"></div>' + otp);
+      const stage = byId<HTMLElement>("stage");
+      const root = variant === "shadow" ? stage.attachShadow({ mode: "open" }) : stage;
+      root.innerHTML = FORM;
+      await scanned();
+      if (variant === "revealed") {
+        byId("password").type = "text";
+        await scanned();
+      }
+      expect(byId("totp").value).toBe("");
+      root.querySelector("form")!.remove();
+      await until(() => byId("totp").value !== "");
+      expect(byId("totp").value).toBe("012345");
+    });
+
+    it("disarms the tab when it goes into the background", async () => {
+      startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      setVisible(false);
+      setVisible(true);
+      render(otp);
+      await scanned();
+      expect(messages.some((m) => m.kind === "totp_cancel")).toBe(true);
+      expect(await pages.onContentMessage({ kind: "totp_pending", doc: tokens[0] }, SENDER)).toBeNull();
+    });
+
+    it("cancels even if the user clears what they typed", async () => {
+      startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      render(otp);
+      const input = byId("totp");
+      input.value = "4";
+      const typed = new Event("input", { bubbles: true });
+      Object.defineProperty(typed, "isTrusted", { value: true });
+      input.dispatchEvent(typed);
+      input.value = "";
+      await scanned();
+      expect(messages.some((m) => m.kind === "totp_step")).toBe(false);
+    });
+
+    it.each(["paste", "Escape"])("stops waiting after %s", async (action) => {
+      startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      render(otp);
+      byId("totp").dispatchEvent(
+        action === "paste"
+          ? new Event("paste", { bubbles: true })
+          : new KeyboardEvent("keydown", { key: action, bubbles: true }),
+      );
+      await scanned();
+      expect(messages.some((message) => message.kind === "totp_step")).toBe(false);
+    });
+
+    it.each(["visibility", "opacity", "remove"])(
+      "resumes a pending step after a %s change without focus",
+      async (change) => {
+        startDocument(
+          change === "remove"
+            ? FORM
+            : FORM +
+                '<div id="stage" style="' +
+                (change === "visibility" ? "visibility:hidden" : "opacity:0") +
+                '">' +
+                otp +
+                "</div>",
+        );
+        await pages.fillTab(7, PAGE, "h1");
+        if (change === "remove") document.body.insertAdjacentHTML("beforeend", otp);
+        else byId("password").form!.remove();
+        await scanned();
+        expect(byId("totp").value).toBe("");
+        if (change === "remove") await scanned();
+        if (change === "remove") byId("password").form!.remove();
+        else byId("stage").removeAttribute("style");
+        await until(() => byId("totp").value !== "");
+        expect(byId("totp").value).toBe("012345");
+      },
+    );
+
+    it("does not arm on an existing challenge", async () => {
+      startDocument(FORM + otp);
+      await pages.fillTab(7, PAGE, "h1");
+      render(otp);
+      await scanned();
+      expect(messages.some((message) => message.kind === "totp_step")).toBe(false);
+    });
+  });
 
   /** The content scripts' `password_step` reports, in order. */
   const reports = () => messages.filter((it) => it.kind === "password_step");

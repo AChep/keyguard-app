@@ -1,0 +1,13 @@
+{
+  "request": {
+    "id": 8,
+    "type": "totp_step",
+    "handle": "vQ1MuxXJtcodkychWqEwy7mqD5by0FIV",
+    "url": "https://login.example.com/sign-in?next=%2Faccount"
+  },
+  "response": {
+    "id": 8,
+    "ok": true,
+    "code": "492039"
+  }
+}

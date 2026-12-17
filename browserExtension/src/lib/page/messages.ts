@@ -37,6 +37,9 @@ import { validAxes, type MenuBox } from "./geometry";
 
 export type { MenuBox } from "./geometry";
 
+/** "Fill TOTP" follows a login fill on the same tab for this long. */
+export const TOTP_WINDOW_MS = 2 * 60_000;
+
 /** The role of a field in its form, see ../content/detect.ts, ../content/keys.ts and ../content/cards.ts. */
 export type FieldRole = "email" | "username" | "current-password" | "new-password" | "otp" | "card" | KeyRole;
 
@@ -60,7 +63,7 @@ export type FillTarget =
   | "focused"
   /** The best login form of the document, for the popup. */
   | "page"
-  /** The field of the `password_step` that the command names by its token: its password only. */
+  /** The password or authenticator step that the command names by its token. */
   | "step";
 
 /** What a login form submission would save, see ../content/save.ts. */
@@ -165,6 +168,10 @@ export type ContentRequest =
    * form shows, if any. `url`: as for `menu_open`. Answers `null`.
    */
   | { kind: "password_step"; step: string; account?: string; url?: string }
+  /** The top document asks for a pending continuation, then reports one challenge or cancels. */
+  | { kind: "totp_pending" }
+  | { kind: "totp_cancel"; step: string }
+  | { kind: "totp_step"; step: string; url: string; account?: string }
   /** The top frame asks whether to show the save bar. Answers [UiToken] or `null`. */
   | { kind: "save_bar_open" }
   /**
@@ -274,9 +281,17 @@ export type FillCommand =
    * token of its `password_step`. `submit`: then signs in, see
    * ../content/submit.ts.
    */
-  | { kind: "fill"; target: FillTarget; step?: string; username?: string; password?: string; submit?: boolean }
+  | {
+      kind: "fill";
+      target: FillTarget;
+      step?: string;
+      otpAttempt?: string;
+      username?: string;
+      password?: string;
+      submit?: boolean;
+    }
   /** Fills a one-time password. Answers a [DocumentResult]. */
-  | { kind: "fill_totp"; target: FillTarget; code: string }
+  | { kind: "fill_totp"; target: FillTarget; step?: string; code: string }
   /** Fills a generated password into the new-password fields. Answers a [DocumentResult]. */
   | { kind: "fill_password"; target: FillTarget; password: string }
   | { kind: "fill_email_alias"; target: "menu"; aliasTarget: string; alias: string; url: string };
@@ -365,7 +380,8 @@ export interface FrameCheck {
  * follow.
  */
 export type DocumentResult =
-  { ok: true; url?: string; parent?: FrameCheck; passwordStep?: true } | { ok: false; reason: FillRefusal };
+  | { ok: true; url?: string; parent?: FrameCheck; passwordStep?: true; passwordFilled?: true }
+  | { ok: false; reason: FillRefusal };
 
 /** Each [DocumentCommand]: whether it expects a [DocumentResult], or only notifies. */
 const DOCUMENT_COMMANDS: { readonly [K in DocumentCommand["kind"]]: "answer" | "notify" } = {
@@ -803,6 +819,7 @@ export function parseDocumentResult(value: unknown, missing: FillRefusal): Docum
       ...(typeof value.url === "string" ? { url: value.url } : {}),
       ...(parent !== null ? { parent } : {}),
       // Anything but `true` is as nothing.
+      ...(value.passwordFilled === true ? { passwordFilled: true } : {}),
       ...(value.passwordStep === true ? { passwordStep: true } : {}),
     };
   }
@@ -973,6 +990,18 @@ function parseRequest(message: Record<string, unknown>): ContentRequest | null {
             ...(message.url !== undefined ? { url: message.url } : {}),
           }
         : null;
+    case "totp_cancel":
+      return isToken(message.step) ? { kind: message.kind, step: message.step } : null;
+    case "totp_step":
+      return isToken(message.step) && isOptionalValue(message.account) && typeof message.url === "string"
+        ? {
+            kind: message.kind,
+            step: message.step,
+            url: message.url,
+            ...(message.account !== undefined ? { account: message.account } : {}),
+          }
+        : null;
+    case "totp_pending":
     case "save_bar_open":
     case "menu_field_focus":
     case "menu_focus":

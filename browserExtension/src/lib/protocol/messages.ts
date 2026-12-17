@@ -38,10 +38,18 @@ export function checkVersion(
 }
 
 export type VaultState = "locked" | "unlocked";
-export type Capability = "passkeys" | "save" | "email_aliases" | "links" | "cards" | "keys";
+export type Capability = "passkeys" | "save" | "email_aliases" | "links" | "cards" | "keys" | "totp_step";
 
 /** The optional features this extension implements, offered in every `hello`. */
-export const CAPABILITIES: readonly Capability[] = ["passkeys", "save", "email_aliases", "links", "cards", "keys"];
+export const CAPABILITIES: readonly Capability[] = [
+  "passkeys",
+  "save",
+  "email_aliases",
+  "links",
+  "cards",
+  "keys",
+  "totp_step",
+];
 
 /** The error codes of §9. Unknown codes are failures without a retry. */
 export type ProtocolErrorCode =
@@ -409,6 +417,7 @@ export interface Requests {
   search: [SearchRequest, SearchResponse];
   list_links: [{ query?: string; offset?: number }, LinkPage];
   fill: [FillRequest, FillResponse];
+  totp_step: [HandleRequest, TotpResponse];
   totp: [HandleRequest, TotpResponse];
   list_email_alias_providers: [PagePrivacy & { url: string }, { providers: EmailAliasProvider[] }];
   create_email_alias: [PagePrivacy & { url: string; handle: string }, { alias: string }];
@@ -542,6 +551,7 @@ const RESPONSE_SHAPES: { [T in RequestType]: Check } = {
   list_links: shape({ truncated: isBoolean, items: arrayOf(shape({ name: isString, uris: arrayOf(isString) })) }),
   search: shape({ blocked: isBoolean, truncated: isBoolean, items: arrayOf(isSearchItem) }),
   fill: shape({ username: optional(isString), password: optional(isString), totp: optional(isString) }),
+  totp_step: shape({ code: isString }),
   totp: shape({ code: isString }),
   list_email_alias_providers: shape({
     providers: arrayOf(shape({ handle: isString, name: isString, service: isString })),

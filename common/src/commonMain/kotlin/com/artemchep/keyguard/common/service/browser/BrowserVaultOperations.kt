@@ -13,6 +13,7 @@ import com.artemchep.keyguard.common.model.DCollection
 import com.artemchep.keyguard.common.model.DGlobalUrlBlock
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.MatchDetection
+import com.artemchep.keyguard.common.model.TotpCode
 import com.artemchep.keyguard.common.model.TotpToken
 import com.artemchep.keyguard.common.model.UrlBlockScope
 import com.artemchep.keyguard.common.model.displayName
@@ -54,8 +55,11 @@ import com.artemchep.keyguard.feature.generator.PasswordGeneratorConfigReader
 import com.artemchep.keyguard.util.webauthn.WebAuthnAllowedCredentialDescriptors
 import com.artemchep.keyguard.util.webauthn.canAnswer
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 
 /**
@@ -339,7 +343,7 @@ internal class BrowserVaultOperations(
             val login = cipher.login
             // A code that can't be generated is left out: it never fails the fill.
             val totp = if (request.totp == true && dependencies.getAutofillCopyTotp().first()) {
-                currentTotpCode(dependencies, cipher)
+                currentTotpCode(dependencies, cipher)?.code
             } else {
                 null
             }
@@ -353,23 +357,27 @@ internal class BrowserVaultOperations(
         }
 
     /** The current one-time password of the item of the handle, once the user approves. */
-    suspend fun totp(request: HandleRequest): BrowserReply =
-        release(request, CliAgentUsageHistoryRequestType.BROWSER_TOTP, BrowserOperation::Totp) { dependencies, cipher ->
+    suspend fun totp(request: HandleRequest, automaticStep: Boolean = false): BrowserReply =
+        release(
+            request,
+            CliAgentUsageHistoryRequestType.BROWSER_TOTP,
+            BrowserOperation::Totp,
+            automaticStep = automaticStep,
+        ) { dependencies, cipher ->
             val code = currentTotpCode(dependencies, cipher)
                 ?: fail(BrowserError.INVALID_REQUEST)
-            browserOk(TotpResponse(code = code))
+            // The item recheck can suspend. Never send a code that needs another wait.
+            if (automaticStep && code.waitUntil(Clock.System.now()) != null) fail(BrowserError.NOT_ALLOWED)
+            browserOk(TotpResponse(code = code.code))
         }
 
     /** The current time-based one-time password of [cipher], or `null` if it has none or it can't be generated. */
     private suspend fun currentTotpCode(
         dependencies: BrowserExtensionSessionDependencies,
         cipher: DSecret,
-    ): String? {
+    ): TotpCode? {
         val token = cipher.totpToken() ?: return null
-        return dependencies.getTotpCode(token)
-            .first()
-            .getOrNull()
-            ?.code
+        return dependencies.getTotpCode(token).first().getOrNull()
     }
 
     private suspend fun BrowserVault.requireAliasAccess(page: BrowserPage) {
@@ -494,6 +502,44 @@ internal class BrowserVaultOperations(
             browserOk()
         }
 
+    /** A step never prompts. If the code is about to roll over, recheck the grant after waiting. */
+    private suspend fun approveTotpStep(
+        request: HandleRequest,
+        to: BrowserReleaseTarget,
+        cipher: DSecret,
+        matched: Boolean,
+    ): BrowserApproval.Approved {
+        if (!matched || request.topOrigin != null || to.page.scheme != "https") fail(BrowserError.NOT_ALLOWED)
+        suspend fun checkGrant() = releases.approve(
+            to = to,
+            item = cipher,
+            username = cipher.login?.username,
+            allowPrompt = false,
+            operation = BrowserOperation::Totp,
+        )
+        val grant = checkGrant()
+        val code = currentTotpCode(to.vault.dependencies, cipher) ?: fail(BrowserError.INVALID_REQUEST)
+        val now = Clock.System.now()
+        val boundary = code.waitUntil(now) ?: return grant
+        // Expiration uses wall time and delay uses monotonic time. Allow for
+        // small differences without following a backwards clock adjustment.
+        delay((boundary - now).coerceAtMost(ROLLOVER_WINDOW) + ROLLOVER_MARGIN)
+        if (Clock.System.now() < boundary) fail(BrowserError.NOT_ALLOWED)
+        return checkGrant()
+    }
+
+    /** The next usable period boundary, or null when this code is ready to fill. */
+    private fun TotpCode.waitUntil(now: Instant): Instant? {
+        val period = counter as? TotpCode.TimeBasedCounter ?: fail(BrowserError.INVALID_REQUEST)
+        // Rounding to the nearest second can produce the next code before its period starts.
+        val start = period.expiration - period.duration
+        return when {
+            now < start -> start
+            period.expiration - now <= ROLLOVER_WINDOW -> period.expiration
+            else -> null
+        }
+    }
+
     /**
      * Releases a secret of the item of the handle in [request] to its page:
      * checks that the page is on the site of the handle and that the user
@@ -508,6 +554,7 @@ internal class BrowserVaultOperations(
         request: HandleRequest,
         type: CliAgentUsageHistoryRequestType,
         operation: (BrowserRelease) -> BrowserOperation,
+        automaticStep: Boolean = false,
         answer: suspend (BrowserExtensionSessionDependencies, DSecret) -> BrowserReply,
     ): BrowserReply = releases.recorded(type, request.privateWindow) { usage ->
         val handle = handles.resolve(request.handle) as? BrowserItemHandle
@@ -525,14 +572,18 @@ internal class BrowserVaultOperations(
         // What `AddUriCipher` writes; offered only for an item the user can edit.
         val addUri = "${to.page.scheme}://${to.page.host}"
             .takeIf { !matched && dependencies.canEdit(cipher) }
-        val approval = releases.approve(
-            to = to,
-            item = cipher,
-            username = cipher.login?.username,
-            matched = matched,
-            addUri = addUri,
-            operation = operation,
-        )
+        val approval = if (automaticStep) {
+            approveTotpStep(request, to, cipher, matched)
+        } else {
+            releases.approve(
+                to = to,
+                item = cipher,
+                username = cipher.login?.username,
+                matched = matched,
+                addUri = addUri,
+                operation = operation,
+            )
+        }
         val item = releases.approvedItem(
             to = to,
             approved = cipher,
@@ -673,6 +724,9 @@ internal class BrowserVaultOperations(
 
     companion object {
         private const val TAG = "BrowserVaultOperations"
+
+        private val ROLLOVER_WINDOW = 3.seconds
+        private val ROLLOVER_MARGIN = 25.milliseconds
 
         /** The most items of a `suggest`, `suggest_cards` or `suggest_keys` response. */
         const val MAX_SUGGESTIONS = 50

@@ -5,7 +5,7 @@
 //
 // It never fills on its own: fills come from the background after a trusted
 // click in the inline menu, a click in the popup, or the keyboard shortcut.
-// The password step of a sign-in one of those started may follow without a
+// The password and authenticator steps of that sign-in may follow without a
 // click in the top frame, as the background decides
 // (../../src/lib/content/passwordStep.ts). After a login fill, it selects
 // the sign-in button when the background asks
@@ -66,12 +66,13 @@ import { fillKey } from "../../src/lib/content/keys";
 import { MenuFrames } from "../../src/lib/content/menuFrames";
 import { orphanSafe } from "../../src/lib/content/orphan";
 import { paymentRole } from "../../src/lib/content/paymentClassifier";
+import { TotpStepReporter } from "../../src/lib/content/totpStep";
 import { PasswordStepReporter, type StepReport } from "../../src/lib/content/passwordStep";
 import { SaveTracker } from "../../src/lib/content/save";
 import { shadowRootReader, type ClosedRootApi } from "../../src/lib/content/shadowRoots";
 import { submitAfterFill, watchSignIn, type SignInWatch, type SubmitOptions } from "../../src/lib/content/submit";
 import { ContentUi } from "../../src/lib/content/ui";
-import { PageWatcher } from "../../src/lib/content/watch";
+import { PageWatcher, PAGE_SCAN_MS } from "../../src/lib/content/watch";
 import { t, uiDirection } from "../../src/lib/i18n";
 import { watchOptions, type ExtensionOptions, type ObservableStorageArea } from "../../src/lib/options/store";
 import {
@@ -120,8 +121,6 @@ function frameOrigin(): string | null {
   const origin = ownOrigin(window);
   return /^https?:\/\//.test(origin) ? origin : null;
 }
-
-const DEBOUNCE_MS = 300;
 
 function startContentScript(ctx: ContentScriptContext) {
   // A sandboxed or opaque frame gets nothing (CVE-2025-65203).
@@ -289,6 +288,7 @@ function startContentScript(ctx: ContentScriptContext) {
       // A menu opens only once the options are read: its frame's color comes with them.
       watchFrameTheme();
       const stop = watchOptions(browser.storage.local as unknown as ObservableStorageArea, (next) => {
+        if (options?.fillTotpStep && !next.fillTotpStep) totpSteps.cancel();
         options = next;
         resolve();
         const field = remote.field ?? ui.menuField;
@@ -473,6 +473,7 @@ function startContentScript(ctx: ContentScriptContext) {
       // style. Not as a fill moves focus: it asks again once answered. Its
       // reads go before the icon's writes.
       if (!isTextArea(input) && input.type === "password" && !filling) passwordSteps.focused(input, form);
+      if (!filling) totpSteps.changed();
       evaluate(input, form);
       if (lastField === input) {
         focusedAt = Date.now();
@@ -556,7 +557,7 @@ function startContentScript(ctx: ContentScriptContext) {
       if (signal.aborted) return;
       const active = textFieldOf(deepActiveElement());
       if (active !== null && active === lastField) evaluate(active);
-    }, DEBOUNCE_MS);
+    }, PAGE_SCAN_MS);
   };
   function listenSettled(root: Document | ShadowRoot) {
     root.addEventListener("transitionend", onSettled, { capture: true, signal });
@@ -853,10 +854,26 @@ function startContentScript(ctx: ContentScriptContext) {
     const since = command.kind === "fill" ? passwordSteps.beginFill() : Infinity;
     submitting?.stop();
     submitting = null;
+    if (command.kind === "fill_totp" && command.target === "step") {
+      const ok = command.step && (await totpSteps.fill(command.step, command.code));
+      if (ok) closeMenu();
+      return { result: ok ? { ok: true } : { ok: false, reason: "field_gone" } };
+    }
+    totpSteps.cancel();
     const check = fieldCheckOf(command.target);
     const found = targetForm(command);
     if (found === null) return { result: { ok: false, reason: "no_form" } };
     const { form, field, report } = found;
+    // Snapshot before input events can synchronously replace the password form.
+    const otpAttempt =
+      command.kind === "fill" &&
+      command.otpAttempt &&
+      isTop &&
+      (form.kind === "login" || form.kind === "password") &&
+      form.currentPassword &&
+      !detectForms(doc, detect).some((candidate) => candidate.otp.some((input) => fieldCheck(input) !== "field_hidden"))
+        ? command.otpAttempt
+        : null;
     // Watched from before the first field is written: the page's handlers
     // of the fill's events may sign in on their own, and then nothing is clicked.
     const watch = command.kind === "fill" && command.submit === true ? watchSignIn(form.root) : null;
@@ -891,7 +908,7 @@ function startContentScript(ctx: ContentScriptContext) {
           break;
         }
         case "fill_totp":
-          result = await fillOtp(form, command.code, check);
+          result = await fillOtp(form, command.code, check, field && !isTextArea(field) ? field : null);
           break;
         case "fill_password": {
           // A password field the detector didn't take as new still gets the
@@ -917,12 +934,22 @@ function startContentScript(ctx: ContentScriptContext) {
     // The username alone of a username step, or of a sign-in form whose password it couldn't write.
     const arms =
       wrote(form.username) && !wrote(form.currentPassword) && (form.kind === "username" || form.kind === "login");
+    const sameLogin =
+      report ||
+      !form.username?.value ||
+      form.username.value.trim().toLowerCase() === command.username?.trim().toLowerCase();
+    const continuation = otpAttempt && sameLogin && wrote(form.currentPassword) ? otpAttempt : null;
     return {
-      result: arms ? { ok: true, passwordStep: true } : { ok: true },
+      result: arms
+        ? { ok: true, passwordStep: true }
+        : continuation
+          ? { ok: true, passwordFilled: true }
+          : { ok: true },
       after: () => {
+        if (continuation) totpSteps.start(continuation);
         // Once the background took this answer, it may fill a password step
         // it refused before, as one a single-page app showed meanwhile.
-        if (arms) setTimeout(() => passwordSteps.rescan(since), DEBOUNCE_MS);
+        if (arms) setTimeout(() => passwordSteps.rescan(since), PAGE_SCAN_MS);
         if (watch !== null) {
           const step = report === undefined ? {} : { step: { account: report.account } };
           void submitAfterFill({ form, written: fields, values, ...step }, submitOptions, signal, watch);
@@ -1001,6 +1028,8 @@ function startContentScript(ctx: ContentScriptContext) {
 
   // region The password step
 
+  const totpSteps = new TotpStepReporter({ ...detect, doc, layout, signal, send });
+  let resumeTotp = isTop && location.protocol === "https:" ? totpSteps.prepareResume() : undefined;
   const passwordSteps = new PasswordStepReporter({
     ...detect,
     doc,
@@ -1062,19 +1091,29 @@ function startContentScript(ctx: ContentScriptContext) {
       listenSettled(root);
       topLayer.adopt(root);
     },
-    changed: (inputs, seen) => {
+    changed: (inputs, seen, settledMs) => {
       // The changes may have moved the field with the icon or the menu.
       ui.pageChanged();
       tracker.prune();
       if (lastField !== null && !lastField.isConnected) lastField = null;
       // The password steps' reads go before the icon's writes.
+      if (inputs && isTop && location.protocol === "https:") {
+        if (resumeTotp && seen.some(isFillableType)) {
+          void resumeTotp(
+            readOptions().then(() => !signal.aborted && options?.fillTotpStep === true),
+            settledMs,
+          );
+          resumeTotp = undefined;
+        }
+        totpSteps.changed(seen, settledMs);
+      }
       if (inputs) passwordSteps.report(seen);
       if (seen.length) prepareEmbeddedForm(seen);
       const active = inputs ? textFieldOf(deepActiveElement()) : null;
       if (active !== null) evaluate(active);
       else if (ui.iconTarget && !ui.iconTarget.isConnected) ui.hideIcon();
     },
-    debounceMs: DEBOUNCE_MS,
+    debounceMs: PAGE_SCAN_MS,
     passwords: passwordFields,
   });
   signal.addEventListener("abort", () => watcher.stop());

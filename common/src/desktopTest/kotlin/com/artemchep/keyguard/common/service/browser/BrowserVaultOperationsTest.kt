@@ -37,8 +37,11 @@ import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlin.time.TestTimeSource
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeout
@@ -1325,6 +1328,168 @@ class BrowserVaultOperationsTest {
     }
 
     @Test
+    fun `a totp step uses an existing grant without asking or granting access`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        fixture.login("a", totp = TOTP)
+        val client = paired(fixture)
+        val handle = client.handle(10, PAGE)
+        assertEquals("not_allowed", client.call(totpStep(11, handle)).string("error"))
+        approve(fixture, client, fill(12, handle, PAGE))
+        assertEquals("123456", client.call(totpStep(13, handle)).string("code"))
+        assertEquals("not_allowed", client.call(totpStep(14, handle, topOrigin = SHOP_ORIGIN)).string("error"))
+    }
+
+    @Test
+    fun `a totp step requires a matched top-level HTTPS page even with never ask`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope, approvalWindow = AGENT_APPROVAL_WINDOW_NEVER_ASK)
+        val login = fixture.login("a", uri = HTTP_PAGE, totp = TOTP)
+        val client = paired(fixture)
+        val http = client.handle(10, HTTP_PAGE)
+        assertEquals("123456", client.call(totp(11, http, HTTP_PAGE)).string("code"))
+        assertEquals("not_allowed", client.call(totpStep(12, http, HTTP_PAGE)).string("error"))
+
+        fixture.ciphers.value = listOf(login.copy(uris = listOf(DSecret.Uri(uri = PAGE))))
+        val handle = client.handle(13, PAGE)
+        val framed = totpStep(14, handle, topOrigin = "https://www.example.com")
+        assertEquals("not_allowed", client.call(framed).string("error"))
+        fixture.ciphers.value = listOf(login.copy(uris = emptyList()))
+        assertEquals("not_allowed", client.call(totpStep(15, handle)).string("error"))
+        assertTrue(fixture.service.approvals.value.isEmpty())
+    }
+
+    @Test
+    fun `a totp step checks the item again after waiting for rollover`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope, approvalWindow = AGENT_APPROVAL_WINDOW_NEVER_ASK)
+        val login = fixture.login("a", totp = TOTP)
+        val client = paired(fixture)
+        val handle = client.handle(10, PAGE)
+        fixture.totpAt = {
+            fixture.ciphers.value = listOf(login.copy(reprompt = true))
+            "123456" to 25.milliseconds
+        }
+        assertEquals("not_allowed", client.call(totpStep(11, handle)).string("error"))
+        assertTrue(fixture.autofillHistory.isEmpty())
+    }
+
+    @Test
+    fun `a cancelled totp step stops waiting for rollover without recording a use`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope, approvalWindow = AGENT_APPROVAL_WINDOW_NEVER_ASK)
+        fixture.login("a", totp = TOTP)
+        val client = paired(fixture)
+        val handle = client.handle(10, PAGE)
+        val generated = CompletableDeferred<Unit>()
+        fixture.totpAt = {
+            generated.complete(Unit)
+            "123456" to 3.seconds
+        }
+        client.send(totpStep(11, handle))
+        withTimeout(TIMEOUT) { generated.await() }
+        client.send("""{"id":12,"type":"cancel","target":11}""")
+        assertEquals("cancelled", client.receiveResponse(11).string("error"))
+        assertTrue(fixture.autofillHistory.isEmpty())
+        val log = fixture.awaitRecorded(CliAgentUsageHistoryRequestType.BROWSER_TOTP).single()
+        assertEquals(CliAgentUsageHistoryResponseType.CANCELLED, log.response)
+    }
+
+    @Test
+    fun `a totp step rechecks a grant that expired during rollover`() = browserTest { scope ->
+        val time = TestTimeSource()
+        val fixture = BrowserFixture(scope, timeSource = time, approvalWindow = 10.seconds)
+        fixture.login("a", totp = TOTP)
+        val client = paired(fixture)
+        val handle = client.handle(10, PAGE)
+        approve(fixture, client, fill(11, handle, PAGE))
+        fixture.totpAt = {
+            time += 11.seconds
+            "123456" to 25.milliseconds
+        }
+        assertEquals("not_allowed", client.call(totpStep(12, handle)).string("error"))
+    }
+
+    @Test
+    fun `a lock during rollover stops the totp step`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope, approvalWindow = AGENT_APPROVAL_WINDOW_NEVER_ASK)
+        fixture.login("a", totp = TOTP)
+        val client = paired(fixture)
+        val handle = client.handle(10, PAGE)
+        fixture.totpAt = {
+            fixture.lock()
+            "123456" to 25.milliseconds
+        }
+        assertEquals("vault_locked", client.callSkippingEvents(totpStep(11, handle)).string("error"))
+        assertTrue(fixture.autofillHistory.isEmpty())
+    }
+
+    @Test
+    fun `a totp step refuses a final code outside its usable window`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope, approvalWindow = AGENT_APPROVAL_WINDOW_NEVER_ASK)
+        fixture.login("a", totp = TOTP)
+        val client = paired(fixture)
+        val handle = client.handle(10, PAGE)
+        listOf(1.seconds, 30.seconds + 250.milliseconds).forEachIndexed { index, remaining ->
+            var first = true
+            fixture.totpAt = {
+                val lifetime = if (first) 20.seconds else remaining
+                first = false
+                "123456" to lifetime
+            }
+            assertEquals("not_allowed", client.call(totpStep(11 + index, handle)).string("error"))
+        }
+        assertTrue(fixture.autofillHistory.isEmpty())
+    }
+
+    @Test
+    fun `a totp step waits for the start of a code rounded into the next period`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope, approvalWindow = AGENT_APPROVAL_WINDOW_NEVER_ASK)
+        fixture.login("a", totp = TOTP)
+        val client = paired(fixture)
+        val handle = client.handle(10, PAGE)
+        var start: Instant? = null
+        fixture.totpAt = { now ->
+            val boundary = start ?: (now + 250.milliseconds).also { start = it }
+            "654321" to (boundary + 30.seconds - now)
+        }
+        assertEquals("654321", client.call(totpStep(11, handle)).string("code"))
+        assertTrue(Clock.System.now() >= checkNotNull(start))
+    }
+
+    @Test
+    fun `a private totp step waits for the new code and leaves no history`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope, approvalWindow = AGENT_APPROVAL_WINDOW_NEVER_ASK)
+        fixture.login("a", totp = TOTP)
+        val client = paired(fixture)
+        val handle = client.handle(10, PAGE)
+        var expiration: Instant? = null
+        fixture.totpAt = { now ->
+            val end = expiration ?: (now + 100.milliseconds).also { expiration = it }
+            if (now < end) "123456" to (end - now) else "654321" to 30.seconds
+        }
+        val request = """{"id":11,"type":"totp_step","handle":"$handle","url":"$PAGE","private_window":true}"""
+        assertEquals("654321", client.call(request).string("code"))
+        assertTrue(fixture.autofillHistory.isEmpty())
+        assertTrue(fixture.recorded().none { it.request == CliAgentUsageHistoryRequestType.BROWSER_TOTP })
+    }
+
+    @Test
+    fun `a totp step respects never ask, re-prompt and ask every time`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope, approvalWindow = AGENT_APPROVAL_WINDOW_NEVER_ASK)
+        val login = fixture.login("a", totp = TOTP)
+        val client = paired(fixture)
+        val handle = client.handle(10, PAGE)
+        assertEquals("123456", client.call(totpStep(11, handle)).string("code"))
+        fixture.ciphers.value = listOf(login.copy(reprompt = true))
+        assertEquals("not_allowed", client.call(totpStep(12, handle)).string("error"))
+
+        val always = BrowserFixture(scope, approvalWindow = Duration.ZERO)
+        always.login("a", totp = TOTP)
+        val other = paired(always)
+        val item = other.handle(10, PAGE)
+        approve(always, other, fill(11, item, PAGE))
+        assertEquals("not_allowed", other.call(totpStep(12, item)).string("error"))
+        assertEquals("123456", approve(always, other, totp(13, item)).string("code"))
+    }
+
+    @Test
     fun `totp releases the current code of a time-based token`() = browserTest { scope ->
         val fixture = BrowserFixture(scope)
         fixture.login("a", totp = TOTP)
@@ -1637,6 +1802,9 @@ private fun suggestPasskeys(id: Int) =
 /** A `fill` of [url]; with [totp], it asks for the item's one-time password too. */
 private fun fill(id: Int, handle: String, url: String, topOrigin: String? = null, totp: Boolean = false) =
     """{"id":$id,"type":"fill","handle":"$handle","url":"$url"${topOriginField(topOrigin)}${totpField(totp)}}"""
+
+private fun totpStep(id: Int, handle: String, url: String = PAGE, topOrigin: String? = null) =
+    """{"id":$id,"type":"totp_step","handle":"$handle","url":"$url"${topOriginField(topOrigin)}}"""
 
 private fun totp(id: Int, handle: String, url: String = PAGE, topOrigin: String? = null) =
     """{"id":$id,"type":"totp","handle":"$handle","url":"$url"${topOriginField(topOrigin)}}"""

@@ -105,7 +105,7 @@ function hintText(text: string | null | undefined): string {
 }
 
 /** Preserve the source of each hint. Attributes never concatenate into a label. */
-export function fieldHints(input: FieldControl): FieldHint[] {
+export function fieldHints(input: FieldControl, nearbyShown?: (element: Element) => boolean): FieldHint[] {
   const hints: FieldHint[] = [];
   const add = (source: FieldSource, value: string | null) => {
     const text = hintText(value);
@@ -120,7 +120,7 @@ export function fieldHints(input: FieldControl): FieldHint[] {
   if (input.getAttribute("aria-labelledby")) {
     const text = referencedTexts(input, "aria-labelledby").map(hintText).filter(Boolean).join("-");
     if (text) hints.push({ source: "aria", text });
-  } else if (!labels.length) add("nearby", nearbyText(input));
+  } else if (!labels.length) add("nearby", nearbyText(input, nearbyShown));
   return hints;
 }
 
@@ -167,13 +167,14 @@ function isControl(element: Element): boolean {
  * The nearest text before an input in its parent, or before the wrapper that
  * holds the input alone. Never the input's own value or placeholder.
  */
-function nearbyText(input: FieldControl): string {
+function nearbyText(input: FieldControl, shown?: (element: Element) => boolean): string {
   let node: Element = input;
   for (let level = 0; level < 2; level++) {
     for (let sibling = node.previousSibling; sibling !== null; sibling = sibling.previousSibling) {
       const text = labelText(sibling);
       if (text === null) return "";
       if (text === "") continue;
+      if (shown && sibling.nodeType === Node.ELEMENT_NODE && !shown(sibling as Element)) continue;
       const own = [input.value, input.getAttribute("placeholder") ?? ""].map((it) => it.trim().toLowerCase());
       return own.includes(text.toLowerCase()) ? "" : text;
     }

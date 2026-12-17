@@ -360,6 +360,7 @@ export default defineBackground(() => {
     if (area !== "local" || !(OPTIONS_KEY in changes)) return;
     options.invalidate();
     const changed = parseOptions(changes[OPTIONS_KEY]?.newValue);
+    if (!changed.fillTotpStep) pages.cancelTotpSteps();
     passkeys.optionsChanged(changed);
     controller.setTransport(transportOf(changed));
   });

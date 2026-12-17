@@ -90,6 +90,12 @@
       text: "browser_extension_options_password_step_text",
     },
     {
+      key: "fillTotpStep",
+      icon: "two_fa",
+      title: "browser_extension_options_totp_step_title",
+      text: "browser_extension_options_totp_step_text",
+    },
+    {
       key: "submitAfterFill",
       icon: "keyboard_return",
       title: "browser_extension_options_submit_title",

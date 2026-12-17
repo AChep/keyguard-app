@@ -21,8 +21,8 @@ import com.artemchep.keyguard.android.downloader.receiver.VaultExportActionRecei
 import com.artemchep.keyguard.common.R
 import com.artemchep.keyguard.common.model.MasterSession
 import com.artemchep.keyguard.common.service.download.DownloadProgress
+import com.artemchep.keyguard.common.service.download.awaitNotificationResult
 import com.artemchep.keyguard.common.service.export.ExportManager
-import com.artemchep.keyguard.common.service.export.awaitExportNotification
 import com.artemchep.keyguard.common.usecase.GetVaultSession
 import com.artemchep.keyguard.di.KeyguardKoinOwner
 import com.artemchep.keyguard.di.keyguardKoin
@@ -34,7 +34,6 @@ import com.artemchep.keyguard.platform.LeContext
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
 import kotlin.math.roundToInt
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import org.jetbrains.compose.resources.getString
@@ -113,8 +112,7 @@ class ExportWorker(
         val session = (ea.valueOrNull as? MasterSession.Key)?.session
         val exportProgressFlow = session
             ?.resolve { get<ExportManager>() }
-            ?.getProgressFlowByExportId(exportId = args.exportId)
-            ?.first() ?: return Result.success()
+            ?.getNotificationProgress(exportId = args.exportId) ?: return Result.success()
 
         val title = applicationContext.getString(R.string.notification_vault_export_title)
         val result = exportProgressFlow
@@ -140,8 +138,8 @@ class ExportWorker(
                     setForeground(foregroundInfo)
                 }
             }
-            .awaitExportNotification()
-        result?.result?.fold(
+            .awaitNotificationResult()
+        result?.fold(
             ifLeft = { e ->
                 sendFailureNotification(
                     exportId = args.exportId,

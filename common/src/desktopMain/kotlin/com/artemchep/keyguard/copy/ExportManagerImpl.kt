@@ -4,9 +4,9 @@ import com.artemchep.keyguard.common.model.ToastMessage
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.dirs.DirsService
 import com.artemchep.keyguard.common.service.download.DownloadAttachmentSourceLoader
+import com.artemchep.keyguard.common.service.download.awaitNotificationResult
 import com.artemchep.keyguard.common.service.export.ExportVaultDataService
 import com.artemchep.keyguard.common.service.export.KdbxExportService
-import com.artemchep.keyguard.common.service.export.awaitExportNotification
 import com.artemchep.keyguard.common.service.export.impl.ExportManagerBase
 import com.artemchep.keyguard.common.service.session.VaultSessionLocker
 import com.artemchep.keyguard.common.usecase.DateFormatter
@@ -21,7 +21,6 @@ import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.util.zip.ZipService
 import kotlinx.coroutines.GlobalScope
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class ExportManagerImpl(
@@ -51,10 +50,9 @@ class ExportManagerImpl(
     vaultSessionLocker = vaultSessionLocker,
     onLaunch = { exportId ->
         GlobalScope.launch {
-            val result = getProgressFlowByExportId(exportId)
-                .first()
-                ?.awaitExportNotification() ?: return@launch
-            result.result.fold(
+            val result = getNotificationProgress(exportId)
+                ?.awaitNotificationResult() ?: return@launch
+            result.fold(
                 ifLeft = { e ->
                     val translator = TranslatorScope.of(context)
                     val message = ToastMessage(

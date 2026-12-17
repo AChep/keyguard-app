@@ -77,7 +77,19 @@ class BackupObjectStoreTest {
         assertEquals(true, result.deleted)
         assertEquals(true, result.rangeRead)
         assertEquals(result.probeKey, store.writtenKeys.single())
-        assertEquals(result.probeKey, store.deletedKeys.last())
+        assertEquals(result.probeKey, store.deletedKeys.single())
+        assertTrue(store.objects.isEmpty())
+    }
+
+    @Test
+    fun `failed probe deletion is retried during cleanup without hiding the failure`() = runTest {
+        val store = ProbeFakeBackupObjectStore(failFirstDelete = true)
+
+        val error = assertFailsWith<IllegalStateException> { store.test() }
+
+        assertEquals("Delete failed", error.message)
+        val key = store.writtenKeys.single()
+        assertEquals(listOf(key, key), store.deletedKeys)
         assertTrue(store.objects.isEmpty())
     }
 
@@ -153,6 +165,7 @@ internal class ProbeFakeBackupObjectStore(
     private val corruptFullRead: Boolean = false,
     private val omitProbeFromList: Boolean = false,
     private val cleanupIncomplete: Boolean = false,
+    private val failFirstDelete: Boolean = false,
 ) : BackupObjectStore {
     val objects = mutableMapOf<BackupObjectKey, ByteArray>()
     val writtenKeys = mutableListOf<BackupObjectKey>()
@@ -266,6 +279,7 @@ internal class ProbeFakeBackupObjectStore(
     ) {
         yield()
         deletedKeys += key
+        if (failFirstDelete && deletedKeys.size == 1) error("Delete failed")
         objects.remove(key)
     }
 

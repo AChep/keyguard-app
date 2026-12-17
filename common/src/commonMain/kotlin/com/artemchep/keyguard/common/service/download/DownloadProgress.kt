@@ -1,7 +1,9 @@
 package com.artemchep.keyguard.common.service.download
 
 import arrow.core.Either
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.last
 
 sealed interface DownloadProgress {
@@ -27,6 +29,13 @@ sealed interface DownloadProgress {
     data class Complete(
         val result: Either<Throwable, String?>,
     ) : DownloadProgress
+}
+
+/** Removed and cancelled transfers need no notification or retry. */
+internal suspend fun Flow<DownloadProgress>.awaitNotificationResult(): Either<Throwable, String?>? {
+    val terminal = first { it !is DownloadProgress.Loading }
+    return (terminal as? DownloadProgress.Complete)?.result
+        ?.takeUnless { it.leftOrNull() is CancellationException }
 }
 
 /**

@@ -25,6 +25,7 @@ import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.service.download.DownloadManager
 import com.artemchep.keyguard.common.service.download.DownloadProgress
 import com.artemchep.keyguard.common.service.download.DownloadRepository
+import com.artemchep.keyguard.common.service.download.awaitNotificationResult
 import com.artemchep.keyguard.common.util.canRetry
 import com.artemchep.keyguard.common.util.getHttpCode
 import com.artemchep.keyguard.di.KeyguardKoinOwner
@@ -32,9 +33,6 @@ import com.artemchep.keyguard.di.keyguardKoin
 import com.artemchep.keyguard.feature.filepicker.humanReadableByteCountSI
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 
@@ -184,7 +182,7 @@ class AttachmentDownloadWorker(
                     }
                 }
             }
-            .awaitDownloadFailure()
+            .awaitNotificationResult()?.leftOrNull()
         return when {
             failure == null -> Result.success()
             failure.getHttpCode().canRetry() -> Result.retry()
@@ -299,11 +297,4 @@ class AttachmentDownloadWorker(
         notificationManager.createNotificationChannel(channel)
         return channel.id
     }
-}
-
-/** Removing a one-time source emits None. A cancelled queue reports its writer's cancellation. */
-internal suspend fun Flow<DownloadProgress>.awaitDownloadFailure(): Throwable? {
-    val terminal = first { it !is DownloadProgress.Loading }
-    return (terminal as? DownloadProgress.Complete)?.result?.leftOrNull()
-        ?.takeUnless { it is CancellationException }
 }

@@ -165,7 +165,7 @@ class DownloadManagerImpl(
         // if cancellation happens before collection starts or a subscriber joins.
         val progress = MutableStateFlow<DownloadProgress>(loading)
         downloadScope.launch(start = CoroutineStart.ATOMIC) {
-            downloadScope.collectDownload(request, info, flow, progress)
+            collectDownload(downloadScope, request, info, flow, progress)
         }
         val queueFlow = progress.transformWhile { value ->
             emit(value)
@@ -237,14 +237,15 @@ class DownloadManagerImpl(
     }
 
     @Suppress("TooGenericExceptionCaught") // Release subscribers before propagating cancellation or fatal errors.
-    private suspend fun CoroutineScope.collectDownload(
+    private suspend fun collectDownload(
+        downloadScope: CoroutineScope,
         request: DownloadQueueRequest,
         info: DownloadInfoEntity,
         flow: Flow<DownloadProgress>,
         progress: MutableStateFlow<DownloadProgress>,
     ) {
         try {
-            ensureActive()
+            downloadScope.ensureActive()
             trackProgress(request.attempt, info, request.tag, flow).collect { progress.value = it }
             check(progress.value !is DownloadProgress.Loading) { "Download did not complete." }
         } catch (e: Throwable) {
@@ -254,8 +255,8 @@ class DownloadManagerImpl(
             e.throwIfFatalOrCancellation()
         } finally {
             withContext(NonCancellable) {
-                clearActiveDownloadScope(info.id, request.tag, this@collectDownload)
-                this@collectDownload.cancel()
+                clearActiveDownloadScope(info.id, request.tag, downloadScope)
+                downloadScope.cancel()
             }
         }
     }

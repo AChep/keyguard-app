@@ -10,10 +10,11 @@ import com.artemchep.keyguard.common.service.relays.api.forwardemail.ForwardEmai
 import com.artemchep.keyguard.common.service.relays.api.simplelogin.SimpleLoginEmailRelay
 import com.artemchep.keyguard.common.service.text.impl.Base64ServiceImpl
 import com.artemchep.keyguard.test.TestCryptoGenerator
+import com.artemchep.keyguard.test.assertResponseDecodeCancellation
 import io.ktor.client.HttpClient
+import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
-import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -21,7 +22,6 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.KotlinxSerializationConverter
 import kotlinx.collections.immutable.persistentMapOf
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -94,9 +94,7 @@ class EmailRelayCancellationTest {
         val client = HttpClient(MockEngine {
             respond(body, HttpStatusCode.BadRequest, headersOf(HttpHeaders.ContentType, "application/json"))
         }) {
-            install(ContentNegotiation) {
-                register(ContentType.Application.Json, KotlinxSerializationConverter(Json))
-            }
+            installJson()
         }
         try {
             val error = assertFailsWith<IllegalArgumentException> { generate(relay(client)) }
@@ -119,25 +117,12 @@ class EmailRelayCancellationTest {
         status: HttpStatusCode,
         generate: suspend (HttpClient) -> Unit,
     ) {
-        val plugin = createClientPlugin("CancelDecode") {
-            transformResponseBody { _, _, requestedType ->
-                if (requestedType.type == JsonObject::class) {
-                    throw CancellationException("Decode cancelled")
-                }
-                null
-            }
-        }
-        val client = HttpClient(MockEngine { respond("{}", status) }) {
-            install(plugin)
-            install(ContentNegotiation) {
-                register(ContentType.Application.Json, KotlinxSerializationConverter(Json))
-            }
-        }
-        try {
-            val error = assertFailsWith<CancellationException> { generate(client) }
-            assertEquals("Decode cancelled", error.message)
-        } finally {
-            client.close()
-        }
+        assertResponseDecodeCancellation(status, JsonObject::class, configure = { installJson() }, call = generate)
+    }
+}
+
+private fun HttpClientConfig<*>.installJson() {
+    install(ContentNegotiation) {
+        register(ContentType.Application.Json, KotlinxSerializationConverter(Json))
     }
 }

@@ -50,7 +50,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.flow.update
@@ -82,19 +81,16 @@ open class ExportManagerBase(
     private val sink =
         MutableStateFlow(persistentMapOf<String, PoolEntry>())
 
-    override fun getProgressFlowByExportId(
-        exportId: String,
-    ): Flow<Flow<DownloadProgress>?> = sink
-        .map { state ->
-            val flow = state[exportId]?.flow ?: return@map null
-            flow.onEach { status ->
-                if (status is DownloadProgress.Complete) {
-                    sink.update { entries ->
-                        if (entries[exportId]?.flow === flow) entries.removing(exportId) else entries
-                    }
+    override fun getNotificationProgress(exportId: String): Flow<DownloadProgress>? {
+        val flow = sink.value[exportId]?.flow ?: return null
+        return flow.onEach { status ->
+            if (status is DownloadProgress.Complete) {
+                sink.update { entries ->
+                    if (entries[exportId]?.flow === flow) entries.removing(exportId) else entries
                 }
             }
         }
+    }
 
     override fun cancel(exportId: String) {
         sink.value[exportId]?.scope?.cancel()

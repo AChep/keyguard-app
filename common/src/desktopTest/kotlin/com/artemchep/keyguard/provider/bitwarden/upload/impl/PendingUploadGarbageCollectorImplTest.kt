@@ -12,6 +12,7 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.testBitwardenCi
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.testSend
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.testSendFile
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadScope
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadTarget
 import com.artemchep.keyguard.provider.bitwarden.upload.SweepCall
 import com.artemchep.keyguard.provider.bitwarden.upload.SweepRecordingEncryptedFilePendingUploadService
@@ -50,15 +51,13 @@ class PendingUploadGarbageCollectorImplTest {
             assertEquals(
                 listOf(
                     SweepCall(
-                        accountId = ACCOUNT_ID,
-                        namespace = PendingUploadTarget.CipherAttachment.NAMESPACE,
-                        referencedPaths = setOf(attachmentPendingUpload.path),
+                        scope = PendingUploadScope(ACCOUNT_ID, PendingUploadTarget.CipherAttachment.NAMESPACE),
+                        references = setOf(attachmentPendingUpload.ref),
                         olderThan = Instant.parse("2026-07-26T07:00:00Z"),
                     ),
                     SweepCall(
-                        accountId = ACCOUNT_ID,
-                        namespace = PendingUploadTarget.SendFile.NAMESPACE,
-                        referencedPaths = setOf(sendPendingUpload.path),
+                        scope = PendingUploadScope(ACCOUNT_ID, PendingUploadTarget.SendFile.NAMESPACE),
+                        references = setOf(sendPendingUpload.ref),
                         olderThan = Instant.parse("2026-07-26T07:00:00Z"),
                     ),
                 ),
@@ -81,15 +80,13 @@ class PendingUploadGarbageCollectorImplTest {
         assertEquals(
             listOf(
                 SweepCall(
-                    accountId = ACCOUNT_ID,
-                    namespace = PendingUploadTarget.CipherAttachment.NAMESPACE,
-                    referencedPaths = emptySet(),
+                    scope = PendingUploadScope(ACCOUNT_ID, PendingUploadTarget.CipherAttachment.NAMESPACE),
+                    references = emptySet(),
                     olderThan = Instant.DISTANT_FUTURE,
                 ),
                 SweepCall(
-                    accountId = ACCOUNT_ID,
-                    namespace = PendingUploadTarget.SendFile.NAMESPACE,
-                    referencedPaths = emptySet(),
+                    scope = PendingUploadScope(ACCOUNT_ID, PendingUploadTarget.SendFile.NAMESPACE),
+                    references = emptySet(),
                     olderThan = Instant.DISTANT_FUTURE,
                 ),
             ),
@@ -120,7 +117,7 @@ class PendingUploadGarbageCollectorImplTest {
                 PendingUploadTarget.CipherAttachment.NAMESPACE,
                 PendingUploadTarget.SendFile.NAMESPACE,
             ),
-            encryptedService.sweepCalls.map { call -> call.namespace },
+            encryptedService.sweepCalls.map { call -> call.scope.namespace },
         )
     }
 
@@ -146,7 +143,7 @@ class PendingUploadGarbageCollectorImplTest {
 
         assertEquals(
             listOf(PendingUploadTarget.CipherAttachment.NAMESPACE),
-            encryptedService.sweepCalls.map { call -> call.namespace },
+            encryptedService.sweepCalls.map { call -> call.scope.namespace },
         )
     }
 }

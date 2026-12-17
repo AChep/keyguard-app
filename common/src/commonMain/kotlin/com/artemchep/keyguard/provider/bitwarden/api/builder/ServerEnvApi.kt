@@ -1,6 +1,8 @@
 package com.artemchep.keyguard.provider.bitwarden.api.builder
 
 import com.artemchep.keyguard.provider.bitwarden.entity.ProfileEntity
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadContent
+import com.artemchep.keyguard.util.io.LocalPath
 import kotlin.jvm.JvmInline
 
 import com.artemchep.keyguard.common.exception.HttpException
@@ -823,14 +825,25 @@ suspend fun uploadSendFile(
     fileName: String,
     filePath: String,
     fileLength: Long,
+) = uploadSendFile(
+    httpClient, env, token, target, fileName,
+    PendingUploadContent(fileLength, LocalPath(filePath)),
+)
+
+internal suspend fun uploadSendFile(
+    httpClient: HttpClient,
+    env: ServerEnv,
+    token: String,
+    target: SendFileUploadTarget,
+    fileName: String,
+    content: PendingUploadContent,
 ) = uploadFileToTarget(
     httpClient = httpClient,
     env = env,
     token = token,
     target = target,
     fileName = fileName,
-    filePath = filePath,
-    fileLength = fileLength,
+    content = content,
     directRoute = "post-send-file-data",
     azureRoute = "put-send-file-data-azure",
 )
@@ -843,14 +856,25 @@ suspend fun uploadCipherAttachment(
     fileName: String,
     filePath: String,
     fileLength: Long,
+) = uploadCipherAttachment(
+    httpClient, env, token, target, fileName,
+    PendingUploadContent(fileLength, LocalPath(filePath)),
+)
+
+internal suspend fun uploadCipherAttachment(
+    httpClient: HttpClient,
+    env: ServerEnv,
+    token: String,
+    target: SendFileUploadTarget,
+    fileName: String,
+    content: PendingUploadContent,
 ) = uploadFileToTarget(
     httpClient = httpClient,
     env = env,
     token = token,
     target = target,
     fileName = fileName,
-    filePath = filePath,
-    fileLength = fileLength,
+    content = content,
     directRoute = "post-cipher-attachment-data",
     azureRoute = "put-cipher-attachment-data-azure",
 )
@@ -861,8 +885,7 @@ private suspend fun uploadFileToTarget(
     token: String,
     target: SendFileUploadTarget,
     fileName: String,
-    filePath: String,
-    fileLength: Long,
+    content: PendingUploadContent,
     directRoute: String,
     azureRoute: String,
 ) = when (target.type) {
@@ -872,8 +895,7 @@ private suspend fun uploadFileToTarget(
         token = token,
         target = target,
         fileName = fileName,
-        filePath = filePath,
-        fileLength = fileLength,
+        content = content,
         route = directRoute,
     )
 
@@ -882,8 +904,7 @@ private suspend fun uploadFileToTarget(
             httpClient = httpClient,
             env = env,
             target = target,
-            filePath = filePath,
-            fileLength = fileLength,
+            content = content,
             route = azureRoute,
         )
     }

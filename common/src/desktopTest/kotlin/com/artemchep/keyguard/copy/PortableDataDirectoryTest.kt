@@ -3,6 +3,10 @@ package com.artemchep.keyguard.copy
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.service.Files
 import com.artemchep.keyguard.test.withTempDirectory
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import java.nio.file.Path
 import kotlin.io.path.createDirectory
 import kotlin.io.path.createFile
 import kotlin.io.path.exists
@@ -12,9 +16,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.Json
 
 class PortableDataDirectoryTest {
     @Test
@@ -30,8 +31,8 @@ class PortableDataDirectoryTest {
             assertEquals(root.resolve("config").toString(), directories.config().bind())
             assertEquals(root.resolve("cache").toString(), directories.cacheBlocking())
             assertEquals(root.resolve("downloads").toString(), directories.downloadsBlocking())
-            assertEquals(directories.dataBlocking(), directories.atomicDataDirectory().path.value)
-            assertEquals(directories.downloadsBlocking(), directories.atomicDownloadsDirectory().path.value)
+            assertEquals(root.resolve("vault"), Path.of(directories.atomicDataDirectory().path.value))
+            assertEquals(root.resolve("downloads"), Path.of(directories.atomicDownloadsDirectory().path.value))
         }
     }
 

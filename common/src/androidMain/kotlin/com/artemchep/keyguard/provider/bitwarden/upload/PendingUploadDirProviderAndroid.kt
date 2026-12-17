@@ -13,14 +13,13 @@ class PendingUploadDirProviderAndroid(
 ) : PendingUploadDirProvider {
 
     override suspend fun get(
-        accountId: String,
-        namespace: String,
+        scope: PendingUploadScope,
     ) = withContext(Dispatchers.IO) {
         PendingUploadDirectory(
             root = context.filesDir.toLocalPath(),
             relativePath = AtomicRelativePath.fromComponents(
-                AtomicPathComponent.parse(namespace),
-                AtomicPathComponent.parse(accountId),
+                AtomicPathComponent.parse(scope.namespace),
+                AtomicPathComponent.parse(scope.accountId),
             ),
         )
     }

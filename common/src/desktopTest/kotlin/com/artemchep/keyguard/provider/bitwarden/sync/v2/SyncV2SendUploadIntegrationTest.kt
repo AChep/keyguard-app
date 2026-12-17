@@ -23,20 +23,26 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.EntitySyncConf
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.RemoteWriteOutcome
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.SyncCoordinator
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.strategy.SendSyncStrategy
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadTarget
+import com.artemchep.keyguard.provider.bitwarden.upload.portableCoordinator
 import com.artemchep.keyguard.provider.bitwarden.codec.sendEncryptors
 import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenAccountCrypto
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.test.withTempDirectory
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
+import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import kotlin.time.Instant
+import kotlinx.io.Buffer
 
 private suspend fun assertSendFailure(
     block: suspend () -> RemoteWriteOutcome<BitwardenSend>,
@@ -85,6 +91,57 @@ private val terminalSendFileDirectUploadMessages =
     )
 
 class SyncV2SendUploadIntegrationTest {
+    @Test
+    fun portableSendUploadsAfterMovingAndRetiresOnlyAfterSaving() = runTest {
+        withTempDirectory { dir ->
+            val original = Files.createDirectory(dir.toRealPath().resolve("before"))
+            val id = "send-local-1"
+            val pending = portableCoordinator(original).stage(
+                target = PendingUploadTarget.SendFile(ACCOUNT_ID, id),
+                source = Buffer().apply { write("file body".encodeToByteArray()) },
+                fileKey = ByteArray(64) { it.toByte() },
+            )
+            val database = createUploadTestDatabase().apply { insertUploadTestAccount() }
+            val base64Service = Base64ServiceJvm()
+            val send = testSend(
+                localId = id,
+                remoteId = null,
+                localRevisionDate = T2,
+                remoteRevisionDate = null,
+                file = testSendFile(id = "file-local-1", pendingUpload = pending),
+            ).copy(keyBase64 = base64Service.encodeToString(ByteArray(64) { (it + 65).toByte() }))
+            database.sendQueries.insert(accountId = ACCOUNT_ID, sendId = id, data = send)
+
+            val moved = Files.move(original, original.resolveSibling("after"))
+            val coordinator = portableCoordinator(moved)
+            val local = database.sendQueries.getBySendId(id).executeAsOne().data_
+            val server = UploadTestServer()
+            val generator = CryptoGeneratorJvm()
+            val ops = SendSyncOps(
+                accountId = ACCOUNT_ID,
+                db = database,
+                crypto = createUploadTestCrypto(cryptoGenerator = generator, base64Service = base64Service),
+                cryptoGenerator = generator,
+                base64Service = base64Service,
+                httpClient = server.client,
+                env = server.env,
+                token = server.token,
+                sendsApi = server.env.api.sends,
+                pendingUploadCoordinator = coordinator,
+            )
+            val outcome = assertIs<RemoteWriteOutcome.Upsert<BitwardenSend>>(
+                ops.pushToServer(local = local, server = null, force = false),
+            )
+            val path = moved.resolve("vault/send_uploads/$ACCOUNT_ID/$id.bin")
+            server.assertUploadedBytes("post-send-file-data", Files.readAllBytes(path))
+            assertTrue(coordinator.isUploaded(pending))
+            ops.saveLocal(local = outcome.local, previousLocal = local)
+            assertFalse(Files.exists(path))
+            assertFalse(coordinator.isUploaded(pending))
+            assertNull(database.sendQueries.getBySendId(id).executeAsOne().data_.file?.pendingUpload)
+        }
+    }
+
     @Test
     fun `production SendSyncOps upload failure after create deletes remote placeholder and keeps pending file`() = runTest {
         withTempUploadFile("production failed send bytes") { _, pendingUpload ->

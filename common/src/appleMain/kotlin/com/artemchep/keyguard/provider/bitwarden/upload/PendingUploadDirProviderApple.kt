@@ -7,10 +7,9 @@ class PendingUploadDirProviderApple(
     private val directories: AppleStorageDirectories,
 ) : PendingUploadDirProvider {
     override suspend fun get(
-        accountId: String,
-        namespace: String,
+        scope: PendingUploadScope,
     ): PendingUploadDirectory = directories.data
         .resolveDirectory(AtomicPathComponent.parse("pending_uploads"))
-        .resolveDirectory(AtomicPathComponent.parse(namespace))
-        .resolveDirectory(AtomicPathComponent.parse(accountId))
+        .resolveDirectory(AtomicPathComponent.parse(scope.namespace))
+        .resolveDirectory(AtomicPathComponent.parse(scope.accountId))
 }

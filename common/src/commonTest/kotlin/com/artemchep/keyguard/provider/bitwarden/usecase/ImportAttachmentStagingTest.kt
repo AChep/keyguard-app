@@ -11,6 +11,7 @@ import com.artemchep.keyguard.common.service.imports.impl.ImportTooLargeExceptio
 import com.artemchep.keyguard.provider.bitwarden.upload.FailingPendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadRef
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadTarget
 import com.artemchep.keyguard.provider.bitwarden.upload.assertKeyCleared
 import com.artemchep.keyguard.test.IdentityBase64Service
@@ -275,7 +276,7 @@ internal class RecordingPendingUploadCoordinator : PendingUploadCoordinator by F
     ): PendingUploadFile {
         val content = source.readString()
         val file = PendingUploadFile(
-            path = "/pending/${target.namespace}/${target.fileId}.bin",
+            ref = PendingUploadRef("/pending/${target.namespace}/${target.fileId}.bin"),
             plainSize = content.length.toLong(),
             encryptedSize = content.length.toLong() + 32L,
         )

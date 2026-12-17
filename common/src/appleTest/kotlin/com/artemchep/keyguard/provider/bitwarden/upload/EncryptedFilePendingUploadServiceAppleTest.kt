@@ -38,13 +38,12 @@ class EncryptedFilePendingUploadServiceAppleTest {
     private val service = EncryptedFilePendingUploadServiceApple(
         dirProvider = object : PendingUploadDirProvider {
             override suspend fun get(
-                accountId: String,
-                namespace: String,
+                scope: PendingUploadScope,
             ): PendingUploadDirectory = PendingUploadDirectory(
                 root = root,
                 relativePath = AtomicRelativePath.fromComponents(
-                    AtomicPathComponent.parse(namespace),
-                    AtomicPathComponent.parse(accountId),
+                    AtomicPathComponent.parse(scope.namespace),
+                    AtomicPathComponent.parse(scope.accountId),
                 ),
             )
         },
@@ -66,8 +65,7 @@ class EncryptedFilePendingUploadServiceAppleTest {
         val sourceUri = root.writeSourceFile("source.bin", plaintext)
 
         val pendingUpload = service.stage(
-            accountId = ACCOUNT_ID,
-            namespace = NAMESPACE,
+            scope = SCOPE,
             fileId = "attachment-1",
             sourceUri = sourceUri,
             fileKey = FILE_KEY,
@@ -96,8 +94,7 @@ class EncryptedFilePendingUploadServiceAppleTest {
         val sourceUri = directory.writeSourceFile("source.bin", "plain-sample".encodeToByteArray())
 
         service.stage(
-            accountId = ACCOUNT_ID,
-            namespace = NAMESPACE,
+            scope = SCOPE,
             fileId = "attachment-1",
             sourceUri = sourceUri,
             fileKey = FILE_KEY,
@@ -112,8 +109,7 @@ class EncryptedFilePendingUploadServiceAppleTest {
         val sourceUri = root.writeSourceFile("source.bin", "plain-sample".encodeToByteArray())
 
         service.stage(
-            accountId = ACCOUNT_ID,
-            namespace = NAMESPACE,
+            scope = SCOPE,
             fileId = "attachment-1",
             sourceUri = sourceUri,
             fileKey = FILE_KEY,
@@ -154,9 +150,8 @@ class EncryptedFilePendingUploadServiceAppleTest {
         service.markUploaded(orphan)
 
         service.sweepOrphans(
-            accountId = ACCOUNT_ID,
-            namespace = NAMESPACE,
-            referencedPaths = setOf(referenced.path),
+            scope = SCOPE,
+            references = setOf(referenced.ref),
             // Everything staged above is older than "now", so only the reference set
             // decides what survives.
             olderThan = Clock.System.now(),
@@ -172,9 +167,8 @@ class EncryptedFilePendingUploadServiceAppleTest {
         val recent = stageSample(fileId = "recent")
 
         service.sweepOrphans(
-            accountId = ACCOUNT_ID,
-            namespace = NAMESPACE,
-            referencedPaths = emptySet(),
+            scope = SCOPE,
+            references = emptySet(),
             // A cutoff in the past makes every artifact "not yet stale", so an
             // unreferenced but freshly staged upload must survive.
             olderThan = Clock.System.now() - 1.hours,
@@ -187,16 +181,14 @@ class EncryptedFilePendingUploadServiceAppleTest {
         fileId: String = "attachment-1",
         name: String = "source.bin",
     ): PendingUploadFile = service.stage(
-        accountId = ACCOUNT_ID,
-        namespace = NAMESPACE,
+        scope = SCOPE,
         fileId = fileId,
         sourceUri = root.writeSourceFile(name, "plain-sample".encodeToByteArray()),
         fileKey = FILE_KEY,
     )
 
     private companion object {
-        const val ACCOUNT_ID = "account-1"
-        const val NAMESPACE = "attachment_uploads"
+        val SCOPE = PendingUploadScope("account-1", "attachment_uploads")
         val FILE_KEY = ByteArray(64) { index -> (index + 1).toByte() }
     }
 }

@@ -37,6 +37,7 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.EntitySyncConf
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.SyncCoordinator
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.strategy.EntitySyncStrategy
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -951,7 +952,7 @@ private fun testSendWithPendingFile(): BitwardenSend =
 
 private fun testPendingUpload(): PendingUploadFile =
     PendingUploadFile(
-        path = "/tmp/pending-upload.bin",
+        ref = PendingUploadRef("/tmp/pending-upload.bin"),
         plainSize = 10L,
         encryptedSize = 42L,
     )

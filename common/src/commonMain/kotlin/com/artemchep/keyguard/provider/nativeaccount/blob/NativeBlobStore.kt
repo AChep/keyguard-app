@@ -18,6 +18,7 @@ import com.artemchep.keyguard.feature.nativeaccount.codec.PIECE_SIZE
 import com.artemchep.keyguard.feature.nativeaccount.codec.Primitives
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadDirProvider
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadScope
 import com.artemchep.keyguard.provider.nativeaccount.crypto.nativeSha256Stream
 import com.artemchep.keyguard.provider.nativeaccount.keep.NativeKeptCopies
 import com.artemchep.keyguard.provider.nativeaccount.nativeAccountToken
@@ -219,10 +220,10 @@ class NativeBlobStore(
     internal var beforeSweepClaim: suspend (Id) -> Unit = {}
 
     suspend fun blobDirectory(accountId: String): AtomicDirectoryDestination =
-        dirProvider.get(accountId = accountId, namespace = BLOB_NAMESPACE)
+        dirProvider.get(PendingUploadScope(accountId = accountId, namespace = BLOB_NAMESPACE))
 
     suspend fun sealingDirectory(accountId: String): AtomicDirectoryDestination =
-        dirProvider.get(accountId = accountId, namespace = SEALING_NAMESPACE)
+        dirProvider.get(PendingUploadScope(accountId = accountId, namespace = SEALING_NAMESPACE))
 
     // ---------------------------------------------------------------- sealing
 

@@ -32,6 +32,7 @@ import com.artemchep.keyguard.feature.editor.openEditorDraft
 import com.artemchep.keyguard.presentation.editor.ConflictChoice
 import com.artemchep.keyguard.provider.bitwarden.upload.FailingEncryptedFilePendingUploadService
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadDirProvider
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadScope
 import com.artemchep.keyguard.provider.bitwarden.upload.impl.PendingUploadCoordinatorImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.AddCipherImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.GetCipherSnapshotsImpl
@@ -109,10 +110,7 @@ internal suspend fun withSyncEditor(
         nativeBlobs = NativeBlobStore(
             db = db,
             dirProvider = object : PendingUploadDirProvider {
-                override suspend fun get(
-                    accountId: String,
-                    namespace: String,
-                ) = error("Unexpected attachment")
+                override suspend fun get(scope: PendingUploadScope) = error("Unexpected attachment")
             },
             crypto = nativeCrypto,
         ),

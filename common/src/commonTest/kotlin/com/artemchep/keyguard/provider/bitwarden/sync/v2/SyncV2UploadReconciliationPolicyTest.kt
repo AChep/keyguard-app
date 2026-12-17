@@ -8,6 +8,7 @@ import com.artemchep.keyguard.core.store.bitwarden.reconcilePendingLocalAttachme
 import com.artemchep.keyguard.core.store.bitwarden.reconcilePendingSendFileUpload
 import com.artemchep.keyguard.core.store.bitwarden.withPendingAttachmentRemoteId
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -125,7 +126,7 @@ class SyncV2UploadReconciliationPolicyTest {
 
         val renamed = original.copy(fileName = "renamed.pdf")
         assertEquals(renamed.copy(pendingUpload = replacement), merge(renamed))
-        val restaged = original.copy(pendingUpload = pending.copy(path = "/tmp/new-upload.bin"))
+        val restaged = original.copy(pendingUpload = pending.copy(ref = PendingUploadRef("/tmp/new-upload.bin")))
         assertEquals(restaged, merge(restaged))
         val rekeyed = original.copy(keyBase64 = "new-key")
         assertEquals(rekeyed, merge(rekeyed))
@@ -312,7 +313,7 @@ class SyncV2UploadReconciliationPolicyTest {
 
     private fun pendingUploadFile(encryptedSize: Long): PendingUploadFile =
         PendingUploadFile(
-            path = "/tmp/upload.bin",
+            ref = PendingUploadRef("/tmp/upload.bin"),
             plainSize = 10L,
             encryptedSize = encryptedSize,
         )

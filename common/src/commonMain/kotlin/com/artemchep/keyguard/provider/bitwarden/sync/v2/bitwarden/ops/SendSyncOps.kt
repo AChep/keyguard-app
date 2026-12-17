@@ -42,6 +42,8 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.RemoteWriteOut
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.writeIfCurrent
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadScope
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadTarget
 import com.artemchep.keyguard.provider.bitwarden.upload.deleteBestEffort
 import com.artemchep.keyguard.provider.bitwarden.upload.deleteObsoletePendingUploads
 import com.artemchep.keyguard.provider.bitwarden.transport.BitwardenHttpClientProvider
@@ -81,6 +83,8 @@ class SendSyncOps(
     private val pendingUploadCoordinator: PendingUploadCoordinator,
     private val diagnostics: BitwardenSyncDiagnostics = BitwardenSyncDiagnostics.NoOp,
 ) : EntitySyncOps<BitwardenSend, SendEntity> {
+    private val pendingUploadScope = PendingUploadScope(accountId, PendingUploadTarget.SendFile.NAMESPACE)
+
     override suspend fun readLocal(localId: String): BitwardenSend? =
         db.sendQueries
             .getBySendId(sendId = localId)
@@ -412,6 +416,7 @@ class SendSyncOps(
         uploadFileName: String,
         itemKey: ByteArray,
     ): BitwardenSend {
+        val content = pendingUploadCoordinator.content(pendingUpload, pendingUploadScope)
         val fileRemoteId = intermediateLocal.requireRemoteFileId()
         diagnostics.sendFileUploadTargetRequested(
             sendLocalId = intermediateLocal.sendId,
@@ -439,8 +444,7 @@ class SendSyncOps(
                 token = token,
                 target = uploadTarget,
                 fileName = uploadFileName,
-                filePath = pendingUpload.path,
-                fileLength = pendingUpload.encryptedSize,
+                content = content,
             )
             diagnostics.sendFileUploadCompleted(
                 sendLocalId = intermediateLocal.sendId,
@@ -527,6 +531,7 @@ class SendSyncOps(
         pendingUpload: PendingUploadFile,
         updatePartialRemoteLocal: (BitwardenSend?) -> Unit,
     ): BitwardenSend {
+        val content = pendingUploadCoordinator.content(pendingUpload, pendingUploadScope)
         val fileCreateResponse =
             sendsApi.postFileV2(
                 httpClient = httpClient,
@@ -567,8 +572,7 @@ class SendSyncOps(
                 token = token,
                 target = fileCreateResponse.uploadTarget,
                 fileName = fileCreateResponse.requiredSendResponse.requireFileName(),
-                filePath = pendingUpload.path,
-                fileLength = pendingUpload.encryptedSize,
+                content = content,
             )
             diagnostics.sendFileUploadCompleted(
                 sendLocalId = createdLocal.sendId,

@@ -29,6 +29,7 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.TEST_DRIVERS_LICENSE
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.TEST_PASSPORT
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestPasswordStrength
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.createTestCipherCodec
+import com.artemchep.keyguard.provider.bitwarden.upload.path
 import com.artemchep.keyguard.provider.bitwarden.usecase.AddCipherFixture.Companion.local
 import com.artemchep.keyguard.provider.bitwarden.usecase.AddCipherFixture.Companion.request
 import java.sql.SQLException

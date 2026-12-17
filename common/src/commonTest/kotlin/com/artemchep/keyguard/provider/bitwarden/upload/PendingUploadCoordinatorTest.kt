@@ -39,15 +39,13 @@ class PendingUploadCoordinatorTest {
         assertEquals(
             listOf(
                 StageCall(
-                    accountId = "account-1",
-                    namespace = "cipher_attachment_uploads",
+                    scope = PendingUploadScope("account-1", "cipher_attachment_uploads"),
                     fileId = "cipher-1.attachment-1",
                     sourceUri = "file:///tmp/report.pdf",
                     fileKey = "cipher-key",
                 ),
                 StageCall(
-                    accountId = "account-2",
-                    namespace = "send_uploads",
+                    scope = PendingUploadScope("account-2", "send_uploads"),
                     fileId = "send-1",
                     sourceUri = "file:///tmp/send.pdf",
                     fileKey = "send-key",
@@ -119,7 +117,7 @@ class PendingUploadCoordinatorTest {
         val failingUpload = pendingUploadFile("/tmp/failing.bin")
         val succeedingUpload = pendingUploadFile("/tmp/succeeding.bin")
         val encryptedService = FakeEncryptedFilePendingUploadService(
-            deleteFailures = setOf(failingUpload.path),
+            deleteFailures = setOf(failingUpload.ref),
         )
         val coordinator = PendingUploadCoordinatorImpl(encryptedService)
 
@@ -140,21 +138,19 @@ class PendingUploadCoordinatorTest {
 }
 
 private class FakeEncryptedFilePendingUploadService(
-    private val deleteFailures: Set<String> = emptySet(),
+    private val deleteFailures: Set<PendingUploadRef> = emptySet(),
 ) : EncryptedFilePendingUploadService by FailingEncryptedFilePendingUploadService {
     val stageCalls = mutableListOf<StageCall>()
     val deletedUploads = mutableListOf<PendingUploadFile>()
 
     override suspend fun stage(
-        accountId: String,
-        namespace: String,
+        scope: PendingUploadScope,
         fileId: String,
         sourceUri: String,
         fileKey: ByteArray,
     ): PendingUploadFile {
         stageCalls += StageCall(
-            accountId = accountId,
-            namespace = namespace,
+            scope = scope,
             fileId = fileId,
             sourceUri = sourceUri,
             fileKey = fileKey.decodeToString(),
@@ -168,15 +164,14 @@ private class FakeEncryptedFilePendingUploadService(
         // Like the real service, which switches to the IO dispatcher first.
         currentCoroutineContext().ensureActive()
         deletedUploads += pendingUpload
-        if (pendingUpload.path in deleteFailures) {
+        if (pendingUpload.ref in deleteFailures) {
             error("delete failure")
         }
     }
 }
 
 private data class StageCall(
-    val accountId: String,
-    val namespace: String,
+    val scope: PendingUploadScope,
     val fileId: String,
     val sourceUri: String,
     val fileKey: String,

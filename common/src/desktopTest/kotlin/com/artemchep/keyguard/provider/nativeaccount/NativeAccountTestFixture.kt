@@ -39,6 +39,7 @@ import com.artemchep.keyguard.feature.nativeaccount.write.planChange
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.createUploadTestDatabase
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadDirProvider
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadDirectory
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadScope
 import com.artemchep.keyguard.provider.keyguard.sync.openDriver
 import com.artemchep.keyguard.provider.nativeaccount.blob.NativeBlobStore
 import com.artemchep.keyguard.provider.nativeaccount.crypto.NativeAccountCryptoImpl
@@ -590,16 +591,13 @@ internal fun testNativeBlobStore(
 ) = NativeBlobStore(
     db = db,
     dirProvider = object : PendingUploadDirProvider {
-        override suspend fun get(
-            accountId: String,
-            namespace: String,
-        ): PendingUploadDirectory {
-            onDirectory(namespace)
+        override suspend fun get(scope: PendingUploadScope): PendingUploadDirectory {
+            onDirectory(scope.namespace)
             return PendingUploadDirectory(
                 root = root.toLocalPath(),
                 relativePath = AtomicRelativePath.fromComponents(
-                    AtomicPathComponent.parse(namespace),
-                    AtomicPathComponent.parse(accountId),
+                    AtomicPathComponent.parse(scope.namespace),
+                    AtomicPathComponent.parse(scope.accountId),
                 ),
             )
         }

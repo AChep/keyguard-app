@@ -19,6 +19,7 @@ import com.artemchep.keyguard.feature.nativeaccount.model.Id
 import com.artemchep.keyguard.feature.nativeaccount.pair.PairingPurpose
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadDirProvider
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadDirectory
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadScope
 import com.artemchep.keyguard.provider.keyguard.enroll.EnrollmentStep
 import com.artemchep.keyguard.provider.keyguard.transport.KeyguardTransportFactory
 import com.artemchep.keyguard.provider.keyguard.transport.RelayQueueBudgets
@@ -67,14 +68,11 @@ internal class NativeE2eDevice(
     private val blobs = NativeBlobStore(
         db = db,
         dirProvider = object : PendingUploadDirProvider {
-            override suspend fun get(
-                accountId: String,
-                namespace: String,
-            ) = PendingUploadDirectory(
+            override suspend fun get(scope: PendingUploadScope) = PendingUploadDirectory(
                 root = app.directory.toPath().toLocalPath(),
                 relativePath = AtomicRelativePath.fromComponents(
-                    AtomicPathComponent.parse(namespace),
-                    AtomicPathComponent.parse(accountId),
+                    AtomicPathComponent.parse(scope.namespace),
+                    AtomicPathComponent.parse(scope.accountId),
                 ),
             )
         },

@@ -12,6 +12,8 @@ import com.artemchep.keyguard.core.store.bitwarden.pendingFileUploads
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadGarbageCollector
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadRef
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadScope
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadTarget
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -41,7 +43,7 @@ class PendingUploadGarbageCollectorImpl(
             // Only the reference snapshot needs the database. The sweep runs
             // outside of it: the grace period, not a database lock, is what
             // protects a file between staging it and committing its metadata.
-            val referencedPathsByNamespace = db
+            val referencesByNamespace = db
                 .get()
                 .effectMap(Dispatchers.IO) { database ->
                     mapOf(
@@ -49,12 +51,12 @@ class PendingUploadGarbageCollectorImpl(
                             .cipherQueries
                             .getByAccountId(accountId = accountId)
                             .executeAsList()
-                            .referencedPaths { row -> row.data_.pendingAttachmentUploads() },
+                            .references { row -> row.data_.pendingAttachmentUploads() },
                         PendingUploadTarget.SendFile.NAMESPACE to database
                             .sendQueries
                             .getByAccountId(accountId = accountId)
                             .executeAsList()
-                            .referencedPaths { row -> row.data_.pendingFileUploads() },
+                            .references { row -> row.data_.pendingFileUploads() },
                     )
                 }
                 .bind()
@@ -62,7 +64,7 @@ class PendingUploadGarbageCollectorImpl(
             sweepEveryNamespace(
                 accountId = accountId,
                 olderThan = now() - gracePeriod,
-                referencedPathsByNamespace = referencedPathsByNamespace,
+                referencesByNamespace = referencesByNamespace,
             )
         } catch (e: Throwable) {
             e.throwIfFatalOrCancellation()
@@ -88,34 +90,31 @@ class PendingUploadGarbageCollectorImpl(
     private suspend fun sweepEveryNamespace(
         accountId: String,
         olderThan: Instant,
-        referencedPathsByNamespace: Map<String, Set<String>> = emptyMap(),
+        referencesByNamespace: Map<String, Set<PendingUploadRef>> = emptyMap(),
     ) = PendingUploadTarget.NAMESPACES.forEach { namespace ->
         sweepOrphansBestEffort(
-            accountId = accountId,
-            namespace = namespace,
-            referencedPaths = referencedPathsByNamespace[namespace].orEmpty(),
+            scope = PendingUploadScope(accountId, namespace),
+            references = referencesByNamespace[namespace].orEmpty(),
             olderThan = olderThan,
         )
     }
 
     private suspend fun sweepOrphansBestEffort(
-        accountId: String,
-        namespace: String,
-        referencedPaths: Set<String>,
+        scope: PendingUploadScope,
+        references: Set<PendingUploadRef>,
         olderThan: Instant,
     ) {
         try {
             pendingUploadCoordinator.sweepOrphans(
-                accountId = accountId,
-                namespace = namespace,
-                referencedPaths = referencedPaths,
+                scope = scope,
+                references = references,
                 olderThan = olderThan,
             )
         } catch (e: Throwable) {
             e.throwIfFatalOrCancellation()
             logRepository.add(
                 tag = TAG,
-                message = "Failed to sweep stale pending uploads in namespace '$namespace': $e",
+                message = "Failed to sweep stale pending uploads in namespace '${scope.namespace}': $e",
                 level = LogLevel.WARNING,
             )
         }
@@ -127,7 +126,8 @@ class PendingUploadGarbageCollectorImpl(
     }
 }
 
-private fun <T> List<T>.referencedPaths(
+private fun <T> List<T>.references(
     uploads: (T) -> Set<PendingUploadFile>,
-): Set<String> = flatMap(uploads)
-    .mapTo(mutableSetOf()) { pendingUpload -> pendingUpload.path }
+): Set<PendingUploadRef> = asSequence()
+    .flatMap(uploads)
+    .mapTo(mutableSetOf()) { it.ref }

@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.core.store.bitwarden
 
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -220,7 +221,7 @@ private fun remoteService() = BitwardenService(
 )
 
 private fun pendingUploadFile() = PendingUploadFile(
-    path = "/tmp/send-1.bin",
+    ref = PendingUploadRef("/tmp/send-1.bin"),
     plainSize = 123L,
     encryptedSize = 321L,
 )

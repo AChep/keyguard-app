@@ -120,15 +120,20 @@ import com.artemchep.keyguard.provider.bitwarden.entity.request.FolderRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.PassportRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.SendRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.of
+import com.artemchep.keyguard.provider.bitwarden.upload.AbsolutePendingUploadLocations
 import com.artemchep.keyguard.provider.bitwarden.upload.FailingPendingUploadCoordinator
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadContent
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadRef
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadScope
+import com.artemchep.keyguard.provider.bitwarden.upload.path
 import com.artemchep.keyguard.test.TestCryptoGenerator
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
-import io.ktor.client.request.forms.MultiPartFormDataContent
+import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.ContentDisposition
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -137,14 +142,13 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.KotlinxSerializationConverter
-import io.ktor.utils.io.ByteChannel
-import io.ktor.utils.io.readRemaining
 import java.io.File
 import java.nio.file.Files
+import java.util.Collections
 import java.util.Properties
+import kotlin.test.assertTrue
 import kotlinx.io.Sink
 import kotlinx.io.Source
-import kotlinx.io.readByteArray
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -252,7 +256,7 @@ internal class UploadTestServer(
                 route = request.attributes.getOrNull(routeAttribute),
                 authorization = request.headers[HttpHeaders.Authorization],
                 cacheControl = request.headers[HttpHeaders.CacheControl],
-                body = request.body.asText(),
+                bodyBytes = request.body.toByteArray(),
             )
             requests += recorded
             beforeResponse?.invoke(recorded)
@@ -907,14 +911,16 @@ internal class UploadTestServer(
         headers = headersOf(HttpHeaders.ContentType, contentType.toString()),
     )
 
-    data class RecordedRequest(
+    class RecordedRequest(
         val method: HttpMethod,
         val url: String,
         val route: String?,
         val authorization: String?,
         val cacheControl: String?,
-        val body: String,
+        val bodyBytes: ByteArray,
     ) {
+        val body: String get() = bodyBytes.decodeToString()
+
         val path: String
             get() = url.substringAfter(BASE_URL, url).substringBefore('?')
 
@@ -950,6 +956,11 @@ internal class UploadTestPendingUploadCoordinator(
     uploaded: Set<PendingUploadFile> = emptySet(),
     private val isUploadedFailure: Throwable? = null,
 ) : PendingUploadCoordinator by FailingPendingUploadCoordinator {
+    override suspend fun content(
+        upload: PendingUploadFile,
+        scope: PendingUploadScope,
+    ): PendingUploadContent = AbsolutePendingUploadLocations.content(upload, scope)
+
     private val uploadedPaths = uploaded.mapTo(mutableSetOf()) { it.path }
     val markUploadedCalls = mutableListOf<PendingUploadFile>()
     val deleteCalls = mutableListOf<PendingUploadFile>()
@@ -974,9 +985,8 @@ internal class UploadTestPendingUploadCoordinator(
     }
 
     override suspend fun sweepOrphans(
-        accountId: String,
-        namespace: String,
-        referencedPaths: Set<String>,
+        scope: PendingUploadScope,
+        references: Set<PendingUploadRef>,
         olderThan: Instant,
     ) = Unit
 
@@ -987,24 +997,12 @@ internal class UploadTestPendingUploadCoordinator(
     ): T = block()
 }
 
-internal suspend fun OutgoingContent.asText(): String = when (this) {
-    is OutgoingContent.ByteArrayContent -> bytes().decodeToString()
-    is MultiPartFormDataContent -> readString()
-    is OutgoingContent.WriteChannelContent -> readString()
-    is OutgoingContent.ReadChannelContent -> readFrom().readRemaining().readByteArray().decodeToString()
-    is OutgoingContent.NoContent -> ""
-    else -> error("Unsupported request body type: ${this::class}")
+internal fun UploadTestServer.assertUploadedBytes(route: String, ciphertext: ByteArray) {
+    val multipart = requests.single { it.route == route }.bodyBytes
+    assertTrue(Collections.indexOfSubList(multipart.asList(), ciphertext.asList()) >= 0)
 }
 
-private suspend fun MultiPartFormDataContent.readString(): String =
-    (this as OutgoingContent.WriteChannelContent).readString()
-
-private suspend fun OutgoingContent.WriteChannelContent.readString(): String {
-    val channel = ByteChannel()
-    writeTo(channel)
-    channel.close()
-    return channel.readRemaining().readByteArray().decodeToString()
-}
+internal suspend fun OutgoingContent.asText(): String = toByteArray().decodeToString()
 
 private fun String.extractMultipartFilename(): String? {
     val disposition = lineSequence()
@@ -1026,7 +1024,7 @@ internal inline fun withTempUploadFile(
         block(
             file,
             PendingUploadFile(
-                path = file.absolutePath,
+                ref = PendingUploadRef(file.absolutePath),
                 plainSize = content.length.toLong(),
                 encryptedSize = file.length(),
             ),

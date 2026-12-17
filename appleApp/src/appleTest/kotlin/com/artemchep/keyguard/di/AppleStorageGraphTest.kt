@@ -20,6 +20,8 @@ import com.artemchep.keyguard.platform.LocalPath
 import com.artemchep.keyguard.platform.withTestAppleStorage
 import com.artemchep.keyguard.provider.bitwarden.api.BitwardenPersona
 import com.artemchep.keyguard.provider.bitwarden.upload.EncryptedFilePendingUploadService
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadDirProvider
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadScope
 import com.artemchep.keyguard.util.io.readBytes
 import com.artemchep.keyguard.util.io.resolve
 import com.artemchep.keyguard.util.io.toKotlinxIoPath
@@ -92,13 +94,14 @@ class AppleStorageGraphTest {
                 val uploads = koin.get<EncryptedFilePendingUploadService>()
                 val key = ByteArray(64) { it.toByte() }
                 val pending = uploads.stage(
-                    accountId = "account", namespace = "attachments", fileId = "upload",
+                    scope = PendingUploadScope("account", "attachments"), fileId = "upload",
                     source = Buffer().apply { write(bytes) }, fileKey = key,
                 )
-                assertTrue(pending.path.startsWith(directories.data.path.value + "/pending_uploads/"))
+                val path = koin.get<PendingUploadDirProvider>().locations.resolve(pending.ref)
+                assertTrue(path.value.startsWith(directories.data.path.value + "/pending_uploads/"))
                 assertContentEquals(bytes, uploads.readPlaintext(pending, key))
                 uploads.delete(pending)
-                assertFalse(SystemFileSystem.exists(LocalPath(pending.path).toKotlinxIoPath()))
+                assertFalse(SystemFileSystem.exists(path.toKotlinxIoPath()))
                 assertEquals(directories.cache, koin.get<CacheDirProvider>().get())
                 assertEquals(directories.temporary, koin.get<PrivateTemporaryDirProvider>().get())
             }

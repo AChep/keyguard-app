@@ -332,6 +332,19 @@ def classify(paths, *, full=False, all_checks=False):
             enable("agent_ipc", "desktop_regressions")
             if agent_service.group(1) in {"commonMain", "commonTest"}:
                 enable("apple_regressions")
+        if (
+            re.match(r"common/src/(commonMain|jvmMain|desktopMain|desktopTest)/kotlin/.+/provider/bitwarden/upload/", path)
+            or path.endswith((
+                "/provider/bitwarden/api/builder/ServerEnvApiUpload.kt",
+                "/provider/bitwarden/sync/v2/bitwarden/ops/SendSyncOps.kt",
+                "/provider/bitwarden/sync/v2/bitwarden/ops/CipherSyncOps.kt",
+                "/provider/bitwarden/sync/v2/SyncV2SendUploadIntegrationTest.kt",
+                "/provider/bitwarden/sync/v2/SyncV2CipherUploadIntegrationTest.kt",
+                "/provider/bitwarden/sync/v2/SyncV2UploadTestFixtures.kt",
+            ))
+            or re.match(r"common/src/desktop(Main|Test)/kotlin/.+/copy/(PortableData|DataDirectory)", path)
+        ):
+            enable("desktop_regressions")
         if "/presentation/startup/" in path or "/service/startup/" in path:
             enable("desktop_regressions", "apple_regressions")
         if path.startswith("desktopApp/src/") and "/desktop/startup/" in path:

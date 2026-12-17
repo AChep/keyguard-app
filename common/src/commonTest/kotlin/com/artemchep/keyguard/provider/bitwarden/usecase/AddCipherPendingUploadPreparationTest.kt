@@ -4,6 +4,7 @@ import com.artemchep.keyguard.common.model.create.CreateRequest
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import com.artemchep.keyguard.platform.leParseUri
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadRef
 import com.artemchep.keyguard.provider.bitwarden.upload.assertKeyCleared
 import com.artemchep.keyguard.provider.bitwarden.upload.StagingPendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.upload.pendingUploadFile
@@ -18,6 +19,28 @@ import kotlinx.coroutines.test.runTest
 import kotlin.time.Instant
 
 class AddCipherPendingUploadPreparationTest {
+    @Test
+    fun portableStagingReplacesTheSourceUriInTheSavedAttachment() = runTest {
+        val ref = "kg-upload:v1/cipher_attachment_uploads/account-1/cipher-1.attachment-1.bin"
+        val local = CreateRequest.Attachment.Local(
+            id = "attachment-1",
+            uri = leParseUri("file:///tmp/report.pdf"),
+            name = "report.pdf",
+            keyBase64 = "attachment-key",
+        )
+        val attachment = local.toBitwardenLocalAttachment(null, CipherTestCryptoGenerator(), IdentityBase64Service)
+        val coordinator = StagingPendingUploadCoordinator(stagedUploads = listOf(pendingUploadFile(ref)))
+        val prepared = prepareCipherPendingUploads(
+            request = createRequest(local),
+            old = null,
+            cipher = cipher(listOf(attachment)),
+            base64Service = IdentityBase64Service,
+            pendingUploadCoordinator = coordinator,
+        )
+        assertEquals(local.uri.toString(), coordinator.stageCalls.single().sourceUri)
+        assertEquals(ref, prepared.cipher.attachments.single().url)
+    }
+
     @Test
     fun `editing existing staged attachment reuses pending upload and marks removed uploads for cleanup`() = runTest {
         val existingPendingUpload = pendingUploadFile("/tmp/cipher-1.attachment-1.bin")
@@ -87,7 +110,7 @@ class AddCipherPendingUploadPreparationTest {
             size = null,
         )
         val pendingUpload = PendingUploadFile(
-            path = "/tmp/cipher-1.attachment-1.bin",
+            ref = PendingUploadRef("/tmp/cipher-1.attachment-1.bin"),
             plainSize = 111L,
             encryptedSize = 222L,
         )

@@ -28,6 +28,7 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.testCryptoGener
 import com.artemchep.keyguard.provider.bitwarden.upload.FailingPendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadRef
 import com.artemchep.keyguard.provider.bitwarden.upload.assertKeyCleared
 import kotlinx.coroutines.test.runTest
 import java.security.MessageDigest
@@ -511,7 +512,7 @@ class KeePassCipherCodecAttachmentTest {
         val gzip = compressed.rawContent
         val existingAttachment = remoteAttachment("text-id", "document.txt", text)
         val pendingUpload = PendingUploadFile(
-            path = "/private/pending/document.txt.gz",
+            ref = PendingUploadRef("/private/pending/document.txt.gz"),
             plainSize = gzip.size.toLong(),
             encryptedSize = gzip.size.toLong() + 49L,
         )
@@ -565,7 +566,7 @@ class KeePassCipherCodecAttachmentTest {
     fun `encode reads a staged attachment when the original uri is unavailable`() = runTest {
         val data = "staged attachment".encodeToByteArray()
         val pendingUpload = PendingUploadFile(
-            path = "/private/pending/attachment.bin",
+            ref = PendingUploadRef("/private/pending/attachment.bin"),
             plainSize = data.size.toLong(),
             encryptedSize = data.size.toLong() + 49L,
         )
@@ -620,7 +621,7 @@ class KeePassCipherCodecAttachmentTest {
         )
         val local = stagedAttachmentCipher(
             pendingUpload = PendingUploadFile(
-                path = "/private/pending/attachment.bin",
+                ref = PendingUploadRef("/private/pending/attachment.bin"),
                 plainSize = data.size.toLong() + plainSizeDelta,
                 encryptedSize = data.size.toLong() + 49L,
             ),

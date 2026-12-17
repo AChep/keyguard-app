@@ -10,6 +10,7 @@ import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import com.artemchep.keyguard.core.store.bitwarden.reconcilePendingLocalAttachments
 import com.artemchep.keyguard.provider.bitwarden.mapper.toDomain
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -63,7 +64,7 @@ class SyncMergeUtilsTest {
                     size = 10L,
                     keyBase64 = "local-key",
                     pendingUpload = PendingUploadFile(
-                        path = "/tmp/local-upload.bin",
+                        ref = PendingUploadRef("/tmp/local-upload.bin"),
                         plainSize = 10L,
                         encryptedSize = 42L,
                     ),
@@ -376,7 +377,7 @@ private fun pendingUploadFile(
     path: String,
     remoteId: String? = null,
 ) = PendingUploadFile(
-    path = path,
+    ref = PendingUploadRef(path),
     plainSize = 10L,
     encryptedSize = 42L,
     remoteId = remoteId,

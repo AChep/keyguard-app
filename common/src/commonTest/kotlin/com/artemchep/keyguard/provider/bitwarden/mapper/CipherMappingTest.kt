@@ -12,6 +12,7 @@ import com.artemchep.keyguard.feature.environments.EnvironmentPayload
 import com.artemchep.keyguard.feature.environments.editableDefinition
 import com.artemchep.keyguard.feature.environments.runnableDefinition
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -140,7 +141,7 @@ class CipherMappingTest {
     @Test
     fun `pending local attachment makes cipher unsynced without exposing staged upload metadata`() = runTest {
         val pendingUpload = PendingUploadFile(
-            path = "/tmp/cipher-1.attachment-1.bin",
+            ref = PendingUploadRef("/tmp/cipher-1.attachment-1.bin"),
             plainSize = 123L,
             encryptedSize = 321L,
         )

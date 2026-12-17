@@ -11,8 +11,11 @@ import com.artemchep.keyguard.common.service.logging.LogRepository
 import com.artemchep.keyguard.common.usecase.GetPasswordStrength
 import com.artemchep.keyguard.common.usecase.MarkBackupAsDirty
 import com.artemchep.keyguard.common.usecase.Watchdog
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadContent
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadRef
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadScope
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadTarget
 import kotlinx.io.Source
 import kotlin.time.Instant
@@ -50,6 +53,11 @@ internal object NoopLogRepository : LogRepository {
 
 /** Fails on any call; the suites that test attachments or Send files bring a real one. */
 internal object FailingPendingUploadCoordinator : PendingUploadCoordinator {
+    override suspend fun content(
+        upload: PendingUploadFile,
+        scope: PendingUploadScope,
+    ): PendingUploadContent = unexpectedCall("content")
+
     override suspend fun stage(
         target: PendingUploadTarget,
         sourceUri: String,
@@ -82,9 +90,8 @@ internal object FailingPendingUploadCoordinator : PendingUploadCoordinator {
     ): Boolean = unexpectedCall("isUploaded")
 
     override suspend fun sweepOrphans(
-        accountId: String,
-        namespace: String,
-        referencedPaths: Set<String>,
+        scope: PendingUploadScope,
+        references: Set<PendingUploadRef>,
         olderThan: Instant,
     ): Unit = unexpectedCall("sweepOrphans")
 

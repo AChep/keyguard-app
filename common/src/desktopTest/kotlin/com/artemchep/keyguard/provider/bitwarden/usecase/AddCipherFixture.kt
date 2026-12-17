@@ -35,7 +35,10 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.insertUploadTestAccount
 import com.artemchep.keyguard.provider.bitwarden.upload.EncryptedFilePendingUploadService
 import com.artemchep.keyguard.provider.bitwarden.upload.FailingEncryptedFilePendingUploadService
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadRef
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadScope
 import com.artemchep.keyguard.provider.bitwarden.upload.impl.PendingUploadCoordinatorImpl
+import com.artemchep.keyguard.provider.bitwarden.upload.path
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifyDatabase
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifySendById
 import com.artemchep.keyguard.provider.nativeaccount.testNativeAccountSave
@@ -119,7 +122,7 @@ internal class AddCipherFixture(canWrite: Boolean = true) : AutoCloseable {
     )
 
     fun staged(id: String): CreateRequest.Attachment.Staged {
-        val file = PendingUploadFile("/tmp/$id.bin", plainSize = 6L, encryptedSize = 64L)
+        val file = PendingUploadFile(PendingUploadRef("/tmp/$id.bin"), plainSize = 6L, encryptedSize = 64L)
         uploads.existingPaths += file.path
         return CreateRequest.Attachment.Staged(
             id = id,
@@ -201,15 +204,14 @@ internal class AddCipherFixture(canWrite: Boolean = true) : AutoCloseable {
         var beforeStage: suspend (String) -> Unit = {}
 
         override suspend fun stage(
-            accountId: String,
-            namespace: String,
+            scope: PendingUploadScope,
             fileId: String,
             sourceUri: String,
             fileKey: ByteArray,
         ): PendingUploadFile {
             beforeStage(sourceUri)
             val file = PendingUploadFile(
-                path = "/tmp/$accountId/$namespace/$fileId.bin",
+                ref = PendingUploadRef("/tmp/${scope.accountId}/${scope.namespace}/$fileId.bin"),
                 plainSize = 6L,
                 encryptedSize = 64L,
             )

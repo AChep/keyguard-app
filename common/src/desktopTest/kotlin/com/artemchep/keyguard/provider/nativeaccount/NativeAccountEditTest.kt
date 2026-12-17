@@ -16,6 +16,7 @@ import com.artemchep.keyguard.feature.confirmation.organization.FolderInfo
 import com.artemchep.keyguard.feature.nativeaccount.body.ItemIds
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadRef
 import com.artemchep.keyguard.provider.bitwarden.usecase.FavouriteCipherByIdImpl
 import com.artemchep.keyguard.provider.nativeaccount.save.NativeRefusal
 import kotlinx.collections.immutable.persistentListOf
@@ -351,7 +352,7 @@ class NativeAccountEditTest {
             id = "file",
             name = "a.txt",
             keyBase64 = "a2V5",
-            file = PendingUploadFile(path = "/tmp/a.bin", plainSize = 1, encryptedSize = 64),
+            file = PendingUploadFile(ref = PendingUploadRef("/tmp/a.bin"), plainSize = 1, encryptedSize = 64),
         )
         val folders = account.count("folder")
         val signed = harness.signed {

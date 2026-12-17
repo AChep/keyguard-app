@@ -9,6 +9,7 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.core.SyncAction
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.core.SyncDiffer
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.strategy.CipherSyncStrategy
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.milliseconds
@@ -894,7 +895,7 @@ class SyncDifferV2Test {
                             keyBase64 = "shared-key",
                             pendingUpload =
                                 PendingUploadFile(
-                                    path = "/tmp/upload.bin",
+                                    ref = PendingUploadRef("/tmp/upload.bin"),
                                     plainSize = 10L,
                                     encryptedSize = 42L,
                                     remoteId = "remote-upload",

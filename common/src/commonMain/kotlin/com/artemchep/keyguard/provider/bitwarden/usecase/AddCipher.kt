@@ -337,20 +337,13 @@ internal suspend fun prepareCipherPendingUploads(
         .filterIsInstance<CreateRequest.Attachment.Staged>()
         .map { it.id }
         .toSet()
-    val oldLocalAttachmentsById = old?.attachments
+    val oldLocalAttachments = old?.attachments
         .orEmpty()
         .filterIsInstance<BitwardenCipher.Attachment.Local>()
-        .associateBy { it.id }
-    val oldPendingUploadsByPath = old?.attachments
-        .orEmpty()
-        .asSequence()
-        .filterIsInstance<BitwardenCipher.Attachment.Local>()
-        .mapNotNull { attachment ->
-            attachment.pendingUpload?.let { pendingUpload ->
-                pendingUpload.path to pendingUpload
-            }
-        }
-        .toMap()
+    val oldLocalAttachmentsById = oldLocalAttachments.associateBy { it.id }
+    val oldPendingUploadsByRef = oldLocalAttachments.asSequence()
+        .mapNotNull { it.pendingUpload }
+        .associateBy { it.ref }
 
     val createdPendingUploads = mutableListOf<PendingUploadFile>()
     val attachments = try {
@@ -364,7 +357,7 @@ internal suspend fun prepareCipherPendingUploads(
                         // same: no saved state points at it if the save fails.
                         // Unless the saved cipher does, which keeps it.
                         if (attachment.id in stagedRequestAttachmentIds &&
-                            pendingUpload.path !in oldPendingUploadsByPath
+                            pendingUpload.ref !in oldPendingUploadsByRef
                         ) {
                             createdPendingUploads += pendingUpload
                         }
@@ -405,6 +398,7 @@ internal suspend fun prepareCipherPendingUploads(
                     createdPendingUploads += stagedPendingUpload
                     attachment.copy(
                         size = attachment.size ?: stagedPendingUpload.plainSize,
+                        url = stagedPendingUpload.ref.managedUri ?: attachment.url,
                         pendingUpload = stagedPendingUpload,
                     )
                 }
@@ -418,15 +412,13 @@ internal suspend fun prepareCipherPendingUploads(
         throw e
     }
 
-    val currentPendingUploadPaths = attachments
+    val currentPendingUploadRefs = attachments
         .asSequence()
         .filterIsInstance<BitwardenCipher.Attachment.Local>()
-        .mapNotNull { it.pendingUpload?.path }
+        .mapNotNull { it.pendingUpload?.ref }
         .toSet()
-    val removedPendingUploads = oldPendingUploadsByPath
-        .filterKeys { path -> path !in currentPendingUploadPaths }
-        .values
-        .toList()
+    val removedPendingUploads = oldPendingUploadsByRef.values
+        .filterNot { it.ref in currentPendingUploadRefs }
 
     return PreparedCipher(
         cipher = cipher.copy(
@@ -449,7 +441,7 @@ internal fun CreateRequest.Attachment.Local.toBitwardenLocalAttachment(
             .let(base64Service::encodeToString)
     return BitwardenCipher.Attachment.Local(
         id = id,
-        url = uri.toString(),
+        url = existingAttachment?.pendingUpload?.ref?.managedUri ?: uri.toString(),
         fileName = name,
         size = size,
         keyBase64 = attachmentKeyBase64,

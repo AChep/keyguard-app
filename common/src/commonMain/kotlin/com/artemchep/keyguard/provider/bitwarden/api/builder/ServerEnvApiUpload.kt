@@ -2,6 +2,7 @@ package com.artemchep.keyguard.provider.bitwarden.api.builder
 
 import com.artemchep.keyguard.provider.bitwarden.ServerEnv
 import com.artemchep.keyguard.provider.bitwarden.entity.SendFileUploadTarget
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadContent
 import io.ktor.client.HttpClient
 import io.ktor.client.request.forms.InputProvider
 import io.ktor.client.request.forms.MultiPartFormDataContent
@@ -20,10 +21,6 @@ import io.ktor.http.toHttpDate
 import io.ktor.util.date.GMTDate
 import io.ktor.utils.io.ByteWriteChannel
 import io.ktor.utils.io.writePacket
-import kotlinx.io.Source
-import kotlinx.io.buffered
-import kotlinx.io.files.Path
-import kotlinx.io.files.SystemFileSystem
 
 internal suspend fun uploadFileToTargetDirect(
     httpClient: HttpClient,
@@ -31,8 +28,7 @@ internal suspend fun uploadFileToTargetDirect(
     token: String,
     target: SendFileUploadTarget,
     fileName: String,
-    filePath: String,
-    fileLength: Long,
+    content: PendingUploadContent,
     route: String,
 ) {
     httpClient
@@ -44,11 +40,7 @@ internal suspend fun uploadFileToTargetDirect(
                     formData {
                         append(
                             key = "data",
-                            value = InputProvider(
-                                size = fileLength,
-                            ) {
-                                openUploadFile(filePath)
-                            },
+                            value = InputProvider(content.size, content.openSource),
                             headers = Headers.build {
                                 append(
                                     HttpHeaders.ContentDisposition,
@@ -72,8 +64,7 @@ internal suspend fun uploadFileToTargetAzure(
     httpClient: HttpClient,
     env: ServerEnv,
     target: SendFileUploadTarget,
-    filePath: String,
-    fileLength: Long,
+    content: PendingUploadContent,
     route: String,
 ) {
     httpClient
@@ -87,11 +78,11 @@ internal suspend fun uploadFileToTargetAzure(
             setBody(
                 object : OutgoingContent.WriteChannelContent() {
                     override val contentType = ContentType.Application.OctetStream
-                    override val contentLength = fileLength
+                    override val contentLength = content.size
 
                     // Closes the file once sent; a ByteReadChannel over it would keep it open.
                     override suspend fun writeTo(channel: ByteWriteChannel) {
-                        openUploadFile(filePath).use { source ->
+                        content.openSource().use { source ->
                             channel.writePacket(source)
                         }
                     }
@@ -101,8 +92,3 @@ internal suspend fun uploadFileToTargetAzure(
         }
         .bodyOrApiExceptionUnitStrict(expectedStatus = HttpStatusCode.Created)
 }
-
-// Called again for every retry attempt, so each attempt reads the file from the start.
-private fun openUploadFile(filePath: String): Source = SystemFileSystem
-    .source(Path(filePath))
-    .buffered()

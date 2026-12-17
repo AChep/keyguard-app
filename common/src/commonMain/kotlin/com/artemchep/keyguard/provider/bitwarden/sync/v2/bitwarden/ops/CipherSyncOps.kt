@@ -58,6 +58,8 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.writeIfCurrent
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.resolveCipherConflict
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadScope
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadTarget
 import com.artemchep.keyguard.provider.bitwarden.upload.deleteBestEffort
 import com.artemchep.keyguard.provider.bitwarden.upload.deleteObsoletePendingUploads
 import com.artemchep.keyguard.provider.bitwarden.transport.BitwardenHttpClientProvider
@@ -129,6 +131,8 @@ class CipherSyncOps(
     companion object {
         private const val TAG = "CipherSyncOps"
     }
+
+    private val pendingUploadScope = PendingUploadScope(accountId, PendingUploadTarget.CipherAttachment.NAMESPACE)
 
     private val codec = CipherCodec(
         crypto = crypto,
@@ -715,6 +719,7 @@ class CipherSyncOps(
                 requireNotNull(localAttachment.pendingUpload) {
                     "A pending local cipher attachment must contain staged upload metadata."
                 }
+            val content = pendingUploadCoordinator.content(pendingUpload, pendingUploadScope)
             val attachmentCreateRequest =
                 codec.encodeAttachment(
                     cipher = currentLocal,
@@ -768,8 +773,7 @@ class CipherSyncOps(
                     token = token,
                     target = target,
                     fileName = attachmentCreateRequest.fileName,
-                    filePath = pendingUpload.path,
-                    fileLength = pendingUpload.encryptedSize,
+                    content = content,
                 )
             } catch (e: Throwable) {
                 val cleanupSucceeded =

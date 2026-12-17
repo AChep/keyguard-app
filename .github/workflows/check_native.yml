@@ -640,6 +640,15 @@ jobs:
           "$RUNNER_TEMP/keyguard-dotenv/bin/pip" install 'python-dotenv==1.2.2'
           npm install --prefix "$RUNNER_TEMP/keyguard-dotenv-node" --ignore-scripts --no-audit --no-fund dotenv@16.6.1
           NODE_PATH="$RUNNER_TEMP/keyguard-dotenv-node/node_modules" "$RUNNER_TEMP/keyguard-dotenv/bin/python" scripts/check_environment_dotenv.py
+      - name: "Run Windows portable profile and upload regressions"
+        if: runner.os == 'Windows' && (needs.changes.outputs.desktop == 'true' || needs.changes.outputs.desktop_regressions == 'true')
+        run: >-
+          ${{ matrix.gradle }} --max-workers=1
+          "-Pkeyguard.nativeCargo.cargoOffline=true"
+          :common:desktopTest
+          --tests "com.artemchep.keyguard.*Portable*Test"
+          --tests "com.artemchep.keyguard.*SyncV2SendUploadIntegrationTest.portableSend*"
+          --tests "com.artemchep.keyguard.*SyncV2CipherUploadIntegrationTest.portableCipher*"
       - name: "Run Windows private staging regressions"
         if: runner.os == 'Windows' && (needs.changes.outputs.io == 'true' || needs.changes.outputs.crypto == 'true')
         run: >-

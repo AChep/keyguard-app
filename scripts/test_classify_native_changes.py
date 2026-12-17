@@ -38,6 +38,25 @@ class NativeChangeClassificationTest(unittest.TestCase):
                 self.assertFalse(result["apple_regressions"])
                 self.assertIn({"api": 30}, result["android_matrix"]["include"])
 
+    def test_portable_upload_and_profile_changes_run_windows_regressions_without_packaging(self):
+        for path in (
+            "common/src/commonMain/kotlin/com/artemchep/keyguard/provider/bitwarden/upload/PendingUploadFile.kt",
+            "common/src/commonMain/kotlin/com/artemchep/keyguard/provider/bitwarden/api/builder/ServerEnvApiUpload.kt",
+            "common/src/commonMain/kotlin/com/artemchep/keyguard/provider/bitwarden/sync/v2/bitwarden/ops/SendSyncOps.kt",
+            "common/src/commonMain/kotlin/com/artemchep/keyguard/provider/bitwarden/sync/v2/bitwarden/ops/CipherSyncOps.kt",
+            "common/src/desktopMain/kotlin/com/artemchep/keyguard/provider/bitwarden/upload/PortablePendingUploadLocations.kt",
+            "common/src/desktopTest/kotlin/com/artemchep/keyguard/provider/bitwarden/upload/PortablePendingUploadTest.kt",
+            "common/src/desktopTest/kotlin/com/artemchep/keyguard/provider/bitwarden/sync/v2/SyncV2SendUploadIntegrationTest.kt",
+            "common/src/desktopTest/kotlin/com/artemchep/keyguard/provider/bitwarden/sync/v2/SyncV2CipherUploadIntegrationTest.kt",
+            "common/src/desktopTest/kotlin/com/artemchep/keyguard/provider/bitwarden/sync/v2/SyncV2UploadTestFixtures.kt",
+            "common/src/desktopMain/kotlin/com/artemchep/keyguard/copy/PortableDataRoot.kt",
+        ):
+            with self.subTest(path=path):
+                result = classify([path])
+                self.assertTrue(result["desktop_regressions"])
+                self.assertFalse(result["desktop"])
+                self.assertIn("windows", [row["platform"] for row in result["desktop_matrix"]["include"]])
+
     def test_startup_adapters_and_package_metadata_select_their_consumers(self):
         result = classify(["desktopApp/src/jvmMain/kotlin/com/artemchep/keyguard/desktop/startup/DesktopLaunchAtLoginService.kt"])
         self.assertTrue(result["desktop"])

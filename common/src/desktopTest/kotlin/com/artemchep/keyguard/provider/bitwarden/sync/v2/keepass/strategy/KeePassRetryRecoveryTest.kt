@@ -12,6 +12,7 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.testBitwardenFo
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.toKeePassDiffKey
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.EntitySyncPlanBuilder
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
@@ -55,7 +56,7 @@ class KeePassRetryRecoveryTest {
                     url = "content://attachment",
                     fileName = "attachment.txt",
                     pendingUpload = PendingUploadFile(
-                        path = "/pending/attachment",
+                        ref = PendingUploadRef("/pending/attachment"),
                         plainSize = 10L,
                         encryptedSize = 59L,
                     ),

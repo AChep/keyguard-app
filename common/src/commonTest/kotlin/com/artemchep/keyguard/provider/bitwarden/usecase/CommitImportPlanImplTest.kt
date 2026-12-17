@@ -29,6 +29,7 @@ import com.artemchep.keyguard.feature.nativeaccount.body.FormatNames
 import com.artemchep.keyguard.provider.bitwarden.upload.FailingPendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadRef
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadTarget
 import com.artemchep.keyguard.provider.nativeaccount.save.NativeRefusal
 import com.artemchep.keyguard.test.IdentityBase64Service
@@ -496,7 +497,7 @@ private class CommitRecordingPendingUploadCoordinator : PendingUploadCoordinator
     ): PendingUploadFile {
         val content = source.readString()
         return PendingUploadFile(
-            path = "/pending/${target.namespace}/${target.fileId}.bin",
+            ref = PendingUploadRef("/pending/${target.namespace}/${target.fileId}.bin"),
             plainSize = content.length.toLong(),
             encryptedSize = content.length.toLong() + 32L,
         ).also { staged += it }

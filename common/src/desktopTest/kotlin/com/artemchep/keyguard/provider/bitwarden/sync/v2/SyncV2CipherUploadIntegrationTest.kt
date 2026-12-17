@@ -41,7 +41,16 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.RemoteWriteOut
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.SyncCoordinator
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.strategy.CipherSyncStrategy
 import com.artemchep.keyguard.provider.bitwarden.usecase.refreshRevocationCertificates
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadRef
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadTarget
+import com.artemchep.keyguard.provider.bitwarden.upload.path
+import com.artemchep.keyguard.provider.bitwarden.upload.portableCoordinator
+import com.artemchep.keyguard.test.withTempDirectory
+import java.nio.file.Files
+import kotlinx.io.Buffer
+import kotlin.test.assertFalse
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
@@ -488,7 +497,7 @@ class SyncV2CipherUploadIntegrationTest {
             val server = UploadTestServer()
             val fixture = createProductionCipherOpsFixture(server)
             val local = fixture.seedReservedAttachment(pending)
-            val replacement = pending.copy(path = "${pending.path}.new")
+            val replacement = pending.copy(ref = PendingUploadRef("${pending.path}.new"))
             val changed = local.pendingLocalAttachments().single().copy(pendingUpload = replacement)
             fixture.ops.saveLocal(local.copy(attachments = listOf(changed), revisionDate = T2), previousLocal = null)
             server.renewNotFoundAttachmentIds += "attachment-reserved-1"
@@ -602,6 +611,40 @@ class SyncV2CipherUploadIntegrationTest {
             )
             assertTrue(server.uploadedCipherAttachmentBodies.getValue("attachment-created-1").contains("mixed cipher bytes"))
             assertEquals(listOf(pendingUpload.path), fixture.coordinator.deleteCalls.map { it.path })
+        }
+    }
+
+    @Test
+    fun portableCipherUploadsAfterMovingAndRetiresOnlyAfterSaving() = runTest {
+        withTempDirectory { dir ->
+            val root = Files.createDirectory(dir.toRealPath().resolve("before"))
+            val target = PendingUploadTarget.CipherAttachment(ACCOUNT_ID, "cipher-local-1", "attachment-1")
+            val key = ByteArray(64) { it.toByte() }
+            val pending = portableCoordinator(root).stage(target, Buffer().apply { writeByte(1) }, key)
+            val moved = Files.move(root, root.resolveSibling("after"))
+            val coordinator = portableCoordinator(moved)
+            val server = UploadTestServer()
+            val fixture = createProductionCipherOpsFixture(server, coordinator)
+            val attachment = BitwardenCipher.Attachment.Local(
+                id = target.attachmentId,
+                url = pending.editorUri(),
+                fileName = "report.pdf",
+                keyBase64 = fixture.base64Service.encodeToString(key),
+                size = pending.plainSize,
+                pendingUpload = pending,
+            )
+            val local = fixture.newTestCipher().copy(attachments = listOf(attachment))
+            val outcome = assertIs<RemoteWriteOutcome.Upsert<BitwardenCipher>>(
+                fixture.ops.pushToServer(local = local, server = null, force = false),
+            )
+            val path = moved.resolve("vault/${target.namespace}/$ACCOUNT_ID/${target.fileId}.bin")
+            server.assertUploadedBytes("post-cipher-attachment-data", Files.readAllBytes(path))
+            assertTrue(coordinator.isUploaded(pending))
+            fixture.ops.saveLocal(local = outcome.local, previousLocal = local)
+            assertFalse(Files.exists(path))
+            assertFalse(coordinator.isUploaded(pending))
+            val saved = fixture.database.cipherQueries.getByCipherId(local.cipherId).executeAsOne().data_
+            assertIs<BitwardenCipher.Attachment.Remote>(saved.attachments.single())
         }
     }
 
@@ -1215,7 +1258,7 @@ class SyncV2CipherUploadIntegrationTest {
     fun `production CipherSyncOps trashes a cipher created as trashed`() = runTest {
         val server = UploadTestServer()
         val fixture = createProductionCipherOpsFixture(server)
-        val local = newTestCipher(fixture).copy(deletedDate = T2)
+        val local = fixture.newTestCipher().copy(deletedDate = T2)
 
         val outcome = assertIs<RemoteWriteOutcome.Upsert<BitwardenCipher>>(
             fixture.ops.pushToServer(
@@ -1247,7 +1290,7 @@ class SyncV2CipherUploadIntegrationTest {
                 "organization-1" to ByteArray(64) { index -> (index + 101).toByte() },
             ),
         )
-        val local = newTestCipher(fixture).copy(
+        val local = fixture.newTestCipher().copy(
             organizationId = "organization-1",
             deletedDate = T2,
         )
@@ -1275,7 +1318,7 @@ class SyncV2CipherUploadIntegrationTest {
     fun `production CipherSyncOps creates an archived cipher with its archive date`() = runTest {
         val server = UploadTestServer()
         val fixture = createProductionCipherOpsFixture(server)
-        val local = newTestCipher(fixture).copy(archivedDate = T2)
+        val local = fixture.newTestCipher().copy(archivedDate = T2)
 
         val outcome = assertIs<RemoteWriteOutcome.Upsert<BitwardenCipher>>(
             fixture.ops.pushToServer(
@@ -1295,7 +1338,7 @@ class SyncV2CipherUploadIntegrationTest {
     fun `production CipherSyncOps keeps the trash of a created cipher it failed to trash`() = runTest {
         val server = UploadTestServer()
         val fixture = createProductionCipherOpsFixture(server)
-        val local = newTestCipher(fixture).copy(deletedDate = T2)
+        val local = fixture.newTestCipher().copy(deletedDate = T2)
         server.nextCipherTrashFailure = HttpStatusCode.Forbidden
 
         val error = assertCipherFailure {
@@ -1489,7 +1532,7 @@ class SyncV2CipherUploadIntegrationTest {
             ),
         )
         val collectionIds = setOf("collection-1", "collection-2")
-        val local = newTestCipher(fixture).copy(
+        val local = fixture.newTestCipher().copy(
             organizationId = "organization-1",
             collectionIds = collectionIds,
         )
@@ -2971,17 +3014,29 @@ private fun BitwardenCipher.toLoginCipher(
     passwordHistory = passwordHistory,
 )
 
-private data class ProductionCipherOpsFixture(
+private data class ProductionCipherOpsFixture<T : PendingUploadCoordinator>(
     private val server: UploadTestServer,
     val database: Database,
     val crypto: BitwardenAccountCrypto,
     val cryptoGenerator: CryptoGeneratorJvm,
     val base64Service: Base64ServiceJvm,
-    val coordinator: UploadTestPendingUploadCoordinator,
+    val coordinator: T,
     val ops: CipherSyncOps,
 ) {
     fun cipherKeyBase64(): String =
         base64Service.encodeToString(ByteArray(64) { index -> (index + 21).toByte() })
+
+    /** A cipher not yet created on the server. */
+    fun newTestCipher() = testCipher(
+        localId = "cipher-local-1",
+        remoteId = "unused-remote",
+        localRevisionDate = T2,
+        remoteRevisionDate = T0,
+        attachments = emptyList(),
+    ).copy(
+        keyBase64 = cipherKeyBase64(),
+        service = BitwardenService(version = BitwardenService.VERSION),
+    )
 
     fun assertRenamedUpload() {
         val put = server.requests.single { it.method == HttpMethod.Put }
@@ -3065,10 +3120,16 @@ private fun BitwardenCipher.withListedReservation(): BitwardenCipher {
 
 private fun createProductionCipherOpsFixture(
     server: UploadTestServer,
-    coordinator: UploadTestPendingUploadCoordinator = UploadTestPendingUploadCoordinator(),
     organizationKeys: Map<String, ByteArray> = emptyMap(),
     diagnostics: BitwardenSyncDiagnostics = BitwardenSyncDiagnostics.NoOp,
-): ProductionCipherOpsFixture {
+) = createProductionCipherOpsFixture(server, UploadTestPendingUploadCoordinator(), organizationKeys, diagnostics)
+
+private fun <T : PendingUploadCoordinator> createProductionCipherOpsFixture(
+    server: UploadTestServer,
+    coordinator: T,
+    organizationKeys: Map<String, ByteArray> = emptyMap(),
+    diagnostics: BitwardenSyncDiagnostics = BitwardenSyncDiagnostics.NoOp,
+): ProductionCipherOpsFixture<T> {
     val database = createUploadTestDatabase().apply { insertUploadTestAccount() }
     val cryptoGenerator = CryptoGeneratorJvm()
     val base64Service = Base64ServiceJvm()
@@ -3175,17 +3236,3 @@ private suspend fun pushEditedOrganizationCipher(
         ),
     )
 }
-
-/** A cipher not yet created on the server. */
-private fun newTestCipher(
-    fixture: ProductionCipherOpsFixture,
-) = testCipher(
-    localId = "cipher-local-1",
-    remoteId = "unused-remote",
-    localRevisionDate = T2,
-    remoteRevisionDate = T0,
-    attachments = emptyList(),
-).copy(
-    keyBase64 = fixture.cipherKeyBase64(),
-    service = BitwardenService(version = BitwardenService.VERSION),
-)

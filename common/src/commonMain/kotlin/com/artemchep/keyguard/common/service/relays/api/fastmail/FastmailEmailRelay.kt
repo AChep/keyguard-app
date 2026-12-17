@@ -2,6 +2,7 @@ package com.artemchep.keyguard.common.service.relays.api.fastmail
 
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.ioEffect
+import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.common.model.GeneratorContext
 import com.artemchep.keyguard.common.service.relays.api.EmailRelay
 import com.artemchep.keyguard.common.service.relays.api.EmailRelaySchema
@@ -221,7 +222,7 @@ class FastmailEmailRelay(
         }
     }
 
-    private suspend fun io.ktor.client.statement.HttpResponse.errorMessageOrNull() = runCatching {
+    private suspend fun io.ktor.client.statement.HttpResponse.errorMessageOrNull() = runCatchingNonFatal {
         val result = body<JsonObject>()
         result["description"].stringOrNull()
             ?: result["detail"].stringOrNull()

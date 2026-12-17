@@ -2,6 +2,7 @@ package com.artemchep.keyguard.common.service.relays.api.cloudflare
 
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.ioEffect
+import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.common.model.GeneratorContext
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.relays.api.EmailRelay
@@ -198,7 +199,7 @@ class CloudflareEmailRelay(
         "$label is required for creating an email alias."
     }
 
-    private suspend fun io.ktor.client.statement.HttpResponse.jsonObjectOrNull() = runCatching {
+    private suspend fun io.ktor.client.statement.HttpResponse.jsonObjectOrNull() = runCatchingNonFatal {
         body<JsonObject>()
     }.getOrNull()
 

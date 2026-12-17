@@ -5,12 +5,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Save
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
@@ -18,7 +13,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -29,7 +23,9 @@ import com.artemchep.keyguard.common.model.ShapeState
 import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.feature.ErrorView
 import com.artemchep.keyguard.feature.add.AddStateOwnership
+import com.artemchep.keyguard.feature.add.EditorSaveFab
 import com.artemchep.keyguard.feature.add.ToolbarContent
+import com.artemchep.keyguard.feature.add.rememberSaveFabState
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.feature.filepicker.FileDrop
 import com.artemchep.keyguard.feature.filepicker.FileDropPlaceholder
@@ -41,10 +37,7 @@ import com.artemchep.keyguard.res.description
 import com.artemchep.keyguard.res.environments_name
 import com.artemchep.keyguard.res.environments_variables
 import com.artemchep.keyguard.res.error_failed_unknown
-import com.artemchep.keyguard.res.save
-import com.artemchep.keyguard.ui.DefaultFab
 import com.artemchep.keyguard.ui.DefaultProgressBar
-import com.artemchep.keyguard.ui.FabState
 import com.artemchep.keyguard.ui.FlatSimpleNote
 import com.artemchep.keyguard.ui.FlatTextField
 import com.artemchep.keyguard.ui.OptionsButton
@@ -97,27 +90,11 @@ private fun EnvironmentEditScreen(
                 scrollBehavior = scrollBehavior,
             )
         },
-        floatingActionState = rememberUpdatedState(
-            newValue = state?.onSave?.let { onSave ->
-                FabState(
-                    onClick = onSave.takeUnless { state.busy },
-                    model = null,
-                )
-            },
+        floatingActionState = rememberSaveFabState(
+            onSave = state?.enabledSave,
+            visible = state?.onSave != null,
         ),
-        floatingActionButton = {
-            DefaultFab(
-                icon = {
-                    Icon(
-                        imageVector = Icons.Outlined.Save,
-                        contentDescription = null,
-                    )
-                },
-                text = {
-                    Text(stringResource(Res.string.save))
-                },
-            )
-        },
+        floatingActionButton = { EditorSaveFab() },
         overlay = {
             DefaultProgressBar(
                 visible = state?.busy == true,

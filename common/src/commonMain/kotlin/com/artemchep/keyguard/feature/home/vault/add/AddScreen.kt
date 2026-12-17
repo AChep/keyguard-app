@@ -15,9 +15,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -32,9 +30,11 @@ import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.feature.add.AddScreenItems
 import com.artemchep.keyguard.feature.add.AddScreenScope
 import com.artemchep.keyguard.feature.add.AnyField
+import com.artemchep.keyguard.feature.add.EditorSaveFab
 import com.artemchep.keyguard.feature.add.ToolbarContent
 import com.artemchep.keyguard.feature.add.ToolbarContentItemErrSkeleton
 import com.artemchep.keyguard.feature.add.getAnyFieldShapeState
+import com.artemchep.keyguard.feature.add.rememberSaveFabState
 import com.artemchep.keyguard.feature.filepicker.FileDropPlaceholder
 import com.artemchep.keyguard.feature.filepicker.FilePickerEffect
 import com.artemchep.keyguard.feature.filepicker.filesDropTarget
@@ -44,9 +44,7 @@ import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
-import com.artemchep.keyguard.ui.DefaultFab
 import com.artemchep.keyguard.ui.ExpandedIfNotEmpty
-import com.artemchep.keyguard.ui.FabState
 import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.FlatSimpleNote
@@ -164,33 +162,8 @@ private fun AddScreenContent(
                 scrollBehavior = scrollBehavior,
             )
         },
-        floatingActionState = run {
-            val fabOnClick = loadableState.getOrNull()?.onSave
-            val fabState = if (fabOnClick != null) {
-                FabState(
-                    onClick = fabOnClick,
-                    model = null,
-                )
-            } else {
-                null
-            }
-            rememberUpdatedState(newValue = fabState)
-        },
-        floatingActionButton = {
-            DefaultFab(
-                icon = {
-                    Icon(
-                        imageVector = Icons.Outlined.Save,
-                        contentDescription = null,
-                    )
-                },
-                text = {
-                    Text(
-                        text = stringResource(Res.string.save),
-                    )
-                },
-            )
-        },
+        floatingActionState = rememberSaveFabState(loadableState.getOrNull()?.onSave),
+        floatingActionButton = { EditorSaveFab() },
         listVerticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         populateItems(

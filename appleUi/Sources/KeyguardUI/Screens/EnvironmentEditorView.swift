@@ -18,7 +18,8 @@ struct EnvironmentEditorView: View {
             HStack {
                 Button(L10n.close) { model.session.clear() }
                 Spacer()
-                Button(L10n.save) { model.session.save() }.disabled(!editor.canSave || snapshot.busy)
+                EditorSaveButton(isDefault: false) { model.session.save() }
+                    .disabled(!editor.canSave || snapshot.busy)
             }
             .buttonStyle(.borderless)
             OwnershipRow(ownership: editor.ownership) {

@@ -107,6 +107,7 @@ import com.artemchep.keyguard.common.model.create.username
 import com.artemchep.keyguard.common.model.creditCards
 import com.artemchep.keyguard.common.model.fileName
 import com.artemchep.keyguard.common.model.fileSize
+import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.common.model.map
 import com.artemchep.keyguard.common.model.titleH
 import com.artemchep.keyguard.common.service.cipherlink.canonicalizeCipherLinkIds
@@ -180,6 +181,7 @@ import com.artemchep.keyguard.common.util.useAndClear
 import com.artemchep.keyguard.feature.add.AddStateItem
 import com.artemchep.keyguard.feature.add.LocalStateItem
 import com.artemchep.keyguard.feature.add.OwnershipState
+import com.artemchep.keyguard.feature.add.keyboard.editorSaveShortcuts
 import com.artemchep.keyguard.feature.add.ownershipHandle
 import com.artemchep.keyguard.feature.add.ownershipPickerFlow
 import com.artemchep.keyguard.feature.add.produceItem
@@ -387,7 +389,7 @@ fun produceAddScreenState(
         getTotpCode,
     ),
 ) {
-    addCipherStateProducer(
+    val stateFlow = addCipherStateProducer(
         args = args,
         getAccounts = getAccounts,
         getProfiles = getProfiles,
@@ -420,7 +422,13 @@ fun produceAddScreenState(
         showMessage = showMessage,
         addCipher = addCipher,
         confirmationRouteFactory = confirmationRouteFactory,
+    ).shareInScreenScope()
+
+    editorSaveShortcuts(
+        onSave = stateFlow.map { it.getOrNull()?.onSave },
     )
+
+    stateFlow
 }
 
 suspend fun RememberStateFlowScope.addCipherStateProducer(

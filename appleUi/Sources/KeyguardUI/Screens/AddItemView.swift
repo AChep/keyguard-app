@@ -144,11 +144,8 @@ struct AddItemSheetContent: View {
                     .keyboardShortcut(.defaultAction)
                     .disabled(!generator.snapshot.canUseKey)
             } else if chosenType != nil {
-                Button(L10n.save) {
-                    addItemModel.submitAddItem()
-                }
-                .keyboardShortcut(.defaultAction)
-                .disabled(!form.canSave)
+                EditorSaveButton(isDefault: true, action: addItemModel.submitAddItem)
+                    .disabled(!form.canSave)
             }
         }
         .interactiveDismissDisabled(userIds != nil)

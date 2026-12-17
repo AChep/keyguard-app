@@ -35,6 +35,7 @@ import com.artemchep.keyguard.common.model.create.note
 import com.artemchep.keyguard.common.model.create.password
 import com.artemchep.keyguard.common.model.create.text
 import com.artemchep.keyguard.common.model.firstOrNull
+import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.common.model.requiresPremium
 import com.artemchep.keyguard.common.model.titleH
 import com.artemchep.keyguard.common.service.clipboard.ClipboardService
@@ -62,6 +63,7 @@ import com.artemchep.keyguard.feature.add.OwnershipState
 import com.artemchep.keyguard.feature.add.accountFlow
 import com.artemchep.keyguard.feature.add.attachment.AttachmentItemStateConfig
 import com.artemchep.keyguard.feature.add.attachment.createAttachmentStateItem
+import com.artemchep.keyguard.feature.add.keyboard.editorSaveShortcuts
 import com.artemchep.keyguard.feature.add.ownershipHandle
 import com.artemchep.keyguard.feature.add.produceItemFlow
 import com.artemchep.keyguard.feature.auth.common.SwitchFieldModel
@@ -293,7 +295,7 @@ fun produceSendAddScreenState(
         getTotpCode,
     ),
 ) {
-    sendAddStateProducer(
+    val stateFlow = sendAddStateProducer(
         args = args,
         getAccounts = getAccounts,
         getProfiles = getProfiles,
@@ -310,7 +312,13 @@ fun produceSendAddScreenState(
         addSend = addSend,
         sendViewRouteFactory = sendViewRouteFactory,
         fileService = fileService,
+    ).shareInScreenScope()
+
+    editorSaveShortcuts(
+        onSave = stateFlow.map { it.getOrNull()?.onSave },
     )
+
+    stateFlow
 }
 
 suspend fun RememberStateFlowScope.sendAddStateProducer(

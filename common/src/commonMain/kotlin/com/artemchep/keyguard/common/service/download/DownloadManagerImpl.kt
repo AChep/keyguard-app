@@ -88,11 +88,7 @@ class DownloadManagerImpl(
             live?.let(::flowOf)
                 ?: downloadRepository
                     .getByIdFlow(downloadId)
-                    .map { info ->
-                        // A one-time source cannot restart after its writer has gone.
-                        info?.toStoredProgress()?.takeUnless { info.urlIsOneTime && it is DownloadProgress.Loading }
-                            ?: DownloadProgress.None
-                    }
+                    .map { info -> info?.toStoredProgress() ?: DownloadProgress.None }
         }
 
     override fun statusByTag(
@@ -159,13 +155,15 @@ class DownloadManagerImpl(
         }
 
         val downloadScope = windowCoroutineScope + SupervisorJob()
+        val loading = DownloadProgress.Loading()
         activeScopesMutex.withLock {
             activeScopesByDownloadId[info.id] = downloadScope
-            progressById.update { it + (info.id to DownloadProgress.Loading()) }
+            progressById.update { it + (info.id to loading) }
+            progressByTag.update { it + (request.tag to loading) }
         }
         // The worker may outlive the writer. Keep its terminal result even
         // if cancellation happens before collection starts or a subscriber joins.
-        val progress = MutableStateFlow<DownloadProgress>(DownloadProgress.Loading())
+        val progress = MutableStateFlow<DownloadProgress>(loading)
         downloadScope.launch(start = CoroutineStart.ATOMIC) {
             downloadScope.collectDownload(request, info, flow, progress)
         }

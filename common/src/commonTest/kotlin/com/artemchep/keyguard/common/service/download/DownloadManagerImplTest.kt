@@ -243,6 +243,9 @@ class DownloadManagerImplTest {
         val complete = assertIs<DownloadProgress.Complete>(status)
         val result = assertIs<Either.Right<String?>>(complete.result)
         assertEquals("file://download-1/attachment.txt", result.value)
+
+        repository.put(downloadInfo().copy(urlIsOneTime = true)).bind()
+        assertEquals(complete, manager.statusByTag(downloadTag()).first())
     }
 
     @Test
@@ -721,18 +724,30 @@ class DownloadManagerCancellationTest {
         assertEquals(failure, queued.flow.awaitCompleteResult().leftOrNull())
         val status = assertIs<DownloadProgress.Complete>(manager.statusByDownloadId2(queued.info.id).first())
         assertTrue(status.result.isLeft())
+        val byTag = assertIs<DownloadProgress.Complete>(manager.statusByTag(downloadTag()).first())
+        assertTrue(byTag.result.isLeft())
     }
 
     @Test
     fun `one-time status stops loading if the producer cancels itself`() = runTest {
+        val cancelWriter = CompletableDeferred<Unit>()
         val manager = createManager(scope = backgroundScope, task = FakeDownloadTask {
-            flow { throw CancellationException("Stopped") }
+            flow {
+                cancelWriter.await()
+                throw CancellationException("Stopped")
+            }
         })
         val queued = manager.queue(downloadQueueRequest().copy(
             source = DownloadQueueRequest.Source.Url("https://example.com/file", urlIsOneTime = true),
         ))
+        assertIs<DownloadProgress.Loading>(manager.statusByDownloadId2(queued.info.id).first())
+        assertIs<DownloadProgress.Loading>(manager.statusByTag(downloadTag()).first())
+
+        cancelWriter.complete(Unit)
         runCurrent()
+
         assertIs<DownloadProgress.None>(manager.statusByDownloadId2(queued.info.id).first())
+        assertIs<DownloadProgress.None>(manager.statusByTag(downloadTag()).first())
     }
 }
 

@@ -115,7 +115,7 @@ fun WearUnlockVaultScreen(
                     .fold(
                         ifLoading = { true },
                         ifOk = { state ->
-                            state.isLoading
+                            state.options.isLoading
                         },
                     ),
             )
@@ -170,7 +170,7 @@ private fun TransformingLazyColumnScope.WearUnlockVaultContent(
                 UnlockScreenTheVaultIsLockedTitle()
             }
             val infoOrNull = LocalAuthScreen.current.reason
-                ?: state.lockReason
+                ?: state.options.lockReason
                     ?.let(TextHolder::Value)
             ExpandedIfNotEmpty(
                 valueOrNull = infoOrNull,

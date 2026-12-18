@@ -29,11 +29,13 @@ class BackupSetupCommitTest {
         val enteredConfig = config.copy(
             store = BackupStoreConfig.Local("  file:///backups ", FileAccessToken("bookmark")),
         )
+        val verified = config.copy(expectedRepoId = "verified")
         val saved = verifyAndSaveBackupSetup(
             config = enteredConfig,
             verify = {
                 assertEquals(config, it)
                 events += "verify"
+                verified
             },
             save = {
                 events += "save"
@@ -44,7 +46,7 @@ class BackupSetupCommitTest {
         )
         assertTrue(saved)
         assertEquals(listOf("verify", "save"), events)
-        assertEquals(listOf(config), savedConfigs)
+        assertEquals(listOf(verified), savedConfigs)
     }
 
     @Test
@@ -64,7 +66,7 @@ class BackupSetupCommitTest {
 
     @Test
     fun verificationFromAnOldEditorCannotSaveAfterReset() = runTest {
-        val verification = CompletableDeferred<Unit>()
+        val verification = CompletableDeferred<BackupConfig>()
         var current = true
         var commits = 0
         val result = async {
@@ -78,7 +80,7 @@ class BackupSetupCommitTest {
         }
         runCurrent()
         current = false
-        verification.complete(Unit)
+        verification.complete(config)
         assertFalse(result.await())
         assertEquals(0, commits)
     }
@@ -89,7 +91,7 @@ class BackupSetupCommitTest {
         assertFailsWith<IllegalStateException> {
             completed = verifyAndSaveBackupSetup(
                 config = config,
-                verify = {},
+                verify = { it },
                 save = { error("Storage unavailable") },
                 isCurrent = { true },
                 dispatcher = StandardTestDispatcher(testScheduler),

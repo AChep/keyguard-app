@@ -190,6 +190,9 @@ class BackupSchedulerWorkerTest {
             this.config.value = config
         }
 
+        override fun setRetention(maxSnapshots: Int) =
+            setConfig(config.value.copy(retention = BackupRetention(maxSnapshots)))
+
         override fun getStatus(): Flow<BackupStatus> = status
 
         override fun setStatus(

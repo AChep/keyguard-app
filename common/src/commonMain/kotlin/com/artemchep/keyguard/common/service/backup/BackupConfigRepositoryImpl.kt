@@ -20,6 +20,7 @@ import kotlinx.serialization.json.Json
 class BackupConfigRepositoryImpl(
     store: KeyValueStore,
     json: Json,
+    private val runMutex: Mutex? = null,
 ) : BackupConfigRepository {
     companion object {
         private const val KEY_CONFIG = "backup.config"
@@ -46,17 +47,36 @@ class BackupConfigRepositoryImpl(
 
     override fun setConfig(
         config: BackupConfig,
-    ): IO<Unit> = ioEffect {
+    ): IO<Unit> = updateConfig { config }
+
+    override fun setRetention(maxSnapshots: Int): IO<Unit> = updateConfig { current ->
+        if (current.enabled) current.copy(retention = BackupRetention(maxSnapshots)).sanitized() else null
+    }
+
+    private fun updateConfig(change: (BackupConfig) -> BackupConfig?): IO<Unit> = ioEffect {
+        // A completed run must never publish its status against a different enrollment.
+        if (runMutex != null) runMutex.withLock { commitConfig(change) } else commitConfig(change)
+    }
+
+    private suspend fun commitConfig(change: (BackupConfig) -> BackupConfig?) {
         mutex.withLock {
             val previousConfig = this@BackupConfigRepositoryImpl.config.first()
-            this@BackupConfigRepositoryImpl.config
-                .setAndCommit(config)
-                .bind()
-            // A different store or password is a different repository, or
-            // the same one opened differently: its encryption is unknown.
-            val repositoryChanged = config.store != previousConfig.store ||
-                config.password != previousConfig.password
-            if (repositoryChanged) {
+            val config = change(previousConfig) ?: return@withLock
+            val enrolling = config.isEnrolled && !previousConfig.isEnrolled
+            if (enrolling) {
+                // Publish the opt-in last. If either write fails, the old configuration cannot run.
+                val status = BackupStatus(
+                    changeGeneration = persistedStatus().changeGeneration + 1L,
+                    lastChangedAt = Clock.System.now(),
+                )
+                persistStatus(status)
+            }
+            this@BackupConfigRepositoryImpl.config.setAndCommit(config).bind()
+            if (enrolling) return@withLock
+            if (previousConfig.expectedRepoId != config.expectedRepoId) {
+                persistStatus(BackupStatus(changeGeneration = persistedStatus().changeGeneration))
+            } else if (config.store != previousConfig.store || config.password != previousConfig.password) {
+                // The next run must rediscover the encryption with the new connection details.
                 val current = persistedStatus()
                 if (current.repositoryEncryption != null) {
                     persistStatus(current.copy(repositoryEncryption = null))

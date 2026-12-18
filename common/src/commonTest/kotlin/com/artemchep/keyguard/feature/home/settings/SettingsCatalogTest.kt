@@ -21,8 +21,8 @@ class SettingsCatalogTest {
             release = true,
             portable = true,
         ).map { it.id }
-        assertFalse(ids.any { it in setOf("developer", "automatic_backups", "autofill") })
-        assertTrue(ids.containsAll(listOf("security", "behavior", "watchtower")))
+        assertFalse(ids.any { it in setOf("developer", "autofill") })
+        assertTrue(ids.containsAll(listOf("security", "behavior", "watchtower", "automatic_backups")))
         val hidden = listOf(
             Setting.SSH_AGENT_SETUP, Setting.GPG_AGENT, Setting.CLI, Setting.ENVIRONMENTS_MCP,
             Setting.BROWSER_EXTENSION_CONNECTORS, Setting.CREDENTIAL_PROVIDER, Setting.BIOMETRIC,

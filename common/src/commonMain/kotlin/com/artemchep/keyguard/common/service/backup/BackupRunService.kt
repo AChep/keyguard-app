@@ -39,7 +39,7 @@ class BackupRunService(
         private const val REASON_VAULT_LOCKED = "vault_locked"
     }
 
-    private val mutex = Mutex()
+    internal val runMutex = Mutex()
 
     suspend fun runManual(
         progressReporter: BackupProgressReporter = BackupProgressReporter.NoOp,
@@ -81,7 +81,7 @@ class BackupRunService(
         keepSessionAlive: Boolean,
         progressReporter: BackupProgressReporter,
         upgradeEncryption: Boolean = false,
-    ): BackupStatus = mutex.withLock {
+    ): BackupStatus = runMutex.withLock {
         val startedAt = Clock.System.now()
         val session = sessionPolicy.getSession()
         val backupConfigRepository = session?.let(backupConfigSessionAccess::invoke)
@@ -228,5 +228,5 @@ class BackupRunService(
 }
 
 /** A [Readable] error is recorded in the user's language. */
-private suspend fun Throwable.toStatusMessage(): String? =
+internal suspend fun Throwable.toStatusMessage(): String? =
     (this as? Readable)?.title?.resolveText() ?: message ?: this::class.simpleName

@@ -4,6 +4,7 @@ import com.artemchep.keyguard.build.BuildKonfig
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentFileStore
 import com.artemchep.keyguard.common.service.attachment.offline.impl.OfflineAttachmentFileStoreImpl
 import com.artemchep.keyguard.common.service.backup.BackupDiagnostics
+import com.artemchep.keyguard.common.service.backup.BackupEnrollment
 import com.artemchep.keyguard.common.service.backup.BackupRepository
 import com.artemchep.keyguard.common.service.backup.BackupRepositoryZipImpl
 import com.artemchep.keyguard.common.service.backup.BackupRunService
@@ -177,6 +178,7 @@ internal class ApplicationTransfersModule {
         single<GpgKeyPrivateExportImpl>() bind GpgKeyPrivateExport::class
 
         single<BackupRepositoryZipImpl>() bind BackupRepository::class
+        single<BackupEnrollment>()
 
         single<BackupRunService> {
             BackupRunService(

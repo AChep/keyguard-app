@@ -252,6 +252,12 @@ private fun AutomaticBackupsLastSyncLines(
         label = stringResource(Res.string.pref_item_automatic_backups_panel_status_label),
         value = backupStatusTitle(status),
     )
+    status.lastSuccessfulBackupAt?.let { lastSuccess ->
+        AutomaticBackupsStatusPanelLine(
+            label = stringResource(Res.string.pref_item_automatic_backups_panel_success_label),
+            value = dateFormatter.formatDateTime(lastSuccess),
+        )
+    }
     val currentRun = status.currentRun
     if (currentRun != null) {
         AutomaticBackupsStatusPanelLine(
@@ -407,6 +413,9 @@ private fun backupStatusText(
         Res.string.pref_item_automatic_backups_status_finished_text,
         dateFormatter.formatDateTime(status.lastFinishedAt),
     )
+
+    status.isDirty && status.lastSuccessfulBackupAt == null ->
+        stringResource(Res.string.pref_item_automatic_backups_status_first_pending)
 
     else -> stringResource(Res.string.pref_item_automatic_backups_status_never_text)
 }

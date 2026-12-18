@@ -44,6 +44,7 @@ class BackupRunner(
     private val dateFormatter: DateFormatter,
     private val downloadSourceLoader: DownloadAttachmentSourceLoader,
     private val downloadAttachmentMetadata: DownloadAttachmentMetadata,
+    private val requireEnrollment: Boolean,
     private val diagnostics: BackupDiagnostics = BackupDiagnostics.NoOp,
     private val clock: Clock = Clock.System,
 ) {
@@ -57,12 +58,16 @@ class BackupRunner(
         config: BackupConfig,
         progress: BackupRunProgressContext? = null,
     ): Unit = mutex.withLock {
-        require(config.canRun()) { "Backup is not configured." }
+        require(config.canRun(requireEnrollment)) { "Backup is not configured." }
         val password = requireNotNull(config.password) { "Backup requires a password." }
         val store = backupObjectStoreFactory.open(config.store)
         try {
             progress?.report(BackupStep.UpgradingEncryption)
-            backupRepository.upgradeEncryption(store, password)
+            backupRepository.upgradeEncryption(
+                store = store,
+                password = password,
+                expectedRepoId = config.expectedRepoId,
+            )
         } finally {
             store.close()
         }
@@ -78,7 +83,7 @@ class BackupRunner(
         )
         try {
             progress?.report(BackupStep.Preparing)
-            if (!config.canRun()) {
+            if (!config.canRun(requireEnrollment)) {
                 val result = BackupRunResult(
                     snapshotId = null,
                     skipped = true,
@@ -105,6 +110,8 @@ class BackupRunner(
                     password = password,
                     nowProvider = { now },
                     repoIdProvider = { cryptoGenerator.uuid() },
+                    access = config.expectedRepoId?.let(BackupRepositoryAccess::Existing)
+                        ?: BackupRepositoryAccess.OpenOrCreate,
                 )
                 metadata = repository
                 diagnostics.backupRepositoryReady(

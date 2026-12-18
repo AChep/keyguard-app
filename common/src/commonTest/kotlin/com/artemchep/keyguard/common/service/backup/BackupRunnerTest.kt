@@ -49,6 +49,20 @@ import kotlinx.io.readByteArray
 
 class BackupRunnerTest {
     @Test
+    fun portableRunnerBlocksCopiedSettingsAndUpgradesBeforeOpeningAStore() = runTest {
+        val unopened = object : BackupObjectStoreFactory {
+            override suspend fun open(store: BackupStoreConfig): BackupObjectStore = error("Unexpected store open")
+        }
+        val runner = runner(MemoryBackupRepository(), CountingDownloadTask(), portable = true, storeFactory = unopened)
+        val remote = config().copy(store = BackupStoreConfig.WebDav("https://example.com/"))
+        assertTrue(runner.run(config()).skipped)
+        assertTrue(runner.run(remote).skipped)
+        assertFailsWith<IllegalArgumentException> { runner.upgradeEncryption(remote) }
+        val enrolled = remote.copy(expectedRepoId = "verified")
+        assertFailsWith<IllegalArgumentException> { runner.upgradeEncryption(enrolled.copy(password = null)) }
+    }
+
+    @Test
     fun `index encryption rejection stops backup before writes or retention`() = runTest {
         val repository = MemoryBackupRepository().apply {
             failReadIndexes = ZipEncryptionRequiredException()
@@ -1009,7 +1023,9 @@ class BackupRunnerTest {
         exportVaultDataService: ExportVaultDataService = StaticExportVaultDataService(),
         storeFactory: BackupObjectStoreFactory = FakeBackupObjectStoreFactory,
         clock: Clock = Clock.System,
+        portable: Boolean = false,
     ) = BackupRunner(
+        requireEnrollment = portable,
         exportVaultDataService = exportVaultDataService,
         backupRepository = repository,
         backupObjectStoreFactory = storeFactory,
@@ -1289,6 +1305,7 @@ internal class MemoryBackupRepository : BackupRepository {
     override suspend fun upgradeEncryption(
         store: BackupObjectStore,
         password: Password,
+        expectedRepoId: String?,
     ) {
         upgradeCalls += 1
         age = true
@@ -1300,6 +1317,7 @@ internal class MemoryBackupRepository : BackupRepository {
         password: Password?,
         nowProvider: () -> Instant,
         repoIdProvider: () -> String,
+        access: BackupRepositoryAccess,
     ): BackupRepositoryMetadata {
         if (upgradePending) throw BackupEncryptionUpgradePendingException()
         val now = nowProvider()
@@ -1560,6 +1578,7 @@ private class IncrementingCryptoGenerator(
 internal fun testBackupRunner(
     repository: BackupRepository,
 ) = BackupRunner(
+    requireEnrollment = false,
     exportVaultDataService = StaticExportVaultDataService(),
     backupRepository = repository,
     backupObjectStoreFactory = FakeBackupObjectStoreFactory,

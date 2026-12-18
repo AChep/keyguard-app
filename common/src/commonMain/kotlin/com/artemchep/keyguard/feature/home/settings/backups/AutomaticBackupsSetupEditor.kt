@@ -2,14 +2,16 @@ package com.artemchep.keyguard.feature.home.settings.backups
 
 import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.common.service.backup.BackupConfig
+import com.artemchep.keyguard.common.service.backup.BackupDestinationReview
+import com.artemchep.keyguard.common.service.backup.BackupEnrollment
 import com.artemchep.keyguard.common.service.backup.BackupSetupDraft
 import com.artemchep.keyguard.common.service.backup.BackupStoreConfig
 import com.artemchep.keyguard.common.service.backup.BackupStoreKind
+import com.artemchep.keyguard.common.service.backup.backupSetupErrorMessage
+import com.artemchep.keyguard.common.service.backup.supportsEnrollment
 import com.artemchep.keyguard.common.service.backup.verifyAndSaveBackupSetup
-import com.artemchep.keyguard.feature.s3.S3FormInput
-import com.artemchep.keyguard.feature.s3.S3SettingsRoute
-import com.artemchep.keyguard.feature.s3.validateS3Form
-import com.artemchep.keyguard.util.webdav.isValidWebDavCollectionUrl
+import com.artemchep.keyguard.util.s3.isValidS3AccessKeyId
+import com.artemchep.keyguard.util.s3.isValidS3BucketName
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -18,6 +20,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private val defaultEnrollmentStore = BackupStoreConfig.WebDav()
+private val enrollmentStoreKinds = listOf(defaultEnrollmentStore.kind, BackupStoreKind.S3)
+private val installedStoreKinds = listOf(BackupStoreKind.Local) + enrollmentStoreKinds
 
 internal enum class BackupSetupStep {
     Destination,
@@ -34,6 +41,9 @@ internal data class BackupSetupData(
     val confirmingDiscard: Boolean = false,
     val isSaving: Boolean = false,
     val error: String? = null,
+    val portable: Boolean = false,
+    val isGoogleDriveAvailable: Boolean = false,
+    val review: BackupDestinationReview? = null,
 ) {
     val isEditable: Boolean
         get() = !isSaving && !confirmingDiscard
@@ -44,12 +54,19 @@ internal data class BackupSetupData(
     val showPasswordMismatch: Boolean
         get() = confirmationPassword.isNotEmpty() && !passwordMatches
 
+    val storeKinds: List<BackupStoreKind>
+        get() = when {
+            portable -> enrollmentStoreKinds
+            // Keep a saved Drive location visible in an installed build without Drive.
+            isGoogleDriveAvailable || config.store is BackupStoreConfig.GoogleDrive -> BackupStoreKind.entries
+            else -> installedStoreKinds
+        }
+
     val destinationValid: Boolean
-        get() = when (val store = config.store) {
-            is BackupStoreConfig.Local -> store.isConfigured
-            is BackupStoreConfig.WebDav -> isValidWebDavCollectionUrl(store.url.orEmpty())
-            is BackupStoreConfig.S3 -> isValidS3BackupStore(store)
-            is BackupStoreConfig.GoogleDrive -> store.isConfigured
+        get() = config.store.kind in storeKinds && when (val store = config.store) {
+            is BackupStoreConfig.Local, is BackupStoreConfig.GoogleDrive -> store.isConfigured
+            is BackupStoreConfig.WebDav -> store.supportsEnrollment
+            is BackupStoreConfig.S3 -> store.isValidForSetup()
         }
 
     val canContinue: Boolean
@@ -61,21 +78,13 @@ internal data class BackupSetupData(
         }
 }
 
-internal fun isValidS3BackupStore(
-    store: BackupStoreConfig.S3,
-): Boolean = validateS3Form(
-    input = S3FormInput(
-        endpoint = store.endpoint.orEmpty(),
-        region = store.region.orEmpty(),
-        bucket = store.bucket.orEmpty(),
-        path = store.prefix.orEmpty(),
-        accessKeyId = store.accessKeyId.orEmpty(),
-        secretAccessKey = "",
-        pathStyle = store.pathStyle,
-    ),
-    purpose = S3SettingsRoute.Purpose.Prefix,
-    hasSavedSecret = store.secretAccessKey != null,
-) == null
+private fun BackupStoreConfig.S3.isValidForSetup(): Boolean {
+    // The form uses a blank endpoint for Amazon S3. Stored configurations use null.
+    val destination = if (endpoint != null && endpoint.isBlank()) copy(endpoint = null) else this
+    return destination.supportsEnrollment &&
+        isValidS3BucketName(bucket.orEmpty().trim(), pathStyle) &&
+        isValidS3AccessKeyId(accessKeyId.orEmpty().trim())
+}
 
 /** A memory-only editor. The owner confines actions to the UI dispatcher. */
 internal class AutomaticBackupsSetupEditor(
@@ -85,9 +94,22 @@ internal class AutomaticBackupsSetupEditor(
     private val save: suspend (BackupConfig) -> Unit,
     private val onClose: () -> Unit,
     private val workerDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val enrollment: BackupEnrollment? = null,
+    isGoogleDriveAvailable: Boolean = false,
 ) {
-    private val draft = BackupSetupDraft(initial)
-    private val sink = MutableStateFlow(BackupSetupData(config = initial))
+    private val saved = if (enrollment != null && !initial.isEnrolled) {
+        BackupConfig(store = defaultEnrollmentStore)
+    } else {
+        initial
+    }
+    private val draft = BackupSetupDraft(saved)
+    private val sink = MutableStateFlow(
+        BackupSetupData(
+            config = saved,
+            portable = enrollment != null,
+            isGoogleDriveAvailable = isGoogleDriveAvailable,
+        ),
+    )
     val state = sink.asStateFlow()
     private var closed = false
     private var destinationRevision = 0L
@@ -99,11 +121,11 @@ internal class AutomaticBackupsSetupEditor(
         if (!editable) return
         draft.block()
         if (draft.config == sink.value.config) return
-        sink.value = sink.value.copy(config = draft.config, hasEdits = true, error = null)
+        sink.value = sink.value.copy(config = draft.config, hasEdits = true, error = null, review = null)
     }
 
     fun selectStore(kind: BackupStoreKind) {
-        if (!editable) return
+        if (!editable || kind !in sink.value.storeKinds) return
         destinationRevision += 1
         edit { setStoreKind(kind) }
     }
@@ -136,7 +158,7 @@ internal class AutomaticBackupsSetupEditor(
         if (!editable) return
         val current = sink.value
         if (current.step != BackupSetupStep.Destination) {
-            sink.value = current.copy(step = BackupSetupStep.entries[current.step.ordinal - 1])
+            sink.value = current.copy(step = BackupSetupStep.entries[current.step.ordinal - 1], review = null)
         } else if (current.hasEdits) {
             sink.value = current.copy(confirmingDiscard = true)
         } else {
@@ -160,22 +182,35 @@ internal class AutomaticBackupsSetupEditor(
             sink.value = current.copy(step = BackupSetupStep.entries[current.step.ordinal + 1])
             return
         }
-        val config = draft.config.copy(enabled = true)
+        val candidate = draft.candidate
+        suspend fun verified(input: BackupConfig): BackupConfig {
+            if (enrollment != null) return enrollment.confirm(input, requireNotNull(current.review))
+            verify(input)
+            return input
+        }
+
         sink.value = current.copy(isSaving = true, error = null)
         scope.launch {
             try {
                 runCatchingNonFatal {
-                    verifyAndSaveBackupSetup(
-                        config = config,
-                        verify = verify,
+                    if (enrollment != null && current.review == null) {
+                        val review = withContext(workerDispatcher) { enrollment.inspect(candidate) }
+                        if (active) sink.value = sink.value.copy(review = review)
+                        return@runCatchingNonFatal
+                    }
+                    val committed = verifyAndSaveBackupSetup(
+                        config = candidate,
+                        verify = ::verified,
                         save = save,
                         isCurrent = { active },
                         dispatcher = workerDispatcher,
                     )
-                }.onSuccess { saved ->
-                    if (saved) close()
+                    if (committed) close()
                 }.onFailure { e ->
-                    if (active) sink.value = sink.value.copy(error = e.message ?: e::class.simpleName)
+                    if (active) {
+                        val message = e.backupSetupErrorMessage(hideDetails = enrollment != null)
+                        sink.value = sink.value.copy(error = message, review = null)
+                    }
                 }
             } finally {
                 if (active) sink.value = sink.value.copy(isSaving = false)

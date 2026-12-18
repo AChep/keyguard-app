@@ -342,7 +342,7 @@ abstract class BackupAgeTestBase : BackupRepositoryZipTestBase() {
 }
 
 /** Publishes `repo.zip.age`, then fails before `repo.zip` becomes the marker. */
-private suspend fun BackupRepository.interruptBeforeMarker(store: BackupObjectStore, password: Password) {
+internal suspend fun BackupRepository.interruptBeforeMarker(store: BackupObjectStore, password: Password) {
     val failing = object : BackupObjectStore by store {
         override suspend fun write(
             key: BackupObjectKey,

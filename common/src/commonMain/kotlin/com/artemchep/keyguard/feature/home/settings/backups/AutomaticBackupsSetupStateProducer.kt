@@ -3,8 +3,10 @@ package com.artemchep.keyguard.feature.home.settings.backups
 import androidx.compose.runtime.Composable
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.service.backup.BackupConfigRepository
+import com.artemchep.keyguard.common.service.backup.BackupEnrollment
 import com.artemchep.keyguard.common.service.backup.isBackupAvailable
 import com.artemchep.keyguard.common.service.googledrive.GoogleDriveAuthService
+import com.artemchep.keyguard.common.usecase.DateFormatter
 import com.artemchep.keyguard.common.usecase.TestBackupLocation
 import com.artemchep.keyguard.common.util.flow.EventFlow
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
@@ -12,6 +14,7 @@ import com.artemchep.keyguard.feature.filepicker.FilePickerIntent
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.navigatePopSelf
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
+import com.artemchep.keyguard.platform.isPortable
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.pref_item_automatic_backups_wizard_password_mismatch_error
 import kotlinx.coroutines.Dispatchers
@@ -27,13 +30,21 @@ internal fun produceAutomaticBackupsSetupState(): Loadable<AutomaticBackupsSetup
     with(currentKoinScope()) {
         val repository = get<BackupConfigRepository>()
         val testLocation = get<TestBackupLocation>()
-        val isGoogleDriveAvailable = get<GoogleDriveAuthService>().isBackupAvailable
+        val dateFormatter = get<DateFormatter>()
+        val enrollment = if (isPortable) get<BackupEnrollment>() else null
+        val isGoogleDriveAvailable = enrollment == null && get<GoogleDriveAuthService>().isBackupAvailable
         produceScreenState(
             key = "automatic_backups_setup",
             initial = Loadable.Loading,
-            args = arrayOf(repository, testLocation, isGoogleDriveAvailable),
+            args = arrayOf(repository, testLocation, isGoogleDriveAvailable, enrollment, dateFormatter),
         ) {
-            automaticBackupsSetupStateProducer(repository, testLocation, isGoogleDriveAvailable)
+            automaticBackupsSetupStateProducer(
+                repository = repository,
+                testLocation = testLocation,
+                isGoogleDriveAvailable = isGoogleDriveAvailable,
+                enrollment = enrollment,
+                dateFormatter = dateFormatter,
+            )
         }
     }
 
@@ -41,6 +52,8 @@ private suspend fun RememberStateFlowScope.automaticBackupsSetupStateProducer(
     repository: BackupConfigRepository,
     testLocation: TestBackupLocation,
     isGoogleDriveAvailable: Boolean,
+    enrollment: BackupEnrollment?,
+    dateFormatter: DateFormatter,
 ): Flow<Loadable<AutomaticBackupsSetupState>> {
     val initial = repository.getConfig().first()
     val editor = AutomaticBackupsSetupEditor(
@@ -49,6 +62,8 @@ private suspend fun RememberStateFlowScope.automaticBackupsSetupStateProducer(
         verify = { testLocation(it).invoke() },
         save = { repository.setConfig(it).invoke() },
         onClose = ::navigatePopSelf,
+        enrollment = enrollment,
+        isGoogleDriveAvailable = isGoogleDriveAvailable,
     )
     val filePicker = EventFlow<FilePickerIntent<*>>()
     val mismatchError = translate(Res.string.pref_item_automatic_backups_wizard_password_mismatch_error)
@@ -60,6 +75,7 @@ private suspend fun RememberStateFlowScope.automaticBackupsSetupStateProducer(
             current = editor.state.value.config.store,
             filePicker = filePicker,
             write = true,
+            enroll = enrollment != null,
             receive = editor.destinationReceiver(),
         )
     }
@@ -71,6 +87,7 @@ private suspend fun RememberStateFlowScope.automaticBackupsSetupStateProducer(
         Loadable.Ok(
             AutomaticBackupsSetupState(
                 data = data,
+                dateFormatter = dateFormatter,
                 password = TextFieldModel(
                     id = "backup_password",
                     text = data.config.password?.value.orEmpty(),
@@ -83,7 +100,6 @@ private suspend fun RememberStateFlowScope.automaticBackupsSetupStateProducer(
                     onChange = editor::setConfirmationPassword.takeIf { enabled },
                 ),
                 filePickerIntentFlow = filePicker,
-                isGoogleDriveAvailable = isGoogleDriveAvailable,
                 onStoreKindChange = editor::selectStore,
                 onLocationClick = ::pickLocation.takeIf { enabled },
                 onIncludeAttachmentsChange = editor::setIncludeAttachments.takeIf { enabled },

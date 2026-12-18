@@ -343,6 +343,16 @@ def classify(paths, *, full=False, all_checks=False):
                 "/provider/bitwarden/sync/v2/SyncV2UploadTestFixtures.kt",
             ))
             or re.match(r"common/src/desktop(Main|Test)/kotlin/.+/copy/(PortableData|DataDirectory)", path)
+            or re.match(r"common/src/(common|desktop)(Main|Test)/kotlin/.+/(service/backup|settings/backups)/", path)
+            or re.match(r"common/src/common(Main|Test)/kotlin/.+/feature/(s3/S3|webdav/WebDav)Settings", path)
+            or path.endswith((
+                "/service/webdav/WebDavClientFactory.kt",
+                "/service/imports/BackupImportService.kt",
+                "/BackupImportServiceImpl.kt",
+                "/BackupImportServiceTest.kt",
+                "/feature/imports/ImportSourcePicks.kt",
+                "/feature/imports/ImportSourceFlow.kt",
+            ))
         ):
             enable("desktop_regressions")
         if "/presentation/startup/" in path or "/service/startup/" in path:

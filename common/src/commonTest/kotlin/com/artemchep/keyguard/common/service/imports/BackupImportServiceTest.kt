@@ -6,21 +6,31 @@ import com.artemchep.keyguard.common.model.Password
 import com.artemchep.keyguard.common.service.backup.BACKUP_METADATA_MAX_BYTES
 import com.artemchep.keyguard.common.service.backup.BackupByteRange
 import com.artemchep.keyguard.common.service.backup.BackupConfig
+import com.artemchep.keyguard.common.service.backup.BackupDestinationException
 import com.artemchep.keyguard.common.service.backup.BackupDiagnostics
+import com.artemchep.keyguard.common.service.backup.BackupEnrollment
 import com.artemchep.keyguard.common.service.backup.BackupObjectInfo
 import com.artemchep.keyguard.common.service.backup.BackupObjectKey
 import com.artemchep.keyguard.common.service.backup.BackupObjectStore
 import com.artemchep.keyguard.common.service.backup.BackupObjectStoreException
 import com.artemchep.keyguard.common.service.backup.BackupObjectStoreFactory
+import com.artemchep.keyguard.common.service.backup.BackupRepositoryEncryption
+import com.artemchep.keyguard.common.service.backup.BackupRepositoryMetadata
 import com.artemchep.keyguard.common.service.backup.BackupRepositoryZipImpl
+import com.artemchep.keyguard.common.service.backup.BackupRetention
+import com.artemchep.keyguard.common.service.backup.BackupRunProgressContext
 import com.artemchep.keyguard.common.service.backup.BackupRunner
+import com.artemchep.keyguard.common.service.backup.BackupStep
 import com.artemchep.keyguard.common.service.backup.BackupStoreConfig
+import com.artemchep.keyguard.common.service.backup.BackupWriteMode
 import com.artemchep.keyguard.common.service.backup.CountingDownloadTask
 import com.artemchep.keyguard.common.service.backup.FakeDownloadAttachmentMetadata
 import com.artemchep.keyguard.common.service.backup.FixedDateFormatter
 import com.artemchep.keyguard.common.service.backup.ProbeFakeBackupObjectStore
 import com.artemchep.keyguard.common.service.backup.testAgeSecrets
 import com.artemchep.keyguard.common.service.backup.testCipher
+import com.artemchep.keyguard.common.service.backup.textEntry
+import com.artemchep.keyguard.common.service.backup.writeBackupArchive
 import com.artemchep.keyguard.common.service.download.asSourceLoader
 import com.artemchep.keyguard.common.service.export.ExportVaultData
 import com.artemchep.keyguard.common.service.export.ExportVaultDataService
@@ -33,6 +43,8 @@ import com.artemchep.keyguard.test.FakeSshKeyImportService
 import com.artemchep.keyguard.util.zip.createZipService
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
@@ -68,7 +80,7 @@ abstract class BackupImportTestBase(
 
     internal val store = ProbeFakeBackupObjectStore()
 
-    private fun storeFactory(source: BackupObjectStore) = object : BackupObjectStoreFactory {
+    protected fun storeFactory(source: BackupObjectStore) = object : BackupObjectStoreFactory {
         override suspend fun open(
             store: BackupStoreConfig,
         ): BackupObjectStore = source
@@ -89,18 +101,7 @@ abstract class BackupImportTestBase(
         password: Password?,
         includeAttachments: Boolean = true,
     ) {
-        val runner = BackupRunner(
-            exportVaultDataService = StaticVaultExport,
-            backupRepository = repository,
-            backupObjectStoreFactory = storeFactory(store),
-            cryptoGenerator = NativeCryptoGenerator(),
-            base64Service = Base64ServiceImpl(),
-            dateFormatter = FixedDateFormatter,
-            downloadSourceLoader = CountingDownloadTask().asSourceLoader(),
-            downloadAttachmentMetadata = FakeDownloadAttachmentMetadata,
-            diagnostics = BackupDiagnostics.NoOp,
-        )
-        val result = runner.run(
+        val result = runner().run(
             BackupConfig(
                 enabled = true,
                 store = LOCATION,
@@ -110,10 +111,178 @@ abstract class BackupImportTestBase(
         )
         assertEquals(false, result.skipped)
     }
+
+    protected fun runner(portable: Boolean = false) = BackupRunner(
+        requireEnrollment = portable,
+        exportVaultDataService = StaticVaultExport,
+        backupRepository = repository,
+        backupObjectStoreFactory = storeFactory(store),
+        cryptoGenerator = NativeCryptoGenerator(),
+        base64Service = Base64ServiceImpl(),
+        dateFormatter = FixedDateFormatter,
+        downloadSourceLoader = CountingDownloadTask().asSourceLoader(),
+        downloadAttachmentMetadata = FakeDownloadAttachmentMetadata,
+        diagnostics = BackupDiagnostics.NoOp,
+    )
 }
 
 class BackupImportServiceTest : BackupImportTestBase() {
     private val service = serviceFor(store)
+
+    @Test
+    fun portableBackupWithoutAPasswordCanBeAdoptedAndRestored() = runTest {
+        val setup = BackupEnrollment(storeFactory(store), repository, NativeCryptoGenerator())
+        val config = BackupConfig(enabled = true, store = BackupStoreConfig.WebDav("http://nas/backups/"))
+        val verified = setup.confirm(config, setup.inspect(config))
+        val result = runner(portable = true).run(verified)
+        assertEquals(BackupRepositoryEncryption.None, result.repositoryEncryption)
+        val existing = setup.inspect(config)
+        assertEquals(verified, setup.confirm(config, existing))
+        val opened = service.open(config.store, null, requireNotNull(verified.expectedRepoId))
+        val source = assertIs<ImportOpenResult.Success>(opened).source
+        try {
+            assertEquals(result.snapshotId, source.snapshots.single().id)
+            assertIs<ImportResult.Success>(source.parse(source.snapshots.single().id, IMPORT_TEST_NOW))
+        } finally {
+            source.close()
+        }
+    }
+
+    @Test
+    fun installedBackupHonorsACopiedRepositoryIdAndStillCreatesForUnverifiedSettings() = runTest {
+        val runner = runner()
+        val config = BackupConfig(enabled = true, store = BackupStoreConfig.WebDav("https://example.com/"))
+        val copied = config.copy(expectedRepoId = "copied")
+        assertFailsWith<BackupDestinationException.Missing> { runner.run(copied) }
+        assertTrue(store.writtenKeys.isEmpty())
+        assertFalse(runner.run(config).skipped)
+        store.writtenKeys.clear()
+        assertFailsWith<BackupDestinationException.Changed> { runner.run(copied) }
+        assertTrue(store.writtenKeys.isEmpty())
+    }
+
+    @Test
+    fun portableBackupUpgradesOnlyTheEnrolledLegacyRepository() = runTest {
+        val setup = BackupEnrollment(storeFactory(store), repository, NativeCryptoGenerator())
+        val config = BackupConfig(
+            enabled = true,
+            store = BackupStoreConfig.WebDav("https://example.com/backups/"),
+            password = Password(PASSWORD),
+        )
+        val legacy = BackupRepositoryMetadata(repoId = "legacy", createdAt = IMPORT_TEST_NOW)
+        store.writeBackupArchive(
+            createZipService(), BackupObjectKey("repo.zip"), BackupWriteMode.Create, config.password,
+            listOf(textEntry("repo.json", Json.encodeToString(legacy))),
+        )
+        val verified = setup.confirm(config, setup.inspect(config))
+        val runner = runner(portable = true)
+        assertEquals(BackupRepositoryEncryption.ZipAes, runner.run(verified).repositoryEncryption)
+        store.writtenKeys.clear()
+        assertFailsWith<BackupDestinationException.Changed> {
+            runner.upgradeEncryption(verified.copy(expectedRepoId = "other"))
+        }
+        assertFailsWith<BackupDestinationException.Changed> {
+            runner().upgradeEncryption(verified.copy(expectedRepoId = "other"))
+        }
+        assertTrue(store.writtenKeys.isEmpty())
+        runner.upgradeEncryption(verified)
+        assertEquals(BackupRepositoryEncryption.Age, runner.run(verified).repositoryEncryption)
+        assertEquals("legacy", setup.inspect(config).repoId)
+        assertEquals(2, setup.inspect(config).snapshotCount)
+    }
+
+    @Test
+    fun portableBackupReadsEncryptedMetadataOnceEvenWhenPruning() = runTest {
+        val setup = BackupEnrollment(storeFactory(store), repository, NativeCryptoGenerator())
+        val config = BackupConfig(
+            enabled = true,
+            password = Password(PASSWORD),
+            store = BackupStoreConfig.WebDav("https://example.com/vault/"),
+            retention = BackupRetention(1),
+        )
+        val verified = setup.confirm(config, setup.inspect(config))
+        val runner = runner(portable = true)
+        val first = runner.run(verified)
+        store.readKeys.clear()
+        val second = runner.run(verified)
+
+        assertFalse(second.skipped)
+        assertTrue(BackupObjectKey("snapshots/${first.snapshotId}.zip") in store.deletedKeys)
+        assertEquals(1, store.readKeys.count { it.value == "repo.zip.age" })
+    }
+
+    @Test
+    fun portableBackupCleansUpNewBlobsWithoutReopeningTheRepository() = runTest {
+        val setup = BackupEnrollment(storeFactory(store), repository, NativeCryptoGenerator())
+        val config = BackupConfig(
+            enabled = true,
+            password = Password(PASSWORD),
+            store = BackupStoreConfig.WebDav("https://example.com/vault/"),
+        )
+        val verified = setup.confirm(config, setup.inspect(config))
+        val runner = runner(portable = true)
+        val progress = BackupRunProgressContext("run", "automatic", IMPORT_TEST_NOW) {
+            if (it.step == BackupStep.WritingIndex) error("Interrupted before publishing")
+        }
+        store.readKeys.clear()
+        assertFailsWith<IllegalStateException> { runner.run(verified, progress) }
+
+        assertTrue(store.deletedKeys.any { it.value.startsWith("blobs/") })
+        assertEquals(1, store.readKeys.count { it.value == "repo.zip.age" })
+    }
+
+    @Test
+    fun portableBackupRestoresAnAttachmentAndRejectsReplacementBeforeMarkerRepair() = runTest {
+        val setup = BackupEnrollment(storeFactory(store), repository, NativeCryptoGenerator())
+        val config = BackupConfig(
+            enabled = true,
+            password = Password(PASSWORD),
+            store = BackupStoreConfig.WebDav("https://example.com/vault/"),
+        )
+        val review = setup.inspect(config)
+        assertTrue(store.writtenKeys.isEmpty())
+        val verified = setup.confirm(config, review)
+        val id = requireNotNull(verified.expectedRepoId)
+        val beforeFirstSnapshot = setup.inspect(config)
+        val runner = runner(portable = true)
+        assertTrue(runner.run(config).skipped)
+        assertEquals(false, runner.run(verified).skipped)
+        store.writtenKeys.clear()
+        assertFailsWith<BackupDestinationException.Changed> { setup.confirm(config, beforeFirstSnapshot) }
+        assertTrue(store.writtenKeys.isEmpty())
+        val existing = setup.inspect(config)
+        assertEquals(1, existing.snapshotCount)
+        assertEquals(id, existing.repoId)
+        assertEquals(verified, setup.confirm(config, existing))
+        assertEquals(
+            ImportOpenResult.Failure(BackupImportError.NotFound),
+            service.open(config.store, config.password, expectedRepoId = "unrelated"),
+        )
+        val result = service.open(config.store, config.password, expectedRepoId = id)
+        val source = assertIs<ImportOpenResult.Success>(result).source
+        try {
+            val plan = assertIs<ImportResult.Success>(source.parse(source.snapshots.single().id, IMPORT_TEST_NOW)).plan
+            val ref = plan.items.single().attachments.single().ref
+            assertEquals("payload", source.extract(setOf(ref)) { _, input -> input.readString() }.getValue(ref))
+        } finally {
+            source.close()
+        }
+
+        store.objects.remove(BackupObjectKey("repo.zip"))
+        store.writtenKeys.clear()
+        store.deletedKeys.clear()
+        val changed = verified.copy(expectedRepoId = "another-id")
+        assertFailsWith<BackupDestinationException.Changed> { runner.run(changed) }
+        assertFailsWith<BackupDestinationException.NotEmpty> { setup.confirm(config, review) }
+        assertFailsWith<BackupDestinationException.Changed> { setup.inspect(changed) }
+        assertTrue(store.writtenKeys.isEmpty())
+        assertTrue(store.deletedKeys.isEmpty())
+        store.objects.clear()
+        assertFailsWith<BackupDestinationException.Missing> { runner.run(verified) }
+        assertFailsWith<BackupDestinationException.Missing> { setup.confirm(config, existing) }
+        assertTrue(store.writtenKeys.isEmpty())
+        assertTrue(store.deletedKeys.isEmpty())
+    }
 
     @Test
     fun `an encrypted backup imports with its attachment`() = runTest {

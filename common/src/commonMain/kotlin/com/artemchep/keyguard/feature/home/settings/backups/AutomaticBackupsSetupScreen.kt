@@ -42,7 +42,7 @@ internal fun AutomaticBackupsSetupContent(state: AutomaticBackupsSetupState?) {
         },
     ) { step ->
         if (state != null) {
-            BackupSetupHeader(step)
+            BackupSetupHeader(step, state.data.portable)
             when (step) {
                 BackupSetupStep.Destination -> BackupSetupDestination(state)
                 BackupSetupStep.Protection -> BackupSetupProtection(state)
@@ -67,6 +67,8 @@ private fun BackupSetupBottomBar(state: AutomaticBackupsSetupState) {
     val text = stringResource(
         when {
             state.data.isSaving -> Res.string.pref_item_automatic_backups_wizard_verifying_status
+            state.data.step == BackupSetupStep.Review && state.data.portable && state.data.review == null ->
+                Res.string.pref_item_automatic_backups_check_destination
             state.data.step == BackupSetupStep.Review ->
                 Res.string.pref_item_automatic_backups_enable_button
             else -> Res.string.continue_
@@ -80,7 +82,7 @@ private fun BackupSetupBottomBar(state: AutomaticBackupsSetupState) {
 }
 
 @Composable
-private fun BackupSetupHeader(step: BackupSetupStep) {
+private fun BackupSetupHeader(step: BackupSetupStep, portable: Boolean) {
     val title = when (step) {
         BackupSetupStep.Destination -> Res.string.pref_item_automatic_backups_wizard_destination_title
         BackupSetupStep.Protection -> Res.string.pref_item_automatic_backups_wizard_protection_title
@@ -88,7 +90,11 @@ private fun BackupSetupHeader(step: BackupSetupStep) {
         BackupSetupStep.Review -> Res.string.pref_item_automatic_backups_wizard_review_title
     }
     val detail = when (step) {
-        BackupSetupStep.Destination -> Res.string.pref_item_automatic_backups_wizard_destination_detail
+        BackupSetupStep.Destination -> if (portable) {
+            Res.string.pref_item_automatic_backups_wizard_destination_portable_detail
+        } else {
+            Res.string.pref_item_automatic_backups_wizard_destination_detail
+        }
         BackupSetupStep.Protection -> Res.string.pref_item_automatic_backups_wizard_protection_detail
         BackupSetupStep.Contents -> Res.string.pref_item_automatic_backups_wizard_contents_detail
         BackupSetupStep.Review -> Res.string.pref_item_automatic_backups_wizard_review_detail

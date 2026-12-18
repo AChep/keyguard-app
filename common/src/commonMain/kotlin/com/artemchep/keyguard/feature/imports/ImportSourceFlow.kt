@@ -42,6 +42,7 @@ internal sealed interface ImportSourceRef {
 
     data class Backup(
         val store: BackupStoreConfig,
+        val expectedRepoId: String? = null,
     ) : ImportSourceRef
 }
 
@@ -196,7 +197,7 @@ internal class ImportSourceFlow(
         keyFile: FilePickerResult?,
     ): ImportOpenResult = when (ref) {
         is ImportSourceRef.File -> openFile(ref, password, keyFile)
-        is ImportSourceRef.Backup -> backupImportService.open(ref.store, password)
+        is ImportSourceRef.Backup -> backupImportService.open(ref.store, password, ref.expectedRepoId)
     }
 
     private suspend fun openFile(

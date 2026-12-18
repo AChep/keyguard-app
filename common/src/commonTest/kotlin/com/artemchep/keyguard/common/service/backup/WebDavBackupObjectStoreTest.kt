@@ -1,9 +1,9 @@
 package com.artemchep.keyguard.common.service.backup
 
-import com.artemchep.keyguard.util.io.readByteArrayAndClose
-import com.artemchep.keyguard.util.io.toSource
 import com.artemchep.keyguard.common.model.Password
 import com.artemchep.keyguard.common.service.webdav.WebDavClientFactory
+import com.artemchep.keyguard.util.io.readByteArrayAndClose
+import com.artemchep.keyguard.util.io.toSource
 import com.artemchep.keyguard.util.webdav.WebDavAuthorization
 import com.artemchep.keyguard.util.webdav.WebDavByteRange
 import com.artemchep.keyguard.util.webdav.WebDavClient
@@ -19,6 +19,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.Buffer
@@ -30,6 +31,30 @@ import kotlinx.io.readByteArray
 import kotlinx.io.write
 
 class WebDavBackupObjectStoreTest {
+    @Test
+    fun openingAMissingWebDavFolderPreservesTheCauseForSetup() = runTest {
+        val client = object : WebDavClient by FakeWebDavClient() {
+            override suspend fun open(): WebDavOpenResult = throw WebDavException.NotFound(WebDavOperation.Open, null)
+        }
+        val factory = WebDavBackupObjectStoreFactory(WebDavClientFactory { client })
+        val missing = assertFailsWith<BackupObjectStoreException.PermissionDenied> {
+            factory.open(BackupStoreConfig.WebDav("https://example.com/missing/"))
+        }
+        assertIs<WebDavException.NotFound>(missing.cause)
+    }
+
+    @Test
+    fun enrollmentAllowsOnlyTheEmptyProbeCollection() = runTest {
+        val probe = resource("health-check", isCollection = true)
+        val foreign = resource("photos", isCollection = true)
+        val leftover = resource("health-check/leftover.probe")
+        suspend fun empty(vararg entries: WebDavResource) =
+            WebDavBackupObjectStore(FakeWebDavClient(listResources = entries.toList())).isEmptyDestination()
+        assertEquals(true, empty(probe))
+        assertEquals(false, empty(probe, leftover))
+        assertEquals(false, empty(foreign))
+    }
+
     @Test
     fun `write streams sink and delegates create mode`() = runTest {
         val client = FakeWebDavClient()
@@ -416,7 +441,9 @@ private class FakeWebDavClient(
 
     override suspend fun listChildren(
         collectionPath: String,
-    ): List<WebDavResource> = error("Not used by this test.")
+    ): List<WebDavResource> = listResources.orEmpty().filter {
+        it.path.substringBeforeLast('/', "") == collectionPath
+    }
 
     override suspend fun delete(
         path: String,

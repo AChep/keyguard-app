@@ -24,6 +24,36 @@ import kotlin.test.assertTrue
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class AutomaticBackupsSetupEditorTest {
     @Test
+    fun destinationChoicesFollowTheBuildAndPreserveSavedDriveLocations() {
+        val local = BackupSetupData(BackupConfig())
+        val remote = listOf(BackupStoreKind.WebDav, BackupStoreKind.S3)
+        assertEquals(listOf(BackupStoreKind.Local) + remote, local.storeKinds)
+        val drive = local.copy(config = BackupConfig(store = BackupStoreConfig.GoogleDrive()))
+        assertEquals(BackupStoreKind.entries, drive.storeKinds)
+        assertEquals(BackupStoreKind.entries, local.copy(isGoogleDriveAvailable = true).storeKinds)
+        val portable = drive.copy(portable = true, isGoogleDriveAvailable = true)
+        assertEquals(remote, portable.storeKinds)
+        assertFalse(portable.destinationValid)
+    }
+
+    @Test
+    fun remoteDestinationValidationMatchesAcrossSetupModes() {
+        val s3 = BackupStoreConfig.S3(bucket = "backups", accessKeyId = "key", secretAccessKey = Password("secret"))
+        for (portable in listOf(false, true)) {
+            fun valid(store: BackupStoreConfig) = BackupSetupData(BackupConfig(store = store), portable = portable)
+                .destinationValid
+
+            assertTrue(valid(s3.copy(endpoint = " ")))
+            assertFalse(valid(s3.copy(endpoint = "ftp://example.org")))
+            assertFalse(valid(s3.copy(prefix = "../other")))
+            assertFalse(valid(s3.copy(accessKeyId = "invalid key")))
+            assertFalse(valid(s3.copy(secretAccessKey = Password(""))))
+            assertTrue(valid(BackupStoreConfig.WebDav("https://example.org/backups/")))
+            assertFalse(valid(BackupStoreConfig.WebDav("https://user@example.org/")))
+        }
+    }
+
+    @Test
     fun `setup validates each step and saves only from review`() = runTest {
         val fixture = Fixture(this)
         val editor = fixture.editor

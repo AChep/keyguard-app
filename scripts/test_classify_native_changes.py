@@ -50,6 +50,15 @@ class NativeChangeClassificationTest(unittest.TestCase):
             "common/src/desktopTest/kotlin/com/artemchep/keyguard/provider/bitwarden/sync/v2/SyncV2CipherUploadIntegrationTest.kt",
             "common/src/desktopTest/kotlin/com/artemchep/keyguard/provider/bitwarden/sync/v2/SyncV2UploadTestFixtures.kt",
             "common/src/desktopMain/kotlin/com/artemchep/keyguard/copy/PortableDataRoot.kt",
+            "common/src/commonMain/kotlin/com/artemchep/keyguard/common/service/backup/BackupRunner.kt",
+            "common/src/commonMain/kotlin/com/artemchep/keyguard/common/service/webdav/WebDavClientFactory.kt",
+            "common/src/commonMain/kotlin/com/artemchep/keyguard/common/service/imports/BackupImportService.kt",
+            "common/src/commonMain/kotlin/com/artemchep/keyguard/feature/imports/ImportSourcePicks.kt",
+            "common/src/commonMain/kotlin/com/artemchep/keyguard/feature/imports/ImportSourceFlow.kt",
+            "common/src/commonMain/kotlin/com/artemchep/keyguard/feature/webdav/WebDavSettingsStateProducer.kt",
+            "common/src/commonTest/kotlin/com/artemchep/keyguard/feature/s3/S3SettingsFormTest.kt",
+            "common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/backup/PortableBackupTest.kt",
+            "common/src/commonMain/kotlin/com/artemchep/keyguard/feature/home/settings/backups/AutomaticBackupsSetupEditor.kt",
         ):
             with self.subTest(path=path):
                 result = classify([path])

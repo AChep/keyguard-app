@@ -129,7 +129,7 @@ fun settingsCatalog(
             destination = SettingsDestination.AUTOMATIC_BACKUPS,
             title = Res.string.pref_item_automatic_backups_title,
             text = Res.string.pref_item_automatic_backups_text,
-        ).takeIf { includeAutomaticBackups && !portable },
+        ).takeIf { includeAutomaticBackups },
         SettingsCatalogItem.Action(
             destination = SettingsDestination.APP_LINK,
             title = Res.string.pref_item_app_link_title,

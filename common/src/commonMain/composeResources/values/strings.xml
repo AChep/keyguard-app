@@ -1082,6 +1082,12 @@
     <string name="error_s3_access_key_id_invalid">Enter a valid access key ID</string>
     <string name="error_s3_secret_access_key_required">Secret access key is required</string>
     <string name="error_s3_conditional_writes_unsupported">The S3 server ignores conditional writes</string>
+    <string name="error_backup_destination_changed">The backup repository has changed. Check the destination before setting up backups again.</string>
+    <string name="error_backup_destination_missing">The backup repository is missing. Reconnect the original destination and try again.</string>
+    <string name="error_backup_destination_not_empty">Choose an empty folder or prefix, or an existing Keyguard backup.</string>
+    <string name="error_backup_destination_upgrade">Finish the encryption upgrade in the app that started it, or choose another destination.</string>
+    <string name="error_backup_destination_verify">Could not verify the backup. Check your connection, credentials and backup password.</string>
+    <string name="error_backup_webdav_folder_missing">The WebDAV folder was not found. Check the address or create the folder on the server.</string>
     <string name="error_backup_storage_full">The backup location is out of space. Free up space, or choose another location.</string>
     <string name="error_google_drive_reauthorize">Access to Google Drive has expired or was removed. Sign in to Google Drive again.</string>
     <string name="error_google_drive_unavailable">This build of Keyguard does not support Google Drive</string>
@@ -2792,6 +2798,7 @@
     <string name="pref_item_automatic_backups_status_upgrade_pending_text">The backup encryption upgrade was interrupted. Run the upgrade again to finish it.</string>
     <string name="pref_item_automatic_backups_status_skipped_title">Last backup skipped</string>
     <string name="pref_item_automatic_backups_status_skipped_text">%1$s</string>
+    <string name="pref_item_automatic_backups_status_first_pending">The first backup is pending. Keep Keyguard open and unlocked until it finishes.</string>
     <string name="pref_item_automatic_backups_status_never_title">No backup yet</string>
     <string name="pref_item_automatic_backups_status_never_text">Configure automatic backups, then run the first backup manually or wait for vault changes.</string>
     <string name="pref_item_automatic_backups_status_reason_vault_locked">Vault was locked.</string>
@@ -2811,6 +2818,7 @@
     <string name="pref_item_automatic_backups_panel_blobs_label">Attachment blobs</string>
     <string name="pref_item_automatic_backups_panel_blobs_value">%1$d new, %2$d reused</string>
     <string name="pref_item_automatic_backups_panel_last_change_label">Last vault change</string>
+    <string name="pref_item_automatic_backups_panel_success_label">Last successful backup</string>
     <string name="pref_item_automatic_backups_panel_pending_changes_label">Pending changes</string>
     <string name="pref_item_automatic_backups_run_now_title">Run backup now</string>
     <string name="pref_item_automatic_backups_import_title">Import from backup</string>
@@ -3548,6 +3556,15 @@
     <string name="pref_item_automatic_backups_not_configured">Not configured</string>
     <string name="pref_item_automatic_backups_choose_folder_action">Choose folder…</string>
     <string name="pref_item_automatic_backups_save_verify_action">Save and verify</string>
+    <string name="pref_item_automatic_backups_wizard_destination_portable_detail">Choose an existing WebDAV folder or an S3 prefix.</string>
+    <string name="pref_item_automatic_backups_check_destination">Check destination</string>
+    <string name="pref_item_automatic_backups_create_repository">This destination is empty. Enabling backups will create a repository here.</string>
+    <string name="pref_item_automatic_backups_adopt_empty">This repository has no snapshots. Enable backups to use it.</string>
+    <plurals name="pref_item_automatic_backups_adopt_repository">
+        <item quantity="one">This repository has %1$d snapshot. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
+        <item quantity="other">This repository has %1$d snapshots. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
+    </plurals>
+    <string name="pref_item_automatic_backups_setup_again">Set up backups again to verify the destination before writing.</string>
     <string name="pref_item_automatic_backups_wizard_title">Set up backups</string>
     <string name="pref_item_automatic_backups_wizard_destination_title">Choose a destination</string>
     <string name="pref_item_automatic_backups_wizard_destination_detail">Save backups to a folder, a WebDAV server, or S3-compatible storage.</string>
@@ -3555,8 +3572,10 @@
     <string name="pref_item_automatic_backups_wizard_protection_detail">Add a password to encrypt your backup files. Keep it somewhere safe; you will need it to restore them.</string>
     <string name="pref_item_automatic_backups_wizard_contents_title">Choose what to keep</string>
     <string name="pref_item_automatic_backups_wizard_contents_detail">Include attachments and choose how many snapshots to retain.</string>
+    <string name="pref_item_automatic_backups_wizard_shared_retention">If devices share a backup location, each device can delete older snapshots from the others according to its own limit.</string>
     <string name="pref_item_automatic_backups_wizard_review_title">Review your setup</string>
     <string name="pref_item_automatic_backups_wizard_review_detail">Keyguard will check that the destination can read and write files before saving this configuration.</string>
+    <string name="pref_item_automatic_backups_wizard_exclusions">Backups exclude Sends and attachments waiting to upload.</string>
     <string name="pref_item_automatic_backups_wizard_step_label">Step %1$d of %2$d</string>
     <string name="pref_item_automatic_backups_wizard_folder_detail">Choose a folder on this device or a connected storage provider.</string>
     <string name="pref_item_automatic_backups_wizard_webdav_detail">Save backups to your own WebDAV server.</string>

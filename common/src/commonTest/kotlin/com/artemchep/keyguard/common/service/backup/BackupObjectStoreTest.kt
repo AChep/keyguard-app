@@ -184,6 +184,7 @@ internal class ProbeFakeBackupObjectStore(
     private val failFirstDelete: Boolean = false,
 ) : BackupObjectStore {
     val objects = mutableMapOf<BackupObjectKey, ByteArray>()
+    val readKeys = mutableListOf<BackupObjectKey>()
     val writtenKeys = mutableListOf<BackupObjectKey>()
     val deletedKeys = mutableListOf<BackupObjectKey>()
     var closeCalls: Int = 0
@@ -211,6 +212,7 @@ internal class ProbeFakeBackupObjectStore(
         key: BackupObjectKey,
         range: BackupByteRange?,
     ): Source {
+        readKeys += key
         val data = objects[key]
             ?: throw BackupObjectStoreException.NotFound(
                 key = key,

@@ -197,8 +197,8 @@ private fun ImportFromBackupAction(
 }
 
 @Composable
-private fun DisableAutomaticBackupsAction(
-    onDisableClick: () -> Unit,
+internal fun DisableAutomaticBackupsAction(
+    onDisableClick: (() -> Unit)?,
 ) {
     LocalSettingPaneComponents.current.KgAction(
         icon = null,

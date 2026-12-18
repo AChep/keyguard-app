@@ -7,11 +7,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AddToDrive
-import androidx.compose.material.icons.outlined.Cloud
-import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Password
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.Attachment
@@ -45,14 +41,15 @@ import com.artemchep.keyguard.ui.theme.verticalPaddingHalf
 import com.artemchep.keyguard.ui.util.HorizontalDivider
 import com.artemchep.keyguard.ui.wizard.WizardChoice
 import com.artemchep.keyguard.ui.wizard.WizardSummaryRow
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun BackupSetupDestination(state: AutomaticBackupsSetupState) {
     val store = state.data.config.store
     BackupDestinationChoices(
-        store = store,
-        isGoogleDriveAvailable = state.isGoogleDriveAvailable,
+        selected = store.kind,
+        kinds = state.data.storeKinds,
         onStoreKindChange = state.onStoreKindChange,
     )
     HorizontalDivider(
@@ -68,11 +65,10 @@ internal fun BackupSetupDestination(state: AutomaticBackupsSetupState) {
         },
     ) {
         val text = stringResource(
-            when (store) {
-                is BackupStoreConfig.Local -> Res.string.pref_item_automatic_backups_choose_folder_action
-                is BackupStoreConfig.WebDav -> Res.string.pref_item_automatic_backups_webdav_server_title
-                is BackupStoreConfig.S3 -> Res.string.pref_item_automatic_backups_s3_title
-                is BackupStoreConfig.GoogleDrive -> Res.string.pref_item_automatic_backups_google_drive_title
+            if (store is BackupStoreConfig.Local) {
+                Res.string.pref_item_automatic_backups_choose_folder_action
+            } else {
+                store.kind.titleRes
             },
         )
         Text(text)
@@ -105,46 +101,21 @@ internal fun BackupSetupDestination(state: AutomaticBackupsSetupState) {
 
 @Composable
 private fun BackupDestinationChoices(
-    store: BackupStoreConfig,
-    isGoogleDriveAvailable: Boolean,
+    selected: BackupStoreKind,
+    kinds: List<BackupStoreKind>,
     onStoreKindChange: (BackupStoreKind) -> Unit,
 ) {
     ItemGroup(
         modifier = Modifier
             .selectableGroup(),
     ) {
-        item {
-            WizardChoice(
-                title = stringResource(Res.string.pref_item_automatic_backups_local_folder_title),
-                icon = Icons.Outlined.Folder,
-                selected = store is BackupStoreConfig.Local,
-                onClick = { onStoreKindChange(BackupStoreKind.Local) },
-            )
-        }
-        item {
-            WizardChoice(
-                title = stringResource(Res.string.pref_item_automatic_backups_webdav_server_title),
-                icon = Icons.Outlined.Cloud,
-                selected = store is BackupStoreConfig.WebDav,
-                onClick = { onStoreKindChange(BackupStoreKind.WebDav) },
-            )
-        }
-        item {
-            WizardChoice(
-                title = stringResource(Res.string.pref_item_automatic_backups_s3_title),
-                icon = Icons.Outlined.Inventory2,
-                selected = store is BackupStoreConfig.S3,
-                onClick = { onStoreKindChange(BackupStoreKind.S3) },
-            )
-        }
-        // A saved Google Drive location stays visible in a build without it.
-        if (isGoogleDriveAvailable || store is BackupStoreConfig.GoogleDrive) {
-            item {
+        kinds.forEach { kind ->
+            item(kind) {
                 WizardChoice(
-                    title = stringResource(Res.string.pref_item_automatic_backups_google_drive_title),
-                    icon = Icons.Outlined.AddToDrive,
-                    selected = store is BackupStoreConfig.GoogleDrive,
-                    onClick = { onStoreKindChange(BackupStoreKind.GoogleDrive) },
+                    title = stringResource(kind.titleRes),
+                    icon = kind.icon,
+                    selected = selected == kind,
+                    onClick = { onStoreKindChange(kind) },
                 )
             }
         }
@@ -197,13 +168,18 @@ internal fun BackupSetupProtection(state: AutomaticBackupsSetupState) {
         }
     }
     if (hasPassword) {
-        Text(
-            modifier = Modifier.padding(horizontal = Dimens.textHorizontalPadding),
-            text = stringResource(Res.string.pref_item_automatic_backups_password_message),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        BackupSetupNote(stringResource(Res.string.pref_item_automatic_backups_password_message))
     }
+}
+
+@Composable
+private fun BackupSetupNote(text: String) {
+    Text(
+        modifier = Modifier.padding(horizontal = Dimens.textHorizontalPadding),
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable
@@ -226,6 +202,7 @@ internal fun BackupSetupContents(state: AutomaticBackupsSetupState) {
             )
         }
     }
+    BackupSetupNote(stringResource(Res.string.pref_item_automatic_backups_wizard_shared_retention))
 }
 
 @Composable
@@ -269,10 +246,21 @@ internal fun BackupSetupReview(state: AutomaticBackupsSetupState) {
             value = retentionText(config.retention.maxSnapshots),
         )
     }
+    BackupSetupNote(stringResource(Res.string.pref_item_automatic_backups_wizard_exclusions))
+    state.data.review?.let { review ->
+        val text = when {
+            review.repoId == null -> stringResource(Res.string.pref_item_automatic_backups_create_repository)
+            review.latestSnapshot == null -> stringResource(Res.string.pref_item_automatic_backups_adopt_empty)
+            else -> pluralStringResource(
+                Res.plurals.pref_item_automatic_backups_adopt_repository,
+                review.snapshotCount,
+                review.snapshotCount,
+                state.dateFormatter.formatDateTime(review.latestSnapshot),
+            )
+        }
+        FlatSimpleNote(type = SimpleNote.Type.WARNING, text = text)
+    }
     state.data.error?.let { error ->
-        FlatSimpleNote(
-            type = SimpleNote.Type.ERROR,
-            text = error,
-        )
+        FlatSimpleNote(type = SimpleNote.Type.ERROR, text = error)
     }
 }

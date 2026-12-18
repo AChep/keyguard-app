@@ -88,6 +88,15 @@ class S3BackupObjectStore internal constructor(
         }
     }
 
+    override suspend fun isEmptyDestination(): Boolean = translate(
+        operation = BackupObjectStoreOperation.List,
+        key = null,
+    ) {
+        // A zero-byte marker for the selected prefix itself is not a child object.
+        val page = client.listObjects(prefix = prefix, maxKeys = 2)
+        page.nextContinuationToken == null && page.objects.all { it.key == prefix && it.size == 0L }
+    }
+
     override suspend fun list(
         prefix: BackupObjectKeyPrefix,
         cursor: BackupListCursor?,
@@ -176,14 +185,6 @@ class S3BackupObjectStore internal constructor(
         throw e.toBackupObjectStoreException(operation, key, range)
     }
 
-    private fun S3Object.toBackupObjectInfo(
-        key: BackupObjectKey,
-    ): BackupObjectInfo = BackupObjectInfo(
-        key = key,
-        size = size,
-        updatedAt = lastModified,
-    )
-
     private fun Source.translateReadSource(
         operation: BackupObjectStoreOperation,
         key: BackupObjectKey,
@@ -203,6 +204,14 @@ class S3BackupObjectStore internal constructor(
         private val CONDITIONAL_WRITES_TEST_PAYLOAD = "keyguard-object-store-test\n".encodeToByteArray()
     }
 }
+
+private fun S3Object.toBackupObjectInfo(
+    key: BackupObjectKey,
+): BackupObjectInfo = BackupObjectInfo(
+    key = key,
+    size = size,
+    updatedAt = lastModified,
+)
 
 // A malformed listing has no HTTP rejection status, unlike a denied request.
 private fun S3Exception.isInvalidListing(): Boolean =

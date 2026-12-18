@@ -118,6 +118,7 @@ internal class ImportFlowTestSupport(testScope: CoroutineScope) {
             override suspend fun open(
                 store: BackupStoreConfig,
                 password: Password?,
+                expectedRepoId: String?,
             ): ImportOpenResult {
                 val backup = TestBackup()
                 opened += backup

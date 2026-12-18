@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import com.artemchep.keyguard.common.service.backup.BackupDestinationReview
 import com.artemchep.keyguard.common.service.backup.BackupStoreConfig
 import com.artemchep.keyguard.ui.wizard.renderScene
 import javax.swing.SwingUtilities
@@ -51,6 +52,20 @@ class AutomaticBackupsSetupScreenTest {
                 }
             }
             render(
+                Variant("portable", 780, 844),
+                AutomaticBackupsPreviewData.setup(store = AutomaticBackupsPreviewData.webDavStore)
+                    .copy(portable = true),
+                "portable-destination",
+            )
+            render(
+                Variant("portable", 780, 844),
+                AutomaticBackupsPreviewData.setup(BackupSetupStep.Review, AutomaticBackupsPreviewData.webDavStore).copy(
+                    portable = true,
+                    review = BackupDestinationReview("repo", 1, kotlin.time.Instant.fromEpochMilliseconds(1)),
+                ),
+                "portable-review",
+            )
+            render(
                 Variant("error", 390, 844),
                 AutomaticBackupsPreviewData.setup(BackupSetupStep.Review, error = "Destination unavailable"),
                 "review-error",
@@ -94,7 +109,14 @@ class AutomaticBackupsSetupScreenTest {
                 }
             },
         ) { nodes ->
-            if (data.step == BackupSetupStep.Destination) assertDestinationChoices(nodes)
+            if (data.step == BackupSetupStep.Destination) {
+                assertDestinationChoices(nodes, expectedCount = if (data.portable) 2 else 4)
+            }
+            if (data.step == BackupSetupStep.Review) {
+                assertTrue(nodes.any { node ->
+                    node.config.getOrNull(SemanticsProperties.Text)?.any { "exclude Sends" in it.text } == true
+                })
+            }
             val expected = when {
                 data.isSaving -> "Verifying destination"
                 data.step == BackupSetupStep.Review -> "Enable backups"
@@ -111,10 +133,9 @@ class AutomaticBackupsSetupScreenTest {
         }
     }
 
-    private fun assertDestinationChoices(nodes: List<SemanticsNode>) {
+    private fun assertDestinationChoices(nodes: List<SemanticsNode>, expectedCount: Int) {
         val choices = nodes.filter { it.config.getOrNull(SemanticsProperties.Selected) != null }
-        // Local, WebDAV, S3, and Google Drive, which the preview offers.
-        assertEquals(4, choices.size)
+        assertEquals(expectedCount, choices.size)
         choices.forEach { choice ->
             assertTrue(choice.config.getOrNull(SemanticsActions.OnClick)?.action != null)
             assertTrue(!choice.config.getOrNull(SemanticsProperties.Text).isNullOrEmpty())

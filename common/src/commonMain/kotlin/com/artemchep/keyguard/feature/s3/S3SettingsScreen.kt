@@ -68,8 +68,7 @@ fun S3SettingsScreen(
     )
     S3SettingsContent(
         state = state,
-        purpose = route.args.purpose,
-        keePassMode = route.args.keePassMode,
+        args = route.args,
     )
 }
 
@@ -77,13 +76,12 @@ fun S3SettingsScreen(
 @Composable
 private fun S3SettingsContent(
     state: S3SettingsState,
-    purpose: S3SettingsRoute.Purpose,
-    keePassMode: S3SettingsRoute.KeePassMode,
+    args: S3SettingsRoute.Args,
 ) {
     // Only an existing database is checked with a read; anything else
     // is checked by writing and removing a probe.
-    val readOnlyTest = purpose == S3SettingsRoute.Purpose.KeePassDatabase &&
-        keePassMode == S3SettingsRoute.KeePassMode.Open
+    val readOnlyTest = args.purpose == S3SettingsRoute.Purpose.KeePassDatabase &&
+        args.keePassMode == S3SettingsRoute.KeePassMode.Open
 
     val localNetworkPermission = rememberLocalNetworkPermission()
     val scrollBehavior = ToolbarBehavior.behavior()
@@ -129,7 +127,7 @@ private fun S3SettingsContent(
         },
     ) {
         s3EndpointItems(state)
-        s3LocationItems(state, purpose)
+        s3LocationItems(state, args.purpose)
         s3AccessKeyItems(state)
         s3OptionItems(state, localNetworkPermission, readOnlyTest)
     }

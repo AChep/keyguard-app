@@ -55,8 +55,7 @@ fun WebDavSettingsScreen(
     )
     WebDavSettingsContent(
         state = state,
-        purpose = route.args.purpose,
-        keePassMode = route.args.keePassMode,
+        args = route.args,
     )
 }
 
@@ -64,8 +63,7 @@ fun WebDavSettingsScreen(
 @Composable
 private fun WebDavSettingsContent(
     state: WebDavSettingsState,
-    purpose: WebDavSettingsRoute.Purpose,
-    keePassMode: WebDavSettingsRoute.KeePassMode,
+    args: WebDavSettingsRoute.Args,
 ) {
     val urlRequiredError =
         stringResource(Res.string.error_webdav_url_required)
@@ -89,8 +87,8 @@ private fun WebDavSettingsContent(
 
     // Only an existing database is checked with a read; anything else
     // is checked by writing and removing a probe.
-    val readOnlyTest = purpose == WebDavSettingsRoute.Purpose.KeePassDatabase &&
-        keePassMode == WebDavSettingsRoute.KeePassMode.Open
+    val readOnlyTest = args.purpose == WebDavSettingsRoute.Purpose.KeePassDatabase &&
+        args.keePassMode == WebDavSettingsRoute.KeePassMode.Open
 
     val localNetworkPermission = rememberLocalNetworkPermission()
     val scrollBehavior = ToolbarBehavior.behavior()
@@ -140,7 +138,7 @@ private fun WebDavSettingsContent(
                 text = state.url.value,
                 textRevision = state.urlRevision.value,
                 error = urlError,
-                hint = when (purpose) {
+                hint = when (args.purpose) {
                     WebDavSettingsRoute.Purpose.Collection -> PLACEHOLDER_URL_WEBDAV_COLLECTION
                     WebDavSettingsRoute.Purpose.KeePassDatabase -> PLACEHOLDER_URL_WEBDAV_KEEPASS_DATABASE
                 },

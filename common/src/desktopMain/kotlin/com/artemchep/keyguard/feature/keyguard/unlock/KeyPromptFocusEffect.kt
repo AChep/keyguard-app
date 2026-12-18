@@ -2,7 +2,9 @@ package com.artemchep.keyguard.feature.keyguard.unlock
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import com.artemchep.keyguard.platform.lifecycle.LocalLifecycleStateFlow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.onStart
@@ -19,5 +21,6 @@ internal fun <T> KeyPromptFocus.whenForeground(flow: Flow<T>): Flow<T> =
 
 @Composable
 internal fun KeyPromptFocus.WatchFocus(prompt: Any, automatic: Boolean, onFocusLost: () -> Unit) {
-    LaunchedEffect(this, prompt) { watch(automatic, onFocusLost) }
+    val currentOnFocusLost by rememberUpdatedState(onFocusLost)
+    LaunchedEffect(this, prompt) { watch(automatic) { currentOnFocusLost() } }
 }

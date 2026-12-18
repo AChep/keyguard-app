@@ -191,7 +191,6 @@ private fun OrganizationsScreenItem(
                 Color.White
             }.combineAlpha(0.8f).compositeOver(pillColor)
             AhLayout(
-                modifier = modifier,
                 backgroundColor = pillColor,
                 contentColor = contentColor,
             ) {

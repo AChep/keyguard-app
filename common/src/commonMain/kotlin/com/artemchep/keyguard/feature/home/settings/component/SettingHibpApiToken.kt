@@ -21,6 +21,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -62,7 +64,6 @@ import com.artemchep.keyguard.ui.FlatTextFieldBadge
 import com.artemchep.keyguard.ui.animatedConcealedText
 import com.artemchep.keyguard.ui.icons.icon
 import com.artemchep.keyguard.ui.theme.Dimens
-import com.artemchep.keyguard.ui.theme.info
 import com.artemchep.keyguard.ui.theme.monoFontFamily
 import com.artemchep.keyguard.ui.theme.ok
 import com.artemchep.keyguard.ui.tooltip.Tooltip
@@ -274,33 +275,40 @@ private fun HibpApiTokenCheckStatusBadge(
 private fun HibpApiTokenCheckStatusIcon(
     modifier: Modifier = Modifier,
     state: HibpApiTokenCheckState,
+) = when (state) {
+    // Instead of an icon show the loading
+    // composable component.
+    HibpApiTokenCheckState.Checking ->
+        CircularProgressIndicator(
+            modifier = modifier,
+        )
+
+    HibpApiTokenCheckState.Verified ->
+        HibpApiTokenCheckResultIcon(
+            modifier = modifier,
+            state = state,
+            icon = Icons.Outlined.Check,
+            color = MaterialTheme.colorScheme.ok,
+        )
+
+    HibpApiTokenCheckState.Rejected,
+    HibpApiTokenCheckState.Failed,
+        -> HibpApiTokenCheckResultIcon(
+            modifier = modifier,
+            state = state,
+            icon = Icons.Outlined.ErrorOutline,
+            color = MaterialTheme.colorScheme.error,
+        )
+}
+
+@Composable
+private fun HibpApiTokenCheckResultIcon(
+    state: HibpApiTokenCheckState,
+    icon: ImageVector,
+    color: Color,
+    modifier: Modifier = Modifier,
 ) {
-    val color = when (state) {
-        HibpApiTokenCheckState.Checking -> MaterialTheme.colorScheme.info
-        HibpApiTokenCheckState.Verified -> MaterialTheme.colorScheme.ok
-        HibpApiTokenCheckState.Rejected,
-        HibpApiTokenCheckState.Failed,
-            -> MaterialTheme.colorScheme.error
-    }
-    val icon = when (state) {
-        HibpApiTokenCheckState.Checking -> {
-            // Instead of an icon show the loading
-            // composable component.
-            CircularProgressIndicator(
-                modifier = modifier,
-            )
-            return
-        }
-
-        HibpApiTokenCheckState.Verified,
-            -> Icons.Outlined.Check
-
-        HibpApiTokenCheckState.Rejected,
-        HibpApiTokenCheckState.Failed,
-            -> Icons.Outlined.ErrorOutline
-    }
     val text = rememberHibpApiTokenCheckStatusText(state)
-
     Tooltip(
         modifier = modifier,
         valueOrNull = text,

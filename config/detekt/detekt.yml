@@ -49,6 +49,59 @@ style:
       # resources, so we usually collapse those to the wildcard.
       - 'com.artemchep.keyguard.res.*'
 
+Compose:
+  active: true
+  severity: error
+  ComposableNaming:
+    active: true
+  CompositionLocalNaming:
+    active: true
+  LambdaParameterInRestartableEffect:
+    active: true
+  ModifierNotUsedAtRoot:
+    active: true
+  ModifierReused:
+    active: true
+  RememberMissing:
+    active: true
+
+  # The shared task builds on plugin defaults. Opt out of the other default checks.
+  ComposableAnnotationNaming: { active: false }
+  ComposableParamOrder: { active: false }
+  CompositionLocalAllowlist: { active: false }
+  ComputedStateNeverEqualPolicy: { active: false }
+  ComputedStateWrite: { active: false }
+  ConditionHoist: { active: false }
+  ContentEmitterReturningValues: { active: false }
+  ContentSlotReused: { active: false }
+  ContentTrailingLambda: { active: false }
+  DefaultsVisibility: { active: false }
+  InvalidReadOnlyComposable: { active: false }
+  LambdaParameterEventTrailing: { active: false }
+  MissingNonRestartableComposable: { active: false }
+  MissingReadOnlyComposable: { active: false }
+  ModifierClickableOrder: { active: false }
+  ModifierComposed: { active: false }
+  ModifierMissing: { active: false }
+  ModifierNaming: { active: false }
+  ModifierShouldBeForwardedToEveryBranch: { active: false }
+  ModifierWithoutDefault: { active: false }
+  MultipleEmitters: { active: false }
+  MutableParams: { active: false }
+  MutableStateAutoboxing: { active: false }
+  MutableStateParam: { active: false }
+  ParameterNaming: { active: false }
+  PreviewAnnotationNaming: { active: false }
+  PreviewPublic: { active: false }
+  RememberContentMissing: { active: false }
+  StaleRememberUpdatedStateInRemember: { active: false }
+  StateParam: { active: false }
+  UnnecessaryComposable: { active: false }
+  UnnecessaryLaunchedEffect: { active: false }
+  VarsWithoutStateBacking: { active: false }
+  ViewModelForwarding: { active: false }
+  ViewModelInjection: { active: false }
+
 keyguard:
   # Kotlin/Native rejects names such as a test name with a comma. Only the source sets that
   # compile for native are included; JVM and Android ones may use those names.

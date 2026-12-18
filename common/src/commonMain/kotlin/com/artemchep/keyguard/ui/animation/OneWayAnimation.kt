@@ -72,6 +72,7 @@ fun <T, V : AnimationVector> animateValueStateOneWayAsState(
             }
         },
     )
+    val currentEmptyConverter by rememberUpdatedState(emptyConverter)
     val flow = remember {
         snapshotFlow {
             targetValue.value
@@ -84,7 +85,7 @@ fun <T, V : AnimationVector> animateValueStateOneWayAsState(
                 // target value.
                 launch {
                     if (newTarget != animatable.targetValue) {
-                        val shouldAnimate = emptyConverter(newTarget)
+                        val shouldAnimate = currentEmptyConverter(newTarget)
                         if (shouldAnimate) {
                             animatable.animateTo(newTarget, animSpec)
                         } else animatable.snapTo(newTarget)

@@ -41,6 +41,7 @@ internal fun rememberMacPopupOverlaySession(
 ): State<Boolean> {
     val currentVisible = rememberUpdatedState(visible)
     val currentOnProblem = rememberUpdatedState(onProblem)
+    val currentBeginSession = rememberUpdatedState(beginSession)
     val overlaySessionState = remember {
         mutableStateOf<AutoCloseable?>(null)
     }
@@ -70,7 +71,7 @@ internal fun rememberMacPopupOverlaySession(
         var acquiredSession: AutoCloseable? = null
         try {
             repeat(POPUP_SESSION_ATTEMPTS) { attempt ->
-                acquiredSession = beginSession()
+                acquiredSession = currentBeginSession.value()
                 // Native main-thread acquisition can finish after this effect is
                 // cancelled. Leave ownership here so finally closes that session.
                 currentCoroutineContext().ensureActive()

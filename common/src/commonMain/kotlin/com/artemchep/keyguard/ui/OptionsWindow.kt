@@ -175,9 +175,14 @@ fun OptionsButton(
         isAutofillWindowShowing = false
     }
 
-    Box {
+    // The anchor of the dropdown. It takes the size of the
+    // button, so the caller's focus and layout modifiers act
+    // on the button too.
+    Box(
+        modifier = modifier,
+        propagateMinConstraints = true,
+    ) {
         IconButton(
-            modifier = modifier,
             enabled = enabled,
             onClick = {
                 isAutofillWindowShowing = !isAutofillWindowShowing

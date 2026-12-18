@@ -267,7 +267,7 @@ fun NavigationNode(
             )
         }
         val transition = updateTransition(dialogRenderState, "Dialog Transition")
-        transition.DialogCrossLifecycle(modifier) { el, alive ->
+        transition.DialogCrossLifecycle { el, alive ->
             val entry = el.entry
             key(entry?.id) {
                 if (entry != null) {

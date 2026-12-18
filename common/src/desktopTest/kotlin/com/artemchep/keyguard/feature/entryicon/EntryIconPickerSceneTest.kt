@@ -5,12 +5,15 @@ package com.artemchep.keyguard.feature.entryicon
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.use
@@ -34,6 +37,7 @@ import com.artemchep.keyguard.ui.draw
 import com.artemchep.keyguard.ui.focused
 import com.artemchep.keyguard.ui.keyboardScene
 import com.artemchep.keyguard.ui.menuOption
+import com.artemchep.keyguard.ui.mergedNodes
 import com.artemchep.keyguard.ui.nodeWithText
 import com.artemchep.keyguard.ui.press
 import com.artemchep.keyguard.ui.withScene
@@ -71,6 +75,20 @@ class EntryIconPickerSceneTest {
         }
     }
 
+
+    @Test
+    fun invalidCustomImageAppliesTheCallerModifierOnceToTheFallback() {
+        val icon = VaultItemIcon.CustomImage("invalid!", VaultItemIcon.TextIcon("A"))
+        withScene({
+            Avatar(color = Color.Black) {
+                VaultItemIcon2(icon, modifier = Modifier.testTag("entry-icon"))
+            }
+        }) {
+            nodeWithText("A")
+            val tagged = mergedNodes().filter { it.config.getOrNull(SemanticsProperties.TestTag) == "entry-icon" }
+            assertEquals(1, tagged.size)
+        }
+    }
 
     @Test
     fun iconChoiceIsOnlyShownInTheToolbarMenu() {

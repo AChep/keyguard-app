@@ -98,6 +98,7 @@ import com.artemchep.keyguard.common.model.fileSize
 import com.artemchep.keyguard.feature.EmptyView
 import com.artemchep.keyguard.feature.attachments.SelectableItemState
 import com.artemchep.keyguard.feature.entryicon.EntryImageView
+import com.artemchep.keyguard.feature.entryicon.rememberEntryImageBitmap
 import com.artemchep.keyguard.ui.focus.focusOnDialogOpen
 import com.artemchep.keyguard.ui.icons.FaviconIcon
 import com.artemchep.keyguard.feature.filepicker.humanReadableByteCountSI
@@ -1413,8 +1414,18 @@ fun BoxScope.VaultItemIcon2(
 ) {
     when (icon) {
         is VaultItemIcon.CustomImage -> {
-            EntryImageView(icon.png, modifier.vaultImage()) {
-                VaultItemIcon2(icon.fallback, modifier, color)
+            val bitmap = rememberEntryImageBitmap(icon.png)
+            if (bitmap != null) {
+                EntryImageView(
+                    bitmap = bitmap,
+                    modifier = modifier.vaultImage(),
+                )
+            } else {
+                VaultItemIcon2(
+                    icon = icon.fallback,
+                    modifier = modifier,
+                    color = color,
+                )
             }
         }
 
@@ -1439,7 +1450,7 @@ fun BoxScope.VaultItemIcon2(
                     .background(circleColor),
             ) {
                 Text(
-                    modifier = modifier
+                    modifier = Modifier
                         .align(Alignment.Center),
                     text = icon.text,
                     textAlign = TextAlign.Center,

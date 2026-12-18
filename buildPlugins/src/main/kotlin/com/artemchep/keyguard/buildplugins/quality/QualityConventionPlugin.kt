@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.buildplugins.quality
 
+import com.artemchep.keyguard.buildplugins.library
 import com.artemchep.keyguard.buildplugins.libs
 import com.artemchep.keyguard.buildplugins.version
 import com.artemchep.keyguard.buildplugins.detekt.DetektCustomRulesPlugin.Companion.AGGREGATE_TASK_NAME
@@ -24,6 +25,7 @@ class QualityConventionPlugin : Plugin<Project> {
         // Typed custom-rule tasks remain separately opt-in; the shared task needs
         // the rule set on its plugin classpath to recognize its configuration keys.
         dependencies.add("detektPlugins", dependencies.project(mapOf("path" to ":detektRules")))
+        dependencies.add("detektPlugins", libs.library("detekt-compose"))
         extensions.configure<DetektExtension> {
             toolVersion.set(libs.version("detekt"))
             source.setFrom(kotlinSourceFiles("kt", "kts"))

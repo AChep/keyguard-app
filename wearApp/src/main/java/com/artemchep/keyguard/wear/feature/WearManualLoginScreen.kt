@@ -132,15 +132,17 @@ fun WearManualLoginScreen(
                 focusManager.moveFocus(FocusDirection.Down)
             }
 
+            val currentOnSuccess by rememberUpdatedState(onSuccess)
+            val currentOnTwoFactor by rememberUpdatedState(onTwoFactor)
             LaunchedEffect(state) {
                 state.effects.onSuccessFlow.collect {
-                    onSuccess()
+                    currentOnSuccess()
                 }
             }
             LaunchedEffect(state) {
                 state.effects.onErrorFlow.collect { error ->
                     when (error) {
-                        is BitwardenLoginEvent.Error.OtpRequired -> onTwoFactor(error.args)
+                        is BitwardenLoginEvent.Error.OtpRequired -> currentOnTwoFactor(error.args)
                     }
                 }
             }

@@ -270,9 +270,11 @@ fun WizardBottomBar(
 ) {
     val focusManager = LocalFocusManager.current
     val primaryFocus = LocalWizardPrimaryFocus.current
-    Surface {
+    Surface(
+        modifier = modifier,
+    ) {
         Box(
-            modifier = modifier.fillMaxWidth().windowInsetsPadding(
+            modifier = Modifier.fillMaxWidth().windowInsetsPadding(
                 scaffoldContentWindowInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
             ),
         ) {

@@ -10,6 +10,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -202,14 +203,15 @@ class DesktopNavigationBackHandlerTest {
 
     @Composable
     private fun PopupDisposalEffect(contentReady: Boolean, onSettled: (Boolean) -> Unit) {
+        val currentOnSettled by rememberUpdatedState(onSettled)
         LaunchedEffect(contentReady) {
-            onSettled(false)
+            currentOnSettled(false)
             if (!contentReady) {
                 // The sheet has separate content and scrim popup compositions. Content
                 // disposal alone does not mean the scrim's Back handler is gone yet.
                 withFrameNanos { }
                 withFrameNanos { }
-                onSettled(true)
+                currentOnSettled(true)
             }
         }
     }

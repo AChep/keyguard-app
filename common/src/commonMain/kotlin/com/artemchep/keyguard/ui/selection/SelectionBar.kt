@@ -39,6 +39,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -255,8 +256,9 @@ private fun DropdownScope.SelectionItemsList(
         .filter { it.key !in deselectedKeys }
     if (visibleItems.isEmpty()) {
         // The selected items do not exist anymore.
+        val currentOnClose by rememberUpdatedState(onClose)
         LaunchedEffect(Unit) {
-            onClose()
+            currentOnClose()
         }
         return
     }

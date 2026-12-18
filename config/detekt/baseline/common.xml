@@ -35,6 +35,7 @@
     <ID>ComplexCondition:Suggestions.kt:ignoreCommonWords &amp;&amp; (queryComp.length &lt;= ignoreLength || queryComp in ignoreWords) || queryComp.length &lt;= 1</ID>
     <ID>ComplexCondition:VaultListScreen.kt:llll.isNotEmpty() &amp;&amp; fab &amp;&amp; arg2 is AppMode.Main &amp;&amp; state.query.text == ""</ID>
     <ID>ComplexCondition:VaultListStateProducer.kt:keepOtp &amp;&amp; keepPasskey &amp;&amp; keepPassword &amp;&amp; keepAttachment</ID>
+    <ID>CompositionLocalNaming:Expressive.kt:val GlobalExpressive = staticCompositionLocalOf { true }</ID>
     <ID>CyclomaticComplexMethod:AccountListViewModel.kt:suspend fun RememberStateFlowScope.accountListScreenStateProducer: Flow&lt;AccountListStateWrapper&gt;</ID>
     <ID>CyclomaticComplexMethod:AccountViewStateProducer.kt:@OptIn(ExperimentalMaterial3Api::class) private fun buildItemsFlow: Flow&lt;VaultViewItem&gt;</ID>
     <ID>CyclomaticComplexMethod:AccountViewStateProducer.kt:suspend fun RememberStateFlowScope.accountStateProducer: Flow&lt;AccountViewState&gt;</ID>

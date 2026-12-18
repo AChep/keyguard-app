@@ -185,10 +185,11 @@ fun ColumnScope.RecentsWindowOk(
     onComplete: (DSecret) -> Unit,
 ) {
     val selectCipherFlow = state.sideEffects.selectCipherFlow
+    val currentOnComplete by rememberUpdatedState(onComplete)
     LaunchedEffect(selectCipherFlow) {
         selectCipherFlow
             .onEach { cipher ->
-                onComplete(cipher)
+                currentOnComplete(cipher)
             }
             .launchIn(this)
     }

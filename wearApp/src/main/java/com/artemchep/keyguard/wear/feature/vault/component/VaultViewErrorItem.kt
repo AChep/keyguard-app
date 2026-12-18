@@ -112,7 +112,7 @@ fun WearVaultViewErrorItem(
                     .weight(1f),
             ) {
                 Text(
-                    modifier = modifier
+                    modifier = Modifier
                         .padding(
                             vertical = 8.dp,
                         ),

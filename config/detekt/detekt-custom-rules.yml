@@ -2,6 +2,10 @@ config:
   validation: true
   warningsAsErrors: true
 
+# The shared detekt task already runs Compose Rules over all source sets.
+Compose:
+  active: false
+
 keyguard:
   AndroidIncompatibleListOperation:
     active: true

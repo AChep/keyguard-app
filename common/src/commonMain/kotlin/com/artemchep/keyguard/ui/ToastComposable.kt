@@ -112,6 +112,9 @@ fun ToastMessageHost(
     // the toast messages that do not name their window.
     val windowIsFocusedState = rememberUpdatedState(LocalWindowInfo.current.isWindowFocused)
     val windowId = LocalWindowId.current
+    // A toast keeps its drawable after the host recomposes, so it
+    // renders with the latest item content.
+    val currentItem by rememberUpdatedState(item)
     DisposableEffect(hub, scope, windowId) {
         val unregister = hub.register(
             key = nav,
@@ -145,7 +148,7 @@ fun ToastMessageHost(
                         enterTransition = itemEnterTransition,
                         exitTransition = itemExitTransition,
                         content = {
-                            item(
+                            currentItem(
                                 Modifier,
                                 message,
                             )

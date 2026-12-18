@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
@@ -83,10 +84,12 @@ internal fun NativeFido2Dialog(prompt: Fido2Prompt, execute: suspend (String?) -
     var requestPin by remember(prompt) { mutableStateOf(false) }
     var invalidPin by remember(prompt) { mutableStateOf(false) }
     var attempt by remember(prompt) { mutableIntStateOf(0) }
+    // A new execute lambda must not restart a running operation.
+    val currentExecute by rememberUpdatedState(execute)
     DisposableEffect(prompt) { onDispose { prompt.cancel() } }
     LaunchedEffect(prompt, attempt) {
         try {
-            val result = execute(submittedPin)
+            val result = currentExecute(submittedPin)
             prompt.complete(Result.success(result))
         } catch (error: CancellationException) {
             throw error

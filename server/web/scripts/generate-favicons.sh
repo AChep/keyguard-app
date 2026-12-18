@@ -17,6 +17,9 @@ python3 ../../scripts/export_keyguard_logo.py --web > "$output/web.svg"
 rsvg-convert -w 1648 "$output/web.svg" -o "$output/web.png"
 magick "$output/web.png" -resize 256x256 -strip "PNG24:$output/logo.png"
 magick "$output/web.png" -resize 180x180 -strip "PNG24:$output/apple-touch-icon.png"
+# Google Play's 512px store icon; the store applies its own mask.
+magick "$output/web.png" -resize 512x512 -strip "PNG24:$output/ic_launcher_web.png"
 
 cp "$output/favicon-16x16.png" "$output/favicon-32x32.png" "$output/favicon.ico" "$output/apple-touch-icon.png" public/
 cp "$output/logo.png" src/assets/
+cp "$output/ic_launcher_web.png" ../../artwork/

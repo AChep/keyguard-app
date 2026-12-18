@@ -2,12 +2,15 @@ package com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass
 
 import app.keemobile.kotpass.constants.BasicField
 import com.artemchep.keyguard.common.model.DSecret
+import com.artemchep.keyguard.common.model.icon.EntryImage
+import com.artemchep.keyguard.common.model.icon.encodeIcon
 import com.artemchep.keyguard.common.service.file.FileServiceImpl
 import com.artemchep.keyguard.common.service.keepass.openKeePassDatabase
 import com.artemchep.keyguard.common.service.keepass.prepareKeePassDatabase
 import com.artemchep.keyguard.common.service.logging.LogRepositoryBridge
 import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.common.usecase.GetSends
+import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenMeta
 import com.artemchep.keyguard.core.store.bitwarden.KeePassToken
 import com.artemchep.keyguard.crypto.NativeGpgCertificateMaterialReconciler
@@ -23,10 +26,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import java.io.File
+import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
@@ -73,12 +78,15 @@ class KeePassLocalSyncTest {
 
             val cipherId = "11111111-1111-1111-1111-111111111111"
             val cipher = testBitwardenCipher(cipherId = cipherId, accountId = token.id, name = "Created offline")
-            insertLocalCipher(db, cipher)
+            val png = Base64.encode(requireNotNull(encodeIcon(intArrayOf(-1), 1, 1)))
+            insertLocalCipher(db, cipher.copy(iconImage = EntryImage(png = png)))
             coordinator.sync(token)
             assertEquals(file.length(), databaseSize(db, token.id))
             assertEquals("Created offline", readEntries().single().fields[BasicField.Title()]?.content)
 
-            val syncedCipher = db.cipherQueries.getByCipherId(cipherId).executeAsOne().data_
+            val syncedCipher = backfillLegacyIcon(db, coordinator, token, cipherId)
+            val id = requireNotNull(syncedCipher.iconImage?.reference).uuid
+            assertEquals(id, readEntries().single().customIconUuid)
             insertLocalCipher(
                 db,
                 syncedCipher.copy(
@@ -88,6 +96,7 @@ class KeePassLocalSyncTest {
             )
             coordinator.sync(token)
             assertEquals("Edited offline", readEntries().single().fields[BasicField.Title()]?.content)
+            assertEquals(id, readEntries().single().customIconUuid)
 
             val editedCipher = db.cipherQueries.getByCipherId(cipherId).executeAsOne().data_
             insertLocalCipher(
@@ -102,6 +111,26 @@ class KeePassLocalSyncTest {
 
             assertMissingFilePreservesLastSync(db, coordinator, token, file)
         }
+    }
+
+    private suspend fun backfillLegacyIcon(
+        db: Database,
+        coordinator: KeePassSyncCoordinator,
+        token: KeePassToken,
+        cipherId: String,
+    ): BitwardenCipher {
+        val synced = db.cipherQueries.getByCipherId(cipherId).executeAsOne().data_
+        val id = requireNotNull(synced.iconImage?.reference).uuid
+        assertEquals(synced.iconImage?.reference?.accountId, token.id)
+        assertNotNull(db.entryIconQueries.getPreview(token.id, id.toString()).executeAsOne())
+        // An existing, unchanged row from before the image migration.
+        val legacy = synced.copy(iconImage = null, remoteEntity = synced.remoteEntity?.copy(iconImage = null))
+        insertLocalCipher(db, legacy)
+        coordinator.sync(token)
+        val syncedCipher = db.cipherQueries.getByCipherId(cipherId).executeAsOne().data_
+        assertEquals(synced.iconImage, syncedCipher.iconImage)
+        assertEquals(synced.iconImage, syncedCipher.remoteEntity?.iconImage)
+        return syncedCipher
     }
 
     private suspend fun assertMissingFilePreservesLastSync(

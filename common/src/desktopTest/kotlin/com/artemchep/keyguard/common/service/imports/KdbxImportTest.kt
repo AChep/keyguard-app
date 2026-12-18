@@ -8,14 +8,18 @@ import app.keemobile.kotpass.database.header.DatabaseHeader
 import app.keemobile.kotpass.database.header.KdfParameters
 import app.keemobile.kotpass.database.modifiers.modifyMeta
 import app.keemobile.kotpass.database.modifiers.modifyParentGroup
+import app.keemobile.kotpass.models.CustomIcon
 import app.keemobile.kotpass.models.Group
 import app.keemobile.kotpass.models.Meta
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.Password
+import com.artemchep.keyguard.common.model.icon.EntryImage
+import com.artemchep.keyguard.common.model.icon.encodeIcon
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.buildEntry
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.createTestCipherCodec
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.testBitwardenCipher
+import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -31,6 +35,26 @@ import okio.ByteString.Companion.toByteString
  */
 class KdbxImportTest {
     private val service = importTestService()
+
+    @Test
+    fun `import carries portable images and reports unresolved icons`() = runTest {
+        val id = Uuid.random()
+        val png = requireNotNull(encodeIcon(intArrayOf(-1), 1, 1))
+        val icons = mapOf(id to CustomIcon(png, null, null))
+        val bytes = database(PASSWORD_CREDENTIALS, icons = icons) {
+            copy(
+                entries = listOf(
+                    buildEntry(title = "Valid").copy(customIconUuid = id),
+                    buildEntry(title = "Missing").copy(customIconUuid = Uuid.random()),
+                ),
+            )
+        }
+        val plan = parsePlan(bytes, password = PASSWORD)
+        val requests = plan.items.map { it.request }.associateBy { it.title }
+        assertEquals(EntryImage(Base64.encode(png)), requests.getValue("Valid").iconImage)
+        assertEquals(EntryImage.None, requests.getValue("Missing").iconImage)
+        assertEquals(mapOf("Missing" to 1), plan.skips.titlesOf(ImportSkipReason.ItemIcon))
+    }
 
     @Test
     fun `a key file unlocks a database without a password`() = runTest {
@@ -226,6 +250,7 @@ class KdbxImportTest {
         fun database(
             credentials: Credentials,
             recycleBin: Uuid? = null,
+            icons: Map<Uuid, CustomIcon> = emptyMap(),
             root: Group.() -> Group,
         ): ByteArray {
             val database = KeePassDatabase.Ver4x.create(
@@ -245,6 +270,7 @@ class KdbxImportTest {
                 )
                 .modifyMeta {
                     copy(
+                        customIcons = icons,
                         recycleBinEnabled = recycleBin != null,
                         recycleBinUuid = recycleBin,
                     )

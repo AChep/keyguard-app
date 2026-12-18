@@ -1,0 +1,8 @@
+CREATE TABLE entryIcon (
+  accountId TEXT NOT NULL,
+  uuid TEXT NOT NULL,
+  original BLOB NOT NULL,
+  preview TEXT,
+  PRIMARY KEY (accountId, uuid),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);

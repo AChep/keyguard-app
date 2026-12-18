@@ -10,8 +10,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Delete
@@ -21,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.Loadable
@@ -35,6 +38,7 @@ import com.artemchep.keyguard.feature.add.ToolbarContent
 import com.artemchep.keyguard.feature.add.ToolbarContentItemErrSkeleton
 import com.artemchep.keyguard.feature.add.getAnyFieldShapeState
 import com.artemchep.keyguard.feature.add.rememberSaveFabState
+import com.artemchep.keyguard.feature.entryicon.EntryImageView
 import com.artemchep.keyguard.feature.filepicker.FileDropPlaceholder
 import com.artemchep.keyguard.feature.filepicker.FilePickerEffect
 import com.artemchep.keyguard.feature.filepicker.filesDropTarget
@@ -44,6 +48,7 @@ import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.ui.DropdownMenuItemFlat
 import com.artemchep.keyguard.ui.ExpandedIfNotEmpty
 import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.FlatItemTextContent
@@ -54,6 +59,7 @@ import com.artemchep.keyguard.ui.button.FavouriteToggleButton
 import com.artemchep.keyguard.ui.icons.DropdownIcon
 import com.artemchep.keyguard.ui.icons.Stub
 import com.artemchep.keyguard.ui.icons.icon
+import com.artemchep.keyguard.ui.icons.presentation
 import com.artemchep.keyguard.ui.shimmer.shimmer
 import com.artemchep.keyguard.ui.skeleton.SkeletonText
 import com.artemchep.keyguard.ui.toolbar.LargeToolbar
@@ -92,6 +98,27 @@ fun AddScreen(
         addScreenScope = addScreenScope,
         loadableState = loadableState,
     )
+}
+
+@Composable
+internal fun EntryOptionsButton(
+    actions: List<FlatItemAction>,
+    iconPicker: AddState.IconPicker,
+) {
+    OptionsButton(contentDescription = stringResource(Res.string.more_actions)) {
+        actions.forEach { DropdownMenuItemFlat(action = it) }
+        val current = iconPicker.selected.presentation()
+        DropdownMenuItemFlat(
+            action = FlatItemAction(
+                title = TextHolder.Res(Res.string.entry_icon_choose),
+                text = if (iconPicker.image?.png == null) TextHolder.Res(current.label) else null,
+                leading = iconPicker.image?.png?.let { png ->
+                    { EntryImageView(png, Modifier.size(24.dp).clip(CircleShape)) }
+                } ?: icon(current.vector()),
+                onClick = iconPicker.onOpen,
+            ),
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -133,7 +160,8 @@ private fun AddScreenContent(
                     NavigationIcon()
                 },
                 actions = {
-                    val fav = loadableState.getOrNull()?.favourite
+                    val state = loadableState.getOrNull()
+                    val fav = state?.favourite
 
                     val checked = fav?.checked == true
                     val onChange = fav?.onChange
@@ -154,10 +182,9 @@ private fun AddScreenContent(
                         onChange = onChange,
                     )
 
-                    val actions = loadableState.getOrNull()?.actions.orEmpty()
-                    OptionsButton(
-                        actions = actions,
-                    )
+                    if (state != null) {
+                        EntryOptionsButton(state.actions, state.iconPicker)
+                    }
                 },
                 scrollBehavior = scrollBehavior,
             )

@@ -29,7 +29,7 @@ enum class QuickSearchHeadlessEmptyState {
 
 data class QuickSearchHeadlessItem(
     val id: String,
-    /** The website icon key, loaded by the platform image loader. */
+    /** A local symbol or a website icon key for the platform image loader. */
     val iconKey: String?,
     /** Initials to render when [iconKey] is `null` / fails to load. */
     val iconPlaceholder: String?,

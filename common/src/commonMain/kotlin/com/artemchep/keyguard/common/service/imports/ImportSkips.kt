@@ -82,6 +82,9 @@ enum class ImportSkipReason {
      */
     Attachment,
 
+    /** A KeePass image that is missing or cannot be converted to a portable preview. */
+    ItemIcon,
+
     /**
      * A previous password of a file export's item. A new item starts
      * without a password history.

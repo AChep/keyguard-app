@@ -1,5 +1,5 @@
 // The requests, responses and events of protocol/README.md §4–§6 and §9.
-import { fromBase64 } from "../util/bytes";
+import { fromBase64, toBase64 } from "../util/bytes";
 import { isObject } from "../util/json";
 import type { JsonObject } from "./framing";
 
@@ -38,7 +38,8 @@ export function checkVersion(
 }
 
 export type VaultState = "locked" | "unlocked";
-export type Capability = "passkeys" | "save" | "email_aliases" | "links" | "cards" | "keys" | "totp_step";
+export type Capability =
+  "passkeys" | "save" | "email_aliases" | "links" | "cards" | "keys" | "totp_step" | "save_preview";
 
 /** The optional features this extension implements, offered in every `hello`. */
 export const CAPABILITIES: readonly Capability[] = [
@@ -49,6 +50,7 @@ export const CAPABILITIES: readonly Capability[] = [
   "cards",
   "keys",
   "totp_step",
+  "save_preview",
 ];
 
 /** The error codes of §9. Unknown codes are failures without a retry. */
@@ -153,6 +155,7 @@ export function privateWindow(isPrivate: boolean | undefined): PagePrivacy {
 }
 
 export interface CardSuggestion {
+  icon?: BrowserItemIcon;
   handle: string;
   brand?: string;
   last4: string;
@@ -187,12 +190,14 @@ export interface CardPage extends PagePrivacy {
 export type KeyKind = "ssh" | "gpg";
 
 export interface SuggestKeysRequest extends PagePrivacy {
+  include_icons?: boolean;
   url: string;
   kind: KeyKind;
 }
 
 /** An SSH or GPG key item of `suggest_keys`: names and its fingerprint, never the key. */
 export interface KeySuggestion {
+  icon?: BrowserItemIcon;
   handle: string;
   name: string;
   account: string;
@@ -214,9 +219,16 @@ export interface FillKeyResponse {
   name: string;
 }
 
+/** A local, predefined symbol and/or a small, static PNG in standard Base64. */
+export interface BrowserItemIcon {
+  predefined?: string;
+  png?: string;
+}
+
 export type SuggestKind = "login" | "passkey";
 
 export interface SuggestRequest extends PagePrivacy {
+  include_icons?: boolean;
   url: string;
   kinds?: SuggestKind[];
   rp_id?: string;
@@ -229,6 +241,7 @@ export interface SuggestPasskey {
 }
 
 export interface SuggestItem {
+  icon?: BrowserItemIcon;
   handle: string;
   name: string;
   username?: string;
@@ -295,11 +308,12 @@ export function searchQuery(text: string): string | null {
 
 /** Links for explicit navigation. No page-bound handles or credentials. */
 export interface LinkPage {
-  items: { name: string; uris: string[] }[];
+  items: { name: string; uris: string[]; icon?: BrowserItemIcon }[];
   truncated: boolean;
 }
 
 export interface SearchRequest extends PagePrivacy {
+  include_icons?: boolean;
   query: string;
   /** The page, as for `suggest`. */
   url: string;
@@ -407,7 +421,7 @@ export interface Requests {
   authorize: [AuthorizeRequest, VaultResponse];
   unlock: [Record<string, never>, VaultResponse];
   suggest_cards: [
-    CardPage & { offset: number; include_details?: boolean },
+    CardPage & { offset: number; include_details?: boolean; include_icons?: boolean },
     { items: CardSuggestion[]; truncated: boolean },
   ];
   fill_card: [CardPage & { handle: string }, CardValues & { number: string }];
@@ -415,13 +429,14 @@ export interface Requests {
   fill_key: [HandleRequest, FillKeyResponse];
   suggest: [SuggestRequest, SuggestResponse];
   search: [SearchRequest, SearchResponse];
-  list_links: [{ query?: string; offset?: number }, LinkPage];
+  list_links: [{ query?: string; offset?: number; include_icons?: boolean }, LinkPage];
   fill: [FillRequest, FillResponse];
   totp_step: [HandleRequest, TotpResponse];
   totp: [HandleRequest, TotpResponse];
   list_email_alias_providers: [PagePrivacy & { url: string }, { providers: EmailAliasProvider[] }];
   create_email_alias: [PagePrivacy & { url: string; handle: string }, { alias: string }];
   generate: [GenerateRequest, GenerateResponse];
+  save_preview: [PagePrivacy & { url: string; username: string }, { icon?: BrowserItemIcon }];
   save: [SaveRequest, Record<string, never>];
   never_save: [NeverSaveRequest, Record<string, never>];
   passkey_get: [PasskeyGetRequest, PasskeyResponse];
@@ -558,6 +573,7 @@ const RESPONSE_SHAPES: { [T in RequestType]: Check } = {
   }),
   create_email_alias: shape({ alias: isString }),
   generate: shape({ password: isString }),
+  save_preview: shape({}),
   save: shape({}),
   never_save: shape({}),
   passkey_get: shape({ credential: isObject }),
@@ -569,16 +585,56 @@ function vaultState(value: string): VaultState {
   return value === "unlocked" ? "unlocked" : "locked";
 }
 
+/** Ignore malformed artwork independently of the item it decorates. Never forward arbitrary fields. */
+function withItemIcon(item: JsonObject): JsonObject {
+  if (item.icon === undefined) return item;
+  const { icon, ...rest } = item;
+  if (!isObject(icon)) return rest;
+  const predefined =
+    typeof icon.predefined === "string" && /^[A-Za-z]{1,40}$/.test(icon.predefined) ? icon.predefined : undefined;
+  const png = typeof icon.png === "string" && validPng(icon.png) ? icon.png : undefined;
+  return predefined || png ? { ...rest, icon: { ...(predefined && { predefined }), ...(png && { png }) } } : rest;
+}
+
+/** The app validates the image. Recheck bounds before handing it to a browser decoder (IconPng.kt). */
+function validPng(text: string): boolean {
+  if (text.length > 2732) return false;
+  const bytes = fromBase64(text);
+  if (!bytes || bytes.length < 45 || bytes.length > 2048 || toBase64(bytes) !== text) return false;
+  const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
+  if (
+    data.getUint32(0) !== 0x89504e47 ||
+    data.getUint32(4) !== 0x0d0a1a0a ||
+    data.getUint32(8) !== 13 ||
+    data.getUint32(12) !== 0x49484452
+  )
+    return false;
+  const width = data.getUint32(16),
+    height = data.getUint32(20);
+  if (width < 1 || width > 64 || height < 1 || height > 64) return false;
+  let pixels = false;
+  for (let i = 33; i + 12 <= bytes.length; i += data.getUint32(i) + 12) {
+    const tag = String.fromCharCode(...bytes.subarray(i + 4, i + 8));
+    if (tag === "IEND") return pixels && data.getUint32(i) === 0 && i + 12 === bytes.length;
+    if (tag === "IDAT") pixels = true;
+    else if (!["PLTE", "tRNS", "sRGB", "gAMA", "pHYs", "cHRM"].includes(tag)) return false;
+  }
+  return false;
+}
+
 /** Checks the fields of a successful response and returns it typed. */
 export function parseResponse<T extends RequestType>(type: T, message: JsonObject): ResponseOf<T> {
   if (!RESPONSE_SHAPES[type](message)) throw new InvalidResponse(type);
   let response = typeof message.vault === "string" ? { ...message, vault: vaultState(message.vault) } : message;
-  // An older app's `suggest` item has no `matched`: it matches.
-  if (type === "suggest")
+  if (type === "save_preview") response = withItemIcon(response);
+  if (["suggest", "search", "list_links", "suggest_cards", "suggest_keys"].includes(type)) {
+    const items = (response.items as JsonObject[]).map(withItemIcon);
+    // An older app's `suggest` item has no `matched`: it matches.
     response = {
       ...response,
-      items: (response.items as JsonObject[]).map((item) => ({ ...item, matched: item.matched ?? true })),
+      items: type === "suggest" ? items.map((item) => ({ ...item, matched: item.matched ?? true })) : items,
     };
+  }
   return response as unknown as ResponseOf<T>;
 }
 

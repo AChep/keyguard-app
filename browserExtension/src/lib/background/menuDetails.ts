@@ -161,6 +161,12 @@ export class MenuDetailsController {
    * gone, or the view lists no logins.
    */
   viewShown(menu: MenuSession, view: MenuView) {
+    if (view.kind === "locked" || view.kind === "status") {
+      this.hideDetails(menu);
+      const card = menu.details.card;
+      if (card) this.host.post(card.port, { kind: "clear" });
+      return;
+    }
     const handle = menu.details.handle;
     if (handle === null) return;
     const item = view.kind === "items" ? menu.items.get(handle) : undefined;

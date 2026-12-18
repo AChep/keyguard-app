@@ -252,6 +252,8 @@ internal class BrowserFixture(
     /** The collections of the accounts. */
     val collections = MutableStateFlow<List<DCollection>>(emptyList())
 
+    var beforeCollectionsRead: () -> Unit = {}
+
     /** The folders of the accounts. */
     val folders = MutableStateFlow<List<DFolder>>(emptyList())
 
@@ -435,7 +437,10 @@ internal class BrowserFixture(
             override fun invoke(): Flow<Boolean> = canWrite
         },
         getCollections = object : GetCollections {
-            override fun invoke(): Flow<List<DCollection>> = collections
+            override fun invoke(): Flow<List<DCollection>> {
+                beforeCollectionsRead()
+                return collections
+            }
         },
         getFolders = object : GetFolders {
             override fun invoke(): Flow<List<DFolder>> = folders
@@ -835,7 +840,9 @@ internal class BrowserClient(
     suspend fun hello(id: Int = 1, protocol: Int = BrowserProtocol.VERSIONS.last): JsonObject =
         call(
             """{"id":$id,"type":"hello","protocol":$protocol,
-                "capabilities":["passkeys","save","email_aliases","links","cards","keys","totp_step"]}""",
+                "capabilities":[
+                    "passkeys","save","email_aliases","links","cards","keys","totp_step","save_preview"
+                ]}""",
         )
 
     /** Presents the run [token], as an extension does after `hello` in the same run of the browser. */

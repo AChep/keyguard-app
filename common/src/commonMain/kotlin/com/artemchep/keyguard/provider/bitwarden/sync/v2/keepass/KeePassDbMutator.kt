@@ -10,6 +10,7 @@ import app.keemobile.kotpass.database.modifiers.removeGroup
 import app.keemobile.kotpass.database.modifiers.removeUnusedBinaries
 import app.keemobile.kotpass.database.modifiers.withRecycleBin
 import app.keemobile.kotpass.models.BinaryData
+import app.keemobile.kotpass.models.CustomIcon
 import app.keemobile.kotpass.models.Entry
 import app.keemobile.kotpass.models.Group
 import com.artemchep.keyguard.common.service.keepass.modifyEntryWithTimes
@@ -27,6 +28,19 @@ class KeePassDbMutator(
         private set
 
     val hasMutations: Boolean get() = mutationCount > 0
+
+    /** Reuse an identical image, never mutate an existing shared asset. */
+    fun addIcon(data: ByteArray): Uuid {
+        val catalog = database.content.meta.customIcons
+        catalog.entries.firstOrNull { it.value.data.contentEquals(data) }?.let { return it.key }
+        val uuid = Uuid.random()
+        val icon = CustomIcon(data, name = null, lastModified = null)
+        database = database.modifyContent {
+            copy(meta = meta.copy(customIcons = catalog + (uuid to icon)))
+        }
+        mutationCount++
+        return uuid
+    }
 
     fun removeGroup(uuid: Uuid) {
         database = database.removeGroup(uuid)

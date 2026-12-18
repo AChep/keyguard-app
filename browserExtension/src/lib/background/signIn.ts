@@ -67,6 +67,7 @@ interface Delivery {
 export function toMenuItem(item: MenuItem): MenuItem {
   return {
     handle: item.handle,
+    ...(item.icon && { icon: item.icon }),
     name: item.name,
     ...(item.username !== undefined ? { username: item.username } : {}),
     account: item.account,
@@ -146,7 +147,11 @@ export class SignInCoordinator {
     const unlocking = snapshot.kind === "locked" && snapshot.unlocking;
     for (const shortcut of this.shortcuts.values())
       if (sessionId !== shortcut.sessionId || (snapshot.kind !== "unlocked" && !unlocking)) shortcut.abort.abort();
-    for (const [tabId, login] of this.recent) if (sessionId !== login.sessionId) this.recent.delete(tabId);
+    for (const [tabId, login] of this.recent) {
+      if (sessionId !== login.sessionId) this.recent.delete(tabId);
+      // The handle survives a lock in the same session, but its private image does not.
+      else if (snapshot.kind !== "unlocked" && login.totp) delete login.totp.icon;
+    }
   }
 
   tabRemoved(tabId: number): void {

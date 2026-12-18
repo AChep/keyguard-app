@@ -1,0 +1,26 @@
+CREATE TABLE entryIcon (
+  accountId TEXT NOT NULL,
+  uuid TEXT NOT NULL,
+  original BLOB NOT NULL,
+  preview TEXT,
+  PRIMARY KEY (accountId, uuid),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+previews:
+SELECT accountId, uuid, preview FROM entryIcon WHERE preview IS NOT NULL;
+
+byAccount:
+SELECT * FROM entryIcon WHERE accountId = ?;
+
+getOriginal:
+SELECT original FROM entryIcon WHERE accountId = ? AND uuid = ?;
+
+put:
+INSERT OR REPLACE INTO entryIcon(accountId, uuid, original, preview) VALUES (?, ?, ?, ?);
+
+remove:
+DELETE FROM entryIcon WHERE accountId = ? AND uuid = ?;
+
+getPreview:
+SELECT preview FROM entryIcon WHERE accountId = ? AND uuid = ? AND preview IS NOT NULL;

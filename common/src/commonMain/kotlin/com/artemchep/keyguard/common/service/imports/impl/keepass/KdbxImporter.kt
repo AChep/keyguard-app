@@ -11,6 +11,7 @@ import app.keemobile.kotpass.models.Group
 import com.artemchep.keyguard.common.io.ioRaise
 import com.artemchep.keyguard.common.model.Password
 import com.artemchep.keyguard.common.model.PasswordStrength
+import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.crypto.SshKeyImportService
 import com.artemchep.keyguard.common.service.imports.ImportAttachmentSink
@@ -29,6 +30,7 @@ import com.artemchep.keyguard.common.service.keepass.toPassphraseOrNull
 import com.artemchep.keyguard.common.service.text.Base32Service
 import com.artemchep.keyguard.common.service.text.Base64Service
 import com.artemchep.keyguard.common.usecase.GetPasswordStrength
+import com.artemchep.keyguard.platform.icon.normalizeIcon
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.codec.KeePassCipherCodec
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.codec.readRecycleBinUuid
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.codec.readRevisionDate
@@ -135,6 +137,7 @@ internal class KdbxImporter(
     ) {
         val recycleBinUuid = readRecycleBinUuid(database)
         val binaries = database.binaries
+        val previews = mutableMapOf<kotlin.uuid.Uuid, EntryImage>()
 
         // Iterative rather than recursive: the nesting is the file's to choose.
         val stack = ArrayDeque<Visit>()
@@ -158,8 +161,13 @@ internal class KdbxImporter(
                         revisionDate = readRevisionDate(entry, now),
                         binaries = binaries,
                     )
+                    val image = entry.customIconUuid?.let { id ->
+                        previews.getOrPut(id) {
+                            EntryImage(png = database.content.meta.customIcons[id]?.data?.let(::normalizeIcon))
+                        }
+                    }
                     plan.keePassItem(
-                        cipher = cipher,
+                        cipher = cipher.copy(iconImage = image),
                         now = now,
                         folderKey = folderKey,
                         trashed = visit.path == null,

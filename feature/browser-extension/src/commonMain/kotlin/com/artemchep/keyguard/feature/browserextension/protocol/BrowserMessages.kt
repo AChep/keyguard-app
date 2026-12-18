@@ -2,6 +2,7 @@ package com.artemchep.keyguard.feature.browserextension.protocol
 
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -83,14 +84,23 @@ object BrowserMessages {
     }
 
     /**
-     * The response to the request [id]. A response that would exceed
-     * [BrowserFragments.MAX_MESSAGE_SIZE] becomes `too_large`.
+     * The response to the request [id]. If it exceeds [BrowserFragments.MAX_MESSAGE_SIZE],
+     * omit optional item icons. A response still over budget becomes `too_large`.
      */
     fun response(id: Long, reply: BrowserReply): ByteArray {
         val message = encode(id, reply)
         if (message.size <= BrowserFragments.MAX_MESSAGE_SIZE) return message
         message.fill(0)
-        return encode(id, BrowserReply.Error(BrowserError.TOO_LARGE))
+        // Drop optional artwork before failing an otherwise usable listing.
+        val compact = (reply as? BrowserReply.Ok)?.withoutItemIcons()
+        return if (compact != null) response(id, compact) else encode(id, BrowserReply.Error(BrowserError.TOO_LARGE))
+    }
+
+    private fun BrowserReply.Ok.withoutItemIcons(): BrowserReply.Ok? {
+        val items = fields["items"] as? JsonArray
+        if (items == null || items.none { it is JsonObject && "icon" in it }) return null
+        val stripped = JsonArray(items.map { if (it is JsonObject) JsonObject(it - "icon") else it })
+        return BrowserReply.Ok(JsonObject(fields + ("items" to stripped)))
     }
 
     /** The event [event] with its [fields]. */

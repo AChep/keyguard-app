@@ -47,7 +47,7 @@
       if (!first) return [];
       const origin = first.origin + "/";
       const icon = siteIconUrl({ url: origin, tabUrl: origin }, icons);
-      return [{ name: item.name, urls, first, icon }];
+      return [{ name: item.name, urls, first, icon, artwork: item.icon }];
     }),
   );
   const selected = $derived(items[index]);
@@ -181,7 +181,7 @@
                 aria-label={open + " · " + item.name + " · " + item.first.host}
                 {...openHandlers(item.first, onopen)}
               >
-                <Avatar name={item.name} icon={item.icon} size={30} />
+                <Avatar name={item.name} icon={item.icon} artwork={item.artwork} size={30} />
               </button>
             {/each}
           </div>
@@ -215,7 +215,7 @@
             onpointerleave={() => (hovered = null)}
             {...openHandlers(item.first, onopen)}
           >
-            <Avatar name={item.name} icon={item.icon} size={query ? 40 : 32} />
+            <Avatar name={item.name} icon={item.icon} artwork={item.artwork} size={query ? 40 : 32} />
             <span class="text">
               <span class={query ? "label-large" : "title-small"}>{item.name}</span>
               <span dir="ltr" class="body-small">{query ? item.first.href : item.first.host}</span>

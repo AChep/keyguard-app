@@ -244,7 +244,7 @@
   {@const last = item.handle === lastHandle}
   <button class="row" role="menuitem" data-handle={item.handle} disabled={busy} onclick={(event) => pick(event, item)}>
     <!-- A suggested login may be for another site: not the page's icon. -->
-    <Avatar name={item.name} icon={itemIcon(item, icon)} size={32} />
+    <Avatar name={item.name} icon={itemIcon(item, icon)} artwork={item.icon} size={32} />
     <span class="row-content">
       <span class="row-title">{item.name}</span>
       <span class="row-text">{joined(item.username, item.account)}</span>
@@ -327,7 +327,9 @@
         disabled={busy}
         onclick={(event) => act(event, { kind: "fill_card", handle: item.handle })}
       >
-        <span class="tile primary"><Icon name="credit_card" size={20} /></span>
+        <Avatar name={item.brand ?? t("cipher_type_card")} artwork={item.icon} size={32}
+          ><span class="tile primary"><Icon name="credit_card" size={20} /></span></Avatar
+        >
         <span class="row-content">
           <bdi class="row-title">{item.brand || t("cipher_type_card")}</bdi>
           <bdi class="row-text" dir="ltr">•••• {item.last4}</bdi>
@@ -350,7 +352,9 @@
         disabled={busy}
         onclick={(event) => act(event, { kind: "fill_key", handle: item.handle })}
       >
-        <span class="tile primary"><Icon name="key" size={20} /></span>
+        <Avatar name={item.name} artwork={item.icon} size={32}
+          ><span class="tile primary"><Icon name="key" size={20} /></span></Avatar
+        >
         <span class="row-content">
           <bdi class="row-title">{item.name}</bdi>
           <bdi class="row-text">{joined(item.account, item.fingerprint)}</bdi>
@@ -395,7 +399,9 @@
         disabled={busy}
         onclick={(event) => act(event, { kind: "totp", handle: remembered.handle })}
       >
-        <span class="tile primary"><Icon name="two_fa" size={20} /></span>
+        <Avatar name={remembered.name} artwork={remembered.icon} size={32}
+          ><span class="tile primary"><Icon name="two_fa" size={20} /></span></Avatar
+        >
         <span class="row-content">
           <span class="row-title">{t("browser_extension_menu_fill_totp")}</span>
           <span class="row-text">{joined(remembered.name, remembered.username)}</span>

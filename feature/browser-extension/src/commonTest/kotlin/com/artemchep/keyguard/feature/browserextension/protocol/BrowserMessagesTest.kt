@@ -1,11 +1,28 @@
 package com.artemchep.keyguard.feature.browserextension.protocol
 
+import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 class BrowserMessagesTest {
+    @Test
+    fun `a response over budget drops icons and preserves items`() {
+        val png = "A".repeat(BrowserFragments.MAX_MESSAGE_SIZE)
+        val fields = BrowserJson.parseToJsonElement("""{"items":[{"handle":"h","icon":{"png":"$png"}}]}""")
+        val reply = BrowserReply.Ok(fields.jsonObject)
+        assertEquals(
+            """{"id":1,"ok":true,"items":[{"handle":"h"}]}""",
+            BrowserMessages.response(1, reply).decodeToString(),
+        )
+        val large = BrowserJson.parseToJsonElement("""{"items":[{"name":"$png","icon":{"predefined":"World"}}]}""")
+        assertEquals(
+            """{"id":2,"ok":false,"error":"too_large"}""",
+            BrowserMessages.response(2, BrowserReply.Ok(large.jsonObject)).decodeToString(),
+        )
+    }
+
     @Test
     fun `a request is read with its id and type and fields`() {
         val text = """{"id":1,"type":"hello","protocol":1,"capabilities":["passkeys","save"],"later":{"field":true}}"""

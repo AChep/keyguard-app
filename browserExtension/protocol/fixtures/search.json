@@ -3,7 +3,8 @@
     "id": 15,
     "type": "search",
     "query": "git",
-    "url": "https://login.example.com/sign-in"
+    "url": "https://login.example.com/sign-in",
+    "include_icons": true
   },
   "response": {
     "id": 15,
@@ -27,7 +28,10 @@
           "https://example.org",
           "androidapp://com.example.git"
         ],
-        "uri_count": 6
+        "uri_count": 6,
+        "icon": {
+          "predefined": "World"
+        }
       },
       {
         "handle": "N3wq_7HbX0cLr2YtKp9sVm4Dg8eA1uZj",

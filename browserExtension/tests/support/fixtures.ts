@@ -20,6 +20,7 @@ export const { exchanges, events, errors } = frozen(PROTOCOL_VERSIONS.max);
 // Use live fixtures for requests and fields added since the frozen v2 snapshot.
 for (const type of [
   "totp_step",
+  "save_preview",
   "suggest_cards",
   "fill_card",
   "suggest_keys",

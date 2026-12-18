@@ -4,7 +4,8 @@
     "type": "suggest_keys",
     "url": "https://github.com/settings/ssh/new",
     "kind": "ssh",
-    "private_window": true
+    "private_window": true,
+    "include_icons": true
   },
   "response": {
     "id": 34,
@@ -18,7 +19,10 @@
         "account": "Personal",
         "fingerprint": "SHA256:nThbg6kXUpJWGl7E1IGOCspRomTxdCARLviKw6E5SY8",
         "reprompt": false,
-        "favorite": true
+        "favorite": true,
+        "icon": {
+          "predefined": "World"
+        }
       },
       {
         "handle": "otherKeyHandle",

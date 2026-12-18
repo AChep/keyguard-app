@@ -1,5 +1,6 @@
 <script lang="ts">
   import { t } from "../../src/lib/i18n";
+  import Avatar from "../../src/lib/ui/components/Avatar.svelte";
   import Icon from "../../src/lib/ui/components/Icon.svelte";
   import ItemHeading from "../../src/lib/ui/components/ItemHeading.svelte";
   import ItemMetadata from "../../src/lib/ui/components/ItemMetadata.svelte";
@@ -10,7 +11,9 @@
 </script>
 
 <ItemHeading name={item.name} account={item.details?.account}>
-  <span class="card-icon"><Icon name="credit_card" size={26} /></span>
+  <Avatar name={item.name} artwork={item.icon} size={48}
+    ><span class="card-icon"><Icon name="credit_card" size={26} /></span></Avatar
+  >
 </ItemHeading>
 
 <dl class="group fields">

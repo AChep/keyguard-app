@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.provider.bitwarden.codec
 
+import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.provider.bitwarden.codec.blob.CborValue
 import com.artemchep.keyguard.provider.bitwarden.codec.blob.CipherBlob
@@ -78,6 +79,7 @@ private fun BitwardenCipher.encodeTransportFields(): BitwardenCipher {
         fields = fields,
         payload = BitwardenTransportFields.Payload(
             customIcon = customIcon,
+            iconPng = iconImage?.png,
             tags = tags.map(BitwardenCipher.Tag::name),
             environment = environment,
             gpgKey = gpgKey,
@@ -97,6 +99,7 @@ private fun BitwardenCipher.encodeTransportFields(): BitwardenCipher {
     )
     return copy(
         fields = encoded.fields,
+        iconImage = null,
         // The Bitwarden SSH key has no bookmarks or certificate fields.
         sshKey = sshKey?.copy(
             bookmarks = if (encoded.bookmarks) emptyList() else sshKey.bookmarks,
@@ -130,6 +133,7 @@ internal fun BitwardenCipher.decodeTransportFields(): BitwardenCipher {
         fields = decoded.fields,
         links = decoded.links.map(BitwardenCipher::Link),
         tags = decoded.tags.map(BitwardenCipher::Tag),
+        iconImage = decoded.iconPng?.let { EntryImage(png = it) },
         customIcon = if (decoded.icon != null) decoded.customIcon else customIcon,
         environment = decoded.environment ?: environment,
         gpgKey = decoded.gpgKey ?: gpgKey,

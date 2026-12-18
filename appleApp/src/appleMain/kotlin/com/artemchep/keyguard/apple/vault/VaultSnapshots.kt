@@ -17,10 +17,7 @@ data class VaultDetailSnapshot(
     val notFound: Boolean,
     val cipherId: String,
     val items: List<VaultItemSnapshot>,
-    /**
-     * The website icon, loaded with `KeyguardAppCore.loadIcon`, or `null` when there is no website
-     * icon (icon disabled, no site URL, or a non-login type); the header then falls back to [typeIcon].
-     */
+    /** A local symbol or website icon key. Null for initials or the type icon. */
     val iconKey: String? = null,
     /** Initials to render when [iconKey] is `null` / fails to load. */
     val iconPlaceholder: String? = null,

@@ -41,6 +41,8 @@ import com.artemchep.keyguard.feature.browserextension.protocol.ListEmailAliasPr
 import com.artemchep.keyguard.feature.browserextension.protocol.ListEmailAliasProvidersResponse
 import com.artemchep.keyguard.feature.browserextension.protocol.ListLinksRequest
 import com.artemchep.keyguard.feature.browserextension.protocol.NeverSaveRequest
+import com.artemchep.keyguard.feature.browserextension.protocol.SavePreviewRequest
+import com.artemchep.keyguard.feature.browserextension.protocol.SavePreviewResponse
 import com.artemchep.keyguard.feature.browserextension.protocol.SaveRequest
 import com.artemchep.keyguard.feature.browserextension.protocol.SearchItem
 import com.artemchep.keyguard.feature.browserextension.protocol.SearchRequest
@@ -102,19 +104,16 @@ internal class BrowserVaultOperations(
      */
     @Suppress("ReturnCount") // Each refusal has its own error code.
     suspend fun suggest(request: SuggestRequest): BrowserReply {
-        val page = BrowserPage.parse(request.url)
-            ?: return BrowserReply.Error(BrowserError.INVALID_REQUEST)
+        val page = BrowserPage.parse(request.url) ?: fail(BrowserError.INVALID_REQUEST)
         val kinds = request.kinds ?: listOf(KIND_LOGIN)
-        val requestedRpId = request.rpId
-            ?.takeIf { KIND_PASSKEY in kinds }
+        val requestedRpId = request.rpId?.takeIf { KIND_PASSKEY in kinds }
         if (KIND_PASSKEY in kinds && requestedRpId.isNullOrBlank()) {
             return BrowserReply.Error(BrowserError.INVALID_REQUEST)
         }
-        val dependencies = vaultAccess.dependencies()
-            ?: return BrowserReply.Error(BrowserError.VAULT_LOCKED)
+        val vault = vaultAccess.currentVault() ?: fail(BrowserError.VAULT_LOCKED)
+        val dependencies = vault.dependencies
         val blocks = dependencies.urlBlocksOf(page)
         // A rule that blocks autofill blocks saving too.
-        val saveBlocked = blocks.any { it.blocksSave }
         if (blocks.any { it.blocksFill }) {
             val response = SuggestResponse(blocked = true, saveBlocked = true, truncated = false, items = emptyList())
             return browserOk(response)
@@ -140,11 +139,14 @@ internal class BrowserVaultOperations(
         val collections = dependencies.getCollections().first()
         val folderNames = dependencies.folderNames(listed)
         val isMatched = dependencies.uriMatcher(page, strictHttp = true)
-        val items = listed
-            .mapIndexed { index, cipher ->
-                val used = index == 0 && cipher.id in lastUsed
-                // By a URI only: a name alike the page, or a passkey of the relying party, doesn't match it.
-                val matched = (cipher.accountId to cipher.id) in pageLogins && isMatched(cipher)
+        // Finish the suspending URI checks before issuing any handles.
+        val checked = listed.map { cipher ->
+            val matched = (cipher.accountId to cipher.id) in pageLogins && isMatched(cipher)
+            cipher to matched
+        }
+        vaultAccess.requireCurrent(vault.key)
+        val items = checked
+            .mapIndexed { index, (cipher, matched) ->
                 suggestion(
                     cipher = cipher,
                     site = site,
@@ -153,15 +155,17 @@ internal class BrowserVaultOperations(
                     collections = collections,
                     folderNames = folderNames,
                     matched = matched,
-                    lastUsed = used,
+                    lastUsed = index == 0 && cipher.id in lastUsed,
+                    includeIcons = request.includeIcons,
                 )
             }
         val response = SuggestResponse(
             blocked = false,
-            saveBlocked = saveBlocked,
+            saveBlocked = blocks.any { it.blocksSave },
             truncated = matches.size > MAX_SUGGESTIONS,
             items = items,
         )
+        vaultAccess.requireCurrent(vault.key)
         return browserOk(response)
     }
 
@@ -174,6 +178,7 @@ internal class BrowserVaultOperations(
         folderNames: Map<Pair<String, String>, String>,
         matched: Boolean,
         lastUsed: Boolean,
+        includeIcons: Boolean?,
     ): SuggestItem {
         // Unmatched for a login listed by its name or for its passkeys: a release of it always prompts.
         val handle = BrowserItemHandle(
@@ -199,6 +204,7 @@ internal class BrowserVaultOperations(
         }
         val uris = cipher.itemUris()
         return SuggestItem(
+            icon = cipher.browserIcon(includeIcons),
             handle = handles.issue(handle),
             name = cipher.name,
             username = cipher.login?.username?.takeIf { it.isNotEmpty() },
@@ -233,8 +239,8 @@ internal class BrowserVaultOperations(
         }
         val page = BrowserPage.parse(request.url)
             ?: return BrowserReply.Error(BrowserError.INVALID_REQUEST)
-        val dependencies = vaultAccess.dependencies()
-            ?: return BrowserReply.Error(BrowserError.VAULT_LOCKED)
+        val vault = vaultAccess.currentVault() ?: fail(BrowserError.VAULT_LOCKED)
+        val dependencies = vault.dependencies
         if (dependencies.isBlocked(page)) {
             return browserOk(SearchResponse(blocked = true, truncated = false, items = emptyList()))
         }
@@ -256,14 +262,18 @@ internal class BrowserVaultOperations(
         val site = page.site(tldService)
         val accountNames = dependencies.accountNames()
         val collections = dependencies.getCollections().first()
+        vaultAccess.requireCurrent(vault.key)
         val items = found
             .take(MAX_SEARCH_RESULTS)
-            .map { (cipher, matched) -> searchItem(cipher, site, matched, accountNames, collections) }
+            .map { (cipher, matched) ->
+                searchItem(cipher, site, matched, accountNames, collections, request.includeIcons)
+            }
         val response = SearchResponse(
             blocked = false,
             truncated = found.size > MAX_SEARCH_RESULTS,
             items = items,
         )
+        vaultAccess.requireCurrent(vault.key)
         return browserOk(response)
     }
 
@@ -274,7 +284,7 @@ internal class BrowserVaultOperations(
             return BrowserReply.Error(BrowserError.INVALID_REQUEST)
         }
         val vault = vaultAccess.currentVault() ?: fail(BrowserError.VAULT_LOCKED)
-        val result = vault.dependencies.logins().linkPage(query, request.offset)
+        val result = vault.dependencies.logins().linkPage(query, request.offset, request.includeIcons)
         vaultAccess.requireCurrent(vault.key)
         return browserOk(result)
     }
@@ -285,6 +295,7 @@ internal class BrowserVaultOperations(
         matched: Boolean,
         accountNames: Map<String, String>,
         collections: List<DCollection>,
+        includeIcons: Boolean?,
     ): SearchItem {
         val handle = BrowserItemHandle(
             accountId = cipher.accountId,
@@ -294,6 +305,7 @@ internal class BrowserVaultOperations(
         )
         val uris = cipher.itemUris()
         return SearchItem(
+            icon = cipher.browserIcon(includeIcons),
             handle = handles.issue(handle),
             name = cipher.name,
             username = cipher.login?.username?.takeIf { it.isNotEmpty() },
@@ -708,18 +720,37 @@ internal class BrowserVaultOperations(
         page: BrowserPage,
         request: SaveRequest,
     ): DSecret? {
-        val username = request.username
-            ?.takeIf { it.isNotEmpty() }
-            ?: return null
-        // By a URI only; on an `http` page a URI need not name `http://`.
-        val matchesPage = uriMatcher(page, strictHttp = false)
-        val candidates = matches(page)
-            .filter { !it.reprompt && it.login?.username == username }
-            .filter { matchesPage(it) && canEdit(it) }
+        val username = request.username?.takeIf { it.isNotEmpty() } ?: return null
+        val candidates = saveCandidates(page, username)
         val previousPassword = request.previousPassword
             ?.takeIf { it.isNotEmpty() }
         return candidates.firstOrNull { previousPassword != null && it.login?.password == previousPassword }
             ?: candidates.firstOrNull()
+    }
+
+    private suspend fun BrowserExtensionSessionDependencies.saveCandidates(
+        page: BrowserPage,
+        username: String,
+    ): List<DSecret> {
+        // By a URI only; on an `http` page a URI need not name `http://`.
+        val matchesPage = uriMatcher(page, strictHttp = false)
+        return matches(page)
+            .filter { !it.reprompt && it.login?.username == username }
+            .filter { matchesPage(it) && canEdit(it) }
+    }
+
+    /** An ambiguous update depends on the previous password, which the preview never receives. */
+    suspend fun savePreview(request: SavePreviewRequest): BrowserReply {
+        val page = BrowserPage.parse(request.url) ?: fail(BrowserError.INVALID_REQUEST)
+        val vault = vaultAccess.currentVault() ?: fail(BrowserError.VAULT_LOCKED)
+        val dependencies = vault.dependencies
+        val icon = if (request.username.isNotEmpty() && !dependencies.isSaveBlocked(page)) {
+            dependencies.saveCandidates(page, request.username).singleOrNull()?.browserIcon(true)
+        } else {
+            null
+        }
+        vaultAccess.requireCurrent(vault.key)
+        return browserOk(SavePreviewResponse(icon))
     }
 
     companion object {

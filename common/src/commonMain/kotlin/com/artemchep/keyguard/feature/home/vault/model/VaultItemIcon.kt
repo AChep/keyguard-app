@@ -3,13 +3,20 @@ package com.artemchep.keyguard.feature.home.vault.model
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.artemchep.keyguard.common.util.nextSymbol
+import com.artemchep.keyguard.core.store.bitwarden.KeePassIcon
 import com.artemchep.keyguard.feature.favicon.AppIconUrl
 import com.artemchep.keyguard.feature.favicon.FaviconUrl
 import com.artemchep.keyguard.feature.favicon.toIconKey
+import com.artemchep.keyguard.ui.icons.presentation
 import org.jetbrains.compose.resources.DrawableResource
 
 @Immutable
 sealed interface VaultItemIcon {
+    @Immutable
+    data class CustomImage(val png: String, val fallback: VaultItemIcon) : VaultItemIcon {
+        override fun toString(): String = "CustomImage(redacted)"
+    }
+
     @Immutable
     data class AppIcon(
         val data: AppIconUrl,
@@ -25,6 +32,7 @@ sealed interface VaultItemIcon {
     @Immutable
     data class VectorIcon(
         val imageVector: ImageVector,
+        val predefined: KeePassIcon? = null,
     ) : VaultItemIcon
 
     @Immutable
@@ -40,11 +48,13 @@ sealed interface VaultItemIcon {
     }
 }
 
-/** The key a platform image loader loads the website icon by, or `null` if there is none. */
-fun VaultItemIcon?.iconKey(): String? =
-    (this as? VaultItemIcon.WebsiteIcon)
-        ?.data
-        ?.toIconKey()
+/** Apple views render local symbols directly and pass only website keys to the loader. */
+fun VaultItemIcon?.iconKey(): String? = when (this) {
+    is VaultItemIcon.CustomImage -> "png:$png"
+    is VaultItemIcon.WebsiteIcon -> data.toIconKey()
+    is VaultItemIcon.VectorIcon -> predefined?.let { "symbol:${it.presentation().symbol}" }
+    else -> null
+}
 
 fun VaultItemIcon.TextIcon.Companion.short(text: String): VaultItemIcon.TextIcon {
     val abbr = kotlin.run {

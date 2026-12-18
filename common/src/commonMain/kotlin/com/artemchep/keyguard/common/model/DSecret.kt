@@ -10,6 +10,7 @@ import arrow.optics.optics
 import com.artemchep.keyguard.common.io.attempt
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.ioEffect
+import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadata
 import com.artemchep.keyguard.common.usecase.GetTotpCode
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
@@ -45,6 +46,7 @@ data class DSecret(
     // common
     val keyBase64: String? = null,
     val customIcon: KeePassIcon? = null,
+    val iconImage: EntryImage? = null,
     val name: String,
     val notes: String,
     val favorite: Boolean,

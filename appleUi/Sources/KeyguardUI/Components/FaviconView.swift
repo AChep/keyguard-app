@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct FaviconView: View {
-    /// An `iconKey` of a snapshot; loaded by the shared core.
+    /// A local SF Symbol or an image request loaded by the shared core.
     let iconKey: String?
     let placeholder: String?
     var fallbackSymbol: String = "globe"
@@ -15,9 +15,17 @@ struct FaviconView: View {
 
     private var cornerRadius: CGFloat { size * 0.22 }
 
+    private var symbol: String? {
+        let prefix = "symbol:"
+        guard let iconKey, iconKey.hasPrefix(prefix) else { return nil }
+        return String(iconKey.dropFirst(prefix.count))
+    }
+
     var body: some View {
         Group {
-            if let image {
+            if let symbol {
+                symbolView(symbol)
+            } else if let image {
                 Image(decorative: image.cgImage, scale: 1)
                     .resizable()
                     .scaledToFit()
@@ -28,7 +36,13 @@ struct FaviconView: View {
             }
         }
         .task(id: iconKey) {
-            guard let iconKey, let loader else { return }
+            guard symbol == nil, let iconKey else { return }
+            if iconKey.hasPrefix("png:") {
+                let image = await IconImageLoader.entryImage(iconKey)
+                loaded = LoadedIcon(key: iconKey, image: image)
+                return
+            }
+            guard let loader else { return }
             // Returns at once for a cached icon; keeping it in the state
             // also keeps it on screen if the cache evicts it.
             let image = await loader.image(for: iconKey)
@@ -44,7 +58,7 @@ struct FaviconView: View {
 
     private var image: IconImage? {
         guard let iconKey else { return nil }
-        if let cached = loader?.cachedImage(for: iconKey) {
+        if !iconKey.hasPrefix("png:"), let cached = loader?.cachedImage(for: iconKey) {
             return cached
         }
         return loaded?.key == iconKey ? loaded?.image : nil
@@ -76,18 +90,16 @@ struct FaviconView: View {
                 .minimumScaleFactor(0.5)
                 .frame(width: size, height: size)
                 .background(placeholderFill, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-        } else if let accent {
-            Image(systemName: fallbackSymbol)
-                .font(.system(size: size * 0.5))
-                .foregroundStyle(accent)
-                .frame(width: size, height: size)
-                .background(accent.opacity(0.18), in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
         } else {
-            Image(systemName: fallbackSymbol)
-                .font(.system(size: size * 0.5))
-                .foregroundStyle(.secondary)
-                .frame(width: size, height: size)
-                .background(placeholderFill, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            symbolView(fallbackSymbol)
         }
+    }
+
+    private func symbolView(_ name: String) -> some View {
+        Image(systemName: name)
+            .font(.system(size: size * 0.5))
+            .foregroundStyle(accent ?? .secondary)
+            .frame(width: size, height: size)
+            .background(placeholderFill, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
     }
 }

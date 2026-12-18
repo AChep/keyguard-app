@@ -34,7 +34,7 @@ class CipherCryptoTransportFieldsTest {
             assertEquals(cipher.type, decrypted.type, cipher.cipherId)
             // The icon field takes the name of a user field that had it.
             val fields = cipher.fields.map {
-                if (it.name == "Custom Icon Name") it.copy(name = "Custom Icon Name #1") else it
+                if (it.name == "keyguard.icon") it.copy(name = "keyguard.icon #1") else it
             }
             assertEquals(fields, decrypted.fields, cipher.cipherId)
             assertEquals(cipher.customIcon, decrypted.customIcon, cipher.cipherId)
@@ -51,7 +51,7 @@ private fun transportCiphers() = listOf(
     cipher("gpg", BitwardenCipher.Type.GpgKey).copy(
         fields = listOf(
             field("Note", "hello"),
-            field("Custom Icon Name", "user icon"),
+            field("keyguard.icon", "user icon"),
         ),
         customIcon = KeePassIcon.World,
         gpgKey = BitwardenCipher.GpgKey(
@@ -172,15 +172,15 @@ private val EXPECTED_ENCRYPTED = listOf(
     "  Text|keyguard.gpg.public_key.armored.v1.sha256|" +
         "e6879366972d179f8f0b61bc693838ba80a80b84259312554f62ec2864d65bb7|null",
     "  Text|keyguard.gpg.fingerprint|ABCD|null",
-    "  Text|Custom Icon Name|World|null",
+    "  Text|keyguard.icon|World|null",
     "  Text|Note|hello|null",
-    "  Text|Custom Icon Name #1|user icon|null",
+    "  Text|keyguard.icon #1|user icon|null",
     "  Text|keyguard.link.1|keyguard://cipher/b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a12|null",
     "  sshKey=null",
     "  login=null",
     "  gpgKey=null environment=null links=[] customIcon=World",
     "env: Environment",
-    "  Text|Custom Icon Name|Warning|null",
+    "  Text|keyguard.icon|Warning|null",
     "  Hidden|keyguard.environment.v1.part.1|" +
         "{\"version\":1,\"variables\":[{\"name\":\"TOKEN\"," +
         "\"source\":{\"kind\":\"literal\",\"value\":\"value\"}}]}|null",
@@ -192,7 +192,7 @@ private val EXPECTED_ENCRYPTED = listOf(
     "  login=null",
     "  gpgKey=null environment=null links=[] customIcon=Warning",
     "ssh: SshKey",
-    "  Text|Custom Icon Name|TerminalEncrypted|null",
+    "  Text|keyguard.icon|TerminalEncrypted|null",
     "  Text|Note|hello|null",
     "  Text|keyguard.ssh.certificate.v1.part.1|Cx3500|null",
     "  Text|keyguard.ssh.certificate.v1.part.2|Cx1500|null",

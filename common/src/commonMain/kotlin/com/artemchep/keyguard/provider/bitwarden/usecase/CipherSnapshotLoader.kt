@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.provider.bitwarden.usecase
 
 import com.artemchep.keyguard.common.io.runCatchingNonFatal
+import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.common.service.crypto.GpgKeyMetadataResolver
 import com.artemchep.keyguard.common.service.gpgagent.isCanonical
 import com.artemchep.keyguard.common.service.logging.LogLevel
@@ -95,6 +96,7 @@ internal class CipherSnapshotLoader(
         }
 
         val canonicalRows = canonicalizeGpgMetadata(db, payloadLoad.rows)
+            .shareInlineImages(previousSnapshotsByCipherId.values)
         val loadedPayloadsByKey = canonicalRows
             .associateBy(LoadedCipherPayload::key)
         val nextSnapshotsByCipherId = HashMap<String, CipherSnapshot>(payloadLoad.cipherCount)
@@ -134,7 +136,7 @@ internal class CipherSnapshotLoader(
             )
             LoadedCipherPayload(key = key, data = row.data_)
         }
-        val canonicalRows = canonicalizeGpgMetadata(db, loadedRows)
+        val canonicalRows = canonicalizeGpgMetadata(db, loadedRows).shareInlineImages(emptyList())
         val nextSnapshotsByCipherId = HashMap<String, CipherSnapshot>(canonicalRows.size)
         val snapshots = canonicalRows.map { row ->
             val key = row.key
@@ -155,6 +157,25 @@ internal class CipherSnapshotLoader(
                 isFullLoad = true,
             ),
         )
+    }
+
+    // Bitwarden repeats the same bytes on every item. Pool only the live
+    // snapshot's values, so removed images are released without a global cache.
+    private fun List<LoadedCipherPayload>.shareInlineImages(
+        previous: Collection<CipherSnapshot>,
+    ): List<LoadedCipherPayload> {
+        if (none { it.data.iconImage?.png != null }) return this
+        val images = mutableMapOf<Pair<String, String?>, EntryImage>()
+        previous.forEach { snapshot ->
+            val cipher = snapshot.cipher
+            val image = cipher.iconImage?.takeIf { it.isInline } ?: return@forEach
+            images[cipher.accountId to image.png] = image
+        }
+        return map { row ->
+            val image = row.data.iconImage?.takeIf { it.isInline } ?: return@map row
+            val shared = images.getOrPut(row.data.accountId to image.png) { image }
+            if (shared === image) row else row.copy(data = row.data.copy(iconImage = shared))
+        }
     }
 
     private suspend fun canonicalizeGpgMetadata(

@@ -212,6 +212,7 @@ kotlin {
                 api(project(":feature:agent-setup"))
                 implementation(project(":util:csv"))
                 implementation(project(":util:gzip"))
+                implementation(libs.squareup.okio)
                 implementation(project(":util:messagepack"))
                 implementation(project(":util:network-cost"))
                 api(project(":feature:cli"))
@@ -256,6 +257,9 @@ kotlin {
         }
 
         sharedAppleMain()
+        // Both Compose desktop and Apple use Skia to decode imported icons.
+        getByName("appleMain").kotlin.srcDir("src/skiaMain/kotlin")
+        getByName("desktopMain").kotlin.srcDir("src/skiaMain/kotlin")
         getByName("appleMain").dependencies {
             api(libs.ionspin.bignum)
             api(libs.cash.sqldelight.native.driver)

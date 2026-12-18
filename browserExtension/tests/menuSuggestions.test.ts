@@ -272,7 +272,7 @@ describe("live username filtering", () => {
     expect(port.views().filter((view) => view.kind === "items")).toMatchObject([
       { items: expected.map((handle) => ({ handle })), filtered: true },
     ]);
-    expect(requests).toEqual([{ type: "suggest", url: LOGIN_URL }]);
+    expect(requests).toEqual([{ type: "suggest", include_icons: true, url: LOGIN_URL }]);
     expect(JSON.stringify(port.posted)).not.toContain(" Ali ");
   });
 
@@ -384,7 +384,7 @@ describe("live username filtering", () => {
     expect(port.lastView()).toMatchObject({ items: [] });
     await fromContent(pages, filter(""));
     expect(port.lastView()).toMatchObject({ items: [{ handle: "a" }, { handle: "b" }, { handle: "weak" }] });
-    expect(requests).toEqual([{ type: "suggest", url: LOGIN_URL }]);
+    expect(requests).toEqual([{ type: "suggest", include_icons: true, url: LOGIN_URL }]);
     expect(JSON.stringify(port.posted)).not.toContain("does not match");
   });
 

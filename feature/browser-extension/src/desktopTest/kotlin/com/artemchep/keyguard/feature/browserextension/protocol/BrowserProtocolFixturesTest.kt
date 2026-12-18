@@ -127,6 +127,7 @@ class BrowserProtocolFixturesTest {
             read<ListEmailAliasProvidersRequest>(request) to write<ListEmailAliasProvidersResponse>(response)
         BrowserRequestType.CREATE_EMAIL_ALIAS ->
             read<CreateEmailAliasRequest>(request) to write<CreateEmailAliasResponse>(response)
+        BrowserRequestType.SAVE_PREVIEW -> read<SavePreviewRequest>(request) to write<SavePreviewResponse>(response)
         BrowserRequestType.SAVE -> read<SaveRequest>(request) to BrowserReply.Ok(NO_FIELDS)
         BrowserRequestType.NEVER_SAVE -> read<NeverSaveRequest>(request) to BrowserReply.Ok(NO_FIELDS)
         BrowserRequestType.PASSKEY_GET -> read<PasskeyGetRequest>(request) to write<PasskeyResponse>(response)

@@ -1,9 +1,25 @@
 {
-  "request": { "id": 31, "type": "list_links", "offset": 0 },
+  "request": {
+    "id": 31,
+    "type": "list_links",
+    "offset": 0,
+    "include_icons": true
+  },
   "response": {
     "id": 31,
     "ok": true,
-    "items": [{ "name": "Example", "uris": ["https://example.com/projects", "https://example.com/calendar"] }],
+    "items": [
+      {
+        "name": "Example",
+        "uris": [
+          "https://example.com/projects",
+          "https://example.com/calendar"
+        ],
+        "icon": {
+          "png": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGMQDJ35HwADeQH/CRbg0gAAAABJRU5ErkJggg=="
+        }
+      }
+    ],
     "truncated": false
   }
 }

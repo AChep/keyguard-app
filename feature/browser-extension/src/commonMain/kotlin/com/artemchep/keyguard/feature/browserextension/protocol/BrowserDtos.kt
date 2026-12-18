@@ -82,6 +82,15 @@ data class AuthorizeRequest(
     val token: String,
 )
 
+/** Only portable artwork. The desktop resolves any database-local reference. */
+@Serializable
+data class BrowserItemIcon(
+    val predefined: String? = null,
+    val png: String? = null,
+) {
+    override fun toString(): String = "BrowserItemIcon(redacted)"
+}
+
 @Serializable
 data class SuggestRequest(
     val url: String,
@@ -92,6 +101,7 @@ data class SuggestRequest(
     /** `true` when the page is in a private window: the app stores no browsing data of it. README section 4. */
     @SerialName("private_window")
     val privateWindow: Boolean? = null,
+    @SerialName("include_icons") val includeIcons: Boolean? = null,
 )
 
 @Serializable
@@ -143,6 +153,7 @@ data class SuggestItem(
     /** When the item last changed, as an ISO-8601 instant. */
     @SerialName("revision_date")
     val revisionDate: String? = null,
+    val icon: BrowserItemIcon? = null,
 )
 
 @Serializable
@@ -159,6 +170,7 @@ data class SuggestPasskey(
 data class ListLinksRequest(
     val query: String? = null,
     val offset: Int = 0,
+    @SerialName("include_icons") val includeIcons: Boolean? = null,
 )
 
 @Serializable
@@ -172,6 +184,7 @@ data class ListLinksResponse(
 data class BrowserLink(
     val name: String,
     val uris: List<String>,
+    val icon: BrowserItemIcon? = null,
 )
 
 @Serializable
@@ -183,6 +196,7 @@ data class SearchRequest(
     /** As for [SuggestRequest.privateWindow]. */
     @SerialName("private_window")
     val privateWindow: Boolean? = null,
+    @SerialName("include_icons") val includeIcons: Boolean? = null,
 )
 
 @Serializable
@@ -219,6 +233,7 @@ data class SearchItem(
     /** Indices in [uris] that are patterns, never destinations. */
     @SerialName("regex_uris")
     val regexUris: List<Int>? = null,
+    val icon: BrowserItemIcon? = null,
 )
 
 /** The request of `fill`, `totp` and `fill_key`. */
@@ -299,6 +314,18 @@ data class CreateEmailAliasRequest(
 @Serializable
 data class CreateEmailAliasResponse(
     val alias: String,
+)
+
+@Serializable
+data class SavePreviewRequest(
+    val url: String,
+    val username: String,
+    @SerialName("private_window") val privateWindow: Boolean? = null,
+)
+
+@Serializable
+data class SavePreviewResponse(
+    val icon: BrowserItemIcon? = null,
 )
 
 @Serializable
@@ -386,6 +413,7 @@ data class SuggestCardsRequest(
     val offset: Int = 0,
     @SerialName("include_details") val includeDetails: Boolean? = null,
     @SerialName("private_window") val privateWindow: Boolean? = null,
+    @SerialName("include_icons") val includeIcons: Boolean? = null,
 )
 
 @Serializable
@@ -394,6 +422,7 @@ data class BrowserCardSuggestion(
     val brand: String? = null,
     val last4: String,
     val details: BrowserCardDetails? = null,
+    val icon: BrowserItemIcon? = null,
 )
 
 /** Vault labels for the toolbar popup. Payment values belong to fill_card. */
@@ -435,6 +464,7 @@ data class SuggestKeysRequest(
     /** `"ssh"` or `"gpg"`: the key the field takes. */
     val kind: String,
     @SerialName("private_window") val privateWindow: Boolean? = null,
+    @SerialName("include_icons") val includeIcons: Boolean? = null,
 )
 
 @Serializable
@@ -447,6 +477,7 @@ data class BrowserKeySuggestion(
     val reprompt: Boolean,
     /** `true` when the item is a favorite; absent otherwise. */
     val favorite: Boolean? = null,
+    val icon: BrowserItemIcon? = null,
 )
 
 @Serializable

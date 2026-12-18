@@ -10,7 +10,8 @@
       "brand": "https://shop.example"
     },
     "offset": 0,
-    "include_details": true
+    "include_details": true,
+    "include_icons": true
   },
   "response": {
     "id": 32,
@@ -25,6 +26,9 @@
           "account": "Personal",
           "folder": "Banking",
           "revision_date": "2026-01-02T03:04:05Z"
+        },
+        "icon": {
+          "predefined": "World"
         }
       }
     ],

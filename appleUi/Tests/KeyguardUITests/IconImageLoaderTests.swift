@@ -6,6 +6,22 @@ import XCTest
 
 @MainActor
 final class IconImageLoaderTests: XCTestCase {
+    func testEntryImagesStayOutsideTheWebsiteLoaderAndCache() async {
+        let fixture = Fixture()
+        let key = "png:" + png(size: 32).base64EncodedString()
+        let image = await fixture.loader.image(for: key)
+
+        XCTAssertEqual(image?.cgImage.width, 32)
+        XCTAssertNil(fixture.loader.cachedImage(for: key))
+        for invalid in [
+            "png:?", "png:" + png(size: 65).base64EncodedString(), "png:" + String(repeating: "a", count: 2733),
+        ] {
+            let rejected = await fixture.loader.image(for: invalid)
+            XCTAssertNil(rejected)
+        }
+        XCTAssertTrue(fixture.calls.keys.isEmpty)
+    }
+
     func testLoadsAndCachesAnIcon() async {
         let fixture = Fixture()
 

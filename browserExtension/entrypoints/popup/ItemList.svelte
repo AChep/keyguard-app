@@ -67,7 +67,9 @@
       }}
     >
       {#if item.kind === "card"}
-        <span class="card-icon"><Icon name="credit_card" size={20} /></span>
+        <Avatar name={item.name} artwork={item.icon} size={36}
+          ><span class="card-icon"><Icon name="credit_card" size={20} /></span></Avatar
+        >
         <div class="row-content">
           <bdi class="row-title">{item.name}</bdi>
           <span class="row-text card-number">
@@ -79,7 +81,7 @@
         </div>
       {:else}
         {@const markers = itemMarkers(item)}
-        <Avatar name={item.name} icon={iconOf(item)} />
+        <Avatar name={item.name} icon={iconOf(item)} artwork={item.icon} />
         <div class="row-content">
           <div class="line">
             <span class="row-title">{item.name}</span>

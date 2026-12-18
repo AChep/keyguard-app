@@ -110,6 +110,7 @@ internal val vaultRowFingerprintInputs: List<Pair<String, (DSecret) -> Any?>> = 
     "tags" to { it.tags },
     "uris" to { secret -> secret.uris.map { it.uri } },
     "customIcon" to { it.customIcon },
+    "iconImage" to { it.iconImage?.png },
     "notes" to { it.notes },
     "type" to { it.type.name },
     "attachments" to { secret ->

@@ -627,7 +627,7 @@ describe("inline menu", () => {
       request.type === "suggest" ? new Promise((resolve) => (answer = () => resolve(undefined))) : undefined;
     const token = await menuToken(context.pages);
     // The menu's page still loads: the app has the request already.
-    expect(context.requests).toEqual([{ type: "suggest", url: LOGIN_URL }]);
+    expect(context.requests).toEqual([{ type: "suggest", include_icons: true, url: LOGIN_URL }]);
     answer();
     await settle();
     const port = await bindMenu(context.pages, token);
@@ -763,7 +763,7 @@ describe("inline menu", () => {
         origin: "https://auth.idp.example",
       }),
     );
-    expect(requests).toEqual([{ type: "suggest", url: "https://auth.idp.example/login?x=1" }]);
+    expect(requests).toEqual([{ type: "suggest", include_icons: true, url: "https://auth.idp.example/login?x=1" }]);
     // The icon is the frame's too: siteIconUrl gives none for a frame of another site than its tab.
     expect(port.lastView()).toMatchObject({
       kind: "items",
@@ -851,11 +851,11 @@ describe("inline menu", () => {
     const { pages, requests } = setup();
     const ROUTE = "https://login.example.com/sign-in/password";
     await fromContent(pages, { kind: "menu_open", role: "username", url: ROUTE });
-    expect(requests.at(-1)).toEqual({ type: "suggest", url: ROUTE });
+    expect(requests.at(-1)).toEqual({ type: "suggest", include_icons: true, url: ROUTE });
     // Another origin's, or an about:blank frame's own, is the sender's URL.
     for (const url of ["https://evil.example/", "about:blank"]) {
       await fromContent(pages, { kind: "menu_open", role: "username", url });
-      expect(requests.at(-1), url).toEqual({ type: "suggest", url: LOGIN_URL });
+      expect(requests.at(-1), url).toEqual({ type: "suggest", include_icons: true, url: LOGIN_URL });
     }
   });
 
@@ -868,8 +868,8 @@ describe("inline menu", () => {
     await settle();
     expect(sent.map((it) => it.message.kind)).toEqual(["guard"]);
     expect(requests).toEqual([
-      { type: "suggest", url: LOGIN_URL },
-      { type: "suggest", url: ROUTE },
+      { type: "suggest", include_icons: true, url: LOGIN_URL },
+      { type: "suggest", include_icons: true, url: ROUTE },
     ]);
     expect(port.lastView()).toMatchObject({ kind: "items" });
     expect(port.posted.filter((it) => it.kind === "error")).toEqual([]);
@@ -1160,6 +1160,106 @@ describe("inline menu", () => {
       const otp = await context.openMenu("otp", sender(code!, "doc-otp"));
       expect(otp.port.lastView(), code).toMatchObject({ kind: "items", totp: null });
     }
+  });
+
+  it("remembers a shortcut's icon when the code step no longer lists the item", async () => {
+    const context = setup();
+    const icon = { predefined: "Clock" };
+    context.state.app = (request) =>
+      request.type === "suggest" && request.include_icons
+        ? { blocked: false, save_blocked: false, truncated: false, items: [item("h1", { has_totp: true, icon })] }
+        : undefined;
+    expect(await shortcut(context, "current-password", contentSender())).toBe("h1");
+    context.state.app = () => undefined;
+    context.state.suggest = [];
+    expect((await context.openMenu("otp")).port.lastView()).toMatchObject({ totp: { handle: "h1", icon } });
+  });
+
+  it("keeps the filled handle through a lock in the same session and forgets its artwork", async () => {
+    const context = setup();
+    context.state.suggest = [item("h1", { has_totp: true, icon: { predefined: "Clock" } })];
+    const login = await context.openMenu("current-password");
+    login.port.emit({ kind: "fill", handle: "h1" });
+    await settle();
+    context.state.status = { kind: "locked", unlocking: false };
+    context.pages.statusChanged();
+    context.state.status = { kind: "unlocked" };
+    context.pages.statusChanged();
+    context.state.suggest = [];
+    const view = (await context.openMenu("otp")).port.lastView();
+    expect(view).toMatchObject({ totp: { handle: "h1" } });
+    expect(view).not.toHaveProperty("totp.icon");
+  });
+
+  it("drops the menu selection if the vault locks during the page check", async () => {
+    const context = setup();
+    context.state.suggest = [item("h1", { has_totp: true, icon: { predefined: "Clock" } })];
+    const login = await context.openMenu("current-password");
+    let done!: () => void;
+    context.state.contentScript = (message) =>
+      message.kind === "guard"
+        ? new Promise((resolve) => {
+            done = () => resolve({ ok: true });
+          })
+        : { ok: true };
+    login.port.emit({ kind: "fill", handle: "h1" });
+    await settle();
+    context.state.status = { kind: "locked", unlocking: false };
+    context.pages.statusChanged();
+    context.state.status = { kind: "unlocked" };
+    context.pages.statusChanged();
+    done();
+    await settle();
+    expect(context.requests.some((request) => request.type === "fill")).toBe(false);
+  });
+
+  it("drops the shortcut selection if the vault locks while choosing a form", async () => {
+    const context = setup();
+    context.state.suggest = [item("h1", { has_totp: true, icon: { predefined: "Clock" } })];
+    // A read-only form waits for other frames to answer.
+    context.state.forms = [{ ...topForm(), writable: false }];
+    const action = context.pages.fillCommand(7);
+    await timeUp();
+    expect(context.sent.at(-1)?.message.kind).toBe("form_probe");
+    context.state.status = { kind: "locked", unlocking: false };
+    context.pages.statusChanged();
+    context.state.status = { kind: "unlocked" };
+    context.pages.statusChanged();
+    await expect(action).rejects.toMatchObject({ code: "cancelled" });
+    expect(context.requests.some((request) => request.type === "fill")).toBe(false);
+  });
+
+  it("does not restore Fill TOTP when a document replies after lock and unlock", async () => {
+    const context = setup();
+    context.state.suggest = [item("h1", { has_totp: true, icon: { predefined: "Clock" } })];
+    let done!: () => void;
+    context.state.contentScript = (message) =>
+      message.kind === "fill"
+        ? new Promise((resolve) => {
+            done = () => resolve({ ok: true });
+          })
+        : { ok: true };
+    const login = await context.openMenu("current-password");
+    login.port.emit({ kind: "fill", handle: "h1" });
+    await settle();
+    context.state.status = { kind: "locked", unlocking: false };
+    context.pages.statusChanged();
+    context.state.status = { kind: "unlocked" };
+    context.pages.statusChanged();
+    done();
+    await settle();
+    expect((await context.openMenu("otp")).port.lastView()).toMatchObject({ totp: null });
+  });
+
+  it("uses the menu's icon for Fill TOTP after a shortcut fill", async () => {
+    const context = setup();
+    expect(await shortcut(context, "current-password", contentSender())).toBe("h1");
+    const icon = { predefined: "Clock" };
+    context.state.suggest = [item("h1", { has_totp: true, icon })];
+    expect((await context.openMenu("otp")).port.lastView()).toMatchObject({
+      items: [],
+      totp: { handle: "h1", icon },
+    });
   });
 
   it("keeps the item of a login fill for Fill TOTP, whatever the app lists after", async () => {
@@ -1628,6 +1728,42 @@ describe("save", () => {
     return port;
   }
 
+  it("previews only the submitted URL and username, and clears the icon on lock", async () => {
+    const context = setup({ capabilities: ["save", "save_preview"] });
+    const icon = { predefined: "World" };
+    context.state.app = (request) => (request.type === "save_preview" ? { icon } : undefined);
+    await submit(context, { username: "ann", password: "new-pass", previous_password: "old" });
+    const bar = (await openBar(context))!;
+    expect(context.requests.at(-1)).toEqual({ type: "save_preview", url: LOGIN_URL, username: "ann" });
+    expect(bar.posted.at(-1)).toEqual({ kind: "artwork", offer: 1, icon });
+    context.pages.statusChanged();
+    expect(context.requests.filter((it) => it.type === "save_preview")).toHaveLength(1);
+    expect(bar.posted.at(-1)).toEqual({ kind: "artwork", offer: 1, icon });
+    context.state.status = { kind: "locked", unlocking: false };
+    context.pages.statusChanged();
+    expect(bar.posted.at(-1)).toEqual({ kind: "artwork", offer: 1, icon: null });
+    expect(JSON.stringify(context.sent)).not.toContain("World");
+  });
+
+  it("ignores a late preview when a new offer replaces it", async () => {
+    const context = setup({ capabilities: ["save", "save_preview"] });
+    let release: () => void = () => undefined;
+    context.state.app = (request) =>
+      request.type === "save_preview"
+        ? new Promise((resolve) => {
+            release = () => resolve({ icon: { predefined: "World" } });
+          })
+        : undefined;
+    await submit(context);
+    const bar = (await openBar(context))!;
+    await submit(context, { password: "another-password" });
+    expect(context.signalOf("save_preview")?.aborted).toBe(true);
+    release();
+    await settle();
+    expect(bar.posted.at(-1)).toMatchObject({ kind: "view", offer: 2 });
+    expect(context.requests.filter((it) => it.type === "save_preview")).toHaveLength(1);
+  });
+
   it("asks the top frame to show the bar, which sends save with the sender's URL", async () => {
     const context = setup();
     await submit(context, { username: "ann", password: "new-pass", previous_password: "old" });
@@ -1890,6 +2026,7 @@ describe("save", () => {
     bar.emit({ kind: "save", offer: bar.offer() });
     await settle();
     vi.advanceTimersByTime(SAVE_TTL_MS);
+    context.pages.statusChanged();
     await settle();
     expect(bar.disconnected).toBe(false);
     expect(context.signalOf("save")?.aborted).toBe(false);
@@ -2296,7 +2433,7 @@ describe("shortcut and popup", () => {
     );
     await command;
     expect(context.requests).toEqual([
-      { type: "suggest", url: "https://login.example.com/frame" },
+      { type: "suggest", include_icons: true, url: "https://login.example.com/frame" },
       { type: "fill", handle: "h3", url: "https://login.example.com/frame", totp: true },
     ]);
     expect(context.sent.at(-1)).toEqual({
@@ -2427,7 +2564,9 @@ describe("shortcut and popup", () => {
     const context = menuSetup();
     context.state.suggest = [];
     expect(await shortcut(context, "username", FOCUSED)).toBeUndefined();
-    expect(context.requests).toEqual([{ type: "suggest", url: "https://login.example.com/frame" }]);
+    expect(context.requests).toEqual([
+      { type: "suggest", include_icons: true, url: "https://login.example.com/frame" },
+    ]);
     expectMenu(context);
   });
 
@@ -2477,7 +2616,9 @@ describe("shortcut and popup", () => {
     const context = menuSetup();
     context.state.suggest = [item("s1", { matched: false })];
     expect(await shortcut(context, null, FOCUSED)).toBeUndefined();
-    expect(context.requests).toEqual([{ type: "suggest", url: "https://login.example.com/frame" }]);
+    expect(context.requests).toEqual([
+      { type: "suggest", include_icons: true, url: "https://login.example.com/frame" },
+    ]);
     expect(menuCommands(context)).toEqual([]);
     expect(context.state.popups).toBe(1);
     expect(context.fills()).toEqual([]);
@@ -2492,7 +2633,9 @@ describe("shortcut and popup", () => {
           ? { blocked: true, save_blocked: false, truncated: false, items: [item("h1")] }
           : undefined;
       await finish(context.pages.fillCommand(7));
-      expect(context.requests, `blocked: ${blocked}`).toEqual([{ type: "suggest", url: LOGIN_URL }]);
+      expect(context.requests, `blocked: ${blocked}`).toEqual([
+        { type: "suggest", include_icons: true, url: LOGIN_URL },
+      ]);
       // No form probe either: nothing to fill.
       expect(
         context.sent.map((it) => it.message.kind),
@@ -2619,7 +2762,7 @@ describe("shortcut and popup", () => {
         return undefined;
       };
       await finish(page.pages.fillCommand(7));
-      expect(page.requests, name).toEqual([{ type: "suggest", url: LOGIN_URL }]);
+      expect(page.requests, name).toEqual([{ type: "suggest", include_icons: true, url: LOGIN_URL }]);
       expect(page.state.popups, name).toBe(0);
     }
   });
@@ -2798,7 +2941,7 @@ describe("the popup's fill", () => {
 });
 
 describe("the popup's matches", () => {
-  it("are kept for a later fill of the tab, but not once the tab closed while the app answered", async () => {
+  it("discard pending listings on vault lock or tab closure", async () => {
     const SEARCHED = { blocked: false, truncated: false, items: [{ ...item("s1"), matched: true }] };
     for (const call of ["suggest", "search"] as const) {
       const context = setup();
@@ -2819,6 +2962,16 @@ describe("the popup's matches", () => {
       answer();
       await expect(pending, call).resolves.toMatchObject({ kind: "items" });
       expect(listed.has(7), call).toBe(true);
+
+      pending = ask();
+      await settle();
+      context.state.status = { kind: "locked", unlocking: false };
+      context.pages.statusChanged();
+      context.state.status = { kind: "unlocked" };
+      context.pages.statusChanged();
+      answer();
+      await expect(pending, call).rejects.toMatchObject({ code: "disconnected" });
+      expect(listed.has(7), call).toBe(false);
 
       context.pages.tabRemoved(7);
       pending = ask();
@@ -2974,7 +3127,7 @@ describe("the next step of a sign-in", () => {
     // Opening the username menu replaced the password menu. Only the live menu can fill.
     password.port.emit({ kind: "fill", handle: "h2" });
     await settle();
-    expect(context.requests.at(-1)).toEqual({ type: "suggest", url: NEXT_URL });
+    expect(context.requests.at(-1)).toEqual({ type: "suggest", include_icons: true, url: NEXT_URL });
     username.port.emit({ kind: "fill", handle: "h2" });
     await settle();
     expect(context.requests.at(-1)).toEqual({ type: "fill", handle: "h2", url: NEXT_URL, totp: true });
@@ -2984,7 +3137,7 @@ describe("the next step of a sign-in", () => {
     const context = await afterUsernameStep("h2");
     expect(await shortcut(context, "current-password", NEXT)).toBe("h2");
     expect(context.requests.slice(-2)).toEqual([
-      { type: "suggest", url: NEXT_URL },
+      { type: "suggest", include_icons: true, url: NEXT_URL },
       { type: "fill", handle: "h2", url: NEXT_URL, totp: true },
     ]);
     expect(context.fills().at(-1)).toMatchObject({
@@ -3988,7 +4141,7 @@ describe("passkeys in the inline menu", () => {
     const { port } = await context.openMenu("username", contentSender(), true);
     expect(context.requests).toEqual([
       { type: "suggest", url: LOGIN_URL, kinds: ["passkey"], rp_id: "example.com" },
-      { type: "suggest", url: LOGIN_URL },
+      { type: "suggest", include_icons: true, url: LOGIN_URL },
     ]);
     const view = port.lastView() as Extract<MenuView, { kind: "items" }>;
     expect(view.passkeys).toEqual([
@@ -4012,7 +4165,7 @@ describe("passkeys in the inline menu", () => {
       const context = passkeySetup();
       prepare(context);
       const { port } = await context.openMenu("username", contentSender(), webauthn);
-      expect(context.requests, name).toEqual([{ type: "suggest", url: LOGIN_URL }]);
+      expect(context.requests, name).toEqual([{ type: "suggest", include_icons: true, url: LOGIN_URL }]);
       expect(port.lastView(), name).toMatchObject({ kind: "items", passkeys: [] });
     }
   });
@@ -4169,7 +4322,7 @@ describe("passkeys in the inline menu", () => {
     expect(context.sent.map((it) => it.message.kind)).toEqual(["guard"]);
     expect(context.requests.slice(2)).toEqual([
       { type: "suggest", url: ROUTE, kinds: ["passkey"], rp_id: "example.com" },
-      { type: "suggest", url: ROUTE },
+      { type: "suggest", include_icons: true, url: ROUTE },
     ]);
     expect(port.lastView()).toMatchObject({ kind: "items", passkeys: [{ handle: "pk1" }, { handle: "pk2" }] });
     expect(port.posted.filter((it) => it.kind === "error")).toEqual([]);
@@ -4222,7 +4375,7 @@ describe("passkeys in the inline menu", () => {
     context.pages.conditionalChanged(FRAME);
     await settle();
     // Only the menu of that frame asks again.
-    expect(context.requests).toEqual([{ type: "suggest", url: LOGIN_URL }]);
+    expect(context.requests).toEqual([{ type: "suggest", include_icons: true, url: LOGIN_URL }]);
     expect(port.lastView()).toMatchObject({ kind: "items", passkeys: [] });
     expect(other.port.lastView()).toMatchObject({ kind: "items", passkeys: [{ handle: "pk1" }, { handle: "pk2" }] });
     port.emit({ kind: "passkey", handle: "pk1" });

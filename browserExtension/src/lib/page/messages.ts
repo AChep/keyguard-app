@@ -21,6 +21,7 @@ import type { AliasOptions, CallError, ExtensionStatus } from "../background/api
 import {
   CARD_FIELDS,
   isCardField,
+  type BrowserItemIcon,
   type CardField,
   type CardFieldMap,
   type CardSuggestion,
@@ -474,6 +475,7 @@ export const MENU_DETAILS_PAGE = "/menu-details.html";
 export const SAVE_BAR_PAGE = "/save-bar.html";
 
 export interface MenuItem {
+  icon?: BrowserItemIcon;
   handle: string;
   name: string;
   username?: string;
@@ -529,6 +531,7 @@ export interface ItemView {
   matched: boolean;
   /** Filled last on the tab. */
   last: boolean;
+  artwork?: BrowserItemIcon;
   /** The URL of its avatar's icon, see [itemIcon]; `null` for the name's letter. */
   icon: string | null;
   passkeys: { user_name: string; user_display_name?: string }[];
@@ -552,6 +555,7 @@ export function itemViewOf(item: SuggestItem | SearchItem, pageIcon: string | nu
     matched: item.matched,
     last,
     icon: itemIcon(item, pageIcon),
+    ...(item.icon && { artwork: item.icon }),
     passkeys: ("passkeys" in item ? (item.passkeys ?? []) : []).map((passkey) => ({
       user_name: passkey.user_name,
       ...(passkey.user_display_name !== undefined ? { user_display_name: passkey.user_display_name } : {}),
@@ -674,6 +678,8 @@ export type MenuDetailsRequest =
 
 export type MenuDetailsEvent =
   | { kind: "bound" }
+  /** Forget the rendered login on lock or disconnect. A temporary hide keeps the view. */
+  | { kind: "clear" }
   /** The details of login [handle] to show; [seq] tells this view from those that replace it. */
   | { kind: "view"; seq: number; handle: string; item: ItemView }
   /**
@@ -734,6 +740,8 @@ export type SaveBarEvent =
    * none.
    */
   | { kind: "view"; offer: number; host: string; username: string | null; icon: string | null }
+  /** The matching login's icon for this offer. Clear it on lock. */
+  | { kind: "artwork"; offer: number; icon: BrowserItemIcon | null }
   | { kind: "busy"; busy: boolean }
   | { kind: "error"; error: PageError };
 

@@ -9,23 +9,30 @@ import com.artemchep.keyguard.feature.browserextension.protocol.ListLinksRespons
 private const val MAX_LINKS = 50
 
 /** Apply the offset to destinations, skipping logins that only have app URIs or patterns. */
-internal fun List<DSecret>.linkPage(query: String?, offset: Int): ListLinksResponse {
+internal fun List<DSecret>.linkPage(
+    query: String?,
+    offset: Int,
+    includeIcons: Boolean?,
+): ListLinksResponse {
     val needle = query?.lowercase()
     val links = asSequence()
         .filter { if (needle == null) it.favorite else it.holds(needle) }
         .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
-        .mapNotNull { it.browserLink() }
+        .map { it to it.destinations() }
+        .filter { (_, destinations) -> destinations.isNotEmpty() }
         .drop(offset)
         .take(MAX_LINKS + 1)
         .toList()
     return ListLinksResponse(
-        items = links.take(MAX_LINKS),
+        items = links.take(MAX_LINKS).map { (item, destinations) ->
+            BrowserLink(item.name, destinations, item.browserIcon(includeIcons))
+        },
         truncated = links.size > MAX_LINKS,
     )
 }
 
-private fun DSecret.browserLink(): BrowserLink? {
-    val destinations = uris.asSequence()
+private fun DSecret.destinations(): List<String> =
+    uris.asSequence()
         .filter { it.match != DSecret.Uri.MatchType.RegularExpression }
         .map { it.uri.trim() }
         .filter { it.length <= BrowserVaultOperations.MAX_ITEM_URI_LENGTH }
@@ -36,8 +43,6 @@ private fun DSecret.browserLink(): BrowserLink? {
         .distinct()
         .take(BrowserVaultOperations.MAX_ITEM_URIS)
         .toList()
-    return if (destinations.isEmpty()) null else BrowserLink(name, destinations)
-}
 
 /** Whether the name, the username or a URI host of the login holds [needle], in lowercase. */
 internal fun DSecret.holds(needle: String): Boolean =

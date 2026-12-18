@@ -30,7 +30,10 @@ const group = (key: string, fields: CardGroup["fields"], focused = false): CardG
 });
 const page = { tabId: 7, origin: LOGIN_ORIGIN };
 const picked = { ...page, handle: "h" };
-const response = { items: [{ handle: "h", last4: "4242", brand: "Visa" }], truncated: false };
+const response = {
+  items: [{ handle: "h", last4: "4242", brand: "Visa", icon: { predefined: "Money" } }],
+  truncated: false,
+};
 
 describe("card group messages", () => {
   it("accepts known fields with control IDs and rejects invalid fields, IDs and hints", () => {
@@ -162,6 +165,7 @@ describe("hosted card checkout", () => {
     await timeUp();
     expect(port.views()).toEqual([{ kind: "cards", ...response }]);
     expect(requests).toHaveLength(1);
+    expect(requests[0]).toHaveProperty("include_icons", true);
     expect(requests[0]).not.toHaveProperty("include_details");
     state.app = () => ({ items: [], truncated: false });
     pages.statusChanged();
@@ -176,11 +180,39 @@ describe("hosted card checkout", () => {
     const card = response.items[0]!;
     state.app = () => ({ items: [{ ...card, details: { ...details, extra: "ignored" } }], truncated: false });
     expect(await finish(pages.calls.suggest_cards(page))).toEqual({ items: [{ ...card, details }], truncated: false });
-    expect(requests[0]).toMatchObject({ type: "suggest_cards", include_details: true });
+    expect(requests[0]).toMatchObject({ type: "suggest_cards", include_details: true, include_icons: true });
     const { port } = await openMenu("card", children[0]!);
     await timeUp();
     expect(requests.at(-1)).not.toHaveProperty("include_details");
     expect(port.lastView()).toEqual({ kind: "cards", ...response });
+  });
+
+  it("discards card pages pending across a lock, even on the same connection", async () => {
+    const { pages, state, openMenu, children } = payment();
+    const first = { ...response, truncated: true };
+    const fresh = { items: [{ handle: "new", last4: "1111" }], truncated: false };
+    const pending: (() => void)[] = [];
+    state.app = (request) =>
+      request.offset === 0
+        ? first
+        : new Promise((resolve) => pending.push(() => resolve({ items: [], truncated: false })));
+    await finish(pages.calls.suggest_cards(page));
+    const { port } = await openMenu("card", children[0]!);
+    await timeUp();
+    port.emit({ kind: "more_cards" });
+    const popup = pages.calls.suggest_cards({ ...page, more: true });
+    await timeUp();
+    expect(pending).toHaveLength(2);
+    state.status = { kind: "locked", unlocking: false };
+    pages.statusChanged();
+    state.app = () => fresh;
+    state.status = { kind: "unlocked" };
+    pages.statusChanged();
+    await timeUp();
+    for (const release of pending) release();
+    await expect(popup).rejects.toMatchObject({ code: "disconnected" });
+    await settle();
+    expect(port.lastView()).toEqual({ kind: "cards", ...fresh });
   });
 
   it("preserves the vault order across pages without writing to local storage", async () => {

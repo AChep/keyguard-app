@@ -197,7 +197,7 @@ export class CardFills {
     if (previous && (!samePlan(previous.plan, plan) || previous.sessionId !== sessionId))
       throw new CallFailure("origin");
     // Only the toolbar popup has no anchor frame. The embedded menu gets
-    // the brand and last four digits even if a peer sends extra fields.
+    // the icon, brand and last four digits even if a peer sends extra fields.
     const popup = anchor === undefined;
     const items = previous?.response.items ?? [];
     const result = await this.deps.app.request(
@@ -205,6 +205,7 @@ export class CardFills {
       {
         ...plan.page,
         offset: items.length,
+        include_icons: true,
         ...(popup ? { include_details: true } : {}),
       },
       signal,
@@ -212,9 +213,10 @@ export class CardFills {
     if (this.deps.app.snapshot.kind !== "unlocked" || sessionId !== this.deps.app.sessionId)
       throw new CallFailure("disconnected");
     const choices = new Map(items.map((item) => [item.handle, item]));
-    for (const { handle, brand, last4, details } of result.items) {
+    for (const { handle, brand, last4, details, icon } of result.items) {
       choices.set(handle, {
         handle,
+        ...(icon && { icon }),
         ...(brand ? { brand } : {}),
         last4,
         ...(popup && details

@@ -21,6 +21,7 @@ import { SSH_KEY as KEY } from "./support/forms";
 const KEYS: KeySuggestion[] = [
   {
     handle: "k1",
+    icon: { predefined: "TerminalEncrypted" },
     name: "Work laptop",
     account: "Personal",
     fingerprint: "SHA256:nThbg6kXUpJWGl7E1IGOCspRomTxdCARLviKw6E5SY8",
@@ -56,7 +57,7 @@ describe("keys in the inline menu", () => {
   it("lists the keys of the field's kind, and fills the picked one into the frame and document", async () => {
     const { openMenu, requests, sent } = withKeys();
     const { port } = await openMenu("ssh-key");
-    expect(requests).toEqual([{ type: "suggest_keys", url: LOGIN_URL, kind: "ssh" }]);
+    expect(requests).toEqual([{ type: "suggest_keys", include_icons: true, url: LOGIN_URL, kind: "ssh" }]);
     expect(port.lastView()).toEqual({ kind: "keys", role: "ssh-key", items: KEYS });
 
     port.emit({ kind: "fill_key", handle: "k1" });
@@ -78,7 +79,7 @@ describe("keys in the inline menu", () => {
   it("asks for GPG keys for a GPG key field", async () => {
     const { openMenu, requests } = withKeys();
     const { port } = await openMenu("gpg-key");
-    expect(requests).toEqual([{ type: "suggest_keys", url: LOGIN_URL, kind: "gpg" }]);
+    expect(requests).toEqual([{ type: "suggest_keys", include_icons: true, url: LOGIN_URL, kind: "gpg" }]);
     expect(port.lastView()).toMatchObject({ kind: "keys", role: "gpg-key" });
   });
 
@@ -89,7 +90,7 @@ describe("keys in the inline menu", () => {
     port.emit({ kind: "fill_key", handle: "k1" });
     await settle();
     expect(privately.requests).toEqual([
-      { type: "suggest_keys", url: LOGIN_URL, kind: "ssh", private_window: true },
+      { type: "suggest_keys", include_icons: true, url: LOGIN_URL, kind: "ssh", private_window: true },
       { type: "fill_key", handle: "k1", url: LOGIN_URL, private_window: true },
     ]);
 
@@ -102,7 +103,7 @@ describe("keys in the inline menu", () => {
     opened.port.emit({ kind: "fill_key", handle: "k1" });
     await settle();
     expect(embedded.requests).toEqual([
-      { type: "suggest_keys", url: frame, kind: "ssh" },
+      { type: "suggest_keys", include_icons: true, url: frame, kind: "ssh" },
       { type: "fill_key", handle: "k1", url: frame, top_origin: "https://login.example.com" },
     ]);
   });

@@ -5,6 +5,7 @@ import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.KEEPASS_FILE_UPLOAD_MAX_BYTES
 import com.artemchep.keyguard.common.model.Password
 import com.artemchep.keyguard.common.model.create.CreateRequest
+import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.common.service.crypto.CipherEncryptor
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.crypto.SshKeyImportService
@@ -309,6 +310,7 @@ internal class BitwardenJsonImporter(
         ) {
             copy(
                 customIcon = transport.customIcon,
+                iconImage = transport.iconPng?.let { EntryImage(png = it) },
                 fido2Credentials = credentials.map { it.toDomain() }.toPersistentList(),
                 login = importedLogin(
                     username = item.login?.username,

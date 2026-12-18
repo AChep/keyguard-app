@@ -107,6 +107,7 @@ internal class VaultTransfersModule {
 
             scoped<KdbxExportService> {
                 KdbxExportServiceImpl(
+                    vault = get(),
                     cipherRepository = get(),
                     getFolderTreeById = get(),
                     cipherCodec = KeePassCipherCodec(

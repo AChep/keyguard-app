@@ -553,7 +553,7 @@ What the user saves is stored as usual: the login of `save`, the rule of
 `fill` or `totp` adds.
 
 Requests that carry it: `suggest_cards`, `fill_card`, `suggest_keys`, `fill_key`, `suggest`, `search`, `fill`, `totp`, `totp_step`, `generate`,
-`list_email_alias_providers`, `create_email_alias`, `save`, `never_save`, `passkey_get`
+`list_email_alias_providers`, `create_email_alias`, `save_preview`, `save`, `never_save`, `passkey_get`
 and `passkey_create`.
 
 ### Blocked URIs
@@ -616,6 +616,7 @@ Capabilities:
 | --------------- | -------------------------------------------------- |
 | `passkeys`      | `passkey_get`, `passkey_create`                    |
 | `save`          | `save`, `never_save`                               |
+| `save_preview`  | `save_preview`                                     |
 | `email_aliases` | `list_email_alias_providers`, `create_email_alias` |
 | `cards`         | `suggest_cards`, `fill_card`                       |
 | `totp_step`     | `totp_step`                                        |
@@ -742,6 +743,22 @@ the unlocked vault doesn't confirm the session's pairing, `unpaired`. A second
 `unlock` while the prompt is open gets `busy`. The session's passkey requests
 that wait for the vault share this prompt.
 
+### Item icons
+
+`suggest`, `search`, `list_links`, `suggest_cards` and `suggest_keys` accept
+`include_icons` (optional boolean, default false). When true, each item may
+carry an `icon` object with either or both of these fields.
+
+- `predefined` is the case-sensitive KeePass icon name, such as `World`.
+  The automatic choice (`Key`) is omitted.
+- `png` is a static PNG, at most 64 × 64 pixels and 2,048 bytes, in standard
+  padded Base64. Only the portable preview travels, never a database UUID.
+
+Use the image first, then the predefined icon, then the usual site or type
+fallback. Ignore invalid images and unknown names. Older apps may ignore
+the request flag. If a response exceeds the message limit, the app retries
+encoding without icons. Icons stay in extension UI and need no remote lookup.
+
 ### `suggest`
 
 Gate: unlocked. No prompt.
@@ -848,7 +865,8 @@ new tab. It sends no page URL. This read issues no handles and records no use.
 | `items`        | link[]  | Up to 50 logins, sorted by name, ignoring case.      |
 | `truncated`    | boolean | More results follow. Add the item count to `offset`. |
 
-Each link contains only `name` (string) and `uris` (string array). The app
+Each link contains `name` (string), `uris` (string array) and an optional
+[`icon`](#item-icons). The app
 lists up to five distinct HTTP or HTTPS addresses in saved order, skipping
 regular expressions, addresses with embedded credentials and addresses over
 1024 characters. Only logins with a destination are listed. The same
@@ -1069,6 +1087,17 @@ Closing the inline menu stops the fill. The extension still awaits a creation
 already sent while the tab remains on the origin, so it can offer that
 address again. It keeps the address in memory for up to five minutes in
 that tab and origin, until lock or disconnect.
+
+### `save_preview`
+
+Gate: unlocked. Capability: `save_preview`.
+
+The save bar sends the submitted page's `url` and `username` (strings) and
+optional `private_window`. It sends neither password. The response contains
+only an optional [`icon`](#item-icons) for a single eligible update match,
+using the same URI and username rules as `save`. A blocked page, empty
+username or ambiguous match gets no icon. This read opens no window, issues
+no handle and does not select the target of a later `save`.
 
 ### `save`
 

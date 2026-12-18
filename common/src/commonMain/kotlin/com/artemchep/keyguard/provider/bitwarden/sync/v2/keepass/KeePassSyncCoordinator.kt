@@ -271,13 +271,13 @@ class KeePassSyncCoordinator internal constructor(
                     // their NEW group in this same sync, instead of a stale
                     // snapshot that still places them under a removed group.
                     val remoteCiphers = extractCiphers(mutator.database, now = now)
+                    val byId = remoteCiphers.associateBy { it.id }
                     KeePassTreeSyncExecutor.CipherInputs(
-                        localCiphers = localCiphers,
+                        localCiphers = writeBackBuffer.backfillImages(localCiphers, byId),
                         remoteCiphers = remoteCiphers,
                         strategy = KeePassCipherSyncStrategy(
                             remoteFolderIdToLocalId = folderIdMappings.remoteToLocalFolders::get,
-                            remoteItemsById = remoteCiphers
-                                .associateBy { it.id },
+                            remoteItemsById = byId,
                         ),
                         ops = KeePassCipherSyncOps(
                             accountId = token.id,
@@ -292,7 +292,13 @@ class KeePassSyncCoordinator internal constructor(
                         ),
                     )
                 },
-            )
+            ).also {
+                writeBackBuffer.images = KeePassImageChanges(
+                    localDb,
+                    token.id,
+                    mutator.database.content.meta.customIcons,
+                )
+            }
         }.bind()
 
         return PipelineResult(

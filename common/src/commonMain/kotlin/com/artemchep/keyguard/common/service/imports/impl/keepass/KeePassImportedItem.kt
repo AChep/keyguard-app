@@ -50,6 +50,9 @@ internal fun ImportPlanBuilder.keePassItem(
     }
     skip(ImportSkipReason.EnvironmentReference, title, count = keyguard.clearedReferenceCount)
     skip(ImportSkipReason.PasswordHistory, title, count = cipher.passwordHistory.size)
+    if (cipher.iconImage != null && cipher.iconImage.png == null) {
+        skip(ImportSkipReason.ItemIcon, title)
+    }
 
     val sshKey = importedSshKey(
         sshKey = cipher.sshKey.toCreateRequest(),
@@ -70,6 +73,7 @@ internal fun ImportPlanBuilder.keePassItem(
     ) {
         copy(
             customIcon = cipher.customIcon,
+            iconImage = cipher.iconImage,
             fido2Credentials = login?.fido2Credentials.orEmpty()
                 .map { it.toDomain() }
                 .toPersistentList(),

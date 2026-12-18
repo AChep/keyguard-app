@@ -5,7 +5,8 @@ import com.artemchep.keyguard.core.store.bitwarden.KeePassIcon
 
 /** Shares the icon transport and collision rules between sync and file transfers. */
 internal object BitwardenIconFieldCodec {
-    const val FIELD_NAME = "Custom Icon Name"
+    private const val FIELD_NAME = "keyguard.icon"
+    private const val LEGACY_FIELD_NAME = "Custom Icon Name"
 
     fun encode(
         customIcon: KeePassIcon?,
@@ -18,14 +19,12 @@ internal object BitwardenIconFieldCodec {
         val reservedNames = fields
             .asSequence()
             .mapNotNull { it.name }
-            .filter { it != FIELD_NAME }
             .toMutableSet()
-        reservedNames += FIELD_NAME
 
-        fun nextAvailableIconFieldName(): String {
+        fun nextAvailableIconFieldName(base: String): String {
             var index = 1
             while (true) {
-                val name = "$FIELD_NAME #$index"
+                val name = "$base #$index"
                 if (reservedNames.add(name)) return name
                 index++
             }
@@ -37,18 +36,23 @@ internal object BitwardenIconFieldCodec {
             type = BitwardenCipher.Field.Type.Text,
         )
         val renamedFields = fields.map { field ->
-            if (field.name == FIELD_NAME) {
-                field.copy(name = nextAvailableIconFieldName())
-            } else {
-                field
+            when {
+                field.name == FIELD_NAME -> field.copy(name = nextAvailableIconFieldName(FIELD_NAME))
+                decodeLegacyField(field) != null -> field.copy(name = nextAvailableIconFieldName(LEGACY_FIELD_NAME))
+                else -> field
             }
         }
         return listOf(iconField) + renamedFields
     }
 
-    /** The icon of the [field], or `null` if it is not an intact icon field. */
-    fun decodeField(field: BitwardenCipher.Field): KeePassIcon? {
-        if (field.name != FIELD_NAME || !field.isPlain(BitwardenCipher.Field.Type.Text)) return null
+    fun decodeField(field: BitwardenCipher.Field): KeePassIcon? =
+        decodeField(field, FIELD_NAME)
+
+    fun decodeLegacyField(field: BitwardenCipher.Field): KeePassIcon? =
+        decodeField(field, LEGACY_FIELD_NAME)
+
+    private fun decodeField(field: BitwardenCipher.Field, name: String): KeePassIcon? {
+        if (field.name != name || !field.isPlain(BitwardenCipher.Field.Type.Text)) return null
         return KeePassIcon.entries.firstOrNull { it.name == field.value }
     }
 }

@@ -8,6 +8,7 @@ import app.keemobile.kotpass.database.modifiers.withRecycleBin
 import app.keemobile.kotpass.database.openWriter
 import app.keemobile.kotpass.models.BinaryData
 import app.keemobile.kotpass.models.BinaryReference
+import app.keemobile.kotpass.models.CustomIcon
 import app.keemobile.kotpass.models.Entry
 import app.keemobile.kotpass.models.Group
 import com.artemchep.keyguard.common.exception.KeePassAttachmentTooLargeException
@@ -17,6 +18,7 @@ import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.KEEPASS_FILE_UPLOAD_MAX_BYTES
 import com.artemchep.keyguard.common.model.fileName
 import com.artemchep.keyguard.common.model.fileSize
+import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.service.export.ExportVaultData
 import com.artemchep.keyguard.common.service.export.KdbxAttachmentLoader
 import com.artemchep.keyguard.common.service.export.KdbxExportService
@@ -31,12 +33,14 @@ import com.artemchep.keyguard.common.service.staging.StagingSpoolFactory
 import com.artemchep.keyguard.common.usecase.GetFolderTreeById
 import com.artemchep.keyguard.common.util.claimNumberedName
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
+import com.artemchep.keyguard.data.bitwarden.EntryIconQueries
 import com.artemchep.keyguard.feature.fileupload.isKeePassUploadFileSizeAllowed
 import com.artemchep.keyguard.provider.bitwarden.repository.BitwardenCipherRepository
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.codec.KeePassCipherCodec
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.codec.KeePassFolderCodec
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.codec.withPasswordHistory
 import com.artemchep.keyguard.util.io.spool.buildSnapshot
+import kotlin.io.encoding.Base64
 import kotlinx.coroutines.flow.first
 import kotlinx.io.Sink
 import okio.ByteString
@@ -47,6 +51,7 @@ class KdbxExportServiceImpl internal constructor(
     private val getFolderTreeById: GetFolderTreeById,
     private val cipherCodec: KeePassCipherCodec,
     private val stagingSpoolFactory: StagingSpoolFactory,
+    private val vault: VaultDatabaseManager? = null,
 ) : KdbxExportService {
     private val folderCodec = KeePassFolderCodec()
 
@@ -84,6 +89,30 @@ class KdbxExportServiceImpl internal constructor(
         )
     }
 
+    private class ExportIcons(
+        private val uuids: KeePassUuids,
+        private val queries: EntryIconQueries?,
+    ) {
+        val catalog = mutableMapOf<Uuid, CustomIcon>()
+        private val ids = mutableMapOf<Pair<String, String>, Uuid>()
+
+        fun resolve(cipher: BitwardenCipher): Uuid? {
+            val image = cipher.iconImage
+            val ref = image?.localReference(cipher.accountId)
+            val key = ref?.uuid?.toString() ?: image?.png ?: return null
+            return ids.getOrPut(cipher.accountId to key) {
+                val bytes = if (ref != null) {
+                    queries?.getOriginal(ref.accountId, ref.uuid.toString())?.executeAsOneOrNull()
+                } else {
+                    Base64.decode(key)
+                }
+                val id = uuids.next(ref?.uuid?.toString())
+                if (bytes != null) catalog[id] = CustomIcon(bytes, null, null)
+                id
+            }
+        }
+    }
+
     override suspend fun export(
         sink: Sink,
         password: String,
@@ -104,6 +133,7 @@ class KdbxExportServiceImpl internal constructor(
         val groupsByFolderId = mutableMapOf<String, GroupNode>()
         val trashedEntries = mutableListOf<Entry>()
         val uuids = KeePassUuids()
+        val icons = ExportIcons(uuids, vault?.get()?.bind()?.entryIconQueries)
         // The attachments are written into the database as they
         // are loaded, so only one of them is staged at a time.
         database.openWriter(
@@ -121,7 +151,7 @@ class KdbxExportServiceImpl internal constructor(
                     uuids = uuids,
                     writer = writer,
                     loadAttachment = loadAttachment,
-                )
+                ).copy(customIconUuid = icons.resolve(cipher))
                 if (secret.deleted) {
                     trashedEntries += entry
                     return@forEach
@@ -141,7 +171,7 @@ class KdbxExportServiceImpl internal constructor(
 
             val content = database
                 .modifyContent {
-                    copy(group = root.toGroup())
+                    copy(group = root.toGroup(), meta = meta.copy(customIcons = icons.catalog))
                 }
                 .withTrashedEntries(trashedEntries)
                 .content

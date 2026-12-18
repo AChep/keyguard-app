@@ -44,7 +44,7 @@ internal class BrowserVaultAccess(
     fun currentState(): BrowserVaultState = vaultStateOf(currentKey() != null)
 
     /** The unlocked vault session, or `null` while it is locked. */
-    private fun currentKey(): MasterSession.Key? =
+    fun currentKey(): MasterSession.Key? =
         (getVaultSession.valueOrNull as? MasterSession.Key)
             ?.takeIf { it.session.active.value }
 

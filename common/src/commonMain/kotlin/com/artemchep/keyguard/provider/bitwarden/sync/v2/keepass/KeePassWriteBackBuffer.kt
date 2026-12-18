@@ -27,8 +27,10 @@ class KeePassWriteBackBuffer(
     private val obsoletePendingUploads =
         LinkedHashMap<String, LinkedHashMap<String, PendingUploadFile>>()
 
+    internal var images: KeePassImageChanges? = null
+
     /** True when nothing has been staged and there is nothing to commit. */
-    val isEmpty: Boolean get() = ciphers.isEmpty() && folders.isEmpty()
+    val isEmpty: Boolean get() = ciphers.isEmpty() && folders.isEmpty() && images?.isEmpty != false
 
     //
     // DB reads
@@ -181,6 +183,7 @@ class KeePassWriteBackBuffer(
     fun commit(db: Database): List<PendingUploadFile> {
         if (isEmpty) return emptyList()
         db.cipherQueries.transaction {
+            images?.commit(db)
             for ((id, staged) in folders) {
                 val current = db.folderQueries
                     .getByFolderId(folderId = id)

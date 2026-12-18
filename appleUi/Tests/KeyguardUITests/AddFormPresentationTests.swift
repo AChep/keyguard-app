@@ -87,7 +87,7 @@ final class AddFormPresentationTests: XCTestCase {
 
     private func snapshot(_ title: String) -> AddItemFormSnapshot {
         AddItemFormSnapshot(
-            loaded: true, title: title, canSave: true, ownership: nil, merge: nil,
+            loaded: true, title: title, canSave: true, ownership: nil, merge: nil, iconPicker: nil,
             items: [], actions: [], fileDropText: nil
         )
     }

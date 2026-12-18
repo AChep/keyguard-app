@@ -2,6 +2,8 @@ package com.artemchep.keyguard.common.service.imports
 
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.create.CreateRequest
+import com.artemchep.keyguard.common.model.icon.EntryImage
+import com.artemchep.keyguard.common.model.icon.encodeIcon
 import com.artemchep.keyguard.common.service.export.impl.JsonExportServiceImpl
 import com.artemchep.keyguard.common.service.export.impl.transportFieldSecrets
 import com.artemchep.keyguard.common.service.export.model.JsonExportTarget
@@ -16,6 +18,7 @@ import com.artemchep.keyguard.provider.bitwarden.codec.transport.BitwardenPasske
 import com.artemchep.keyguard.provider.bitwarden.codec.transport.BitwardenSshCertificateFieldCodec
 import com.artemchep.keyguard.provider.bitwarden.mapper.toDomain
 import com.artemchep.keyguard.test.createSecret
+import kotlin.io.encoding.Base64
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -51,7 +54,7 @@ class BitwardenMetadataImportTest {
         assertEquals(CreateRequest.GpgKey("PRIVATE", "PUBLIC", "ABCD"), gpg.gpgKey)
         assertEquals(listOf("work", "keys"), gpg.tags)
         assertEquals(KeePassIcon.World, gpg.customIcon)
-        assertEquals(listOf(note, field("Custom Icon Name #1", "user icon")), gpg.fields)
+        assertEquals(listOf(note, field("Custom Icon Name", "user icon")), gpg.fields)
 
         val env = requests.getValue("env")
         assertEquals(DSecret.Type.Environment, env.type)
@@ -264,20 +267,32 @@ class BitwardenMetadataImportTest {
     }
 
     @Test
+    fun `image export and import preserve the exact png and predefined fallback`() = runTest {
+        val image = EntryImage(png = Base64.encode(requireNotNull(encodeIcon(intArrayOf(-1), 1, 1))))
+        val secret = createSecret("image").copy(customIcon = KeePassIcon.World, iconImage = image)
+        val text = exportMetadataSecrets(listOf(secret))
+        val request = parseImportPlan(ImportFormatId.Bitwarden, text).items.single().request
+        assertEquals(KeePassIcon.World, request.customIcon)
+        assertEquals(image, request.iconImage)
+        assertTrue(request.fields.isEmpty())
+    }
+
+    @Test
     fun `icon export renames colliding user fields without overwriting them`() = runTest {
         val secret = createSecret(
             "icon",
             fields = listOf(
-                field("Custom Icon Name", "Warning"),
-                field("Custom Icon Name #1", "reserved"),
-                field("Custom Icon Name", "hidden", DSecret.Field.Type.Hidden),
+                field("keyguard.icon", "Warning"),
+                field("Custom Icon Name", "Home"),
+                field("keyguard.icon #1", "reserved"),
+                field("keyguard.icon", "hidden", DSecret.Field.Type.Hidden),
             ),
         ).copy(customIcon = KeePassIcon.World)
         val request = parseImportPlan(ImportFormatId.Bitwarden, exportMetadataSecrets(listOf(secret)))
             .items.single().request
         assertEquals(KeePassIcon.World, request.customIcon)
         assertEquals(
-            listOf("Custom Icon Name #2", "Custom Icon Name #1", "Custom Icon Name #3"),
+            listOf("keyguard.icon #2", "Custom Icon Name #1", "keyguard.icon #1", "keyguard.icon #3"),
             request.fields.map { it.name },
         )
         assertEquals(secret.fields.map { it.value }, request.fields.map { it.value })

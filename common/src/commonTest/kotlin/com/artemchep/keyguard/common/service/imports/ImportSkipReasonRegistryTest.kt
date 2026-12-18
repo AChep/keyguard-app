@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.runTest
  */
 internal val FILE_IMPORT_ONLY_SKIP_REASONS = setOf(
     ImportSkipReason.Attachment,
+    ImportSkipReason.ItemIcon,
     ImportSkipReason.PasswordHistory,
     ImportSkipReason.Undecryptable,
     ImportSkipReason.File,
@@ -35,11 +36,16 @@ class ImportSkipReasonRegistryTest {
 
     @Test
     fun `every file-only skip reason is produced by a fixture`() = runTest {
+        // ItemIcon requires a database with a missing image. KdbxImportTest covers it.
         // File requires an archive; DashlaneArchiveImporterTest covers its producer.
         // Undecryptable requires an archive of OpenPGP messages; PassImporterTest
         // covers its producer.
         assertEquals(
-            FILE_IMPORT_ONLY_SKIP_REASONS - ImportSkipReason.File - ImportSkipReason.Undecryptable,
+            FILE_IMPORT_ONLY_SKIP_REASONS - setOf(
+                ImportSkipReason.File,
+                ImportSkipReason.Undecryptable,
+                ImportSkipReason.ItemIcon,
+            ),
             fixtures.keys,
         )
         fixtures.forEach { (reason, fixture) ->

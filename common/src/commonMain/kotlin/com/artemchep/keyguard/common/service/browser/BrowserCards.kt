@@ -67,6 +67,7 @@ internal class BrowserCards(
                 privateWindow = request.privateWindow == true,
             )
             BrowserCardSuggestion(
+                icon = item.browserIcon(request.includeIcons),
                 handle = handles.issue(handle),
                 brand = card.creditCardType?.name,
                 last4 = card.digits().takeLast(4),

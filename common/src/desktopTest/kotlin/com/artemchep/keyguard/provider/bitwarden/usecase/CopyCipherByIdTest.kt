@@ -9,6 +9,7 @@ import com.artemchep.keyguard.common.io.io
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.FolderHierarchyMode
 import com.artemchep.keyguard.common.model.create.CreateRequest
+import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.usecase.AddFolder
 import com.artemchep.keyguard.common.usecase.AddFolderRequest
@@ -51,8 +52,26 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlin.uuid.Uuid
 
 class CopyCipherByIdTest {
+    @Test
+    fun `copy uses the source preview across accounts and keeps the UUID within its account`() = runTest {
+        for (destination in listOf("source", "destination")) {
+            Fixture().use { fixture ->
+                val id = Uuid.random()
+                val native = EntryImage.fromKeePass("source", id)
+                val queries = fixture.database.entryIconQueries
+                queries.put("source", id.toString(), byteArrayOf(1), "source-preview")
+                queries.put("destination", id.toString(), byteArrayOf(2), "other-preview")
+                fixture.insert(cipher("original").copy(iconImage = native))
+                fixture.copy(setOf("original"), destination)
+                val expected = if (destination == "source") native else EntryImage("source-preview")
+                assertEquals(expected, fixture.copies().single().iconImage)
+            }
+        }
+    }
+
     @Test
     fun `cross-account batch drops links and unsets references even when the target is also copied`() = runTest {
         Fixture().use { fixture ->
@@ -242,7 +261,7 @@ class CopyCipherByIdTest {
 
     private class Fixture : AutoCloseable {
         private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
-        private val database = createUploadTestDatabase(driver.also { Database.Schema.create(it) })
+        val database = createUploadTestDatabase(driver.also { Database.Schema.create(it) })
         private var nextId = 0
         private val originals = mutableSetOf<String>()
 

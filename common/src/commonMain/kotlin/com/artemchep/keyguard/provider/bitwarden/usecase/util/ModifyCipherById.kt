@@ -50,6 +50,9 @@ class ModifyCipherById(
                     return@mapNotNull null
                 }
                 val scope = CipherModifyScopeImpl(
+                    iconPreview = { id ->
+                        database.entryIconQueries.getPreview(model.accountId, id).executeAsOneOrNull()
+                    },
                     hasPremiumProvider = {
                         val accountId = model.accountId
                         synchronized(accountHasPremiumMapLock) {
@@ -126,10 +129,12 @@ class ModifyCipherById(
     }
 
     interface CipherModifyScope {
+        val iconPreview: (String) -> String?
         val hasPremium: IO<Boolean>
     }
 
     class CipherModifyScopeImpl(
+        override val iconPreview: (String) -> String?,
         private val hasPremiumProvider: () -> IO<Boolean>,
     ) : CipherModifyScope {
         override val hasPremium: IO<Boolean>

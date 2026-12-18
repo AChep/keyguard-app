@@ -60,6 +60,7 @@ internal class BrowserKeys(
                 kind = kind,
             )
             BrowserKeySuggestion(
+                icon = item.browserIcon(request.includeIcons),
                 handle = handles.issue(handle),
                 name = item.name,
                 account = accounts[item.accountId].orEmpty(),

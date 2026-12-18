@@ -8,6 +8,7 @@ import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.MatchDetection
 import com.artemchep.keyguard.common.service.agent.AGENT_APPROVAL_WINDOW_NEVER_ASK
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentFields
+import com.artemchep.keyguard.core.store.bitwarden.KeePassIcon
 import com.artemchep.keyguard.test.createProfile
 import com.artemchep.keyguard.test.createSecret
 import kotlin.test.Test
@@ -33,7 +34,7 @@ class BrowserKeysTest {
             val fixture = BrowserFixture(scope)
             fixture.profiles.value += createProfile("hidden", hidden = true)
             fixture.ciphers.value = listOf(
-                sshKey("b", name = "beta"),
+                sshKey("b", name = "beta").copy(customIcon = KeePassIcon.Console),
                 sshKey("a", name = "Alpha", fingerprint = " "),
                 sshKey("z", name = "Zulu", favorite = true, reprompt = true),
                 sshKey("blank", publicKey = " "),
@@ -41,7 +42,7 @@ class BrowserKeysTest {
                 sshKey("deleted").copy(deletedDate = Instant.fromEpochSeconds(1)),
                 sshKey("archived").copy(archivedDate = Instant.fromEpochSeconds(1)),
                 sshKey("hidden", accountId = "hidden"),
-                gpgKey("g"),
+                gpgKey("g").copy(customIcon = KeePassIcon.PaperLocked),
             )
             val client = paired(fixture)
 
@@ -56,11 +57,13 @@ class BrowserKeysTest {
             assertEquals("Work", zulu.string("account"))
             assertEquals(setOf("handle", "name", "account", "reprompt"), alpha.keys)
             assertEquals("SHA256:b", beta.string("fingerprint"))
+            assertEquals("Console", beta.getValue("icon").jsonObject.string("predefined"))
             assertEquals(3, items.map { it.string("handle") }.toSet().size)
 
             val gpg = client.call(suggestKeys(11, "gpg")).items().single()
             assertEquals("Key g", gpg.string("name"))
             assertEquals("GPGFINGERPRINTg", gpg.string("fingerprint"))
+            assertEquals("PaperLocked", gpg.getValue("icon").jsonObject.string("predefined"))
         }
 
     @Test
@@ -339,7 +342,7 @@ private fun block(uri: String) = DGlobalUrlBlock(
 )
 
 private fun suggestKeys(id: Int, kind: String, url: String = GITHUB) =
-    """{"id":$id,"type":"suggest_keys","url":"$url","kind":"$kind"}"""
+    """{"id":$id,"type":"suggest_keys","url":"$url","kind":"$kind","include_icons":true}"""
 
 private fun fillKey(
     id: Int,

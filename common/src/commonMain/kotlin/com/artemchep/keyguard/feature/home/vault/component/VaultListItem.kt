@@ -97,6 +97,7 @@ import com.artemchep.keyguard.common.model.fileName
 import com.artemchep.keyguard.common.model.fileSize
 import com.artemchep.keyguard.feature.EmptyView
 import com.artemchep.keyguard.feature.attachments.SelectableItemState
+import com.artemchep.keyguard.feature.entryicon.EntryImageView
 import com.artemchep.keyguard.ui.focus.focusOnDialogOpen
 import com.artemchep.keyguard.ui.icons.FaviconIcon
 import com.artemchep.keyguard.feature.filepicker.humanReadableByteCountSI
@@ -1400,6 +1401,10 @@ fun ColorScheme.surfaceColorAtElevationSemi(
     return surfaceTint.combineAlpha(alpha = alpha)
 }
 
+private fun Modifier.vaultImage() = fillMaxSize()
+    .padding(3.dp)
+    .clip(CircleShape)
+
 @Composable
 fun BoxScope.VaultItemIcon2(
     icon: VaultItemIcon,
@@ -1407,6 +1412,12 @@ fun BoxScope.VaultItemIcon2(
     color: Color = LocalContentColor.current,
 ) {
     when (icon) {
+        is VaultItemIcon.CustomImage -> {
+            EntryImageView(icon.png, modifier.vaultImage()) {
+                VaultItemIcon2(icon.fallback, modifier, color)
+            }
+        }
+
         is VaultItemIcon.VectorIcon -> {
             Icon(
                 modifier = modifier
@@ -1442,10 +1453,7 @@ fun BoxScope.VaultItemIcon2(
 
         is VaultItemIcon.ImageIcon -> {
             Image(
-                modifier = modifier
-                    .fillMaxSize()
-                    .padding(3.dp)
-                    .clip(CircleShape),
+                modifier = modifier.vaultImage(),
                 painter = painterResource(icon.imageRes),
                 contentDescription = null,
             )
@@ -1469,10 +1477,7 @@ fun BoxScope.VaultItemIcon2(
                 )
             } else {
                 FaviconIcon(
-                    modifier = modifier
-                        .fillMaxSize()
-                        .padding(3.dp)
-                        .clip(CircleShape),
+                    modifier = modifier.vaultImage(),
                     imageModel = {
                         when (icon) {
                             is VaultItemIcon.WebsiteIcon -> icon.data

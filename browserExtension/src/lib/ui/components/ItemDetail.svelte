@@ -110,7 +110,7 @@
 {/snippet}
 
 <ItemHeading name={item.name} account={item.account}>
-  <Avatar name={item.name} icon={item.icon} size={AVATAR_SIZE} />
+  <Avatar name={item.name} icon={item.icon} artwork={item.artwork} size={AVATAR_SIZE} />
 </ItemHeading>
 
 {#if chips.length > 0}

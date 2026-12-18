@@ -160,6 +160,14 @@
         <item quantity="many"><xliff:g id="number">%1$d</xliff:g> attachments</item>
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> attachments</item>
     </plurals>
+    <plurals name="skipped_item_icons_note">
+        <item quantity="zero"><xliff:g id="number" example="0">%1$d</xliff:g> item icons</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> item icon</item>
+        <item quantity="two"><xliff:g id="number" example="2">%1$d</xliff:g> item icons</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> item icons</item>
+        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> item icons</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> item icons</item>
+    </plurals>
     <plurals name="skipped_password_history_note">
         <item quantity="zero"><xliff:g id="number" example="0">%1$d</xliff:g> saved previous passwords</item>
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> saved previous password</item>

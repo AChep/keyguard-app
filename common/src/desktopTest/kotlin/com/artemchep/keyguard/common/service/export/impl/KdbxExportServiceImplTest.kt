@@ -13,6 +13,8 @@ import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.model.DFolder
 import com.artemchep.keyguard.common.model.KEEPASS_FILE_UPLOAD_MAX_BYTES
+import com.artemchep.keyguard.common.model.icon.EntryImage
+import com.artemchep.keyguard.common.model.icon.encodeIcon
 import com.artemchep.keyguard.common.service.export.ExportVaultData
 import com.artemchep.keyguard.common.service.export.KdbxAttachmentLoader
 import com.artemchep.keyguard.common.service.keepass.keePassCipherProviders
@@ -34,6 +36,7 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.testBitwardenCi
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.testBitwardenFolder
 import com.artemchep.keyguard.provider.bitwarden.usecase.GetFolderTreeByIdImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.GetFolderTreeImpl
+import kotlin.io.encoding.Base64
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -64,6 +67,19 @@ class KdbxExportServiceImplTest {
         val REVISION_DATE = Instant.parse("2024-01-01T00:00:00Z")
 
         const val LARGE_ATTACHMENT_SIZE = 3 * 1024 * 1024
+    }
+
+    @Test
+    fun `export shares one catalog icon across matching inline images`() = runTest {
+        val bytes = requireNotNull(encodeIcon(intArrayOf(-1), 1, 1))
+        val image = EntryImage(Base64.encode(bytes))
+        val ciphers = listOf(LOGIN_CIPHER_ID, NOTE_CIPHER_ID).map { id ->
+            testBitwardenCipher(cipherId = id, name = id).copy(iconImage = image)
+        }
+        val content = export(ciphers).content
+        val icon = content.meta.customIcons.entries.single()
+        assertContentEquals(bytes, icon.value.data)
+        assertEquals(listOf(icon.key, icon.key), content.group.entries.map { it.customIconUuid })
     }
 
     @Test

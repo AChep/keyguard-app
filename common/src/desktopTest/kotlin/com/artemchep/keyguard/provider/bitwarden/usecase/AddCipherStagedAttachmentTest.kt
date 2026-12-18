@@ -28,6 +28,7 @@ import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.FolderHierarchyMode
 import com.artemchep.keyguard.common.model.create.CreateRequest
+import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.usecase.AddFolder
@@ -163,13 +164,20 @@ class AddCipherStagedAttachmentTest {
     @Test
     fun `edits preserve an unspecified icon and can replace or clear it`() = runTest {
         Fixture().use { fixture ->
-            fixture.create(request().copy(customIcon = KeePassIcon.World))
+            val image = EntryImage("preview")
+            fixture.create(request().copy(customIcon = KeePassIcon.World, iconImage = image))
             val id = fixture.rows().single().cipherId
             fixture.save(mapOf(id to request().copy(title = "Edited")))
             assertEquals(KeePassIcon.World, fixture.rows().single().data_.customIcon)
+            assertEquals(image, fixture.rows().single().data_.iconImage)
+            fixture.save(mapOf(id to request().copy(customIcon = KeePassIcon.World)))
+            assertEquals(EntryImage.None, fixture.rows().single().data_.iconImage)
             fixture.save(mapOf(id to request().copy(customIcon = KeePassIcon.Warning)))
             assertEquals(KeePassIcon.Warning, fixture.rows().single().data_.customIcon)
             fixture.save(mapOf(id to request().copy(customIcon = KeePassIcon.Key)))
+            assertNull(fixture.rows().single().data_.customIcon)
+            fixture.save(mapOf(id to request().copy(title = "Edited again")))
+            assertEquals(EntryImage.None, fixture.rows().single().data_.iconImage)
             assertNull(fixture.rows().single().data_.customIcon)
         }
     }

@@ -16,6 +16,7 @@ import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.common.model.KEEPASS_FILE_UPLOAD_MAX_BYTES
 import com.artemchep.keyguard.common.model.KEEPASS_FILE_UPLOAD_TOO_LARGE_MESSAGE
+import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.crypto.GpgKeyMetadataResolver
 import com.artemchep.keyguard.common.service.file.FileService
@@ -295,9 +296,13 @@ class KeePassCipherCodec(
                 Uuid.parse(local.cipherId)
             }.getOrElse { Uuid.random() }
         val icon = local.customIcon?.toPredefinedIcon()
-            ?: remote?.icon
+            ?: remote?.icon?.takeIf { local.iconImage == null }
             ?: PredefinedIcon.Key
-        val customIconUuid = remote?.customIconUuid
+        val customIconUuid = if (local.iconImage == null) {
+            remote?.customIconUuid
+        } else {
+            local.iconImage.localReference(local.accountId)?.uuid
+        }
         val foregroundColor = remote?.foregroundColor
         val backgroundColor = remote?.backgroundColor
         val overrideUrl = remote?.overrideUrl.orEmpty()
@@ -623,6 +628,7 @@ class KeePassCipherCodec(
                 providerId = CipherSourceProviderIds.KEEPASS,
                 bindings = sourceBindings,
             ).takeIf { it.bindings.isNotEmpty() },
+            iconImage = EntryImage.fromKeePass(accountId, remote.customIconUuid),
             customIcon = remote.icon.toKeePassIcon()
                 .takeIf { it != KeePassIcon.Key },
             favorite = favorite,

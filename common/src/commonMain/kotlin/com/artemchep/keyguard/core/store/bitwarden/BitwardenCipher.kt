@@ -6,6 +6,7 @@ import com.artemchep.keyguard.feature.environments.EnvironmentMerge
 import arrow.optics.Getter
 import arrow.optics.Lens
 import arrow.optics.optics
+import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadata
 import com.artemchep.keyguard.common.service.patch.ModelDiffUtil.Companion.isSameDiffValueAs
@@ -72,6 +73,7 @@ data class BitwardenCipher(
      * default icon and falls through to the regular icon-resolution behavior.
      */
     val customIcon: KeePassIcon? = null,
+    val iconImage: EntryImage? = null,
     val reprompt: RepromptType,
     // types
     val type: Type,
@@ -529,6 +531,7 @@ fun BitwardenCipher.Companion.getMergeRules() = kotlin.run {
             DiffFinderNode.Leaf(BitwardenCipher.name),
             DiffFinderNode.Leaf(BitwardenCipher.notes),
             DiffFinderNode.Leaf(BitwardenCipher.favorite),
+            DiffFinderNode.Leaf(cipherIcon),
             DiffFinderNode.Leaf(BitwardenCipher.reprompt),
             DiffFinderNode.Leaf(
                 lens = BitwardenCipher.fields,
@@ -758,6 +761,12 @@ private object DiffApplierByLoginUriList : DiffFinder<List<BitwardenCipher.Login
             match = match,
         )
 }
+
+// Merge the selection and its intent together, including an explicit reset.
+private val cipherIcon: Lens<BitwardenCipher, Pair<KeePassIcon?, EntryImage?>> = Lens(
+    get = { it.customIcon to it.iconImage },
+    set = { cipher, (icon, image) -> cipher.copy(customIcon = icon, iconImage = image) },
+)
 
 private data class LoginPasswordRevision(
     val password: String?,

@@ -20,6 +20,7 @@ internal object BitwardenTransportFields {
     /** Keyguard's own data of an item, see [encode]. */
     data class Payload(
         val customIcon: KeePassIcon? = null,
+        val iconPng: String? = null,
         val tags: List<String> = emptyList(),
         val environment: BitwardenCipher.Environment? = null,
         val gpgKey: BitwardenCipher.GpgKey? = null,
@@ -54,6 +55,7 @@ internal object BitwardenTransportFields {
         val tags: List<String> = emptyList(),
         /** The icon of the icon field, or `null` if there is none. */
         val icon: KeePassIcon? = null,
+        val iconPng: String? = null,
         /** The remote ids of the linked items. */
         val links: List<String> = emptyList(),
     ) {
@@ -85,6 +87,7 @@ internal object BitwardenTransportFields {
                     result.filterNot { BitwardenEnvironmentFieldCodec.isTransportField(it.name) }
         }
         result = BitwardenIconFieldCodec.encode(payload.customIcon, result)
+        result = BitwardenIconImageCodec.encode(payload.iconPng, result)
         val gpgKey = payload.gpgKey
             ?.takeIf { appliesTo(BitwardenGpgKeyFieldCodec::appliesTo) }
         if (gpgKey != null) {
@@ -142,10 +145,14 @@ internal object BitwardenTransportFields {
             null
         }
         val decoded = decodeType(type, passkeys?.remainingFields ?: certificateFields)
+        val image = BitwardenIconImageCodec.decode(decoded.fields)
         val scope = FieldDecodeScope(decoded.fields)
+        if (image != null) scope.consumeAll { it === image }
         val tags = scope.consumeAll(::isTag)
             .mapNotNull { it.value }
         val icon = scope.consumeFirstDecoded(BitwardenIconFieldCodec::decodeField)
+        // Consume both names so clearing the icon cannot restore a stale legacy value.
+        val legacyIcon = scope.consumeFirstDecoded(BitwardenIconFieldCodec::decodeLegacyField)
         val links = scope.consumeAllDecoded { it.decodeCipherLinkFieldOrNull() }
             .let(CipherLinkFields::decode)
             .map { it.remoteCipherId }
@@ -160,7 +167,8 @@ internal object BitwardenTransportFields {
             certificate = certificate?.value,
             credentials = passkeys?.credentials,
             tags = tags,
-            icon = icon,
+            icon = icon ?: legacyIcon,
+            iconPng = image?.value,
             links = links,
         )
     }

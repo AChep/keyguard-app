@@ -361,6 +361,7 @@ export interface MenuSession extends EmbeddedSession {
 }
 
 interface SaveBarSession extends EmbeddedSession {
+  preview?: { abort: AbortController; offer: number; current: () => boolean };
   kind: "save_bar";
   frame: FrameRef;
 }
@@ -457,6 +458,8 @@ export class PageController {
   private readonly popupCards = new Map<number, CardList>();
   private readonly aliases: EmailAliases;
   private readonly signIns: SignInCoordinator;
+  /** A lock retires pending reads even when the connection survives an unlock. */
+  private vaultRevision = 0;
   private readonly listed = new Map<number, Listed>();
   private readonly saves = new Map<number, PendingSave>();
   /** The username of a username-first step on a tab, by the origin of its page. */
@@ -492,8 +495,10 @@ export class PageController {
       return { ...recent, copied };
     },
     suggest_cards: async ({ tabId, origin, more }) => {
+      const current = this.vaultGuard();
       await this.popupPage(tabId, origin);
       const list = await this.cards.list(tabId, undefined, more ? this.popupCards.get(tabId) : undefined);
+      if (!current()) throw new CallFailure("disconnected");
       this.popupCards.delete(tabId);
       if (!list || list.plan.page.origin !== origin) return null;
       this.popupCards.set(tabId, list);
@@ -551,7 +556,10 @@ export class PageController {
     parse: parseSaveBarRequest,
     bind: (port, issued) => this.bindSaveBar(port, issued),
     handle: (bar, request) => this.onSaveBarRequest(bar, request),
-    ended: (bar) => this.saveBars.delete(bar),
+    ended: (bar) => {
+      bar.preview?.abort.abort();
+      this.saveBars.delete(bar);
+    },
     close: (bar) => void this.notify(bar.frame, { kind: "save_bar_close" }),
   };
 
@@ -1080,9 +1088,22 @@ export class PageController {
     this.signIns.statusChanged();
     for (const pending of this.preparing.values())
       if (snapshot.kind !== "unlocked" || pending.prefetch.sessionId !== sessionId) this.cancelPreparation(pending);
-    if (snapshot.kind !== "unlocked") this.dismissMenus((owner) => !!owner.automatic);
+    if (snapshot.kind !== "unlocked") {
+      this.dismissMenus((owner) => !!owner.automatic);
+      this.listed.clear();
+      this.vaultRevision++;
+      for (const menu of this.menus) {
+        menu.items.clear();
+        menu.cards = null;
+      }
+    }
     for (const issued of this.tokens.values()) {
       if (snapshot.kind !== "unlocked" || issued.prefetch?.sessionId !== sessionId) this.dropPrefetch(issued);
+    }
+    for (const bar of this.saveBars) {
+      const save = this.pendingSave(bar.frame.tabId);
+      if (!save && !bar.busy) this.end(bar, { notify: true });
+      else void this.previewSave(bar, save);
     }
     for (const menu of this.menus) void this.refreshMenu(menu);
   }
@@ -1213,8 +1234,11 @@ export class PageController {
     // The early requests are the menu's now: closing it cancels them.
     const prefetch = issued.prefetch;
     issued.prefetch = undefined;
-    if (prefetch !== undefined)
-      menu.abort.signal.addEventListener("abort", () => prefetch.abort.abort(), { once: true });
+    if (prefetch !== undefined) {
+      // Keep only the controller, so a locked menu can release the initial results.
+      const { abort } = prefetch;
+      menu.abort.signal.addEventListener("abort", () => abort.abort(), { once: true });
+    }
     void this.refreshMenu(menu, prefetch);
     return menu;
   }
@@ -1330,7 +1354,11 @@ export class PageController {
       items: ordered.map(toMenuItem),
       last,
       truncated: response.truncated,
-      totp: remembered === null ? null : toMenuItem(remembered),
+      // Prefer the latest artwork while this login is still listed.
+      totp:
+        remembered === null
+          ? null
+          : toMenuItem(response.items.find((item) => item.handle === remembered.handle && item.has_totp) ?? remembered),
       passkeys: keys,
       icon,
       create: this.canCreate(response),
@@ -1381,7 +1409,7 @@ export class PageController {
     if (!this.deps.app.supports("keys")) throw new CallFailure("not_supported");
     return this.deps.app.request(
       "suggest_keys",
-      { url: frame.url, kind: keyKindOf(role), ...privateWindow(frame.privateWindow) },
+      { url: frame.url, include_icons: true, kind: keyKindOf(role), ...privateWindow(frame.privateWindow) },
       signal,
     );
   }
@@ -1484,7 +1512,11 @@ export class PageController {
     const passkeyAbort = new AbortController();
     const passkeys = this.suggestPasskeys(frame, webauthn, signal, passkeyAbort);
     const icon = this.siteIcon(frame);
-    const logins = this.deps.app.request("suggest", { url: frame.url, ...privateWindow(frame.privateWindow) }, signal);
+    const logins = this.deps.app.request(
+      "suggest",
+      { url: frame.url, include_icons: true, ...privateWindow(frame.privateWindow) },
+      signal,
+    );
     return { logins, passkeys, passkeyAbort, icon };
   }
 
@@ -1554,12 +1586,16 @@ export class PageController {
         return;
       case "more_cards":
       case "fill_card": {
+        const current = this.vaultGuard();
+        const refresh = menu.refreshes;
         const list = menu.cards;
         if (!list || menu.shown.kind !== "cards") return;
         return this.act(menu, async (signal) => {
           if (!(await this.guardMenu(menu))) return;
           if (request.kind === "more_cards") {
+            if (!current() || refresh !== menu.refreshes) return;
             const next = await this.cards.list(frame.tabId, frame, list, signal);
+            if (!current() || refresh !== menu.refreshes) return;
             if (!next) throw new CallFailure("origin");
             menu.cards = next;
             this.showMenu(menu, { kind: "cards", ...next.response });
@@ -1583,11 +1619,12 @@ export class PageController {
         });
       }
       case "fill": {
+        const current = this.vaultGuard();
         const item = menu.role === "otp" ? undefined : menu.items.get(request.handle);
         if (item === undefined) return this.post(menu.port, { kind: "error", error: "invalid_request" });
         return this.act(menu, (signal) =>
           this.signIns.select(frame.tabId, "menu", async (selection) => {
-            if (!(await this.guardMenu(menu))) return;
+            if (!(await this.guardMenu(menu)) || !current()) return;
             await this.signIns.login(selection, frame, item.handle, item, "menu", signal);
           }),
         );
@@ -1887,6 +1924,14 @@ export class PageController {
     };
   }
 
+  /** Whether a deferred result still belongs to this unlocked session. */
+  private vaultGuard() {
+    const { app } = this.deps;
+    const { sessionId } = app;
+    const revision = this.vaultRevision;
+    return () => app.snapshot.kind === "unlocked" && app.sessionId === sessionId && this.vaultRevision === revision;
+  }
+
   /**
    * Copies [totp], the one-time password of a login fill's response, once
    * the document filled: the app sends it when the user wants it copied. The
@@ -1994,23 +2039,18 @@ export class PageController {
     const app = this.deps.app;
     if (app.snapshot.kind === "locked") await app.unlock(signal);
     if (app.snapshot.kind !== "unlocked") return;
+    const current = this.vaultGuard();
     const report = await this.probe(tabId, signal);
-    if (signal.aborted) return;
+    if (signal.aborted || !current()) return;
     if (report === null) {
       // No content script has focus, as in a tab opened before the install:
       // the best login form of the tab, as for the popup.
       const url = tab.url;
       const best = url === undefined || webUrl(url) === null ? null : await this.bestItem(url, tab.incognito, signal);
-      if (best === null || url === undefined) await this.openPicker(tabId, null, signal);
-      else
-        await this.signIns.login(
-          selection,
-          await this.formFrame(tabId, url, signal),
-          best.handle,
-          best,
-          "page",
-          signal,
-        );
+      if (!current()) return;
+      if (best === null || url === undefined) return this.openPicker(tabId, null, signal);
+      const frame = await this.formFrame(tabId, url, signal);
+      if (current()) await this.signIns.login(selection, frame, best.handle, best, "page", signal);
       return;
     }
     const { frame, role } = report;
@@ -2026,6 +2066,7 @@ export class PageController {
       return this.signIns.manualTotp(selection, frame, shortcut.handle, "focused", signal);
     }
     const best = await this.bestItem(frame.url, frame.privateWindow, signal, isSignInRole(role) ? tabId : undefined);
+    if (!current()) return;
     if (best === null) await this.openPicker(tabId, role === null ? null : frame, signal);
     else await this.signIns.login(selection, frame, best.handle, best, "focused", signal);
   }
@@ -2042,7 +2083,12 @@ export class PageController {
     signal: AbortSignal,
     tabId?: number,
   ): Promise<SuggestItem | null> {
-    const response = await this.deps.app.request("suggest", { url, ...privateWindow(isPrivate) }, signal);
+    // The code step may no longer list this login. Remember its artwork for Fill TOTP.
+    const response = await this.deps.app.request(
+      "suggest",
+      { url, include_icons: true, ...privateWindow(isPrivate) },
+      signal,
+    );
     if (response.blocked) return null;
     const matched = response.items.filter((item) => item.matched);
     const last = tabId === undefined ? null : this.lastFirst(tabId, url, matched).last;
@@ -2193,9 +2239,16 @@ export class PageController {
     if (url === null) return { kind: "unsupported" };
     // The tab may close while the app answers, see [list].
     return this.deps.tabs.run(tabId, undefined, async (tab): Promise<PageSuggestions> => {
+      const current = this.vaultGuard();
       const iconRequest = this.siteIcon({ tabId, url: url.href });
-      const response = await this.deps.app.request("suggest", { url: url.href, ...privateWindow(info.incognito) });
+      const response = await this.deps.app.request("suggest", {
+        url: url.href,
+        include_icons: true,
+        ...privateWindow(info.incognito),
+      });
       if (response.blocked) return { kind: "blocked", host: url.hostname };
+      const icon = await iconRequest;
+      if (!current()) throw new CallFailure("disconnected");
       this.list(tabId, "suggest", response.items, tab);
       const { items, last } = this.lastFirst(tabId, url.href, response.items);
       return {
@@ -2205,7 +2258,7 @@ export class PageController {
         truncated: response.truncated,
         items: matchedFirst(items),
         last,
-        icon: await iconRequest,
+        icon,
         create: this.canCreate(response),
         ...(this.deps.app.supports("email_aliases") ? { aliases: true as const } : {}),
       };
@@ -2224,12 +2277,14 @@ export class PageController {
       if (url === null) return { kind: "unsupported" };
       if (query === null) return { kind: "items", origin: url.origin, truncated: false, items: [] };
       return await this.deps.tabs.run(tabId, undefined, async (tab): Promise<PageSearch> => {
+        const current = this.vaultGuard();
         const response = await this.deps.app.request(
           "search",
-          { query, url: url.href, ...privateWindow(info.incognito) },
+          { query, url: url.href, include_icons: true, ...privateWindow(info.incognito) },
           abort.signal,
         );
         if (response.blocked) return { kind: "blocked", host: url.hostname };
+        if (!current()) throw new CallFailure("disconnected");
         this.list(tabId, "search", response.items, tab);
         return { kind: "items", origin: url.origin, truncated: response.truncated, items: response.items };
       });
@@ -2372,6 +2427,9 @@ export class PageController {
   }
 
   private showSaveBar(bar: SaveBarSession, save: PendingSave) {
+    // A view replaces its artwork, even when re-showing the same offer.
+    bar.preview?.abort.abort();
+    bar.preview = undefined;
     this.post(bar.port, {
       kind: "view",
       offer: save.offer,
@@ -2379,6 +2437,30 @@ export class PageController {
       username: save.candidate.username ?? null,
       icon: save.icon,
     });
+    void this.previewSave(bar, save);
+  }
+
+  /** The original frame and username only. Never send a password to preview an update. */
+  private async previewSave(bar: SaveBarSession, save: PendingSave | null) {
+    const { app } = this.deps;
+    const username = save?.candidate.username;
+    const eligible = username && app.snapshot.kind === "unlocked" && app.supports("save_preview");
+    if (bar.preview) {
+      if (eligible && bar.preview.current() && bar.preview.offer === save?.offer) return;
+      bar.preview.abort.abort();
+      this.post(bar.port, { kind: "artwork", offer: bar.preview.offer, icon: null });
+      bar.preview = undefined;
+    }
+    if (!save || !username || !eligible) return;
+    const abort = new AbortController();
+    const { offer, frame } = save;
+    const current = this.vaultGuard();
+    bar.preview = { abort, offer, current };
+    const result = await app
+      .request("save_preview", { url: frame.url, username, ...privateWindow(frame.privateWindow) }, abort.signal)
+      .catch(() => null);
+    if (abort.signal.aborted || !current() || this.pendingSave(bar.frame.tabId)?.offer !== offer) return;
+    if (result?.icon) this.post(bar.port, { kind: "artwork", offer, icon: result.icon });
   }
 
   private async onSaveBarRequest(bar: SaveBarSession, request: SaveBarRequest) {

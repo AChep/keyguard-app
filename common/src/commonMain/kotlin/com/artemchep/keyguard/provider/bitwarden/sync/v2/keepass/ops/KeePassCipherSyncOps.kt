@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.ops
 
 import app.keemobile.kotpass.database.modifiers.binaries
+import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.crypto.GpgCertificateMaterialReconciler
 import com.artemchep.keyguard.common.service.crypto.GpgKeyMetadataResolver
@@ -17,6 +18,7 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.LocalUpdateRes
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.RemoteWriteOutcome
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.writeIfCurrent
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.resolveCipherConflict
+import kotlin.io.encoding.Base64
 import kotlin.uuid.Uuid
 
 class KeePassCipherSyncOps(
@@ -91,7 +93,11 @@ class KeePassCipherSyncOps(
         force: Boolean,
     ): RemoteWriteOutcome<BitwardenCipher> {
         val remoteUuid = server?.cipher?.uuid
+        val image = local.iconImage?.png?.let { png ->
+            EntryImage.fromKeePass(accountId, mutator.addIcon(Base64.decode(png)))
+        } ?: local.iconImage
         val publishedLocal = local.copy(
+            iconImage = image,
             revisionDate = local.revisionDate.toKeePassWriteTimestamp(server?.revisionDate),
             expiredDate = local.expiredDate?.toKeePassTimestamp(),
             deletedDate = local.deletedDate?.toKeePassTimestamp(),

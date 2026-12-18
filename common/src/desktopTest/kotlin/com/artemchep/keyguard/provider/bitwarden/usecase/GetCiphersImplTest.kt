@@ -2,6 +2,7 @@ package com.artemchep.keyguard.provider.bitwarden.usecase
 
 import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.model.PasswordStrength
+import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.common.service.logging.LogRepositoryBridge
 import com.artemchep.keyguard.common.usecase.GetPasswordStrength
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
@@ -22,9 +23,52 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 import kotlin.time.Instant
+import kotlin.uuid.Uuid
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GetCiphersImplTest {
+    @Test
+    fun `catalog changes refresh the preview without editing the entry`() = runTest {
+        val db = createUploadTestDatabase().apply { insertUploadTestAccount() }
+        val id = Uuid.random()
+        val source = loginCipher("local", "remote", "password")
+        val binding = EntryImage.fromKeePass(source.accountId, id)
+        val stored = source.copy(iconImage = binding)
+        db.cipherQueries.insert(
+            cipherId = stored.cipherId,
+            accountId = stored.accountId,
+            folderId = stored.folderId,
+            data = stored,
+            updatedAt = T0,
+        )
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val snapshots = GetCipherSnapshotsImpl(
+            logRepository = LogRepositoryBridge(emptyList()),
+            databaseManager = UploadTestVaultDatabaseManager(db),
+            getPasswordStrength = object : GetPasswordStrength {
+                override fun invoke(password: String) = ioEffect {
+                    PasswordStrength(crackTimeSeconds = 1_000_000L, version = 1L)
+                }
+            },
+            windowCoroutineScope = object : WindowCoroutineScope, CoroutineScope by backgroundScope {},
+            dbDispatcher = dispatcher,
+            defaultDispatcher = dispatcher,
+        )
+        val key = snapshots().first().single().key
+        for (preview in listOf("first", "second", null)) {
+            val queries = db.entryIconQueries
+            if (preview == null) {
+                queries.remove(stored.accountId, id.toString())
+            } else {
+                queries.put(stored.accountId, id.toString(), preview.encodeToByteArray(), preview)
+            }
+            runCurrent()
+            val updated = snapshots().first().single()
+            assertEquals(key, updated.key)
+            assertEquals(binding.copy(png = preview), updated.cipher.iconImage)
+        }
+    }
+
     @Test
     fun `get ciphers reuses the shared decoded snapshot`() = runTest {
         val db = createUploadTestDatabase().apply { insertUploadTestAccount() }

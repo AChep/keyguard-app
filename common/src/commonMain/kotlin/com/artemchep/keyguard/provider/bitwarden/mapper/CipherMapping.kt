@@ -43,6 +43,7 @@ suspend fun BitwardenCipher.toDomain(
         // common
         keyBase64 = keyBase64,
         customIcon = customIcon,
+        iconImage = iconImage,
         name = name.orEmpty(),
         notes = notes.orEmpty(),
         favorite = favorite,
@@ -144,6 +145,7 @@ internal fun DSecret.toTransportPayload(
     includeTagFields: Boolean,
 ) = BitwardenTransportFields.Payload(
     customIcon = customIcon,
+    iconPng = iconImage?.png,
     // Bitwarden ignores the JSON tags array. Keep any existing Tag fields in place.
     tags = if (includeTagFields) tagsWithoutFields() else emptyList(),
     environment = environment?.let(BitwardenCipher.Environment::of),

@@ -315,10 +315,10 @@ function comparing(context: ReturnType<typeof setup>): { phase: "confirm"; code:
 }
 
 /**
- * Pairs with the app, which needs its vault unlocked for that; then locks it.
+ * Pairs with the app while unlocked. By default the app then locks its vault.
  * Over WebSocket, the user confirms the code in the browser too.
  */
-async function pair(context: ReturnType<typeof setup>) {
+async function pair(context: ReturnType<typeof setup>, vault: "locked" | "unlocked" = "locked") {
   const app = context.link().ready();
   await context.waitFor("not_paired");
   app.vault = "unlocked";
@@ -328,6 +328,7 @@ async function pair(context: ReturnType<typeof setup>) {
     await context.controller.calls.pair_confirm({});
   }
   await pairing;
+  if (vault === "unlocked") return context.waitFor("unlocked");
   app.vault = "locked";
   app.event({ event: "vault", state: "locked" });
   await context.waitFor("locked");
@@ -983,7 +984,7 @@ describe("BackgroundController", () => {
       type: "hello",
       protocol: PROTOCOL_VERSIONS.max,
       supported_suites: [6, 3],
-      capabilities: ["passkeys", "save", "email_aliases", "links", "cards", "keys", "totp_step"],
+      capabilities: ["passkeys", "save", "email_aliases", "links", "cards", "keys", "totp_step", "save_preview"],
     });
 
     app.vault = "unlocked";
@@ -1848,7 +1849,7 @@ describe("BackgroundController", () => {
         }
       },
     });
-    await pair(context);
+    await pair(context, "unlocked");
     const suggestions = await context.pages.calls.suggest({ tabId: 1 });
     expect(suggestions).toMatchObject({ kind: "items", host: "login.example.com", truncated: false });
     // The tab's favicon, from Chromium's cache at the extension's origin.
@@ -1914,7 +1915,7 @@ describe("BackgroundController", () => {
         }
       },
     });
-    await pair(context);
+    await pair(context, "unlocked");
     await context.pages.calls.suggest({ tabId: 1 });
     const app = context.host().app!;
     for (const handle of ["h1", "unlisted"]) {
@@ -1949,7 +1950,7 @@ describe("BackgroundController", () => {
       handler: (request) =>
         request.type === "suggest" ? { blocked: false, save_blocked: false, truncated: false, items } : undefined,
     });
-    await pair(context);
+    await pair(context, "unlocked");
     await expect(context.pages.calls.suggest({ tabId: 1 })).resolves.toMatchObject({
       items: [{ handle: "h1" }, { handle: "h2" }],
       last: null,
@@ -1985,7 +1986,7 @@ describe("BackgroundController", () => {
         }
       },
     });
-    await pair(context);
+    await pair(context, "unlocked");
     const app = context.host().app!;
     await expect(context.pages.calls.search({ tabId: 1, query: "  git " })).resolves.toEqual({
       kind: "items",
@@ -1996,6 +1997,7 @@ describe("BackgroundController", () => {
     expect(app.requests.at(-1)).toEqual({
       id: app.requests.at(-1)!.id,
       type: "search",
+      include_icons: true,
       query: "git",
       url: "https://login.example.com/sign-in?next=1",
     });
@@ -2033,7 +2035,7 @@ describe("BackgroundController", () => {
         }
       },
     });
-    await pair(context);
+    await pair(context, "unlocked");
     const app = context.host().app!;
     for (const tabId of [1, PRIVATE_TAB]) {
       const from = app.requests.length;
@@ -2061,7 +2063,7 @@ describe("BackgroundController", () => {
 
   it("sends no search for a query under 2 code points, nor for a page it can't fill", async () => {
     const context = setup();
-    await pair(context);
+    await pair(context, "unlocked");
     const app = context.host().app!;
     for (const query of ["", "g", "  g  ", "😀"]) {
       await expect(context.pages.calls.search({ tabId: 1, query })).resolves.toEqual({
@@ -2080,7 +2082,7 @@ describe("BackgroundController", () => {
       handler: (request) =>
         request.type === "search" && request.query !== "github" ? new Promise(() => undefined) : undefined,
     });
-    await pair(context);
+    await pair(context, "unlocked");
     const app = context.host().app!;
     const searchIds = () => app.requests.filter((it) => it.type === "search").map((it) => it.id);
 
@@ -2104,7 +2106,7 @@ describe("BackgroundController", () => {
     const context = setup({
       handler: (request) => (request.type === "search" ? { blocked: true, truncated: false, items: [] } : undefined),
     });
-    await pair(context);
+    await pair(context, "unlocked");
     await expect(context.pages.calls.search({ tabId: 1, query: "git" })).resolves.toEqual({
       kind: "blocked",
       host: "login.example.com",
@@ -2156,6 +2158,15 @@ describe("BackgroundController", () => {
     expect(context.status()).toEqual({ kind: "unlocked" });
   });
 
+  it("requests icons for favorites and link search when the app supports links", async () => {
+    const context = setup({ capabilities: ["links"] });
+    await pair(context, "unlocked");
+    for (const args of [{ offset: 0 }, { query: "example", offset: 0 }]) {
+      expect(await context.controller.calls.list_links(args)).toMatchObject(responseFields("list_links"));
+      expect(context.host().app!.requests.at(-1)).toMatchObject({ type: "list_links", ...args, include_icons: true });
+    }
+  });
+
   it("offers every capability it implements, and keeps what the app agreed to", async () => {
     const context = setup();
     context.host().ready();
@@ -2169,7 +2180,7 @@ describe("BackgroundController", () => {
       await older.waitFor("not_paired");
       expect(app.requests[0]).toMatchObject({
         type: "hello",
-        capabilities: ["passkeys", "save", "email_aliases", "links", "cards", "keys", "totp_step"],
+        capabilities: ["passkeys", "save", "email_aliases", "links", "cards", "keys", "totp_step", "save_preview"],
       });
       expect(await older.controller.calls.list_links({})).toBeNull();
       expect(app.requests).toHaveLength(1);

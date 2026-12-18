@@ -1,14 +1,44 @@
 package com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass
 
+import app.keemobile.kotpass.models.CustomIcon
+import com.artemchep.keyguard.common.model.icon.encodeIcon
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.uuid.Uuid
 
 @Suppress("FunctionNaming")
 class KeePassWriteBackBufferTest {
+    @Test
+    fun `catalog-only changes commit with sync and stay isolated per account`() {
+        val db = createTestDatabase()
+        insertAccount(db, "a")
+        insertAccount(db, "b")
+        val uuid = Uuid.random()
+        val id = uuid.toString()
+        val first = requireNotNull(encodeIcon(intArrayOf(-1), 1, 1))
+        val second = requireNotNull(encodeIcon(intArrayOf(0), 1, 1))
+        fun stage(account: String, bytes: ByteArray?): KeePassWriteBackBuffer {
+            val catalog = if (bytes == null) emptyMap() else mapOf(uuid to CustomIcon(bytes, null, null))
+            return KeePassWriteBackBuffer(db).apply { images = KeePassImageChanges(db, account, catalog) }
+        }
+        val pending = stage("a", first)
+        assertEquals(false, pending.isEmpty)
+        assertNull(db.entryIconQueries.getPreview("a", id).executeAsOneOrNull())
+        pending.commit(db)
+        stage("b", first).commit(db)
+        assertEquals(true, stage("a", first).isEmpty)
+        stage("a", second).commit(db)
+        assertEquals(Base64.encode(second), db.entryIconQueries.getPreview("a", id).executeAsOne())
+        stage("a", null).commit(db)
+        assertNull(db.entryIconQueries.getOriginal("a", id).executeAsOneOrNull())
+        assertEquals(Base64.encode(first), db.entryIconQueries.getPreview("b", id).executeAsOne())
+    }
+
     @Test
     fun `overlay read returns staged upsert before commit`() {
         val db = createTestDatabase()

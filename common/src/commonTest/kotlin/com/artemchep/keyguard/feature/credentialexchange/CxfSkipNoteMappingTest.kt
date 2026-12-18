@@ -117,6 +117,7 @@ class CxfSkipNoteMappingTest {
                 Res.plurals.skipped_unsupported_credentials_note,
                 Res.plurals.skipped_duplicate_credentials_note,
                 Res.plurals.skipped_attachments_note,
+                Res.plurals.skipped_item_icons_note,
                 Res.plurals.skipped_password_history_note,
                 Res.plurals.skipped_environment_variable_references_note,
                 Res.plurals.skipped_undecryptable_entries_note,

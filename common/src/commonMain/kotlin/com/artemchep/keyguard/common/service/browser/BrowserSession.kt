@@ -515,19 +515,20 @@ internal class BrowserSession(
         BrowserRequestType.AUTHORIZE_REVEAL -> reveal(authorization, request.decode()) { confirmRun(request.id) }
         BrowserRequestType.AUTHORIZE -> resumeRun(request.decode())
         BrowserRequestType.UNLOCK -> unlock()
-        BrowserRequestType.SUGGEST -> operations.suggest(request.decode()).answer()
-        BrowserRequestType.LIST_LINKS -> operations.listLinks(request.decode()).answer()
-        BrowserRequestType.SUGGEST_CARDS -> operations.cards.suggest(request.decode()).answer()
+        BrowserRequestType.SUGGEST -> vaultListing { operations.suggest(request.decode()) }
+        BrowserRequestType.LIST_LINKS -> vaultListing { operations.listLinks(request.decode()) }
+        BrowserRequestType.SUGGEST_CARDS -> vaultListing { operations.cards.suggest(request.decode()) }
         BrowserRequestType.FILL_CARD -> operations.cards.fill(request.decode()).answer()
-        BrowserRequestType.SUGGEST_KEYS -> operations.keys.suggest(request.decode()).answer()
+        BrowserRequestType.SUGGEST_KEYS -> vaultListing { operations.keys.suggest(request.decode()) }
         BrowserRequestType.FILL_KEY -> operations.keys.fill(request.decode()).answer()
-        BrowserRequestType.SEARCH -> operations.search(request.decode()).answer()
+        BrowserRequestType.SEARCH -> vaultListing { operations.search(request.decode()) }
         BrowserRequestType.FILL -> operations.fill(request.decode()).answer()
         BrowserRequestType.TOTP -> operations.totp(request.decode()).answer()
         BrowserRequestType.TOTP_STEP -> operations.totp(request.decode(), automaticStep = true).answer()
         BrowserRequestType.GENERATE -> operations.generate(request.decode()).answer()
         BrowserRequestType.LIST_EMAIL_ALIAS_PROVIDERS -> operations.listEmailAliasProviders(request.decode()).answer()
         BrowserRequestType.CREATE_EMAIL_ALIAS -> operations.createEmailAlias(request.decode()).answer()
+        BrowserRequestType.SAVE_PREVIEW -> vaultListing { operations.savePreview(request.decode()) }
         BrowserRequestType.SAVE -> operations.save(request.decode()).answer()
         BrowserRequestType.NEVER_SAVE -> operations.neverSave(request.decode()).answer()
         BrowserRequestType.PASSKEY_GET -> ceremony.get(request.decode()).answer()
@@ -536,6 +537,15 @@ internal class BrowserSession(
         BrowserRequestType.HELLO,
         BrowserRequestType.CANCEL,
         -> BrowserReply.Error(BrowserError.INVALID_REQUEST).answer()
+    }
+
+    /** The writer may be busy long after a read finishes. Never send a listing from a retired vault. */
+    private suspend fun vaultListing(read: suspend () -> BrowserReply): BrowserAnswer {
+        val key = vaultAccess.currentKey() ?: fail(BrowserError.VAULT_LOCKED)
+        val reply = read()
+        return {
+            if (vaultAccess.isCurrent(key)) reply else BrowserReply.Error(BrowserError.VAULT_LOCKED)
+        }
     }
 
     /** The comparison is shared by pairing and run confirmation. Both answer with the committed token. */

@@ -4,6 +4,7 @@ import com.artemchep.keyguard.feature.environments.EnvironmentPayload
 import arrow.optics.optics
 import com.artemchep.keyguard.core.store.bitwarden.KeePassIcon
 import com.artemchep.keyguard.common.model.DSecret
+import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadata
 import com.artemchep.keyguard.feature.confirmation.organization.FolderInfo
 import com.artemchep.keyguard.platform.LeUri
@@ -23,6 +24,7 @@ data class CreateRequest(
     val reprompt: Boolean? = null,
     /** Null preserves the existing icon; [KeePassIcon.Key] restores the default. */
     val customIcon: KeePassIcon? = null,
+    val iconImage: EntryImage? = null,
     val uris: PersistentList<DSecret.Uri> = persistentListOf(),
     val links: PersistentList<DSecret.Link> = persistentListOf(),
     val fido2Credentials: PersistentList<DSecret.Login.Fido2Credentials> = persistentListOf(),

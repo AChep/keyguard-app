@@ -2,6 +2,7 @@ package com.artemchep.keyguard.common.service.browser
 
 import com.artemchep.keyguard.common.model.CliAgentUsageHistoryRequestType
 import com.artemchep.keyguard.common.model.CliAgentUsageHistoryResponseType
+import com.artemchep.keyguard.core.store.bitwarden.KeePassIcon
 import com.artemchep.keyguard.crypto.NativeCryptoGenerator
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserProtocol
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserSuite
@@ -92,7 +93,7 @@ class BrowserSessionTest {
         assertEquals(2, hello.int("protocol"))
         assertEquals(false, hello.bool("paired"))
         assertEquals("unlocked", hello.string("vault"))
-        val capabilities = "[\"passkeys\",\"save\",\"email_aliases\",\"links\",\"cards\",\"keys\",\"totp_step\"]"
+        val capabilities = """["passkeys","save","email_aliases","links","cards","keys","totp_step","save_preview"]"""
         assertEquals(capabilities, hello["capabilities"].toString())
 
         for ((type, error) in listOf(
@@ -158,7 +159,7 @@ class BrowserSessionTest {
         val again = client.call("""{"id":3,"type":"hello","protocol":2,"capabilities":["passkeys","save"]}""")
         assertEquals("invalid_request", again.string("error"))
         val unsupported = listOf(
-            "passkey_get", "list_links", "suggest_cards", "fill_card", "suggest_keys", "fill_key",
+            "save_preview", "passkey_get", "list_links", "suggest_cards", "fill_card", "suggest_keys", "fill_key",
             "list_email_alias_providers", "create_email_alias", "totp_step",
         )
         for (type in unsupported) {
@@ -498,6 +499,30 @@ class BrowserSessionTest {
         fixture.service.removePairing(pairing.id)
         assertEquals("revoked", client.receive()?.string("event"))
         client.awaitEnd()
+    }
+
+    @Test
+    fun `a queued listing cannot send icons after the vault retires`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        fixture.ciphers.value = listOf(fixture.login("a").copy(customIcon = KeePassIcon.World))
+        val client = paired(fixture)
+        // Hold the writer after its first reply is readable.
+        val sent = CompletableDeferred<Unit>()
+        client.pipe.sentGate = sent
+        try {
+            client.send(suggest(10))
+            client.receiveResponse(10)
+            val read = CompletableDeferred<Unit>()
+            fixture.beforeCollectionsRead = { read.complete(Unit) }
+            client.send("""{"id":11,"type":"suggest","url":"https://example.com","include_icons":true}""")
+            withTimeout(5_000) { read.await() }
+            // Let the completed answer queue behind the first write.
+            delay(250)
+            fixture.retire()
+        } finally {
+            sent.complete(Unit)
+        }
+        assertEquals("vault_locked", client.receiveResponse(11).string("error"))
     }
 
     @Test

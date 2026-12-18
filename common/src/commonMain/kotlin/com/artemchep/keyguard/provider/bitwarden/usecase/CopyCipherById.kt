@@ -7,6 +7,7 @@ import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.io.map
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.create.CreateRequest
+import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.usecase.AddFolder
 import com.artemchep.keyguard.common.usecase.AddFolderRequest
@@ -106,6 +107,11 @@ class CopyCipherByIdImpl(
             model.data_.environment
         }
 
+        val sourceImage = model.data_.iconImage
+        val image = if (changesAccount && sourceImage?.reference != null) {
+            EntryImage(png = iconPreview(sourceImage.reference.uuid.toString()))
+        } else sourceImage
+
         var new = model
         new = new.copy(
             data_ = new.data_.copy(
@@ -116,6 +122,8 @@ class CopyCipherByIdImpl(
                 collectionIds = collectionIds,
                 links = if (changesAccount) emptyList() else model.data_.links,
                 environment = environment,
+                iconImage = image,
+                remoteEntity = null,
             ),
         )
         new = new.copy(
